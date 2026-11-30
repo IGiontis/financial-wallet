@@ -39,7 +39,9 @@ vi.mock("../accounts/useMoneyAccounts", () => ({
 }));
 // The new-loan form can send borrowed money to a goal; none here.
 vi.mock("../budget/useInvestments", () => ({ useInvestmentGoals: () => ({ data: [] }) }));
-vi.mock("../transactions/hooks/useTransactions", () => ({ useCategories: () => ({ data: [] }), useTransactions: () => ({ data: [] }) }));
+// The records on the device; empty unless a test fills it.
+const records = vi.hoisted(() => ({ list: [] as unknown[] }));
+vi.mock("../transactions/hooks/useTransactions", () => ({ useCategories: () => ({ data: [] }), useTransactions: () => ({ data: records.list }) }));
 vi.mock("../budget/useCoveredFunding", () => ({ useCoveredFunding: () => ({ mutate: vi.fn() }) }));
 // None of these loans paid part of a goal.
 vi.mock("../budget/useCoveredLink", () => ({ useCoveredLink: () => ({ link: undefined, goalName: undefined, ready: true }) }));
@@ -130,6 +132,7 @@ beforeAll(async () => {
 beforeEach(() => {
   Object.values(spies).forEach((spy) => spy.mockReset());
   accounts.list = [];
+  records.list = [];
   // Every figure in sight unless a test says otherwise — «Αναλυτικό».
   localStorage.clear();
   localStorage.setItem("density:debts-person", JSON.stringify("detailed"));
@@ -667,5 +670,30 @@ describe("«Ενέργειες»: one dialog, its forms steps inside it", () => 
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
     // Rent's two repayments go with it (r2 80 + r1 120 — the 200 handed back).
     expect(spies.removeDebt).toHaveBeenCalledWith({ debtId: "rent", paymentIds: ["r2", "r1"], covered: { contributionId: undefined, expenseId: undefined } });
+  });
+
+  it("warns in red, card by card, that an open debt's money goes with it (R05)", async () => {
+    accounts.list = [
+      { id: "rev", name: "Revolut", kind: "bank" },
+      { id: "cash", name: "Cash", kind: "cash" },
+    ];
+    const at = new Date(2026, 3, 10);
+    const rec = (id: string, type: "income" | "expense", amount: number, accountId: string) => ({ id, userId: "u1", type, amount, accountId, debtId: "rent", debtPart: id.startsWith("debt_") ? "loan" : "principal", date: at, createdAt: at, updatedAt: at, categoryId: "c", description: "" });
+    // Borrowed 500 into Revolut; paid back 120 from Revolut and 80 in cash; a coffee that is not the debt's.
+    records.list = [rec("debt_rent", "income", 500, "rev"), rec("debtpay_r1", "expense", 120, "rev"), rec("debtpay_r2", "expense", 80, "cash"), { ...rec("t-coffee", "expense", 3, "rev"), debtId: undefined }];
+    renderSheet([rent]);
+    await openActions();
+    await userEvent.click(screen.getByRole("button", { name: /Delete loan/ }));
+    const warning = screen.getByRole("alert");
+    expect(warning).toHaveTextContent(i18n.t("debts.deleteErasesTitle"));
+    // By hand: Revolut had 500 come in and 120 go out (2 records); cash 80 out (1). The coffee is not counted.
+    expect(within(warning).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Revolut: came in +€500.00 · went out −€120.00 · 2 records", "Cash: went out −€80.00 · 1 record"]);
+  });
+
+  it("says nothing in red for a debt that moved no money", async () => {
+    renderSheet([rent]);
+    await openActions();
+    await userEvent.click(screen.getByRole("button", { name: /Delete loan/ }));
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

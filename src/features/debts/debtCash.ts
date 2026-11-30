@@ -1,3 +1,5 @@
+import type { Transaction } from "../../shared/types/IndexTypes";
+import { accountOf, mainAccount, realDelta, type MoneyAccount } from "../accounts/accountsUtils";
 import { firestoreToDate, sameDay } from "../../shared/utils/dates";
 import type { DebtCashPart, DebtWithStatus } from "../../shared/types/IndexTypes";
 import { isLoan, loanSplits } from "./debtsUtils";
@@ -154,3 +156,56 @@ export function debtCashDrift(debts: DebtWithStatus[], transactions: Pick<Transa
 }
 
 type TransactionLike = { id: string; type: string; amount: number; accountId?: string; date: unknown; debtId?: string; debtPart?: DebtCashPart; debtKept?: boolean };
+
+/** What deleting an OPEN debt takes off one card or cash: its records there, summed as they read in Συναλλαγές. */
+export interface ErasedOnAccount {
+  /** The account the records count on (`accountOf`); undefined when the user has no accounts at all. */
+  accountId: string | undefined;
+  /** What those records had put ON that account (≥ 0). */
+  cameIn: number;
+  /** What those records had taken OFF it (≥ 0). Kept apart from `cameIn`: a friend's
+   *  goal payment writes both on the main account, and a net of 0 told the reader nothing. */
+  wentOut: number;
+  /** How many records go from it. */
+  records: number;
+}
+
+/**
+ * The money records an OPEN debt takes with it when deleted (owner,
+ * 2026-11-17: «σβήνονται και οι κινήσεις του… με τα ποσά ανά κάρτα»), one line
+ * per card or cash, in the accounts' own order: the debt's own record, each
+ * repayment's principal and interest (`allDebtCashIds`), and the expense a
+ * friend's payment of a goal wrote (`extraIds`). Only records that are really
+ * in the list count — an id the debt could have written but did not is no money.
+ *
+ * Each record counts on the account it names, or the main one when it names
+ * none — the same rule the balances use (`accountOf`); each record's balance
+ * delta (`realDelta`) goes to `cameIn` or `wentOut` by its sign, so a figure
+ * here and the card's own sum agree.
+ */
+export function erasedByAccount(
+  debtId: string,
+  paymentIds: readonly string[],
+  transactions: readonly Transaction[],
+  accounts: MoneyAccount[],
+  extraIds: readonly string[] = [],
+): ErasedOnAccount[] {
+  const ids = new Set([...allDebtCashIds(debtId, [...paymentIds]), ...extraIds]);
+  const main = mainAccount(accounts);
+  const byAccount = new Map<string | undefined, ErasedOnAccount>();
+  for (const tx of transactions) {
+    if (!ids.has(tx.id)) continue;
+    const accountId = accountOf(tx, accounts, main);
+    const line = byAccount.get(accountId) ?? { accountId, cameIn: 0, wentOut: 0, records: 0 };
+    const delta = realDelta(tx);
+    if (delta >= 0) line.cameIn += delta;
+    else line.wentOut -= delta;
+    line.records += 1;
+    byAccount.set(accountId, line);
+  }
+  const order = (id: string | undefined) => {
+    const at = accounts.findIndex((a) => a.id === id);
+    return at === -1 ? accounts.length : at;
+  };
+  return [...byAccount.values()].map((line) => ({ ...line, cameIn: round2(line.cameIn), wentOut: round2(line.wentOut) })).sort((a, b) => order(a.accountId) - order(b.accountId));
+}

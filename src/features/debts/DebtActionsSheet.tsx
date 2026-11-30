@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Button, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { Alert, Button, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
 import { DialogFooter } from "../../shared/components/DialogFooter";
 import { moneyToneHead } from "../../shared/components/formModal";
 import { useTranslation } from "react-i18next";
-import { FiEdit2, FiGift, FiRotateCcw } from "react-icons/fi";
+import { FiAlertTriangle, FiEdit2, FiGift, FiRotateCcw } from "react-icons/fi";
 import { toast } from "react-toastify";
 import AddDebtModal from "./AddDebtModal";
 import { ForgiveDebtModal } from "./ForgiveDebtModal";
@@ -11,6 +11,9 @@ import { CoveredLoadFailed } from "./CoveredLoadFailed";
 import { useDeleteClosedDebts, useDeleteDebt, useUpdateDebt } from "./useDebts";
 import { useTransactions } from "../transactions/hooks/useTransactions";
 import { closedDeletePlan } from "./debtSides";
+import { erasedByAccount } from "./debtCash";
+import { useAccountList } from "../accounts/useMoneyAccounts";
+import { signedMoney } from "../calendar/signedMoney";
 import { useCoveredLink } from "../budget/useCoveredLink";
 import { DeleteButton } from "../../shared/components/DeleteButton";
 import { useOfflineGuard } from "../../shared/hooks/useOfflineGuard";
@@ -56,7 +59,9 @@ export function DebtActionsSheet({
   // A closed debt is the archive's: deleted, its money stays in Συναλλαγές
   // (owner, 2026-11-17). An open one — typed by mistake — goes with its money, as before.
   const removeClosed = useDeleteClosedDebts();
-  const { data: transactions = [] } = useTransactions();
+  const transactionsQuery = useTransactions();
+  const transactions = transactionsQuery.data ?? [];
+  const accounts = useAccountList();
   const keeps = debt.isSettled;
   const plan = closedDeletePlan([debt], transactions);
   const unforgive = useUpdateDebt();
@@ -66,6 +71,20 @@ export function DebtActionsSheet({
   // with it — said in the question, and only what is still there.
   const deletingLink = useCoveredLink(step === "delete" && !keeps ? debt : null);
   const name = debt.label || t(debt.direction === "owed_by_me" ? "debts.iBorrowed" : "debts.iLent");
+  // An OPEN debt goes with its money (owner, 2026-11-17): said first, in red,
+  // card by card (R05). Worked out from the list on the device — no read — so
+  // Delete waits until that list is there rather than say «nothing» by mistake.
+  const erased =
+    step === "delete" && !keeps
+      ? erasedByAccount(
+          debt.id,
+          debt.payments.map((p) => p.id),
+          transactions,
+          accounts,
+          deletingLink.link?.expense?.id ? [deletingLink.link.expense.id] : [],
+        )
+      : [];
+  const accountName = (id: string | undefined) => accounts.find((a) => a.id === id)?.name ?? t("debts.deleteErasesNoCard");
 
   /** Back to the menu — never while the delete is answering. */
   const toMenu = () => {
@@ -127,6 +146,25 @@ export function DebtActionsSheet({
                   {t("debts.deleteCoveredExpense", { amount: formatCurrency(deletingLink.link.expense.amount) })}
                 </p>
               )}
+              {erased.length > 0 && (
+                <Alert color="danger" className="d-flex gap-2 align-items-start mt-3 mb-0 py-2" role="alert">
+                  <FiAlertTriangle size={18} className="flex-shrink-0 mt-1" aria-hidden />
+                  <div style={{ fontSize: "var(--fs-text)" }}>
+                    <div className="fw-semibold">{t("debts.deleteErasesTitle")}</div>
+                    <ul className="mb-0 ps-3 mt-1">
+                      {erased.map((line) => (
+                        <li key={line.accountId ?? "none"}>
+                          {t("debts.deleteErasesLine", {
+                            name: accountName(line.accountId),
+                            moves: [line.cameIn > 0 && t("debts.deleteErasesIn", { amount: signedMoney(line.cameIn, formatCurrency) }), line.wentOut > 0 && t("debts.deleteErasesOut", { amount: signedMoney(-line.wentOut, formatCurrency) })].filter(Boolean).join(" · "),
+                            count: line.records,
+                          })}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </Alert>
+              )}
             </ModalBody>
           )}
           <ModalFooter>
@@ -135,7 +173,7 @@ export function DebtActionsSheet({
             </Button>
             <Button
               color="danger"
-              disabled={removing || deleteGuard.locked || (!keeps && !deletingLink.ready)}
+              disabled={removing || deleteGuard.locked || (!keeps && (!deletingLink.ready || transactionsQuery.data === undefined))}
               aria-busy={removing || undefined}
               title={deleteGuard.reason}
               onClick={() =>

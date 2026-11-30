@@ -136,7 +136,11 @@ side-by-side screenshots.
 - **Add / record / edit forms are wizards**: numbered steps (`WizardSteps`), a final review
   step that shows every figure, Save only on review, delete far left, `{...FORM_MODAL}` (no
   close on backdrop). **A tap CHOOSES, Next MOVES ON** — no choice turns the page by itself,
-  in any step of any form (owner, 2026-11-27). A yes/no question inside a step is two choice tiles (`MoneyMovedPicker`,
+  in any step of any form (owner, 2026-11-27).
+  **Next / Save are always there and pressable** (owner, 2026-11-30): pressed with something missing, they
+  refuse AND say what — the field turns red with a line under it naming what it needs. Never hidden,
+  never grey with nothing to say why. One exception: a step that is a single pick (Έξοδο / Έσοδο, a
+  category) keeps Next grey until something is picked — there, what is missing is plain to see. A yes/no question inside a step is two choice tiles (`MoneyMovedPicker`,
   `YesNoChoice`); picking «Ναι» reveals what it needs in the same step. No switches.
 - **Order inside a form: WHERE before HOW MUCH** — the card / cash / account is picked first,
   the amount after it, in every form that has both.
