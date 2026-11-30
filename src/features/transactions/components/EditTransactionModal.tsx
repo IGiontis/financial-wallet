@@ -319,7 +319,7 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
       formik.setFieldValue("odometer", "");
       formik.setFieldValue("place", "");
     }
-    setStep(afterCategory);
+    // A tap chooses; Next moves on (R01, as in every form).
   };
 
   const goBack = () => setStep(steps[Math.max(0, steps.indexOf(step) - 1)]);
@@ -412,10 +412,7 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
               value={formik.values.accountId}
               income={formik.values.type === "income"}
               invalid={tried("account")}
-              onChoose={(id) => {
-                formik.setFieldValue("accountId", id);
-                setStep("details");
-              }}
+              onChoose={(id) => formik.setFieldValue("accountId", id)}
             />
           </>
         )}

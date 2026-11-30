@@ -135,7 +135,8 @@ side-by-side screenshots.
 
 - **Add / record / edit forms are wizards**: numbered steps (`WizardSteps`), a final review
   step that shows every figure, Save only on review, delete far left, `{...FORM_MODAL}` (no
-  close on backdrop). A yes/no question inside a step is two choice tiles (`MoneyMovedPicker`,
+  close on backdrop). **A tap CHOOSES, Next MOVES ON** — no choice turns the page by itself,
+  in any step of any form (owner, 2026-11-27). A yes/no question inside a step is two choice tiles (`MoneyMovedPicker`,
   `YesNoChoice`); picking «Ναι» reveals what it needs in the same step. No switches.
 - **Order inside a form: WHERE before HOW MUCH** — the card / cash / account is picked first,
   the amount after it, in every form that has both.

@@ -51,6 +51,7 @@ import { PageHeader } from "../../shared/components/PageHeader";
 import { FiBarChart2, FiCalendar, FiGitCommit, FiList } from "react-icons/fi";
 import { CalendarTimeline } from "../calendar/components/CalendarTimeline";
 import styles from "./css/IncomesPage.module.css";
+import { usePageAdd } from "../../shared/hooks/usePageAdd";
 
 // «Έσοδα»: the one place the regular money in lives — salary, a rent you
 // collect, an allowance, a pension, a steady second job. The Planner and the
@@ -162,6 +163,9 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
       key: Date.now(),
     });
   };
+  // The floating «+» opens a new income here, as the header's «+» does — and,
+  // like it, not before the list has loaded (R02; the list lives on the user doc).
+  usePageAdd(t("incomes.new"), () => !listMissing && openNew());
 
   const openEdit = (income: Income, step?: DraftStep) => {
     setCardId(null);

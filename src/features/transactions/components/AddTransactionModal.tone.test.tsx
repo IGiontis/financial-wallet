@@ -59,8 +59,12 @@ describe("the band over the new-transaction dialog", () => {
     const dialog = screen.getByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: /^Expense/ }));
     expect(head()).toMatch(/tone-head-expense/);
-    // Still on the category step — the colour did not wait for a category.
+    // The tap only chooses (R01): still on step 1, the choice marked, Next to go on.
+    expect(within(dialog).getByRole("button", { name: /^Expense/ })).toHaveAttribute("aria-pressed", "true");
+    expect(within(dialog).queryByRole("button", { name: "pick groceries" })).toBeNull();
+    await user.click(within(dialog).getByRole("button", { name: "Next" }));
     expect(within(dialog).getByRole("button", { name: "pick groceries" })).toBeInTheDocument();
+    expect(head()).toMatch(/tone-head-expense/);
   });
 
   it("is green for money coming in", async () => {
@@ -76,11 +80,35 @@ describe("the band over the new-transaction dialog", () => {
     const dialog = screen.getByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: /^Expense/ }));
     expect(head()).toMatch(/tone-head-expense/);
+    await user.click(within(dialog).getByRole("button", { name: "Next" }));
 
     await user.click(within(dialog).getByRole("button", { name: /Back/ }));
     expect(head()).not.toMatch(/tone-head/);
 
     await user.click(within(dialog).getByRole("button", { name: /^Expense/ }));
     expect(head()).toMatch(/tone-head-expense/);
+  });
+
+  it("a tap only chooses — the transfer too: Next is what opens it (R01)", async () => {
+    const user = userEvent.setup();
+    const onPickTransfer = vi.fn();
+    render(
+      <MemoryRouter>
+        <AddTransactionModal isOpen onClose={() => {}} categories={[groceries]} onSubmit={vi.fn(async () => {})} onPickTransfer={onPickTransfer} />
+      </MemoryRouter>,
+    );
+    const dialog = screen.getByRole("dialog");
+    const next = () => within(dialog).getByRole("button", { name: "Next" });
+    expect(next()).toBeDisabled();
+    await user.click(within(dialog).getByRole("button", { name: /^Transfer/ }));
+    expect(onPickTransfer).not.toHaveBeenCalled();
+    expect(within(dialog).getByRole("button", { name: /^Transfer/ })).toHaveAttribute("aria-pressed", "true");
+    expect(head()).not.toMatch(/tone-head/);
+    // Changing the mind is one more tap, and the transfer is no longer chosen.
+    await user.click(within(dialog).getByRole("button", { name: /^Income/ }));
+    expect(within(dialog).getByRole("button", { name: /^Transfer/ })).toHaveAttribute("aria-pressed", "false");
+    await user.click(within(dialog).getByRole("button", { name: /^Transfer/ }));
+    await user.click(next());
+    expect(onPickTransfer).toHaveBeenCalledTimes(1);
   });
 });

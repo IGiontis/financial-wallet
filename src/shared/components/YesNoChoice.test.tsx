@@ -104,3 +104,27 @@ describe("YesNoChoice", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 });
+
+// «Ναι» left, «Όχι» right — in EVERY form (owner, 2026-11-27, R03). The one
+// hand-made pair that drew «Όχι» first listed its answers `[false, true]`.
+describe("yes/no pairs across the app", () => {
+  it("never list «Όχι» before «Ναι»", async () => {
+    const { readdirSync, readFileSync, statSync } = await import("node:fs");
+    const { join, relative } = await import("node:path");
+    const SRC = join(__dirname, "..", "..");
+    const files = (dir: string): string[] =>
+      readdirSync(dir).flatMap((name) => {
+        const path = join(dir, name);
+        if (statSync(path).isDirectory()) return files(path);
+        return /\.tsx$/.test(name) && !/\.test\.tsx$/.test(name) ? [path] : [];
+      });
+    const noFirst = /\[\s*false\s*,\s*true\s*\]|value:\s*false[^}]*\}\s*,\s*\{\s*value:\s*true/;
+    // Two views, not an answer: «per month · running total» on the Statistics card.
+    const NOT_YES_NO = ["TwoWayCard.tsx"];
+    const offenders = files(SRC)
+      .filter((path) => !NOT_YES_NO.some((name) => path.endsWith(name)))
+      .filter((path) => noFirst.test(readFileSync(path, "utf8")))
+      .map((path) => relative(SRC, path));
+    expect(offenders).toEqual([]);
+  });
+});

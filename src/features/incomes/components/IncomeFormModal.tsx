@@ -449,22 +449,18 @@ export default function IncomeFormModal({ draft: initial, isEdit, startStep, cat
               </YesNoChoice>
               {errors.hasPause && <div className="invalid-feedback d-block mb-3">{error("hasPause")}</div>}
 
-              <FormGroup>
-                <Label className="small fw-medium d-block">{t("incomes.form.ends")}</Label>
-                <div className={`${segmented.group} ${segmented.even}`} role="radiogroup" aria-label={t("incomes.form.ends")}>
-                  {[false, true].map((on) => (
-                    <button key={String(on)} type="button" role="radio" aria-checked={draft.hasEnd === on} className={`${segmented.item} ${draft.hasEnd === on ? segmented.active : ""}`} onClick={() => set("hasEnd", on)}>
-                      {on ? t("incomes.form.endsOn") : t("incomes.form.endsNever")}
-                    </button>
-                  ))}
-                </div>
-                {draft.hasEnd && (
-                  <div className="mt-2">
-                    <DateField month value={draft.end} onChange={(v) => set("end", v)} invalid={!!errors.end} placeholder={toISOMonth(now)} />
-                    {errors.end && <div className="invalid-feedback d-block">{error("end")}</div>}
-                  </div>
-                )}
-              </FormGroup>
+              {/* «Ναι» left, «Όχι» right, as every yes/no in the app (R03) — it was the
+                  one hand-made pair that put «Όχι» first. */}
+              <YesNoChoice
+                question={t("incomes.form.ends")}
+                value={draft.hasEnd}
+                onChange={(yes) => set("hasEnd", yes)}
+                yesLabel={t("incomes.form.endsOn")}
+                noLabel={t("incomes.form.endsNever")}
+              >
+                <DateField month value={draft.end} onChange={(v) => set("end", v)} invalid={!!errors.end} placeholder={toISOMonth(now)} />
+                {errors.end && <div className="invalid-feedback d-block">{error("end")}</div>}
+              </YesNoChoice>
 
               <YesNoChoice
                 className="mb-0"

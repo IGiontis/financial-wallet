@@ -86,6 +86,7 @@ import { lineStatus, stripCards, type StripCard, type StripLine, type StripLineK
 import { billViewFrom, billViewFromOld, type BillView } from "./billViews";
 import type { IconType } from "react-icons";
 import { useToday } from "../../shared/hooks/useToday";
+import { usePageAdd } from "../../shared/hooks/usePageAdd";
 
 // ─── Cash runway — how much, by when ─────────────────────────────────────────
 
@@ -1354,6 +1355,8 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
     setEditBill(null);
     setShowModal(true);
   };
+  // The floating «+» opens a new bill here, as the header's «+» does (R02).
+  usePageAdd(t("bills.newBill"), openNew);
   const openEdit = (bill: Bill) => {
     setEditBill(bill);
     setShowModal(true);

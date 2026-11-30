@@ -16,6 +16,8 @@ exploring the tree; open code to confirm a detail, not to discover what exists.
 ## Hard rules
 
 - **Do not commit or push** — the owner does that. Leave changes in the working tree.
+- **One ROADMAP task at a time, then stop** (owner, 2026-11-30): when a task is done and verified,
+  tell him in plain words what changed and ask whether he commits before the next one starts.
 - **Never change production data** without his explicit OK for that change. Reading it to
   check something is fine.
 - **Money logic is tested hard**: every figure reconciled a second, independent way. Ask

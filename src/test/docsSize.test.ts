@@ -20,6 +20,17 @@ describe("docs stay small enough to read", () => {
     expect(lines("docs/ROADMAP.md")).toBeLessThanOrEqual(250);
   });
 
+  it("every ROADMAP task has its own number and a sign saying what it waits for", () => {
+    const text = readFileSync(join(ROOT, "docs", "ROADMAP.md"), "utf8");
+    const tasks = [...text.matchAll(/^- \*\*R(\d+)\*\* (\S+)/gmu)];
+    expect(tasks.length).toBeGreaterThan(10);
+    const ids = tasks.map((m) => Number(m[1]));
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i), "a number used twice").toEqual([]);
+    for (const [line, , sign] of tasks) expect(["🟢", "🎨", "💶", "❓", "🔍", "⏸"], line).toContain(sign);
+    const next = Number(/επόμενος ελεύθερος: \*\*R(\d+)\*\*/u.exec(text)?.[1]);
+    expect(next, "the next free number is above every used one").toBeGreaterThan(Math.max(...ids));
+  });
+
   it("the archive is one file per period, none too big to search", () => {
     const dir = join(ROOT, "docs", "archive");
     const names = readdirSync(dir);

@@ -494,12 +494,17 @@ describe("the form", () => {
     await userEvent.click(within(form).getByRole("button", { name: /Επόμενο/ }));
     // A break? starts on «Ναι» (owner, 2026-11-12). Your salary? «Μισθός» already is — «Ναι» would
     // take that from it — so it is asked, neither answer chosen; Next says so.
-    const [pauseYes, salaryYes] = within(form).getAllByRole("radio", { name: /^Ναι/ }).filter((r) => !r.closest(`[aria-label="${i18n.t("incomes.form.ends")}"]`));
+    // Every yes/no but «Σταματάει κάποτε;», which has its own answer (`YesNoChoice`, labelled by its question).
+    const notTheEndsQuestion = (r: HTMLElement) => {
+      const id = r.closest("[role=radiogroup]")?.getAttribute("aria-labelledby");
+      return !id || document.getElementById(id)?.textContent?.trim() !== i18n.t("incomes.form.ends");
+    };
+    const [pauseYes, salaryYes] = within(form).getAllByRole("radio", { name: /^Ναι/ }).filter(notTheEndsQuestion);
     expect(pauseYes).toHaveAttribute("aria-checked", "true");
     expect(salaryYes).toHaveAttribute("aria-checked", "false");
     await userEvent.click(within(form).getByRole("button", { name: /Επόμενο/ }));
     expect(within(form).getAllByText("Διάλεξε Ναι ή Όχι")).toHaveLength(1);
-    for (const no of within(form).getAllByRole("radio", { name: /^Όχι/ }).filter((r) => !r.closest(`[aria-label="${i18n.t("incomes.form.ends")}"]`))) await userEvent.click(no);
+    for (const no of within(form).getAllByRole("radio", { name: /^Όχι/ }).filter(notTheEndsQuestion)) await userEvent.click(no);
     await userEvent.click(within(form).getByRole("button", { name: /Επόμενο/ }));
     const answer = (label: string) => within(form.querySelector<HTMLElement>("[class*=wizCard]")!).getByText(label).nextElementSibling;
     expect(answer("Κατηγορία")).toHaveTextContent("Ελεύθερος επαγγελματίας");
