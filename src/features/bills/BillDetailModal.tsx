@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { DecimalInput } from "../../shared/components/DecimalInput";
-import { Modal, ModalHeader, ModalBody, ModalFooter, Button, Badge, InputGroup, Row, Col } from "reactstrap";
+import { MoneyInput } from "../../shared/components/MoneyInput";
+import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
+import { Modal, ModalHeader, ModalBody, ModalFooter, Button, Badge, Row, Col } from "reactstrap";
 import { DialogFooter } from "../../shared/components/DialogFooter";
 import { useTranslation } from "react-i18next";
 import { toneChip } from "../../shared/utils/tone";
@@ -63,6 +64,7 @@ function Fact({ label, value, accent, sub }: { label: string; value: string; acc
 
 export default function BillDetailModal({ bill, categoryLabel, formatCurrency, isBusy, onClose, onMarkPaid, onUndoPayment, onEditPayment, onDeletePayment, onPayPeriod, onSettleOverdue, onClear, onEdit, onDelete, onToggle }: BillDetailModalProps) {
   const { t, i18n } = useTranslation();
+  const { baseCurrency } = useCurrencyConverter();
   // «Προβολή» first; «Ενέργειες» is a step inside the same dialog — never a dialog over it (owner, 2026-11-16).
   const [step, setStep] = useState<"view" | "actions">("view");
   const freq = getFrequencyLabel(bill);
@@ -322,23 +324,25 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
             {history.map((p) => {
               if (editing?.id === p.id) {
                 return (
+                  // Two lines (owner's pick «Β», 2026-11-30, R04): the day on its own,
+                  // then the amount — the app's one amount field, sign cell and all —
+                  // with ✓ and ✕ beside it. Nothing is squeezed on a phone.
                   <div key={p.id} id={`payment-${p.id}`} className={`${styles.paymentRowEditing} ${focusedPayment === p.id ? styles.paymentRowFocused : ""}`}>
+                    <div className={styles.paymentEditLabel}>{t("common.date")}</div>
                     <DateField small happened value={editing.date} onChange={(date) => setEditing({ ...editing, date })} invalid={!!dateError} />
-                    <InputGroup size="sm" className={styles.paymentAmountField}>
-                      <DecimalInput
-                        value={editing.amount}
-                        onChange={(amount) => setEditing({ ...editing, amount })}
-                        aria-label={t("common.amount")}
-                      />
-                    </InputGroup>
-                    <Button color="primary" size="sm" onClick={() => saveEdit(p)} disabled={paymentUnchanged || !!dateError} aria-label={t("common.save")} title={paymentUnchanged ? t("common.nothingChanged") : t("common.save")}>
-                      <FiCheck size={14} />
-                    </Button>
-                    <Button color="secondary" outline size="sm" onClick={() => setEditing(null)} aria-label={t("common.cancel")} title={t("common.cancel")}>
-                      <FiX size={14} />
-                    </Button>
-                    <UnchangedHint show={paymentUnchanged} className="w-100" />
-                    {dateError && <div className="invalid-feedback d-block w-100">{t(dateError)}</div>}
+                    {dateError && <div className="invalid-feedback d-block">{t(dateError)}</div>}
+                    <div className={styles.paymentEditLabel}>{t("common.amount")}</div>
+                    <div className={styles.paymentEditAmount}>
+                      {/* What was paid is stored as typed, in the base currency. */}
+                      <MoneyInput size="sm" min={0} currency={baseCurrency} value={editing.amount} onChange={(amount) => setEditing({ ...editing, amount })} ariaLabel={t("common.amount")} />
+                      <Button color="primary" size="sm" onClick={() => saveEdit(p)} disabled={paymentUnchanged || !!dateError} aria-label={t("common.save")} title={paymentUnchanged ? t("common.nothingChanged") : t("common.save")}>
+                        <FiCheck size={14} />
+                      </Button>
+                      <Button color="secondary" outline size="sm" onClick={() => setEditing(null)} aria-label={t("common.cancel")} title={t("common.cancel")}>
+                        <FiX size={14} />
+                      </Button>
+                    </div>
+                    <UnchangedHint show={paymentUnchanged} />
                   </div>
                 );
               }

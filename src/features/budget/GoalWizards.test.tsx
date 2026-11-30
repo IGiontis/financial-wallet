@@ -307,6 +307,10 @@ describe("the goal dialogs open without errors", () => {
     await next();
     await next();
     expect(current()).toMatch(/Target/);
+    // Refused — and it SAYS why: with no part written, the first one asks for its name and «to».
+    expect(screen.getByText("Needs a name and a «to».")).toBeInTheDocument();
+    expect(screen.getByLabelText("Part 1: what for")).toHaveClass("is-invalid");
+    expect(screen.getByLabelText("Part 1: to")).toHaveClass("is-invalid");
   });
 
   it("a new investment: none on opening, none after picking its kind", async () => {

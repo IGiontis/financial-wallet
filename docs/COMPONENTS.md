@@ -227,9 +227,9 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   FORM checks the figure), `type="text"` for a field read with `parseAmount` («1.234,56», no autofill), `size="sm"`, `ariaLabel` when no
   `<Label for>` names it, `onFocus`, `className` (the group) / `inputClassName` / `inputStyle` (the input).
   **Never a currency in a label («Ποσό (EUR)» broke onto two lines on a phone), never a hand-made currency
-  `InputGroupText`** — `MoneyInput.test.tsx` scans the `.tsx` files for both. Not yet on it (no currency
-  cell, but `DecimalInput` inside): the compact grids `GoalPartsEditor` (from/to columns 4.5rem wide) and the
-  inline payment edit in `BillDetailModal` (108px). The group WRAPS so its feedback line drops under the
+  `InputGroupText`** — `MoneyInput.test.tsx` scans the `.tsx` files for both. Every amount box is on it,
+  the compact ones too: where a row is too narrow for name + two amounts, the amounts take their own line
+  (`GoalPartsEditor`, the payment correction in `BillDetailModal` — owner's pick «Β», 2026-11-30). The group WRAPS so its feedback line drops under the
   number (an empty one takes no room) and an invalid box shows no «!» icon — it hid the figure
   (2026-11-30). Styles: `src/shared/css/MoneyInput.module.css`.
 - `src/shared/utils/currency.ts` — THE currency sign: `currencySymbol(code)` → «€» / «$» / «£» for an input's

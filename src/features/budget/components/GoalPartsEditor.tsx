@@ -1,5 +1,6 @@
 import { Button, Input } from "reactstrap";
-import { DecimalInput } from "../../../shared/components/DecimalInput";
+import { MoneyInput } from "../../../shared/components/MoneyInput";
+import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
 import { useTranslation } from "react-i18next";
 import { FiPlus, FiX } from "react-icons/fi";
 import { draftProblem, newPartDraft, partsFromDrafts, partsTotals, type GoalPartDraft } from "../goalParts";
@@ -13,37 +14,45 @@ import { RequiredMark } from "../../../shared/components/RequiredMark";
  */
 export function GoalPartsEditor({ drafts, onChange, formatCurrency, showErrors }: { drafts: GoalPartDraft[]; onChange: (next: GoalPartDraft[]) => void; formatCurrency: (n: number) => string; showErrors: boolean }) {
   const { t } = useTranslation();
-  const totals = partsTotals(partsFromDrafts(drafts));
+  // A goal is kept in the base currency, as typed — its parts too.
+  const { baseCurrency } = useCurrencyConverter();
+  const written = partsFromDrafts(drafts);
+  const totals = partsTotals(written);
+  const noneWritten = written.length === 0;
   const set = (id: string, patch: Partial<GoalPartDraft>) => onChange(drafts.map((d) => (d.id === id ? { ...d, ...patch } : d)));
 
   return (
     <div className={styles.editor}>
-      <div className={`${styles.row} ${styles.head}`} aria-hidden>
-        {/* What each part is for and how far it goes are asked; «από» may stay empty. */}
-        <span>
-          {t("goals.partFor")}
-          <RequiredMark />
-        </span>
-        <span>{t("goals.partFrom")}</span>
-        <span>
-          {t("goals.partTo")}
-          <RequiredMark />
-        </span>
-        <span />
-      </div>
       {drafts.map((d, i) => {
-        const problem = showErrors ? draftProblem(d) : undefined;
+        // Nothing written in any part: an empty row is no fault of its own, but
+        // the goal has no part at all — the first row says so, or Next was
+        // refused with nothing on screen to say why (owner, 2026-11-30).
+        const problem = showErrors ? (draftProblem(d) ?? (noneWritten && i === 0 ? "missing" : undefined)) : undefined;
         const nameBad = problem === "missing" && !d.label.trim();
         const toBad = (problem === "missing" && !(parseFloat(d.max) > 0)) || problem === "minAboveMax";
+        // Two lines a part (owner's pick «Β», 2026-11-30, R04): the name has the
+        // whole first line and is never cut; «από – έως» under it in the app's
+        // one amount field, sign cell and all. «Από» may stay empty.
         return (
-          <div key={d.id}>
-            <div className={styles.row}>
+          <div key={d.id} className={styles.part}>
+            <div className={styles.partName}>
+              <span className={styles.partLabel}>
+                {t("goals.partFor")}
+                <RequiredMark />
+              </span>
               <Input bsSize="sm" value={d.label} onChange={(e) => set(d.id, { label: e.target.value })} placeholder={t("goals.partPlaceholder")} aria-label={t("goals.partForN", { n: i + 1 })} aria-required invalid={nameBad} />
-              <DecimalInput bsSize="sm" value={d.min} onChange={(min) => set(d.id, { min })} placeholder="0" aria-label={t("goals.partFromN", { n: i + 1 })} invalid={problem === "minAboveMax"} />
-              <DecimalInput bsSize="sm" value={d.max} onChange={(max) => set(d.id, { max })} placeholder="0" aria-label={t("goals.partToN", { n: i + 1 })} aria-required invalid={toBad} />
               <button type="button" className={styles.remove} onClick={() => onChange(drafts.length > 1 ? drafts.filter((x) => x.id !== d.id) : [newPartDraft()])} aria-label={t("goals.partRemove", { n: i + 1 })}>
                 <FiX aria-hidden />
               </button>
+            </div>
+            <div className={styles.partAmounts}>
+              <span className={styles.partLabel}>{t("goals.partFrom")}</span>
+              <MoneyInput size="sm" min={0} currency={baseCurrency} placeholder="0" value={d.min} onChange={(min) => set(d.id, { min })} ariaLabel={t("goals.partFromN", { n: i + 1 })} invalid={problem === "minAboveMax"} />
+              <span className={styles.partLabel}>
+                {t("goals.partTo")}
+                <RequiredMark />
+              </span>
+              <MoneyInput size="sm" min={0} currency={baseCurrency} placeholder="0" value={d.max} onChange={(max) => set(d.id, { max })} ariaLabel={t("goals.partToN", { n: i + 1 })} required invalid={toBad} />
             </div>
             {problem && <div className={styles.problem}>{t(problem === "missing" ? "goals.partMissing" : "goals.partMinAboveMax")}</div>}
           </div>

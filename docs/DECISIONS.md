@@ -446,6 +446,11 @@ this file disagree, ask him — one of them is a bug.
   under it, no «!» inside the box — the icon and an empty feedback squeezed the figure out of sight (he
   reported it the same day).
 
+- **[input:narrow-rows] A row too narrow for its amounts gives them their own line** (owner, 2026-11-30, picked «Β» of
+  three mockups, R04): a goal's parts are two lines — the name with the whole first line, «Από · Έως» under it in
+  `MoneyInput` — and a bill payment's correction is the day, then the amount with ✓ / ✕. Rejected: one row with
+  the full sign cell (names cut) and one row with a slim sign cell (names cut, a cell unlike every other).
+
 ## Demo backlog
 
 Moved to `docs/ROADMAP.md`, section 9 (2026-11-28) — the demo pass stays ALWAYS the last task.

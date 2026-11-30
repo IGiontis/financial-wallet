@@ -641,26 +641,31 @@
   font-size: var(--fs-text);
 }
 
+/* Correcting a payment: two lines (owner's pick «Β», 2026-11-30) — the day,
+   then the amount with ✓ / ✕ beside it, each with its small label. */
 .paymentRowEditing {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
   gap: 0.375rem;
-  padding: 0.375rem 0.5rem;
+  padding: 0.5rem;
   border-radius: var(--radius-sm);
   background: var(--color-background-secondary);
 }
 
-/* The date control takes what is left; the amount keeps a fixed, readable
-   width so the two never collapse into each other on a phone. */
-.paymentRowEditing > :first-child {
-  flex: 1 1 130px;
-  min-width: 0;
+.paymentEditLabel {
+  font-size: var(--fs-small);
+  color: var(--text-2);
 }
 
-.paymentAmountField {
-  width: 108px;
-  flex-shrink: 0;
+.paymentEditAmount {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+}
+
+.paymentEditAmount > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .paymentDate {
