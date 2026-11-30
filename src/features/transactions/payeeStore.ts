@@ -1,4 +1,5 @@
 import { cleanLine, textKey } from "../../shared/utils/cleanText";
+import { matchesQuery, searchQuery } from "../../shared/utils/search";
 
 // The payee list the user maintains by hand: add, rename, delete. Kept as a
 // plain ordered array of names so it can live on the user document — a list
@@ -99,15 +100,24 @@ export function payeeMatch(name: string, query: string): [number, number] | null
 /**
  * Narrows the list to what is typed. A prefix match outranks a match in the
  * middle, so typing "sh" puts "Shell" above "Fresh Market". An empty query
- * returns everything. Case and accents don't count.
+ * returns everything. The app's one search rule (`shared/utils/search.ts`):
+ * case and accents don't count, and a name typed in the other alphabet
+ * («kafes» for «Καφές») is found too — after the letter-for-letter hits.
  */
 export function filterPayees(payees: string[], query: string): string[] {
-  if (!foldQuery(query)) return payees;
+  const search = searchQuery(query);
+  if (search.blank) return payees;
 
+  // 0 = starts with it, 1 = holds it, 2 = sounds like it (Greeklish).
+  const rank = (name: string): number => {
+    const at = payeeMatch(name, query)?.[0];
+    if (at !== undefined) return at === 0 ? 0 : 1;
+    return matchesQuery(name, search) ? 2 : -1;
+  };
   return payees
-    .map((name, index) => ({ name, at: payeeMatch(name, query)?.[0] ?? -1, index }))
-    .filter((r) => r.at !== -1)
-    .sort((a, b) => (a.at === 0 ? 0 : 1) - (b.at === 0 ? 0 : 1) || a.index - b.index)
+    .map((name, index) => ({ name, rank: rank(name), index }))
+    .filter((r) => r.rank !== -1)
+    .sort((a, b) => a.rank - b.rank || a.index - b.index)
     .map((r) => r.name);
 }
 

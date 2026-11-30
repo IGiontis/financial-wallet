@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
-import { Input } from "reactstrap";
+import { SearchInput } from "../../shared/components/SearchInput";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { Category } from "../../shared/types/IndexTypes";
 import { categoryLabel } from "../../shared/utils/categories";
-import { normalizeCategoryName } from "../../shared/utils/categoryNames";
+import { matchesQuery, searchQuery } from "../../shared/utils/search";
 import NewCategoryButton from "./NewCategoryButton";
 import { settingsTabPath } from "../settings/settingsTabs";
 import styles from "./css/CategoryPicker.module.css";
@@ -50,23 +50,17 @@ export default function CategoryPicker({ categories, value, type, onChange, inva
   const [query, setQuery] = useState("");
 
   const visible = useMemo(() => {
-    const needle = normalizeCategoryName(query);
+    const search = searchQuery(query);
     return categories
       .filter((c) => c.type === type)
-      .filter((c) => !needle || normalizeCategoryName(categoryLabel(c.name, t)).includes(needle) || normalizeCategoryName(c.name).includes(needle))
+      .filter((c) => matchesQuery([categoryLabel(c.name, t), c.name], search))
       .sort((a, b) => categoryLabel(a.name, t).localeCompare(categoryLabel(b.name, t)));
   }, [categories, type, query, t]);
 
   return (
     <div className={invalid ? styles.wrapInvalid : undefined}>
       <div className="d-flex gap-2 mb-2 align-items-center">
-        <Input
-          bsSize="sm"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t("categories.filterPlaceholder")}
-          aria-label={t("categories.filterPlaceholder")}
-        />
+        <SearchInput size="sm" block value={query} onChange={setQuery} placeholder={t("categories.filterPlaceholder")} />
         {manage === "link" ? (
           <Link to={settingsTabPath("data")} className="small text-nowrap flex-shrink-0">
             {t("categories.manageLink")}

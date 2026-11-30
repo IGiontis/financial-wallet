@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Input } from "reactstrap";
+import { SearchInput } from "../../../shared/components/SearchInput";
 import { useTranslation } from "react-i18next";
 import { useNarrowScreen } from "../../../shared/hooks/useNarrowScreen";
 import { FiCheck, FiPlus, FiX } from "react-icons/fi";
@@ -305,19 +306,18 @@ export function PayeeInput({ value, payees, invalid, placeholder, disabled, onCh
             <div className={styles.sheetSearch}>
               {/* Not focused on open: the keyboard would cover the list the
                   sheet exists to show. It comes up when the box is tapped. */}
-              <Input
-                type="search"
-                autoComplete="off"
+              <SearchInput
+                block
                 placeholder={t("transactions.payeeSearch")}
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={setSearch}
                 onKeyDown={(e) => {
                   if (e.key !== "Enter") return;
                   e.preventDefault();
                   if (matches.length > 0) commit(matches[0]);
                   else if (search.trim()) commit(search.trim());
                 }}
-                aria-label={t(wording.field)}
+                ariaLabel={t(wording.field)}
               />
             </div>
 

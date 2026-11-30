@@ -1,10 +1,33 @@
 /* The sign of the money at the end of an amount field (`MoneyInput`): a grey
-   cell that belongs to the field — it never wraps away from the number, and it
-   reads as a unit, not as something to type into. The neutral chip ground of
-   the app, so it is grey in both colourways and both modes. */
+   cell that belongs to the field and reads as a unit, not as something to type
+   into. The neutral chip ground of the app, so it is grey in both colourways
+   and both modes. */
 
+/* The group WRAPS so a feedback line (`FormFeedback`, a full-width child) drops
+   UNDER the field. With `nowrap` it stayed in the row — even empty, as it is
+   while only the spend check refuses — and squeezed the number to nothing
+   (owner, 2026-11-30: «μικραίνει φουλ το πεδίο»). The number and its cells
+   still never part: the input's basis is Bootstrap's 1%, so they always fit
+   one row; only the 100%-wide feedback breaks. */
 .group {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+}
+
+/* …and a feedback with nothing to say takes no room at all. */
+.group > :global(.invalid-feedback):empty {
+  display: none;
+}
+
+/* A refused amount says why in the line under it; the red frame marks the
+   field. Bootstrap's «!» inside the box took 2.25rem of a half-width field and
+   hid the very figure that has to be corrected. */
+.group > :global(.form-control.is-invalid) {
+  background-image: none;
+  padding-right: 0.75rem;
+}
+
+.group:global(.input-group-sm) > :global(.form-control.is-invalid) {
+  padding-right: 0.5rem;
 }
 
 .sign {
@@ -14,4 +37,18 @@
   color: var(--on-neutral-soft);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+/* The last cell of the ROW keeps its round end when a feedback line follows it
+   (Bootstrap squares every child that is not the group's last). */
+.group > :global(.input-group-text):has(+ :global(.invalid-feedback)),
+.group > :global(.input-group-text):has(+ :global(.valid-feedback)) {
+  border-top-right-radius: var(--bs-border-radius);
+  border-bottom-right-radius: var(--bs-border-radius);
+}
+
+.group:global(.input-group-sm) > :global(.input-group-text):has(+ :global(.invalid-feedback)),
+.group:global(.input-group-sm) > :global(.input-group-text):has(+ :global(.valid-feedback)) {
+  border-top-right-radius: var(--bs-border-radius-sm);
+  border-bottom-right-radius: var(--bs-border-radius-sm);
 }

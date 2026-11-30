@@ -115,7 +115,7 @@ describe("the payment wizard, on a bill with something overdue", () => {
     render(<MarkPaidModal bill={bill} isSaving={false} onClose={() => {}} onConfirm={() => {}} />);
     await userEvent.click(screen.getByRole("button", { name: /Next/ }));
   };
-  const amount = () => Number((screen.getByRole("spinbutton") as HTMLInputElement).value);
+  const amount = () => Number((screen.getByPlaceholderText("0,00") as HTMLInputElement).value);
   const toWhen = () => userEvent.click(screen.getByRole("button", { name: /Next/ }));
   const period = () => (screen.getByRole("combobox") as HTMLSelectElement).value;
 
@@ -203,9 +203,9 @@ describe("paying a bill, step by step", () => {
     expect(screen.queryByRole("button", { name: /Mark as paid|Confirm/i })).toBeNull();
     // The card step opens the wizard: the app's own picker, asking where the money came from.
     expect(screen.getByText(/Where did the money come from/)).toBeInTheDocument();
-    expect(screen.queryByRole("spinbutton")).toBeNull();
+    expect(screen.queryByPlaceholderText("0,00")).toBeNull();
     await next();
-    expect(screen.getByRole("spinbutton")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("0,00")).toBeInTheDocument();
     await next();
     await next();
     expect(screen.getByRole("button", { name: "Mark as paid" })).toBeInTheDocument();

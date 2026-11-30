@@ -48,7 +48,7 @@ async function saveWithNote(lock: LockState) {
   await user.click(screen.getByRole("button", { name: i18n.t("common.next") }));
   // Straight to the details: no card step for money that follows the debt.
   expect(screen.queryByText("card picker")).not.toBeInTheDocument();
-  expect(screen.getByRole("spinbutton")).toBeDisabled();
+  expect(screen.getByPlaceholderText("0,00")).toBeDisabled();
   expect(screen.getByRole("link", { name: /Changed from Debts/ })).toBeInTheDocument();
 
   await user.type(screen.getByPlaceholderText(i18n.t("common.optionalNote")), "lift pass");

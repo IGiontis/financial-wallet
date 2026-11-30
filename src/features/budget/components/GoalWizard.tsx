@@ -79,7 +79,6 @@ export function GoalTargetStep({ form, partsField, withDeadline, formatCurrency 
                 required
                 name="targetAmount"
                 min={1}
-                step={1}
                 placeholder="0"
                 currency={baseCurrency}
                 value={values.targetAmount}

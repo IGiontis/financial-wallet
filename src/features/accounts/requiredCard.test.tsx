@@ -83,10 +83,10 @@ describe("a new transaction", () => {
 
     await user.click(within(dialog).getByRole("button", { name: "Next" }));
     expect(within(dialog).getByText(OUT)).toBeInTheDocument();
-    expect(within(dialog).queryByRole("spinbutton")).toBeNull();
+    expect(within(dialog).queryByPlaceholderText("0,00")).toBeNull();
 
     await user.click(within(dialog).getByRole("button", { name: "Revolut" }));
-    await user.type(within(dialog).getByRole("spinbutton"), "12");
+    await user.type(within(dialog).getByPlaceholderText("0,00"), "12");
     await user.type(within(dialog).getByLabelText("Payee"), "Lidl");
     await user.click(within(dialog).getByRole("button", { name: i18n.t("transactions.reviewBtn") }));
     // The review names the card.
@@ -109,7 +109,7 @@ describe("a new transaction", () => {
     await user.click(within(dialog).getByRole("button", { name: "pick groceries" }));
     expect(within(dialog).getByRole("button", { name: "Cash", pressed: true })).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Next" }));
-    await user.type(within(dialog).getByRole("spinbutton"), "5");
+    await user.type(within(dialog).getByPlaceholderText("0,00"), "5");
     await user.type(within(dialog).getByLabelText("Payee"), "Kiosk");
     await user.click(within(dialog).getByRole("button", { name: i18n.t("transactions.reviewBtn") }));
     await user.click(within(dialog).getByRole("button", { name: i18n.t("transactions.confirmAndSave") }));
@@ -185,7 +185,7 @@ describe("paying a bill", () => {
     await user.click(within(dialog).getByRole("button", { name: "Revolut" }));
     // Then the amount, then the day.
     await user.click(within(dialog).getByRole("button", { name: /Next/ }));
-    expect(within(dialog).getByRole("spinbutton")).toBeInTheDocument();
+    expect(within(dialog).getByPlaceholderText("0,00")).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: /Next/ }));
     await user.click(within(dialog).getByRole("button", { name: /Next/ }));
     expect(within(dialog).getByRole("group", { name: "What will happen" })).toHaveTextContent("Revolut");
@@ -225,7 +225,7 @@ describe("an income that arrived", () => {
     const dialog = screen.getByRole("dialog");
     // WHERE before HOW MUCH: the account it came into is asked above the amount.
     const where = within(dialog).getByRole("radiogroup", { name: i18n.t("incomes.arrived.where") });
-    expect(where.compareDocumentPosition(within(dialog).getByRole("spinbutton")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(where.compareDocumentPosition(within(dialog).getByPlaceholderText("0,00")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // Neither place is ticked.
     expect(within(dialog).queryAllByRole("radio", { checked: true })).toHaveLength(0);
     expect(within(dialog).queryByText(IN)).toBeNull();
@@ -270,7 +270,7 @@ describe("a repayment", () => {
     await user.click(within(dialog).getByRole("button", { name: "Revolut" }));
     // Then the amount (100 suggested) and the day, then the check.
     await user.click(within(dialog).getByRole("button", { name: /Next/ }));
-    expect(within(dialog).getByRole("spinbutton")).toHaveValue(100);
+    expect(within(dialog).getByPlaceholderText("0,00")).toHaveValue("100");
     await user.click(within(dialog).getByRole("button", { name: /Next/ }));
     await user.click(within(dialog).getByRole("button", { name: /Next/ }));
     await user.click(within(dialog).getByRole("button", { name: "Save" }));

@@ -200,22 +200,38 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 - `src/shared/components/RequiredMark.tsx` — `<Label>{t(..)}<RequiredMark /></Label>` on required fields only
   (field carries `aria-required`). Never a typed «*». Styles: `src/shared/components/css/RequiredMark.module.css`.
 - `src/shared/components/SearchInput.tsx` — the one search field (icon, clear ×): `value`, `onChange`,
-  `size="sm"`, `block`. Styles: `src/shared/components/css/SearchInput.module.css`.
+  `size="sm"`, `block`, `onKeyDown` (Enter picks the first hit in a picker). EVERY search box is this one —
+  pages, the category picker, the payee sheet. Styles: `src/shared/components/css/SearchInput.module.css`.
+- `src/shared/utils/search.ts` — THE search rule (owner, 2026-11-30): `matchesQuery(name | names[], query)`,
+  `searchQuery(query)` to fold a query once for a long list. Case, accents, final ς and spaces aside, AND
+  Greeklish across alphabets («sklav» finds «Σκλαβενίτης», «σελ» finds «Shell»; within one alphabet the
+  letters decide, and the sound route needs two sounds). Every list a search box filters goes through it —
+  `search.test.ts` fails on a bare `toLowerCase().includes(query)`. The transactions search builds on it
+  (`transactionFilter.matchesSearch`); the payee suggestions rank letter hits first, sound hits after
+  (`payeeStore.filterPayees`).
+- `src/shared/components/DecimalInput.tsx` — EVERY box a number with decimals is typed into (owner,
+  2026-11-30, SOS: an iPhone could not type «3,44»): a text box with the decimal keypad that takes «,» and
+  «.» alike, keeps on screen what was typed and hands the form the figure with a dot. Never the browser's
+  `type="number"` for decimals (iOS refuses the comma) — `DecimalInput.test.tsx` scans for it. `allowNegative`
+  where a figure may be below zero. Whole numbers (months, days, instalments) keep `type="number"`.
 - `src/shared/components/MoneyInput.tsx` — `MoneyInput`: EVERY box an amount of money is typed into
   (owner, 2026-11-26). An `InputGroup`: the number, and at its END a grey cell with the currency's SIGN
   («€», «$», «£»; the code on hover). **`currency` = the currency the figure is TYPED in**, not the one on
   screen: leave it out for the display currency (then convert with `convertToBase`, reference
   `AddTransactionModal`); pass `currency={baseCurrency}` where the form stores what is typed as it is
-  (bank readings, debts, transfers, goals' target, planner lines). `onChange` hands back the typed TEXT —
-  a Formik number field stores `v === "" ? "" : Number(v)`, as Formik's own `handleChange` did. A
+  (bank readings, debts, transfers, goals' target, planner lines). `onChange` hands back the figure as text
+  with a DOT whichever mark was typed (`DecimalInput`) — a Formik number field stores
+  `v === "" ? "" : Number(v)`. A
   `FormFeedback` (or an extra cell such as «από 500 €» / «/μήνα») goes in as `children`, so it stays a
-  sibling of the input. `min` (0.01; `0` where zero is allowed; `null` for none), `step`, `type="text"` for
-  a field read with `parseAmount` («1.234,56»; no min/step, no autofill), `size="sm"`, `ariaLabel` when no
+  sibling of the input. `min` (0.01; `0` where zero is allowed; `null` for none — then a minus can be typed; the
+  FORM checks the figure), `type="text"` for a field read with `parseAmount` («1.234,56», no autofill), `size="sm"`, `ariaLabel` when no
   `<Label for>` names it, `onFocus`, `className` (the group) / `inputClassName` / `inputStyle` (the input).
   **Never a currency in a label («Ποσό (EUR)» broke onto two lines on a phone), never a hand-made currency
-  `InputGroupText`** — `MoneyInput.test.tsx` scans the `.tsx` files for both. Not yet on it: the compact
-  grids `GoalPartsEditor` (from/to columns 4.5rem wide) and the inline payment edit in `BillDetailModal`
-  (108px), and `bills/MarkPaidModal` (being rebuilt). Styles: `src/shared/css/MoneyInput.module.css`.
+  `InputGroupText`** — `MoneyInput.test.tsx` scans the `.tsx` files for both. Not yet on it (no currency
+  cell, but `DecimalInput` inside): the compact grids `GoalPartsEditor` (from/to columns 4.5rem wide) and the
+  inline payment edit in `BillDetailModal` (108px). The group WRAPS so its feedback line drops under the
+  number (an empty one takes no room) and an invalid box shows no «!» icon — it hid the figure
+  (2026-11-30). Styles: `src/shared/css/MoneyInput.module.css`.
 - `src/shared/utils/currency.ts` — THE currency sign: `currencySymbol(code)` → «€» / «$» / «£» for an input's
   suffix or a decorative money sign (`useCurrencyConverter().symbol` = the display currency's);
   `currencyLabel` (Settings picker); `MONEY_MARKS` (strip signs/codes before parsing, used by `parseAmount`).

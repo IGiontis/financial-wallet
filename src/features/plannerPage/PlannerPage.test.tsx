@@ -230,7 +230,7 @@ describe("the pay-day sheet", () => {
     await userEvent.click(screen.getByRole("button", { name: /^Until payday: .*details$/ }));
 
     expect(screen.getByText("Scenario: your own figure")).toBeInTheDocument();
-    expect(screen.getByRole("spinbutton", { name: "If you had" })).toHaveValue(1500);
+    expect(screen.getByRole("textbox", { name: "If you had" })).toHaveValue("1500");
     expect(screen.getByText("The Overview shows €94.35, with the money you have.")).toBeInTheDocument();
     // The mockup's scenario: 1.500 − 905,65 = 594,35, ≈19,81 a day over 30 days.
     expect(Math.round((1500 - 905.65) * 100) / 100).toBe(594.35);
@@ -401,7 +401,7 @@ describe("the incomes, from «Έσοδα»", () => {
     // October's rent, 400 by default — 380 this time.
     sheet = screen.getByRole("dialog");
     const amount = within(sheet).getByLabelText(/How much arrived/);
-    expect(amount).toHaveValue(400);
+    expect(amount).toHaveValue("400");
     await userEvent.clear(amount);
     await userEvent.type(amount, "380");
     await userEvent.click(within(sheet).getByRole("button", { name: /Next/ }));
@@ -705,7 +705,7 @@ describe("a budget line with categories", () => {
     // It opens on how often the line comes round; the amount is the next step.
     expect(screen.getByRole("radio", { name: /^Every month/ })).toHaveAttribute("aria-checked", "true");
     await userEvent.click(screen.getByRole("button", { name: /Next/ }));
-    expect(screen.getByLabelText("Amount each month")).toHaveValue(300);
+    expect(screen.getByLabelText("Amount each month")).toHaveValue("300");
   });
 
   it("leaves a line with no categories opening straight on its editor", async () => {

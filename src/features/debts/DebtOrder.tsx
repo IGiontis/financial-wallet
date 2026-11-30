@@ -45,7 +45,7 @@ export function DebtOrder({ debts, formatCurrency }: { debts: DebtWithStatus[]; 
       <div className={styles.extra}>
         <span className={styles.extraLabel}>{t("debtOrder.extra")}</span>
         {/* The debts' figures are in the base currency, and so is what is added to them. */}
-        <MoneyInput size="sm" className={styles.extraField} min={0} step={10} currency={baseCurrency} value={extra} onChange={setExtra} placeholder="100" ariaLabel={t("debtOrder.extra")}>
+        <MoneyInput size="sm" className={styles.extraField} min={0} currency={baseCurrency} value={extra} onChange={setExtra} placeholder="100" ariaLabel={t("debtOrder.extra")}>
           <InputGroupText>{t("debts.perMonthSuffix")}</InputGroupText>
         </MoneyInput>
       </div>

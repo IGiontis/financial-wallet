@@ -39,6 +39,7 @@ import { DeleteButton } from "../../../shared/components/DeleteButton";
 import { isDebtTransfer } from "../../../shared/utils/moneyModel";
 import { computeFilterTotals } from "../filterTotals";
 import { categoryChoices, matchesSearch, type CategoryChoice } from "../transactionFilter";
+import { searchQuery as foldSearch } from "../../../shared/utils/search";
 import { useSearchNames } from "../hooks/useSearchNames";
 import { TransactionsCalendarTab } from "../components/TransactionsCalendarTab";
 import { findCategory } from "../../../shared/utils/categories";
@@ -597,10 +598,11 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
     const chosen = categoryChoiceList.find((c) => c.value === selectedCategory);
     // Investment records are shown under «Investments» (`resolveCategory`); the choice holding it keeps them.
     const keepsInvestments = !!chosen && categories.some((c) => c.name === "Investments" && chosen.ids.includes(c.id));
+    const search = foldSearch(debouncedSearch);
     return transactionsWithDates
       .filter(({ tx, date }) => {
         // What the row shows is what it is found by: its category's name, a business's name, «Κέρδος».
-        const matchSearch = matchesSearch(tx, debouncedSearch, resolveCategory(tx, categories), searchNames);
+        const matchSearch = matchesSearch(tx, search, resolveCategory(tx, categories), searchNames);
         const matchCat =
           selectedCategory === "all" ||
           (selectedCategory === "income" && tx.type === "income" && !tx.transferId) ||

@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
-import { Button, Input, InputGroup, InputGroupText } from "reactstrap";
+import { DecimalInput } from "../../shared/components/DecimalInput";
+import { Button, InputGroup, InputGroupText } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { FiArrowDownLeft, FiArrowUpRight, FiEdit2, FiGift, FiMoreHorizontal, FiPlus, FiRotateCcw, FiSlash, FiX } from "react-icons/fi";
 import { differenceInCalendarMonths } from "date-fns";
@@ -53,7 +54,7 @@ function PayMore({ debt, formatCurrency }: { debt: DebtWithStatus; formatCurrenc
     <div className={styles.payMore}>
       <div className={styles.payMoreHead}>{t("debts.payMoreTitle")}</div>
       {/* The debt's own figures are in the base currency, and so is what is added to them. */}
-      <MoneyInput size="sm" className={styles.payMoreField} min={0} step={10} currency={baseCurrency} value={extra} onChange={setExtra} placeholder="100" ariaLabel={t("debts.payMoreTitle")}>
+      <MoneyInput size="sm" className={styles.payMoreField} min={0} currency={baseCurrency} value={extra} onChange={setExtra} placeholder="100" ariaLabel={t("debts.payMoreTitle")}>
         <InputGroupText>{t("debts.perMonthSuffix")}</InputGroupText>
       </MoneyInput>
 
@@ -166,14 +167,11 @@ function RateWatch({ debt, formatCurrency, locale }: { debt: DebtWithStatus; for
       <div className={styles.rateIndex}>
         <span className={styles.rateIndexLabel}>{t("debts.baseRate")}</span>
         <InputGroup size="sm" style={{ width: 120 }}>
-          <Input
-            type="number"
-            min={0}
-            step="0.01"
-            inputMode="decimal"
+          <DecimalInput
+            allowNegative
             value={index}
-            onChange={(e) => {
-              setIndex(e.target.value);
+            onChange={(v) => {
+              setIndex(v);
               setTypedOnce(true);
             }}
             aria-label={t("debts.baseRate")}

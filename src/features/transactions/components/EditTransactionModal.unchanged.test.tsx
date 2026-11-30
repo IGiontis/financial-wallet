@@ -59,7 +59,7 @@ describe("editing a transaction — No change, no Save", () => {
 
   it("3.5 typed as 3.50 and a note with a trailing space are no change", async () => {
     const { user } = await openDetails();
-    const amount = screen.getByRole("spinbutton");
+    const amount = screen.getByPlaceholderText("0,00");
     await user.clear(amount);
     await user.type(amount, "3.50");
     await user.type(notes(), " ");
@@ -86,7 +86,7 @@ describe("editing a transaction — No change, no Save", () => {
 
   it("saves a real change once", async () => {
     const { user, onSubmit } = await openDetails();
-    const amount = screen.getByRole("spinbutton");
+    const amount = screen.getByPlaceholderText("0,00");
     await user.clear(amount);
     await user.type(amount, "3.8");
     await user.click(reviewButton());

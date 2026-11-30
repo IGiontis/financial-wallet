@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Modal, ModalHeader, ModalBody, ModalFooter, Button, Badge, Input, InputGroup, Row, Col } from "reactstrap";
+import { DecimalInput } from "../../shared/components/DecimalInput";
+import { Modal, ModalHeader, ModalBody, ModalFooter, Button, Badge, InputGroup, Row, Col } from "reactstrap";
 import { DialogFooter } from "../../shared/components/DialogFooter";
 import { useTranslation } from "react-i18next";
 import { toneChip } from "../../shared/utils/tone";
@@ -324,13 +325,9 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
                   <div key={p.id} id={`payment-${p.id}`} className={`${styles.paymentRowEditing} ${focusedPayment === p.id ? styles.paymentRowFocused : ""}`}>
                     <DateField small happened value={editing.date} onChange={(date) => setEditing({ ...editing, date })} invalid={!!dateError} />
                     <InputGroup size="sm" className={styles.paymentAmountField}>
-                      <Input
-                        type="number"
-                        min={0}
-                        step="0.01"
-                        inputMode="decimal"
+                      <DecimalInput
                         value={editing.amount}
-                        onChange={(e) => setEditing({ ...editing, amount: e.target.value })}
+                        onChange={(amount) => setEditing({ ...editing, amount })}
                         aria-label={t("common.amount")}
                       />
                     </InputGroup>

@@ -1,4 +1,5 @@
 import { FormGroup, Label, Input, FormFeedback, Row, Col } from "reactstrap";
+import { DecimalInput } from "../../shared/components/DecimalInput";
 import { useTranslation } from "react-i18next";
 import type { FuelType } from "../../shared/types/IndexTypes";
 import { localeUpperCase } from "../../shared/utils/upperCase";
@@ -104,7 +105,6 @@ export function FuelDetailsPanel({ fuelType, pricePerUnit, quantity, odometer, p
             <MoneyInput
               required
               min={0.001}
-              step={0.001}
               placeholder="0,000"
               value={pricePerUnit}
               onChange={(v) => setFieldValue("pricePerUnit", v === "" ? "" : Number(v))}
@@ -120,14 +120,11 @@ export function FuelDetailsPanel({ fuelType, pricePerUnit, quantity, odometer, p
             <Label style={{ fontSize: "var(--fs-text)", fontWeight: 500 }}>{t("transactions.quantityFilled", { unit })}
               <RequiredMark />
             </Label>
-            <Input
-              type="number"
+            <DecimalInput
               aria-required
-              min={0.01}
-              step={0.01}
-              placeholder="0.00"
+              placeholder="0,00"
               value={quantity}
-              onChange={(e) => setFieldValue("quantity", e.target.value === "" ? "" : Number(e.target.value))}
+              onChange={(v) => setFieldValue("quantity", v === "" ? "" : Number(v))}
               onBlur={() => setFieldTouched("quantity", true)}
               invalid={!!(touched.quantity && errors.quantity)}
             />

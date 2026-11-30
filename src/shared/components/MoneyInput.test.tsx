@@ -60,20 +60,35 @@ describe("MoneyInput", () => {
     expect(label.textContent).toBe("Amount");
     expect(screen.getByLabelText("Amount")).toHaveAttribute("id", "amount");
     // The sign is not part of the field's accessible name.
-    expect(screen.getByRole("spinbutton", { name: "Amount" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Amount" })).toBeInTheDocument();
   });
 
-  it("hands back what was typed, as text, and keeps the field's own settings", () => {
+  it("hands back the figure with a dot, whichever separator was typed, and keeps the field's own settings", () => {
     const onChange = vi.fn();
     field({ onChange, min: 0, required: true, autoFocus: true });
     const input = screen.getByLabelText("Amount");
     fireEvent.change(input, { target: { value: "12.5" } });
-    expect(onChange).toHaveBeenCalledWith("12.5");
-    expect(input).toHaveAttribute("type", "number");
-    expect(input).toHaveAttribute("min", "0");
-    expect(input).toHaveAttribute("step", "0.01");
+    expect(onChange).toHaveBeenLastCalledWith("12.5");
+    // SOS 2026-11-30: an iPhone's Greek keypad types a comma.
+    fireEvent.change(input, { target: { value: "3,44" } });
+    expect(onChange).toHaveBeenLastCalledWith("3.44");
+    // (That «3,44» stays on screen as typed is `DecimalInput`'s own test.)
+    // Never the browser's number box, which iOS refuses the comma in.
+    expect(input).toHaveAttribute("type", "text");
+    expect(input).toHaveAttribute("inputmode", "decimal");
     expect(input).toHaveAttribute("aria-required", "true");
     expect(input).toHaveFocus();
+  });
+
+  it("takes a minus only where the form allows a figure below zero", () => {
+    const onChange = vi.fn();
+    const { unmount } = field({ onChange });
+    fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "-5" } });
+    expect(onChange).not.toHaveBeenCalled();
+    unmount();
+    field({ onChange, min: null });
+    fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "-5" } });
+    expect(onChange).toHaveBeenLastCalledWith("-5");
   });
 
   it("as free text (read with parseAmount) has no min or step and no autofill", () => {

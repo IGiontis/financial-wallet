@@ -150,7 +150,7 @@ describe("the Incomes page", () => {
     const sheet = await screen.findByRole("dialog");
     const amount = within(sheet).getByLabelText(/Πόσα ήρθαν/);
     // The mean of the last three, (320 + 340 + 300) / 3.
-    expect(amount).toHaveValue(320);
+    expect(amount).toHaveValue("320");
     expect(within(sheet).getByRole("radio", { name: /Μετρητά/ })).toHaveAttribute("aria-checked", "true");
     expect(within(sheet).getByRole("radio", { name: "Σεπ" })).toHaveAttribute("aria-checked", "true");
 
@@ -562,7 +562,7 @@ describe("an empty page", () => {
     // The amount is the next step's, already filled in.
     await userEvent.click(within(sheet).getByRole("button", { name: /Επόμενο/ }));
     // («Αλλάζει το ποσό;» starts on «Ναι», so the field reads «Εκτιμώμενο ποσό».)
-    expect(within(sheet).getByRole("spinbutton")).toHaveValue(1450);
+    expect(within(sheet).getByPlaceholderText("0,00")).toHaveValue("1450");
     expect(api.saveWorkspaceValue).not.toHaveBeenCalledWith("u1", "incomes", expect.anything());
   });
 

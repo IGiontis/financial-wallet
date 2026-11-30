@@ -95,7 +95,7 @@ this file disagree, ask him — one of them is a bug.
 - **THE UPGRADE, addendum (owner, 2026-11-26): one place for buttons, one place for motion, one dial
   for roundness.** (a) **`src/shared/buttons/`** — every button is an INTENT, never a colour:
   `<ActionButton intent="save|edit|cancel|back|next|delete|confirm|add|danger-soft|link">`
-  (+ `DeleteButton`, `AddButton` folded in). Pages say what it DOES; the folder decides colour,
+  (+ `DeleteButton`, `AddButton` folded in). Pages say what it DOES; the folder decides colour, SIZE (one fixed set: `size="sm|md|lg"` plus `iconOnly` — owner 2026-11-27, «κουμπιά σε όλα τα μεγέθη, γραμμένα μία φορά»; one button with a size switch, never a separate button per size),
   radius, icon slot, loading/disabled state, press feel. Today there are 118 `primary` + 118
   `secondary` raw Reactstrap buttons and 2 shared ones — that is the drift. A design-lint test
   forbids a raw `<Button color=…>` outside the folder (existing ones migrate in P1, a codemod).
@@ -140,7 +140,7 @@ this file disagree, ask him — one of them is a bug.
   keyframe or colour outside the kit folders.
 - **THE UPGRADE, addendum 3 (owner, 2026-11-26): docs hygiene, guards, and «actions wait for their data».**
   (a) **Docs are overwritten, not appended** (rule now in CLAUDE.md): topic-keyed entries, one ACTIVE per key,
-  replaced text goes to `docs/archive/DECISIONS_HISTORY.md`, a test fails on two active entries for one key;
+  replaced text goes to `docs/archive/DECISIONS_HISTORY-<year>.md`, a test fails on two active entries for one key;
   this file (444 lines, 22 «Don't»s) is migrated to that shape in P1. (b) **Guards are tests and hooks, not more
   prose:** design-lint tests plus a Claude Code `PostToolUse` hook that runs the lint on every edited CSS/TSX file,
   so an agent sees the violation in the same turn; md guards only point at them. (c) **An action declares its data**
@@ -166,7 +166,7 @@ this file disagree, ask him — one of them is a bug.
   the header rules 1/2/8 rewritten twice). Per file: **COMPONENTS / PROJECT_MAP / DATABASE / DATA_FLOW /
   ARCHITECTURE** are descriptions of NOW — rewritten in place, never a «was/now» note; **ui.md** — one rule
   per topic key, rewritten in place; **DECISIONS** — topic-keyed, one ACTIVE per key, the rest to
-  `docs/archive/DECISIONS_HISTORY.md`. The cleanup is a P1 task, run BEFORE any build: a read-only agent
+  `docs/archive/DECISIONS_HISTORY-<year>.md`. The cleanup is a P1 task, run BEFORE any build: a read-only agent
   lists, per file, every statement the code no longer matches (checked against the code, not the other
   docs), a second pass deletes only what is proven stale and reports what it is unsure of. A test
   (`docs.stale.test.ts`) keeps a list of retired terms (`AddHeader`, `wash-*`, `stepNow` …) and fails if
@@ -435,42 +435,17 @@ this file disagree, ask him — one of them is a bug.
   «Ημερολόγιο συναλλαγών», 2026-11-12).
 - **320px: page tabs scroll sideways** rather than wrap (2026-11-12, "leave it").
 
-## Demo backlog (one demo pass, ALWAYS the last task after all others — owner, 2026-11-14)
+- **[search:rule] Every search finds the same way** (owner, 2026-11-30: «όλα τα search μας να είναι ίδια» —
+  some boxes ignored accents, none took Greeklish): one rule, `shared/utils/search.ts` — case, accents and
+  spaces aside, and a name written in the other alphabet («sklav» → «Σκλαβενίτης»). One box, `SearchInput`,
+  everywhere. Greeklish is heard only ACROSS alphabets, so «shell» does not find «Shelter» (my call while
+  building — tell him if he finds a search too loose or too strict).
+- **[input:decimal] «3,44» and «3.44» both work in every number box** (owner, 2026-11-30, SOS — a friend's
+  iPhone PWA would not take the comma or the dot): decimals are typed in a text box with the decimal keypad
+  (`DecimalInput`), never the browser's number box. An invalid amount shows only the red frame and the line
+  under it, no «!» inside the box — the icon and an empty feedback squeezed the figure out of sight (he
+  reported it the same day).
 
-Real-user changes first; the public demo is updated in ONE batch later, to save tokens. Each
-change that the demo doesn't show yet adds a line here:
+## Demo backlog
 
-- Guided tour: cover the new pages (Δουλειά, Δικαιούχοι & κατηγορίες, transactions calendar,
-  Τράπεζες), 1–2 steps per page.
-- «Νέο κλείσιμο» (`/business/new`, 2026-11-16): works with the demo's two businesses as they
-  are; the tour does not show it yet.
-- Forms reordered WHERE before HOW MUCH, yes/no on «Ναι», goal icon one emoji (2026-11-16): the
-  demo runs them as they are; check the tour's form previews/steps still read in the new order.
-- Debts «Ζυγαριά» + person/loan pages + archive delete (2026-11-17): the demo runs them as they are
-  (same `debts` data); `useHealDebtCash`/`deleteClosedDebts` go through the facade. In the pass: a
-  closed debt or two in the fixtures so «Αρχείο» is not empty, a bank loan for its own row/page,
-  and tour steps for the balance bar, a person page and «Ενέργειες».
-- Payees grid, categories in three columns, business «Μέρες» grid, the wizard's «Βήμα 2/5 · …» line on
-  phones (2026-11-17): the demo shows them as they are (same components); the demo's categories are
-  mostly expense ones, so the «Και τα δύο» column is short — consider a couple of two-way ones in the pass.
-- Bills date strip (one card per bill, 2026-11-17) + density, views 7 → 3, the bill sheet's «Ενέργειες» step, no link tabs on Bills/Incomes
-  (2026-11-17): the demo runs them as they are (same `bills` data). In the pass: a late bill, a variable one
-  with a range and a paused one in the fixtures so every tag and the red day show; tour steps that pointed at
-  the old views or the link tabs («Πληρωμές» tab) need re-pointing at the sidebar / the view switch.
-- Shared page header card (`PageHeader`, 2026-11-19): the demo runs it as it is — no fixture or facade data is
-  involved, every page simply draws the same card now. In the pass: the guided tour's steps that point at a
-  page's title or its tabs («overview-tabs», «goal-views», the tabs of Δουλειά and Χρέη) now sit INSIDE the
-  header card, so each highlight box covers the card — check each step's anchor and wording, and that the
-  tour's own «+» steps still find the «+» (unmoved, still first on the left). `/transactions` gained a real
-  title header and lost the «+» that sat beside its search field: a tour step pointing at that «+» must move
-  to the header's.
-- Sidebar sections + bills card foot (2026-11-24): «Ημερολόγιο» became a parent («Ημερολόγιο» `/calendar` ·
-  «Ημερολόγιο συναλλαγών» `/calendar/transactions`) and «Δικαιούχοι & κατηγορίες» its own entry («Δικαιούχοι»
-  `/names/payees` · «Κατηγορίες» `/names/categories`); the bills «Κανονικό» card gained a foot of two date
-  blocks («Προηγούμενος» · «Επόμενος»). The demo runs all of it as it is — no fixture or facade data is
-  involved, and the old addresses redirect. In the pass: the tour's planned steps for the names page and the
-  transactions calendar (first backlog line) must point at the NEW addresses, not `/transactions/names` /
-  `/transactions/calendar`; and a fixture bill with no payment history would show the foot's «—» case.
-- Card ink, wizard rail, dialog heights (2026-11-24): the bank cards' lettering, the wizard steps' words on a
-  phone, `AccountModal` no longer fullscreen and the taller category grid are all plain UI — the demo draws
-  them with the data it already has. Nothing to add in the pass.
+Moved to `docs/ROADMAP.md`, section 9 (2026-11-28) — the demo pass stays ALWAYS the last task.

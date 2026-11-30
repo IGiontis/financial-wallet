@@ -14,7 +14,7 @@ import { similarPairs } from "../../shared/utils/nameMatch";
 import { newCategoryIds, useCategories, useCreateCategoryScope, useUpdateCategoryGroup, useDeleteCategoryGroup, useTransactions } from "../transactions/hooks/useTransactions";
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
 import { answerOrLetGo } from "../../shared/utils/pendingRecords";
-import { payeeMatch } from "../transactions/payeeStore";
+import { matchesQuery } from "../../shared/utils/search";
 import { useBills } from "../bills/useBills";
 import { useIncomeList } from "../incomes/useIncomes";
 import { INCOMES_KEY } from "../incomes/incomesUtils";
@@ -107,7 +107,7 @@ export default function CategoryManager() {
 
   const label = (g: CategoryGroup) => categoryLabel(g.name, t);
   const groups = useMemo(() => groupCategories(categories).sort((a, b) => categoryLabel(a.name, t).localeCompare(categoryLabel(b.name, t))), [categories, t]);
-  const shown = useMemo(() => (query.trim() ? groups.filter((g) => payeeMatch(categoryLabel(g.name, t), query)) : groups), [groups, query, t]);
+  const shown = useMemo(() => (query.trim() ? groups.filter((g) => matchesQuery([categoryLabel(g.name, t), g.name], query)) : groups), [groups, query, t]);
   // Phones show one column at a time, picked by the chips; wide screens all three.
   const [kind, setKind] = useState<CategoryScope>("expense");
   const byScope = useMemo(() => {

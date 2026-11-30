@@ -267,7 +267,7 @@ describe("paying the water from the bill's own dialog", () => {
     const form = await screen.findByRole("dialog");
     // The card comes first (none here, so Next passes it); the amount second.
     await userEvent.click(within(form).getByRole("button", { name: /Next/ }));
-    expect((within(form).getByRole("spinbutton") as HTMLInputElement).value).toBe("60");
+    expect((within(form).getByPlaceholderText("0,00") as HTMLInputElement).value).toBe("60");
     // The period is the third step. Was October: the current period, which is not even late yet.
     await userEvent.click(within(form).getByRole("button", { name: /Next/ }));
     expect((within(form).getByRole("combobox") as HTMLSelectElement).value).toBe("2026-07");

@@ -59,7 +59,7 @@ describe("a final bill", () => {
     await next();
     // Never filled in for him: the reckoned 4 × 30 = 120 is a guide, not the value.
     const amount = screen.getByLabelText(/Final amount/);
-    expect(amount).toHaveValue(null);
+    expect(amount).toHaveValue("");
     expect(screen.getByText(/reckoned at about €120.00/)).toBeInTheDocument();
     await userEvent.type(amount, "96");
     await next();

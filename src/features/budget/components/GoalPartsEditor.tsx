@@ -1,4 +1,5 @@
 import { Button, Input } from "reactstrap";
+import { DecimalInput } from "../../../shared/components/DecimalInput";
 import { useTranslation } from "react-i18next";
 import { FiPlus, FiX } from "react-icons/fi";
 import { draftProblem, newPartDraft, partsFromDrafts, partsTotals, type GoalPartDraft } from "../goalParts";
@@ -38,8 +39,8 @@ export function GoalPartsEditor({ drafts, onChange, formatCurrency, showErrors }
           <div key={d.id}>
             <div className={styles.row}>
               <Input bsSize="sm" value={d.label} onChange={(e) => set(d.id, { label: e.target.value })} placeholder={t("goals.partPlaceholder")} aria-label={t("goals.partForN", { n: i + 1 })} aria-required invalid={nameBad} />
-              <Input bsSize="sm" type="number" min={0} step="1" inputMode="decimal" value={d.min} onChange={(e) => set(d.id, { min: e.target.value })} placeholder="0" aria-label={t("goals.partFromN", { n: i + 1 })} invalid={problem === "minAboveMax"} />
-              <Input bsSize="sm" type="number" min={0} step="1" inputMode="decimal" value={d.max} onChange={(e) => set(d.id, { max: e.target.value })} placeholder="0" aria-label={t("goals.partToN", { n: i + 1 })} aria-required invalid={toBad} />
+              <DecimalInput bsSize="sm" value={d.min} onChange={(min) => set(d.id, { min })} placeholder="0" aria-label={t("goals.partFromN", { n: i + 1 })} invalid={problem === "minAboveMax"} />
+              <DecimalInput bsSize="sm" value={d.max} onChange={(max) => set(d.id, { max })} placeholder="0" aria-label={t("goals.partToN", { n: i + 1 })} aria-required invalid={toBad} />
               <button type="button" className={styles.remove} onClick={() => onChange(drafts.length > 1 ? drafts.filter((x) => x.id !== d.id) : [newPartDraft()])} aria-label={t("goals.partRemove", { n: i + 1 })}>
                 <FiX aria-hidden />
               </button>

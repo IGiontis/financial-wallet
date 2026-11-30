@@ -227,6 +227,11 @@ describe("payeeMatch — which letters of a suggestion were typed", () => {
     expect(payeeMatch("Lidl", "zz")).toBeNull();
   });
 
+  it("lists a name typed in the other alphabet too, after the letter-for-letter hits", () => {
+    expect(filterPayees(["Σκλαβενίτης", "Skroutz", "Lidl"], "sk")).toEqual(["Skroutz", "Σκλαβενίτης"]);
+    expect(filterPayees(["Shell", "Καφές"], "σελ")).toEqual(["Shell"]);
+  });
+
   it("agrees with the filter: a name is listed exactly when it has a match", () => {
     const payees = ["Καφές Λόφος", "Shell", "Fresh Market", "Lidl"];
     for (const q of ["καφε", "sh", "ΛΟΦΟΣ", "x", "e"]) {

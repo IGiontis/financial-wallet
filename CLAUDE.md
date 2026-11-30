@@ -28,6 +28,15 @@ exploring the tree; open code to confirm a detail, not to discover what exists.
   `npx tsc -b` (plain `tsc --noEmit` checks nothing here) · `npx eslint <changed paths>` ·
   `npx vitest run --dir src` · the demo for anything visible (`preview_start` "dev-emu").
 
+## Conventions
+
+- Types live in `src/shared/types/IndexTypes.ts`. TypeScript is `strict`; no new `any`
+  (eslint warns on the 8 old ones) — a needed one says why in a comment.
+- Names: components `PascalCase.tsx`, hooks `useX.ts`, helpers `xUtils.ts`; a CSS module goes
+  in its feature's `css/` folder, shared ones in `src/shared/css/`.
+- Never touched: `.env` (secrets), the Firebase security rules (they live in the console, not
+  the repo), and git — commit and push are the owner's.
+
 ## The map — read before working
 
 | Need | Read |
@@ -38,7 +47,11 @@ exploring the tree; open code to confirm a detail, not to discover what exists.
 | Collections, fields, indexes, the live security rules | `docs/DATABASE.md` |
 | Reads, saves, deletes, linked money (transfers, goals, debts, business) | `docs/DATA_FLOW.md` |
 | What the owner decided and why — don't "fix" these | `docs/DECISIONS.md` |
+| What is still to do, in order; open questions; demo backlog | `docs/ROADMAP.md` |
 | What the app is, setup | `README.md` |
+
+No `@file` imports in this file: they load into EVERY session. The table above is read on
+demand, which is the point.
 
 Rules that load by area: `.claude/rules/ui.md` (pages, CSS, strings),
 `.claude/rules/firestore.md` (data, sync, demo), `.claude/rules/money-tests.md` (tests).
@@ -55,10 +68,17 @@ only when the same brief has been written three times.
 - A change is not done until the docs it touched are updated **in the same change**: new
   route/folder → `PROJECT_MAP`; new or changed shared piece → `COMPONENTS`; new field,
   collection, index, rule or linked write → `DATABASE` / `DATA_FLOW`; anything the owner
-  decides → `DECISIONS`, dated, with the why.
+  decides → `DECISIONS`, dated, with the why; a new request → `ROADMAP` in its place; a
+  finished item → deleted from `ROADMAP` + one dated line at the top of
+  `docs/archive/DONE-<year>.md`.
 - `src/test/docsMap.test.ts` fails when a shared file, a collection or a route is missing from
   the map. Fix the map, never the test.
-- **Docs hold the CURRENT truth, not the history.** A new decision on a topic REPLACES the old one in the same place (never a second entry beside it); the replaced text moves to `docs/archive/DECISIONS_HISTORY.md`, which agents do not read by default. Every decision carries a topic key, e.g. `[button:save]`, and exactly one ACTIVE entry per key (`docs.decisions.test.ts` fails on two). Same for `.claude/rules/ui.md`: one rule per topic, edited in place.
+- **Docs hold the CURRENT truth, not the history.** A new decision on a topic REPLACES the old one in the same place (never a second entry beside it); the replaced text moves to `docs/archive/DECISIONS_HISTORY-<year>.md`. Every decision carries a topic key, e.g. `[button:save]`, and exactly one ACTIVE entry per key (the test that enforces it comes with the upgrade's P1). Same for `.claude/rules/ui.md`: one rule per topic, edited in place.
+- **`docs/archive/` is never read whole** — search it (Grep) only when the owner asks about the
+  past. One file per year; `src/test/docsSize.test.ts` caps the files so none grows into a token sink.
+- **Never reconstruct why an old decision was taken**: a reason the owner did not give is an
+  invented one. Record only his words, dated; when the why is unknown, write «why: not
+  recorded» and ask him.
 - If the map and the code disagree, the code is the truth — fix the map, and tell the owner
   if it looks like a bug.
 
@@ -87,6 +107,6 @@ only when the same brief has been written three times.
 - **Real users first, the demo LATER, in one batch** (owner, 2026-11-14, to save tokens):
   build and verify for signed-in users only; do NOT update the demo per change. Keep the demo
   working (fixtures.test passes, no crash — the minimal fix if a change breaks it) and add a
-  line to the «demo backlog» in docs/DECISIONS.md; all demo data, fixtures and the tour are
+  line to the «Demo» section of docs/ROADMAP.md; all demo data, fixtures and the tour are
   updated together in ONE demo pass that is ALWAYS the LAST task — after every other task on the list is done.
 - Re-check any agent's work before building on it or reporting it.

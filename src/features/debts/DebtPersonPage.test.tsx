@@ -185,7 +185,7 @@ describe("recording a payment", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Pay back €185.26" }));
     await toAmount();
-    expect(within(wizard()).getByLabelText("Amount")).toHaveValue(185.26);
+    expect(within(wizard()).getByLabelText("Amount")).toHaveValue("185.26");
     await next();
     await next();
     await userEvent.click(within(wizard()).getByRole("button", { name: "Save" }));
@@ -198,7 +198,7 @@ describe("recording a payment", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Pay back" }));
     await toAmount();
-    expect(within(wizard()).getByLabelText("Amount")).toHaveValue(300);
+    expect(within(wizard()).getByLabelText("Amount")).toHaveValue("300");
     await next();
     await next();
     await userEvent.click(within(wizard()).getByRole("button", { name: "Save" }));
@@ -290,7 +290,7 @@ describe("correcting a payment", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /2 May.*€80\.00/ }));
 
-    expect(screen.getByLabelText("Amount")).toHaveValue(80);
+    expect(screen.getByLabelText("Amount")).toHaveValue("80");
     // The app's calendar field, showing the payment's own day.
     expect(screen.getByLabelText("When")).toHaveTextContent("02 May 2026");
   });
@@ -382,7 +382,7 @@ describe("the rest of the loan, on the one page", () => {
     const form = screen.getAllByRole("dialog").find((d) => within(d).queryByDisplayValue("March rent"))!;
     // The amount is on the money step, after the card.
     await userEvent.click(within(form).getByRole("button", { name: /^2\s*Money/ }));
-    expect(within(form).getByLabelText(/^Amount/)).toHaveValue(500);
+    expect(within(form).getByLabelText(/^Amount/)).toHaveValue("500");
   });
 
   it("will not delete a loan offline", async () => {

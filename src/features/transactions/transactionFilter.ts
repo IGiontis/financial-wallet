@@ -1,4 +1,4 @@
-import { textKey } from "../../shared/utils/cleanText";
+import { matchesQuery, searchQuery, type SearchQuery } from "../../shared/utils/search";
 import type { TFunction } from "i18next";
 import { BUSINESS_CATEGORY_ID, VIRTUAL_CATEGORIES, categoryLabel } from "../../shared/utils/categories";
 import type { Transaction } from "../../shared/types/IndexTypes";
@@ -17,7 +17,9 @@ import type { Transaction } from "../../shared/types/IndexTypes";
 //   • The search looks at what the row shows, not only its description: the
 //     category's name in either language, and, for a business closing's
 //     record, the business's current name and «Κέρδος»/«Ζημιά» («Profit» /
-//     «Loss»). Case, accents and spacing aside («δουλεια» finds «Δουλειά»).
+//     «Loss»). The app's one search rule (`shared/utils/search.ts`): case,
+//     accents and spacing aside («δουλεια» finds «Δουλειά»), and Greeklish
+//     too («doulia» finds it as well).
 
 type CategoryLike = { id: string; name: string; icon?: string };
 
@@ -91,20 +93,23 @@ export function buildSearchNames(translators: readonly TFunction[], businesses: 
   };
 }
 
-/** All a record answers to, folded by `textKey`, one part per line. */
-export function searchText(tx: Transaction, category: CategoryLike | undefined, names: SearchNames): string {
+/** Every name a record answers to: its description, its category, its business. */
+export function searchParts(tx: Transaction, category: CategoryLike | undefined, names: SearchNames): string[] {
   const parts: string[] = [tx.description ?? ""];
   if (category) parts.push(...names.category(category));
   if (tx.categoryId === BUSINESS_CATEGORY_ID) {
     if (tx.businessId) parts.push(names.business(tx.businessId) ?? "");
     parts.push(...(tx.type === "income" ? names.profit : names.loss));
   }
-  return parts.map(textKey).filter(Boolean).join("\n");
+  return parts.filter(Boolean);
 }
 
-/** Whether a record is found by `query` — every record when it is blank. */
-export function matchesSearch(tx: Transaction, query: string, category: CategoryLike | undefined, names: SearchNames): boolean {
-  const needle = textKey(query);
-  if (!needle) return true;
-  return searchText(tx, category, names).includes(needle);
+/**
+ * Whether a record is found by `query` — every record when it is blank. Pass
+ * a `searchQuery(...)` when filtering a whole list, so it is folded once.
+ */
+export function matchesSearch(tx: Transaction, query: string | SearchQuery, category: CategoryLike | undefined, names: SearchNames): boolean {
+  const q = typeof query === "string" ? searchQuery(query) : query;
+  if (q.blank) return true;
+  return matchesQuery(searchParts(tx, category, names), q);
 }

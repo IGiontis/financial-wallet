@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { DecimalInput } from "../../shared/components/DecimalInput";
 import { celebrateSave } from "../../shared/feedback/saveFeedback";
 import { Button, FormFeedback, FormGroup, Input, InputGroup, InputGroupText, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
 import { useTranslation } from "react-i18next";
@@ -545,7 +546,7 @@ export default function AddDebtModal({
                         {t("debts.baseRate")}
                       </Label>
                       <InputGroup>
-                        <Input id="debt-base" type="number" min={0} step="0.01" inputMode="decimal" value={base} onChange={(e) => setBase(e.target.value)} placeholder="2.4" />
+                        <DecimalInput id="debt-base" allowNegative value={base} onChange={setBase} placeholder="2,4" />
                         <InputGroupText>%</InputGroupText>
                       </InputGroup>
                     </FormGroup>
@@ -555,7 +556,7 @@ export default function AddDebtModal({
                         {t("debts.margin")}
                       </Label>
                       <InputGroup>
-                        <Input id="debt-margin" type="number" min={0} step="0.01" inputMode="decimal" value={margin} onChange={(e) => setMargin(e.target.value)} placeholder="1.2" />
+                        <DecimalInput id="debt-margin" value={margin} onChange={setMargin} placeholder="1,2" />
                         <InputGroupText>%</InputGroupText>
                       </InputGroup>
                     </FormGroup>
@@ -574,7 +575,7 @@ export default function AddDebtModal({
                         {t("debts.interestRate")}
                       </Label>
                       <InputGroup>
-                        <Input id="debt-rate" type="number" min={0} step="0.01" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="7" />
+                        <DecimalInput id="debt-rate" value={rate} onChange={setRate} placeholder="7" />
                         <InputGroupText>%</InputGroupText>
                       </InputGroup>
                     </FormGroup>

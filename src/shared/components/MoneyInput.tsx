@@ -3,6 +3,7 @@ import { Input, InputGroup, InputGroupText } from "reactstrap";
 import { useCurrencyConverter } from "../hooks/useCurrencyConverter";
 import { currencySymbol } from "../utils/currency";
 import styles from "../css/MoneyInput.module.css";
+import { DecimalInput } from "./DecimalInput";
 
 /**
  * Every box an amount of money is typed into (owner, 2026-11-26): the number,
@@ -31,9 +32,10 @@ export interface MoneyInputProps {
   /** The currency the figure is typed in; the display currency when left out. */
   currency?: string;
   /**
-   * `"number"` (default) — the browser's number box. `"text"` — free text for a
-   * form that reads it with `parseAmount` («1.234,56» as people write it); no
-   * min/step then, and no autofill.
+   * `"number"` (default) — a figure: «3,44» or «3.44» on any keypad, handed to
+   * the form with a dot (`DecimalInput`; never the browser's number box, which
+   * iOS refuses the comma in). `"text"` — free text for a form that reads it
+   * with `parseAmount` («1.234,56» as people write it).
    */
   type?: "number" | "text";
   invalid?: boolean;
@@ -42,10 +44,12 @@ export interface MoneyInputProps {
   readOnly?: boolean;
   disabled?: boolean;
   required?: boolean;
-  /** Smallest accepted amount; 0.01 unless the form allows zero. `null` = no minimum. */
+  /**
+   * Smallest accepted amount; 0.01 unless the form allows zero. `null` (or a
+   * negative) lets a minus be typed. The FORM checks the figure; the box only
+   * refuses what is not a number at all.
+   */
   min?: number | null;
-  /** The number box's step; cents unless the form counts in other units. */
-  step?: number | string;
   /** The small field of a compact row (`InputGroup size="sm"`). */
   size?: "sm";
   /** The field's name for a screen reader when no `<Label for>` names it. */
@@ -75,7 +79,6 @@ export function MoneyInput({
   disabled,
   required,
   min = 0.01,
-  step = "0.01",
   size,
   ariaLabel,
   children,
@@ -85,31 +88,29 @@ export function MoneyInput({
 }: MoneyInputProps) {
   const { displayCurrency } = useCurrencyConverter();
   const sign = currencySymbol(currency ?? displayCurrency);
-  const isNumber = type === "number";
+  const shared = {
+    id,
+    name,
+    "aria-required": required || undefined,
+    "aria-label": ariaLabel,
+    autoFocus,
+    readOnly,
+    disabled,
+    placeholder,
+    invalid,
+    className: inputClassName,
+    style: inputStyle,
+    onBlur,
+    onFocus,
+  };
   return (
     <InputGroup size={size} className={`${styles.group} ${className}`}>
-      <Input
-        id={id}
-        name={name}
-        type={type}
-        inputMode="decimal"
-        step={isNumber ? step : undefined}
-        min={isNumber && min !== null ? min : undefined}
-        autoComplete={isNumber ? undefined : "off"}
-        aria-required={required || undefined}
-        aria-label={ariaLabel}
-        autoFocus={autoFocus}
-        readOnly={readOnly}
-        disabled={disabled}
-        placeholder={placeholder}
-        value={value}
-        invalid={invalid}
-        className={inputClassName}
-        style={inputStyle}
-        onChange={(e) => onChange(e.target.value)}
-        onBlur={onBlur}
-        onFocus={onFocus}
-      />
+      {type === "number" ? (
+        // Takes «3,44» and «3.44» alike, on every phone (`DecimalInput`).
+        <DecimalInput {...shared} value={value} onChange={onChange} allowNegative={min === null || min < 0} />
+      ) : (
+        <Input {...shared} type="text" inputMode="decimal" autoComplete="off" value={value} onChange={(e) => onChange(e.target.value)} />
+      )}
       <InputGroupText className={styles.sign} title={currency ?? displayCurrency}>
         {sign}
       </InputGroupText>

@@ -9,6 +9,10 @@ how things work — see `docs/ARCHITECTURE.md`.
 - **The code is the truth.** If this file and the code disagree, the code wins — fix this file.
 - Rules: `CLAUDE.md`, `.claude/rules/ui.md`, `.claude/rules/firestore.md`,
   `.claude/rules/money-tests.md`. Why things are the way they are: `docs/DECISIONS.md`.
+  What is still to do, in order: `docs/ROADMAP.md`. Finished work and replaced decisions:
+  `docs/archive/` (one file per year — searched, never read whole).
+- Tool settings: `.claude/settings.json` (shared; refuses `git commit`/`git push` and reading
+  or editing `.env`). Personal ones go in `.claude/settings.local.json` (git-ignored).
 - Shared UI pieces: `docs/COMPONENTS.md`. Collections and fields: `docs/DATABASE.md`.
   Read/save/delete paths and linked money: `docs/DATA_FLOW.md`.
 

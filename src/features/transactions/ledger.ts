@@ -2,6 +2,7 @@ import { firestoreToDate, startOfDay, endOfDay, daysBetween, toISODay } from "..
 import { isEarning, isMoneyMove, isSpending, isTransfer } from "../../shared/utils/moneyModel";
 import type { Transaction } from "../../shared/types/IndexTypes";
 import { oneRowPerTransfer } from "./transfers";
+import { matchesQuery, searchQuery, type SearchQuery } from "../../shared/utils/search";
 
 // «Βιβλίο κινήσεων»: every record of a stretch, dense and read-only, by day,
 // with what came in and went out and where that leaves the stretch so far.
@@ -107,7 +108,7 @@ export interface LedgerOptions {
    * its category's name, a business's name, «Κέρδος»…). Absent, the
    * description alone, as typed.
    */
-  matches?: (tx: Transaction, query: string) => boolean;
+  matches?: (tx: Transaction, query: SearchQuery) => boolean;
 }
 
 function signOf(tx: Transaction): 1 | -1 {
@@ -139,7 +140,7 @@ export function buildLedger(transactions: Transaction[], options: LedgerOptions)
   const on = kinds && !LEDGER_SIDES.every((s) => kinds.includes(s)) ? new Set(kinds) : undefined;
   const start = startOfDay(from);
   const end = endOfDay(to);
-  const needle = query.trim().toLowerCase();
+  const search = searchQuery(query);
 
   const rows: LedgerRow[] = [];
   for (const tx of oneRowPerTransfer(transactions)) {
@@ -147,7 +148,7 @@ export function buildLedger(transactions: Transaction[], options: LedgerOptions)
     if (date < start || date > end) continue;
     if (account !== undefined && options.accountOf?.(tx) !== account) continue;
     if (only !== undefined && !only.includes(tx.categoryId)) continue;
-    if (needle && !(options.matches ? options.matches(tx, query) : tx.description.toLowerCase().includes(needle))) continue;
+    if (!search.blank && !(options.matches ? options.matches(tx, search) : matchesQuery(tx.description, search))) continue;
     const counted = isEarning(tx) || isSpending(tx);
     const sign = signOf(tx);
     if (on && !((on.has("in") && counted && sign > 0) || (on.has("out") && counted && sign < 0) || (on.has("moves") && isMove(tx)))) continue;

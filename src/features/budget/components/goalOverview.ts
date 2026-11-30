@@ -1,6 +1,7 @@
 import { addMonths, startOfMonth, subMonths } from "date-fns";
 import { goalHeadline, toDate } from "./goalDisplay";
 import type { InvestmentContribution, InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
+import { matchesQuery, searchQuery } from "../../../shared/utils/search";
 
 // The figures of the «Επισκόπηση» tab on both goal screens, worked out here
 // rather than in the page so they can be checked a second way in a test.
@@ -44,12 +45,11 @@ const createdTime = (g: InvestmentGoalWithStats) => toDate(g.createdAt)?.getTime
  * under «Όλα» the running goals are what the eye meets.
  */
 export function filterGoals(goals: InvestmentGoalWithStats[], option: GoalStatusOption | undefined, search: string): InvestmentGoalWithStats[] {
-  const query = search.trim().toLowerCase();
+  const query = searchQuery(search);
   return goals
     .filter((g) => {
       if (option && !option.test(g)) return false;
-      if (!query) return true;
-      return g.name.toLowerCase().includes(query) || (g.notes?.toLowerCase().includes(query) ?? false);
+      return matchesQuery([g.name, g.notes], query);
     })
     .sort((a, b) => Number(!a.isActive) - Number(!b.isActive) || createdTime(b) - createdTime(a) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }

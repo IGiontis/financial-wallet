@@ -43,11 +43,11 @@ describe("a new transaction", () => {
     await user.click(within(dialog).getByRole("button", { name: "pick groceries" }));
     // Picking the category moves on to the details by itself.
 
-    const amount = within(dialog).getByRole("spinbutton");
+    const amount = within(dialog).getByPlaceholderText("0,00");
     const payee = within(dialog).getByRole("combobox");
     const notes = within(dialog).getByPlaceholderText(i18n.t("common.optionalNote"));
     for (const field of [amount, payee, notes]) {
-      expect(field).toHaveValue(field === amount ? null : "");
+      expect(field).toHaveValue("");
       expect(field.getAttribute("placeholder")).toBeTruthy();
     }
   });
@@ -69,8 +69,8 @@ describe("a new transaction", () => {
     // The schema's required ones: amount, date and payee; the notes are optional.
     // The currency is the field's end cell (`MoneyInput`), never a «(EUR)» in the label.
     expect(markedLabels(dialog)).toEqual(["Amount", "Date", "Payee"]);
-    expect(within(dialog).getByRole("spinbutton")).toHaveAttribute("aria-required", "true");
-    expect(within(dialog).getByRole("spinbutton").nextElementSibling).toHaveTextContent("€");
+    expect(within(dialog).getByPlaceholderText("0,00")).toHaveAttribute("aria-required", "true");
+    expect(within(dialog).getByPlaceholderText("0,00").nextElementSibling).toHaveTextContent("€");
     expect(within(dialog).getByRole("combobox")).toHaveAttribute("aria-required", "true");
     expect(within(dialog).getByPlaceholderText(i18n.t("common.optionalNote"))).not.toHaveAttribute("aria-required");
   });

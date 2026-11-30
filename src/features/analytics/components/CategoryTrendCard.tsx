@@ -15,6 +15,7 @@ import CategoryTrendChart, { type TrendPoint } from "./CategoryTrendChart";
 import segmented from "../../../shared/css/Segmented.module.css";
 import styles from "./css/Analytics.module.css";
 import { dateFormat, formatMonthYearCompact } from "../../../shared/utils/dates";
+import { matchesQuery, searchQuery } from "../../../shared/utils/search";
 
 type Mode = "months" | "years";
 
@@ -191,8 +192,8 @@ function CategoryChooser({
   const { t } = useTranslation();
   const [chosen, setChosen] = useState<string[]>(picked);
   const [query, setQuery] = useState("");
-  const needle = query.trim().toLocaleLowerCase();
-  const shown = needle ? options.filter((o) => o.name.toLocaleLowerCase().includes(needle)) : options;
+  const search = searchQuery(query);
+  const shown = search.blank ? options : options.filter((o) => matchesQuery(o.name, search));
   const full = chosen.length >= MAX_PICKED;
 
   const flip = (id: string) => setChosen((current) => (current.includes(id) ? current.filter((x) => x !== id) : full ? current : [...current, id]));
