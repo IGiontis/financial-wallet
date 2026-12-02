@@ -463,6 +463,11 @@ this file disagree, ask him — one of them is a bug.
   category or the card goes to the next step (the transfer card opens the transfer wizard). Going Back still
   unanswers the step (rule 20). All other wizards: a tap chooses, Next moves on.
 
+- **[input:phone-16px] Fields are 16px on phones, so iOS never zooms in** (owner, 2026-12-02: «στο κινητό στο pwa
+  όταν πατάω στις φόρμες μου κάνει zoom in»; picked option Α «16px μόνο στα κινητά» over blocking zoom, «και στο
+  android και στο iphone»). Touch screens only (`hover: none` + `pointer: coarse`); desktop keeps 13–14px.
+  Pinch-zoom stays allowed — blocking it in the viewport tag would take it from Android users who need it.
+
 ## Demo backlog
 
 Moved to `docs/ROADMAP.md`, section 9 (2026-11-28) — the demo pass stays ALWAYS the last task.

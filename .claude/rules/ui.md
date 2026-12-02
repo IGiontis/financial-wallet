@@ -208,6 +208,9 @@ side-by-side screenshots.
 - **Colours only from `src/styles/tokens.css`**, as roles (`--surface`, `--text`, `--brand`,
   `--income`, `--expense-text` …), never hex. Changing the brand colour must be a one-line
   change there. Tone colours through `toneChip` and the tone scale in index.css.
+- **On a phone every typed field is 16px** (`--fs-body`, index.css, touch screens only; owner,
+  2026-12-02): iOS zooms into any field under 16px on a tap. Never block pinch-zoom in the viewport
+  tag instead, and never give a field a smaller size that beats this rule.
 - **Font sizes only from the `--fs-*` tokens** in `src/styles/shape.css` (caption 11 / small 12 /
   text 13 / lead 14 / body 16 / figure 18 / title 20 / display 24; inline TSX
   `fontSize: "var(--fs-text)"`). px only for the exceptions named in `typeScale.test.ts`.

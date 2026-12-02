@@ -741,3 +741,22 @@
   border-radius: 0 var(--border-radius-md) var(--border-radius-md) 0;
 }
 
+
+/* ── Fields on a phone: 16px, so iOS never zooms in on a tap ──────────────────
+   iOS Safari zooms the page into any field whose text is under 16px the moment
+   it is tapped, and leaves it zoomed (owner, 2026-12-02: «στο κινητό όταν πατάω
+   στις φόρμες μου κάνει zoom in»). On touch screens — iPhone and Android alike,
+   he wants them the same — every typed field is `--fs-body` (16px). Pinch-zoom
+   stays allowed: blocking it in the viewport tag would also take it from anyone
+   who needs it. Desktop keeps the smaller field text. In `app-important` so it
+   beats a module's own field size (`SearchInput`, compact `sm` groups) and an
+   inline one. */
+@media (hover: none) and (pointer: coarse) {
+  @layer app-important {
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]),
+    select,
+    textarea {
+      font-size: var(--fs-body) !important;
+    }
+  }
+}

@@ -44,10 +44,10 @@ describe("the goals' tiles", () => {
     move("tv", 600, new Date(2026, 2, 1)),
     move("bike", 100, new Date(2026, 2, 1)),
   ];
-  const stats = withStats(goals, moves);
+  const stats = () => withStats(goals, moves);
 
   it("puts in and leaves what the running goals hold and still want", () => {
-    const s = goalsSummary(stats);
+    const s = goalsSummary(stats());
     // Running: trip and car. A second way, from the moves themselves.
     const net = (id: string) => moves.filter((c) => c.goalId === id).reduce((sum, c) => sum + (c.contributionType === "deposit" ? c.amount : -c.amount), 0);
     expect(s.saved).toBeCloseTo(net("trip") + net("car"), 2); // 290 + 1250.5
@@ -59,14 +59,14 @@ describe("the goals' tiles", () => {
   });
 
   it("asks a month what each running goal asks, added up", () => {
-    const s = goalsSummary(stats);
-    const each = stats.filter((g) => g.isActive && !g.isCompleted).map((g) => g.monthlyRequired ?? 0);
+    const s = goalsSummary(stats());
+    const each = stats().filter((g) => g.isActive && !g.isCompleted).map((g) => g.monthlyRequired ?? 0);
     expect(each.every((m) => m > 0)).toBe(true);
     expect(s.monthly).toBeCloseTo(each[0] + each[1], 2);
   });
 
   it("lists the nearest to done first, running ones only", () => {
-    const near = nearestToDone(stats, (g) => g.isActive && !g.isCompleted);
+    const near = nearestToDone(stats(), (g) => g.isActive && !g.isCompleted);
     expect(near.map((i) => i.goal.id)).toEqual(["car", "trip"]); // 25.01% before 24.17%
     expect(near[1].pct).toBeCloseTo((290 / 1200) * 100, 5);
     expect(near[0].saved).toBe(1250.5);
@@ -77,7 +77,7 @@ describe("the goals' tiles", () => {
 // ─── The status menu ────────────────────────────────────────────────────────
 
 describe("the «Όλοι ▾» menu", () => {
-  const stats = withStats(
+  const stats = () => withStats(
     [
       goal({ id: "a", name: "Trip to Sifnos", targetAmount: 1000, deadline: new Date(2027, 6, 1) }),
       goal({ id: "b", name: "Laptop", notes: "for the studio", targetAmount: 1500, deadline: new Date(2027, 6, 1), isActive: false }),
@@ -93,16 +93,16 @@ describe("the «Όλοι ▾» menu", () => {
   ];
 
   it("counts each choice, and the statuses add up to «all»", () => {
-    const counts = countByStatus(stats, options);
+    const counts = countByStatus(stats(), options);
     expect(counts).toEqual({ all: 3, active: 1, paused: 1, completed: 1 });
     expect(counts.active + counts.paused + counts.completed).toBe(counts.all);
   });
 
   it("keeps what the status keeps and the search finds, by name or note", () => {
-    expect(filterGoals(stats, options[1], "").map((g) => g.id)).toEqual(["a"]);
-    expect(filterGoals(stats, options[0], "  STUDIO ").map((g) => g.id)).toEqual(["b"]);
-    expect(filterGoals(stats, options[1], "laptop")).toEqual([]);
-    expect(filterGoals(stats, options[0], "").length).toBe(3);
+    expect(filterGoals(stats(), options[1], "").map((g) => g.id)).toEqual(["a"]);
+    expect(filterGoals(stats(), options[0], "  STUDIO ").map((g) => g.id)).toEqual(["b"]);
+    expect(filterGoals(stats(), options[1], "laptop")).toEqual([]);
+    expect(filterGoals(stats(), options[0], "").length).toBe(3);
   });
 
   it("puts the newest made first and gathers the paused ones at the end", () => {
@@ -138,16 +138,16 @@ describe("the investments' tiles", () => {
     move("open", 20, new Date(2026, 4, 1), "withdrawal"),
     move("old", 50, new Date(2026, 8, 2)),
   ];
-  const stats = withStats(goals, moves);
+  const stats = () => withStats(goals, moves);
 
   it("saved is every deposit less every withdrawal, running or not", () => {
-    const s = investmentsSummary(stats);
+    const s = investmentsSummary(stats());
     const raw = moves.reduce((sum, c) => sum + (c.contributionType === "deposit" ? c.amount : -c.amount), 0);
     expect(s.totalSaved).toBe(raw); // 1020
   });
 
   it("this month and this year: what is in of what the period asks", () => {
-    const s = investmentsSummary(stats);
+    const s = investmentsSummary(stats());
     // No carry-over on either: the period asks its target, and what is in is
     // what was put in during it.
     expect(s.monthly).toEqual({ count: 1, due: 100, paid: 40 });
@@ -159,8 +159,8 @@ describe("the investments' tiles", () => {
   });
 
   it("only the running recurring ones count as running for «this period»", () => {
-    expect(stats.filter((g) => isRecurringGoal(g) && investmentRunning(g)).map((g) => g.id)).toEqual(["etf", "ins"]);
-    const near = nearestToDone(stats, (g) => isRecurringGoal(g) && investmentRunning(g));
+    expect(stats().filter((g) => isRecurringGoal(g) && investmentRunning(g)).map((g) => g.id)).toEqual(["etf", "ins"]);
+    const near = nearestToDone(stats(), (g) => isRecurringGoal(g) && investmentRunning(g));
     expect(near.map((i) => [i.goal.id, Math.round(i.pct)])).toEqual([
       ["ins", 75],
       ["etf", 40],
