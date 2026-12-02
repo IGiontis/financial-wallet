@@ -73,10 +73,7 @@ describe("a new transaction", () => {
     );
     const dialog = screen.getByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: /^Expense/ }));
-    await user.click(within(dialog).getByRole("button", { name: "Next" }));
     await user.click(within(dialog).getByRole("button", { name: "pick groceries" }));
-    // A tap chooses, Next moves on (R01).
-    await user.click(within(dialog).getByRole("button", { name: "Next" }));
 
     expect(within(dialog).getByText("Where did the money come from?")).toBeInTheDocument();
     expect(pressed(dialog)).toHaveLength(0);
@@ -89,7 +86,6 @@ describe("a new transaction", () => {
     expect(within(dialog).queryByPlaceholderText("0,00")).toBeNull();
 
     await user.click(within(dialog).getByRole("button", { name: "Revolut" }));
-    await user.click(within(dialog).getByRole("button", { name: "Next" }));
     await user.type(within(dialog).getByPlaceholderText("0,00"), "12");
     await user.type(within(dialog).getByLabelText("Payee"), "Lidl");
     await user.click(within(dialog).getByRole("button", { name: i18n.t("transactions.reviewBtn") }));
@@ -110,10 +106,7 @@ describe("a new transaction", () => {
     );
     const dialog = screen.getByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: /^Expense/ }));
-    await user.click(within(dialog).getByRole("button", { name: "Next" }));
     await user.click(within(dialog).getByRole("button", { name: "pick groceries" }));
-    // A tap chooses, Next moves on (R01).
-    await user.click(within(dialog).getByRole("button", { name: "Next" }));
     expect(within(dialog).getByRole("button", { name: "Cash", pressed: true })).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Next" }));
     await user.type(within(dialog).getByPlaceholderText("0,00"), "5");
@@ -148,7 +141,6 @@ describe("editing an old transaction that names no card", () => {
     expect(within(dialog).getByText(OUT)).toBeInTheDocument();
 
     await user.click(within(dialog).getByRole("button", { name: "Eurobank" }));
-    await user.click(within(dialog).getByRole("button", { name: "Next" }));
     await user.click(within(dialog).getByRole("button", { name: i18n.t("transactions.reviewChanges") }));
     await user.click(within(dialog).getByRole("button", { name: i18n.t("transactions.confirmAndSave") }));
     const [, data] = onSubmit.mock.calls[0];

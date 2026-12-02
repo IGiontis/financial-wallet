@@ -135,8 +135,10 @@ side-by-side screenshots.
 
 - **Add / record / edit forms are wizards**: numbered steps (`WizardSteps`), a final review
   step that shows every figure, Save only on review, delete far left, `{...FORM_MODAL}` (no
-  close on backdrop). **A tap CHOOSES, Next MOVES ON** — no choice turns the page by itself,
-  in any step of any form (owner, 2026-11-27).
+  close on backdrop). **A tap CHOOSES, Next MOVES ON** — no choice turns the page by itself
+  (owner, 2026-11-27) — **except the transaction forms** (`AddTransactionModal`,
+  `EditTransactionModal`): there a tap on the kind, the category or the card moves on at once,
+  because a transaction is entered fast (owner, 2026-12-02: «είναι γρήγορα transactions»).
   **Next / Save are always there and pressable** (owner, 2026-11-30): pressed with something missing, they
   refuse AND say what — the field turns red with a line under it naming what it needs. Never hidden,
   never grey with nothing to say why. One exception: a step that is a single pick (Έξοδο / Έσοδο, a

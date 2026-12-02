@@ -40,10 +40,8 @@ describe("a new transaction", () => {
     );
     const dialog = screen.getByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: /^Expense/ }));
-    await user.click(within(dialog).getByRole("button", { name: "Next" }));
     await user.click(within(dialog).getByRole("button", { name: "pick groceries" }));
-    // A tap chooses, Next moves on (R01).
-    await user.click(within(dialog).getByRole("button", { name: "Next" }));
+    // Picking the category moves on to the details by itself.
 
     const amount = within(dialog).getByPlaceholderText("0,00");
     const payee = within(dialog).getByRole("combobox");
@@ -65,10 +63,8 @@ describe("a new transaction", () => {
     // Step 1 is one asked question.
     expect(markedLabels(dialog)).toEqual([i18n.t("transactions.wizard.pickType")]);
     await user.click(within(dialog).getByRole("button", { name: /^Expense/ }));
-    await user.click(within(dialog).getByRole("button", { name: "Next" }));
     expect(markedLabels(dialog)).toEqual([i18n.t("transactions.wizard.pickCategory")]);
     await user.click(within(dialog).getByRole("button", { name: "pick groceries" }));
-    await user.click(within(dialog).getByRole("button", { name: "Next" }));
 
     // The schema's required ones: amount, date and payee; the notes are optional.
     // The currency is the field's end cell (`MoneyInput`), never a «(EUR)» in the label.

@@ -206,8 +206,6 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
   const [isFuelCategory, setIsFuelCategory] = useState(false);
   /** The kind tile has really been pressed — `type` has a default of its own (rule 15a). */
   const [typeChosen, setTypeChosen] = useState(false);
-  /** «Μεταφορά» tapped on step 1: Next opens the transfer wizard. */
-  const [transferChosen, setTransferChosen] = useState(false);
   const { t } = useTranslation();
   const { payees } = usePayees();
   // Already in the cache from the page behind the form — no extra read.
@@ -273,7 +271,6 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
         resetTried();
         setStep("type");
         setTypeChosen(false);
-        setTransferChosen(false);
         setIsFuelCategory(false);
         if (!asPage) onClose();
       } catch {
@@ -318,28 +315,18 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
     }
   };
 
-  // A tap CHOOSES, Next MOVES ON — on every step, as in every other form
-  // (owner, 2026-11-27, R01): a tap that also turned the page left no moment to
-  // see the choice, or to change it, before the form had moved.
+  // Choosing is also moving on: on both of the first two steps the answer is a
+  // single tap, and asking for a second one on Next would double the taps for
+  // no decision. Back is one tap away, and the step bar goes back further.
   const chooseType = (next: "income" | "expense") => {
     if (next !== formik.values.type) handleTypeChange(next);
     setTypeChosen(true);
-    setTransferChosen(false);
-  };
-
-  const chooseTransfer = () => {
-    setTypeChosen(false);
-    setTransferChosen(true);
-  };
-
-  /** Next on step 1: on to the category, or over to the transfer wizard. */
-  const leaveType = () => {
-    if (transferChosen) return onPickTransfer?.();
-    if (typeChosen) setStep("category");
+    setStep("category");
   };
 
   const chooseCategory = (categoryId: string, category: Category) => {
     handleCategorySelect(categoryId, category);
+    setStep(afterCategory);
   };
 
   /**
@@ -350,10 +337,7 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
    * cleared. Every step change goes through here for that reason.
    */
   const goToStep = (next: Step) => {
-    if (next === "type") {
-      setTypeChosen(false);
-      setTransferChosen(false);
-    }
+    if (next === "type") setTypeChosen(false);
     setStep(next);
   };
 
@@ -362,7 +346,6 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
     resetTried();
     setStep("type");
     setTypeChosen(false);
-    setTransferChosen(false);
     setIsFuelCategory(false);
     onClose();
   };
@@ -444,7 +427,6 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
                   key={kind}
                   type="button"
                   className={`${styles.typeCard} ${kind === "expense" ? styles.typeExpense : styles.typeIncome} ${typeChosen && formik.values.type === kind ? styles.typeSelected : ""}`}
-                    aria-pressed={typeChosen && formik.values.type === kind}
                   onClick={() => chooseType(kind)}
                 >
                   <span className={styles.typeIcon} aria-hidden>
@@ -456,7 +438,7 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
               ))}
               {/* Neither: money moving between two of your own accounts. */}
               {onPickTransfer && (
-                <button type="button" className={`${styles.typeCard} ${styles.typeTransfer} ${transferChosen ? styles.typeSelected : ""}`} aria-pressed={transferChosen} onClick={chooseTransfer}>
+                <button type="button" className={`${styles.typeCard} ${styles.typeTransfer}`} onClick={onPickTransfer}>
                   <span className={styles.typeIcon} aria-hidden>
                     <FiRepeat size={22} />
                   </span>
@@ -511,7 +493,10 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
               value={formik.values.accountId}
               income={formik.values.type === "income"}
               invalid={tried("account")}
-              onChoose={(id) => formik.setFieldValue("accountId", id)}
+              onChoose={(id) => {
+                formik.setFieldValue("accountId", id);
+                setStep("details");
+              }}
             />
           </>
         )}
@@ -694,9 +679,6 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
           <Button color="primary" onClick={() => setSaved(null)}>
             + {t("nav.newTransaction")}
           </Button>
-        )}
-        {!saved && step === "type" && (
-          <Button color="primary" disabled={!typeChosen && !transferChosen} onClick={leaveType}>{t("common.next")}</Button>
         )}
         {step === "category" && (
           <Button color="primary" disabled={!formik.values.categoryId} onClick={() => setStep(afterCategory)}>{t("common.next")}</Button>

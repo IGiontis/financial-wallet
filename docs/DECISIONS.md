@@ -386,7 +386,7 @@ this file disagree, ask him — one of them is a bug.
   An OPEN debt deleted from «Ενέργειες» still goes with its money (typed by mistake), as before.
   The person key in `/debts/person/:key` is a small synchronous hash (cyrb53 of the name's compare
   key, 10 base-36 characters) so rows stay plain links — no library, no async crypto.
-- **Deleting an OPEN debt erases its money records too** (2026-11-17, he confirmed) — but the confirmation must warn first, prominently: a red warning-triangle icon + a clear text («Σβήνονται και οι κινήσεις του στις Συναλλαγές· αλλάζουν τα υπόλοιπα των καρτών σου») with the amounts per card. Closed debts (archive) always keep their records. Built 2026-11-30 (R05): a red `Alert` with the triangle in «Ενέργειες» → «Διαγραφή», one line per card or cash — what had come in and what had gone out, apart, and how many records (`debtCash.erasedByAccount`; a friend's goal payment writes both on the main account, and a net «0,00 €» said nothing); Delete waits until the records are on the device. The built text does NOT say «αλλάζουν τα υπόλοιπα»: a record dated before a card's latest bank reading does not move that card's shown balance — asked him 2026-11-30, answer pending.
+- **Deleting an OPEN debt erases its money records too** (2026-11-17, he confirmed) — but the confirmation must warn first, prominently: a red warning-triangle icon + a clear text («Σβήνονται και οι κινήσεις του στις Συναλλαγές· αλλάζουν τα υπόλοιπα των καρτών σου») with the amounts per card. Closed debts (archive) always keep their records. Built 2026-11-30 (R05): a red `Alert` with the triangle in «Ενέργειες» → «Διαγραφή», one line per card or cash — what had come in and what had gone out, apart, and how many records (`debtCash.erasedByAccount`; a friend's goal payment writes both on the main account, and a net «0,00 €» said nothing); Delete waits until the records are on the device. The built text does NOT say «αλλάζουν τα υπόλοιπα»: a record dated before a card's latest bank reading does not move that card's shown balance — he approved this wording 2026-11-30 («μου κάνει»).
 - **Bills list, refined (2026-11-17):** keep the date-strip look he liked, but ONE CARD PER BILL: header = bill name + total; inside, one row per date/period led by the day block, with a short status text instead of the name («Απλήρωτος · 38,60 €», «Πληρώθηκε · 81,70 €», «Επόμενος …»). A bill with 2 unpaid periods shows both rows. Density word: «Αναλυτικό» (shared with Debts).
 - **Default categories: per-user overrides, shared defaults untouched** (2026-11-19, proposed + agreed): each user may rename, re-icon or hide a built-in category; stored on his user doc (0 reads); hiding one with records asks where to move them. The shared default docs are NOT edited (he dropped the «Ψώνια» icon change — users change icons themselves).
 - **Page header = option Α, a card** (2026-11-19, mockups): one shared PageHeader on every page — a soft card (cards' surface + edge) holding «+» left, title, subtitle, right-side actions, and the page's tabs/selectors INSIDE the same card.
@@ -456,6 +456,12 @@ this file disagree, ask him — one of them is a bug.
   pressed with something missing, the form marks the field red with a line saying what it needs. Hidden, the
   reader does not know there is a next step; grey, he does not know what is missing — the goal-parts bug of
   the same day was exactly that. Exception: a single-pick step keeps Next grey until picked.
+
+- **[form:tap-moves-on] Transactions move on with the tap; every other form waits for Next** (owner,
+  2026-12-02 — he reversed R01 for the transaction forms only: «στις συναλλαγές τελικά πρέπει όταν πατάει να
+  προχωράει απευθείας… γιατί είναι γρήγορα transactions»). New / edit transaction: tapping the kind, the
+  category or the card goes to the next step (the transfer card opens the transfer wizard). Going Back still
+  unanswers the step (rule 20). All other wizards: a tap chooses, Next moves on.
 
 ## Demo backlog
 
