@@ -32,6 +32,8 @@ const make = (bill: Partial<Bill>, payments: BillPayment[] = []): BillWithStatus
 
 const page = vi.hoisted(() => ({ bills: [] as BillWithStatus[], idle: () => ({ mutate: () => {}, mutateAsync: async () => {}, isPending: false }) }));
 
+// The section's tabs in the header have their own test (`SectionTabs.test.tsx`).
+vi.mock("../layout/SectionTabs", () => ({ SectionTabs: () => null }));
 vi.mock("./useBills", () => ({
   useBills: () => ({ data: page.bills, isLoading: false, isError: false }),
   useCreateBill: () => page.idle(),
@@ -94,7 +96,8 @@ describe("the «Κανονικό» card's foot", () => {
     expect(blocks[0]).toContain("£395.00");
     // «Επόμενος»: the next due day and what the bill leaves each time — the
     // same figure `expectedAmount` gives, read a second way.
-    expect(blocks[1]).toContain("Next");
+    // The bill still to come is «Έρχεται» / «Coming», not «Next» (owner, 2026-12-04).
+    expect(blocks[1]).toContain("Coming");
     expect(blocks[1]).toContain("10");
     expect(blocks[1]).toContain("Dec");
     expect(blocks[1]).toContain("£400.00");

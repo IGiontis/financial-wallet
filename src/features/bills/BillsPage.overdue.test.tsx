@@ -49,6 +49,8 @@ const water = (now: Date, payments: BillPayment[] = KEPT): BillWithStatus =>
 
 const page = vi.hoisted(() => ({ bills: [] as BillWithStatus[], settle: vi.fn(), idle: () => ({ mutate: () => {}, mutateAsync: async () => {}, isPending: false }) }));
 
+// The section's tabs in the header have their own test (`SectionTabs.test.tsx`).
+vi.mock("../layout/SectionTabs", () => ({ SectionTabs: () => null }));
 vi.mock("./useBills", () => ({
   useBills: () => ({ data: page.bills, isLoading: false, isError: false }),
   useCreateBill: () => page.idle(),

@@ -7,6 +7,7 @@ import { toast } from "react-toastify";
 import type { TFunction } from "i18next";
 import { ViewSwitch } from "../../shared/components/ViewSwitch";
 import { PageHeader } from "../../shared/components/PageHeader";
+import { SectionTabs } from "../layout/SectionTabs";
 import { SegmentedBar } from "../../shared/components/SegmentedBar";
 import { FiAlertCircle, FiAlertTriangle, FiBarChart2, FiCalendar, FiCheck, FiChevronRight, FiList, FiLock } from "react-icons/fi";
 import type { Bill, BillPayment, BillWithStatus, CreateBillDTO, Category } from "../../shared/types/IndexTypes";
@@ -1390,7 +1391,11 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
       {/* No link tabs: «Σύνοψη · … · Όλα» are the sidebar's children — one row of tabs or
           selectors per page, and the views below get the room (owner, 2026-11-17), so this
           card holds the title alone; the list's views and density stay with the list. */}
-      <PageHeader title={t("bills.title")} subtitle={t("bills.subtitle")} addLabel={t("bills.newBill")} onAdd={openNew} />
+      <PageHeader title={t("bills.title")} subtitle={t("bills.subtitle")} addLabel={t("bills.newBill")} onAdd={openNew}>
+        {/* The section's pages are the header's tabs (owner, 2026-12-04); the list's
+            views and density stay below, with the list. */}
+        <SectionTabs section="bills" />
+      </PageHeader>
 
       {load === "waiting" && <PageWaiting />}
 

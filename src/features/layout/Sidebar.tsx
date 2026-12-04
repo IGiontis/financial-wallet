@@ -8,7 +8,7 @@ import "./css/Sidebar.css";
 import { linkMatches, useShownPathname } from "./usePendingNav";
 import { prefetchPath } from "../../lib/prefetchPages";
 
-import { FiEye, FiCheckSquare, FiEdit2, FiLayers, FiHome, FiCreditCard, FiDollarSign, FiSettings, FiBriefcase, FiChevronsLeft, FiChevronsRight, FiChevronDown, FiTarget, FiCalendar, FiRepeat, FiPieChart, FiUsers, FiX, FiTrendingUp, FiPlusCircle, FiList, FiBookOpen, FiGrid, FiTag, FiFolder, FiShoppingBag } from "react-icons/fi";
+import { FiEye, FiEdit2, FiHome, FiCreditCard, FiDollarSign, FiSettings, FiBriefcase, FiChevronsLeft, FiChevronsRight, FiChevronDown, FiTarget, FiCalendar, FiRepeat, FiPieChart, FiUsers, FiX, FiTrendingUp, FiPlusCircle, FiGrid, FiTag, FiFolder, FiShoppingBag } from "react-icons/fi";
 import { useHasAccess } from "../../shared/hooks/useHasAccess";
 
 import type { IconType } from "react-icons";
@@ -161,10 +161,15 @@ function SidebarLink({ item, railTips, onNavigate, children }: { item: NavItemPr
         <Icon className="nav-icon" aria-hidden />
         {/* Always in the document, only hidden by the collapsed rail's CSS —
             so a collapsed rail is still a list of named links. */}
-        <span className="nav-label">{item.label}</span>
-        {/* Capped so a long-neglected list cannot widen the rail. */}
+        {/* The count on the word's top-right corner, as on the sections and the page's
+            tabs; a second copy rides the icon on the collapsed rail, where the word is
+            hidden. Capped so a long-neglected list cannot widen the rail. */}
+        <span className="nav-label">
+          {item.label}
+          {!!item.badge && <WordBadge count={item.badge} tone={item.badgeTone} />}
+        </span>
         {!!item.badge && (
-          <span className={`nav-badge ${item.badgeTone === "warning" ? "nav-badge-warning" : ""}`} aria-hidden>
+          <span className={`nav-badge nav-badge-rail ${item.badgeTone === "warning" ? "nav-badge-warning" : ""}`} aria-hidden>
             {item.badge > 9 ? "9+" : item.badge}
           </span>
         )}
@@ -351,15 +356,8 @@ export function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse, isDesk
           path: "/transactions",
           label: t("nav.transactions"),
           icon: FiCreditCard,
-          // Adding first: it is the thing done most often, and now a page of its own.
-          // The month's calendar of the same records moved under «Ημερολόγιο»,
-          // and the names onto their own entry below (owner, 2026-11-19).
-          children: [
-            { path: "/transactions/new", label: t("nav.newTransaction"), icon: FiPlusCircle },
-            { path: "/transactions", label: t("nav.allTransactions"), icon: FiList },
-            // To read only: dense, by day, the month as it happened.
-            { path: "/transactions/ledger", label: t("nav.ledger"), icon: FiBookOpen },
-          ],
+          // ONE entry (owner, 2026-12-04): «Νέα συναλλαγή · Όλες · Βιβλίο κινήσεων» are
+          // the page header's tabs (`SectionTabs`), each still its own address.
         },
         // The names records are filed by: who was paid, and under what — an
         // entry of its own, a page per kind, rather than two tabs inside
@@ -382,26 +380,16 @@ export function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse, isDesk
           badge: incomesWaiting,
           badgeTone: "warning",
           badgeLabel: (count) => t("nav.incomesWaiting", { count }),
-          // To read, to record, or both — see `IncomesPageView`.
-          children: [
-            { path: "/incomes", label: t("incomes.pageOverview"), icon: FiEye },
-            { path: "/incomes/record", label: t("incomes.pageRecord"), icon: FiCheckSquare, badge: incomesWaiting, badgeTone: "warning" },
-            { path: "/incomes/manage", label: t("incomes.pageManage"), icon: FiEdit2 },
-            { path: "/incomes/all", label: t("incomes.pageAll"), icon: FiLayers },
-          ],
+          // ONE entry (owner, 2026-12-04): «Σύνοψη · Εισπράξεις · Διαχείριση · Όλα» are
+          // the page header's tabs (`IncomesPage`), each still its own address.
         },
         {
           path: "/bills",
           label: t("nav.bills"),
           icon: FiRepeat,
           badge: billsDue,
-          // To read, to pay, or both — see `BillsPageView`.
-          children: [
-            { path: "/bills", label: t("bills.pageOverview"), icon: FiEye },
-            { path: "/bills/pay", label: t("bills.pagePay"), icon: FiCheckSquare, badge: billsDue },
-            { path: "/bills/manage", label: t("bills.pageManage"), icon: FiEdit2 },
-            { path: "/bills/all", label: t("bills.pageAll"), icon: FiLayers },
-          ],
+          // ONE entry (owner, 2026-12-04): «Σύνοψη · Πληρωμές · Διαχείριση · Όλα» are
+          // the page header's tabs (`BillsPage`), each still its own address.
         },
         // The business's own money — only for an account that switched it on in Settings.
         // Three pages: the days and their figures, the businesses themselves, with a new closing first (as Transactions has «Νέα συναλλαγή»).
@@ -433,12 +421,8 @@ export function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse, isDesk
           path: "/calendar",
           label: t("nav.calendar"),
           icon: FiGrid,
-          // Each child says what is IN it (owner, 2026-11-24): a plain
-          // «Ημερολόγιο» under «Ημερολόγιο» told the reader nothing.
-          children: [
-            { path: "/calendar", label: t("nav.calendarPlanned"), icon: FiGrid },
-            { path: "/calendar/transactions", label: t("nav.transactionsCalendar"), icon: FiCalendar },
-          ],
+          // ONE entry (owner, 2026-12-04): its two calendars are the page header's
+          // tabs (`SectionTabs`), each still its own address.
         },
         { path: "/goals", label: t("nav.goals"), icon: FiTarget },
       ],

@@ -66,9 +66,9 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
     (`pageTabIds(base, tab)` → `{tab, panel}`). Keep the tab in `?tab=`. Reference: `BusinessPage`,
     `GoalsWorkbench`, `OverviewPage`; `SettingsPage` (each tab its own route, `onChange` navigates).
   - link tabs — `label`, `links: {to,label,badge?,badgeTone?,badgeLabel?}[]`: child routes as tabs (`NavLink end`),
-    a count on a tab's corner. **No page uses them since 2026-11-17**: a section's sub-pages are reached from the
-    sidebar only, and a page has at most ONE row of tabs/selectors-of-pages (`.claude/rules/ui.md`). Bills and
-    Incomes dropped theirs; their counts stay on the sidebar.
+    a count on a tab's corner. Used by `features/layout/SectionTabs.tsx` — `<SectionTabs section="bills" |
+    "incomes" | "transactions" | "calendar" />` in a page's `PageHeader`: the section's pages as the header's
+    tabs (owner, 2026-12-04), with the due / waiting counts on «Πληρωμές» / «Εισπράξεις».
   Optional `data-tour` for the guided tour. Styles: `src/shared/css/PageTabs.module.css` (Segmented's tokens).
 - `src/shared/hooks/usePageTab.ts` — `usePageTab(tabs, first, storageKey)` → `[tab, choose]`: the open tab in
   `?tab=` (replace, not push), remembered on the device for a visit with no `?tab=`; the address wins.

@@ -48,6 +48,7 @@ import { isFullyLocked } from "../linkedRecords";
 import { LockNote } from "../components/LockNote";
 import { useSavedFlash } from "../../../shared/feedback/saveFeedback";
 import { PageHeader } from "../../../shared/components/PageHeader";
+import { SectionTabs } from "../../layout/SectionTabs";
 import { usePendingRecords } from "../../../shared/hooks/usePendingRecords";
 
 const PAGE_SIZE = 15;
@@ -737,7 +738,10 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
         subtitle={t(tab === "calendar" ? "transactions.calendarSubtitle" : "transactions.subtitle")}
         addLabel={t("transactions.addTransaction")}
         onAdd={() => setShowAddModal(true)}
-      />
+      >
+        {/* The section's pages are the header's tabs (owner, 2026-12-04). */}
+        <SectionTabs section={tab === "calendar" ? "calendar" : "transactions"} />
+      </PageHeader>
       {tab === "calendar" ? (
         <div>
           {isLoading ? (

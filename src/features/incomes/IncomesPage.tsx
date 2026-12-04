@@ -48,6 +48,7 @@ import { ConfirmSheet } from "./components/ConfirmSheet";
 import ThisTimeSheet from "./components/ThisTimeSheet";
 import { ViewSwitch } from "../../shared/components/ViewSwitch";
 import { PageHeader } from "../../shared/components/PageHeader";
+import { SectionTabs } from "../layout/SectionTabs";
 import { FiBarChart2, FiCalendar, FiGitCommit, FiList } from "react-icons/fi";
 import { CalendarTimeline } from "../calendar/components/CalendarTimeline";
 import styles from "./css/IncomesPage.module.css";
@@ -251,7 +252,10 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
       {/* No link tabs: «Σύνοψη · … · Όλα» are the sidebar's children — one row of tabs or
           selectors per page, and the views below get the room (owner, 2026-11-17), so this
           card holds the title alone; the list's view switch stays with the list. */}
-      <PageHeader title={t("incomes.title")} subtitle={t("incomes.subtitle")} addLabel={t("incomes.new")} onAdd={() => openNew()} addDisabled={listMissing} />
+      <PageHeader title={t("incomes.title")} subtitle={t("incomes.subtitle")} addLabel={t("incomes.new")} onAdd={() => openNew()} addDisabled={listMissing}>
+        {/* The section's pages are the header's tabs (owner, 2026-12-04); the views stay below. */}
+        <SectionTabs section="incomes" />
+      </PageHeader>
 
       {load === "waiting" ? (
         <PageWaiting />

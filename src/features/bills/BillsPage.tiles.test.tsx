@@ -47,6 +47,8 @@ const bill = (id: string, name: string, amount: number, dueDay: number): BillWit
 // lives in a holder they can see, filled in once the helpers above exist.
 const page = vi.hoisted(() => ({ bills: [] as BillWithStatus[], idle: () => ({ mutate: () => {}, mutateAsync: async () => {}, isPending: false }) }));
 
+// The section's tabs in the header have their own test (`SectionTabs.test.tsx`).
+vi.mock("../layout/SectionTabs", () => ({ SectionTabs: () => null }));
 vi.mock("./useBills", () => ({
   useBills: () => ({ data: page.bills, isLoading: false, isError: false }),
   useCreateBill: () => page.idle(),

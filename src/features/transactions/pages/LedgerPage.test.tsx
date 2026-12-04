@@ -23,6 +23,8 @@ const CATEGORIES = [
 ] as Category[];
 const RECORDS = [tx("Groceries", "expense", "food", 50, 3), tx("Odd job", "income", "other-in", 120, 5), tx("Gift", "expense", "other-out", 30, 7)];
 
+// The section's tabs in the header have their own test (`SectionTabs.test.tsx`).
+vi.mock("../../layout/SectionTabs", () => ({ SectionTabs: () => null }));
 vi.mock("../hooks/useTransactions", () => ({
   useTransactions: () => ({ data: RECORDS, isLoading: false }),
   useCategories: () => ({ data: CATEGORIES }),

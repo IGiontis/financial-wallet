@@ -9,6 +9,7 @@ import TransferWizard from "../components/TransferWizard";
 import { saveWithoutWaiting } from "../../../shared/utils/saveWithoutWaiting";
 import { PageShell } from "../../../shared/components/PageShell";
 import { PageHeader } from "../../../shared/components/PageHeader";
+import { SectionTabs } from "../../layout/SectionTabs";
 
 /**
  * «Νέα συναλλαγή» as a page of its own, under Transactions in the menu.
@@ -33,7 +34,9 @@ export function NewTransactionPage() {
       <PageHeader
         title={t(transfer ? "transactions.transfer.title" : "transactions.addTransaction")}
         subtitle={t(transfer ? "transactions.newTransferSubtitle" : "transactions.newSubtitle")}
-      />
+      >
+        <SectionTabs section="transactions" />
+      </PageHeader>
       {transfer ? (
         <TransferWizard asPage onClose={() => navigate("/transactions")} onBack={() => setTransfer(false)} />
       ) : (

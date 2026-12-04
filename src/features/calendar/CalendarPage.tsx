@@ -6,6 +6,7 @@ import { FiChevronRight, FiGitCommit, FiGrid } from "react-icons/fi";
 import { startOfMonth } from "date-fns";
 import { PageShell } from "../../shared/components/PageShell";
 import { PageHeader } from "../../shared/components/PageHeader";
+import { SectionTabs } from "../layout/SectionTabs";
 import { Skeleton, SkeletonPageHeader } from "../../shared/components/Skeletons";
 import { PageWaiting } from "../../shared/components/PageWaiting";
 import { usePageLoad } from "../../shared/hooks/usePageLoad";
@@ -63,7 +64,9 @@ export default function CalendarPage() {
   if (load === "waiting") {
     return (
       <PageShell className={styles.page}>
-        <PageHeader title={t("nav.calendarPlanned")} subtitle={t("calendar.scope")} />
+        <PageHeader title={t("nav.calendarPlanned")} subtitle={t("calendar.scope")}>
+          <SectionTabs section="calendar" />
+        </PageHeader>
         <PageWaiting />
       </PageShell>
     );
@@ -71,21 +74,24 @@ export default function CalendarPage() {
 
   return (
     <PageShell className={styles.page}>
-      {/* The shared header card, with this page's one row inside it: the month as
-          a grid of days, or the same days as a tree, a week to a month at a time. */}
+      {/* The header's row is the section's two calendars (owner, 2026-12-04); how
+          this one is drawn — the month as a grid of days, or the same days as a
+          tree — is the page's own choice, below the header. */}
       <PageHeader title={t("nav.calendarPlanned")} subtitle={t("calendar.scope")}>
-        <ViewSwitch
-          block
-          data-tour="calendar-views"
-          label={t("calendar.viewLabel")}
-          value={calendarView}
-          onChange={setCalendarView}
-          options={[
-            { id: "month", label: t("calendar.viewMonth"), icon: FiGrid },
-            { id: "timeline", label: t("calendar.viewTimeline"), icon: FiGitCommit },
-          ]}
-        />
+        <SectionTabs section="calendar" />
       </PageHeader>
+      <ViewSwitch
+        block
+        className="mb-3"
+        data-tour="calendar-views"
+        label={t("calendar.viewLabel")}
+        value={calendarView}
+        onChange={setCalendarView}
+        options={[
+          { id: "month", label: t("calendar.viewMonth"), icon: FiGrid },
+          { id: "timeline", label: t("calendar.viewTimeline"), icon: FiGitCommit },
+        ]}
+      />
 
       {calendarView === "timeline" ? (
         <MoneyTimeline side="all" sources={sources} first={first} last={last} formatCurrency={formatCurrency} locale={lang} />

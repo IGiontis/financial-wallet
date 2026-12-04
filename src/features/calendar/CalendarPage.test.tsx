@@ -13,6 +13,8 @@ import { formatDayMonthWeekday } from "../../shared/utils/dates";
 const NOW = new Date(2026, 10, 20, 12);
 const rent: CalendarItem = { id: "rent", date: new Date(2026, 10, 3), kind: "bill", direction: "out", label: "Rent", amount: 500, state: "todo" };
 
+// The section's tabs in the header have their own test (`SectionTabs.test.tsx`).
+vi.mock("../layout/SectionTabs", () => ({ SectionTabs: () => null }));
 vi.mock("./useCalendarSources", () => ({ useCalendarSources: () => ({ sources: { now: NOW }, first: new Date(2026, 4, 1), last: new Date(2027, 4, 1), isLoading: false }) }));
 vi.mock("./calendarDays", async (importOriginal) => ({ ...(await importOriginal<typeof import("./calendarDays")>()), calendarItems: () => [rent] }));
 vi.mock("./components/MoneyTimeline", () => ({ MoneyTimeline: () => <p>the timeline</p> }));
