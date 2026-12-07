@@ -164,14 +164,10 @@
 
 /* Reduced motion: the lines still come in one by one, fading in place — a
    change of opacity is not motion, and the owner, whose laptop asks for less
-   motion, wants to see them arrive. Nothing rises or slides; the bar rests a
-   third of the way and breathes there. Tapping still closes it. */
-@keyframes welcome-breathe {
-  50% {
-    opacity: 0.4;
-  }
-}
-
+   motion, wants to see them arrive. Nothing rises. The bar is the second named
+   exception, beside the goal tanks' wave (owner, 2026-12-07, R11 — «η μπάρα δεν
+   κινείται στο PC»): it keeps sliding, slower; «Κινούμενα εφέ: Όχι» stops it.
+   Tapping still closes it. */
 @keyframes welcome-fade {
   from {
     opacity: 0;
@@ -191,8 +187,6 @@
   }
 
   .bar {
-    animation: welcome-breathe 1.2s ease-in-out infinite;
-    animation-play-state: var(--loop-play, running);
-    transform: translateX(80%);
+    animation-duration: 2.4s;
   }
 }

@@ -494,6 +494,11 @@ this file disagree, ask him — one of them is a bug.
   lines as the planner — no second store; «+» opens the planner's line form. Rejected: Β six months of columns per
   limit (breaks «one period with ‹ ›»), Γ tank tiles (too little room for the figures).
 
+- **[motion:welcome-bar] The welcome screen's bar slides even when the system asks for less motion** (owner,
+  2026-12-07, R11 — «η μπάρα δεν κινείται στο PC»; his Windows asks for reduced motion, and the bar only blinked in
+  place). The second named exception beside the goal tanks' wave: slower (2,4 s), sideways only, stopped by «Κινούμενα
+  εφέ: Όχι» like every loop. Rejected: leaving it blinking; removing the bar.
+
 ## Demo backlog
 
 Moved to `docs/ROADMAP.md`, section 9 (2026-11-28) — the demo pass stays ALWAYS the last task.

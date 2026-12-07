@@ -231,7 +231,7 @@ side-by-side screenshots.
   **Every search is `SearchInput` + `matchesQuery`** (`shared/utils/search.ts`): accents, case and
   Greeklish never matter, the same in every box (owner, 2026-11-30).
   Long words in labels wrap. Never truncate a name or a deadline.
-- Reduced motion drops movement, not fades (one exception: the goal tanks' wave,
+- Reduced motion drops movement, not fades (two exceptions: the goal tanks' wave and the welcome bar,
   `reducedMotion.test.ts`). Every endless animation declares
   `animation-play-state: var(--loop-play, running)` (Settings → «Κινούμενα εφέ»).
 - Every string in Greek AND English (`src/i18n/locales`); add keys without reordering the

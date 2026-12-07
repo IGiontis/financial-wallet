@@ -93,6 +93,24 @@ describe("reduced motion", () => {
     expect(reduce).toMatch(/\.stream,\s*\.fx\s*\{[^}]*display:\s*none/);
   });
 
+  // THE SECOND NAMED EXCEPTION (the owner, 2026-12-07, R11): the welcome
+  // screen's bar keeps sliding under reduce — on his PC it sat still and he
+  // read the app as stuck. Slower there, sideways only, and stopped like every
+  // loop by «Κινούμενα εφέ: Όχι».
+  it("lets the welcome bar slide under reduce — slower, sideways only", () => {
+    const splash = sources.find(({ path }) => path.endsWith("WelcomeSplash.module.css"))!;
+    const reduce = reduceBlocks.filter(({ path }) => path === splash.path).map((b) => b.body).join("\n");
+    const barInReduce = blocks(reduce, /\.bar\s/).map((b) => b.body).join(";");
+    expect(barInReduce, "the bar keeps its slide under reduce").not.toMatch(/animation(-name)?\s*:/);
+    expect(barInReduce).toMatch(/animation-duration:\s*2\.4s/);
+    const slide = keyframes.get("welcome-bar");
+    expect(slide).toMatch(/translateX\(/);
+    expect(slide).not.toMatch(/opacity|translateY|scale|rotate|filter|background|color/);
+    const bar = [...splash.css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, sel]) => /^\s*\.bar\s*$/.test(sel)).map(([, , body]) => body).join(";");
+    expect(bar).toMatch(/animation:\s*welcome-bar\b[^;]*infinite/);
+    expect(bar).toMatch(/animation-play-state:\s*var\(--loop-play,\s*running\)/);
+  });
+
   it("stops every endless animation with «Κινούμενα εφέ: Όχι» (--loop-play)", () => {
     const index = sources.find(({ path }) => path === "src/index.css")!;
     expect(index.css).toMatch(/:root\[data-motion="off"\]\s*\{[^}]*--loop-play:\s*paused/);
