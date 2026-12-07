@@ -23,6 +23,7 @@ export const BillsPage = lazy(pageChunks.bills);
 export const IncomesPage = lazy(pageChunks.incomes);
 export const CalendarPage = lazy(pageChunks.calendar);
 export const PlannerPage = lazy(() => pageChunks.planner().then((m) => ({ default: m.PlannerPage })));
+export const BudgetsPage = lazy(() => pageChunks.budgets().then((m) => ({ default: m.BudgetsPage })));
 export const DebtsPage = lazy(pageChunks.debts);
 // A person's / a bank loan's own page: the Debts chunk, as the list.
 export const DebtPersonPage = lazy(() => pageChunks.debts().then((m) => ({ default: m.DebtPersonPage })));

@@ -8,7 +8,7 @@ import "./css/Sidebar.css";
 import { linkMatches, useShownPathname } from "./usePendingNav";
 import { prefetchPath } from "../../lib/prefetchPages";
 
-import { FiEye, FiEdit2, FiHome, FiCreditCard, FiDollarSign, FiSettings, FiBriefcase, FiChevronsLeft, FiChevronsRight, FiChevronDown, FiTarget, FiCalendar, FiRepeat, FiPieChart, FiUsers, FiX, FiTrendingUp, FiPlusCircle, FiGrid, FiTag, FiFolder, FiShoppingBag } from "react-icons/fi";
+import { FiEye, FiEdit2, FiHome, FiCreditCard, FiDollarSign, FiSettings, FiBriefcase, FiChevronsLeft, FiChevronsRight, FiChevronDown, FiTarget, FiCalendar, FiRepeat, FiPieChart, FiUsers, FiX, FiTrendingUp, FiPlusCircle, FiGrid, FiTag, FiFolder, FiShoppingBag, FiShoppingCart } from "react-icons/fi";
 import { useHasAccess } from "../../shared/hooks/useHasAccess";
 
 import type { IconType } from "react-icons";
@@ -415,6 +415,8 @@ export function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse, isDesk
       label: t("nav.groupPlan"),
       items: [
         { path: "/planner", label: t("nav.planner"), icon: FiCalendar },
+        // The Planner's limits, a month at a time (R30, owner 2026-12-07: «ξεχωριστό tab»).
+        { path: "/budgets", label: t("nav.budgets"), icon: FiShoppingCart },
         // Two calendars, one entry (owner, 2026-11-19): the month of what comes
         // in and goes out, and the same month as the records already written.
         {

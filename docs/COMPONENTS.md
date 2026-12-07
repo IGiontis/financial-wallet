@@ -414,6 +414,9 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   clipped, never removed, so a screen reader and the tooltip still say them. `note` is the plain line
   for a leaf with no state (a category, «Μεταφορά», «δανεικά»); `neutral` drops the sign for money that
   only moved pocket. Styles: `src/shared/css/MoneyTree.module.css`.
+- `src/shared/components/MonthNav.tsx` — `MonthNav` (`month`, `onChange`, `first`, `now`): ‹ the month (tap → the month
+  grid) › with «Αυτός ο μήνας» under it; never past this month. For a page that shows ONE month (rule 23) — Business,
+  Budgets. Styles: `src/shared/css/MonthNav.module.css`.
 - `src/shared/components/MonthBars.tsx` — a run of months as bars (`MonthBar[]`, tone) — Bills, Incomes,
   GoalsOverview; `src/shared/utils/monthExtremes.ts` picks the highs/lows. Styles: `src/shared/css/MonthBars.module.css`.
 - `src/shared/components/SegmentedBar.tsx` — one bar, a piece per item, done ones filled (`BarSegment[]`,
@@ -543,8 +546,8 @@ Places that do not use the shared piece today. Do not copy them; fix one when yo
 7. **Two overview-tile looks** — `src/features/overview/components/OverviewTabs.tsx:371` (`OverviewTile`,
     `TileGrid`, own classes) vs `GoalsOverview`'s `OverviewTile`; `src/features/business/BusinessPage.tsx`
     (`MonthTiles`) rebuilds the Goals tile markup from `GoalsWorkbench.module.css`. No shared `Tile` component yet.
-8. **Month ‹ › steppers hand-rolled** — `MonthCalendar.tsx:104` is the reference; copies at
-    `src/features/business/businessShared.tsx:14` (`MonthNav`), `src/features/transactions/pages/LedgerPage.tsx:207`,
+8. **Month ‹ › steppers hand-rolled** — `MonthCalendar.tsx:104` is the reference; the shared `MonthNav` (Business,
+    Budgets) is the one to use for a page; copies still at `src/features/transactions/pages/LedgerPage.tsx:207`,
     `src/features/plannerPage/components/PlannerTiles.tsx:174` (+ a month `<select>` at :179),
     `src/features/incomes/components/IncomeCalendar.tsx:135`,
     `src/features/transactions/components/TransactionCalendar.tsx:376`,

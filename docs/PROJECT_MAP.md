@@ -69,6 +69,7 @@ Calendar are ONE entry each; their pages are the header's tabs (`features/layout
 | `/incomes/manage` | `IncomesPage view="manage"` | `incomes` | Daily › Incomes (header tab «Manage») | — |
 | `/incomes/all` | `IncomesPage view="all"` | `incomes` | Daily › Incomes (header tab «All») | — |
 | `/planner` | `PlannerPage` (`features/plannerPage/PlannerPage.tsx`) | `planner` | Plan › Planner | in-page `ViewSwitch` (state only) |
+| `/budgets` | `BudgetsPage` (`features/budgets/BudgetsPage.tsx`) | `budgets` | Plan › Budgets | — (one month, `MonthNav`) |
 | `/calendar` | default export of `features/calendar/CalendarPage.tsx` | `calendar` | Plan › Calendar (header tab «Calendar») | — |
 | `/calendar/transactions` | `TransactionsPage view="calendar"` (`features/transactions/pages/TransactionPage.tsx`) — «Ημερολόγιο συναλλαγών» | `transactions` | Plan › Calendar (header tab «Transactions calendar») | — |
 | `/allocation` | `<Navigate to="/planner">` (old page, merged into Planner) | — | — | — |
@@ -131,7 +132,7 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 - `GoalsPage.tsx` is the only file; everything else imports from `../budget/`.
 
 ### `business` — «Δουλειά», several businesses, a day's closing each
-- Page `BusinessPage.tsx` — two routes = two views: `main` (`/business`, tabs via `usePageTab`, business picker `?business=` via `GoalPickMenu`, «+» = new closing) and `manage` (`/business/manage`, «Οι δουλειές μου», «+» = new business); `BusinessDialogs` (a business's wizard and delete, shared by both). `NewClosingPage` (`/business/new`, «Νέο κλείσιμο»: `ClosingWizard asPage` with the saved panel, as `/transactions/new`; no business yet → `FirstBusinessInvite` to «Οι δουλειές μου»). `ClosingWizard` (closing; a dialog, or `asPage`), `BusinessWizard` (a business and its lines; the first income line has no ✕), `BusinessesTab` (the «Οι δουλειές μου» cards, `DeleteBusinessModal`, `FirstBusinessInvite`), `BusinessCalendar`, `BusinessEntryView` (+ `BusinessDeleteModal`), `BusinessListSheet` (the overview's «Μέρες» tile and each «Πού πήγαν τα έξοδα» line opened into their closings, read-only, each row → `BusinessEntryView`), `businessShared.tsx` (`MonthNav`).
+- Page `BusinessPage.tsx` — two routes = two views: `main` (`/business`, tabs via `usePageTab`, business picker `?business=` via `GoalPickMenu`, «+» = new closing) and `manage` (`/business/manage`, «Οι δουλειές μου», «+» = new business); `BusinessDialogs` (a business's wizard and delete, shared by both). `NewClosingPage` (`/business/new`, «Νέο κλείσιμο»: `ClosingWizard asPage` with the saved panel, as `/transactions/new`; no business yet → `FirstBusinessInvite` to «Οι δουλειές μου»). `ClosingWizard` (closing; a dialog, or `asPage`), `BusinessWizard` (a business and its lines; the first income line has no ✕), `BusinessesTab` (the «Οι δουλειές μου» cards, `DeleteBusinessModal`, `FirstBusinessInvite`), `BusinessCalendar`, `BusinessEntryView` (+ `BusinessDeleteModal`), `BusinessListSheet` (the overview's «Μέρες» tile and each «Πού πήγαν τα έξοδα» line opened into their closings, read-only, each row → `BusinessEntryView`). Month header: the shared `MonthNav`.
 - Hook `useBusiness.ts` (`useBusinesses`, closings, save/delete, `useDeleteBusiness`); switched on per account (`useHasAccess`, keys in `businessKeys.ts`).
 - Firebase `business.ts`; collection `businessEntries` + linked `transactions` (virtual category `BUSINESS_CATEGORY_ID`); businesses on the user doc (`businesses`).
 - Logic `businessSummary.ts` (figures, `personalRecord`, `expenseLineClosings`, `lossDays`), `businessEdit.ts` (a business as the form leaves it, `linesReady`, `INCOME_LINES_MIN`), `businessFormat.ts` (names, signs); tests `businessSummary.test.ts`, `businessEdit.test.ts`, `BusinessWizard.test.tsx`, `businessRecord.test.ts`, `src/firebase/business.test.ts`, `src/firebase/syncBusiness.test.ts`.
@@ -187,9 +188,14 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 - Hook `usePaydayOutlook.ts`; read-only.
 - Logic `overviewUtils.ts`, `overviewTabs.ts`; tests `overviewUtils.test.ts`, `overviewTabs.test.ts`, `overviewTabs.position.test.ts` («Περιουσία» lines vs the Banks page), `pages/OverviewPage.test.tsx`.
 
+### `budgets` — «Προϋπολογισμοί» (R30, 2026-12-07)
+- Page `BudgetsPage.tsx` (design Α: `MonthNav`, the month's total, one card per limit; a card opens the Planner's
+  `LineSpendSheet`, «+» and edit open the Planner's `EntryEditor`); logic `budgetMonth.ts` (+ test). No store of its
+  own: the Planner's limit lines (`planner-lines`, written through `lineFromDraft`), what each spent from `lineMonthSpend`.
+
 ### `plannerPage` — «Θα τα βγάλω;», the planner (Allocation merged in)
 - Page `PlannerPage.tsx`; `components/PlanMonthRows`, `PlannerTimeline`, `EntryEditor`, `MonthFlowSheet`, `PlannerTiles`, `HorizonPicker`; `BalanceLine.tsx` at the root.
-- Inputs `plannerInputs.ts` (`PLANNER_KEYS`, on the user doc); no hook file — reads other features' hooks.
+- Inputs `plannerInputs.ts` (`PLANNER_KEYS`, on the user doc; `lineFromDraft` — the one way a line is written, also by Budgets); no hook file — reads other features' hooks.
 - Logic `plannerUtils.ts`, `plannerActuals.ts`, `payCycles.ts`, `lineSpending.ts`, `planDays.ts`, `allocationMigration.ts`; tests next to each, `planReconciliation.test.ts`.
 
 ### `settings` — «Ρυθμίσεις»

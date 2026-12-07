@@ -66,7 +66,7 @@ const menuButton = () => screen.getByRole("button", { name: /^Menu/ });
 // open into their pages, so they are not links themselves.
 // Transactions, Income, Bills and Calendar are plain entries now (owner, 2026-12-04): their pages
 // are the page header's tabs (`SectionTabs`).
-const ALL_PATHS = ["/", "/analytics", "/transactions", "/incomes", "/bills", "/planner", "/calendar", "/goals", "/accounts", "/investments", "/debts", "/settings"];
+const ALL_PATHS = ["/", "/analytics", "/transactions", "/incomes", "/bills", "/planner", "/budgets", "/calendar", "/goals", "/accounts", "/investments", "/debts", "/settings"];
 
 const original = window.matchMedia;
 
@@ -143,7 +143,7 @@ describe.each(["blue", "gold"] as const)("colourway %s", (style) => {
     // Only «Δικαιούχοι & κατηγορίες» still opens into pages here.
     const daily = within(within(sidebar()).getByRole("list", { name: "Day to day" }));
     expect(daily.getAllByRole("button").map((b) => b.textContent)).toEqual(["Payees & categories"]);
-    expect(group("Plan")).toEqual(["/planner", "/calendar", "/goals"]);
+    expect(group("Plan")).toEqual(["/planner", "/budgets", "/calendar", "/goals"]);
     expect(group("What you own & owe")).toEqual(["/accounts", "/investments", "/debts"]);
   });
 

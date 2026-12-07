@@ -54,7 +54,7 @@ import UnconfirmedQuestion from "./components/UnconfirmedQuestion";
 import PlannerTimeline from "./components/PlannerTimeline";
 import OccurrenceSheet from "./components/OccurrenceSheet";
 import type { OccurrenceOverride, ResolvedOccurrence } from "./plannerActuals";
-import { answerUnconfirmed, cleanLines, cleanOneOffs, cleanOverrides, cleanSkipped, PLANNER_KEYS, withOverride } from "./plannerInputs";
+import { answerUnconfirmed, cleanLines, cleanOneOffs, cleanOverrides, cleanSkipped, lineFromDraft, newLineId as newId, PLANNER_KEYS, withOverride } from "./plannerInputs";
 import PlanLedger, { type LedgerItem } from "./components/PlanLedger";
 import EntryEditor, { type EntryDraft, type EntryMode } from "./components/EntryEditor";
 import { usePageAdd } from "../../shared/hooks/usePageAdd";
@@ -64,7 +64,6 @@ import styles from "./css/PlannerPage.module.css";
 import { PageShell } from "../../shared/components/PageShell";
 import { dateFormat, startOfDay } from "../../shared/utils/dates";
 
-const newId = () => `l${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 
 /**
@@ -356,22 +355,7 @@ export function PlannerPage() {
       celebrateSave({ collection: "plannerLines", id: entry.id });
       toast.success(t(draft.id ? "toasts.plannerLineUpdated" : "toasts.plannerLineAdded", { name: entry.label }));
     } else {
-      const label = draft.label || t("planner.lineFallbackName");
-      // Undefined rather than "" for an unset end, so a line with no season
-      // stores nothing at all and reads back as "runs the whole time".
-      const entry: BudgetLine = {
-        id: draft.id ?? newId(),
-        label,
-        amount,
-        kind: "expense",
-        ...(draft.from ? { from: draft.from } : {}),
-        ...(draft.to ? { to: draft.to } : {}),
-        // A repeat needs a month to repeat from, and an end with nothing
-        // repeating is a figure that applies to nothing.
-        ...(draft.from && draft.yearly ? { yearly: true } : {}),
-        ...(draft.from && draft.yearly && draft.until ? { until: draft.until } : {}),
-        ...(draft.categoryIds?.length ? { categoryIds: draft.categoryIds } : {}),
-      };
+      const entry = lineFromDraft(draft, t("planner.lineFallbackName"));
       // Through the whole stored list, so the old income lines kept there are
       // written back as they were.
       setLines(draft.id ? allLines.map((l) => (l.id === draft.id ? entry : l)) : [...allLines, entry]);

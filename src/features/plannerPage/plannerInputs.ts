@@ -1,6 +1,7 @@
 import { oneOffDate, type BudgetLine, type OneOff } from "./plannerUtils";
 import type { OccurrenceOverride, ResolvedOccurrence } from "./plannerActuals";
 import { toISODay } from "../../shared/utils/dates";
+import type { EntryDraft } from "./components/EntryEditor";
 
 // ─── What the planner keeps, and how it is read back ─────────────────────────
 //
@@ -73,4 +74,31 @@ export function withOverride(previous: unknown, key: string, value: OccurrenceOv
  */
 export function answerUnconfirmed(occurrence: Pick<ResolvedOccurrence, "amount" | "plannedAmount">, arrived: boolean, today: Date = new Date()): OccurrenceOverride {
   return arrived ? { state: "received", date: toISODay(today), amount: Math.abs(occurrence.plannedAmount || occurrence.amount) } : { state: "waiting" };
+}
+
+/** A new line's or one-off's id: short, unique enough on one person's document. */
+export const newLineId = () => `l${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+/**
+ * A monthly line as stored, from its editor's draft — the ONE way a line is
+ * written, whether from the Planner or from «Προϋπολογισμοί» (R30), so the two
+ * cannot store the same limit differently.
+ *
+ * Undefined rather than "" for an unset end, so a line with no season stores
+ * nothing at all and reads back as "runs the whole time". A repeat needs a
+ * month to repeat from, and an end with nothing repeating is a figure that
+ * applies to nothing. No name: `fallbackName`, shown in the editor's review.
+ */
+export function lineFromDraft(draft: EntryDraft, fallbackName: string): BudgetLine {
+  return {
+    id: draft.id ?? newLineId(),
+    label: draft.label || fallbackName,
+    amount: parseFloat(draft.amount),
+    kind: "expense",
+    ...(draft.from ? { from: draft.from } : {}),
+    ...(draft.to ? { to: draft.to } : {}),
+    ...(draft.from && draft.yearly ? { yearly: true } : {}),
+    ...(draft.from && draft.yearly && draft.until ? { until: draft.until } : {}),
+    ...(draft.categoryIds?.length ? { categoryIds: draft.categoryIds } : {}),
+  };
 }

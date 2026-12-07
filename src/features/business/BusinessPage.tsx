@@ -24,7 +24,7 @@ import { GoalPickMenu } from "../budget/components/GoalPickMenu";
 import type { Business, BusinessEntry } from "../../shared/types/IndexTypes";
 import { closingFigures, expenseLineClosings, forBusiness, lossDays, monthByExpenseLine, monthEntries, monthStart, monthSummary, type BusinessMonth, type ExpenseLineTotal } from "./businessSummary";
 import { businessOf, lineName, profitTone, signed } from "./businessFormat";
-import { MonthNav } from "./businessShared";
+import { MonthNav } from "../../shared/components/MonthNav";
 import { useBusinessEntries, useBusinesses, useDeleteBusiness, useDeleteClosing } from "./useBusiness";
 import ClosingWizard from "./ClosingWizard";
 // «Νέο κλείσιμο» (`/business/new`) rides in this page's chunk (`lazyRoutes`).

@@ -241,7 +241,8 @@ Keyed by the uid (no `userId` field). Read by `getUser` (`firestore.ts:101`) and
   (`src/shared/hooks/useWorkspaceSetting.ts`); localStorage is its device cache. Keys:
   - Planner: `planner-horizon`, `planner-opening`, `planner-opening-source`, `planner-lines`,
     `planner-oneoffs`, `planner-skip`, `planner-occurrences`, `planner-salary`
-    (`src/features/plannerPage/plannerInputs.ts:18`, `incomeMigration.ts:38`)
+    (`src/features/plannerPage/plannerInputs.ts:18`, `incomeMigration.ts:38`). `planner-lines` is read AND written by
+    the Planner and by «Προϋπολογισμοί» (`features/budgets`), both through `lineFromDraft`.
   - Incomes: `incomes` (definitions), `incomes-declined-salary`
     (`src/features/incomes/incomesUtils.ts:34`)
   - Banks & cash: `money-accounts`, `balance-check-ins`

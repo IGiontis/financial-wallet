@@ -1,71 +1,8 @@
 /* «Δουλειά» — the business's own money. Bootstrap covers the chrome, and the
    tiles and the by-line card are the Goals overview's own classes
-   (GoalsWorkbench.module.css); what is here is a genuine gap: the month's
-   header, the list of days (the Debts list's look), the businesses' cards and
+   (GoalsWorkbench.module.css), the month's header is the shared MonthNav; what
+   is here is a genuine gap: the list of days (the Debts list's look), the businesses' cards and
    the wizards' lines. Colours are roles only (tokens.css). */
-
-/* ── The month, and the way to the others ─────────────────────────────────── */
-
-.monthHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin-bottom: 0.75rem;
-}
-
-.monthTitle {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 0;
-  text-align: center;
-}
-
-.monthTitle h2 {
-  text-transform: capitalize;
-}
-
-.monthButton {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.25rem 0.5rem;
-  border: 0;
-  border-radius: var(--border-radius-md);
-  background: none;
-  color: var(--color-text-primary);
-}
-
-.monthButton:hover {
-  background: var(--color-background-secondary);
-}
-
-.todayLink {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--color-link);
-  font-size: var(--fs-small);
-  font-weight: 600;
-}
-
-.monthNav {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-text-primary);
-  font-size: var(--fs-title);
-}
-
-.monthNav:disabled {
-  opacity: 0.35;
-}
 
 /* ── A figure's sign colour ───────────────────────────────────────────────── */
 

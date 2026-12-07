@@ -1,0 +1,192 @@
+/* «Προϋπολογισμοί» (R30, design Α): the month's total, then one card per
+   limit. Bootstrap's card for the total; the limit cards are buttons with the
+   shared hover. Colours are roles only (tokens.css). */
+
+.empty {
+  max-width: 34rem;
+  margin: 0 auto;
+}
+
+/* ── The month as a whole ─────────────────────────────────────────────────── */
+
+.totalLabel {
+  font-size: var(--fs-small);
+  color: var(--color-text-secondary);
+}
+
+.totalFigure {
+  font-size: var(--fs-title);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+}
+
+.totalOf {
+  font-size: var(--fs-text);
+  font-weight: 400;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.totalFoot {
+  font-size: var(--fs-text);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── One limit ────────────────────────────────────────────────────────────── */
+
+.list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 992px) {
+  .list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.card {
+  composes: hover-card from global;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-tertiary);
+  border-radius: var(--border-radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  text-align: left;
+}
+
+.cardQuiet {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.cardTop,
+.cardFoot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.name {
+  min-width: 0;
+  font-size: var(--fs-lead);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.left {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-left: auto;
+  font-size: var(--fs-figure);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.leftLabel {
+  font-size: var(--fs-small);
+  font-weight: 400;
+  color: var(--color-text-secondary);
+}
+
+.leftOk {
+  color: var(--color-income-text);
+}
+
+.leftOver {
+  color: var(--color-expense-text);
+}
+
+.limitOnly {
+  font-size: var(--fs-text);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cardFoot {
+  font-size: var(--fs-text);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── The bar and the state ────────────────────────────────────────────────── */
+
+/* The Goals stacks bar (GoalStacks .track): a pill, its empty part a wash of the
+   text colour — the page inset is the card itself on dark. */
+.track {
+  display: block;
+  height: 0.5rem;
+  margin: 6px 0 4px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-text-primary) 12%, transparent);
+  overflow: hidden;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+}
+
+.fillTotal {
+  background: var(--brand);
+}
+
+.fillOk {
+  background: var(--color-income);
+}
+
+.fillNear {
+  background: var(--goal);
+}
+
+.fillOver {
+  background: var(--color-expense);
+}
+
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.stateOk {
+  color: var(--color-income-text);
+}
+
+.stateNear {
+  color: var(--goal-text);
+}
+
+.stateOver {
+  color: var(--color-expense-text);
+}
+
+/* ── Lines that cannot be measured, and the notes ─────────────────────────── */
+
+.unmeasured {
+  margin-top: var(--space-4);
+}
+
+.quiet {
+  text-align: center;
+}
