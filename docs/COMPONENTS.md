@@ -555,17 +555,15 @@ Places that do not use the shared piece today. Do not copy them; fix one when yo
 10. **Switches inside forms** (rule: YES/NO tiles) — `src/features/accounts/ReviewCard.tsx:101` («adjust
     reading» switch on a wizard's review step). Settings toggles (`BillAlertSetting.tsx:131`) and
     `TwoWayCard.tsx:157` are page controls, not forms.
-11. **A "try again" message** (rule 6) — `src/features/debts/CoveredLoadFailed.tsx:12` («Δοκίμασε ξανά»),
-    used in `AddDebtModal.tsx` and `DebtActionsSheet.tsx` (delete step of an open covered debt).
-12. **Weekday as `<select>`** — `src/features/bills/AddBillModal.tsx:617` and
+11. **Weekday as `<select>`** — `src/features/bills/AddBillModal.tsx:617` and
     `src/features/incomes/components/IncomeFormModal.tsx:314`: no shared weekday picker (the day-of-month one is
     `DayPicker`); a candidate for `Segmented`.
-13. **Inline px/hard values** — `src/features/categories/FuelDetailsPanel.tsx:46,160` (`borderRadius: 10/8`,
+12. **Inline px/hard values** — `src/features/categories/FuelDetailsPanel.tsx:46,160` (`borderRadius: 10/8`,
     `padding: "8px 12px"`) instead of `--radius-*` / `--space-*`.
-14. **Dead / damaged** — `src/features/overview/components/MetricCard.tsx` is imported nowhere (and formats
+13. **Dead / damaged** — `src/features/overview/components/MetricCard.tsx` is imported nowhere (and formats
     with `toLocaleString`, `:13`); `src/features/overview/pages/css/OverviewPage.module.css:1` and other
     comment rules in it are mojibake.
-15. **Footers still laid out by hand** (rule 15b is `DialogFooter`'s now) — the dialogs with nothing to
+14. **Footers still laid out by hand** (rule 15b is `DialogFooter`'s now) — the dialogs with nothing to
     delete that a page owns or that are two-row by design: `src/features/accounts/CheckInModal.tsx:179`
     (`ModalFooter className="d-block"`, the answer line over two half-width buttons — nothing to keep apart),
     and the hand-rolled confirms of #3 above (`BillsPage`, `AccountsPage`, `InvestmentsShared`
@@ -574,6 +572,6 @@ Places that do not use the shared piece today. Do not copy them; fix one when yo
     `CategoryMergeModal`, `BusinessesTab`, `CategoryManager`, `PayeesTab`, `WelcomeTour`, the Settings
     sheets. None holds a `DeleteButton` beside another button, so none breaks the rule; move them to
     `DialogFooter` when you touch them.
-16. **An underline strip as a filter** — `src/features/budget/components/InvestmentsShared.tsx:745`
+15. **An underline strip as a filter** — `src/features/budget/components/InvestmentsShared.tsx:745`
     (`HistoryTabBar`, «Όλες · Καταθέσεις · Αναλήψεις» in a goal's history dialog): inline-styled underline
     buttons, no tab roles. A one-of-many filter, so `Segmented.module.css` (or `ViewSwitch`), not `PageTabs`.

@@ -29,7 +29,7 @@ import { useCoveredFunding } from "../budget/useCoveredFunding";
 import { coveredFundingVars } from "../budget/coveredFunding";
 import { coveredEdit, isLive } from "../budget/coveredLink";
 import { useCoveredLink } from "../budget/useCoveredLink";
-import { CoveredLoadFailed } from "./CoveredLoadFailed";
+import { CoveredWaiting } from "./CoveredWaiting";
 import { useCategories } from "../transactions/hooks/useTransactions";
 import { categoryLabel } from "../../shared/utils/categories";
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
@@ -436,7 +436,7 @@ export default function AddDebtModal({
       >
         <ModalBody>
           <WizardSteps steps={DEBT_STEPS} current={step} onGo={goTo} label={(s) => t(STEP_LABEL[s])} open={!!debt} large />
-          {covered.failed && <CoveredLoadFailed onRetry={covered.retry} />}
+          {!covered.ready && <CoveredWaiting />}
           {/* The interest step asks its question in the tiles' own label. */}
           <div className="fw-semibold mb-3" style={{ fontSize: "var(--fs-lead)" }} aria-hidden={step === "interest" || step === "money" ? true : undefined}>
             {title}

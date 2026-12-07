@@ -25,7 +25,7 @@ vi.mock("../budget/useInvestments", () => ({
 vi.mock("../transactions/hooks/useTransactions", () => ({ useCategories: () => ({ data: [{ id: "other", name: "Other Expense", type: "expense" }, { id: "travel", name: "Travel", type: "expense" }] }) }));
 vi.mock("../budget/useCoveredFunding", () => ({ useCoveredFunding: () => ({ mutateAsync: (vars: unknown) => (spies.covered(vars), new Promise(() => {})) }) }));
 // A new debt has nothing tied to it yet; a saved covered one is given its link below.
-const linked = vi.hoisted(() => ({ value: { link: undefined as unknown, goalName: undefined as string | undefined, ready: true, failed: false, retry: () => {} } }));
+const linked = vi.hoisted(() => ({ value: { link: undefined as unknown, goalName: undefined as string | undefined, ready: true } }));
 vi.mock("../budget/useCoveredLink", () => ({ useCoveredLink: () => linked.value }));
 vi.mock("../accounts/AccountPicker", () => ({ default: () => null }));
 // `useMoneyAccounts` too: the form asks it whether the card can carry what is
@@ -45,7 +45,7 @@ beforeEach(() => {
   spies.create.mockClear();
   spies.covered.mockClear();
   spies.edit.mockClear();
-  linked.value = { link: undefined, goalName: undefined, ready: true, failed: false, retry: () => {} };
+  linked.value = { link: undefined, goalName: undefined, ready: true };
 });
 
 const open = () => render(<AddDebtModal knownPeople={["Keki"]} defaultPerson="Keki" onClose={() => {}} />);
@@ -169,7 +169,7 @@ describe("a saved debt that paid part of a goal, corrected", () => {
     expenseUnnamed: false,
   };
   const edit = () => {
-    linked.value = { link, goalName: "Ski", ready: true, failed: false, retry: () => {} };
+    linked.value = { link, goalName: "Ski", ready: true };
     render(<AddDebtModal debt={debt} knownPeople={["Keki"]} onClose={() => {}} />);
   };
 
@@ -196,23 +196,19 @@ describe("a saved debt that paid part of a goal, corrected", () => {
     expect(screen.getByRole("radiogroup", { name: "Did the money go in somewhere?" }).closest(".d-none")).not.toBeNull();
   });
 
-  it("waits for the goal's records before it can save", async () => {
-    linked.value = { link: undefined, goalName: undefined, ready: false, failed: false, retry: () => {} };
+  it("waits for the goal's records before it can save — saying so quietly, with nothing to press", async () => {
+    linked.value = { link: undefined, goalName: undefined, ready: false };
     render(<AddDebtModal debt={debt} knownPeople={["Keki"]} onClose={() => {}} />);
     await toReview();
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    // Rule 6: never an error or a «try again» — the app reads it again on its own.
     expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("button", { name: /try again/i })).toBeNull();
+    expect(screen.getByText(i18n.t("debts.coveredWaiting"))).toHaveAttribute("role", "status");
   });
 
-  it("says so when they could not be read, and reads them again on «Try again»", async () => {
-    const retry = vi.fn();
-    linked.value = { link: undefined, goalName: undefined, ready: false, failed: true, retry };
+  it("says nothing once the records are in", () => {
     render(<AddDebtModal debt={debt} knownPeople={["Keki"]} onClose={() => {}} />);
-    expect(screen.getByRole("alert")).toHaveTextContent("couldn't be loaded");
-    await toReview();
-    expect(screen.getByRole("alert")).toHaveTextContent("couldn't be loaded");
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
-    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(retry).toHaveBeenCalledOnce();
+    expect(screen.queryByText(i18n.t("debts.coveredWaiting"))).toBeNull();
   });
 });

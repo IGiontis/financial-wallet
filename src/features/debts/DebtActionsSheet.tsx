@@ -7,7 +7,7 @@ import { FiAlertTriangle, FiEdit2, FiGift, FiRotateCcw } from "react-icons/fi";
 import { toast } from "react-toastify";
 import AddDebtModal from "./AddDebtModal";
 import { ForgiveDebtModal } from "./ForgiveDebtModal";
-import { CoveredLoadFailed } from "./CoveredLoadFailed";
+import { CoveredWaiting } from "./CoveredWaiting";
 import { useDeleteClosedDebts, useDeleteDebt, useUpdateDebt } from "./useDebts";
 import { useTransactions } from "../transactions/hooks/useTransactions";
 import { closedDeletePlan } from "./debtSides";
@@ -140,7 +140,7 @@ export function DebtActionsSheet({
                   {t("debts.deleteCoveredDeposit", { amount: formatCurrency(deletingLink.link.contribution.amount), goal: deletingLink.goalName || debt.label || "" })}
                 </p>
               )}
-              {deletingLink.failed && <CoveredLoadFailed onRetry={deletingLink.retry} />}
+              {!deletingLink.ready && <CoveredWaiting />}
               {deletingLink.link?.expense && (
                 <p className="mb-0 mt-2" style={{ fontSize: "var(--fs-lead)" }}>
                   {t("debts.deleteCoveredExpense", { amount: formatCurrency(deletingLink.link.expense.amount) })}

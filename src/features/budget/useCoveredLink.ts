@@ -11,11 +11,12 @@ import type { Debt, InvestmentContribution, InvestmentGoal } from "../../shared/
 export interface CoveredLinkState {
   link: CoveredLink | undefined;
   goalName: string | undefined;
-  /** All the lists are in: a save made before then would not know what else it has to change. */
+  /**
+   * All the lists are in: a save made before then would not know what else it
+   * has to change. A list that failed is read again by the app on its own
+   * (`installQueryAutoRetry`), never by a «try again» (rule 6).
+   */
   ready: boolean;
-  /** One of them could not be read. Said, with `retry`, rather than a Save that never wakes. */
-  failed: boolean;
-  retry: () => void;
 }
 
 /**
@@ -35,14 +36,9 @@ export function useCoveredLink(debt: Debt | null | undefined): CoveredLinkState 
   const debts = useDebts();
 
   return useMemo(() => {
-    const queries = [contributions, goals, transactions, debts];
-    const retry = () => {
-      for (const q of queries) if (q.isError) void q.refetch();
-    };
-    if (!debt?.forGoalId) return { link: undefined, goalName: undefined, ready: true, failed: false, retry };
+    if (!debt?.forGoalId) return { link: undefined, goalName: undefined, ready: true };
     const ready = !!contributions.data && !!goals.data && !!transactions.data && !!debts.data;
-    const failed = !ready && queries.some((q) => q.isError);
     const link = ready ? coveredLinkOf(debt, debts.data!, contributions.data!, transactions.data!, goals.data!) : undefined;
-    return { link, goalName: goals.data?.find((g) => g.id === debt.forGoalId)?.name?.trim(), ready, failed, retry };
+    return { link, goalName: goals.data?.find((g) => g.id === debt.forGoalId)?.name?.trim(), ready };
   }, [debt, contributions, goals, transactions, debts]);
 }
