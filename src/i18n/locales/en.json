@@ -401,6 +401,7 @@
     "perYear": "per year",
     "monthlyEquivalentLabel": "Monthly",
     "perMonthShort": "/ mo",
+    "avgPerMonth": "avg {{amount}} / mo",
     "byCategory": "By category",
     "noBillsToProject": "Add bills to see a yearly projection.",
     "confirmPaid": "Mark as paid",
@@ -738,7 +739,7 @@
     "yearCostNone": "nothing this year",
     "yearCostHalf_one": "The first makes {{pct}}% of the year",
     "yearCostHalf_other": "The first {{count}} make {{pct}}% of the year",
-    "yearShare": "≈ {{amount}}/mo across the year"
+    "yearShare": "avg {{amount}}/mo across the year"
   },
   "incomes": {
     "title": "Income",
@@ -3278,7 +3279,7 @@
     "lastsMonths_one": "Lasts {{months}} month",
     "lastsMonths_other": "Lasts {{months}} months",
     "of": "{{saved}} of the {{target}} needed for {{months}} months",
-    "note": "Your fixed costs — bills and loan instalments — are {{amount}} a month. The cushion counted is what is «Available» in your banks and cash: not the money for goals, which already has somewhere to go. Keeping {{months}} months of such costs aside is a common convention. Not advice, just the arithmetic.",
+    "note": "Your fixed costs — bills and loan instalments — are {{amount}} a month on average. The cushion counted is what is «Available» in your banks and cash: not the money for goals, which already has somewhere to go. Keeping {{months}} months of such costs aside is a common convention. Not advice, just the arithmetic.",
     "ofMet": "{{saved}} — more than the {{target}} needed for {{months}} months"
   },
   "manage": {

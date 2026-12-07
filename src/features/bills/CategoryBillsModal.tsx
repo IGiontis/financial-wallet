@@ -1,6 +1,6 @@
 import { Modal, ModalBody, ModalHeader } from "reactstrap";
 import { useTranslation } from "react-i18next";
-import { getFrequencyLabel } from "./billsUtils";
+import { expectedAmount, getFrequencyLabel, getIntervalCount, monthlyEquivalent } from "./billsUtils";
 import type { BillWithStatus } from "../../shared/types/IndexTypes";
 import styles from "./css/BillsPage.module.css";
 
@@ -47,10 +47,20 @@ export default function CategoryBillsModal({ label, icon, bills, yearlyAmount = 
     describeRow ??
     ((bill: BillWithStatus): BillRowDescription => {
       const frequency = getFrequencyLabel(bill);
+      // Each time, as its card says it: a variable bill by what it has been
+      // costing, with «~» — the amount typed is only a first guess.
+      const each = expectedAmount(bill);
+      const approx = bill.isVariableAmount ? "~" : "";
       return {
         meta: t(frequency.key, { count: frequency.count }),
-        amount: formatCurrency(bill.amount),
-        sub: `${formatCurrency(bill.monthlyEquivalent)} ${t("bills.perMonthShort")}`,
+        amount: `${approx}${formatCurrency(each)}`,
+        // What one bill really costs: monthly, its charge; less often, the
+        // month's share of one charge — the same words as its card. Never the
+        // year's average with its months off in it (owner, 2026-12-07, R09).
+        sub:
+          bill.frequency === "monthly" && getIntervalCount(bill) === 1
+            ? `${approx}${formatCurrency(each)} ${t("bills.perMonthShort")}`
+            : t("bills.monthlyShare", { amount: `${approx}${formatCurrency(monthlyEquivalent(bill, each))}` }),
       };
     });
 

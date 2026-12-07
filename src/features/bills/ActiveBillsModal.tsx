@@ -1,6 +1,6 @@
 import { Badge, Modal, ModalBody, ModalHeader } from "reactstrap";
 import { useTranslation } from "react-i18next";
-import { cadenceTone, getFrequencyLabel, groupByCadence, isStoppedNow } from "./billsUtils";
+import { cadenceTone, expectedAmount, getFrequencyLabel, groupByCadence, isStoppedNow } from "./billsUtils";
 import type { BillWithStatus } from "../../shared/types/IndexTypes";
 import styles from "./css/BillsPage.module.css";
 
@@ -54,7 +54,7 @@ export default function ActiveBillsModal({ isOpen, bills, formatCurrency, onClos
                   {cadence} · {group.bills.length}
                 </Badge>
                 <span className="ms-auto small text-body-secondary" style={{ fontVariantNumeric: "tabular-nums" }}>
-                  {formatCurrency(perMonth)} {t("bills.perMonthShort")}
+                  {t("bills.avgPerMonth", { amount: formatCurrency(perMonth) })}
                 </span>
               </div>
 
@@ -65,7 +65,7 @@ export default function ActiveBillsModal({ isOpen, bills, formatCurrency, onClos
                     <span className={styles.activeCardName}>{bill.name}</span>
                     <Badge pill color="light" className={`text-body border ${styles.activeCardChip}`}>
                       {bill.isVariableAmount ? "~" : ""}
-                      {formatCurrency(bill.amount)}
+                      {formatCurrency(expectedAmount(bill))}
                     </Badge>
                   </button>
                 ))}

@@ -481,6 +481,13 @@ this file disagree, ask him — one of them is a bug.
   above it («Από πού βγαίνει το υπόλοιπο») already say every figure of every month. Rejected: a three-column table
   that fits, and the table on desktop only.
 
+- **[bills:per-month] A bill's own «/μήνα» is what it costs when charged; a spread figure says «μ.ό.»** (owner,
+  2026-12-07, picked Α of three, R09 — a 10,99 € subscription read «10,07 € / μήνα», 11 charges ÷ 12 months). One bill:
+  monthly → its charge («10,99 € / μήνα»); less often → «≈ X/μήνα αναλογία» (one charge ÷ the months it covers). Any
+  figure that is a year ÷ 12 with months off in it — the «Μ.ό. / μήνα» tile, the yearly projection and its categories,
+  the cadence groups, «Η χρονιά», the cushion — is written «μ.ό. X / μήνα». The numbers themselves did not change.
+  Rejected: «μ.ό.» on every figure, each bill's own included; both figures on every bill with months off.
+
 ## Demo backlog
 
 Moved to `docs/ROADMAP.md`, section 9 (2026-11-28) — the demo pass stays ALWAYS the last task.

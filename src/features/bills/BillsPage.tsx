@@ -1076,11 +1076,8 @@ function YearlyProjection({
           <div className="d-flex align-items-baseline justify-content-between gap-2 mb-3">
             <span className={styles.yearlyMuted}>{t("bills.monthlyEquivalentLabel")}</span>
             <span className={`${styles.yearlyMonthly} fw-semibold`} title={approximate.monthly ? t("bills.approximate") : undefined}>
-              {approximate.monthly ? "~" : ""}
-              {formatCurrency(total / 12)}
-              <span className="fw-normal ms-1" style={{ fontSize: "var(--fs-caption)" }}>
-                {t("bills.perMonthShort")}
-              </span>
+              {/* The year ÷ 12, months off included: an average, and it says so (owner, 2026-12-07, R09). */}
+              {t("bills.avgPerMonth", { amount: `${approximate.monthly ? "~" : ""}${formatCurrency(total / 12)}` })}
             </span>
           </div>
 
@@ -1100,7 +1097,7 @@ function YearlyProjection({
                   <span className="flex-shrink-0 text-end tabular-nums">
                     {formatCurrency(c.yearlyAmount)} <span className="fw-semibold">{Math.round(c.percentage)}%</span>
                     <span className="d-block" style={{ fontSize: "var(--fs-caption)" }}>
-                      {formatCurrency(c.yearlyAmount / 12)} {t("bills.perMonthShort")}
+                      {t("bills.avgPerMonth", { amount: formatCurrency(c.yearlyAmount / 12) })}
                     </span>
                   </span>
                 </div>
