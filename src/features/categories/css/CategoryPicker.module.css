@@ -6,6 +6,12 @@
    height») — 216px showed barely two rows on a phone. The cap keeps it from
    eating a tall desktop screen whole. */
 
+/* Wide enough for «Βρες κατηγορία…»; below that it takes the whole row. */
+.search {
+  flex: 1 1 13rem;
+  min-width: 0;
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));

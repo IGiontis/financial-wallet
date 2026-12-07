@@ -352,12 +352,19 @@ export function MobileCalendar(props: CalendarProps & { onRangeChange: (range: D
   const back = stepMonth(range, -1, now);
   const forward = stepMonth(range, 1, now);
 
-  // What the filter shows, said once: a month by its name, any other span by its ends.
-  const summary = month
-    ? formatMonthYear(new Date(month.year, month.month, 1), lang)
-    : range.from || range.to
-      ? `${range.from ? formatDay(range.from, lang) : "…"} – ${range.to ? formatDay(range.to, lang) : "…"}`
-      : t("transactions.rangeAllDates");
+  // What the filter shows, said once: a month by its name, any other span by its
+  // ends — each end kept whole, so a narrow phone puts the second on its own line
+  // instead of cutting it («1 Ιαν 2026 – 7 Δ…», R10).
+  const summary = month ? (
+    formatMonthYear(new Date(month.year, month.month, 1), lang)
+  ) : range.from || range.to ? (
+    <>
+      <span className={styles.stepLabelEnd}>{range.from ? formatDay(range.from, lang) : "…"} –</span>{" "}
+      <span className={styles.stepLabelEnd}>{range.to ? formatDay(range.to, lang) : "…"}</span>
+    </>
+  ) : (
+    t("transactions.rangeAllDates")
+  );
 
   const presets: { id: RangePreset; label: string }[] = [
     { id: "thisMonth", label: t("transactions.rangeThisMonth") },

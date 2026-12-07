@@ -59,10 +59,12 @@ export default function CategoryPicker({ categories, value, type, onChange, inva
 
   return (
     <div className={invalid ? styles.wrapInvalid : undefined}>
-      <div className="d-flex gap-2 mb-2 align-items-center">
-        <SearchInput size="sm" block value={query} onChange={setQuery} placeholder={t("categories.filterPlaceholder")} />
+      {/* The box keeps room for its words: on a narrow phone the link or «+» goes
+          to the line under it rather than squeezing it to a stub (R10). */}
+      <div className="d-flex flex-wrap gap-2 mb-2 align-items-center">
+        <SearchInput size="sm" block className={styles.search} value={query} onChange={setQuery} placeholder={t("categories.filterPlaceholder")} />
         {manage === "link" ? (
-          <Link to={settingsTabPath("data")} className="small text-nowrap flex-shrink-0">
+          <Link to={settingsTabPath("data")} className="small text-nowrap flex-shrink-0 ms-auto">
             {t("categories.manageLink")}
           </Link>
         ) : (

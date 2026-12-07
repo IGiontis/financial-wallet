@@ -488,6 +488,12 @@ this file disagree, ask him — one of them is a bug.
   the cadence groups, «Η χρονιά», the cushion — is written «μ.ό. X / μήνα». The numbers themselves did not change.
   Rejected: «μ.ό.» on every figure, each bill's own included; both figures on every bill with months off.
 
+- **[budgets:page] «Προϋπολογισμοί» is its own page, built on the planner's limit lines** (owner, 2026-12-07: «ξεχωριστό
+  tab»; picked Α of three mockups). One month stepped with ‹ ›, the month's total on top («Ξόδεψες X από Y · μένουν Z ·
+  N μέρες»), one card per limit (what is left, a bar, «από», «~€/μέρα»); tapping a limit opens its months. The SAME
+  lines as the planner — no second store; «+» opens the planner's line form. Rejected: Β six months of columns per
+  limit (breaks «one period with ‹ ›»), Γ tank tiles (too little room for the figures).
+
 ## Demo backlog
 
 Moved to `docs/ROADMAP.md`, section 9 (2026-11-28) — the demo pass stays ALWAYS the last task.

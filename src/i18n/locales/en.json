@@ -2457,7 +2457,7 @@
     "scopeLocked": "Cannot be changed after the category is created.",
     "deleteBothNote": "This removes it from both expenses and income.",
     "iconHint": "Type or paste any emoji, or pick one below.",
-    "filterPlaceholder": "Filter categories…",
+    "filterPlaceholder": "Find a category…",
     "noneMatch": "No category matches.",
     "loans": "Loans",
     "loanInterest": "Loan interest",
