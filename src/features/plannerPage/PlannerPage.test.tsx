@@ -316,18 +316,32 @@ describe("the whole period", () => {
     expect(1000 + 4350 - 2755).toBe(2595);
   });
 
-  it("lists the months as columns, each ending where the next begins", async () => {
+  it("lists the months one to a card, each ending where the next begins", async () => {
     renderPage();
     await openPeriod();
-    const rows = within(screen.getByRole("dialog"))
-      .getAllByRole("row")
-      .slice(1)
-      .map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent ?? ""));
-    // Each month: in, out, balance at its end. Walked again here from the 1.000 there is.
+    // The month cards (the sheet's own region holds them all, so it is left out).
+    const months = within(screen.getByRole("dialog"))
+      .getAllByRole("region")
+      .filter((region) => !region.querySelector("section"));
+    expect(months.length).toBeGreaterThan(1);
+    // Each month: where it starts → where it ends, what came in, what went out,
+    // what it left. Walked again here from the 1.000 there is.
     let balance = 1000;
-    for (const [inText, outText, endText] of rows) {
-      balance = Math.round((balance + sumOf([inText, outText])) * 100) / 100;
-      expect(endText).toBe(`€${balance.toFixed(2)}`);
+    for (const month of months) {
+      const [fromText, toText] = (month.querySelector("span > strong")?.parentElement?.textContent ?? "").split("→").map((s) => s.trim());
+      // The figures in order: in and out in the two boxes, again by the bars, then what it left.
+      const [inBox, outBox, inText, outText, leftText] = within(month)
+        .getAllByText(/^[+−]?€[\d,]+\.\d\d$/)
+        .filter((el) => el.tagName !== "STRONG")
+        .map((el) => el.textContent ?? "");
+      expect([inBox, outBox]).toEqual([inText, outText]);
+      expect(fromText).toBe(`€${balance.toFixed(2)}`);
+      const left = sumOf([inText, outText]);
+      balance = Math.round((balance + left) * 100) / 100;
+      expect(toText).toBe(`€${balance.toFixed(2)}`);
+      // What it left is the same in − out, and the start and end differ by it.
+      expect(sumOf([leftText])).toBe(left);
+      expect(Math.round((sumOf([toText]) - sumOf([fromText])) * 100) / 100).toBe(left);
     }
     expect(balance).toBe(2595);
   });

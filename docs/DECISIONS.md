@@ -476,6 +476,11 @@ this file disagree, ask him — one of them is a bug.
   android και στο iphone»). Touch screens only (`hover: none` + `pointer: coarse`); desktop keeps 13–14px.
   Pinch-zoom stays allowed — blocking it in the viewport tag would take it from Android users who need it.
 
+- **[planner:month-table] The planner's «Όλο το διάστημα» sheet has no «Ανά μήνα» table** (owner, 2026-12-07, picked
+  «Να φύγει» of three, R08): on a phone it cut the balance column («9.613» for «9.613,22 €»), and the month cards right
+  above it («Από πού βγαίνει το υπόλοιπο») already say every figure of every month. Rejected: a three-column table
+  that fits, and the table on desktop only.
+
 ## Demo backlog
 
 Moved to `docs/ROADMAP.md`, section 9 (2026-11-28) — the demo pass stays ALWAYS the last task.
