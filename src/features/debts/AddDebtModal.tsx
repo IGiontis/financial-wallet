@@ -181,15 +181,21 @@ export default function AddDebtModal({
   const otherExpense = expenseCategories.find((c) => c.name === "Other Expense")?.id ?? expenseCategories[0]?.id ?? "";
   const [goalId, setGoalId] = useState("");
   const [goalCategory, setGoalCategory] = useState("");
+  // «Πήγε σε στόχο;» — asked only for a new debt, borrowed, with no card, while
+  // there is a goal to name. Neither answer starts picked: «Ναι» links money to a
+  // goal (owner, 2026-11-19), and only «Ναι» opens the goal picker.
+  const [toGoalAnswer, setToGoalAnswer] = useState<boolean | undefined>(undefined);
+  const goalAsked = !debt && direction === "owed_by_me" && account === undefined && goals.length > 0;
   const coveredFunding = useCoveredFunding();
-  const forGoal = !debt && direction === "owed_by_me" && account === undefined ? goals.find((g) => g.id === goalId) : undefined;
+  const forGoal = goalAsked && toGoalAnswer === true ? goals.find((g) => g.id === goalId) : undefined;
+  const goalMissing = goalAsked && (toGoalAnswer === undefined || (toGoalAnswer && !forGoal));
   // A saved debt that paid part of a goal: the goal's deposit and the expense
   // follow what is saved here (see `coveredEdit`), and which way the money went
   // and that no card moved stay as they are — they are what make it that debt.
   const covered = useCoveredLink(debt);
   const linked = isLive(covered.link);
   // «Ναι» needs its card; a covered debt's money step is not asked (no card moved).
-  const moneyMissing = !linked && (account === null || (account !== undefined && accountMissing(accounts, account)));
+  const moneyMissing = !linked && (account === null || (account !== undefined && accountMissing(accounts, account)) || goalMissing);
   // As written: the card chosen, or the only place there is. With no places at all, as before.
   const writtenAccount = account === null ? undefined : account === undefined || accounts.length === 0 || linked ? account : chosenAccount(accounts, account);
 
@@ -648,35 +654,51 @@ export default function AddDebtModal({
                   toGoal={
                     !debt && borrowed && goals.length > 0 ? (
                       <div className={styles.toGoal}>
-                        <Label className="small fw-medium" for="debt-goal">
-                          {t("debts.toGoal")}
-                        </Label>
-                        <Input id="debt-goal" type="select" bsSize="sm" value={goalId} onChange={(e) => setGoalId(e.target.value)}>
-                          <option value="">{t("debts.toGoalNone")}</option>
-                          {goals.map((g) => (
-                            <option key={g.id} value={g.id}>
-                              {g.icon ?? "🎯"} {g.name}
+                        <YesNoChoice
+                          required
+                          question={t("debts.toGoalAsk")}
+                          value={toGoalAnswer}
+                          onChange={setToGoalAnswer}
+                          yesLabel={t("debts.toGoalYes")}
+                          noLabel={t("debts.toGoalNo")}
+                          className="mb-0"
+                        >
+                          <Label className="small fw-medium" for="debt-goal">
+                            {t("debts.toGoalWhich")}
+                            <RequiredMark />
+                          </Label>
+                          {/* Nothing chosen in advance: the reader names the goal. */}
+                          <Input id="debt-goal" type="select" bsSize="sm" value={goalId} invalid={moneyTried && !forGoal} onChange={(e) => setGoalId(e.target.value)}>
+                            <option value="" disabled>
+                              {t("debts.toGoalPick")}
                             </option>
-                          ))}
-                        </Input>
-                        {forGoal && (
-                          <>
-                            <Label className="small fw-medium mt-2" for="debt-goal-category">
-                              {t("debts.toGoalCategory")}
-                            </Label>
-                            {/* Nothing chosen in advance: left empty, the expense goes to «Άλλα
-                                έξοδα» at save — and the review says so. */}
-                            <Input id="debt-goal-category" type="select" bsSize="sm" value={goalCategory} onChange={(e) => setGoalCategory(e.target.value)}>
-                              <option value="">{t("debts.toGoalCategoryNone", { fallback: otherName })}</option>
-                              {expenseCategories.map((c) => (
-                                <option key={c.id} value={c.id}>
-                                  {c.icon} {categoryLabel(c.name, t)}
-                                </option>
-                              ))}
-                            </Input>
-                            <p className="small text-body-secondary mb-0 mt-2">{t("debts.toGoalHint", { goal: forGoal.name })}</p>
-                          </>
-                        )}
+                            {goals.map((g) => (
+                              <option key={g.id} value={g.id}>
+                                {g.icon ?? "🎯"} {g.name}
+                              </option>
+                            ))}
+                          </Input>
+                          {moneyTried && !forGoal && <div className="invalid-feedback d-block">{t("debts.toGoalNeeded")}</div>}
+                          {forGoal && (
+                            <>
+                              <Label className="small fw-medium mt-2" for="debt-goal-category">
+                                {t("debts.toGoalCategory")}
+                              </Label>
+                              {/* Nothing chosen in advance: left empty, the expense goes to «Άλλα
+                                  έξοδα» at save — and the review says so. */}
+                              <Input id="debt-goal-category" type="select" bsSize="sm" value={goalCategory} onChange={(e) => setGoalCategory(e.target.value)}>
+                                <option value="">{t("debts.toGoalCategoryNone", { fallback: otherName })}</option>
+                                {expenseCategories.map((c) => (
+                                  <option key={c.id} value={c.id}>
+                                    {c.icon} {categoryLabel(c.name, t)}
+                                  </option>
+                                ))}
+                              </Input>
+                              <p className="small text-body-secondary mb-0 mt-2">{t("debts.toGoalHint", { goal: forGoal.name })}</p>
+                            </>
+                          )}
+                        </YesNoChoice>
+                        {moneyTried && toGoalAnswer === undefined && <div className="invalid-feedback d-block mt-2">{t("debts.addWizard.answerNeeded")}</div>}
                       </div>
                     ) : undefined
                   }

@@ -71,20 +71,47 @@ async function toReview() {
 }
 
 describe("a new loan whose money went to a goal", () => {
-  it("offers the goals — not the investments — once no card is involved", async () => {
+  it("asks «did it go to a goal?» once no card is involved — and only «yes» offers the goals, not the investments", async () => {
     open();
     await toMoney("200");
-    expect(screen.queryByLabelText("It went to a goal")).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: "Did it go to a goal?" })).toBeNull();
     await userEvent.click(screen.getByRole("radio", { name: /^No — they paid for you/ }));
-    const goals = screen.getByLabelText("It went to a goal") as HTMLSelectElement;
-    expect([...goals.options].map((o) => o.textContent?.trim())).toEqual(["No goal", "🎯 Ski"]);
+    // Neither answer starts picked: «yes» links money to a goal.
+    expect(screen.getByRole("radio", { name: /^Yes, to a goal/ })).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByRole("radio", { name: /^No$/ })).toHaveAttribute("aria-checked", "false");
+    expect(screen.queryByLabelText(/^Which goal/)).toBeNull();
+    await userEvent.click(screen.getByRole("radio", { name: /^Yes, to a goal/ }));
+    const goals = screen.getByLabelText(/^Which goal/) as HTMLSelectElement;
+    // No goal chosen in advance: the first line only asks.
+    expect(goals.value).toBe("");
+    expect([...goals.options].map((o) => o.textContent?.trim())).toEqual(["Choose a goal", "🎯 Ski"]);
+    await userEvent.click(screen.getByRole("radio", { name: /^No$/ }));
+    expect(screen.queryByLabelText(/^Which goal/)).toBeNull();
+  });
+
+  it("will not go on until the goal question is answered, and on «yes» until a goal is named — saying what", async () => {
+    open();
+    await toMoney("200");
+    await userEvent.click(screen.getByRole("radio", { name: /^No — they paid for you/ }));
+    await next();
+    expect(screen.getByRole("radiogroup", { name: "Did it go to a goal?" })).toBeInTheDocument();
+    expect(screen.getByText("Pick Yes or No")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("radio", { name: /^Yes, to a goal/ }));
+    await next();
+    expect(screen.getByText("Choose which goal it went to.")).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Which goal/)).toHaveClass("is-invalid");
+    await userEvent.selectOptions(screen.getByLabelText(/^Which goal/), "ski");
+    expect(screen.queryByText("Choose which goal it went to.")).toBeNull();
+    await next();
+    expect(screen.queryByRole("radiogroup", { name: "Did it go to a goal?" })).toBeNull();
   });
 
   it("writes the goal's deposit, the debt and the expense — the same as from the goal", async () => {
     open();
     await toMoney("200");
     await userEvent.click(screen.getByRole("radio", { name: /^No — they paid for you/ }));
-    await userEvent.selectOptions(screen.getByLabelText("It went to a goal"), "ski");
+    await userEvent.click(screen.getByRole("radio", { name: /^Yes, to a goal/ }));
+    await userEvent.selectOptions(screen.getByLabelText(/^Which goal/), "ski");
     // No category chosen in advance: the select starts empty, naming the fallback.
     const category = screen.getByLabelText("Expense category") as HTMLSelectElement;
     expect(category.value).toBe("");
@@ -117,10 +144,11 @@ describe("a new loan whose money went to a goal", () => {
     expect(vars.debt).toMatchObject({ person: "Keki", direction: "owed_by_me", forGoalId: "ski" });
   });
 
-  it("is an ordinary debt with no goal picked", async () => {
+  it("is an ordinary debt when it did not go to a goal", async () => {
     open();
     await toMoney("200");
     await userEvent.click(screen.getByRole("radio", { name: /^No — they paid for you/ }));
+    await userEvent.click(screen.getByRole("radio", { name: /^No$/ }));
     await moneyToReview();
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(spies.covered).not.toHaveBeenCalled();
