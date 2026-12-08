@@ -99,16 +99,66 @@
 
 /* Formik marks the field invalid, but a grid has no input to tint */
 .wrapInvalid .tabs,
-.wrapInvalid .grid {
+.wrapInvalid .scroll,
+.wrapInvalid > .grid {
   border: 1px solid var(--bs-danger);
   border-radius: var(--border-radius-md);
 }
 
-/* On a page: every category, as tall as they need — the page scrolls, not
-   the grid. A dialog keeps the box above, which scrolls inside it. */
-.gridOnPage {
+/* ── One category (CategoryPicker) ───────────────────────────────────────────
+   The box that scrolls holds the two groups — «Συχνές» and the rest A–Ω under
+   a line (R46, owner's «Α», 2026-12-08) — so they scroll as one. Its grids
+   take the height they need inside it. Same heights as `.grid` above. */
+.scroll {
+  max-height: min(46vh, 340px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (min-width: 576px) {
+  .scroll {
+    max-height: min(38vh, 340px);
+  }
+}
+
+.scroll .grid {
   max-height: none;
   overflow-y: visible;
+}
+
+/* On a page: every category, as tall as they need — the page scrolls, not
+   the box. A dialog keeps the box above, which scrolls inside it. */
+.scrollOnPage {
+  max-height: none;
+  overflow-y: visible;
+}
+
+.groupHead {
+  margin: 0 0 6px;
+  font-size: var(--fs-small);
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}
+
+.groupHint {
+  font-weight: 400;
+}
+
+/* «Όλες · Α–Ω» between two rules, as the mockup. */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: var(--space-3) 0 6px;
+  font-size: var(--fs-small);
+  color: var(--color-text-secondary);
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--color-border-primary);
 }
 
 /* ── Several at once (CategoryMultiPicker) ───────────────────────────────── */

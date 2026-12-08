@@ -10,6 +10,7 @@ import AccountPicker from "../../accounts/AccountPicker";
 import { useMoneyAccounts } from "../../accounts/useMoneyAccounts";
 import { accountMissing, chosenAccount, expectedByAccount, goalHeldTotal, mainAccount } from "../../accounts/accountsUtils";
 import CategoryPicker from "../../categories/CategoryPicker";
+import { frequentCategoryIds } from "../../categories/frequentCategories";
 import { useCategories } from "../../transactions/hooks/useTransactions";
 import { closingRecords, goalHolding, ownSaved, undoByAccount } from "../goalHolding";
 import wizard from "../../transactions/components/css/TransactionWizard.module.css";
@@ -288,6 +289,7 @@ export function GoalDeleteModal({ goal, isDeleting, onConfirm, onClose }: { goal
                       categories={categories}
                       value={category}
                       type="expense"
+                      frequent={frequentCategoryIds(transactions, "expense", new Date())}
                       onChange={(id) => {
                         setPicked(id);
                         setChangingCategory(false);

@@ -9,6 +9,7 @@ import type { CreateInvestmentContributionDTO, CreateTransactionDTO, InvestmentG
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
 import { useCategories, useCreateTransaction } from "../transactions/hooks/useTransactions";
 import CategoryPicker from "../categories/CategoryPicker";
+import { frequentCategoryIds } from "../categories/frequentCategories";
 import { PayeeInput } from "../transactions/components/PayeeInput";
 import { usePayees } from "../transactions/hooks/usePayees";
 import { categoryLabel } from "../../shared/utils/categories";
@@ -379,6 +380,7 @@ export default function ContributionWizard({
             categories={categories}
             value={category}
             type="expense"
+            frequent={frequentCategoryIds(transactions, "expense", new Date())}
             onChange={(id) => {
               setPickedCategory(id);
               setChangingCategory(false);

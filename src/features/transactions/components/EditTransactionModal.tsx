@@ -21,6 +21,7 @@ import { useStepTried } from "../../../shared/hooks/useStepTried";
 import { adjustCheckInsForEdit } from "../../accounts/accountsUtils";
 import { usePayees } from "../hooks/usePayees";
 import { useTransactions } from "../hooks/useTransactions";
+import { frequentCategoryIds } from "../../categories/frequentCategories";
 import { frequentPayees, recentPayees } from "../payeeStore";
 import { FuelDetailsPanel } from "../../categories/FuelDetailsPanel";
 import { formatUnitPrice, fuelTypeLabelKey, getUnitLabel } from "../../categories/fuelTypes";
@@ -171,6 +172,8 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
   const { payees } = usePayees();
   // Already in the cache from the page behind the form — no extra read.
   const { data: history = [] } = useTransactions();
+  // The categories picked most lately go first in the picker (R46) — from the list already here.
+  const frequent = useMemo(() => ({ expense: frequentCategoryIds(history, "expense", new Date()), income: frequentCategoryIds(history, "income", new Date()) }), [history]);
   const { format, convert, convertToBase, baseCurrency, displayCurrency } = useCurrencyConverter();
   // An edit is read as a correction of the money too: 100 made 80 gives the
   // card 20 back, even past a bank reading — see `adjustCheckInsForEdit`.
@@ -387,6 +390,7 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
               categories={categories}
               value={formik.values.categoryId}
               type={formik.values.type}
+              frequent={formik.values.type === "income" ? frequent.income : frequent.expense}
               onChange={handleCategorySelect}
               invalid={!!(formik.touched.categoryId && formik.errors.categoryId)}
             />

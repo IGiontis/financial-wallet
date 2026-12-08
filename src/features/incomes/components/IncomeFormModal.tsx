@@ -49,6 +49,8 @@ export interface IncomeFormModalProps {
   startStep?: DraftStep;
   categories: Category[];
   accounts: MoneyAccount[];
+  /** The ids of the income categories picked most lately, first in the picker (`frequentCategoryIds`, R46). */
+  frequentCategories?: readonly string[];
   /** The income that has «ο μισθός μου» now, if another one does. */
   salaryName?: string;
   f: IncomeFormats;
@@ -85,7 +87,7 @@ function stepErrors(draft: IncomeDraft, view: View): DraftErrors {
   return {};
 }
 
-export default function IncomeFormModal({ draft: initial, isEdit, startStep, categories, accounts, salaryName, f, now, onSave, onClose, onDelete, deleteLocked, deleteReason }: IncomeFormModalProps) {
+export default function IncomeFormModal({ draft: initial, isEdit, startStep, categories, accounts, frequentCategories, salaryName, f, now, onSave, onClose, onDelete, deleteLocked, deleteReason }: IncomeFormModalProps) {
   const { t } = useTranslation();
   const { convertToBase, baseCurrency, displayCurrency, format } = useCurrencyConverter();
   // An old income saved before it had a category is shown under the one its kind suggested;
@@ -263,7 +265,7 @@ export default function IncomeFormModal({ draft: initial, isEdit, startStep, cat
                   {t("common.category")}
                   <RequiredMark />
                 </Label>
-                <CategoryPicker categories={categories} type="income" value={draft.categoryId} manage="link" invalid={!!errors.categoryId} onChange={(id) => set("categoryId", id)} />
+                <CategoryPicker categories={categories} type="income" value={draft.categoryId} frequent={frequentCategories} manage="link" invalid={!!errors.categoryId} onChange={(id) => set("categoryId", id)} />
                 {errors.categoryId && <div className="invalid-feedback d-block">{t(errors.categoryId)}</div>}
               </FormGroup>
 

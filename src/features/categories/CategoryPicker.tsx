@@ -8,6 +8,7 @@ import { matchesQuery, searchQuery } from "../../shared/utils/search";
 import NewCategoryButton from "./NewCategoryButton";
 import { settingsTabPath } from "../settings/settingsTabs";
 import styles from "./css/CategoryPicker.module.css";
+import { FREQUENT } from "./frequentCategories";
 
 type PickerType = "expense" | "income";
 
@@ -28,6 +29,12 @@ interface CategoryPickerProps {
    * writing down money.
    */
   manage?: "create" | "link";
+  /**
+   * The ids picked most lately, most used first (`frequentCategoryIds`): shown
+   * first under «Συχνές», then a line and the rest A–Ω (R46, owner's «Α»,
+   * 2026-12-08). While searching, one list — these first.
+   */
+  frequent?: readonly string[];
 }
 
 /**
@@ -45,7 +52,7 @@ interface CategoryPickerProps {
  * The filter box earns its place past a couple of dozen categories: scanning a
  * grid is fast until it isn't, and typing two letters beats scrolling.
  */
-export default function CategoryPicker({ categories, value, type, onChange, invalid, onPage = false, manage = "create" }: CategoryPickerProps) {
+export default function CategoryPicker({ categories, value, type, onChange, invalid, onPage = false, manage = "create", frequent = [] }: CategoryPickerProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
 
@@ -56,6 +63,30 @@ export default function CategoryPicker({ categories, value, type, onChange, inva
       .filter((c) => matchesQuery([categoryLabel(c.name, t), c.name], search))
       .sort((a, b) => categoryLabel(a.name, t).localeCompare(categoryLabel(b.name, t)));
   }, [categories, type, query, t]);
+  // The frequent ones that are here, in their order; the rest A–Ω under them.
+  const top = useMemo(() => frequent.map((id) => visible.find((c) => c.id === id)).filter((c): c is Category => !!c), [frequent, visible]);
+  const rest = useMemo(() => visible.filter((c) => !top.includes(c)), [visible, top]);
+  // Searching: one list, the frequent ones first — no line to look past.
+  const split = top.length > 0 && query.trim() === "";
+
+  const card = (category: Category) => {
+    const selected = category.id === value;
+    return (
+      <button
+        key={category.id}
+        type="button"
+        role="option"
+        aria-selected={selected}
+        className={`${styles.card} ${selected ? styles.cardSelected : ""}`}
+        onClick={() => onChange(category.id, category)}
+      >
+        <span className={styles.cardIcon} aria-hidden>
+          {category.icon ?? "🧾"}
+        </span>
+        <span className={styles.cardName}>{categoryLabel(category.name, t)}</span>
+      </button>
+    );
+  };
 
   return (
     <div className={invalid ? styles.wrapInvalid : undefined}>
@@ -78,25 +109,27 @@ export default function CategoryPicker({ categories, value, type, onChange, inva
       {visible.length === 0 ? (
         <p className={styles.empty}>{t("categories.noneMatch")}</p>
       ) : (
-        <div className={`${styles.grid} ${onPage ? styles.gridOnPage : ""}`} role="listbox">
-          {visible.map((category) => {
-            const selected = category.id === value;
-            return (
-              <button
-                key={category.id}
-                type="button"
-                role="option"
-                aria-selected={selected}
-                className={`${styles.card} ${selected ? styles.cardSelected : ""}`}
-                onClick={() => onChange(category.id, category)}
-              >
-                <span className={styles.cardIcon} aria-hidden>
-                  {category.icon ?? "🧾"}
-                </span>
-                <span className={styles.cardName}>{categoryLabel(category.name, t)}</span>
-              </button>
-            );
-          })}
+        <div className={`${styles.scroll} ${onPage ? styles.scrollOnPage : ""}`} role="listbox">
+          {split ? (
+            <>
+              <div role="group" aria-labelledby={`frequent-${type}`}>
+                <p className={styles.groupHead} id={`frequent-${type}`}>
+                  {t("categories.frequent")} <span className={styles.groupHint}>· {t("categories.frequentWhen", { count: FREQUENT.months })}</span>
+                </p>
+                <div className={styles.grid}>{top.map(card)}</div>
+              </div>
+              {rest.length > 0 && (
+                <div role="group" aria-labelledby={`all-${type}`}>
+                  <p className={styles.divider} id={`all-${type}`}>
+                    {t("categories.allAZ")}
+                  </p>
+                  <div className={styles.grid}>{rest.map(card)}</div>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className={styles.grid}>{[...top, ...rest].map(card)}</div>
+          )}
         </div>
       )}
     </div>

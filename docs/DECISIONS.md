@@ -505,6 +505,14 @@ this file disagree, ask him — one of them is a bug.
   the check); no step for money coming in. How it looks (2026-12-08, picked Α of three — the checkbox list «είναι hard
   … δεν έχει search»): the transaction form's category cards, several at once with ✓, the search box on top; another
   limit's categories last, faded and dashed with its name. Rejected: Β chips, Γ a list with the chosen ones on top.
+- **[picker:frequent-categories] The categories you pick most come first** (owner, 2026-12-07: «πάνω να είναι οι πιο
+  συχνές κατηγορίες που χρησιμοποιεί ο χρήστης και κάτω οι υπόλοιπες»). How it looks (2026-12-08, picked Α of three):
+  «Συχνές» in the same cards, a line «Όλες · Α–Ω», the rest — none twice. Rejected: Β a strip of chips over the
+  unchanged grid, Γ the four most used as big cards with «14 φορές». His numbers (2026-12-08, «3 μήνες / έως 6 ok»):
+  the last 3 months, at least 2 uses, 6 at most, expenses and incomes apart, from the device's transactions (no read).
+  Counted: records written by hand only — a bill paid, an income that came, a debt, a closing, a goal or a transfer
+  takes its category from elsewhere — a choice made while building, put to him 2026-12-08, his answer not recorded yet.
+  Searching: one list, those first. Every single-category picker (`CategoryPicker`).
 
 ## Demo backlog
 

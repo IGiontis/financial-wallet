@@ -21,6 +21,7 @@ import { useSpendCheck } from "../../accounts/useSpendCheck";
 import { useStepTried } from "../../../shared/hooks/useStepTried";
 import { usePayees } from "../hooks/usePayees";
 import { useTransactions } from "../hooks/useTransactions";
+import { frequentCategoryIds } from "../../categories/frequentCategories";
 import { frequentPayees, recentPayees } from "../payeeStore";
 import CategoryPicker from "../../categories/CategoryPicker";
 import { categoryLabel } from "../../../shared/utils/categories";
@@ -210,6 +211,8 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
   const { payees } = usePayees();
   // Already in the cache from the page behind the form — no extra read.
   const { data: history = [] } = useTransactions();
+  // The categories picked most lately go first in the picker (R46) — from the list already here.
+  const frequent = useMemo(() => ({ expense: frequentCategoryIds(history, "expense", new Date()), income: frequentCategoryIds(history, "income", new Date()) }), [history]);
   const { format, convertToBase, baseCurrency, displayCurrency } = useCurrencyConverter();
   // The card step is there only when there are cards on the Banks & cash page.
   const accounts = useAccountList();
@@ -467,6 +470,7 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
               categories={categories}
               value={formik.values.categoryId}
               type={formik.values.type}
+              frequent={formik.values.type === "income" ? frequent.income : frequent.expense}
               onChange={chooseCategory}
               invalid={!!(formik.touched.categoryId && formik.errors.categoryId)}
               onPage={asPage}

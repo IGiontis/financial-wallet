@@ -162,7 +162,9 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   On the transaction wizards it goes in `TransactionReviewBody`'s `lead` slot (under the subtitle, before the
   amount): the review lists the card before the amount, as the steps ask them (WHERE before HOW MUCH).
 - `src/features/categories/CategoryPicker.tsx` — the category step grid (`value`, `type`, `onChange`,
-  `manage: "create" | "link"`, `onPage`).
+  `manage: "create" | "link"`, `onPage`, `frequent`). `frequent` = ids from `frequentCategoryIds`
+  (`frequentCategories.ts`: hand-written records of the last 3 months, used ≥ 2 times, 6 at most): «Συχνές» first,
+  a line «Όλες · Α–Ω», the rest — none twice; searching shows one list, those first (R46). Every caller passes it.
 - `src/features/categories/CategoryMultiPicker.tsx` — the same cards, several at once (`selected`, `onToggle`,
   `takenBy`, `ownerId`, `label`): a ✓ on a chosen card, the search box, another limit's categories last, faded and
   dashed with its name, not pressable. A limit's categories (`EntryEditor`).

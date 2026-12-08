@@ -14,6 +14,7 @@ import { useNarrowScreen } from "../../shared/hooks/useNarrowScreen";
 import { useOfflineGuard } from "../../shared/hooks/useOfflineGuard";
 import { toISOMonth } from "../../shared/utils/dates";
 import { useCategories } from "../transactions/hooks/useTransactions";
+import { frequentCategoryIds } from "../categories/frequentCategories";
 import { IncomeCategoriesContext } from "./components/incomeIconContext";
 import { useAccountList } from "../accounts/useMoneyAccounts";
 import { useDeclinedSalaries, useIncomes, useRecordArrival, useUndoArrival } from "./useIncomes";
@@ -138,6 +139,8 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
   const nextSummary = useMemo(() => monthSummary(statuses, toISOMonth(nextMonthDate)), [statuses, nextMonthDate]);
   const rows = useMemo(() => incomeRows(incomes, statuses, now), [incomes, statuses, now]);
   const year = useMemo(() => incomeYear(incomes, transactions, now), [incomes, transactions, now]);
+  // The income categories picked most lately, first in the form's picker (R46).
+  const frequentIncome = useMemo(() => frequentCategoryIds(transactions, "income", now), [transactions, now]);
   const monthsAhead = useMemo(() => incomeMonthsAhead(incomes, transactions, now), [incomes, transactions, now]);
   const bounds = useMemo(() => incomeWindow(now), [now]);
   const salaryIncome = incomes.find((i) => i.isSalary && isActiveIncome(i));
@@ -454,6 +457,7 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
           startStep={form.step}
           categories={categories}
           accounts={accounts}
+          frequentCategories={frequentIncome}
           salaryName={salaryIncome && salaryIncome.id !== form.draft.id ? salaryIncome.name : undefined}
           f={f}
           now={now}
