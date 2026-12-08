@@ -22,6 +22,7 @@ import type { User, UpdateUserDTO } from "../../../shared/types/IndexTypes";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PageWaiting } from "../../../shared/components/PageWaiting";
 import { usePageLoad } from "../../../shared/hooks/usePageLoad";
+import { useDataReady } from "../../../shared/hooks/useDataReady";
 import { mergeFields } from "../../../lib/listCache";
 import { useTranslation } from "react-i18next";
 import { validationMessage } from "../../../shared/utils/validationMessage";
@@ -313,6 +314,8 @@ export function SettingsPage() {
   // account itself. None of it is sensible to queue against a copy.
   const settingsGuard = useOfflineGuard("settings");
   const deleteGuard = useOfflineGuard("delete");
+  // Not before the account's data has come (R51).
+  const dataReady = useDataReady();
   // «No change, no Save» (`useFormChanged`): compared with what is stored, by
   // meaning — a name with a trailing space, or age "30" against 30, is no change.
   const { unchanged: profileUnchanged } = useFormChanged(profileStored(userData), profileForm.values);
@@ -873,7 +876,7 @@ export function SettingsPage() {
                     <p style={{ fontSize: "var(--fs-text)", color: "var(--color-text-secondary)", margin: "0 0 1rem" }}>
                       {t("settings.dangerZoneBody")}
                     </p>
-                    <DeleteButton opensConfirm label={t("settings.deleteAccount")} onClick={() => setShowDeleteModal(true)} disabled={deleteGuard.locked} title={deleteGuard.reason} />
+                    <DeleteButton opensConfirm label={t("settings.deleteAccount")} onClick={() => setShowDeleteModal(true)} disabled={deleteGuard.locked || !dataReady} title={dataReady ? deleteGuard.reason : t("common.loadingData")} />
                   </CardBody>
                 </Card>
               </Col>

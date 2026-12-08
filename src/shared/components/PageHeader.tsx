@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link, useInRouterContext, useLocation } from "react-router-dom";
 import { pageIconFor } from "../utils/pageIcons";
+import { useDataReady } from "../hooks/useDataReady";
 import { FiChevronLeft } from "react-icons/fi";
 import { useTranslation } from "react-i18next";
 import { AddButton } from "./AddButton";
@@ -55,7 +56,10 @@ export interface PageHeaderProps {
  * out of the band.
  */
 /** The square «+» wearing the icon of the section it is in (R18): found from the address, as the menu finds it. */
-function PageAddButton(props: { label: string; onClick: () => void; disabled?: boolean }) {
+function PageAddButton({ label, onClick, disabled }: { label: string; onClick: () => void; disabled?: boolean }) {
+  // Shut until the account's data has come (R51): nothing to add to yet.
+  const ready = useDataReady();
+  const props = { label, onClick, disabled: disabled || !ready };
   return useInRouterContext() ? <RoutedAddButton {...props} /> : <AddButton {...props} />;
 }
 

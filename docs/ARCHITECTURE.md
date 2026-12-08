@@ -37,7 +37,8 @@ lives: `docs/PROJECT_MAP.md`. Shared UI pieces: `docs/COMPONENTS.md`. Data: `doc
    - `SessionGate`: wraps the app; signed out → `/login`; shows `WelcomeSplash` on a known
      device; finishes a pending sign-up (`features/auth/pendingSignUp.ts`).
    - `ProtectedRoute`: every app page; shows `PageLoader` while auth resolves.
-5. `src/features/layout/MainLayout.tsx` — `PageAddProvider` (the page's own «+»,
+5. `src/features/layout/MainLayout.tsx` — `DataReadyProvider` (`useDataReady`: nothing that acts on the account's
+   data opens before it has come, R51), `PageAddProvider` (the page's own «+»,
    `src/shared/hooks/usePageAdd.ts`), `Sidebar`, `Topbar`, `<Outlet />`, `AppFooter`, `AddFab`,
    `BillAlertPopup`, `TourGate`, `NavPendingBar`; starts `startPagePrefetch()`.
 

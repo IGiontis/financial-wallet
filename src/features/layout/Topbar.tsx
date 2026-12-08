@@ -1,6 +1,7 @@
 import type { RefObject } from "react";
 import { Navbar, Container, Button } from "reactstrap";
 import { useNavigate } from "react-router-dom";
+import { useDataReady } from "../../shared/hooks/useDataReady";
 import styles from "./css/Topbar.module.css";
 import { FiSettings, FiLogOut, FiMenu, FiSun, FiMoon } from "react-icons/fi";
 import { IoChevronDown } from "react-icons/io5";
@@ -30,6 +31,8 @@ export function Topbar({ toggleSidebar, menuButtonRef, isDrawerOpen }: TopbarPro
   // The same cached user document the sidebar reads — one read, two places.
   const { displayName, email, initials, loaded } = useProfile();
   const signOut = useSignOut();
+  // The account menu — Settings, signing out — opens only once the account's data is here (R51, owner 2026-12-08).
+  const ready = useDataReady();
   // Decided as the page loads and fixed while it is open (see `demo/demoMode`).
   const demo = isDemo();
 
@@ -85,6 +88,8 @@ export function Topbar({ toggleSidebar, menuButtonRef, isDrawerOpen }: TopbarPro
           ) : (
             <RowMenu
               label={displayName || email || t("nav.settings")}
+              disabled={!ready}
+              title={ready ? undefined : t("common.loadingData")}
               className={styles.userButton}
               menuClassName={styles.userDropdown}
               header={

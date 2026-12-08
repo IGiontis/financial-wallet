@@ -4,6 +4,7 @@ import { useRunOnce } from "../../../shared/hooks/useRunOnce";
 import { answerOrLetGo } from "../../../shared/utils/pendingRecords";
 import { Alert, Button, Modal, ModalHeader, ModalBody, ModalFooter, Input, Label } from "reactstrap";
 import { useTranslation } from "react-i18next";
+import { useDataReady } from "../../../shared/hooks/useDataReady";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../../shared/hooks/useAuth";
 import { resetUserData, type ResetScope } from "../../../firebase/firestore";
@@ -33,6 +34,7 @@ const CONFIRM_WORD = "RESET";
  */
 export default function ResetDataSection() {
   const { t } = useTranslation();
+  const ready = useDataReady();
   const { currentUser } = useAuth();
   const queryClient = useQueryClient();
 
@@ -95,7 +97,8 @@ export default function ResetDataSection() {
       <p className="text-body-secondary" style={{ fontSize: "var(--fs-text)" }}>
         {t("settings.resetBody")}
       </p>
-      <Button color="warning" outline onClick={() => setOpen(true)}>
+      {/* Not before the account's data has come (R51): it would be emptying what is not here yet. */}
+      <Button color="warning" outline onClick={() => setOpen(true)} disabled={!ready} title={ready ? undefined : t("common.loadingData")}>
         {t("settings.resetAction")}
       </Button>
 

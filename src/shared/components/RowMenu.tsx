@@ -55,6 +55,8 @@ export function RowMenu({
   menuClassName,
   header,
   children,
+  disabled = false,
+  title,
 }: {
   label: string;
   entries: RowMenuEntry[];
@@ -64,6 +66,10 @@ export function RowMenu({
   header?: ReactNode;
   /** The trigger's own content. The three dots when nothing is given. */
   children?: ReactNode;
+  /** The whole menu shut — the account menu before the account's data has come (R51). */
+  disabled?: boolean;
+  /** Why, on the trigger, when it is shut. */
+  title?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
@@ -118,12 +124,14 @@ export function RowMenu({
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
+        disabled={disabled}
+        title={title}
         {...getReferenceProps()}
       >
         {children ?? <FiMoreVertical size={16} aria-hidden />}
       </button>
 
-      {open && (
+      {open && !disabled && (
         <FloatingPortal>
           <FloatingFocusManager context={context} modal={false} initialFocus={-1}>
             {/* eslint-disable-next-line react-hooks/refs -- `setFloating` is a Floating UI

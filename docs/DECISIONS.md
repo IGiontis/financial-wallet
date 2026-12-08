@@ -529,6 +529,12 @@ this file disagree, ask him — one of them is a bug.
   How the months are picked (2026-12-08, Α of three): the year with ‹ ›, its twelve months in a grid — first tap starts
   the run, second ends it, «Όλο το έτος» takes all; months still to come can't be tapped. The address holds months only
   (`/statement?from=2026-01&to=2026-04`). Rejected: Β two «Από / Έως» lists, Γ ready quarters/halves + «Άλλο…».
+- **[actions:wait-for-data] Nothing that acts on the account's data opens before that data has come** (owner,
+  2026-12-08, R51 — «πριν καν φορτώσουν πράγματα δεν πρέπει να τον αφήσουμε να κάνει actions … αφού δεν έχουμε data
+  πρέπει να είναι disabled»). The floating «+» (and the app icon's shortcut), every page's «+», the account menu with
+  Settings and signing out, resetting data and deleting the account stay shut, «Φορτώνουν τα δεδομένα σου…», until
+  the records, categories and user document have answered. Signing out too — his words: «η αποσύνδεση γιατί να είναι
+  ενεργοποιημένη αν δεν δείχνουμε καν τα data του user;». Navigation, light/dark and language stay open.
 
 ## Demo backlog
 

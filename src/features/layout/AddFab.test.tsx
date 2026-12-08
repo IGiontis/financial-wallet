@@ -6,6 +6,7 @@ import "../../i18n";
 import { usePageAdd } from "../../shared/hooks/usePageAdd";
 import { PageAddProvider } from "../../shared/components/PageAddProvider";
 import { AddFab } from "./AddFab";
+import { DataReadyContext } from "../../shared/hooks/useDataReady";
 
 // What the «+» opens: on a page with its own add, a menu that asks
 // «What do you want to add?» — the page's new, then a new transaction (R47,
@@ -107,5 +108,23 @@ describe("the «+»", () => {
   it("is not shown over the full form, which is the same thing as a page", () => {
     renderAt("/transactions/new");
     expect(screen.queryByRole("button", { name: "Add transaction" })).toBeNull();
+  });
+
+  // R51 (owner, 2026-12-08): before the account's data has come, nothing to press.
+  it("before the data has come it cannot be pressed, and says why; the app icon's shortcut waits too", async () => {
+    render(
+      <MemoryRouter initialEntries={["/?quick=expense"]}>
+        <PageAddProvider>
+          <DataReadyContext.Provider value={false}>
+            <AddFab />
+          </DataReadyContext.Provider>
+        </PageAddProvider>
+      </MemoryRouter>,
+    );
+    const fab = screen.getByRole("button", { name: "Loading your data…" });
+    expect(fab).toBeDisabled();
+    await userEvent.click(fab);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("menu")).toBeNull();
   });
 });

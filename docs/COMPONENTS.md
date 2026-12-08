@@ -45,6 +45,10 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   (`src/features/layout/AddFab.tsx`) what this page adds; same words as the page's `AddButton`. With one
   registered, the «+» opens a menu «Τι θες να προσθέσεις;» — this label first, then «Νέα συναλλαγή» (R47).
   `src/shared/components/PageAddProvider.tsx` provides it (app shell only).
+- `src/shared/hooks/useDataReady.ts` — `useDataReady()`: the account's records, categories and user document have
+  all answered (R51). Worked out once by `src/shared/components/DataReadyProvider.tsx` in `MainLayout` (no read of
+  its own); `true` outside the shell. Every action on the account's data is shut until it is — `PageHeader`'s «+»,
+  `AddFab`, the Topbar's account menu, `ResetDataSection`, deleting the account. A new one reads it too.
 - `index.css .stat-head` — a card's/section's title over its figure (hairline under). Not a hand-styled `h6`.
   Where the hairline and the stacked layout don't fit (a title beside its figure, a card many to a grid), take the
   SIZES and nothing else: `--stat-label-size` / `--stat-label-weight`, or `--stat-card-title-size` for a card in a
@@ -262,7 +266,8 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 
 - `src/shared/components/RowMenu.tsx` — the ⋮ menu on a row: `label`, `entries: RowMenuItem[]` (`danger`
   for delete) with
-  `MENU_DIVIDER`. Floating UI, not reactstrap `Dropdown` (Popper misplaces it here).
+  `MENU_DIVIDER`. Floating UI, not reactstrap `Dropdown` (Popper misplaces it here). `disabled` + `title` shut
+  the whole menu (the account menu before the data has come, R51).
   Styles: `src/shared/css/RowMenu.module.css`.
 - `src/features/budget/components/GoalPickMenu.tsx` — «Όλοι ▾»: a small button opening a one-of-many
   choice under it (`label`, `value`, `options: {id,label,count?}[]`, `onChange`, `icon`, `compact`), built on

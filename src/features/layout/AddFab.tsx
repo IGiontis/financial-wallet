@@ -9,6 +9,7 @@ import TransferWizard from "../transactions/components/TransferWizard";
 import { useCategories, useCreateTransaction } from "../transactions/hooks/useTransactions";
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
 import { useCurrentPageAdd } from "../../shared/hooks/usePageAdd";
+import { useDataReady } from "../../shared/hooks/useDataReady";
 import type { CreateTransactionDTO } from "../../shared/types/IndexTypes";
 import styles from "./css/AddFab.module.css";
 
@@ -31,6 +32,8 @@ export function AddFab() {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const pageAdd = useCurrentPageAdd();
+  // Shut until the account's data has come: a form on no categories or cards is a form that cannot be filled (R51).
+  const ready = useDataReady();
   const [open, setOpen] = useState<"transaction" | "transfer" | null>(null);
   // The menu belongs to the page it was opened on: another page, and it is gone.
   const [askingOn, setAskingOn] = useState<string | null>(null);
@@ -40,7 +43,7 @@ export function AddFab() {
   const pageIcon = createElement(pageIconFor(pathname) ?? FiPlusCircle, { "aria-hidden": true, className: styles.itemIcon });
 
   // From the shortcut on the app icon: open for as long as the address asks; closing takes the question off it.
-  const fromShortcut = new URLSearchParams(search).get(ADD_PARAM) === "expense";
+  const fromShortcut = new URLSearchParams(search).get(ADD_PARAM) === "expense" && ready;
   const close = () => {
     setOpen(null);
     if (fromShortcut) navigate(pathname, { replace: true });
@@ -48,7 +51,7 @@ export function AddFab() {
 
   // Not over the full form, which is the same thing as a page.
   const onFullForm = pathname.startsWith("/transactions/new");
-  const label = asking ? t("common.close") : pageAdd ? t("transactions.fabQuestion") : t("transactions.addTransaction");
+  const label = !ready ? t("common.loadingData") : asking ? t("common.close") : pageAdd ? t("transactions.fabQuestion") : t("transactions.addTransaction");
 
   return (
     <>
@@ -98,6 +101,7 @@ export function AddFab() {
           onClick={() => (asking ? stopAsking() : pageAdd ? setAskingOn(pathname) : setOpen("transaction"))}
           aria-label={label}
           title={label}
+          disabled={!ready}
           aria-haspopup={pageAdd ? "menu" : undefined}
           aria-expanded={pageAdd ? asking : undefined}
           data-tour="quick-expense"

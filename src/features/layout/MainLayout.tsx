@@ -11,6 +11,7 @@ import { AppFooter } from "./AppFooter";
 import { BillAlertPopup } from "../bills/BillAlertPopup";
 import { AddFab } from "./AddFab";
 import { PageAddProvider } from "../../shared/components/PageAddProvider";
+import { DataReadyProvider } from "../../shared/components/DataReadyProvider";
 import { TourGate } from "../tour/TourGate";
 import { PAGE_ENTER_MS, pageEnterFrames, prefersReducedMotion } from "./pageEnter";
 import { NavPendingBar } from "./NavPendingBar";
@@ -93,6 +94,8 @@ export function MainLayout() {
   return (
     // Add "sidebar-collapsed" class to the root so CSS can respond to it. The
     // colourway itself is `data-nav-style` on <html>, set by ThemeProvider.
+    // Nothing that acts on the account's data opens before that data has come (R51).
+    <DataReadyProvider>
     <PageAddProvider>
       <div className={`main-layout ${isCollapsed ? "sidebar-collapsed" : ""}`}>
         {/* While a tapped page is on its way, a thin bar says the tap was heard. */}
@@ -145,5 +148,6 @@ export function MainLayout() {
         <TourGate />
       </div>
     </PageAddProvider>
+    </DataReadyProvider>
   );
 }

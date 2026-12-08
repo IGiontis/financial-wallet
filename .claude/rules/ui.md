@@ -49,7 +49,10 @@ every difference you can see.
 6. **Never show a "didn't load / try again" message.** Failed loads retry silently
    (`installQueryAutoRetry`); the skeleton shows 8 s at most (`usePageLoad`, `SKELETON_MAX_MS`),
    then the page's frame and add with `PageWaiting`; never an empty state that isn't true. The
-   user should never have to retry anything.
+   user should never have to retry anything. **Nothing that acts on the account's data is pressable
+   before that data has come** (owner, 2026-12-08, R51): `useDataReady()` — the floating «+», every
+   page's «+» (`PageHeader` does it), the account menu (Settings, signing out), resetting data,
+   deleting the account — shut with «Φορτώνουν τα δεδομένα σου…». A new action reads it too.
 7. Empty state = an invitation with the page's add, not an apology.
 8. **The page header is the shared BAND** (owner, 2026-11-24, «option Β» — «να πιάνει από άκρη
    σε άκρη, κολλημένο με το από πάνω»; it was a soft card from 2026-11-19): one `PageHeader` on
