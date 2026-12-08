@@ -26,7 +26,7 @@ lives: `docs/PROJECT_MAP.md`. Shared UI pieces: `docs/COMPONENTS.md`. Data: `doc
 1. `src/main.tsx` — imports `index.css` and `i18n`, calls `installStaleChunkRecovery()`;
    in the demo it first lazy-imports `src/demo/demoSession.ts` and runs `startDemo(i18n, queryClient)`,
    then renders `<App />` in `StrictMode`.
-2. `src/App.tsx` — module-level `installModalMotion()`, `installToastDefaults()`, `installMotionEffects()`.
+2. `src/App.tsx` — module-level `installModalMotion()`, `installDialogClickGuard()`, `installToastDefaults()`, `installMotionEffects()`.
    Providers, outside in: `QueryClientProvider` (`src/lib/queryClient.ts`) → `ThemeProvider`
    (`src/context/ThemeContext.tsx`) → `AuthProvider` (`src/context/AuthContext.tsx`).
 3. Inside them: `CategorySeeder` (`src/firebase/seedCategories.ts`), `LanguageSync` (applies

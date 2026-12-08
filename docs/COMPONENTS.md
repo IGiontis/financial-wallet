@@ -118,6 +118,10 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   `d-flex gap-2` of a dialog's own.
 - `src/shared/components/modalMotion.ts` — `MODAL_MS` (dialog fade, = `--motion-modal`) and
   `installModalMotion()` (installed once at startup). Use `MODAL_MS` for anything timed to a dialog closing.
+- `src/shared/components/dialogClickGuard.ts` — `installDialogClickGuard()` (once, App.tsx): for `CLICK_GUARD_MS`
+  (500ms) after a dialog leaves the page, a press or click on anything that was already there is dropped, so the second
+  click of a double-click on Delete/Save never opens the row now under the pointer (R12). A dialog that opens as
+  another closes (view → its delete confirm) takes clicks at once. Nothing to add per dialog.
 - `src/features/transactions/components/WizardSteps.tsx` — the numbered step rail: `steps`, `current`,
   `onGo`, `label?`, `open?`, `large?`; also exports `TypeBadge`. Every add/record/edit wizard.
   Reference: `AddTransactionModal`, `AddDebtModal`, `ClosingWizard`. **Every step shows its word at
