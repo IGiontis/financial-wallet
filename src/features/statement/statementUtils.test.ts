@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildStatement, monthRange, withinPeriod, yearRange, yearsWithRecords } from "./statementUtils";
+import { buildStatement, monthRange, monthsRange, periodFromParams, periodParams, withinPeriod, yearRange, yearsWithRecords } from "./statementUtils";
 import type { Transaction } from "../../shared/types/IndexTypes";
 
 const nameFor = (id: string) => ({ label: { c1: "Γυμναστήριο", c2: "Ρεύμα", c3: "Μισθός" }[id] ?? id, icon: "🧾" });
@@ -140,5 +140,43 @@ describe("buildStatement", () => {
     expect(s.count).toBe(0);
     expect(s.expenseLines).toEqual([]);
     expect(s.incomeLines).toEqual([]);
+  });
+});
+
+// R17 (owner's «Α», 2026-12-08): a run of months inside one year, kept in the
+// address as months only.
+describe("a run of months", () => {
+  it("Ιαν – Απρ 2026 runs from 1 January to the last moment of 30 April", () => {
+    const { from, to } = monthsRange(2026, 0, 3);
+    expect(from).toEqual(new Date(2026, 0, 1));
+    expect(to).toEqual(new Date(2026, 3, 30, 23, 59, 59, 999));
+  });
+
+  it("the ends may come in either order; one month is that month; all twelve are the year", () => {
+    expect(monthsRange(2026, 3, 0)).toEqual(monthsRange(2026, 0, 3));
+    expect(monthsRange(2026, 1, 1)).toEqual(monthRange(2026, 1));
+    expect(monthsRange(2026, 0, 11)).toEqual(yearRange(2026));
+  });
+
+  it("a statement over Ιαν – Απρ counts the 30 April record and not the 1 May one", () => {
+    const rows = [tx({ type: "income", amount: 100, date: new Date(2026, 3, 30, 22) }), tx({ type: "income", amount: 50, date: new Date(2026, 4, 1, 0, 1) })];
+    const { from, to } = monthsRange(2026, 0, 3);
+    expect(withinPeriod(rows, from, to)).toHaveLength(1);
+  });
+});
+
+describe("the period in the address", () => {
+  it("reads ?from=2026-01&to=2026-04 and writes it back the same", () => {
+    const period = periodFromParams(new URLSearchParams("from=2026-01&to=2026-04"));
+    expect(period).toEqual({ year: 2026, from: 0, to: 3 });
+    expect(periodParams(period!)).toEqual({ from: "2026-01", to: "2026-04" });
+  });
+
+  it("puts ends given backwards in order", () => {
+    expect(periodFromParams(new URLSearchParams("from=2026-04&to=2026-01"))).toEqual({ year: 2026, from: 0, to: 3 });
+  });
+
+  it("ignores what it cannot read: missing, two years, month 13, words", () => {
+    for (const q of ["", "from=2026-01", "from=2025-11&to=2026-02", "from=2026-13&to=2026-12", "from=jan&to=apr"]) expect(periodFromParams(new URLSearchParams(q))).toBeUndefined();
   });
 });

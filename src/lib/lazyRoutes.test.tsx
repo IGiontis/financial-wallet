@@ -37,6 +37,7 @@ const expected: Record<string, string> = {
   CalendarPage: "calendar",
   PlannerPage: "planner",
   BudgetsPage: "budgets",
+  StatementPage: "statement",
   DebtsPage: "debts",
   DebtPersonPage: "debts",
   AccountsPage: "accounts",

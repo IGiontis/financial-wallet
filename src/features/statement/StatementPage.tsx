@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Button, Input, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { Alert, Button } from "reactstrap";
+import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { FiDownload, FiPrinter } from "react-icons/fi";
 
@@ -10,12 +11,14 @@ import { noAnswerYet, usePageLoad } from "../../shared/hooks/usePageLoad";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { categoryLabel } from "../../shared/utils/categories";
 import { formatMonthName, dateFormat } from "../../shared/utils/dates";
-import { buildStatement, monthRange, yearRange, yearsWithRecords, type StatementLine } from "./statementUtils";
+import { buildStatement, monthsRange, periodFromParams, periodParams, yearsWithRecords, type StatementLine, type StatementPeriod } from "./statementUtils";
+import { MonthRangePicker } from "./MonthRangePicker";
+import { PageShell } from "../../shared/components/PageShell";
+import { PageHeader } from "../../shared/components/PageHeader";
+import { settingsTabPath } from "../settings/settingsTabs";
 import styles from "./css/Statement.module.css";
 import { findCategory } from "../../shared/utils/categories";
 import type { PdfStatement, PdfTable } from "./statementPdf";
-
-const WHOLE_YEAR = "all";
 
 /**
  * A phone, or the app installed on one: where printing fails — an installed
@@ -59,7 +62,11 @@ function usePrintInLight() {
 type PdfState = { phase: "idle" } | { phase: "making" } | { phase: "ready"; blob: Blob } | { phase: "failed" };
 
 /**
- * A period's figures, laid out to be printed.
+ * A period's figures, laid out to be printed — a page of its own (R17, owner,
+ * 2026-11-24: the full-screen dialog was «too big and ugly»), reached from
+ * Settings › Data, whose tab «‹ Πίσω» goes back to. The period is a run of
+ * months inside one year (owner's «Α», 2026-12-08), kept in the address as
+ * months only: `/statement?from=2026-01&to=2026-04`.
  *
  * There is no PDF library behind this. The browser's own print dialogue offers
  * "Save as PDF" on every platform the app runs on, and it renders Greek with
@@ -68,7 +75,7 @@ type PdfState = { phase: "idle" } | { phase: "making" } | { phase: "ready"; blob
  * What that leaves to do is the part that actually matters: making the printed
  * page a document rather than a photograph of a screen.
  */
-export default function StatementModal({ onClose }: { onClose: () => void }) {
+export function StatementPage() {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
   const { format: formatCurrency } = useCurrencyConverter();
@@ -87,8 +94,14 @@ export default function StatementModal({ onClose }: { onClose: () => void }) {
 
   const [now] = useState(() => new Date());
   const years = useMemo(() => yearsWithRecords(transactions, now), [transactions, now]);
-  const [year, setYear] = useState(() => years[0] ?? now.getFullYear());
-  const [month, setMonth] = useState<string>(WHOLE_YEAR);
+  // The period the address asks for; without one, this year whole (or the
+  // newest year with records, before any this year).
+  const [params, setParams] = useSearchParams();
+  const fallbackYear = years.includes(now.getFullYear()) || years.length === 0 ? now.getFullYear() : years[0];
+  const period: StatementPeriod = periodFromParams(params) ?? { year: fallbackYear, from: 0, to: 11 };
+  const { year, from: fromMonth, to: toMonth } = period;
+  const setPeriod = (next: StatementPeriod) => setParams(periodParams(next), { replace: true });
+  const whole = fromMonth === 0 && toMonth === 11;
 
   // The print rules key off this rather than off a selector guess, so nothing
   // else in the app is affected by having been printed near this dialog.
@@ -108,7 +121,7 @@ export default function StatementModal({ onClose }: { onClose: () => void }) {
     };
   }, [categories, t]);
 
-  const range = useMemo(() => (month === WHOLE_YEAR ? yearRange(year) : monthRange(year, Number(month))), [year, month]);
+  const range = useMemo(() => monthsRange(year, fromMonth, toMonth), [year, fromMonth, toMonth]);
   const statement = useMemo(() => buildStatement(transactions, range.from, range.to, nameFor), [transactions, range, nameFor]);
 
   // Named on their own in the picker and before the year in the title, so the
@@ -117,13 +130,14 @@ export default function StatementModal({ onClose }: { onClose: () => void }) {
 
   const shortMonth = dateFormat("monthShort", lang);
   const generatedAt = useMemo(() => dateFormat("dayLongYear", lang).format(now), [lang, now]);
-  const periodLabel = month === WHOLE_YEAR ? String(year) : `${monthNames[Number(month)]} ${year}`;
+  const periodLabel = whole ? String(year) : fromMonth === toMonth ? `${monthNames[fromMonth]} ${year}` : `${shortMonth.format(new Date(year, fromMonth, 1))} – ${shortMonth.format(new Date(year, toMonth, 1))} ${year}`;
 
   const percent = useMemo(() => new Intl.NumberFormat(lang, { style: "percent", maximumFractionDigits: 0 }), [lang]);
   const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${formatCurrency(Math.abs(n))}`;
 
   // ── The file ──
-  const fileName = `MyFiWallet-${month === WHOLE_YEAR ? year : `${year}-${String(Number(month) + 1).padStart(2, "0")}`}.pdf`;
+  const monthTag = (m: number) => `${year}-${String(m + 1).padStart(2, "0")}`;
+  const fileName = `MyFiWallet-${whole ? year : fromMonth === toMonth ? monthTag(fromMonth) : `${monthTag(fromMonth)}_${monthTag(toMonth)}`}.pdf`;
 
   /** The same figures as the sheet on screen, as words the file draws. */
   const pdfModel = (): PdfStatement => {
@@ -187,7 +201,7 @@ export default function StatementModal({ onClose }: { onClose: () => void }) {
   };
 
   // A changed period makes a made file stale.
-  useEffect(() => setPdf({ phase: "idle" }), [year, month]);
+  useEffect(() => setPdf({ phase: "idle" }), [year, fromMonth, toMonth]);
 
   const renderLines = (title: string, lines: StatementLine[], total: number, tone: string) => {
     if (lines.length === 0) return null;
@@ -227,35 +241,16 @@ export default function StatementModal({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <Modal isOpen toggle={onClose} fullscreen scrollable>
-      <ModalHeader toggle={onClose}>{t("statement.title")}</ModalHeader>
-      <ModalBody>
+    <PageShell>
+      <div className={styles.noPrint}>
+        <PageHeader title={t("statement.pageTitle")} subtitle={t("statement.sectionSubtitle")} backTo={settingsTabPath("data")} />
+      </div>
+      <div>
         {/* Controls are marked rather than merely styled: `.noPrint` is what the
             print rules look for, so a control added later is one class away
             from being handled correctly. */}
         <div className={`${styles.noPrint} d-flex flex-wrap align-items-end gap-2 mb-4`}>
-          <div>
-            <label className="form-label mb-1 small" htmlFor="statement-year">
-              {t("statement.period")}
-            </label>
-            <div className="d-flex gap-2">
-              <Input id="statement-year" type="select" bsSize="sm" value={year} onChange={(e) => setYear(Number(e.target.value))} style={{ width: 100 }}>
-                {years.map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </Input>
-              <Input type="select" bsSize="sm" value={month} onChange={(e) => setMonth(e.target.value)} style={{ width: 150 }} aria-label={t("statement.period")}>
-                <option value={WHOLE_YEAR}>{t("statement.wholeYear")}</option>
-                {monthNames.map((name, i) => (
-                  <option key={name} value={i}>
-                    {name}
-                  </option>
-                ))}
-              </Input>
-            </div>
-          </div>
+          <MonthRangePicker period={period} years={years} now={now} onChange={setPeriod} />
 
           <div className="ms-auto d-flex flex-wrap gap-2">
             {/* On a phone the file is the way; on a computer, the print
@@ -366,7 +361,9 @@ export default function StatementModal({ onClose }: { onClose: () => void }) {
             </>
           )}
         </div>
-      </ModalBody>
-    </Modal>
+      </div>
+    </PageShell>
   );
 }
+
+export default StatementPage;

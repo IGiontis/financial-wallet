@@ -118,6 +118,45 @@ export const monthRange = (year: number, month: number): { from: Date; to: Date 
   to: new Date(year, month + 1, 0, 23, 59, 59, 999),
 });
 
+/** Months `from`…`to` of one year, both 0-based and both inclusive (R17: «Ιαν – Απρ»). */
+export const monthsRange = (year: number, from: number, to: number): { from: Date; to: Date } => ({
+  from: new Date(year, Math.min(from, to), 1),
+  to: new Date(year, Math.max(from, to) + 1, 0, 23, 59, 59, 999),
+});
+
+/** A period of the statement page: one year, and a run of its months (0-based, inclusive). */
+export interface StatementPeriod {
+  year: number;
+  from: number;
+  to: number;
+}
+
+const MONTH_PARAM = /^(\d{4})-(\d{2})$/;
+const parseMonth = (value: string | null) => {
+  const m = value ? MONTH_PARAM.exec(value) : null;
+  if (!m) return undefined;
+  const month = Number(m[2]) - 1;
+  return month >= 0 && month <= 11 ? { year: Number(m[1]), month } : undefined;
+};
+
+/**
+ * The period an address asks for — `?from=2026-01&to=2026-04`, months only
+ * (addresses carry no personal data). Both in one year, else undefined and the
+ * page picks its own.
+ */
+export function periodFromParams(params: URLSearchParams): StatementPeriod | undefined {
+  const from = parseMonth(params.get("from"));
+  const to = parseMonth(params.get("to"));
+  if (!from || !to || from.year !== to.year) return undefined;
+  return { year: from.year, from: Math.min(from.month, to.month), to: Math.max(from.month, to.month) };
+}
+
+/** The same period written back into an address. */
+export function periodParams({ year, from, to }: StatementPeriod): Record<string, string> {
+  const month = (m: number) => `${year}-${String(m + 1).padStart(2, "0")}`;
+  return { from: month(from), to: month(to) };
+}
+
 /**
  * Years the user actually has records in, newest first.
  *

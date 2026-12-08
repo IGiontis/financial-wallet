@@ -143,46 +143,37 @@
 }
 
 @media print {
-  /* Only the sheet survives. The app behind the dialog, the dialog's own
-     chrome, and the controls all go — a printed page with a Close button on it
-     is the mark of a screen that was photographed rather than laid out.
-     In `app-important` so they still beat Bootstrap's own `!important`
-     utilities (`.d-flex` on a control …) — index.css, «Cascade layers». */
+  /* Only the sheet survives. The page is in the app's shell — the menu, the
+     top bar, the footer, the «+», its own header and controls — and all of it
+     goes: a printed page with a Back button on it is the mark of a screen
+     that was photographed rather than laid out. Whatever does not hold the
+     sheet is hidden; what does is let go of its fixed, scrolling frame
+     (MainLayout.css), so a long statement runs on over as many pages as it
+     needs instead of stopping at the first screenful (R17: a page now, no
+     longer a dialog over the app). In `app-important` so they still beat
+     Bootstrap's own `!important` utilities — index.css, «Cascade layers». */
   @layer app-important {
-  :global(body.statement-open #root),
-  :global(body.statement-open .modal-backdrop),
-  :global(body.statement-open .modal-header),
+  :global(body.statement-open #root) :not(:has(.sheet)):not(.sheet):not(.sheet *),
   :global(body.statement-open .Toastify) {
     display: none !important;
   }
 
-  .noPrint {
-    display: none !important;
-  }
-
-  /* Reactstrap positions the dialog for a viewport; on paper it is just the
-     document, at the width of the page. */
-  :global(body.statement-open .modal) {
+  :global(body.statement-open #root) :has(.sheet) {
     position: static !important;
-    display: block !important;
+    inset: auto !important;
+    height: auto !important;
+    max-height: none !important;
     overflow: visible !important;
-  }
-
-  :global(body.statement-open .modal-dialog) {
-    max-width: none !important;
-    width: auto !important;
     margin: 0 !important;
-  }
-
-  :global(body.statement-open .modal-content) {
+    padding: 0 !important;
     border: 0 !important;
     box-shadow: none !important;
     background: var(--surface) !important;
+    transform: none !important;
   }
 
-  :global(body.statement-open .modal-body) {
-    overflow: visible !important;
-    padding: 0 !important;
+  .noPrint {
+    display: none !important;
   }
   }
 
@@ -242,4 +233,98 @@
   .sectionTitle {
     break-after: avoid;
   }
+}
+
+/* ── The period: a year with ‹ ›, and its twelve months (R17, owner's «Α») ───
+   Tap the first month and the last; the run between them is lit as a range of
+   days is on the transactions' calendar. Never printed (it sits in `.noPrint`). */
+/* A width of its own, never the width of its words: inside the controls' flex
+   row it was sized by the line under the months, which changes with every tap
+   («Μαρ 2026 · πάτα τον τελευταίο μήνα» against «Όλο το έτος 2026»), so the
+   whole grid grew and shrank as months were tapped (the owner's report,
+   2026-12-08). Full width on a phone — bigger months to tap — 24rem above. */
+.range {
+  flex: 0 0 24rem;
+  width: 24rem;
+  max-width: 100%;
+}
+
+.yearNav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.yearTitle {
+  font-size: var(--fs-figure);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.yearStep {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.yearStep:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.months {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.monthCell {
+  min-height: 2.5rem;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-text);
+  cursor: pointer;
+}
+
+.monthCell:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.monthIn {
+  border-color: var(--brand-edge);
+  background: var(--brand-soft);
+  color: var(--on-brand-soft);
+}
+
+.monthEnd {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--on-brand);
+  font-weight: 600;
+}
+
+.rangeLine {
+  margin: var(--space-2) 0 0;
+  font-size: var(--fs-text);
+  color: var(--text-2);
+}
+
+.wholeYear {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  text-decoration: underline;
+  cursor: pointer;
 }

@@ -524,6 +524,11 @@ this file disagree, ask him — one of them is a bug.
   section's icon — the menu's own, from `PAGE_ICONS` — with a small «+» badge on its corner; the same icon on the page's
   line in the floating «+»'s menu. The floating «+» itself stays a bare «+» (it asks between two). Rejected: Β the icon
   alone (no longer reads as «add»), Γ «+» and icon side by side (a wider button, less room for the title).
+- **[statement:page] The statement is a page, its period a run of months in one year** (owner, 2026-11-24: the
+  full-screen dialog was «too big and ugly»; a range «π.χ. Ιανουάριος – Απρίλιος»; «‹ Πίσω» to Ρυθμίσεις → Δεδομένα).
+  How the months are picked (2026-12-08, Α of three): the year with ‹ ›, its twelve months in a grid — first tap starts
+  the run, second ends it, «Όλο το έτος» takes all; months still to come can't be tapped. The address holds months only
+  (`/statement?from=2026-01&to=2026-04`). Rejected: Β two «Από / Έως» lists, Γ ready quarters/halves + «Άλλο…».
 
 ## Demo backlog
 

@@ -7,7 +7,7 @@ import { ErrorBoundary } from "../features/errors/ErrorBoundary";
 // only exports `router` — otherwise React Fast Refresh can't hot-reload it.
 import { NamesRedirect, PageLoader, ProtectedRoute, PublicOnlyRoute, SessionGate } from "./routeGuards";
 import { AuthSkeleton } from "../features/auth/AuthSkeleton";
-import { OverviewPage, TransactionsPage, TransactionsCalendarPage, NewTransactionPage, LedgerPage, NamesPage, LegalPage, AnalyticsPage, GoalsPage, SettingsPage, InvestmentsPage, BillsPage, IncomesPage, CalendarPage, PlannerPage, BudgetsPage, DebtsPage, DebtPersonPage, AccountsPage, BusinessPage, NewClosingPage, LoginPage, RegisterPage } from "./lazyRoutes";
+import { OverviewPage, TransactionsPage, TransactionsCalendarPage, NewTransactionPage, LedgerPage, NamesPage, LegalPage, AnalyticsPage, GoalsPage, SettingsPage, InvestmentsPage, BillsPage, IncomesPage, CalendarPage, PlannerPage, BudgetsPage, StatementPage, DebtsPage, DebtPersonPage, AccountsPage, BusinessPage, NewClosingPage, LoginPage, RegisterPage } from "./lazyRoutes";
 
 export const router = createBrowserRouter([
   // Readable signed in or not: linked from the sign-in pages and the footer.
@@ -217,6 +217,15 @@ export const router = createBrowserRouter([
                 element: (
                   <Suspense fallback={<PageLoader />}>
                     <BudgetsPage />
+                  </Suspense>
+                ),
+              },
+              {
+                // «Κατάσταση λογαριασμού» (R17): a page of its own, «‹ Πίσω» to Settings › Data.
+                path: "statement",
+                element: (
+                  <Suspense fallback={<PageLoader />}>
+                    <StatementPage />
                   </Suspense>
                 ),
               },

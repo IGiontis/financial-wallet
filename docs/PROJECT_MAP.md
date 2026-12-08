@@ -80,6 +80,7 @@ Calendar are ONE entry each; their pages are the header's tabs (`features/layout
 | `/business` | default export of `features/business/BusinessPage.tsx` (`view="main"`) | `business` | Daily › Business › Summary (only if `useHasAccess("business")`) | `?tab=overview` \| `days` \| `calendar` (`usePageTab`); `?business=<id>` (absent = all); old `?tab=businesses` redirects to `/business/manage` |
 | `/business/manage` | `BusinessPage view="manage"` (same file) — «Οι δουλειές μου» | `business` | Daily › Business › My businesses | — |
 | `/business/new` | `NewClosingPage` (`features/business/NewClosingPage.tsx`, re-exported by `BusinessPage.tsx`) — «Νέο κλείσιμο» | `business` | Daily › Business › New closing | — |
+| `/statement` | `StatementPage` (`features/statement/StatementPage.tsx`) — «Κατάσταση λογαριασμού» (R17) | `statement` | — (Settings › Data › «Άνοιγμα κατάστασης»; «‹ Πίσω» back there) | `?from=YYYY-MM&to=YYYY-MM` (one year, months only; absent = this year whole) |
 | `/settings` | `<Navigate to="profile">` | — | `settingsItem` (own item below the groups) + Topbar menu | — |
 | `/settings/:tab` | `SettingsPage` (`features/settings/pages/SettingsPage.tsx`) | `settings` | same | `:tab` = `profile` \| `preferences` \| `data` \| `account` (`features/settings/settingsTabs.ts`); unknown → profile |
 | `*` | `NotFoundPage` (`features/errors/NotFoundPage.tsx`) | eager | — | `ErrorBoundary` is the `errorElement` of `/` |
@@ -204,7 +205,7 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 - Tests `pages/SettingsPage.test.tsx`, `displayName.test.ts`.
 
 ### `statement` — printable statement
-- `StatementModal.tsx`, lazy-loaded from Settings › Data (`StatementSection`); logic `statementUtils.ts`, `statementPdf.ts` (+ tests).
+- `StatementPage.tsx` (route `/statement`, opened by `StatementSection`'s link in Settings › Data; R17 — was a full-screen dialog), `MonthRangePicker.tsx` (the year ‹ › and its 12 months: first tap starts a run, second ends it); logic `statementUtils.ts` (`monthsRange`, `periodFromParams` / `periodParams`), `statementPdf.ts` (+ tests). Prints only the sheet: the print rules hide whatever does not hold `.sheet` and unfix the shell.
 
 ### `tour` — first-run welcome tour of the signed-in app
 - `TourGate.tsx` (mounted in `MainLayout`, `?tour=1` reopens it), `WelcomeTour.tsx`, `tourState.ts`; "seen" flag on the user doc.

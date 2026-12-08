@@ -24,6 +24,8 @@ export const pageChunks = {
   debts: () => import("../features/debts/DebtsPage"),
   accounts: () => import("../features/accounts/AccountsPage"),
   business: () => import("../features/business/BusinessPage"),
+  // The printable statement (R17), opened from Settings › Data.
+  statement: () => import("../features/statement/StatementPage"),
   legal: () => import("../features/legal/LegalPage"),
   login: () => import("../features/auth/LoginPage"),
   register: () => import("../features/auth/RegisterPage"),
@@ -54,4 +56,5 @@ export const APP_PAGES: readonly PageChunk[] = [
   "ledger",
   "names",
   "settings",
+  "statement",
 ];
