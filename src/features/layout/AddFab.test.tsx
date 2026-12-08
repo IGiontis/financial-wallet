@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import "../../i18n";
@@ -7,8 +7,9 @@ import { usePageAdd } from "../../shared/hooks/usePageAdd";
 import { PageAddProvider } from "../../shared/components/PageAddProvider";
 import { AddFab } from "./AddFab";
 
-// What the «+» opens: a page's own add where the page has one, the ordinary
-// transaction form everywhere else. The forms themselves are tested where they
+// What the «+» opens: on a page with its own add, a menu that asks
+// «What do you want to add?» — the page's new, then a new transaction (R47,
+// owner's «Α», 2026-12-08); the ordinary transaction form everywhere else. The forms themselves are tested where they
 // live; here they only say they were opened.
 
 vi.mock("../transactions/components/AddTransactionModal", () => ({
@@ -44,12 +45,49 @@ const renderAt = (path: string, onAdd = vi.fn()) => {
 };
 
 describe("the «+»", () => {
-  it("opens the page's own add, and says so, on a page that has one", async () => {
+  it("on a page with its own add it asks first: the page's new, then a new transaction", async () => {
     const onAdd = renderAt("/goals");
-    const fab = await screen.findByRole("button", { name: "New goal" });
+    const fab = await screen.findByRole("button", { name: "What do you want to add?" });
+    expect(fab).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(fab);
+    // Asking opens nothing yet.
+    expect(onAdd).not.toHaveBeenCalled();
+    const menu = screen.getByRole("menu", { name: "What do you want to add?" });
+    expect(within(menu).getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["New goal", "New transactionexpense, income or transfer"]);
+    expect(screen.getByRole("button", { name: "Close" })).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("the page's new opens the page's own form, once", async () => {
+    const onAdd = renderAt("/goals");
+    await userEvent.click(await screen.findByRole("button", { name: "What do you want to add?" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "New goal" }));
     expect(onAdd).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("menu")).toBeNull();
     expect(screen.queryByRole("dialog", { name: "transaction form" })).toBeNull();
+  });
+
+  it("«New transaction» opens the transaction form, not the page's", async () => {
+    const onAdd = renderAt("/goals");
+    await userEvent.click(await screen.findByRole("button", { name: "What do you want to add?" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: /New transaction/ }));
+    expect(screen.getByRole("dialog", { name: "transaction form" })).toBeInTheDocument();
+    expect(onAdd).not.toHaveBeenCalled();
+  });
+
+  it("✕, Escape and a tap outside each close it, with nothing opened", async () => {
+    const onAdd = renderAt("/goals");
+    const ask = async () => userEvent.click(await screen.findByRole("button", { name: "What do you want to add?" }));
+    await ask();
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("menu")).toBeNull();
+    await ask();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("menu")).toBeNull();
+    await ask();
+    await userEvent.click(document.querySelector("[aria-hidden][class*=veil]")!);
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(onAdd).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("opens a new transaction everywhere else, from which a transfer is one tap away", async () => {

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
-import { FiPlus } from "react-icons/fi";
+import { FiCreditCard, FiPlus, FiPlusCircle, FiX } from "react-icons/fi";
 import AddTransactionModal from "../transactions/components/AddTransactionModal";
 import TransferWizard from "../transactions/components/TransferWizard";
 import { useCategories, useCreateTransaction } from "../transactions/hooks/useTransactions";
@@ -16,9 +16,12 @@ export const ADD_PARAM = "quick";
 
 /**
  * The «+» on every page, bottom right. On a page with an add of its own —
- * Goals, Banks & cash, Investments, Debts & loans (`usePageAdd`) — it opens
- * that; everywhere else the ordinary income/expense form, the same one the
- * Transactions page opens, with «Μεταφορά» swapping in its own wizard.
+ * Bills, Goals, Banks & cash… (`usePageAdd`) — it asks first, in a small menu
+ * over itself: «Τι θες να προσθέσεις;», the page's own new, then a new
+ * transaction (R47, owner's «Α», 2026-12-08). Everywhere else it opens the
+ * ordinary income/expense form at once, the same one the Transactions page
+ * opens, with «Μεταφορά» swapping in its own wizard. The square «+» in a
+ * page's header still opens the page's own add directly.
  *
  * Also opened by the app icon's shortcut (`?quick=expense`).
  */
@@ -28,6 +31,10 @@ export function AddFab() {
   const navigate = useNavigate();
   const pageAdd = useCurrentPageAdd();
   const [open, setOpen] = useState<"transaction" | "transfer" | null>(null);
+  // The menu belongs to the page it was opened on: another page, and it is gone.
+  const [askingOn, setAskingOn] = useState<string | null>(null);
+  const asking = !!pageAdd && askingOn === pathname;
+  const stopAsking = () => setAskingOn(null);
 
   // From the shortcut on the app icon: open for as long as the address asks; closing takes the question off it.
   const fromShortcut = new URLSearchParams(search).get(ADD_PARAM) === "expense";
@@ -38,13 +45,61 @@ export function AddFab() {
 
   // Not over the full form, which is the same thing as a page.
   const onFullForm = pathname.startsWith("/transactions/new");
-  const label = pageAdd?.label ?? t("transactions.addTransaction");
+  const label = asking ? t("common.close") : pageAdd ? t("transactions.fabQuestion") : t("transactions.addTransaction");
 
   return (
     <>
+      {asking && pageAdd && (
+        <>
+          {/* A tap anywhere else closes it, as Escape does. */}
+          <div className={styles.veil} onClick={stopAsking} aria-hidden />
+          <div className={styles.menu} role="menu" aria-labelledby="fab-question" onKeyDown={(e) => e.key === "Escape" && stopAsking()}>
+            <p className={styles.question} id="fab-question">
+              {t("transactions.fabQuestion")}
+            </p>
+            <button
+              type="button"
+              role="menuitem"
+              className={styles.item}
+              autoFocus
+              onClick={() => {
+                stopAsking();
+                pageAdd.onAdd();
+              }}
+            >
+              <FiPlusCircle aria-hidden className={styles.itemIcon} />
+              <span>{pageAdd.label}</span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className={styles.item}
+              onClick={() => {
+                stopAsking();
+                setOpen("transaction");
+              }}
+            >
+              <FiCreditCard aria-hidden className={styles.itemIcon} />
+              <span>
+                {t("transactions.fabNewTransaction")}
+                <small className={styles.itemHint}>{t("transactions.fabNewTransactionHint")}</small>
+              </span>
+            </button>
+          </div>
+        </>
+      )}
       {!onFullForm && (
-        <button type="button" className={styles.fab} onClick={() => (pageAdd ? pageAdd.onAdd() : setOpen("transaction"))} aria-label={label} title={label} data-tour="quick-expense">
-          <FiPlus aria-hidden />
+        <button
+          type="button"
+          className={styles.fab}
+          onClick={() => (asking ? stopAsking() : pageAdd ? setAskingOn(pathname) : setOpen("transaction"))}
+          aria-label={label}
+          title={label}
+          aria-haspopup={pageAdd ? "menu" : undefined}
+          aria-expanded={pageAdd ? asking : undefined}
+          data-tour="quick-expense"
+        >
+          {asking ? <FiX aria-hidden /> : <FiPlus aria-hidden />}
         </button>
       )}
       {(open === "transaction" || (fromShortcut && open === null)) && <TransactionDialog onClose={close} onPickTransfer={() => setOpen("transfer")} />}

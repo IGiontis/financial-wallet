@@ -37,7 +37,8 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 - `src/features/budget/components/GoalsWorkbench.tsx` — the Goals/Investments page frame (`PageHeader` with
   `addLabel`/`onAdd` and `PageTabs` inside it, overview/cards/list, `empty`). Use for another goal-like screen.
 - `src/shared/hooks/usePageAdd.ts` — `usePageAdd(label, onAdd)`: tell the floating «+»
-  (`src/features/layout/AddFab.tsx`) what this page adds; same words as the page's `AddButton`.
+  (`src/features/layout/AddFab.tsx`) what this page adds; same words as the page's `AddButton`. With one
+  registered, the «+» opens a menu «Τι θες να προσθέσεις;» — this label first, then «Νέα συναλλαγή» (R47).
   `src/shared/components/PageAddProvider.tsx` provides it (app shell only).
 - `index.css .stat-head` — a card's/section's title over its figure (hairline under). Not a hand-styled `h6`.
   Where the hairline and the stacked layout don't fit (a title beside its figure, a card many to a grid), take the

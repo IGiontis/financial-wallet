@@ -511,12 +511,18 @@ this file disagree, ask him — one of them is a bug.
   unchanged grid, Γ the four most used as big cards with «14 φορές». His numbers (2026-12-08, «3 μήνες / έως 6 ok»):
   the last 3 months, at least 2 uses, 6 at most, expenses and incomes apart, from the device's transactions (no read).
   Counted: records written by hand only — a bill paid, an income that came, a debt, a closing, a goal or a transfer
-  takes its category from elsewhere — a choice made while building, put to him 2026-12-08, his answer not recorded yet.
+  takes its category from elsewhere — put to him after building, confirmed 2026-12-08 («ναι ok έτσι»).
   Searching: one list, those first. Every single-category picker (`CategoryPicker`).
 - **[text:placeholder] A field's example text is plainly fainter than what is typed** (owner, 2026-12-08, R50 —
   «το 1 μοιάζει με γραμμένη τιμή»). Picked Α of three: its own colour `--placeholder`, ≈5:1, held to WCAG AA as a named
   exception to the 8:1 rule, in both colourways and modes; the date and search boxes' own fainter greys folded into it.
   Rejected: Β the same colour in italics (8:1 kept), Γ a little fainter (≈7.4:1) and italic.
+- **[fab:asks] The floating «+» asks what to add on a page with its own new** (owner, 2026-12-07: «να ανοίγει από
+  πάνω τις δύο επιλογές με ένα text ποιο από τα δύο θέλει να κάνει»). Picked Α of three (2026-12-08, «όλα ok»): a
+  small menu over the «+», «Τι θες να προσθέσεις;», the page's new first, then «Νέα συναλλαγή» (the usual form,
+  Έξοδο / Έσοδο / Μεταφορά); the «+» turns to ✕; ✕, Escape, a tap outside or another page close it. Only where the
+  page has its own add; elsewhere the «+» opens a new transaction at once. The header's square «+» is unchanged.
+  Rejected: Β a sheet from below with two tiles, Γ two labelled mini-buttons over the «+».
 
 ## Demo backlog
 

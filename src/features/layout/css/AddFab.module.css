@@ -62,3 +62,87 @@
   width: 1.5rem;
   height: 1.5rem;
 }
+
+/* ── «Τι θες να προσθέσεις;» (R47, owner's «Α», 2026-12-08) ─────────────────
+   On a page with an add of its own, the «+» opens a small menu over itself:
+   the page's new, then a new transaction. A light veil behind it takes the tap
+   that closes it. Same surface, edge and shadow as every menu (theme.css,
+   Dropdowns); it rises into place like a dialog, and only fades under reduced
+   motion (--rise is 0 there, shape.css). */
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 1029;
+  background: color-mix(in srgb, var(--shadow-ink, var(--text)) 30%, transparent);
+  animation: fab-fade var(--motion-base) var(--ease-out);
+}
+
+.menu {
+  position: fixed;
+  right: var(--fab-inset);
+  bottom: calc(var(--fab-inset) + var(--fab-size) + var(--space-2) + env(safe-area-inset-bottom));
+  z-index: 1030;
+  width: min(17rem, calc(100vw - 2 * var(--fab-inset)));
+  padding: var(--space-2);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-menu);
+  background: var(--surface-raised);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+  animation: fab-menu-in var(--motion-base) var(--ease-out);
+}
+
+.question {
+  margin: var(--space-1) var(--space-2) var(--space-2);
+  font-size: var(--fs-text);
+  font-weight: 600;
+}
+
+.item {
+  composes: hover-row from global;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: inherit;
+  font-size: var(--fs-lead);
+  text-align: left;
+  cursor: pointer;
+}
+
+.item + .item {
+  border-top: 1px solid var(--border-soft);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.itemIcon {
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--brand-text);
+}
+
+.itemHint {
+  display: block;
+  font-size: var(--fs-small);
+  color: var(--text-2);
+}
+
+@keyframes fab-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise));
+  }
+}
+
+@keyframes fab-fade {
+  from {
+    opacity: 0;
+  }
+}

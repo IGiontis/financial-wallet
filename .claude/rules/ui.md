@@ -197,7 +197,9 @@ side-by-side screenshots.
   `src/lib/toastDefaults.ts`.
 - **Names** users type are trimmed and compared ignoring case, accents and extra spaces; a
   near-duplicate (or the same word in Greeklish) is offered (`NameCheck`), never silently made.
-- **The floating «+»** opens the page's own add (`usePageAdd`) or a new transaction.
+- **The floating «+»** on a page with its own add (`usePageAdd`) asks first — a small menu over it, «Τι θες να
+  προσθέσεις;»: the page's new, then «Νέα συναλλαγή» (owner's «Α», 2026-12-08); elsewhere it opens a new transaction.
+  The square «+» in the page's header opens the page's own add directly.
 - In-page views: `ViewSwitch`. Section titles `.stat-head`. Legends behind ⓘ (`InfoLegend`).
   Row actions `RowMenu`. Lists of names `ManageList`. Long lists in pages (`useLoadMore`).
 
