@@ -3,6 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "../../../i18n";
 import EntryEditor, { type EntryDraft } from "./EntryEditor";
+import type { Category } from "../../../shared/types/IndexTypes";
 import { markedLabels } from "../../../test/requiredMarks";
 
 // The figure wizard: how often, then what and how much, then the check, with
@@ -473,3 +474,61 @@ describe("the figure wizard's required fields", () => {
   });
 });
 
+
+// The categories, which make a line a limit, are a step of their own (owner,
+// 2026-12-08): «What» holds only the name and the amount.
+describe("a line's categories, on their own step", () => {
+  const cats = [
+    { id: "super", userId: "u", name: "Supermarket", type: "expense", icon: "🛒" },
+    { id: "bakery", userId: "u", name: "Bakery", type: "expense", icon: "🥐" },
+    { id: "pay", userId: "u", name: "Salary", type: "income", icon: "💶" },
+  ] as unknown as Category[];
+  const open = (draft: EntryDraft, takenBy?: Map<string, { id: string; label: string }>) => {
+    onSave.mockReset();
+    return render(<EntryEditor mode="line" draft={draft} formatCurrency={fmt} categories={cats} takenBy={takenBy} onSave={onSave} onClose={() => {}} now={NOW} />);
+  };
+
+  it("asks for them after the name and amount, and only the expense ones", async () => {
+    open({ label: "Groceries", amount: "320" });
+    const rail = screen.getAllByRole("button").map((b) => b.textContent ?? "");
+    expect(rail.some((text) => /Categories/.test(text))).toBe(true);
+    await next();
+    // «What»: the name and the amount, nothing about categories.
+    expect(screen.getByLabelText(/^Name/)).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    await next();
+    expect(screen.getByText("Which categories does it cover?")).toBeInTheDocument();
+    expect(screen.getAllByRole("checkbox")).toHaveLength(2);
+    await userEvent.click(screen.getByRole("checkbox", { name: /Supermarket/ }));
+    await next();
+    // The check names them, and Save stores them.
+    expect(screen.getByRole("button", { name: /Categories.*Supermarket/ })).toBeInTheDocument();
+    await save();
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ label: "Groceries", amount: "320", categoryIds: ["super"] }), "line");
+  });
+
+  it("lets a line go without any — a plain amount, said so on the check", async () => {
+    open({ label: "Misc", amount: "100" });
+    await next();
+    await next();
+    await next();
+    expect(screen.getByRole("button", { name: /Categories.*None — a plain amount, not a limit/ })).toBeInTheDocument();
+    await save();
+    expect(onSave.mock.calls[0][0].categoryIds).toBeUndefined();
+  });
+
+  it("keeps a category another limit has, greyed and named", async () => {
+    open({ label: "Groceries", amount: "320" }, new Map([["bakery", { id: "other", label: "Treats" }]]));
+    await next();
+    await next();
+    expect(screen.getByRole("checkbox", { name: /Bakery/ })).toBeDisabled();
+    expect(screen.getByText(/Treats/)).toBeInTheDocument();
+  });
+
+  it("has no categories step for money coming in", () => {
+    onSave.mockReset();
+    render(<EntryEditor mode="oneoff" draft={{ label: "", amount: "" }} formatCurrency={fmt} categories={cats} onSave={onSave} onClose={() => {}} now={NOW} />);
+    const rail = screen.getAllByRole("button").map((b) => b.textContent ?? "");
+    expect(rail.some((text) => /Categories/.test(text))).toBe(false);
+  });
+});

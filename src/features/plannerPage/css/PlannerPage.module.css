@@ -2045,25 +2045,7 @@ a.scaleToggle {
 }
 
 /* The editor's categories: a toggle, then a list of boxes to tick. */
-.limitToggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--color-link);
-  font-size: var(--fs-text);
-  font-weight: 600;
-}
 
-.limitCount {
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-pill);
-  background: var(--color-background-secondary);
-  color: var(--color-text-primary);
-  font-size: var(--fs-small);
-}
 
 .limitPick {
   display: flex;

@@ -68,10 +68,13 @@ interface EntryEditorProps {
   now?: Date;
 }
 
-const STEPS = ["1", "2", "3"] as const;
-/** «kind» is asked first only for a new figure whose kind is not known yet. */
-type Step = "kind" | (typeof STEPS)[number];
-const WITH_KIND: readonly Step[] = ["kind", ...STEPS];
+/**
+ * «kind» is asked first only for a new figure whose kind is not known yet;
+ * «cats» — a monthly line's categories, which make it a limit — is a step of
+ * its own (owner, 2026-12-08: «οι κατηγορίες πρέπει να έχουν δικό τους chip»),
+ * so «Τι» holds only the name and the amount.
+ */
+type Step = "kind" | "1" | "2" | "cats" | "3";
 
 /** "2026-12" as "Dec 2026", or undefined for anything else. */
 function monthText(key: string | undefined, lang: string): string | undefined {
@@ -104,9 +107,12 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
   const [value, setValue] = useState<EntryDraft>(draft);
   // Money in or money out: given by the caller, or asked on the first step.
   const askKind = !givenMode;
-  const steps: readonly Step[] = askKind ? WITH_KIND : STEPS;
   const [chosenMode, setChosenMode] = useState<EntryMode | null>(givenMode ?? null);
   const mode: EntryMode = chosenMode ?? "line";
+  const expenseCategories = categories.filter((c) => c.type === "expense").sort((a, b) => categoryLabel(a.name, t).localeCompare(categoryLabel(b.name, t)));
+  // Categories only for money going out, and only when there are some to pick.
+  const asksCategories = mode === "line" && expenseCategories.length > 0;
+  const steps: readonly Step[] = [...(askKind ? (["kind"] as const) : []), "1", "2", ...(asksCategories ? (["cats"] as const) : []), "3"];
   const [step, setStep] = useState<Step>(steps[0]);
   /**
    * Whether the kind is answered RIGHT NOW. Back on the kind step the question
@@ -128,9 +134,6 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
     setCadence(next === "line" ? "monthly" : "once");
     setValue((v) => (next === "oneoff" ? { label: v.label, amount: v.amount, date: "" } : { label: v.label, amount: v.amount }));
   };
-  // The categories, open from the start when some are already linked.
-  const [linking, setLinking] = useState(!!draft.categoryIds?.length);
-  const expenseCategories = categories.filter((c) => c.type === "expense").sort((a, b) => categoryLabel(a.name, t).localeCompare(categoryLabel(b.name, t)));
   const linked = new Set(value.categoryIds ?? []);
   const toggleCategory = (id: string) => {
     const next = new Set(linked);
@@ -272,7 +275,7 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
     { step: "1", label: t("planner.wizard_when"), value: whenText },
     { step: "2", label: t("planner.lineName"), value: cleanLine(value.label) },
     { step: "2", label: amountLabel, value: perMonth ? t("planner.perMonthShort", { amount: money }) : money },
-    ...(!dated && linkedNames.length > 0 ? [{ step: "2" as Step, label: t("planner.lineCategoriesShort"), value: linkedNames.join(", ") }] : []),
+    ...(asksCategories ? [{ step: "cats" as Step, label: t("planner.lineCategoriesShort"), value: linkedNames.length > 0 ? linkedNames.join(", ") : t("planner.lineCategoriesNone") }] : []),
   ];
 
   const sentence = preview ? (
@@ -310,9 +313,9 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
         }}
       >
         <ModalBody>
-          <WizardSteps steps={steps} current={step} onGo={goTo} label={(s) => t(s === "kind" ? "planner.kind_stepShort" : `planner.cadence_stepShort${s}`)} open={edit} large />
+          <WizardSteps steps={steps} current={step} onGo={goTo} label={(s) => t(s === "kind" ? "planner.kind_stepShort" : s === "cats" ? "planner.lineCategoriesShort" : `planner.cadence_stepShort${s}`)} open={edit} large />
           <div className="fw-semibold mb-3" style={{ fontSize: "var(--fs-lead)" }} aria-hidden={step === "kind" ? true : undefined}>
-            {step === "kind" ? t("planner.kind_question") : t(`planner.cadence_${dated ? "oneoff" : "line"}${step}`)}
+            {step === "kind" ? t("planner.kind_question") : step === "cats" ? t("planner.cadence_lineCats") : t(`planner.cadence_${dated ? "oneoff" : "line"}${step}`)}
             {/* The kind is one question, asked in the title; its tiles' group says it is required. */}
             {step === "kind" && <RequiredMark />}
           </div>
@@ -466,34 +469,29 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
               </FormGroup>
 
               {amountOk && sentence && <div className="mt-3">{sentence}</div>}
+            </>
+          )}
 
-              {/* What used to be the Allocation page's buckets: the line as a
-                  limit, measured against what its categories actually spent. */}
-              {!dated && expenseCategories.length > 0 && (
-                <div className="mt-3">
-                  <button type="button" className={styles.limitToggle} onClick={() => setLinking((v) => !v)} aria-expanded={linking}>
-                    {t("planner.lineCategories")}
-                    {linkedNames.length > 0 && <span className={styles.limitCount}>{linkedNames.length}</span>}
-                  </button>
-                  <p className={styles.fieldHint}>{t("planner.lineCategoriesHint")}</p>
-                  {linking && (
-                    <div className={styles.limitPick} role="group" aria-label={t("planner.lineCategories")}>
-                      {expenseCategories.map((category) => {
-                        const owner = takenBy?.get(category.id);
-                        const taken = !!owner && owner.id !== draft.id;
-                        return (
-                          <label key={category.id} className={`${styles.limitOption} ${taken ? styles.limitTaken : ""}`}>
-                            <Input type="checkbox" checked={linked.has(category.id)} disabled={taken} onChange={() => toggleCategory(category.id)} />
-                            <span aria-hidden>{category.icon ?? "🧾"}</span>
-                            <span className="flex-grow-1">{categoryLabel(category.name, t)}</span>
-                            {taken && <span className={styles.limitTakenBy}>{t("planner.lineCategoryTaken", { name: owner!.label })}</span>}
-                          </label>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              )}
+          {/* What used to be the Allocation page's buckets: the line as a limit,
+              measured against what its categories actually spent. Optional —
+              none picked is a plain monthly amount. */}
+          {step === "cats" && (
+            <>
+              <p className={styles.fieldHint}>{t("planner.lineCategoriesHint")}</p>
+              <div className={styles.limitPick} role="group" aria-label={t("planner.lineCategoriesShort")}>
+                {expenseCategories.map((category) => {
+                  const owner = takenBy?.get(category.id);
+                  const taken = !!owner && owner.id !== draft.id;
+                  return (
+                    <label key={category.id} className={`${styles.limitOption} ${taken ? styles.limitTaken : ""}`}>
+                      <Input type="checkbox" checked={linked.has(category.id)} disabled={taken} onChange={() => toggleCategory(category.id)} />
+                      <span aria-hidden>{category.icon ?? "🧾"}</span>
+                      <span className="flex-grow-1">{categoryLabel(category.name, t)}</span>
+                      {taken && <span className={styles.limitTakenBy}>{t("planner.lineCategoryTaken", { name: owner!.label })}</span>}
+                    </label>
+                  );
+                })}
+              </div>
             </>
           )}
 
