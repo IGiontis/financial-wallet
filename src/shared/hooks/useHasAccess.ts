@@ -1,4 +1,4 @@
-import { useWorkspace, useWorkspaceSetting } from "./useWorkspaceSetting";
+import { useWorkspaceMissing, useWorkspaceSetting } from "./useWorkspaceSetting";
 import { BUSINESS_ON_KEY } from "../../features/business/businessKeys";
 
 // ─── Who may open what ────────────────────────────────────────────────────────
@@ -27,10 +27,16 @@ export function useHasAccess(feature: Feature): boolean {
  * The same, with "not known yet": the user document has not arrived and this
  * device holds no answer. A route waits on it rather than turning a page that
  * is on away during the first moment of a cold start.
+ *
+ * A read that FAILED is not an answer either (R14): it used to count as "off",
+ * and a page switched on said «δεν βρέθηκε» until the app was opened again.
+ * Now the route keeps waiting (`usePageLoad`: the skeleton, then
+ * `PageWaiting`) while the read is retried on its own, and the page comes up
+ * the moment it gets through.
  */
 export function useAccessState(feature: Feature): "on" | "off" | "unknown" {
   const on = useHasAccess(feature);
-  const { isSuccess, isError } = useWorkspace();
+  const missing = useWorkspaceMissing(FEATURE_KEYS[feature]);
   if (on) return "on";
-  return isSuccess || isError ? "off" : "unknown";
+  return missing ? "unknown" : "off";
 }

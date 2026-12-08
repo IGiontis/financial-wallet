@@ -1,4 +1,5 @@
 import { toneChip } from "../../../shared/utils/tone";
+import { Skeleton } from "../../../shared/components/Skeletons";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Badge, Card, CardBody } from "reactstrap";
@@ -390,6 +391,11 @@ export interface OverviewTile {
   tone?: string;
   /** Lines under the figure that add up to it — "you owe 300", "owed to you 500". */
   rows?: { label: string; value: string; tone?: string }[];
+  /**
+   * What the figure is counted from has not come yet (R14): a bar where the
+   * figure and its line go, never a «0,00 €» or an «all clear» that is not true.
+   */
+  pending?: boolean;
 }
 
 /** One tile per part of the app, each with the one figure that matters there. */
@@ -397,16 +403,29 @@ export function TileGrid({ tiles }: { tiles: OverviewTile[] }) {
   return (
     <div className={styles.tiles} data-tour="overview-tiles">
       {tiles.map((tile) => (
-        <Link key={tile.to} to={tile.to} className={styles.tile}>
+        <Link key={tile.to} to={tile.to} className={styles.tile} aria-busy={tile.pending || undefined}>
           <span className={styles.tileLabel}>
             {tile.label}
             <FiChevronRight size={14} aria-hidden />
           </span>
-          <span className={styles.tileValue} style={{ color: tile.tone }}>
-            {tile.value}
-          </span>
-          <span className={styles.tileSub}>{tile.sub}</span>
-          {tile.rows && (
+          {tile.pending ? (
+            <>
+              <span className={styles.tileValue}>
+                <Skeleton width="60%" />
+              </span>
+              <span className={styles.tileSub}>
+                <Skeleton width="80%" />
+              </span>
+            </>
+          ) : (
+            <>
+              <span className={styles.tileValue} style={{ color: tile.tone }}>
+                {tile.value}
+              </span>
+              <span className={styles.tileSub}>{tile.sub}</span>
+            </>
+          )}
+          {tile.rows && !tile.pending && (
             <span className={styles.tileRows}>
               {tile.rows.map((row) => (
                 <span key={row.label} className={styles.tileRow}>

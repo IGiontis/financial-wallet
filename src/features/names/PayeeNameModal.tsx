@@ -1,4 +1,5 @@
-import { useMemo, useState, useRef } from "react";
+import { useMemo, useState } from "react";
+import { useRunOnce } from "../../shared/hooks/useRunOnce";
 import { Button, FormFeedback, FormGroup, Input, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { FORM_MODAL } from "../../shared/components/formModal";
@@ -58,12 +59,9 @@ export function PayeeNameModal({ mode, row, into, rows, transactions, linked, sa
   const [text, setText] = useState(mode === "rename" && row ? row.name : "");
   const [mergeInto, setMergeInto] = useState<PayeeRow | null>(into ?? null);
   const [touched, setTouched] = useState(false);
-  // Runs once: a ref refuses a second press before the button is drawn
-  // disabled (the same guard as `useRunOnce`, written out here because a
-  // closure handed to it trips the compiler's memo check on this form);
-  // until the answer, nothing saves again or closes the dialog.
-  const busy = useRef(false);
-  const [saving, setSaving] = useState(false);
+  // Runs once (`useRunOnce`): a second press is refused before the button is
+  // drawn disabled; until the answer, nothing saves again or closes the dialog.
+  const [run, saving] = useRunOnce();
   const close = () => {
     if (!saving) onClose();
   };
@@ -91,20 +89,10 @@ export function PayeeNameModal({ mode, row, into, rows, transactions, linked, sa
     if (!blocked) setStep("review");
   };
 
-  // The caller says how it went (toast); a failure leaves this open, as it was.
-  const save = async () => {
-    if (busy.current || unchanged || blocked) return;
-    busy.current = true;
-    setSaving(true);
-    try {
-      if (mode === "add") await onAdd(cleaned);
-      else await onRename({ ids, to: target, saved: savedChanges ? [...nextSaved] : undefined });
-    } catch {
-      // The caller said so; left open, as it was, to try again.
-    } finally {
-      busy.current = false;
-      setSaving(false);
-    }
+  // The caller says how it went (toast); a failure leaves this open, as it was, to try again.
+  const save = () => {
+    if (unchanged || blocked) return;
+    void run(() => (mode === "add" ? onAdd(cleaned) : onRename({ ids, to: target, saved: savedChanges ? [...nextSaved] : undefined })));
   };
 
   const merging = mode === "merge" || !!mergeInto;
@@ -119,7 +107,7 @@ export function PayeeNameModal({ mode, row, into, rows, transactions, linked, sa
         onSubmit={(e) => {
           e.preventDefault();
           if (step === "name") next();
-          else void save();
+          else save();
         }}
         noValidate
       >

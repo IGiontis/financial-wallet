@@ -1,4 +1,5 @@
-import { useMemo, useState, useRef } from "react";
+import { useMemo, useState } from "react";
+import { useRunOnce } from "../../shared/hooks/useRunOnce";
 import { Button, FormFeedback, FormGroup, Input, Label, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { FORM_MODAL } from "../../shared/components/formModal";
@@ -48,12 +49,9 @@ export function CategoryMergeModal({ drop, into, groups, sources, counts, locked
   const [step, setStep] = useState<Step>("into");
   const [keepKey, setKeepKey] = useState(into ? groupKey(into) : "");
   const [touched, setTouched] = useState(false);
-  // Runs once: a ref refuses a second press before the button is drawn
-  // disabled (the same guard as `useRunOnce`, written out here because a
-  // closure handed to it trips the compiler's memo check on this form);
-  // until the answer, nothing saves again or closes the dialog.
-  const busy = useRef(false);
-  const [saving, setSaving] = useState(false);
+  // Runs once (`useRunOnce`): a second press is refused before the button is
+  // drawn disabled; until the answer, nothing saves again or closes the dialog.
+  const [run, saving] = useRunOnce();
   const close = () => {
     if (!saving) onClose();
   };
@@ -70,22 +68,12 @@ export function CategoryMergeModal({ drop, into, groups, sources, counts, locked
     [groups, drop, t],
   );
   const keep = choices.find((g) => groupKey(g) === keepKey) ?? null;
-  const pairs = keep ? mergeTargets(drop.members, keep.members) : null;
+  const pairs = useMemo(() => (keep ? mergeTargets(drop.members, keep.members) : null), [keep, drop.members]);
   const plan = useMemo(() => (pairs ? planCategoryMerge(pairs, sources) : null), [pairs, sources]);
 
-  // The caller says how it went (toast); a failure leaves this open, as it was.
-  const save = async () => {
-    if (!plan || busy.current) return;
-    busy.current = true;
-    setSaving(true);
-    try {
-      await onMerge(plan);
-    } catch {
-      // The caller said so; left open, as it was, to try again.
-    } finally {
-      busy.current = false;
-      setSaving(false);
-    }
+  // The caller says how it went (toast); a failure leaves this open, as it was, to try again.
+  const save = () => {
+    if (plan) void run(() => onMerge(plan));
   };
 
   const groupTxCount = (g: CategoryGroup) => g.members.reduce((sum, m) => sum + (counts.get(m.id) ?? 0), 0);
@@ -99,7 +87,7 @@ export function CategoryMergeModal({ drop, into, groups, sources, counts, locked
           setTouched(true);
           if (step === "into") {
             if (keep) setStep("review");
-          } else void save();
+          } else save();
         }}
         noValidate
       >

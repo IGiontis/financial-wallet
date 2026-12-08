@@ -185,7 +185,7 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 
 ### `overview` — «Επισκόπηση», the home page
 - Page `pages/OverviewPage.tsx`; `components/OverviewHero`, `OverviewTabs`, `MoneyBreakdown`, `PaydayCard`, `CashFlowChart`, `BankStrip`, `MetricCard`.
-- Hook `usePaydayOutlook.ts`; read-only.
+- Hook `usePaydayOutlook.ts`; read-only. The page waits for the records and the banks' reading; each tile counted from another list (bills, goals, debts) shows a bar until that list has come (`OverviewTile.pending`, R14).
 - Logic `overviewUtils.ts`, `overviewTabs.ts`; tests `overviewUtils.test.ts`, `overviewTabs.test.ts`, `overviewTabs.position.test.ts` («Περιουσία» lines vs the Banks page), `pages/OverviewPage.test.tsx`.
 
 ### `budgets` — «Προϋπολογισμοί» (R30, 2026-12-07)

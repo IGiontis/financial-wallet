@@ -63,4 +63,18 @@ describe("renaming a payee — No change, no Save", () => {
     expect(onRename).toHaveBeenCalledTimes(1);
     expect(onRename.mock.calls[0][0]).toMatchObject({ to: "Coffee Isle", ids: ["t1", "t2"] });
   });
+
+  // R15: the shared run-once guard (`useRunOnce`) in place of this form's own copy.
+  it("a double-click on Save while the rename is on its way sends it once, and the button says it is saving", async () => {
+    let answer: (value: undefined) => void = () => {};
+    const onRename = vi.fn<(vars: PayeeRenameVars) => Promise<undefined>>(() => new Promise((resolve) => (answer = resolve)));
+    render(<PayeeNameModal mode="rename" row={row} rows={[row, other]} transactions={transactions} saved={["Coffee Island"]} onClose={() => {}} onAdd={vi.fn()} onRename={onRename} onShow={vi.fn()} />);
+    await userEvent.clear(field());
+    await userEvent.type(field(), "Coffee Isle");
+    await userEvent.click(nextButton());
+    await userEvent.dblClick(screen.getByRole("button", { name: "Save" }));
+    expect(onRename).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: /Saving/ })).toBeDisabled();
+    answer(undefined);
+  });
 });

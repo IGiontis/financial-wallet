@@ -8,15 +8,19 @@ A personal finance app built with React and Firebase. Track what comes in and go
 
 ## Features
 
-- **Overview** — balance, income, expenses and investments at a glance
-- **Transactions** — log and categorize income and expenses, with saved payees, a calendar view, insights and a split by category
-- **Analytics** — where the money goes, from many angles: net worth, what changed, each category over time, pace of the month, savings rate, committed vs free, and where income comes from
+- **Overview** — balance, will the money last until pay day, what needs doing today, the month and your position, at a glance
+- **Transactions** — log and categorize income and expenses, transfers between your own accounts, saved payees, a ledger and a calendar view
+- **Incomes** — salary and other expected income, with what arrived and what is late
 - **Bills** — recurring payments you tick off when paid, with variable amounts, instalments, custom intervals and pauses
-- **Planner** — "Will I make it?": the balance day by day over the months ahead, from your pay day, bills and debts
-- **Allocation** — split what is left after the unavoidable, and compare the plan with what actually happened
+- **Banks & cash** — each account's balance from your own readings, and what went missing without a record
+- **Analytics** — where the money goes, from many angles: net worth, what changed, each category over time, pace of the month, savings rate, committed vs free, and where income comes from
+- **Planner** — "Will I make it?": the months ahead from your pay day, bills, debts and the amounts you plan, with spending limits per category
+- **Budgets** — this month's spending limits: how much is left in each, and per day
 - **Goals & investments** — savings targets with deadlines, deposits and withdrawals
 - **Debts & loans** — money between people and bank loans with interest, fixed or floating
+- **Business** — for a small shop: a daily closing (turnover, expenses, profit), month figures and a calendar; switched on in Settings
 - **Statement** — a printable statement for any period ("Save as PDF" from the browser's print dialog)
+- **Demo** — a visitor sees the whole app filled with invented data, with a guided tour; nothing is saved
 - **Currencies** — EUR, USD or GBP, with live exchange rates
 - **Languages** — English and Greek
 - **Themes** — light and dark
@@ -49,7 +53,7 @@ Everything below arrived after the 2.0 release of 4 August 2026.
 - **Analytics rebuilt** — net worth, an income section, categories compared on a shared scale; the separate expense/income tabs are gone.
 - **Planner** — the balance chart now lines up both axes at zero, so a positive balance never draws below the line.
 - **Pay day** — Bills and the Planner share one pay day, so they never disagree.
-- **Allocation** and the **printable statement** are new pages.
+- **Allocation** and the **printable statement** were new pages (Allocation has since become the Planner's spending limits).
 
 ### App-wide
 
@@ -74,7 +78,7 @@ Everything below arrived after the 2.0 release of 4 August 2026.
 | Dates | date-fns, react-datepicker |
 | Languages | i18next (English, Greek) |
 | Backend | Firebase (Auth + Firestore, with an on-disk offline cache) |
-| Testing | Vitest + Testing Library (1,000+ tests) |
+| Testing | Vitest + Testing Library (3,500+ tests) |
 
 ---
 
@@ -112,7 +116,7 @@ Fill in the values from your Firebase project settings and Exchange Rate API das
 
 ### Firestore
 
-The app uses these collections: `users`, `transactions`, `categories`, `budgets`, `investmentGoals`, `investmentContributions`, `bills`, `billPayments`, `debts` and `debtPayments`.
+The app uses these collections: `users`, `transactions`, `categories`, `budgets`, `investmentGoals`, `investmentContributions`, `bills`, `billPayments`, `debts`, `debtPayments` and `businessEntries`. Small per-user settings (incomes, planner lines, bank readings, businesses) live on the user document.
 
 Security rules are not part of this repository — set them in the Firebase Console. Every document carries a `userId`; restrict each collection so users can only read and write their own documents. A new collection does nothing until it has rules.
 
@@ -142,6 +146,7 @@ npm run preview
 
 ```bash
 npm run test        # run all tests
+npm run test:watch  # re-run on save
 npm run test:ui     # open Vitest UI
 npm run coverage    # generate coverage report
 npx tsc -b          # type-check the whole project
@@ -166,13 +171,17 @@ After a deploy, open apps show a "New version" prompt. The first deploy after in
 
 ```
 src/
-├── features/       # One folder per area: overview, transactions, analytics, bills,
-│   │               #   plannerPage, allocation, budget (investments), goals, debts,
-│   │               #   statement, categories, settings, auth, layout, errors
+├── features/       # One folder per area: overview, transactions, incomes, bills,
+│   │               #   accounts (banks & cash), analytics, plannerPage, budgets,
+│   │               #   budget (investments), goals, debts, business, calendar,
+│   │               #   names, categories, statement, settings, tour, auth,
+│   │               #   legal, layout, errors
 │   └── <feature>/  #   pages, components, React Query hooks and pure utils
 ├── firebase/       # Firebase config, auth, Firestore access, exchange rates
 ├── shared/         # Cross-feature components, hooks, types and utils
 ├── i18n/           # English and Greek translations
+├── demo/           # The public demo: invented data and the guided tour
+├── styles/         # Design tokens, type scale, theme
 ├── context/        # React context providers (auth, theme)
 ├── lib/            # Router, query client, update and offline recovery
 └── test/           # Vitest setup

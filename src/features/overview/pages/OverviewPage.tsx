@@ -136,8 +136,15 @@ export const OverviewPage = () => {
   // The goals' card on «Θέση» waits for the goals on its own, as briefly (`usePageLoad`).
   const goalsLoad = usePageLoad(noAnswerYet(goalsQuery));
   const { format: formatCurrency } = useCurrencyConverter();
-  const { data: bills = [] } = useBills();
-  const { data: debts = [] } = useDebts();
+  const billsQuery = useBills();
+  const debtsQuery = useDebts();
+  const { data: bills = [] } = billsQuery;
+  const { data: debts = [] } = debtsQuery;
+  // The page waits for the records only: a tile counted from a list that has
+  // not come yet shows a bar, not a «0,00 €» or an «all clear» (R14).
+  const billsPending = noAnswerYet(billsQuery);
+  const debtsPending = noAnswerYet(debtsQuery);
+  const goalsPending = noAnswerYet(goalsQuery);
   // What is still open each way — the same figures the Debts page heads with.
   const openDebts = useMemo(() => debtTotals(debtsByPerson(debts)), [debts]);
   const { opening, anchors, source: openingSource, missing: openingMissing } = useOpeningBalance();
@@ -360,8 +367,8 @@ export const OverviewPage = () => {
 
   const tiles: OverviewTile[] = [
     late.bills.length > 0
-      ? { to: "/bills/pay", label: t("nav.bills"), value: t("overview.tileLate", { count: late.bills.length }), sub: formatCurrency(late.total), tone: "var(--color-expense-text)", rows: billsRows }
-      : { to: "/bills", label: t("nav.bills"), value: t("overview.allClearShort"), sub: t("overview.tileNothingLate"), tone: "var(--color-income-text)", rows: billsRows },
+      ? { to: "/bills/pay", label: t("nav.bills"), value: t("overview.tileLate", { count: late.bills.length }), sub: formatCurrency(late.total), tone: "var(--color-expense-text)", rows: billsRows, pending: billsPending }
+      : { to: "/bills", label: t("nav.bills"), value: t("overview.allClearShort"), sub: t("overview.tileNothingLate"), tone: "var(--color-income-text)", rows: billsRows, pending: billsPending },
     { to: "/transactions", label: t("nav.transactions"), value: formatCurrency(thisMonth.totalExpenses), sub: t("overview.soFarThisMonth") },
     // Only with a debt still open: an empty "0,00 € you owe" was a tile about nothing.
     // Both sides and what they come to — the net is what you would be left
@@ -382,9 +389,10 @@ export const OverviewPage = () => {
         ]
       : []),
     goalProgress.target > 0
-      ? { to: "/goals", label: t("nav.goals"), value: `${goalProgress.percent}%`, sub: t("overview.tileGoalsOf", { saved: formatCurrency(goalProgress.saved), target: formatCurrency(goalProgress.target) }), tone: "var(--color-goal)" }
-      : { to: "/goals", label: t("nav.goals"), value: formatCurrency(lastPosition?.saved ?? 0), sub: t("overview.tileSaved"), tone: "var(--color-invest)" },
-    { to: "/analytics", label: t("nav.analytics"), value: formatCurrency(lastPosition?.net ?? balance), sub: t("overview.netPosition") },
+      ? { to: "/goals", label: t("nav.goals"), value: `${goalProgress.percent}%`, sub: t("overview.tileGoalsOf", { saved: formatCurrency(goalProgress.saved), target: formatCurrency(goalProgress.target) }), tone: "var(--color-goal)", pending: goalsPending }
+      : { to: "/goals", label: t("nav.goals"), value: formatCurrency(lastPosition?.saved ?? 0), sub: t("overview.tileSaved"), tone: "var(--color-invest)", pending: goalsPending },
+    // The net position takes the debts off: without them it would be a different, wrong figure.
+    { to: "/analytics", label: t("nav.analytics"), value: formatCurrency(lastPosition?.net ?? balance), sub: t("overview.netPosition"), pending: debtsPending },
     { to: "/incomes", label: t("nav.incomes"), value: formatCurrency(thisMonth.totalIncome), sub: t("overview.tileCameIn") },
     { to: "/investments", label: t("nav.investments"), value: `${investedThisMonth >= 0 ? "+" : "−"}${formatCurrency(Math.abs(investedThisMonth))}`, sub: t("overview.tileInvestedMonth"), tone: "var(--color-invest)" },
   ];

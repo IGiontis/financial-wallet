@@ -372,3 +372,37 @@ describe("the overview", () => {
     expect(screen.queryByRole("link", { name: /Debts/ })).toBeNull();
   });
 });
+
+// R14: the page waits for the records, not for every list a tile is counted
+// from. A tile whose list has not come yet showed «All clear» or a figure
+// counted without it; now it shows a bar until it can say something true.
+describe("the tiles while their lists are still coming", () => {
+  it("bills not here yet: the Bills tile claims nothing — no «All clear», no figure", () => {
+    data.bills = undefined as unknown as unknown[];
+    renderPage();
+    const tile = screen.getByRole("link", { name: /Bills/ });
+    expect(tile).toHaveAttribute("aria-busy", "true");
+    expect(tile).not.toHaveTextContent("All clear");
+    expect(tile).not.toHaveTextContent("nothing late");
+  });
+
+  it("debts not here yet: the net position waits for them, the month's own tiles do not", () => {
+    data.debts = undefined as unknown as unknown[];
+    renderPage();
+    const net = screen.getByRole("link", { name: /Analytics/ });
+    expect(net).toHaveAttribute("aria-busy", "true");
+    expect(net).not.toHaveTextContent("€");
+    // Counted from the records alone: 309,45 out this month, as above.
+    const spent = screen.getByRole("link", { name: /Transactions/ });
+    expect(spent).not.toHaveAttribute("aria-busy");
+    expect(spent).toHaveTextContent("€309.45");
+  });
+
+  it("once a list is here the tile says what it found", () => {
+    data.bills = [];
+    renderPage();
+    const tile = screen.getByRole("link", { name: /Bills/ });
+    expect(tile).not.toHaveAttribute("aria-busy");
+    expect(tile).toHaveTextContent("All clear");
+  });
+});
