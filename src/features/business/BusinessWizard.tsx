@@ -302,7 +302,7 @@ export default function BusinessWizard({ business, entries, entriesLoaded, onClo
           {step === "review" ? (
             <div className="d-flex align-items-center gap-2">
               <UnchangedHint show={unchanged} />
-              <Button type="submit" color="primary" disabled={!changed || !ready || guard.locked} title={guard.reason}>
+              <Button type="submit" color="primary" disabled={!changed || guard.locked} title={guard.reason}>
                 {t("common.save")}
               </Button>
             </div>

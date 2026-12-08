@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Input, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { Button, FormFeedback, Input, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { FiMoreHorizontal } from "react-icons/fi";
 
@@ -54,11 +54,17 @@ export function HorizonPicker({ horizon, onChange, now = new Date(), locale }: H
   // «No change, no Save»: the length already in use is no change.
   const { unchanged } = useFormChanged(current, valid ? asHorizon(months) : undefined);
 
+  // Save is always pressable (R45): pressed with no length, or one out of
+  // range, it refuses and the field says what it needs.
+  const [tried, setTried] = useState(false);
+  const problem = !Number.isFinite(months) ? "validation.required" : months < MIN_HORIZON_MONTHS ? "validation.atLeast" : months > MAX_HORIZON_MONTHS ? "validation.atMost" : "";
   const commit = () => {
-    if (!valid || unchanged) return;
+    if (!valid) return setTried(true);
+    if (unchanged) return;
     onChange(asHorizon(months));
     setAsking(false);
     setTyped("");
+    setTried(false);
   };
 
   return (
@@ -120,7 +126,9 @@ export function HorizonPicker({ horizon, onChange, now = new Date(), locale }: H
               value={typed}
               onChange={(e) => setTyped(e.target.value)}
               placeholder={String(current)}
+              invalid={tried && !valid}
             />
+            {problem && <FormFeedback>{t(problem, { count: months < MIN_HORIZON_MONTHS ? MIN_HORIZON_MONTHS : MAX_HORIZON_MONTHS })}</FormFeedback>}
             <p className={styles.fieldHint}>{t("planner.horizonHint", { max: MAX_HORIZON_MONTHS, years: MAX_HORIZON_MONTHS / 12 })}</p>
           </ModalBody>
           <ModalFooter>
@@ -128,7 +136,7 @@ export function HorizonPicker({ horizon, onChange, now = new Date(), locale }: H
             <Button color="secondary" outline onClick={() => setAsking(false)}>
               {t("common.cancel")}
             </Button>
-            <Button color="primary" onClick={commit} disabled={!valid || unchanged}>
+            <Button color="primary" onClick={commit} disabled={unchanged}>
               {t("common.save")}
             </Button>
           </ModalFooter>

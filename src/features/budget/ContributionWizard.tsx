@@ -223,7 +223,8 @@ export default function ContributionWizard({
   const heldBy = mode === "given" ? person.trim() : mode === "returned" || mode === "theySpent" ? holder?.name : undefined;
 
   const save = async () => {
-    if (amountError || !when || dateError || (cardMustBeChosen && !pickedAccount) || overFree) return;
+    // Anything missing sends the reader to the step that asks for it, saying what (R45).
+    if (amountError || !when || dateError || (cardMustBeChosen && !pickedAccount) || overFree) return goTo("review");
     setSaving(true);
     if (isCovered) {
       // Someone else paid: the goal's deposit, the debt to them and the expense,
@@ -674,7 +675,7 @@ export default function ContributionWizard({
           }
         >
           {step === "review" ? (
-            <Button type="submit" color="primary" disabled={saving || !!amountError}>
+            <Button type="submit" color="primary" disabled={saving}>
               {saving ? t("common.saving") : t(deposit ? "investments.addDeposit" : "investments.confirmWithdrawal")}
             </Button>
           ) : (

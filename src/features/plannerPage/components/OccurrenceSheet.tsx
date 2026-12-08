@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, ListGroup, ListGroupItem, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { Button, FormFeedback, ListGroup, ListGroupItem, Modal, ModalBody, ModalHeader } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { FiCalendar, FiCheck, FiEdit3, FiRotateCcw, FiSkipForward } from "react-icons/fi";
 
@@ -49,6 +49,9 @@ export default function OccurrenceSheet({
   const [editing, setEditing] = useState<"date" | "amount" | null>(null);
   const [date, setDate] = useState(() => toISODay(occurrence.plannedDate ?? occurrence.date));
   const [amount, setAmount] = useState("");
+  // Save is always pressable (R45): pressed with the day or the amount missing,
+  // it refuses and the field says what it needs.
+  const [tried, setTried] = useState(false);
   const parsedAmount = parseAmount(amount);
   // «No change, no Save»: the day or the amount this time already has.
   const { unchanged: sameDay } = useFormChanged(toISODay(occurrence.date), date);
@@ -104,9 +107,10 @@ export default function OccurrenceSheet({
               {editing === "date" && (
                 <div className="d-flex gap-2 mt-2">
                   <div className="flex-grow-1">
-                    <DateField value={date} onChange={setDate} />
+                    <DateField value={date} onChange={setDate} invalid={tried && !date} />
+                    {tried && !date && <div className="invalid-feedback d-block">{t("validation.dateRequired")}</div>}
                   </div>
-                  <Button color="primary" disabled={!date || sameDay} onClick={() => onSave(keep({ date }))}>
+                  <Button color="primary" disabled={sameDay} onClick={() => (date ? onSave(keep({ date })) : setTried(true))}>
                     {t("common.save")}
                   </Button>
                 </div>
@@ -123,8 +127,10 @@ export default function OccurrenceSheet({
               </button>
               {editing === "amount" && (
                 <div className="d-flex gap-2 mt-2">
-                  <MoneyInput type="text" currency={baseCurrency} placeholder={String(expectedAmount).replace(".", ",")} value={amount} onChange={setAmount} inputStyle={{ fontSize: 16 }} ariaLabel={t("planner.occOtherAmount")} />
-                  <Button color="primary" disabled={parsedAmount === undefined || parsedAmount <= 0 || sameAmount} onClick={() => parsedAmount && onSave(keep({ amount: parsedAmount }))}>
+                  <MoneyInput type="text" currency={baseCurrency} placeholder={String(expectedAmount).replace(".", ",")} value={amount} onChange={setAmount} inputStyle={{ fontSize: 16 }} ariaLabel={t("planner.occOtherAmount")} invalid={tried && !(parsedAmount !== undefined && parsedAmount > 0)}>
+                    <FormFeedback>{t(amount.trim() === "" ? "validation.amountRequired" : "validation.amountPositive")}</FormFeedback>
+                  </MoneyInput>
+                  <Button color="primary" disabled={sameAmount} onClick={() => (parsedAmount !== undefined && parsedAmount > 0 ? onSave(keep({ amount: parsedAmount })) : setTried(true))}>
                     {t("common.save")}
                   </Button>
                 </div>

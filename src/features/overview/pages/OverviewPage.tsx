@@ -400,6 +400,7 @@ export const OverviewPage = () => {
   const attentionList = (
     <AttentionList
       items={attention}
+      pending={billsPending || debtsPending}
       incomes={incomeItems}
       late={lateOccurrences}
       unconfirmed={unconfirmed}

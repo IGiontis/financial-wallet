@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { DecimalInput } from "../../shared/components/DecimalInput";
-import { Button, InputGroup, InputGroupText } from "reactstrap";
+import { Button, InputGroup, InputGroupText, FormFeedback } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { FiArrowDownLeft, FiArrowUpRight, FiEdit2, FiGift, FiMoreHorizontal, FiPlus, FiRotateCcw, FiSlash, FiX } from "react-icons/fi";
 import { differenceInCalendarMonths } from "date-fns";
@@ -262,7 +262,9 @@ function PaymentPanel({
       </div>
       {/* Two fields to a row: at 375px a third squeezes the amount out of sight. */}
       <div className={styles.paymentFields}>
-        <MoneyInput size="sm" min={0} currency={baseCurrency} value={amount} invalid={amount !== "" && !amountValid} onChange={onAmount} ariaLabel={t("common.amount")} required />
+        <MoneyInput size="sm" min={0} currency={baseCurrency} value={amount} invalid={(tried || amount !== "") && !amountValid} onChange={onAmount} ariaLabel={t("common.amount")} required>
+          <FormFeedback>{t(amount === "" ? "validation.amountRequired" : "validation.amountPositive")}</FormFeedback>
+        </MoneyInput>
         {/* The app's own calendar, like every other date in it — not the
             browser's, which opens from a small icon and looks different on
             every phone. */}
@@ -270,8 +272,8 @@ function PaymentPanel({
           <label htmlFor={dateId} className="visually-hidden">
             {t("debts.when")}
           </label>
-          <DateField id={dateId} small happened value={date} onChange={onDate} placeholder={t("debts.when")} invalid={!!dateError} />
-          {dateError && <div className="invalid-feedback d-block">{t(dateError)}</div>}
+          <DateField id={dateId} small happened value={date} onChange={onDate} placeholder={t("debts.when")} invalid={!!dateError || (tried && !parseISODay(date))} />
+          {dateError ? <div className="invalid-feedback d-block">{t(dateError)}</div> : tried && !parseISODay(date) && <div className="invalid-feedback d-block">{t("validation.dateRequired")}</div>}
         </div>
       </div>
       <PaymentNote value={notes} onChange={onNotes} className="mb-2" small />
@@ -280,10 +282,11 @@ function PaymentPanel({
           color="primary"
           size="sm"
           onClick={() => {
-            if (cardMissing) return setTried(true);
+            // Always pressable (R45): with something missing it refuses and the field says what.
+            if (cardMissing || !valid) return setTried(true);
             onSave();
           }}
-          disabled={saving || !valid || unchanged}
+          disabled={saving || unchanged}
         >
           {t("common.save")}
         </Button>

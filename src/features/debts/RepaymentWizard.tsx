@@ -74,7 +74,9 @@ export default function RepaymentWizard({
   const amountOk = Number.isFinite(value) && value > 0;
   const when = parseISODay(date);
   // A repayment happened: today or earlier.
-  const dateError = happenedDayError(date);
+  // An empty day, once Next was pressed on it, says so (R45) — never a grey button.
+  const [dateTried, setDateTried] = useState(false);
+  const dateError = happenedDayError(date) ?? (dateTried && !when ? "validation.dateRequired" : undefined);
   const index = STEPS.indexOf(step);
 
   const goTo = (target: Step) => {
@@ -88,7 +90,10 @@ export default function RepaymentWizard({
         setTried(true);
         return setStep("amount");
       }
-      if (before === "when" && (!when || dateError)) return setStep("when");
+      if (before === "when" && (!when || dateError)) {
+        setDateTried(true);
+        return setStep("when");
+      }
     }
     setStep(target);
   };
@@ -117,8 +122,8 @@ export default function RepaymentWizard({
   };
   const save = () =>
     void run(() => {
-      if (!amountOk || !when || dateError) return;
-      if (moneyMissing) return goTo("review");
+      // Anything missing sends the reader to the step that asks for it, saying what (R45).
+      if (!amountOk || !when || dateError || moneyMissing) return goTo("review");
       // Paid off by this one: the debt's milestone (confetti).
       const paidOff = !debt.isSettled && !!preview?.settles;
       void saveWithoutWaiting(record, { debtId: debt.id, amount: value, date: when, accountId: writtenAccount, notes: notes.trim() || undefined }, undefined, [["debts", debt.id]]);
@@ -267,7 +272,7 @@ export default function RepaymentWizard({
           }
         >
           {step === "review" ? (
-            <Button type="submit" color="primary" disabled={working || !amountOk || !when} aria-busy={working || undefined}>
+            <Button type="submit" color="primary" disabled={working} aria-busy={working || undefined}>
               {working ? t("common.saving") : t("common.save")}
             </Button>
           ) : (

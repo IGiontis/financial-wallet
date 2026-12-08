@@ -199,7 +199,9 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
   const { unchanged } = useFormChanged(opened, stored, comparable);
 
   const save = () => {
-    if (!valid || !chosenMode || unchanged) return;
+    // Anything missing sends the reader to the step that asks for it, saying what (R45).
+    if (!valid || !chosenMode) return goTo("3");
+    if (unchanged) return;
     const clean: EntryDraft = { ...stored, label: cleanLine(value.label) };
     // No categories is no limit: nothing stored rather than an empty list.
     if (!clean.categoryIds?.length) delete clean.categoryIds;
@@ -526,7 +528,7 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
             {step === "3" ? (
               <>
                 <UnchangedHint show={unchanged} />
-                <Button type="submit" color="primary" disabled={!valid || unchanged}>
+                <Button type="submit" color="primary" disabled={unchanged}>
                   {t("common.save")}
                 </Button>
               </>

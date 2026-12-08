@@ -137,7 +137,9 @@ export default function TransferWizard({
   };
 
   const submit = () => {
-    if (unchanged || problem || !day || dateError || !fromAccount || !toAccount) return;
+    if (unchanged) return;
+    // Anything missing sends the reader to the step that asks for it, saying what (R45).
+    if (problem || !day || dateError || !fromAccount || !toAccount) return goTo("review");
     const records = transferRecords({
       id: initial?.id ?? newDocId("transactions"),
       from,
@@ -328,8 +330,8 @@ export default function TransferWizard({
                   {t("common.date")}
                   <RequiredMark />
                 </Label>
-                <DateField id="transfer-date" happened value={date} onChange={setDate} invalid={tried && !!dateError} />
-                {tried && dateError && <div className="invalid-feedback d-block">{t(dateError)}</div>}
+                <DateField id="transfer-date" happened value={date} onChange={setDate} invalid={tried && (!!dateError || !day)} />
+                {tried && (dateError || !day) && <div className="invalid-feedback d-block">{t(dateError ?? "validation.dateRequired")}</div>}
               </FormGroup>
               <FormGroup className="mb-0">
                 <Label for="transfer-note" className="small fw-medium">
@@ -364,7 +366,7 @@ export default function TransferWizard({
           step === "review" ? (
             <div className="d-flex align-items-center gap-2">
               <UnchangedHint show={unchanged} />
-              <Button type="submit" color="primary" disabled={!!problem || !day || unchanged || spend.blocked}>
+              <Button type="submit" color="primary" disabled={unchanged || spend.blocked}>
                 {t("transactions.confirmAndSave")}
               </Button>
             </div>

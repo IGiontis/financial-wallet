@@ -334,7 +334,8 @@ describe("correcting a payment", () => {
     expect(spies.update).not.toHaveBeenCalled();
   });
 
-  it("refuses a zero", async () => {
+  // Save stays pressable (R45): pressed on a zero it writes nothing and the field says what it needs.
+  it("refuses a zero, and says why", async () => {
     renderSheet([rent]);
     await userEvent.click(screen.getByRole("button", { name: /2 May.*€80\.00/ }));
 
@@ -342,7 +343,10 @@ describe("correcting a payment", () => {
     await userEvent.clear(amount);
     await userEvent.type(amount, "0");
 
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(spies.update).not.toHaveBeenCalled();
+    expect(amount).toHaveClass("is-invalid");
+    expect(screen.getByText("Must be greater than 0")).toBeInTheDocument();
   });
 
   it("deletes only from inside the opened payment", async () => {

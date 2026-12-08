@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Button, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { Button, FormFeedback, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { parseAmount, type MoneyAccount } from "./accountsUtils";
 import { ACCOUNT_ICON } from "./accountTones";
@@ -65,6 +65,13 @@ export default function EditReadingModal({
   const centsOf = (m: Record<string, number>) => Object.fromEntries(shown.map((a) => [a.id, m[a.id] === undefined ? undefined : Math.round(m[a.id] * 100)]));
   const { unchanged } = useFormChanged(amounts, next ?? {}, centsOf);
   const changed = !!next && !unchanged;
+  // Save is always pressable (R45): pressed with a figure missing, it refuses
+  // and the empty box turns red and says what it needs.
+  const [tried, setTried] = useState(false);
+  const save = () => {
+    if (!next) setTried(true);
+    else if (changed) onSave(next);
+  };
 
   return (
     <Modal {...FORM_MODAL} isOpen toggle={onClose} centered scrollable fullscreen="sm">
@@ -95,10 +102,12 @@ export default function EditReadingModal({
                 type="text"
                 currency={baseCurrency}
                 value={raw}
-                invalid={raw.trim() !== "" && value === undefined}
+                invalid={(tried || raw.trim() !== "") && value === undefined}
                 onFocus={(e) => e.currentTarget.select()}
                 onChange={(typed) => setValues((v) => ({ ...v, [account.id]: typed }))}
-              />
+              >
+                <FormFeedback>{t(raw.trim() === "" ? "validation.amountRequired" : "validation.amountNumber")}</FormFeedback>
+              </MoneyInput>
             </div>
           );
         })}
@@ -114,7 +123,7 @@ export default function EditReadingModal({
           <Button color="secondary" outline onClick={onClose} className="flex-grow-1">
             {t("common.cancel")}
           </Button>
-          <Button color="primary" onClick={() => next && changed && onSave(next)} disabled={!valid || !changed} className="flex-grow-1 fw-semibold">
+          <Button color="primary" onClick={save} disabled={unchanged} className="flex-grow-1 fw-semibold">
             {t("common.save")}
           </Button>
         </div>

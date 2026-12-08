@@ -218,7 +218,8 @@ export default function CategoryModal({ existing, scope: initialScope, category,
           }
         >
           <UnchangedHint show={unchanged} />
-          <Button type="submit" color="primary" disabled={!canSave}>
+          {/* Pressable with something missing (R45): the submit marks the fields, which say what they need. */}
+          <Button type="submit" color="primary" disabled={isSaving || unchanged}>
             {isSaving ? t("common.saving") : category ? t("common.save") : t("categories.create")}
           </Button>
         </DialogFooter>

@@ -510,6 +510,7 @@ Read/save paths and costs: `docs/DATA_FLOW.md`, `docs/DATABASE.md`, `.claude/rul
 | Layer order `app-important, app-base, bootstrap, theme` | top of `src/index.css` | `src/styles/cssLayers.test.ts` |
 | Motion: reduced motion drops movement, endless loops use `var(--loop-play, running)` | each module | `src/styles/reducedMotion.test.ts` |
 | Green buttons, retry messages, page rules a test can see | — | `src/styles/uiConventions.test.ts` |
+| Next / Save never grey for a missing answer (R45) — only saving, locked, unchanged, below zero, loading, or a named pick | each form | `src/styles/forwardButtons.test.ts` |
 
 Order: Bootstrap class/variable → CSS module → plain CSS. Inline TSX sizes: `fontSize: "var(--fs-text)"`.
 Account card skins (`src/features/accounts/accountTones.ts`) and flags (`src/shared/components/Flags.tsx`,

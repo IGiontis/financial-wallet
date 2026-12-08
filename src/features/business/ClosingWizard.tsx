@@ -551,7 +551,7 @@ export default function ClosingWizard({
       {step === "review" ? (
         <div className="d-flex align-items-center gap-2">
           <UnchangedHint show={nothingChanged} />
-          <Button type="submit" color="primary" disabled={nothingChanged || !ready || spend.blocked}>
+          <Button type="submit" color="primary" disabled={nothingChanged || spend.blocked}>
             {t("common.save")}
           </Button>
         </div>

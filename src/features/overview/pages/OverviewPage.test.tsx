@@ -398,6 +398,27 @@ describe("the tiles while their lists are still coming", () => {
     expect(spent).toHaveTextContent("€309.45");
   });
 
+  // R49: «To do» is made from the bills and the debts — never «all clear» before they have come.
+  it("To do, with the bills and debts not here yet: a bar, not «all clear»", async () => {
+    data.bills = undefined as unknown as unknown[];
+    data.debts = undefined as unknown as unknown[];
+    stored.incomes = [];
+    renderPage();
+    await userEvent.click(screen.getByRole("tab", { name: /To do/ }));
+    const panel = screen.getByRole("tabpanel");
+    expect(within(panel).queryByText("All clear")).toBeNull();
+    expect(panel.querySelector("[aria-busy=true]")).not.toBeNull();
+  });
+
+  it("To do, once they have come with nothing due: «all clear»", async () => {
+    data.bills = [];
+    data.debts = [];
+    stored.incomes = [];
+    renderPage();
+    await userEvent.click(screen.getByRole("tab", { name: /To do/ }));
+    expect(within(screen.getByRole("tabpanel")).getByText("All clear")).toBeInTheDocument();
+  });
+
   it("once a list is here the tile says what it found", () => {
     data.bills = [];
     renderPage();

@@ -1,5 +1,5 @@
 import { toneChip } from "../../../shared/utils/tone";
-import { Skeleton } from "../../../shared/components/Skeletons";
+import { Skeleton, SkeletonRows } from "../../../shared/components/Skeletons";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Badge, Card, CardBody } from "reactstrap";
@@ -56,10 +56,16 @@ export function AttentionList({
   incomes = [],
   late = [],
   unconfirmed = [],
+  pending = false,
   now,
   formatCurrency,
 }: {
   items: AttentionItem[];
+  /**
+   * The bills or debts the list is made from have not come yet (R49): never
+   * «all clear» before they have — a bar where it would go.
+   */
+  pending?: boolean;
   /** Incomes late, or waiting for the bank question — `useIncomes().attention`, each with its name. */
   incomes?: { status: IncomeStatus; name: string }[];
   /** Planner occurrences overdue: an instalment not seen, a one-off not in. */
@@ -77,6 +83,14 @@ export function AttentionList({
   const { writing } = usePendingRecords();
 
   if (items.length === 0 && incomes.length === 0 && late.length === 0 && unconfirmed.length === 0) {
+    if (pending)
+      return (
+        <Panel>
+          <div aria-busy="true">
+            <SkeletonRows count={2} icon={false} />
+          </div>
+        </Panel>
+      );
     return (
       <Panel>
         <div className="d-flex align-items-center gap-2" style={{ color: "var(--color-income-text)" }}>

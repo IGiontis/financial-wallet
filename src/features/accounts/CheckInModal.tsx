@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Button, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { Button, FormFeedback, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { FiPlus } from "react-icons/fi";
 import type { Category } from "../../shared/types/IndexTypes";
@@ -81,8 +81,14 @@ export default function CheckInModal({
   const dayFmt = dateFormat("dayShort", i18n.resolvedLanguage ?? "en");
   const toneOf = (n: number) => (n < 0 ? "var(--color-expense-text)" : n > 0 ? "var(--color-income-text)" : undefined);
 
+  // Save is always pressable (R45): pressed with a figure missing, it refuses
+  // and the empty box turns red and says what it needs.
+  const [tried, setTried] = useState(false);
   const save = () => {
-    if (!valid) return;
+    if (!valid) {
+      setTried(true);
+      return;
+    }
     onSave(Object.fromEntries(parsed.map((p) => [p.id, p.value as number])));
   };
 
@@ -95,7 +101,7 @@ export default function CheckInModal({
         {accounts.map((account) => {
           const raw = values[account.id] ?? "";
           const value = parseAmount(raw);
-          const bad = raw.trim() !== "" && value === undefined;
+          const bad = (tried || raw.trim() !== "") && value === undefined;
           const change = value !== undefined && expected[account.id] !== undefined ? round2(value - expected[account.id]) : 0;
           return (
             <div key={account.id} className={styles.row}>
@@ -149,7 +155,9 @@ export default function CheckInModal({
                 invalid={bad}
                 onFocus={(e) => e.currentTarget.select()}
                 onChange={(typed) => setValues((v) => ({ ...v, [account.id]: typed }))}
-              />
+              >
+                <FormFeedback>{t(raw.trim() === "" ? "validation.amountRequired" : "validation.amountNumber")}</FormFeedback>
+              </MoneyInput>
             </div>
           );
         })}
@@ -189,7 +197,7 @@ export default function CheckInModal({
           <Button color="secondary" outline onClick={onClose} className="flex-grow-1">
             {t("common.cancel")}
           </Button>
-          <Button color="primary" onClick={save} disabled={!valid} className="flex-grow-1 fw-semibold">
+          <Button color="primary" onClick={save} className="flex-grow-1 fw-semibold">
             {t("common.save")}
           </Button>
         </div>

@@ -47,7 +47,9 @@ export function ForgiveDebtModal({
   const borrowed = debt.direction === "owed_by_me";
   const when = parseISODay(date);
   // Forgiven is something that happened: today or earlier.
-  const dateError = happenedDayError(date);
+  // Save is always pressable (R45): pressed with no day, it refuses and the field asks for one.
+  const [tried, setTried] = useState(false);
+  const dateError = happenedDayError(date) ?? (tried && !when ? "validation.dateRequired" : undefined);
   const values = { amount: formatCurrency(debt.remaining), who: debt.person };
 
   // Runs once and never waits for the server (`saveWithoutWaiting`): the debt
@@ -60,7 +62,7 @@ export function ForgiveDebtModal({
   };
   const save = () =>
     run(() => {
-      if (!when || dateError) return;
+      if (!when || dateError) return setTried(true);
       void saveWithoutWaiting(update, { debtId: debt.id, data: { forgiven: forgiveness(debt, when, note) } }, undefined, [["debts", debt.id]]);
       toast.success(t("toasts.debtForgiven", { who: debt.person }));
       (onSaved ?? onClose)();
@@ -110,7 +112,7 @@ export function ForgiveDebtModal({
           </Button>
         }
       >
-        <Button color="primary" onClick={() => void save()} disabled={!when || !!dateError || working} aria-busy={working || undefined}>
+        <Button color="primary" onClick={() => void save()} disabled={working} aria-busy={working || undefined}>
           <FiGift size={14} aria-hidden /> {working ? t("common.saving") : t("debts.forgiveConfirm", values)}
         </Button>
       </DialogFooter>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { Button, FormFeedback, Modal, ModalBody, ModalHeader } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { FiCalendar, FiCheck, FiRotateCcw, FiSlash } from "react-icons/fi";
 import { DateField } from "../../../shared/components/DateField";
@@ -53,6 +53,9 @@ export default function ThisTimeSheet({
   const { unchanged: sameDay } = useFormChanged(toISODay(status.expectedDate), dateValue);
   const { unchanged: sameAmount } = useFormChanged(Number(convert(status.expected).toFixed(2)), asNumber(amountValue));
 
+  // Save is always pressable (R45): pressed with the day or the amount missing,
+  // it refuses and the field says what it needs.
+  const [tried, setTried] = useState(false);
   const say = (value: OccurrenceOverride | undefined) => {
     onSay(status.key, value);
     onClose();
@@ -71,9 +74,10 @@ export default function ThisTimeSheet({
         {mode === "date" && (
           <div className="d-flex gap-2 align-items-start">
             <div style={{ flex: 1 }}>
-              <DateField value={dateValue} onChange={setDateValue} small />
+              <DateField value={dateValue} onChange={setDateValue} small invalid={tried && !dateValue} />
+              {tried && !dateValue && <div className="invalid-feedback d-block">{t("validation.dateRequired")}</div>}
             </div>
-            <Button color="primary" size="sm" disabled={!dateValue || sameDay} onClick={() => say({ date: dateValue })}>
+            <Button color="primary" size="sm" disabled={sameDay} onClick={() => (dateValue ? say({ date: dateValue }) : setTried(true))}>
               {t("common.save")}
             </Button>
           </div>
@@ -82,8 +86,10 @@ export default function ThisTimeSheet({
 
         {mode === "amount" && (
           <div className="d-flex gap-2 align-items-start">
-            <MoneyInput size="sm" value={amountValue} onChange={setAmountValue} ariaLabel={t("incomes.card.otherAmount")} />
-            <Button color="primary" size="sm" disabled={!(typed > 0) || sameAmount} onClick={() => say({ amount: Math.round((baseCurrency === displayCurrency ? typed : convertToBase(typed)) * 100) / 100 })}>
+            <MoneyInput size="sm" value={amountValue} onChange={setAmountValue} ariaLabel={t("incomes.card.otherAmount")} invalid={tried && !(typed > 0)}>
+              <FormFeedback>{t(amountValue.trim() === "" ? "validation.amountRequired" : "validation.amountPositive")}</FormFeedback>
+            </MoneyInput>
+            <Button color="primary" size="sm" disabled={sameAmount} onClick={() => (typed > 0 ? say({ amount: Math.round((baseCurrency === displayCurrency ? typed : convertToBase(typed)) * 100) / 100 }) : setTried(true))}>
               {t("common.save")}
             </Button>
           </div>
