@@ -2465,6 +2465,8 @@
     "iconHint": "Γράψε ή επικόλλησε όποιο emoji θες, ή διάλεξε από κάτω.",
     "filterPlaceholder": "Βρες κατηγορία…",
     "noneMatch": "Καμία κατηγορία δεν ταιριάζει.",
+    "chosenCount_one": "{{count}} διαλεγμένη",
+    "chosenCount_other": "{{count}} διαλεγμένες",
     "loans": "Δάνεια",
     "loanInterest": "Τόκοι δανείου",
     "transfer": "Μεταφορά",

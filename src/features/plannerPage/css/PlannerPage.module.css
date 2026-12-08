@@ -2044,48 +2044,6 @@ a.scaleToggle {
   background: var(--color-expense);
 }
 
-/* The editor's categories: a toggle, then a list of boxes to tick. */
-
-
-.limitPick {
-  display: flex;
-  flex-direction: column;
-  max-height: 240px;
-  margin-top: 6px;
-  overflow-y: auto;
-  border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--border-radius-md);
-}
-
-.limitOption {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  margin: 0;
-  padding: 6px 10px;
-  font-size: var(--fs-text);
-  cursor: pointer;
-}
-
-.limitOption + .limitOption {
-  border-top: 1px solid var(--color-border-tertiary);
-}
-
-.limitOption :global(.form-check-input) {
-  margin: 0;
-  flex-shrink: 0;
-}
-
-.limitTaken {
-  cursor: default;
-  color: var(--color-text-secondary);
-}
-
-.limitTakenBy {
-  font-size: var(--fs-small);
-}
-
 /* «Μήνας»: ‹ the month › — the name opens a month and a year to pick. */
 .monthNav {
   display: flex;

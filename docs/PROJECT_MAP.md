@@ -143,7 +143,7 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 - Logic `calendarDays.ts`, `dayTone.ts`; tests `calendarDays.test.ts`, `CalendarPage.test.tsx`.
 
 ### `categories` — category manager and pickers
-- No route of its own: `CategoryManager.tsx` is the whole of `/names/categories` (drawn by `NamesPage`); `CategoryPicker`, `CategoryModal`, `NewCategoryButton` used by forms.
+- No route of its own: `CategoryManager.tsx` is the whole of `/names/categories` (drawn by `NamesPage`); `CategoryPicker`, `CategoryMultiPicker` (a limit's categories), `CategoryModal`, `NewCategoryButton` used by forms.
 - Hooks live in `transactions/hooks/useTransactions.ts` (`useCategories` …); collection `categories`.
 - Tests `CategoryManager.test.tsx`, `categoryUsage.test.ts`.
 

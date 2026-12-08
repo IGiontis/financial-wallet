@@ -9,6 +9,7 @@ import { MAX_REPEAT_MONTHS, monthStart, oneOffDate, repeatLabel } from "../plann
 import { CADENCES, cadenceOf, cadenceProblem, draftFor, EVERY_N_CHOICES, monthsOfYear, nextTimes, seasonMonths, type Cadence } from "../cadence";
 import { categoryLabel } from "../../../shared/utils/categories";
 import type { Category } from "../../../shared/types/IndexTypes";
+import CategoryMultiPicker from "../../categories/CategoryMultiPicker";
 import styles from "../css/PlannerPage.module.css";
 import { FORM_MODAL, moneyToneHead } from "../../../shared/components/formModal";
 import { DialogFooter } from "../../../shared/components/DialogFooter";
@@ -478,20 +479,15 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
           {step === "cats" && (
             <>
               <p className={styles.fieldHint}>{t("planner.lineCategoriesHint")}</p>
-              <div className={styles.limitPick} role="group" aria-label={t("planner.lineCategoriesShort")}>
-                {expenseCategories.map((category) => {
-                  const owner = takenBy?.get(category.id);
-                  const taken = !!owner && owner.id !== draft.id;
-                  return (
-                    <label key={category.id} className={`${styles.limitOption} ${taken ? styles.limitTaken : ""}`}>
-                      <Input type="checkbox" checked={linked.has(category.id)} disabled={taken} onChange={() => toggleCategory(category.id)} />
-                      <span aria-hidden>{category.icon ?? "🧾"}</span>
-                      <span className="flex-grow-1">{categoryLabel(category.name, t)}</span>
-                      {taken && <span className={styles.limitTakenBy}>{t("planner.lineCategoryTaken", { name: owner!.label })}</span>}
-                    </label>
-                  );
-                })}
-              </div>
+              {/* The transaction form's category cards, several at once (owner, 2026-12-08, design Α). */}
+              <CategoryMultiPicker
+                categories={expenseCategories}
+                selected={value.categoryIds ?? []}
+                onToggle={toggleCategory}
+                takenBy={takenBy}
+                ownerId={draft.id}
+                label={t("planner.lineCategoriesShort")}
+              />
             </>
           )}
 

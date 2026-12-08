@@ -2465,6 +2465,8 @@
     "iconHint": "Type or paste any emoji, or pick one below.",
     "filterPlaceholder": "Find a category…",
     "noneMatch": "No category matches.",
+    "chosenCount_one": "{{count}} chosen",
+    "chosenCount_other": "{{count}} chosen",
     "loans": "Loans",
     "loanInterest": "Loan interest",
     "transfer": "Transfer",

@@ -501,8 +501,10 @@ this file disagree, ask him — one of them is a bug.
 
 - **[form:limit-categories] A limit's categories are a step of their own** (owner, 2026-12-08: «οι κατηγορίες πρέπει
   να έχουν δικό τους chip … το 2 πρέπει να έχει μόνο όνομα και ποσό»). The Planner's line form (`EntryEditor`, used by
-  the Planner and Budgets): 1 Πότε · 2 Τι (name, amount) · 3 Κατηγορίες · 4 Έλεγχος. The list is open on its step, optional
-  (none = a plain monthly amount, said so on the check); no step for money coming in.
+  the Planner and Budgets): 1 Πότε · 2 Τι (name, amount) · 3 Κατηγορίες · 4 Έλεγχος. Optional (none = a plain monthly amount, said so on
+  the check); no step for money coming in. How it looks (2026-12-08, picked Α of three — the checkbox list «είναι hard
+  … δεν έχει search»): the transaction form's category cards, several at once with ✓, the search box on top; another
+  limit's categories last, faded and dashed with its name. Rejected: Β chips, Γ a list with the chosen ones on top.
 
 ## Demo backlog
 

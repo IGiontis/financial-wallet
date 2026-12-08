@@ -110,3 +110,38 @@
   max-height: none;
   overflow-y: visible;
 }
+
+/* ── Several at once (CategoryMultiPicker) ───────────────────────────────── */
+
+.chosenCount {
+  margin: 0 0 6px;
+  font-size: var(--fs-small);
+  color: var(--color-text-secondary);
+}
+
+/* A chosen card says so with a ✓ too, not the colour alone (rule 14). */
+.cardCheck {
+  position: absolute;
+  top: 3px;
+  right: 6px;
+  font-size: var(--fs-small);
+  font-weight: 700;
+  color: var(--bs-primary);
+}
+
+/* Another limit's: faded and dashed, plainly not for pressing. */
+.cardTaken,
+.cardTaken:hover {
+  border-style: dashed;
+  border-color: var(--color-border-primary);
+  background: transparent;
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.cardTakenBy {
+  font-size: var(--fs-caption);
+  line-height: 1.2;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}

@@ -159,6 +159,9 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   amount): the review lists the card before the amount, as the steps ask them (WHERE before HOW MUCH).
 - `src/features/categories/CategoryPicker.tsx` — the category step grid (`value`, `type`, `onChange`,
   `manage: "create" | "link"`, `onPage`).
+- `src/features/categories/CategoryMultiPicker.tsx` — the same cards, several at once (`selected`, `onToggle`,
+  `takenBy`, `ownerId`, `label`): a ✓ on a chosen card, the search box, another limit's categories last, faded and
+  dashed with its name, not pressable. A limit's categories (`EntryEditor`).
 - `src/features/transactions/components/PayeeInput.tsx` — a name field with saved-list suggestions
   (payees, or other lists via `wording`); `MatchedName` highlights the match. Reused by debts, goals, names.
 
