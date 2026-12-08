@@ -9,3 +9,19 @@
 - **At most ONE row of tabs/selectors-of-pages per page; section sub-pages only via the sidebar** (2026-11-17, owner): Bills' «Σύνοψη · Πληρωμές · Διαχείριση · Όλα» and Incomes' «Σύνοψη · Εισπράξεις · Διαχείριση · Όλα» link tabs removed — tabs over tabs over selectors left the inner views (view switch, density) no room. The sub-pages are the sidebar's children, as «Δουλειά» already did; the counts («Πληρωμές», «Εισπράξεις») stay on the sidebar. *Don't:* put a row of link tabs back over a page that has its own views.
 - **Sub-pages are child routes in the sidebar**, not inner tabs (e.g. Transactions →
   «Ημερολόγιο συναλλαγών», 2026-11-12).
+
+<!-- replaced 2026-12-08 by R16 (a card may go below zero) -->
+- **No account goes below zero** (2026-11-24, after he found a 3,00 € cash balance taken to
+  −0,50 € by a new transaction with no check at all; sharpened the same day to «ούτε οι κάρτες
+  να μπορούν να πάνε κάτω από το 0», which overruled the first answer of «cash refused, card
+  warned»): every form that takes money OUT refuses to save when the account cannot carry it,
+  and says so where the AMOUNT is typed — the card is chosen first («WHERE before HOW MUCH»),
+  so that is where the two meet; it re-runs when either changes. The words differ by kind:
+  cash that is not in the pocket cannot be spent, while a card more often means our balance is
+  behind, so there the message points at updating the card's balance. The balance used is what
+  the account should hold NOW (reading + records since), never its free money — cash set aside
+  for a goal is still cash. An account the last reading never read is never refused on a guess.
+  Applies to every money-out form, not only the one he found. **Still to come:** a card marked
+  as an overdraft or credit card, which MAY go below zero — he wants that designed when the
+  «κύρια τράπεζα» question leaves the account form. *Don't:* check only at the card step, or
+  refuse when the balance is unknown.

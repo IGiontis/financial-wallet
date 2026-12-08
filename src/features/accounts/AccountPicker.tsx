@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { useMoneyAccounts } from "./useMoneyAccounts";
-import { chosenAccount, expectedByAccount, mainAccount, orderByFree, type FreeMoney } from "./accountsUtils";
+import { chosenAccount, expectedByAccount, orderByFree, type FreeMoney } from "./accountsUtils";
 import { accountFinishes } from "./accountTones";
 import { BankCard } from "./BankCard";
 import styles from "./css/BankCard.module.css";
@@ -49,7 +49,6 @@ export default function AccountPicker({
   const holds = useMemo(() => expectedByAccount(accounts, latest, transactions), [accounts, latest, transactions]);
   if (accounts.length === 0) return null;
 
-  const main = mainAccount(accounts);
   const finishes = accountFinishes(accounts);
   const chosen = chosenAccount(accounts, value);
   const cash = accounts.filter((a) => a.kind === "cash");
@@ -69,7 +68,6 @@ export default function AccountPicker({
         finish={finishes[account.id]}
         amount={shown !== undefined ? formatCurrency(shown) : undefined}
         note={note}
-        badge={!compact && account.id === main?.id && accounts.length > 1 ? t("accounts.mainShort") : undefined}
         selected={chosen === account.id}
         compact={compact}
         onClick={() => onChoose(account.id)}

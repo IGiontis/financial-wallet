@@ -246,7 +246,9 @@ Keyed by the uid (no `userId` field). Read by `getUser` (`firestore.ts:101`) and
   - Incomes: `incomes` (definitions), `incomes-declined-salary`
     (`src/features/incomes/incomesUtils.ts:34`)
   - Banks & cash: `money-accounts`, `balance-check-ins`
-    (`src/features/accounts/accountsUtils.ts:59`)
+    (`src/features/accounts/accountsUtils.ts:59`). An account: `id`, `name`, `kind` (bank|cash), `color?`, `main?`
+    (no longer asked — still read for old uncarded records), `belowZero?` + `belowZeroLimit?` (R16, 2026-12-08: a
+    card that may go below zero, and how far, positive; banks only; absent = «Όχι»).
   - Bill alerts: `bill-alerts`, `bill-alerts-reach`, `bill-alerts-scope`,
     `bill-alerts-by-bill`, `bill-alerts-off`, `bill-alerts-seen`
     (`src/features/bills/useBillAlerts.ts`)

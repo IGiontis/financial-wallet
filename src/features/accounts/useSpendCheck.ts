@@ -10,7 +10,8 @@ import { spendCheck, type SpendVerdict } from "./accountsUtils";
  * No account may go below zero — «ούτε οι κάρτες» — so the verdict is REFUSE
  * for both kinds and `blocked` is what a form's Save reads. The words differ:
  * cash is not in the pocket, while a card's balance may simply be behind. A
- * card that may really be overdrawn is a later piece of work.
+ * card marked as able to go below zero (R16) is only told where it lands
+ * (`below`, not blocked) — down to its limit, past which it is refused too.
  *
  * It belongs where the AMOUNT is typed, because the card is picked first
  * («WHERE before HOW MUCH») — and it re-runs on every change of either. Pass

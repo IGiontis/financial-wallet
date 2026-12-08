@@ -118,7 +118,9 @@ every difference you can see.
     while it is short, in the kind's own words (cash is not in the pocket; a card's balance may
     just be behind). The card is picked first, so the check belongs on the amount step and must
     re-run when either changes — never only on the card step. An account whose balance is
-    unknown is never refused on a guess. A card that may be overdrawn is a later piece of work.
+    unknown is never refused on a guess. **Except a card marked «can go below 0»** (R16, owner's «Β»,
+    2026-12-08 — a credit card or overdraft, asked on the card form, banks only): it is told where it
+    lands (`below`, a plain note, saved) and refused only past its optional limit. Unanswered = «Όχι».
 23. **A page shows ONE period, stepped with ‹ ›** (owner, 2026-11-24): no «3 μήνες / 6 μήνες /
     Έτος» rails that only make a longer scroll. Where a longer view is genuinely wanted, ask
     him first.

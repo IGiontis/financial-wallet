@@ -28,7 +28,10 @@ import { UnchangedHint } from "../../shared/components/UnchangedHint";
 export interface AccountDraft {
   name: string;
   kind: MoneyAccountKind;
-  main: boolean;
+  /** A bank that can go below zero (R16); cash never asks. */
+  belowZero?: boolean;
+  /** How far below zero, as a positive figure; none = no limit known. */
+  belowZeroLimit?: number;
   /** Only when adding: what it holds now. */
   amount?: number;
   /** A bank's card finish. */
@@ -41,7 +44,8 @@ type Step = (typeof STEPS)[number];
 /**
  * Adding an account, or renaming, retyping or removing one — as a short
  * wizard like every other add / edit form: «Τι» (bank or cash, and its name)
- * → «Στοιχεία» (a bank's finish, what a new one holds, whether it is the main)
+ * → «Στοιχεία» (a bank's finish, what a new one holds, whether it can go below
+ * zero and how far — R16, in place of the old «κύρια τράπεζα;»)
  * → «Έλεγχος», whose rows jump back. Save only on the review.
  *
  * A new account asks for what it holds today and joins without a difference —
@@ -51,7 +55,6 @@ type Step = (typeof STEPS)[number];
  */
 export default function AccountModal({
   account,
-  isMain,
   defaultColor,
   baseCurrency,
   onSave,
@@ -59,13 +62,6 @@ export default function AccountModal({
   onClose,
 }: {
   account?: MoneyAccount;
-  /**
-   * This is the account records land in now: the one marked, or, when none is,
-   * the first bank. Read from the list rather than the flag, which is missing
-   * on the fallback and would show «Όχι» for an account that is in fact the
-   * main one.
-   */
-  isMain: boolean;
   /** The finish the card has now, or would get. */
   defaultColor?: CardColor | "cash";
   baseCurrency: string;
@@ -78,10 +74,11 @@ export default function AccountModal({
   const [step, setStep] = useState<Step>("what");
   const [name, setName] = useState(account?.name ?? "");
   const [kind, setKind] = useState<MoneyAccountKind>(account?.kind ?? "bank");
-  // «Is it the main one?»: a new account that is not already the main starts
-  // unanswered — neither tile chosen (no prefill, tiles included). The main one
-  // is locked on «Ναι»; an edit shows what is stored.
-  const [main, setMain] = useState<boolean | undefined>(account || isMain ? isMain : undefined);
+  // «Can it go below zero?» (R16, owner's «Β», 2026-12-08): unanswered until
+  // answered — no prefill, and never a pre-picked answer about money going out.
+  // A card from before the question shows it unanswered too.
+  const [belowZero, setBelowZero] = useState<boolean | undefined>(account?.belowZero);
+  const [limitText, setLimitText] = useState(account?.belowZeroLimit !== undefined ? String(account.belowZeroLimit) : "");
   const [color, setColor] = useState<CardColor>(defaultColor && defaultColor !== "cash" ? defaultColor : "blue");
   const [amount, setAmount] = useState("");
   const [confirming, setConfirming] = useState(false);
@@ -99,14 +96,18 @@ export default function AccountModal({
   const [nameBlurred, setNameBlurred] = useState(false);
   const nameOk = name.trim().length > 0 && nameMatch?.kind !== "same";
   const amountOk = !!account || value !== undefined;
-  const mainOk = main !== undefined;
+  const limit = parseAmount(limitText);
+  // The limit is optional; typed, it must be a figure above zero.
+  const limitOk = limitText.trim() === "" || (limit !== undefined && limit > 0);
+  const belowZeroOk = kind !== "bank" || (belowZero !== undefined && (!belowZero || limitOk));
+  const storedLimit = kind === "bank" && belowZero && limitText.trim() !== "" && limit !== undefined ? Math.round(limit * 100) / 100 : undefined;
   const index = STEPS.indexOf(step);
   // «No change, no Save»: an edit with nothing changed writes nothing — Save
   // waits for a change (`useFormChanged`; a finish only counts on a bank card).
   const openedColor = defaultColor && defaultColor !== "cash" ? defaultColor : "blue";
   const { unchanged } = useFormChanged(
-    account ? { name: account.name, kind: account.kind, main: isMain, color: account.kind === "bank" ? openedColor : undefined } : undefined,
-    { name, kind, main, color: kind === "bank" ? color : undefined },
+    account ? { name: account.name, kind: account.kind, color: account.kind === "bank" ? openedColor : undefined, belowZero: account.kind === "bank" ? account.belowZero : undefined, limit: account.kind === "bank" && account.belowZero ? account.belowZeroLimit : undefined } : undefined,
+    { name, kind, color: kind === "bank" ? color : undefined, belowZero: kind === "bank" ? belowZero : undefined, limit: storedLimit },
   );
 
   // Forward only past what is filled in; back is always free.
@@ -117,7 +118,7 @@ export default function AccountModal({
       setStep("what");
       return;
     }
-    if (to > 1 && (!amountOk || !mainOk)) {
+    if (to > 1 && (!amountOk || !belowZeroOk)) {
       markTried("details");
       setStep("details");
       return;
@@ -127,9 +128,15 @@ export default function AccountModal({
 
   const save = () => {
     if (!nameOk) markTried("what");
-    if (!amountOk || !mainOk) markTried("details");
-    if (!nameOk || !amountOk || !mainOk) return;
-    onSave({ name: name.trim(), kind, main: !!main, amount: account ? undefined : value, color: kind === "bank" ? color : undefined });
+    if (!amountOk || !belowZeroOk) markTried("details");
+    if (!nameOk || !amountOk || !belowZeroOk) return;
+    onSave({
+      name: name.trim(),
+      kind,
+      amount: account ? undefined : value,
+      color: kind === "bank" ? color : undefined,
+      ...(kind === "bank" ? { belowZero: !!belowZero, ...(storedLimit !== undefined ? { belowZeroLimit: storedLimit } : {}) } : {}),
+    });
   };
 
   const shownName = name.trim() || (kind === "bank" ? t("accounts.namePlaceholderBank") : t("accounts.kindCash"));
@@ -138,7 +145,9 @@ export default function AccountModal({
     { step: "what", label: t("accounts.name"), value: name.trim() || "—" },
     ...(kind === "bank" ? [{ step: "details" as Step, label: t("accounts.cardColor"), value: t(`accounts.color.${color}`) }] : []),
     ...(!account ? [{ step: "details" as Step, label: t("accounts.holdsNow"), value: value !== undefined ? formatCurrency(value) : "—" }] : []),
-    { step: "details", label: t("accounts.main"), value: main ? t("common.yes") : t("common.no") },
+    ...(kind === "bank"
+      ? [{ step: "details" as Step, label: t("accounts.belowZeroRow"), value: belowZero === undefined ? "—" : !belowZero ? t("common.no") : storedLimit !== undefined ? t("accounts.belowZeroYesLimit", { limit: formatCurrency(storedLimit) }) : t("accounts.belowZeroYesNoLimit") }]
+      : []),
   ];
 
   // No `fullscreen="sm"`: it was the only dialog in the app that took the
@@ -229,12 +238,24 @@ export default function AccountModal({
                 </FormGroup>
               )}
 
-              {/* Asked as yes / no, not a switch. Locked on «Ναι» for the main one:
-                  there is always exactly one, so it is moved by making another the
-                  main, never by answering «Όχι» here. */}
-              <YesNoChoice required={!isMain} question={t("accounts.mainQuestion")} value={main} onChange={setMain} disabled={isMain} className="mb-0" />
-              {touched && !mainOk && <div className="invalid-feedback d-block">{t("validation.answerYesNo")}</div>}
-              <div className="form-text">{t(isMain ? "accounts.mainIsHint" : "accounts.mainHint")}</div>
+              {/* A card only — cash is never below zero. Two tiles, not a switch; «Ναι»
+                  reveals the optional limit in the same step (R16, owner's «Β»). */}
+              {kind === "bank" && (
+                <>
+                  <YesNoChoice required question={t("accounts.belowZeroQuestion")} value={belowZero} onChange={setBelowZero} yesHint={t("accounts.belowZeroYesHint")} noHint={t("accounts.belowZeroNoHint")} className="mb-0">
+                    <FormGroup className="mt-3 mb-0">
+                      <Label for="account-below-limit" className="small fw-medium">
+                        {t("accounts.belowZeroLimit")}
+                      </Label>
+                      <MoneyInput id="account-below-limit" type="text" currency={baseCurrency} value={limitText} invalid={!limitOk} onChange={setLimitText}>
+                        <FormFeedback>{t("accounts.belowZeroLimitBad")}</FormFeedback>
+                      </MoneyInput>
+                      <div className="form-text">{t("accounts.belowZeroLimitHint")}</div>
+                    </FormGroup>
+                  </YesNoChoice>
+                  {touched && belowZero === undefined && <div className="invalid-feedback d-block">{t("validation.answerYesNo")}</div>}
+                </>
+              )}
             </>
           )}
 

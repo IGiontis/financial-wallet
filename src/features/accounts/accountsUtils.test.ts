@@ -657,6 +657,49 @@ describe("spending more than an account holds (owner, 2026-11-24)", () => {
   });
 });
 
+describe("a card that can go below zero (R16, owner's «Β», 2026-12-08)", () => {
+  // Same reading as above: Revolut read at 180, nothing since touched it, so it holds 180.
+  const readings = readCheckIns([c1], accounts, logged);
+  const latest = readings[0];
+  const marked = (extra: Partial<MoneyAccount>) => accounts.map((acc) => (acc.id === "rev" ? { ...acc, ...extra } : acc));
+  const check = (list: MoneyAccount[], id: string, amount: number) => spendCheck(list, latest, logged, id, amount);
+
+  it("«Ναι» with no limit: never refused, and says where it lands", () => {
+    // 300 from 180: 180 − 300 = −120.
+    expect(check(marked({ belowZero: true }), "rev", 300)).toEqual({ kind: "below", holds: 180, goesTo: -120 });
+    expect(c1.amounts.rev - 300).toBe(-120);
+  });
+
+  it("«Ναι» with a limit: a note inside it, refused past it, by how much", () => {
+    const list = marked({ belowZero: true, belowZeroLimit: 1500 });
+    // 300: lands at −120, inside −1,500.
+    expect(check(list, "rev", 300)).toEqual({ kind: "below", holds: 180, goesTo: -120, limit: 1500 });
+    // Exactly to the limit: 180 + 1,500 = 1,680 — still allowed.
+    expect(check(list, "rev", 1680)).toEqual({ kind: "below", holds: 180, goesTo: -1500, limit: 1500 });
+    // 2,000: room is 1,680, so 320 too much. Second way: −1,820 lands 320 under −1,500.
+    expect(check(list, "rev", 2000)).toEqual({ kind: "refuse", on: "limit", holds: 180, short: 320, limit: 1500 });
+    expect(c1.amounts.rev - 2000 - -1500).toBe(-320);
+  });
+
+  it("inside its balance it says nothing, marked or not", () => {
+    expect(check(marked({ belowZero: true, belowZeroLimit: 100 }), "rev", 180)).toEqual({ kind: "ok" });
+  });
+
+  it("«Όχι», and every card never asked, is held at zero as before", () => {
+    expect(check(marked({ belowZero: false }), "rev", 200)).toEqual({ kind: "refuse", on: "bank", holds: 180, short: 20 });
+    expect(check(accounts, "rev", 200)).toEqual({ kind: "refuse", on: "bank", holds: 180, short: 20 });
+  });
+
+  it("cash can never go below zero, whatever is stored on it", () => {
+    const list = accounts.map((acc) => (acc.id === "cash" ? { ...acc, belowZero: true, belowZeroLimit: 500 } : acc));
+    expect(check(list, "cash", 120.5)).toEqual({ kind: "refuse", on: "cash", holds: 120, short: 0.5 });
+  });
+
+  it("a stored limit that is not a positive number counts as none", () => {
+    expect(check(marked({ belowZero: true, belowZeroLimit: -5 }), "rev", 5000)).toEqual({ kind: "below", holds: 180, goesTo: -4820 });
+  });
+});
+
 describe("editing a record that already took money (owner, 2026-11-24)", () => {
   // Cash read at 120 with nothing since: `logged` all land on the main account.
   const spent = [...logged, tx(100, 26, { accountId: "cash" })];

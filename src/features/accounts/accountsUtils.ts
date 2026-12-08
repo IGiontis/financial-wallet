@@ -30,8 +30,20 @@ export interface MoneyAccount {
   id: string;
   name: string;
   kind: MoneyAccountKind;
-  /** Where new records are assumed to land between readings. One account has it. */
+  /**
+   * Where records with no card are counted — only OLD ones now: every form asks
+   * for a card. No longer asked or shown (R16, owner 2026-12-08); still READ, so
+   * nobody's old uncarded records move to another account.
+   */
   main?: boolean;
+  /**
+   * A card that can go below zero — a credit card or an overdraft (R16, owner's
+   * «Β», 2026-12-08). Banks only; cash never can. Unanswered (every card before
+   * the question) counts as «Όχι»: held at zero, as before.
+   */
+  belowZero?: boolean;
+  /** How far below zero it may go, as a positive figure («1.500» = down to −1.500). None: no limit known. */
+  belowZeroLimit?: number;
   /** The card's finish, for a bank — see `accountTones`. Cash is always a banknote. */
   color?: "blue" | "purple" | "black" | "teal" | "red" | "gold";
 }
@@ -345,24 +357,29 @@ export function goalHeldByAccount(accounts: MoneyAccount[], transactions: Transa
  * after a 3,00 € cash balance was taken to −0,50 € with no check at all):
  *
  *   "ok"      nothing to say — it fits, or the balance is not known
- *   "refuse"  the account would go below zero, and the form must not save it.
+ *   "below"   a card that may go below zero will (`belowZero`), within its
+ *             limit or with none set: saved, with a note saying where it lands
+ *   "refuse"  the account would go below zero — or past a card's limit — and
+ *             the form must not save it.
  *
- * NO account may go below zero (owner, 2026-11-24, sharpened the same day:
- * «ούτε οι κάρτες να μπορούν να πάνε κάτω από το 0»). A card you really can
- * overdraw — an overdraft or a credit card — will say so on itself, and that
- * flag is a later piece of work; until it exists, every account is held at
- * zero. `on` says which kind it is, so the message can speak plainly: cash
- * that is not in the pocket, against a card whose balance may simply need an
- * update.
+ * No account goes below zero (owner, 2026-11-24: «ούτε οι κάρτες») — except a
+ * card marked as able to (R16, owner's «Β», 2026-12-08: a credit card or an
+ * overdraft), and then only down to its limit when one is given. `on` says
+ * which kind refused, so the message can speak plainly: cash that is not in
+ * the pocket, a card whose balance may simply need an update, a card past its
+ * limit.
  *
- * `short` is how much is missing, so the message can say it.
+ * `short` is how much is missing — below zero, or below the limit.
  *
  * The balance used is what the account SHOULD hold now (`expectedByAccount`) —
  * the figure its card already shows — not its free money: cash set aside for a
  * goal is still cash in the pocket. An account the latest reading never read
  * (added since, or no reading at all) is unknown and never refused on a guess.
  */
-export type SpendVerdict = { kind: "ok" } | { kind: "refuse"; on: "cash" | "bank"; holds: number; short: number };
+export type SpendVerdict =
+  | { kind: "ok" }
+  | { kind: "below"; holds: number; goesTo: number; limit?: number }
+  | { kind: "refuse"; on: "cash" | "bank" | "limit"; holds: number; short: number; limit?: number };
 
 export function spendCheck(
   accounts: MoneyAccount[],
@@ -384,6 +401,12 @@ export function spendCheck(
   const holds = round2((expectedByAccount(accounts, latest, transactions)[account.id] ?? 0) + (Number.isFinite(already) ? already : 0));
   // Half a cent of slack, as everywhere else money is compared.
   if (amount <= holds + 0.005) return { kind: "ok" };
+  if (account.kind === "bank" && account.belowZero === true) {
+    const limit = Number.isFinite(account.belowZeroLimit) && account.belowZeroLimit! > 0 ? round2(account.belowZeroLimit!) : undefined;
+    const goesTo = round2(holds - amount);
+    if (limit === undefined || amount <= holds + limit + 0.005) return { kind: "below", holds, goesTo, ...(limit !== undefined ? { limit } : {}) };
+    return { kind: "refuse", on: "limit", holds, short: round2(amount - holds - limit), limit };
+  }
   return { kind: "refuse", on: account.kind === "cash" ? "cash" : "bank", holds, short: round2(amount - holds) };
 }
 

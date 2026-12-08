@@ -52,8 +52,17 @@ import { MoneyInput } from "../../shared/components/MoneyInput";
 const HISTORY_SHOWN = 6;
 
 /** Only one account can be the one new records land in. */
-const withMain = (accounts: MoneyAccount[], id: string, main: boolean): MoneyAccount[] =>
-  accounts.map((a) => (a.id === id ? { ...a, main } : main ? { ...a, main: false } : a));
+/** What a bank card carries of the form: its finish and whether it can go below zero (R16). Cash carries none. */
+const bankFields = (draft: AccountDraft): Partial<MoneyAccount> =>
+  draft.kind === "bank" ? { ...(draft.color ? { color: draft.color } : {}), belowZero: !!draft.belowZero, ...(draft.belowZero && draft.belowZeroLimit !== undefined ? { belowZeroLimit: draft.belowZeroLimit } : {}) } : {};
+/** The same fields taken off, so an edit that drops them (to cash, a limit cleared) leaves none behind. */
+const withoutBankFields = (account: MoneyAccount): MoneyAccount => {
+  const rest = { ...account };
+  delete rest.color;
+  delete rest.belowZero;
+  delete rest.belowZeroLimit;
+  return rest;
+};
 
 /**
  * Banks & cash: what is really there, read off the banks now and then.
@@ -136,18 +145,17 @@ export function AccountsPage() {
     if (editing === "new") {
       const id = newId();
       const first = accounts.length === 0;
-      let next = [...accounts, { id, name: draft.name, kind: draft.kind, main: first || draft.main, ...(draft.kind === "bank" && draft.color ? { color: draft.color } : {}) }];
-      if (draft.main) next = withMain(next, id, true);
-      setAccounts(next);
+      // The very first account is still marked as the one uncarded records count
+      // on (`mainAccount`) — no longer asked (R16); later ones are not.
+      setAccounts([...accounts, { id, name: draft.name, kind: draft.kind, main: first, ...bankFields(draft) }]);
       // Joins with the others at what they are expected to hold, so adding an
       // account never shows up as money found or lost.
       record({ ...expected, [id]: draft.amount ?? 0 });
       celebrateSave({ collection: "accounts", id });
       toast.success(t("toasts.accountCreated", { name: draft.name }));
     } else if (editing) {
-      let next = accounts.map((a) => (a.id === editing.id ? { ...a, name: draft.name, kind: draft.kind, color: draft.kind === "bank" ? draft.color : undefined } : a));
-      next = withMain(next, editing.id, draft.main);
-      setAccounts(next);
+      // `main` is left as it is stored: still read for old records, no longer changed here.
+      setAccounts(accounts.map((a) => (a.id === editing.id ? { ...withoutBankFields(a), name: draft.name, kind: draft.kind, ...bankFields(draft) } : a)));
       celebrateSave({ collection: "accounts", id: editing.id });
       toast.success(t("toasts.accountUpdated", { name: draft.name }));
     }
@@ -307,7 +315,6 @@ export function AccountsPage() {
                         finish={finishes[account.id]}
                         amount={formatCurrency(expected[account.id] ?? 0)}
                         note={note}
-                        badge={account.id === main?.id && accounts.length > 1 ? t("accounts.mainShort") : undefined}
                         onClick={() => setViewing(account)}
                         label={t("accounts.openAccount", { name: account.name })}
                         className={accountFlash(account.id)}
@@ -464,7 +471,6 @@ export function AccountsPage() {
           // A new card starts in a finish no other card has, so two never look alike by default.
           defaultColor={editing === "new" ? (CARD_COLORS.find((c) => !Object.values(finishes).includes(c)) ?? "blue") : finishes[editing.id]}
           account={editing === "new" ? undefined : editing}
-          isMain={editing === "new" ? accounts.length === 0 : mainAccount(accounts)?.id === editing.id}
           baseCurrency={baseCurrency}
           onSave={saveAccount}
           onDelete={editing === "new" ? undefined : () => deleteAccount(editing.id)}

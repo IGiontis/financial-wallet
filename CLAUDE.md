@@ -58,7 +58,8 @@ demand, which is the point.
 Rules that load by area: `.claude/rules/ui.md` (pages, CSS, strings),
 `.claude/rules/firestore.md` (data, sync, demo), `.claude/rules/money-tests.md` (tests).
 
-Skills: `new-feature` (the checklist for anything new), `new-collection`, `mockups`, `verify`.
+Skills: `new-feature` (the checklist for anything new), `new-collection`, `mockups`, `verify`, `bug` (a reported
+bug: reproduce in the demo → cause → same bug elsewhere → failing test → fix → verify).
 
 Agents (Opus, high effort): `page-builder` (UI from the existing pieces), `money-tester`
 (figures reconciled a second way), `data-security` (Firestore, rules, cost, privacy),

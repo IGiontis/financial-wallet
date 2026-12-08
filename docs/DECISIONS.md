@@ -234,20 +234,17 @@ this file disagree, ask him — one of them is a bug.
   show at every width, small under each dot; where one does not fit it wraps, and only when
   even that fails is it cut with «…» (he accepted the «…»; wrapping is tried first because of
   «never truncate»).
-- **No account goes below zero** (2026-11-24, after he found a 3,00 € cash balance taken to
-  −0,50 € by a new transaction with no check at all; sharpened the same day to «ούτε οι κάρτες
-  να μπορούν να πάνε κάτω από το 0», which overruled the first answer of «cash refused, card
-  warned»): every form that takes money OUT refuses to save when the account cannot carry it,
-  and says so where the AMOUNT is typed — the card is chosen first («WHERE before HOW MUCH»),
-  so that is where the two meet; it re-runs when either changes. The words differ by kind:
-  cash that is not in the pocket cannot be spent, while a card more often means our balance is
-  behind, so there the message points at updating the card's balance. The balance used is what
-  the account should hold NOW (reading + records since), never its free money — cash set aside
-  for a goal is still cash. An account the last reading never read is never refused on a guess.
-  Applies to every money-out form, not only the one he found. **Still to come:** a card marked
-  as an overdraft or credit card, which MAY go below zero — he wants that designed when the
-  «κύρια τράπεζα» question leaves the account form. *Don't:* check only at the card step, or
-  refuse when the balance is unknown.
+- **[money:below-zero] No account goes below zero — unless it is a card marked as able to** (2026-11-24, after he
+  found a 3,00 € cash balance taken to −0,50 € with no check; sharpened the same day to «ούτε οι κάρτες»; the card
+  exception chosen 2026-12-08, R16, «Β» of three): every form that takes money OUT checks where the AMOUNT is typed
+  (the card is chosen first), re-running when either changes. Cash is refused when it is not in the pocket; a card,
+  in words that point at updating its balance. The balance used is what the account should hold NOW, never its free
+  money; an account the last reading never read is never refused on a guess. **A card answered «Μπορεί να πάει κάτω
+  από το 0;» = «Ναι»** (asked on the card form in place of «κύρια τράπεζα;», banks only, unanswered = «Όχι») is not
+  refused: a note says where it lands («θα πάει στο −120 €»), and with its optional limit (e.g. 1.500) it is refused
+  only past −1.500. Rejected: Α a plain yes/no with no limit, Γ yes with no note at all. **«Κύρια τράπεζα»** is no
+  longer asked or badged (owner, 2026-11-23); the stored `main` is still READ for old records with no card — no
+  migration. *Don't:* check only at the card step, or refuse when the balance is unknown.
 - **The page header is a full-bleed BAND, with the page's tabs as its base** (2026-11-24,
   mockup Β over a band with boxed tabs (Α) and a band in the shell's colour (Γ)): no card, no
   radius, no gap above — it runs edge to edge and sits flush under the top bar, and the one row

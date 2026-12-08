@@ -70,7 +70,7 @@ export default function AccountSheet({
       <ModalHeader toggle={onClose}>{account.name}</ModalHeader>
       <ModalBody>
         <div style={{ maxWidth: 240 }} className="mx-auto mb-3">
-          <BankCard name={account.name} kind={account.kind} finish={finish} amount={formatCurrency(holds)} badge={isMain ? t("accounts.mainShort") : undefined} />
+          <BankCard name={account.name} kind={account.kind} finish={finish} amount={formatCurrency(holds)} />
         </div>
 
         <dl className={styles.sum} style={{ borderTop: 0, paddingTop: 0 }}>
