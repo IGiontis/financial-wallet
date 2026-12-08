@@ -8,7 +8,8 @@ import "./css/Sidebar.css";
 import { linkMatches, useShownPathname } from "./usePendingNav";
 import { prefetchPath } from "../../lib/prefetchPages";
 
-import { FiEye, FiEdit2, FiHome, FiCreditCard, FiDollarSign, FiSettings, FiBriefcase, FiChevronsLeft, FiChevronsRight, FiChevronDown, FiTarget, FiCalendar, FiRepeat, FiPieChart, FiUsers, FiX, FiTrendingUp, FiPlusCircle, FiGrid, FiTag, FiFolder, FiShoppingBag, FiShoppingCart } from "react-icons/fi";
+import { FiEye, FiEdit2, FiBriefcase, FiSettings, FiChevronsLeft, FiChevronsRight, FiChevronDown, FiX, FiPlusCircle } from "react-icons/fi";
+import { PAGE_ICONS } from "../../shared/utils/pageIcons";
 import { useHasAccess } from "../../shared/hooks/useHasAccess";
 
 import type { IconType } from "react-icons";
@@ -344,8 +345,8 @@ export function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse, isDesk
       key: "standing",
       label: t("nav.groupStanding"),
       items: [
-        { path: "/", label: t("nav.overview"), icon: FiHome },
-        { path: "/analytics", label: t("nav.analytics"), icon: FiPieChart },
+        { path: "/", label: t("nav.overview"), icon: PAGE_ICONS["/"] },
+        { path: "/analytics", label: t("nav.analytics"), icon: PAGE_ICONS["/analytics"] },
       ],
     },
     {
@@ -355,7 +356,7 @@ export function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse, isDesk
         {
           path: "/transactions",
           label: t("nav.transactions"),
-          icon: FiCreditCard,
+          icon: PAGE_ICONS["/transactions"],
           // ONE entry (owner, 2026-12-04): «Νέα συναλλαγή · Όλες · Βιβλίο κινήσεων» are
           // the page header's tabs (`SectionTabs`), each still its own address.
         },
@@ -365,10 +366,10 @@ export function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse, isDesk
         {
           path: "/names",
           label: t("nav.names"),
-          icon: FiTag,
+          icon: PAGE_ICONS["/names"],
           children: [
-            { path: "/names/payees", label: t("names.pagePayees"), icon: FiUsers },
-            { path: "/names/categories", label: t("names.pageCategories"), icon: FiFolder },
+            { path: "/names/payees", label: t("names.pagePayees"), icon: PAGE_ICONS["/names/payees"] },
+            { path: "/names/categories", label: t("names.pageCategories"), icon: PAGE_ICONS["/names/categories"] },
           ],
         },
         // Money in before money out. Amber rather than red: a late income is
@@ -376,7 +377,7 @@ export function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse, isDesk
         {
           path: "/incomes",
           label: t("nav.incomes"),
-          icon: FiTrendingUp,
+          icon: PAGE_ICONS["/incomes"],
           badge: incomesWaiting,
           badgeTone: "warning",
           badgeLabel: (count) => t("nav.incomesWaiting", { count }),
@@ -386,7 +387,7 @@ export function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse, isDesk
         {
           path: "/bills",
           label: t("nav.bills"),
-          icon: FiRepeat,
+          icon: PAGE_ICONS["/bills"],
           badge: billsDue,
           // ONE entry (owner, 2026-12-04): «Σύνοψη · Πληρωμές · Διαχείριση · Όλα» are
           // the page header's tabs (`BillsPage`), each still its own address.
@@ -398,7 +399,7 @@ export function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse, isDesk
               {
                 path: "/business",
                 label: t("nav.business"),
-                icon: FiShoppingBag,
+                icon: PAGE_ICONS["/business"],
                 // Adding first, as under Transactions: a day's closing is the thing done most often.
                 children: [
                   { path: "/business/new", label: t("nav.newClosing"), icon: FiPlusCircle },
@@ -414,28 +415,28 @@ export function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse, isDesk
       key: "plan",
       label: t("nav.groupPlan"),
       items: [
-        { path: "/planner", label: t("nav.planner"), icon: FiCalendar },
+        { path: "/planner", label: t("nav.planner"), icon: PAGE_ICONS["/planner"] },
         // The Planner's limits, a month at a time (R30, owner 2026-12-07: «ξεχωριστό tab»).
-        { path: "/budgets", label: t("nav.budgets"), icon: FiShoppingCart },
+        { path: "/budgets", label: t("nav.budgets"), icon: PAGE_ICONS["/budgets"] },
         // Two calendars, one entry (owner, 2026-11-19): the month of what comes
         // in and goes out, and the same month as the records already written.
         {
           path: "/calendar",
           label: t("nav.calendar"),
-          icon: FiGrid,
+          icon: PAGE_ICONS["/calendar"],
           // ONE entry (owner, 2026-12-04): its two calendars are the page header's
           // tabs (`SectionTabs`), each still its own address.
         },
-        { path: "/goals", label: t("nav.goals"), icon: FiTarget },
+        { path: "/goals", label: t("nav.goals"), icon: PAGE_ICONS["/goals"] },
       ],
     },
     {
       key: "holdings",
       label: t("nav.groupHoldings"),
       items: [
-        { path: "/accounts", label: t("nav.accounts"), icon: FiBriefcase },
-        { path: "/investments", label: t("nav.investments"), icon: FiDollarSign },
-        { path: "/debts", label: t("nav.debts"), icon: FiUsers },
+        { path: "/accounts", label: t("nav.accounts"), icon: PAGE_ICONS["/accounts"] },
+        { path: "/investments", label: t("nav.investments"), icon: PAGE_ICONS["/investments"] },
+        { path: "/debts", label: t("nav.debts"), icon: PAGE_ICONS["/debts"] },
       ],
     },
   ];

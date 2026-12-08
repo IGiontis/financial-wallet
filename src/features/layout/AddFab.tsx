@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { createElement, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import { FiCreditCard, FiPlus, FiPlusCircle, FiX } from "react-icons/fi";
+import { pageIconFor } from "../../shared/utils/pageIcons";
 import AddTransactionModal from "../transactions/components/AddTransactionModal";
 import TransferWizard from "../transactions/components/TransferWizard";
 import { useCategories, useCreateTransaction } from "../transactions/hooks/useTransactions";
@@ -35,6 +36,8 @@ export function AddFab() {
   const [askingOn, setAskingOn] = useState<string | null>(null);
   const asking = !!pageAdd && askingOn === pathname;
   const stopAsking = () => setAskingOn(null);
+  // The page's own line wears its section's icon, as the square «+» in its header does (R18).
+  const pageIcon = createElement(pageIconFor(pathname) ?? FiPlusCircle, { "aria-hidden": true, className: styles.itemIcon });
 
   // From the shortcut on the app icon: open for as long as the address asks; closing takes the question off it.
   const fromShortcut = new URLSearchParams(search).get(ADD_PARAM) === "expense";
@@ -67,7 +70,7 @@ export function AddFab() {
                 pageAdd.onAdd();
               }}
             >
-              <FiPlusCircle aria-hidden className={styles.itemIcon} />
+              {pageIcon}
               <span>{pageAdd.label}</span>
             </button>
             <button

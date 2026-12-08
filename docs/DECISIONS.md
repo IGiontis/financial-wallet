@@ -523,6 +523,10 @@ this file disagree, ask him — one of them is a bug.
   Έξοδο / Έσοδο / Μεταφορά); the «+» turns to ✕; ✕, Escape, a tap outside or another page close it. Only where the
   page has its own add; elsewhere the «+» opens a new transaction at once. The header's square «+» is unchanged.
   Rejected: Β a sheet from below with two tiles, Γ two labelled mini-buttons over the «+».
+- **[button:add-icon] The square «+» wears its page's icon** (owner, R18). Picked Α of three (2026-12-08): the
+  section's icon — the menu's own, from `PAGE_ICONS` — with a small «+» badge on its corner; the same icon on the page's
+  line in the floating «+»'s menu. The floating «+» itself stays a bare «+» (it asks between two). Rejected: Β the icon
+  alone (no longer reads as «add»), Γ «+» and icon side by side (a wider button, less room for the title).
 
 ## Demo backlog
 

@@ -33,7 +33,12 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   Never a header of a page's own.
 - `src/shared/components/AddButton.tsx` — `AddButton` (the square icon-only «+», `label` = aria/title,
   `small` in a row of small buttons). `PageHeader` draws the one in a page's header; use `AddButton`
-  directly only elsewhere (an empty state, a card's own add). Never a text «+ Κάτι» button.
+  directly only elsewhere (an empty state, a card's own add). Never a text «+ Κάτι» button. `icon` = the page's
+  section icon, worn with a small «+» badge (`src/shared/css/AddButton.module.css`, R18); `PageHeader` finds it from
+  the address itself (`pageIconFor`), so a page passes nothing.
+- `src/shared/utils/pageIcons.ts` — `PAGE_ICONS` (each section's icon, the ONE table the menu `Sidebar` draws from)
+  and `pageIconFor(pathname)` (longest section the address is in). Used by `PageHeader`'s «+» and the floating
+  «+»'s menu (`AddFab`). A new section gets its icon here, never one of its own in the menu.
 - `src/features/budget/components/GoalsWorkbench.tsx` — the Goals/Investments page frame (`PageHeader` with
   `addLabel`/`onAdd` and `PageTabs` inside it, overview/cards/list, `empty`). Use for another goal-like screen.
 - `src/shared/hooks/usePageAdd.ts` — `usePageAdd(label, onAdd)`: tell the floating «+»

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useInRouterContext, useLocation } from "react-router-dom";
+import { pageIconFor } from "../utils/pageIcons";
 import { FiChevronLeft } from "react-icons/fi";
 import { useTranslation } from "react-i18next";
 import { AddButton } from "./AddButton";
@@ -53,6 +54,15 @@ export interface PageHeaderProps {
  * to a line of their own before anything is squeezed. At 320px nothing spills
  * out of the band.
  */
+/** The square «+» wearing the icon of the section it is in (R18): found from the address, as the menu finds it. */
+function PageAddButton(props: { label: string; onClick: () => void; disabled?: boolean }) {
+  return useInRouterContext() ? <RoutedAddButton {...props} /> : <AddButton {...props} />;
+}
+
+function RoutedAddButton(props: { label: string; onClick: () => void; disabled?: boolean }) {
+  return <AddButton {...props} icon={pageIconFor(useLocation().pathname)} />;
+}
+
 export function PageHeader({ title, subtitle, addLabel, onAdd, addDisabled, actions, backTo, backLabel, children, className = "" }: PageHeaderProps) {
   const { t } = useTranslation();
   const back = backTo ? (
@@ -64,7 +74,7 @@ export function PageHeader({ title, subtitle, addLabel, onAdd, addDisabled, acti
   return (
     <section className={`${styles.header} ${className}`}>
       <div className={styles.top}>
-        {onAdd && addLabel && <AddButton label={addLabel} onClick={onAdd} disabled={addDisabled} />}
+        {onAdd && addLabel && <PageAddButton label={addLabel} onClick={onAdd} disabled={addDisabled} />}
         <div className={styles.text}>
           <h1 className="h5 fw-semibold text-body-emphasis mb-0">{title}</h1>
           {subtitle && <p className="small text-body-secondary mb-0">{subtitle}</p>}
