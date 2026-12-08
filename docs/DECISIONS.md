@@ -513,6 +513,10 @@ this file disagree, ask him — one of them is a bug.
   Counted: records written by hand only — a bill paid, an income that came, a debt, a closing, a goal or a transfer
   takes its category from elsewhere — a choice made while building, put to him 2026-12-08, his answer not recorded yet.
   Searching: one list, those first. Every single-category picker (`CategoryPicker`).
+- **[text:placeholder] A field's example text is plainly fainter than what is typed** (owner, 2026-12-08, R50 —
+  «το 1 μοιάζει με γραμμένη τιμή»). Picked Α of three: its own colour `--placeholder`, ≈5:1, held to WCAG AA as a named
+  exception to the 8:1 rule, in both colourways and modes; the date and search boxes' own fainter greys folded into it.
+  Rejected: Β the same colour in italics (8:1 kept), Γ a little fainter (≈7.4:1) and italic.
 
 ## Demo backlog
 

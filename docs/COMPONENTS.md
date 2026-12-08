@@ -502,7 +502,7 @@ Read/save paths and costs: `docs/DATA_FLOW.md`, `docs/DATABASE.md`, `.claude/rul
 
 | Kind of value | Comes from | Enforced by |
 |---|---|---|
-| Colours (roles: `--surface`, `--text`, `--brand`, `--income`, `--expense-text` …; 2 colourways × light/dark) | `src/styles/tokens.css` | `src/styles/contrast.test.ts` (≥ 8:1), `src/styles/noPureColours.test.ts` |
+| Colours (roles: `--surface`, `--text`, `--brand`, `--income`, `--expense-text`, `--placeholder` …; 2 colourways × light/dark) | `src/styles/tokens.css` | `src/styles/contrast.test.ts` (≥ 8:1), `src/styles/noPureColours.test.ts` |
 | Tone tints, chips, `.stat-head`, `.tone-tile` | `src/index.css` («Tones», «Chips») | — |
 | The shared hover/focus of anything clickable: `.hover-card` (wash + edge) / `.hover-row` (wash only, ring inside); a module opts in with `composes: hover-card from global;` — never a `:hover` of its own. Bootstrap `a.card`/`button.card`/`.card[role=button]` get it by themselves. Colours `--hover-wash` / `--hover-edge` (and the bills paid cards `--paid-wash` / `--paid-edge`), stronger in light mode | `src/styles/theme.css` («The shared hover», «Hover and paid») | — |
 | Every one-of-many control's resting option: `--segment-item` (the CARDS' `--surface`, never the page ground — rule 11) + `--segment-item-border` / `--segment-item-hover-border`, the chosen one `--color-segment-active*` / `--view-switch-on*`. ONE pair for `PageTabs`, `Segmented`, `ViewSwitch`, `DensitySwitch`, `YesNoChoice` and the feature copies that read them (`PlannerPage.module.css`, `MobileDateFilter.module.css`) — change it here, not in a module | `src/styles/theme.css` (top, «Tabs, segments…») | `src/styles/contrast.test.ts` (`text-2`/`text` on `surface`) |

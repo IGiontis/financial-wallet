@@ -221,6 +221,8 @@
   --text-rgb: 17, 26, 39;
   --text-2: #2b3442;
   --text-2-rgb: 43, 52, 66;
+  /* A field's example text: plainly fainter than what is typed (R50, owner's «Α», 2026-12-08) — ≥ 4.5:1 on surface and page-inset. */
+  --placeholder: #5f6673;
   --border: #7b7f87;
   --border-soft: #ddd7cb;
 
@@ -279,6 +281,8 @@
   --text-rgb: 238, 241, 245;
   --text-2: #d0d6de;
   --text-2-rgb: 208, 214, 222;
+  /* A field's example text: plainly fainter than what is typed (R50, owner's «Α», 2026-12-08) — ≥ 4.5:1 on surface and page-inset. */
+  --placeholder: #98a1ad;
   --border: #788190;
   --border-soft: #3a3f47;
 
@@ -350,6 +354,8 @@
   --text-rgb: 23, 20, 13;
   --text-2: #3b3426;
   --text-2-rgb: 59, 52, 38;
+  /* A field's example text: plainly fainter than what is typed (R50, owner's «Α», 2026-12-08) — ≥ 4.5:1 on surface and page-inset. */
+  --placeholder: #6a6253;
   --border: #8a8068;
   --border-soft: #ddd7cb;
 
@@ -406,6 +412,8 @@
   --text-rgb: 243, 239, 230;
   --text-2: #d8d1c2;
   --text-2-rgb: 216, 209, 194;
+  /* A field's example text: plainly fainter than what is typed (R50, owner's «Α», 2026-12-08) — ≥ 4.5:1 on surface and page-inset. */
+  --placeholder: #a39d91;
   --border: #847e72;
   --border-soft: #3c3c41;
 

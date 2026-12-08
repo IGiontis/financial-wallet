@@ -29,8 +29,8 @@
 }
 
 .input::placeholder {
-  color: var(--color-text-secondary);
-  opacity: 0.85;
+  color: var(--placeholder);
+  opacity: 1;
 }
 
 .input:focus {

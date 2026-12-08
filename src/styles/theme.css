@@ -952,9 +952,10 @@
   box-shadow: 0 0 0 0.25rem color-mix(in srgb, var(--focus) 30%, transparent);
 }
 
-/* The placeholder is secondary text: the same 8:1 as the rest. */
+/* A field's example text, plainly fainter than what is typed (R50, owner's «Α», 2026-12-08):
+   the named exception to 8:1, held to WCAG AA in contrast.test.ts. */
 .form-control::placeholder {
-  color: var(--text-2);
+  color: var(--placeholder);
   opacity: 1;
 }
 

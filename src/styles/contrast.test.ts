@@ -187,10 +187,12 @@ export const PAIRS: Pair[] = [
   // Body, secondary text, links, the brand as lettering — on every ground.
   ...GROUNDS.flatMap((g) => [
     { fg: "text", bg: g },
-    { fg: "text-2", bg: g }, // also the placeholder colour
+    { fg: "text-2", bg: g },
     { fg: "link", bg: g },
     { fg: "brand-text", bg: g },
   ]),
+  // A field's example text (R50, owner's «Α», 2026-12-08): plainly fainter than what is typed.
+  ...["surface", "page-inset"].map((g) => ({ fg: "placeholder", bg: g, min: 4.5, why: "a field's example text, the owner's pick «Α» 2026-12-08: WCAG AA, so it never reads as typed" })),
   { fg: "link-hover", bg: "surface" },
   { fg: "link-hover", bg: "page" },
 

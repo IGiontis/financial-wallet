@@ -220,7 +220,8 @@ side-by-side screenshots.
   `shape.css` also holds radius, spacing, shadows and motion.
 - Never pure white or pure black. Decorative gradients run dark top-left → light bottom-right.
 - Text pairs ≥ 8:1 (`contrast.test.ts`); the red #C4302B and green #12855A in light mode are the
-  named AA exceptions. One red and one green, everywhere.
+  named AA exceptions. One red and one green, everywhere. A field's example text is `--placeholder` (≥ 4.5:1,
+  plainly fainter than what is typed — owner's «Α», 2026-12-08): every placeholder, never `--text-2` or an opacity.
 - Money figures through the shared currency formatter; they never wrap; signs − out / + in.
   Dates through the shared formatters in `shared/utils/dates.ts` (`formatDay`, `formatMonthYear` …) —
   never an `Intl.DateTimeFormat` or `toLocaleDateString` of a screen's own.
