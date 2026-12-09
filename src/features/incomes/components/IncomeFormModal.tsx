@@ -432,7 +432,8 @@ export default function IncomeFormModal({ draft: initial, isEdit, startStep, cat
                         {t("incomes.form.pauseTo")}
                         {draft.pauseYearly && <RequiredMark />}
                       </Label>
-                      <DateField id="income-pause-to" month clearable value={draft.pauseTo} onChange={(v) => set("pauseTo", v)} invalid={!!errors.pauseTo} placeholder={t("incomes.form.pauseForever")} />
+                      {/* Never a month before the pause starts (2026-12-09). */}
+                      <DateField id="income-pause-to" month clearable minDate={parseISOMonth(draft.pauseFrom) ?? undefined} value={draft.pauseTo} onChange={(v) => set("pauseTo", v)} invalid={!!errors.pauseTo} placeholder={t("incomes.form.pauseForever")} />
                     </FormGroup>
                   </div>
                   {errors.pauseTo && <div className="invalid-feedback d-block mt-n1 mb-2">{error("pauseTo")}</div>}
@@ -460,7 +461,8 @@ export default function IncomeFormModal({ draft: initial, isEdit, startStep, cat
                 yesLabel={t("incomes.form.endsOn")}
                 noLabel={t("incomes.form.endsNever")}
               >
-                <DateField month value={draft.end} onChange={(v) => set("end", v)} invalid={!!errors.end} placeholder={toISOMonth(now)} />
+                {/* Never before it starts (2026-12-09). */}
+                <DateField month minDate={(draft.frequency === "weekly" ? parseISODay(draft.start) : parseISOMonth(draft.start)) ?? undefined} value={draft.end} onChange={(v) => set("end", v)} invalid={!!errors.end} placeholder={toISOMonth(now)} />
                 {errors.end && <div className="invalid-feedback d-block">{error("end")}</div>}
               </YesNoChoice>
 

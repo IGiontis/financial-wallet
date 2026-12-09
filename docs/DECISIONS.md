@@ -535,6 +535,15 @@ this file disagree, ask him — one of them is a bug.
   Settings and signing out, resetting data and deleting the account stay shut, «Φορτώνουν τα δεδομένα σου…», until
   the records, categories and user document have answered. Signing out too — his words: «η αποσύνδεση γιατί να είναι
   ενεργοποιημένη αν δεν δείχνουμε καν τα data του user;». Navigation, light/dark and language stay open.
+- **[planner:when-step] A line's «when» asks every-year months without a year** (owner, 2026-12-09: «το έως δεν θα
+  έπρεπε να λέει έτος γιατί μπερδεύει … μπερδεύουν οι 4 επιλογές … στα έως γιατί μπορώ να βάλω προηγούμενους μήνες»).
+  Picked Α of three: names «Έναν μήνα» · «Κάθε μήνα» · «Έναν μήνα κάθε χρόνο» · «Κάποιους μήνες»; in «Κάποιους μήνες»
+  «Επαναλαμβάνεται κάθε χρόνο;» comes FIRST — «Ναι» → twelve months without a year (`MonthRunGrid`, two taps, may run
+  over the new year), «Όχι, μόνο μία φορά» → «από / έως» with their year; «one month every year» is one tap on the same
+  grid; the end of a yearly repeat is «Σταματά (προαιρετικό)» with a YEAR, «Ποτέ» or «σταματά μετά το 2030». Stored as
+  before (first run's months with their year, `until` = the last run's end), so nothing saved changes. An «έως» never
+  offers a month or day before its «από» — here and in every from–to pair (bill pause, income pause, income end).
+  Rejected: Β the same fields without the year, Γ three choices (one month every year inside «Κάποιους μήνες»).
 
 ## Demo backlog
 

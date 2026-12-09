@@ -205,7 +205,7 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 - Tests `pages/SettingsPage.test.tsx`, `displayName.test.ts`.
 
 ### `statement` — printable statement
-- `StatementPage.tsx` (route `/statement`, opened by `StatementSection`'s link in Settings › Data; R17 — was a full-screen dialog), `MonthRangePicker.tsx` (the year ‹ › and its 12 months: first tap starts a run, second ends it); logic `statementUtils.ts` (`monthsRange`, `periodFromParams` / `periodParams`), `statementPdf.ts` (+ tests). Prints only the sheet: the print rules hide whatever does not hold `.sheet` and unfix the shell.
+- `StatementPage.tsx` (route `/statement`, opened by `StatementSection`'s link in Settings › Data; R17 — was a full-screen dialog), `MonthRangePicker.tsx` (the year ‹ › over the shared `MonthRunGrid`); logic `statementUtils.ts` (`monthsRange`, `periodFromParams` / `periodParams`), `statementPdf.ts` (+ tests). Prints only the sheet: the print rules hide whatever does not hold `.sheet` and unfix the shell.
 
 ### `tour` — first-run welcome tour of the signed-in app
 - `TourGate.tsx` (mounted in `MainLayout`, `?tour=1` reopens it), `WelcomeTour.tsx`, `tourState.ts`; "seen" flag on the user doc.

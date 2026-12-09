@@ -1,0 +1,47 @@
+/* Twelve months and a run of them — see MonthRunGrid.tsx. Moved here from the
+   statement's own picker when the planner's season needed the same (2026-12-09).
+   The grid takes the width it is given, never the width of its words: sized by
+   the line under it, it grew and shrank with every tap (owner, 2026-12-08). */
+.run {
+  width: 100%;
+}
+
+.months {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.month {
+  min-height: 2.5rem;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-text);
+  cursor: pointer;
+}
+
+.month:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.monthIn {
+  border-color: var(--brand-edge);
+  background: var(--brand-soft);
+  color: var(--on-brand-soft);
+}
+
+.monthEnd {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--on-brand);
+  font-weight: 600;
+}
+
+.line {
+  margin: var(--space-2) 0 0;
+  font-size: var(--fs-text);
+  color: var(--text-2);
+}

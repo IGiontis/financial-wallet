@@ -795,6 +795,8 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
                             month
                             small
                             name="pauseTo"
+                            // Never a month before the pause starts (2026-12-09).
+                            minDate={parseISOMonth(formik.values.pauseFrom) ?? undefined}
                             value={formik.values.pauseTo}
                             onChange={(value) => {
                               formik.setFieldValue("pauseTo", value);

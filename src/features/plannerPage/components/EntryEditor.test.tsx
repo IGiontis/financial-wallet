@@ -14,8 +14,9 @@ import { markedLabels } from "../../../test/requiredMarks";
 // The app's calendar is a button that opens a picker; a plain box stands in for
 // it here, so a month or a day can be typed.
 vi.mock("../../../shared/components/DateField", () => ({
-  DateField: ({ id, value, onChange, placeholder }: { id?: string; value: string; onChange: (v: string) => void; placeholder?: string }) => (
-    <input id={id} aria-label={id ? undefined : placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
+  // `data-min` shows the earliest it offers, so a test can see «not before the first».
+  DateField: ({ id, value, onChange, placeholder, minDate }: { id?: string; value: string; onChange: (v: string) => void; placeholder?: string; minDate?: Date }) => (
+    <input id={id} aria-label={id ? undefined : placeholder} value={value} data-min={minDate ? `${minDate.getFullYear()}-${String(minDate.getMonth() + 1).padStart(2, "0")}` : undefined} onChange={(e) => onChange(e.target.value)} />
   ),
 }));
 
@@ -83,19 +84,19 @@ describe("an expense line", () => {
 
   it("labels the amount by the cadence", async () => {
     setup("line", { label: "Trip", amount: "" });
-    await userEvent.click(cadence(/^Every year/));
-    await userEvent.type(screen.getByLabelText("Which month?"), "2027-08");
+    await userEvent.click(cadence(/^One month every year/));
+    await userEvent.click(screen.getByRole("button", { name: "Aug" }));
     await next();
     expect(screen.getByLabelText("Amount per year")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /Back/ }));
-    await userEvent.click(cadence(/^Once/));
+    await userEvent.click(cadence(/^One month(?! every)/));
     await next();
     expect(screen.getByLabelText("Amount")).toBeInTheDocument();
   });
 
   it("once: one month, stored as a season of that month alone", async () => {
     setup("line", { label: "Presents", amount: "400" });
-    await userEvent.click(cadence(/^Once/));
+    await userEvent.click(cadence(/^One month(?! every)/));
     await next();
     // Without a month there is nothing to charge: said at the step that asks it.
     expect(screen.getByText("Pick a month.")).toBeInTheDocument();
@@ -107,10 +108,12 @@ describe("an expense line", () => {
     expect(onSave.mock.calls[0][0]).toEqual({ label: "Presents", amount: "400", from: "2026-12", to: "2026-12" });
   });
 
-  it("every year: one month a year, with its next times", async () => {
+  it("every year: one month a year, tapped without a year, with its next times", async () => {
     setup("line", { label: "Holiday", amount: "900" });
-    await userEvent.click(cadence(/^Every year/));
-    await userEvent.type(screen.getByLabelText("Which month?"), "2026-08");
+    await userEvent.click(cadence(/^One month every year/));
+    // Twelve months, no year (owner's «Α», 2026-12-09): the year is the one it starts in.
+    await userEvent.click(screen.getByRole("button", { name: "Aug" }));
+    expect(screen.getByText("Every Aug")).toBeInTheDocument();
     await next();
     expect(screen.getByText("Once a year, Aug: €900.00")).toBeInTheDocument();
     // August 2026 is behind 2 November 2026: the next ones are the coming Augusts.
@@ -122,7 +125,7 @@ describe("an expense line", () => {
 
   it("asks «every year?» as two tiles, no switch, and saves the answer", async () => {
     setup("line", { id: "ski", label: "Skiing", amount: "200", from: "2026-12", to: "2027-03" }, true);
-    expect(cadence(/^Only some months/)).toHaveAttribute("aria-checked", "true");
+    expect(cadence(/^Some months/)).toHaveAttribute("aria-checked", "true");
     expect(screen.queryByRole("switch")).toBeNull();
     const group = screen.getByRole("radiogroup", { name: "Does it come back every year?" });
     expect(within(group).getByRole("radio", { name: /^No/ })).toBeChecked();
@@ -193,12 +196,12 @@ describe("an expense line", () => {
 
   it("reads a season back as a sentence, and keeps it", async () => {
     setup("line", { id: "ski", label: "Skiing", amount: "200", from: "2026-12", to: "2027-04", yearly: true }, true);
-    expect(cadence(/^Only some months/)).toHaveAttribute("aria-checked", "true");
+    expect(cadence(/^Some months/)).toHaveAttribute("aria-checked", "true");
     await next();
     expect(screen.getByText("5 months a year, Dec — Apr: €200.00 a month — €1000.00 a year")).toBeInTheDocument();
     await next();
 
-    expect(within(review()).getByText(/Dec 2026 — Apr 2027 · every year/)).toBeInTheDocument();
+    expect(within(review()).getByText(/Dec – Apr · every year/)).toBeInTheDocument();
     // Read back and nothing changed: Save waits, with the hint («No change, no Save»).
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     expect(screen.getByText("Nothing has changed")).toBeInTheDocument();
@@ -414,30 +417,82 @@ describe("a new figure from the page's «+»", () => {
 describe("«every year?» on a new cost of some months", () => {
   it("starts on «Yes» (owner, 2026-11-12) and saves it as a yearly repeat", async () => {
     setup("line", { label: "Ski", amount: "200" });
-    await userEvent.click(cadence(/^Only some months/));
+    await userEvent.click(cadence(/^Some months/));
     const group = screen.getByRole("radiogroup", { name: "Does it come back every year?" });
     expect(within(group).getByRole("radio", { name: /^Yes/ })).toBeChecked();
     expect(within(group).getByRole("radio", { name: /^No/ })).not.toBeChecked();
     expect(screen.queryByText("Pick Yes or No")).toBeNull();
-    await userEvent.type(screen.getAllByRole("textbox")[0], "2026-12");
-    await userEvent.type(screen.getAllByRole("textbox")[1], "2027-02");
+    // Every year: the months are tapped, no year — December then February runs over the new year.
+    await userEvent.click(screen.getByRole("button", { name: "Dec" }));
+    await userEvent.click(screen.getByRole("button", { name: "Feb" }));
+    expect(screen.getByText(/Dec – Feb, every year/)).toBeInTheDocument();
     await next();
     await next();
     await save();
-    // What is shown is what is saved: the «Yes» on screen is on the draft, not only drawn.
-    expect(onSave.mock.calls[0][0].yearly).toBe(true);
+    // What is shown is what is saved: the «Yes» on screen is on the draft, not only drawn —
+    // and the run is kept as before: Dec 2026 to Feb 2027.
+    expect(onSave.mock.calls[0][0]).toMatchObject({ yearly: true, from: "2026-12", to: "2027-02" });
   });
 
   it("saves «No» as no repeat", async () => {
     setup("line", { label: "Ski", amount: "200" });
-    await userEvent.click(cadence(/^Only some months/));
+    await userEvent.click(cadence(/^Some months/));
     const group = screen.getByRole("radiogroup", { name: "Does it come back every year?" });
-    await userEvent.type(screen.getAllByRole("textbox")[0], "2026-12");
+    // «No» first; then the months come with their year.
     await userEvent.click(within(group).getByRole("radio", { name: /^No/ }));
+    await userEvent.type(screen.getAllByRole("textbox")[0], "2026-12");
     await next();
     await next();
     await save();
     expect(onSave.mock.calls[0][0].yearly).toBeUndefined();
+  });
+});
+
+// Owner's «Α», 2026-12-09: «every year» is asked in months without a year, the
+// end of the repeat is a YEAR («σταματά μετά το…»), and an end month never comes
+// before the first. Stored as before: the last run's end month in `until`.
+describe("when it comes back every year", () => {
+  it("one month every year, stopping after 2030: kept as its last month, Aug 2030", async () => {
+    setup("line", { label: "Holiday", amount: "900" });
+    await userEvent.click(cadence(/^One month every year/));
+    await userEvent.click(screen.getByRole("button", { name: "Aug" }));
+    await userEvent.selectOptions(screen.getByLabelText("Stops (optional)"), "2030");
+    await next();
+    await next();
+    expect(within(review()).getByText(/Aug · every year · stops after 2030/)).toBeInTheDocument();
+    await save();
+    expect(onSave.mock.calls[0][0]).toMatchObject({ from: "2026-08", yearly: true, until: "2030-08" });
+  });
+
+  it("Dec – Feb every year, stopping after 2030: its last run ends in Feb 2031", async () => {
+    setup("line", { label: "Ski", amount: "200" });
+    await userEvent.click(cadence(/^Some months/));
+    await userEvent.click(screen.getByRole("button", { name: "Dec" }));
+    await userEvent.click(screen.getByRole("button", { name: "Feb" }));
+    await userEvent.selectOptions(screen.getByLabelText("Stops (optional)"), "2030");
+    await next();
+    await next();
+    await save();
+    // The run that starts in December 2030 is the last; it ends in February 2031.
+    expect(onSave.mock.calls[0][0]).toMatchObject({ from: "2026-12", to: "2027-02", yearly: true, until: "2031-02" });
+  });
+
+  it("an existing «stops» reads back as its year, «never» clears it", async () => {
+    setup("line", { id: "ski", label: "Ski", amount: "200", from: "2026-12", to: "2027-02", yearly: true, until: "2031-02" }, true);
+    expect(screen.getByLabelText("Stops (optional)")).toHaveValue("2030");
+    await userEvent.selectOptions(screen.getByLabelText("Stops (optional)"), "");
+    await next();
+    await next();
+    await save();
+    expect(onSave.mock.calls[0][0].until).toBeUndefined();
+  });
+
+  it("just once: the last month offers nothing before the first", async () => {
+    setup("line", { label: "Ski", amount: "200" });
+    await userEvent.click(cadence(/^Some months/));
+    await userEvent.click(within(screen.getByRole("radiogroup", { name: "Does it come back every year?" })).getByRole("radio", { name: /^No/ }));
+    await userEvent.type(screen.getAllByRole("textbox")[0], "2026-12");
+    expect(screen.getAllByRole("textbox")[1]).toHaveAttribute("data-min", "2026-12");
   });
 });
 
@@ -452,13 +507,13 @@ describe("the figure wizard's required fields", () => {
     setup("line", { label: "Food", amount: "300" });
     // How often always has an answer; every month needs nothing more.
     expect(markedLabels(review())).toEqual([]);
-    await userEvent.click(cadence(/^Once/));
+    await userEvent.click(cadence(/^One month(?! every)/));
     expect(markedLabels(review())).toEqual(["Which month?"]);
-    await userEvent.click(cadence(/^Every year/));
+    await userEvent.click(cadence(/^One month every year/));
     expect(markedLabels(review())).toEqual(["Which month?"]);
-    // Some months: its «every year?» is asked; the ends are given as «from» and «to», one of them at least. «Until» is optional.
-    await userEvent.click(cadence(/^Only some months/));
-    expect(markedLabels(review())).toEqual(["Does it come back every year?"]);
+    // Some months: «every year?» first; on «Yes» (its start) the months follow. «Stops» is optional.
+    await userEvent.click(cadence(/^Some months/));
+    expect(markedLabels(review())).toEqual(["Does it come back every year?", "Which months?"]);
     await userEvent.click(cadence(/^Every month/));
     await next();
     expect(markedLabels(review())).toEqual(["Name", "Amount each month"]);

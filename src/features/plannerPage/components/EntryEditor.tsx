@@ -3,6 +3,7 @@ import { Button, FormFeedback, FormGroup, Input, Label, Modal, ModalBody, ModalH
 import { useTranslation } from "react-i18next";
 
 import { DateField } from "../../../shared/components/DateField";
+import { MonthRunGrid } from "../../../shared/components/MonthRunGrid";
 import { DeleteButton } from "../../../shared/components/DeleteButton";
 import { WizardSteps } from "../../transactions/components/WizardSteps";
 import { MAX_REPEAT_MONTHS, monthStart, oneOffDate, repeatLabel } from "../plannerUtils";
@@ -210,6 +211,28 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
 
   const shortMonth = useMemo(() => dateFormat("monthShort", lang), [lang]);
   const monthName = (month: number) => shortMonth.format(new Date(2000, month, 1));
+
+  // ── What comes back every year is asked in months, without a year (owner's «Α»,
+  // 2026-12-09: a year on «every year» only confused). Stored as before — the first
+  // run's months with their year (`from`/`to`), the last run's end in `until` — so
+  // nothing already saved changes; the year is the one the line starts in.
+  const pad = (month: number) => String(month + 1).padStart(2, "0");
+  const keyOk = (ym?: string) => !!ym && /^\d{4}-\d{2}$/.test(ym);
+  const monthOfKey = (ym?: string) => (keyOk(ym) ? Number(ym!.slice(5, 7)) - 1 : undefined);
+  const yearOfKey = (ym?: string) => (keyOk(ym) ? Number(ym!.slice(0, 4)) : undefined);
+  const runFrom = monthOfKey(value.from);
+  const runTo = monthOfKey(value.to) ?? runFrom;
+  const baseYear = yearOfKey(value.from) ?? today.getFullYear();
+  const wraps = cadence === "season" && runFrom !== undefined && runTo !== undefined && runTo < runFrom;
+  // Where the last run ends, for a line that stops after `year`.
+  const lastRunEnd = (year: number, from = runFrom, to = runTo) =>
+    cadence === "yearly" ? `${year}-${pad(from ?? 0)}` : `${to !== undefined && from !== undefined && to < from ? year + 1 : year}-${pad(to ?? from ?? 0)}`;
+  const stopYear = !dated && keyOk(value.until) ? yearOfKey(value.until)! - (wraps ? 1 : 0) : undefined;
+  const stopYears = Array.from({ length: MAX_REPEAT_MONTHS / 12 + 1 }, (_, i) => baseYear + i);
+  const setRun = (first: number, last: number) =>
+    set({ from: `${baseYear}-${pad(first)}`, to: `${last < first ? baseYear + 1 : baseYear}-${pad(last)}`, ...(stopYear !== undefined ? { until: lastRunEnd(stopYear, first, last) } : {}) });
+  const setYearlyMonth = (month: number) => set({ from: `${baseYear}-${pad(month)}`, ...(stopYear !== undefined ? { until: `${stopYear}-${pad(month)}` } : {}) });
+  const runSpan = runFrom === undefined ? "" : runFrom === runTo || runTo === undefined ? monthName(runFrom) : `${monthName(runFrom)} – ${monthName(runTo)}`;
   const money = formatCurrency(amountOk ? amount : 0);
   const times = (n: number) => formatCurrency(amountOk ? amount * n : 0);
 
@@ -227,13 +250,13 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
     if (cadence === "monthly") return t("planner.cadence_monthly");
     const from = monthText(v.from, lang);
     if (cadence === "once") return from ?? "—";
-    const stop = monthText(v.until, lang);
-    const until = stop ? ` · ${t("planner.seasonToOnly", { month: stop })}` : "";
+    // Every year: months without a year, and the year it stops after, if it does.
+    const until = stopYear !== undefined ? ` · ${t("planner.stopAfterYear", { year: stopYear })}` : "";
     const start = monthStart(v.from);
     if (cadence === "yearly") return `${start ? monthName(start.getMonth()) : "—"} · ${t("planner.seasonYearlyTag")}${until}`;
+    if (v.yearly) return `${runSpan || "—"} · ${t("planner.seasonYearlyTag")}${until}`;
     const to = monthText(v.to, lang);
-    const span = from && to ? `${from} — ${to}` : from ? (v.yearly ? from : t("planner.seasonFromOnly", { month: from })) : to ? t("planner.seasonToOnly", { month: to }) : "—";
-    return v.yearly ? `${span} · ${t("planner.seasonYearlyTag")}${until}` : span;
+    return from && to ? `${from} — ${to}` : from ? t("planner.seasonFromOnly", { month: from }) : to ? t("planner.seasonToOnly", { month: to }) : "—";
   })();
 
   // The whole figure in one sentence: «3 φορές τον χρόνο: Μαρ, Ιούλ, Νοέ — 120 € η καθεμία».
@@ -360,7 +383,7 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
                       if (c === "season" && value.yearly === undefined && !(edit && givenMode && cadenceOf(givenMode, draft) === "season")) set({ yearly: true });
                     }}
                   >
-                    <span className="d-block fw-semibold">{t(`planner.cadence_${c}`)}</span>
+                    <span className="d-block fw-semibold">{t(mode === "line" ? `planner.cadence_${c}_line` : `planner.cadence_${c}`)}</span>
                     <span className="d-block small">{t(`planner.cadence_${c}Hint_${mode}`)}</span>
                   </button>
                 ))}
@@ -369,7 +392,17 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
               <div className="mt-3">
                 {!dated && cadence === "monthly" && <p className={styles.fieldHint}>{t("planner.wizard_allYearHint")}</p>}
 
-                {!dated && (cadence === "once" || cadence === "yearly") && (
+                {!dated && cadence === "yearly" && (
+                  <>
+                    <p className={styles.fieldLabel}>
+                      {t("planner.cadence_month")}
+                      <RequiredMark />
+                    </p>
+                    <MonthRunGrid single from={runFrom} to={runFrom} label={t("planner.cadence_month")} onChange={(month) => setYearlyMonth(month)} hint={runFrom !== undefined ? t("planner.yearlyEvery", { month: monthName(runFrom) }) : undefined} />
+                  </>
+                )}
+
+                {!dated && cadence === "once" && (
                   <FormGroup className="mb-0">
                     <Label className={styles.fieldLabel} htmlFor="entry-month">
                       {t("planner.cadence_month")}
@@ -381,16 +414,40 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
 
                 {!dated && cadence === "season" && (
                   <>
-                    <div className="d-flex align-items-center gap-2 flex-wrap">
-                      <DateField month clearable name="season-from" value={value.from ?? ""} onChange={(v) => set({ from: v })} placeholder={t("planner.seasonFrom")} />
-                      <span className={styles.fieldHint} style={{ margin: 0 }}>
-                        {t("planner.seasonTo")}
-                      </span>
-                      <DateField month clearable name="season-to" value={value.to ?? ""} onChange={(v) => set({ to: v })} placeholder={t("planner.seasonToLabel")} />
-                    </div>
-                    <p className={styles.fieldHint}>{t("planner.wizard_someMonthsHint")}</p>
-                    <YesNoChoice className="mt-2 mb-0" required question={t("planner.wizard_qEveryYear")} value={seasonYearly} onChange={(yes) => set({ yearly: yes })} />
+                    {/* Asked FIRST (owner's «Α», 2026-12-09): the answer decides what the
+                        months are — twelve without a year, or two with one. */}
+                    <YesNoChoice className="mb-3" required question={t("planner.wizard_qEveryYear")} noLabel={t("planner.seasonOnlyOnce")} value={seasonYearly} onChange={(yes) => set({ yearly: yes })} />
                     {tried && yearlyMissing && <p className={styles.fieldError}>{t("validation.answerYesNo")}</p>}
+                    {seasonYearly === true && (
+                      <>
+                        <p className={styles.fieldLabel}>
+                          {t("planner.seasonWhichMonths")}
+                          <RequiredMark />
+                        </p>
+                        <MonthRunGrid
+                          wrap
+                          from={runFrom}
+                          to={runTo}
+                          label={t("planner.seasonWhichMonths")}
+                          pickEndHint={t("planner.seasonPickEnd")}
+                          hint={runFrom !== undefined ? t("planner.seasonEveryYearSpan", { span: runSpan }) : t("planner.seasonTapHint")}
+                          onChange={setRun}
+                        />
+                      </>
+                    )}
+                    {seasonYearly === false && (
+                      <>
+                        <div className="d-flex align-items-center gap-2 flex-wrap">
+                          <DateField month clearable name="season-from" value={value.from ?? ""} onChange={(v) => set({ from: v })} placeholder={t("planner.seasonFrom")} />
+                          <span className={styles.fieldHint} style={{ margin: 0 }}>
+                            {t("planner.seasonTo")}
+                          </span>
+                          {/* Never a month before the first: it cannot end before it starts. */}
+                          <DateField month clearable name="season-to" value={value.to ?? ""} onChange={(v) => set({ to: v })} placeholder={t("planner.seasonToLabel")} minDate={monthStart(value.from) ?? undefined} />
+                        </div>
+                        <p className={styles.fieldHint}>{t("planner.wizard_someMonthsHint")}</p>
+                      </>
+                    )}
                   </>
                 )}
 
@@ -432,8 +489,21 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
                     <Label className={styles.fieldLabel} htmlFor="entry-until">
                       {t("planner.repeatUntil")}
                     </Label>
-                    <DateField id="entry-until" month={!dated} clearable name="entry-until" value={value.until ?? ""} onChange={(v) => set({ until: v })} placeholder={t("planner.repeatUntilPlaceholder")} />
-                    <p className={styles.fieldHint}>{t("planner.repeatUntilHint")}</p>
+                    {dated ? (
+                      // Never a day before the first time.
+                      <DateField id="entry-until" clearable name="entry-until" value={value.until ?? ""} onChange={(v) => set({ until: v })} placeholder={t("planner.repeatUntilPlaceholder")} minDate={oneOffDate(value.date ?? "") ?? undefined} />
+                    ) : (
+                      // A line that comes back every year stops after a YEAR — no month to pick twice.
+                      <Input id="entry-until" type="select" value={stopYear ?? ""} onChange={(e) => set({ until: e.target.value ? lastRunEnd(Number(e.target.value)) : undefined })}>
+                        <option value="">{t("planner.stopNever")}</option>
+                        {stopYears.map((year) => (
+                          <option key={year} value={year}>
+                            {t("planner.stopAfterYear", { year })}
+                          </option>
+                        ))}
+                      </Input>
+                    )}
+                    <p className={styles.fieldHint}>{t(dated ? "planner.repeatUntilHint" : "planner.stopYearHint")}</p>
                   </div>
                 )}
                 {showProblem && <p className={styles.fieldError}>{t(problem!)}</p>}

@@ -36,6 +36,9 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   directly only elsewhere (an empty state, a card's own add). Never a text «+ Κάτι» button. `icon` = the page's
   section icon, worn with a small «+» badge (`src/shared/css/AddButton.module.css`, R18); `PageHeader` finds it from
   the address itself (`pageIconFor`), so a page passes nothing.
+- `src/shared/components/MonthRunGrid.tsx` — twelve months in a grid and a run of them in two taps (first starts, second
+  ends, the months between lit); `wrap` (a run over the new year, Δεκ → Απρ), `single` (one month), `lastMonth`, `hint`.
+  The statement's period and a planner line's «every year» months. Styles `src/shared/css/MonthRunGrid.module.css`.
 - `src/shared/utils/pageIcons.ts` — `PAGE_ICONS` (each section's icon, the ONE table the menu `Sidebar` draws from)
   and `pageIconFor(pathname)` (longest section the address is in). Used by `PageHeader`'s «+» and the floating
   «+»'s menu (`AddFab`). A new section gets its icon here, never one of its own in the menu.

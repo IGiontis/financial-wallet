@@ -280,46 +280,6 @@
   cursor: not-allowed;
 }
 
-.months {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-1);
-}
-
-.monthCell {
-  min-height: 2.5rem;
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  color: var(--text);
-  font-size: var(--fs-text);
-  cursor: pointer;
-}
-
-.monthCell:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.monthIn {
-  border-color: var(--brand-edge);
-  background: var(--brand-soft);
-  color: var(--on-brand-soft);
-}
-
-.monthEnd {
-  border-color: var(--brand);
-  background: var(--brand);
-  color: var(--on-brand);
-  font-weight: 600;
-}
-
-.rangeLine {
-  margin: var(--space-2) 0 0;
-  font-size: var(--fs-text);
-  color: var(--text-2);
-}
-
 .wholeYear {
   padding: 0;
   border: 0;

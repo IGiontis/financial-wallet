@@ -1,9 +1,10 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { dateFormat } from "../../shared/utils/dates";
 import type { StatementPeriod } from "./statementUtils";
 import styles from "./css/Statement.module.css";
+import { MonthRunGrid } from "../../shared/components/MonthRunGrid";
 
 /**
  * The statement's period (R17, owner's «Α», 2026-12-08): the year with ‹ ›, and
@@ -16,8 +17,6 @@ import styles from "./css/Statement.module.css";
 export function MonthRangePicker({ period, years, now, onChange }: { period: StatementPeriod; years: readonly number[]; now: Date; onChange: (next: StatementPeriod) => void }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
-  // The first tap of a run, until the second.
-  const [anchor, setAnchor] = useState<number | null>(null);
   const short = useMemo(() => dateFormat("monthShort", lang), [lang]);
   const names = useMemo(() => Array.from({ length: 12 }, (_, i) => short.format(new Date(2026, i, 1))), [short]);
 
@@ -28,21 +27,10 @@ export function MonthRangePicker({ period, years, now, onChange }: { period: Sta
   const whole = from === 0 && to === 11;
 
   const toYear = (next: number) => {
-    setAnchor(null);
     // The same months in the other year — Ιαν–Απρ 2025 beside Ιαν–Απρ 2026 —
     // cut at this month when the other year is this one.
     const cap = next === now.getFullYear() ? now.getMonth() : 11;
     onChange(whole ? { year: next, from: 0, to: 11 } : { year: next, from: Math.min(from, cap), to: Math.min(to, cap) });
-  };
-
-  const tap = (month: number) => {
-    if (anchor === null) {
-      setAnchor(month);
-      onChange({ year, from: month, to: month });
-    } else {
-      setAnchor(null);
-      onChange({ year, from: Math.min(anchor, month), to: Math.max(anchor, month) });
-    }
   };
 
   const label = whole ? t("statement.wholeYear") : from === to ? names[from] : `${names[from]} – ${names[to]}`;
@@ -58,41 +46,29 @@ export function MonthRangePicker({ period, years, now, onChange }: { period: Sta
           <FiChevronRight aria-hidden />
         </button>
       </div>
-      <div className={styles.months} role="group" aria-label={t("statement.months")}>
-        {names.map((name, month) => {
-          const inRun = month >= from && month <= to;
-          const end = inRun && (month === from || month === to);
-          return (
-            <button
-              key={name}
-              type="button"
-              className={`${styles.monthCell} ${inRun ? styles.monthIn : ""} ${end ? styles.monthEnd : ""}`}
-              aria-pressed={inRun}
-              disabled={month > lastMonth}
-              onClick={() => tap(month)}
-            >
-              {name}
-            </button>
-          );
-        })}
-      </div>
-      <p className={styles.rangeLine} aria-live="polite">
-        <span className="fw-semibold">
-          {label} {year}
-        </span>
-        {anchor !== null ? (
-          <span> · {t("statement.pickEnd")}</span>
-        ) : (
-          !whole && (
-            <>
-              {" · "}
-              <button type="button" className={styles.wholeYear} onClick={() => onChange({ year, from: 0, to: 11 })}>
-                {t("statement.wholeYear")}
-              </button>
-            </>
-          )
-        )}
-      </p>
+      <MonthRunGrid
+        from={from}
+        to={to}
+        lastMonth={lastMonth}
+        label={t("statement.months")}
+        pickEndHint={t("statement.pickEnd")}
+        onChange={(first, last) => onChange({ year, from: first, to: last })}
+        hint={
+          <>
+            <span className="fw-semibold">
+              {label} {year}
+            </span>
+            {!whole && (
+              <>
+                {" · "}
+                <button type="button" className={styles.wholeYear} onClick={() => onChange({ year, from: 0, to: 11 })}>
+                  {t("statement.wholeYear")}
+                </button>
+              </>
+            )}
+          </>
+        }
+      />
     </div>
   );
 }
