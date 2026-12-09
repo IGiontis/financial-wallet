@@ -54,9 +54,9 @@ Calendar are ONE entry each; their pages are the header's tabs (`features/layout
 | `/transactions/calendar` | `<Navigate to="/calendar/transactions">` (old address, moved under «Ημερολόγιο» 2026-11-19) | — | — | — |
 | `/transactions/ledger` | `LedgerPage` (`features/transactions/pages/LedgerPage.tsx`) | `ledger` | Daily › Transactions (header tab «Ledger») | — |
 | `/transactions/names` | `NamesRedirect` (`lib/routeGuards.tsx`) — old address; `?tab=categories` → `/names/categories`, anything else → `/names/payees`, other query kept | — | — | — |
-| `/names` | `<Navigate to="/names/payees">` | — | — (the menu entry opens its children) | — |
-| `/names/payees` | `NamesPage view="payees"` (`features/names/NamesPage.tsx`) | `names` | Names › Payees | — |
-| `/names/categories` | `NamesPage view="categories"` (same file) | `names` | Names › Categories | — |
+| `/names` | `<Navigate to="/names/payees">` | — | — | — |
+| `/names/payees` | `NamesPage view="payees"` (`features/names/NamesPage.tsx`) | `names` | Day to day › Payees (an entry of its own, 2026-12-09) | — |
+| `/names/categories` | `NamesPage view="categories"` (same file) | `names` | Day to day › Categories (an entry of its own) | — |
 | `/analytics` | `AnalyticsPage` (`features/analytics/pages/AnalyticsPage.tsx`) | `analytics` | Standing › Analytics | — |
 | `/investments` | default export of `features/budget/InvestmentsPage.tsx` | `investments` | Holdings › Investments | `?tab=overview` \| `cards` \| `list` (`useGoalTab`) |
 | `/goals` | default export of `features/goals/GoalsPage.tsx` | `goals` | Plan › Goals | `?tab=overview` \| `cards` \| `list` (`useGoalTab`) |
@@ -174,9 +174,10 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 ### `legal` — terms, privacy, cookies
 - Page `LegalPage.tsx` (text in `legalContent.ts`); `CookieBanner` (analytics consent), `LegalLinks`, `AgeTermsConsent`, `RecaptchaNotice`.
 
-### `names` — «Δικαιούχοι & κατηγορίες»
-- Page `NamesPage.tsx` — its own menu entry with two child routes (owner, 2026-11-19; the two
-  halves used to be `?tab=` of one page under «Συναλλαγές»): `PageHeader` + `view="payees"`
+### `names` — «Δικαιούχοι», «Κατηγορίες»
+- Page `NamesPage.tsx` — two menu entries, a route each (owner, 2026-12-09: «2 ξεχωριστά paths»; one entry opening
+  into both 2026-11-19, `?tab=` under «Συναλλαγές» before): `PageHeader` with the page's own «+» (what
+  `usePageAdd` registered, via `useCurrentPageAdd`) + `view="payees"`
   → `PayeesTab.tsx` / `view="categories"` → `categories/CategoryManager.tsx`. No tabs on the page.
   Layouts (2026-11-16 mockups): payees = compact cards in a grid (2/3/4 per row) with filter chips «Όλοι · Στις
   προτάσεις · Διπλοί»; categories = three columns by type «Έξοδα · Έσοδα · Και τα δύο» (`CategoryColumn`, each
@@ -191,13 +192,15 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 
 ### `budgets` — «Προϋπολογισμοί» (R30, 2026-12-07)
 - Page `BudgetsPage.tsx` (design Α: `MonthNav`, the month's total, one card per limit; a card opens the Planner's
-  `LineSpendSheet`, «+» and edit open the Planner's `EntryEditor`); logic `budgetMonth.ts` (+ test). No store of its
+  `LineSpendSheet`, «+» and edit open the Planner's `EntryEditor`; under the month, grey, the limits that do not run
+  in it — «έρχεται» / «τελείωσε», when they run, ⋮ Επεξεργασία / Διαγραφή via `ConfirmSheet`); logic `budgetMonth.ts`
+  (`elsewhere`, + test). No store of its
   own: the Planner's limit lines (`planner-lines`, written through `lineFromDraft`), what each spent from `lineMonthSpend`.
 
 ### `plannerPage` — «Θα τα βγάλω;», the planner (Allocation merged in)
 - Page `PlannerPage.tsx`; `components/PlanMonthRows`, `PlannerTimeline`, `EntryEditor`, `MonthFlowSheet`, `PlannerTiles`, `HorizonPicker`; `BalanceLine.tsx` at the root.
 - Inputs `plannerInputs.ts` (`PLANNER_KEYS`, on the user doc; `lineFromDraft` — the one way a line is written, also by Budgets); no hook file — reads other features' hooks.
-- Logic `plannerUtils.ts`, `plannerActuals.ts`, `payCycles.ts`, `lineSpending.ts`, `planDays.ts`, `allocationMigration.ts`; tests next to each, `planReconciliation.test.ts`.
+- Logic `lineWhen.ts` (`lineWhenLabel`: when a line runs, in words — the Planner's rows and Budgets), `plannerUtils.ts`, `plannerActuals.ts`, `payCycles.ts`, `lineSpending.ts`, `planDays.ts`, `allocationMigration.ts`; tests next to each, `planReconciliation.test.ts`.
 
 ### `settings` — «Ρυθμίσεις»
 - Page `pages/SettingsPage.tsx` (tabs `settingsTabs.ts`, drawn by the shared `PageTabs`); `components/NavStylePicker` (colourway), `MotionEffectsSetting`, `BusinessSetting`, `BillAlertSetting`, `ResetDataSection`, `StatementSection`.

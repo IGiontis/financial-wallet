@@ -5,7 +5,6 @@ import { Button, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import { FiEdit2, FiGitMerge, FiTrash2 } from "react-icons/fi";
-import { AddButton } from "../../shared/components/AddButton";
 import { SearchInput } from "../../shared/components/SearchInput";
 import { RowMenu, type RowMenuEntry } from "../../shared/components/RowMenu";
 import { Skeleton } from "../../shared/components/Skeletons";
@@ -90,7 +89,8 @@ export function PayeesTab() {
   const openAdd = () => {
     if (isReady) setDialog({ mode: "add" });
   };
-  usePageAdd(t("names.payeeAdd"), openAdd);
+  // Nothing to check a new name against until the list has come.
+  usePageAdd(t("names.payeeAdd"), () => isReady && openAdd());
 
   // `isSuccess` turned false on a failed read and kept the skeleton for ever;
   // now a few seconds at most, then the page (`usePageLoad`). A list that has
@@ -150,8 +150,8 @@ export function PayeesTab() {
     <>
       <p className={styles.intro}>{t("names.payeesIntro")}</p>
 
+      {/* The «+» is the header's, as on every page (NamesPage, 2026-12-09); the search has the row. */}
       <div className={styles.toolbar}>
-        <AddButton small label={t("names.payeeAdd")} onClick={openAdd} disabled={!isReady} />
         <SearchInput value={query} onChange={setQuery} placeholder={t("names.payeeSearch")} ariaLabel={t("names.payeeSearch")} block />
       </div>
 

@@ -116,3 +116,35 @@ describe("the budgets page", () => {
     expect(within(sheet).getByText(/December 2026/)).toBeInTheDocument();
   });
 });
+
+// 2026-12-09, the owner's «μία γκρι ενότητα»: a limit not running in the month
+// shown is listed under the month, grey, with when it runs and a ⋮ to change or
+// delete it — the delete asked first, and written to the Planner's own key.
+describe("limits not counted this month", () => {
+  const PRESENTS: BudgetLine = { id: "p", label: "Presents", amount: 80, kind: "expense", from: "2027-02", categoryIds: ["gifts"] };
+  const MOVE: BudgetLine = { id: "mv", label: "Move", amount: 300, kind: "expense", from: "2026-09", to: "2026-11", categoryIds: ["boxes"] };
+
+  it("lists them grey, said as coming or over, and keeps them out of the month", () => {
+    settings.set(PLANNER_KEYS.lines, [GROCERIES, PRESENTS, MOVE]);
+    renderPage();
+    const away = screen.getByRole("region", { name: "Not counted this month" });
+    expect(within(away).getByText("Presents")).toBeInTheDocument();
+    expect(within(away).getByText("coming")).toBeInTheDocument();
+    expect(within(away).getByText("over")).toBeInTheDocument();
+    expect(within(away).getByText(/from Feb 2027 · limit €80.00/)).toBeInTheDocument();
+    // The month's own list holds only the groceries.
+    expect(screen.getByRole("list", { name: "Budgets" }).textContent).not.toMatch(/Presents|Move/);
+  });
+
+  it("deletes one only after asking, from the Planner's list too", async () => {
+    settings.set(PLANNER_KEYS.lines, [GROCERIES, MOVE]);
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "Actions for “Move”" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+    expect(screen.getByText("Delete limit?")).toBeInTheDocument();
+    expect((settings.get(PLANNER_KEYS.lines) as BudgetLine[]).map((l) => l.id)).toEqual(["g", "mv"]);
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
+    expect((settings.get(PLANNER_KEYS.lines) as BudgetLine[]).map((l) => l.id)).toEqual(["g"]);
+    expect(screen.queryByRole("region", { name: "Not counted this month" })).toBeNull();
+  });
+});

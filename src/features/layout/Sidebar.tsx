@@ -360,18 +360,11 @@ export function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse, isDesk
           // ONE entry (owner, 2026-12-04): «Νέα συναλλαγή · Όλες · Βιβλίο κινήσεων» are
           // the page header's tabs (`SectionTabs`), each still its own address.
         },
-        // The names records are filed by: who was paid, and under what — an
-        // entry of its own, a page per kind, rather than two tabs inside
-        // «Συναλλαγές» (owner, 2026-11-19).
-        {
-          path: "/names",
-          label: t("nav.names"),
-          icon: PAGE_ICONS["/names"],
-          children: [
-            { path: "/names/payees", label: t("names.pagePayees"), icon: PAGE_ICONS["/names/payees"] },
-            { path: "/names/categories", label: t("names.pageCategories"), icon: PAGE_ICONS["/names/categories"] },
-          ],
-        },
+        // The names records are filed by: who was paid, and under what — an entry
+        // EACH (owner, 2026-12-09: «2 ξεχωριστά paths, όχι με dropdown»; they were
+        // one entry opening into the two since 2026-11-19).
+        { path: "/names/payees", label: t("names.pagePayees"), icon: PAGE_ICONS["/names/payees"] },
+        { path: "/names/categories", label: t("names.pageCategories"), icon: PAGE_ICONS["/names/categories"] },
         // Money in before money out. Amber rather than red: a late income is
         // something to look into, not a debt.
         {
@@ -473,10 +466,11 @@ export function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse, isDesk
           <div ref={navRef} className="sidebar-nav">
             <div ref={listRef}>
               {navGroups.map((group) => (
-                <div key={group.key} className="sidebar-group">
+                <div key={group.key} className="sidebar-group" style={{ "--group": `var(--nav-group-${group.key})` } as React.CSSProperties}>
                   {/* A heading while there is room for one; the collapsed rail
                       draws it as a rule. Still the list's name either way. */}
                   <div className="sidebar-group-label" id={`nav-group-${group.key}`}>
+                    <span className="sidebar-group-dot" aria-hidden />
                     {group.label}
                   </div>
                   <ul className="nav flex-column flex-nowrap" aria-labelledby={`nav-group-${group.key}`}>

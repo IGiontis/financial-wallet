@@ -27,7 +27,6 @@ import { typesToAdd } from "./categoryScope";
 import { useOfflineGuard } from "../../shared/hooks/useOfflineGuard";
 import { useLoadMore } from "../../shared/hooks/useLoadMore";
 import { usePageAdd } from "../../shared/hooks/usePageAdd";
-import { AddButton } from "../../shared/components/AddButton";
 import { SearchInput } from "../../shared/components/SearchInput";
 import { RowMenu, type RowMenuEntry } from "../../shared/components/RowMenu";
 import { CategoryMergeModal } from "../names/CategoryMergeModal";
@@ -140,7 +139,8 @@ export default function CategoryManager() {
   const defaultCount = categories.filter((c) => c.isDefault).length;
   const hasOwn = categories.some((c) => !c.isDefault);
 
-  usePageAdd(t("categories.new"), () => setCreating(true));
+  // A new name is checked against the list: not before it has come.
+  usePageAdd(t("categories.new"), () => load === "ready" && setCreating(true));
 
   // Both halves of a «both» at once: a pair is deleted together, so it is in
   // use if either half is.
@@ -235,9 +235,6 @@ export default function CategoryManager() {
     return (
       <>
         <p className={styles.intro}>{t("names.categoriesIntro")}</p>
-        <div className={styles.toolbar}>
-          <AddButton small label={t("categories.new")} onClick={() => undefined} disabled />
-        </div>
         <PageWaiting />
       </>
     );
@@ -246,9 +243,8 @@ export default function CategoryManager() {
     <>
       <p className={styles.intro}>{t("names.categoriesIntro")}</p>
 
-      {/* The app's one «+» (`AddButton`) pinned left; the search takes the rest. */}
+      {/* The «+» is the header's, as on every page (NamesPage, 2026-12-09); the search has the row. */}
       <div className={styles.toolbar}>
-        <AddButton small label={t("categories.new")} onClick={() => setCreating(true)} />
         <SearchInput value={query} onChange={setQuery} placeholder={t("names.categorySearch")} ariaLabel={t("names.categorySearch")} block />
       </div>
       <p className="text-body-secondary mb-3" style={{ fontSize: "var(--fs-small)" }}>

@@ -21,6 +21,7 @@ const REGISTERED_ELSEWHERE: Record<string, string> = {
   "features/budget/components/GoalsWorkbench.tsx": "its pages register",
   // Its add IS a new transaction — what the floating «+» opens everywhere by default.
   "features/transactions/pages/TransactionPage.tsx": "the default add",
+  "features/names/NamesPage.tsx": "its two pages register (PayeesTab, CategoryManager); the header wears what they did",
 };
 
 describe("the floating «+»", () => {

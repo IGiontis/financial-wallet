@@ -21,6 +21,9 @@ import EntryEditor, { type EntryDraft } from "../plannerPage/components/EntryEdi
 import LineSpendSheet from "../plannerPage/components/LineSpendSheet";
 import { budgetMonth, type LimitRow, type LimitState } from "./budgetMonth";
 import styles from "./css/BudgetsPage.module.css";
+import { RowMenu } from "../../shared/components/RowMenu";
+import { ConfirmSheet } from "../incomes/components/ConfirmSheet";
+import { lineWhenLabel } from "../plannerPage/lineWhen";
 
 /** How far back the months go — the same two years a limit's own sheet steps through. */
 const MONTHS_BACK = 24;
@@ -68,12 +71,17 @@ export function BudgetsPage() {
     setEditor(null);
   };
 
+  const removeLine = (id: string, label: string) => {
+    setLines(allLines.filter((l) => l.id !== id));
+    toast.success(t("toasts.plannerLineDeleted", { name: label || t("planner.lineFallbackName") }));
+  };
   const remove = (draft: EntryDraft) => {
     if (!draft.id) return;
-    setLines(allLines.filter((l) => l.id !== draft.id));
+    removeLine(draft.id, draft.label);
     setEditor(null);
-    toast.success(t("toasts.plannerLineDeleted", { name: draft.label || t("planner.lineFallbackName") }));
   };
+  // A limit of the grey list, asked about before it goes (its ⋮ → «Διαγραφή»).
+  const [deleting, setDeleting] = useState<BudgetLine | null>(null);
 
   const load = usePageLoad(noAnswerYet(transactionsQuery) || linesMissing);
   const header = <PageHeader title={t("budgets.title")} subtitle={t("budgets.subtitle")} addLabel={t("budgets.add")} onAdd={addLimit} addDisabled={linesMissing} />;
@@ -190,6 +198,38 @@ export function BudgetsPage() {
             </section>
           )}
 
+          {/* The limits that do not run in the month shown (owner, 2026-12-09: «μία γκρι
+              ενότητα»): a later start, a season of other months, or one that is over —
+              said for each, with its ⋮ to change or delete it. They count in nothing above. */}
+          {view.elsewhere.length > 0 && (
+            <section className={styles.away} aria-label={t("budgets.awayTitle")}>
+              <div className="stat-head">{t("budgets.awayTitle")}</div>
+              <p className="small text-body-secondary mb-2">{t("budgets.awayHint")}</p>
+              <ul className={styles.list}>
+                {view.elsewhere.map(({ line, status }) => (
+                  <li key={line.id} className={`${styles.awayRow} ${flash(line.id)}`}>
+                    <span className={styles.awayText}>
+                      <span className={styles.awayName}>
+                        {line.label}
+                        <span className={styles.awayTag}>{t(status === "later" ? "budgets.awayLater" : "budgets.awayEnded")}</span>
+                      </span>
+                      <span className={styles.awayWhen}>
+                        {[lineWhenLabel(line, t, i18n.resolvedLanguage ?? "en"), t("budgets.limitOf", { amount: formatCurrency(line.amount) })].filter(Boolean).join(" · ")}
+                      </span>
+                    </span>
+                    <RowMenu
+                      label={t("budgets.awayActions", { name: line.label })}
+                      entries={[
+                        { label: t("common.edit"), onSelect: () => openEditor(line) },
+                        { label: t("common.delete"), danger: true, onSelect: () => setDeleting(line) },
+                      ]}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           <p className={`small text-body-secondary mt-3 mb-0 ${styles.quiet}`}>{t("budgets.samePlanner")}</p>
         </>
       )}
@@ -216,6 +256,18 @@ export function BudgetsPage() {
           );
         })()}
       {editorDialog}
+      {deleting && (
+        <ConfirmSheet
+          title={t("budgets.deleteTitle")}
+          body={t("budgets.deleteBody", { name: deleting.label })}
+          confirmLabel={t("common.delete")}
+          onConfirm={() => {
+            removeLine(deleting.id, deleting.label);
+            setDeleting(null);
+          }}
+          onClose={() => setDeleting(null)}
+        />
+      )}
     </PageShell>
   );
 }

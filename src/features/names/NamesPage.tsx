@@ -3,33 +3,38 @@ import { PageShell } from "../../shared/components/PageShell";
 import { PageHeader } from "../../shared/components/PageHeader";
 import CategoryManager from "../categories/CategoryManager";
 import { PayeesTab } from "./PayeesTab";
+import { useCurrentPageAdd } from "../../shared/hooks/usePageAdd";
 
 /** Which of the two pages this is — one route each (`/names/payees`, `/names/categories`). */
 export type NamesView = "payees" | "categories";
 
 /**
- * «Δικαιούχοι & κατηγορίες»: the names the records are filed by, in one place —
+ * «Δικαιούχοι» and «Κατηγορίες»: the names the records are filed by —
  * who was paid, and under what.
  *
- * Its own entry in the menu with two child routes (owner, 2026-11-19): the two
- * halves used to be tabs of one page under «Συναλλαγές», and a section's
- * sub-pages are child routes, never inner tabs (`.claude/rules/ui.md` 2). The
- * old `?tab=` addresses are sent to the right page by `NamesRedirect`.
+ * Two entries of the menu, one route each (owner, 2026-12-09: «2 ξεχωριστά
+ * paths»); they were tabs under «Συναλλαγές», then one entry opening into the
+ * two. The old addresses are sent to the right page by `NamesRedirect`.
  *
- * Each page registers its own add with the floating «+» (`usePageAdd`), so the
- * «+» always adds what the page lists.
+ * Each page registers its own add (`usePageAdd`), and the header wears it as
+ * every other page does — the square «+» pinned left (owner, 2026-12-09: «όπως
+ * τα άλλα tabs … το icon top να κάνει add»), the floating «+» offering it too.
  */
 export function NamesPage({ view = "payees" }: { view?: NamesView } = {}) {
   const { t } = useTranslation();
+  // What the page below registered — its label and its form.
+  const pageAdd = useCurrentPageAdd();
 
   return (
     <PageShell>
       {/* Each page is titled by what it lists (owner, 2026-11-24): since they
-          became two pages, «Δικαιούχοι & κατηγορίες» over a list of only one
+          became two pages, one heading over a list of only one
           of them says the wrong thing. */}
       <PageHeader
         title={t(view === "categories" ? "names.pageCategories" : "names.pagePayees")}
         subtitle={t(view === "categories" ? "names.subtitleCategories" : "names.subtitlePayees")}
+        addLabel={pageAdd?.label}
+        onAdd={pageAdd?.onAdd}
       />
       {view === "categories" ? <CategoryManager /> : <PayeesTab />}
     </PageShell>

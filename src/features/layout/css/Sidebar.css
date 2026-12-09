@@ -219,6 +219,38 @@
   white-space: nowrap;
 }
 
+/* Each group in its colour (owner's «Γ», 2026-12-09): a small square before its
+   name, the icon of each of its pages on a tint of it, and the current page's edge.
+   The words stay in the shell's text colours — the colour is a mark, never lettering.
+   «--group» is set per group in Sidebar.tsx from the --nav-group-* tokens; Settings,
+   in no group, keeps the shell's accent. */
+.sidebar-group-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border-radius: 2px;
+  background: var(--group);
+  vertical-align: 1px;
+}
+
+.sidebar .sidebar-group .nav-icon {
+  box-sizing: content-box;
+  padding: 4px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--group) 16%, transparent);
+  color: var(--group);
+}
+
+.sidebar .sidebar-group .sidebar-link:hover .nav-icon,
+.sidebar .sidebar-group .sidebar-link.nav-link-current .nav-icon {
+  color: var(--group);
+}
+
+.sidebar .sidebar-group .sidebar-link.nav-link-current::before {
+  background: var(--group);
+}
+
 .sidebar-group:first-child .sidebar-group-label {
   padding-top: var(--space-2);
 }
@@ -267,7 +299,7 @@
 }
 
 /* A section, or a page under one, whose name is too long for the rail
-   («Δικαιούχοι & κατηγορίες», its own entry since 2026-11-19) takes a second
+   (a page under «Δουλειά», say) takes a second
    line rather than being cut: names are never truncated. Two lines fit the
    link's height. */
 .sidebar .sidebar-sublink .nav-label,

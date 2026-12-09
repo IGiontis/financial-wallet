@@ -113,3 +113,44 @@ describe("a month of limits", () => {
     expect(nov.rows.map((r) => r.state)).toEqual(["near", "over", "ok"]); // 290/320, 210/200, 120/160
   });
 });
+
+// 2026-12-09, the owner's «μία γκρι ενότητα»: a limit that does not run in the
+// month shown is listed under it, as coming or as over, so it can be changed or
+// deleted — and it counts in none of the month's figures.
+describe("limits that do not run in the month shown", () => {
+  // Summer, June to September every year; a move, September to November 2026 only;
+  // presents from February 2027 on.
+  const summer: BudgetLine = { id: "su", label: "Διακοπές", amount: 400, kind: "expense", from: "2026-06", to: "2026-09", yearly: true, categoryIds: ["trip"] };
+  const move: BudgetLine = { id: "mv", label: "Μετακόμιση", amount: 300, kind: "expense", from: "2026-09", to: "2026-11", categoryIds: ["boxes"] };
+  const presents: BudgetLine = { id: "pr", label: "Δώρα", amount: 80, kind: "expense", from: "2027-02", categoryIds: ["gifts"] };
+
+  it("in December: the summer comes again, the presents are still to come, the move is over", () => {
+    const month = budgetMonth([groceries, summer, move, presents], records, DECEMBER, NOW);
+    expect(month.elsewhere.map((e) => [e.line.id, e.status])).toEqual([
+      ["su", "later"],
+      ["mv", "ended"],
+      ["pr", "later"],
+    ]);
+    // None of them in the month's rows or its total: only the groceries' 320.
+    expect(month.rows.map((row) => row.line.id)).toEqual(["g"]);
+    expect(month.limit).toBe(320);
+  });
+
+  it("in October the move is running, so it is a row, not in the list", () => {
+    const month = budgetMonth([summer, move, presents], records, new Date(2026, 9, 1), NOW);
+    expect(month.rows.map((row) => row.line.id)).toEqual(["mv"]);
+    expect(month.elsewhere.map((e) => [e.line.id, e.status])).toEqual([
+      ["su", "later"],
+      ["pr", "later"],
+    ]);
+  });
+
+  it("an income line an older Planner left is never listed", () => {
+    expect(budgetMonth([oldIncome], records, DECEMBER, NOW).elsewhere).toEqual([]);
+  });
+
+  it("a yearly season that stopped after 2025 is over in December 2026", () => {
+    const stopped: BudgetLine = { ...summer, id: "old", until: "2025-09" };
+    expect(budgetMonth([stopped], records, DECEMBER, NOW).elsewhere.map((e) => e.status)).toEqual(["ended"]);
+  });
+});

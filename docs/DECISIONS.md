@@ -381,7 +381,9 @@ this file disagree, ask him — one of them is a bug.
   Χρονολόγιο» — stays BELOW the header, in the page. Kept as addresses rather than in-page tabs (my call,
   same day, he asked «ίσως αντί για routes να είναι tabs;»): «back», bookmarks and every link into a page
   (/bills/pay from the Overview, the alerts, the calendar) keep working, and only the open page loads.
-  Δικαιούχοι & κατηγορίες and Δουλειά keep their pages under the menu entry — not asked.
+  Δουλειά keeps its pages under the menu entry. **Δικαιούχοι and Κατηγορίες are two entries** (owner, 2026-12-09:
+  «να είναι όπως τα άλλα tabs … το icon top να κάνει add … 2 ξεχωριστά paths, όχι με dropdown»), each page with the
+  header's square «+» like every other, no small «+» beside its search.
 - **A debt person/loan opens as its OWN PAGE** (2026-11-17, he agreed — he got lost in the dialog): «Χρέη › Δέσποινα» with «‹ Πίσω», tabs «Ενεργά · Εξοφλημένα», density «Απλό · Κανονικό · Αναλυτικό» (shared DensitySwitch, reused by Bills), «+ Επιστροφή» and «Ενέργειες». Prefer a page over a big dialog when a record has its own history and actions.
 - **Opaque ids in addresses** (2026-11-17, he asked for «globalID» style): every URL that points at a record uses its random Firestore id or a hash, never a name — privacy, not access control (access is the security rules). No extra library: Firestore ids are already random; hashes via the browser's crypto.
 - **Archive delete keeps transactions — no choice (owner 2026-11-17).** Deleting closed debts
@@ -544,6 +546,18 @@ this file disagree, ask him — one of them is a bug.
   before (first run's months with their year, `until` = the last run's end), so nothing saved changes. An «έως» never
   offers a month or day before its «από» — here and in every from–to pair (bill pause, income pause, income end).
   Rejected: Β the same fields without the year, Γ three choices (one month every year inside «Κάποιους μήνες»).
+- **[nav:group-colours] The menu's four groups each have a colour** (owner, 2026-12-09: «επειδή είναι πολλά tabs
+  χάνομαι»; picked «Γ» of three — «με τις χρωματικές ομάδες, απλά θα πρέπει να είναι συμβατό για τα 4 θέματα»). Πού
+  είσαι blue, Καθημερινά green, Σχέδιο amber, Τι έχεις & τι χρωστάς pink: a square before the group's name, each page's
+  icon on a tint of it, the current page's edge in it. The words stay in the shell's text colour (8:1). `--nav-group-*`
+  per colourway (tokens.css, a warmer set on the charcoal shell), ≥ 3:1 on every shell stop (`contrast.test.ts`). How it
+  opens is unchanged (☰ drawer on a phone, left column above). Rejected: Α groups in cards, Β a light compact menu.
+- **[budgets:not-this-month] Limits that do not run in the month shown are listed, grey** (owner, 2026-12-09: «έβαλα
+  κάτι αλλά δεν εμφανίζεται … γκρι που να λέει έρχονται … και αυτά που έγιναν για να μπορεί να τα διαγράψει»). Picked
+  «μία γκρι ενότητα» of three: «Δεν μετράνε αυτόν τον μήνα» under the month — dashed rows, each with «έρχεται» (it runs
+  in a month still to come) or «τελείωσε» (in none from here on), when it runs and its amount, and a ⋮ «Επεξεργασία /
+  Διαγραφή» (asked first). They count in none of the month's figures. Rejected: two sections «Έρχονται / Τελείωσαν»,
+  one line that opens the list.
 
 ## Demo backlog
 

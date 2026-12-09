@@ -1,7 +1,7 @@
-import { differenceInCalendarDays, endOfMonth, isSameMonth, startOfMonth } from "date-fns";
+import { addMonths, differenceInCalendarDays, endOfMonth, isSameMonth, startOfMonth } from "date-fns";
 import type { Transaction } from "../../shared/types/IndexTypes";
 import { lineMonthSpend } from "../plannerPage/lineSpending";
-import { lineRanges, type BudgetLine } from "../plannerPage/plannerUtils";
+import { lineRanges, MAX_REPEAT_MONTHS, type BudgetLine } from "../plannerPage/plannerUtils";
 
 // «Προϋπολογισμοί» (R30, owner 2026-12-07, design Α): one month of the
 // planner's limits — every line with categories — and what each has taken.
@@ -43,6 +43,19 @@ export interface BudgetMonth {
   daysLeft?: number;
   /** Lines running this month with no categories: nothing about them can be measured. */
   unmeasured: BudgetLine[];
+  /**
+   * Lines that do NOT run this month (2026-12-09, the owner's «μία γκρι ενότητα»):
+   * `later` — they run in a month still to come (a start later on, a season
+   * of other months); `ended` — they run in no month from here on. Listed so
+   * they can be changed or deleted; they count in nothing.
+   */
+  elsewhere: { line: BudgetLine; status: "later" | "ended" }[];
+}
+
+/** Does a line run in any month after `month`, as far as the planner looks? */
+function runsAfter(line: BudgetLine, month: Date): boolean {
+  const next = startOfMonth(addMonths(month, 1));
+  return lineRanges(line, next, differenceInCalendarDays(addMonths(next, MAX_REPEAT_MONTHS), next)).length > 0;
 }
 
 /** Does a line run in this month? A season only in its months, a plain line always. */
@@ -94,5 +107,8 @@ export function budgetMonth(lines: BudgetLine[], transactions: Transaction[], mo
     left: round2(limit - spent),
     ...(daysLeft ? { daysLeft } : {}),
     unmeasured: running.filter((line) => (line.categoryIds?.length ?? 0) === 0),
+    elsewhere: lines
+      .filter((line) => line.kind !== "income" && !lineRunsIn(line, month))
+      .map((line) => ({ line, status: runsAfter(line, month) ? ("later" as const) : ("ended" as const) })),
   };
 }

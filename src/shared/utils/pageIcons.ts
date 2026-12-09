@@ -1,5 +1,5 @@
 import type { IconType } from "react-icons";
-import { FiBriefcase, FiCalendar, FiCreditCard, FiDollarSign, FiFolder, FiGrid, FiHome, FiPieChart, FiRepeat, FiShoppingBag, FiShoppingCart, FiTag, FiTarget, FiTrendingUp, FiUsers } from "react-icons/fi";
+import { FiBriefcase, FiCalendar, FiCreditCard, FiDollarSign, FiFolder, FiGrid, FiHome, FiPieChart, FiRepeat, FiShoppingBag, FiShoppingCart, FiTarget, FiTrendingUp, FiUsers } from "react-icons/fi";
 
 /**
  * Each section's icon, in ONE place: the menu draws it beside the section's
@@ -12,7 +12,6 @@ export const PAGE_ICONS = {
   "/": FiHome,
   "/analytics": FiPieChart,
   "/transactions": FiCreditCard,
-  "/names": FiTag,
   "/names/payees": FiUsers,
   "/names/categories": FiFolder,
   "/incomes": FiTrendingUp,

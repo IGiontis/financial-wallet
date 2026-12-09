@@ -190,3 +190,49 @@
 .quiet {
   text-align: center;
 }
+
+/* ── Limits that do not run in the month shown — grey (owner, 2026-12-09) ───
+   Dashed and on the page ground, the way a thing not counted looks everywhere
+   in the app (a limit taken by another, CategoryMultiPicker); the words stay
+   at 8:1 in the secondary text. */
+.away {
+  margin-top: var(--space-4);
+}
+
+.awayRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border: 1px dashed var(--color-border-primary);
+  border-radius: var(--border-radius-md);
+  background: transparent;
+  color: var(--color-text-secondary);
+}
+
+.awayText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.awayName {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.awayTag {
+  margin-left: var(--space-2);
+  padding: 1px 8px;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--color-background-secondary);
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+
+.awayWhen {
+  font-size: var(--fs-text);
+  font-variant-numeric: tabular-nums;
+}

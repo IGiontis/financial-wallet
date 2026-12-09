@@ -265,6 +265,14 @@
   --shell-on-badge: #4a0d0d;
   --shell-badge-warn: #ffd479;
   --shell-on-badge-warn: #3a2600;
+  /* The menu's four groups, a colour each (owner's «Γ», 2026-12-09: «με τις χρωματικές
+     ομάδες … συμβατό για τα 4 θέματα»): on the group's marker, its pages' icons and the
+     current page's edge — never on lettering, which stays shell-text (8:1). ≥ 4:1 on every
+     shell stop, and on the icon's own tint (contrast.test.ts). */
+  --nav-group-standing: #8cc0ff;
+  --nav-group-daily: #63dbab;
+  --nav-group-plan: #ffcf5c;
+  --nav-group-holdings: #e6a2f7;
 }
 
 :root[data-nav-style="blue"][data-bs-theme="dark"],
@@ -325,6 +333,14 @@
   --shell-on-badge: #4a0d0d;
   --shell-badge-warn: #ffd479;
   --shell-on-badge-warn: #3a2600;
+  /* The menu's four groups, a colour each (owner's «Γ», 2026-12-09: «με τις χρωματικές
+     ομάδες … συμβατό για τα 4 θέματα»): on the group's marker, its pages' icons and the
+     current page's edge — never on lettering, which stays shell-text (8:1). ≥ 4:1 on every
+     shell stop, and on the icon's own tint (contrast.test.ts). */
+  --nav-group-standing: #8cc0ff;
+  --nav-group-daily: #63dbab;
+  --nav-group-plan: #ffcf5c;
+  --nav-group-holdings: #e6a2f7;
 }
 
 /* ══ gold — Μαύρο & χρυσό ═════════════════════════════════════════════════════
@@ -398,6 +414,11 @@
   --shell-on-badge: #4a0d0d;
   --shell-badge-warn: #f5b03c;
   --shell-on-badge-warn: #2b1d00;
+  /* The menu's four groups — see the blue colourway; warmer, for the charcoal shell. */
+  --nav-group-standing: #9cc6ff;
+  --nav-group-daily: #6fd9ae;
+  --nav-group-plan: #f0c25a;
+  --nav-group-holdings: #f0a6cf;
 }
 
 :root[data-nav-style="gold"][data-bs-theme="dark"],
@@ -456,4 +477,9 @@
   --shell-on-badge: #4a0d0d;
   --shell-badge-warn: #f5b03c;
   --shell-on-badge-warn: #2b1d00;
+  /* The menu's four groups — see the blue colourway; warmer, for the charcoal shell. */
+  --nav-group-standing: #9cc6ff;
+  --nav-group-daily: #6fd9ae;
+  --nav-group-plan: #f0c25a;
+  --nav-group-holdings: #f0a6cf;
 }

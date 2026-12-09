@@ -66,7 +66,7 @@ const menuButton = () => screen.getByRole("button", { name: /^Menu/ });
 // open into their pages, so they are not links themselves.
 // Transactions, Income, Bills and Calendar are plain entries now (owner, 2026-12-04): their pages
 // are the page header's tabs (`SectionTabs`).
-const ALL_PATHS = ["/", "/analytics", "/transactions", "/incomes", "/bills", "/planner", "/budgets", "/calendar", "/goals", "/accounts", "/investments", "/debts", "/settings"];
+const ALL_PATHS = ["/", "/analytics", "/transactions", "/names/payees", "/names/categories", "/incomes", "/bills", "/planner", "/budgets", "/calendar", "/goals", "/accounts", "/investments", "/debts", "/settings"];
 
 const original = window.matchMedia;
 
@@ -139,10 +139,11 @@ describe.each(["blue", "gold"] as const)("colourway %s", (style) => {
         .map((link) => link.getAttribute("href"));
     expect(group("Where you stand")).toEqual(["/", "/analytics"]);
     // One entry per section: its pages are the header's tabs, not entries under it.
-    expect(group("Day to day")).toEqual(["/transactions", "/incomes", "/bills"]);
-    // Only «Δικαιούχοι & κατηγορίες» still opens into pages here.
+    // Payees and categories: an entry each (owner, 2026-12-09: «2 ξεχωριστά paths, όχι με dropdown»).
+    expect(group("Day to day")).toEqual(["/transactions", "/names/payees", "/names/categories", "/incomes", "/bills"]);
+    // Nothing here opens into pages any more (only «Δουλειά», when switched on).
     const daily = within(within(sidebar()).getByRole("list", { name: "Day to day" }));
-    expect(daily.getAllByRole("button").map((b) => b.textContent)).toEqual(["Payees & categories"]);
+    expect(daily.queryAllByRole("button")).toEqual([]);
     expect(group("Plan")).toEqual(["/planner", "/budgets", "/calendar", "/goals"]);
     expect(group("What you own & owe")).toEqual(["/accounts", "/investments", "/debts"]);
   });
@@ -207,7 +208,7 @@ describe("«Δουλειά», switched on", () => {
   it("is a section in Day to day, after Bills, opening into its three pages, new closing first — never a plain link", () => {
     renderAt("/");
     const daily = within(within(sidebar()).getByRole("list", { name: "Day to day" }));
-    expect(daily.getAllByRole("button").map((b) => b.textContent)).toEqual(["Payees & categories", "Business"]);
+    expect(daily.getAllByRole("button").map((b) => b.textContent)).toEqual(["Business"]);
     fireEvent.click(daily.getByRole("button", { name: "Business" }));
     const business = within(daily.getByRole("button", { name: "Business" }).closest("li")!);
     expect(business.getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
@@ -319,55 +320,55 @@ describe("the drawer on a phone", () => {
 });
 
 describe("an item with pages under it", () => {
-  // «Δικαιούχοι & κατηγορίες» is the one left that opens into pages in the menu.
-  const names = () => within(sidebar()).getByRole("button", { name: "Payees & categories" });
+  // «Δουλειά» (switched on) is the one that opens into pages in the menu; «Δικαιούχοι
+  // & κατηγορίες» did too until it became two entries (2026-12-09).
+  beforeEach(() => {
+    state.business = true;
+  });
+  const business = () => within(sidebar()).getByRole("button", { name: "Business" });
 
   it("opens in place on a tap, a page per kind, and folds away again", async () => {
     localStorage.setItem("sidebar-collapsed", "false");
     renderAt("/");
-    await userEvent.click(names());
-    expect(names()).toHaveAttribute("aria-expanded", "true");
-    const pages = within(document.getElementById(names().getAttribute("aria-controls")!)!).getAllByRole("link");
-    expect(pages.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
-      ["Payees", "/names/payees"],
-      ["Categories", "/names/categories"],
-    ]);
-    await userEvent.click(names());
-    expect(names()).toHaveAttribute("aria-expanded", "false");
-    expect(within(sidebar()).queryByRole("link", { name: "Payees" })).toBeNull();
+    await userEvent.click(business());
+    expect(business()).toHaveAttribute("aria-expanded", "true");
+    const pages = within(document.getElementById(business().getAttribute("aria-controls")!)!).getAllByRole("link");
+    expect(pages.map((link) => link.getAttribute("href"))).toEqual(["/business/new", "/business", "/business/manage"]);
+    await userEvent.click(business());
+    expect(business()).toHaveAttribute("aria-expanded", "false");
+    expect(within(sidebar()).queryByRole("link", { name: "New closing" })).toBeNull();
   });
 
-  it("is already open on one of its pages, with that page marked and not the other", () => {
+  it("is already open on one of its pages, with that page marked", () => {
     localStorage.setItem("sidebar-collapsed", "false");
-    renderAt("/names/categories");
-    expect(names()).toHaveAttribute("aria-expanded", "true");
-    expect(within(sidebar()).getByRole("link", { name: "Categories" })).toHaveAttribute("aria-current", "page");
-    expect(within(sidebar()).getByRole("link", { name: "Payees" })).not.toHaveAttribute("aria-current");
+    renderAt("/business/new");
+    expect(business()).toHaveAttribute("aria-expanded", "true");
+    expect(within(sidebar()).getByRole("link", { name: "New closing" })).toHaveAttribute("aria-current", "page");
   });
 
   it("goes where its page points", async () => {
     localStorage.setItem("sidebar-collapsed", "false");
     renderAt("/");
-    await userEvent.click(names());
-    await userEvent.click(within(sidebar()).getByRole("link", { name: "Categories" }));
-    expect(screen.getByTestId("path")).toHaveTextContent("/names/categories");
+    await userEvent.click(business());
+    await userEvent.click(within(sidebar()).getByRole("link", { name: "New closing" }));
+    expect(screen.getByTestId("path")).toHaveTextContent("/business/new");
   });
 
   it("on the collapsed rail opens its pages beside the icon, and closes on a choice", async () => {
     localStorage.setItem("sidebar-collapsed", "true");
     renderAt("/");
-    await userEvent.click(names());
+    await userEvent.click(business());
     const flyout = document.querySelector(".sidebar-flyout") as HTMLElement;
-    expect(flyout).toHaveTextContent("Payees & categories");
-    await userEvent.click(within(flyout).getByRole("link", { name: "Payees" }));
-    expect(screen.getByTestId("path")).toHaveTextContent("/names/payees");
+    expect(flyout).toHaveTextContent("Business");
+    await userEvent.click(within(flyout).getByRole("link", { name: "New closing" }));
+    expect(screen.getByTestId("path")).toHaveTextContent("/business/new");
     expect(document.querySelector(".sidebar-flyout")).toBeNull();
   });
 
   it("on the collapsed rail closes on Esc without going anywhere", async () => {
     localStorage.setItem("sidebar-collapsed", "true");
     renderAt("/");
-    await userEvent.click(names());
+    await userEvent.click(business());
     expect(document.querySelector(".sidebar-flyout")).not.toBeNull();
     await userEvent.keyboard("{Escape}");
     expect(document.querySelector(".sidebar-flyout")).toBeNull();

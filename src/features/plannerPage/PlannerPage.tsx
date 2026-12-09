@@ -32,7 +32,6 @@ import {
   asHorizon,
   buildPlan,
   goalPlanStart,
-  monthStart,
   nextOneOffDate,
   oneOffDate,
   repeatMonths,
@@ -41,6 +40,7 @@ import {
   type PlannerHorizon,
   type PlanRow,
 } from "./plannerUtils";
+import { lineWhenLabel } from "./lineWhen";
 import { payCycles, planMonths, sliceSteps } from "./payCycles";
 import PlannerPaydayCard, { type PaydaySteps } from "./components/PlannerPaydayCard";
 import PeriodCard from "./components/PeriodCard";
@@ -311,10 +311,6 @@ export function PlannerPage() {
     () => [...oneOffs].sort((a, b) => ((nextOneOffDate(a, startOfToday) ?? oneOffDate(a.date))?.getTime() ?? 0) - ((nextOneOffDate(b, startOfToday) ?? oneOffDate(b.date))?.getTime() ?? 0)),
     [oneOffs, startOfToday],
   );
-  const seasonFmt = useMemo(() => dateFormat("monthShort", lang), [lang]);
-  // The month a repeat stops in carries its year: "every year until Apr" says
-  // nothing on its own.
-  const seasonYearFmt = useMemo(() => dateFormat("monthYearShort", lang), [lang]);
 
   // Written from the sanitised copies rather than through a functional update,
   // so a malformed stored value is replaced by a clean one instead of being
@@ -433,22 +429,9 @@ export function PlannerPage() {
    * edge made the column read as a form, and colouring every amount in a list
    * of costs said nothing the heading had not already said.
    */
-  /** "Dec — Apr · every year", for a line that only runs part of the year. */
-  const seasonLabel = (line: BudgetLine | undefined) => {
-    if (!line?.from && !line?.to) return undefined;
-    const name = (key: string | undefined) => (monthStart(key) ? seasonFmt.format(monthStart(key)!) : undefined);
-    const from = name(line?.from);
-    const to = name(line?.to);
-    // A yearly season with no closing month is a single month — one trip in
-    // August — so it reads as that month rather than as "from August on".
-    // A single month («Μία φορά») reads as that month, not "Aug — Aug".
-    const span = from && to ? (line?.from === line?.to ? (line?.yearly ? from : seasonYearFmt.format(monthStart(line.from)!)) : `${from} — ${to}`) : from ? (line?.yearly ? from : t("planner.seasonFromOnly", { month: from })) : t("planner.seasonToOnly", { month: to });
-    if (!line?.yearly) return span;
+  /** "Dec — Apr · every year", for a line that only runs part of the year (`lineWhenLabel`, shared with Budgets). */
+  const seasonLabel = (line: BudgetLine | undefined) => lineWhenLabel(line, t, lang);
 
-    const stop = monthStart(line.until);
-    const yearly = `${span} · ${t("planner.seasonYearlyTag")}`;
-    return stop ? `${yearly} ${t("planner.seasonToOnly", { month: seasonYearFmt.format(stop) })}` : yearly;
-  };
 
   // ── «Τα ποσά σου» ──────────────────────────────────────────────────────────
   // Every row of the plan, as the ledger shows it. A row the app keeps (a

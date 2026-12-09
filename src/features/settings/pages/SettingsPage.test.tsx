@@ -109,10 +109,10 @@ describe("settings tabs", () => {
     // The «Αρχικό υπόλοιπο» card is gone: the bank and cash readings replaced it.
     renderAt("/settings/data");
     // The categories live on their own page now: here, only the link there.
-    expect(await within(panel()).findByRole("link", { name: /Payees & categories/ })).toHaveAttribute("href", "/names/categories");
+    expect(await within(panel()).findByRole("link", { name: /Open: Categories/ })).toHaveAttribute("href", "/names/categories");
     expect(within(panel()).queryByText(/opening balance/i)).toBeNull();
     const text = panel().textContent ?? "";
-    const order = ["Payees & categories", "statement button", "reset button"].map((s) => text.indexOf(s));
+    const order = ["Open: Categories", "statement button", "reset button"].map((s) => text.indexOf(s));
     expect(order.every((at) => at >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(within(panel()).queryByRole("button", { name: "Delete account" })).not.toBeInTheDocument();
@@ -124,7 +124,7 @@ describe("settings tabs", () => {
     expect(within(panel()).getAllByText("Change password").length).toBeGreaterThan(0);
     expect(within(panel()).getByRole("button", { name: "Sign Out" })).toBeInTheDocument();
     expect(within(panel()).getByRole("button", { name: "Delete account" })).toBeInTheDocument();
-    expect(within(panel()).queryByRole("link", { name: /Payees & categories/ })).not.toBeInTheDocument();
+    expect(within(panel()).queryByRole("link", { name: /Open: Categories/ })).not.toBeInTheDocument();
   });
 
   it("moves between tabs by address, by click and by arrow key", async () => {

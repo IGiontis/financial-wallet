@@ -3,6 +3,14 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "../../i18n";
 import CategoryManager from "./CategoryManager";
+import { PageAddProvider } from "../../shared/components/PageAddProvider";
+import { useCurrentPageAdd } from "../../shared/hooks/usePageAdd";
+
+// The «+» is the page header's now (NamesPage, 2026-12-09): here, a stand-in for it.
+function HeaderAdd() {
+  const add = useCurrentPageAdd();
+  return add ? <button type="button" onClick={add.onAdd}>{add.label}</button> : null;
+}
 import type { Category } from "../../shared/types/IndexTypes";
 
 // The two things the list does beyond listing: widening a one-sided category
@@ -252,7 +260,12 @@ describe("CategoryManager — the categories tab", () => {
   it("new category: a similar name is suggested, never forced; the same name is refused", async () => {
     state.categories = [builtIn("coffee", "Coffee", "expense")];
     const user = userEvent.setup();
-    render(<CategoryManager />);
+    render(
+      <PageAddProvider>
+        <CategoryManager />
+        <HeaderAdd />
+      </PageAddProvider>,
+    );
     await user.click(screen.getByRole("button", { name: "New category" }));
     const dialog = screen.getByRole("dialog");
     const field = within(dialog).getByPlaceholderText("e.g. Car instalments");
