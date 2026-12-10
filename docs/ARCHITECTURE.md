@@ -48,7 +48,7 @@ lives: `docs/PROJECT_MAP.md`. Shared UI pieces: `docs/COMPONENTS.md`. Data: `doc
 - A new page: add its chunk to `pageChunks` (and `APP_PAGES` for prefetch), its lazy component to `lazyRoutes.ts`, its route to `router.tsx`, its row to `PROJECT_MAP.md`.
 - Idle prefetch: `src/lib/prefetchPages.ts` — `startPagePrefetch()` loads `APP_PAGES` one by one when idle; skipped on Save-Data / 2G (`prefetchAllowed`); `prefetchPath()` on pointer-enter of a sidebar link. Code only — no Firestore read.
 - Library chunks: `build.rolldownOptions.output.codeSplitting.groups` in `vite.config.ts` (firebase, react, query, i18n, echarts, recharts, datepicker, forms, one chunk per locale …).
-- Stale chunk after a deploy: `src/lib/staleChunk.ts` reloads once (guard key `myfiwallet:stale-chunk-reload`, 30 s) when a dynamic import fails.
+- Stale chunk after a deploy: `src/lib/staleChunk.ts` reloads once (guard key `myfiwallet:stale-chunk-reload`, 30 s) when a dynamic import fails. If that reload is already spent (or in dev, where the server simply went away), every top-level route ends on `ErrorBoundary`'s «out of date — Reload» screen, never the router's built-in page (`routerErrors.test.tsx`).
 
 ## PWA and updates
 

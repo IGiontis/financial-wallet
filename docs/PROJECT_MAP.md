@@ -83,7 +83,7 @@ Calendar are ONE entry each; their pages are the header's tabs (`features/layout
 | `/statement` | `StatementPage` (`features/statement/StatementPage.tsx`) — «Κατάσταση λογαριασμού» (R17) | `statement` | — (Settings › Data › «Άνοιγμα κατάστασης»; «‹ Πίσω» back there) | `?from=YYYY-MM&to=YYYY-MM` (one year, months only; absent = this year whole) |
 | `/settings` | `<Navigate to="profile">` | — | `settingsItem` (own item below the groups) + Topbar menu | — |
 | `/settings/:tab` | `SettingsPage` (`features/settings/pages/SettingsPage.tsx`) | `settings` | same | `:tab` = `profile` \| `preferences` \| `data` \| `account` (`features/settings/settingsTabs.ts`); unknown → profile |
-| `*` | `NotFoundPage` (`features/errors/NotFoundPage.tsx`) | eager | — | `ErrorBoundary` is the `errorElement` of `/` |
+| `*` | `NotFoundPage` (`features/errors/NotFoundPage.tsx`) | eager | — | `ErrorBoundary` is the `errorElement` of `/` and of every top-level route (sign-in, legal, the session gate) |
 
 Guard nesting: `/terms`, `/privacy` open to all → `PublicOnlyRoute` (`/login`, `/register`)
 → `SessionGate` → `MainLayout` → `ProtectedRoute` (every app page). `/business`,

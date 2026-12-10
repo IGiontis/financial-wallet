@@ -13,6 +13,7 @@ export const router = createBrowserRouter([
   // Readable signed in or not: linked from the sign-in pages and the footer.
   {
     path: "/terms",
+    errorElement: <ErrorBoundary />,
     element: (
       <Suspense fallback={<PageLoader />}>
         <LegalPage doc="terms" />
@@ -21,6 +22,7 @@ export const router = createBrowserRouter([
   },
   {
     path: "/privacy",
+    errorElement: <ErrorBoundary />,
     element: (
       <Suspense fallback={<PageLoader />}>
         <LegalPage doc="privacy" />
@@ -29,6 +31,7 @@ export const router = createBrowserRouter([
   },
   {
     element: <PublicOnlyRoute />,
+    errorElement: <ErrorBoundary />,
     children: [
       {
         path: "/login",
@@ -51,6 +54,7 @@ export const router = createBrowserRouter([
   // Signed out, the session gate goes to /login before any of the app's frame is drawn.
   {
     element: <SessionGate />,
+    errorElement: <ErrorBoundary />,
     children: [
       {
         path: "/",
