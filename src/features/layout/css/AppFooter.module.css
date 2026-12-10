@@ -30,6 +30,8 @@
   border: 0;
   border-top: 1px solid var(--shell-rule);
   border-radius: 0;
+  /* Holds the layer the old colour is drawn on while the shell changes group (MainLayout.css). */
+  position: relative;
   /* The solid middle first, then the gradient over it: should the gradient
      ever fail to paint, the near-white lettering still has its dark ground. */
   background-color: var(--shell-mid);

@@ -27,3 +27,28 @@
   height: 0.85rem;
   stroke-width: 3;
 }
+
+/* In its menu group's colour (owner's «Β», 2026-12-10), the way the menu's icons
+   wear it: a soft tint of the colour on the surface, an edge and the icon in the
+   colour. `--g` is the group's `--add-group-*` (tokens.css), set by AddButton.
+   Unlayered, so it beats `.btn-primary` in @layer theme. */
+.grouped {
+  --bs-btn-color: var(--g);
+  --bs-btn-bg: color-mix(in srgb, var(--g) 14%, var(--surface));
+  --bs-btn-border-color: var(--g);
+  --bs-btn-hover-color: var(--g);
+  --bs-btn-hover-bg: color-mix(in srgb, var(--g) 24%, var(--surface));
+  --bs-btn-hover-border-color: var(--g);
+  --bs-btn-active-color: var(--g);
+  --bs-btn-active-bg: color-mix(in srgb, var(--g) 30%, var(--surface));
+  --bs-btn-active-border-color: var(--g);
+  --bs-btn-disabled-color: var(--g);
+  --bs-btn-disabled-bg: color-mix(in srgb, var(--g) 14%, var(--surface));
+  --bs-btn-disabled-border-color: var(--g);
+  border-width: 1.5px;
+}
+
+.grouped .badge {
+  border-color: var(--g);
+  color: var(--g);
+}

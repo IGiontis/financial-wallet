@@ -46,3 +46,17 @@ export const ThemeContext = createContext<ThemeContextType>({
   navStyle: "blue",
   setNavStyle: () => {},
 });
+
+/**
+ * The phone's own bar above the app takes the shell's colour, so the two read
+ * as one. It sits over the top-left of the frame, where the shell's gradient
+ * starts — its dark end, in every colourway, mode and menu group — so it is read
+ * from that token once the attributes on <html> are set (ThemeProvider on a
+ * theme change, `useShellGroup` on a change of group). The fallbacks are blue's
+ * dark ends, for a stylesheet that has not loaded.
+ */
+export function syncBrowserBarColour(theme: ResolvedTheme = document.documentElement.getAttribute("data-bs-theme") === "dark" ? "dark" : "light") {
+  const shell = getComputedStyle(document.documentElement).getPropertyValue("--shell-dark").trim();
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", shell || (theme === "dark" ? "#0e1b2e" : "#b4cce6"));
+}

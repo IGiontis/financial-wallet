@@ -35,7 +35,9 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   `small` in a row of small buttons). `PageHeader` draws the one in a page's header; use `AddButton`
   directly only elsewhere (an empty state, a card's own add). Never a text «+ Κάτι» button. `icon` = the page's
   section icon, worn with a small «+» badge (`src/shared/css/AddButton.module.css`, R18); `PageHeader` finds it from
-  the address itself (`pageIconFor`), so a page passes nothing.
+  the address itself (`pageIconFor`), so a page passes nothing. `group` = the page's menu group: its colour instead of
+  the brand's (`.grouped`, `--add-group-*`); `PageHeader` finds it too (`pageGroupFor`, `PAGE_GROUPS` in
+  `src/shared/utils/pageIcons.ts`), and the floating «+» fills itself with it.
 - `src/shared/components/MonthRunGrid.tsx` — twelve months in a grid and a run of them in two taps (first starts, second
   ends, the months between lit); `wrap` (a run over the new year, Δεκ → Απρ), `single` (one month), `lastMonth`, `hint`.
   The statement's period and a planner line's «every year» months. Styles `src/shared/css/MonthRunGrid.module.css`.

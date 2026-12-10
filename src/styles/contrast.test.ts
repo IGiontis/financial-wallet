@@ -232,7 +232,9 @@ export const PAIRS: Pair[] = [
 
   // The shell: sidebar, top bar, footer. One gradient of three stops, so every
   // pair is checked at each stop and under the hover and current-item layers.
-  ...["shell-dark", "shell-mid", "shell-light"].flatMap((end) => [
+  // Every page in a menu group wears the shell in that group's colour (owner's «Γ», 2026-12-10), so
+  // the same pairs hold on its three stops too.
+  ...["", "standing-", "daily-", "plan-", "holdings-"].flatMap((g) => [`shell-${g}dark`, `shell-${g}mid`, `shell-${g}light`]).flatMap((end) => [
     { fg: "shell-text", bg: end },
     { fg: "shell-text-2", bg: end },
     { fg: "shell-text", bg: `shell-hover over ${end}` },
@@ -247,6 +249,12 @@ export const PAIRS: Pair[] = [
   // The shell's «due» badge is the dark mode's one red, so it is held to AA.
   { fg: "shell-on-badge", bg: "shell-badge", min: 4.5, why: OWNER },
   { fg: "shell-on-badge-warn", bg: "shell-badge-warn" },
+  // The page's «+» in its menu group's colour (owner's «Β», 2026-12-10): in the header the colour
+  // is the icon and edge on the surface — a shape, 3:1; filled on the floating «+», its icon is AA.
+  ...["standing", "daily", "plan", "holdings"].flatMap((group) => [
+    { fg: `add-group-${group}`, bg: "surface", min: 3, why: "the header «+»'s icon and edge: a shape, not lettering" },
+    { fg: "on-brand", bg: `add-group-${group}`, min: 4.5, why: "the floating «+»'s icon on its group fill: WCAG AA" },
+  ]),
   // The floating «+»: an icon, so AA (asked for in item 74), on both ends of its fill.
   ...["fab-dark", "fab-light"].map((end) => ({ fg: "on-fab", bg: end, min: 4.5, why: "the «+» is an icon on its own fill: WCAG AA" })),
 

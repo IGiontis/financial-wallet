@@ -273,6 +273,27 @@
   --nav-group-daily: #63dbab;
   --nav-group-plan: #ffcf5c;
   --nav-group-holdings: #e6a2f7;
+  /* The page's «+» (header and floating) in its menu group's colour (owner's «Β», 2026-12-10).
+     Daylight: the menu's hues taken deeper, so they stand on the light surface (an ochre for the yellow). ≥ 3:1 on the surface, and the floating «+»'s icon (on-brand) ≥ 4.5:1 on it. */
+  --add-group-standing: #1f5fbf;
+  --add-group-daily: #0f7a52;
+  --add-group-plan: #8a5f00;
+  --add-group-holdings: #8b3fa6;
+  /* The shell in the colour of the page's menu group (owner's «Γ» deep, 2026-12-10): the group's
+     own hue, darkened only in lightness (as the navy is), as light as the shell's lettering allows —
+     ≥ 8:1 at every stop (contrast.test.ts). `[data-shell-group]` on <html> swaps them in (below). */
+  --shell-standing-dark: #091c34;
+  --shell-standing-mid: #0f325d;
+  --shell-standing-light: #133f74;
+  --shell-daily-dark: #052116;
+  --shell-daily-mid: #093a27;
+  --shell-daily-light: #0c4830;
+  --shell-plan-dark: #241b06;
+  --shell-plan-mid: #40300a;
+  --shell-plan-light: #503c0d;
+  --shell-holdings-dark: #2f0938;
+  --shell-holdings-mid: #531064;
+  --shell-holdings-light: #68147d;
 }
 
 :root[data-nav-style="blue"][data-bs-theme="dark"],
@@ -341,6 +362,25 @@
   --nav-group-daily: #63dbab;
   --nav-group-plan: #ffcf5c;
   --nav-group-holdings: #e6a2f7;
+  /* The page's «+» (header and floating) in its menu group's colour (owner's «Β», 2026-12-10).
+     At night: the menu's own colours. ≥ 3:1 on the surface, and the floating «+»'s icon (on-brand) ≥ 4.5:1 on it. */
+  --add-group-standing: #8cc0ff;
+  --add-group-daily: #63dbab;
+  --add-group-plan: #ffcf5c;
+  --add-group-holdings: #e6a2f7;
+  /* The shell in the page's group's colour — see the blue colourway. */
+  --shell-standing-dark: #091c34;
+  --shell-standing-mid: #0f325d;
+  --shell-standing-light: #133f74;
+  --shell-daily-dark: #052116;
+  --shell-daily-mid: #093a27;
+  --shell-daily-light: #0c4830;
+  --shell-plan-dark: #241b06;
+  --shell-plan-mid: #40300a;
+  --shell-plan-light: #503c0d;
+  --shell-holdings-dark: #2f0938;
+  --shell-holdings-mid: #531064;
+  --shell-holdings-light: #68147d;
 }
 
 /* ══ gold — Μαύρο & χρυσό ═════════════════════════════════════════════════════
@@ -419,6 +459,25 @@
   --nav-group-daily: #6fd9ae;
   --nav-group-plan: #f0c25a;
   --nav-group-holdings: #f0a6cf;
+  /* The page's «+» (header and floating) in its menu group's colour (owner's «Β», 2026-12-10).
+     Daylight: the menu's hues taken deeper, so they stand on the light surface. ≥ 3:1 on the surface, and the floating «+»'s icon (on-brand) ≥ 4.5:1 on it. */
+  --add-group-standing: #2a5a9e;
+  --add-group-daily: #1d7050;
+  --add-group-plan: #7f5c12;
+  --add-group-holdings: #8e3d6a;
+  /* The shell in the page's group's colour — see the blue colourway. */
+  --shell-standing-dark: #0e1929;
+  --shell-standing-mid: #182d49;
+  --shell-standing-light: #1f395c;
+  --shell-daily-dark: #091c15;
+  --shell-daily-mid: #113225;
+  --shell-daily-light: #153f2e;
+  --shell-plan-dark: #1f180a;
+  --shell-plan-mid: #362b12;
+  --shell-plan-light: #443617;
+  --shell-holdings-dark: #2b0e1e;
+  --shell-holdings-mid: #4c1936;
+  --shell-holdings-light: #602043;
 }
 
 :root[data-nav-style="gold"][data-bs-theme="dark"],
@@ -482,4 +541,53 @@
   --nav-group-daily: #6fd9ae;
   --nav-group-plan: #f0c25a;
   --nav-group-holdings: #f0a6cf;
+  /* The page's «+» (header and floating) in its menu group's colour (owner's «Β», 2026-12-10).
+     At night: the menu's own colours. ≥ 3:1 on the surface, and the floating «+»'s icon (on-brand) ≥ 4.5:1 on it. */
+  --add-group-standing: #9cc6ff;
+  --add-group-daily: #6fd9ae;
+  --add-group-plan: #f0c25a;
+  --add-group-holdings: #f0a6cf;
+  /* The shell in the page's group's colour — see the blue colourway. */
+  --shell-standing-dark: #0e1929;
+  --shell-standing-mid: #182d49;
+  --shell-standing-light: #1f395c;
+  --shell-daily-dark: #091c15;
+  --shell-daily-mid: #113225;
+  --shell-daily-light: #153f2e;
+  --shell-plan-dark: #1f180a;
+  --shell-plan-mid: #362b12;
+  --shell-plan-light: #443617;
+  --shell-holdings-dark: #2b0e1e;
+  --shell-holdings-mid: #4c1936;
+  --shell-holdings-light: #602043;
+}
+
+/* ══ The shell in the page's group colour ══════════════════════════════════════
+   MainLayout sets `data-shell-group` on <html> from the address (`pageGroupFor`); the sidebar, the
+   top bar and the footer are painted from these three stops, so they all take the group's colour.
+   One attribute more than the colourway blocks above, so it wins over them; the Settings previews
+   (`.nav-style-*`) set their own stops on themselves and keep their colourway's. Pages in no group
+   (Settings) have no attribute and keep the colourway's own shell. */
+:root[data-nav-style][data-bs-theme][data-shell-group="standing"] {
+  --shell-dark: var(--shell-standing-dark);
+  --shell-mid: var(--shell-standing-mid);
+  --shell-light: var(--shell-standing-light);
+}
+
+:root[data-nav-style][data-bs-theme][data-shell-group="daily"] {
+  --shell-dark: var(--shell-daily-dark);
+  --shell-mid: var(--shell-daily-mid);
+  --shell-light: var(--shell-daily-light);
+}
+
+:root[data-nav-style][data-bs-theme][data-shell-group="plan"] {
+  --shell-dark: var(--shell-plan-dark);
+  --shell-mid: var(--shell-plan-mid);
+  --shell-light: var(--shell-plan-light);
+}
+
+:root[data-nav-style][data-bs-theme][data-shell-group="holdings"] {
+  --shell-dark: var(--shell-holdings-dark);
+  --shell-mid: var(--shell-holdings-mid);
+  --shell-light: var(--shell-holdings-light);
 }

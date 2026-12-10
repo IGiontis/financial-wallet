@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import { FiCreditCard, FiPlus, FiPlusCircle, FiX } from "react-icons/fi";
-import { pageIconFor } from "../../shared/utils/pageIcons";
+import { pageGroupFor, pageIconFor } from "../../shared/utils/pageIcons";
 import AddTransactionModal from "../transactions/components/AddTransactionModal";
 import TransferWizard from "../transactions/components/TransferWizard";
 import { useCategories, useCreateTransaction } from "../transactions/hooks/useTransactions";
@@ -40,7 +40,11 @@ export function AddFab() {
   const asking = !!pageAdd && askingOn === pathname;
   const stopAsking = () => setAskingOn(null);
   // The page's own line wears its section's icon, as the square «+» in its header does (R18).
-  const pageIcon = createElement(pageIconFor(pathname) ?? FiPlusCircle, { "aria-hidden": true, className: styles.itemIcon });
+  const pageIcon = createElement(pageIconFor(pathname) ?? FiPlusCircle, { "aria-hidden": true, className: `${styles.itemIcon} ${styles.pageItemIcon}` });
+  // In the colour of the page's menu group, as the square «+» in its header is (owner's «Β», 2026-12-10);
+  // where the page is in no group (Settings) it keeps its own fill.
+  const group = pageGroupFor(pathname);
+  const groupColour = group ? ({ "--g": `var(--add-group-${group})` } as React.CSSProperties) : undefined;
 
   // From the shortcut on the app icon: open for as long as the address asks; closing takes the question off it.
   const fromShortcut = new URLSearchParams(search).get(ADD_PARAM) === "expense" && ready;
@@ -59,7 +63,7 @@ export function AddFab() {
         <>
           {/* A tap anywhere else closes it, as Escape does. */}
           <div className={styles.veil} onClick={stopAsking} aria-hidden />
-          <div className={styles.menu} role="menu" aria-labelledby="fab-question" onKeyDown={(e) => e.key === "Escape" && stopAsking()}>
+          <div className={styles.menu} style={groupColour} role="menu" aria-labelledby="fab-question" onKeyDown={(e) => e.key === "Escape" && stopAsking()}>
             <p className={styles.question} id="fab-question">
               {t("transactions.fabQuestion")}
             </p>
@@ -97,7 +101,8 @@ export function AddFab() {
       {!onFullForm && (
         <button
           type="button"
-          className={styles.fab}
+          className={`${styles.fab} ${group ? styles.grouped : ""}`}
+          style={groupColour}
           onClick={() => (asking ? stopAsking() : pageAdd ? setAskingOn(pathname) : setOpen("transaction"))}
           aria-label={label}
           title={label}

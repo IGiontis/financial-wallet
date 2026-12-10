@@ -168,7 +168,7 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 ### `layout` — the frame around every signed-in page
 - `SectionTabs.tsx` — a section's pages as the page header's link tabs (Transactions, Incomes, Bills, Calendar).
 - `MainLayout.tsx` (mounts `Sidebar`, `Topbar`, `AppFooter`, `AddFab`, `BillAlertPopup`, `TourGate`, `NavPendingBar`, `PageAddProvider`; starts the idle prefetch).
-- `Sidebar.tsx` (nav groups), `Topbar.tsx` (theme toggle, `LanguageToggle`, demo badge), `usePendingNav.ts`, `useProfile.ts`, `pageEnter.ts`.
+- `Sidebar.tsx` (nav groups), `Topbar.tsx` (theme toggle, `LanguageToggle`, demo badge), `usePendingNav.ts`, `useProfile.ts`, `pageEnter.ts`, `useShellGroup.ts` (the shell in the page's menu-group colour, spreading from the tap).
 - Tests `MainLayout.test.tsx`, `AddFab.test.tsx`, `NavPendingBar.test.tsx`.
 
 ### `legal` — terms, privacy, cookies

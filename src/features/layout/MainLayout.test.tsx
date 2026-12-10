@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import i18n from "../../i18n";
 import { ThemeProvider } from "../../context/ThemeContext";
 import { MainLayout } from "./MainLayout";
+import { pageGroupFor } from "../../shared/utils/pageIcons";
 
 // The shell's navigation in each of the three colourways. A colourway is CSS
 // only — the stylesheets are not loaded here — so what these check is the part
@@ -146,6 +147,12 @@ describe.each(["blue", "gold"] as const)("colourway %s", (style) => {
     expect(daily.queryAllByRole("button")).toEqual([]);
     expect(group("Plan")).toEqual(["/planner", "/budgets", "/calendar", "/goals"]);
     expect(group("What you own & owe")).toEqual(["/accounts", "/investments", "/debts"]);
+
+    // The page's «+» takes its colour from the same groups (`PAGE_GROUPS`, owner's «Β», 2026-12-10).
+    const keys = { "Where you stand": "standing", "Day to day": "daily", Plan: "plan", "What you own & owe": "holdings" } as const;
+    for (const [name, key] of Object.entries(keys)) {
+      expect(group(name).map((href) => [href, pageGroupFor(href ?? "")])).toEqual(group(name).map((href) => [href, key]));
+    }
   });
 
   it("takes the name and logo home, to the Overview, without marking itself as the page", () => {

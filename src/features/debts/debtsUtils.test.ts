@@ -178,10 +178,11 @@ describe("debtsByPerson — the order the list is read in", () => {
 
 const NOW = new Date(2026, 8, 9); // 9 September 2026
 
-const loan = (over: Partial<Debt> = {}, payments: DebtPayment[] = []): DebtWithStatus =>
+const loan = (over: Partial<Debt> = {}, payments: DebtPayment[] = [], asOf?: Date): DebtWithStatus =>
   computeDebtStatus(
     debt({ id: "l1", person: "Τράπεζα", amount: 10000, interestRate: 7, termMonths: 60, date: new Date(2026, 8, 9), ...over }),
     payments,
+    asOf,
   );
 
 describe("monthlyInstalment", () => {
@@ -941,11 +942,14 @@ describe("a loan's receipt", () => {
 
   it("a bank loan: the interest in the payments is added back, and the sum is the balance", () => {
     const pays = [1, 2, 3].map((m) => repay("l1", 198.01, addMonthsTo(new Date(2026, 8, 9), m)));
-    const s = loan({}, pays);
-    const progress = debtProgress(s);
+    // Read on the day of the last payment, so nothing has run on since — pinned: left to the clock,
+    // the day after it added a day's interest (1,84) and the test failed from 2026-12-10 on.
+    const asOf = addMonthsTo(new Date(2026, 8, 9), 3);
+    const s = loan({}, pays, asOf);
+    const progress = debtProgress(s, asOf);
     expect(progress.interest).toBeGreaterThan(0);
     // Nothing run on unpaid: the split's own interest, within the cent its per-payment rounding drifts.
-    expect(Math.abs(Math.round(loanReceipt(s).find((l) => l.key === "interest")!.amount * 100) - Math.round(progress.interest * 100))).toBeLessThanOrEqual(1);
+    expect(Math.abs(Math.round(loanReceipt(s, progress).find((l) => l.key === "interest")!.amount * 100) - Math.round(progress.interest * 100))).toBeLessThanOrEqual(1);
     expect(total(s)).toBe(s.remaining);
     // A second way: the balance against the principal less what came off it, to the same cent.
     expect(Math.abs(Math.round((10000 - progress.principal) * 100) - Math.round(s.remaining * 100))).toBeLessThanOrEqual(1);

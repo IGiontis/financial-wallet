@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link, useInRouterContext, useLocation } from "react-router-dom";
-import { pageIconFor } from "../utils/pageIcons";
+import { pageGroupFor, pageIconFor } from "../utils/pageIcons";
 import { useDataReady } from "../hooks/useDataReady";
 import { FiChevronLeft } from "react-icons/fi";
 import { useTranslation } from "react-i18next";
@@ -55,7 +55,7 @@ export interface PageHeaderProps {
  * to a line of their own before anything is squeezed. At 320px nothing spills
  * out of the band.
  */
-/** The square «+» wearing the icon of the section it is in (R18): found from the address, as the menu finds it. */
+/** The square «+» wearing the icon of the section it is in (R18) and its menu group's colour (owner's «Β», 2026-12-10): found from the address, as the menu finds it. */
 function PageAddButton({ label, onClick, disabled }: { label: string; onClick: () => void; disabled?: boolean }) {
   // Shut until the account's data has come (R51): nothing to add to yet.
   const ready = useDataReady();
@@ -64,7 +64,8 @@ function PageAddButton({ label, onClick, disabled }: { label: string; onClick: (
 }
 
 function RoutedAddButton(props: { label: string; onClick: () => void; disabled?: boolean }) {
-  return <AddButton {...props} icon={pageIconFor(useLocation().pathname)} />;
+  const { pathname } = useLocation();
+  return <AddButton {...props} icon={pageIconFor(pathname)} group={pageGroupFor(pathname)} />;
 }
 
 export function PageHeader({ title, subtitle, addLabel, onAdd, addDisabled, actions, backTo, backLabel, children, className = "" }: PageHeaderProps) {

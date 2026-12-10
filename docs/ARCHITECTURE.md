@@ -109,7 +109,12 @@ Reads are counted in dev by `src/lib/readMeter.ts`. Details: `docs/DATABASE.md`,
 
 ## Theming and motion
 
-- Colourway × mode: `ThemeProvider` sets `data-bs-theme` (light/dark; preference light/dark/system in localStorage `theme-preference`) and `data-nav-style` (`blue` default / `gold`, localStorage `nav-style`) on `<html>`; also the `theme-color` meta.
+- Colourway × mode: `ThemeProvider` sets `data-bs-theme` (light/dark; preference light/dark/system in localStorage `theme-preference`) and `data-nav-style` (`blue` default / `gold`, localStorage `nav-style`) on `<html>`; also the `theme-color` meta (`syncBrowserBarColour`, themeContextValue.ts).
+- The shell's colour follows the page's menu group: `MainLayout` → `useShellGroup` sets `data-shell-group` on `<html>`
+  from the tapped address (`pageGroupFor`), which swaps `--shell-dark/mid/light` for the group's (tokens.css, end). On a
+  change the old paint is copied onto a `::before` of each `[data-shell]` piece (sidebar, top bar, footer) and a ring cut
+  in it grows from the tap (`--sweep-r`, registered with `@property`, MainLayout.css). Settings and pages outside the
+  frame have no group and keep the colourway's shell.
 - Hook `src/shared/hooks/useTheme.ts`; switches: `src/shared/components/ThemeSwitch.tsx` (Settings), Topbar toggle, `features/settings/components/NavStylePicker.tsx` (colourway).
 - Tokens: `src/styles/tokens.css` (colours, both colourways × modes), `src/styles/shape.css` (radius, spacing, shadows, motion, `--fs-*`), `src/styles/theme.css` (Bootstrap wiring), `src/index.css` (cascade layers). Checked by tests in `src/styles/`.
 - «Κινούμενα εφέ»: `src/shared/hooks/useMotionEffects.ts` (localStorage `motion-effects`), sets `data-motion="off"` → `--loop-play: paused`; setting UI `features/settings/components/MotionEffectsSetting.tsx`.

@@ -146,3 +146,18 @@
     opacity: 0;
   }
 }
+
+/* On a page in one of the menu's groups, the «+» is filled with that group's
+   colour (owner's «Β», 2026-12-10): solid, not the header's soft tint, because
+   it floats over the page and must stand out of it. `--g` is the group's
+   `--add-group-*` (tokens.css); the icon is `--on-brand`, ≥ 4.5:1 on every one
+   (contrast.test.ts). The page's own line in the menu wears the colour too. */
+.fab.grouped {
+  background-color: var(--g);
+  background-image: none;
+  color: var(--on-brand);
+}
+
+.pageItemIcon {
+  color: var(--g, var(--brand-text));
+}

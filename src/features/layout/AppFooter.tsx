@@ -20,7 +20,7 @@ export function AppFooter() {
 
   return (
     // `app-shell`: the same frame as the sidebar and the top bar (styles/theme.css).
-    <footer className={`app-shell ${styles.footer}`}>
+    <footer data-shell className={`app-shell ${styles.footer}`}>
       <Link to="/" className={styles.brand} aria-label={t("nav.goHome")}>
         <img src="/icon-192.png" alt="" width={28} height={28} className={styles.logo} />
         <span className={styles.name}>MyFiWallet</span>

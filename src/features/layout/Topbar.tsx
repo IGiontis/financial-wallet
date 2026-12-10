@@ -40,7 +40,7 @@ export function Topbar({ toggleSidebar, menuButtonRef, isDrawerOpen }: TopbarPro
     // `container={false}`: reactstrap otherwise wraps the bar in a second
     // container-fluid, and its gutter doubled the inset ☰ sits at on a phone.
     // `app-shell`: one frame with the sidebar and the footer (styles/theme.css).
-    <Navbar container={false} className={`app-shell border-bottom ${styles.topbar}`}>
+    <Navbar container={false} data-shell className={`app-shell border-bottom ${styles.topbar}`}>
       <Container fluid className={`${styles.topbarContainer} d-flex align-items-center flex-nowrap`}>
         <Button
           innerRef={menuButtonRef}

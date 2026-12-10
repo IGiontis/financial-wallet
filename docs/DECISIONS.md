@@ -552,6 +552,20 @@ this file disagree, ask him — one of them is a bug.
   icon on a tint of it, the current page's edge in it. The words stay in the shell's text colour (8:1). `--nav-group-*`
   per colourway (tokens.css, a warmer set on the charcoal shell), ≥ 3:1 on every shell stop (`contrast.test.ts`). How it
   opens is unchanged (☰ drawer on a phone, left column above). Rejected: Α groups in cards, Β a light compact menu.
+  **The page's «+» wears its group's colour too** (owner, 2026-12-10: «τα κουμπιά πάνω στα header όπως και το quick
+  action να παίρνουν το χρώμα από το icon … μου άρεσε»; picked «Β» of three): the square «+» in the header as the menu's
+  icons are — a soft tint, an edge and the icon in the colour; the floating «+» filled with it (it floats over the page
+  and must stand out). `--add-group-*` per colourway and mode: the menu's own at night, deeper shades of the same hues
+  by day (an ochre for the yellow); ≥ 3:1 on the surface, the floating icon ≥ 4.5:1 (`contrast.test.ts`). Which page
+  is in which group: `PAGE_GROUPS` (pageIcons.ts). Pages in no group (Settings) keep the brand. Rejected: Α solid fill
+  on both, Γ a dark → light gradient.
+  **And the whole shell — sidebar, top bar, footer — wears it** (owner, 2026-12-10: «θα δέσει καλύτερα … έτσι θα ξέρουμε
+  από το χρώμα πού περίπου βρισκόμαστε»; picked «Γ» the bar all in the group's colour, then «έντασή βαθιά, από το
+  κουμπί»). Deep stops of the group's own hue (`--shell-<group>-dark/mid/light`), as light as the shell's lettering
+  allows (≥ 8:1 under hover and the current item, `contrast.test.ts`) — so deeper than the mockup's. Going to another
+  group, the new colour spreads as a ring from the tap (from the left edge with no tap), the colours blending across
+  its edge, 650ms — for everyone, reduced motion included: nothing moves, only the colour changes, and his own laptop
+  asks for less motion. Rejected: a stripe under the bar, a soft tint; a left → right sweep, a plain fade.
 - **[budgets:not-this-month] Limits that do not run in the month shown are listed, grey** (owner, 2026-12-09: «έβαλα
   κάτι αλλά δεν εμφανίζεται … γκρι που να λέει έρχονται … και αυτά που έγιναν για να μπορεί να τα διαγράψει»). Picked
   «μία γκρι ενότητα» of three: «Δεν μετράνε αυτόν τον μήνα» under the month — dashed rows, each with «έρχεται» (it runs

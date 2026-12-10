@@ -447,7 +447,7 @@ export function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse, isDesk
 
       {/* `app-shell`: painted with the top bar and the footer as one frame, the
           text inside it in the shell's own colours (styles/theme.css). */}
-      <nav id="app-sidebar" aria-label={t("nav.mainNavigation")} className={`sidebar app-shell ${isOpen ? "open" : ""} ${isCollapsed ? "collapsed" : ""} ${hasMore ? "has-more" : ""}`}>
+      <nav id="app-sidebar" data-shell aria-label={t("nav.mainNavigation")} className={`sidebar app-shell ${isOpen ? "open" : ""} ${isCollapsed ? "collapsed" : ""} ${hasMore ? "has-more" : ""}`}>
         {/* The logo and the name; the ✕ only where the bar is a drawer. */}
         <div className="sidebar-header">
           {/* The name is the way home, as on most sites: to the Overview. */}

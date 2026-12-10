@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocalStorage } from "../shared/hooks/useLocalStorage";
-import { ThemeContext, toNavStyle, type NavStyle, type ResolvedTheme, type ThemePreference } from "./themeContextValue";
+import { ThemeContext, syncBrowserBarColour, toNavStyle, type NavStyle, type ResolvedTheme, type ThemePreference } from "./themeContextValue";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -42,14 +42,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const root = document.documentElement;
     root.setAttribute("data-bs-theme", theme);
     root.setAttribute("data-nav-style", navStyle);
-    // The phone's own bar above the app takes the shell's colour, so the two
-    // read as one. It sits over the top-left of the frame, where the shell's
-    // gradient starts — its dark end, in every colourway and mode — so it is
-    // read from that token, now that both attributes are set. The fallbacks are
-    // blue's dark ends, for a stylesheet that has not loaded.
-    const shell = getComputedStyle(root).getPropertyValue("--shell-dark").trim();
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", shell || (theme === "dark" ? "#0e1b2e" : "#b4cce6"));
+    syncBrowserBarColour(theme);
   }, [theme, navStyle]);
 
   const toggleTheme = useCallback(() => {

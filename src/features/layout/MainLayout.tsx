@@ -15,6 +15,8 @@ import { DataReadyProvider } from "../../shared/components/DataReadyProvider";
 import { TourGate } from "../tour/TourGate";
 import { PAGE_ENTER_MS, pageEnterFrames, prefersReducedMotion } from "./pageEnter";
 import { NavPendingBar } from "./NavPendingBar";
+import { useShellGroup } from "./useShellGroup";
+import { useShownPathname } from "./usePendingNav";
 import { startPagePrefetch } from "../../lib/prefetchPages";
 
 /** Below Bootstrap's `lg` the sidebar is a drawer behind ☰; from it up, a fixed bar. */
@@ -41,6 +43,9 @@ export function MainLayout() {
   // the next page used to open at the height the last one was left at.
   const pageRef = useRef<HTMLElement>(null);
   const { pathname } = useLocation();
+  // The shell in the colour of the page's menu group, spreading from the tap on a change (useShellGroup.ts):
+  // from the moment of the tap, as the menu marks it, not when the page arrives.
+  useShellGroup(useShownPathname());
   useEffect(() => {
     if (pageRef.current) pageRef.current.scrollTop = 0;
   }, [pathname]);
