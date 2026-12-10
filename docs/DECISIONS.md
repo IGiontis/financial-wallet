@@ -561,8 +561,12 @@ this file disagree, ask him — one of them is a bug.
   on both, Γ a dark → light gradient.
   **And the whole shell — sidebar, top bar, footer — wears it** (owner, 2026-12-10: «θα δέσει καλύτερα … έτσι θα ξέρουμε
   από το χρώμα πού περίπου βρισκόμαστε»; picked «Γ» the bar all in the group's colour, then «έντασή βαθιά, από το
-  κουμπί»). Deep stops of the group's own hue (`--shell-<group>-dark/mid/light`), as light as the shell's lettering
-  allows (≥ 8:1 under hover and the current item, `contrast.test.ts`) — so deeper than the mockup's. Going to another
+  κουμπί»). ONE solid colour on all three, no gradient, so they read as one frame («θέλω να φαίνεται ενιαίο»). The
+  group's hue «Ζωντανό» (`--shell-<group>-day`): first held to the app's 8:1 it was all but black and he could not see
+  it, so the shell's lettering on a group colour is held to AA (≥ 4.5:1, under hover and the current item too) and its
+  icons, markers and focus to 3:1 (`contrast.test.ts`). At night a little deeper (`-night`, «το dark λίγο πιο
+  σκούρα»). The menu's icon chips sit on a dark veil under their tint, so they show on any group colour (on the purple
+  one the bare tint vanished). Going to another
   group, the new colour spreads as a ring from the tap (from the left edge with no tap), the colours blending across
   its edge, 650ms — for everyone, reduced motion included: nothing moves, only the colour changes, and his own laptop
   asks for less motion. Rejected: a stripe under the bar, a soft tint; a left → right sweep, a plain fade.

@@ -32,10 +32,8 @@
   border-radius: 0;
   /* Holds the layer the old colour is drawn on while the shell changes group (MainLayout.css). */
   position: relative;
-  /* The solid middle first, then the gradient over it: should the gradient
-     ever fail to paint, the near-white lettering still has its dark ground. */
+  /* The shell's one colour, as the sidebar and the top bar (Sidebar.css). */
   background-color: var(--shell-mid);
-  background-image: var(--shell-gradient);
   color: var(--shell-text-2);
   font-size: var(--fs-small);
   line-height: 1.45;

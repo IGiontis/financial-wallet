@@ -75,20 +75,6 @@
   --color-tooltip-bg: var(--text);
   --color-tooltip-text: var(--page);
 
-  /* The shell: sidebar, top bar and footer, each drawing the same three stops
-     over its own box — the way the owner's Edessaikos site draws its frame: a
-     near-black of the hue at the top left, the rich middle from 60% on, the
-     light end only in the far corner. Dark at the top left, light at the
-     bottom right, in every colourway and mode, as every decorative gradient in
-     the app is. The wide bars run at 135°; the tall sidebar at 160°, so its
-     light end arrives at the foot rather than halfway down the right edge.
-     No longer anchored to the viewport (`background-attachment: fixed`): the
-     footer scrolls inside `.page-content`, and a fixed background inside a
-     scrolling box is one some browsers simply do not paint until something
-     forces a repaint — the footer stayed invisible until the theme was
-     switched (item 63a). */
-  --shell-gradient: linear-gradient(135deg, var(--shell-dark) 0%, var(--shell-mid) 60%, var(--shell-light) 100%);
-  --shell-gradient-tall: linear-gradient(160deg, var(--shell-dark) 0%, var(--shell-mid) 60%, var(--shell-light) 100%);
 
   /* Tabs, segments, the view and density switches. An option NOT chosen sits on
      the CARDS' own surface, never on the page ground (`.claude/rules/ui.md`
@@ -165,13 +151,6 @@
   --scrollbar-thumb-backdrop-hover: color-mix(in srgb, var(--text-2) 72%, transparent);
 }
 
-/* The Settings previews draw each colourway inside `.nav-style-<name>`; the
-   gradient is declared again there so it is made of that colourway's ends. */
-.nav-style-blue,
-.nav-style-gold {
-  --shell-gradient: linear-gradient(135deg, var(--shell-dark) 0%, var(--shell-mid) 60%, var(--shell-light) 100%);
-  --shell-gradient-tall: linear-gradient(160deg, var(--shell-dark) 0%, var(--shell-mid) 60%, var(--shell-light) 100%);
-}
 
 /* The brand drawn the same way, for a chosen tab and view switch (above): its
    three steps in order of lightness, dark at the top left. Which step is

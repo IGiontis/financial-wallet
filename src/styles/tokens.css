@@ -52,10 +52,9 @@
                            `.hover-row`). Derived from the roles above, so they live
                            in theme.css with the other derived colours.
      paid-wash, paid-edge  a bill card paid this period: a very soft green ground (theme.css).
-     shell-*               sidebar, top bar and footer: a gradient from shell-dark
-                           (top left) through shell-mid to shell-light (bottom
-                           right) — dark to light in every colourway and mode —
-                           and the colours that sit on it. Inside those three (`.app-shell`),
+     shell-*               sidebar, top bar and footer: one solid colour, shell-mid
+                           (the page's menu group's, `--shell-<group>`, on a page
+                           in one), and the colours that sit on it. Inside those three (`.app-shell`),
                            theme.css points text, text-2, link and focus at the
                            shell-* roles, so anything placed there reads on it.
      fab-dark/-light, on-fab  the floating «+»: its own fill, never the shell's —
@@ -181,8 +180,9 @@
    The dark mode is a dark grey, not a near-black: page #1e2126 (blue) or
    #232326 (gold), each card a step lighter than the ground it sits on.
 
-   THE SHELL IS A DARK ISLAND, in both colourways and both modes: one gradient,
-   dark at the top left and lighter at the bottom right, lettered in near-white.
+   THE SHELL IS A DARK ISLAND, in both colourways and both modes: one solid colour
+   (`--shell-mid`) on the sidebar, the top bar and the footer alike, so the three
+   read as one frame (owner, 2026-12-10), lettered in near-white.
    It is the same shell in daylight and in the dark, value for value, because
    inside it (`.app-shell`) the dark mode's roles apply whole — the third
    selector on each dark block — so a button, a chip or a link placed in the
@@ -193,11 +193,7 @@
 
    The current item in the shell is marked by a DEEPER band, not a lighter one:
    a white veil over the blue's lighter end took the lettering under 8:1.
-
-   Three stops, the way the owner's Edessaikos site draws its frame (2026-11-09):
-   a near-black of the colourway's hue at the top left, a rich middle that holds
-   most of the surface (from 60%), and the light end only in the far corner.
-   theme.css lays them out; the middle is checked like the two ends. */
+ */
 
 /* ══ blue — Μπλε εμπιστοσύνης (default) ═══════════════════════════════════════
    A clear, full blue — the blue of a bank's card, not a greyed one. Dark enough
@@ -248,9 +244,7 @@
   --fab-light: #2a64d4;
   --on-fab: #f8fafc;
 
-  --shell-dark: #06173a;
   --shell-mid: #0e3070;
-  --shell-light: #153d82;
   --shell-text: #f8fafc;
   --shell-text-2: #eef3fa;
   --shell-rule: rgba(230, 237, 248, 0.22);
@@ -279,21 +273,21 @@
   --add-group-daily: #0f7a52;
   --add-group-plan: #8a5f00;
   --add-group-holdings: #8b3fa6;
-  /* The shell in the colour of the page's menu group (owner's «Γ» deep, 2026-12-10): the group's
-     own hue, darkened only in lightness (as the navy is), as light as the shell's lettering allows —
-     ≥ 8:1 at every stop (contrast.test.ts). `[data-shell-group]` on <html> swaps them in (below). */
-  --shell-standing-dark: #091c34;
-  --shell-standing-mid: #0f325d;
-  --shell-standing-light: #133f74;
-  --shell-daily-dark: #052116;
-  --shell-daily-mid: #093a27;
-  --shell-daily-light: #0c4830;
-  --shell-plan-dark: #241b06;
-  --shell-plan-mid: #40300a;
-  --shell-plan-light: #503c0d;
-  --shell-holdings-dark: #2f0938;
-  --shell-holdings-mid: #531064;
-  --shell-holdings-light: #68147d;
+  /* The shell in the colour of the page's menu group (owner's «Γ», «Ζωντανό», 2026-12-10): the
+     group's own hue, as light as everything on the shell allows — its lettering at AA (≥ 4.5:1, raw,
+     under the hover veil and on the current item), its icons, markers, accent and focus at 3:1
+     (contrast.test.ts). A little deeper at night (`-night`, ≈ 72% of the day's lightness — owner,
+     2026-12-10: «το dark να γίνεται λίγο πιο σκούρα»). Both are in every block, so the shell, which
+     takes the dark block's roles by day too, can still pick by mode. `[data-shell-group]` on <html>
+     puts the one for the mode in `--shell-mid` (end of file). */
+  --shell-standing-day: #1e63b6;
+  --shell-standing-night: #154783;
+  --shell-daily-day: #12714b;
+  --shell-daily-night: #0d5136;
+  --shell-plan-day: #7d5e14;
+  --shell-plan-night: #5a440f;
+  --shell-holdings-day: #a11fc1;
+  --shell-holdings-night: #74178b;
 }
 
 :root[data-nav-style="blue"][data-bs-theme="dark"],
@@ -337,9 +331,7 @@
   --fab-light: #b3d0fb;
   --on-fab: #0b1f44;
 
-  --shell-dark: #06173a;
   --shell-mid: #0e3070;
-  --shell-light: #153d82;
   --shell-text: #f8fafc;
   --shell-text-2: #eef3fa;
   --shell-rule: rgba(230, 237, 248, 0.22);
@@ -369,18 +361,14 @@
   --add-group-plan: #ffcf5c;
   --add-group-holdings: #e6a2f7;
   /* The shell in the page's group's colour — see the blue colourway. */
-  --shell-standing-dark: #091c34;
-  --shell-standing-mid: #0f325d;
-  --shell-standing-light: #133f74;
-  --shell-daily-dark: #052116;
-  --shell-daily-mid: #093a27;
-  --shell-daily-light: #0c4830;
-  --shell-plan-dark: #241b06;
-  --shell-plan-mid: #40300a;
-  --shell-plan-light: #503c0d;
-  --shell-holdings-dark: #2f0938;
-  --shell-holdings-mid: #531064;
-  --shell-holdings-light: #68147d;
+  --shell-standing-day: #1e63b6;
+  --shell-standing-night: #154783;
+  --shell-daily-day: #12714b;
+  --shell-daily-night: #0d5136;
+  --shell-plan-day: #7d5e14;
+  --shell-plan-night: #5a440f;
+  --shell-holdings-day: #a11fc1;
+  --shell-holdings-night: #74178b;
 }
 
 /* ══ gold — Μαύρο & χρυσό ═════════════════════════════════════════════════════
@@ -437,9 +425,7 @@
   --fab-light: #86702c;
   --on-fab: #fbfaf6;
 
-  --shell-dark: #18181b;
   --shell-mid: #2b2a2c;
-  --shell-light: #3c3933;
   --shell-text: #f7f4ec;
   --shell-text-2: #f3efe6;
   --shell-rule: rgba(236, 229, 209, 0.22);
@@ -466,18 +452,14 @@
   --add-group-plan: #7f5c12;
   --add-group-holdings: #8e3d6a;
   /* The shell in the page's group's colour — see the blue colourway. */
-  --shell-standing-dark: #0e1929;
-  --shell-standing-mid: #182d49;
-  --shell-standing-light: #1f395c;
-  --shell-daily-dark: #091c15;
-  --shell-daily-mid: #113225;
-  --shell-daily-light: #153f2e;
-  --shell-plan-dark: #1f180a;
-  --shell-plan-mid: #362b12;
-  --shell-plan-light: #443617;
-  --shell-holdings-dark: #2b0e1e;
-  --shell-holdings-mid: #4c1936;
-  --shell-holdings-light: #602043;
+  --shell-standing-day: #3664a3;
+  --shell-standing-night: #274875;
+  --shell-daily-day: #257052;
+  --shell-daily-night: #1b513b;
+  --shell-plan-day: #785f28;
+  --shell-plan-night: #56441d;
+  --shell-holdings-day: #aa3978;
+  --shell-holdings-night: #7b2956;
 }
 
 :root[data-nav-style="gold"][data-bs-theme="dark"],
@@ -519,9 +501,7 @@
   --fab-light: #f3eee1;
   --on-fab: #1c1709;
 
-  --shell-dark: #18181b;
   --shell-mid: #2b2a2c;
-  --shell-light: #3c3933;
   --shell-text: #f7f4ec;
   --shell-text-2: #f3efe6;
   --shell-rule: rgba(236, 229, 209, 0.22);
@@ -548,46 +528,61 @@
   --add-group-plan: #f0c25a;
   --add-group-holdings: #f0a6cf;
   /* The shell in the page's group's colour — see the blue colourway. */
-  --shell-standing-dark: #0e1929;
-  --shell-standing-mid: #182d49;
-  --shell-standing-light: #1f395c;
-  --shell-daily-dark: #091c15;
-  --shell-daily-mid: #113225;
-  --shell-daily-light: #153f2e;
-  --shell-plan-dark: #1f180a;
-  --shell-plan-mid: #362b12;
-  --shell-plan-light: #443617;
-  --shell-holdings-dark: #2b0e1e;
-  --shell-holdings-mid: #4c1936;
-  --shell-holdings-light: #602043;
+  --shell-standing-day: #3664a3;
+  --shell-standing-night: #274875;
+  --shell-daily-day: #257052;
+  --shell-daily-night: #1b513b;
+  --shell-plan-day: #785f28;
+  --shell-plan-night: #56441d;
+  --shell-holdings-day: #aa3978;
+  --shell-holdings-night: #7b2956;
 }
 
 /* ══ The shell in the page's group colour ══════════════════════════════════════
    MainLayout sets `data-shell-group` on <html> from the address (`pageGroupFor`); the sidebar, the
-   top bar and the footer are painted from these three stops, so they all take the group's colour.
+   top bar and the footer are painted with `--shell-mid`, so they all take the group's colour.
    One attribute more than the colourway blocks above, so it wins over them; the Settings previews
    (`.nav-style-*`) set their own stops on themselves and keep their colourway's. Pages in no group
-   (Settings) have no attribute and keep the colourway's own shell. */
-:root[data-nav-style][data-bs-theme][data-shell-group="standing"] {
-  --shell-dark: var(--shell-standing-dark);
-  --shell-mid: var(--shell-standing-mid);
-  --shell-light: var(--shell-standing-light);
+   (Settings) have no attribute and keep the colourway's own shell. Said again on `.app-shell`: by day the
+   shell takes the dark mode's roles whole on itself (the light blocks above), its stops included, and
+   that put the colourway's navy back over the group's. That one is in :where(), as every shell island
+   here is (contrast.test.ts), and wins over the light blocks' by coming after them. */
+:root[data-nav-style][data-bs-theme="light"][data-shell-group="standing"],
+:where(:root[data-nav-style][data-bs-theme="light"][data-shell-group="standing"]) .app-shell {
+  --shell-mid: var(--shell-standing-day);
 }
 
-:root[data-nav-style][data-bs-theme][data-shell-group="daily"] {
-  --shell-dark: var(--shell-daily-dark);
-  --shell-mid: var(--shell-daily-mid);
-  --shell-light: var(--shell-daily-light);
+:root[data-nav-style][data-bs-theme="dark"][data-shell-group="standing"],
+:where(:root[data-nav-style][data-bs-theme="dark"][data-shell-group="standing"]) .app-shell {
+  --shell-mid: var(--shell-standing-night);
 }
 
-:root[data-nav-style][data-bs-theme][data-shell-group="plan"] {
-  --shell-dark: var(--shell-plan-dark);
-  --shell-mid: var(--shell-plan-mid);
-  --shell-light: var(--shell-plan-light);
+:root[data-nav-style][data-bs-theme="light"][data-shell-group="daily"],
+:where(:root[data-nav-style][data-bs-theme="light"][data-shell-group="daily"]) .app-shell {
+  --shell-mid: var(--shell-daily-day);
 }
 
-:root[data-nav-style][data-bs-theme][data-shell-group="holdings"] {
-  --shell-dark: var(--shell-holdings-dark);
-  --shell-mid: var(--shell-holdings-mid);
-  --shell-light: var(--shell-holdings-light);
+:root[data-nav-style][data-bs-theme="dark"][data-shell-group="daily"],
+:where(:root[data-nav-style][data-bs-theme="dark"][data-shell-group="daily"]) .app-shell {
+  --shell-mid: var(--shell-daily-night);
+}
+
+:root[data-nav-style][data-bs-theme="light"][data-shell-group="plan"],
+:where(:root[data-nav-style][data-bs-theme="light"][data-shell-group="plan"]) .app-shell {
+  --shell-mid: var(--shell-plan-day);
+}
+
+:root[data-nav-style][data-bs-theme="dark"][data-shell-group="plan"],
+:where(:root[data-nav-style][data-bs-theme="dark"][data-shell-group="plan"]) .app-shell {
+  --shell-mid: var(--shell-plan-night);
+}
+
+:root[data-nav-style][data-bs-theme="light"][data-shell-group="holdings"],
+:where(:root[data-nav-style][data-bs-theme="light"][data-shell-group="holdings"]) .app-shell {
+  --shell-mid: var(--shell-holdings-day);
+}
+
+:root[data-nav-style][data-bs-theme="dark"][data-shell-group="holdings"],
+:where(:root[data-nav-style][data-bs-theme="dark"][data-shell-group="holdings"]) .app-shell {
+  --shell-mid: var(--shell-holdings-night);
 }

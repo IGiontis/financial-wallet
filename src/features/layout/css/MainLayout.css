@@ -167,7 +167,8 @@
 /* ── The shell changing colour with the page's menu group (useShellGroup.ts) ──
    While it changes, each shell piece (`[data-shell]`: sidebar, top bar, footer)
    wears its old paint on a layer of its own, under its contents and over its
-   new background; a ring cut out of that layer grows from the tap and uncovers
+   new background (its mask's colour is any opaque one: a mask reads only the
+   alpha); a ring cut out of that layer grows from the tap and uncovers
    the new colour, the two blending across its 2 × 60px edge. The ring's size is
    registered so it can be animated. */
 @property --sweep-r {
@@ -188,6 +189,6 @@
   pointer-events: none;
   background-color: var(--sweep-color);
   background-image: var(--sweep-image);
-  -webkit-mask-image: radial-gradient(circle at var(--sweep-x) var(--sweep-y), transparent calc(var(--sweep-r) - 60px), #000 calc(var(--sweep-r) + 60px));
-  mask-image: radial-gradient(circle at var(--sweep-x) var(--sweep-y), transparent calc(var(--sweep-r) - 60px), #000 calc(var(--sweep-r) + 60px));
+  -webkit-mask-image: radial-gradient(circle at var(--sweep-x) var(--sweep-y), transparent calc(var(--sweep-r) - 60px), var(--shell-mid) calc(var(--sweep-r) + 60px));
+  mask-image: radial-gradient(circle at var(--sweep-x) var(--sweep-y), transparent calc(var(--sweep-r) - 60px), var(--shell-mid) calc(var(--sweep-r) + 60px));
 }

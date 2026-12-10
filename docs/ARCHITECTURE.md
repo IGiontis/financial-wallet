@@ -111,7 +111,7 @@ Reads are counted in dev by `src/lib/readMeter.ts`. Details: `docs/DATABASE.md`,
 
 - Colourway × mode: `ThemeProvider` sets `data-bs-theme` (light/dark; preference light/dark/system in localStorage `theme-preference`) and `data-nav-style` (`blue` default / `gold`, localStorage `nav-style`) on `<html>`; also the `theme-color` meta (`syncBrowserBarColour`, themeContextValue.ts).
 - The shell's colour follows the page's menu group: `MainLayout` → `useShellGroup` sets `data-shell-group` on `<html>`
-  from the tapped address (`pageGroupFor`), which swaps `--shell-dark/mid/light` for the group's (tokens.css, end). On a
+  from the tapped address (`pageGroupFor`), which puts the group's colour (`--shell-<group>`) in `--shell-mid`, the shell's one colour (tokens.css, end). On a
   change the old paint is copied onto a `::before` of each `[data-shell]` piece (sidebar, top bar, footer) and a ring cut
   in it grows from the tap (`--sweep-r`, registered with `@property`, MainLayout.css). Settings and pages outside the
   frame have no group and keep the colourway's shell.

@@ -2,10 +2,8 @@
 
    One sidebar, the Classic layout, in whichever colourway is chosen. Every
    colour is a shell-* role from styles/tokens.css: the sidebar, the top bar and
-   the footer are painted with the same three-stop gradient, each over its own
-   box — the sidebar the tall version (`--shell-gradient-tall`, 160°), so the
-   light end comes at its foot. Widths and the bar's height are in
-   styles/shape.css. */
+   the footer are one solid colour, `--shell-mid`, so they read as one frame.
+   Widths and the bar's height are in styles/shape.css. */
 
 /* ── The bar ───────────────────────────────────────────────────────────────── */
 
@@ -21,7 +19,6 @@
   top: 0;
   bottom: 0;
   background-color: var(--shell-mid);
-  background-image: var(--shell-gradient-tall);
   color: var(--shell-text);
   display: flex;
   flex-direction: column;
@@ -183,7 +180,7 @@
   right: 0;
   bottom: 0;
   height: 40px;
-  background: color-mix(in srgb, var(--shell-mid) 35%, var(--shell-light));
+  background: var(--shell-mid);
   -webkit-mask-image: linear-gradient(transparent, currentColor);
   mask-image: linear-gradient(transparent, currentColor);
   pointer-events: none;
@@ -238,7 +235,9 @@
   box-sizing: content-box;
   padding: 4px;
   border-radius: 7px;
-  background: color-mix(in srgb, var(--group) 16%, transparent);
+  /* The group's tint over a dark veil, not over nothing: on a shell in a group's own colour (the
+     purple one most) a bare tint vanished into it (owner, 2026-12-10). */
+  background: color-mix(in srgb, var(--group) 18%, rgb(4 8 20 / 0.42));
   color: var(--group);
 }
 
@@ -534,7 +533,7 @@
     border-radius: var(--radius-pill);
     font-size: 10px;
     line-height: 16px;
-    box-shadow: 0 0 0 2px var(--shell-dark);
+    box-shadow: 0 0 0 2px var(--shell-mid);
   }
 
   .sidebar.collapsed .sidebar-foot {

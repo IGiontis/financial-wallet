@@ -107,7 +107,7 @@ export const ratio = (a: RGBA, b: RGBA) => {
 
 /**
  * A colour expression: a role (`surface`), a role over another (`shell-hover
- * over shell-dark`), or a meaning's wash over a ground (`income wash over
+ * over shell-mid`), or a meaning's wash over a ground (`income wash over
  * surface`, `income strong over page`).
  */
 function resolve(expr: string, cw: string, mode: Mode): RGBA {
@@ -230,21 +230,24 @@ export const PAIRS: Pair[] = [
   { fg: "text", bg: "neutral-soft" },
   { fg: "brand-text", bg: "brand-soft" },
 
-  // The shell: sidebar, top bar, footer. One gradient of three stops, so every
-  // pair is checked at each stop and under the hover and current-item layers.
-  // Every page in a menu group wears the shell in that group's colour (owner's «Γ», 2026-12-10), so
-  // the same pairs hold on its three stops too.
-  ...["", "standing-", "daily-", "plan-", "holdings-"].flatMap((g) => [`shell-${g}dark`, `shell-${g}mid`, `shell-${g}light`]).flatMap((end) => [
-    { fg: "shell-text", bg: end },
-    { fg: "shell-text-2", bg: end },
-    { fg: "shell-text", bg: `shell-hover over ${end}` },
-    { fg: "shell-text-2", bg: `shell-hover over ${end}` },
-    { fg: "shell-on-current", bg: `shell-current over ${end}` },
+  // The shell: sidebar, top bar, footer — one colour, checked raw and under the hover and
+  // current-item layers. Every page in a menu group wears the shell in that group's colour
+  // (owner's «Γ», «Ζωντανό», 2026-12-10): its lettering is held to AA there, as he chose a
+  // colour that shows over the 8:1 that left it all but black.
+  ...["shell-mid", ...["standing", "daily", "plan", "holdings"].flatMap((g) => [`shell-${g}-day`, `shell-${g}-night`])].flatMap((end) => {
+    const lettering = end === "shell-mid" ? {} : { min: 4.5, why: "the shell in a menu group's colour: AA, the owner's «Ζωντανό» (2026-12-10)" };
+    return [
+    { fg: "shell-text", bg: end, ...lettering },
+    { fg: "shell-text-2", bg: end, ...lettering },
+    { fg: "shell-text", bg: `shell-hover over ${end}`, ...lettering },
+    { fg: "shell-text-2", bg: `shell-hover over ${end}`, ...lettering },
+    { fg: "shell-on-current", bg: `shell-current over ${end}`, ...lettering },
     { fg: "shell-accent", bg: end, min: 3, why: "the mark beside the current item and its icon: a shape, not lettering" },
     { fg: "shell-focus", bg: end, min: 3, why: "a focus ring is a boundary: 3:1 is the WCAG floor for one" },
     // The menu's group colours (owner's «Γ», 2026-12-09): marks and icons, never lettering.
     ...["standing", "daily", "plan", "holdings"].map((group) => ({ fg: `nav-group-${group}`, bg: end, min: 3, why: "a group's marker, icons and current edge: shapes, not lettering" })),
-  ]),
+    ];
+  }),
   { fg: "shell-on-logo", bg: "shell-logo" },
   // The shell's «due» badge is the dark mode's one red, so it is held to AA.
   { fg: "shell-on-badge", bg: "shell-badge", min: 4.5, why: OWNER },
@@ -329,7 +332,7 @@ export const REQUIRED_ROLES = [
   "text", "text-2", "border", "border-soft",
   "brand", "brand-hover", "brand-active", "on-brand", "brand-text", "brand-soft", "on-brand-soft", "brand-edge",
   "link", "link-hover", "focus", "neutral-soft", "on-neutral-soft",
-  "shell-dark", "shell-mid", "shell-light", "shell-text", "shell-text-2", "shell-rule", "shell-hover", "shell-current", "shell-on-current",
+  "shell-mid", ...["standing", "daily", "plan", "holdings"].flatMap((g) => [`shell-${g}-day`, `shell-${g}-night`]), "shell-text", "shell-text-2", "shell-rule", "shell-hover", "shell-current", "shell-on-current",
   "shell-accent", "shell-focus", "shell-logo", "shell-on-logo", "shell-badge", "shell-on-badge", "shell-badge-warn", "shell-on-badge-warn",
   "fab-dark", "fab-light", "on-fab",
 ]; // prettier-ignore
@@ -501,18 +504,11 @@ describe("the brand and the meanings", () => {
   });
 });
 
-// ─── The shell runs dark to light ─────────────────────────────────────────────
+// ─── The «+» runs dark to light ───────────────────────────────────────────────
 // Every decorative gradient starts dark at the top left and ends light at the
-// bottom right, in every colourway and mode. The shell's three stops are named
-// for it; this keeps the names honest. The «+» is drawn the same way.
+// bottom right, in every colourway and mode. (The shell is one colour now.)
 
-describe("the shell gradient", () => {
-  it.each(COLOURWAYS.flatMap((cw) => MODES.map((m) => [cw, m] as const)))("%s / %s: dark, then mid, then light", (cw, mode) => {
-    const [dark, mid, light] = ["shell-dark", "shell-mid", "shell-light"].map((r) => luminance(resolve(r, cw, mode)));
-    expect(dark).toBeLessThan(mid);
-    expect(mid).toBeLessThan(light);
-  });
-
+describe("the «+» gradient", () => {
   it.each(COLOURWAYS.flatMap((cw) => MODES.map((m) => [cw, m] as const)))("%s / %s: the «+» runs dark to light too", (cw, mode) => {
     expect(luminance(resolve("fab-dark", cw, mode))).toBeLessThan(luminance(resolve("fab-light", cw, mode)));
   });
@@ -526,11 +522,12 @@ describe("the shell gradient", () => {
 // for a control's boundary.
 
 describe("the floating «+»", () => {
-  const SHELL_STOPS = ["shell-dark", "shell-mid", "shell-light"];
+  // The footer: the colourway's shell, or a menu group's — its day colour by day, its night one at night.
+  const shellStops = (mode: Mode) => ["shell-mid", ...["standing", "daily", "plan", "holdings"].map((g) => `shell-${g}-${mode === "light" ? "day" : "night"}`)];
   const fill = (cw: string, mode: Mode, bg: string) => Math.min(...["fab-dark", "fab-light"].map((end) => ratio(resolve(end, cw, mode), resolve(bg, cw, mode))));
 
   it.each(COLOURWAYS.flatMap((cw) => MODES.map((m) => [cw, m] as const)))("%s / %s: stands off the footer", (cw, mode) => {
-    const blurred = SHELL_STOPS.filter((stop) => Math.max(fill(cw, mode, stop), ratio(resolve("page", cw, mode), resolve(stop, cw, mode))) < 3);
+    const blurred = shellStops(mode).filter((stop) => Math.max(fill(cw, mode, stop), ratio(resolve("page", cw, mode), resolve(stop, cw, mode))) < 3);
     expect(blurred).toEqual([]);
   });
 
@@ -545,7 +542,7 @@ describe("the floating «+»", () => {
     const focus = resolve("focus", cw, mode);
     const page = resolve("page", cw, mode);
     expect(ratio(focus, page)).toBeGreaterThanOrEqual(3);
-    const lost = SHELL_STOPS.filter((stop) => Math.max(ratio(page, resolve(stop, cw, mode)), ratio(focus, resolve(stop, cw, mode))) < 3);
+    const lost = shellStops(mode).filter((stop) => Math.max(ratio(page, resolve(stop, cw, mode)), ratio(focus, resolve(stop, cw, mode))) < 3);
     expect(lost).toEqual([]);
   });
 });

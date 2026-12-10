@@ -178,12 +178,12 @@ describe("the colourway", () => {
 
   // The phone's own bar takes the shell's top-left colour — its dark end — so
   // the bar and the frame under it read as one.
-  it("gives the phone's bar the shell's dark end", () => {
+  it("gives the phone's bar the shell's colour", () => {
     fakeColourScheme(false);
     const meta = document.createElement("meta");
     meta.name = "theme-color";
     document.head.append(meta);
-    document.documentElement.style.setProperty("--shell-dark", "#123456");
+    document.documentElement.style.setProperty("--shell-mid", "#123456");
     try {
       render(
         <ThemeProvider>
@@ -192,7 +192,7 @@ describe("the colourway", () => {
       );
       expect(meta.getAttribute("content")).toBe("#123456");
     } finally {
-      document.documentElement.style.removeProperty("--shell-dark");
+      document.documentElement.style.removeProperty("--shell-mid");
       meta.remove();
     }
   });
