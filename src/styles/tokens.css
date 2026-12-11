@@ -282,12 +282,12 @@
      puts the one for the mode in `--shell-mid` (end of file). */
   --shell-standing-day: #1e63b6;
   --shell-standing-night: #154783;
-  --shell-daily-day: #12714b;
-  --shell-daily-night: #0d5136;
+  --shell-daily-day: #0f5e3f;
+  --shell-daily-night: #0b442d;
   --shell-plan-day: #7d5e14;
   --shell-plan-night: #5a440f;
-  --shell-holdings-day: #a11fc1;
-  --shell-holdings-night: #74178b;
+  --shell-holdings-day: #622499;
+  --shell-holdings-night: #471a6e;
 }
 
 :root[data-nav-style="blue"][data-bs-theme="dark"],
@@ -363,12 +363,12 @@
   /* The shell in the page's group's colour — see the blue colourway. */
   --shell-standing-day: #1e63b6;
   --shell-standing-night: #154783;
-  --shell-daily-day: #12714b;
-  --shell-daily-night: #0d5136;
+  --shell-daily-day: #0f5e3f;
+  --shell-daily-night: #0b442d;
   --shell-plan-day: #7d5e14;
   --shell-plan-night: #5a440f;
-  --shell-holdings-day: #a11fc1;
-  --shell-holdings-night: #74178b;
+  --shell-holdings-day: #622499;
+  --shell-holdings-night: #471a6e;
 }
 
 /* ══ gold — Μαύρο & χρυσό ═════════════════════════════════════════════════════
@@ -454,8 +454,8 @@
   /* The shell in the page's group's colour — see the blue colourway. */
   --shell-standing-day: #3664a3;
   --shell-standing-night: #274875;
-  --shell-daily-day: #257052;
-  --shell-daily-night: #1b513b;
+  --shell-daily-day: #1f5c43;
+  --shell-daily-night: #164230;
   --shell-plan-day: #785f28;
   --shell-plan-night: #56441d;
   --shell-holdings-day: #aa3978;
@@ -530,8 +530,8 @@
   /* The shell in the page's group's colour — see the blue colourway. */
   --shell-standing-day: #3664a3;
   --shell-standing-night: #274875;
-  --shell-daily-day: #257052;
-  --shell-daily-night: #1b513b;
+  --shell-daily-day: #1f5c43;
+  --shell-daily-night: #164230;
   --shell-plan-day: #785f28;
   --shell-plan-night: #56441d;
   --shell-holdings-day: #aa3978;

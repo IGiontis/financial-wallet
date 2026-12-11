@@ -2848,7 +2848,18 @@
     "makingPdf": "Preparing…",
     "savePdf": "Save PDF",
     "pdfFailed": "The PDF could not be made. Try again.",
-    "pageOf": "Page {{page}} of {{total}}"
+    "pageOf": "Page {{page}} of {{total}}",
+    "tabPersonal": "Personal",
+    "tabBusiness": "Business",
+    "businessTitle": "Business statement",
+    "line": "Line",
+    "closings": "Closings",
+    "days": "Days closed",
+    "incomeByLine": "Income by line",
+    "expensesByLine": "Expenses by line",
+    "businessEmpty": "No day was closed in this period.",
+    "unknownLine": "A deleted line",
+    "unnamedExpense": "Other expense"
   },
   "accounts": {
     "reviewHasNow": "Has {{amount}} now",

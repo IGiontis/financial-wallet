@@ -2848,7 +2848,18 @@
     "makingPdf": "Ετοιμάζεται…",
     "savePdf": "Αποθήκευση PDF",
     "pdfFailed": "Δεν φτιάχτηκε το PDF. Δοκίμασε ξανά.",
-    "pageOf": "Σελίδα {{page}} από {{total}}"
+    "pageOf": "Σελίδα {{page}} από {{total}}",
+    "tabPersonal": "Προσωπικά",
+    "tabBusiness": "Δουλειά",
+    "businessTitle": "Κατάσταση δουλειάς",
+    "line": "Γραμμή",
+    "closings": "Κλεισίματα",
+    "days": "Ημέρες με κλείσιμο",
+    "incomeByLine": "Έσοδα ανά γραμμή",
+    "expensesByLine": "Έξοδα ανά γραμμή",
+    "businessEmpty": "Δεν έκλεισε καμία μέρα σε αυτή την περίοδο.",
+    "unknownLine": "Γραμμή που διαγράφηκε",
+    "unnamedExpense": "Άλλο έξοδο"
   },
   "accounts": {
     "reviewHasNow": "Έχει τώρα {{amount}}",

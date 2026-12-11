@@ -81,6 +81,7 @@ Calendar are ONE entry each; their pages are the header's tabs (`features/layout
 | `/business/manage` | `BusinessPage view="manage"` (same file) — «Οι δουλειές μου» | `business` | Daily › Business › My businesses | — |
 | `/business/new` | `NewClosingPage` (`features/business/NewClosingPage.tsx`, re-exported by `BusinessPage.tsx`) — «Νέο κλείσιμο» | `business` | Daily › Business › New closing | — |
 | `/statement` | `StatementPage` (`features/statement/StatementPage.tsx`) — «Κατάσταση λογαριασμού» (R17) | `statement` | — (Settings › Data › «Άνοιγμα κατάστασης»; «‹ Πίσω» back there) | `?from=YYYY-MM&to=YYYY-MM` (one year, months only; absent = this year whole) |
+| `/statement/business` | `StatementPage kind="business"` — its «Δουλειά» tab, the closings' statement (owner's «Α», 2026-12-11); only with «Δουλειά» on, else to `/statement` | `statement` | — (the tab «Δουλειά» of `/statement`) | `?from&to` as above, `?business=<id>` (one business; absent = all) |
 | `/settings` | `<Navigate to="profile">` | — | `settingsItem` (own item below the groups) + Topbar menu | — |
 | `/settings/:tab` | `SettingsPage` (`features/settings/pages/SettingsPage.tsx`) | `settings` | same | `:tab` = `profile` \| `preferences` \| `data` \| `account` (`features/settings/settingsTabs.ts`); unknown → profile |
 | `*` | `NotFoundPage` (`features/errors/NotFoundPage.tsx`) | eager | — | `ErrorBoundary` is the `errorElement` of `/` and of every top-level route (sign-in, legal, the session gate) |
@@ -134,7 +135,7 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 
 ### `business` — «Δουλειά», several businesses, a day's closing each
 - Page `BusinessPage.tsx` — two routes = two views: `main` (`/business`, tabs via `usePageTab`, business picker `?business=` via `GoalPickMenu`, «+» = new closing) and `manage` (`/business/manage`, «Οι δουλειές μου», «+» = new business); `BusinessDialogs` (a business's wizard and delete, shared by both). `NewClosingPage` (`/business/new`, «Νέο κλείσιμο»: `ClosingWizard asPage` with the saved panel, as `/transactions/new`; no business yet → `FirstBusinessInvite`, whose «Νέα δουλειά» opens `BusinessWizard` on the page; once saved, the closing wizard shows). `ClosingWizard` (closing; a dialog, or `asPage`), `BusinessWizard` (a business and its lines; the first income line has no ✕), `BusinessesTab` (the «Οι δουλειές μου» cards, `DeleteBusinessModal`, `FirstBusinessInvite`), `BusinessCalendar`, `BusinessEntryView` (+ `BusinessDeleteModal`), `BusinessListSheet` (the overview's «Μέρες» tile and each «Πού πήγαν τα έξοδα» line opened into their closings, read-only, each row → `BusinessEntryView`). Month header: the shared `MonthNav`.
-- Hook `useBusiness.ts` (`useBusinesses`, closings, save/delete, `useDeleteBusiness`); switched on per account (`useHasAccess`, keys in `businessKeys.ts`).
+- Hook `useBusiness.ts` (`useBusinesses`, closings, save/delete, `useDeleteBusiness`); `useBusinessFilter.ts` (`?business=<id>`, shared with the business statement); switched on per account (`useHasAccess`, keys in `businessKeys.ts`).
 - Firebase `business.ts`; collection `businessEntries` + linked `transactions` (virtual category `BUSINESS_CATEGORY_ID`); businesses on the user doc (`businesses`).
 - Logic `businessSummary.ts` (figures, `personalRecord`, `expenseLineClosings`, `lossDays`), `businessEdit.ts` (a business as the form leaves it, `linesReady`, `INCOME_LINES_MIN`), `businessFormat.ts` (names, signs); tests `businessSummary.test.ts`, `businessEdit.test.ts`, `BusinessWizard.test.tsx`, `NewClosingPage.test.tsx`, `businessRecord.test.ts`, `src/firebase/business.test.ts`, `src/firebase/syncBusiness.test.ts`.
 
@@ -208,7 +209,7 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 - Tests `pages/SettingsPage.test.tsx`, `displayName.test.ts`.
 
 ### `statement` — printable statement
-- `StatementPage.tsx` (route `/statement`, opened by `StatementSection`'s link in Settings › Data; R17 — was a full-screen dialog), `MonthRangePicker.tsx` (the year ‹ › over the shared `MonthRunGrid`); logic `statementUtils.ts` (`monthsRange`, `periodFromParams` / `periodParams`), `statementPdf.ts` (+ tests). Prints only the sheet: the print rules hide whatever does not hold `.sheet` and unfix the shell.
+- `StatementPage.tsx` (route `/statement`, opened by `StatementSection`'s link in Settings › Data; R17 — was a full-screen dialog), `MonthRangePicker.tsx` (the year ‹ › over the shared `MonthRunGrid`); logic `statementUtils.ts` (`monthsRange`, `periodFromParams` / `periodParams`), `businessStatement.ts` (the business side: turnover, expenses, profit by line and month, `buildBusinessStatement`), `statementPdf.ts` (+ tests). The sheet on screen and the PDF draw the same model (`PdfStatement`). Tabs «Προσωπικά · Δουλειά» (link tabs) only with «Δουλειά» on. Prints only the sheet: the print rules hide whatever does not hold `.sheet` and unfix the shell.
 
 ### `tour` — first-run welcome tour of the signed-in app
 - `TourGate.tsx` (mounted in `MainLayout`, `?tour=1` reopens it), `WelcomeTour.tsx`, `tourState.ts`; "seen" flag on the user doc.

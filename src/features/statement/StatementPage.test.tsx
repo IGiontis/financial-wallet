@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import i18n from "../../i18n";
 import { StatementPage } from "./StatementPage";
-import type { Transaction } from "../../shared/types/IndexTypes";
+import type { Business, BusinessEntry, Transaction } from "../../shared/types/IndexTypes";
 
 // R17 (owner's «Α», 2026-12-08): the statement is a page, its period a run of
 // months inside one year, kept in the address as months only.
@@ -21,6 +21,19 @@ vi.mock("../transactions/hooks/useTransactions", () => ({
   useTransactions: () => ({ data: rows }),
   useCategories: () => ({ data: [{ id: "pay", name: "Salary", icon: "💼", type: "income" }, { id: "food", name: "Groceries", icon: "🛒", type: "expense" }] }),
 }));
+// The business side (owner's «Α», 2026-12-11). October: the pharmacy takes in 100 and pays 40;
+// November: the market takes in 50 and pays 5. Both: 150 in, 45 out, +105 over two days.
+const business = vi.hoisted(() => ({ access: "off" as "on" | "off" | "unknown" }));
+const BUSINESSES: Business[] = [
+  { id: "b-ph", name: "Pharmacy", incomeLines: [{ id: "till", name: "Till" }], expenseLines: [{ id: "stock", name: "Stock" }] },
+  { id: "b-mk", name: "Market", incomeLines: [{ id: "sales", name: "Sales" }], expenseLines: [{ id: "stall", name: "Stall" }] },
+];
+const closing = (businessId: string, date: Date, income: [string, number], expense: [string, number]) =>
+  ({ id: `c-${businessId}-${date.getMonth()}`, userId: "u", businessId, date, incomes: [{ lineId: income[0], amount: income[1] }], expenses: [{ lineId: expense[0], amount: expense[1] }], lineIds: [income[0], expense[0]], createdAt: date, updatedAt: date }) as unknown as BusinessEntry;
+const ENTRIES = [closing("b-ph", new Date(2026, 9, 5), ["till", 100], ["stock", 40]), closing("b-mk", new Date(2026, 10, 7), ["sales", 50], ["stall", 5])];
+vi.mock("../business/useBusiness", () => ({ useBusinessEntries: () => ({ data: ENTRIES }), useBusinesses: () => [BUSINESSES, () => undefined] }));
+vi.mock("../../shared/hooks/useHasAccess", () => ({ useAccessState: () => business.access }));
+vi.mock("../../shared/hooks/useWorkspaceSetting", () => ({ useWorkspaceMissing: () => false }));
 vi.mock("../../shared/hooks/useCurrencyConverter", () => ({ useCurrencyConverter: () => ({ format: (v: number) => `€${v.toFixed(2)}` }) }));
 
 const Where = () => <p data-testid="where">{useLocation().pathname + useLocation().search}</p>;
@@ -30,6 +43,7 @@ const open = (at: string) =>
     <MemoryRouter initialEntries={[at]}>
       <Routes>
         <Route path="/statement" element={<StatementPage />} />
+        <Route path="/statement/business" element={<StatementPage kind="business" />} />
       </Routes>
       <Where />
     </MemoryRouter>,
@@ -82,5 +96,57 @@ describe("the statement page", () => {
     expect(screen.getByRole("button", { name: "Mar" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Apr" })).toBeDisabled();
     vi.setSystemTime(NOW);
+  });
+});
+
+describe("the business side", () => {
+  afterAll(() => {
+    business.access = "off";
+  });
+
+  it("has no tabs for an account without «Δουλειά», and its address goes to the personal one", () => {
+    business.access = "off";
+    open("/statement/business?from=2026-10&to=2026-11");
+    expect(screen.queryByRole("link", { name: "Business" })).toBeNull();
+    expect(screen.getByTestId("where")).toHaveTextContent("/statement?from=2026-10&to=2026-11");
+  });
+
+  it("with it on: two tabs, each keeping the period", () => {
+    business.access = "on";
+    open("/statement?from=2026-10&to=2026-11");
+    expect(screen.getByRole("link", { name: "Personal" })).toHaveAttribute("href", "/statement?from=2026-10&to=2026-11");
+    expect(screen.getByRole("link", { name: "Business" })).toHaveAttribute("href", "/statement/business?from=2026-10&to=2026-11");
+  });
+
+  it("adds up every business: turnover, expenses, profit and the days closed", () => {
+    business.access = "on";
+    open("/statement/business?from=2026-10&to=2026-11");
+    expect(screen.getByText(/Business statement — All businesses · Oct – Nov 2026/, { selector: "p" })).toBeInTheDocument();
+    // By hand: 100 + 50 = 150 in; 40 + 5 = 45 out; +105.
+    expect(screen.getAllByText("€150.00").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("€45.00").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("+€105.00").length).toBeGreaterThan(0);
+    // With more than one business, each line says whose it is.
+    expect(screen.getByText("Till · Pharmacy")).toBeInTheDocument();
+    // Two months: the month table, October +60 and November +45, adding back to +105.
+    expect(screen.getByText("+€60.00")).toBeInTheDocument();
+    expect(screen.getByText("+€45.00")).toBeInTheDocument();
+  });
+
+  it("one business, picked in the address: only its closings", () => {
+    business.access = "on";
+    open("/statement/business?from=2026-10&to=2026-11&business=b-ph");
+    expect(screen.getByText(/Business statement — Pharmacy · Oct – Nov 2026/, { selector: "p" })).toBeInTheDocument();
+    // 100 in, 40 out, +60; the market's 50 left out.
+    expect(screen.getAllByText("€100.00").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("+€60.00").length).toBeGreaterThan(0);
+    expect(screen.queryByText("€50.00")).toBeNull();
+    expect(screen.getByText("Till")).toBeInTheDocument();
+  });
+
+  it("a period with no closing says so", () => {
+    business.access = "on";
+    open("/statement/business?from=2026-01&to=2026-03");
+    expect(screen.getByText("No day was closed in this period.")).toBeInTheDocument();
   });
 });

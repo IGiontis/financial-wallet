@@ -531,6 +531,12 @@ this file disagree, ask him — one of them is a bug.
   How the months are picked (2026-12-08, Α of three): the year with ‹ ›, its twelve months in a grid — first tap starts
   the run, second ends it, «Όλο το έτος» takes all; months still to come can't be tapped. The address holds months only
   (`/statement?from=2026-01&to=2026-04`). Rejected: Β two «Από / Έως» lists, Γ ready quarters/halves + «Άλλο…».
+  **A business statement too** (owner, 2026-12-11: «αν κάποιος έχει … δουλειές … να μπορεί να βγάλει κατάσταση και
+  εκεί»; picked «Α» of three): the same page with two tabs, «Προσωπικά · Δουλειά» (`/statement/business`), the second
+  only with «Δουλειά» on; one button in Settings › Data as before. The same months; one business or all
+  (`?business=`, as on «Δουλειά»); Τζίρος / Έξοδα / Κέρδος and the days closed, then incomes by line, expenses by
+  line, the months. It adds no personal figure: the personal statement keeps «🏪 Δουλειά» as the days' net.
+  Rejected: Β a second button and page, Γ a button on «Δουλειά».
 - **[actions:wait-for-data] Nothing that acts on the account's data opens before that data has come** (owner,
   2026-12-08, R51 — «πριν καν φορτώσουν πράγματα δεν πρέπει να τον αφήσουμε να κάνει actions … αφού δεν έχουμε data
   πρέπει να είναι disabled»). The floating «+» (and the app icon's shortcut), every page's «+», the account menu with
@@ -565,7 +571,8 @@ this file disagree, ask him — one of them is a bug.
   group's hue «Ζωντανό» (`--shell-<group>-day`): first held to the app's 8:1 it was all but black and he could not see
   it, so the shell's lettering on a group colour is held to AA (≥ 4.5:1, under hover and the current item too) and its
   icons, markers and focus to 3:1 (`contrast.test.ts`). At night a little deeper (`-night`, «το dark λίγο πιο
-  σκούρα»). The menu's icon chips sit on a dark veil under their tint, so they show on any group colour (on the purple
+  σκούρα»). By day the purple is a true violet and the green deeper (2026-12-11: «το μωβ στο ανοιχτό είναι full
+  ροζ, το θέλω πιο μωβ … πιο σκούρο, και το πράσινο»). The menu's icon chips sit on a dark veil under their tint, so they show on any group colour (on the purple
   one the bare tint vanished). Going to another
   group, the new colour spreads as a ring from the tap (from the left edge with no tap), the colours blending across
   its edge, 650ms — for everyone, reduced motion included: nothing moves, only the colour changes, and his own laptop

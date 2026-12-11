@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { Button, Card, CardBody } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { Navigate, useSearchParams } from "react-router-dom";
@@ -33,6 +33,7 @@ import BusinessWizard from "./BusinessWizard";
 import { BusinessDeleteModal, BusinessEntryView } from "./BusinessEntryView";
 import { BusinessesTab, DeleteBusinessModal, FirstBusinessInvite } from "./BusinessesTab";
 import { BUSINESSES_KEY, BUSINESSES_MAX } from "./businessKeys";
+import { useBusinessFilter } from "./useBusinessFilter";
 import { PageWaiting } from "../../shared/components/PageWaiting";
 import { noAnswerYet, usePageLoad } from "../../shared/hooks/usePageLoad";
 import { useWorkspaceMissing } from "../../shared/hooks/useWorkspaceSetting";
@@ -122,27 +123,6 @@ function BusinessWaiting() {
       <PageWaiting />
     </PageShell>
   );
-}
-
-/** Which business the page shows — `?business=<id>`, absent (or no longer there) = all of them. Replaced, not pushed. */
-function useBusinessFilter(businesses: readonly Business[]): [string | undefined, (id: string | undefined) => void] {
-  const [params, setParams] = useSearchParams();
-  const asked = params.get("business") ?? undefined;
-  const id = asked && businesses.some((b) => b.id === asked) ? asked : undefined;
-  const choose = useCallback(
-    (next: string | undefined) =>
-      setParams(
-        (prev) => {
-          const p = new URLSearchParams(prev);
-          if (next) p.set("business", next);
-          else p.delete("business");
-          return p;
-        },
-        { replace: true },
-      ),
-    [setParams],
-  );
-  return [id, choose];
 }
 
 function BusinessScreen() {

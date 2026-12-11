@@ -213,7 +213,7 @@ reasons are in `docs/DECISIONS.md`.
   taken off a business while closings name it stays there as `removed: true` (names the old
   amounts, not offered in new closings).
 - Writers: `saveClosing`, `deleteClosing`, `deleteBusinessRecords` (`src/firebase/business.ts`).
-- Read: `syncedList("businessEntries")`, only when the page opens; `useBusinessEntries`
+- Read: `syncedList("businessEntries")`, only when the page opens — «Δουλειά», or the statement's «Δουλειά» tab; `useBusinessEntries`
   (`src/features/business/useBusiness.ts`), key `["businessEntries", uid]`.
 - Query: `userId == + businessId ==` from the server (business delete). Equality-only →
   automatic indexes.

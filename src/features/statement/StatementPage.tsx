@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { Alert, Button } from "reactstrap";
-import { useSearchParams } from "react-router-dom";
+import { Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { FiDownload, FiPrinter } from "react-icons/fi";
+import { FiBriefcase, FiDownload, FiPrinter } from "react-icons/fi";
 
 import { useCategories, useTransactions } from "../transactions/hooks/useTransactions";
 import { SkeletonHeading, SkeletonRows } from "../../shared/components/Skeletons";
@@ -13,6 +13,15 @@ import { categoryLabel } from "../../shared/utils/categories";
 import { formatMonthName, dateFormat } from "../../shared/utils/dates";
 import { buildStatement, monthsRange, periodFromParams, periodParams, yearsWithRecords, type StatementLine, type StatementPeriod } from "./statementUtils";
 import { MonthRangePicker } from "./MonthRangePicker";
+import { buildBusinessStatement, yearsWithClosings, type BusinessStatementLine } from "./businessStatement";
+import { useBusinessEntries, useBusinesses } from "../business/useBusiness";
+import { useBusinessFilter } from "../business/useBusinessFilter";
+import { businessOf } from "../business/businessFormat";
+import { BUSINESSES_KEY } from "../business/businessKeys";
+import { GoalPickMenu } from "../budget/components/GoalPickMenu";
+import { PageTabs } from "../../shared/components/PageTabs";
+import { useAccessState } from "../../shared/hooks/useHasAccess";
+import { useWorkspaceMissing } from "../../shared/hooks/useWorkspaceSetting";
 import { PageShell } from "../../shared/components/PageShell";
 import { PageHeader } from "../../shared/components/PageHeader";
 import { settingsTabPath } from "../settings/settingsTabs";
@@ -75,32 +84,53 @@ type PdfState = { phase: "idle" } | { phase: "making" } | { phase: "ready"; blob
  * What that leaves to do is the part that actually matters: making the printed
  * page a document rather than a photograph of a screen.
  */
-export function StatementPage() {
+export function StatementPage({ kind = "personal" }: { kind?: "personal" | "business" }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
   const { format: formatCurrency } = useCurrencyConverter();
+  const isBusiness = kind === "business";
+  // The «Δουλειά» tab is there only for an account that has the page switched on
+  // (owner's «Α», 2026-12-11); its address, asked for with it off, goes to «Προσωπικά».
+  const businessAccess = useAccessState("business");
+  const { search } = useLocation();
 
   // Without a loading gate this dialog printed a complete, well-formed statement
   // with nothing in it — and a statement that says "no records" is a claim, not
   // a placeholder. Whoever read it in that second read a wrong document. Gated
   // on the records having come (a failed read too — `isLoading` was not), the
   // skeleton for a few seconds, then a quiet line (`usePageLoad`); nothing to
-  // print or save until then.
+  // print or save until then. The business side waits for its closings and
+  // for the businesses that name their lines.
   const transactionsQuery = useTransactions();
   const { data: transactions = [] } = transactionsQuery;
-  const load = usePageLoad(noAnswerYet(transactionsQuery));
+  const entriesQuery = useBusinessEntries();
+  const entries = useMemo(() => entriesQuery.data ?? [], [entriesQuery.data]);
+  const [businesses] = useBusinesses();
+  const businessesMissing = useWorkspaceMissing(BUSINESSES_KEY);
+  const load = usePageLoad(isBusiness ? businessAccess === "unknown" || (businessAccess === "on" && (noAnswerYet(entriesQuery) || businessesMissing)) : noAnswerYet(transactionsQuery));
   const isLoading = load !== "ready";
   const { data: categories = [] } = useCategories();
+  const [businessId, setBusinessId] = useBusinessFilter(businesses);
+  const chosen = businessOf(businesses, businessId);
 
   const [now] = useState(() => new Date());
-  const years = useMemo(() => yearsWithRecords(transactions, now), [transactions, now]);
+  const years = useMemo(() => (isBusiness ? yearsWithClosings(entries, now) : yearsWithRecords(transactions, now)), [isBusiness, entries, transactions, now]);
   // The period the address asks for; without one, this year whole (or the
   // newest year with records, before any this year).
   const [params, setParams] = useSearchParams();
   const fallbackYear = years.includes(now.getFullYear()) || years.length === 0 ? now.getFullYear() : years[0];
   const period: StatementPeriod = periodFromParams(params) ?? { year: fallbackYear, from: 0, to: 11 };
   const { year, from: fromMonth, to: toMonth } = period;
-  const setPeriod = (next: StatementPeriod) => setParams(periodParams(next), { replace: true });
+  // Only the months change: whatever else the address holds (the business) stays.
+  const setPeriod = (next: StatementPeriod) =>
+    setParams(
+      (prev) => {
+        const p = new URLSearchParams(prev);
+        for (const [key, value] of Object.entries(periodParams(next))) p.set(key, value);
+        return p;
+      },
+      { replace: true },
+    );
   const whole = fromMonth === 0 && toMonth === 11;
 
   // The print rules key off this rather than off a selector guess, so nothing
@@ -123,6 +153,10 @@ export function StatementPage() {
 
   const range = useMemo(() => monthsRange(year, fromMonth, toMonth), [year, fromMonth, toMonth]);
   const statement = useMemo(() => buildStatement(transactions, range.from, range.to, nameFor), [transactions, range, nameFor]);
+  const ledger = useMemo(
+    () => buildBusinessStatement(entries, businesses, range.from, range.to, businessId, { unknownLine: t("statement.unknownLine"), unnamed: t("statement.unnamedExpense"), unknownBusiness: t("business.unknownBusiness") }),
+    [entries, businesses, range, businessId, t],
+  );
 
   // Named on their own in the picker and before the year in the title, so the
   // stand-alone form: "Μάρτιος 2026", never "Μαρτίου 2026".
@@ -131,16 +165,18 @@ export function StatementPage() {
   const shortMonth = dateFormat("monthShort", lang);
   const generatedAt = useMemo(() => dateFormat("dayLongYear", lang).format(now), [lang, now]);
   const periodLabel = whole ? String(year) : fromMonth === toMonth ? `${monthNames[fromMonth]} ${year}` : `${shortMonth.format(new Date(year, fromMonth, 1))} – ${shortMonth.format(new Date(year, toMonth, 1))} ${year}`;
+  const heading = isBusiness ? `${t("statement.businessTitle")} — ${chosen ? `${chosen.name} · ` : businesses.length > 1 ? `${t("business.allBusinesses")} · ` : ""}${periodLabel}` : `${t("statement.title")} — ${periodLabel}`;
 
   const percent = useMemo(() => new Intl.NumberFormat(lang, { style: "percent", maximumFractionDigits: 0 }), [lang]);
   const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${formatCurrency(Math.abs(n))}`;
+  const netTone = (n: number) => (n < 0 ? ("expense" as const) : ("income" as const));
 
   // ── The file ──
   const monthTag = (m: number) => `${year}-${String(m + 1).padStart(2, "0")}`;
-  const fileName = `MyFiWallet-${whole ? year : fromMonth === toMonth ? monthTag(fromMonth) : `${monthTag(fromMonth)}_${monthTag(toMonth)}`}.pdf`;
+  const fileName = `MyFiWallet-${isBusiness ? "business-" : ""}${whole ? year : fromMonth === toMonth ? monthTag(fromMonth) : `${monthTag(fromMonth)}_${monthTag(toMonth)}`}.pdf`;
 
-  /** The same figures as the sheet on screen, as words the file draws. */
-  const pdfModel = (): PdfStatement => {
+  /** The personal statement, as the words both the sheet and the file draw. */
+  const personalModel = (): PdfStatement => {
     const lineTable = (title: string, lines: StatementLine[], total: number, tone: "income" | "expense"): PdfTable => ({
       title,
       columns: [t("common.category"), t("statement.entries"), t("common.amount"), t("statement.share")],
@@ -152,8 +188,9 @@ export function StatementPage() {
     const tables: PdfTable[] = [];
     if (statement.expenseLines.length) tables.push(lineTable(t("statement.expensesByCategory"), statement.expenseLines, statement.expenses, "expense"));
     if (statement.incomeLines.length) tables.push(lineTable(t("statement.incomeByCategory"), statement.incomeLines, statement.income, "income"));
+    // One row is the period itself restated, which the summary above already
+    // says — so the month table only earns its place with more than one month.
     if (statement.months.length > 1) {
-      const netTone = (n: number) => (n < 0 ? ("expense" as const) : ("income" as const));
       tables.push({
         title: t("statement.byMonth"),
         columns: [t("statement.month"), t("transactions.income"), t("transactions.expense"), t("statement.net")],
@@ -165,12 +202,12 @@ export function StatementPage() {
     }
     return {
       brand: "MyFiWallet",
-      heading: `${t("statement.title")} — ${periodLabel}`,
+      heading,
       generated: t("statement.generated", { date: generatedAt }),
       summary: [
         { label: t("transactions.income"), value: { text: formatCurrency(statement.income), tone: "income" } },
         { label: t("transactions.expense"), value: { text: formatCurrency(statement.expenses), tone: "expense" } },
-        { label: t("statement.net"), value: { text: signed(statement.net), tone: statement.net < 0 ? "expense" : "income" } },
+        { label: t("statement.net"), value: { text: signed(statement.net), tone: netTone(statement.net) } },
       ],
       tables,
       empty: statement.count === 0 ? t("statement.empty") : undefined,
@@ -178,11 +215,52 @@ export function StatementPage() {
     };
   };
 
+  /** The business statement (owner's «Α», 2026-12-11): turnover, expenses, profit; by line; by month. */
+  const businessModel = (): PdfStatement => {
+    const lineTable = (title: string, lines: BusinessStatementLine[], total: number, tone: "income" | "expense"): PdfTable => ({
+      title,
+      columns: [t("statement.line"), t("statement.closings"), t("common.amount"), t("statement.share")],
+      rows: [
+        ...lines.map((line) => ({ cells: [{ text: line.business ? `${line.label} · ${line.business}` : line.label }, { text: String(line.count) }, { text: formatCurrency(line.amount), tone }, { text: percent.format(line.share) }] })),
+        { total: true, cells: [{ text: t("common.total") }, { text: "" }, { text: formatCurrency(total), tone }, { text: "" }] },
+      ],
+    });
+    const tables: PdfTable[] = [];
+    if (ledger.incomeLines.length) tables.push(lineTable(t("statement.incomeByLine"), ledger.incomeLines, ledger.turnover, "income"));
+    if (ledger.expenseLines.length) tables.push(lineTable(t("statement.expensesByLine"), ledger.expenseLines, ledger.expenses, "expense"));
+    if (ledger.months.length > 1) {
+      tables.push({
+        title: t("statement.byMonth"),
+        columns: [t("statement.month"), t("business.turnover"), t("business.expenses"), t("business.profit")],
+        rows: [
+          ...ledger.months.map((m) => ({ cells: [{ text: shortMonth.format(m.start) }, { text: formatCurrency(m.turnover) }, { text: formatCurrency(m.expenses) }, { text: signed(m.profit), tone: netTone(m.profit) }] })),
+          { total: true, cells: [{ text: t("common.total") }, { text: formatCurrency(ledger.turnover) }, { text: formatCurrency(ledger.expenses) }, { text: signed(ledger.profit), tone: netTone(ledger.profit) }] },
+        ],
+      });
+    }
+    return {
+      brand: "MyFiWallet",
+      heading,
+      generated: t("statement.generated", { date: generatedAt }),
+      summary: [
+        { label: t("business.turnover"), value: { text: formatCurrency(ledger.turnover), tone: "income" } },
+        { label: t("business.expenses"), value: { text: formatCurrency(ledger.expenses), tone: "expense" } },
+        { label: ledger.profit < 0 ? t("business.loss") : t("business.profit"), value: { text: signed(ledger.profit), tone: netTone(ledger.profit) } },
+        { label: t("statement.days"), value: { text: String(ledger.days) } },
+      ],
+      tables,
+      empty: ledger.days === 0 ? t("statement.businessEmpty") : undefined,
+      pageLabel: (page, total) => t("statement.pageOf", { page, total }),
+    };
+  };
+
+  const model = isBusiness ? businessModel() : personalModel();
+
   /** Hands a made file over; a share sheet that wants a fresh tap gets a button for it. */
   const hand = async (blob: Blob) => {
     const { deliverPdf } = await import("./statementPdf");
     try {
-      await deliverPdf(blob, fileName, `${t("statement.title")} — ${periodLabel}`);
+      await deliverPdf(blob, fileName, heading);
       setPdf({ phase: "idle" });
     } catch {
       setPdf({ phase: "ready", blob });
@@ -193,57 +271,36 @@ export function StatementPage() {
     setPdf({ phase: "making" });
     try {
       const { buildStatementPdf } = await import("./statementPdf");
-      const blob = await buildStatementPdf(pdfModel());
+      const blob = await buildStatementPdf(model);
       await hand(blob);
     } catch {
       setPdf({ phase: "failed" });
     }
   };
 
-  // A changed period makes a made file stale.
-  useEffect(() => setPdf({ phase: "idle" }), [year, fromMonth, toMonth]);
+  // A changed period, side or business makes a made file stale.
+  useEffect(() => setPdf({ phase: "idle" }), [year, fromMonth, toMonth, kind, businessId]);
 
-  const renderLines = (title: string, lines: StatementLine[], total: number, tone: string) => {
-    if (lines.length === 0) return null;
-    return (
-      <>
-        <h3 className={styles.sectionTitle}>{title}</h3>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th>{t("common.category")}</th>
-              <th className={styles.num}>{t("statement.entries")}</th>
-              <th className={styles.num}>{t("common.amount")}</th>
-              <th className={styles.num}>{t("statement.share")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {lines.map((line) => (
-              <tr key={line.categoryId}>
-                <td>
-                  <span aria-hidden>{line.icon}</span> {line.label}
-                </td>
-                <td className={styles.num}>{line.count}</td>
-                <td className={`${styles.num} ${tone}`}>{formatCurrency(line.amount)}</td>
-                <td className={styles.num}>{percent.format(line.share)}</td>
-              </tr>
-            ))}
-            <tr className={styles.totalRow}>
-              <td>{t("common.total")}</td>
-              <td className={styles.num}>{lines.reduce((n, l) => n + l.count, 0)}</td>
-              <td className={`${styles.num} ${tone}`}>{formatCurrency(total)}</td>
-              <td className={styles.num} />
-            </tr>
-          </tbody>
-        </table>
-      </>
-    );
-  };
+  if (isBusiness && businessAccess === "off") return <Navigate to={`/statement${search}`} replace />;
+
+  const toneClass = (tone?: "income" | "expense") => (tone === "income" ? styles.income : tone === "expense" ? styles.expense : "");
+  // The tabs keep the period; the business is the business side's alone.
+  const periodSearch = `?${new URLSearchParams(periodParams(period)).toString()}`;
 
   return (
     <PageShell>
       <div className={styles.noPrint}>
-        <PageHeader title={t("statement.pageTitle")} subtitle={t("statement.sectionSubtitle")} backTo={settingsTabPath("data")} />
+        <PageHeader title={t("statement.pageTitle")} subtitle={t("statement.sectionSubtitle")} backTo={settingsTabPath("data")}>
+          {businessAccess === "on" && (
+            <PageTabs
+              label={t("statement.pageTitle")}
+              links={[
+                { to: `/statement${periodSearch}`, label: t("statement.tabPersonal") },
+                { to: `/statement/business${periodSearch}`, label: t("statement.tabBusiness") },
+              ]}
+            />
+          )}
+        </PageHeader>
       </div>
       <div>
         {/* Controls are marked rather than merely styled: `.noPrint` is what the
@@ -252,7 +309,17 @@ export function StatementPage() {
         <div className={`${styles.noPrint} d-flex flex-wrap align-items-end gap-2 mb-4`}>
           <MonthRangePicker period={period} years={years} now={now} onChange={setPeriod} />
 
-          <div className="ms-auto d-flex flex-wrap gap-2">
+          <div className="ms-auto d-flex flex-wrap align-items-center gap-2">
+            {/* One business or all of them — only once there is a choice to make, as on «Δουλειά». */}
+            {isBusiness && businesses.length > 1 && (
+              <GoalPickMenu
+                label={t("business.pickerLabel")}
+                value={businessId ?? ALL_BUSINESSES}
+                options={[{ id: ALL_BUSINESSES, label: t("business.allBusinesses") }, ...businesses.map((b) => ({ id: b.id, label: b.name }))]}
+                onChange={(id) => setBusinessId(id === ALL_BUSINESSES ? undefined : id)}
+                icon={FiBriefcase}
+              />
+            )}
             {/* On a phone the file is the way; on a computer, the print
                 dialogue first (real text), the file beside it. */}
             {!pdfFirst && (
@@ -284,11 +351,9 @@ export function StatementPage() {
           <header className={styles.head}>
             <div>
               <p className={styles.brand}>MyFiWallet</p>
-              <p className={styles.period}>
-                {t("statement.title")} — {periodLabel}
-              </p>
+              <p className={styles.period}>{heading}</p>
             </div>
-            <div className={styles.generated}>{t("statement.generated", { date: generatedAt })}</div>
+            <div className={styles.generated}>{model.generated}</div>
           </header>
 
           {load === "waiting" ? (
@@ -302,62 +367,47 @@ export function StatementPage() {
                 <SkeletonRows count={5} icon={false} />
               </div>
             </div>
-          ) : statement.count === 0 ? (
-            <p className={`${styles.emptyNote} mt-3`}>{t("statement.empty")}</p>
+          ) : model.empty ? (
+            <p className={`${styles.emptyNote} mt-3`}>{model.empty}</p>
           ) : (
             <>
+              {/* The sheet draws the same model as the file, so the two can never say different things. */}
               <div className={styles.summary}>
-                <div className={styles.figure}>
-                  <div className={styles.figureLabel}>{t("transactions.income")}</div>
-                  <div className={`${styles.figureValue} ${styles.income}`}>{formatCurrency(statement.income)}</div>
-                </div>
-                <div className={styles.figure}>
-                  <div className={styles.figureLabel}>{t("transactions.expense")}</div>
-                  <div className={`${styles.figureValue} ${styles.expense}`}>{formatCurrency(statement.expenses)}</div>
-                </div>
-                <div className={styles.figure}>
-                  <div className={styles.figureLabel}>{t("statement.net")}</div>
-                  <div className={`${styles.figureValue} ${statement.net < 0 ? styles.expense : styles.income}`}>{signed(statement.net)}</div>
-                </div>
+                {model.summary.map((item) => (
+                  <div key={item.label} className={styles.figure}>
+                    <div className={styles.figureLabel}>{item.label}</div>
+                    <div className={`${styles.figureValue} ${toneClass(item.value.tone)}`}>{item.value.text}</div>
+                  </div>
+                ))}
               </div>
 
-              {renderLines(t("statement.expensesByCategory"), statement.expenseLines, statement.expenses, styles.expense)}
-              {renderLines(t("statement.incomeByCategory"), statement.incomeLines, statement.income, styles.income)}
-
-              {/* One row is the period itself restated, which the summary above
-                  already says — so the month table only earns its place when
-                  there is more than one month to compare. */}
-              {statement.months.length > 1 && (
-                <>
-                  <h3 className={styles.sectionTitle}>{t("statement.byMonth")}</h3>
+              {model.tables.map((table) => (
+                <Fragment key={table.title}>
+                  <h3 className={styles.sectionTitle}>{table.title}</h3>
                   <table className={styles.table}>
                     <thead>
                       <tr>
-                        <th>{t("statement.month")}</th>
-                        <th className={styles.num}>{t("transactions.income")}</th>
-                        <th className={styles.num}>{t("transactions.expense")}</th>
-                        <th className={styles.num}>{t("statement.net")}</th>
+                        {table.columns.map((column, i) => (
+                          <th key={column} className={i > 0 ? styles.num : undefined}>
+                            {column}
+                          </th>
+                        ))}
                       </tr>
                     </thead>
                     <tbody>
-                      {statement.months.map((m) => (
-                        <tr key={m.key}>
-                          <td>{shortMonth.format(m.start)}</td>
-                          <td className={styles.num}>{formatCurrency(m.income)}</td>
-                          <td className={styles.num}>{formatCurrency(m.expenses)}</td>
-                          <td className={`${styles.num} ${m.net < 0 ? styles.expense : styles.income}`}>{signed(m.net)}</td>
+                      {table.rows.map((row, r) => (
+                        <tr key={r} className={row.total ? styles.totalRow : undefined}>
+                          {row.cells.map((cell, i) => (
+                            <td key={i} className={`${i > 0 ? styles.num : ""} ${toneClass(cell.tone)}`}>
+                              {cell.text}
+                            </td>
+                          ))}
                         </tr>
                       ))}
-                      <tr className={styles.totalRow}>
-                        <td>{t("common.total")}</td>
-                        <td className={styles.num}>{formatCurrency(statement.income)}</td>
-                        <td className={styles.num}>{formatCurrency(statement.expenses)}</td>
-                        <td className={`${styles.num} ${statement.net < 0 ? styles.expense : styles.income}`}>{signed(statement.net)}</td>
-                      </tr>
                     </tbody>
                   </table>
-                </>
-              )}
+                </Fragment>
+              ))}
             </>
           )}
         </div>
@@ -365,5 +415,8 @@ export function StatementPage() {
     </PageShell>
   );
 }
+
+/** The «all businesses» choice of the picker — no business has this id. */
+const ALL_BUSINESSES = "__all__";
 
 export default StatementPage;

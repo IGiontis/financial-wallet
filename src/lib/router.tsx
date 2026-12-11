@@ -234,6 +234,15 @@ export const router = createBrowserRouter([
                 ),
               },
               {
+                // Its business side (owner's «Α», 2026-12-11): the tab «Δουλειά», for an account that has the page on.
+                path: "statement/business",
+                element: (
+                  <Suspense fallback={<PageLoader />}>
+                    <StatementPage kind="business" />
+                  </Suspense>
+                ),
+              },
+              {
                 path: "calendar",
                 element: (
                   <Suspense fallback={<PageLoader />}>
