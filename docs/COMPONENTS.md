@@ -21,10 +21,8 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   (`addLabel` + `onAdd`, optional, `addDisabled` greys it), the `h1.h5` `title`, the one-line `subtitle`
   (optional) and an `actions` slot on the right (optional) — plus `backTo` / `backLabel`, the «‹ Πίσω»
   link a record page needs; and, as `children` at the band's FOOT, the page's ONE row of tabs/selectors
-  (`PageTabs`, a `ViewSwitch`, a `DensitySwitch`, a `GoalPickMenu`). A `PageTabs` in here becomes the
-  band's base: it reads the band's context (`src/shared/hooks/useInPageBand.ts`) and draws underlines
-  on the band's bottom edge instead of boxes — a page passes nothing. Any other control keeps its look and
-  its own bottom margin is taken back, so the band's padding is the gap. Not sticky, and it never re-adds
+  (`PageTabs`, a `ViewSwitch`, a `DensitySwitch`, a `GoalPickMenu`). A control's own
+  bottom margin is taken back in here, so the band's padding is the gap. Not sticky, and it never re-adds
   `env(safe-area-inset-top)` (the top bar paints the notch). Phone-first: the «+» keeps its 44px, the
   title wraps (never truncates), the actions drop to their own line before anything is squeezed.
   Reference: `DebtsPage`, `OverviewPage`, `DebtPersonPage` (the back link). Styles:
@@ -64,27 +62,22 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 
 ## Tabs & in-page views
 
-- `src/shared/components/PageTabs.tsx` — THE page tabs, the one tab look on every page: no icons, one row that
-  scrolls sideways with snap when tight, never wraps. Two grounds, decided by where it is drawn — a page
-  passes nothing:
-  - **inside `PageHeader`** (where a page's tabs belong): the band's BASE — an underline row on the band's
-    bottom edge, the chosen one in `--brand-text` over a 2px `--brand` line, the rest `--text-2` on the
-    band's surface, left-aligned at their words' width (owner, 2026-11-24, «option Β»). The lettering is a
-    step up from the boxed tabs — `--fs-lead`, weight 600, 700 on the chosen one — and on a phone the gap
-    between the words narrows (`--space-3`) rather than the words themselves. It asks
-    `useInPageBand()` and marks the strip `data-band`, which is how `PageHeader.module.css` hands it the
-    band's bottom padding so the underlines land on the band's own hairline.
-  - anywhere else: the boxes it has always worn (the chosen one the filled brand, `Segmented`'s tokens).
+- `src/shared/components/PageTabs.tsx` — THE page tabs, the one tab look on every page, always inside `PageHeader`
+  (R61, owner's «Α», 2026-12-14): one rounded track, a dark pill in the page's menu-group colour
+  (`--shell-<group>-day`, found from the address; the app's own shell where there is none) that slides to the
+  chosen tab — across a section's pages too, since it remembers where the last page's pill stood. Every tab has an
+  `icon`; the icons show only where the whole row fits with them, the words always. While the page is not known
+  yet its place is held by `SkeletonTabs`. «Κινούμενα εφέ» off: it does not slide.
   Two modes, same markup:
-  - state tabs — `base`, `label`, `tabs: {id,label}[]`, `value`, `onChange`: a real tablist (arrows, Home/End,
+  - state tabs — `base`, `label`, `tabs: {id,label,icon}[]`, `value`, `onChange`: a real tablist (arrows, Home/End,
     roving tabIndex, `data-view={id}` on each). Label the panel with `src/shared/utils/pageTabIds.ts`
     (`pageTabIds(base, tab)` → `{tab, panel}`). Keep the tab in `?tab=`. Reference: `BusinessPage`,
     `GoalsWorkbench`, `OverviewPage`; `SettingsPage` (each tab its own route, `onChange` navigates).
-  - link tabs — `label`, `links: {to,label,badge?,badgeTone?,badgeLabel?}[]`: child routes as tabs (`NavLink end`),
-    a count on a tab's corner. Used by `features/layout/SectionTabs.tsx` — `<SectionTabs section="bills" |
+  - link tabs — `label`, `links: {to,label,icon,badge?,badgeTone?,badgeLabel?}[]`: child routes as tabs (`NavLink end`),
+    a count beside a tab's word. Used by `features/layout/SectionTabs.tsx` — `<SectionTabs section="bills" |
     "incomes" | "transactions" | "calendar" />` in a page's `PageHeader`: the section's pages as the header's
     tabs (owner, 2026-12-04), with the due / waiting counts on «Πληρωμές» / «Εισπράξεις».
-  Optional `data-tour` for the guided tour. Styles: `src/shared/css/PageTabs.module.css` (Segmented's tokens).
+  Optional `data-tour` for the guided tour. Styles: `src/shared/css/PageTabs.module.css`.
 - `src/shared/hooks/usePageTab.ts` — `usePageTab(tabs, first, storageKey)` → `[tab, choose]`: the open tab in
   `?tab=` (replace, not push), remembered on the device for a visit with no `?tab=`; the address wins.
   Reference: `OverviewPage`, `BusinessPage`. (`useGoalTab` is an older copy of the same idea.)
@@ -289,7 +282,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 ## Empty, loading, skeletons
 
 - `src/shared/components/Skeletons.tsx` — `SkeletonHeading`, `SkeletonRows`, `SkeletonCard`, `SkeletonChartCard`,
-  `SkeletonTable`, `SkeletonCardGrid`, re-exported `Skeleton`. Shaped like what is coming; never a spinner. Colours
+  `SkeletonTable`, `SkeletonCardGrid`, `SkeletonTabs` (the header's tabs), re-exported `Skeleton`. Shaped like what is coming; never a spinner. Colours
   come from index.css «Loading skeletons».
 - **A page never changes its frame while it loads** (owner, R52, 2026-12-14: «τα skeletons δεν αντικατοπτρίζουν αυτό
   που έρχεται»): its loading branch draws the REAL `PageHeader` — title, subtitle, «+» (`addDisabled`), its tabs /
@@ -555,9 +548,6 @@ Account card skins (`src/features/accounts/accountTones.ts`) and flags (`src/sha
 
 - `src/shared/components/PageAddProvider.tsx`, `src/shared/components/UpdatePrompt.tsx`,
   `src/shared/hooks/useAppUpdate.ts`, `src/shared/components/modalMotion.ts` (`installModalMotion`) — app shell.
-- `src/shared/hooks/useInPageBand.ts` — `PageBandContext` + `useInPageBand()`: am I inside the page header's
-  band? Set by `PageHeader`, asked by `PageTabs` (which then draws the band's underline base instead of its
-  boxes). Nothing else needs it.
 - `src/shared/hooks/useTheme.ts` — theme context (`useTheme`, `THEME_PREFERENCES`); use `ThemeSwitch` in UI.
 - `src/shared/hooks/useRowFlash.ts` — under `useSavedFlash`.
 - `src/shared/utils/offlinePolicy.ts` — the rule table behind `useOfflineGuard`.

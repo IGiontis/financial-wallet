@@ -5,7 +5,6 @@ import { useDataReady } from "../hooks/useDataReady";
 import { FiChevronLeft } from "react-icons/fi";
 import { useTranslation } from "react-i18next";
 import { AddButton } from "./AddButton";
-import { PageBandContext } from "../hooks/useInPageBand";
 import styles from "../css/PageHeader.module.css";
 
 export interface PageHeaderProps {
@@ -91,13 +90,7 @@ export function PageHeader({ title, subtitle, addLabel, onAdd, addDisabled, acti
           </div>
         )}
       </div>
-      {children && (
-        <div className={styles.controls}>
-          {/* Everything in here is in the band: `PageTabs` asks (`useInPageBand`)
-              and draws itself as the band's base. */}
-          <PageBandContext.Provider value>{children}</PageBandContext.Provider>
-        </div>
-      )}
+      {children && <div className={styles.controls}>{children}</div>}
     </section>
   );
 }

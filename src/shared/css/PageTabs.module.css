@@ -1,185 +1,142 @@
-/* A page's tabs — the ONE tab look on every page. Two grounds, one row:
-   - **In the page header's band** (where a page's tabs belong, owner
-     2026-11-24, «option Β»): they ARE the band's base — an underline row on
-     its bottom edge, the chosen one in the brand, bold, over a 2px brand line,
-     the others `--text-2`. See «In the page's band» at the end of this file.
-   - Anywhere else: the boxes they have been since 2026-11-12 («κουτάκια
-     παντού») — the shared segmented control's boxes (Segmented.module.css) in
-     its own tokens, a resting tab the neutral chip with an edge you can see,
-     the chosen one the brand, filled. No icons either way.
+/* A page's tabs — the ONE tab look on every page, at the foot of the header
+   (R61, owner's «Α», 2026-12-14: «pills tabs στα header με σκούρο χρώμα το
+   active και animation όταν αλλάζουμε tab με tab»). See PageTabs.tsx.
 
-   One row, always. The boxes share the row equally while they fit, none ever
-   narrower than its own label; when they don't fit — a 320px phone, a long
-   Greek word, a count beside a name — the row scrolls sideways and snaps, on
-   every width, rather than wrapping to a second row or spilling out of the
-   page. The scrollbar is hidden: the cut-off box at the edge says there is
-   more. */
+   One rounded track; under the chosen tab a dark pill in the page's menu-group
+   colour (`--pill`, set by the component), the same by day and by night, with
+   the shell's own near-white lettering on it (AA, contrast.test.ts). The pill
+   is one element of its own that slides, so it never jumps.
+
+   One row, always: the words share a phone's width, and where five long ones
+   still do not fit the row scrolls sideways — never a second row, never a word
+   cut. The icons give way first (`data-words="only"`, measured). */
 
 .strip {
-  display: grid;
-  grid-auto-flow: column;
-  /* Equal while they fit; a long label keeps its own width and the rest share
-     what is left; past the row's width the grid overflows and the strip scrolls. */
-  grid-auto-columns: minmax(max-content, 1fr);
-  gap: var(--segment-gap);
-  /* Room inside the scroller for the chosen box's shadow and the focus ring,
-     which the scroll box would otherwise cut; the negative margin keeps the
-     boxes' edges on the page's own lines. */
+  --tabs-track: var(--page-inset);
+
+  position: relative;
+  display: flex;
+  width: max-content;
+  max-width: 100%;
   padding: var(--space-1);
-  margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-1)) calc(var(--space-4) - var(--space-1));
-  border-radius: var(--border-radius-md);
-  background: var(--segment-track);
+  border-radius: var(--radius-pill);
+  background: var(--tabs-track);
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
-  scroll-padding-inline: var(--space-1);
   scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
+  user-select: none;
+}
+
+/* At night the header's surface is the lighter of the two: the track is sunk into it. */
+:global([data-bs-theme="dark"]) .strip {
+  --tabs-track: var(--page);
 }
 
 .strip::-webkit-scrollbar {
   display: none;
 }
 
+.pill {
+  position: absolute;
+  top: var(--space-1);
+  bottom: var(--space-1);
+  left: 0;
+  border-radius: var(--radius-pill);
+  background: var(--pill);
+  box-shadow: var(--shadow-sm);
+  /* A little past and back, as a ball that stops. Plays for everyone, as the shell's colour and the
+     dialogs' flight do; «Κινούμενα εφέ» off in Settings stills it (below). */
+  transition:
+    transform 340ms cubic-bezier(0.3, 1.25, 0.5, 1),
+    width 340ms cubic-bezier(0.3, 1.1, 0.5, 1);
+}
+
+/* A dark pill on a dark track: an edge in the group's own light says where it ends. */
+:global([data-bs-theme="dark"]) .pill {
+  box-shadow: inset 0 0 0 1px var(--pill-edge);
+}
+
+:global([data-motion="off"]) .pill {
+  transition: none;
+}
+
 .tab {
+  position: relative;
   display: inline-flex;
+  flex: 1 0 auto;
   align-items: center;
   justify-content: center;
+  gap: 0.375rem;
   min-height: 40px; /* a comfortable touch target */
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--segment-item-border);
-  border-radius: var(--border-radius-sm);
-  background: var(--segment-item);
-  color: var(--color-text-secondary);
-  font-size: var(--fs-text);
-  font-weight: 400;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--text-2);
+  font-size: var(--fs-lead);
+  /* One weight, chosen or not: a word that grew bolder would push the others as the pill slides. */
+  font-weight: 600;
   line-height: 1.25;
-  text-align: center;
   text-decoration: none;
   /* Labels are short and meaningful — never cut to «…», never broken. */
   white-space: nowrap;
-  scroll-snap-align: start;
   cursor: pointer;
-  transition:
-    background-color 0.15s ease,
-    color 0.15s ease,
-    box-shadow 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.2s ease;
 }
 
 .tab:hover:not(.active) {
-  border-color: var(--segment-item-hover-border);
-  color: var(--color-text-primary);
-}
-
-.tab.active {
-  background: var(--color-segment-active);
-  border-color: var(--color-segment-active-border);
-  color: var(--color-segment-active-text);
-  font-weight: 600;
-  box-shadow: var(--shadow-sm);
-}
-
-.tab:focus-visible {
-  outline: var(--focus-width) solid var(--focus);
-  outline-offset: 1px;
-}
-
-/* The word, and a count on its top-right corner as a notification has it —
-   rather than beside it on the line. The margin keeps the count's room inside
-   the box, so it never lands on the next tab. */
-.word {
-  position: relative;
-  display: inline-block;
-}
-
-.word.counted {
-  margin-right: 14px;
-}
-
-.badge {
-  position: absolute;
-  top: -7px;
-  left: 100%;
-  margin-left: 2px;
-  padding: 2px 5px;
-  font-size: 9.5px;
-  line-height: 1;
-}
-
-/* ── In the page's band ─────────────────────────────────────────────────────
-   The page header is a band flush under the top bar, and its tabs are its
-   BASE: no boxes, no track, no gap above the line — each tab a word with room
-   around it, the chosen one bold, in the brand, sitting on a 2px brand line.
-   The words carry the row on their own here, so they are a step up the type
-   scale (`--fs-lead`) and heavier than the boxed ones: 600 at rest, 700 when
-   chosen (owner, 2026-11-24).
-
-   The band's own bottom border (`PageHeader.module.css`) is the 1px line the
-   row stands on: the strip gives the band's bottom padding back (that file's
-   `[data-band]` rule) and each tab's `-1px` carries its underline down onto
-   that line, so there is exactly ONE line — with tabs or without.
-
-   The row starts at the left and takes the width of its words, rather than
-   sharing the row equally: underlines as wide as the whole row read as a
-   border, not as a tab. Everything else — one row, never wrapping, scrolling
-   sideways and snapping when tight — is `.strip` above, unchanged. */
-
-.band {
-  grid-auto-columns: max-content;
-  justify-content: start;
-  gap: var(--space-4);
-  padding: 0;
-  margin: 0;
-  border-radius: 0;
-  background: none;
-  scroll-padding-inline: 0;
-}
-
-/* A phone gives the words the room the gap was taking, so the bigger lettering
-   costs nothing on 320px — the text itself is never shrunk. */
-@media (max-width: 575.98px) {
-  .band {
-    gap: var(--space-3);
-  }
-}
-
-.band .tab {
-  padding: var(--space-2) var(--space-1);
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  /* Down onto the band's own 1px edge, so the two lines are one. */
-  margin-bottom: -1px;
-  background: none;
-  box-shadow: none;
-  color: var(--text-2);
-  /* A step up the scale and a heavier weight than the boxes wear (owner,
-     2026-11-24: «πιο bold να ξεχωρίζουν ίσως και λίγο πιο μεγάλα»): without a
-     box around it a tab has only its lettering to stand on. */
-  font-size: var(--fs-lead);
-  font-weight: 600;
-  transition:
-    color 0.15s ease,
-    border-color 0.15s ease;
-}
-
-.band .tab:hover:not(.active) {
-  border-bottom-color: var(--border);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
   color: var(--text);
 }
 
-.band .tab.active {
-  border-bottom-color: var(--brand);
-  background: none;
-  box-shadow: none;
-  color: var(--brand-text);
-  /* Heavier again than its neighbours, so the one you are on is never in doubt. */
-  font-weight: 700;
+.tab.active {
+  color: var(--shell-text);
 }
 
-/* The ring is drawn inside the word: the strip is a scroller, and an outset
-   ring on the row's own bottom edge would be cut by it. */
-.band .tab:focus-visible {
+/* Inside the tab: the row is a scroller, and would cut a ring drawn outside. */
+.tab:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
   outline-offset: -2px;
+}
+
+.tab.active:focus-visible {
+  outline-color: var(--shell-focus);
+  outline-offset: -4px;
+}
+
+.icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+.strip[data-words="only"] .icon {
+  display: none;
+}
+
+.badge {
+  flex: none;
+  padding: 0.2em 0.45em;
+  font-size: var(--fs-caption);
+  line-height: 1;
+}
+
+/* A phone: the whole width, shared between the tabs, so every one is easy to reach with a thumb. */
+@media (max-width: 575.98px) {
+  .strip {
+    width: 100%;
+  }
+
+  .tab {
+    padding: 0 var(--space-2);
+    font-size: var(--fs-text);
+  }
+
+  /* Five words (the Overview): the room around them gives way before a word leaves the screen. What
+     is left over is shared out again, so it only tightens as far as it must. */
+  .strip[data-words="only"] .tab {
+    padding: 0 var(--space-1);
+  }
 }

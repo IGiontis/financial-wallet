@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { FiBook, FiCalendar, FiCheckSquare, FiCreditCard, FiList, FiPieChart, FiPlusCircle, FiSliders } from "react-icons/fi";
 import { PageTabs, type PageTabLink } from "../../shared/components/PageTabs";
 import { useBillsNeedingAttention } from "../bills/useBills";
 import { useIncomesNeedingAttention } from "../incomes/useIncomes";
@@ -28,34 +29,34 @@ export function SectionTabs({ section }: { section: Section }) {
     transactions: {
       label: t("nav.transactions"),
       links: [
-        { to: "/transactions/new", label: t("nav.newTransaction") },
-        { to: "/transactions", label: t("nav.allTransactions") },
-        { to: "/transactions/ledger", label: t("nav.ledger") },
+        { to: "/transactions/new", label: t("nav.newTransaction"), icon: FiPlusCircle },
+        { to: "/transactions", label: t("nav.allTransactions"), icon: FiList },
+        { to: "/transactions/ledger", label: t("nav.ledger"), icon: FiBook },
       ],
     },
     incomes: {
       label: t("nav.incomes"),
       links: [
-        { to: "/incomes", label: t("incomes.pageOverview") },
-        { to: "/incomes/record", label: t("incomes.pageRecord"), badge: incomesWaiting, badgeTone: "warning", badgeLabel: t("nav.incomesWaiting", { count: incomesWaiting }) },
-        { to: "/incomes/manage", label: t("incomes.pageManage") },
-        { to: "/incomes/all", label: t("incomes.pageAll") },
+        { to: "/incomes", label: t("incomes.pageOverview"), icon: FiPieChart },
+        { to: "/incomes/record", label: t("incomes.pageRecord"), icon: FiCheckSquare, badge: incomesWaiting, badgeTone: "warning", badgeLabel: t("nav.incomesWaiting", { count: incomesWaiting }) },
+        { to: "/incomes/manage", label: t("incomes.pageManage"), icon: FiSliders },
+        { to: "/incomes/all", label: t("incomes.pageAll"), icon: FiList },
       ],
     },
     bills: {
       label: t("nav.bills"),
       links: [
-        { to: "/bills", label: t("bills.pageOverview") },
-        { to: "/bills/pay", label: t("bills.pagePay"), badge: billsDue, badgeLabel: t("bills.dueCount", { count: billsDue }) },
-        { to: "/bills/manage", label: t("bills.pageManage") },
-        { to: "/bills/all", label: t("bills.pageAll") },
+        { to: "/bills", label: t("bills.pageOverview"), icon: FiPieChart },
+        { to: "/bills/pay", label: t("bills.pagePay"), icon: FiCheckSquare, badge: billsDue, badgeLabel: t("bills.dueCount", { count: billsDue }) },
+        { to: "/bills/manage", label: t("bills.pageManage"), icon: FiSliders },
+        { to: "/bills/all", label: t("bills.pageAll"), icon: FiList },
       ],
     },
     calendar: {
       label: t("nav.calendar"),
       links: [
-        { to: "/calendar", label: t("nav.calendarPlanned") },
-        { to: "/calendar/transactions", label: t("nav.transactionsCalendar") },
+        { to: "/calendar", label: t("nav.calendarPlanned"), icon: FiCalendar },
+        { to: "/calendar/transactions", label: t("nav.transactionsCalendar"), icon: FiCreditCard },
       ],
     },
   };

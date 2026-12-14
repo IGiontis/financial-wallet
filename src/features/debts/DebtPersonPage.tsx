@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { FiCheckCircle, FiClock } from "react-icons/fi";
 import { PageShell } from "../../shared/components/PageShell";
 import { PageHeader } from "../../shared/components/PageHeader";
 import { PageTabs } from "../../shared/components/PageTabs";
 import { PageWaiting } from "../../shared/components/PageWaiting";
 import { DensitySwitch } from "../../shared/components/DensitySwitch";
-import { Skeleton } from "../../shared/components/Skeletons";
+import { Skeleton, SkeletonTabs } from "../../shared/components/Skeletons";
 import { useSavedFlash } from "../../shared/feedback/saveFeedback";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { useDensity } from "../../shared/hooks/useDensity";
@@ -72,7 +73,7 @@ export function DebtPersonPage() {
           subtitle={<Skeleton width={180} />}
           backTo="/debts"
         >
-          {!id && <Skeleton height={30} width={220} />}
+          {!id && <SkeletonTabs />}
         </PageHeader>
         <div className={styles.panel} aria-busy>
           <Skeleton height={34} width={240} className="mb-3" style={{ borderRadius: "var(--border-radius-md)" }} />
@@ -212,8 +213,8 @@ function PersonDebts({ person, loan, knownPeople }: { person: DebtPerson; loan?:
             base={TABS_BASE}
             label={person.person}
             tabs={[
-              { id: "open", label: t("debts.personOpen", { count: open.length }) },
-              { id: "settled", label: t("debts.personSettled", { count: settled.length }) },
+              { id: "open", label: t("debts.personOpen", { count: open.length }), icon: FiClock },
+              { id: "settled", label: t("debts.personSettled", { count: settled.length }), icon: FiCheckCircle },
             ]}
             value={tab}
             onChange={setTab}

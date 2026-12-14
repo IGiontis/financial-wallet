@@ -4,6 +4,8 @@ import { lazy, Suspense, useMemo, useState, useTransition } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardBody, Progress } from "reactstrap";
 import { useTranslation } from "react-i18next";
+import { FiActivity, FiBell, FiCalendar, FiPieChart, FiTrendingUp } from "react-icons/fi";
+import type { IconType } from "react-icons";
 import { Skeleton, SkeletonRows } from "../../../shared/components/Skeletons";
 import { PageWaiting } from "../../../shared/components/PageWaiting";
 import { noAnswerYet, usePageLoad } from "../../../shared/hooks/usePageLoad";
@@ -88,13 +90,13 @@ const PERIODS: { value: TimePeriod; labelKey: string }[] = [
  * prefers "Position" lands on it.
  */
 type OverviewTab = "all" | "today" | "month" | "flow" | "position";
-const TABS: { id: OverviewTab; labelKey: string }[] = [
-  { id: "all", labelKey: "overview.tabAll" },
-  { id: "today", labelKey: "overview.tabToday" },
-  { id: "month", labelKey: "overview.tabMonth" },
+const TABS: { id: OverviewTab; labelKey: string; icon: IconType }[] = [
+  { id: "all", labelKey: "overview.tabAll", icon: FiPieChart },
+  { id: "today", labelKey: "overview.tabToday", icon: FiBell },
+  { id: "month", labelKey: "overview.tabMonth", icon: FiCalendar },
   // The period dashboard the page used to be: any range, its figures and the cash-flow chart.
-  { id: "flow", labelKey: "overview.tabFlow" },
-  { id: "position", labelKey: "overview.tabPosition" },
+  { id: "flow", labelKey: "overview.tabFlow", icon: FiActivity },
+  { id: "position", labelKey: "overview.tabPosition", icon: FiTrendingUp },
 ];
 const TAB_IDS = TABS.map((tab) => tab.id);
 const TABS_BASE = "overview";
@@ -458,7 +460,7 @@ export const OverviewPage = () => {
         <PageTabs
           base={TABS_BASE}
           label={t("overview.title")}
-          tabs={TABS.map(({ id, labelKey }) => ({ id, label: t(labelKey) }))}
+          tabs={TABS.map(({ id, labelKey, icon }) => ({ id, label: t(labelKey), icon }))}
           value={tab}
           onChange={setTab}
           data-tour="overview-tabs"

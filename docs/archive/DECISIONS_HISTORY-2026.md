@@ -27,3 +27,11 @@
   refuse when the balance is unknown.
 
 - 2026-12-14 — replaced in «Timing scale»: «route 300–450». The page entrance was 220ms from nothing (fade up from 0.5rem above); the owner picked «Β» — ≈120ms from half seen (R56).
+
+- 2026-12-14 — replaced by `[header:tabs]` (R61). Since 2026-11-24 («option Β») the header's tabs were an underline row on
+  the band's bottom edge (the chosen one 700, in the brand, over a 2px brand line); before that:
+  - **One tab look on every page: boxes** (2026-11-12, mockup Γ over underline and
+    underline-with-icons): `PageTabs`, the Overview's boxed segmented look, no icons, for page
+    tabs and section sub-pages alike (Overview, Settings, Goals, Investments, Bills, Incomes,
+    Names, Business). Never two rows: they scroll sideways when tight. *Don't:* bring back
+    underline tabs or a second tab style.

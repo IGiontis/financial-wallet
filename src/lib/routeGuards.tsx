@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Skeleton, SkeletonCard, SkeletonHeading, SkeletonRows } from "../shared/components/Skeletons";
+import { Skeleton, SkeletonCard, SkeletonHeading, SkeletonRows, SkeletonTabs } from "../shared/components/Skeletons";
 import { PageShell } from "../shared/components/PageShell";
 import { PageHeader } from "../shared/components/PageHeader";
 import { useAuth } from "../shared/hooks/useAuth";
@@ -117,7 +117,7 @@ export function PageLoader() {
     <PageShell>
       {head ? (
         <PageHeader title={t(head.title)} subtitle={head.subtitle ? t(head.subtitle) : <Skeleton width={180} />} addLabel={head.add ? t(head.title) : undefined} onAdd={head.add ? () => undefined : undefined} addDisabled>
-          {head.tabs && <Skeleton height={30} width={260} style={{ maxWidth: "100%" }} />}
+          {head.tabs && <SkeletonTabs />}
         </PageHeader>
       ) : (
         <PageHeader title={<Skeleton width={160} />} subtitle={<Skeleton width={220} />} />

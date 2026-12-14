@@ -360,7 +360,7 @@ export function SettingsPage() {
       <PageTabs
         base={SETTINGS_TABS_BASE}
         label={t("settings.title")}
-        tabs={SETTINGS_TABS.map(({ id, labelKey }) => ({ id, label: t(labelKey) }))}
+        tabs={SETTINGS_TABS.map(({ id, labelKey, icon }) => ({ id, label: t(labelKey), icon }))}
         value={tab}
         onChange={(next) => {
           if (next !== tab) navigate(settingsTabPath(next));

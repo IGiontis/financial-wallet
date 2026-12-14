@@ -100,58 +100,31 @@ describe("the header is a band", () => {
     expect(header).not.toMatch(/position:\s*(sticky|fixed)/);
     expect(header).not.toMatch(/safe-area-inset/);
   });
-
-  it("gives its bottom padding back to the page's tabs, so they sit on its base", () => {
-    expect(rule(header, ".controls > [data-band]")).toMatch(/margin-bottom:\s*calc\(-1 \* var\(--band-pad-y\)\)/);
-  });
 });
 
-describe("the page's tabs are the band's base", () => {
+// R61 (owner's «Α», 2026-12-14): «pills tabs στα header με σκούρο χρώμα το active και animation».
+describe("the page's tabs are a dark pill on a track", () => {
   const tabs = css("shared/css/PageTabs.module.css");
 
-  it("in the band: underlines, no box — the chosen one in the brand, on a 2px brand line", () => {
-    const tab = rule(tabs, ".band .tab");
-    expect(tab).toMatch(/border-bottom:\s*2px solid transparent/);
-    expect(tab).toMatch(/background:\s*none/);
-    expect(tab).toMatch(/color:\s*var\(--text-2\)/);
-    const active = rule(tabs, ".band .tab.active");
-    expect(active).toMatch(/border-bottom-color:\s*var\(--brand\)/);
-    expect(active).toMatch(/color:\s*var\(--brand-text\)/);
-    // Not the filled brand box it wears on a bare page.
-    expect(active).toMatch(/background:\s*none/);
-    expect(active).not.toMatch(/--color-segment-active\b/);
+  it("the pill is the component's colour and slides; switched off, it does not", () => {
+    const pill = rule(tabs, ".pill");
+    expect(pill).toMatch(/background:\s*var\(--pill\)/);
+    expect(pill).toMatch(/transition:\s*transform/);
+    expect(tabs).toMatch(/\[data-motion="off"\]\) \.pill \{\s*transition:\s*none/);
+    expect(rule(tabs, ".tab.active")).toMatch(/color:\s*var\(--shell-text\)/);
   });
 
-  // The words stand out (rule 2, owner 2026-11-24): a step up the scale from
-  // the boxed tabs and heavier, the chosen one heavier still. A size in px
-  // here would also fail `typeScale.test.ts`.
-  it("the band's words are a step bigger and bolder than the boxed ones", () => {
-    const boxed = rule(tabs, ".tab");
-    const tab = rule(tabs, ".band .tab");
-    expect(boxed).toMatch(/font-size:\s*var\(--fs-text\)/);
-    expect(boxed).toMatch(/font-weight:\s*400/);
+  it("the words stand out, every tab is a thumb high, and none changes width when chosen", () => {
+    const tab = rule(tabs, ".tab");
     expect(tab).toMatch(/font-size:\s*var\(--fs-lead\)/);
     expect(tab).toMatch(/font-weight:\s*600/);
-    expect(rule(tabs, ".band .tab.active")).toMatch(/font-weight:\s*700/);
+    expect(tab).toMatch(/min-height:\s*40px/);
+    expect(rule(tabs, ".tab.active")).not.toMatch(/font-weight|padding/);
   });
 
-  it("on a phone the gap gives way, never the words", () => {
-    // The only phone rule in here narrows the row's gap; no font-size with it.
-    const phone = /@media \(max-width: 575\.98px\) \{\s*([^{}]*\{[^{}]*\})\s*\}/.exec(tabs)?.[1] ?? "";
-    expect(phone).toMatch(/gap:\s*var\(--space-3\)/);
-    expect(phone).not.toMatch(/font-size/);
-  });
-
-  it("off the band: the boxes, unchanged", () => {
-    expect(rule(tabs, ".tab.active")).toMatch(/background:\s*var\(--color-segment-active\)/);
-  });
-
-  it("still one row that scrolls sideways when tight, never a second row", () => {
-    const strip = rule(tabs, ".strip");
-    expect(strip).toMatch(/overflow-x:\s*auto/);
-    expect(strip).toMatch(/grid-auto-flow:\s*column/);
-    expect(tabs).not.toMatch(/flex-wrap:\s*wrap/);
-    // The band keeps the scroller: it only changes what the row looks like.
-    expect(rule(tabs, ".band")).not.toMatch(/overflow/);
+  it("one row that scrolls sideways when tight, never a second row, never a word cut", () => {
+    expect(rule(tabs, ".strip")).toMatch(/overflow-x:\s*auto/);
+    expect(rule(tabs, ".tab")).toMatch(/white-space:\s*nowrap/);
+    expect(tabs).not.toMatch(/flex-wrap:\s*wrap|text-overflow/);
   });
 });

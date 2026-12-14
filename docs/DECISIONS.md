@@ -251,11 +251,10 @@ this file disagree, ask him — one of them is a bug.
   only past −1.500. Rejected: Α a plain yes/no with no limit, Γ yes with no note at all. **«Κύρια τράπεζα»** is no
   longer asked or badged (owner, 2026-11-23); the stored `main` is still READ for old records with no card — no
   migration. *Don't:* check only at the card step, or refuse when the balance is unknown.
-- **The page header is a full-bleed BAND, with the page's tabs as its base** (2026-11-24,
+- **The page header is a full-bleed BAND, with the page's tabs at its foot** (2026-11-24,
   mockup Β over a band with boxed tabs (Α) and a band in the shell's colour (Γ)): no card, no
   radius, no gap above — it runs edge to edge and sits flush under the top bar, and the one row
-  of tabs underlines along its bottom edge, the active one in the brand. Replaces the header
-  card of 2026-11-19 and the boxed tab look INSIDE a header. *Don't:* give a page a header card
+  of tabs stands at its foot (how they look: `[header:tabs]`). Replaces the header card of 2026-11-19. *Don't:* give a page a header card
   or a second row of tabs.
 - **A timeline leaf is name above, figures below** (2026-11-24, Β over one line with «…» (Α)
   and one line with a status pill (Γ)): nothing wraps mid-word, nothing is cut, the amount is
@@ -297,11 +296,12 @@ this file disagree, ask him — one of them is a bug.
 - **One red #C4302B and one green #12855A in light mode**, everywhere; named AA exceptions to
   the 8:1 rule in `contrast.test.ts`.
 - **Type scale B** (`--fs-*`, 2026-11-11); px only for the named exceptions in `typeScale.test.ts`.
-- **One tab look on every page: boxes** (2026-11-12, mockup Γ over underline and
-  underline-with-icons): `PageTabs`, the Overview's boxed segmented look, no icons, for page
-  tabs and section sub-pages alike (Overview, Settings, Goals, Investments, Bills, Incomes,
-  Names, Business). Never two rows: they scroll sideways when tight. *Don't:* bring back
-  underline tabs or a second tab style.
+- **[header:tabs] One tab look on every page: a dark pill that slides** (owner, 2026-12-14, R61: «γενικά θέλω
+  pills tabs στα header με σκούρο χρώμα το active και animation όταν αλλάζουμε tab με tab»; «το Α με το χρώμα
+  της ομάδας» of three): `PageTabs` — a rounded track, the chosen tab under a pill in the page's menu-group
+  colour; the words always, an icon beside each where the row has room. Rejected: Β icons alone on a phone with
+  only the open tab's word, Γ icon and word always with the row scrolling; one blue everywhere. Plays for everyone
+  unless «Κινούμενα εφέ» is off. *Don't:* bring back underline or boxed tabs, or a second tab style.
 - **Choices inside forms use the shared segmented control** (2026-11-12), the chosen one in
   the brand colour — never a hand-made grey Bootstrap button group.
 - **Every page looks like the others** (2026-11-12, MUST): `AddHeader` with the square «+» left;

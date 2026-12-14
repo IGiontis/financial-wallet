@@ -2,7 +2,8 @@ import { useId, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { Button } from "reactstrap";
 import { useTranslation } from "react-i18next";
-import { FiFilter, FiLayers } from "react-icons/fi";
+import type { IconType } from "react-icons";
+import { FiFilter, FiGrid, FiLayers, FiList, FiPieChart } from "react-icons/fi";
 import { SearchInput } from "../../../shared/components/SearchInput";
 import { SkeletonCardGrid, SkeletonRows } from "../../../shared/components/Skeletons";
 import { PageWaiting } from "../../../shared/components/PageWaiting";
@@ -31,6 +32,7 @@ const TAB_LABEL: Record<GoalTab, string> = {
   cards: "goals.tabCards",
   list: "goals.tabList",
 };
+const TAB_ICON: Record<GoalTab, IconType> = { overview: FiPieChart, cards: FiGrid, list: FiList };
 
 /** What a tab of goals keeps of its own: what is typed and which status. */
 interface BrowseState {
@@ -174,7 +176,7 @@ export function GoalsWorkbench({
         <PageTabs
           base={base}
           label={title}
-          tabs={GOAL_TABS.map((id) => ({ id, label: t(TAB_LABEL[id]) }))}
+          tabs={GOAL_TABS.map((id) => ({ id, label: t(TAB_LABEL[id]), icon: TAB_ICON[id] }))}
           value={tab}
           onChange={setTab}
           data-tour="goal-views"

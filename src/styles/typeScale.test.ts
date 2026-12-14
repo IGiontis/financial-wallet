@@ -73,7 +73,6 @@ const CSS_ALLOWED: Record<string, string> = {
   "src/features/transactions/pages/css/TransactionPage.module.css :: .txIcon": ICON,
   "src/index.css :: .react-datepicker__close-icon::after": ICON,
   "src/shared/css/ManageList.module.css :: .icon": ICON,
-  "src/shared/css/PageTabs.module.css :: .badge": "a count pill on a page tab, sized like the sidebar's .nav-badge-word",
 };
 
 const CHART = "a chart library's own prop (Recharts tick, ECharts): drawn as an SVG/canvas attribute that can't read a CSS variable";

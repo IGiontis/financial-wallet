@@ -56,6 +56,11 @@ export function SkeletonRows({ count = 4, icon = true }: { count?: number; icon?
   );
 }
 
+/** The header's tabs before the page is known: their track, as `PageTabs` draws it. */
+export function SkeletonTabs() {
+  return <Skeleton height={48} width={320} style={{ maxWidth: "100%", borderRadius: "var(--radius-pill)" }} />;
+}
+
 /** A card whose body is a chart: heading, then one tall block. */
 export function SkeletonChartCard({ height = 220, className = "" }: { height?: number; className?: string }) {
   return (

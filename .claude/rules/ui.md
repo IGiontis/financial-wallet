@@ -21,15 +21,13 @@ every difference you can see.
    (`AddButton`, icon only) pinned LEFT, then the `h1.h5` title and the one-line subtitle,
    actions right. Never a text button («+ Κάτι») above or below the title, and never a gap,
    a radius or a card edge around the band (rule 8).
-2. **Page tabs are the BASE of that band** — `PageTabs` inside `PageHeader`, the ONE tab look
-   on every page (state tabs or child-route links): an underline row on the band's bottom
-   edge, the chosen one bold and in the brand over a 2px brand line, the others `--text-2` on
-   the band's surface. **The words stand out** (owner, 2026-11-24 — «πιο bold να ξεχωρίζουν
-   ίσως και λίγο πιο μεγάλα»): a step up the scale from the boxed tabs, `--fs-lead`, weight
-   600 at rest and 700 on the chosen one — with no box around it a tab has only its lettering
-   to stand on. Never a px size, and never shrink the words to make the row fit: on a phone
-   the gap between them gives way first. No boxes in a header; the boxes are what `PageTabs`
-   wears anywhere else. Never wrap, scroll sideways when tight — never below tiles or a month bar. Overview
+2. **Page tabs are a dark PILL on a rounded track, at the band's foot** (owner's «Α», 2026-12-14, R61 —
+   «pills tabs στα header με σκούρο χρώμα το active και animation») — `PageTabs` inside `PageHeader`, the
+   ONE tab look on every page (state tabs or child-route links): the pill is the page's menu-group colour
+   with near-white words, the same by day and by night, and slides from tab to tab, from page to page too.
+   **The words always show**; every tab has an `icon`, drawn only where the whole row fits with them
+   (measured). One row: it tightens, then scrolls sideways on the narrowest phone, never wraps, never cuts a
+   word. So keep a tab's word short. Never below tiles or a month bar. Overview
    first. Anything that belongs to one tab (tiles, month ‹ ›, charts) lives inside that tab's
    panel. The open tab is kept in the address (`?tab=`). **A section is ONE menu entry and its
    pages are the header's tabs** (owner, 2026-12-04): Συναλλαγές, Έσοδα, Πάγια, Ημερολόγιο use
@@ -59,7 +57,7 @@ every difference you can see.
    the page's `--surface`, flush against the top bar — no radius, no shadow, no margin above it —
    running the full width of the content area (edge to edge on a phone, and from the sidebar to
    the right edge on a desktop), with «+» left, title, one-line subtitle, actions right and the
-   page's ONE row of tabs/selectors at its foot as its base (rule 2). Its one hairline is its
+   page's ONE row of tabs/selectors at its foot (rule 2). Its one hairline is its
    bottom edge; below it the page keeps its normal padding. Not sticky. The notch is the top
    bar's business — a page never re-adds `env(safe-area-inset-top)`. Never a header of a page's
    own. (The two form pages, «Νέα συναλλαγή» and «Νέο κλείσιμο», are `PageShell.form-page`: the

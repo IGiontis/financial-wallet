@@ -1,3 +1,6 @@
+import type { IconType } from "react-icons";
+import { FiDatabase, FiShield, FiSliders, FiUser } from "react-icons/fi";
+
 // The Settings page in four tabs, each at its own address (/settings/<id>).
 //
 //   Profile      who you are: name, display name, age, city, country
@@ -8,11 +11,11 @@
 //                out, deleting the account
 
 export const SETTINGS_TABS = [
-  { id: "profile", labelKey: "settings.profile" },
-  { id: "preferences", labelKey: "settings.preferences" },
-  { id: "data", labelKey: "settings.tabData" },
-  { id: "account", labelKey: "settings.tabAccount" },
-] as const satisfies readonly { id: string; labelKey: string }[];
+  { id: "profile", labelKey: "settings.profile", icon: FiUser },
+  { id: "preferences", labelKey: "settings.preferences", icon: FiSliders },
+  { id: "data", labelKey: "settings.tabData", icon: FiDatabase },
+  { id: "account", labelKey: "settings.tabAccount", icon: FiShield },
+] as const satisfies readonly { id: string; labelKey: string; icon: IconType }[];
 
 export type SettingsTab = (typeof SETTINGS_TABS)[number]["id"];
 

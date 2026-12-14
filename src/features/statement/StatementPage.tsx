@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { Alert, Button } from "reactstrap";
 import { Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { FiBriefcase, FiDownload, FiPrinter } from "react-icons/fi";
+import { FiBriefcase, FiDownload, FiPrinter, FiShoppingBag, FiUser } from "react-icons/fi";
 
 import { useCategories, useTransactions } from "../transactions/hooks/useTransactions";
 import { SkeletonHeading, SkeletonRows } from "../../shared/components/Skeletons";
@@ -295,8 +295,8 @@ export function StatementPage({ kind = "personal" }: { kind?: "personal" | "busi
             <PageTabs
               label={t("statement.pageTitle")}
               links={[
-                { to: `/statement${periodSearch}`, label: t("statement.tabPersonal") },
-                { to: `/statement/business${periodSearch}`, label: t("statement.tabBusiness") },
+                { to: `/statement${periodSearch}`, label: t("statement.tabPersonal"), icon: FiUser },
+                { to: `/statement/business${periodSearch}`, label: t("statement.tabBusiness"), icon: FiShoppingBag },
               ]}
             />
           )}

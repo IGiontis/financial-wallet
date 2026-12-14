@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { PageTabs, type PageTabLink } from "./PageTabs";
-import { PageHeader } from "./PageHeader";
+import { FiClock, FiGrid, FiList } from "react-icons/fi";
+import { PageTabs, type PageTab, type PageTabLink } from "./PageTabs";
 import { pageTabIds } from "../utils/pageTabIds";
 
 // The one tab strip every page uses: as a tablist (state tabs) and as the
@@ -13,10 +13,10 @@ import { pageTabIds } from "../utils/pageTabIds";
 
 type Tab = "a" | "b" | "c";
 const TABS = [
-  { id: "a", label: "Alpha" },
-  { id: "b", label: "Beta" },
-  { id: "c", label: "Gamma" },
-] as const satisfies readonly { id: Tab; label: string }[];
+  { id: "a", label: "Alpha", icon: FiGrid },
+  { id: "b", label: "Beta", icon: FiList },
+  { id: "c", label: "Gamma", icon: FiClock },
+] as const satisfies readonly PageTab<Tab>[];
 
 function StateHarness({ start = "a" as Tab }) {
   const [tab, setTab] = useState<Tab>(start);
@@ -34,10 +34,10 @@ function StateHarness({ start = "a" as Tab }) {
 const Where = () => <p data-testid="where">{useLocation().pathname}</p>;
 
 const LINKS: PageTabLink[] = [
-  { to: "/bills", label: "Summary" },
-  { to: "/bills/pay", label: "Pay", badge: 12, badgeLabel: "12 due" },
-  { to: "/bills/manage", label: "Manage (3)" },
-  { to: "/bills/all", label: "All", badge: 2, badgeTone: "warning" },
+  { to: "/bills", label: "Summary", icon: FiGrid },
+  { to: "/bills/pay", label: "Pay", icon: FiList, badge: 12, badgeLabel: "12 due" },
+  { to: "/bills/manage", label: "Manage (3)", icon: FiClock },
+  { to: "/bills/all", label: "All", icon: FiList, badge: 2, badgeTone: "warning" },
 ];
 
 const renderLinks = (at: string) =>
@@ -126,36 +126,79 @@ describe("PageTabs — link tabs", () => {
   });
 });
 
-// In the page header's band the tabs are the band's BASE — underlines on its
-// bottom edge, not boxes (owner, 2026-11-24, «option Β»). The page passes
-// nothing: the strip asks the band it is in (`useInPageBand`), and marks itself
-// `data-band` so the band's own stylesheet can put it on that edge.
-describe("PageTabs — the band's base", () => {
-  const inBand = (ui: React.ReactElement) =>
+// R61 (owner's «Α», 2026-12-14): one dark pill under the chosen tab, sliding from tab to tab; the words
+// always, the icons only where the whole row fits with them. jsdom lays nothing out, so the tabs are
+// given a place: equal parts of what the row needs, side by side.
+describe("PageTabs — the pill", () => {
+  /** How wide the row is, and how much it needs — with the icons, and with the words alone. */
+  function layOut({ room, withIcons, wordsOnly }: { room: number; withIcons: number; wordsOnly: number }) {
+    const tabsOf = (el: HTMLElement) => [...(el.parentElement?.querySelectorAll('[role="tab"], a') ?? [])];
+    const widthOf = (el: HTMLElement) => (el.parentElement?.dataset.words === "only" ? wordsOnly : withIcons) / Math.max(1, tabsOf(el).length);
+    vi.spyOn(HTMLElement.prototype, "offsetLeft", "get").mockImplementation(function (this: HTMLElement) {
+      return Math.max(0, tabsOf(this).indexOf(this)) * widthOf(this);
+    });
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (this: HTMLElement) {
+      return widthOf(this);
+    });
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(room);
+  }
+  const pillOf = (row: HTMLElement) => row.querySelector<HTMLElement>('span[class*="pill"]')!;
+  afterEach(() => vi.restoreAllMocks());
+
+  it("sits under the chosen tab and goes to the next one chosen", async () => {
+    layOut({ room: 400, withIcons: 300, wordsOnly: 250 });
+    render(<StateHarness start="a" />);
+    const pill = pillOf(screen.getByRole("tablist"));
+    expect(pill.hidden).toBe(false);
+    expect(pill.style.transform).toBe("translateX(0px)");
+    await userEvent.click(screen.getByRole("tab", { name: "Gamma" }));
+    expect(pill.style.transform).toBe("translateX(200px)");
+    expect(pill.style.width).toBe("100px");
+    // The stylesheet's slide is left to run: nothing switches it off.
+    expect(pill.style.transition).toBe("");
+  });
+
+  it("on a section's next page starts from the tab just left, so it slides there too", () => {
+    layOut({ room: 500, withIcons: 400, wordsOnly: 300 });
+    const went: string[] = [];
+    const { unmount } = renderLinks("/bills");
+    unmount();
+    const observer = vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (this: HTMLElement) {
+      // Read once to settle the pill where it was, before it is sent on.
+      if (this.className.includes("pill")) went.push(this.style.transform);
+      return 100;
+    });
+    renderLinks("/bills/manage");
+    observer.mockRestore();
+    expect(went).toEqual(["translateX(0px)"]);
+    expect(pillOf(screen.getByRole("navigation", { name: "Bills" })).style.transform).toBe("translateX(200px)");
+  });
+
+  it("keeps the icons where the row fits with them, and the words alone where it does not", () => {
+    layOut({ room: 400, withIcons: 300, wordsOnly: 250 });
+    const { unmount } = render(<StateHarness />);
+    expect(screen.getByRole("tablist")).not.toHaveAttribute("data-words");
+    unmount();
+    vi.restoreAllMocks();
+    layOut({ room: 280, withIcons: 300, wordsOnly: 250 });
+    render(<StateHarness />);
+    expect(screen.getByRole("tablist")).toHaveAttribute("data-words", "only");
+    for (const name of ["Alpha", "Beta", "Gamma"]) expect(screen.getByRole("tab", { name })).toBeInTheDocument();
+  });
+
+  it("wears the page's menu-group colour, and the app's own where there is no group", () => {
+    renderLinks("/bills");
+    expect(screen.getByRole("navigation", { name: "Bills" }).style.getPropertyValue("--pill")).toBe("var(--shell-daily-day)");
     render(
-      <MemoryRouter>
-        <PageHeader title="Στόχοι">{ui}</PageHeader>
+      <MemoryRouter initialEntries={["/settings/profile"]}>
+        <PageTabs base="s" label="Settings" tabs={TABS} value="a" onChange={() => undefined} />
       </MemoryRouter>,
     );
-
-  it("state tabs in the header mark themselves as the band's row", () => {
-    inBand(<PageTabs base="t" label="Things" tabs={TABS} value="a" onChange={() => undefined} />);
-    const list = screen.getByRole("tablist", { name: "Things" });
-    expect(list).toHaveAttribute("data-band");
-    expect([...list.classList].some((c) => /band/i.test(c))).toBe(true);
+    expect(screen.getByRole("tablist", { name: "Settings" }).style.getPropertyValue("--pill")).toBe("var(--shell-mid)");
   });
 
-  it("link tabs in the header do the same — one look for both kinds", () => {
-    inBand(<PageTabs label="Bills" links={LINKS} />);
-    const nav = screen.getByRole("navigation", { name: "Bills" });
-    expect(nav).toHaveAttribute("data-band");
-    expect([...nav.classList].some((c) => /band/i.test(c))).toBe(true);
-  });
-
-  it("keeps the boxes anywhere else: no band marker outside the header", () => {
-    render(<StateHarness />);
-    const list = screen.getByRole("tablist", { name: "Things" });
-    expect(list).not.toHaveAttribute("data-band");
-    expect([...list.classList].some((c) => /band/i.test(c))).toBe(false);
+  it("is not drawn at all on an address none of the links names", () => {
+    renderLinks("/elsewhere");
+    expect(pillOf(screen.getByRole("navigation", { name: "Bills" })).hidden).toBe(true);
   });
 });

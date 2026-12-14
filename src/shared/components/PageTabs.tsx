@@ -1,19 +1,23 @@
-import { useLayoutEffect, useRef, type KeyboardEvent } from "react";
+import { useCallback, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent } from "react";
 import { NavLink, useLocation } from "react-router-dom";
+import type { IconType } from "react-icons";
 import styles from "../css/PageTabs.module.css";
+import { pageGroupFor } from "../utils/pageIcons";
 import { pageTabIds } from "../utils/pageTabIds";
-import { useInPageBand } from "../hooks/useInPageBand";
 
 /** A tab that shows a panel on this page (`?tab=`). */
 export interface PageTab<T extends string> {
   id: T;
   label: string;
+  /** Beside the word wherever the whole row has room for them. */
+  icon: IconType;
 }
 
 /** A tab that is a child route of the section — «Σύνοψη · Πληρωμές · Όλα». */
 export interface PageTabLink {
   to: string;
   label: string;
+  icon: IconType;
   /** A count on it — what waits there. Zero draws nothing. */
   badge?: number;
   badgeTone?: "danger" | "warning";
@@ -48,11 +52,95 @@ interface LinkTabs extends Common {
 }
 
 /**
- * The page's tabs — the ONE tab look on every page: inside the header's band
- * (where a page's tabs belong) they ARE the band's base, an underline row on
- * its bottom edge with the chosen one in the brand, bold, over a 2px brand
- * line; anywhere else they keep the boxes they always were. One row either
- * way, scrolling sideways when tight, never wrapping (`PageTabs.module.css`).
+ * Where each section's pill was when its page went, by the strip's label: a
+ * section's tabs are pages, each drawing a strip of its own, so without this
+ * the pill would appear in its new place instead of sliding there.
+ */
+const lastSeen = new Map<string, { left: number; width: number; at: number }>();
+/** A page arriving this soon after the last one went is the next tab, not a visit back later. */
+const NEXT_PAGE_MS = 1500;
+
+/**
+ * Keeps the pill under the chosen tab. Going from one to the other it slides
+ * (the transition is the stylesheet's); arriving, or when the row itself
+ * changes — the window turned, a word grew, the fonts came — it is simply there.
+ *
+ * The same pass decides the icons: they stay only if the whole row fits with
+ * them (R61, owner's «Α» — «οι λέξεις πάντα, εικονίδιο όπου χωράει»).
+ */
+function usePill(name: string, chosen: string, words: string) {
+  const strip = useRef<HTMLElement | null>(null);
+  const pill = useRef<HTMLSpanElement | null>(null);
+  const placed = useRef(false);
+
+  useLayoutEffect(() => {
+    const row = strip.current;
+    const mark = pill.current;
+    if (!row || !mark) return;
+
+    const put = (left: number, width: number) => {
+      mark.style.width = `${width}px`;
+      mark.style.transform = `translateX(${left}px)`;
+    };
+    const still = (change: () => void) => {
+      mark.style.transition = "none";
+      change();
+      void mark.offsetWidth;
+      mark.style.transition = "";
+    };
+    const place = () => {
+      // By where the last tab ends, not by the row's own scroll width: the pill, mid-slide, is in that too.
+      delete row.dataset.words;
+      const last = row.lastElementChild as HTMLElement;
+      if (last.offsetLeft + last.offsetWidth > row.clientWidth) row.dataset.words = "only";
+      const on = row.querySelector<HTMLElement>('[aria-selected="true"], [aria-current="page"]');
+      mark.hidden = !on;
+      if (!on) return;
+      put(on.offsetLeft, on.offsetWidth);
+      lastSeen.set(name, { left: on.offsetLeft, width: on.offsetWidth, at: Date.now() });
+      // In view: a phone opened on the last tab shows it, not the first ones only.
+      if (on.offsetLeft < row.scrollLeft || on.offsetLeft + on.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollLeft = Math.max(0, on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2);
+    };
+
+    const before = lastSeen.get(name);
+    if (placed.current) place();
+    else if (before && Date.now() - before.at < NEXT_PAGE_MS) {
+      mark.hidden = false;
+      still(() => put(before.left, before.width));
+      place();
+    } else still(place);
+    placed.current = true;
+
+    const holder = row.parentElement;
+    let first = true;
+    const watch =
+      typeof ResizeObserver === "undefined" || !holder
+        ? null
+        : new ResizeObserver(() => {
+            // It reports once as it starts: the row is as it was just placed, and may be mid-slide.
+            if (first) first = false;
+            else still(place);
+          });
+    if (watch && holder) watch.observe(holder);
+    return () => {
+      watch?.disconnect();
+      const seen = lastSeen.get(name);
+      if (seen) seen.at = Date.now();
+    };
+  }, [name, chosen, words]);
+
+  const stripRef = useCallback((node: HTMLElement | null) => {
+    strip.current = node;
+  }, []);
+  return { stripRef, pillRef: pill };
+}
+
+/**
+ * The page's tabs — the ONE tab look on every page, at the foot of the header
+ * (R61, owner's «Α», 2026-12-14): one rounded track, the chosen tab under a
+ * dark pill in the page's menu-group colour, which slides from tab to tab. The
+ * words always show; the icons beside them only where the whole row fits with
+ * them. One row: on the narrowest phone it scrolls sideways, never wraps.
  *
  * Two kinds, same look and markup:
  * - **State tabs** (`tabs`, `value`, `onChange`, `base`): a real tablist. The
@@ -62,52 +150,30 @@ interface LinkTabs extends Common {
  * - **Link tabs** (`links`): the pages of a section, the same the sidebar lists
  *   under it, so a phone can move between them without opening the drawer. Real
  *   links: «back» returns to the one before, each can be kept as a bookmark. An
- *   optional count sits on a tab's top-right corner.
+ *   optional count sits beside a tab's word.
  */
 export function PageTabs<T extends string>(props: StateTabs<T> | LinkTabs) {
-  const strip = useRef<HTMLElement | null>(null);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const { pathname } = useLocation();
-  const chosen = props.links ? pathname : props.value;
-  const keepStrip = (node: HTMLElement | null) => {
-    strip.current = node;
-  };
-  // In the page header's band the strip is the band's base: underlines on its
-  // bottom edge. `data-band` is what the band's own stylesheet looks for to
-  // give it the band's bottom padding back (`PageHeader.module.css`).
-  const inBand = useInPageBand();
-  const stripClass = `${styles.strip} ${inBand ? styles.band : ""}`;
-  const band = inBand ? "" : undefined;
-
-  // The chosen box in view: a phone opened on the last tab (from the address,
-  // or the one remembered) shows it, not the first ones only.
-  useLayoutEffect(() => {
-    const row = strip.current;
-    const on = row?.querySelector<HTMLElement>('[aria-selected="true"], [aria-current="page"]');
-    if (!row || !on) return;
-    const left = on.offsetLeft - row.offsetLeft;
-    if (left < row.scrollLeft || left + on.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollLeft = Math.max(0, left - (row.clientWidth - on.offsetWidth) / 2);
-  }, [chosen]);
+  const words = props.links ? props.links.map((link) => `${link.label}${link.badge ?? ""}`).join("|") : props.tabs.map((tab) => tab.label).join("|");
+  const { stripRef, pillRef } = usePill(props.label, props.links ? pathname : props.value, words);
+  // The page's group, as the menu and the «+» wear it; the app's own shell where there is none (Settings).
+  const group = pageGroupFor(pathname);
+  const colour = { "--pill": group ? `var(--shell-${group}-day)` : "var(--shell-mid)", "--pill-edge": group ? `var(--add-group-${group})` : "var(--brand)" } as CSSProperties;
 
   if (props.links) {
     return (
-      <nav ref={keepStrip} className={stripClass} data-band={band} aria-label={props.label} data-tour={props["data-tour"]}>
-        {props.links.map((link) => (
-          <NavLink
-            key={link.to}
-            to={link.to}
-            end
-            className={({ isActive }) => `${styles.tab} ${isActive ? styles.active : ""}`}
-            aria-label={link.badge ? `${link.label} — ${link.badgeLabel ?? link.badge}` : undefined}
-          >
-            <span className={`${styles.word} ${link.badge ? styles.counted : ""}`}>
-              {link.label}
-              {!!link.badge && (
-                <span className={`${styles.badge} badge rounded-pill ${link.badgeTone === "warning" ? "text-bg-warning" : "text-bg-danger"}`} aria-hidden>
-                  {link.badge > 9 ? "9+" : link.badge}
-                </span>
-              )}
-            </span>
+      <nav ref={stripRef} className={styles.strip} style={colour} aria-label={props.label} data-tour={props["data-tour"]}>
+        <span ref={pillRef} className={styles.pill} aria-hidden hidden />
+        {props.links.map(({ to, label, icon: Icon, badge, badgeTone, badgeLabel }) => (
+          <NavLink key={to} to={to} end className={({ isActive }) => `${styles.tab} ${isActive ? styles.active : ""}`} aria-label={badge ? `${label} — ${badgeLabel ?? badge}` : undefined}>
+            <Icon className={styles.icon} aria-hidden />
+            {label}
+            {!!badge && (
+              <span className={`${styles.badge} badge rounded-pill ${badgeTone === "warning" ? "text-bg-warning" : "text-bg-danger"}`} aria-hidden>
+                {badge > 9 ? "9+" : badge}
+              </span>
+            )}
           </NavLink>
         ))}
       </nav>
@@ -130,10 +196,12 @@ export function PageTabs<T extends string>(props: StateTabs<T> | LinkTabs) {
   };
 
   return (
-    <div ref={keepStrip} className={stripClass} data-band={band} role="tablist" aria-label={label} data-tour={props["data-tour"]}>
+    <div ref={stripRef} className={styles.strip} style={colour} role="tablist" aria-label={label} data-tour={props["data-tour"]}>
+      <span ref={pillRef} className={styles.pill} aria-hidden hidden />
       {tabs.map((tab, index) => {
         const on = tab.id === value;
         const ids = pageTabIds(base, tab.id);
+        const Icon = tab.icon;
         return (
           <button
             key={tab.id}
@@ -151,6 +219,7 @@ export function PageTabs<T extends string>(props: StateTabs<T> | LinkTabs) {
             onClick={() => onChange(tab.id)}
             onKeyDown={(event) => onKeyDown(event, index)}
           >
+            <Icon className={styles.icon} aria-hidden />
             {tab.label}
           </button>
         );

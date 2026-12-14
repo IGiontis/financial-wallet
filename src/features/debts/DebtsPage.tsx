@@ -2,6 +2,7 @@ import { useContext, useMemo, useState, type ReactNode } from "react";
 import { joinFlash, useSavedFlash } from "../../shared/feedback/saveFeedback";
 import { Link, Navigate, UNSAFE_LocationContext } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { FiArchive, FiFlag, FiPieChart } from "react-icons/fi";
 import { Skeleton, SkeletonCard, SkeletonHeading, SkeletonRows } from "../../shared/components/Skeletons";
 import { Button } from "reactstrap";
 
@@ -108,9 +109,9 @@ function DebtsList() {
         base={TABS_BASE}
         label={t("debts.title")}
         tabs={[
-          { id: "overview", label: t("debts.tabOverview") },
-          { id: "plan", label: t("debts.tabPlan") },
-          { id: "archive", label: archive.length > 0 ? t("debts.tabArchiveCount", { count: archive.length }) : t("debts.tabArchive") },
+          { id: "overview", label: t("debts.tabOverview"), icon: FiPieChart },
+          { id: "plan", label: t("debts.tabPlan"), icon: FiFlag },
+          { id: "archive", label: archive.length > 0 ? t("debts.tabArchiveCount", { count: archive.length }) : t("debts.tabArchive"), icon: FiArchive },
         ]}
         value={tab}
         onChange={setTab}

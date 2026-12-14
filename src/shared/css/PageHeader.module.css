@@ -8,9 +8,8 @@
    edge on a desktop) and touches the top bar. The page's ONE row of
    tabs/selectors stays inside it, at its foot.
 
-   The band's bottom border is its base: with tabs in it, that 1px line is the
-   line the underlines sit on (`PageTabs.module.css` «In the page's band»), so
-   there is exactly one line either way. */
+   Its tabs are the rounded track at its foot (`PageTabs.module.css`, R61), inside
+   its padding like any other control there. */
 
 .header {
   /* The band's own inner padding is the page's gutter, so the title in here
@@ -64,17 +63,8 @@
   margin-top: var(--space-3);
 }
 
-.controls > :last-child:not([data-band]) {
+.controls > :last-child {
   margin-bottom: 0;
-}
-
-/* The page's tabs are the band's BASE: the strip eats the band's bottom padding
-   so its underlines land on the band's own 1px edge. `PageTabs` marks itself
-   `data-band` when it is drawn in here (it reads the band's context), and this
-   rule — later in this file than the one above, at the same weight — is what
-   puts it on the edge. */
-.controls > [data-band] {
-  margin-bottom: calc(-1 * var(--band-pad-y));
 }
 
 /* The way back on a record page sits with the actions; its words never wrap

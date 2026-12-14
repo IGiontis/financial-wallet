@@ -1,9 +1,11 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { Button, Card, CardBody } from "reactstrap";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
+import type { IconType } from "react-icons";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FiBriefcase, FiChevronRight, FiEdit2, FiEye, FiTrash2 } from "react-icons/fi";
+import { FiBriefcase, FiCalendar, FiChevronRight, FiEdit2, FiEye, FiList, FiPieChart, FiTrash2 } from "react-icons/fi";
 import { PageShell } from "../../shared/components/PageShell";
 import { PageHeader } from "../../shared/components/PageHeader";
 import { PageTabs } from "../../shared/components/PageTabs";
@@ -77,6 +79,12 @@ import { usePendingRecords } from "../../shared/hooks/usePendingRecords";
 const TABS_BASE = "business";
 const TABS = ["overview", "days", "calendar"] as const;
 type BusinessTab = (typeof TABS)[number];
+/** The page's tabs, the same while it loads. */
+const businessTabs = (t: TFunction) => [
+  { id: "overview", label: t("business.tabOverview"), icon: FiPieChart },
+  { id: "days", label: t("business.tabDays"), icon: FiList },
+  { id: "calendar", label: t("business.tabCalendar"), icon: FiCalendar },
+] satisfies { id: BusinessTab; label: string; icon: IconType }[];
 const PAGE = 31;
 const ALL = "all";
 
@@ -113,11 +121,7 @@ function BusinessSkeleton() {
         <PageTabs
           base={TABS_BASE}
           label={t("business.title")}
-          tabs={[
-            { id: "overview", label: t("business.tabOverview") },
-            { id: "days", label: t("business.tabDays") },
-            { id: "calendar", label: t("business.tabCalendar") },
-          ]}
+          tabs={businessTabs(t)}
           value="overview"
           onChange={() => undefined}
         />
@@ -219,11 +223,6 @@ function BusinessScreen() {
       failed: () => toast.error(t("business.deleteFailed")),
     });
 
-  const tabs: { id: BusinessTab; label: string }[] = [
-    { id: "overview", label: t("business.tabOverview") },
-    { id: "days", label: t("business.tabDays") },
-    { id: "calendar", label: t("business.tabCalendar") },
-  ];
   // Never a "didn't load" message: the query retries on its own. The skeleton
   // for a few seconds; then, still nothing, a quiet line in every tab (`PageWaiting`).
   const loading = load === "loading";
@@ -268,7 +267,7 @@ function BusinessScreen() {
             <GoalPickMenu label={t("business.pickerLabel")} value={filter ?? ALL} options={picks} onChange={(id) => setFilter(id === ALL ? undefined : id)} icon={FiBriefcase} />
           </div>
         )}
-        <PageTabs base={TABS_BASE} label={t("business.title")} tabs={tabs} value={tab} onChange={setTab} />
+        <PageTabs base={TABS_BASE} label={t("business.title")} tabs={businessTabs(t)} value={tab} onChange={setTab} />
       </PageHeader>
 
       {tab === "overview" &&
