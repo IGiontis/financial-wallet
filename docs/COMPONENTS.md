@@ -288,9 +288,16 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 
 ## Empty, loading, skeletons
 
-- `src/shared/components/Skeletons.tsx` — `SkeletonPageHeader`, `SkeletonHeading`, `SkeletonRows`,
-  `SkeletonStats`, `SkeletonCard`, `SkeletonChartCard`, `SkeletonTable`, `SkeletonCardGrid`, re-exported
-  `Skeleton`. Shaped like what is coming; never a spinner. Colours come from index.css «Loading skeletons».
+- `src/shared/components/Skeletons.tsx` — `SkeletonHeading`, `SkeletonRows`, `SkeletonCard`, `SkeletonChartCard`,
+  `SkeletonTable`, `SkeletonCardGrid`, re-exported `Skeleton`. Shaped like what is coming; never a spinner. Colours
+  come from index.css «Loading skeletons».
+- **A page never changes its frame while it loads** (owner, R52, 2026-12-14: «τα skeletons δεν αντικατοπτρίζουν αυτό
+  που έρχεται»): its loading branch draws the REAL `PageHeader` — title, subtitle, «+» (`addDisabled`), its tabs /
+  `SectionTabs` / view switch on the open one — and only the open tab's body as bars, in the page's own grid and
+  cards (or the real pieces with `isLoading` / `pending`, as the Overview's hero and tiles). The route loader
+  (`PageLoader`, `src/lib/routeGuards.tsx`) draws the band each page will draw from `ROUTE_HEADS` (a new page adds
+  its line). To look at them: `localStorage["debug:hold-skeleton"] = "page"` or `"route"` and reload — dev only
+  (`src/shared/utils/devSkeletonHold.ts`).
 - `src/shared/hooks/usePageLoad.ts` — **every page's loading branch**: `const load = usePageLoad(missing)` →
   `"loading"` (the skeleton) / `"ready"` (the page, its true empty state included) / `"waiting"` (still nothing
   after `SKELETON_MAX_MS` — the ONE constant, 8 s: the page's frame and add, `PageWaiting` where the content goes).

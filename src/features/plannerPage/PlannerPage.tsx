@@ -6,7 +6,7 @@ import { Link, useNavigate } from "react-router-dom";
 import IncomeQuickView from "../incomes/components/IncomeQuickView";
 import { Col, Modal, ModalBody, ModalHeader, Row } from "reactstrap";
 import { useTranslation } from "react-i18next";
-import { Skeleton, SkeletonCard, SkeletonChartCard, SkeletonHeading, SkeletonPageHeader, SkeletonRows } from "../../shared/components/Skeletons";
+import { Skeleton, SkeletonCard, SkeletonHeading, SkeletonRows } from "../../shared/components/Skeletons";
 import { PageWaiting } from "../../shared/components/PageWaiting";
 import { noAnswerYet, usePageLoad } from "../../shared/hooks/usePageLoad";
 
@@ -400,22 +400,41 @@ export function PlannerPage() {
   }
   if (load === "loading") {
     return (
+      // The page's own header and its two panes — on a phone the switch between them and only the
+      // one it names, side by side from a laptop up — as bars (R52).
       <PageShell>
-        <SkeletonPageHeader />
-        <Row className="g-3">
+        <PageHeader title={t("planner.title")} subtitle={dateFormat("dayMonthWeekday", lang).format(now)} addLabel={t("planner.addAmount")} onAdd={addEntry} addDisabled />
+        <Row className="g-3" aria-busy>
           <Col xs={12} lg={7}>
             <SkeletonCard className="mb-3">
               <Skeleton height={14} width="35%" />
               <Skeleton height={36} width="55%" style={{ marginTop: 6 }} />
               <Skeleton height={120} style={{ marginTop: 12 }} />
             </SkeletonCard>
-            <SkeletonCard>
-              <SkeletonHeading width="45%" />
-              <SkeletonRows count={4} icon={false} />
-            </SkeletonCard>
+            <div className="d-lg-none mb-3">
+              <ViewSwitch
+                block
+                label={t("planner.paneLabel")}
+                value={pane}
+                onChange={setPane}
+                options={[
+                  { id: "months", label: t("planner.paneMonths") },
+                  { id: "numbers", label: t("planner.paneNumbers") },
+                ]}
+              />
+            </div>
+            <div className={pane === "months" ? "" : "d-none d-lg-block"}>
+              <SkeletonCard>
+                <SkeletonHeading width="45%" />
+                <SkeletonRows count={4} icon={false} />
+              </SkeletonCard>
+            </div>
           </Col>
-          <Col xs={12} lg={5}>
-            <SkeletonChartCard height={260} />
+          <Col xs={12} lg={5} className={pane === "numbers" ? "" : "d-none d-lg-block"}>
+            <div className={`${styles.label} d-none d-lg-block mb-2`}>{t("planner.paneNumbers")}</div>
+            <SkeletonCard>
+              <SkeletonRows count={6} icon={false} />
+            </SkeletonCard>
           </Col>
         </Row>
       </PageShell>

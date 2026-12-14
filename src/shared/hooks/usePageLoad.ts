@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { devSkeletonHold } from "../utils/devSkeletonHold";
 
 // How long a page may show its loading skeleton (the owner, 2026-11-12; 8 s
 // since 2026-11-16 — tune it here, `SKELETON_MAX_MS`, nowhere else).
@@ -53,6 +54,7 @@ export function usePageLoad(missing: boolean, ms: number = SKELETON_MAX_MS): Pag
     const timer = setTimeout(() => setWaitedOut(true), ms);
     return () => clearTimeout(timer);
   }, [missing, waitedOut, ms]);
+  if (devSkeletonHold() === "page") return "loading";
   if (!missing) return "ready";
   return waitedOut ? "waiting" : "loading";
 }

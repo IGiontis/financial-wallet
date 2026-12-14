@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation, useSearchParams } from "react-router-dom";
-import { Container } from "reactstrap";
 import { useQuery } from "@tanstack/react-query";
-import { SkeletonCard, SkeletonChartCard, SkeletonHeading, SkeletonPageHeader, SkeletonRows, SkeletonStats } from "../shared/components/Skeletons";
+import { Skeleton, SkeletonCard, SkeletonHeading, SkeletonRows } from "../shared/components/Skeletons";
+import { PageShell } from "../shared/components/PageShell";
+import { PageHeader } from "../shared/components/PageHeader";
 import { useAuth } from "../shared/hooks/useAuth";
 import { hadSession, rememberWelcomeName } from "./sessionHint";
 import { AuthSkeleton } from "../features/auth/AuthSkeleton";
@@ -13,6 +14,7 @@ import { useTranslation } from "react-i18next";
 import { getUser } from "../firebase/firestore";
 import { exchangeRateKeys } from "../shared/hooks/useCurrencyConverter";
 import { isDemo } from "../demo/demoMode";
+import { devSkeletonHold } from "../shared/utils/devSkeletonHold";
 import { resolveDisplayName } from "../features/settings/displayName";
 
 /**
@@ -66,29 +68,71 @@ function useElapsedSince(start: boolean, ms: number): boolean {
 }
 
 /**
- * Stands in for a lazy route chunk.
+ * The header each page draws, as the loader can know it before the page's code
+ * has come: its title, its one-line subtitle, whether it has a «+», whether a
+ * row of tabs sits at the band's foot. The longest path that fits wins.
+ */
+const ROUTE_HEADS: { path: string; title: string; subtitle?: string; add?: boolean; tabs?: boolean }[] = [
+  { path: "/", title: "overview.title", tabs: true },
+  { path: "/analytics", title: "analytics.title", subtitle: "analytics.subtitle", tabs: true },
+  { path: "/transactions", title: "transactions.title", subtitle: "transactions.subtitle", add: true, tabs: true },
+  { path: "/transactions/new", title: "transactions.addTransaction", subtitle: "transactions.newSubtitle" },
+  { path: "/transactions/ledger", title: "ledger.title", subtitle: "ledger.subtitle", tabs: true },
+  { path: "/names/payees", title: "names.pagePayees", subtitle: "names.subtitlePayees", add: true },
+  { path: "/names/categories", title: "names.pageCategories", subtitle: "names.subtitleCategories", add: true },
+  { path: "/incomes", title: "incomes.title", subtitle: "incomes.subtitle", add: true, tabs: true },
+  { path: "/bills", title: "bills.title", subtitle: "bills.subtitle", add: true, tabs: true },
+  { path: "/business", title: "business.title", subtitle: "business.subtitle", add: true, tabs: true },
+  { path: "/business/manage", title: "business.tabBusinesses", subtitle: "business.manageSubtitle", add: true },
+  { path: "/business/new", title: "nav.newClosing", subtitle: "business.newClosingSubtitle" },
+  { path: "/planner", title: "planner.title", add: true },
+  { path: "/budgets", title: "budgets.title", subtitle: "budgets.subtitle", add: true },
+  { path: "/calendar", title: "nav.calendarPlanned", subtitle: "calendar.scope", tabs: true },
+  { path: "/calendar/transactions", title: "nav.transactionsCalendar", subtitle: "transactions.calendarSubtitle", tabs: true },
+  { path: "/goals", title: "goals.title", subtitle: "goals.subtitle", add: true, tabs: true },
+  { path: "/accounts", title: "accounts.title", subtitle: "accounts.subtitle", add: true },
+  { path: "/investments", title: "investments.title", subtitle: "investments.subtitle", add: true, tabs: true },
+  { path: "/debts", title: "debts.title", subtitle: "debts.subtitle", add: true, tabs: true },
+  { path: "/settings", title: "settings.title", subtitle: "settings.subtitle", tabs: true },
+  { path: "/statement", title: "statement.pageTitle", subtitle: "statement.sectionSubtitle" },
+];
+
+const routeHead = (pathname: string) =>
+  ROUTE_HEADS.filter(({ path }) => (path === "/" ? pathname === "/" : pathname === path || pathname.startsWith(`${path}/`))).sort((a, b) => b.path.length - a.path.length)[0];
+
+/**
+ * Stands in for a lazy route chunk, and for the moment the session is found.
  *
- * One shape has to serve twelve pages, so it is the layout they share — title,
- * a strip of figures, a wide panel and a list — rather than any one of them.
- * The container matches the pages' own, so the header lands where it will stay.
+ * The page's own frame from the first paint (R52): the header band as the page
+ * draws it — its title, its subtitle, its «+» (shut until the page is there),
+ * the row of tabs at its foot — so the page lands into it instead of the frame
+ * jumping when it comes. Only the body is a neutral outline; each page then
+ * draws its own loading shape inside the same frame.
  */
 export function PageLoader() {
+  const { t } = useTranslation();
+  const { pathname } = useLocation();
+  const head = routeHead(pathname);
   return (
-    <Container fluid className="py-4">
-      <SkeletonPageHeader />
-      <SkeletonStats />
-      <div className="row g-3">
-        <div className="col-12 col-lg-8">
-          <SkeletonChartCard height={260} />
-        </div>
-        <div className="col-12 col-lg-4">
-          <SkeletonCard>
-            <SkeletonHeading />
-            <SkeletonRows count={5} />
-          </SkeletonCard>
-        </div>
+    <PageShell>
+      {head ? (
+        <PageHeader title={t(head.title)} subtitle={head.subtitle ? t(head.subtitle) : <Skeleton width={180} />} addLabel={head.add ? t(head.title) : undefined} onAdd={head.add ? () => undefined : undefined} addDisabled>
+          {head.tabs && <Skeleton height={30} width={260} style={{ maxWidth: "100%" }} />}
+        </PageHeader>
+      ) : (
+        <PageHeader title={<Skeleton width={160} />} subtitle={<Skeleton width={220} />} />
+      )}
+      <div aria-busy>
+        <SkeletonCard className="mb-3">
+          <SkeletonHeading />
+          <SkeletonRows count={3} />
+        </SkeletonCard>
+        <SkeletonCard>
+          <SkeletonHeading />
+          <SkeletonRows count={4} />
+        </SkeletonCard>
       </div>
-    </Container>
+    </PageShell>
   );
 }
 
@@ -149,7 +193,7 @@ export function ProtectedRoute() {
 
   // Firebase resolves the session asynchronously even when it is cached, so
   // this branch is every cold load — rendering nothing made it a white page.
-  if (loading) return <PageLoader />;
+  if (loading || devSkeletonHold() === "route") return <PageLoader />;
   if (!currentUser) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   return <Outlet />;
 }

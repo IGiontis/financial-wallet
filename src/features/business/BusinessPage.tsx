@@ -9,7 +9,7 @@ import { PageHeader } from "../../shared/components/PageHeader";
 import { PageTabs } from "../../shared/components/PageTabs";
 import { RowMenu } from "../../shared/components/RowMenu";
 import { InfoLegend } from "../../shared/components/InfoLegend";
-import { SkeletonPageHeader, SkeletonRows, SkeletonStats } from "../../shared/components/Skeletons";
+import { Skeleton, SkeletonCard, SkeletonHeading, SkeletonRows } from "../../shared/components/Skeletons";
 import { useSavedFlash } from "../../shared/feedback/saveFeedback";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { useLoadMore } from "../../shared/hooks/useLoadMore";
@@ -105,12 +105,48 @@ export default function BusinessPage({ view = "main" }: { view?: BusinessPageVie
 }
 
 function BusinessSkeleton() {
+  const { t } = useTranslation();
+  // Before it is known whether the page is on: its own header and tabs, the overview as bars (R52).
   return (
     <PageShell>
-      <SkeletonPageHeader />
-      <SkeletonStats count={3} />
-      <SkeletonRows count={4} />
+      <PageHeader title={t("business.title")} subtitle={t("business.subtitle")}>
+        <PageTabs
+          base={TABS_BASE}
+          label={t("business.title")}
+          tabs={[
+            { id: "overview", label: t("business.tabOverview") },
+            { id: "days", label: t("business.tabDays") },
+            { id: "calendar", label: t("business.tabCalendar") },
+          ]}
+          value="overview"
+          onChange={() => undefined}
+        />
+      </PageHeader>
+      <BusinessOverviewSkeleton />
     </PageShell>
+  );
+}
+
+/** The overview tab loading: the month bar, the scope line, the month's tiles, the expenses by line. */
+function BusinessOverviewSkeleton({ monthNav }: { monthNav?: ReactNode }) {
+  return (
+    <div aria-busy>
+      {monthNav ?? <Skeleton height={40} className="mb-3" style={{ borderRadius: "var(--border-radius-md)" }} />}
+      <Skeleton height={14} width="60%" className="mb-3" />
+      <div className={`${goalStyles.overviewTiles} mb-3`}>
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className={goalStyles.overviewTile}>
+            <Skeleton height={11} width="55%" />
+            <Skeleton height={24} width="75%" style={{ marginTop: 6 }} />
+            <Skeleton height={10} width="50%" style={{ marginTop: 6 }} />
+          </div>
+        ))}
+      </div>
+      <SkeletonCard>
+        <SkeletonHeading sub={false} />
+        <SkeletonRows count={4} icon={false} />
+      </SkeletonCard>
+    </div>
   );
 }
 
@@ -239,10 +275,7 @@ function BusinessScreen() {
         panel(
           "overview",
           loading ? (
-            <>
-              <SkeletonStats count={3} />
-              <SkeletonRows count={4} />
-            </>
+            <BusinessOverviewSkeleton monthNav={monthNav} />
           ) : waiting ? (
             <PageWaiting />
           ) : empty ? (
@@ -269,7 +302,12 @@ function BusinessScreen() {
         panel(
           "days",
           loading ? (
-            <SkeletonRows count={6} />
+            <div aria-busy>
+              {monthNav}
+              <div className={`${styles.card} p-3`}>
+                <SkeletonRows count={6} />
+              </div>
+            </div>
           ) : waiting ? (
             <PageWaiting />
           ) : empty ? (
@@ -330,7 +368,10 @@ function BusinessScreen() {
         panel(
           "calendar",
           loading ? (
-            <SkeletonRows count={6} />
+            <div aria-busy>
+              <Skeleton height={40} className="mb-3" style={{ borderRadius: "var(--border-radius-md)" }} />
+              <Skeleton height={420} style={{ borderRadius: "var(--border-radius-lg)" }} />
+            </div>
           ) : waiting ? (
             <PageWaiting />
           ) : !hasBusiness ? (
@@ -409,7 +450,15 @@ function ManageScreen() {
     <PageShell>
       <PageHeader title={t("business.tabBusinesses")} subtitle={t("business.manageSubtitle")} addLabel={label} onAdd={add} addDisabled={full || settingsGuard.locked || businessesMissing} />
       {load === "loading" ? (
-        <SkeletonRows count={3} />
+        // The businesses as their cards, two of them, as bars (R52).
+        <div className="d-flex flex-column gap-3" aria-busy>
+          {[0, 1].map((i) => (
+            <SkeletonCard key={i}>
+              <SkeletonHeading />
+              <SkeletonRows count={2} icon={false} />
+            </SkeletonCard>
+          ))}
+        </div>
       ) : load === "waiting" ? (
         <PageWaiting />
       ) : (

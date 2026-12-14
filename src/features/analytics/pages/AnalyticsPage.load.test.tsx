@@ -57,7 +57,8 @@ describe("the Statistics page when its records will not load", () => {
 
     await advance(10);
     expect(container.querySelector(".react-loading-skeleton")).not.toBeNull();
-    expect(screen.queryByRole("heading", { name: i18n.t("analytics.title") })).toBeNull();
+    // The page keeps its own header while it loads (R52): only the body is bars.
+    expect(screen.getByRole("heading", { name: i18n.t("analytics.title") })).toBeInTheDocument();
 
     await advance(SKELETON_MAX_MS);
     // Before: still the skeleton here, and for as long as the read failed.

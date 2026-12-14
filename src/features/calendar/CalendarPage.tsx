@@ -7,7 +7,7 @@ import { startOfMonth } from "date-fns";
 import { PageShell } from "../../shared/components/PageShell";
 import { PageHeader } from "../../shared/components/PageHeader";
 import { SectionTabs } from "../layout/SectionTabs";
-import { Skeleton, SkeletonPageHeader } from "../../shared/components/Skeletons";
+import { Skeleton } from "../../shared/components/Skeletons";
 import { PageWaiting } from "../../shared/components/PageWaiting";
 import { usePageLoad } from "../../shared/hooks/usePageLoad";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
@@ -51,11 +51,38 @@ export default function CalendarPage() {
   const days = useMemo(() => groupByDay(items), [items]);
   const totals = useMemo(() => monthTotals(items), [items]);
 
+  // The header with the section's tabs, and the page's own view switch: the same in every state,
+  // so loading only greys what is under them (R52).
+  const header = (
+    <PageHeader title={t("nav.calendarPlanned")} subtitle={t("calendar.scope")}>
+      <SectionTabs section="calendar" />
+    </PageHeader>
+  );
+  const views = (
+    <ViewSwitch
+      block
+      className="mb-3"
+      data-tour="calendar-views"
+      label={t("calendar.viewLabel")}
+      value={calendarView}
+      onChange={setCalendarView}
+      options={[
+        { id: "month", label: t("calendar.viewMonth"), icon: FiGrid },
+        { id: "timeline", label: t("calendar.viewTimeline"), icon: FiGitCommit },
+      ]}
+    />
+  );
+
   if (load === "loading") {
     return (
-      <PageShell>
-        <SkeletonPageHeader action={false} />
-        <Skeleton height={460} />
+      <PageShell className={styles.page}>
+        {header}
+        {views}
+        <div aria-busy>
+          {/* The month bar, then the grid of days (or the timeline's list). */}
+          <Skeleton height={40} className="mb-3" style={{ borderRadius: "var(--border-radius-md)" }} />
+          <Skeleton height={calendarView === "timeline" ? 320 : 420} style={{ borderRadius: "var(--border-radius-lg)" }} />
+        </div>
       </PageShell>
     );
   }
@@ -64,9 +91,7 @@ export default function CalendarPage() {
   if (load === "waiting") {
     return (
       <PageShell className={styles.page}>
-        <PageHeader title={t("nav.calendarPlanned")} subtitle={t("calendar.scope")}>
-          <SectionTabs section="calendar" />
-        </PageHeader>
+        {header}
         <PageWaiting />
       </PageShell>
     );
@@ -77,21 +102,8 @@ export default function CalendarPage() {
       {/* The header's row is the section's two calendars (owner, 2026-12-04); how
           this one is drawn — the month as a grid of days, or the same days as a
           tree — is the page's own choice, below the header. */}
-      <PageHeader title={t("nav.calendarPlanned")} subtitle={t("calendar.scope")}>
-        <SectionTabs section="calendar" />
-      </PageHeader>
-      <ViewSwitch
-        block
-        className="mb-3"
-        data-tour="calendar-views"
-        label={t("calendar.viewLabel")}
-        value={calendarView}
-        onChange={setCalendarView}
-        options={[
-          { id: "month", label: t("calendar.viewMonth"), icon: FiGrid },
-          { id: "timeline", label: t("calendar.viewTimeline"), icon: FiGitCommit },
-        ]}
-      />
+      {header}
+      {views}
 
       {calendarView === "timeline" ? (
         <MoneyTimeline side="all" sources={sources} first={first} last={last} formatCurrency={formatCurrency} locale={lang} />

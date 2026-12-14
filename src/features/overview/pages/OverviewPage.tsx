@@ -2,9 +2,9 @@ import { startOfMonth } from "date-fns";
 import { monthlyFlows } from "../../analytics/analyticsUtils";
 import { lazy, Suspense, useMemo, useState, useTransition } from "react";
 import { useNavigate } from "react-router-dom";
-import { Row, Col, Card, CardBody, Progress } from "reactstrap";
+import { Card, CardBody, Progress } from "reactstrap";
 import { useTranslation } from "react-i18next";
-import { Skeleton, SkeletonCard, SkeletonChartCard, SkeletonHeading, SkeletonPageHeader, SkeletonRows, SkeletonStats } from "../../../shared/components/Skeletons";
+import { Skeleton, SkeletonRows } from "../../../shared/components/Skeletons";
 import { PageWaiting } from "../../../shared/components/PageWaiting";
 import { noAnswerYet, usePageLoad } from "../../../shared/hooks/usePageLoad";
 import { useTransactions } from "../../transactions/hooks/useTransactions";
@@ -53,7 +53,7 @@ import { ROW_PENDING, usePendingRecords } from "../../../shared/hooks/usePending
 import { attentionItems, goalsProgress, positionParts, spendingByCategory } from "../overviewTabs";
 import { useCategories } from "../../transactions/hooks/useTransactions";
 import { categoryLabel } from "../../../shared/utils/categories";
-import { AttentionList, MonthInOut, Panel, PositionPanel, SpendingPanel, TileGrid, TodayPanel, type OverviewTile } from "../components/OverviewTabs";
+import { AttentionList, MonthInOut, OverviewTabSkeleton, Panel, PositionPanel, SpendingPanel, TileGrid, TodayPanel, type OverviewTile } from "../components/OverviewTabs";
 import { PageShell } from "../../../shared/components/PageShell";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { findCategory } from "../../../shared/utils/categories";
@@ -420,25 +420,9 @@ export const OverviewPage = () => {
       </PageShell>
     );
   }
-  if (load === "loading") {
-    return (
-      <PageShell>
-        <SkeletonPageHeader />
-        <SkeletonStats />
-        <Row className="g-3">
-          <Col xs={12} lg={8}>
-            <SkeletonChartCard height={260} />
-          </Col>
-          <Col xs={12} lg={4}>
-            <SkeletonCard>
-              <SkeletonHeading />
-              <SkeletonRows count={4} />
-            </SkeletonCard>
-          </Col>
-        </Row>
-      </PageShell>
-    );
-  }
+  // Loading, the page keeps its own frame — the header, the tabs, the open tab's panels — with
+  // bars where the figures will be (R52); it used to swap all of it for a generic outline.
+  const loading = load === "loading";
 
 
   return (
@@ -492,7 +476,7 @@ export const OverviewPage = () => {
               bankStrip={<BankStrip inCard hasAccounts={accounts.length > 0} latest={lastReading} age={readingAge} formatCurrency={formatCurrency} />}
               balance={balance}
               source={openingSource}
-              isLoading={openingMissing}
+              isLoading={openingMissing || loading}
               banks={banksNow}
               inGoals={inGoals}
               accounts={accountFigures}
@@ -503,18 +487,20 @@ export const OverviewPage = () => {
               locale={locale}
             />
           </div>
-          <TileGrid tiles={tiles} />
+          <TileGrid tiles={loading ? tiles.map((tile) => ({ ...tile, pending: true })) : tiles} />
         </div>
       )}
 
-      {tab === "today" && (
+      {loading && tab !== "all" && <OverviewTabSkeleton tab={tab} />}
+
+      {tab === "today" && !loading && (
         <div className={styles.stack} {...panelProps("today")}>
           {attentionList}
           <TodayPanel transactions={transactions} categories={categories} now={now} formatCurrency={formatCurrency} />
         </div>
       )}
 
-      {tab === "month" && (
+      {tab === "month" && !loading && (
         <div className={styles.stack} {...panelProps("month")}>
           <MonthInOut
             income={thisMonth.totalIncome}
@@ -535,14 +521,14 @@ export const OverviewPage = () => {
         </div>
       )}
 
-      {tab === "position" && (
+      {tab === "position" && !loading && (
         <div className={styles.stack} {...panelProps("position")}>
           <PositionPanel series={position} parts={positionNow} formatCurrency={formatCurrency} locale={locale} />
           {goalsGlance}
         </div>
       )}
 
-      {tab === "flow" && (
+      {tab === "flow" && !loading && (
       <div {...panelProps("flow")}>
       <div className="d-flex justify-content-end mb-3">
         <div className={`${segmented.group} ${styles.periodPicker}`}>

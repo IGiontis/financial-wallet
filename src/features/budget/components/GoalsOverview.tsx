@@ -2,7 +2,7 @@ import { useCallback, useMemo, type CSSProperties, type ReactNode } from "react"
 import { Card, CardBody, Col, Row } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { MonthBars, type MonthBarTone } from "../../../shared/components/MonthBars";
-import { SkeletonChartCard, SkeletonRows, SkeletonStats } from "../../../shared/components/Skeletons";
+import { Skeleton, SkeletonCard, SkeletonChartCard, SkeletonHeading, SkeletonRows } from "../../../shared/components/Skeletons";
 import type { MonthMoves, NearItem } from "./goalOverview";
 import styles from "./css/GoalsWorkbench.module.css";
 
@@ -75,17 +75,29 @@ export function GoalsOverview({
 
   if (loading) {
     return (
-      <>
-        <SkeletonStats count={4} />
-        <Row className="g-3 mt-0">
-          <Col xl={5}>
-            <SkeletonRows count={3} />
+      // The tiles in their own grid, then «Nearly there» and «Over time» as the cards they are (R52).
+      <div aria-busy>
+        <div className={styles.overviewTiles}>
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className={styles.overviewTile}>
+              <Skeleton height={11} width="55%" />
+              <Skeleton height={22} width="75%" style={{ marginTop: 6 }} />
+              <Skeleton height={10} width="50%" style={{ marginTop: 6 }} />
+            </div>
+          ))}
+        </div>
+        <Row className="g-3">
+          <Col xl={5} className="d-flex">
+            <SkeletonCard className="w-100">
+              <SkeletonHeading sub={false} />
+              <SkeletonRows count={3} icon={false} />
+            </SkeletonCard>
           </Col>
-          <Col xl={7}>
-            <SkeletonChartCard height={200} />
+          <Col xl={7} className="d-flex">
+            <SkeletonChartCard height={200} className="w-100" />
           </Col>
         </Row>
-      </>
+      </div>
     );
   }
 

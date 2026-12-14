@@ -33,19 +33,6 @@ export function SkeletonHeading({ width = "40%", sub = true }: { width?: string 
   );
 }
 
-/** The page title block: a heading on the left, a control on the right. */
-export function SkeletonPageHeader({ action = true }: { action?: boolean }) {
-  return (
-    <div className="d-flex justify-content-between align-items-start mb-3 gap-2">
-      <div style={{ flex: 1, maxWidth: 320 }}>
-        <Skeleton height={20} width="55%" />
-        <Skeleton height={12} width="85%" style={{ marginTop: 4 }} />
-      </div>
-      {action && <Skeleton height={38} width={110} style={{ borderRadius: "var(--border-radius-md)" }} />}
-    </div>
-  );
-}
-
 /**
  * A list of rows: icon, two lines of text, a figure on the right.
  *
@@ -76,22 +63,6 @@ export function SkeletonChartCard({ height = 220, className = "" }: { height?: n
       <SkeletonHeading />
       <Skeleton height={height} style={{ borderRadius: "var(--border-radius-md)" }} />
     </SkeletonCard>
-  );
-}
-
-/** A row of small figure tiles, as the summary strips use. */
-export function SkeletonStats({ count = 4 }: { count?: number }) {
-  return (
-    <div className="row g-2 g-lg-3 mb-3">
-      {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="col-6 col-lg-3">
-          <SkeletonCard className="p-3">
-            <Skeleton height={10} width="60%" />
-            <Skeleton height={22} width="80%" style={{ marginTop: 6 }} />
-          </SkeletonCard>
-        </div>
-      ))}
-    </div>
   );
 }
 

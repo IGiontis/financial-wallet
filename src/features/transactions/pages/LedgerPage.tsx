@@ -6,7 +6,7 @@ import type { Transaction } from "../../../shared/types/IndexTypes";
 import { PageShell } from "../../../shared/components/PageShell";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { SectionTabs } from "../../layout/SectionTabs";
-import { SkeletonCard, SkeletonRows, SkeletonStats } from "../../../shared/components/Skeletons";
+import { Skeleton, SkeletonCard, SkeletonHeading, SkeletonRows } from "../../../shared/components/Skeletons";
 import { PageWaiting } from "../../../shared/components/PageWaiting";
 import { noAnswerYet, usePageLoad } from "../../../shared/hooks/usePageLoad";
 import { SearchInput } from "../../../shared/components/SearchInput";
@@ -275,7 +275,15 @@ export function LedgerPage() {
 
       {/* The stretch in four figures. */}
       {isLoading ? (
-        <SkeletonStats />
+        // The four figures in their own grid, as bars — the strip's columns, not a generic row (R52).
+        <div className={styles.sums} aria-busy>
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className={styles.sum}>
+              <Skeleton height={11} width="55%" />
+              <Skeleton height={20} width="75%" style={{ marginTop: 4 }} />
+            </div>
+          ))}
+        </div>
       ) : load === "waiting" ? null : (
       <div className={styles.sums}>
         <div className={styles.sum}>
@@ -351,8 +359,17 @@ export function LedgerPage() {
         </div>
 
         <aside className={styles.side} data-tour="ledger-categories">
-          {categoryList("ledger-where-out", t("ledger.whereOut"), ledger.spending, ledger.out, "var(--color-expense)", "var(--color-expense-text)", outOpen, setOutOpen)}
-          {categoryList("ledger-where-in", t("ledger.whereIn"), ledger.earning, ledger.in, "var(--color-income)", "var(--color-income-text)", inOpen, setInOpen)}
+          {/* Loading: the two «where it went / came from» sections as bars, so they do not drop in
+              later and push the list down on a phone, where they sit above it (R52). */}
+          {isLoading &&
+            [0, 1].map((i) => (
+              <SkeletonCard key={i} className="mb-3">
+                <SkeletonHeading sub={false} />
+                <SkeletonRows count={3} icon={false} />
+              </SkeletonCard>
+            ))}
+          {!isLoading && categoryList("ledger-where-out", t("ledger.whereOut"), ledger.spending, ledger.out, "var(--color-expense)", "var(--color-expense-text)", outOpen, setOutOpen)}
+          {!isLoading && categoryList("ledger-where-in", t("ledger.whereIn"), ledger.earning, ledger.in, "var(--color-income)", "var(--color-income-text)", inOpen, setInOpen)}
         </aside>
       </div>
 

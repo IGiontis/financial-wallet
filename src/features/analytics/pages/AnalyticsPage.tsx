@@ -3,7 +3,8 @@ import type { IconType } from "react-icons";
 import { FiActivity, FiArrowDownLeft, FiGrid, FiPieChart, FiRepeat, FiTag } from "react-icons/fi";
 import { Alert } from "reactstrap";
 import { useTranslation } from "react-i18next";
-import { Skeleton, SkeletonChartCard, SkeletonPageHeader } from "../../../shared/components/Skeletons";
+import { Skeleton, SkeletonChartCard } from "../../../shared/components/Skeletons";
+import dash from "../components/css/Dashboard.module.css";
 import { PageWaiting } from "../../../shared/components/PageWaiting";
 import { noAnswerYet, usePageLoad } from "../../../shared/hooks/usePageLoad";
 
@@ -254,21 +255,6 @@ export function AnalyticsPage() {
   // A failed read is tried again on its own (`installQueryAutoRetry`): no
   // message, nothing for the user to do. It used to keep the skeleton for as
   // long as it failed — for ever, on a read that never got through.
-  if (load === "loading") {
-    return (
-      <PageShell>
-        <SkeletonPageHeader />
-        <div className="row g-3">
-          {Array.from({ length: 6 }, (_, i) => (
-            <div key={i} className="col-12 col-xl-6">
-              <SkeletonChartCard height={200} />
-            </div>
-          ))}
-        </div>
-      </PageShell>
-    );
-  }
-
   const noData = t("analytics.noData");
 
   return (
@@ -286,6 +272,26 @@ export function AnalyticsPage() {
 
       {load === "waiting" ? (
         <PageWaiting />
+      ) : load === "loading" ? (
+        // Loading: under the real header and its periods, the page's own sections — the
+        // figures at a glance, then charts two to a row (R52).
+        <div aria-busy>
+          <SectionTitle icon={FiGrid}>{t("analytics.dashboard.group")}</SectionTitle>
+          <div className={dash.kpis}>
+            {[0, 1, 2, 3].map((i) => (
+              <section key={i} className={dash.kpi}>
+                <Skeleton height={11} width="55%" />
+                <Skeleton height={24} width="70%" style={{ marginTop: 6 }} />
+                <Skeleton height={28} style={{ marginTop: 8 }} />
+              </section>
+            ))}
+          </div>
+          <SectionTitle icon={FiPieChart}>{t("analytics.groups.where")}</SectionTitle>
+          <div className={styles.grid}>
+            <SkeletonChartCard height={220} />
+            <SkeletonChartCard height={220} />
+          </div>
+        </div>
       ) : transactions.length === 0 ? (
         <Alert color="secondary" className="small mb-0">
           {t("analytics.nothingYet")}

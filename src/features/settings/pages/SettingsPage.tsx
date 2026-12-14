@@ -10,7 +10,7 @@ import { getUser, updateUser } from "../../../firebase/firestore";
 import { deleteMyAccount, AccountDeletionError } from "../../../firebase/accountDeletion";
 import { OfflineActionError } from "../../../shared/utils/offlinePolicy";
 import { DISPLAY_NAME_MAX, cleanDisplayName } from "../displayName";
-import { SkeletonCard, SkeletonHeading, SkeletonRows } from "../../../shared/components/Skeletons";
+import { Skeleton, SkeletonCard, SkeletonHeading, SkeletonRows } from "../../../shared/components/Skeletons";
 import ResetDataSection from "../components/ResetDataSection";
 import { useOfflineGuard } from "../../../shared/hooks/useOfflineGuard";
 import StatementSection from "../components/StatementSection";
@@ -385,17 +385,42 @@ export function SettingsPage() {
     return (
       <PageShell>
         {header}
+        {/* The open tab's own shape (R52): the profile one wide section with its picture, the
+            preferences two side by side, the others their sections one under the other. */}
         <div {...panelProps} aria-busy="true">
-          <Row className="g-3">
-            {Array.from({ length: 2 }, (_, i) => (
-              <Col key={i} xs={12} lg={6}>
-                <SkeletonCard>
+          {tab === "preferences" ? (
+            <Row className="g-3">
+              {[0, 1].map((i) => (
+                <Col key={i} xs={12} lg={6}>
+                  <SkeletonCard>
+                    <SkeletonHeading />
+                    <SkeletonRows count={3} icon={false} />
+                  </SkeletonCard>
+                </Col>
+              ))}
+            </Row>
+          ) : tab === "profile" ? (
+            <SkeletonCard>
+              <SkeletonHeading />
+              <div className="d-flex align-items-center gap-3 mb-4">
+                <Skeleton circle height={56} width={56} />
+                <div style={{ flex: 1 }}>
+                  <Skeleton height={16} width="40%" />
+                  <Skeleton height={12} width="60%" style={{ marginTop: 6 }} />
+                </div>
+              </div>
+              <SkeletonRows count={4} icon={false} />
+            </SkeletonCard>
+          ) : (
+            <div className="d-flex flex-column gap-3">
+              {[0, 1, 2].map((i) => (
+                <SkeletonCard key={i}>
                   <SkeletonHeading />
-                  <SkeletonRows count={3} icon={false} />
+                  <Skeleton height={34} width={200} style={{ borderRadius: "var(--border-radius-md)" }} />
                 </SkeletonCard>
-              </Col>
-            ))}
-          </Row>
+              ))}
+            </div>
+          )}
         </div>
       </PageShell>
     );

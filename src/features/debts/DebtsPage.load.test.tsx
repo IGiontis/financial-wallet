@@ -65,7 +65,8 @@ describe("the Debts page while its list loads", () => {
     read.fn = () => new Promise(() => {});
     const { container } = renderPage();
     expect(skeletonShown(container)).toBe(true);
-    expect(header()).toBeNull();
+    // The page keeps its own header while it loads (R52): only the body is bars.
+    expect(header()).toBeInTheDocument();
 
     await advance(SKELETON_MAX_MS);
     expect(skeletonShown(container)).toBe(false);

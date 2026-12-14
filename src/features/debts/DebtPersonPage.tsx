@@ -6,7 +6,7 @@ import { PageHeader } from "../../shared/components/PageHeader";
 import { PageTabs } from "../../shared/components/PageTabs";
 import { PageWaiting } from "../../shared/components/PageWaiting";
 import { DensitySwitch } from "../../shared/components/DensitySwitch";
-import { SkeletonPageHeader, SkeletonRows } from "../../shared/components/Skeletons";
+import { Skeleton } from "../../shared/components/Skeletons";
 import { useSavedFlash } from "../../shared/feedback/saveFeedback";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { useDensity } from "../../shared/hooks/useDensity";
@@ -54,11 +54,37 @@ export function DebtPersonPage() {
   const loan = id ? debts.find((d) => d.id === id) : undefined;
   const person = id ? (loan ? people.find((p) => p.debts.some((d) => d.id === loan.id)) : undefined) : people.find((p) => personKey(p.person) === key);
 
+  // Loading: the page's own header — «Χρέη ›», the way back, its two tabs for a person (not
+  // for one loan) — then the density bar and the cards, as bars (R52).
   if (load === "loading") {
     return (
       <PageShell>
-        <SkeletonPageHeader />
-        <SkeletonRows count={3} />
+        <PageHeader
+          title={
+            <>
+              <Link to="/debts" className={styles.crumb}>
+                {t("debts.crumb")}
+              </Link>
+              <span aria-hidden> › </span>
+              <Skeleton width={120} />
+            </>
+          }
+          subtitle={<Skeleton width={180} />}
+          backTo="/debts"
+        >
+          {!id && <Skeleton height={30} width={220} />}
+        </PageHeader>
+        <div className={styles.panel} aria-busy>
+          <Skeleton height={34} width={240} className="mb-3" style={{ borderRadius: "var(--border-radius-md)" }} />
+          {[0, 1].map((i) => (
+            <div key={i} className={`${styles.card} p-3 p-lg-4 mb-3`}>
+              <Skeleton height={16} width="45%" />
+              <Skeleton height={26} width="35%" style={{ marginTop: 8 }} />
+              <Skeleton height={8} style={{ marginTop: 12 }} />
+              <Skeleton height={12} width="60%" style={{ marginTop: 10 }} />
+            </div>
+          ))}
+        </div>
       </PageShell>
     );
   }

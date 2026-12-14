@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { FiAlertTriangle, FiCheckCircle, FiEdit2, FiPlus, FiRefreshCw, FiRepeat, FiTrash2, FiTrendingUp, FiX } from "react-icons/fi";
 
 import { PageShell } from "../../shared/components/PageShell";
-import { SkeletonPageHeader, SkeletonRows, SkeletonStats } from "../../shared/components/Skeletons";
+import { Skeleton, SkeletonCard, SkeletonHeading, SkeletonRows } from "../../shared/components/Skeletons";
 import { PageWaiting } from "../../shared/components/PageWaiting";
 import { usePageLoad } from "../../shared/hooks/usePageLoad";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
@@ -118,12 +118,50 @@ export function AccountsPage() {
   const age = daysSince(latest);
   const main = mainAccount(accounts);
 
+  // Loading: the page's own header and its two columns, bars where the figures and the cards
+  // will be (R52) — the total and the wallet on the left, the update and the history on the right.
   if (load === "loading") {
     return (
       <PageShell>
-        <SkeletonPageHeader />
-        <SkeletonStats count={1} />
-        <SkeletonRows count={3} />
+        <PageHeader title={t("accounts.title")} subtitle={t("accounts.subtitle")} addLabel={t("accounts.addTitle")} onAdd={() => undefined} addDisabled />
+        <Row className="g-3" aria-busy>
+          <Col lg={7}>
+            <Card className="mb-3">
+              <CardBody className="p-3 p-sm-4">
+                <Skeleton height={14} width="40%" />
+                <Skeleton height={34} width="55%" style={{ marginTop: 8 }} />
+                <Skeleton height={11} width="70%" style={{ marginTop: 6 }} />
+                <Skeleton height={10} style={{ marginTop: 14 }} />
+                <div className="mt-3">
+                  <SkeletonRows count={3} icon={false} />
+                </div>
+              </CardBody>
+            </Card>
+            <Card>
+              <CardBody className="p-3 p-sm-4">
+                <Skeleton height={14} width="30%" />
+                <div className="row g-2 mt-1">
+                  {[0, 1, 2, 3].map((i) => (
+                    <div key={i} className="col-6">
+                      <Skeleton height={96} style={{ borderRadius: "var(--border-radius-lg)" }} />
+                    </div>
+                  ))}
+                </div>
+              </CardBody>
+            </Card>
+          </Col>
+          <Col lg={5}>
+            <Skeleton height={38} className="mb-3" style={{ borderRadius: "var(--border-radius-md)" }} />
+            <SkeletonCard className="mb-3">
+              <SkeletonHeading />
+              <SkeletonRows count={2} icon={false} />
+            </SkeletonCard>
+            <SkeletonCard>
+              <SkeletonHeading />
+              <SkeletonRows count={3} icon={false} />
+            </SkeletonCard>
+          </Col>
+        </Row>
       </PageShell>
     );
   }

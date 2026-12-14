@@ -2,7 +2,7 @@ import { useContext, useMemo, useState, type ReactNode } from "react";
 import { useSavedFlash } from "../../shared/feedback/saveFeedback";
 import { Link, Navigate, UNSAFE_LocationContext } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { SkeletonPageHeader, SkeletonRows, SkeletonStats } from "../../shared/components/Skeletons";
+import { Skeleton, SkeletonCard, SkeletonHeading, SkeletonRows } from "../../shared/components/Skeletons";
 import { Button } from "reactstrap";
 
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
@@ -100,12 +100,61 @@ function DebtsList() {
   const { limit: archiveLimit, hasMore: archiveHasMore, sentinel: archiveSentinel } = useLoadMore(archive.length, ARCHIVE_PAGE, archive.length);
   const { totals } = sides;
 
+  // One header in every state — loading, waiting, ready — with its tabs (R52): the page never
+  // changes its frame while the records come.
+  const header = (
+    <PageHeader title={t("debts.title")} subtitle={t("debts.subtitle")} addLabel={t("debts.add")} onAdd={() => setAdding(true)}>
+      <PageTabs
+        base={TABS_BASE}
+        label={t("debts.title")}
+        tabs={[
+          { id: "overview", label: t("debts.tabOverview") },
+          { id: "plan", label: t("debts.tabPlan") },
+          { id: "archive", label: archive.length > 0 ? t("debts.tabArchiveCount", { count: archive.length }) : t("debts.tabArchive") },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
+    </PageHeader>
+  );
+
+  // Loading: the open tab's shape — the balance across the top and the two sides under it on
+  // the overview, a list on the others.
   if (load === "loading") {
     return (
       <PageShell>
-        <SkeletonPageHeader />
-        <SkeletonStats count={1} />
-        <SkeletonRows count={4} />
+        {header}
+        <div aria-busy>
+          {tab === "overview" ? (
+            <>
+              <SkeletonCard className="mb-3">
+                <div className="d-flex justify-content-between gap-3">
+                  {[0, 1, 2].map((i) => (
+                    <div key={i} style={{ flex: 1, textAlign: i === 1 ? "center" : i === 2 ? "end" : undefined }}>
+                      <Skeleton height={11} width="60%" />
+                      <Skeleton height={22} width="80%" style={{ marginTop: 6 }} />
+                    </div>
+                  ))}
+                </div>
+                <Skeleton height={8} style={{ marginTop: 12 }} />
+              </SkeletonCard>
+              <div className="row g-3">
+                {[0, 1].map((i) => (
+                  <div key={i} className="col-12 col-lg-6">
+                    <SkeletonCard>
+                      <SkeletonHeading sub={false} />
+                      <SkeletonRows count={2} />
+                    </SkeletonCard>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <SkeletonCard>
+              <SkeletonRows count={4} />
+            </SkeletonCard>
+          )}
+        </div>
       </PageShell>
     );
   }
@@ -114,7 +163,7 @@ function DebtsList() {
   if (load === "waiting") {
     return (
       <PageShell>
-        <PageHeader title={t("debts.title")} subtitle={t("debts.subtitle")} addLabel={t("debts.add")} onAdd={() => setAdding(true)} />
+        {header}
         <PageWaiting />
         {adding && <AddDebtModal knownPeople={[]} onClose={() => setAdding(false)} />}
       </PageShell>
@@ -347,19 +396,7 @@ function DebtsList() {
 
   return (
     <PageShell>
-      <PageHeader title={t("debts.title")} subtitle={t("debts.subtitle")} addLabel={t("debts.add")} onAdd={() => setAdding(true)}>
-        <PageTabs
-          base={TABS_BASE}
-          label={t("debts.title")}
-          tabs={[
-            { id: "overview", label: t("debts.tabOverview") },
-            { id: "plan", label: t("debts.tabPlan") },
-            { id: "archive", label: archive.length > 0 ? t("debts.tabArchiveCount", { count: archive.length }) : t("debts.tabArchive") },
-          ]}
-          value={tab}
-          onChange={setTab}
-        />
-      </PageHeader>
+      {header}
 
       {tab === "overview" && panel("overview", overview)}
       {tab === "plan" && panel("plan", plan)}

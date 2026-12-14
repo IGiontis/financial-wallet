@@ -1396,22 +1396,36 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
 
       {load === "waiting" && <PageWaiting />}
 
+      {/* By what this page shows: the figures and the side chart only where they are (R52). */}
       {load === "loading" && (
-        <Row className="g-3 g-lg-4">
-          <Col xs={12} lg={7} xl={8}>
-            <SkeletonCard className="mb-3">
-              <SkeletonHeading width="50%" />
-              <Skeleton height={8} style={{ borderRadius: 4 }} />
+        <Row className={`g-3 g-lg-4 ${showFigures ? "" : "justify-content-center"}`} aria-busy>
+          <Col xs={12} lg={showFigures ? 7 : 12} xl={showFigures ? 8 : 9}>
+            {showFigures && (
+              <>
+                <SkeletonCard className="mb-3">
+                  <SkeletonHeading width="50%" />
+                  <Skeleton height={10} style={{ borderRadius: 5 }} />
+                </SkeletonCard>
+                <SkeletonCard className="mb-3">
+                  <SkeletonHeading width="45%" />
+                  <SkeletonRows count={2} icon={false} />
+                </SkeletonCard>
+              </>
+            )}
+            {showList && (
+              <div className="d-flex justify-content-end mb-3">
+                <Skeleton height={34} width={220} style={{ borderRadius: "var(--border-radius-md)" }} />
+              </div>
+            )}
+            <SkeletonCard>
+              <SkeletonRows count={5} />
             </SkeletonCard>
-            <SkeletonCard className="mb-3">
-              <SkeletonHeading width="45%" />
-              <SkeletonRows count={2} icon={false} />
-            </SkeletonCard>
-            <SkeletonRows count={5} />
           </Col>
-          <Col xs={12} lg={5} xl={4}>
-            <SkeletonChartCard height={180} />
-          </Col>
+          {!compact && showFigures && (
+            <Col xs={12} lg={5} xl={4}>
+              <SkeletonChartCard height={180} />
+            </Col>
+          )}
         </Row>
       )}
 

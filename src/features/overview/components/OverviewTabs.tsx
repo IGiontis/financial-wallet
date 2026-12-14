@@ -489,3 +489,62 @@ export function SpendingPanel({ parts, total, formatCurrency }: { parts: { label
     </Panel>
   );
 }
+
+/**
+ * A tab of the Overview while the records are still coming (R52): the tab's own
+ * panels, in the tab's own stack, with bars where their figures will be — so the
+ * page does not change shape when they arrive. «Όλα» needs none of this: its hero
+ * and tiles draw themselves loading (`isLoading`, a tile's `pending`).
+ */
+export function OverviewTabSkeleton({ tab }: { tab: "today" | "month" | "position" | "flow" }) {
+  const panel = (key: string, body: ReactNode) => (
+    <Panel key={key}>
+      <Skeleton height={16} width="35%" style={{ marginBottom: 10 }} />
+      {body}
+    </Panel>
+  );
+  if (tab === "flow")
+    return (
+      <div aria-busy>
+        <div className="d-flex justify-content-end mb-3">
+          <Skeleton height={32} width={280} style={{ maxWidth: "100%", borderRadius: "var(--border-radius-md)" }} />
+        </div>
+        <div className={styles.bento}>
+          {Array.from({ length: 6 }, (_, i) => (
+            <Card key={i} className="mb-0">
+              <CardBody className={styles.stat}>
+                <Skeleton height={11} width="55%" />
+                <Skeleton height={22} width="75%" style={{ marginTop: 6 }} />
+              </CardBody>
+            </Card>
+          ))}
+        </div>
+        <div className="mt-3">{panel("chart", <Skeleton height={280} style={{ borderRadius: "var(--border-radius-md)" }} />)}</div>
+      </div>
+    );
+  const panels: Record<"today" | "month" | "position", ReactNode[]> = {
+    today: [panel("attention", <SkeletonRows count={3} />), panel("today", <SkeletonRows count={4} />)],
+    month: [
+      panel(
+        "inout",
+        <div className="d-flex gap-3">
+          <Skeleton height={26} width={120} />
+          <Skeleton height={26} width={120} />
+        </div>,
+      ),
+      panel(
+        "spending",
+        <>
+          <Skeleton height={12} style={{ marginBottom: 10 }} />
+          <SkeletonRows count={4} icon={false} />
+        </>,
+      ),
+    ],
+    position: [panel("position", <Skeleton height={220} style={{ borderRadius: "var(--border-radius-md)" }} />), panel("goals", <SkeletonRows count={3} icon={false} />)],
+  };
+  return (
+    <div className={styles.stack} aria-busy>
+      {panels[tab]}
+    </div>
+  );
+}

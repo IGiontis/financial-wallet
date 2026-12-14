@@ -5,7 +5,7 @@ import { Button, Col, Row } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { addMonths, startOfMonth } from "date-fns";
 import { PageShell } from "../../shared/components/PageShell";
-import { SkeletonCard, SkeletonHeading, SkeletonRows, Skeleton } from "../../shared/components/Skeletons";
+import { SkeletonCard, SkeletonHeading, SkeletonRows, Skeleton, SkeletonChartCard } from "../../shared/components/Skeletons";
 import { PageWaiting } from "../../shared/components/PageWaiting";
 import { usePageLoad } from "../../shared/hooks/usePageLoad";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
@@ -263,14 +263,35 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
       {load === "waiting" ? (
         <PageWaiting />
       ) : load === "loading" ? (
-        <Row className="g-3 g-lg-4">
-          <Col xs={12} lg={7} xl={8}>
-            <SkeletonCard className="mb-3">
-              <SkeletonHeading width="50%" />
-              <Skeleton height={12} style={{ borderRadius: 6 }} />
+        // By what this page shows: the figures and the side column only on «Σύνοψη» and «Όλα» (R52).
+        <Row className={`g-3 g-lg-4 ${showFigures ? "" : "justify-content-center"}`} aria-busy>
+          <Col xs={12} lg={showFigures ? 7 : 12} xl={showFigures ? 8 : 9}>
+            {showFigures && (
+              <>
+                <SkeletonCard className="mb-3">
+                  <SkeletonHeading width="50%" />
+                  <Skeleton height={10} style={{ borderRadius: 5 }} />
+                </SkeletonCard>
+                <SkeletonCard className="mb-3">
+                  <SkeletonHeading width="45%" />
+                  <SkeletonRows count={2} icon={false} />
+                </SkeletonCard>
+              </>
+            )}
+            {showList && (
+              <div className="d-flex justify-content-end mb-3">
+                <Skeleton height={34} width={220} style={{ borderRadius: "var(--border-radius-md)" }} />
+              </div>
+            )}
+            <SkeletonCard>
+              <SkeletonRows count={5} />
             </SkeletonCard>
-            <SkeletonRows count={4} />
           </Col>
+          {page === "overview" && !compact && (
+            <Col xs={12} lg={5} xl={4}>
+              <SkeletonChartCard height={180} />
+            </Col>
+          )}
         </Row>
       ) : incomes.length === 0 ? (
         <div className={`${styles.card} p-4 text-center mx-auto`} style={{ maxWidth: 560 }}>

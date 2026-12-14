@@ -228,7 +228,27 @@ export default function CategoryManager() {
     { label: t("common.delete"), icon: <FiTrash2 aria-hidden />, danger: true, onSelect: () => setDeleteTarget(group) },
   ];
 
-  if (load === "loading") return <SkeletonRows count={4} />;
+  // Loading: the intro and the search as they will be, then the three columns of rows (one on a
+  // phone, under the bar of kinds) — not four bare rows where three columns will stand (R52).
+  if (load === "loading")
+    return (
+      <div aria-busy>
+        <p className={styles.intro}>{t("names.categoriesIntro")}</p>
+        <div className={styles.toolbar}>
+          <Skeleton height={38} style={{ borderRadius: "var(--border-radius-md)" }} />
+        </div>
+        <Skeleton height={12} width="40%" className="mb-3" />
+        <Skeleton height={34} className="d-md-none mb-3" style={{ borderRadius: "var(--border-radius-md)" }} />
+        <div className={styles.columns}>
+          {[0, 1, 2].map((i) => (
+            <div key={i} className={`${styles.column} ${i === 0 ? "" : "d-none d-md-block"}`}>
+              <Skeleton height={16} width="50%" className="mb-2 d-none d-md-block" />
+              <SkeletonRows count={5} />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
   // Still nothing: a quiet line, never «no categories». The «+» waits for the
   // list — a new name is checked against the ones already there.
   if (load === "waiting")

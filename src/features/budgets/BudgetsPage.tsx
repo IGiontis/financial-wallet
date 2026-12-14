@@ -7,7 +7,7 @@ import { PageShell } from "../../shared/components/PageShell";
 import { PageHeader } from "../../shared/components/PageHeader";
 import { PageWaiting } from "../../shared/components/PageWaiting";
 import { MonthNav } from "../../shared/components/MonthNav";
-import { Skeleton, SkeletonCard, SkeletonPageHeader } from "../../shared/components/Skeletons";
+import { Skeleton, SkeletonCard } from "../../shared/components/Skeletons";
 import { noAnswerYet, usePageLoad } from "../../shared/hooks/usePageLoad";
 import { usePageAdd } from "../../shared/hooks/usePageAdd";
 import { useWorkspaceMissing, useWorkspaceSetting } from "../../shared/hooks/useWorkspaceSetting";
@@ -101,19 +101,29 @@ export function BudgetsPage() {
 
   if (load === "loading") {
     return (
+      // The page's own header and month bar, the month's total, then the limits two to a row
+      // from a laptop up, as the list lays them (R52).
       <PageShell>
-        <SkeletonPageHeader />
-        <SkeletonCard className="mb-3">
-          <Skeleton height={14} width="30%" />
-          <Skeleton height={28} width="50%" style={{ marginTop: 6 }} />
-          <Skeleton height={8} style={{ marginTop: 10 }} />
-        </SkeletonCard>
-        {[0, 1, 2].map((i) => (
-          <SkeletonCard key={i} className="mb-2">
-            <Skeleton height={16} width="45%" />
-            <Skeleton height={8} style={{ marginTop: 8 }} />
+        {header}
+        <MonthNav month={month} onChange={setMonth} first={addMonths(startOfMonth(now), -MONTHS_BACK)} now={now} />
+        <div aria-busy>
+          <SkeletonCard className="mb-3">
+            <Skeleton height={14} width="30%" />
+            <Skeleton height={28} width="50%" style={{ marginTop: 6 }} />
+            <Skeleton height={8} style={{ marginTop: 10 }} />
           </SkeletonCard>
-        ))}
+          <ul className={styles.list}>
+            {[0, 1, 2, 3].map((i) => (
+              <li key={i}>
+                <SkeletonCard>
+                  <Skeleton height={16} width="45%" />
+                  <Skeleton height={8} style={{ marginTop: 10 }} />
+                  <Skeleton height={12} width="60%" style={{ marginTop: 10 }} />
+                </SkeletonCard>
+              </li>
+            ))}
+          </ul>
+        </div>
       </PageShell>
     );
   }
