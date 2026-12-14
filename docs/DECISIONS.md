@@ -296,6 +296,12 @@ this file disagree, ask him — one of them is a bug.
 - **One red #C4302B and one green #12855A in light mode**, everywhere; named AA exceptions to
   the 8:1 rule in `contrast.test.ts`.
 - **Type scale B** (`--fs-*`, 2026-11-11); px only for the named exceptions in `typeScale.test.ts`.
+- **[summary:bills-incomes] «Σύνοψη» in Πάγια and Έσοδα is three answers** (owner, 2026-12-14, R57: «έχουμε πάρα πολλές
+  λεπτομέρειες, θα έπρεπε να είναι πιο συνοπτικά»; «το Α, με απλοποίηση στις κάρτες, να μην έχουν υπερβολική πληροφορία»):
+  what is left this month, next month and the average month, the 12 months as columns. One figure per card; the one
+  line under the bar is what is late (from any month) or the next one. Salary − bills, the «ως πότε» boxes, the split by
+  category and the year card stay on «Όλα». Rejected: Β one card of four rows, Γ closed cards that open. *Don't:* add a
+  card, a hint or a second line here — a detail goes to the section's other pages.
 - **[header:tabs] One tab look on every page: a dark pill that slides** (owner, 2026-12-14, R61: «γενικά θέλω
   pills tabs στα header με σκούρο χρώμα το active και animation όταν αλλάζουμε tab με tab»; «το Α με το χρώμα
   της ομάδας» of three): `PageTabs` — a rounded track, the chosen tab under a pill in the page's menu-group

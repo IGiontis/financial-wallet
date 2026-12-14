@@ -105,6 +105,9 @@
     "transactionsCalendar": "Transactions calendar",
     "calendarPlanned": "Payments & income",
     "ledger": "Ledger",
+    "tabNewTransaction": "New",
+    "tabAllTransactions": "All",
+    "tabLedger": "Ledger",
     "goHome": "MyFiWallet — to the Overview",
     "calendar": "Calendar",
     "language": "Language",
@@ -312,6 +315,17 @@
     "pathPay": "payday"
   },
   "bills": {
+    "summary": {
+      "left": "Left to pay",
+      "settled": "The month is paid",
+      "none": "Nothing this month",
+      "next": "Next: {{name}}, {{date}}",
+      "lateOne": "Late: {{name}}",
+      "lateMany_one": "{{count}} bill is late",
+      "lateMany_other": "{{count}} bills are late",
+      "average": "Average month",
+      "bar": "Paid {{paid}} of {{total}}"
+    },
     "title": "Bills",
     "subtitle": "Recurring payments — check them off when paid",
     "newBill": "New bill",
@@ -747,6 +761,18 @@
     "yearShare": "avg {{amount}}/mo across the year"
   },
   "incomes": {
+    "summary": {
+      "left": "Still to come",
+      "allIn": "All in for the month",
+      "none": "Nothing this month",
+      "next": "Next: {{name}}, {{date}}",
+      "nextUndated": "Next: {{name}}",
+      "lateOne": "Late: {{name}}",
+      "ask": "Did it come? {{name}}",
+      "lateMany_one": "{{count}} income needs a look",
+      "lateMany_other": "{{count}} incomes need a look",
+      "average": "Average month"
+    },
     "title": "Income",
     "subtitle": "What comes in regularly · tap «Arrived» when it does",
     "new": "New income",

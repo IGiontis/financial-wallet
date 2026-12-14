@@ -105,6 +105,9 @@
     "transactionsCalendar": "Ημερολόγιο συναλλαγών",
     "calendarPlanned": "Πληρωμές & έσοδα",
     "ledger": "Βιβλίο κινήσεων",
+    "tabNewTransaction": "Νέα",
+    "tabAllTransactions": "Όλες",
+    "tabLedger": "Βιβλίο",
     "goHome": "MyFiWallet — στην Επισκόπηση",
     "calendar": "Ημερολόγιο",
     "language": "Γλώσσα",
@@ -312,6 +315,17 @@
     "pathPay": "μισθός"
   },
   "bills": {
+    "summary": {
+      "left": "Μένουν να πληρώσεις",
+      "settled": "Ο μήνας πληρώθηκε",
+      "none": "Τίποτα αυτόν τον μήνα",
+      "next": "Επόμενο: {{name}}, {{date}}",
+      "lateOne": "Άργησε: {{name}}",
+      "lateMany_one": "Άργησε {{count}} πάγιο",
+      "lateMany_other": "Άργησαν {{count}} πάγια",
+      "average": "Μέσος μήνας",
+      "bar": "Πληρωμένα {{paid}} από {{total}}"
+    },
     "title": "Πάγια",
     "subtitle": "Επαναλαμβανόμενες πληρωμές — τσέκαρέ τις όταν πληρωθούν",
     "newBill": "Νέο πάγιο",
@@ -747,6 +761,18 @@
     "yearShare": "μ.ό. {{amount}}/μήνα μέσα στη χρονιά"
   },
   "incomes": {
+    "summary": {
+      "left": "Περιμένεις ακόμα",
+      "allIn": "Ήρθαν όλα του μήνα",
+      "none": "Τίποτα αυτόν τον μήνα",
+      "next": "Επόμενο: {{name}}, {{date}}",
+      "nextUndated": "Επόμενο: {{name}}",
+      "lateOne": "Αργεί: {{name}}",
+      "ask": "Ήρθε; {{name}}",
+      "lateMany_one": "{{count}} έσοδο θέλει ματιά",
+      "lateMany_other": "{{count}} έσοδα θέλουν ματιά",
+      "average": "Μέσος μήνας"
+    },
     "title": "Έσοδα",
     "subtitle": "Ό,τι μπαίνει τακτικά · πάτα «Ήρθε» όταν μπει",
     "new": "Νέο έσοδο",

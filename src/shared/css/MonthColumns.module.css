@@ -1,0 +1,104 @@
+/* MonthColumns.tsx: twelve slim columns over a money scale. */
+
+.chart {
+  --plot: 120px;
+  position: relative;
+  padding-left: 3.25rem;
+}
+
+.scale {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--plot);
+}
+
+.guide {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed var(--color-border-tertiary);
+}
+
+.tick {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translateY(-50%);
+  padding-right: var(--space-1);
+  background: var(--surface);
+  font-size: var(--fs-caption);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--text-2);
+}
+
+.columns {
+  position: relative;
+  display: flex;
+}
+
+.column {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.room {
+  display: flex;
+  align-items: flex-end;
+  height: var(--plot);
+}
+
+.fill {
+  width: 100%;
+  max-width: 2.25rem;
+  margin: 0 auto;
+  border-radius: var(--radius-xs) var(--radius-xs) 0 0;
+  background: color-mix(in srgb, var(--brand) 60%, var(--surface));
+  transition: background-color var(--motion-fast) ease;
+}
+
+.now,
+.column:is(:hover, :focus-visible) .fill {
+  background: var(--brand);
+}
+
+.column:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-offset);
+  border-radius: var(--radius-xs);
+}
+
+.name {
+  display: block;
+  padding-top: var(--space-1);
+  font-size: var(--fs-caption);
+  text-align: center;
+  color: var(--text-2);
+}
+
+.short {
+  display: none;
+}
+
+@media (min-width: 576px) {
+  .chart {
+    --plot: 160px;
+  }
+
+  .column {
+    padding: 0 4px;
+  }
+
+  .narrow {
+    display: none;
+  }
+
+  .short {
+    display: inline;
+  }
+}

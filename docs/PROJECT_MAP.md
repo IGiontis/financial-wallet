@@ -113,7 +113,7 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 - Firebase `auth.ts`, `firestore.ts`; tests `RegisterPage.test.tsx`, `pendingSignUp.test.ts`, `passwordReset.test.ts`.
 
 ### `bills` — «Λογαριασμοί», recurring payments ticked off when paid
-- Page `BillsPage.tsx` (four routes = four views, the header's tabs via `SectionTabs`); the lists
+- Page `BillsPage.tsx` (four routes = four views, the header's tabs via `SectionTabs`); «Σύνοψη» = `BillSummary` (R57), every other figure card only on «Όλα»; the lists
   («Πληρωμές», «Όλα») switch between three views (`billViews.ts`, kept per device as `bills-view-2`, the old
   `bills-view` read once): «Λίστα» = a card per bill with its dates (`BillStrip`, `billStrip.ts`, density `useDensity("bills")`;
   «Κανονικό» adds a foot of two date blocks, `BillFootDay` — «Προηγούμενος» · «Επόμενος») ·
@@ -161,7 +161,7 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 - `ErrorBoundary.tsx` (route `errorElement`), `NotFoundPage.tsx` (`*`, and `/business` when off).
 
 ### `incomes` — «Έσοδα», expected incomes and their arrival
-- Page `IncomesPage.tsx` (four routes = four views, the header's tabs via `SectionTabs`); `components/IncomeFormModal`, `IncomeManage`, `IncomeMonthsAhead`, `ArrivedSheet`, `ConfirmSheet`.
+- Page `IncomesPage.tsx` (four routes = four views, the header's tabs via `SectionTabs`); «Σύνοψη» = `components/IncomeSummary` (R57), the other figure cards only on «Όλα»; `components/IncomeFormModal`, `IncomeManage`, `IncomeMonthsAhead`, `ArrivedSheet`, `ConfirmSheet`.
 - Hooks `useIncomes.ts` (`useIncomesNeedingAttention` feeds the sidebar badge), `useSalaryIncome.ts`, `useIncomesMigration.ts`.
 - Data: income list on the user doc; an arrival is a `transactions` record.
 - Logic `incomesUtils.ts`, `incomeMigration.ts`, `detectSalary.ts`; tests `incomesUtils.test.ts`, `IncomesPage.test.tsx`, `incomeMigration.test.ts`.

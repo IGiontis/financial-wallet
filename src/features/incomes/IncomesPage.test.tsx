@@ -83,12 +83,12 @@ const categories = [
   { id: "c-other", name: "Other Income", type: "income" },
 ] as Category[];
 
-function renderPage() {
+function renderPage(view?: "overview") {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <IncomesPage />
+        <IncomesPage view={view} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -214,6 +214,45 @@ describe("the Incomes page", () => {
     expect(screen.getByRole("button", { name: "Ήρθε: Μισθός" })).toBeInTheDocument();
     await waitFor(() => expect(api.saveWorkspaceValue).toHaveBeenCalledWith("u1", "planner-occurrences", { "income:sal:2026-09-30": { state: "waiting" } }), { timeout: 2000 });
     expect(api.createTransaction).not.toHaveBeenCalled();
+  });
+});
+
+describe("«Σύνοψη» (R57)", () => {
+  it("says what has not come yet, and the late one on a line that opens it", async () => {
+    renderPage("overview");
+    const card = await screen.findByRole("region", { name: "Περιμένεις ακόμα" });
+    // Came: 1.450 + 400 + 70 = 1.920. Not yet: the lessons, at their mean (320 + 340 + 300) / 3 = 320.
+    expect(within(card).getByText(/^≈ 320,00\s?€$/, { selector: "[class*=figure]" })).toBeInTheDocument();
+    expect(within(card).getByText(/^από ≈ 2\.240,00\s?€$/)).toBeInTheDocument();
+    expect(within(card).getByRole("progressbar")).toHaveAttribute("aria-valuenow", String(Math.round((1920 / 2240) * 100)));
+    const line = within(card).getByRole("button", { name: /Αργεί: Ιδιαίτερα μαθήματα/ });
+    await userEvent.click(line);
+    expect(await screen.findByRole("dialog")).toHaveTextContent("Ιδιαίτερα μαθήματα");
+  });
+
+  it("next month, the usual month and the year add up, and a column opens its month", async () => {
+    renderPage("overview");
+    const ahead = await screen.findByRole("region", { name: "Οι επόμενοι 12 μήνες" });
+    // By hand: 1.920 a month for twelve, and the lessons' 320 in ten of them (July and August off).
+    const year = 12 * 1920 + 10 * 320;
+    const read = (text: string) => Number(text.replace(/[^\d,]/g, "").replace(",", "."));
+    expect(year).toBe(26240);
+    expect(within(ahead).getByText(/^≈ 26\.240,00\s?€$/)).toBeInTheDocument();
+    expect(read(screen.getByText("Μέσος μήνας").nextElementSibling!.textContent!)).toBeCloseTo(year / 12, 2);
+    expect(screen.getByRole("button", { name: /^Οκτώβριος ≈ 2\.240,00/ })).toBeInTheDocument();
+    const columns = within(ahead).getAllByRole("button");
+    expect(columns.reduce((sum, c) => sum + read(c.getAttribute("aria-label")!), 0)).toBeCloseTo(year, 2);
+    await userEvent.click(columns[10]); // July 2027: no lessons
+    expect(columns[10]).toHaveAccessibleName(/^Ιούλιος — 1\.920,00/);
+    expect(await screen.findByRole("dialog")).toHaveTextContent("1.920,00");
+  });
+
+  it("says when all of the month has come", async () => {
+    api.transactions = [salaryRecord, ...others, tx(330, d(9, 28), { incomeId: "tut", incomeDue: "2026-09-28" })];
+    renderPage("overview");
+    const card = await screen.findByRole("region", { name: "Ήρθαν όλα του μήνα" });
+    expect(within(card).getByText(money("2.250,00"))).toBeInTheDocument(); // 1.920 + 330, what really came
+    expect(within(card).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "100");
   });
 });
 

@@ -51,11 +51,12 @@ import {
   monthlyEquivalent,
 } from "./billsUtils";
 import { billStartText } from "./billStartText";
+import BillSummary from "./BillSummary";
 import { categoryLabel } from "../../shared/utils/categories";
 import { firestoreToDate, dateFormat, formatMonthName, daysBetween } from "../../shared/utils/dates";
 import { useLocalStorage } from "../../shared/hooks/useLocalStorage";
 import { useNarrowScreen } from "../../shared/hooks/useNarrowScreen";
-import { Skeleton, SkeletonCard, SkeletonChartCard, SkeletonHeading, SkeletonRows } from "../../shared/components/Skeletons";
+import { Skeleton, SkeletonCard, SkeletonChartCard, SkeletonHeading, SkeletonRows, SkeletonSummary } from "../../shared/components/Skeletons";
 import { PageWaiting } from "../../shared/components/PageWaiting";
 import { noAnswerYet, usePageLoad } from "../../shared/hooks/usePageLoad";
 import BillYearAhead from "./BillYearAhead";
@@ -1008,10 +1009,10 @@ function BillViewToggle({ view, onChange }: { view: BillView; onChange: (view: B
 /**
  * The three pages of «Πάγια».
  *
- *   overview — to read: what is due, next month, the runway, the year. The «+» adds a bill here too.
+ *   overview — to read: three answers, no more (`BillSummary`, R57). The «+» adds a bill here too.
  *   pay      — to act: the bills themselves, with what is late first.
  *   manage   — every bill by name, no figures: to change one or delete it.
- *   all      — the page as it was, both together.
+ *   all      — every figure and the list, together.
  *
  * The page was one long column of figures and buttons; split, each answers one
  * question — "where do I stand" or "what do I pay now".
@@ -1118,7 +1119,7 @@ function YearlyProjection({
 export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
   const { t, i18n } = useTranslation();
   // What each page shows: the figures, the list, or both.
-  const showFigures = view === "overview" || view === "all";
+  const showFigures = view === "all";
   const showList = view === "pay" || view === "all";
   const billsQuery = useBills();
   const { data: bills = [] } = billsQuery;
@@ -1400,6 +1401,7 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
       {load === "loading" && (
         <Row className={`g-3 g-lg-4 ${showFigures ? "" : "justify-content-center"}`} aria-busy>
           <Col xs={12} lg={showFigures ? 7 : 12} xl={showFigures ? 8 : 9}>
+            {view === "overview" && <SkeletonSummary />}
             {showFigures && (
               <>
                 <SkeletonCard className="mb-3">
@@ -1417,9 +1419,11 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
                 <Skeleton height={34} width={220} style={{ borderRadius: "var(--border-radius-md)" }} />
               </div>
             )}
-            <SkeletonCard>
-              <SkeletonRows count={5} />
-            </SkeletonCard>
+            {view !== "overview" && (
+              <SkeletonCard>
+                <SkeletonRows count={5} />
+              </SkeletonCard>
+            )}
           </Col>
           {!compact && showFigures && (
             <Col xs={12} lg={5} xl={4}>
@@ -1505,15 +1509,17 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
                   />
                 )}
 
-                {/* «Σύνοψη»: the twelve months to read, and on a phone the year under them. */}
                 {view === "overview" && (
-                  // One column of cards with the page's own gap between them: on a
-                  // phone the year used to sit flush against «Οι επόμενοι 12
-                  // μήνες», 0px apart (owner, 2026-11-26).
-                  <div className="d-flex flex-column gap-3">
-                    <BillYearAhead months={monthsAhead} formatCurrency={formatCurrency} locale={i18n.resolvedLanguage ?? "en"} onOpenMonth={setBreakdownMonth} />
-                    {compact && <YearlyProjection bills={bills} categoryFor={categoryFor} formatCurrency={formatCurrency} onOpenCategory={(id, label) => setOpenCategory({ id, label })} />}
-                  </div>
+                  <BillSummary
+                    thisMonth={thisMonth}
+                    nextMonth={forecast}
+                    ahead={monthsAhead}
+                    late={late}
+                    formatCurrency={formatCurrency}
+                    onOpenMonth={setBreakdownMonth}
+                    onOpenLate={() => setShowOverdue(true)}
+                    onOpenBill={setDetailBill}
+                  />
                 )}
 
                 {/* Views on the left, density on the right (stacked on a phone), both

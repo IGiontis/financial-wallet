@@ -2,10 +2,11 @@ import { toast } from "react-toastify";
 import { celebrateSave, sendOff, useSavedFlash } from "../../shared/feedback/saveFeedback";
 import { useMemo, useState } from "react";
 import { Button, Col, Row } from "reactstrap";
+import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { addMonths, startOfMonth } from "date-fns";
 import { PageShell } from "../../shared/components/PageShell";
-import { SkeletonCard, SkeletonHeading, SkeletonRows, Skeleton, SkeletonChartCard } from "../../shared/components/Skeletons";
+import { SkeletonCard, SkeletonHeading, SkeletonRows, Skeleton, SkeletonChartCard, SkeletonSummary } from "../../shared/components/Skeletons";
 import { PageWaiting } from "../../shared/components/PageWaiting";
 import { usePageLoad } from "../../shared/hooks/usePageLoad";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
@@ -37,6 +38,7 @@ import {
 import { emptyDraft, incomeToDraft, type DraftStep, type IncomeDraft } from "./incomeForm";
 import { makeFormats } from "./incomeText";
 import { IncomeMonthCard, IncomeTiles } from "./components/IncomeMonthCard";
+import { IncomeSummary } from "./components/IncomeSummary";
 import { IncomeList } from "./components/IncomeList";
 import { IncomeManage } from "./components/IncomeManage";
 import { IncomeCalendar } from "./components/IncomeCalendar";
@@ -92,15 +94,16 @@ interface ArrivingState {
 /**
  * The three pages of «Έσοδα», as «Πάγια» has them.
  *
- *   overview — to read: the month, the figures, the year. The «+» adds an income here too.
+ *   overview — to read: three answers, no more (`IncomeSummary`, R57). The «+» adds an income here too.
  *   record   — to act: every income with «Ήρθε», as a list or a calendar.
- *   all      — the page as it was, both together.
+ *   all      — every figure and the list, together.
  */
 export type IncomesPageView = "overview" | "record" | "manage" | "all";
 
 export default function IncomesPage({ view: page = "all" }: { view?: IncomesPageView }) {
   const { t, i18n } = useTranslation();
-  const showFigures = page === "overview" || page === "all";
+  const navigate = useNavigate();
+  const showFigures = page === "all";
   const showList = page === "record" || page === "all";
   const f = useMemo(() => makeFormats(i18n.resolvedLanguage ?? "en"), [i18n.resolvedLanguage]);
   const { format: formatCurrency, convert } = useCurrencyConverter();
@@ -121,8 +124,7 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
   // about your money.
   const compact = useNarrowScreen("(max-width: 991.98px)");
   const [storedView, setView] = useLocalStorage<IncomesView>("incomes-view", "list");
-  // The year is a tab only on «Όλα» on a phone: «Εισπράξεις» has no year, and on
-  // «Σύνοψη» it is part of the page.
+  // The year is a tab only on «Όλα» on a phone: «Εισπράξεις» has no year.
   const yearTab = compact && page === "all";
   const view: IncomesView = storedView === "year" && !yearTab ? "list" : storedView === "calendar" || storedView === "timeline" || storedView === "year" ? storedView : "list";
 
@@ -264,9 +266,10 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
       {load === "waiting" ? (
         <PageWaiting />
       ) : load === "loading" ? (
-        // By what this page shows: the figures and the side column only on «Σύνοψη» and «Όλα» (R52).
+        // By what this page shows: the figures and the side column only on «Όλα» (R52).
         <Row className={`g-3 g-lg-4 ${showFigures ? "" : "justify-content-center"}`} aria-busy>
           <Col xs={12} lg={showFigures ? 7 : 12} xl={showFigures ? 8 : 9}>
+            {page === "overview" && <SkeletonSummary />}
             {showFigures && (
               <>
                 <SkeletonCard className="mb-3">
@@ -284,11 +287,13 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
                 <Skeleton height={34} width={220} style={{ borderRadius: "var(--border-radius-md)" }} />
               </div>
             )}
-            <SkeletonCard>
-              <SkeletonRows count={5} />
-            </SkeletonCard>
+            {page !== "overview" && (
+              <SkeletonCard>
+                <SkeletonRows count={5} />
+              </SkeletonCard>
+            )}
           </Col>
-          {page === "overview" && !compact && (
+          {showFigures && !compact && (
             <Col xs={12} lg={5} xl={4}>
               <SkeletonChartCard height={180} />
             </Col>
@@ -350,8 +355,20 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
               />
             )}
 
-            {/* «Σύνοψη» on a phone: the year under the month, where the side column would be. */}
-            {page === "overview" && compact && <IncomeYearCard year={year} formatCurrency={formatCurrency} f={f} />}
+            {page === "overview" && (
+              <IncomeSummary
+                summary={summary}
+                statuses={statuses}
+                incomes={incomes}
+                transactions={transactions}
+                ahead={monthsAhead}
+                formatCurrency={formatCurrency}
+                f={f}
+                now={now}
+                onOpenMonth={() => navigate("/incomes/record")}
+                onOpenIncome={setCardId}
+              />
+            )}
 
             {showList && (
             <div className="d-flex justify-content-end mb-3">

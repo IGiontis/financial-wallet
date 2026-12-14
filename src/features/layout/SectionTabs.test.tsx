@@ -58,8 +58,8 @@ describe("a section's pages as the header's tabs", () => {
   it("Transactions: new first, the list, the ledger", () => {
     at("/transactions", "transactions");
     expect(shown()).toEqual([
-      ["New transaction", "/transactions/new"],
-      ["All transactions", "/transactions"],
+      ["New", "/transactions/new"],
+      ["All", "/transactions"],
       ["Ledger", "/transactions/ledger"],
     ]);
     expect(lit()).toEqual(["/transactions"]);

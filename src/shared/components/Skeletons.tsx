@@ -128,3 +128,24 @@ export function SkeletonCardGrid({ count = 6 }: { count?: number }) {
 }
 
 export { Skeleton };
+
+/** «Σύνοψη» of «Πάγια» and «Έσοδα» (`PageSummary`) while it loads: the month, two figures, the year. */
+export function SkeletonSummary() {
+  return (
+    <>
+      <SkeletonCard className="mb-3">
+        <SkeletonHeading width="50%" />
+        <Skeleton height={10} style={{ borderRadius: 5 }} />
+      </SkeletonCard>
+      <div className="d-grid gap-3 mb-3" style={{ gridTemplateColumns: "1fr 1fr" }}>
+        <SkeletonCard>
+          <SkeletonHeading width="70%" sub={false} />
+        </SkeletonCard>
+        <SkeletonCard>
+          <SkeletonHeading width="70%" sub={false} />
+        </SkeletonCard>
+      </div>
+      <SkeletonChartCard height={150} />
+    </>
+  );
+}

@@ -1,0 +1,181 @@
+/* PageSummary.tsx: the three answers of a section's «Σύνοψη». */
+
+.summary {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.card,
+.tile {
+  border: 1px solid var(--color-border-tertiary);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.card {
+  overflow: hidden;
+}
+
+.body {
+  padding: var(--space-4);
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.side {
+  flex-shrink: 0;
+  font-size: var(--fs-text);
+  font-weight: 400;
+  color: var(--text-2);
+}
+
+.total {
+  flex-shrink: 0;
+  font-size: var(--fs-body);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.figureButton {
+  composes: hover-row from global;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  width: 100%;
+  padding: var(--space-1) 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  text-align: left;
+  color: inherit;
+}
+
+.figure {
+  font-size: var(--fs-display);
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.expense {
+  color: var(--expense-text);
+}
+
+.goal {
+  color: var(--goal-text);
+}
+
+.income {
+  color: var(--income-text);
+}
+
+.of {
+  font-size: var(--fs-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--text-2);
+}
+
+.opens {
+  flex-shrink: 0;
+  margin-left: auto;
+  align-self: center;
+  color: var(--text-2);
+}
+
+.track {
+  height: 0.625rem;
+  margin-top: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-background-secondary);
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--income);
+  transition: width var(--motion-fast) ease;
+}
+
+.line {
+  composes: hover-row from global;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-top: 1px solid var(--color-border-tertiary);
+  background: transparent;
+  font-size: var(--fs-lead);
+  text-align: left;
+  color: inherit;
+}
+
+.lineIcon {
+  flex-shrink: 0;
+}
+
+.lineText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lineAmount {
+  flex-shrink: 0;
+  margin-left: auto;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.line .opens {
+  margin-left: 0;
+}
+
+.late .lineIcon,
+.late .lineText,
+.late .lineAmount {
+  color: var(--expense-text);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0);
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  color: inherit;
+}
+
+.tilePressable {
+  composes: hover-card from global;
+}
+
+.tileLabel {
+  font-size: var(--fs-text);
+  color: var(--text-2);
+}
+
+.tileValue {
+  font-size: var(--fs-figure);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

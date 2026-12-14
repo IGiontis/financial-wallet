@@ -318,6 +318,8 @@ export const DATE_LOOKS = {
   monthYearCompact: { month: "short", year: "2-digit" },
   /** «Νοε» / "Nov" — chart axes, ranges within a year. */
   monthShort: { month: "short" },
+  /** «Ν» / "N" — twelve months side by side on a phone. */
+  monthNarrow: { month: "narrow" },
   /** «Δευτέρα» / "Monday". */
   weekday: { weekday: "long" },
   /** «Νοεμβρίου» / "November" — a month inside a phrase («από τέλος Νοεμβρίου»; Greek genitive). */

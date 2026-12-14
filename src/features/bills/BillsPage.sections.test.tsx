@@ -225,7 +225,7 @@ describe("the month's bar on «προς πληρωμή»", () => {
     // Water of the 3rd, paid on the day: one piece filled among the open ones.
     const before = page.bills;
     page.bills = [...before, make({ id: "water", name: "Water", amount: 30, dueDay: 3, anchorDate: new Date(2026, 10, 1), createdAt: new Date(2026, 10, 1) }, [{ id: "w1", userId: "u1", billId: "water", periodKey: "2026-11", amount: 30, paidDate: new Date(2026, 10, 3), createdAt: new Date(2026, 10, 3) } as BillPayment])];
-    render(<BillsPage view="overview" />, { wrapper: MemoryRouter });
+    render(<BillsPage view="all" />, { wrapper: MemoryRouter });
     const month = monthForecast(page.bills, NOW, 0);
     expect(month.items.filter((item) => item.isPaid).length).toBeGreaterThan(0);
     const paidCount = month.items.filter((item) => item.isPaid).length;
@@ -240,6 +240,61 @@ describe("the month's bar on «προς πληρωμή»", () => {
     expect(drawn(true) + drawn(false)).toBeCloseTo(100, 6);
     expect(drawn(true)).toBeCloseTo((month.prepaid / (month.prepaid + month.total)) * 100, 6);
     expect(pieces.filter((p) => /_done_/.test(p.className))).toHaveLength(paidCount);
+    page.bills = before;
+  });
+});
+
+// «Σύνοψη» (R57): three answers. Every figure is added up by hand from the bills above, not read back off
+// the helpers. November asks Netflix €15 and the gym's second €120; the flat and the house are off, the
+// cover's parts are paid in spring, the phone is switched off.
+describe("«Σύνοψη»", () => {
+  const monthCard = () => screen.getByRole("region", { name: /Left to pay|The month is paid/ });
+
+  it("says what is left this month, and what is late on one line that opens it", async () => {
+    render(<BillsPage view="overview" />, { wrapper: MemoryRouter });
+    const card = monthCard();
+    expect(within(card).getByText("November")).toBeInTheDocument();
+    expect(within(card).getByText("€135.00", { selector: "[class*=figure]" })).toBeInTheDocument(); // 15 + 120
+    expect(within(card).getByText("of €135.00")).toBeInTheDocument();
+    expect(within(card).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
+    const late = within(card).getByRole("button", { name: /2 bills are late/ });
+    expect(late).toHaveTextContent("€135.00"); // both are past their day
+    await userEvent.click(late);
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Netflix")).toBeInTheDocument();
+    expect(within(dialog).getByText("Gym")).toBeInTheDocument();
+  });
+
+  it("next month, the usual month and the year add up, and a column opens its month", async () => {
+    render(<BillsPage view="overview" />, { wrapper: MemoryRouter });
+    // December: Netflix 15 + the gym's last 120.
+    expect(screen.getByRole("button", { name: "December €135.00" })).toBeInTheDocument();
+    // Twelve months from November 2026, by hand: Netflix 12 × 15 = 180; the gym 120 in Nov, Dec and again in
+    // Oct 2027 = 360; the house is back in March — 8 × 60 = 480; the cover 150 + 150 = 300; the flat never.
+    const year = 180 + 360 + 480 + 300;
+    const ahead = screen.getByRole("region", { name: "The next 12 months" });
+    expect(within(ahead).getByText(`€${year.toFixed(2)}`)).toBeInTheDocument();
+    expect(screen.getByText("Average month").nextElementSibling).toHaveTextContent(`€${(year / 12).toFixed(2)}`);
+    const columns = within(ahead).getAllByRole("button");
+    expect(columns).toHaveLength(12);
+    // A second way: the twelve columns' own figures.
+    expect(columns.reduce((sum, c) => sum + Number(c.getAttribute("aria-label")!.split("€")[1]), 0)).toBeCloseTo(year, 2);
+    await userEvent.click(columns[4]); // March 2027: 15 + 60 + 150
+    expect(columns[4]).toHaveAccessibleName("March — €225.00");
+    expect(await screen.findByRole("dialog")).toHaveTextContent("€225.00");
+  });
+
+  it("with the month paid says so, and a debt of an earlier month still shows", () => {
+    const before = page.bills;
+    page.bills = [
+      make({ id: "water", name: "Water", amount: 30, dueDay: 3, anchorDate: new Date(2026, 9, 1), createdAt: new Date(2026, 9, 1) }, [
+        { id: "w1", userId: "u1", billId: "water", periodKey: "2026-11", amount: 30, paidDate: new Date(2026, 10, 3), createdAt: new Date(2026, 10, 3) } as BillPayment,
+      ]),
+    ];
+    render(<BillsPage view="overview" />, { wrapper: MemoryRouter });
+    const card = screen.getByRole("region", { name: "The month is paid" });
+    expect(within(card).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "100");
+    expect(within(card).getByRole("button", { name: /Late: Water/ })).toHaveTextContent("€30.00"); // October's
     page.bills = before;
   });
 });

@@ -29,9 +29,10 @@ export function SectionTabs({ section }: { section: Section }) {
     transactions: {
       label: t("nav.transactions"),
       links: [
-        { to: "/transactions/new", label: t("nav.newTransaction"), icon: FiPlusCircle },
-        { to: "/transactions", label: t("nav.allTransactions"), icon: FiList },
-        { to: "/transactions/ledger", label: t("nav.ledger"), icon: FiBook },
+        // Short: the title above already says «Συναλλαγές», and the full names did not fit a phone (R61).
+        { to: "/transactions/new", label: t("nav.tabNewTransaction"), icon: FiPlusCircle },
+        { to: "/transactions", label: t("nav.tabAllTransactions"), icon: FiList },
+        { to: "/transactions/ledger", label: t("nav.tabLedger"), icon: FiBook },
       ],
     },
     incomes: {

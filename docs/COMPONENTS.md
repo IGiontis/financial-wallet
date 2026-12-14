@@ -282,7 +282,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 ## Empty, loading, skeletons
 
 - `src/shared/components/Skeletons.tsx` — `SkeletonHeading`, `SkeletonRows`, `SkeletonCard`, `SkeletonChartCard`,
-  `SkeletonTable`, `SkeletonCardGrid`, `SkeletonTabs` (the header's tabs), re-exported `Skeleton`. Shaped like what is coming; never a spinner. Colours
+  `SkeletonTable`, `SkeletonCardGrid`, `SkeletonTabs` (the header's tabs), `SkeletonSummary`, re-exported `Skeleton`. Shaped like what is coming; never a spinner. Colours
   come from index.css «Loading skeletons».
 - **A page never changes its frame while it loads** (owner, R52, 2026-12-14: «τα skeletons δεν αντικατοπτρίζουν αυτό
   που έρχεται»): its loading branch draws the REAL `PageHeader` — title, subtitle, «+» (`addDisabled`), its tabs /
@@ -454,6 +454,12 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   Budgets. Styles: `src/shared/css/MonthNav.module.css`.
 - `src/shared/components/MonthBars.tsx` — a run of months as bars (`MonthBar[]`, tone) — Bills, Incomes,
   GoalsOverview; `src/shared/utils/monthExtremes.ts` picks the highs/lows. Styles: `src/shared/css/MonthBars.module.css`.
+- `src/shared/components/PageSummary.tsx` — «Σύνοψη» of Πάγια and Έσοδα (R57): the month card (one figure, a bar, ONE line:
+  what is late or what comes next), two tiles, the year. Each card says one thing; details open on a tap. Filled by
+  `features/bills/BillSummary.tsx` and `features/incomes/components/IncomeSummary.tsx`; loading = `SkeletonSummary`.
+  Styles: `src/shared/css/PageSummary.module.css`.
+- `src/shared/components/MonthColumns.tsx` — the year's shape: twelve slim columns over a money scale, no figure on them, a tap
+  opens the month. Styles: `src/shared/css/MonthColumns.module.css`. `MonthBars` is the one that prints every figure.
 - `src/shared/components/SegmentedBar.tsx` — one bar, a piece per item, done ones filled (`BarSegment[]`,
   `segmentLayout`). Styles: `src/shared/css/SegmentedBar.module.css`.
 - `src/shared/css/SummaryPanel.module.css` — the strong summary panel beside a list; `composes:` it from the
