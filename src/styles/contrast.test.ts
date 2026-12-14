@@ -245,9 +245,11 @@ export const PAIRS: Pair[] = [
     { fg: "shell-accent", bg: end, min: 3, why: "the mark beside the current item and its icon: a shape, not lettering" },
     { fg: "shell-focus", bg: end, min: 3, why: "a focus ring is a boundary: 3:1 is the WCAG floor for one" },
     // The menu's group colours (owner's «Γ», 2026-12-09): marks and icons, never lettering.
-    ...["standing", "daily", "plan", "holdings"].map((group) => ({ fg: `nav-group-${group}`, bg: end, min: 3, why: "a group's marker, icons and current edge: shapes, not lettering" })),
+    ...["standing", "daily", "plan", "holdings"].map((group) => ({ fg: `nav-group-${group}`, bg: end, min: 3, why: "a group's marker, icon tile and current edge: shapes, not lettering" })),
     ];
   }),
+  // The menu's icon on its tile filled with the group's colour (owner's «Β», R58, 2026-12-14).
+  ...["standing", "daily", "plan", "holdings"].map((group) => ({ fg: "nav-on-group", bg: `nav-group-${group}` })),
   { fg: "shell-on-logo", bg: "shell-logo" },
   // The shell's «due» badge is the dark mode's one red, so it is held to AA.
   { fg: "shell-on-badge", bg: "shell-badge", min: 4.5, why: OWNER },

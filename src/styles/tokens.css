@@ -260,13 +260,14 @@
   --shell-badge-warn: #ffd479;
   --shell-on-badge-warn: #3a2600;
   /* The menu's four groups, a colour each (owner's «Γ», 2026-12-09: «με τις χρωματικές
-     ομάδες … συμβατό για τα 4 θέματα»): on the group's marker, its pages' icons and the
-     current page's edge — never on lettering, which stays shell-text (8:1). ≥ 4:1 on every
-     shell stop, and on the icon's own tint (contrast.test.ts). */
+     ομάδες … συμβατό για τα 4 θέματα»): on the group's marker, the tile under its pages' icons and the
+     current page's edge — never on lettering, which stays shell-text (8:1). ≥ 3:1 on every
+     shell stop; the icon on the tile is `--nav-on-group`, ≥ 8:1 on all four (contrast.test.ts). */
   --nav-group-standing: #8cc0ff;
   --nav-group-daily: #63dbab;
   --nav-group-plan: #ffcf5c;
   --nav-group-holdings: #e6a2f7;
+  --nav-on-group: #080e1c;
   /* The page's «+» (header and floating) in its menu group's colour (owner's «Β», 2026-12-10).
      Daylight: the menu's hues taken deeper, so they stand on the light surface (an ochre for the yellow). ≥ 3:1 on the surface, and the floating «+»'s icon (on-brand) ≥ 4.5:1 on it. */
   --add-group-standing: #1f5fbf;
@@ -349,13 +350,14 @@
   --shell-badge-warn: #ffd479;
   --shell-on-badge-warn: #3a2600;
   /* The menu's four groups, a colour each (owner's «Γ», 2026-12-09: «με τις χρωματικές
-     ομάδες … συμβατό για τα 4 θέματα»): on the group's marker, its pages' icons and the
-     current page's edge — never on lettering, which stays shell-text (8:1). ≥ 4:1 on every
-     shell stop, and on the icon's own tint (contrast.test.ts). */
+     ομάδες … συμβατό για τα 4 θέματα»): on the group's marker, the tile under its pages' icons and the
+     current page's edge — never on lettering, which stays shell-text (8:1). ≥ 3:1 on every
+     shell stop; the icon on the tile is `--nav-on-group`, ≥ 8:1 on all four (contrast.test.ts). */
   --nav-group-standing: #8cc0ff;
   --nav-group-daily: #63dbab;
   --nav-group-plan: #ffcf5c;
   --nav-group-holdings: #e6a2f7;
+  --nav-on-group: #080e1c;
   /* The page's «+» (header and floating) in its menu group's colour (owner's «Β», 2026-12-10).
      At night: the menu's own colours. ≥ 3:1 on the surface, and the floating «+»'s icon (on-brand) ≥ 4.5:1 on it. */
   --add-group-standing: #8cc0ff;
@@ -447,6 +449,7 @@
   --nav-group-daily: #6fd9ae;
   --nav-group-plan: #f0c25a;
   --nav-group-holdings: #f0a6cf;
+  --nav-on-group: #16120a;
   /* The page's «+» (header and floating) in its menu group's colour (owner's «Β», 2026-12-10).
      Daylight: the menu's hues taken deeper, so they stand on the light surface. ≥ 3:1 on the surface, and the floating «+»'s icon (on-brand) ≥ 4.5:1 on it. */
   --add-group-standing: #2a5a9e;
@@ -523,6 +526,7 @@
   --nav-group-daily: #6fd9ae;
   --nav-group-plan: #f0c25a;
   --nav-group-holdings: #f0a6cf;
+  --nav-on-group: #16120a;
   /* The page's «+» (header and floating) in its menu group's colour (owner's «Β», 2026-12-10).
      At night: the menu's own colours. ≥ 3:1 on the surface, and the floating «+»'s icon (on-brand) ≥ 4.5:1 on it. */
   --add-group-standing: #9cc6ff;

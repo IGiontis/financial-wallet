@@ -567,7 +567,7 @@ this file disagree, ask him — one of them is a bug.
 - **[nav:group-colours] The menu's four groups each have a colour** (owner, 2026-12-09: «επειδή είναι πολλά tabs
   χάνομαι»; picked «Γ» of three — «με τις χρωματικές ομάδες, απλά θα πρέπει να είναι συμβατό για τα 4 θέματα»). Πού
   είσαι blue, Καθημερινά green, Σχέδιο amber, Τι έχεις & τι χρωστάς pink: a square before the group's name, each page's
-  icon on a tint of it, the current page's edge in it. The words stay in the shell's text colour (8:1). `--nav-group-*`
+  icon in a tile filled with it, the current page's edge in it. The words stay in the shell's text colour (8:1). `--nav-group-*`
   per colourway (tokens.css, a warmer set on the charcoal shell), ≥ 3:1 on every shell stop (`contrast.test.ts`). How it
   opens is unchanged (☰ drawer on a phone, left column above). Rejected: Α groups in cards, Β a light compact menu.
   **The page's «+» wears its group's colour too** (owner, 2026-12-10: «τα κουμπιά πάνω στα header όπως και το quick
@@ -585,8 +585,10 @@ this file disagree, ask him — one of them is a bug.
   icons, markers and focus to 3:1 (`contrast.test.ts`). At night a little deeper (`-night`, «το dark λίγο πιο
   σκούρα»). «Πού είσαι» (Overview, Statistics) wears the colourway's own shell, as Settings does (2026-12-14:
   «το μπλε της επισκόπησης και των στατιστικών όπως το μπλε των ρυθμίσεων»). By day the purple is a true violet and the green deeper (2026-12-11: «το μωβ στο ανοιχτό είναι full
-  ροζ, το θέλω πιο μωβ … πιο σκούρο, και το πράσινο»). The menu's icon chips sit on a dark veil under their tint, so they show on any group colour (on the purple
-  one the bare tint vanished). Going to another
+  ροζ, το θέλω πιο μωβ … πιο σκούρο, και το πράσινο»). The menu's icons are dark (`--nav-on-group`) on a tile filled with their group's colour, so both show on any group
+  colour (owner, R58, 2026-12-14: «λίγο καλύτερο contrast στα icons με το background, είναι δύσκολο να τα βλέπουμε»;
+  picked «Β» of three): the icon ≥ 8:1 on its tile, the tile ≥ 3:1 on the menu, in every theme (`contrast.test.ts`).
+  Rejected: Α a dark tile with the icon in the colour, Γ a white tile with the icon in a deep shade. Going to another
   group, the new colour spreads as a ring from the tap (from the left edge with no tap), the colours blending across
   its edge, 650ms — for everyone, reduced motion included: nothing moves, only the colour changes, and his own laptop
   asks for less motion. Rejected: a stripe under the bar, a soft tint; a left → right sweep, a plain fade.

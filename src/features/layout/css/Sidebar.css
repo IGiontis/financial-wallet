@@ -217,7 +217,7 @@
 }
 
 /* Each group in its colour (owner's «Γ», 2026-12-09): a small square before its
-   name, the icon of each of its pages on a tint of it, and the current page's edge.
+   name, a tile filled with it under the icon of each of its pages, and the current page's edge.
    The words stay in the shell's text colours — the colour is a mark, never lettering.
    «--group» is set per group in Sidebar.tsx from the --nav-group-* tokens; Settings,
    in no group, keeps the shell's accent. */
@@ -235,15 +235,15 @@
   box-sizing: content-box;
   padding: 4px;
   border-radius: 7px;
-  /* The group's tint over a dark veil, not over nothing: on a shell in a group's own colour (the
-     purple one most) a bare tint vanished into it (owner, 2026-12-10). */
-  background: color-mix(in srgb, var(--group) 18%, rgb(4 8 20 / 0.42));
-  color: var(--group);
+  /* Filled, with a dark icon, so both the tile and the picture on it stand out on every group's
+     shell (owner's «Β», R58, 2026-12-14). */
+  background: var(--group);
+  color: var(--nav-on-group);
 }
 
 .sidebar .sidebar-group .sidebar-link:hover .nav-icon,
 .sidebar .sidebar-group .sidebar-link.nav-link-current .nav-icon {
-  color: var(--group);
+  color: var(--nav-on-group);
 }
 
 .sidebar .sidebar-group .sidebar-link.nav-link-current::before {
@@ -626,11 +626,6 @@
 
 .sidebar .sidebar-chevron.open {
   transform: rotate(180deg);
-}
-
-/* One of its pages is on screen: the icon says so, the page itself carries the bar. */
-.sidebar .sidebar-parent.nav-link-within .nav-icon {
-  color: var(--shell-accent);
 }
 
 /* Open: the item and its pages on one panel of their own, so the pages read
