@@ -322,11 +322,21 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 
 ## Save / delete feedback & confirmation
 
-- `src/shared/feedback/saveFeedback.ts` — after a save resolves: `celebrateSave({ collection, id?,
-  milestone? })` (milestone only: goal reached, debt paid off). On the list: `const flashClass =
+- `src/shared/feedback/saveFeedback.ts` — after a save resolves: `celebrateSave({ kind: "new" | "edit", collection,
+  id?, milestone? })` (milestone only: goal reached, debt paid off): the dialog flies back into its row, which
+  lights — a new one green (`flash-new`), a changed one in the brand. On the list: `const flashClass =
   useSavedFlash(collection, ids)` → `className={flashClass(row.id)}` (`kind: "card"` for cards; the class also
   carries `.row-pending` while an online-only action runs on that record — `{ withPending: false }` for the
   flash alone). Reference: `AddTransactionModal` + `TransactionPage`. Also `afterDialogs`, `announceSaved`/`onSaved` (internals).
+- `src/shared/feedback/dialogFlight.ts` — how a dialog leaves (R55, owner's «Α», 2026-12-14): a likeness of it, left
+  where it stood, flies into the row it made or changed (`celebrateSave` → the list's `useSavedFlash` claims it) or
+  fades there (a delete — `answerOrLetGo`, or `sendOff(collection, id)` called BEFORE a delete that does not wait for
+  the server — or no list of its kind on screen). A form never times its close for it.
+- `src/shared/feedback/listMotion.ts` — rows that move instead of jumping (`useListMotion`, inside `useSavedFlash`):
+  a new record pushes the rows under it down; a deleted one (its likeness taken when the delete is asked,
+  `noteLeaving`) turns red and slides left while the rest close the gap. Every row carries `motionClass` (from
+  `flashClass`) so it can be found; a row that stands for several records joins theirs with `joinFlash`, never
+  `.find(Boolean)` — the class is never empty. Follows the app's «Κινούμενα εφέ», not the system's reduced motion.
 - `src/shared/hooks/useRowFlash.ts` — the low-level row light under `useSavedFlash`; use it directly only for a
   flash not tied to a save. `src/features/budget/components/useGoalFlash.ts` — goal cards' version.
 - `src/shared/utils/saveWithoutWaiting.ts` — `saveWithoutWaiting(mutation, vars, onFailure?, records?)`: THE way
@@ -531,7 +541,7 @@ Read/save paths and costs: `docs/DATA_FLOW.md`, `docs/DATABASE.md`, `.claude/rul
 | Every one-of-many control's resting option: `--segment-item` (the CARDS' `--surface`, never the page ground — rule 11) + `--segment-item-border` / `--segment-item-hover-border`, the chosen one `--color-segment-active*` / `--view-switch-on*`. ONE pair for `PageTabs`, `Segmented`, `ViewSwitch`, `DensitySwitch`, `YesNoChoice` and the feature copies that read them (`PlannerPage.module.css`, `MobileDateFilter.module.css`) — change it here, not in a module | `src/styles/theme.css` (top, «Tabs, segments…») | `src/styles/contrast.test.ts` (`text-2`/`text` on `surface`) |
 | A money dialog's header band `.tone-head-expense` / `.tone-head-income`, handed out by `moneyToneHead` (rule 15a) | `src/styles/theme.css` («A money dialog's tone goes on its HEADER») | `src/styles/contrast.test.ts` (`text` on «{tone} strong over surface») |
 | Font sizes `--fs-caption…--fs-display`, radius `--radius-*`, spacing `--space-0…8`, shadows, motion `--motion-*` | `src/styles/shape.css` | `src/styles/typeScale.test.ts` (px exceptions listed by name) |
-| Bootstrap wired to tokens; `.row-flash`, `.save-pulse`, `.card-flash` | `src/styles/theme.css` (`@layer theme` for one-class rules) | `src/styles/cssLayers.test.ts` |
+| Bootstrap wired to tokens; `.row-flash` (+ `.flash-new`; on a table row's cells), `.dialog-flight-*`, `.row-leaving`, `.card-flash` | `src/styles/theme.css` (`@layer theme` for one-class rules) | `src/styles/cssLayers.test.ts` |
 | Layer order `app-important, app-base, bootstrap, theme` | top of `src/index.css` | `src/styles/cssLayers.test.ts` |
 | Motion: reduced motion drops movement, endless loops use `var(--loop-play, running)` | each module | `src/styles/reducedMotion.test.ts` |
 | Green buttons, retry messages, page rules a test can see | — | `src/styles/uiConventions.test.ts` |

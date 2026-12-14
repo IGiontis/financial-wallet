@@ -1426,6 +1426,102 @@ html:root {
   animation: row-flash var(--motion-flash) var(--ease-standard);
 }
 
+/* A NEW row (R55, owner's «Α», 2026-12-14 — `flash-new` from `useSavedFlash`):
+   the dialog lands in it and it glows in the money-in green, where a changed one
+   glows in the brand; the rows under it have already made room (listMotion.ts). */
+@keyframes row-arrive {
+  from,
+  25% {
+    background-color: var(--income-wash-strong-solid);
+    box-shadow: inset 0 0 0 1px var(--income-edge-strong);
+  }
+}
+
+.row-flash.flash-new {
+  animation: row-arrive var(--motion-flash) var(--ease-standard);
+}
+
+/* A table row: its cells paint their own ground over the row's, and a ring on a
+   table row is not drawn at all — so in a table the light goes on the cells: the
+   wash on each, a line along the top and the bottom, and the two ends closed. */
+@keyframes cell-flash {
+  from,
+  25% {
+    background-color: var(--brand-soft);
+    box-shadow:
+      inset 0 1px 0 var(--brand-edge),
+      inset 0 -1px 0 var(--brand-edge);
+  }
+}
+
+@keyframes cell-arrive {
+  from,
+  25% {
+    background-color: var(--income-wash-strong-solid);
+    box-shadow:
+      inset 0 1px 0 var(--income-edge-strong),
+      inset 0 -1px 0 var(--income-edge-strong);
+  }
+}
+
+tr.row-flash {
+  animation: none;
+}
+
+tr.row-flash > td {
+  animation: cell-flash var(--motion-flash) var(--ease-standard);
+}
+
+tr.row-flash.flash-new > td {
+  animation-name: cell-arrive;
+}
+
+tr.row-flash > td:first-child {
+  border-left: 1px solid transparent;
+  animation-name: cell-flash, cell-edge-start;
+}
+
+tr.row-flash.flash-new > td:first-child {
+  animation-name: cell-arrive, cell-edge-start-new;
+}
+
+tr.row-flash > td:last-child {
+  border-right: 1px solid transparent;
+  animation-name: cell-flash, cell-edge-end;
+}
+
+tr.row-flash.flash-new > td:last-child {
+  animation-name: cell-arrive, cell-edge-end-new;
+}
+
+@keyframes cell-edge-start {
+  from,
+  25% {
+    border-left-color: var(--brand-edge);
+  }
+}
+
+@keyframes cell-edge-end {
+  from,
+  25% {
+    border-right-color: var(--brand-edge);
+  }
+}
+
+@keyframes cell-edge-start-new {
+  from,
+  25% {
+    border-left-color: var(--income-edge-strong);
+  }
+}
+
+@keyframes cell-edge-end-new {
+  from,
+  25% {
+    border-right-color: var(--income-edge-strong);
+  }
+}
+
 /* The same answer on a CARD (a goal, a bank card — `useSavedFlash(…, "card")`):
    its own ground is a surface or a picture, so a ring of the brand round it
    instead, fading out with the row's timing. A colour, nothing that moves:
@@ -1443,6 +1539,20 @@ html:root {
   animation: card-flash var(--motion-flash) var(--ease-standard);
 }
 
+/* A NEW card: its ring in the money-in green (R55). */
+@keyframes card-arrive {
+  from,
+  25% {
+    box-shadow:
+      0 0 0 2px var(--income-edge-strong),
+      0 0 0 6px var(--income-wash-strong-solid);
+  }
+}
+
+.card-flash.flash-new {
+  animation: card-arrive var(--motion-flash) var(--ease-standard);
+}
+
 /* A record with an online-only action still on its way (a delete, a merge —
    `usePendingRecords`, shared/utils/pendingRecords.ts): its row or card
    fades and takes no presses until the answer comes. A colour, nothing that
@@ -1453,34 +1563,58 @@ html:root {
   cursor: progress;
 }
 
-/* The dialog that just saved (`celebrateSave`, shared/feedback/saveFeedback.ts):
-   a ring of the money-in green breathes out round the card while it gives a
-   tiny swell. Under reduced motion the ring alone — a colour, nothing moves. */
-@keyframes save-pulse {
-  0% {
-    box-shadow: var(--shadow-lg), 0 0 0 0 var(--income-edge-strong);
-    transform: scale(1);
-  }
-  35% {
-    transform: scale(1.012);
-  }
-  100% {
-    box-shadow: var(--shadow-lg), 0 0 0 0.75rem transparent;
-    transform: scale(1);
-  }
+/* ── The dialog going back to its place (R55, owner's «Α», 2026-12-14) ─────────
+   A likeness of the dialog that has just closed (dialogFlight.ts) — with the dim
+   that was behind it — flies into the row it made or changed, or fades where it
+   stood; its motion is drawn from the script. Above the dialogs, under the
+   toasts; never in the way of a tap. */
+.dialog-flight-layer {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-toast) - 2);
+  pointer-events: none;
 }
 
-@keyframes save-ring {
-  0% {
-    box-shadow: var(--shadow-lg), 0 0 0 0.25rem var(--income-edge-strong);
-  }
-  100% {
-    box-shadow: var(--shadow-lg), 0 0 0 0.25rem transparent;
-  }
+.dialog-flight-veil {
+  position: absolute;
+  inset: 0;
 }
 
-.save-pulse {
-  animation: save-pulse 700ms var(--ease-out);
+.dialog-flight-ghost {
+  position: fixed;
+  margin: 0;
+  overflow: hidden;
+}
+
+/* A deleted row leaving (listMotion.ts): its likeness in its place, under the
+   dialogs, turns red and slides away to the left while the rows close the gap. */
+.row-leaving {
+  position: fixed;
+  z-index: calc(var(--z-modal) - 15);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.row-leaving > * {
+  width: 100%;
+  height: 100%;
+}
+
+.row-leaving::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--expense-edge-strong);
+  border-radius: inherit;
+  background: var(--expense-wash-strong-solid);
+  opacity: 0.85;
+  animation: row-turns-red 160ms var(--ease-out) both;
+}
+
+@keyframes row-turns-red {
+  from {
+    opacity: 0;
+  }
 }
 
 /* Confetti, for a milestone only (a goal reached, a debt paid off): small
@@ -1536,9 +1670,6 @@ html:root {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .save-pulse {
-    animation: save-ring 700ms var(--ease-standard);
-  }
 
   .mfw-confetti__piece {
     animation: none;
@@ -1650,5 +1781,18 @@ html:root {
       background-color 0.2s ease,
       border-color 0.2s ease,
       color 0.2s ease;
+  }
+}
+
+/* The moment the theme or the colourway changes (ThemeContext, R53): no fade
+   anywhere, so the whole screen turns at once instead of rolling over it in
+   pieces at each element's own speed. On <html> for that one style pass only;
+   every fade of hover and press is back straight after. An `!important` of the
+   app, so in its layer (index.css, «Cascade layers»). */
+@layer app-important {
+  .theme-switching *,
+  .theme-switching *::before,
+  .theme-switching *::after {
+    transition: none !important;
   }
 }

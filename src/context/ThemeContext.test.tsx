@@ -118,6 +118,33 @@ describe("the theme", () => {
 // and applied to the whole app the moment it is pressed.
 const navStyle = () => document.documentElement.getAttribute("data-nav-style");
 
+// R53 (owner, 2026-12-10: «αργεί ~1 δευτερόλεπτο»): the page, the menu and some buttons fade their colours
+// (120–200ms each, at different speeds), so a switch of theme rolled over the screen in pieces and the
+// browser repainted all of it for every frame of every fade. The switch itself now turns everything at
+// once: no fade runs while the theme or the colourway changes; afterwards they work as before.
+describe("switching the theme or the colourway", () => {
+  it("turns the whole screen at once: no colour fades while the attribute changes, and they come back after", async () => {
+    fakeColourScheme(false);
+    const seen: boolean[] = [];
+    const watch = new MutationObserver(() => seen.push(document.documentElement.classList.contains("theme-switching")));
+    watch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-bs-theme", "data-nav-style"] });
+    render(
+      <ThemeProvider>
+        <ThemeSwitch />
+        <NavStylePicker />
+      </ThemeProvider>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Dark" }));
+    await userEvent.click(screen.getByRole("button", { name: /gold/i }));
+    watch.disconnect();
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every(Boolean)).toBe(true);
+    // And not left on: the fades of hover and press work again once the switch has been drawn.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(document.documentElement.classList.contains("theme-switching")).toBe(false);
+  });
+});
+
 describe("the colourway", () => {
   it("is Trust blue until one is chosen, and the choice shows as pressed", () => {
     fakeColourScheme(false);

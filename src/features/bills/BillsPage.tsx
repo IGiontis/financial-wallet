@@ -1283,7 +1283,7 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
   const handleConfirmPaid = (amountInBase: number, paidDate: Date, periodKey: string, installmentIndex?: number, accountId?: string) => {
     if (!payingBill) return;
     void saveWithoutWaiting(markPaid, { bill: payingBill, paidDate, paidAmount: amountInBase, periodKey, installmentIndex, accountId }, () => toast.error(t("bills.markPaidFailed")), [["bills", payingBill.id]]);
-    celebrateSave({ collection: "bills", id: payingBill.id });
+    celebrateSave({ kind: "new", collection: "bills", id: payingBill.id });
     setPayingBill(null);
   };
 
@@ -1292,7 +1292,7 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
     if (!clearingBill) return;
     const bill = clearingBill;
     void saveWithoutWaiting(clearBill, { bill, ...vars }, () => toast.error(t("bills.clear.failed")), [["bills", bill.id]]);
-    celebrateSave({ collection: "bills", id: bill.id });
+    celebrateSave({ kind: "new", collection: "bills", id: bill.id });
     toast.success(t("bills.clear.done", { name: bill.name, amount: formatCurrency(vars.amount), count: vars.periodKeys.length }));
     setClearingBill(null);
   };
@@ -1338,7 +1338,7 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
   const handleSubmit = (data: CreateBillDTO): Promise<void> => {
     const failed = () => toast.error(t("bills.saveFailed"));
     // A new bill's id is not known here: the row that appears is the one lit.
-    celebrateSave({ collection: "bills", id: editBill?.id });
+    celebrateSave({ kind: editBill ? "edit" : "new", collection: "bills", id: editBill?.id });
     toast.success(t(editBill ? "toasts.billUpdated" : "toasts.billCreated", { name: data.name }));
     return editBill ? saveWithoutWaiting(updateBill, { billId: editBill.id, data }, failed) : saveWithoutWaiting(createBill, data, failed);
   };
@@ -1727,7 +1727,7 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
           onClose={() => setSettlingBill(null)}
           onConfirm={(items) => {
             void saveWithoutWaiting(settleOverdue, { bill: settlingBill, items }, () => toast.error(t("bills.settleOverdueFailed")), [["bills", settlingBill.id]]);
-            celebrateSave({ collection: "bills", id: settlingBill.id });
+            celebrateSave({ kind: "new", collection: "bills", id: settlingBill.id });
             toast.success(t("toasts.periodsSettled", { count: items.length, name: settlingBill.name }));
             setSettlingBill(null);
           }}

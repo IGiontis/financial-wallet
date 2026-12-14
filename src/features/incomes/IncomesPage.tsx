@@ -1,5 +1,5 @@
 import { toast } from "react-toastify";
-import { celebrateSave, useSavedFlash } from "../../shared/feedback/saveFeedback";
+import { celebrateSave, sendOff, useSavedFlash } from "../../shared/feedback/saveFeedback";
 import { useMemo, useState } from "react";
 import { Button, Col, Row } from "reactstrap";
 import { useTranslation } from "react-i18next";
@@ -210,6 +210,7 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
   const confirm = () => {
     if (!confirming) return;
     if (confirming.kind === "delete") {
+      sendOff("incomes", confirming.income.id);
       removeIncome(confirming.income.id);
       closeConfirm(false);
       toast.success(t("toasts.incomeDeleted", { name: confirming.income.name }));
@@ -464,7 +465,7 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
           onClose={() => setArriving(null)}
           onConfirm={(status, input) => {
             void recordArrival(arrivingIncome, status, input);
-            celebrateSave({ collection: "incomes", id: arrivingIncome.id });
+            celebrateSave({ kind: "new", collection: "incomes", id: arrivingIncome.id });
             setArriving(null);
           }}
         />
@@ -494,7 +495,7 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
           onSave={(income) => {
             saveIncome(income);
             // A new income's id is given at save: the row that appears is lit.
-            celebrateSave({ collection: "incomes", id: income.id || undefined });
+            celebrateSave({ kind: form.isEdit ? "edit" : "new", collection: "incomes", id: income.id || undefined });
             toast.success(t(form.isEdit ? "toasts.incomeUpdated" : "toasts.incomeCreated", { name: income.name }));
             setForm(null);
           }}

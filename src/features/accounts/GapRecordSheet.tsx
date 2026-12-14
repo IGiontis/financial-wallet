@@ -192,7 +192,7 @@ export default function GapRecordSheet({
       });
       void saveWithoutWaiting(save, writes, () => toast.error(t("accounts.gap.failed")), [["accounts", accountId]]);
       // The records land on this account: its card rings once the sheet has gone.
-      celebrateSave({ collection: "accounts", id: accountId });
+      celebrateSave({ kind: "new", collection: "accounts", id: accountId });
       toast.success(t("toasts.gapRecordsSaved", { count: records.length }));
       onClose();
     } catch {

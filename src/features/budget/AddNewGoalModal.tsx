@@ -173,7 +173,7 @@ export default function AddNewGoalModal({ isOpen, onClose, onSubmit, defaultGoal
         // Its card lights once this dialog has gone (the id is not known here:
         // the card that appears is the one lit). A new goal starts at 0, so its
         // tanks have nothing to pour until the first deposit.
-        celebrateSave({ collection: "investmentGoals" });
+        celebrateSave({ kind: "new", collection: "investmentGoals" });
         resetForm({ values: computedInitialValues });
         // The modal stays mounted: the next new goal must not start with these parts.
         partsField.reset();

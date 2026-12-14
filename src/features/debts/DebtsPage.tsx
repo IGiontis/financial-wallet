@@ -1,5 +1,5 @@
 import { useContext, useMemo, useState, type ReactNode } from "react";
-import { useSavedFlash } from "../../shared/feedback/saveFeedback";
+import { joinFlash, useSavedFlash } from "../../shared/feedback/saveFeedback";
 import { Link, Navigate, UNSAFE_LocationContext } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Skeleton, SkeletonCard, SkeletonHeading, SkeletonRows } from "../../shared/components/Skeletons";
@@ -176,7 +176,7 @@ function DebtsList() {
   // "+€0.00" reads as a tiny win rather than as nothing owed either way.
   const netTone = totals.net > 0 ? "var(--color-income-text)" : totals.net < 0 ? "var(--color-expense-text)" : undefined;
   const netText = totals.net === 0 ? formatCurrency(0) : `${totals.net > 0 ? "+" : "−"}${formatCurrency(Math.abs(totals.net))}`;
-  const rowFlash = (ids: string[]) => ids.map((id) => debtFlash(id)).find(Boolean) ?? "";
+  const rowFlash = (ids: string[]) => joinFlash(ids.map((id) => debtFlash(id)));
 
   const panel = (which: DebtTab, body: ReactNode) => {
     const ids = pageTabIds(TABS_BASE, which);

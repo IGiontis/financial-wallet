@@ -196,8 +196,12 @@ side-by-side screenshots.
   - Nothing runs twice (`useOnceMutation`/`useRunOnce`); success only when it really happened;
     never an error toast for something that went through.
 - **Every successful submit answers** through `src/shared/feedback/saveFeedback.ts` (reference:
-  `AddTransactionModal`): `celebrateSave({ collection, id, milestone })` in the form after the
-  save; `useSavedFlash(collection, ids)` + `className={flashClass(row.id)}` on the list.
+  `AddTransactionModal`): `celebrateSave({ kind: "new" | "edit", collection, id, milestone })` in the form after
+  the save; `useSavedFlash(collection, ids)` + `className={flashClass(row.id)}` on the list (every row, so it can be
+  found). **A dialog goes back to its place** (owner's «Α», 2026-12-14, R55): it flies into the row it made or
+  changed, which lights; after a delete it fades and the row turns red and slides away while the list closes the
+  gap (`answerOrLetGo` does it; a delete that does not wait calls `sendOff` first). Same in every dialog and list,
+  never one of its own.
   `milestone: true` only for a goal reached or a debt paid off. Toasts per
   `src/lib/toastDefaults.ts`.
 - **Names** users type are trimmed and compared ignoring case, accents and extra spaces; a

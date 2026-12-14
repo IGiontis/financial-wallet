@@ -273,6 +273,8 @@
   --add-group-daily: #0f7a52;
   --add-group-plan: #8a5f00;
   --add-group-holdings: #8b3fa6;
+  /* «Πού είσαι» (Overview, Statistics) wears the colourway's own shell, as Settings does (owner,
+     2026-12-14: «το μπλε της επισκόπησης και των στατιστικών όπως το μπλε των ρυθμίσεων»). */
   /* The shell in the colour of the page's menu group (owner's «Γ», «Ζωντανό», 2026-12-10): the
      group's own hue, as light as everything on the shell allows — its lettering at AA (≥ 4.5:1, raw,
      under the hover veil and on the current item), its icons, markers, accent and focus at 3:1
@@ -280,8 +282,8 @@
      2026-12-10: «το dark να γίνεται λίγο πιο σκούρα»). Both are in every block, so the shell, which
      takes the dark block's roles by day too, can still pick by mode. `[data-shell-group]` on <html>
      puts the one for the mode in `--shell-mid` (end of file). */
-  --shell-standing-day: #1e63b6;
-  --shell-standing-night: #154783;
+  --shell-standing-day: #0e3070;
+  --shell-standing-night: #0e3070;
   --shell-daily-day: #0f5e3f;
   --shell-daily-night: #0b442d;
   --shell-plan-day: #7d5e14;
@@ -361,8 +363,8 @@
   --add-group-plan: #ffcf5c;
   --add-group-holdings: #e6a2f7;
   /* The shell in the page's group's colour — see the blue colourway. */
-  --shell-standing-day: #1e63b6;
-  --shell-standing-night: #154783;
+  --shell-standing-day: #0e3070;
+  --shell-standing-night: #0e3070;
   --shell-daily-day: #0f5e3f;
   --shell-daily-night: #0b442d;
   --shell-plan-day: #7d5e14;
@@ -452,8 +454,8 @@
   --add-group-plan: #7f5c12;
   --add-group-holdings: #8e3d6a;
   /* The shell in the page's group's colour — see the blue colourway. */
-  --shell-standing-day: #3664a3;
-  --shell-standing-night: #274875;
+  --shell-standing-day: #2b2a2c;
+  --shell-standing-night: #2b2a2c;
   --shell-daily-day: #1f5c43;
   --shell-daily-night: #164230;
   --shell-plan-day: #785f28;
@@ -528,8 +530,8 @@
   --add-group-plan: #f0c25a;
   --add-group-holdings: #f0a6cf;
   /* The shell in the page's group's colour — see the blue colourway. */
-  --shell-standing-day: #3664a3;
-  --shell-standing-night: #274875;
+  --shell-standing-day: #2b2a2c;
+  --shell-standing-night: #2b2a2c;
   --shell-daily-day: #1f5c43;
   --shell-daily-night: #164230;
   --shell-plan-day: #785f28;

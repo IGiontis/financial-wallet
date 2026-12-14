@@ -124,6 +124,8 @@ export default function GoalsPage() {
           : deleteGoalMutation.mutateAsync(erase.length > 0 ? { goalId: goal.id, erase } : goal.id),
       {
         records: [["investmentGoals", goal.id]],
+        // A goal closed, not deleted, is kept: it does not leave red.
+        leaves: !closing,
         close: () => setDeleteGoal((open) => (open?.id === goal.id ? null : open)),
         succeeded: () => {
           const done = closing

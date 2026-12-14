@@ -25,3 +25,5 @@
   as an overdraft or credit card, which MAY go below zero — he wants that designed when the
   «κύρια τράπεζα» question leaves the account form. *Don't:* check only at the card step, or
   refuse when the balance is unknown.
+
+- 2026-12-14 — replaced in «Timing scale»: «route 300–450». The page entrance was 220ms from nothing (fade up from 0.5rem above); the owner picked «Β» — ≈120ms from half seen (R56).

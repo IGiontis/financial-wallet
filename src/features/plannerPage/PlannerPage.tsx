@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "react-toastify";
-import { celebrateSave, useSavedFlash } from "../../shared/feedback/saveFeedback";
+import { celebrateSave, sendOff, useSavedFlash } from "../../shared/feedback/saveFeedback";
 import { startOfMonth } from "date-fns";
 import { Link, useNavigate } from "react-router-dom";
 import IncomeQuickView from "../incomes/components/IncomeQuickView";
@@ -348,14 +348,14 @@ export function PlannerPage() {
         ...(draft.every && draft.until ? { until: draft.until } : {}),
       };
       setOneOffs(draft.id ? oneOffs.map((o) => (o.id === draft.id ? entry : o)) : [...oneOffs, entry]);
-      celebrateSave({ collection: "plannerLines", id: entry.id });
+      celebrateSave({ kind: draft.id ? "edit" : "new", collection: "plannerLines", id: entry.id });
       toast.success(t(draft.id ? "toasts.plannerLineUpdated" : "toasts.plannerLineAdded", { name: entry.label }));
     } else {
       const entry = lineFromDraft(draft, t("planner.lineFallbackName"));
       // Through the whole stored list, so the old income lines kept there are
       // written back as they were.
       setLines(draft.id ? allLines.map((l) => (l.id === draft.id ? entry : l)) : [...allLines, entry]);
-      celebrateSave({ collection: "plannerLines", id: entry.id });
+      celebrateSave({ kind: draft.id ? "edit" : "new", collection: "plannerLines", id: entry.id });
       toast.success(t(draft.id ? "toasts.plannerLineUpdated" : "toasts.plannerLineAdded", { name: entry.label }));
     }
     setEditor(null);
@@ -364,6 +364,7 @@ export function PlannerPage() {
   const deleteEntry = (editor: Editor) => {
     const id = editor.draft.id;
     if (!id) return;
+    sendOff("plannerLines", id);
     if (editor.mode === "oneoff") setOneOffs(oneOffs.filter((o) => o.id !== id));
     else setLines(allLines.filter((l) => l.id !== id));
     setEditor(null);

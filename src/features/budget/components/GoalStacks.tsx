@@ -6,7 +6,6 @@ import { formatDate, getStatusConfig, goalHeadline, relativeToNow, toDate } from
 import styles from "./css/GoalStacks.module.css";
 import type { GoalGroup } from "./goalGrouping";
 import type { GoalCardProps } from "./InvestmentsShared";
-import { ROW_FLASH } from "../../../shared/hooks/useRowFlash";
 import { usePendingRecords } from "../../../shared/hooks/usePendingRecords";
 import { GoalDetailsModal } from "./GoalDetailsModal";
 import { CoveredMark } from "./CoveredMark";
@@ -58,7 +57,7 @@ const GoalRow = memo(function GoalRow(props: RowActions & { goal: InvestmentGoal
   return (
     <>
     <div
-      className={`${styles.row} ${props.flashed?.(goal.id) ? ROW_FLASH : ""} ${pendingClass("investmentGoals", goal.id)}`}
+      className={`${styles.row} ${props.flashed?.(goal.id, "row") ?? ""} ${pendingClass("investmentGoals", goal.id)}`}
       aria-busy={busy("investmentGoals", goal.id) || undefined}
       role="button"
       tabIndex={0}

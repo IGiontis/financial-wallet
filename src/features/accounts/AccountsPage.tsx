@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { toast } from "react-toastify";
-import { celebrateSave, useSavedFlash } from "../../shared/feedback/saveFeedback";
+import { celebrateSave, sendOff, useSavedFlash } from "../../shared/feedback/saveFeedback";
 import { Alert, Badge, Button, Card, CardBody, Col, Input, Modal, ModalBody, ModalFooter, ModalHeader, Row } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { FiAlertTriangle, FiCheckCircle, FiEdit2, FiPlus, FiRefreshCw, FiRepeat, FiTrash2, FiTrendingUp, FiX } from "react-icons/fi";
@@ -189,12 +189,12 @@ export function AccountsPage() {
       // Joins with the others at what they are expected to hold, so adding an
       // account never shows up as money found or lost.
       record({ ...expected, [id]: draft.amount ?? 0 });
-      celebrateSave({ collection: "accounts", id });
+      celebrateSave({ kind: "new", collection: "accounts", id });
       toast.success(t("toasts.accountCreated", { name: draft.name }));
     } else if (editing) {
       // `main` is left as it is stored: still read for old records, no longer changed here.
       setAccounts(accounts.map((a) => (a.id === editing.id ? { ...withoutBankFields(a), name: draft.name, kind: draft.kind, ...bankFields(draft) } : a)));
-      celebrateSave({ collection: "accounts", id: editing.id });
+      celebrateSave({ kind: "edit", collection: "accounts", id: editing.id });
       toast.success(t("toasts.accountUpdated", { name: draft.name }));
     }
     setEditing(null);
@@ -206,6 +206,7 @@ export function AccountsPage() {
     const next = accounts.filter((a) => a.id !== id);
     // The main account went with it: the first bank takes over.
     const fallback = next.some((a) => a.main) ? next : next.map((a) => (a.id === mainAccount(next)?.id ? { ...a, main: true } : a));
+    sendOff("accounts", id);
     setAccounts(fallback);
     setCheckIns((prev) => withoutAccount(prev, id));
     setEditing(null);

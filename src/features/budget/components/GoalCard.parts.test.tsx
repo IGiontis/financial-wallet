@@ -128,7 +128,7 @@ describe("a goal card", () => {
       dialog.className = "modal show";
       document.body.appendChild(dialog);
       rerender(card({ ...SKI, totalSaved: 380, remaining: 310 } as InvestmentGoalWithStats));
-      act(() => celebrateSave({ collection: "investmentContributions", id: "ski" }));
+      act(() => celebrateSave({ kind: "edit", collection: "investmentContributions", id: "ski" }));
       act(() => void vi.advanceTimersByTime(3000));
       // Under the dialog the card holds the old levels; the figure is already the new one.
       expect(level("put in")).toBeCloseTo((280 / 690) * 100, 5);
@@ -154,7 +154,7 @@ describe("a goal card", () => {
       act(() => void vi.advanceTimersByTime(PLAY_MS));
       expect(tile("put in").dataset.fx).toBeUndefined();
       // Another goal's save, or the same figures again: nothing more.
-      act(() => celebrateSave({ collection: "investmentContributions", id: "other" }));
+      act(() => celebrateSave({ kind: "edit", collection: "investmentContributions", id: "other" }));
       rerender(card({ ...SKI, totalSaved: 380, remaining: 310 } as InvestmentGoalWithStats));
       act(() => void vi.advanceTimersByTime(3000));
       expect(tile("put in").dataset.fx).toBeUndefined();

@@ -329,7 +329,7 @@ export default function AddDebtModal({
       ).finally(() => {
         setSavingCovered(false);
         // The new debt's id is the batch's own: the row that appears is lit.
-        celebrateSave({ collection: "debts" });
+        celebrateSave({ kind: "new", collection: "debts" });
         toast.success(t("toasts.debtCreated", { name: who }));
         if (onSaved) onSaved({ person: who });
         else onClose();
@@ -347,7 +347,7 @@ export default function AddDebtModal({
       // money are on screen at once, the dialog closes with the toast; a
       // refusal puts them back and the hook says so (`debts.saveFailed`).
       void saveWithoutWaiting(edit, { debtId: debt.id, data, covered: plan.edit, storedDate: firestoreToDate(debt.date) }, undefined, [["debts", debt.id]]);
-      celebrateSave({ collection: "debts", id: debt.id });
+      celebrateSave({ kind: "edit", collection: "debts", id: debt.id });
       toast.success(t("toasts.debtUpdated", { name: data.person }));
       if (onSaved) onSaved({ person: data.person });
       else onClose();
@@ -355,7 +355,7 @@ export default function AddDebtModal({
     }
     // A new debt's id is made by the hook: the row that appears is the one lit.
     void saveWithoutWaiting(create, data);
-    celebrateSave({ collection: "debts" });
+    celebrateSave({ kind: "new", collection: "debts" });
     toast.success(t("toasts.debtCreated", { name: data.person }));
     if (onSaved) onSaved({ person: data.person });
     else onClose();

@@ -103,6 +103,12 @@ this file disagree, ask him — one of them is a bug.
   `motion.ts` (names, durations, easings) + `useCountUp` / `useEnter`. Motion is chosen by MEANING
   through a data attribute, `data-motion="delete|save|edit|add|success|error|enter"`, e.g. delete =
   collapse + fade out, save = soft check pop + settle, edit = brief highlight pulse, add = grow in,
+  (**built for dialogs and lists, 2026-12-14, R55 — owner's «Α» of three, «πίσω στη θέση του»** (he first picked
+  «Β», a stamp, then saw it and went back to «Α»): the dialog shrinks and flies into the row it made or changed,
+  which lights green (new) or in the brand (change), the rows under a new one pushed down; after a delete the
+  dialog fades, the row turns red and slides left and the list closes the gap — on every list. Plays for everyone
+  unless «Κινούμενα εφέ» is off: his Windows asks for less motion and he wants to see it. Rejected: Β a stamp, Γ
+  the dialog dropping off the screen.)
   error = a short shake. Change one line there and every delete in the app changes. Per-intent
   variants live in a table, not in page CSS. (c) **Desktop interactions** (`@media (hover:hover)`
   only): card lift + shadow step, a following sheen on hero cards, icon nudges on buttons,
@@ -125,7 +131,7 @@ this file disagree, ask him — one of them is a bug.
   confirmation, a pull/refresh indicator, optimistic-row «pending» pulse (ties to `row-pending`),
   progress that advances (goals), skeleton → content crossfade, toast in/out, badge pop on a new
   count. (d) **Timing scale**, one table: micro 120–180ms · buttons 150–220 · cards 250–400 · route
-  300–450 · charts 600–1000 · counters 700–1200. Route transitions use a plain crossfade/slide on
+  ≈120 (a page lights up from half seen — owner's «Β», 2026-12-14, R56: a longer fade read as lag) · charts 600–1000 · counters 700–1200. Route transitions use a plain crossfade/slide on
   `transform`/`opacity`, never a layout animation. (e) **Dead / old code audit — a P1 task, before
   anything is built on top:** add `knip` (unused files, exports, dependencies) and a stylelint
   pass (unused or duplicate CSS, raw hex, literal radius/shadow/transition, `!important` outside the
@@ -571,7 +577,8 @@ this file disagree, ask him — one of them is a bug.
   group's hue «Ζωντανό» (`--shell-<group>-day`): first held to the app's 8:1 it was all but black and he could not see
   it, so the shell's lettering on a group colour is held to AA (≥ 4.5:1, under hover and the current item too) and its
   icons, markers and focus to 3:1 (`contrast.test.ts`). At night a little deeper (`-night`, «το dark λίγο πιο
-  σκούρα»). By day the purple is a true violet and the green deeper (2026-12-11: «το μωβ στο ανοιχτό είναι full
+  σκούρα»). «Πού είσαι» (Overview, Statistics) wears the colourway's own shell, as Settings does (2026-12-14:
+  «το μπλε της επισκόπησης και των στατιστικών όπως το μπλε των ρυθμίσεων»). By day the purple is a true violet and the green deeper (2026-12-11: «το μωβ στο ανοιχτό είναι full
   ροζ, το θέλω πιο μωβ … πιο σκούρο, και το πράσινο»). The menu's icon chips sit on a dark veil under their tint, so they show on any group colour (on the purple
   one the bare tint vanished). Going to another
   group, the new colour spreads as a ring from the tap (from the left edge with no tap), the colours blending across

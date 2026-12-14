@@ -271,7 +271,7 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
           if (corrected !== checkIns) setCheckIns(corrected);
         }
         toast.success(t("transactions.updatedSuccess", { name: values.description }));
-        celebrateSave({ collection: "transactions", id: transaction.id });
+        celebrateSave({ kind: "edit", collection: "transactions", id: transaction.id });
         resetForm();
         resetTried();
         setStep("category");

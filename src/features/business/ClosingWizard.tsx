@@ -204,7 +204,7 @@ export default function ClosingWizard({
       },
       () => toast.error(t("business.saveFailed")),
     );
-    celebrateSave({ collection: "businessEntries", id: editing ? entry.id : undefined });
+    celebrateSave({ kind: editing ? "edit" : "new", collection: "businessEntries", id: editing ? entry.id : undefined });
     toast.success(t("business.saved", { day: formatRecordDay(when, lang), name: business.name }));
     if (asPage) setSaved({ business: now.business, date: now.date, turnover: now.turnover, expenses: now.expenses, profit: now.profit, money: now.money, loss: Math.round(figures.profit * 100) < 0, profitTone: profitTone(figures.profit, styles), tone: move ? (move.type === "income" ? styles.positive : styles.negative) : "" });
     else onClose();

@@ -38,11 +38,28 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   // The colourway on <html>, next to `data-bs-theme`, so one selector can ask
   // for both — every palette has a light and a dark mode — and so it also
   // reaches what is portalled out of the shell, like the rail's tooltips.
+  //
+  // The whole screen turns at once (R53): the page, the menu and some buttons
+  // fade their colours at their own speeds, and a switch made them roll over
+  // the screen in pieces while the browser repainted all of it for every frame
+  // of every fade — it felt like a second's lag. For the switch only, no fade
+  // runs (`.theme-switching`, theme.css): the new colours are worked out once,
+  // then the fades of hover and press are given back.
   useEffect(() => {
     const root = document.documentElement;
+    const changing = root.getAttribute("data-bs-theme") !== theme || root.getAttribute("data-nav-style") !== navStyle;
+    if (changing) root.classList.add("theme-switching");
     root.setAttribute("data-bs-theme", theme);
     root.setAttribute("data-nav-style", navStyle);
     syncBrowserBarColour(theme);
+    if (!changing) return;
+    // Make the browser settle the whole page's new colours now, with no fade, then give the fades back.
+    void document.body?.offsetHeight;
+    const timer = window.setTimeout(() => root.classList.remove("theme-switching"), 0);
+    return () => {
+      window.clearTimeout(timer);
+      root.classList.remove("theme-switching");
+    };
   }, [theme, navStyle]);
 
   const toggleTheme = useCallback(() => {

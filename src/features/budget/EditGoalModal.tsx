@@ -138,7 +138,7 @@ export default function EditGoalModal({ goal, isOpen, onClose, onSubmit, onDelet
         };
         await onSubmit(goal.id, data);
         toast.success(t("goals.updatedSuccess", { name: values.name }));
-        celebrateSave({ collection: "investmentGoals", id: goal.id });
+        celebrateSave({ kind: "edit", collection: "investmentGoals", id: goal.id });
         resetForm();
         setStep("what");
         onClose();

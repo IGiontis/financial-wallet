@@ -179,7 +179,7 @@ doc and fail the whole batch → an error toast for a goal that was gone (reprod
   a device-made id (`newDocId`, `newCategoryIds`) so the row on screen is the one stored; `useSaveGapRecords`
   puts its transactions and debts in; `useUpdateGoal` / `useUpdateCategoryGroup` merge the fields. All roll
   back on a refusal.
-- After a resolved save: `celebrateSave({ collection, id?, milestone? })` and
+- After a resolved save: `celebrateSave({ kind, collection, id?, milestone? })` and
   `useSavedFlash` on the list (`src/shared/feedback/saveFeedback.ts`; reference:
   `AddTransactionModal`). Costs nothing in Firestore.
 - Workspace settings: `setValue` → query cache + localStorage now → `saveWorkspaceValue`

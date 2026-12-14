@@ -102,7 +102,7 @@ export function PayeesTab() {
   // later takes it off and says so.
   const onAdd = (name: string) => {
     add(name).catch(() => toast.error(t("names.saveFailed")));
-    celebrateSave({ collection: "payees", id: nameKey(name) });
+    celebrateSave({ kind: "new", collection: "payees", id: nameKey(name) });
     toast.success(t("toasts.payeeAdded", { name }));
     setDialog(null);
     return Promise.resolve();
@@ -115,10 +115,11 @@ export function PayeesTab() {
     const merging = dialog?.mode === "merge";
     const from = dialog && "row" in dialog ? dialog.row : undefined;
     return answerOrLetGo(() => rename.mutateAsync(vars), {
+      leaves: false,
       records: [...(from ? [["payees", from.key] as const] : []), ...vars.ids.map((id) => ["transactions", id] as const)],
       close: () => setDialog(null),
       succeeded: () => {
-        celebrateSave({ collection: "payees", id: nameKey(vars.to) });
+        celebrateSave({ kind: "edit", collection: "payees", id: nameKey(vars.to) });
         toast.success(t(merging ? "toasts.payeesMerged" : "toasts.payeeRenamed", { name: vars.to }));
       },
       failed: () => toast.error(t("names.saveFailed")),

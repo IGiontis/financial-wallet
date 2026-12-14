@@ -104,7 +104,7 @@ export default function BusinessWizard({ business, entries, entriesLoaded, onClo
     if (!ready) return goTo("review");
     if (!changed || guard.locked) return;
     setBusinesses((previous) => (previous.some((b) => b.id === id) ? previous.map((b) => (b.id === id ? built : b)) : [...previous, built]));
-    celebrateSave({ collection: "businesses", id: editing ? id : undefined });
+    celebrateSave({ kind: editing ? "edit" : "new", collection: "businesses", id: editing ? id : undefined });
     toast.success(t(editing ? "business.businessSaved" : "business.businessMade", { name: built.name }));
     onClose();
   };

@@ -127,7 +127,7 @@ export default function RepaymentWizard({
       // Paid off by this one: the debt's milestone (confetti).
       const paidOff = !debt.isSettled && !!preview?.settles;
       void saveWithoutWaiting(record, { debtId: debt.id, amount: value, date: when, accountId: writtenAccount, notes: notes.trim() || undefined }, undefined, [["debts", debt.id]]);
-      celebrateSave({ collection: "debts", id: debt.id, milestone: paidOff });
+      celebrateSave({ kind: "new", collection: "debts", id: debt.id, milestone: paidOff });
       toast.success(t(paidOff ? "toasts.repaymentSettled" : "toasts.repaymentSaved", { amount: formatCurrency(value), who: debt.person }));
       onClose();
     });

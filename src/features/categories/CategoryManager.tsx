@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useRunOnce } from "../../shared/hooks/useRunOnce";
-import { celebrateSave, useSavedFlash } from "../../shared/feedback/saveFeedback";
+import { celebrateSave, joinFlash, useSavedFlash } from "../../shared/feedback/saveFeedback";
 import { Alert, Button, Modal, ModalHeader, ModalBody, ModalFooter } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
@@ -173,7 +173,7 @@ export default function CategoryManager() {
       records: [...plan.deleteIds, ...Object.values(plan.pairs)].map((id) => ["categories", id] as const),
       close: () => setMerging(null),
       succeeded: () => {
-        celebrateSave({ collection: "categories", id: Object.values(plan.pairs)[0] });
+        celebrateSave({ kind: "edit", collection: "categories", id: Object.values(plan.pairs)[0] });
         toast.success(t("toasts.categoriesMerged"));
       },
       failed: () => toast.error(t("names.saveFailed")),
@@ -187,7 +187,7 @@ export default function CategoryManager() {
     runCreate(() => {
       const ids = newCategoryIds(values.scope);
       void saveWithoutWaiting(createCategory, { ...values, ids }, () => toast.error(t("toasts.categorySaveFailed")));
-      celebrateSave({ collection: "categories", id: Object.values(ids)[0] });
+      celebrateSave({ kind: "new", collection: "categories", id: Object.values(ids)[0] });
       toast.success(t("toasts.categoryCreated", { name: values.name }));
       setCreating(false);
     });
@@ -217,7 +217,7 @@ export default function CategoryManager() {
       const failed = () => toast.error(t("toasts.categorySaveFailed"));
       void saveWithoutWaiting(updateCategory, { categoryIds: group.members.map((m) => m.id), data: fields }, failed);
       for (const type of missing) void saveWithoutWaiting(createCategory, { name: fields.name, icon: fields.icon, scope: type }, failed);
-      celebrateSave({ collection: "categories", id: group.members[0]?.id });
+      celebrateSave({ kind: "edit", collection: "categories", id: group.members[0]?.id });
       toast.success(t("toasts.categoryUpdated", { name: values.name }));
       setEditing(null);
     });
@@ -311,7 +311,7 @@ export default function CategoryManager() {
                 {(group) => {
                   const own = group.members.every((m) => !m.isDefault);
                   return (
-                    <li key={groupKey(group)} className={`${styles.row} ${group.members.map((m) => categoryFlash(m.id)).find(Boolean) ?? ""}`}>
+                    <li key={groupKey(group)} className={`${styles.row} ${joinFlash(group.members.map((m) => categoryFlash(m.id)))}`}>
                       <span className={styles.icon} aria-hidden>
                         {group.icon ?? "🧾"}
                       </span>

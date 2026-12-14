@@ -247,7 +247,7 @@ export default function ContributionWizard({
         );
         toast.success(doneMessage());
         // The goal card's tanks play the move once this dialog has gone (item 95).
-        celebrateSave({ collection: "investmentContributions", id: goal.id, milestone: reachesTarget });
+        celebrateSave({ kind: "new", collection: "investmentContributions", id: goal.id, milestone: reachesTarget });
         onClose();
       } finally {
         setSaving(false);
@@ -280,7 +280,7 @@ export default function ContributionWizard({
         await saveWithoutWaiting(createExpense, expense, () => toast.error(t("transactions.saveFailed")));
       }
       toast.success(doneMessage());
-      celebrateSave({ collection: "investmentContributions", id: goal.id, milestone: reachesTarget });
+      celebrateSave({ kind: "new", collection: "investmentContributions", id: goal.id, milestone: reachesTarget });
       onClose();
     } finally {
       setSaving(false);

@@ -1,5 +1,7 @@
 import { toast } from "react-toastify";
 import i18n from "../../i18n";
+import { captureDialog, fadeAway } from "../feedback/dialogFlight";
+import { noteLeaving } from "../feedback/listMotion";
 
 /**
  * Which records have a write on its way to the server — so the screen can say
@@ -108,6 +110,11 @@ export interface AnswerOrLetGo<T> {
    * `LET_GO_MS`. Not called on a failure on time — the dialog stays as it was.
    */
   close?: () => void;
+  /**
+   * Whether the records leave their list when it is done — a delete (the default): their rows turn red
+   * and slide away. `false` for a change made everywhere at once that keeps them (a rename).
+   */
+  leaves?: boolean;
   /** What happens at `LET_GO_MS` instead of `close`, for a dialog that shows its own result on time. */
   letGo?: () => void;
   /** Tests only. */
@@ -129,7 +136,9 @@ export interface AnswerOrLetGo<T> {
  * await: a late answer has no caller left to hear it.
  */
 export function answerOrLetGo<T>(work: () => Promise<T>, options: AnswerOrLetGo<T> = {}): Promise<AnswerOutcome> {
-  const { records = [], succeeded, failed, close, letGo = close, limitMs = LET_GO_MS } = options;
+  const { records = [], succeeded, failed, close, leaves = true, letGo = close, limitMs = LET_GO_MS } = options;
+  // A likeness of each row now, before it can go: it leaves its list red, sliding away (R55).
+  const forgetLeaving = leaves ? noteLeaving(records) : () => {};
   const release = markPending(records, "action");
   let running: Promise<T>;
   try {
@@ -153,6 +162,8 @@ export function answerOrLetGo<T>(work: () => Promise<T>, options: AnswerOrLetGo<
         release();
         succeeded?.(value);
         if (!late) {
+          // The dialog fades where it stood (R55); a deleted row then leaves its list (listMotion.ts).
+          fadeAway(captureDialog());
           close?.();
           resolve("done");
         }
@@ -160,6 +171,7 @@ export function answerOrLetGo<T>(work: () => Promise<T>, options: AnswerOrLetGo<
       (error: unknown) => {
         clearTimeout(timer);
         release();
+        forgetLeaving();
         failed?.(error);
         if (!late) resolve("failed");
       },

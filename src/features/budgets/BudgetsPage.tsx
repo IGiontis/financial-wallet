@@ -12,7 +12,7 @@ import { noAnswerYet, usePageLoad } from "../../shared/hooks/usePageLoad";
 import { usePageAdd } from "../../shared/hooks/usePageAdd";
 import { useWorkspaceMissing, useWorkspaceSetting } from "../../shared/hooks/useWorkspaceSetting";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
-import { celebrateSave, useSavedFlash } from "../../shared/feedback/saveFeedback";
+import { celebrateSave, sendOff, useSavedFlash } from "../../shared/feedback/saveFeedback";
 import { useCategories, useTransactions } from "../transactions/hooks/useTransactions";
 import { cleanLines, lineFromDraft, PLANNER_KEYS } from "../plannerPage/plannerInputs";
 import { categoryOwners } from "../plannerPage/lineSpending";
@@ -66,12 +66,13 @@ export function BudgetsPage() {
   const save = (draft: EntryDraft) => {
     const entry = lineFromDraft(draft, t("planner.lineFallbackName"));
     setLines(draft.id ? allLines.map((l) => (l.id === draft.id ? entry : l)) : [...allLines, entry]);
-    celebrateSave({ collection: "plannerLines", id: entry.id });
+    celebrateSave({ kind: draft.id ? "edit" : "new", collection: "plannerLines", id: entry.id });
     toast.success(t(draft.id ? "toasts.plannerLineUpdated" : "toasts.plannerLineAdded", { name: entry.label }));
     setEditor(null);
   };
 
   const removeLine = (id: string, label: string) => {
+    sendOff("plannerLines", id);
     setLines(allLines.filter((l) => l.id !== id));
     toast.success(t("toasts.plannerLineDeleted", { name: label || t("planner.lineFallbackName") }));
   };

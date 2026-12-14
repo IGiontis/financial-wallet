@@ -110,6 +110,7 @@ Reads are counted in dev by `src/lib/readMeter.ts`. Details: `docs/DATABASE.md`,
 ## Theming and motion
 
 - Colourway × mode: `ThemeProvider` sets `data-bs-theme` (light/dark; preference light/dark/system in localStorage `theme-preference`) and `data-nav-style` (`blue` default / `gold`, localStorage `nav-style`) on `<html>`; also the `theme-color` meta (`syncBrowserBarColour`, themeContextValue.ts).
+  A switch of either turns the screen at once: `.theme-switching` on `<html>` stops every transition for that one style pass (theme.css, R53).
 - The shell's colour follows the page's menu group: `MainLayout` → `useShellGroup` sets `data-shell-group` on `<html>`
   from the tapped address (`pageGroupFor`), which puts the group's colour (`--shell-<group>`) in `--shell-mid`, the shell's one colour (tokens.css, end). On a
   change the old paint is copied onto a `::before` of each `[data-shell]` piece (sidebar, top bar, footer) and a ring cut

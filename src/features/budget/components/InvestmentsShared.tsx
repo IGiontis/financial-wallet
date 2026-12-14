@@ -37,7 +37,7 @@ import { GoalDetailsModal } from "./GoalDetailsModal";
 import partStyles from "./css/GoalParts.module.css";
 import styles from "./css/GoalCard.module.css";
 import { pourSize, tankLevels, useTankPlay, type PourSize } from "./tankPlay";
-import { CARD_FLASH } from "../../../shared/feedback/saveFeedback";
+import type { GoalFlash } from "./useGoalFlash";
 import { dateFormat } from "../../../shared/utils/dates";
 
 // ─── Progress ring ────────────────────────────────────────────────────────────
@@ -234,7 +234,7 @@ export interface GoalCardProps {
   onTogglePause: (goal: InvestmentGoalWithStats) => void;
   formatCurrency: (n: number) => string;
   /** Whether this goal just saved (`useGoalFlash`): its card rings once. */
-  flashed?: (id: string) => boolean;
+  flashed?: GoalFlash;
   /**
    * The page lists only paused ones («Σε παύση» picked in the status menu):
    * no veil, so they can be read — a grey band with the chip says it instead.
@@ -473,7 +473,7 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
   return (
     <Card
       data-tour="goal-card"
-      className={`mb-3 h-100 ${flashed?.(goal.id) ? CARD_FLASH : ""} ${pendingClass("investmentGoals", goal.id)}`}
+      className={`mb-3 h-100 ${flashed?.(goal.id, "card") ?? ""} ${pendingClass("investmentGoals", goal.id)}`}
       aria-busy={busy("investmentGoals", goal.id) || undefined}
       style={{
         border: "1px solid var(--color-border-tertiary)",

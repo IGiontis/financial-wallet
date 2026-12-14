@@ -157,7 +157,7 @@ export default function TransferWizard({
       return;
     }
     // Its two halves land in the list: the one that appears is lit.
-    celebrateSave({ collection: "transactions" });
+    celebrateSave({ kind: "new", collection: "transactions" });
     onClose();
   };
 

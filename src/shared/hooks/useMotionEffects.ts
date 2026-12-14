@@ -9,7 +9,9 @@ import { useSyncExternalStore } from "react";
  * stills the tanks' small, slow wave (the owner, 2026-11-11: his own Windows
  * asks for reduced motion, and the water has to move). One-off effects — a
  * dialog's fade, a saved row's flash, a deposit's pour — are not loops and
- * are left to reduced motion as before.
+ * are left to reduced motion as before; except a closing dialog flying back to
+ * its row and the rows making room or closing a gap (R55), which follow this
+ * switch instead (shared/feedback/dialogFlight.ts, listMotion.ts).
  *
  * How: `data-motion="off"` on <html>, which sets `--loop-play: paused`
  * (index.css); every endless animation reads it (reducedMotion.test.ts).
