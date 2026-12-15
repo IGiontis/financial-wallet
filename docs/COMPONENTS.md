@@ -62,6 +62,9 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 
 ## Tabs & in-page views
 
+- `src/shared/components/MoneyTile.tsx` — one money figure as a tile (R64, owner's «Α»): `label`, `value`, `tone`
+  (`income` → soft green wash + edge, `expense` → soft red, none → the card's white), `icon` (top right, in the tone's
+  colour), `sub`. «Μπήκαν · Βγήκαν · Καθαρό» in the ledger and the transactions list. Styles: `src/shared/css/MoneyTile.module.css`.
 - `src/shared/components/ChoiceSlides.tsx` — mounted once in `MainLayout`: every choice group in a page or a dialog
   (`Segmented.module.css` `.group`, `ViewSwitch` `.switch`) slides its chosen mark to the new option (R65, owner
   2026-12-15: «θέλουν animation … σε όλα αυτά»). It finds the groups itself — a new group needs no code; one
@@ -132,7 +135,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   two buttons — no `remove`, or `remove` with no `back`, and there is nothing to keep apart (rule 15b: a
   button flush against the bin gets pressed by mistake). `bare` + `className` draws the same three slots in
   a plain `<div>` for a wizard laid out as a PAGE (`TransactionWizard.module.css .pageFooter`; reference:
-  `AddTransactionModal`'s `FrameFooter`, `TransferWizard`, `ClosingWizard`). The delete inside it is the bin
+  `ClosingWizard` on `/business/new`). The delete inside it is the bin
   alone (`iconOnly`) or `wordFromSm`, so the row still fits 320px. Styles:
   `src/shared/css/DialogFooter.module.css`. Never a `ModalFooter className="justify-content-between"` with a
   `d-flex gap-2` of a dialog's own.
@@ -154,8 +157,9 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   that stands on its own, rule 15c — the rows already carry their label beside the figure; reference:
   `TransactionReviewBody`'s hero amount). Not a new review table.
 - `src/features/transactions/components/css/TransactionWizard.module.css` — the transaction wizard's
-  page/step/type-card/saved-panel classes; shared by `MarkPaidModal`, `ContributionWizard`, `GoalDeleteModal`.
-- `src/features/transactions/components/SavedCheck.tsx` — the drawn tick for a wizard's "saved" panel.
+  page/step/type-card/saved-panel classes; shared by `MarkPaidModal`, `ContributionWizard`, `GoalDeleteModal`;
+  the page and saved-panel classes are used by `ClosingWizard asPage` alone.
+- `src/features/transactions/components/SavedCheck.tsx` — the drawn tick for a page wizard's "saved" panel (`ClosingWizard asPage`).
 - `src/shared/hooks/useStepTried.ts` — `{ tried(step), mark(step), reset() }`: show a step's errors only after
   Next/Save was refused there. Not one global `submitted` flag.
 - `src/shared/utils/typedBlur.ts` — `typedBlur(formik.handleBlur)`: a blur counts as touched only once
@@ -182,7 +186,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   On the transaction wizards it goes in `TransactionReviewBody`'s `lead` slot (under the subtitle, before the
   amount): the review lists the card before the amount, as the steps ask them (WHERE before HOW MUCH).
 - `src/features/categories/CategoryPicker.tsx` — the category step grid (`value`, `type`, `onChange`,
-  `manage: "create" | "link"`, `onPage`, `frequent`). `frequent` = ids from `frequentCategoryIds`
+  `manage: "create" | "link"`, `frequent`). `frequent` = ids from `frequentCategoryIds`
   (`frequentCategories.ts`: hand-written records of the last 3 months, used ≥ 2 times, 6 at most): «Συχνές» first,
   a line «Όλες · Α–Ω», the rest — none twice; searching shows one list, those first (R46). Every caller passes it.
 - `src/features/categories/CategoryMultiPicker.tsx` — the same cards, several at once (`selected`, `onToggle`,

@@ -4,7 +4,6 @@ import * as Yup from "yup";
 import { toast } from "react-toastify";
 import { Modal, ModalHeader, ModalBody, Button, FormGroup, Label, Input, FormFeedback, FormText, Row, Col } from "reactstrap";
 import { FiArrowDownLeft, FiArrowUpRight, FiRepeat } from "react-icons/fi";
-import { SavedCheck } from "./SavedCheck";
 import { celebrateSave } from "../../../shared/feedback/saveFeedback";
 import type { CreateTransactionDTO, Category, FuelMetadata, FuelType } from "../../../shared/types/IndexTypes";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
@@ -32,7 +31,7 @@ import { TransactionReviewBody, type FuelCell } from "./TransactionReviewBody";
 import { EXPENSE_COLORS, INCOME_COLORS } from "./reviewPalettes";
 import { TypeBadge, WizardSteps } from "./WizardSteps";
 import styles from "./css/TransactionWizard.module.css";
-import { FORM_MODAL, moneyToneHead, type MoneyTone } from "../../../shared/components/formModal";
+import { FORM_MODAL, moneyToneHead } from "../../../shared/components/formModal";
 import { DialogFooter } from "../../../shared/components/DialogFooter";
 import { RequiredMark } from "../../../shared/components/RequiredMark";
 import { MoneyInput } from "../../../shared/components/MoneyInput";
@@ -103,7 +102,7 @@ const validationSchema = Yup.object({
 
 // ─── Review ───────────────────────────────────────────────────────────────────
 
-function ReviewStep({ values, categories, formatAmount, currency, subtitle, lead }: { values: TransactionFormValues; categories: Category[]; formatAmount: (n: number) => string; currency: string; subtitle?: string; lead?: ReactNode }) {
+function ReviewStep({ values, categories, formatAmount, currency, lead }: { values: TransactionFormValues; categories: Category[]; formatAmount: (n: number) => string; currency: string; lead?: ReactNode }) {
   const { t, i18n } = useTranslation();
   const category = categories.find((c) => c.id === values.categoryId);
   const isIncome = values.type === "income";
@@ -123,7 +122,7 @@ function ReviewStep({ values, categories, formatAmount, currency, subtitle, lead
 
   return (
     <TransactionReviewBody
-      subtitle={subtitle ?? t("transactions.reviewBeforeSaving")}
+      subtitle={t("transactions.reviewBeforeSaving")}
       description={values.description}
       categoryIcon={category?.icon ?? ""}
       categoryName={categoryLabel(category?.name, t) || "—"}
@@ -139,50 +138,6 @@ function ReviewStep({ values, categories, formatAmount, currency, subtitle, lead
   );
 }
 
-// ─── Frame ────────────────────────────────────────────────────────────────────
-// The same wizard in two frames: a dialog over the list, or the whole of a
-// page of its own (`/transactions/new`, from the menu). Only the frame
-// differs; the steps, the check and the save are one piece of code.
-
-function Frame({ asPage, isOpen, onClose, children }: { asPage: boolean; isOpen: boolean; onClose: () => void; children: ReactNode }) {
-  return asPage ? (
-    <div className={styles.page}>{children}</div>
-  ) : (
-    <Modal {...FORM_MODAL} isOpen={isOpen} toggle={onClose} centered size="md">
-      {children}
-    </Modal>
-  );
-}
-
-/**
- * The dialog's title bar. A page has its own heading above it, so none here.
- * `tone` paints the band red or green once the reader has said which way the
- * money goes (rule 15a): on the HEADER, so the figures in the body stay
- * readable. A page has no band to paint.
- */
-function FrameHeader({ asPage, onClose, tone, children }: { asPage: boolean; onClose: () => void; tone?: MoneyTone; children: ReactNode }) {
-  return asPage ? null : (
-    <ModalHeader className={moneyToneHead(tone)} toggle={onClose}>
-      {children}
-    </ModalHeader>
-  );
-}
-
-function FrameBody({ asPage, children }: { asPage: boolean; children: ReactNode }) {
-  return asPage ? <div className={styles.pageBody}>{children}</div> : <ModalBody>{children}</ModalBody>;
-}
-
-function FrameFooter({ asPage, back, children }: { asPage: boolean; back?: ReactNode; children: ReactNode }) {
-  // Back / Cancel on the left, the way forward on the right; a delete would go
-  // first on the left with the rule between them (rule 15b, `DialogFooter`).
-  // This wizard has none.
-  return (
-    <DialogFooter bare={asPage} className={asPage ? styles.pageFooter : undefined} back={back}>
-      {children}
-    </DialogFooter>
-  );
-}
-
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 interface AddTransactionModalProps {
@@ -190,20 +145,14 @@ interface AddTransactionModalProps {
   onClose: () => void;
   categories: Category[];
   onSubmit: (data: CreateTransactionDTO) => Promise<void>;
-  /** The whole of a page rather than a dialog. `onClose` is then "All transactions" on the saved panel. */
-  asPage?: boolean;
   /** Offers «Μεταφορά» as a third kind on the first step; the caller opens the transfer wizard. */
   onPickTransfer?: () => void;
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export default function AddTransactionModal({ isOpen, onClose, categories, onSubmit, asPage = false, onPickTransfer }: AddTransactionModalProps) {
+export default function AddTransactionModal({ isOpen, onClose, categories, onSubmit, onPickTransfer }: AddTransactionModalProps) {
   const [step, setStep] = useState<Step>("type");
-  // On the page, what was just saved: shown as a confirmation, with its
-  // details, until "New transaction" clears it. The dialog has no such panel —
-  // it closes, and the toast says it went in.
-  const [saved, setSaved] = useState<TransactionFormValues | null>(null);
   const [isFuelCategory, setIsFuelCategory] = useState(false);
   /** The kind tile has really been pressed — `type` has a default of its own (rule 15a). */
   const [typeChosen, setTypeChosen] = useState(false);
@@ -221,12 +170,11 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
   // The card is required (item 97a); its error shows only once Next was pressed without one.
   const { tried, mark: markTried, reset: resetTried } = useStepTried<Step>();
 
-  // Today on this device, read when the form opens (and after each save on the
-  // page) — not once when the app loaded, and not in UTC, which before 02:00
+  // Today on this device, read when the form opens — not once when the app loaded, and not in UTC, which before 02:00
   // Greek time was still yesterday. Not `useToday`: with `enableReinitialize`
   // a day moving at midnight would wipe a half-filled form.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const today = useMemo(() => toISODay(new Date()), [isOpen, saved]);
+  const today = useMemo(() => toISODay(new Date()), [isOpen]);
 
   const formik = useFormik<TransactionFormValues>({
     enableReinitialize: true,
@@ -267,15 +215,14 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
         // The shared «it saved» answer: the dialog pulses, the new row lights
         // up on the list (useSavedFlash("transactions", …)) — CLAUDE.md.
         celebrateSave({ kind: "new", collection: "transactions" });
-        // A toast either way (every new record says so); the page also keeps its panel.
+        // Every new record says so in a toast.
         toast.success(t("transactions.addedSuccess", { name: values.description }));
-        if (asPage) setSaved(values);
         resetForm();
         resetTried();
         setStep("type");
         setTypeChosen(false);
         setIsFuelCategory(false);
-        if (!asPage) onClose();
+        onClose();
       } catch {
         toast.error(t("transactions.saveFailed"));
       }
@@ -389,7 +336,7 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
   const recentPayeeNames = useMemo(() => recentPayees(history), [history]);
 
   return (
-    <Frame asPage={asPage} isOpen={isOpen} onClose={handleClose}>
+    <Modal {...FORM_MODAL} isOpen={isOpen} toggle={handleClose} centered size="md">
       {/* The header takes the colour of the answer to the one question that
           changes everything else on this form (rule 15a — it used to be a wash
           over the whole body, and the body is where the red and green figures
@@ -400,25 +347,15 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
           anything. The flag — not the step — also keeps the colour on while
           the category is being picked and when step 1 is revisited, where the
           tile is still the chosen one. It is cleared with the form. */}
-      <FrameHeader asPage={asPage} onClose={handleClose} tone={!saved && typeChosen ? (formik.values.type === "income" ? "income" : "expense") : undefined}>
+      <ModalHeader className={moneyToneHead(typeChosen ? (formik.values.type === "income" ? "income" : "expense") : undefined)} toggle={handleClose}>
         {t("transactions.addTransaction")}
-      </FrameHeader>
+      </ModalHeader>
 
-      <FrameBody asPage={asPage}>
-        {saved && (
-          <div className={styles.savedPanel} role="status">
-            <SavedCheck />
-            <h2 className={styles.savedTitle}>{t("transactions.savedTitle")}</h2>
-            <p className={styles.savedSub}>{t("transactions.savedSub")}</p>
-            <div className={styles.savedDetails}>
-              <ReviewStep values={saved} categories={categories} formatAmount={formatAmount} currency={displayCurrency} subtitle={t("transactions.savedDetails")} />
-            </div>
-          </div>
-        )}
-        {!saved && <WizardSteps steps={steps} current={step} onGo={goToStep} />}
+      <ModalBody>
+        <WizardSteps steps={steps} current={step} onGo={goToStep} />
 
         {/* ── 1. Money in or money out ── */}
-        {!saved && step === "type" && (
+        {step === "type" && (
           <>
             <p className={styles.prompt}>
               {t("transactions.wizard.pickType")}
@@ -454,7 +391,7 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
         )}
 
         {/* ── 2. Which category ── */}
-        {!saved && step === "category" && (
+        {step === "category" && (
           <div>
             {/* Step 1 settled the type and step 1 is where it gets changed, so
                 from here on the badge carries it rather than a control. */}
@@ -473,7 +410,6 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
               frequent={formik.values.type === "income" ? frequent.income : frequent.expense}
               onChange={chooseCategory}
               invalid={!!(formik.touched.categoryId && formik.errors.categoryId)}
-              onPage={asPage}
             />
             {/* Gated on `touched` like the picker's own invalid state. Ungated,
                 clearing the category — which is exactly what going back a step
@@ -655,20 +591,14 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
             }
           />
         )}
-      </FrameBody>
+      </ModalBody>
 
-      {/* On the page, step 1 has no buttons at all: choosing a type is the
-          step, and there is no dialog to cancel out of. The dialog keeps its
-          Cancel. */}
-      {!(asPage && !saved && step === "type") && (
-      <FrameFooter
-        asPage={asPage}
+      {/* Back / Cancel on the left, the way forward on the right; a delete would
+          go first on the left with the rule between them (rule 15b,
+          `DialogFooter`). This wizard has none. */}
+      <DialogFooter
         back={
-          saved ? (
-            <Button color="secondary" outline onClick={onClose}>
-              {t("nav.allTransactions")}
-            </Button>
-          ) : step === "type" ? (
+          step === "type" ? (
             <Button color="secondary" outline onClick={handleClose}>
               {t("common.cancel")}
             </Button>
@@ -679,23 +609,17 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
           )
         }
       >
-        {saved && (
-          <Button color="primary" onClick={() => setSaved(null)}>
-            + {t("nav.newTransaction")}
-          </Button>
-        )}
         {step === "category" && (
           <Button color="primary" disabled={!formik.values.categoryId} onClick={() => setStep(afterCategory)}>{t("common.next")}</Button>
         )}
         {step === "account" && <Button color="primary" onClick={leaveAccount}>{t("common.next")}</Button>}
         {step === "details" && <Button color="primary" onClick={handleReview}>{t("transactions.reviewBtn")}</Button>}
-        {!saved && step === "review" && (
+        {step === "review" && (
           <Button color="primary" onClick={() => formik.submitForm()} disabled={formik.isSubmitting}>
             {formik.isSubmitting ? t("common.saving") : t("transactions.confirmAndSave")}
           </Button>
         )}
-      </FrameFooter>
-      )}
-    </Frame>
+      </DialogFooter>
+    </Modal>
   );
 }

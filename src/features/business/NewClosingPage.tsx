@@ -16,8 +16,7 @@ import ClosingWizard from "./ClosingWizard";
 import BusinessWizard from "./BusinessWizard";
 
 /**
- * «Νέο κλείσιμο» as a page of its own, under «Δουλειά» in the menu — as
- * «Νέα συναλλαγή» is under Transactions (`NewTransactionPage`).
+ * «Νέο κλείσιμο» as a page of its own, under «Δουλειά» in the menu.
  *
  * The same closing wizard the «+» of the summary opens, across the whole page
  * and down to the footer: today's date ready, the business asked only when

@@ -117,7 +117,8 @@ describe("the page list", () => {
   it("maps a menu address to its page's chunk", () => {
     expect(chunkForPath("/")).toBe("overview");
     expect(chunkForPath("/transactions")).toBe("transactions");
-    expect(chunkForPath("/transactions/new")).toBe("newTransaction");
+    // The old «Νέα συναλλαγή» page's address leads to the list (it redirects there).
+    expect(chunkForPath("/transactions/new")).toBe("transactions");
     expect(chunkForPath("/transactions/ledger")).toBe("ledger");
     // «Ημερολόγιο συναλλαγών» sits under «Ημερολόγιο» but is the transactions
     // list's own page in another view: the same chunk, not the calendar's.

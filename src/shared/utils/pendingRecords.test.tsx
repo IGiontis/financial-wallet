@@ -54,7 +54,7 @@ function List() {
   );
 }
 
-/** A form that saves the way every new-record form does (`AddTransactionModal` + `NewTransactionPage`). */
+/** A form that saves the way every new-record form does (`AddTransactionModal`). */
 function NewRecord() {
   const create = useCreateTransaction();
   const [open, setOpen] = useState(true);

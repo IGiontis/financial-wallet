@@ -12,7 +12,6 @@ export const TransactionsPage = lazy(() => pageChunks.transactions().then((m) =>
 /** The same chunk as the list: one page in two views (see `TransactionsPage`). */
 export const TransactionsCalendarPage = lazy(() => pageChunks.transactions().then((m) => ({ default: () => createElement<{ view?: "list" | "calendar" }>(m.TransactionsPage, { view: "calendar" }) })));
 export const LegalPage = lazy(pageChunks.legal);
-export const NewTransactionPage = lazy(() => pageChunks.newTransaction().then((m) => ({ default: m.NewTransactionPage })));
 export const LedgerPage = lazy(() => pageChunks.ledger().then((m) => ({ default: m.LedgerPage })));
 export const NamesPage = lazy(() => pageChunks.names().then((m) => ({ default: m.NamesPage })));
 export const AnalyticsPage = lazy(() => pageChunks.analytics().then((m) => ({ default: m.AnalyticsPage })));

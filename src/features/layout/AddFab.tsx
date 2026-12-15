@@ -25,7 +25,8 @@ export const ADD_PARAM = "quick";
  * opens, with «Μεταφορά» swapping in its own wizard. The square «+» in a
  * page's header still opens the page's own add directly.
  *
- * Also opened by the app icon's shortcut (`?quick=expense`).
+ * Also opened by the app icon's shortcut (`?quick=expense`), and by the old
+ * «Νέα συναλλαγή» page's address, which redirects to `/transactions?quick=expense`.
  */
 export function AddFab() {
   const { t } = useTranslation();
@@ -53,8 +54,6 @@ export function AddFab() {
     if (fromShortcut) navigate(pathname, { replace: true });
   };
 
-  // Not over the full form, which is the same thing as a page.
-  const onFullForm = pathname.startsWith("/transactions/new");
   const label = !ready ? t("common.loadingData") : asking ? t("common.close") : pageAdd ? t("transactions.fabQuestion") : t("transactions.addTransaction");
 
   return (
@@ -98,22 +97,20 @@ export function AddFab() {
           </div>
         </>
       )}
-      {!onFullForm && (
-        <button
-          type="button"
-          className={`${styles.fab} ${group ? styles.grouped : ""}`}
-          style={groupColour}
-          onClick={() => (asking ? stopAsking() : pageAdd ? setAskingOn(pathname) : setOpen("transaction"))}
-          aria-label={label}
-          title={label}
-          disabled={!ready}
-          aria-haspopup={pageAdd ? "menu" : undefined}
-          aria-expanded={pageAdd ? asking : undefined}
-          data-tour="quick-expense"
-        >
-          {asking ? <FiX aria-hidden /> : <FiPlus aria-hidden />}
-        </button>
-      )}
+      <button
+        type="button"
+        className={`${styles.fab} ${group ? styles.grouped : ""}`}
+        style={groupColour}
+        onClick={() => (asking ? stopAsking() : pageAdd ? setAskingOn(pathname) : setOpen("transaction"))}
+        aria-label={label}
+        title={label}
+        disabled={!ready}
+        aria-haspopup={pageAdd ? "menu" : undefined}
+        aria-expanded={pageAdd ? asking : undefined}
+        data-tour="quick-expense"
+      >
+        {asking ? <FiX aria-hidden /> : <FiPlus aria-hidden />}
+      </button>
       {(open === "transaction" || (fromShortcut && open === null)) && <TransactionDialog onClose={close} onPickTransfer={() => setOpen("transfer")} />}
       {open === "transfer" && <TransferWizard onClose={close} onBack={() => setOpen("transaction")} />}
     </>

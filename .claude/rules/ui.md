@@ -66,7 +66,7 @@ every difference you can see.
    page's ONE row of tabs/selectors at its foot (rule 2). Its one hairline is its
    bottom edge; below it the page keeps its normal padding. Not sticky. The notch is the top
    bar's business — a page never re-adds `env(safe-area-inset-top)`. Never a header of a page's
-   own. (The two form pages, «Νέα συναλλαγή» and «Νέο κλείσιμο», are `PageShell.form-page`: the
+   own. (The one form page, «Νέο κλείσιμο», is `PageShell.form-page`: the
    shell there IS a rounded surface card, so the band keeps to its gutter instead of bleeding
    past its corners — `PageShell.module.css`.)
 9. **A record with its own history and actions opens as a PAGE**, not a big dialog (owner,

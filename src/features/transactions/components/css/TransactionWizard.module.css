@@ -228,10 +228,10 @@
   margin-bottom: 0.75rem;
 }
 
-/* ── The wizard as a page (`/transactions/new`) ─────────────────────────────
+/* ── A wizard as a page (`/business/new`, «Νέο κλείσιμο») ─────────────────
    As tall as its step: the page scrolls, not a box inside it. Back and Next
-   ride along the bottom of the screen while it does, so a long category list
-   never sends them out of reach. */
+   ride along the bottom of the screen while it does, so a long step never
+   sends them out of reach. */
 
 .page {
   display: flex;

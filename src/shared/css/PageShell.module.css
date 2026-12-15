@@ -20,7 +20,7 @@
   max-width: none;
 }
 
-/* A page that IS a form («Νέα συναλλαγή», «Νέο κλείσιμο»): the shell itself is
+/* A page that IS a form («Νέο κλείσιμο»): the shell itself is
    the surface card, with its own rounded corners (`.form-page`,
    MainLayout.css). A band bleeding past them would paint square corners of
    surface colour outside the card, so here the header keeps to the card: the

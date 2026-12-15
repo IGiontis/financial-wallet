@@ -68,8 +68,8 @@
      `env(safe-area-inset-bottom)`): padding on the scroller is painted with
      the page's ground, so on the iPhone's installed app a light band of it
      (≈34px) sat under the dark footer — on a short page always, on a long one
-     at the end of the scroll — and a sticky bar inside a page (the «Νέα
-     συναλλαγή» Back/Next) stuck that far above the edge with the page
+     at the end of the scroll — and a sticky bar inside a page (a page
+     wizard's Back/Next) stuck that far above the edge with the page
      scrolling past beneath it. The zone is left to whatever is at the bottom:
      the footer grows by it in its own colour (AppFooter.module.css), the
      sticky wizard bar does the same (TransactionWizard.module.css), and in the
@@ -87,7 +87,7 @@
 }
 
 
-/* A page that is a form — «Νέα συναλλαγή». It grows with what it holds and
+/* A page that is a form — «Νέο κλείσιμο». It grows with what it holds and
    the page scrolls, as every page does; only a dialog scrolls inside itself.
    (It used to fill the screen exactly and scroll in its own box, a second
    scroll inside the first.) */

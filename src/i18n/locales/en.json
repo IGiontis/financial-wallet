@@ -100,8 +100,6 @@
     "closeMenu": "Close menu",
     "switchToEnglish": "Switch to English",
     "switchToGreek": "Switch to Greek",
-    "newTransaction": "New transaction",
-    "allTransactions": "All transactions",
     "transactionsCalendar": "Transactions calendar",
     "calendarPlanned": "Payments & income",
     "tabAllTransactions": "All",
@@ -322,6 +320,8 @@
       "lateMany_one": "{{count}} bill is late",
       "lateMany_other": "{{count}} bills are late",
       "average": "Average month",
+      "highest": "Dearest",
+      "lowest": "Cheapest",
       "bar": "Paid {{paid}} of {{total}}"
     },
     "title": "Bills",
@@ -769,7 +769,9 @@
       "ask": "Did it come? {{name}}",
       "lateMany_one": "{{count}} income needs a look",
       "lateMany_other": "{{count}} incomes need a look",
-      "average": "Average month"
+      "average": "Average month",
+      "highest": "Highest",
+      "lowest": "Lowest"
     },
     "title": "Income",
     "subtitle": "What comes in regularly · tap «Arrived» when it does",
@@ -1226,9 +1228,6 @@
     "lockTransferRow": "A transfer: changed and deleted together with its other half.",
     "loanMove": "Loan",
     "loanMark": "loan money",
-    "savedTitle": "Transaction saved",
-    "savedSub": "It is in your transactions and already counts in the totals.",
-    "savedDetails": "What was saved",
     "transfer": {
       "title": "Transfer",
       "editTitle": "Edit transfer",
@@ -1248,11 +1247,8 @@
       "neither": "It counts as neither spending nor income: only the account the money is in changes. Your total stays the same.",
       "needTwo": "A transfer needs at least two accounts on Banks & cash.",
       "goToBanks": "To Banks & cash ›",
-      "saved": "Transfer saved",
-      "savedSub": "The money changed account; your total stayed the same.",
       "savedToast": "Transfer saved",
       "failed": "The transfer was not saved. Try again.",
-      "newOne": "New transfer",
       "kindHint": "From one card to another"
     },
     "view": {
@@ -1280,9 +1276,7 @@
     "lockFromBusiness": "Changed from Business",
     "businessLocked": "Written by a «Day's closing». Changed and deleted on Business, together with the closing.",
     "subtitle": "Every record you entered, with filters and search",
-    "calendarSubtitle": "Your transactions day by day, on a calendar",
-    "newSubtitle": "Record an expense, an income or a transfer",
-    "newTransferSubtitle": "Move money from one card to another"
+    "calendarSubtitle": "Your transactions day by day, on a calendar"
   },
   "analytics": {
     "title": "Analytics",

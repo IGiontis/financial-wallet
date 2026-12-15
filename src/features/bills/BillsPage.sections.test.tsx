@@ -278,9 +278,10 @@ describe("«Σύνοψη»", () => {
     const columns = within(ahead).getAllByRole("button");
     expect(columns).toHaveLength(12);
     // A second way: the twelve columns' own figures.
-    expect(columns.reduce((sum, c) => sum + Number(c.getAttribute("aria-label")!.split("€")[1]), 0)).toBeCloseTo(year, 2);
+    expect(columns.reduce((sum, c) => sum + parseFloat(c.getAttribute("aria-label")!.split("€")[1]), 0)).toBeCloseTo(year, 2);
     await userEvent.click(columns[4]); // March 2027: 15 + 60 + 150
-    expect(columns[4]).toHaveAccessibleName("March — €225.00");
+    // March is the dearest of the twelve (R74): its name says so after its figure.
+    expect(columns[4]).toHaveAccessibleName("March — €225.00 · Dearest");
     expect(await screen.findByRole("dialog")).toHaveTextContent("€225.00");
   });
 

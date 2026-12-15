@@ -25,7 +25,6 @@ const expected: Record<string, string> = {
   TransactionsPage: "transactions",
   // The same records as a calendar: the list's own chunk, in its other view.
   TransactionsCalendarPage: "transactions",
-  NewTransactionPage: "newTransaction",
   LedgerPage: "ledger",
   NamesPage: "names",
   AnalyticsPage: "analytics",

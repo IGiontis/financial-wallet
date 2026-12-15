@@ -29,8 +29,7 @@ import styles from "../css/DialogFooter.module.css";
  * `bare` + `className` draws the same three slots in a plain `<div>` — for a
  * wizard whose steps run across a PAGE rather than inside a dialog, where the
  * bar is sticky and the page's own (`TransactionWizard.module.css`
- * `.pageFooter`; reference: `AddTransactionModal`, `TransferWizard`,
- * `ClosingWizard`).
+ * `.pageFooter`; reference: `ClosingWizard` on `/business/new`).
  *
  * The layout is this one piece's (`shared/css/DialogFooter.module.css`) —
  * never a `justify-content-between` and a `d-flex gap-2` of a dialog's own.

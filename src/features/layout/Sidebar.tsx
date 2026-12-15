@@ -190,7 +190,7 @@ function WordBadge({ count, tone }: { count: number; tone?: "danger" | "warning"
 }
 
 /**
- * An item with pages under it — «Συναλλαγές» with «Νέα συναλλαγή» and «Όλες».
+ * An item with pages under it.
  *
  * With room for words it opens in place: the item is a button with a chevron,
  * the pages a short indented list under it. It opens by itself on one of its
@@ -357,7 +357,7 @@ export function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse, isDesk
           path: "/transactions",
           label: t("nav.transactions"),
           icon: PAGE_ICONS["/transactions"],
-          // ONE entry (owner, 2026-12-04): «Νέα συναλλαγή · Όλες · Βιβλίο κινήσεων» are
+          // ONE entry (owner, 2026-12-04): «Όλες · Βιβλίο κινήσεων» are
           // the page header's tabs (`SectionTabs`), each still its own address.
         },
         // The names records are filed by: who was paid, and under what — an entry
@@ -386,7 +386,7 @@ export function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse, isDesk
           // the page header's tabs (`BillsPage`), each still its own address.
         },
         // The business's own money — only for an account that switched it on in Settings.
-        // Three pages: the days and their figures, the businesses themselves, with a new closing first (as Transactions has «Νέα συναλλαγή»).
+        // Three pages: the days and their figures, the businesses themselves, with a new closing first.
         ...(hasBusiness
           ? [
               {

@@ -76,7 +76,6 @@ const ROUTE_HEADS: { path: string; title: string; subtitle?: string; add?: boole
   { path: "/", title: "overview.title", tabs: true },
   { path: "/analytics", title: "analytics.title", subtitle: "analytics.subtitle", tabs: true },
   { path: "/transactions", title: "transactions.title", subtitle: "transactions.subtitle", add: true, tabs: true },
-  { path: "/transactions/new", title: "transactions.addTransaction", subtitle: "transactions.newSubtitle" },
   { path: "/transactions/ledger", title: "ledger.title", subtitle: "ledger.subtitle", tabs: true },
   { path: "/names/payees", title: "names.pagePayees", subtitle: "names.subtitlePayees", add: true },
   { path: "/names/categories", title: "names.pageCategories", subtitle: "names.subtitleCategories", add: true },

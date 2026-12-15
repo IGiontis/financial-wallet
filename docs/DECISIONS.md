@@ -337,7 +337,9 @@ this file disagree, ask him — one of them is a bug.
   **Adding is not a tab** (2026-12-15): «Νέα» was first a filled pill apart from the tabs (R62, «Α»), then — «μοιάζει
   αρκετά με τα tabs και μπερδεύει», «δεν χρειάζεται να λέει νέα, να είναι όπως τα άλλα», «η νέα συναλλαγή … να μην
   πηγαίνει σε σελίδα αλλά να το κάνει με το modal» — the band's round «+» (`AddRound`, R73 «Γ»), which opens the
-  new-transaction dialog like every page's add.
+  new-transaction dialog like every page's add. **The page «Νέα συναλλαγή» is retired**: `/transactions/new` redirects
+  to the list with the dialog open (`?quick=expense`), for an old bookmark (owner, 2026-12-15: «το δεύτερο» of remove
+  it / redirect it).
 - **Choices inside forms use the shared segmented control** (2026-11-12), the chosen one in
   the brand colour — never a hand-made grey Bootstrap button group.
 - **Every page looks like the others** (2026-11-12, MUST): `AddHeader` with the square «+» left;
@@ -441,6 +443,15 @@ this file disagree, ask him — one of them is a bug.
 - **Bills list, refined (2026-11-17):** keep the date-strip look he liked, but ONE CARD PER BILL: header = bill name + total; inside, one row per date/period led by the day block, with a short status text instead of the name («Απλήρωτος · 38,60 €», «Πληρώθηκε · 81,70 €», «Επόμενος …»). A bill with 2 unpaid periods shows both rows. Density word: «Αναλυτικό» (shared with Debts).
 - **Default categories: per-user overrides, shared defaults untouched** (2026-11-19, proposed + agreed): each user may rename, re-icon or hide a built-in category; stored on his user doc (0 reads); hiding one with records asks where to move them. The shared default docs are NOT edited (he dropped the «Ψώνια» icon change — users change icons themselves).
 - **Page header = option Α, a card** (2026-11-19, mockups): one shared PageHeader on every page — a soft card (cards' surface + edge) holding «+» left, title, subtitle, right-side actions, and the page's tabs/selectors INSIDE the same card.
+- **[summary:extremes] The dearest and the cheapest month stand out** (owner, 2026-12-15, R74: «ο πιο μεγάλος στα έξοδα
+  μήνας να είναι κόκκινος και ο πιο μικρός πράσινος, και κάτι αντίστοιχο στα incomes»): in the «Σύνοψη» of Πάγια the
+  highest month's column is red and the lowest green; in Έσοδα the highest green and the lowest red. Said in words under
+  the chart too («Ακριβότερος: …», «Φθηνότερος: …»), never by colour alone; nothing marked when every month is equal.
+- **[tiles:money] «Μπήκαν · Βγήκαν · Καθαρό» wear their meaning** (owner, 2026-12-15, R64, with a photo; picked «Α» of
+  three): a soft wash of green (in) or red (out) with an edge in it and a small icon top right; the net takes its sign's
+  colour; a figure with no side (per day) stays white. One piece, `MoneyTile`. The Overview's «Μπήκαν / Βγήκαν τον
+  μήνα» is one card with a bar between the two, not tiles, and stays. Rejected: Β a coloured left edge, Γ a top line
+  as the goals' tiles.
 - **[filters:height] Every control in a row of filters is one height** (owner, 2026-12-15, R63, with a photo: «ίδιο ύψος τα
   search με τα υπόλοιπα»): `--control-h` (shape.css, 38px — Bootstrap's own field height) for the search, a small
   select, a choice group, the ‹ › of a period and a button beside them. Before: 31 to 44px in one row.

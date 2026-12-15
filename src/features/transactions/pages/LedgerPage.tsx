@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Collapse, Input } from "reactstrap";
 import { useTranslation } from "react-i18next";
-import { FiChevronDown, FiChevronLeft, FiChevronRight } from "react-icons/fi";
+import { FiRepeat, FiTrendingDown, FiTrendingUp, FiChevronDown, FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import type { Transaction } from "../../../shared/types/IndexTypes";
 import { PageShell } from "../../../shared/components/PageShell";
 import { PageHeader } from "../../../shared/components/PageHeader";
@@ -24,6 +24,7 @@ import { useSearchNames } from "../hooks/useSearchNames";
 import { buildLedger, LEDGER_SIDES, type LedgerCategory, type LedgerRow, type LedgerSide } from "../ledger";
 import segmented from "../../../shared/css/Segmented.module.css";
 import styles from "./css/Ledger.module.css";
+import { MoneyTile } from "../../../shared/components/MoneyTile";
 import { dateFormat } from "../../../shared/utils/dates";
 import { useToday } from "../../../shared/hooks/useToday";
 
@@ -285,29 +286,10 @@ export function LedgerPage() {
         </div>
       ) : load === "waiting" ? null : (
       <div className={styles.sums}>
-        <div className={styles.sum}>
-          <span className={styles.sumLabel}>{t("ledger.in")}</span>
-          <span className={styles.sumValue} style={{ color: "var(--color-income-text)" }}>
-            {format(ledger.in)}
-          </span>
-        </div>
-        <div className={styles.sum}>
-          <span className={styles.sumLabel}>{t("ledger.out")}</span>
-          <span className={styles.sumValue} style={{ color: "var(--color-expense-text)" }}>
-            {format(ledger.out)}
-          </span>
-        </div>
-        <div className={styles.sum}>
-          <span className={styles.sumLabel}>{t("ledger.net")}</span>
-          <span className={styles.sumValue} style={{ color: tone(ledger.net) }}>
-            {signed(ledger.net)}
-          </span>
-        </div>
-        <div className={styles.sum}>
-          <span className={styles.sumLabel}>{t("ledger.perDay")}</span>
-          <span className={styles.sumValue}>{format(ledger.perDay)}</span>
-          <span className={styles.sumSub}>{t("ledger.count", { count: ledger.count })}</span>
-        </div>
+        <MoneyTile label={t("ledger.in")} value={format(ledger.in)} tone="income" icon={FiTrendingUp} />
+        <MoneyTile label={t("ledger.out")} value={format(ledger.out)} tone="expense" icon={FiTrendingDown} />
+        <MoneyTile label={t("ledger.net")} value={signed(ledger.net)} tone={ledger.net > 0 ? "income" : ledger.net < 0 ? "expense" : undefined} icon={FiRepeat} />
+        <MoneyTile label={t("ledger.perDay")} value={format(ledger.perDay)} sub={t("ledger.count", { count: ledger.count })} />
       </div>
       )}
 

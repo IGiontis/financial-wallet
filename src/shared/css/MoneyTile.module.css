@@ -1,0 +1,54 @@
+/* A money figure as a tile (MoneyTile.tsx, R64): the meaning's wash and edge, its lettering on them
+   (contrast.test.ts: `income-text` on `income wash over surface`, the same for expense). */
+
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--space-3) var(--space-3);
+  border: 1px solid var(--color-border-tertiary);
+  border-radius: var(--radius-tile);
+  background: var(--color-surface);
+}
+
+.income {
+  border-color: var(--income-edge);
+  background: var(--income-wash-solid);
+  --tile-ink: var(--income-text);
+}
+
+.expense {
+  border-color: var(--expense-edge);
+  background: var(--expense-wash-solid);
+  --tile-ink: var(--expense-text);
+}
+
+.label,
+.sub {
+  padding-right: 1.75rem; /* room for the icon */
+  font-size: var(--stat-tile-label-size);
+  color: var(--text-2);
+}
+
+.value {
+  font-size: var(--stat-tile-figure-size);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--tile-ink, var(--text));
+}
+
+.icon {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--tile-ink, var(--text-2));
+  font-size: var(--fs-text);
+}

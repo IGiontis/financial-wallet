@@ -1,7 +1,8 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { Row, Col, Card, CardBody, Table, Badge, Button, Modal, ModalHeader, ModalBody, ModalFooter } from "reactstrap";
-import { FiEdit2, FiGitCommit, FiList, FiUsers } from "react-icons/fi";
+import { FiEdit2, FiGitCommit, FiList, FiTrendingDown, FiTrendingUp, FiUsers } from "react-icons/fi";
+import { MoneyTile } from "../../../shared/components/MoneyTile";
 import { ViewSwitch } from "../../../shared/components/ViewSwitch";
 import { MoneyTree, type TreeDay, type TreeLeaf } from "../../../shared/components/MoneyTree";
 import { useLocalStorage } from "../../../shared/hooks/useLocalStorage";
@@ -318,18 +319,8 @@ function MobileSummary({ transactions, formatCurrency }: { transactions: Transac
   return (
     <div className="mb-3" data-tour="transactions-list">
       <div className={styles.sumBoxes}>
-        <div className={styles.sumBox}>
-          <span className={styles.sumLabel}>{t("transactions.totalSpent")}</span>
-          <span className={styles.sumValue} style={{ color: "var(--color-expense-text)" }}>
-            {formatCurrency(spent)}
-          </span>
-        </div>
-        <div className={styles.sumBox}>
-          <span className={styles.sumLabel}>{t("transactions.totalEarned")}</span>
-          <span className={styles.sumValue} style={{ color: "var(--color-income-text)" }}>
-            {formatCurrency(earned)}
-          </span>
-        </div>
+        <MoneyTile label={t("transactions.totalSpent")} value={formatCurrency(spent)} tone="expense" icon={FiTrendingDown} />
+        <MoneyTile label={t("transactions.totalEarned")} value={formatCurrency(earned)} tone="income" icon={FiTrendingUp} />
       </div>
       <div className={styles.sumLine}>
         <span>
@@ -503,9 +494,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
   const pending = usePendingRecords();
 
   // The dialog closes on the optimistic row, not on the server's answer — see
-  // `saveWithoutWaiting`. A rejection arrives as a toast instead. The menu's
-  // «Νέα συναλλαγή» is the same wizard as a page; this + keeps the dialog,
-  // so adding from the list never leaves it.
+  // `saveWithoutWaiting`. A rejection arrives as a toast instead.
   const handleCreate = (data: CreateTransactionDTO): Promise<void> =>
     saveWithoutWaiting(createMutation, data, () => toast.error(t("transactions.saveFailed")));
 

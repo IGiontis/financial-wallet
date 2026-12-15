@@ -80,8 +80,7 @@ function linesFor(business: Business | undefined, kind: "incomeLines" | "expense
 
 /**
  * The same wizard in two frames: a dialog over the «Δουλειά» page, or the
- * whole of a page of its own (`/business/new`, from the menu) — as
- * «Νέα συναλλαγή» is (`AddTransactionModal asPage`). Only the frame differs;
+ * whole of a page of its own (`/business/new`, from the menu). Only the frame differs;
  * on the page a save shows what went in, with «Νέο κλείσιμο» again
  * (`onAgain`) and the way to the summary (`onClose`).
  */
@@ -564,7 +563,7 @@ export default function ClosingWizard({
   );
 
   // On the page: the steps across the page, Back and Next riding along the
-  // bottom of the screen (`TransactionWizard.module.css`, as «Νέα συναλλαγή»).
+  // bottom of the screen (`TransactionWizard.module.css` `.page*`).
   if (asPage)
     return (
       <form noValidate onSubmit={onSubmit} className={page.page}>

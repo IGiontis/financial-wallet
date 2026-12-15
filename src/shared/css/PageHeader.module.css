@@ -132,8 +132,8 @@
     display: none;
   }
 
-  /* The floating «+» adds on a phone. */
-  .slimAdd {
+  /* The floating «+» adds on a phone. Two classes: it must beat the button's own `display`, whichever loads last. */
+  .slimEnd > .slimAdd {
     display: none;
   }
 

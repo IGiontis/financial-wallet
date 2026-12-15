@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { FiAlertTriangle, FiChevronRight } from "react-icons/fi";
-import { MonthColumns, type MonthColumn } from "./MonthColumns";
+import { MonthColumns, type MonthColumn, type MonthMarks } from "./MonthColumns";
 import styles from "../css/PageSummary.module.css";
 
 /** The one line under the bar: what is late, or what comes next. */
@@ -45,7 +45,7 @@ export function PageSummary({
     line?: SummaryLine;
   };
   tiles: SummaryTile[];
-  ahead: { title: string; total: string; months: MonthColumn[]; formatCurrency: (n: number) => string; onOpen: (offset: number) => void };
+  ahead: { title: string; total: string; months: MonthColumn[]; formatCurrency: (n: number) => string; onOpen: (offset: number) => void; marks?: MonthMarks };
 }) {
   const monthTitle = useId();
   const aheadTitle = useId();
@@ -103,7 +103,7 @@ export function PageSummary({
             <span id={aheadTitle}>{ahead.title}</span>
             <span className={styles.total}>{ahead.total}</span>
           </div>
-          <MonthColumns months={ahead.months} formatCurrency={ahead.formatCurrency} label={ahead.title} onOpen={ahead.onOpen} />
+          <MonthColumns months={ahead.months} formatCurrency={ahead.formatCurrency} label={ahead.title} onOpen={ahead.onOpen} marks={ahead.marks} />
         </div>
       </section>
     </div>

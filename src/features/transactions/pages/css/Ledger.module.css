@@ -110,19 +110,6 @@
   min-width: 0;
 }
 
-.sumLabel,
-.sumSub {
-  font-size: var(--stat-tile-label-size);
-  color: var(--color-text-secondary);
-}
-
-.sumValue {
-  font-size: var(--stat-tile-figure-size);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
 /* ── List and side ── */
 
 .body {

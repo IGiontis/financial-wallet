@@ -20,8 +20,6 @@ interface CategoryPickerProps {
   type: PickerType;
   onChange: (categoryId: string, category: Category) => void;
   invalid?: boolean;
-  /** On a page: the whole grid, scrolled with the page, rather than a box sized for a dialog that scrolls inside. */
-  onPage?: boolean;
   /**
    * Beside the filter: a «+» that makes a category on the spot, or (`"link"`)
    * only a small way to where categories are managed — the owner's rule for
@@ -52,7 +50,7 @@ interface CategoryPickerProps {
  * The filter box earns its place past a couple of dozen categories: scanning a
  * grid is fast until it isn't, and typing two letters beats scrolling.
  */
-export default function CategoryPicker({ categories, value, type, onChange, invalid, onPage = false, manage = "create", frequent = [] }: CategoryPickerProps) {
+export default function CategoryPicker({ categories, value, type, onChange, invalid, manage = "create", frequent = [] }: CategoryPickerProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
 
@@ -109,7 +107,7 @@ export default function CategoryPicker({ categories, value, type, onChange, inva
       {visible.length === 0 ? (
         <p className={styles.empty}>{t("categories.noneMatch")}</p>
       ) : (
-        <div className={`${styles.scroll} ${onPage ? styles.scrollOnPage : ""}`} role="listbox">
+        <div className={styles.scroll} role="listbox">
           {split ? (
             <>
               <div role="group" aria-labelledby={`frequent-${type}`}>

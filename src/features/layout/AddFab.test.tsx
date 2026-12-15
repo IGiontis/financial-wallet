@@ -105,11 +105,6 @@ describe("the «+»", () => {
     expect(screen.getByRole("dialog", { name: "transaction form" })).toBeInTheDocument();
   });
 
-  it("is not shown over the full form, which is the same thing as a page", () => {
-    renderAt("/transactions/new");
-    expect(screen.queryByRole("button", { name: "Add transaction" })).toBeNull();
-  });
-
   // R51 (owner, 2026-12-08): before the account's data has come, nothing to press.
   it("before the data has come it cannot be pressed, and says why; the app icon's shortcut waits too", async () => {
     render(

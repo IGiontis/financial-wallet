@@ -605,7 +605,7 @@
 }
 
 /* ── Items with pages under them ───────────────────────────────────────────── */
-/* «Συναλλαγές» opens «Νέα συναλλαγή» and «Όλες». The item is a button drawn as
+/* An item with pages under it. The item is a button drawn as
    the links are (`sidebar-link`); the chevron says it opens rather than goes. */
 
 .sidebar .sidebar-parent {

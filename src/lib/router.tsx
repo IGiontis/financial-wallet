@@ -7,7 +7,7 @@ import { ErrorBoundary } from "../features/errors/ErrorBoundary";
 // only exports `router` — otherwise React Fast Refresh can't hot-reload it.
 import { NamesRedirect, PageLoader, ProtectedRoute, PublicOnlyRoute, SessionGate } from "./routeGuards";
 import { AuthSkeleton } from "../features/auth/AuthSkeleton";
-import { OverviewPage, TransactionsPage, TransactionsCalendarPage, NewTransactionPage, LedgerPage, NamesPage, LegalPage, AnalyticsPage, GoalsPage, SettingsPage, InvestmentsPage, BillsPage, IncomesPage, CalendarPage, PlannerPage, BudgetsPage, StatementPage, DebtsPage, DebtPersonPage, AccountsPage, BusinessPage, NewClosingPage, LoginPage, RegisterPage } from "./lazyRoutes";
+import { OverviewPage, TransactionsPage, TransactionsCalendarPage, LedgerPage, NamesPage, LegalPage, AnalyticsPage, GoalsPage, SettingsPage, InvestmentsPage, BillsPage, IncomesPage, CalendarPage, PlannerPage, BudgetsPage, StatementPage, DebtsPage, DebtPersonPage, AccountsPage, BusinessPage, NewClosingPage, LoginPage, RegisterPage } from "./lazyRoutes";
 
 export const router = createBrowserRouter([
   // Readable signed in or not: linked from the sign-in pages and the footer.
@@ -80,14 +80,9 @@ export const router = createBrowserRouter([
                   </Suspense>
                 ),
               },
-              {
-                path: "transactions/new",
-                element: (
-                  <Suspense fallback={<PageLoader />}>
-                    <NewTransactionPage />
-                  </Suspense>
-                ),
-              },
+              // «Νέα συναλλαγή» is a dialog now, not a page (owner, 2026-12-15): an old
+              // bookmark lands on the list with that dialog open (`ADD_PARAM`, AddFab).
+              { path: "transactions/new", element: <Navigate to="/transactions?quick=expense" replace /> },
               // The transactions calendar moved under «Ημερολόγιο» (owner,
               // 2026-11-19); its old address still lands on it.
               { path: "transactions/calendar", element: <Navigate to="/calendar/transactions" replace /> },
@@ -321,8 +316,7 @@ export const router = createBrowserRouter([
                 ),
               },
               {
-                // «Νέο κλείσιμο»: the closing wizard as a page, as /transactions/new
-                // is for a transaction (the same chunk as «Δουλειά»).
+                // «Νέο κλείσιμο»: the closing wizard as a page (the same chunk as «Δουλειά»).
                 path: "business/new",
                 element: (
                   <Suspense fallback={<PageLoader />}>

@@ -126,13 +126,6 @@
   overflow-y: visible;
 }
 
-/* On a page: every category, as tall as they need — the page scrolls, not
-   the box. A dialog keeps the box above, which scrolls inside it. */
-.scrollOnPage {
-  max-height: none;
-  overflow-y: visible;
-}
-
 .groupHead {
   margin: 0 0 6px;
   font-size: var(--fs-small);

@@ -95,6 +95,8 @@ export function IncomeSummary({
           months: ahead.map((month) => ({ start: month.start, total: month.total, title: `${f.monthName(month.start)} — ${about(month.approximate)}${formatCurrency(month.total)}` })),
           formatCurrency,
           onOpen: setOpen,
+          // Money in: the biggest month green, the smallest red (R74).
+          marks: { high: { tone: "income", word: t("incomes.summary.highest") }, low: { tone: "expense", word: t("incomes.summary.lowest") } },
         }}
       />
 

@@ -9,7 +9,6 @@
 export const pageChunks = {
   overview: () => import("../features/overview/pages/OverviewPage"),
   transactions: () => import("../features/transactions/pages/TransactionPage"),
-  newTransaction: () => import("../features/transactions/pages/NewTransactionPage"),
   ledger: () => import("../features/transactions/pages/LedgerPage"),
   names: () => import("../features/names/NamesPage"),
   analytics: () => import("../features/analytics/pages/AnalyticsPage"),
@@ -41,7 +40,6 @@ export type PageChunk = keyof typeof pageChunks;
 export const APP_PAGES: readonly PageChunk[] = [
   "overview",
   "transactions",
-  "newTransaction",
   "bills",
   "incomes",
   "planner",

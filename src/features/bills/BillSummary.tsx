@@ -75,6 +75,8 @@ export default function BillSummary({
         months: ahead.map((month) => ({ start: month.start, total: month.total, title: `${formatMonthName(month.start, language)} — ${formatCurrency(month.total)}` })),
         formatCurrency,
         onOpen: onOpenMonth,
+        // Bills cost: the dearest month red, the cheapest green (R74).
+        marks: { high: { tone: "expense", word: t("bills.summary.highest") }, low: { tone: "income", word: t("bills.summary.lowest") } },
       }}
     />
   );
