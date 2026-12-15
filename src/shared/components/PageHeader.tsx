@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { AddButton } from "./AddButton";
 import { TopbarTitle, useTopbarTitle } from "./TopbarTitle";
 import styles from "../css/PageHeader.module.css";
-import { AddPill } from "./PageTabs";
+import { AddRound } from "./PageTabs";
 
 export interface PageHeaderProps {
   /** The page's name — the `h1`. It wraps; it is never cut short. */
@@ -37,8 +37,6 @@ export interface PageHeaderProps {
    */
   children?: ReactNode;
   className?: string;
-  /** The tabs already hold the page's «Νέα» (Transactions): no add button of the band's own. */
-  addInTabs?: boolean;
 }
 
 /**
@@ -66,10 +64,10 @@ function PageAddButton({ label, onClick, disabled, small }: { label: string; onC
   return useInRouterContext() ? <RoutedAddButton {...props} /> : <AddButton {...props} />;
 }
 
-/** The slim band's add (R73): the «Νέα» pill of the tabs, in the page's group colour, with the page's own words. */
-function PageAddPill({ label, onClick, disabled }: { label: string; onClick: () => void; disabled?: boolean }) {
+/** The slim band's add (R73, owner's «Γ»): a round «+» after the tabs. */
+function PageAddRound({ label, onClick, disabled }: { label: string; onClick: () => void; disabled?: boolean }) {
   const ready = useDataReady();
-  return <AddPill label={label} onClick={onClick} disabled={disabled || !ready} className={styles.slimAdd} />;
+  return <AddRound label={label} onClick={onClick} disabled={disabled || !ready} className={styles.slimAdd} />;
 }
 
 /** The page's icon, still — what the band is about, beside its description (R73). */
@@ -90,7 +88,7 @@ function RoutedAddButton(props: { label: string; onClick: () => void; disabled?:
   return <AddButton {...props} icon={pageIconFor(pathname)} group={pageGroupFor(pathname)} />;
 }
 
-export function PageHeader({ title, subtitle, addLabel, onAdd, addDisabled, actions, backTo, backLabel, children, className = "", addInTabs = false }: PageHeaderProps) {
+export function PageHeader({ title, subtitle, addLabel, onAdd, addDisabled, actions, backTo, backLabel, children, className = "" }: PageHeaderProps) {
   const { t } = useTranslation();
   // Signed in, the title is drawn in the top bar; the h1 stays on the page for screen readers.
   const inBar = useTopbarTitle();
@@ -101,10 +99,10 @@ export function PageHeader({ title, subtitle, addLabel, onAdd, addDisabled, acti
   ) : null;
 
   // Signed in (R73): the title is in the top bar, and the band is a slim one — the page's icon and its
-  // short description left; right, the page's add (a «Νέα» pill) and the tabs. On a phone only the tabs
+  // short description left; right, the tabs and the page's add (a round «+»). On a phone only the tabs
   // (the floating «+» adds); a page without them has no band there.
   if (inBar) {
-    const add = onAdd && addLabel && !addInTabs ? <PageAddPill label={addLabel} onClick={onAdd} disabled={addDisabled} /> : null;
+    const add = onAdd && addLabel ? <PageAddRound label={addLabel} onClick={onAdd} disabled={addDisabled} /> : null;
     const end = add || children || actions || back;
     return (
       <section className={`${styles.slim} ${children || actions || back ? "" : styles.slimNoTabs} ${className}`}>
@@ -115,10 +113,10 @@ export function PageHeader({ title, subtitle, addLabel, onAdd, addDisabled, acti
         </div>
         {end && (
           <div className={styles.slimEnd}>
-            {add}
             {actions}
             {back}
             {children}
+            {add}
           </div>
         )}
         <TopbarTitle title={title} />

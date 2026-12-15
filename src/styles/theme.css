@@ -925,6 +925,11 @@
     border-color: var(--border);
     color: var(--text);
   }
+
+  /* A small select sits in a row of filters: the row's one height (R63, `--control-h`). */
+  .form-select-sm {
+    min-height: var(--control-h);
+  }
 }
 
 .form-control:focus,

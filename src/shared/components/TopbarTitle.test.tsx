@@ -32,8 +32,8 @@ describe("the page's title in the top bar", () => {
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
 
-  // R73 (owner, 2026-12-15): a slim band — the page's icon and the description left, the «Νέα» pill and the tabs right.
-  it("draws a slim band: the description, then the page's add as a pill, then the tabs", () => {
+  // R73 (owner, 2026-12-15): a slim band — the page's icon and the description left, the tabs and a round «+» right.
+  it("draws a slim band: the description, the tabs, then the page's add as a round «+»", () => {
     render(<WithBar tabs />);
     expect(screen.getByRole("navigation", { name: "Πάγια" })).toBeInTheDocument();
     expect(screen.getByText("Επαναλαμβανόμενες πληρωμές")).toBeInTheDocument();

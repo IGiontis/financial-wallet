@@ -21,7 +21,7 @@ every difference you can see.
    (`AddButton`, icon only) pinned LEFT, then the `h1.h5` title and the one-line subtitle,
    actions right. **Signed in, the title is drawn in the top bar** (R72, owner's «Α», 2026-12-15 — plain words
    after a «live» dot, no icon, no pill) and **the band is a slim one** (R73): the page's icon (a mark, not a button) and its short
-   description left; right, the page's add as a «Νέα» pill (`PageTabs`' `.action` look, its own words) and the tabs.
+   description left; right, the tabs and then the page's add as a round «+» (`AddRound`, its words on hover) — never a pill beside the tabs.
    On a phone only the tabs (the floating «+» adds); a page without tabs has no band there. Titles in the bar are
    the menu's names («Επισκόπηση», «Προγραμματισμός»). The demo keeps the full band with its title. A page never draws a title of its own in the bar — `PageHeader` does it. Never a text button («+ Κάτι») above or below the title, and never a gap,
    a radius or a card edge around the band (rule 8).
@@ -32,8 +32,8 @@ every difference you can see.
    **The words always show**; every tab has an `icon`, drawn only where the whole row fits with them
    (measured). One row: it tightens, then scrolls sideways on the narrowest phone, never wraps, never cuts a
    word. So keep a tab's word short. Slim: 32px tabs, 13px words (owner, 2026-12-15: «υπερβολικά ογκώδη»).
-   A page that makes something new («Νέα») is not one of the tabs: it stands first, apart, a filled pill in
-   the group's colour (`primary` on the link — R62, owner's «Α»). Never below tiles or a month bar. Overview
+   Adding is never a tab: it is the band's round «+» (`AddRound`), which opens the page's dialog. Never below
+   tiles or a month bar. Overview
    first. Anything that belongs to one tab (tiles, month ‹ ›, charts) lives inside that tab's
    panel. The open tab is kept in the address (`?tab=`). **A section is ONE menu entry and its
    pages are the header's tabs** (owner, 2026-12-04): Συναλλαγές, Έσοδα, Πάγια, Ημερολόγιο use
@@ -235,6 +235,9 @@ side-by-side screenshots.
   text 13 / lead 14 / body 16 / figure 18 / title 20 / display 24; inline TSX
   `fontSize: "var(--fs-text)"`). px only for the exceptions named in `typeScale.test.ts`.
   `shape.css` also holds radius, spacing, shadows and motion.
+- **A row of filters is one height** — `--control-h` (shape.css, R63, owner 2026-12-15: «ίδιο ύψος τα search με τα
+  υπόλοιπα»): `SearchInput`, a small select, a choice group (`Segmented`/`ViewSwitch`, items = it less the group's
+  padding), the ‹ › of a period, a button beside them. Never a px height of a control's own in a filter row.
 - **Corners only from the `--radius-*` tokens in `shape.css`** (owner, 2026-12-15: «να τα παίρνει όλα από
   εκεί … τα γράφεις χειροκίνητα σε κάθε αρχείο»): a kind of thing gets a named one (`--radius-card`,
   `--radius-choice` …), never a px/rem typed in a module. Something inside something rounded takes the outer's

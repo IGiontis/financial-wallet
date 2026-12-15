@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import type { IconType } from "react-icons";
-import { FiPlusCircle } from "react-icons/fi";
+import { FiPlus } from "react-icons/fi";
 import styles from "../css/PageTabs.module.css";
 import { pageGroupFor } from "../utils/pageIcons";
 import { pageTabIds } from "../utils/pageTabIds";
@@ -24,8 +24,6 @@ export interface PageTabLink {
   badgeTone?: "danger" | "warning";
   /** What the count means, read out with the tab's name. */
   badgeLabel?: string;
-  /** A «Νέα» page: drawn first, apart from the track, filled with the group's colour. */
-  primary?: boolean;
 }
 
 interface Common {
@@ -161,11 +159,10 @@ export function PageTabs<T extends string>(props: StateTabs<T> | LinkTabs) {
   const colour = { "--pill": group ? `var(--shell-${group}-day)` : "var(--shell-mid)", "--pill-edge": group ? `var(--add-group-${group})` : "var(--brand)" } as CSSProperties;
 
   if (props.links) {
-    const action = props.links.filter((link) => link.primary);
-    const strip = (
-      <div ref={stripRef} className={styles.strip}>
+    return (
+      <nav ref={stripRef} className={styles.strip} style={colour} aria-label={props.label} data-tour={props["data-tour"]}>
         <span ref={pillRef} className={styles.pill} aria-hidden hidden />
-        {props.links.filter((link) => !link.primary).map(({ to, label, icon: Icon, badge, badgeTone, badgeLabel }) => (
+        {props.links.map(({ to, label, icon: Icon, badge, badgeTone, badgeLabel }) => (
           <NavLink key={to} to={to} end className={({ isActive }) => `${styles.tab} ${isActive ? styles.active : ""}`} aria-label={badge ? `${label} — ${badgeLabel ?? badge}` : undefined}>
             <Icon className={styles.icon} aria-hidden />
             {label}
@@ -176,17 +173,6 @@ export function PageTabs<T extends string>(props: StateTabs<T> | LinkTabs) {
             )}
           </NavLink>
         ))}
-      </div>
-    );
-    return (
-      <nav className={styles.bar} style={colour} aria-label={props.label} data-tour={props["data-tour"]}>
-        {action.map(({ to, label, icon: Icon }) => (
-          <NavLink key={to} to={to} end className={({ isActive }) => `${styles.action} ${isActive ? styles.actionOn : ""}`}>
-            <Icon className={styles.actionIcon} aria-hidden />
-            {label}
-          </NavLink>
-        ))}
-        {strip}
       </nav>
     );
   }
@@ -240,15 +226,14 @@ export function PageTabs<T extends string>(props: StateTabs<T> | LinkTabs) {
 }
 
 /**
- * A page's add as the «Νέα» pill of the tabs — filled with the page's group colour, its own words — for a
- * header that has an add but no «new» page (R73). The same look as a `primary` link, in one place.
+ * A page's add beside its tabs (R73, owner's «Γ»): a round «+» in the page's group colour, after the tabs —
+ * a shape no tab has, so it never reads as one. Its words are its name and its hover title.
  */
-export function AddPill({ label, onClick, disabled, className = "" }: { label: string; onClick: () => void; disabled?: boolean; className?: string }) {
+export function AddRound({ label, onClick, disabled, className = "" }: { label: string; onClick: () => void; disabled?: boolean; className?: string }) {
   const group = pageGroupFor(useLocation().pathname);
   return (
-    <button type="button" className={`${styles.action} ${className}`} style={{ "--pill-edge": group ? `var(--add-group-${group})` : "var(--brand)" } as CSSProperties} onClick={onClick} disabled={disabled}>
-      <FiPlusCircle className={styles.actionIcon} aria-hidden />
-      {label}
+    <button type="button" className={`${styles.addRound} ${className}`} style={{ "--pill-edge": group ? `var(--add-group-${group})` : "var(--brand)" } as CSSProperties} onClick={onClick} disabled={disabled} aria-label={label} title={label}>
+      <FiPlus aria-hidden />
     </button>
   );
 }

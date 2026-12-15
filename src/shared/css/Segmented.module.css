@@ -20,8 +20,9 @@
   color: var(--color-text-secondary);
   font-size: var(--fs-small);
   font-weight: 400;
-  padding: var(--space-2) var(--space-3);
-  min-height: 38px; /* comfortable touch target */
+  padding: 0 var(--space-3);
+  /* With the group's own padding, the row's one height (`--control-h`, shape.css). */
+  min-height: calc(var(--control-h) - 2 * var(--pad-choice));
   white-space: nowrap;
   /* Labels are short and meaningful — never truncate them to "..." */
   flex-shrink: 0;
@@ -105,8 +106,7 @@
   .item {
     scroll-snap-align: start;
     font-size: var(--fs-text);
-    padding: var(--space-2) var(--space-3);
-    min-height: 38px;
+    padding: 0 var(--space-3);
   }
 }
 

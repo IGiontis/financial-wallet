@@ -15,7 +15,7 @@
 
 .input {
   width: 100%;
-  min-height: 44px; /* comfortable touch target */
+  min-height: var(--control-h); /* the filter row's one height (shape.css) */
   padding: 0 36px 0 34px; /* room for the icon and the clear button */
   font-size: var(--fs-text);
   color: var(--color-text-primary);
@@ -81,7 +81,7 @@
 /* ── Compact variant ──────────────────────────────────────────────────────── */
 
 .sm .input {
-  min-height: 36px;
+  min-height: var(--control-h);
   font-size: var(--fs-text);
   padding: 0 var(--space-6) 0 30px;
 }

@@ -313,7 +313,9 @@ this file disagree, ask him — one of them is a bug.
   μικρό icon με μια σύντομη περιγραφή και απέναντι στα δεξιά να είναι τα tabs· στο κινητό φεύγει η περιγραφή και το
   icon και παραμένουν μόνο τα tabs», and «αντί να είναι clickable το icon, πάντα δεξιά να έχει ένα κουμπί add new …
   όπως κάναμε στις συναλλαγές». So: a slim band — the page's icon (not a button) and its description left; right the
-  add as a «Νέα» pill and the tabs; on a phone only the tabs. The Overview's date and clock are its description («το
+  tabs and the add. The add was first a «Νέα» pill beside the tabs — «μοιάζει αρκετά με τα tabs και μπερδεύει» — and is
+  a round «+» after them (picked «Γ» of three; rejected Α an outlined button with corners, Β a filled one), its words
+  on hover. On a phone only the tabs. The Overview's date and clock are its description («το
   ρολόι να μείνει»). **The bar's title is the menu's name** («Επισκόπηση», not «Οικονομική επισκόπηση»;
   «Προγραμματισμός», not «Θα τα βγάλω πέρα;» — «μερικές κεφαλίδες λένε κάτι άλλο αντί για το όνομα»), a size smaller on
   a narrow phone so «Τράπεζες & μετρητά» fits one line.
@@ -332,10 +334,10 @@ this file disagree, ask him — one of them is a bug.
   only the open tab's word, Γ icon and word always with the row scrolling; one blue everywhere. Plays for everyone
   unless «Κινούμενα εφέ» is off. *Don't:* bring back underline or boxed tabs, or a second tab style.
   **Slimmer** (2026-12-15: «τα tabs είναι υπερβολικά ογκώδη, χοντρά … λίγο λιγότερο, όπως στη φωτογραφία»): 32px, 13px.
-  **«Νέα» apart** (R62, 2026-12-15, with a photo: «όσα έχουν το new να είναι δίπλα ξεχωριστό και πιο στρογγυλό»;
-  picked «Α» of three): a section's «new» page stands first, a filled pill in the group's colour (as the floating «+»),
-  ringed on its own page; the other tabs keep the dark sliding pill. Rejected: Β the photo's white chosen pill (it
-  would change every page's tabs), Γ «Νέα» soft with an edge.
+  **Adding is not a tab** (2026-12-15): «Νέα» was first a filled pill apart from the tabs (R62, «Α»), then — «μοιάζει
+  αρκετά με τα tabs και μπερδεύει», «δεν χρειάζεται να λέει νέα, να είναι όπως τα άλλα», «η νέα συναλλαγή … να μην
+  πηγαίνει σε σελίδα αλλά να το κάνει με το modal» — the band's round «+» (`AddRound`, R73 «Γ»), which opens the
+  new-transaction dialog like every page's add.
 - **Choices inside forms use the shared segmented control** (2026-11-12), the chosen one in
   the brand colour — never a hand-made grey Bootstrap button group.
 - **Every page looks like the others** (2026-11-12, MUST): `AddHeader` with the square «+» left;
@@ -439,6 +441,9 @@ this file disagree, ask him — one of them is a bug.
 - **Bills list, refined (2026-11-17):** keep the date-strip look he liked, but ONE CARD PER BILL: header = bill name + total; inside, one row per date/period led by the day block, with a short status text instead of the name («Απλήρωτος · 38,60 €», «Πληρώθηκε · 81,70 €», «Επόμενος …»). A bill with 2 unpaid periods shows both rows. Density word: «Αναλυτικό» (shared with Debts).
 - **Default categories: per-user overrides, shared defaults untouched** (2026-11-19, proposed + agreed): each user may rename, re-icon or hide a built-in category; stored on his user doc (0 reads); hiding one with records asks where to move them. The shared default docs are NOT edited (he dropped the «Ψώνια» icon change — users change icons themselves).
 - **Page header = option Α, a card** (2026-11-19, mockups): one shared PageHeader on every page — a soft card (cards' surface + edge) holding «+» left, title, subtitle, right-side actions, and the page's tabs/selectors INSIDE the same card.
+- **[filters:height] Every control in a row of filters is one height** (owner, 2026-12-15, R63, with a photo: «ίδιο ύψος τα
+  search με τα υπόλοιπα»): `--control-h` (shape.css, 38px — Bootstrap's own field height) for the search, a small
+  select, a choice group, the ‹ › of a period and a button beside them. Before: 31 to 44px in one row.
 - **[ledger:kind] The ledger shows one kind at a time** (owner, 2026-12-15: «να έχει όλα, έσοδα, έξοδα, μετακινήσεις,
   όχι multi select, single select»): «Όλα · Έσοδα · Έξοδα · Μετακινήσεις», one chosen, its mark sliding. The chips
   that combined (a tick, two kinds at once) are gone.

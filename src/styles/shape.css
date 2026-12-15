@@ -72,6 +72,10 @@
   --pad-choice: 0.1875rem;
   --radius-choice-item: calc(var(--radius-choice) - var(--pad-choice));
 
+  /* One height for every control in a row of filters (R63, owner 2026-12-15: «ίδιο ύψος τα search με τα
+     υπόλοιπα»): a search, a select, a choice group, the ‹ › of a period — Bootstrap's own field height. */
+  --control-h: 2.375rem;
+
   /* The older names the stylesheets already use. */
   --border-radius-sm: var(--radius-sm);
   --border-radius-md: var(--radius-md);

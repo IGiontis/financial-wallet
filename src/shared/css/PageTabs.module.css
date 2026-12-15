@@ -2,59 +2,36 @@
    colour (`--pill`) that slides to the chosen tab. One row: icons drop first (`data-words="only"`), then
    it scrolls sideways — never wraps, never cuts a word. */
 
-/* A «new» page (`primary`): first, apart, filled with the group's colour (`--pill-edge`); then the track. */
-.bar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  max-width: 100%;
-}
-
-.bar > .strip {
-  flex: 0 1 auto;
-  min-width: 0;
-}
-
-.action {
-  display: inline-flex;
+/* A header's add beside the tabs (`AddRound`, R73 «Γ»): round, filled with the group's colour — a shape no
+   tab has. As tall as the track. */
+.addRound {
+  display: inline-grid;
   flex: none;
-  align-items: center;
-  gap: 0.375rem;
-  /* As tall as the track beside it. */
-  min-height: calc(32px + 2 * var(--space-1));
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-pill);
+  place-items: center;
+  width: calc(32px + 2 * var(--space-1));
+  height: calc(32px + 2 * var(--space-1));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-round);
   background: var(--pill-edge);
   color: var(--on-brand);
-  font-size: var(--fs-text);
-  font-weight: 600;
-  line-height: 1.25;
-  text-decoration: none;
-  white-space: nowrap;
+  font-size: var(--fs-figure);
   box-shadow: var(--shadow-sm);
-  -webkit-tap-highlight-color: transparent;
   transition: background-color 0.2s ease;
 }
 
-.action:hover {
+.addRound:hover:not(:disabled) {
   background: color-mix(in srgb, var(--pill-edge) 88%, var(--text));
   color: var(--on-brand);
 }
 
-/* Its own page open: a ring around it. */
-.action.actionOn {
-  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--pill-edge);
-}
-
-.action:focus-visible {
+.addRound:focus-visible {
   outline: var(--focus-width) solid var(--focus);
   outline-offset: 3px;
 }
 
-.actionIcon {
-  flex: none;
-  width: 1.05rem;
-  height: 1.05rem;
+.addRound:disabled {
+  opacity: 0.6;
 }
 
 .strip {
@@ -173,15 +150,6 @@
 @media (max-width: 575.98px) {
   .strip {
     width: 100%;
-  }
-
-  .bar {
-    width: 100%;
-  }
-
-  .bar > .strip {
-    flex: 1 1 auto;
-    width: auto;
   }
 
   .tab {

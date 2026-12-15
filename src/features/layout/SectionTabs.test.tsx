@@ -55,32 +55,14 @@ describe("a section's pages as the header's tabs", () => {
     expect(tabs()[1]).toHaveTextContent("1");
   });
 
-  it("Transactions: new first, the list, the ledger", () => {
+  // R73 (owner, 2026-12-15): «Νέα συναλλαγή» is the band's round «+», which opens the dialog — not a tab.
+  it("Transactions: the list and the ledger, no «new» page among them", () => {
     at("/transactions", "transactions");
     expect(shown()).toEqual([
-      ["New", "/transactions/new"],
       ["All", "/transactions"],
       ["Ledger", "/transactions/ledger"],
     ]);
     expect(lit()).toEqual(["/transactions"]);
-  });
-
-  // R62 (owner's «Α», 2026-12-15): «Νέα» stands first and apart — not one of the tabs under the sliding pill.
-  it("Transactions: «New» apart from the others, outside their track, ringed on its own page", () => {
-    at("/transactions", "transactions");
-    const nav = screen.getByRole("navigation");
-    const action = within(nav).getByRole("link", { name: "New" });
-    const track = within(nav).getByRole("link", { name: "All" }).parentElement!;
-    expect(track).not.toContainElement(action);
-    expect(within(track).getAllByRole("link").map((a) => a.textContent)).toEqual(["All", "Ledger"]);
-    expect(action.className).not.toMatch(/actionOn/);
-  });
-
-  it("on «New» itself: it is the page lit, and no tab of the track is", () => {
-    at("/transactions/new", "transactions");
-    const action = within(screen.getByRole("navigation")).getByRole("link", { name: "New" });
-    expect(lit()).toEqual(["/transactions/new"]);
-    expect(action.className).toMatch(/actionOn/);
   });
 
   it("Calendar: the two calendars, the transactions one lit on its own page", () => {

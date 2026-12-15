@@ -161,7 +161,8 @@ function CategorySelect({ value, onChange, categories, size }: { value: string; 
         onChange={(e) => onChange(e.target.value)}
         style={{
           width: "100%",
-          height: size === "sm" ? 31 : 38,
+          // The filter row's one height (R63, `--control-h`).
+          height: "var(--control-h)",
           fontSize: size === "sm" ? 13 : 14,
           paddingLeft: 10,
           paddingRight: 32,
@@ -742,7 +743,6 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
         title={t(tab === "calendar" ? "nav.transactionsCalendar" : "transactions.title")}
         subtitle={t(tab === "calendar" ? "transactions.calendarSubtitle" : "transactions.subtitle")}
         addLabel={t("transactions.addTransaction")}
-        addInTabs
         onAdd={() => setShowAddModal(true)}
       >
         {/* The section's pages are the header's tabs (owner, 2026-12-04). */}
@@ -815,8 +815,8 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
                     {/* To «Δικαιούχοι & κατηγορίες», where a rename reaches every record. */}
                     <Link
                       to="/names/payees"
-                      className="btn btn-outline-secondary btn-sm flex-shrink-0"
-                      style={{ whiteSpace: "nowrap" }}
+                      className="btn btn-outline-secondary btn-sm flex-shrink-0 d-inline-flex align-items-center"
+                      style={{ whiteSpace: "nowrap", height: "var(--control-h)" }}
                       title={t("transactions.managePayees")}
                       aria-label={t("transactions.managePayees")}
                     >
@@ -1066,7 +1066,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
           <div style={{ flex: 1, minWidth: 0 }}>
             <CategorySelect value={selectedCategory} onChange={setSelectedCategory} categories={categoryChoiceList} />
           </div>
-          <Link to="/names/payees" className="btn btn-outline-secondary flex-shrink-0" aria-label={t("transactions.managePayees")} title={t("transactions.managePayees")}>
+          <Link to="/names/payees" className="btn btn-outline-secondary flex-shrink-0 d-inline-flex align-items-center" style={{ height: "var(--control-h)" }} aria-label={t("transactions.managePayees")} title={t("transactions.managePayees")}>
             <FiUsers size={15} />
           </Link>
         </div>
