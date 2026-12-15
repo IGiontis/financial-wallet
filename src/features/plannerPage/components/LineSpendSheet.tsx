@@ -38,6 +38,7 @@ export function LineSpendSheet({
   onEdit,
   onClose,
   initialMonth,
+  billsInside,
 }: {
   line: BudgetLine;
   categories: Category[];
@@ -49,6 +50,8 @@ export function LineSpendSheet({
   onClose: () => void;
   /** The month to open on; this one when absent. */
   initialMonth?: Date;
+  /** The Planner's: what bills in its categories still take of a month not over yet — see `billsStillInside`. */
+  billsInside?: (month: Date) => number;
 }) {
   const { t } = useTranslation();
   const [month, setMonth] = useState(() => startOfMonth(initialMonth ?? now));
@@ -56,6 +59,7 @@ export function LineSpendSheet({
   // No further on than this month, or the one it was opened on if that is later.
   const latest = initialMonth && initialMonth > now ? startOfMonth(initialMonth) : startOfMonth(now);
   const toCome = month > startOfMonth(now);
+  const unpaidBills = thisMonth || toCome ? (billsInside?.(month) ?? 0) : 0;
   const oldest = addMonths(startOfMonth(now), -MONTHS_BACK);
   const monthFmt = useMemo(() => dateFormat("monthYear", locale), [locale]);
 
@@ -100,6 +104,7 @@ export function LineSpendSheet({
           {over
             ? t("planner.lineOverBy", { amount: formatCurrency(spend.total - limit) })
             : t(thisMonth || toCome ? "planner.lineLeftThisMonth" : "planner.lineLeftThen", { amount: formatCurrency(left) })}
+          {unpaidBills > 0 && <div>{t("planner.lineBillsInside", { amount: formatCurrency(unpaidBills) })}</div>}
         </div>
 
         <ul className={styles.lineSpendList} aria-label={t("planner.lineByCategory")}>

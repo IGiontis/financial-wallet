@@ -4,6 +4,12 @@
 αυτούσιο, με το κλειδί του θέματος και την ημερομηνία που αντικαταστάθηκε. Τα πιο νέα πάνω.
 Οι agents ΔΕΝ διαβάζουν αυτό το αρχείο ολόκληρο, μόνο το ψάχνουν όταν ο Ηλίας ρωτήσει για το παρελθόν.
 
+## [planner:limit] — αντικαταστάθηκε 2026-12-14 (R59)
+
+- **Allocation merged into the Planner** (2026-10-19, option B). A Planner line with categories
+  is a **limit**: rest of the month = max(limit − spent, 0). `/allocation` → `/planner`.
+  *Don't:* bring back a separate budgeting screen.
+
 ## [nav:group-colours] — τα εικονίδια του μενού, αντικαταστάθηκε 2026-12-14 (R58)
 
 - each page's icon on a tint of its group's colour. The menu's icon chips sit on a dark veil under their tint, so they

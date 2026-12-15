@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterAll } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import i18n from "../../i18n";
@@ -146,5 +146,41 @@ describe("limits not counted this month", () => {
     await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
     expect((settings.get(PLANNER_KEYS.lines) as BudgetLine[]).map((l) => l.id)).toEqual(["g"]);
     expect(screen.queryByRole("region", { name: "Not counted this month" })).toBeNull();
+  });
+});
+
+// R59 (2026-12-14): left open overnight, the page counted from the day it was opened —
+// «~€/μέρα» stayed where it was. It reads the app's one day now, and moves on with it.
+describe("the page left open overnight", () => {
+  afterAll(() => vi.setSystemTime(NOW));
+
+  it("moves «~€/day» and the days left on to the new day", () => {
+    settings.set(PLANNER_KEYS.lines, [GROCERIES]);
+    vi.setSystemTime(NOW);
+    renderPage();
+    const groceries = () => screen.getByRole("button", { name: "Groceries: its months" });
+    // 7 December: 274,11 left over 25 days.
+    expect(within(groceries()).getByText(/~€10\.96\/day/)).toBeInTheDocument();
+    act(() => {
+      vi.setSystemTime(new Date(2026, 11, 17, 9));
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    // 17 December, nothing more spent: the same 274,11 over 15 days — up, as it should be.
+    expect(within(groceries()).getByText(/~€18\.27\/day/)).toBeInTheDocument();
+    expect(screen.getByText("€274.11 left · 15 days to go")).toBeInTheDocument();
+  });
+
+  it("turns to the new month at midnight when it was showing this one, and stays on a month picked", async () => {
+    settings.set(PLANNER_KEYS.lines, [GROCERIES]);
+    vi.setSystemTime(new Date(2026, 11, 31, 23));
+    renderPage();
+    expect(screen.getByText(/December 2026/)).toBeInTheDocument();
+    act(() => {
+      vi.setSystemTime(new Date(2027, 0, 1, 8));
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(screen.getByText(/January 2027/)).toBeInTheDocument();
+    // Nothing spent in January: the whole 320 over its 31 days.
+    expect(within(screen.getByRole("button", { name: "Groceries: its months" })).getByText(/~€10\.32\/day/)).toBeInTheDocument();
   });
 });

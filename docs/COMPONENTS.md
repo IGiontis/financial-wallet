@@ -484,7 +484,7 @@ Read/save paths and costs: `docs/DATA_FLOW.md`, `docs/DATABASE.md`, `.claude/rul
 - `src/shared/hooks/useDebounce.ts` — `useDebounce(value, ms)` for typing that drives heavy work.
 - `src/shared/hooks/useToday.ts` — `useToday()`: the app's ONE "now" for figures that turn on the day (bills late /
   due, the current period). Shared object, moves only at midnight or when the app returns on a later day. The
-  bills badge (`useBillsNeedingAttention`), the Bills page and the Overview read it — never a clock of their own.
+  bills badge (`useBillsNeedingAttention`), the Bills page, the Overview, the Planner and Budgets read it — never a clock of their own.
 - `src/shared/hooks/useMotionEffects.ts` — Settings «Κινούμενα εφέ» (this device); drives `--loop-play`.
 - `src/shared/utils/dates.ts` — **the ONE place for date logic and date display: use these, never format
   a date or count a day yourself** (`dateHelpers.convention.test.ts` refuses `new Intl.DateTimeFormat`,

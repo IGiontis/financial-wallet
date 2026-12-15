@@ -300,7 +300,9 @@ export interface BudgetLine {
   /**
    * The categories it pays for, which make it a limit as well as a rate: the
    * plan reads what this month has spent under them and charges the rest of
-   * the month only what is left of the line — see `lineSpentThisMonth`.
+   * the month only what is left of the line — see `lineSpentThisMonth`. A
+   * bill in one of them is paid out of the limit too, before as after it is
+   * paid — see `withBillsInside`.
    * Absent or empty: a plain rate, spread over the days as before.
    */
   categoryIds?: string[];
@@ -606,6 +608,56 @@ export interface RateStretch {
   from: number;
   to: number;
   rate: number;
+}
+
+const monthIndex = (d: Date) => d.getFullYear() * 12 + d.getMonth();
+
+/**
+ * What the bills still to be paid in a limit's categories take, month by month
+ * (R59, owner, 2026-12-14: «το πάγιο μετράει μέσα στο όριο»).
+ *
+ * A paid bill is spending like any other, so a limit of 200 with a 60 € bill in
+ * its category was already 200 in all once the bill was paid — but until then
+ * the plan took the bill on its day AND the whole limit, 260 a month. Bills the
+ * plan leaves out (switched off) take nothing from the limit either.
+ *
+ * Counted to the end of the window's last month, not of the window: what a day
+ * of the limit costs may not depend on how far ahead the plan looks.
+ */
+function billsInsideLimit(line: BudgetLine, bills: BillWithStatus[], isOn: (id: string) => boolean, today: Date, end: Date): Map<number, number> {
+  const byMonth = new Map<number, number>();
+  const covered = new Set(line.categoryIds ?? []);
+  if (covered.size === 0) return byMonth;
+  for (const bill of bills) {
+    if (!bill.isActive || !covered.has(bill.categoryId) || !isOn(bill.id)) continue;
+    const amount = round2(bill.isVariableAmount ? (bill.averagePaidAmount ?? bill.amount) : bill.amount);
+    for (const occurrence of billOccurrences(bill, today, endOfMonth(end))) {
+      // A late one is paid now, as the plan has it.
+      const month = monthIndex(occurrence.date < today ? today : occurrence.date);
+      byMonth.set(month, round2((byMonth.get(month) ?? 0) + (occurrence.amount ?? amount)));
+    }
+  }
+  return byMonth;
+}
+
+/**
+ * A stretch of a monthly rate, with each month's bills taken out of it: never
+ * under zero — bills dearer than the limit are charged in full on their days,
+ * and the limit adds nothing. Months at the same rate stay one stretch.
+ */
+function withBillsInside(today: Date, range: LineRange, amount: number, bills: Map<number, number>): (LineRange & { amount: number })[] {
+  if (bills.size === 0) return [{ ...range, amount }];
+  const out: (LineRange & { amount: number })[] = [];
+  for (let from = range.from; from <= range.to; ) {
+    const day = addDays(today, from);
+    const to = Math.min(differenceInCalendarDays(endOfMonth(day), today), range.to);
+    const rate = round2(Math.max(amount - (bills.get(monthIndex(day)) ?? 0), 0));
+    const last = out[out.length - 1];
+    if (last && last.amount === rate) last.to = to;
+    else out.push({ from, to, amount: rate });
+    from = to + 1;
+  }
+  return out;
 }
 
 /** "income": an income from «Έσοδα», the salary among them. */
@@ -1132,12 +1184,17 @@ export function buildPlan({ bills, goals, lines = [], oneOffs = [], debts = [], 
     // Seasons are whole months, so one running today starts at offset 0.
     const current = spent !== undefined ? seasons.find((season) => season.from === 0) : undefined;
     const restEnd = current ? Math.min(current.to, monthEnd) : -1;
-    const leftThisMonth = current ? round2(Math.max(line.amount - spent!, 0)) : 0;
+    // Its bills not paid yet come out of what is left too: they are charged on their own days.
+    const billsInside = billsInsideLimit(line, bills, isOn, today, end);
+    const leftThisMonth = current ? round2(Math.max(line.amount - spent! - (billsInside.get(monthIndex(today)) ?? 0), 0)) : 0;
+    const charged = seasons.flatMap((season) => {
+      const from = season === current ? restEnd + 1 : season.from;
+      return from > season.to ? [] : withBillsInside(today, { from, to: season.to }, line.amount, billsInside);
+    });
 
     // A season entirely outside the horizon costs nothing here, and says so
     // with a note rather than vanishing from the list.
-    const months = seasons.reduce((sum, season) => sum + (season === current ? monthsBetween(today, restEnd + 1, season.to) : monthsBetween(today, season.from, season.to)), 0);
-    const total = enabled ? negate(round2(leftThisMonth + line.amount * months)) : 0;
+    const total = enabled ? negate(round2(leftThisMonth + charged.reduce((sum, part) => sum + part.amount * monthsBetween(today, part.from, part.to), 0))) : 0;
 
     rows.push({
       id: line.id,
@@ -1153,25 +1210,15 @@ export function buildPlan({ bills, goals, lines = [], oneOffs = [], debts = [], 
     });
     if (!enabled) continue;
 
-    for (const season of seasons) {
-      if (season === current) {
-        // The walk spreads a monthly rate over the month's days; this one is the
-        // rate that lands exactly what is left over the days that are left.
-        const rate = (leftThisMonth * daysThisMonth) / (restEnd + 1);
-        rateOut[0] += rate;
-        rateOut[restEnd + 1] -= rate;
-        stretches.push({ rowId: line.id, from: 0, to: restEnd, rate: -rate });
-        if (season.to > restEnd) {
-          rateOut[restEnd + 1] += line.amount;
-          rateOut[season.to + 1] -= line.amount;
-          stretches.push({ rowId: line.id, from: restEnd + 1, to: season.to, rate: -line.amount });
-        }
-        continue;
-      }
-      rateOut[season.from] += line.amount;
-      rateOut[season.to + 1] -= line.amount;
-      stretches.push({ rowId: line.id, from: season.from, to: season.to, rate: -line.amount });
-    }
+    const run = (from: number, to: number, rate: number) => {
+      rateOut[from] += rate;
+      rateOut[to + 1] -= rate;
+      stretches.push({ rowId: line.id, from, to, rate: -rate });
+    };
+    // The walk spreads a monthly rate over the month's days; the rest of this
+    // month's is the one that lands exactly what is left over the days that are left.
+    if (current) run(0, restEnd, (leftThisMonth * daysThisMonth) / (restEnd + 1));
+    for (const part of charged) run(part.from, part.to, part.amount);
   }
 
   events.sort((a, b) => a.date.getTime() - b.date.getTime());

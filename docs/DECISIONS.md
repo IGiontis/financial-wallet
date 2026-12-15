@@ -42,9 +42,15 @@ this file disagree, ask him — one of them is a bug.
 - **Forecasts come from his figures, never trailing averages.** He types what he expects; every
   row has an on/off switch. Facts the app holds (bills, goals, incomes) may be read
   automatically. *Why:* irregular spending; an average can't tell "stopped" from "not today".
-- **Allocation merged into the Planner** (2026-10-19, option B). A Planner line with categories
-  is a **limit**: rest of the month = max(limit − spent, 0). `/allocation` → `/planner`.
-  *Don't:* bring back a separate budgeting screen.
+- **[planner:limit] Allocation merged into the Planner** (2026-10-19, option B). A Planner line with categories
+  is a **limit**: rest of the month = max(limit − spent − its bills still to pay, 0). `/allocation` → `/planner`.
+  *Don't:* bring back a separate budgeting screen. **A bill in a limit's category is paid out of the limit** (owner,
+  2026-12-14, R59: «συμφωνώ» to Α of three): every month the limit and its bills cost the more of the two, before
+  the bill is paid as after — it used to cost limit + bill until paid, and the chart jumped up on payment. Bills
+  switched off take nothing from it. «Προϋπολογισμοί» are unchanged (a paid bill is spending there, as before); the
+  limit's window in the Planner says what of it waits for bills. Under the limit the chart rises when the month turns
+  (until then the whole limit stays set aside); past it, it falls at once. Rejected: Β limits leave bills out, Γ a
+  note only. Both pages read the app's one day (`useToday`), so «~€/μέρα» and the plan move on at midnight.
 - **Planner counts money owed back** on its due date (owed_to_me debts); undated ones are listed,
   counted nowhere; late ones held on today.
 - **Goal paid by a friend** (2026-10-19): the expense is recorded when the friend pays, with no

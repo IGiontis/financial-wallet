@@ -1,8 +1,8 @@
 import { endOfMonth, startOfMonth } from "date-fns";
 import { firestoreToDate } from "../../shared/utils/dates";
 import { categorySplit } from "../transactions/transactionInsights";
-import type { Transaction } from "../../shared/types/IndexTypes";
-import type { BudgetLine } from "./plannerUtils";
+import type { Bill, Transaction } from "../../shared/types/IndexTypes";
+import type { BudgetLine, PlannerEvent } from "./plannerUtils";
 
 // A budget line that knows what it pays for.
 //
@@ -52,6 +52,19 @@ export function categoryOwners(lines: Pick<BudgetLine, "id" | "label" | "categor
   const owners = new Map<string, { id: string; label: string }>();
   for (const line of lines) for (const id of line.categoryIds ?? []) if (!owners.has(id)) owners.set(id, { id: line.id, label: line.label });
   return owners;
+}
+
+/**
+ * What the plan still has to pay of bills in a line's categories in one month —
+ * money that comes out of the limit on its bill's day (R59), said in the line's
+ * own window so its figure in the list is not a riddle.
+ */
+export function billsStillInside(line: Pick<BudgetLine, "categoryIds">, events: PlannerEvent[], bills: Pick<Bill, "id" | "categoryId">[], month: Date): number {
+  const covered = new Set(line.categoryIds ?? []);
+  const inside = new Set(bills.filter((bill) => covered.has(bill.categoryId)).map((bill) => bill.id));
+  const from = startOfMonth(month);
+  const to = endOfMonth(month);
+  return round2(events.reduce((sum, e) => (e.billId && inside.has(e.billId) && e.date >= from && e.date <= to ? sum - e.amount : sum), 0));
 }
 
 /** What one line's categories took in one month: each on its own, biggest first, and their sum. */

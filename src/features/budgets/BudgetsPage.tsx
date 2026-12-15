@@ -10,6 +10,7 @@ import { MonthNav } from "../../shared/components/MonthNav";
 import { Skeleton, SkeletonCard } from "../../shared/components/Skeletons";
 import { noAnswerYet, usePageLoad } from "../../shared/hooks/usePageLoad";
 import { usePageAdd } from "../../shared/hooks/usePageAdd";
+import { useToday } from "../../shared/hooks/useToday";
 import { useWorkspaceMissing, useWorkspaceSetting } from "../../shared/hooks/useWorkspaceSetting";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { celebrateSave, sendOff, useSavedFlash } from "../../shared/feedback/saveFeedback";
@@ -40,8 +41,12 @@ export function BudgetsPage() {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
   const { format: formatCurrency } = useCurrencyConverter();
-  const [now] = useState(() => new Date());
-  const [month, setMonth] = useState(() => startOfMonth(now));
+  // The app's one day: «~€/μέρα» moves on at midnight with the page left open (R59).
+  const now = useToday();
+  // No month picked is the one we are in, so it turns with the calendar.
+  const [picked, setPicked] = useState<Date | null>(null);
+  const month = useMemo(() => picked ?? startOfMonth(now), [picked, now]);
+  const setMonth = (next: Date) => setPicked(next.getTime() === startOfMonth(now).getTime() ? null : next);
 
   const transactionsQuery = useTransactions();
   const { data: transactions = [] } = transactionsQuery;

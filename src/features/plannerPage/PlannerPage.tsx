@@ -11,7 +11,7 @@ import { PageWaiting } from "../../shared/components/PageWaiting";
 import { noAnswerYet, usePageLoad } from "../../shared/hooks/usePageLoad";
 
 import { useCategories, useTransactions } from "../transactions/hooks/useTransactions";
-import { categoryOwners } from "./lineSpending";
+import { billsStillInside, categoryOwners } from "./lineSpending";
 import { useAllocationMigration } from "./allocationMigration";
 import { useOpeningBalance } from "../../shared/hooks/useOpeningBalance";
 import { useMoneyAccounts } from "../accounts/useMoneyAccounts";
@@ -58,6 +58,7 @@ import { answerUnconfirmed, cleanLines, cleanOneOffs, cleanOverrides, cleanSkipp
 import PlanLedger, { type LedgerItem } from "./components/PlanLedger";
 import EntryEditor, { type EntryDraft, type EntryMode } from "./components/EntryEditor";
 import { usePageAdd } from "../../shared/hooks/usePageAdd";
+import { useToday } from "../../shared/hooks/useToday";
 import { ViewSwitch } from "../../shared/components/ViewSwitch";
 import { PageHeader } from "../../shared/components/PageHeader";
 import styles from "./css/PlannerPage.module.css";
@@ -115,8 +116,9 @@ export function PlannerPage() {
   const { data: allDebts = [] } = debtsQuery;
   const { format: formatCurrency, baseCurrency } = useCurrencyConverter();
 
-  // One clock reading for the visit, so the projection doesn't shift mid-render.
-  const [now] = useState(() => new Date());
+  // The app's one day, as on the Overview: it moves at midnight, or when the app comes
+  // back on a later day — left open overnight, the plan started from yesterday (R59).
+  const now = useToday();
 
   // Everything below is read back from localStorage, where a value written by an
   // older version of this page can still be sitting. None of these are trusted
@@ -213,7 +215,9 @@ export function PlannerPage() {
   // «Μήνας»: one month, any up to the farthest a plan reaches — built from a
   // plan just long enough to hold it, the window's own horizon left alone.
   const [view, setView] = useState<PlannerView>("range");
-  const [viewMonth, setViewMonth] = useState(() => startOfMonth(now));
+  const [pickedMonth, setViewMonth] = useState(() => startOfMonth(now));
+  // A month that has passed with the page open gives way to the one we are in.
+  const viewMonth = useMemo(() => (pickedMonth < startOfMonth(now) ? startOfMonth(now) : pickedMonth), [pickedMonth, now]);
   const monthBounds = useMemo(() => monthRange(now), [now]);
   const monthData = useMemo(() => {
     if (view !== "month") return undefined;
@@ -537,11 +541,6 @@ export function PlannerPage() {
     if (row.each !== undefined) facts.push([t("planner.factEach"), formatCurrency(row.each)]);
     else if (row.perMonth !== undefined) facts.push([t("planner.factPerMonth"), formatCurrency(Math.abs(row.perMonth))]);
     if (row.occurrences !== undefined) facts.push([t("planner.factTimes"), String(row.occurrences)]);
-    // A limit: what this month has used of it, and so what the rest of the month is charged.
-    if (row.spent !== undefined && row.perMonth !== undefined) {
-      facts.push([t("planner.factSpent"), formatCurrency(row.spent)]);
-      facts.push([t("planner.factLeftThisMonth"), formatCurrency(Math.max(Math.abs(row.perMonth) - row.spent, 0))]);
-    }
     // What it averages a month over the window — how heavy it is, whatever its
     // rhythm. Only over two months or more: over the rest of this month alone,
     // 85 € of power divided by half a month read as 163 € a month.
@@ -765,6 +764,7 @@ export function PlannerPage() {
               locale={lang}
               onClose={() => setViewLine(null)}
               initialMonth={view === "month" ? viewMonth : undefined}
+              billsInside={(month) => billsStillInside(line, (monthData?.view ?? plan).events, bills, month)}
               onEdit={() => {
                 setViewLine(null);
                 openLineEditor(line);
