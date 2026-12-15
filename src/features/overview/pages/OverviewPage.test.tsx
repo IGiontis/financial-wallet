@@ -427,3 +427,15 @@ describe("the tiles while their lists are still coming", () => {
     expect(tile).toHaveTextContent("All clear");
   });
 });
+
+// The page's day is one reading taken at the day's first look (`useToday`, 12:00 here):
+// a record dated later today is still this month's.
+describe("a record from later today", () => {
+  it("counts in the month's figures", async () => {
+    data.transactions = [...data.transactions, { ...tx("dinner", "expense", 40, new Date(2026, 8, 26, 20)), categoryId: "shop" } as Transaction];
+    renderPage();
+    await userEvent.click(screen.getByRole("tab", { name: /^Month$/ }));
+    // By hand: 309,45 + 40 = 349,45 — as what went out, and as its one category.
+    expect(within(screen.getByRole("tabpanel")).getAllByText("€349.45")).toHaveLength(2);
+  });
+});

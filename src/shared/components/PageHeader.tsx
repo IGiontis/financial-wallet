@@ -5,6 +5,7 @@ import { useDataReady } from "../hooks/useDataReady";
 import { FiChevronLeft } from "react-icons/fi";
 import { useTranslation } from "react-i18next";
 import { AddButton } from "./AddButton";
+import { TopbarTitle, useTopbarTitle } from "./TopbarTitle";
 import styles from "../css/PageHeader.module.css";
 
 export interface PageHeaderProps {
@@ -69,6 +70,8 @@ function RoutedAddButton(props: { label: string; onClick: () => void; disabled?:
 
 export function PageHeader({ title, subtitle, addLabel, onAdd, addDisabled, actions, backTo, backLabel, children, className = "" }: PageHeaderProps) {
   const { t } = useTranslation();
+  // Signed in, the title is drawn in the top bar; the h1 stays here for screen readers.
+  const inBar = useTopbarTitle();
   const back = backTo ? (
     <Link to={backTo} className={`btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1 flex-shrink-0 text-nowrap ${styles.back}`}>
       <FiChevronLeft size={14} aria-hidden /> {backLabel ?? t("common.back")}
@@ -80,7 +83,7 @@ export function PageHeader({ title, subtitle, addLabel, onAdd, addDisabled, acti
       <div className={styles.top}>
         {onAdd && addLabel && <PageAddButton label={addLabel} onClick={onAdd} disabled={addDisabled} />}
         <div className={styles.text}>
-          <h1 className="h5 fw-semibold text-body-emphasis mb-0">{title}</h1>
+          <h1 className={inBar ? "visually-hidden" : "h5 fw-semibold text-body-emphasis mb-0"}>{title}</h1>
           {subtitle && <p className="small text-body-secondary mb-0">{subtitle}</p>}
         </div>
         {(actions || back) && (
@@ -91,6 +94,7 @@ export function PageHeader({ title, subtitle, addLabel, onAdd, addDisabled, acti
         )}
       </div>
       {children && <div className={styles.controls}>{children}</div>}
+      {inBar && <TopbarTitle title={title} />}
     </section>
   );
 }

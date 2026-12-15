@@ -66,6 +66,11 @@
   --radius-popover: var(--radius-bs-lg);
   --radius-tooltip: var(--radius-sm);
   --radius-progress: var(--radius-sm);
+  /* A choice inside a page or form (R65): its grey group, the room round its options, and theirs —
+     concentric, the group's less that room. */
+  --radius-choice: var(--radius-md);
+  --pad-choice: 0.1875rem;
+  --radius-choice-item: calc(var(--radius-choice) - var(--pad-choice));
 
   /* The older names the stylesheets already use. */
   --border-radius-sm: var(--radius-sm);

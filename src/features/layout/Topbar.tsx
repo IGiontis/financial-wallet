@@ -1,4 +1,4 @@
-import type { RefObject } from "react";
+import type { Ref, RefObject } from "react";
 import { Navbar, Container, Button } from "reactstrap";
 import { useNavigate } from "react-router-dom";
 import { useDataReady } from "../../shared/hooks/useDataReady";
@@ -21,9 +21,11 @@ interface TopbarProps {
   /** ☰, so the layout can hand focus back to it when the drawer is dismissed. */
   menuButtonRef: RefObject<HTMLButtonElement | null>;
   isDrawerOpen: boolean;
+  /** Where the page's title is drawn (`TopbarTitle`); not in the demo, whose bar is full. */
+  titleRef?: Ref<HTMLDivElement>;
 }
 
-export function Topbar({ toggleSidebar, menuButtonRef, isDrawerOpen }: TopbarProps) {
+export function Topbar({ toggleSidebar, menuButtonRef, isDrawerOpen, titleRef }: TopbarProps) {
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
   const { t } = useTranslation();
@@ -54,6 +56,8 @@ export function Topbar({ toggleSidebar, menuButtonRef, isDrawerOpen }: TopbarPro
           <FiMenu aria-hidden />
           {!!billsDue && <span className={styles.menuDot} aria-hidden />}
         </Button>
+
+        {!demo && <div ref={titleRef} className={styles.title} />}
 
         {/* In the demo, what this is and the tour of it, at the start of the bar. */}
         {demo && (

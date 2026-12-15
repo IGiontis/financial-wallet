@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Collapse, Input } from "reactstrap";
 import { useTranslation } from "react-i18next";
-import { FiCheck, FiChevronDown, FiChevronLeft, FiChevronRight } from "react-icons/fi";
+import { FiChevronDown, FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import type { Transaction } from "../../../shared/types/IndexTypes";
 import { PageShell } from "../../../shared/components/PageShell";
 import { PageHeader } from "../../../shared/components/PageHeader";
@@ -21,7 +21,7 @@ import TransactionViewModal from "../components/TransactionsViewModal";
 import LedgerCategoryModal from "../components/LedgerCategoryModal";
 import { categoryChoices, matchesSearch } from "../transactionFilter";
 import { useSearchNames } from "../hooks/useSearchNames";
-import { buildLedger, LEDGER_SIDES, toggleSide, type LedgerCategory, type LedgerRow, type LedgerSide } from "../ledger";
+import { buildLedger, LEDGER_SIDES, type LedgerCategory, type LedgerRow, type LedgerSide } from "../ledger";
 import segmented from "../../../shared/css/Segmented.module.css";
 import styles from "./css/Ledger.module.css";
 import { dateFormat } from "../../../shared/utils/dates";
@@ -67,9 +67,9 @@ export function LedgerPage() {
   const [span, setSpan] = useState<Span>("month");
   // The first day of the month or year picked; none is the one we are in, so it turns with the calendar.
   const [picked, setPicked] = useState<Date | null>(null);
-  // Any of the three kinds, at least one; all three is «Όλα».
-  const [kinds, setKinds] = useState<readonly LedgerSide[]>(LEDGER_SIDES);
-  const allKinds = kinds.length === LEDGER_SIDES.length;
+  // One kind, or «Όλα» (owner, 2026-12-15: «single select»).
+  const [kind, setKind] = useState<LedgerSide | "all">("all");
+  const kinds = useMemo<readonly LedgerSide[]>(() => (kind === "all" ? LEDGER_SIDES : [kind]), [kind]);
   // «Πού πήγαν» / «Από πού ήρθαν» folded away or open, remembered on this device.
   const [outOpen, setOutOpen] = useLocalStorage("ledger-where-out-open", true);
   const [inOpen, setInOpen] = useLocalStorage("ledger-where-in-open", true);
@@ -241,23 +241,12 @@ export function LedgerPage() {
       </div>
 
       <div className={styles.filters}>
-        {/* «Όλα» and the three kinds as chips that combine: income and
-            expenses without the moves, say. Under «Όλα» a tap on one picks it
-            alone, as the single choice always did; then each tap adds or takes
-            one away (`toggleSide`). */}
         <div className={`${segmented.group} ${styles.kinds}`} role="group" aria-label={t("ledger.kind")}>
-          <button type="button" aria-pressed={allKinds} className={`${segmented.item} ${allKinds ? segmented.active : ""}`} onClick={() => setKinds(LEDGER_SIDES)}>
-            {t("ledger.kind_all")}
-          </button>
-          {LEDGER_SIDES.map((k) => {
-            const on = !allKinds && kinds.includes(k);
-            return (
-              <button key={k} type="button" aria-pressed={on} className={`${segmented.item} ${styles.kindChip} ${on ? segmented.active : ""}`} onClick={() => setKinds((current) => toggleSide(current, k))}>
-                {on && <FiCheck aria-hidden className={styles.kindCheck} />}
-                {t(`ledger.kind_${k}`)}
-              </button>
-            );
-          })}
+          {(["all", ...LEDGER_SIDES] as const).map((k) => (
+            <button key={k} type="button" aria-pressed={kind === k} className={`${segmented.item} ${kind === k ? segmented.active : ""}`} onClick={() => setKind(k)}>
+              {t(`ledger.kind_${k}`)}
+            </button>
+          ))}
         </div>
         {accounts.length > 1 && (
           <Input type="select" bsSize="sm" value={account} onChange={(e) => setAccount(e.target.value)} aria-label={t("ledger.card")} className={styles.cardSelect}>

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildLedger, toggleSide, LEDGER_SIDES } from "./ledger";
+import { buildLedger, LEDGER_SIDES } from "./ledger";
 import type { Transaction } from "../../shared/types/IndexTypes";
 
 // October 2026, read on the 14th. Every figure worked out by hand first, then
@@ -136,15 +136,6 @@ describe("narrowing it", () => {
 
     // All three named is the same as none named.
     expect(buildLedger(RECORDS, { ...OCT, kinds: ["moves", "in", "out"] })).toEqual(buildLedger(RECORDS, OCT));
-  });
-
-  it("from the chips: a first tap picks one alone, later taps add and remove, the last one stays on", () => {
-    expect(toggleSide(LEDGER_SIDES, "out")).toEqual(["out"]);
-    expect(toggleSide(["out"], "in")).toEqual(["in", "out"]);
-    expect(toggleSide(["in", "out"], "out")).toEqual(["in"]);
-    expect(toggleSide(["in"], "in")).toEqual(["in"]);
-    expect(toggleSide(["in", "out"], "moves")).toEqual(LEDGER_SIDES);
-    expect(toggleSide(["moves"], "in")).toEqual(["in", "moves"]);
   });
 
   it("to one card, and to a word", () => {

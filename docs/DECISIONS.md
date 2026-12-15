@@ -302,6 +302,14 @@ this file disagree, ask him — one of them is a bug.
 - **One red #C4302B and one green #12855A in light mode**, everywhere; named AA exceptions to
   the 8:1 rule in `contrast.test.ts`.
 - **Type scale B** (`--fs-*`, 2026-11-11); px only for the named exceptions in `typeScale.test.ts`.
+- **[header:title-bar] Signed in, the page's title is in the top bar** (owner, 2026-12-15, R72: «στο topbar έχουμε κενό
+  όταν είναι connected … εκεί πάνω να είναι ο τίτλος της σελίδας … θα βοηθήσει και στο κινητό»; picked «Α» of three,
+  «στο κινητό χωρίς το icon γιατί θα μπερδεύει», then «καθόλου το icon»). The bar shows the title as plain words (a soft pill was
+  tried and dropped the same day: «τελικά θέλω σκέτο απλό text με την κουκκίδα») after a dot in the group's colour
+  that breathes («σαν να είναι live»); the band below keeps «+», the subtitle, actions and tabs — one
+  line less on every page.
+  **The demo keeps the title in the band** («στο demo μην τα βάλεις εκεί πάνω, δεν έχουμε χώρο»). Rejected: Β the tabs
+  up in the bar too on a desktop, Γ a large title that moves up into the bar on scroll.
 - **[summary:bills-incomes] «Σύνοψη» in Πάγια and Έσοδα is three answers** (owner, 2026-12-14, R57: «έχουμε πάρα πολλές
   λεπτομέρειες, θα έπρεπε να είναι πιο συνοπτικά»; «το Α, με απλοποίηση στις κάρτες, να μην έχουν υπερβολική πληροφορία»):
   what is left this month, next month and the average month, the 12 months as columns. One figure per card; the one
@@ -422,13 +430,18 @@ this file disagree, ask him — one of them is a bug.
 - **Bills list, refined (2026-11-17):** keep the date-strip look he liked, but ONE CARD PER BILL: header = bill name + total; inside, one row per date/period led by the day block, with a short status text instead of the name («Απλήρωτος · 38,60 €», «Πληρώθηκε · 81,70 €», «Επόμενος …»). A bill with 2 unpaid periods shows both rows. Density word: «Αναλυτικό» (shared with Debts).
 - **Default categories: per-user overrides, shared defaults untouched** (2026-11-19, proposed + agreed): each user may rename, re-icon or hide a built-in category; stored on his user doc (0 reads); hiding one with records asks where to move them. The shared default docs are NOT edited (he dropped the «Ψώνια» icon change — users change icons themselves).
 - **Page header = option Α, a card** (2026-11-19, mockups): one shared PageHeader on every page — a soft card (cards' surface + edge) holding «+» left, title, subtitle, right-side actions, and the page's tabs/selectors INSIDE the same card.
-- **An option not chosen sits on the cards' white** (2026-11-19, rule 11): every tab, segment, view and
-  density option that is NOT selected takes `--surface` — the cards' near-white in daylight, the dark grey in
-  the dark — never the page ground; the chosen one keeps the brand. One pair of tokens does it
-  (`--segment-item` in theme.css), so PageTabs, the segmented control, ViewSwitch and DensitySwitch change
-  together, on a page and inside a dialog alike. *Why:* a beige chip among white cards read as a different
-  kind of thing — the same complaint he made about the unselected yes/no tile. *Don't:* give one control a
-  resting ground of its own.
+- **[ledger:kind] The ledger shows one kind at a time** (owner, 2026-12-15: «να έχει όλα, έσοδα, έξοδα, μετακινήσεις,
+  όχι multi select, single select»): «Όλα · Έσοδα · Έξοδα · Μετακινήσεις», one chosen, its mark sliding. The chips
+  that combined (a tick, two kinds at once) are gone.
+- **[choice:group] A choice inside a page or a form is ONE grey group** (owner, 2026-12-15, R65, with a photo: «τα
+  εσωτερικά κουμπιά π.χ. μήνας έτος … είναι grouped … το θέλω παντού»; «λίγο πιο τετράγωνα, για να μην είναι όπως
+  τα εξωτερικά tabs»; picked «Γ» of three). The segmented control, the view and density switches: one grey group
+  with squarer corners (`--radius-choice`, concentric `--radius-choice-item`, shape.css), the chosen option a soft
+  tint of the page's group colour with an edge in it (`--choice-*`, theme.css, from `data-shell-group`), its words
+  the page's text. **The chosen mark slides** to the new option («θέλουν animation … σε όλα αυτά», `ChoiceSlides`);
+  several chosen at once fade instead. A two-way owe/lend question keeps its red/green fill. Rejected: Α the
+  photo's white chosen option, Β the brand blue. Replaces «an option not chosen sits on the cards' white»
+  (2026-11-19). The range chips of the transactions list and the planner's horizon pills are chips, not groups.
 - **A money dialog's tone is on its HEADER, never its body** (2026-11-19, rule 15a; his complaint was the
   debts dialogs): money going out or owed by me wears a red header band, money coming in or owed to me a
   green one, and the BODY keeps the ordinary dialog surface — a red ground swallowed the red and green

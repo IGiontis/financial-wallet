@@ -62,6 +62,15 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 
 ## Tabs & in-page views
 
+- `src/shared/components/ChoiceSlides.tsx` — mounted once in `MainLayout`: every choice group in a page or a dialog
+  (`Segmented.module.css` `.group`, `ViewSwitch` `.switch`) slides its chosen mark to the new option (R65, owner
+  2026-12-15: «θέλουν animation … σε όλα αυτά»). It finds the groups itself — a new group needs no code; one
+  `.active`/`.on` → `data-slide` and `--slide-*` on the group, drawn by its `::before`; several chosen (or a two-way
+  owe/lend question) → no mark, the colours fade. «Κινούμενα εφέ: Όχι» stills it.
+- `src/shared/components/TopbarTitle.tsx` — the page's title in the top bar (R72, owner's «Α», 2026-12-15): signed in,
+  `PageHeader` draws its `title` there — plain words in the shell's lettering after a breathing «live» dot in the group's `--nav-group-*`, no icon — and keeps its `h1` visually hidden
+  for screen readers. `TopbarTitleSlot` (context) is the bar's place, set by
+  `MainLayout`; absent in the demo (its bar is full) and outside the layout, where the title stays in the band.
 - `src/shared/components/PageTabs.tsx` — THE page tabs, the one tab look on every page, always inside `PageHeader`
   (R61, owner's «Α», 2026-12-14): one rounded track, a dark pill in the page's menu-group colour
   (`--shell-<group>-day`, found from the address; the app's own shell where there is none) that slides to the
@@ -188,7 +197,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   the inventory is in `docs/DECISIONS.md`. Never a switch in a form. Styles: `src/shared/components/css/YesNoChoice.module.css`.
 - `src/features/debts/MoneyMovedPicker.tsx` — "did money change hands, through which card?" — `YesNoChoice` +
   card pick (`value: null` unanswered, `""` yes-without-card). Any record that may or may not move cash.
-- `src/shared/css/Segmented.module.css` — THE one-of-many control: `.group` > `.item` (+ `.active`);
+- `src/shared/css/Segmented.module.css` — THE one-of-many control (one grey group, the chosen mark slides — `ChoiceSlides`): `.group` > `.item` (+ `.active`);
   `.even` = equal halves for a two-way choice (+ `.owe` / `.lend` tints, see `AddDebtModal`).
   A filter row with counts («Όλοι 21 · Στις προτάσεις 7 · Διπλοί 2»): `.group` + `.item` with
   `Names.module.css` `.chips` / `.chip` / `.chipCount` — equal thirds that wrap inside the chip on a
@@ -542,7 +551,7 @@ Read/save paths and costs: `docs/DATA_FLOW.md`, `docs/DATABASE.md`, `.claude/rul
 | Colours (roles: `--surface`, `--text`, `--brand`, `--income`, `--expense-text`, `--placeholder`, the menu's `--nav-group-*` …; 2 colourways × light/dark) | `src/styles/tokens.css` | `src/styles/contrast.test.ts` (≥ 8:1), `src/styles/noPureColours.test.ts` |
 | Tone tints, chips, `.stat-head`, `.tone-tile` | `src/index.css` («Tones», «Chips») | — |
 | The shared hover/focus of anything clickable: `.hover-card` (wash + edge) / `.hover-row` (wash only, ring inside); a module opts in with `composes: hover-card from global;` — never a `:hover` of its own. Bootstrap `a.card`/`button.card`/`.card[role=button]` get it by themselves. Colours `--hover-wash` / `--hover-edge` (and the bills paid cards `--paid-wash` / `--paid-edge`), stronger in light mode | `src/styles/theme.css` («The shared hover», «Hover and paid») | — |
-| Every one-of-many control's resting option: `--segment-item` (the CARDS' `--surface`, never the page ground — rule 11) + `--segment-item-border` / `--segment-item-hover-border`, the chosen one `--color-segment-active*` / `--view-switch-on*`. ONE pair for `PageTabs`, `Segmented`, `ViewSwitch`, `DensitySwitch`, `YesNoChoice` and the feature copies that read them (`PlannerPage.module.css`, `MobileDateFilter.module.css`) — change it here, not in a module | `src/styles/theme.css` (top, «Tabs, segments…») | `src/styles/contrast.test.ts` (`text-2`/`text` on `surface`) |
+| A choice inside a page or form (`Segmented`, `ViewSwitch`, `DensitySwitch` — R65): `--choice-track` (the grey group), `--choice-on` / `--choice-on-edge` (the chosen tint and edge, from the page's `--choice-group`); corners `--radius-choice` / `--radius-choice-item` and `--pad-choice` in shape.css. Chips (`YesNoChoice`, the planner's horizon pills, the list's range chips) keep `--segment-item*` / `--color-segment-active*` — change them here, not in a module | `src/styles/theme.css` (top, «Tabs, segments…») | `src/styles/contrast.test.ts` (`text-2`/`text` on `surface`) |
 | A money dialog's header band `.tone-head-expense` / `.tone-head-income`, handed out by `moneyToneHead` (rule 15a) | `src/styles/theme.css` («A money dialog's tone goes on its HEADER») | `src/styles/contrast.test.ts` (`text` on «{tone} strong over surface») |
 | Font sizes `--fs-caption…--fs-display`, radius `--radius-*`, spacing `--space-0…8`, shadows, motion `--motion-*` | `src/styles/shape.css` | `src/styles/typeScale.test.ts` (px exceptions listed by name) |
 | Bootstrap wired to tokens; `.row-flash` (+ `.flash-new`; on a table row's cells), `.dialog-flight-*`, `.row-leaving`, `.card-flash` | `src/styles/theme.css` (`@layer theme` for one-class rules) | `src/styles/cssLayers.test.ts` |

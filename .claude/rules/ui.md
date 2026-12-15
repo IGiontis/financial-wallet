@@ -19,7 +19,9 @@ every difference you can see.
 
 1. `PageShell` → the header: **`PageHeader`**, a full-bleed BAND — the square «+»
    (`AddButton`, icon only) pinned LEFT, then the `h1.h5` title and the one-line subtitle,
-   actions right. Never a text button («+ Κάτι») above or below the title, and never a gap,
+   actions right. **Signed in, the title is drawn in the top bar** (R72, owner's «Α», 2026-12-15 — plain words
+   after a «live» dot, no icon, no pill) and the band keeps «+», subtitle, actions and tabs; the demo keeps the
+   title in the band. A page never draws a title of its own in the bar — `PageHeader` does it. Never a text button («+ Κάτι») above or below the title, and never a gap,
    a radius or a card edge around the band (rule 8).
 2. **Page tabs are a dark PILL on a rounded track, at the band's foot** (owner's «Α», 2026-12-14, R61 —
    «pills tabs στα header με σκούρο χρώμα το active και animation») — `PageTabs` inside `PageHeader`, the
@@ -71,8 +73,10 @@ every difference you can see.
 10. **Dense lists offer «Απλό · Κανονικό · Αναλυτικό»** with the shared `DensitySwitch`/`useDensity`
     (remembered per device). The record's header never changes with density; extra detail goes in
     the card's foot.
-11. **Inactive tabs / segments / view and density options sit on the white card surface**
-    (`--surface`), never on the page ground; the active one in the brand (owner, 2026-11-19).
+11. **A choice inside a page or a form is ONE grey group** (owner's «Γ», 2026-12-15, R65): `Segmented`,
+    `ViewSwitch`, `DensitySwitch` — squarer than the header's round tabs, the chosen option a soft tint of the
+    page's group colour with an edge, and **it slides** to the new option (`ChoiceSlides`, automatic). Every new
+    choice uses these pieces — never a group of its own — and every change of what is chosen moves, never jumps.
 12. **Card titles read as titles**: larger than body text (`.stat-head` / the stat label size), never
     a small bold line (owner, 2026-11-19).
 13. **Charts carry their scale**: amounts on an axis with dashed horizontal guide lines running across
@@ -229,6 +233,10 @@ side-by-side screenshots.
   text 13 / lead 14 / body 16 / figure 18 / title 20 / display 24; inline TSX
   `fontSize: "var(--fs-text)"`). px only for the exceptions named in `typeScale.test.ts`.
   `shape.css` also holds radius, spacing, shadows and motion.
+- **Corners only from the `--radius-*` tokens in `shape.css`** (owner, 2026-12-15: «να τα παίρνει όλα από
+  εκεί … τα γράφεις χειροκίνητα σε κάθε αρχείο»): a kind of thing gets a named one (`--radius-card`,
+  `--radius-choice` …), never a px/rem typed in a module. Something inside something rounded takes the outer's
+  less the room between (`--radius-choice-item` is the model) — R70.
 - Never pure white or pure black. Decorative gradients run dark top-left → light bottom-right.
 - Text pairs ≥ 8:1 (`contrast.test.ts`); the red #C4302B and green #12855A in light mode are the
   named AA exceptions, and so is the shell's lettering on a menu group's colour (owner's «Ζωντανό», 2026-12-10).

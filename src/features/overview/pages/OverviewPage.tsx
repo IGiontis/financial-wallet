@@ -12,7 +12,7 @@ import { noAnswerYet, usePageLoad } from "../../../shared/hooks/usePageLoad";
 import { useTransactions } from "../../transactions/hooks/useTransactions";
 import { useInvestmentGoals } from "../../budget/useInvestments";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
-import { firestoreToDate, dateFormat } from "../../../shared/utils/dates";
+import { firestoreToDate, dateFormat, endOfDay } from "../../../shared/utils/dates";
 import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 import {
   calculateMetrics,
@@ -185,7 +185,7 @@ export const OverviewPage = () => {
     const names = new Map(incomes.map((income) => [income.id, income.name]));
     return incomeAttention.map((status) => ({ status, name: names.get(status.incomeId) ?? "" }));
   }, [incomes, incomeAttention]);
-  const monthTransactions = useMemo(() => filterTransactions(transactions, getDateRange("current_month", appliedRange, now)), [transactions, appliedRange, now]);
+  const monthTransactions = useMemo(() => filterTransactions(transactions, getDateRange("current_month", appliedRange, endOfDay(now))), [transactions, appliedRange, now]);
   const thisMonth = useMemo(() => calculateMetrics(monthTransactions), [monthTransactions]);
   const investedThisMonth = useMemo(() => sumInvestments(monthTransactions), [monthTransactions]);
 
@@ -230,7 +230,8 @@ export const OverviewPage = () => {
     return Math.min(fallback, ...transactions.map((tx) => firestoreToDate(tx.date).getFullYear()));
   }, [transactions, now]);
 
-  const dateRange = useMemo(() => getDateRange(selectedPeriod, appliedRange), [selectedPeriod, appliedRange]);
+  // To the end of today: `now` is the day's first reading, and a record from later today still counts.
+  const dateRange = useMemo(() => getDateRange(selectedPeriod, appliedRange, endOfDay(now)), [selectedPeriod, appliedRange, now]);
   const filtered = useMemo(() => filterTransactions(transactions, dateRange), [transactions, dateRange]);
 
   const isSingleMonth =

@@ -81,17 +81,6 @@
   }
 }
 
-/* A kind that is on, out of «Όλα»: the tick says it combines, not replaces. */
-.kindChip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.kindCheck {
-  flex-shrink: 0;
-}
-
 .cardSelect {
   flex: 1 1 8rem;
   max-width: 14rem;

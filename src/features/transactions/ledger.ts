@@ -19,24 +19,6 @@ export type LedgerSide = "in" | "out" | "moves";
 
 export const LEDGER_SIDES: readonly LedgerSide[] = ["in", "out", "moves"];
 
-/**
- * The kind filter after a tap on one of its chips.
- *
- * With all three on («Όλα») a tap picks that one alone — the single choice the
- * filter always was, so the first tap still means "show me only this". After
- * that each tap adds or takes away one, which is how two of the three are had
- * (income and expenses without the moves, say). The last one on stays on: a
- * filter showing nothing is a filter nobody asked for. Back at all three is
- * «Όλα» again.
- */
-export function toggleSide(current: readonly LedgerSide[], side: LedgerSide): LedgerSide[] {
-  const all = LEDGER_SIDES.every((s) => current.includes(s));
-  if (all) return [side];
-  if (!current.includes(side)) return LEDGER_SIDES.filter((s) => s === side || current.includes(s));
-  const rest = current.filter((s) => s !== side);
-  return rest.length === 0 ? [...current] : LEDGER_SIDES.filter((s) => rest.includes(s));
-}
-
 export interface LedgerRow {
   tx: Transaction;
   date: Date;

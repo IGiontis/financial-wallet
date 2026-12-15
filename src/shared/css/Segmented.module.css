@@ -1,22 +1,22 @@
-/* Segmented control — a one-of-many choice: period pickers, filters, a form's
-   two-way question. Not page tabs: those are PageTabs (PageTabs.module.css),
-   which draws the same boxes from the same tokens. Bootstrap has no
-   equivalent, so this is one of the few genuine module-CSS additions. Fully
-   theme-aware and touch-friendly. */
+/* Segmented control — a one-of-many choice inside a page or a form: period pickers, filters, a two-way
+   question. One grey group (`--choice-*`, theme.css), squarer than the header's round tabs; the chosen
+   option a soft tint of the page's group colour with an edge in it (R65, owner's «Γ»). The corners come
+   from shape.css (`--radius-choice*`), concentric. */
 
 .group {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--segment-gap);
-  padding: var(--segment-pad);
-  border-radius: var(--border-radius-md);
-  background: var(--segment-track);
+  gap: var(--space-0);
+  padding: var(--pad-choice);
+  border-radius: var(--radius-choice);
+  background: var(--choice-track);
 }
 
 .item {
-  border: 1px solid var(--segment-item-border);
-  border-radius: var(--border-radius-sm);
-  background: var(--segment-item);
+  border: 1px solid transparent;
+  border-radius: var(--radius-choice-item);
+  background: transparent;
   color: var(--color-text-secondary);
   font-size: var(--fs-small);
   font-weight: 400;
@@ -33,16 +33,51 @@
 }
 
 .item:hover:not(:disabled):not(.active) {
-  border-color: var(--segment-item-hover-border);
   color: var(--color-text-primary);
 }
 
 .item.active {
-  background: var(--color-segment-active);
-  border-color: var(--color-segment-active-border);
-  color: var(--color-segment-active-text);
+  background: var(--choice-on);
+  border-color: var(--choice-on-edge);
+  color: var(--text);
   font-weight: 600;
-  box-shadow: var(--shadow-sm);
+}
+
+
+/* The chosen mark slides from option to option (`ChoiceSlides`): drawn once, under the options, where
+   exactly one is chosen. Plays for everyone, as the page's tabs do; «Κινούμενα εφέ: Όχι» stills it. */
+.group[data-slide]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--slide-w);
+  height: var(--slide-h);
+  border-radius: var(--radius-choice-item);
+  background: var(--choice-on);
+  box-shadow: inset 0 0 0 1px var(--choice-on-edge);
+  transform: translate(var(--slide-x), var(--slide-y));
+  transition:
+    transform 300ms cubic-bezier(0.3, 1.2, 0.5, 1),
+    width 300ms cubic-bezier(0.3, 1.1, 0.5, 1),
+    height 300ms ease;
+  pointer-events: none;
+}
+
+.group[data-slide="still"]::before,
+:global([data-motion="off"]) .group[data-slide]::before {
+  transition: none;
+}
+
+.group[data-slide] .item.active {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.item {
+  position: relative;
+  z-index: 1;
 }
 
 .item:disabled {
@@ -70,8 +105,8 @@
   .item {
     scroll-snap-align: start;
     font-size: var(--fs-text);
-    padding: 9px 14px;
-    min-height: 40px;
+    padding: var(--space-2) var(--space-3);
+    min-height: 38px;
   }
 }
 

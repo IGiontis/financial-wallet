@@ -562,9 +562,8 @@ describe("the chosen tab's gradient", () => {
     return [...(decl?.[2].match(/--brand-gradient:([^;]*)/)?.[1] ?? "").matchAll(/var\(--([\w-]+)\)/g)].map(([, role]) => role);
   };
 
-  it("is what the chosen tab and view switch are painted with", () => {
+  it("is what the chosen chip is painted with", () => {
     expect(THEME).toMatch(/--color-segment-active:\s*var\(--brand-gradient\)/);
-    expect(THEME).toMatch(/--view-switch-on:\s*var\(--brand-gradient\)/);
   });
 
   it.each(COLOURWAYS.flatMap((cw) => MODES.map((m) => [cw, m] as const)))("%s / %s: three brand steps, darkest first", (cw, mode) => {

@@ -36,6 +36,21 @@
   padding: 0 var(--space-4) 0 20px;
 }
 
+/* The page's title (R72, `TopbarTitle`): the room between ☰ and the controls. */
+.title {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  margin-left: var(--space-2);
+}
+
+@media (min-width: 992px) {
+  .title {
+    margin-left: 0;
+  }
+}
+
 .rightContent {
   display: flex;
   align-items: center;

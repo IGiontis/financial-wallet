@@ -18,12 +18,16 @@ import { NavPendingBar } from "./NavPendingBar";
 import { useShellGroup } from "./useShellGroup";
 import { useShownPathname } from "./usePendingNav";
 import { startPagePrefetch } from "../../lib/prefetchPages";
+import { TopbarTitleSlot } from "../../shared/components/TopbarTitle";
+import { ChoiceSlides } from "../../shared/components/ChoiceSlides";
 
 /** Below Bootstrap's `lg` the sidebar is a drawer behind ☰; from it up, a fixed bar. */
 const DRAWER_QUERY = "(max-width: 991.98px)";
 
 export function MainLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  // The top bar's place for the page's title (R72): the page's header draws into it.
+  const [titleSlot, setTitleSlot] = useState<HTMLDivElement | null>(null);
   const [isCollapsed, setIsCollapsed] = useLocalStorage(
     "sidebar-collapsed",
     false,
@@ -120,8 +124,10 @@ export function MainLayout() {
             toggleSidebar={toggleSidebar}
             menuButtonRef={menuButtonRef}
             isDrawerOpen={drawerOpen}
+            titleRef={setTitleSlot}
           />
 
+          <TopbarTitleSlot.Provider value={titleSlot}>
           <main className="page-content" ref={pageRef}>
             <Container
               fluid
@@ -143,8 +149,11 @@ export function MainLayout() {
               <AppFooter />
             </Container>
           </main>
+          </TopbarTitleSlot.Provider>
         </div>
 
+        {/* Every choice in a page or a dialog slides its chosen mark. */}
+        <ChoiceSlides />
         {/* The bills to pay, once on arrival — here so it is there whichever page the app opens on. */}
         <BillAlertPopup />
         {/* The «+» on every page: the page's own add, or a new transaction. */}

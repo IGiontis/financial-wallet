@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -149,5 +149,28 @@ describe("Transactions — the calendar page", () => {
     expect(dayButton(3)).toBeInTheDocument();
     // No tabs left on either page: the menu is the way between them.
     expect(screen.queryByRole("tab")).toBeNull();
+  });
+});
+
+// Untouched, the list runs from 1 January to today — the app's day (`useToday`), which
+// moves on when the app comes back on a later day.
+describe("Transactions — the list left open overnight", () => {
+  it("takes in the new day's records the next morning", () => {
+    const early = tx("Early bread", 10, new Date(2026, 10, 21, 8));
+    mocks.transactions.push(early);
+    try {
+      renderPage();
+      // 20 November: tomorrow's bread is not in the range yet.
+      expect(screen.getAllByText("€65.50").length).toBeGreaterThan(0);
+      act(() => {
+        vi.setSystemTime(new Date(2026, 10, 21, 9));
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      // By hand: 45,50 + 20 + 10 = 75,50.
+      expect(screen.getAllByText("€75.50").length).toBeGreaterThan(0);
+    } finally {
+      mocks.transactions.pop();
+      vi.setSystemTime(NOW);
+    }
   });
 });

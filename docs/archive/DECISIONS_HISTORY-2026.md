@@ -4,6 +4,16 @@
 αυτούσιο, με το κλειδί του θέματος και την ημερομηνία που αντικαταστάθηκε. Τα πιο νέα πάνω.
 Οι agents ΔΕΝ διαβάζουν αυτό το αρχείο ολόκληρο, μόνο το ψάχνουν όταν ο Ηλίας ρωτήσει για το παρελθόν.
 
+## [choice:group] — αντικαταστάθηκε 2026-12-15 (R65)
+
+- **An option not chosen sits on the cards' white** (2026-11-19, rule 11): every tab, segment, view and
+  density option that is NOT selected takes `--surface` — the cards' near-white in daylight, the dark grey in
+  the dark — never the page ground; the chosen one keeps the brand. One pair of tokens does it
+  (`--segment-item` in theme.css), so PageTabs, the segmented control, ViewSwitch and DensitySwitch change
+  together, on a page and inside a dialog alike. *Why:* a beige chip among white cards read as a different
+  kind of thing — the same complaint he made about the unselected yes/no tile. *Don't:* give one control a
+  resting ground of its own.
+
 ## [planner:limit] — αντικαταστάθηκε 2026-12-14 (R59)
 
 - **Allocation merged into the Planner** (2026-10-19, option B). A Planner line with categories

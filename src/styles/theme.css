@@ -97,9 +97,13 @@
   --color-segment-active: var(--brand-gradient);
   --color-segment-active-border: var(--brand);
   --color-segment-active-text: var(--on-brand);
-  --view-switch-border: var(--border);
-  --view-switch-on: var(--brand-gradient);
-  --view-switch-on-text: var(--on-brand);
+  /* A choice inside a page — the segmented control, the view and density switches (R65, owner's «Γ»,
+     2026-12-15): one grey group with squarer corners than the header's round tabs, the chosen option a
+     soft tint of the page's group colour with an edge in it, its words the page's text. */
+  --choice-track: color-mix(in srgb, var(--text) 7%, transparent);
+  --choice-on: color-mix(in srgb, var(--choice-group) 16%, var(--surface));
+  --choice-on-edge: var(--choice-group);
+  --choice-group: var(--brand);
 
   --scrollbar-thumb: color-mix(in srgb, var(--text-2) 65%, transparent);
   --scrollbar-thumb-hover: color-mix(in srgb, var(--text-2) 85%, transparent);
@@ -1795,4 +1799,22 @@ tr.row-flash.flash-new > td:last-child {
   .theme-switching *::after {
     transition: none !important;
   }
+}
+
+/* The chosen option of a choice inside a page takes the page's menu group (R65): `data-shell-group` on <html>. */
+
+:root[data-shell-group="standing"] {
+  --choice-group: var(--add-group-standing);
+}
+
+:root[data-shell-group="daily"] {
+  --choice-group: var(--add-group-daily);
+}
+
+:root[data-shell-group="plan"] {
+  --choice-group: var(--add-group-plan);
+}
+
+:root[data-shell-group="holdings"] {
+  --choice-group: var(--add-group-holdings);
 }

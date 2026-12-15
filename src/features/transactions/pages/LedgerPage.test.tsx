@@ -141,7 +141,8 @@ describe("the ledger page", () => {
     }
   });
 
-  it("combines kinds: a first tap picks one, a second adds another, and the sums follow", async () => {
+  // One kind at a time (owner, 2026-12-15: «single select»).
+  it("shows one kind at a time, and the sums follow", async () => {
     render(
       <MemoryRouter>
         <LedgerPage />
@@ -157,15 +158,12 @@ describe("the ledger page", () => {
     expect([sum("In"), sum("Out")]).toEqual(["€120.00", "€0.00"]);
 
     await userEvent.click(within(kinds).getByRole("button", { name: "Expenses" }));
-    expect(within(kinds).getByRole("button", { name: "Income" })).toHaveAttribute("aria-pressed", "true");
+    // The one tapped replaces the one before: only expenses now.
+    expect(within(kinds).getByRole("button", { name: "Income" })).toHaveAttribute("aria-pressed", "false");
     expect(within(kinds).getByRole("button", { name: "Expenses" })).toHaveAttribute("aria-pressed", "true");
     expect(within(kinds).getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "false");
-    expect([sum("In"), sum("Out"), sum("Net")]).toEqual(["€120.00", "€80.00", "+€40.00"]);
-
-    // The last one on stays on.
-    await userEvent.click(within(kinds).getByRole("button", { name: "Expenses" }));
-    await userEvent.click(within(kinds).getByRole("button", { name: "Income" }));
-    expect(within(kinds).getByRole("button", { name: "Income" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByText("Odd job")).toBeNull();
+    expect([sum("In"), sum("Out")]).toEqual(["€0.00", "€80.00"]);
 
     await userEvent.click(within(kinds).getByRole("button", { name: "All" }));
     expect(screen.getByText("Groceries")).toBeInTheDocument();

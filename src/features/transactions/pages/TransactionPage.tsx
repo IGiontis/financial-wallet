@@ -35,6 +35,7 @@ import { answerOrLetGo } from "../../../shared/utils/pendingRecords";
 import { PageShell } from "../../../shared/components/PageShell";
 import { useOfflineGuard } from "../../../shared/hooks/useOfflineGuard";
 import { useRunOnce } from "../../../shared/hooks/useRunOnce";
+import { useToday } from "../../../shared/hooks/useToday";
 import { DeleteButton } from "../../../shared/components/DeleteButton";
 import { isDebtTransfer } from "../../../shared/utils/moneyModel";
 import { computeFilterTotals } from "../filterTotals";
@@ -453,8 +454,12 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
   const [searchParams] = useSearchParams();
   const tab = view;
   const [selectedCategory, setSelectedCategory] = useState<string>(() => searchParams.get("category") ?? "all");
-  const [fromDate, setFromDate] = useState<Date | null>(new Date(new Date().getFullYear(), 0, 1));
-  const [toDate, setToDate] = useState<Date | null>(new Date());
+  // Untouched (`undefined`), the range is this year to today, and moves with the app's day.
+  const today = useToday();
+  const [pickedFrom, setFromDate] = useState<Date | null | undefined>(undefined);
+  const [pickedTo, setToDate] = useState<Date | null | undefined>(undefined);
+  const fromDate = useMemo(() => (pickedFrom === undefined ? new Date(today.getFullYear(), 0, 1) : pickedFrom), [pickedFrom, today]);
+  const toDate = pickedTo === undefined ? today : pickedTo;
   const [showAddModal, setShowAddModal] = useState(false);
   const [editTransaction, setEditTransaction] = useState<Transaction | null>(null);
   const [deleteTransaction, setDeleteTransaction] = useState<Transaction | null>(null);
