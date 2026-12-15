@@ -141,9 +141,9 @@ export default function CalendarPage() {
               spoken: day.items.map((i) => `${i.label} ${i.direction === "in" ? "+" : "−"}${formatCurrency(i.amount)}`).join(", "),
             };
           }}
-          renderDay={(date, onLeave) => {
+          renderDay={(date, inDialog) => {
             const day = days.get(date.getDate());
-            return day ? <DayList day={day} formatCurrency={formatCurrency} onLeave={onLeave} /> : null;
+            return day ? <DayList day={day} formatCurrency={formatCurrency} still={inDialog} /> : null;
           }}
           emptyDay={t("calendar.emptyDay")}
         />
@@ -187,8 +187,9 @@ const netOfItems = (items: CalendarItem[]) => Math.round(items.reduce((sum, i) =
  * A day's list, in two parts: what is still to pay or to come, and what has
  * already happened — the part that needs doing is never searched for among the
  * part that is done. Each part with what it nets to, and the day's whole below.
+ * Under the month (phone) a row leads to its page; in the dialog it only shows.
  */
-function DayList({ day, formatCurrency, onLeave }: { day: CalendarDay; formatCurrency: (n: number) => string; /** Following a link out of a dialog closes it. */ onLeave?: () => void }) {
+function DayList({ day, formatCurrency, still }: { day: CalendarDay; formatCurrency: (n: number) => string; still: boolean }) {
   const { t } = useTranslation();
   const sections = [
     { key: "unpaid", items: day.items.filter((i) => i.state !== "done") },
@@ -205,9 +206,9 @@ function DayList({ day, formatCurrency, onLeave }: { day: CalendarDay; formatCur
             <span>{signedMoney(netOfItems(section.items), formatCurrency)}</span>
           </div>
           <ul className={`${styles.sheetList} ${section.key === "paid" ? styles.sheetListPaid : ""}`}>
-            {section.items.map((item) => (
-              <li key={item.id}>
-                <Link to={KIND_PATH[item.kind]} className={styles.sheetItem} onClick={onLeave}>
+            {section.items.map((item) => {
+              const row = (
+                <>
                   <span className={styles.sheetIcon} aria-hidden>
                     {CALENDAR_KIND_ICON[item.kind]}
                   </span>
@@ -220,10 +221,21 @@ function DayList({ day, formatCurrency, onLeave }: { day: CalendarDay; formatCur
                     {item.approximate ? "≈" : ""}
                     {formatCurrency(item.amount)}
                   </span>
-                  <FiChevronRight size={15} aria-hidden className={styles.sheetGo} />
-                </Link>
-              </li>
-            ))}
+                </>
+              );
+              return (
+                <li key={item.id}>
+                  {still ? (
+                    <div className={styles.sheetItem}>{row}</div>
+                  ) : (
+                    <Link to={KIND_PATH[item.kind]} className={styles.sheetItem}>
+                      {row}
+                      <FiChevronRight size={15} aria-hidden className={styles.sheetGo} />
+                    </Link>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </div>
       ))}

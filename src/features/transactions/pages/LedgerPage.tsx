@@ -21,7 +21,8 @@ import TransactionViewModal from "../components/TransactionsViewModal";
 import LedgerCategoryModal from "../components/LedgerCategoryModal";
 import { categoryChoices, matchesSearch } from "../transactionFilter";
 import { useSearchNames } from "../hooks/useSearchNames";
-import { buildLedger, LEDGER_SIDES, type LedgerCategory, type LedgerRow, type LedgerSide } from "../ledger";
+import { buildLedger, ledgerCourse, LEDGER_SIDES, type LedgerCategory, type LedgerCourse, type LedgerRow, type LedgerSide } from "../ledger";
+import { Sparkline } from "../../../shared/components/Sparkline";
 import segmented from "../../../shared/css/Segmented.module.css";
 import styles from "./css/Ledger.module.css";
 import { MoneyTile } from "../../../shared/components/MoneyTile";
@@ -99,6 +100,12 @@ export function LedgerPage() {
     [transactions, from, to, now, kinds, query, account, categoryIds, accounts, main, categories, searchNames],
   );
 
+  // How each side built up over the stretch: a day at a time in a month, a month at a time in a year.
+  const courses = useMemo(() => {
+    const by = span === "year" ? "month" : "day";
+    return { out: ledgerCourse(ledger.days, { from, to, now, by, side: "out" }), in: ledgerCourse(ledger.days, { from, to, now, by, side: "in" }) };
+  }, [ledger.days, from, to, now, span]);
+
   // Every change of what is shown is a new list, read from its top.
   const { limit, hasMore, more, sentinel } = useLoadMore(ledger.count, PAGE, `${span}|${from.getTime()}|${kinds.join(",")}|${account}|${category}|${query}`);
 
@@ -169,7 +176,7 @@ export function LedgerPage() {
     );
   };
 
-  const categoryList = (id: string, title: string, list: typeof ledger.spending, total: number, color: string, tone: string, open: boolean, setOpen: (open: boolean) => void) =>
+  const categoryList = (id: string, title: string, list: typeof ledger.spending, total: number, course: LedgerCourse, color: string, tone: string, open: boolean, setOpen: (open: boolean) => void) =>
     list.length > 0 && (
       <section className={styles.catSection}>
         {/* The whole heading folds the list (the accordion pattern: a button
@@ -178,6 +185,8 @@ export function LedgerPage() {
         <h2 className={styles.sideHeading}>
           <button type="button" className={styles.sideHead} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
             <span className={styles.sideTitle}>{title}</span>
+            {/* The line ends where the total beside it is: how it got there. */}
+            <Sparkline className={styles.sideSpark} values={course.values} slots={course.slots} floor={0} area={false} dot tone={color} />
             <span className={styles.sideTotal}>{format(total)}</span>
             <FiChevronDown aria-hidden className={`${styles.sideChevron} ${open ? styles.sideChevronOpen : ""}`} />
           </button>
@@ -349,8 +358,8 @@ export function LedgerPage() {
                 <SkeletonRows count={3} icon={false} />
               </SkeletonCard>
             ))}
-          {!isLoading && categoryList("ledger-where-out", t("ledger.whereOut"), ledger.spending, ledger.out, "var(--color-expense)", "var(--color-expense-text)", outOpen, setOutOpen)}
-          {!isLoading && categoryList("ledger-where-in", t("ledger.whereIn"), ledger.earning, ledger.in, "var(--color-income)", "var(--color-income-text)", inOpen, setInOpen)}
+          {!isLoading && categoryList("ledger-where-out", t("ledger.whereOut"), ledger.spending, ledger.out, courses.out, "var(--color-expense)", "var(--color-expense-text)", outOpen, setOutOpen)}
+          {!isLoading && categoryList("ledger-where-in", t("ledger.whereIn"), ledger.earning, ledger.in, courses.in, "var(--color-income)", "var(--color-income-text)", inOpen, setInOpen)}
         </aside>
       </div>
 

@@ -97,7 +97,7 @@ const openDay = async (day: number) => {
 };
 const row = (dialog: HTMLElement, name: string) =>
   within(dialog)
-    .getAllByRole("button")
+    .getAllByRole("listitem")
     .find((b) => (b.textContent ?? "").includes(name))!;
 const money = (n: number) => `€${n.toFixed(2)}`;
 
@@ -155,7 +155,7 @@ describe("a day that moved borrowed money", () => {
     expect(within(dialog).getByText(i18n.t("transactions.calendar.borrowedOut", { amount: money(repaid.amount) }))).toBeInTheDocument();
     // The repayment's own row carries no sign; the interest's does.
     const rows = within(dialog)
-      .getAllByRole("button")
+      .getAllByRole("listitem")
       .filter((b) => (b.textContent ?? "").includes("Kostas"));
     expect(rows).toHaveLength(2);
     expect(rows.filter((b) => (b.textContent ?? "").includes("−"))).toHaveLength(1);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildLedger, LEDGER_SIDES } from "./ledger";
+import { buildLedger, ledgerCourse, LEDGER_SIDES } from "./ledger";
 import type { Transaction } from "../../shared/types/IndexTypes";
 
 // October 2026, read on the 14th. Every figure worked out by hand first, then
@@ -159,5 +159,45 @@ describe("narrowing it", () => {
     expect([both.in, both.out]).toEqual([1450, 400]);
     // A second way: the two on their own add up to the pair.
     expect(buildLedger(RECORDS, { ...OCT, categories: ["salary"] }).count + buildLedger(RECORDS, { ...OCT, categories: ["rent"] }).count).toBe(both.count);
+  });
+});
+
+describe("how a side built up over the stretch", () => {
+  const ledger = buildLedger(RECORDS, OCT);
+
+  it("climbs day by day to the month's out, and stops at today", () => {
+    const course = ledgerCourse(ledger.days, { ...OCT, by: "day", side: "out" });
+    // October has 31 days; the 14th is today, so 14 of them have begun.
+    expect(course.slots).toBe(31);
+    expect(course.values).toHaveLength(14);
+    // By hand: 50 on the 1st, then the coffee 3,50 and the rent 400 on the 3rd; nothing after.
+    expect(course.values.slice(0, 4)).toEqual([50, 50, 453.5, 453.5]);
+    // Its end is the out the heading shows, and the out its categories add up to.
+    expect(course.values.at(-1)).toBe(ledger.out);
+    expect(course.values.at(-1)).toBe(ledger.spending.reduce((sum, c) => sum + c.amount, 0));
+  });
+
+  it("does the same for what came in", () => {
+    const course = ledgerCourse(ledger.days, { ...OCT, by: "day", side: "in" });
+    // The salary on the 1st, the 30 back from the goal on the 7th; the loan is not income.
+    expect(course.values[0]).toBe(1450);
+    expect(course.values[6]).toBe(1480);
+    expect(course.values.at(-1)).toBe(ledger.in);
+  });
+
+  it("draws a past month whole", () => {
+    const course = ledgerCourse(ledger.days, { ...OCT, now: new Date(2026, 11, 2), by: "day", side: "out" });
+    expect([course.slots, course.values.length, course.values.at(-1)]).toEqual([31, 31, 453.5]);
+  });
+
+  it("goes month by month over a year, up to the month that has begun", () => {
+    const year = { from: new Date(2026, 0, 1), to: new Date(2026, 11, 31), now: at(14, 12) };
+    const yearLedger = buildLedger(RECORDS, year);
+    const course = ledgerCourse(yearLedger.days, { ...year, by: "month", side: "out" });
+    expect(course.slots).toBe(12);
+    expect(course.values).toHaveLength(10);
+    // September's 10, then October's 453,50 on top.
+    expect(course.values.slice(7)).toEqual([0, 10, 463.5]);
+    expect(course.values.at(-1)).toBe(yearLedger.out);
   });
 });

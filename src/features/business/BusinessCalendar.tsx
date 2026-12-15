@@ -74,7 +74,7 @@ export function BusinessCalendar({
             spoken: spokenDay(day, t, formatCurrency),
           };
         }}
-        renderDay={(date, onLeave) => {
+        renderDay={(date, inDialog) => {
           const day = days.get(date.getDate());
           if (!day) return null;
           return (
@@ -82,28 +82,35 @@ export function BusinessCalendar({
               <ul className={styles.rows}>
                 {day.entries.map((entry) => {
                   const f = closingFigures(entry);
+                  const body = (
+                    <>
+                      <span className={styles.rowText}>
+                        {businessName && <span className={styles.rowBusiness}>{businessName(entry)}</span>}
+                        <span className={styles.rowMeta}>
+                          {t("business.turnover")} <span className={styles.rowFigure}>{formatCurrency(f.turnover)}</span>
+                        </span>
+                        <span className={styles.rowMeta}>
+                          {t("business.expenses")} <span className={styles.rowFigure}>{formatCurrency(f.expenses)}</span>
+                        </span>
+                      </span>
+                      <span className={`${styles.rowAmount} ${profitTone(f.profit, styles)}`}>{signed(f.profit, formatCurrency)}</span>
+                    </>
+                  );
+                  // Under the month a closing opens; in the day's dialog it only shows.
                   return (
                     <li key={entry.id} className={styles.row}>
-                      <button
-                        type="button"
-                        className={styles.rowMain}
-                        onClick={() => {
-                          onLeave?.();
-                          onOpen(entry);
-                        }}
-                        aria-label={`${businessName ? `${businessName(entry)} · ` : ""}${t("business.closingTitle")}: ${t("business.profit")} ${signed(f.profit, formatCurrency)}`}
-                      >
-                        <span className={styles.rowText}>
-                          {businessName && <span className={styles.rowBusiness}>{businessName(entry)}</span>}
-                          <span className={styles.rowMeta}>
-                            {t("business.turnover")} <span className={styles.rowFigure}>{formatCurrency(f.turnover)}</span>
-                          </span>
-                          <span className={styles.rowMeta}>
-                            {t("business.expenses")} <span className={styles.rowFigure}>{formatCurrency(f.expenses)}</span>
-                          </span>
-                        </span>
-                        <span className={`${styles.rowAmount} ${profitTone(f.profit, styles)}`}>{signed(f.profit, formatCurrency)}</span>
-                      </button>
+                      {inDialog ? (
+                        <div className={styles.rowMain}>{body}</div>
+                      ) : (
+                        <button
+                          type="button"
+                          className={styles.rowMain}
+                          onClick={() => onOpen(entry)}
+                          aria-label={`${businessName ? `${businessName(entry)} · ` : ""}${t("business.closingTitle")}: ${t("business.profit")} ${signed(f.profit, formatCurrency)}`}
+                        >
+                          {body}
+                        </button>
+                      )}
                     </li>
                   );
                 })}

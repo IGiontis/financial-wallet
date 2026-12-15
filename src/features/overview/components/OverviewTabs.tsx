@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import { Badge, Card, CardBody } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { FiArrowDownLeft, FiArrowUpRight, FiCheckCircle, FiChevronRight } from "react-icons/fi";
-import { Sparkline } from "./Sparkline";
+import { Sparkline } from "../../../shared/components/Sparkline";
 import type { AttentionItem, PositionParts } from "../overviewTabs";
 import type { NetWorthPoint } from "../../analytics/netWorthUtils";
 import { daysLate, type ResolvedOccurrence } from "../../plannerPage/plannerActuals";

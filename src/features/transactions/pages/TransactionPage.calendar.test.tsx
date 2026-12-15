@@ -122,7 +122,7 @@ describe("Transactions — the calendar page", () => {
     expect(within(dialog).getAllByText("To savings")).toHaveLength(1);
   });
 
-  it("a tap on a day lists exactly that day's records, and a record opens read-only", async () => {
+  it("a tap on a day lists exactly that day's records, which only show: nothing opens over the dialog", async () => {
     const user = userEvent.setup();
     renderPage("/calendar/transactions");
     // The 3rd nets +1.154,50: its chip says so.
@@ -130,7 +130,7 @@ describe("Transactions — the calendar page", () => {
     await user.click(dayButton(3));
     const dialog = screen.getByRole("dialog");
     const names = within(dialog)
-      .getAllByRole("button")
+      .getAllByRole("listitem")
       .map((b) => b.textContent ?? "")
       .filter((text) => /Salary|Bread|Coffee|Holiday|To savings|Old rent/.test(text));
     expect(names).toHaveLength(2);
@@ -138,9 +138,10 @@ describe("Transactions — the calendar page", () => {
     expect(names.some((t) => t.includes("Bread"))).toBe(true);
     expect(within(dialog).getByText("+€1154.50")).toBeInTheDocument();
 
+    expect(within(dialog).queryByRole("button", { name: /Bread/ })).toBeNull();
     await user.click(within(dialog).getByText("Bread"));
-    expect(screen.getByRole("note")).toHaveTextContent("viewing Bread");
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("note")).toBeNull();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
   it("is its own page under «Ημερολόγιο», and an old «?tab=calendar» link lands on it", () => {

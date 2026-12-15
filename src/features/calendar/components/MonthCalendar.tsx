@@ -43,8 +43,8 @@ export interface MonthCalendarProps {
   /** The two tiles: money in and money out, each with an optional line under the figure. */
   totals: { in: number; out: number; inSub?: ReactNode; outSub?: ReactNode };
   dayOf: (date: Date) => MonthDay | undefined;
-  /** The chosen day's list; `null` when there is nothing on it. `onLeave` closes the dialog. */
-  renderDay: (date: Date, onLeave?: () => void) => ReactNode | null;
+  /** The chosen day's list; `null` when there is nothing on it. In the dialog its rows only show: nothing opens over it. */
+  renderDay: (date: Date, inDialog: boolean) => ReactNode | null;
   /** What an empty day says. */
   emptyDay: string;
   /** For the guided tour: the grid's `data-tour`. */
@@ -96,7 +96,7 @@ export function MonthCalendar({ month, onMonthChange, now, first, last, titleAs:
   const atStart = month <= first;
   const atEnd = month >= last;
   const thisMonth = isSameDay(month, startOfMonth(now));
-  const selectedList = selected ? renderDay(selected, phone ? undefined : () => setPicked(null)) : null;
+  const selectedList = selected ? renderDay(selected, !phone) : null;
 
   return (
     <>

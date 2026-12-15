@@ -442,8 +442,14 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 
 ## Calendars & charts
 
+- `src/shared/components/Sparkline.tsx` — a run of numbers as a small line at the size of text, no axes: the figure
+  beside it is the number. `slots` for a run not yet finished (half a month draws half a line), `floor={0}` for a total
+  that only grows, `dot` on the last value, `area` off for a bare line. Overview's net position; the Ledger's «Πού
+  πήγαν» / «Από πού ήρθαν» headings (`ledgerCourse`, `features/transactions/ledger.ts`).
 - `src/features/calendar/components/MonthCalendar.tsx` — a month grid with header ‹ month ›, in/out totals and
-  the picked day's list: say `dayOf` / `renderDay`. Any month calendar (Calendar, Business, transactions).
+  the picked day's list: say `dayOf` / `renderDay(date, inDialog)`. Any month calendar (Calendar, Business, transactions).
+  On a phone the list sits under the month and its rows open; on a wider screen it is a dialog whose rows only show
+  (`inDialog`), so nothing ever opens over it.
   A day's foot: `CalendarPage.module.css` `.sheetNet` (the day's total, label left / figure right) and
   **`.sheetAside`** — one quiet line under it for money the day moved that is not its own, e.g. «Μπήκαν
   δανεικά 100,00 €» on «Ημερολόγιο συναλλαγών» (owner, 2026-11-24, «option Γ»): no sign, no green.

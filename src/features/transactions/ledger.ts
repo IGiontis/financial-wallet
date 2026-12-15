@@ -178,3 +178,25 @@ export function buildLedger(transactions: Transaction[], options: LedgerOptions)
     earning: categories(rows, (r) => r.counted && r.sign > 0),
   };
 }
+
+export interface LedgerCourse {
+  /** The side's total so far, one value per day (a month) or per month (a year) that has begun. */
+  values: number[];
+  /** How many days or months the whole stretch has, so a half-gone month draws half a line. */
+  slots: number;
+}
+
+/** How a side's total built up over the stretch — the last value is the side's total. */
+export function ledgerCourse(days: readonly LedgerDay[], options: { from: Date; to: Date; now?: Date; by: "day" | "month"; side: "in" | "out" }): LedgerCourse {
+  const { from, to, now = new Date(), by, side } = options;
+  const slotOf = (date: Date) => (by === "month" ? (date.getFullYear() - from.getFullYear()) * 12 + date.getMonth() - from.getMonth() : daysBetween(startOfDay(from), startOfDay(date)));
+  const slots = slotOf(to) + 1;
+  const begun = Math.min(slots, Math.max(1, slotOf(now < to ? now : to) + 1));
+  const per = new Array<number>(begun).fill(0);
+  for (const day of days) {
+    const slot = slotOf(day.date);
+    if (slot >= 0 && slot < begun) per[slot] += day[side];
+  }
+  let sum = 0;
+  return { values: per.map((v) => round2((sum += v))), slots };
+}

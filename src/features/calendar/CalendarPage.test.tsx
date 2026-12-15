@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import i18n from "../../i18n";
@@ -8,7 +8,8 @@ import type { CalendarItem } from "./calendarDays";
 import { formatDayMonthWeekday } from "../../shared/utils/dates";
 
 // The «Ημερολόγιο» page drawn through the shared month (MonthCalendar): a day
-// tapped on a phone stays open across a trip to the timeline and back.
+// tapped on a phone stays open across a trip to the timeline and back; on a
+// wider screen the day opens in a dialog whose rows only show.
 
 const NOW = new Date(2026, 10, 20, 12);
 const rent: CalendarItem = { id: "rent", date: new Date(2026, 10, 3), kind: "bill", direction: "out", label: "Rent", amount: 500, state: "todo" };
@@ -46,5 +47,24 @@ describe("CalendarPage", () => {
     expect(screen.getByText(title, { selector: "div" })).toBeInTheDocument();
     expect(screen.getByText("Rent")).toBeInTheDocument();
     window.localStorage.removeItem("calendar-view");
+  });
+
+  it("shows a day's rows in the dialog without taking the reader anywhere", async () => {
+    const phone = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ ...phone(query), matches: false })) as typeof window.matchMedia;
+    try {
+      const user = userEvent.setup();
+      render(
+        <MemoryRouter>
+          <CalendarPage />
+        </MemoryRouter>,
+      );
+      await user.click(screen.getByRole("button", { name: new RegExp(`^${formatDayMonthWeekday(rent.date, "en")}`) }));
+      const dialog = await screen.findByRole("dialog");
+      expect(within(dialog).getByText("Rent")).toBeInTheDocument();
+      expect(within(dialog).queryByRole("link")).toBeNull();
+    } finally {
+      window.matchMedia = phone;
+    }
   });
 });

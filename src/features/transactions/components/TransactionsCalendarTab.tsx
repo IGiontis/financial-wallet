@@ -14,14 +14,14 @@ import { transactionMonth, transactionMonthRange, type TransactionDay } from "..
 // The Transactions page's «Ημερολόγιο» tab: the «Ημερολόγιο» page's month —
 // the same header, tiles, grid, day square and day list — drawn from what
 // actually happened. Each day shows what it came to, its income less its
-// expenses, by the list's own rule; a tap lists the day's records, each
-// opening as it does on the list. No reads of its own: the records are the
-// page's, already on the device.
+// expenses, by the list's own rule; a tap lists the day's records (under the
+// month on a phone, each opening as on the list; in a dialog, only shown). No
+// reads of its own: the records are the page's, already on the device.
 
 export interface TransactionsCalendarTabProps {
   transactions: Transaction[];
-  /** The day's records, drawn as the list draws them; `onLeave` closes the day's dialog first. */
-  renderRecords: (records: Transaction[], onLeave?: () => void) => ReactNode;
+  /** The day's records, drawn as the list draws them; in the day's dialog they only show. */
+  renderRecords: (records: Transaction[], inDialog: boolean) => ReactNode;
   /** Today; a test sets it. */
   now?: Date;
 }
@@ -63,7 +63,7 @@ export function TransactionsCalendarTab({ transactions, renderRecords, now: give
             spoken: spokenDay(day, t, formatCurrency),
           };
         }}
-        renderDay={(date, onLeave) => {
+        renderDay={(date, inDialog) => {
           const day = days.get(date.getDate());
           if (!day) return null;
           // A day that moved borrowed money says two things, never one sum of
@@ -71,7 +71,7 @@ export function TransactionsCalendarTab({ transactions, renderRecords, now: give
           const borrowed = day.borrowedIn > 0 || day.borrowedOut > 0;
           return (
             <>
-              {renderRecords(day.records, onLeave)}
+              {renderRecords(day.records, inDialog)}
               {/* What the day came to: its own money, once there is more than one record to add up — or always, where borrowed money would otherwise be read into it. */}
               {(borrowed || (day.records.length > 1 && (day.in > 0 || day.out > 0))) && (
                 <div className={`${calendarStyles.sheetNet} mt-3`}>

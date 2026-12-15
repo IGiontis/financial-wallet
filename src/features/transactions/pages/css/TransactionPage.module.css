@@ -92,7 +92,7 @@
   text-align: left;
 }
 
-.txCard:active {
+button.txCard:active {
   background: var(--color-background-secondary);
 }
 

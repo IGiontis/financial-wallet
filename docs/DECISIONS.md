@@ -443,6 +443,14 @@ this file disagree, ask him — one of them is a bug.
 - **Bills list, refined (2026-11-17):** keep the date-strip look he liked, but ONE CARD PER BILL: header = bill name + total; inside, one row per date/period led by the day block, with a short status text instead of the name («Απλήρωτος · 38,60 €», «Πληρώθηκε · 81,70 €», «Επόμενος …»). A bill with 2 unpaid periods shows both rows. Density word: «Αναλυτικό» (shared with Debts).
 - **Default categories: per-user overrides, shared defaults untouched** (2026-11-19, proposed + agreed): each user may rename, re-icon or hide a built-in category; stored on his user doc (0 reads); hiding one with records asks where to move them. The shared default docs are NOT edited (he dropped the «Ψώνια» icon change — users change icons themselves).
 - **Page header = option Α, a card** (2026-11-19, mockups): one shared PageHeader on every page — a soft card (cards' surface + edge) holding «+» left, title, subtitle, right-side actions, and the page's tabs/selectors INSIDE the same card.
+- **[calendar:day-dialog] A day's dialog only shows** (owner, 2026-12-15, R75: «στο modal να μην είναι clickable το
+  εσωτερικό view γιατί θα ανοίγει modal σε modal»): in the Calendar, the transactions calendar and the Business calendar,
+  the rows in a day's dialog open nothing. On a phone the day's list sits under the month, not in a dialog, so its rows
+  still open their record or page.
+- **[ledger:course] «Πού πήγαν» and «Από πού ήρθαν» show how their total got there** (owner, 2026-12-15, R66, with a
+  photo; picked «Α» of three): a small line between the heading and its total, climbing to the figure it ends at, red
+  for out and green for in — a day at a time in a month (stopping at today), a month at a time in a year. From the
+  records already on the device: no reads.
 - **[summary:extremes] The dearest and the cheapest month stand out** (owner, 2026-12-15, R74: «ο πιο μεγάλος στα έξοδα
   μήνας να είναι κόκκινος και ο πιο μικρός πράσινος, και κάτι αντίστοιχο στα incomes»): in the «Σύνοψη» of Πάγια the
   highest month's column is red and the lowest green; in Έσοδα the highest green and the lowest red. Said in words under

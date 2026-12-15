@@ -269,7 +269,7 @@ const isMoneyIn = (tx: Transaction) => (tx.isGoalTransaction || tx.isInvestmentT
  * (`TransactionsCalendarTab`). A repayment's interest is not one of these: it
  * is a real cost and stays red.
  */
-function TransactionCard({ tx, categories, formatCurrency, onView, flash = "" }: { tx: Transaction; categories: Category[]; formatCurrency: (n: number) => string; onView: () => void; flash?: string }) {
+function TransactionCard({ tx, categories, formatCurrency, onView, flash = "" }: { tx: Transaction; categories: Category[]; formatCurrency: (n: number) => string; /** Absent: the card only shows. */ onView?: () => void; flash?: string }) {
   const { t } = useTranslation();
   const cat = resolveCategory(tx, categories);
   const isInvestment = !!tx.isInvestmentTransaction;
@@ -285,8 +285,8 @@ function TransactionCard({ tx, categories, formatCurrency, onView, flash = "" }:
       ? { label: tx.contributionType === "withdrawal" ? t("transactions.withdrawal") : t("transactions.deposit"), style: tx.isGoalTransaction ? getGoalBadgeStyle(tx.contributionType) : getInvestmentBadgeStyle(tx.contributionType) }
       : undefined;
 
-  return (
-    <button type="button" className={`${styles.txCard} ${flash}`.trim()} onClick={onView}>
+  const body = (
+    <>
       <span className={styles.txIcon} style={{ background: moved ? "var(--color-background-secondary)" : isPositive ? "var(--income-wash)" : "var(--expense-wash)" }} aria-hidden>
         {cat?.icon ?? "💳"}
       </span>
@@ -308,7 +308,17 @@ function TransactionCard({ tx, categories, formatCurrency, onView, flash = "" }:
         {moved ? "" : isPositive ? "+" : "−"}
         {formatCurrency(tx.amount)}
       </span>
+    </>
+  );
+  const className = `${styles.txCard} ${flash}`.trim();
+  return onView ? (
+    <button type="button" className={className} onClick={onView}>
+      {body}
     </button>
+  ) : (
+    <div className={className} role="listitem">
+      {body}
+    </div>
   );
 }
 
@@ -746,19 +756,16 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
           ) : (
             <TransactionsCalendarTab
               transactions={transactions}
-              renderRecords={(records, onLeave) => (
-                <div className={styles.dayCards}>
+              renderRecords={(records, inDialog) => (
+                <div className={styles.dayCards} role={inDialog ? "list" : undefined}>
                   {records.map((tx) => (
                     <TransactionCard
                       key={tx.id}
                       tx={tx}
                       categories={categories}
                       formatCurrency={formatCurrency}
-                      // The record's own read-only view, as on the list; editing is a step from there.
-                      onView={() => {
-                        onLeave?.();
-                        setViewTransaction(tx);
-                      }}
+                      // Under the month a card opens its view; in the day's dialog it only shows.
+                      onView={inDialog ? undefined : () => setViewTransaction(tx)}
                     />
                   ))}
                 </div>

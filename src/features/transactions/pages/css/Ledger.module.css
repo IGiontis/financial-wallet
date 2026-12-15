@@ -308,6 +308,25 @@
   white-space: nowrap;
 }
 
+/* How the total got there, between the title and the figure it ends at. */
+.sideSpark {
+  flex-shrink: 0;
+  width: 4rem;
+  height: 1.25rem;
+  margin-left: auto;
+  overflow: visible;
+}
+
+.sideSpark + .sideTotal {
+  margin-left: 0;
+}
+
+@media (max-width: 399.98px) {
+  .sideSpark {
+    width: 3rem;
+  }
+}
+
 .sideChevron {
   flex-shrink: 0;
   color: var(--color-text-secondary);
