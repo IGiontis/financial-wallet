@@ -2,12 +2,12 @@ import type { CSSProperties, ReactNode } from "react";
 import { Link, useInRouterContext, useLocation } from "react-router-dom";
 import { pageGroupFor, pageIconFor } from "../utils/pageIcons";
 import { useDataReady } from "../hooks/useDataReady";
-import { FiChevronLeft, FiPlusCircle } from "react-icons/fi";
+import { FiChevronLeft } from "react-icons/fi";
 import { useTranslation } from "react-i18next";
 import { AddButton } from "./AddButton";
 import { TopbarTitle, useTopbarTitle } from "./TopbarTitle";
 import styles from "../css/PageHeader.module.css";
-import tabStyles from "../css/PageTabs.module.css";
+import { AddPill } from "./PageTabs";
 
 export interface PageHeaderProps {
   /** The page's name — the `h1`. It wraps; it is never cut short. */
@@ -69,13 +69,7 @@ function PageAddButton({ label, onClick, disabled, small }: { label: string; onC
 /** The slim band's add (R73): the «Νέα» pill of the tabs, in the page's group colour, with the page's own words. */
 function PageAddPill({ label, onClick, disabled }: { label: string; onClick: () => void; disabled?: boolean }) {
   const ready = useDataReady();
-  const group = pageGroupFor(useLocation().pathname);
-  return (
-    <button type="button" className={`${tabStyles.action} ${styles.slimAdd}`} style={{ "--pill-edge": group ? `var(--add-group-${group})` : "var(--brand)" } as CSSProperties} onClick={onClick} disabled={disabled || !ready}>
-      <FiPlusCircle className={tabStyles.actionIcon} aria-hidden />
-      {label}
-    </button>
-  );
+  return <AddPill label={label} onClick={onClick} disabled={disabled || !ready} className={styles.slimAdd} />;
 }
 
 /** The page's icon, still — what the band is about, beside its description (R73). */

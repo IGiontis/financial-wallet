@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import type { IconType } from "react-icons";
+import { FiPlusCircle } from "react-icons/fi";
 import styles from "../css/PageTabs.module.css";
 import { pageGroupFor } from "../utils/pageIcons";
 import { pageTabIds } from "../utils/pageTabIds";
@@ -235,6 +236,20 @@ export function PageTabs<T extends string>(props: StateTabs<T> | LinkTabs) {
         );
       })}
     </div>
+  );
+}
+
+/**
+ * A page's add as the «Νέα» pill of the tabs — filled with the page's group colour, its own words — for a
+ * header that has an add but no «new» page (R73). The same look as a `primary` link, in one place.
+ */
+export function AddPill({ label, onClick, disabled, className = "" }: { label: string; onClick: () => void; disabled?: boolean; className?: string }) {
+  const group = pageGroupFor(useLocation().pathname);
+  return (
+    <button type="button" className={`${styles.action} ${className}`} style={{ "--pill-edge": group ? `var(--add-group-${group})` : "var(--brand)" } as CSSProperties} onClick={onClick} disabled={disabled}>
+      <FiPlusCircle className={styles.actionIcon} aria-hidden />
+      {label}
+    </button>
   );
 }
 

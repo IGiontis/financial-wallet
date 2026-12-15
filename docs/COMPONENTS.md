@@ -87,7 +87,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
     `GoalsWorkbench`, `OverviewPage`; `SettingsPage` (each tab its own route, `onChange` navigates).
   - link tabs — `label`, `links: {to,label,icon,badge?,badgeTone?,badgeLabel?,primary?}[]`: child routes as tabs (`NavLink end`),
     a count beside a tab's word. `primary` (a «Νέα» page — R62): drawn first, apart from the track, a filled pill in
-    the group's `--add-group-*` with `--on-brand` words, ringed while it is the page open. Used by `features/layout/SectionTabs.tsx` — `<SectionTabs section="bills" |
+    the group's `--add-group-*` with `--on-brand` words, ringed while it is the page open. `AddPill` (same file) is that look as a button, for a header's add (R73). Used by `features/layout/SectionTabs.tsx` — `<SectionTabs section="bills" |
     "incomes" | "transactions" | "calendar" />` in a page's `PageHeader`: the section's pages as the header's
     tabs (owner, 2026-12-04), with the due / waiting counts on «Πληρωμές» / «Εισπράξεις».
   Optional `data-tour` for the guided tour. Styles: `src/shared/css/PageTabs.module.css`.
