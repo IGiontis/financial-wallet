@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterAll } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import i18n from "../../../i18n";
@@ -139,5 +139,23 @@ describe("the bills popup's settings", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     const items = within(screen.getByRole("dialog")).getAllByRole("listitem").map((item) => item.textContent);
     expect(items).toEqual(["How early to show themSame for all → Per bill", "ΔΕΗ3 days before → 2 months before"]);
+  });
+});
+
+// R67: the settings name what the popup would hide on the app's one day
+// (`useToday`) — left open overnight, on the new one.
+describe("the settings left open overnight", () => {
+  afterAll(() => vi.setSystemTime(NOW));
+
+  it("on a one-day reach: the water joins the hidden ones on the 29th, the day before it is due", () => {
+    settings.values = { "bill-alerts-reach": "1d", "bill-alerts-seen": billAlerts(BILLS.list, NOW).map((a) => a.key) };
+    renderSetting();
+    // The 28th: the water (due the 30th) is two days off, past a day's reach.
+    expect(screen.getByText("You've hidden 1 payment (ΔΕΗ) until a new one comes.")).toBeInTheDocument();
+    act(() => {
+      vi.setSystemTime(new Date(2026, 9, 29, 9));
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(screen.getByText("You've hidden 2 payments (ΔΕΗ, Νερό) until a new one comes.")).toBeInTheDocument();
   });
 });

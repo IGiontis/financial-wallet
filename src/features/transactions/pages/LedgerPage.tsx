@@ -25,6 +25,7 @@ import { buildLedger, LEDGER_SIDES, toggleSide, type LedgerCategory, type Ledger
 import segmented from "../../../shared/css/Segmented.module.css";
 import styles from "./css/Ledger.module.css";
 import { dateFormat } from "../../../shared/utils/dates";
+import { useToday } from "../../../shared/hooks/useToday";
 
 type Span = "month" | "year";
 
@@ -64,7 +65,8 @@ export function LedgerPage() {
   const main = mainAccount(accounts);
 
   const [span, setSpan] = useState<Span>("month");
-  const [offset, setOffset] = useState(0);
+  // The first day of the month or year picked; none is the one we are in, so it turns with the calendar.
+  const [picked, setPicked] = useState<Date | null>(null);
   // Any of the three kinds, at least one; all three is «Όλα».
   const [kinds, setKinds] = useState<readonly LedgerSide[]>(LEDGER_SIDES);
   const allKinds = kinds.length === LEDGER_SIDES.length;
@@ -80,11 +82,16 @@ export function LedgerPage() {
   // A line of «Πού πήγαν» / «Από πού ήρθαν» opened out, with the colour of its side.
   const [openedCategory, setOpenedCategory] = useState<{ entry: LedgerCategory; tone: string } | null>(null);
 
-  const [now] = useState(() => new Date());
+  // The app's one day (`useToday`): left open overnight, the page moves on to
+  // the new day — and to the new month, when it was showing this one (R67).
+  // Records are kept by whole days (`buildLedger` ends at the end of `to`).
+  const now = useToday();
+  const current = useMemo(() => (span === "year" ? new Date(now.getFullYear(), 0, 1) : new Date(now.getFullYear(), now.getMonth(), 1)), [span, now]);
   const { from, to } = useMemo(() => {
-    if (span === "year") return { from: new Date(now.getFullYear() + offset, 0, 1), to: new Date(now.getFullYear() + offset, 11, 31) };
-    return { from: new Date(now.getFullYear(), now.getMonth() + offset, 1), to: new Date(now.getFullYear(), now.getMonth() + offset + 1, 0) };
-  }, [span, offset, now]);
+    const start = picked ?? current;
+    if (span === "year") return { from: start, to: new Date(start.getFullYear(), 11, 31) };
+    return { from: start, to: new Date(start.getFullYear(), start.getMonth() + 1, 0) };
+  }, [span, picked, current]);
 
   const ledger = useMemo(
     () => buildLedger(transactions, { from, to, now, kinds, query, account: account || undefined, categories: categoryIds, accountOf: (tx) => accountOf(tx, accounts, main), matches: (tx, q) => matchesSearch(tx, q, tx.isGoalTransaction ? { id: "__goal__", name: "Goal" } : findCategory(categories, tx.categoryId), searchNames) }),
@@ -92,7 +99,7 @@ export function LedgerPage() {
   );
 
   // Every change of what is shown is a new list, read from its top.
-  const { limit, hasMore, more, sentinel } = useLoadMore(ledger.count, PAGE, `${span}|${offset}|${kinds.join(",")}|${account}|${category}|${query}`);
+  const { limit, hasMore, more, sentinel } = useLoadMore(ledger.count, PAGE, `${span}|${from.getTime()}|${kinds.join(",")}|${account}|${category}|${query}`);
 
   const periodLabel = useMemo(
     () => (span === "year" ? String(from.getFullYear()) : dateFormat("monthYear", lang).format(from)),
@@ -113,7 +120,10 @@ export function LedgerPage() {
   const cardOf = (tx: Transaction) => accounts.find((a) => a.id === accountOf(tx, accounts, main))?.name;
 
   // A change of what is shown starts the list from the top again.
-  const step = (n: number) => setOffset((o) => o + n);
+  const step = (n: number) => {
+    const next = span === "year" ? new Date(from.getFullYear() + n, 0, 1) : new Date(from.getFullYear(), from.getMonth() + n, 1);
+    setPicked(next.getTime() >= current.getTime() ? null : next);
+  };
 
   // The rows drawn so far, day by day, cut at `limit`.
   const shownDays = useMemo(() => {
@@ -208,7 +218,7 @@ export function LedgerPage() {
             <FiChevronLeft aria-hidden />
           </button>
           <span className={styles.periodLabel}>{periodLabel}</span>
-          <button type="button" className={styles.stepBtn} onClick={() => step(1)} disabled={offset >= 0} aria-label={t("common.next")}>
+          <button type="button" className={styles.stepBtn} onClick={() => step(1)} disabled={picked === null} aria-label={t("common.next")}>
             <FiChevronRight aria-hidden />
           </button>
         </div>
@@ -221,7 +231,7 @@ export function LedgerPage() {
               className={`${segmented.item} ${span === s ? segmented.active : ""}`}
               onClick={() => {
                 setSpan(s);
-                setOffset(0);
+                setPicked(null);
               }}
             >
               {t(`ledger.${s}`)}

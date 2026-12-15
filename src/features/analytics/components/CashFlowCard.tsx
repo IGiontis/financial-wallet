@@ -9,7 +9,7 @@ import { ChartCard } from "./ChartCard";
 import { ChartDetails, DetailsTable, type DetailsColumn } from "./DetailsTable";
 import { signedWith } from "./chartTheme";
 import { Legend } from "./Legend";
-import { dateFormat } from "../../../shared/utils/dates";
+import { dateFormat, endOfDay } from "../../../shared/utils/dates";
 
 /** The height the Overview's chart draws itself at; the card holds exactly that, so nothing scrolls inside it. */
 const CHART_HEIGHT = 280;
@@ -29,7 +29,8 @@ export function CashFlowCard({ transactions, from, now, single, formatCurrency, 
   const narrow = useNarrowScreen();
 
   const data = useMemo(() => {
-    if (single && from) return groupByWeek(transactions, { start: from, end: now }, (n) => `${t("common.week", { defaultValue: "Week" })} ${n}`);
+    // To the end of today: `now` is the app's one reading of the day (`useToday`), and a record written after it is still this week's (R67).
+    if (single && from) return groupByWeek(transactions, { start: from, end: endOfDay(now) }, (n) => `${t("common.week", { defaultValue: "Week" })} ${n}`);
     const fmt = dateFormat("monthYearCompact", lang);
     return groupByMonth(transactions, (d) => fmt.format(d));
   }, [transactions, single, from, now, t, lang]);

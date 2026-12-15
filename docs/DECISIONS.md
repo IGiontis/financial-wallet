@@ -314,6 +314,11 @@ this file disagree, ask him — one of them is a bug.
   colour; the words always, an icon beside each where the row has room. Rejected: Β icons alone on a phone with
   only the open tab's word, Γ icon and word always with the row scrolling; one blue everywhere. Plays for everyone
   unless «Κινούμενα εφέ» is off. *Don't:* bring back underline or boxed tabs, or a second tab style.
+  **Slimmer** (2026-12-15: «τα tabs είναι υπερβολικά ογκώδη, χοντρά … λίγο λιγότερο, όπως στη φωτογραφία»): 32px, 13px.
+  **«Νέα» apart** (R62, 2026-12-15, with a photo: «όσα έχουν το new να είναι δίπλα ξεχωριστό και πιο στρογγυλό»;
+  picked «Α» of three): a section's «new» page stands first, a filled pill in the group's colour (as the floating «+»),
+  ringed on its own page; the other tabs keep the dark sliding pill. Rejected: Β the photo's white chosen pill (it
+  would change every page's tabs), Γ «Νέα» soft with an edge.
 - **Choices inside forms use the shared segmented control** (2026-11-12), the chosen one in
   the brand colour — never a hand-made grey Bootstrap button group.
 - **Every page looks like the others** (2026-11-12, MUST): `AddHeader` with the square «+» left;

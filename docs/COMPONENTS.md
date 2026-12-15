@@ -73,8 +73,9 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
     roving tabIndex, `data-view={id}` on each). Label the panel with `src/shared/utils/pageTabIds.ts`
     (`pageTabIds(base, tab)` → `{tab, panel}`). Keep the tab in `?tab=`. Reference: `BusinessPage`,
     `GoalsWorkbench`, `OverviewPage`; `SettingsPage` (each tab its own route, `onChange` navigates).
-  - link tabs — `label`, `links: {to,label,icon,badge?,badgeTone?,badgeLabel?}[]`: child routes as tabs (`NavLink end`),
-    a count beside a tab's word. Used by `features/layout/SectionTabs.tsx` — `<SectionTabs section="bills" |
+  - link tabs — `label`, `links: {to,label,icon,badge?,badgeTone?,badgeLabel?,primary?}[]`: child routes as tabs (`NavLink end`),
+    a count beside a tab's word. `primary` (a «Νέα» page — R62): drawn first, apart from the track, a filled pill in
+    the group's `--add-group-*` with `--on-brand` words, ringed while it is the page open. Used by `features/layout/SectionTabs.tsx` — `<SectionTabs section="bills" |
     "incomes" | "transactions" | "calendar" />` in a page's `PageHeader`: the section's pages as the header's
     tabs (owner, 2026-12-04), with the due / waiting counts on «Πληρωμές» / «Εισπράξεις».
   Optional `data-tour` for the guided tour. Styles: `src/shared/css/PageTabs.module.css`.
@@ -484,7 +485,11 @@ Read/save paths and costs: `docs/DATA_FLOW.md`, `docs/DATABASE.md`, `.claude/rul
 - `src/shared/hooks/useDebounce.ts` — `useDebounce(value, ms)` for typing that drives heavy work.
 - `src/shared/hooks/useToday.ts` — `useToday()`: the app's ONE "now" for figures that turn on the day (bills late /
   due, the current period). Shared object, moves only at midnight or when the app returns on a later day. The
-  bills badge (`useBillsNeedingAttention`), the Bills page, the Overview, the Planner and Budgets read it — never a clock of their own.
+  bills badge (`useBillsNeedingAttention`), the Bills page (and its «what the bills leave»), the Overview, the Planner,
+  Budgets, Statistics, the Ledger, Business, the Statement, Incomes (`useIncomes`), the bills popup and its settings,
+  the cushion and the phone's date filter (`MobileCalendar`) read it — never a clock of their own. A page's month
+  ‹ › keeps `picked: Date | null` (none = this month, so it turns with the calendar). Its time of day is that of the
+  day's FIRST reading: never compare a record's date-with-time against it — count whole days or up to `endOfDay(now)`.
 - `src/shared/hooks/useMotionEffects.ts` — Settings «Κινούμενα εφέ» (this device); drives `--loop-play`.
 - `src/shared/utils/dates.ts` — **the ONE place for date logic and date display: use these, never format
   a date or count a day yourself** (`dateHelpers.convention.test.ts` refuses `new Intl.DateTimeFormat`,

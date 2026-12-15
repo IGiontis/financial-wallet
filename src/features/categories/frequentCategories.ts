@@ -1,5 +1,5 @@
 import type { Transaction } from "../../shared/types/IndexTypes";
-import { firestoreToDate } from "../../shared/utils/dates";
+import { endOfDay, firestoreToDate } from "../../shared/utils/dates";
 
 // ─── The categories you pick most (R46, owner 2026-12-08, design «Α») ─────────
 //
@@ -26,11 +26,14 @@ const pickedByHand = (tx: Transaction) =>
  */
 export function frequentCategoryIds(transactions: readonly Transaction[], type: "expense" | "income", now: Date, { months, min, max }: { months: number; min: number; max: number } = FREQUENT): string[] {
   const from = new Date(now.getFullYear(), now.getMonth() - months, now.getDate());
+  // To the end of today: `now` may be the app's one reading of the day (`useToday`),
+  // and a record written later today is still today's (R67).
+  const latest = endOfDay(now).getTime();
   const counts = new Map<string, { count: number; last: number }>();
   for (const tx of transactions) {
     if (tx.type !== type || !tx.categoryId || !pickedByHand(tx)) continue;
     const at = firestoreToDate(tx.date).getTime();
-    if (at < from.getTime() || at > now.getTime()) continue;
+    if (at < from.getTime() || at > latest) continue;
     const seen = counts.get(tx.categoryId) ?? { count: 0, last: 0 };
     counts.set(tx.categoryId, { count: seen.count + 1, last: Math.max(seen.last, at) });
   }

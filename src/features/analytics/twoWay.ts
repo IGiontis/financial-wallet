@@ -1,5 +1,5 @@
 import { startOfMonth, startOfWeek } from "date-fns";
-import { firestoreToDate } from "../../shared/utils/dates";
+import { endOfDay, firestoreToDate } from "../../shared/utils/dates";
 import { isGoalContribution, isInvestmentContribution, isMoneyMove } from "../../shared/utils/moneyModel";
 import type { Category, Transaction } from "../../shared/types/IndexTypes";
 
@@ -152,9 +152,13 @@ const keyOf = (d: Date, byWeek: boolean) => {
 export function twoWay(transactions: Transaction[], categories: CategoryLike[], categoryId: string, options: TwoWayOptions): TwoWay {
   const { from, now, byWeek = false, linkNames = true } = options;
   const topic = topicRecords(transactions, categories, categoryId, linkNames);
+  // Up to the end of today, not to the time `now` was read: the page's day is
+  // the app's one reading (`useToday`), taken at the day's first look — a
+  // record written later today is still today's (R67).
+  const end = endOfDay(now);
   const rows = topic.records
     .map((tx) => ({ tx, date: firestoreToDate(tx.date), side: sideOf(tx)!, amount: Math.abs(tx.amount) }))
-    .filter((r) => (!from || r.date >= from) && r.date <= now);
+    .filter((r) => (!from || r.date >= from) && r.date <= end);
 
   const step = (d: Date) => (byWeek ? startOfWeek(d, { weekStartsOn: 1 }) : startOfMonth(d));
   const next = (d: Date) => (byWeek ? new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7) : new Date(d.getFullYear(), d.getMonth() + 1, 1));

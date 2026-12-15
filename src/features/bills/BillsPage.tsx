@@ -300,7 +300,8 @@ function NextMonthCard({ forecast, formatCurrency, onOpenBreakdown }: { forecast
  */
 function WhatBillsLeave({ bills, formatCurrency }: { bills: BillWithStatus[]; formatCurrency: (n: number) => string }) {
   const { t, i18n } = useTranslation();
-  const [now] = useState(() => new Date());
+  // The app's one day, as the page's own (`useToday`): at a new month, the new month's bills (R67).
+  const now = useToday();
   const { monthly: salary } = useSalaryIncome(now);
 
   // This month, not the twelve-month average. The pay arriving this month meets

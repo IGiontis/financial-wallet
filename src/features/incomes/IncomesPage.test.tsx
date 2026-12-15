@@ -1,6 +1,6 @@
 import { MemoryRouter } from "react-router-dom";
 import { describe, it, expect, vi, beforeAll, beforeEach, afterAll } from "vitest";
-import { render, screen, within, waitFor } from "@testing-library/react";
+import { act, render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import i18n from "../../i18n";
@@ -214,6 +214,28 @@ describe("the Incomes page", () => {
     expect(screen.getByRole("button", { name: "Ήρθε: Μισθός" })).toBeInTheDocument();
     await waitFor(() => expect(api.saveWorkspaceValue).toHaveBeenCalledWith("u1", "planner-occurrences", { "income:sal:2026-09-30": { state: "waiting" } }), { timeout: 2000 });
     expect(api.createTransaction).not.toHaveBeenCalled();
+  });
+});
+
+// R67: the page reads the app's one day (`useToday`, through `useIncomes`).
+// Left open overnight it counted from the day it was opened; now the lessons,
+// due the 28th, are a day later the next morning.
+describe("the page left open overnight", () => {
+  it("counts the late lessons from the new day", async () => {
+    vi.setSystemTime(new Date(2026, 8, 29, 22)); // 29 September, late evening
+    try {
+      renderPage();
+      const waiting = await screen.findByRole("region", { name: "Περιμένεις" });
+      expect(within(waiting).getByText("αργεί 1 μέρα")).toBeInTheDocument();
+      act(() => {
+        vi.setSystemTime(new Date(2026, 8, 30, 8)); // 30 September, the next morning
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      // 28 → 30 September: two days.
+      expect(within(screen.getByRole("region", { name: "Περιμένεις" })).getByText("αργεί 2 μέρες")).toBeInTheDocument();
+    } finally {
+      vi.setSystemTime(NOW);
+    }
   });
 });
 

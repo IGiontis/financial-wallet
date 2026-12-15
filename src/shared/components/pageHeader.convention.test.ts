@@ -114,11 +114,14 @@ describe("the page's tabs are a dark pill on a track", () => {
     expect(rule(tabs, ".tab.active")).toMatch(/color:\s*var\(--shell-text\)/);
   });
 
-  it("the words stand out, every tab is a thumb high, and none changes width when chosen", () => {
+  // Slimmer since 2026-12-15 (owner: «υπερβολικά ογκώδη … λίγο λιγότερο, όπως στη φωτογραφία»): 32px words of
+  // 13px, and the track's own padding round them keeps the row a thumb high (40px).
+  it("the words stand out, the row is a thumb high, and none changes width when chosen", () => {
     const tab = rule(tabs, ".tab");
-    expect(tab).toMatch(/font-size:\s*var\(--fs-lead\)/);
+    expect(tab).toMatch(/font-size:\s*var\(--fs-text\)/);
     expect(tab).toMatch(/font-weight:\s*600/);
-    expect(tab).toMatch(/min-height:\s*40px/);
+    expect(tab).toMatch(/min-height:\s*32px/);
+    expect(rule(tabs, ".strip")).toMatch(/padding:\s*var\(--space-1\)/);
     expect(rule(tabs, ".tab.active")).not.toMatch(/font-weight|padding/);
   });
 

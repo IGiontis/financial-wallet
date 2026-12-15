@@ -123,3 +123,23 @@ describe("what the picker offers", () => {
     ]);
   });
 });
+
+// R67: the Statistics page's `now` is the app's one reading of the day
+// (`useToday`), taken at its first look — 09:00 here. A stake written at 23:00
+// the same day is still today's, and is counted.
+describe("a record written later today than the day's reading", () => {
+  it("is counted: 09:00 reading, a stake of 5 at 23:00 the same day", () => {
+    const reading = new Date(2026, 9, 13, 9);
+    const late = tx("expense", "bet", 5, new Date(2026, 9, 13, 23), "Stoiximan");
+    const without = twoWay(RECORDS, CATEGORIES, "bet", { from: FROM, now: reading });
+    const withLate = twoWay([...RECORDS, late], CATEGORIES, "bet", { from: FROM, now: reading });
+    expect([withLate.outCount, withLate.out]).toEqual([5, 115]);
+    // A second way: the same as without it, plus the one stake.
+    expect(withLate.out).toBe(without.out + 5);
+    // In October's bucket, where it belongs.
+    expect(withLate.buckets.at(-1)!.outCount).toBe(1);
+    // The next day is still not counted.
+    const tomorrow = tx("expense", "bet", 7, new Date(2026, 9, 14, 0, 0, 1), "Stoiximan");
+    expect(twoWay([...RECORDS, late, tomorrow], CATEGORIES, "bet", { from: FROM, now: reading }).out).toBe(115);
+  });
+});

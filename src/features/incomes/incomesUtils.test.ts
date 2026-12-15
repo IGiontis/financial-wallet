@@ -519,6 +519,19 @@ describe("the salary found in the records", () => {
     const tagged = months.map((t) => ({ ...t, incomeId: "sal" }));
     expect(salarySuggestion(tagged, NOW)).toBeUndefined();
   });
+
+  // R67: the page's `now` is the app's one reading of the day (`useToday`),
+  // taken at its first look — 09:00 here. A pay written at 23:00 the same day
+  // is today's, and counts: without it there is one month, and no pattern.
+  it("counts a pay written later today than the day's reading", () => {
+    const reading = new Date(2026, 8, 30, 9);
+    const two = [tx(1450, d(2026, 8, 31)), tx(1450, new Date(2026, 8, 30, 23))];
+    expect(salarySuggestion(two, reading)).toMatchObject({ pattern: { amount: 1450, occurrences: 2 }, since: "2026-08" });
+    // A second way: the August pay alone is no pattern — it was the 23:00 one that made it.
+    expect(salarySuggestion(two.slice(0, 1), reading)).toBeUndefined();
+    // The next day is still not counted.
+    expect(salarySuggestion([two[0], tx(1450, new Date(2026, 9, 1, 0, 0, 1))], reading)).toBeUndefined();
+  });
 });
 
 // ─── The salary, for the screens that set a month's pay against its costs ────

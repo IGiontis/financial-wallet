@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeAll, beforeEach, afterAll } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterAll, afterEach } from "vitest";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import i18n from "../../i18n";
@@ -131,5 +131,45 @@ describe("the bills popup", () => {
     renderPopup();
     expect(screen.queryByRole("region", { name: /Within/ })).toBeNull();
     expect(screen.getByText("ΔΕΗ")).toBeInTheDocument();
+  });
+});
+
+// R67: the popup counts from the app's one day (`useToday`). Closed, it stays
+// away for that day; with the app left open overnight, the new day asks again,
+// as a new session would — counting from the new day, and still only for what
+// was not put away.
+describe("the app left open overnight", () => {
+  const moveTo = (at: Date) =>
+    act(() => {
+      vi.setSystemTime(at);
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+  afterEach(() => vi.setSystemTime(NOW));
+
+  it("closed on the 28th, stays closed that evening and comes back on the 29th, a day on", async () => {
+    renderPopup();
+    expect(within(screen.getByRole("dialog")).getByRole("region", { name: "Within 5 days" })).toHaveTextContent("Νερόin 2 days · 30 Oct€60.00");
+    await userEvent.click(screen.getAllByRole("button", { name: "Close" }).at(-1)!);
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    moveTo(new Date(2026, 9, 28, 23));
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    moveTo(new Date(2026, 9, 29, 8));
+    const dialog = screen.getByRole("dialog");
+    // One day nearer: the water tomorrow, the electricity a day later still (10th → 29th: 19 days).
+    expect(within(dialog).getByRole("region", { name: "Within 5 days" })).toHaveTextContent("Νερόtomorrow · 30 Oct€60.00");
+    expect(within(dialog).getByRole("region", { name: "To pay now" })).toHaveTextContent("ΔΕΗoverdue 19 days€85.00");
+    expect(29 - 10).toBe(19);
+    // Closing it wrote nothing: what was put away is only what the box said.
+    expect(settings.writes).toEqual([]);
+  });
+
+  it("put away on the 28th, stays away on the 29th — nothing new has come", () => {
+    settings.values = { "tour-seen": true, "bill-alerts-seen": billAlerts(BILLS, NOW).map((a) => a.key) };
+    renderPopup();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    moveTo(new Date(2026, 9, 29, 8));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

@@ -1,6 +1,6 @@
 import { addDays, addMonths, differenceInCalendarDays, endOfMonth, startOfDay, startOfMonth, subMonths } from "date-fns";
 import type { BillPause, Category, CreateTransactionDTO, Transaction } from "../../shared/types/IndexTypes";
-import { firestoreToDate, parseISODay, parseISOMonth, toISODay, toISOMonth } from "../../shared/utils/dates";
+import { endOfDay, firestoreToDate, parseISODay, parseISOMonth, toISODay, toISOMonth } from "../../shared/utils/dates";
 import { categoryAliases, normalizeCategoryName } from "../../shared/utils/categoryNames";
 import { isPausedOn } from "../bills/billsUtils";
 import { AMOUNT_TOLERANCE, EARLY_DAYS, LOOKBACK_DAYS, type OccurrenceOverride } from "../plannerPage/plannerActuals";
@@ -1088,11 +1088,13 @@ export function salarySuggestion(transactions: Transaction[], now: Date, decline
   if (declined.includes(signature)) return undefined;
 
   const earliest = startOfMonth(subMonths(now, 4));
+  // To the end of today, as `detectSalary` counts (R67).
+  const latest = endOfDay(now);
   let since: Date | undefined;
   for (const tx of untagged) {
     if (!isPlainIncome(tx)) continue;
     const date = firestoreToDate(tx.date);
-    if (date < earliest || date > now || !closeTo(Math.abs(tx.amount), pattern.amount)) continue;
+    if (date < earliest || date > latest || !closeTo(Math.abs(tx.amount), pattern.amount)) continue;
     if (!since || date < since) since = date;
   }
   return { pattern, signature, since: toISOMonth(since ?? now) };

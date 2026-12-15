@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import i18n from "../../i18n";
@@ -95,6 +95,21 @@ describe("the statement page", () => {
     open("/statement");
     expect(screen.getByRole("button", { name: "Mar" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Apr" })).toBeDisabled();
+    vi.setSystemTime(NOW);
+  });
+
+  // R67: the page reads the app's one day (`useToday`); left open overnight it
+  // kept the day it was opened on, and the new month stayed out of reach.
+  it("left open overnight into April, April can be tapped", () => {
+    vi.setSystemTime(new Date(2026, 2, 31, 23)); // 31 March, late
+    open("/statement");
+    expect(screen.getByRole("button", { name: "Apr" })).toBeDisabled();
+    act(() => {
+      vi.setSystemTime(new Date(2026, 3, 1, 8)); // 1 April, the next morning
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(screen.getByRole("button", { name: "Apr" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "May" })).toBeDisabled();
     vi.setSystemTime(NOW);
   });
 });

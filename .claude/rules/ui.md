@@ -27,7 +27,9 @@ every difference you can see.
    with near-white words, the same by day and by night, and slides from tab to tab, from page to page too.
    **The words always show**; every tab has an `icon`, drawn only where the whole row fits with them
    (measured). One row: it tightens, then scrolls sideways on the narrowest phone, never wraps, never cuts a
-   word. So keep a tab's word short. Never below tiles or a month bar. Overview
+   word. So keep a tab's word short. Slim: 32px tabs, 13px words (owner, 2026-12-15: «υπερβολικά ογκώδη»).
+   A page that makes something new («Νέα») is not one of the tabs: it stands first, apart, a filled pill in
+   the group's colour (`primary` on the link — R62, owner's «Α»). Never below tiles or a month bar. Overview
    first. Anything that belongs to one tab (tiles, month ‹ ›, charts) lives inside that tab's
    panel. The open tab is kept in the address (`?tab=`). **A section is ONE menu entry and its
    pages are the header's tabs** (owner, 2026-12-04): Συναλλαγές, Έσοδα, Πάγια, Ημερολόγιο use

@@ -10,7 +10,8 @@ import { useWorkspaceSetting } from "../../shared/hooks/useWorkspaceSetting";
 import { TOUR_PARAM, TOUR_SEEN_KEY } from "../tour/tourState";
 import { isDemo } from "../../demo/demoMode";
 import styles from "./css/BillAlertPopup.module.css";
-import { dateFormat } from "../../shared/utils/dates";
+import { dateFormat, sameDay } from "../../shared/utils/dates";
+import { useToday } from "../../shared/hooks/useToday";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -24,6 +25,10 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
  * the popup comes back only for a new one — when it does, it lists every one
  * unpaid, the old ones with it. Switched off for good in the settings.
  *
+ * It counts from the app's one day (`useToday`), and a close holds for that
+ * day: an app left open overnight is asked again on the new day, as a new
+ * session would be — still only for what was not put away (R67).
+ *
  * Putting payments away writes the user document once; it reads nothing.
  *
  * A dialog in the middle of the screen, on a phone as on a desk — at the foot
@@ -34,9 +39,11 @@ export function BillAlertPopup() {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const { format } = useCurrencyConverter();
-  const [now] = useState(() => new Date());
+  const now = useToday();
   const { loaded, enabled, reach, byBill, alerts, seen, setSeen } = useBillAlerts(now);
-  const [closed, setClosed] = useState(false);
+  // The day it was closed on: closed today, it stays away until the day moves.
+  const [closedOn, setClosedOn] = useState<Date | null>(null);
+  const closed = sameDay(closedOn, now);
   const [putAway, setPutAway] = useState(false);
   // After the welcome tour, never over it: on a first visit it is the tour's turn.
   const [tourSeen] = useWorkspaceSetting(TOUR_SEEN_KEY, false);
@@ -59,7 +66,9 @@ export function BillAlertPopup() {
   const close = () => {
     // Only what is listed now: anything put away before and no longer due drops off, so the list never grows.
     if (putAway) setSeen(alerts.map((alert) => alert.key));
-    setClosed(true);
+    setClosedOn(now);
+    // Asked again on a new day, the box starts unticked, as on a new session.
+    setPutAway(false);
   };
   const goTo = (path: string) => {
     close();

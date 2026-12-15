@@ -23,6 +23,8 @@ export interface PageTabLink {
   badgeTone?: "danger" | "warning";
   /** What the count means, read out with the tab's name. */
   badgeLabel?: string;
+  /** A «Νέα» page: drawn first, apart from the track, filled with the group's colour. */
+  primary?: boolean;
 }
 
 interface Common {
@@ -65,8 +67,7 @@ const NEXT_PAGE_MS = 1500;
  * (the transition is the stylesheet's); arriving, or when the row itself
  * changes — the window turned, a word grew, the fonts came — it is simply there.
  *
- * The same pass decides the icons: they stay only if the whole row fits with
- * them (R61, owner's «Α» — «οι λέξεις πάντα, εικονίδιο όπου χωράει»).
+ * The same pass decides the icons: they stay only if the whole row fits with them.
  */
 function usePill(name: string, chosen: string, words: string) {
   const strip = useRef<HTMLElement | null>(null);
@@ -136,11 +137,8 @@ function usePill(name: string, chosen: string, words: string) {
 }
 
 /**
- * The page's tabs — the ONE tab look on every page, at the foot of the header
- * (R61, owner's «Α», 2026-12-14): one rounded track, the chosen tab under a
- * dark pill in the page's menu-group colour, which slides from tab to tab. The
- * words always show; the icons beside them only where the whole row fits with
- * them. One row: on the narrowest phone it scrolls sideways, never wraps.
+ * The page's tabs, the one tab look on every page (DECISIONS [header:tabs]): a
+ * rounded track, a dark pill in the group's colour that slides to the chosen tab.
  *
  * Two kinds, same look and markup:
  * - **State tabs** (`tabs`, `value`, `onChange`, `base`): a real tablist. The
@@ -162,10 +160,11 @@ export function PageTabs<T extends string>(props: StateTabs<T> | LinkTabs) {
   const colour = { "--pill": group ? `var(--shell-${group}-day)` : "var(--shell-mid)", "--pill-edge": group ? `var(--add-group-${group})` : "var(--brand)" } as CSSProperties;
 
   if (props.links) {
-    return (
-      <nav ref={stripRef} className={styles.strip} style={colour} aria-label={props.label} data-tour={props["data-tour"]}>
+    const action = props.links.filter((link) => link.primary);
+    const strip = (
+      <div ref={stripRef} className={styles.strip}>
         <span ref={pillRef} className={styles.pill} aria-hidden hidden />
-        {props.links.map(({ to, label, icon: Icon, badge, badgeTone, badgeLabel }) => (
+        {props.links.filter((link) => !link.primary).map(({ to, label, icon: Icon, badge, badgeTone, badgeLabel }) => (
           <NavLink key={to} to={to} end className={({ isActive }) => `${styles.tab} ${isActive ? styles.active : ""}`} aria-label={badge ? `${label} — ${badgeLabel ?? badge}` : undefined}>
             <Icon className={styles.icon} aria-hidden />
             {label}
@@ -176,6 +175,17 @@ export function PageTabs<T extends string>(props: StateTabs<T> | LinkTabs) {
             )}
           </NavLink>
         ))}
+      </div>
+    );
+    return (
+      <nav className={styles.bar} style={colour} aria-label={props.label} data-tour={props["data-tour"]}>
+        {action.map(({ to, label, icon: Icon }) => (
+          <NavLink key={to} to={to} end className={({ isActive }) => `${styles.action} ${isActive ? styles.actionOn : ""}`}>
+            <Icon className={styles.actionIcon} aria-hidden />
+            {label}
+          </NavLink>
+        ))}
+        {strip}
       </nav>
     );
   }

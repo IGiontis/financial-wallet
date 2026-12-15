@@ -5,6 +5,7 @@ import { toast } from "react-toastify";
 import { Button, FormGroup, Input, Label, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
 import { FiInfo } from "react-icons/fi";
 import { useWorkspaceSetting } from "../../../shared/hooks/useWorkspaceSetting";
+import { useToday } from "../../../shared/hooks/useToday";
 import { ViewSwitch } from "../../../shared/components/ViewSwitch";
 import { FORM_MODAL } from "../../../shared/components/formModal";
 import { useBills } from "../../bills/useBills";
@@ -56,7 +57,8 @@ export default function BillAlertSetting() {
   const [confirming, setConfirming] = useState(false);
 
   // The payments put away that the popup would name today, as it is saved.
-  const [now] = useState(() => new Date());
+  // The app's one day (`useToday`), the one the popup counts from (R67).
+  const now = useToday();
   const { alerts, seen, setSeen } = useBillAlerts(now);
   const hidden = alerts.filter((alert) => seen.includes(alert.key));
   const showAgain = () => {

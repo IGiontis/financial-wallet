@@ -1,6 +1,6 @@
 import { MemoryRouter } from "react-router-dom";
 import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import i18n from "../../i18n";
 import BillsPage from "./BillsPage";
 import { computeBillStatus } from "./billsUtils";
@@ -25,7 +25,7 @@ const monthly = (id: string, name: string, amount: number, dueDay: number): Bill
     OPENED,
   );
 
-const page = vi.hoisted(() => ({ bills: [] as BillWithStatus[], idle: () => ({ mutate: () => {}, mutateAsync: async () => {}, isPending: false }) }));
+const page = vi.hoisted(() => ({ bills: [] as BillWithStatus[], salary: 0, idle: () => ({ mutate: () => {}, mutateAsync: async () => {}, isPending: false }) }));
 
 // The section's tabs in the header have their own test (`SectionTabs.test.tsx`).
 vi.mock("../layout/SectionTabs", () => ({ SectionTabs: () => null }));
@@ -44,7 +44,7 @@ vi.mock("../transactions/hooks/useTransactions", () => ({
   useCategories: () => ({ data: [] }),
   useCreateCategoryScope: () => ({ mutateAsync: vi.fn() }),
 }));
-vi.mock("../incomes/useSalaryIncome", () => ({ useSalaryIncome: () => ({ monthly: 0, thisMonth: undefined, isLoading: false }) }));
+vi.mock("../incomes/useSalaryIncome", () => ({ useSalaryIncome: () => ({ monthly: page.salary, thisMonth: undefined, isLoading: false }) }));
 vi.mock("../../shared/hooks/useCurrencyConverter", () => ({
   useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}`, convert: (n: number) => n, convertToBase: (n: number) => n, baseCurrency: "EUR", displayCurrency: "EUR" }),
 }));
@@ -80,5 +80,26 @@ describe("«Πληρωμές» across a night", () => {
     act(() => document.dispatchEvent(new Event("visibilitychange")));
     // On the 21st: 7.
     expect(rent()).toHaveTextContent("in 7 days");
+  }, 15_000);
+
+  // R67: «what the bills leave» held the day it was opened on, so a page left
+  // open into a new month set the old month's bills against the pay.
+  it("«what the bills leave» turns to the new month with the day", () => {
+    page.salary = 2000;
+    vi.setSystemTime(new Date(2026, 5, 30, 23)); // 30 June, late
+    try {
+      render(<BillsPage view="all" />, { wrapper: MemoryRouter });
+      const band = () => screen.getByRole("img", { name: "What the bills leave" }).parentElement!;
+      expect(within(band()).getByText("Jun 2026")).toBeInTheDocument();
+      act(() => {
+        vi.setSystemTime(new Date(2026, 6, 1, 8)); // 1 July, the next morning
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      expect(within(band()).getByText("Jul 2026")).toBeInTheDocument();
+      expect(within(band()).queryByText("Jun 2026")).toBeNull();
+    } finally {
+      page.salary = 0;
+      vi.setSystemTime(OPENED);
+    }
   }, 15_000);
 });

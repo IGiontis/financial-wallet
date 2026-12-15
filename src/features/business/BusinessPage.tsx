@@ -47,6 +47,7 @@ import calendarStyles from "../calendar/css/CalendarPage.module.css";
 import goalStyles from "../budget/components/css/GoalsWorkbench.module.css";
 import { answerOrLetGo } from "../../shared/utils/pendingRecords";
 import { usePendingRecords } from "../../shared/hooks/usePendingRecords";
+import { useToday } from "../../shared/hooks/useToday";
 
 // «Δουλειά» (item #71): a user's businesses, one «κλείσιμο ημέρας» at a time.
 //
@@ -181,8 +182,12 @@ function BusinessScreen() {
   const [filter, setFilter] = useBusinessFilter(businesses);
   const remove = useDeleteClosing();
   const deleteGuard = useOfflineGuard("delete");
-  const [now] = useState(() => new Date());
-  const [month, setMonth] = useState(() => monthStart(now));
+  // The app's one day (`useToday`): left open overnight, the page moves on with it (R67).
+  // No month picked is the one we are in, so it turns with the calendar.
+  const now = useToday();
+  const [picked, setPicked] = useState<Date | null>(null);
+  const month = useMemo(() => picked ?? monthStart(now), [picked, now]);
+  const setMonth = (next: Date) => setPicked(next.getTime() === monthStart(now).getTime() ? null : next);
   const [tab, setTab] = usePageTab(TABS, "overview", "business:tab");
   const [open, setOpen] = useState<Open>(null);
   const [sheet, setSheet] = useState<Sheet>(null);

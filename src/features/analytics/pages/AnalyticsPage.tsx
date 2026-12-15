@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useMemo, useState, useTransition, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useMemo, useTransition, type ReactNode } from "react";
 import type { IconType } from "react-icons";
 import { FiActivity, FiArrowDownLeft, FiGrid, FiPieChart, FiRepeat, FiTag } from "react-icons/fi";
 import { Alert } from "reactstrap";
@@ -82,6 +82,7 @@ import { PageShell } from "../../../shared/components/PageShell";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { findCategory } from "../../../shared/utils/categories";
 import { dateFormat } from "../../../shared/utils/dates";
+import { useToday } from "../../../shared/hooks/useToday";
 
 // What a card shows before its sheet is opened: the few that matter.
 const CARD_ROWS = 6;
@@ -108,9 +109,13 @@ export function AnalyticsPage() {
   const [range, setRange] = useLocalStorage<AnalyticsRange>("analytics-range", "6m");
   const [isPending, startTransition] = useTransition();
 
-  // One clock reading for the whole visit. A fresh `new Date()` each render
-  // would be a new value every time and invalidate every memo below.
-  const [now] = useState(() => new Date());
+  // The app's one day (`useToday`): the same object between renders, so the
+  // memos below hold, and it moves at midnight — left open overnight, the
+  // page counted up to yesterday (R67). Its time of day is that of the day's
+  // first reading, so nothing here may compare a record's time against it:
+  // the helpers count whole days (`withinRange`), months, or up to the end
+  // of today (`twoWay`, the weeks of `CashFlowCard`).
+  const now = useToday();
 
   const transactionsQuery = useTransactions();
   const { data: transactions = [] } = transactionsQuery;

@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Card, CardBody, Progress } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { useBills } from "../bills/useBills";
 import { useDebts } from "../debts/useDebts";
+import { useToday } from "../../shared/hooks/useToday";
 import { committedMonthly, cushionLasts, cushionMonthly, EMERGENCY_MONTHS, emergencyTarget } from "./cushion";
 
 /**
@@ -18,7 +19,8 @@ export function CushionCard({ available, formatCurrency }: { available: number; 
   const { t, i18n } = useTranslation();
   const { data: bills = [] } = useBills();
   const { data: debts = [] } = useDebts();
-  const [now] = useState(() => new Date());
+  // The app's one day (`useToday`): left open overnight, the bills and instalments move on with it (R67).
+  const now = useToday();
 
   // The goals' months are no part of it — see `cushionMonthly` — so none are passed.
   const committed = useMemo(() => committedMonthly(bills, [], debts, now), [bills, debts, now]);

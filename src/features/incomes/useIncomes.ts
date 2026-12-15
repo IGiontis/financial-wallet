@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { toast } from "react-toastify";
 import { useTranslation } from "react-i18next";
 import { useWorkspace, useWorkspaceMissing, useWorkspaceSetting } from "../../shared/hooks/useWorkspaceSetting";
@@ -24,6 +24,7 @@ import {
   type IncomeStatus,
 } from "./incomesUtils";
 import { useIncomesMigration } from "./useIncomesMigration";
+import { useToday } from "../../shared/hooks/useToday";
 import { answerOrLetGo } from "../../shared/utils/pendingRecords";
 
 /**
@@ -61,13 +62,12 @@ export function useIncomeList() {
  * the user document (`useWorkspaceSetting`), and the records are the
  * transactions list every screen already holds.
  *
- * `now` is held for the visit rather than read on every render: everything
- * below is worked out from it, and a clock that moved between two renders
- * would make every memo below start again.
+ * `now` is the app's one day (`useToday`): steady between renders, so the memos
+ * below hold, and moved on at midnight.
  */
 export function useIncomes(now?: Date) {
-  const [visit] = useState(() => new Date());
-  const today = now ?? visit;
+  const shared = useToday();
+  const today = now ?? shared;
 
   const [, setStored] = useWorkspaceSetting<Income[]>(INCOMES_KEY, []);
   // Until the account's copy arrives the list is this device's cache, which

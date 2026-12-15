@@ -13,6 +13,18 @@ const tx = (categoryId: string, date: Date, extra: Partial<Transaction> = {}): T
 const day = (month: number, date: number) => new Date(2026, month, date);
 
 describe("frequentCategoryIds", () => {
+  // R67: `now` may be the app's one reading of the day (`useToday`), taken at
+  // its first look — 09:00 here. A record written at 23:00 the same day counts.
+  it("counts a record written later today than the day's reading", () => {
+    const reading = new Date(2026, 11, 8, 9);
+    const list = [tx("late", day(11, 1)), tx("late", new Date(2026, 11, 8, 23))];
+    expect(frequentCategoryIds(list, "expense", reading)).toEqual(["late"]);
+    // A second way: the 1 December one alone is once, not enough.
+    expect(frequentCategoryIds(list.slice(0, 1), "expense", reading)).toEqual([]);
+    // Tomorrow's is still out.
+    expect(frequentCategoryIds([list[0], tx("late", new Date(2026, 11, 9, 0, 0, 1))], "expense", reading)).toEqual([]);
+  });
+
   it("the owner's numbers", () => {
     expect(FREQUENT).toEqual({ months: 3, min: 2, max: 6 });
   });

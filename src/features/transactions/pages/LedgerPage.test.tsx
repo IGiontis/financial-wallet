@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from "vitest";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import i18n from "../../../i18n";
@@ -169,5 +169,58 @@ describe("the ledger page", () => {
 
     await userEvent.click(within(kinds).getByRole("button", { name: "All" }));
     expect(screen.getByText("Groceries")).toBeInTheDocument();
+  });
+});
+
+// R67: the page reads the app's one day (`useToday`). Left open overnight it
+// counted from the day it was opened; now it moves on with the day, and to the
+// new month when it was showing this one — a month picked stays.
+describe("the ledger left open overnight", () => {
+  const moveTo = (at: Date) =>
+    act(() => {
+      vi.setSystemTime(at);
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+  const perDay = () => screen.getByText("Spent per day").nextElementSibling;
+  const renderPage = () =>
+    render(
+      <MemoryRouter>
+        <LedgerPage />
+      </MemoryRouter>,
+    );
+  afterEach(() => vi.setSystemTime(NOW));
+
+  it("divides the month's spending by one more day the next morning", () => {
+    renderPage();
+    // Out: groceries 50 + gift 30 = 80, over the 26 days of October so far.
+    expect(perDay()).toHaveTextContent("€3.08");
+    moveTo(new Date(2026, 9, 27, 7));
+    // The same 80 over 27 days.
+    expect(perDay()).toHaveTextContent("€2.96");
+    expect([Math.round((80 / 26) * 100) / 100, Math.round((80 / 27) * 100) / 100]).toEqual([3.08, 2.96]);
+  });
+
+  it("turns to the new month at midnight when it was showing this one, and stays on a month picked", async () => {
+    vi.setSystemTime(new Date(2026, 9, 31, 23));
+    const { unmount } = renderPage();
+    expect(screen.getByText("October 2026")).toBeInTheDocument();
+    moveTo(new Date(2026, 10, 1, 8));
+    expect(screen.getByText("November 2026")).toBeInTheDocument();
+    // Nothing in November yet: October's records are not in it.
+    expect(screen.queryByText("Groceries")).toBeNull();
+    unmount();
+
+    vi.setSystemTime(new Date(2026, 9, 31, 23));
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "Prev" }));
+    expect(screen.getByText("September 2026")).toBeInTheDocument();
+    moveTo(new Date(2026, 10, 1, 8));
+    expect(screen.getByText("September 2026")).toBeInTheDocument();
+    // Two steps on from September is November, this month: ‹ › reaches it and stops there.
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByText("October 2026")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByText("November 2026")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
   });
 });

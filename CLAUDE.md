@@ -100,6 +100,10 @@ only when the same brief has been written three times.
   of removed code, dead routes/redirects no one needs, stale docs lines. Grep for every import
   and use before deleting; never delete what something else still uses.
 - Only the code your change touched or orphaned — no unrelated sweeping refactors.
+- **Comments: current, short, only where needed** (owner, 2026-12-15): a comment says what the code
+  does now and why, when the code alone does not show it — one or two lines. No history («used to…»,
+  «before R59…»), no restating the code, no owner quotes (those live in DECISIONS.md). In every file
+  you touch, fix or delete the comments that are stale, long or no longer true.
 - List what you removed in the report.
 
 ## Working with agents

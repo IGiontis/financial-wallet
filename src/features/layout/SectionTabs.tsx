@@ -30,7 +30,7 @@ export function SectionTabs({ section }: { section: Section }) {
       label: t("nav.transactions"),
       links: [
         // Short: the title above already says «Συναλλαγές», and the full names did not fit a phone (R61).
-        { to: "/transactions/new", label: t("nav.tabNewTransaction"), icon: FiPlusCircle },
+        { to: "/transactions/new", label: t("nav.tabNewTransaction"), icon: FiPlusCircle, primary: true },
         { to: "/transactions", label: t("nav.tabAllTransactions"), icon: FiList },
         { to: "/transactions/ledger", label: t("nav.tabLedger"), icon: FiBook },
       ],

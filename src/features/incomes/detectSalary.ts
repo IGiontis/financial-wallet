@@ -1,6 +1,6 @@
 import { startOfMonth, subMonths } from "date-fns";
 import type { Transaction } from "../../shared/types/IndexTypes";
-import { firestoreToDate } from "../../shared/utils/dates";
+import { endOfDay, firestoreToDate } from "../../shared/utils/dates";
 import { isEarning } from "../../shared/utils/moneyModel";
 
 // The salary as the records suggest it — never as the plan uses it.
@@ -39,11 +39,14 @@ const median = (values: number[]): number => {
  */
 export function detectSalary(transactions: Transaction[], now: Date = new Date(), lookbackMonths = 4): SalaryPattern | undefined {
   const earliest = startOfMonth(subMonths(now, lookbackMonths));
+  // To the end of today: `now` may be the app's one reading of the day
+  // (`useToday`), and a pay written later today is still today's (R67).
+  const latest = endOfDay(now);
 
   const biggestPerMonth = new Map<string, { amount: number; day: number }>();
   for (const tx of transactions.filter(isEarning)) {
     const date = firestoreToDate(tx.date);
-    if (date < earliest || date > now) continue;
+    if (date < earliest || date > latest) continue;
 
     const key = `${date.getFullYear()}-${date.getMonth()}`;
     const amount = Math.abs(tx.amount);

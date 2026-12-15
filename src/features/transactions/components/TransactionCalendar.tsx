@@ -5,6 +5,7 @@ import { DateField } from "../../../shared/components/DateField";
 import type { Transaction } from "../../../shared/types/IndexTypes";
 import { firestoreToDate, parseISODay, toISODay, dateFormat, sameDay, startOfDay, formatDay, formatMonthName, formatMonthYear } from "../../../shared/utils/dates";
 import { localeUpperCase } from "../../../shared/utils/upperCase";
+import { useToday } from "../../../shared/hooks/useToday";
 import { FiCalendar, FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { matchPreset, presetRange, rangeMonth, stepMonth, type DateRange, type RangePreset } from "../dateRanges";
 import styles from "./css/MobileDateFilter.module.css";
@@ -345,7 +346,8 @@ export function MobileCalendar(props: CalendarProps & { onRangeChange: (range: D
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
   const [expanded, setExpanded] = useState(false);
-  const [now] = useState(() => new Date());
+  // The app's one day (`useToday`): the chips and the month ‹ › move on at midnight (R67).
+  const now = useToday();
   const range: DateRange = { from: props.fromDate, to: props.toDate };
   const chosen = matchPreset(range, now);
   const month = rangeMonth(range, now);

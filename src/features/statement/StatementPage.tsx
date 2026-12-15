@@ -24,6 +24,7 @@ import { useAccessState } from "../../shared/hooks/useHasAccess";
 import { useWorkspaceMissing } from "../../shared/hooks/useWorkspaceSetting";
 import { PageShell } from "../../shared/components/PageShell";
 import { PageHeader } from "../../shared/components/PageHeader";
+import { useToday } from "../../shared/hooks/useToday";
 import { settingsTabPath } from "../settings/settingsTabs";
 import styles from "./css/Statement.module.css";
 import { findCategory } from "../../shared/utils/categories";
@@ -113,7 +114,9 @@ export function StatementPage({ kind = "personal" }: { kind?: "personal" | "busi
   const [businessId, setBusinessId] = useBusinessFilter(businesses);
   const chosen = businessOf(businesses, businessId);
 
-  const [now] = useState(() => new Date());
+  // The app's one day (`useToday`): left open overnight, this year, the months
+  // that can be picked and the printed date move on with it (R67).
+  const now = useToday();
   const years = useMemo(() => (isBusiness ? yearsWithClosings(entries, now) : yearsWithRecords(transactions, now)), [isBusiness, entries, transactions, now]);
   // The period the address asks for; without one, this year whole (or the
   // newest year with records, before any this year).
