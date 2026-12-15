@@ -51,6 +51,17 @@
   }
 }
 
+/* A narrow phone: the room between the controls gives way, so the title keeps to one line. */
+@media (max-width: 399.98px) {
+  .title {
+    margin-left: var(--space-1);
+  }
+
+  .rightContent {
+    gap: var(--space-0);
+  }
+}
+
 .rightContent {
   display: flex;
   align-items: center;

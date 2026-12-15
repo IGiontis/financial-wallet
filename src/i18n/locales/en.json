@@ -163,7 +163,7 @@
     "profilePending": "Your account is not fully set up yet (no connection). We will try again next time you open the app; until then settings may not save."
   },
   "overview": {
-    "title": "Financial Overview",
+    "title": "Overview",
     "totalIncome": "Total income",
     "totalExpenses": "Total expenses",
     "netIncome": "Net income",
@@ -1849,7 +1849,7 @@
     "partsFillRule": "The goal's money fills each part's «from» first, in the order they are written; whatever is over then goes up to each «to», again in order."
   },
   "planner": {
-    "title": "Will I make it?",
+    "title": "Planner",
     "verdictOk": "You never go below zero",
     "verdictTight": "You go below zero, then come back",
     "verdictShort": "You end below zero",

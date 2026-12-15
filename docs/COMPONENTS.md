@@ -71,6 +71,9 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   `PageHeader` draws its `title` there — plain words in the shell's lettering after a breathing «live» dot in the group's `--nav-group-*`, no icon — and keeps its `h1` visually hidden
   for screen readers. `TopbarTitleSlot` (context) is the bar's place, set by
   `MainLayout`; absent in the demo (its bar is full) and outside the layout, where the title stays in the band.
+  With it, `PageHeader` draws a slim band (R73): the page's icon (`pageIconFor`, a mark) and the subtitle left; right
+  the add as a «Νέα» pill (`addLabel`/`onAdd`; `addInTabs` when the tabs already hold «Νέα» — Transactions), then
+  `actions`/back and the tabs. On a phone only the tabs; no tabs → no band there.
 - `src/shared/components/PageTabs.tsx` — THE page tabs, the one tab look on every page, always inside `PageHeader`
   (R61, owner's «Α», 2026-12-14): one rounded track, a dark pill in the page's menu-group colour
   (`--shell-<group>-day`, found from the address; the app's own shell where there is none) that slides to the

@@ -67,6 +67,87 @@
   margin-bottom: 0;
 }
 
+/* Signed in (R73): the title is in the top bar, so the band is a slim one — the same full-bleed surface
+   and hairline as `.header`, less tall: the small «+» and the short description left, the tabs right. On a
+   phone only the tabs; a page without tabs has no band there. */
+.slim {
+  --band-pad-x: var(--page-bleed-x, var(--space-3));
+
+  container-type: inline-size;
+
+  display: flex;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin: calc(-1 * var(--page-bleed-top, 0px)) calc(-1 * var(--page-bleed-x, 0px)) var(--space-4);
+  padding: var(--space-3) var(--band-pad-x);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.slimStart {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* The page's icon, not a button: soft in its group's colour, as the menu draws it. */
+.slimIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--g) 14%, var(--surface));
+  color: var(--g);
+  font-size: var(--fs-body);
+}
+
+.slimText {
+  min-width: 0;
+}
+
+/* A band too narrow for the description beside the add and the tabs (a small laptop with the menu open):
+   the icon stays, the words go, rather than wrap to three lines. */
+@container (max-width: 47.99rem) {
+  .slimText {
+    display: none;
+  }
+}
+
+/* The tabs take their own width first; the description wraps before they are squeezed. */
+.slimEnd {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 575.98px) {
+  .slimStart {
+    display: none;
+  }
+
+  /* The floating «+» adds on a phone. */
+  .slimAdd {
+    display: none;
+  }
+
+  .slimEnd,
+  .slimEnd > :last-child {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .slim.slimNoTabs {
+    display: none;
+  }
+}
+
 /* The way back on a record page sits with the actions; its words never wrap
    onto two lines inside the button. */
 .back {
@@ -84,6 +165,14 @@
   font-weight: 600;
   line-height: 1.2;
   overflow-wrap: anywhere;
+}
+
+/* A narrow phone: a size smaller, so «Τράπεζες & μετρητά» keeps to one line beside the controls. */
+@media (max-width: 399.98px) {
+  .barTitle {
+    gap: var(--space-1);
+    font-size: var(--fs-lead);
+  }
 }
 
 @media (min-width: 768px) {

@@ -20,8 +20,10 @@ every difference you can see.
 1. `PageShell` → the header: **`PageHeader`**, a full-bleed BAND — the square «+»
    (`AddButton`, icon only) pinned LEFT, then the `h1.h5` title and the one-line subtitle,
    actions right. **Signed in, the title is drawn in the top bar** (R72, owner's «Α», 2026-12-15 — plain words
-   after a «live» dot, no icon, no pill) and the band keeps «+», subtitle, actions and tabs; the demo keeps the
-   title in the band. A page never draws a title of its own in the bar — `PageHeader` does it. Never a text button («+ Κάτι») above or below the title, and never a gap,
+   after a «live» dot, no icon, no pill) and **the band is a slim one** (R73): the page's icon (a mark, not a button) and its short
+   description left; right, the page's add as a «Νέα» pill (`PageTabs`' `.action` look, its own words) and the tabs.
+   On a phone only the tabs (the floating «+» adds); a page without tabs has no band there. Titles in the bar are
+   the menu's names («Επισκόπηση», «Προγραμματισμός»). The demo keeps the full band with its title. A page never draws a title of its own in the bar — `PageHeader` does it. Never a text button («+ Κάτι») above or below the title, and never a gap,
    a radius or a card edge around the band (rule 8).
 2. **Page tabs are a dark PILL on a rounded track, at the band's foot** (owner's «Α», 2026-12-14, R61 —
    «pills tabs στα header με σκούρο χρώμα το active και animation») — `PageTabs` inside `PageHeader`, the

@@ -742,6 +742,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
         title={t(tab === "calendar" ? "nav.transactionsCalendar" : "transactions.title")}
         subtitle={t(tab === "calendar" ? "transactions.calendarSubtitle" : "transactions.subtitle")}
         addLabel={t("transactions.addTransaction")}
+        addInTabs
         onAdd={() => setShowAddModal(true)}
       >
         {/* The section's pages are the header's tabs (owner, 2026-12-04). */}

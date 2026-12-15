@@ -1,12 +1,13 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Link, useInRouterContext, useLocation } from "react-router-dom";
 import { pageGroupFor, pageIconFor } from "../utils/pageIcons";
 import { useDataReady } from "../hooks/useDataReady";
-import { FiChevronLeft } from "react-icons/fi";
+import { FiChevronLeft, FiPlusCircle } from "react-icons/fi";
 import { useTranslation } from "react-i18next";
 import { AddButton } from "./AddButton";
 import { TopbarTitle, useTopbarTitle } from "./TopbarTitle";
 import styles from "../css/PageHeader.module.css";
+import tabStyles from "../css/PageTabs.module.css";
 
 export interface PageHeaderProps {
   /** The page's name — the `h1`. It wraps; it is never cut short. */
@@ -36,6 +37,8 @@ export interface PageHeaderProps {
    */
   children?: ReactNode;
   className?: string;
+  /** The tabs already hold the page's «Νέα» (Transactions): no add button of the band's own. */
+  addInTabs?: boolean;
 }
 
 /**
@@ -56,21 +59,46 @@ export interface PageHeaderProps {
  * out of the band.
  */
 /** The square «+» wearing the icon of the section it is in (R18) and its menu group's colour (owner's «Β», 2026-12-10): found from the address, as the menu finds it. */
-function PageAddButton({ label, onClick, disabled }: { label: string; onClick: () => void; disabled?: boolean }) {
+function PageAddButton({ label, onClick, disabled, small }: { label: string; onClick: () => void; disabled?: boolean; small?: boolean }) {
   // Shut until the account's data has come (R51): nothing to add to yet.
   const ready = useDataReady();
-  const props = { label, onClick, disabled: disabled || !ready };
+  const props = { label, onClick, disabled: disabled || !ready, small };
   return useInRouterContext() ? <RoutedAddButton {...props} /> : <AddButton {...props} />;
 }
 
-function RoutedAddButton(props: { label: string; onClick: () => void; disabled?: boolean }) {
+/** The slim band's add (R73): the «Νέα» pill of the tabs, in the page's group colour, with the page's own words. */
+function PageAddPill({ label, onClick, disabled }: { label: string; onClick: () => void; disabled?: boolean }) {
+  const ready = useDataReady();
+  const group = pageGroupFor(useLocation().pathname);
+  return (
+    <button type="button" className={`${tabStyles.action} ${styles.slimAdd}`} style={{ "--pill-edge": group ? `var(--add-group-${group})` : "var(--brand)" } as CSSProperties} onClick={onClick} disabled={disabled || !ready}>
+      <FiPlusCircle className={tabStyles.actionIcon} aria-hidden />
+      {label}
+    </button>
+  );
+}
+
+/** The page's icon, still — what the band is about, beside its description (R73). */
+function PageIcon() {
+  const { pathname } = useLocation();
+  const Icon = pageIconFor(pathname);
+  const group = pageGroupFor(pathname);
+  if (!Icon) return null;
+  return (
+    <span className={styles.slimIcon} style={{ "--g": group ? `var(--add-group-${group})` : "var(--brand)" } as CSSProperties} aria-hidden>
+      <Icon />
+    </span>
+  );
+}
+
+function RoutedAddButton(props: { label: string; onClick: () => void; disabled?: boolean; small?: boolean }) {
   const { pathname } = useLocation();
   return <AddButton {...props} icon={pageIconFor(pathname)} group={pageGroupFor(pathname)} />;
 }
 
-export function PageHeader({ title, subtitle, addLabel, onAdd, addDisabled, actions, backTo, backLabel, children, className = "" }: PageHeaderProps) {
+export function PageHeader({ title, subtitle, addLabel, onAdd, addDisabled, actions, backTo, backLabel, children, className = "", addInTabs = false }: PageHeaderProps) {
   const { t } = useTranslation();
-  // Signed in, the title is drawn in the top bar; the h1 stays here for screen readers.
+  // Signed in, the title is drawn in the top bar; the h1 stays on the page for screen readers.
   const inBar = useTopbarTitle();
   const back = backTo ? (
     <Link to={backTo} className={`btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1 flex-shrink-0 text-nowrap ${styles.back}`}>
@@ -78,12 +106,38 @@ export function PageHeader({ title, subtitle, addLabel, onAdd, addDisabled, acti
     </Link>
   ) : null;
 
+  // Signed in (R73): the title is in the top bar, and the band is a slim one — the page's icon and its
+  // short description left; right, the page's add (a «Νέα» pill) and the tabs. On a phone only the tabs
+  // (the floating «+» adds); a page without them has no band there.
+  if (inBar) {
+    const add = onAdd && addLabel && !addInTabs ? <PageAddPill label={addLabel} onClick={onAdd} disabled={addDisabled} /> : null;
+    const end = add || children || actions || back;
+    return (
+      <section className={`${styles.slim} ${children || actions || back ? "" : styles.slimNoTabs} ${className}`}>
+        <h1 className="visually-hidden">{title}</h1>
+        <div className={styles.slimStart}>
+          <PageIcon />
+          {subtitle && <p className={`small text-body-secondary mb-0 ${styles.slimText}`}>{subtitle}</p>}
+        </div>
+        {end && (
+          <div className={styles.slimEnd}>
+            {add}
+            {actions}
+            {back}
+            {children}
+          </div>
+        )}
+        <TopbarTitle title={title} />
+      </section>
+    );
+  }
+
   return (
     <section className={`${styles.header} ${className}`}>
       <div className={styles.top}>
         {onAdd && addLabel && <PageAddButton label={addLabel} onClick={onAdd} disabled={addDisabled} />}
         <div className={styles.text}>
-          <h1 className={inBar ? "visually-hidden" : "h5 fw-semibold text-body-emphasis mb-0"}>{title}</h1>
+          <h1 className="h5 fw-semibold text-body-emphasis mb-0">{title}</h1>
           {subtitle && <p className="small text-body-secondary mb-0">{subtitle}</p>}
         </div>
         {(actions || back) && (
@@ -94,7 +148,6 @@ export function PageHeader({ title, subtitle, addLabel, onAdd, addDisabled, acti
         )}
       </div>
       {children && <div className={styles.controls}>{children}</div>}
-      {inBar && <TopbarTitle title={title} />}
     </section>
   );
 }

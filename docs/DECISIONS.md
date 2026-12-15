@@ -306,8 +306,17 @@ this file disagree, ask him — one of them is a bug.
   όταν είναι connected … εκεί πάνω να είναι ο τίτλος της σελίδας … θα βοηθήσει και στο κινητό»; picked «Α» of three,
   «στο κινητό χωρίς το icon γιατί θα μπερδεύει», then «καθόλου το icon»). The bar shows the title as plain words (a soft pill was
   tried and dropped the same day: «τελικά θέλω σκέτο απλό text με την κουκκίδα») after a dot in the group's colour
-  that breathes («σαν να είναι live»); the band below keeps «+», the subtitle, actions and tabs — one
-  line less on every page.
+  that breathes («σαν να είναι live»); **and there is no band below it** (R73, 2026-12-15: «να αφαιρέσουμε από κάθε σελίδα το
+  εσωτερικό header άσπρο … ώστε να σηκωθούν πιο ψηλά»). Built first as «Α» of three (tabs left, the square «+» right,
+  no description) and changed the same day: «δεν μου αρέσει δεξιά το πεταμένο κουμπί … μια ελαφριά περιγραφή αριστερά
+  και δεξιά να είναι πάντα τα tabs». Then, the same day: «να μείνει και το άσπρο αλλά με λιγότερο ύψος, και αριστερά να έχει ένα
+  μικρό icon με μια σύντομη περιγραφή και απέναντι στα δεξιά να είναι τα tabs· στο κινητό φεύγει η περιγραφή και το
+  icon και παραμένουν μόνο τα tabs», and «αντί να είναι clickable το icon, πάντα δεξιά να έχει ένα κουμπί add new …
+  όπως κάναμε στις συναλλαγές». So: a slim band — the page's icon (not a button) and its description left; right the
+  add as a «Νέα» pill and the tabs; on a phone only the tabs. The Overview's date and clock are its description («το
+  ρολόι να μείνει»). **The bar's title is the menu's name** («Επισκόπηση», not «Οικονομική επισκόπηση»;
+  «Προγραμματισμός», not «Θα τα βγάλω πέρα;» — «μερικές κεφαλίδες λένε κάτι άλλο αντί για το όνομα»), a size smaller on
+  a narrow phone so «Τράπεζες & μετρητά» fits one line.
   **The demo keeps the title in the band** («στο demo μην τα βάλεις εκεί πάνω, δεν έχουμε χώρο»). Rejected: Β the tabs
   up in the bar too on a desktop, Γ a large title that moves up into the bar on scroll.
 - **[summary:bills-incomes] «Σύνοψη» in Πάγια and Έσοδα is three answers** (owner, 2026-12-14, R57: «έχουμε πάρα πολλές
