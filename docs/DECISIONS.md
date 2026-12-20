@@ -183,7 +183,8 @@ this file disagree, ask him — one of them is a bug.
   docs), a second pass deletes only what is proven stale and reports what it is unsure of. A test
   (`docs.stale.test.ts`) keeps a list of retired terms (`AddHeader`, `wash-*`, `stepNow` …) and fails if
   one reappears in a doc. *Don't:* keep a superseded sentence «for context».
-- **THE VISUAL UPGRADE — decided 2026-11-24..26, NOT YET BUILT** (the owner handed the decisions to
+- **THE VISUAL UPGRADE — decided 2026-11-24..26; the kit sheet APPROVED whole 2026-12-20 (R20: «συμφωνώ σε όλα, απλά
+  κάν' το σωστά και οργανωμένα»), building from R21** (the owner handed the decisions to
   me, as a senior engineer with a web-design background; he judged the app «design του 2015»: 6px
   corners, hairline borders, no elevation, no entrance motion, charts from two libraries, pages
   drawn before the agents and the md files existed). The decisions:
@@ -199,7 +200,7 @@ this file disagree, ask him — one of them is a bug.
      hairline (a shadow alone vanishes in sunlight). Dark: no drop shadow at rest — the surface
      steps LIGHTER (`--surface` → `--surface-raised`) plus a hairline; shadow only on overlays.
   4. **Shape:** card 16px · tile 14 · button 12 (not pill) · input 12 · chip/segment pill · modal 20 ·
-     hero 24. Proposals to be confirmed on the kit sheet, then frozen in `shape.css`.
+     hero 24 — approved on the kit sheet (2026-12-20), to be frozen in `shape.css` (R21.1).
   5. **One shared tile** — `StatTile`: icon chip (tone scale) + label + big tabular figure + delta
      (icon + sign + word, never colour alone, ui.md 14) + optional sparkline. One `HeroCard`
      per page, gradient dark top-left → light bottom-right, in BOTH colourways (the gold one too).
@@ -224,6 +225,10 @@ this file disagree, ask him — one of them is a bug.
       colourways × 2 modes × phone/desktop (it IS the mockup he approves), plus «design-lint» tests
       in the style of `typeScale.test.ts` that fail on a raw radius, an ad-hoc `box-shadow` or an
       ad-hoc `transition` in any module CSS.
+  **The approved sheet** (2026-12-20): `kit.local/index.html` — git-ignored, served by the dev server; its ten
+  sections are what P1–P2 build: elevation 0–3, the radii, buttons by intent with sizes and busy, one control height,
+  the select with search (R68), StatTile + one hero, the chart look, flat long lists, dialogs/toasts/status, and nothing
+  stretched on a wide screen (R69).
   **Order:** (P0) the kit sheet — the ONE visual he approves before anything rolls out · (P1)
   tokens + base pieces (cards, buttons, inputs, tabs, chips, modals) · (P2) `StatTile`, `HeroCard`,
   `ChartKit` + the ECharts migration + motion · (P3) pages in rounds — Overview, Statistics (it
