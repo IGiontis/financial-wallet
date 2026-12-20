@@ -274,7 +274,7 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
               <>
                 <SkeletonCard className="mb-3">
                   <SkeletonHeading width="50%" />
-                  <Skeleton height={10} style={{ borderRadius: 5 }} />
+                  <Skeleton height={10} style={{ borderRadius: "var(--radius-pill)" }} />
                 </SkeletonCard>
                 <SkeletonCard className="mb-3">
                   <SkeletonHeading width="45%" />
@@ -284,7 +284,7 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
             )}
             {showList && (
               <div className="d-flex justify-content-end mb-3">
-                <Skeleton height={34} width={220} style={{ borderRadius: "var(--border-radius-md)" }} />
+                <Skeleton height={34} width={220} style={{ borderRadius: "var(--radius-choice)" }} />
               </div>
             )}
             {page !== "overview" && (

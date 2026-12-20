@@ -507,7 +507,7 @@ export function OverviewTabSkeleton({ tab }: { tab: "today" | "month" | "positio
     return (
       <div aria-busy>
         <div className="d-flex justify-content-end mb-3">
-          <Skeleton height={32} width={280} style={{ maxWidth: "100%", borderRadius: "var(--border-radius-md)" }} />
+          <Skeleton height={32} width={280} style={{ maxWidth: "100%", borderRadius: "var(--radius-choice)" }} />
         </div>
         <div className={styles.bento}>
           {Array.from({ length: 6 }, (_, i) => (
@@ -519,7 +519,7 @@ export function OverviewTabSkeleton({ tab }: { tab: "today" | "month" | "positio
             </Card>
           ))}
         </div>
-        <div className="mt-3">{panel("chart", <Skeleton height={280} style={{ borderRadius: "var(--border-radius-md)" }} />)}</div>
+        <div className="mt-3">{panel("chart", <Skeleton height={280} style={{ borderRadius: "var(--radius-tile)" }} />)}</div>
       </div>
     );
   const panels: Record<"today" | "month" | "position", ReactNode[]> = {
@@ -540,7 +540,7 @@ export function OverviewTabSkeleton({ tab }: { tab: "today" | "month" | "positio
         </>,
       ),
     ],
-    position: [panel("position", <Skeleton height={220} style={{ borderRadius: "var(--border-radius-md)" }} />), panel("goals", <SkeletonRows count={3} icon={false} />)],
+    position: [panel("position", <Skeleton height={220} style={{ borderRadius: "var(--radius-tile)" }} />), panel("goals", <SkeletonRows count={3} icon={false} />)],
   };
   return (
     <div className={styles.stack} aria-busy>

@@ -46,7 +46,7 @@ interface BillDetailModalProps {
  * e.g. "avg" when a variable bill's amount is a forecast, not a fixed figure. */
 function Fact({ label, value, accent, sub }: { label: string; value: string; accent?: string; sub?: string }) {
   return (
-    <div className="p-2" style={{ background: "var(--color-background-secondary)", borderRadius: "var(--border-radius-md)" }}>
+    <div className="p-2" style={{ background: "var(--color-background-secondary)", borderRadius: "var(--radius-tile)" }}>
       <div className="text-uppercase text-body-secondary" style={{ fontSize: "var(--fs-caption)", fontWeight: 600, letterSpacing: "0.05em" }}>
         {label}
       </div>
@@ -227,7 +227,7 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
         <div
           className="p-3 mb-3"
           style={{
-            borderRadius: "var(--border-radius-md)",
+            borderRadius: "var(--radius-card)",
             background: `color-mix(in srgb, var(${tone}) 10%, transparent)`,
             border: `1px solid color-mix(in srgb, var(${tone}) 30%, transparent)`,
           }}
@@ -279,7 +279,7 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
             It used to show time-elapsed as money-already-saved, which was an
             invented figure. */}
         {fund && !paid && (
-          <div className="p-3 mb-3" style={{ borderRadius: "var(--border-radius-md)", background: "var(--color-background-secondary)" }}>
+          <div className="p-3 mb-3" style={{ borderRadius: "var(--radius-card)", background: "var(--color-background-secondary)" }}>
             <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
               <span className="fw-semibold" style={{ fontSize: "var(--fs-text)" }}>
                 🐷 {t("bills.setAsideTitle")}
@@ -290,8 +290,8 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
             </div>
 
             {/* Time left, not money put by — and labelled as such. */}
-            <div style={{ height: 6, borderRadius: 3, background: "var(--color-border-tertiary)", overflow: "hidden" }}>
-              <div style={{ height: "100%", width: `${Math.round(fund.elapsed * 100)}%`, background: "var(--color-goal)", borderRadius: 3, transition: "width 0.3s ease" }} />
+            <div style={{ height: 6, borderRadius: "var(--radius-pill)", background: "var(--color-border-tertiary)", overflow: "hidden" }}>
+              <div style={{ height: "100%", width: `${Math.round(fund.elapsed * 100)}%`, background: "var(--color-goal)", borderRadius: "var(--radius-mark)", transition: "width 0.3s ease" }} />
             </div>
 
             <div className="text-body-secondary mt-2" style={{ fontSize: "var(--fs-small)" }}>

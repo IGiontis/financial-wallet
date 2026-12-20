@@ -65,7 +65,7 @@
   display: flex;
   margin-top: 16px;
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--border-radius-md);
+  border-radius: var(--radius-tile);
   background: color-mix(in srgb, var(--color-text-primary) 3%, transparent);
 }
 

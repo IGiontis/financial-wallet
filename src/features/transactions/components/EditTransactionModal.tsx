@@ -510,7 +510,7 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
             {/* ── Fuel toggle ── not on a covered expense: it would set the amount. */}
             {isFuelCategory && !covered && (
               <div
-                style={{ marginTop: 12, padding: "10px 14px", background: "color-mix(in srgb, var(--bs-primary) 6%, var(--color-surface))", borderRadius: "var(--border-radius-md)", border: "1px solid color-mix(in srgb, var(--bs-primary) 25%, transparent)", display: "flex", alignItems: "center", justifyContent: "space-between", cursor: "pointer", userSelect: "none" }}
+                style={{ marginTop: 12, padding: "10px 14px", background: "color-mix(in srgb, var(--bs-primary) 6%, var(--color-surface))", borderRadius: "var(--radius-card)", border: "1px solid color-mix(in srgb, var(--bs-primary) 25%, transparent)", display: "flex", alignItems: "center", justifyContent: "space-between", cursor: "pointer", userSelect: "none" }}
                 onClick={() => {
                   const next = !formik.values.showFuelDetails;
                   formik.setFieldValue("showFuelDetails", next);
@@ -530,8 +530,8 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
                     {formik.values.showFuelDetails ? t("transactions.fuelHint") : t("transactions.fuelHintOff")}
                   </p>
                 </div>
-                <div style={{ width: 40, height: 22, borderRadius: 11, background: formik.values.showFuelDetails ? "var(--bs-primary)" : "var(--color-border-primary)", position: "relative", flexShrink: 0, transition: "background 0.2s" }}>
-                  <div style={{ position: "absolute", top: 3, left: formik.values.showFuelDetails ? 21 : 3, width: 16, height: 16, borderRadius: "50%", background: "var(--color-surface)", transition: "left 0.2s", boxShadow: "var(--shadow-sm)" }} />
+                <div style={{ width: 40, height: 22, borderRadius: "var(--radius-pill)", background: formik.values.showFuelDetails ? "var(--bs-primary)" : "var(--color-border-primary)", position: "relative", flexShrink: 0, transition: "background 0.2s" }}>
+                  <div style={{ position: "absolute", top: 3, left: formik.values.showFuelDetails ? 21 : 3, width: 16, height: 16, borderRadius: "var(--radius-round)", background: "var(--color-surface)", transition: "left 0.2s", boxShadow: "var(--shadow-sm)" }} />
                 </div>
               </div>
             )}

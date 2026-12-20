@@ -80,8 +80,8 @@ export default function CalendarPage() {
         {views}
         <div aria-busy>
           {/* The month bar, then the grid of days (or the timeline's list). */}
-          <Skeleton height={40} className="mb-3" style={{ borderRadius: "var(--border-radius-md)" }} />
-          <Skeleton height={calendarView === "timeline" ? 320 : 420} style={{ borderRadius: "var(--border-radius-lg)" }} />
+          <Skeleton height={40} className="mb-3" style={{ borderRadius: "var(--radius-button)" }} />
+          <Skeleton height={calendarView === "timeline" ? 320 : 420} style={{ borderRadius: "var(--radius-card)" }} />
         </div>
       </PageShell>
     );

@@ -19,7 +19,7 @@
   width: 2.25rem;
   height: 2.25rem;
   border: 1px solid var(--border-soft);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-button);
   background: var(--surface);
   color: var(--text);
 }

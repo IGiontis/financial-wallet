@@ -2,7 +2,9 @@ import { Card, CardBody, Col, Container, Row } from "reactstrap";
 import { Skeleton } from "../../shared/components/Skeletons";
 import styles from "./css/Auth.module.css";
 
-const round = { borderRadius: "var(--border-radius-md)" };
+const choice = { borderRadius: "var(--radius-choice)" };
+const button = { borderRadius: "var(--radius-button)" };
+const field = { borderRadius: "var(--radius-field)" };
 
 /**
  * The sign-in page's outline, line for line: the language switch, the brand,
@@ -18,11 +20,11 @@ export function AuthSkeleton() {
         <Row className="justify-content-center">
           <Col xs={12} sm={10} md={7} lg={5} xl={4}>
             <div className="d-flex justify-content-center mb-3">
-              <Skeleton height={32} width={196} style={round} />
+              <Skeleton height={32} width={196} style={choice} />
             </div>
 
             <div className="d-flex flex-column align-items-center mb-4">
-              <Skeleton height={56} width={56} style={{ borderRadius: "50%", marginBottom: "1rem" }} />
+              <Skeleton height={56} width={56} style={{ borderRadius: "var(--radius-round)", marginBottom: "1rem" }} />
               <Skeleton height={20} width={120} />
               <Skeleton height={14} width={200} style={{ marginTop: 6 }} />
             </div>
@@ -31,13 +33,13 @@ export function AuthSkeleton() {
               <CardBody className="p-4 p-sm-5">
                 <Skeleton height={20} width="55%" />
                 <Skeleton height={14} width="70%" style={{ marginTop: 6, marginBottom: "1.5rem" }} />
-                <Skeleton height={44} style={round} />
+                <Skeleton height={44} style={button} />
                 <Skeleton height={12} width="20%" style={{ margin: "1.5rem auto" }} />
                 <Skeleton height={14} width="25%" style={{ marginBottom: 8 }} />
-                <Skeleton height={38} style={{ ...round, marginBottom: "1rem" }} />
+                <Skeleton height={38} style={{ ...field, marginBottom: "1rem" }} />
                 <Skeleton height={14} width="30%" style={{ marginBottom: 8 }} />
-                <Skeleton height={38} style={{ ...round, marginBottom: "1.5rem" }} />
-                <Skeleton height={38} style={round} />
+                <Skeleton height={38} style={{ ...field, marginBottom: "1.5rem" }} />
+                <Skeleton height={38} style={button} />
                 <Skeleton height={14} width="60%" style={{ margin: "1.5rem auto 0" }} />
               </CardBody>
             </Card>

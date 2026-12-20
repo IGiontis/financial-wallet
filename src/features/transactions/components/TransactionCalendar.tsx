@@ -122,7 +122,7 @@ function CalendarGrid({
   const yearStart = Math.floor(viewYear / 12) * 12;
   const yearOptions = Array.from({ length: 12 }, (_, i) => yearStart + i);
 
-  const navBtn: React.CSSProperties = { background: "none", border: "none", cursor: "pointer", fontSize: 20, lineHeight: 1, color: "var(--color-text-secondary)", padding: "2px 8px", borderRadius: 6 };
+  const navBtn: React.CSSProperties = { background: "none", border: "none", cursor: "pointer", fontSize: 20, lineHeight: 1, color: "var(--color-text-secondary)", padding: "2px 8px", borderRadius: "var(--radius-button)" };
 
   const pickerCell = (active: boolean, onClick: () => void, label: string) => (
     <button
@@ -132,7 +132,7 @@ function CalendarGrid({
         background: active ? "var(--color-accent-strong)" : "transparent",
         color: active ? "var(--color-accent-on-strong)" : "var(--color-text-primary)",
         border: "none",
-        borderRadius: 8,
+        borderRadius: "var(--radius-cell)",
         cursor: "pointer",
         padding: "8px 4px",
         fontSize: "var(--fs-lead)",
@@ -165,7 +165,7 @@ function CalendarGrid({
             fontSize: "var(--fs-body)",
             fontWeight: 600,
             color: "var(--color-accent-strong)",
-            borderRadius: 6,
+            borderRadius: "var(--radius-button)",
             padding: "4px 8px",
             textDecoration: calView !== "days" ? "underline" : "none",
             textUnderlineOffset: 3,
@@ -254,7 +254,7 @@ function CalendarGrid({
                     flexDirection: "column",
                     alignItems: "center",
                     justifyContent: "center",
-                    borderRadius: 8,
+                    borderRadius: "var(--radius-cell)",
                     cursor: "pointer",
                     userSelect: "none",
                     background: bg,
@@ -268,8 +268,8 @@ function CalendarGrid({
                   <span style={{ lineHeight: 1 }}>{date.getDate()}</span>
                   {(hasInc || hasExp) && (
                     <div style={{ display: "flex", gap: 2, marginTop: 3 }}>
-                      {hasInc && <span style={{ width: 6, height: 6, borderRadius: "50%", display: "inline-block", background: isEdge ? "color-mix(in srgb, var(--color-accent-on-strong) 70%, transparent)" : "var(--color-income)" }} />}
-                      {hasExp && <span style={{ width: 6, height: 6, borderRadius: "50%", display: "inline-block", background: isEdge ? "color-mix(in srgb, var(--color-accent-on-strong) 70%, transparent)" : "var(--color-expense)" }} />}
+                      {hasInc && <span style={{ width: 6, height: 6, borderRadius: "var(--radius-round)", display: "inline-block", background: isEdge ? "color-mix(in srgb, var(--color-accent-on-strong) 70%, transparent)" : "var(--color-income)" }} />}
+                      {hasExp && <span style={{ width: 6, height: 6, borderRadius: "var(--radius-round)", display: "inline-block", background: isEdge ? "color-mix(in srgb, var(--color-accent-on-strong) 70%, transparent)" : "var(--color-expense)" }} />}
                     </div>
                   )}
                 </div>
@@ -278,11 +278,11 @@ function CalendarGrid({
           </div>
           <div style={{ display: "flex", gap: 12, marginTop: 10, paddingTop: 10, borderTop: "1px solid var(--color-border-tertiary)", fontSize: "var(--fs-small)", color: "var(--color-text-secondary)" }}>
             <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
-              <span style={{ width: 7, height: 7, borderRadius: "50%", background: "var(--color-income)", display: "inline-block" }} />
+              <span style={{ width: 7, height: 7, borderRadius: "var(--radius-round)", background: "var(--color-income)", display: "inline-block" }} />
               {t("transactions.income")}
             </span>
             <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
-              <span style={{ width: 7, height: 7, borderRadius: "50%", background: "var(--color-expense)", display: "inline-block" }} />
+              <span style={{ width: 7, height: 7, borderRadius: "var(--radius-round)", background: "var(--color-expense)", display: "inline-block" }} />
               {t("transactions.expense")}
             </span>
           </div>
@@ -300,7 +300,7 @@ function CalendarGrid({
             marginTop: 12,
             background: "none",
             border: "1px solid var(--color-border-tertiary)",
-            borderRadius: 8,
+            borderRadius: "var(--radius-button)",
             cursor: "pointer",
             padding: "6px 0",
             fontSize: "var(--fs-small)",

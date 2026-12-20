@@ -21,7 +21,7 @@
   min-width: 0;
   padding: 6px 6px 8px;
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--border-radius-md);
+  border-radius: var(--radius-tile);
   background: var(--color-surface);
   color: var(--color-text-secondary);
   text-align: center;
@@ -60,7 +60,7 @@
   display: flex;
   height: 72px;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: calc(var(--radius-tile) - 6px);
   background: var(--shell-mid);
   box-shadow: inset 0 0 0 1px var(--border-soft);
 }
@@ -77,14 +77,14 @@
   width: 9px;
   height: 9px;
   margin-bottom: 3px;
-  border-radius: 3px;
+  border-radius: var(--radius-mark);
   background: var(--shell-logo);
 }
 
 .row {
   position: relative;
   height: 7px;
-  border-radius: 2px;
+  border-radius: var(--radius-mark);
 }
 
 .row::after {
@@ -122,7 +122,7 @@
 .avatar {
   width: 7px;
   height: 7px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--shell-logo);
 }
 
@@ -142,7 +142,7 @@
   gap: 4px;
   height: 16px;
   padding: 0 4px;
-  border-radius: 3px;
+  border-radius: var(--radius-mark);
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--border-soft);
 }
@@ -150,14 +150,14 @@
 .line {
   width: 45%;
   height: 2px;
-  border-radius: 1px;
+  border-radius: var(--radius-mark);
   background: var(--text-2);
 }
 
 .button {
   width: 14px;
   height: 7px;
-  border-radius: 2px;
+  border-radius: var(--radius-mark);
   background: var(--brand);
 }
 

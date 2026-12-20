@@ -118,7 +118,7 @@ export default function ResetDataSection() {
                   <label
                     key={item.key}
                     className="d-flex align-items-start gap-2 px-2 py-2"
-                    style={{ background: "var(--color-background-secondary)", borderRadius: "var(--border-radius-md)", cursor: "pointer" }}
+                    style={{ background: "var(--color-background-secondary)", borderRadius: "var(--radius-tile)", cursor: "pointer" }}
                   >
                     <Input
                       type="checkbox"

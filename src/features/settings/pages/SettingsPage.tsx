@@ -123,7 +123,7 @@ const prefsStored = (user: User | null, shownLanguage: string | undefined) => ({
 /** `fill`: the card is one cell of a two-column row, so it takes the cell's height and leaves the spacing to the row. */
 function Section({ title, subtitle, children, fill = false }: { title: string; subtitle?: string; children: React.ReactNode; danger?: boolean; fill?: boolean }) {
   return (
-    <Card style={{ border: "0.5px solid var(--color-border-tertiary)", borderRadius: "var(--border-radius-lg)", boxShadow: "none", marginBottom: fill ? 0 : "1rem", height: fill ? "100%" : undefined }}>
+    <Card style={{ border: "0.5px solid var(--color-border-tertiary)", borderRadius: "var(--radius-card)", boxShadow: "none", marginBottom: fill ? 0 : "1rem", height: fill ? "100%" : undefined }}>
       <CardBody style={{ padding: "1.5rem" }}>
         <div style={{ marginBottom: "1.25rem" }}>
           <p style={{ fontWeight: 500, fontSize: "var(--fs-lead)", margin: 0, color: "var(--color-text-primary)" }}>{title}</p>
@@ -416,7 +416,7 @@ export function SettingsPage() {
               {[0, 1, 2].map((i) => (
                 <SkeletonCard key={i}>
                   <SkeletonHeading />
-                  <Skeleton height={34} width={200} style={{ borderRadius: "var(--border-radius-md)" }} />
+                  <Skeleton height={34} width={200} style={{ borderRadius: "var(--radius-field)" }} />
                 </SkeletonCard>
               ))}
             </div>
@@ -447,7 +447,7 @@ export function SettingsPage() {
                   style={{
                     width: 56,
                     height: 56,
-                    borderRadius: "50%",
+                    borderRadius: "var(--radius-round)",
                     background: "linear-gradient(135deg, var(--brand-active), var(--brand))",
                     display: "flex",
                     alignItems: "center",
@@ -471,7 +471,7 @@ export function SettingsPage() {
                 <div
                   style={{
                     background: "var(--color-background-secondary)",
-                    borderRadius: "var(--border-radius-md)",
+                    borderRadius: "var(--radius-card)",
                     padding: "1rem",
                     fontSize: "var(--fs-text)",
                     color: "var(--color-text-secondary)",
@@ -895,7 +895,7 @@ export function SettingsPage() {
               </Col>
               <Col xs={12} lg={6}>
                 {/* ── Danger zone ───────────────────────────────────────────── */}
-                <Card style={{ border: "0.5px solid var(--bs-danger)", borderRadius: "var(--border-radius-lg)", boxShadow: "none", marginBottom: 0, height: "100%" }}>
+                <Card style={{ border: "0.5px solid var(--bs-danger)", borderRadius: "var(--radius-card)", boxShadow: "none", marginBottom: 0, height: "100%" }}>
                   <CardBody style={{ padding: "1.5rem" }}>
                     <p style={{ fontWeight: 500, fontSize: "var(--fs-lead)", margin: "0 0 4px", color: "var(--bs-danger)" }}>{t("settings.dangerZone")}</p>
                     <p style={{ fontSize: "var(--fs-text)", color: "var(--color-text-secondary)", margin: "0 0 1rem" }}>

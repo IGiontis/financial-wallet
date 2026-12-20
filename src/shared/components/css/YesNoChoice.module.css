@@ -18,7 +18,7 @@
   /* The unpicked answer looks like every form field: the inputs' white
      surface and their border (theme.css wires --bs-border-color to it). */
   border: 1px solid var(--bs-border-color);
-  border-radius: var(--bs-border-radius);
+  border-radius: var(--radius-field);
   background: var(--surface);
   color: var(--color-text-primary);
   font-size: var(--fs-body);

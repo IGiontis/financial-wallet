@@ -76,7 +76,7 @@ export function DebtPersonPage() {
           {!id && <SkeletonTabs />}
         </PageHeader>
         <div className={styles.panel} aria-busy>
-          <Skeleton height={34} width={240} className="mb-3" style={{ borderRadius: "var(--border-radius-md)" }} />
+          <Skeleton height={34} width={240} className="mb-3" style={{ borderRadius: "var(--radius-choice)" }} />
           {[0, 1].map((i) => (
             <div key={i} className={`${styles.card} p-3 p-lg-4 mb-3`}>
               <Skeleton height={16} width="45%" />

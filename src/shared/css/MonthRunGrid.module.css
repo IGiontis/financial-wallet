@@ -15,7 +15,7 @@
 .month {
   min-height: 2.5rem;
   border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-cell);
   background: var(--surface);
   color: var(--text);
   font-size: var(--fs-text);

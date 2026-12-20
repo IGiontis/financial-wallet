@@ -235,10 +235,10 @@ export default function CategoryManager() {
       <div aria-busy>
         <p className={styles.intro}>{t("names.categoriesIntro")}</p>
         <div className={styles.toolbar}>
-          <Skeleton height={38} style={{ borderRadius: "var(--border-radius-md)" }} />
+          <Skeleton height={38} style={{ borderRadius: "var(--radius-field)" }} />
         </div>
         <Skeleton height={12} width="40%" className="mb-3" />
-        <Skeleton height={34} className="d-md-none mb-3" style={{ borderRadius: "var(--border-radius-md)" }} />
+        <Skeleton height={34} className="d-md-none mb-3" style={{ borderRadius: "var(--radius-choice)" }} />
         <div className={styles.columns}>
           {[0, 1, 2].map((i) => (
             <div key={i} className={`${styles.column} ${i === 0 ? "" : "d-none d-md-block"}`}>

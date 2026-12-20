@@ -86,7 +86,7 @@
   width: 100%;
   padding: var(--space-3) 14px;
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--border-radius-md);
+  border-radius: var(--radius-tile);
   background: var(--color-surface);
   color: inherit;
   text-align: left;
@@ -148,7 +148,7 @@ button.txCard:active {
 .txKind {
   flex-shrink: 0;
   padding: 1px 6px;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-pill);
   font-size: var(--fs-caption);
   font-weight: 600;
 }
@@ -161,7 +161,7 @@ button.txCard:active {
   align-items: center;
   gap: 0.5rem 1.25rem;
   padding: 0.625rem 0.875rem;
-  border-radius: var(--border-radius-md);
+  border-radius: var(--radius-card);
   background: var(--color-background-secondary);
   border: 1px solid var(--color-border-tertiary);
 }

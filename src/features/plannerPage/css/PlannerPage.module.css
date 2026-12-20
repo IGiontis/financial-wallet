@@ -163,7 +163,7 @@
   flex: 0 0 auto;
   width: 10px;
   height: 3px;
-  border-radius: 2px;
+  border-radius: var(--radius-mark);
 }
 
 .stepChevron {
@@ -189,7 +189,7 @@
 .stepClose {
   margin: 0 -8px;
   padding: 3px var(--space-2);
-  border-radius: var(--border-radius-sm);
+  border-radius: var(--radius-mark);
   background: var(--income-wash-solid);
   font-weight: 700;
 }
@@ -385,7 +385,7 @@
   margin: 0 -6px;
   padding: var(--space-1) 6px 6px;
   border: 1px solid transparent;
-  border-radius: var(--border-radius-sm);
+  border-radius: var(--radius-button);
   background: none;
   color: inherit;
   font: inherit;
@@ -449,7 +449,7 @@
   position: absolute;
   top: 1px;
   height: 2px;
-  border-radius: 1px;
+  border-radius: var(--radius-mark);
   background: var(--color-income-text);
 }
 
@@ -460,7 +460,7 @@
   gap: 2px;
   height: 14px;
   overflow: hidden;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-mark);
 }
 
 .cycleBar i {
@@ -476,7 +476,7 @@
   position: absolute;
   top: 5px;
   height: 14px;
-  border-radius: var(--radius-xs) 0 0 var(--radius-xs);
+  border-radius: var(--radius-mark) 0 0 var(--radius-mark);
   background-image: repeating-linear-gradient(45deg, var(--color-expense) 0 2px, transparent 2px 5px);
 }
 
@@ -487,7 +487,7 @@
   bottom: -5px;
   left: 0;
   height: 3px;
-  border-radius: 2px;
+  border-radius: var(--radius-mark);
   background: var(--color-expense);
 }
 
@@ -527,7 +527,7 @@
 .cyclesCompact .cycleUnder {
   top: 1px;
   height: 10px;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-mark);
 }
 
 .cyclesCompact .cycleUnder::after {
@@ -590,7 +590,7 @@
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border-tertiary);
   border-top: 0;
-  border-radius: 0 0 var(--border-radius-md) var(--border-radius-md);
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
   background: var(--color-surface);
   box-shadow: var(--shadow-md);
   color: var(--color-text-primary);
@@ -930,7 +930,7 @@
   height: 34px;
   margin-left: 0.25rem;
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--border-radius-md);
+  border-radius: var(--radius-button);
   background: var(--color-background-secondary);
   color: var(--color-link);
   cursor: pointer;
@@ -951,7 +951,7 @@
 /* On the inputs' white surface, as every control in a form: never a beige page tone. */
 .wizCard {
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--border-radius-md);
+  border-radius: var(--radius-card);
   background: var(--surface);
 }
 
@@ -1194,7 +1194,7 @@
   min-width: 0;
   padding: 0.6rem var(--space-3);
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--border-radius-md);
+  border-radius: var(--radius-tile);
   background: var(--color-background-secondary);
   color: inherit;
   text-align: left;
@@ -1253,7 +1253,7 @@
   margin-top: 0.75rem;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--goal-edge);
-  border-radius: var(--border-radius-md);
+  border-radius: var(--radius-button);
   background: var(--goal-wash);
   color: var(--color-goal-text);
   font-size: var(--fs-text);
@@ -1299,7 +1299,7 @@
   flex-direction: column;
   min-width: 0;
   padding: var(--space-2) 0.625rem;
-  border-radius: var(--border-radius-md);
+  border-radius: var(--radius-tile);
   background: var(--color-background-secondary);
 }
 
@@ -1384,7 +1384,7 @@
   display: flex;
   height: 8px;
   margin-top: 10px;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-mark);
   overflow: hidden;
   background: var(--color-background-secondary);
 }
@@ -1414,7 +1414,7 @@
   align-items: stretch;
   margin-bottom: 6px;
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--border-radius-md);
+  border-radius: var(--radius-tile);
   background: var(--color-surface);
 }
 
@@ -1496,7 +1496,7 @@ span.scaleOpen {
   margin-top: 6px;
   padding: var(--space-2);
   border: 1px dashed var(--color-border-secondary, var(--color-border-tertiary));
-  border-radius: var(--border-radius-md);
+  border-radius: var(--radius-button);
   background: transparent;
   color: var(--color-link);
   font-size: var(--fs-text);
@@ -1590,7 +1590,7 @@ span.scaleOpen {
 
 .flowRowTrack {
   height: 8px;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-pill);
   background: var(--color-background-secondary);
   overflow: hidden;
 }
@@ -1599,7 +1599,7 @@ span.scaleOpen {
 .flowRowOut {
   display: block;
   height: 100%;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-mark);
 }
 
 .flowRowIn {
@@ -1660,7 +1660,7 @@ span.scaleOpen {
 .dayUnder {
   margin-inline: -8px;
   padding-inline: var(--space-2);
-  border-radius: var(--border-radius-sm);
+  border-radius: var(--radius-mark);
   background: var(--expense-wash);
 }
 
@@ -1710,7 +1710,7 @@ span.scaleOpen {
   .dayItem:last-child {
     padding: 10px var(--space-3);
     border: 1px solid var(--color-border-tertiary);
-    border-radius: var(--border-radius-md);
+    border-radius: var(--radius-tile);
     /* A faint ground of its own: on the dark theme the outline alone all but vanished. */
     background: color-mix(in srgb, var(--color-text-secondary) 7%, transparent);
   }
@@ -1843,7 +1843,7 @@ a.scaleToggle {
   min-width: 0;
   padding: 10px var(--space-3);
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--border-radius-md);
+  border-radius: var(--radius-tile);
   background: var(--color-background-secondary);
 }
 
@@ -1873,7 +1873,7 @@ a.scaleToggle {
   padding: 0;
   list-style: none;
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--border-radius-md);
+  border-radius: var(--radius-card);
 }
 
 .rowDates li {
@@ -1923,7 +1923,7 @@ a.scaleToggle {
   min-width: 0;
   min-height: 46px;
   padding: 6px var(--space-2);
-  border-radius: var(--border-radius-md);
+  border-radius: var(--radius-tile);
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
@@ -2024,7 +2024,7 @@ a.scaleToggle {
 .scaleLimitTrack {
   flex: 0 0 44px;
   height: 4px;
-  border-radius: 2px;
+  border-radius: var(--radius-pill);
   background: var(--color-background-secondary);
   overflow: hidden;
 }
@@ -2032,7 +2032,7 @@ a.scaleToggle {
 .scaleLimitTrack > span {
   display: block;
   height: 100%;
-  border-radius: 2px;
+  border-radius: var(--radius-mark);
   background: var(--color-goal);
 }
 
@@ -2059,7 +2059,7 @@ a.scaleToggle {
   width: 36px;
   height: 36px;
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--border-radius-sm);
+  border-radius: var(--radius-button);
   background: var(--color-surface);
   color: var(--color-text-primary);
 }
@@ -2071,7 +2071,7 @@ a.scaleToggle {
 .monthName {
   padding: var(--space-1) 10px;
   border: 0;
-  border-radius: var(--border-radius-sm);
+  border-radius: var(--radius-button);
   background: none;
   color: var(--color-text-primary);
   font-weight: 600;
@@ -2084,7 +2084,7 @@ a.scaleToggle {
 .lineSpendBar {
   height: 8px;
   margin: 6px 0 4px;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-pill);
   background: var(--color-background-secondary);
   overflow: hidden;
 }
@@ -2092,7 +2092,7 @@ a.scaleToggle {
 .lineSpendBar span {
   display: block;
   height: 100%;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-mark);
 }
 
 .lineSpendList {
@@ -2100,7 +2100,7 @@ a.scaleToggle {
   padding: 0;
   list-style: none;
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--border-radius-md);
+  border-radius: var(--radius-card);
 }
 
 .lineSpendList > li + li {

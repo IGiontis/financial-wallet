@@ -27,7 +27,7 @@
   min-width: 0;
   padding: 0.85rem 0.9rem 0.6rem;
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--border-radius-lg);
+  border-radius: var(--radius-tile);
   background: var(--color-surface);
   box-shadow: var(--shadow-sm);
 }
@@ -57,7 +57,7 @@
   justify-content: center;
   width: 30px;
   height: 30px;
-  border-radius: var(--radius-bs-lg);
+  border-radius: var(--radius-icon);
   background: color-mix(in srgb, var(--kpi) 16%, transparent);
   color: var(--kpi);
   font-size: 15px;
@@ -178,7 +178,7 @@
 .ledgerStat {
   height: 100%;
   padding: 0.6rem var(--space-3);
-  border-radius: var(--border-radius-md);
+  border-radius: var(--radius-tile);
   background: var(--color-background-secondary);
 }
 

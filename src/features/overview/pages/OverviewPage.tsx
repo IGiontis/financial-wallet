@@ -67,7 +67,7 @@ const CashFlowChart = lazy(() => import("../components/CashFlowChart"));
 
 /** Same height as the chart, so nothing jumps when it finishes loading. */
 function ChartSkeleton() {
-  return <Skeleton height={280} style={{ borderRadius: "var(--border-radius-md)" }} />;
+  return <Skeleton height={280} style={{ borderRadius: "var(--radius-tile)" }} />;
 }
 
 const PERIODS: { value: TimePeriod; labelKey: string }[] = [
@@ -327,7 +327,7 @@ export const OverviewPage = () => {
                         }}
                         style={{
                           background: "var(--color-background-secondary)",
-                          borderRadius: "var(--border-radius-md)",
+                          borderRadius: "var(--radius-tile)",
                           borderLeft: `3px solid ${goal.color ?? "var(--bs-primary)"}`,
                           minWidth: 0,
                         }}
@@ -343,7 +343,7 @@ export const OverviewPage = () => {
 
                         {isTargeted && goal.targetAmount ? (
                           <>
-                            <Progress value={pct} color={progressColor} style={{ height: 4, borderRadius: 2, marginBottom: 5 }} />
+                            <Progress value={pct} color={progressColor} style={{ height: 4, borderRadius: "var(--radius-pill)", marginBottom: 5 }} />
                             <div className="d-flex justify-content-between text-body-secondary" style={{ fontSize: "var(--fs-caption)" }}>
                               <span>{formatCurrency(goal.totalSaved)}</span>
                               <span className="fw-medium">{pct.toFixed(0)}%</span>

@@ -9,7 +9,7 @@
    Quieter lines are smaller, never faded: opacity took them under 8:1. */
 
 .panel {
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-card);
   background: var(--text);
   color: var(--page);
 }
@@ -35,14 +35,14 @@
    of the two grounds the panel takes (the brand on the brand did not show). */
 .track {
   height: 6px;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-pill);
   background: color-mix(in srgb, currentColor 20%, transparent);
   overflow: hidden;
 }
 
 .fill {
   height: 100%;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-pill);
   background: currentColor;
   transition: width 0.3s ease;
 }

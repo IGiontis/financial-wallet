@@ -136,7 +136,7 @@ function BusinessSkeleton() {
 function BusinessOverviewSkeleton({ monthNav }: { monthNav?: ReactNode }) {
   return (
     <div aria-busy>
-      {monthNav ?? <Skeleton height={40} className="mb-3" style={{ borderRadius: "var(--border-radius-md)" }} />}
+      {monthNav ?? <Skeleton height={40} className="mb-3" style={{ borderRadius: "var(--radius-button)" }} />}
       <Skeleton height={14} width="60%" className="mb-3" />
       <div className={`${goalStyles.overviewTiles} mb-3`}>
         {[0, 1, 2, 3].map((i) => (
@@ -373,8 +373,8 @@ function BusinessScreen() {
           "calendar",
           loading ? (
             <div aria-busy>
-              <Skeleton height={40} className="mb-3" style={{ borderRadius: "var(--border-radius-md)" }} />
-              <Skeleton height={420} style={{ borderRadius: "var(--border-radius-lg)" }} />
+              <Skeleton height={40} className="mb-3" style={{ borderRadius: "var(--radius-button)" }} />
+              <Skeleton height={420} style={{ borderRadius: "var(--radius-card)" }} />
             </div>
           ) : waiting ? (
             <PageWaiting />

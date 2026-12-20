@@ -355,7 +355,7 @@
   font-size: var(--fs-text);
   background-color: var(--color-surface-raised);
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--border-radius-lg);
+  border-radius: var(--radius-popover);
   box-shadow: var(--shadow-lg);
   color: var(--color-text-primary);
 }
@@ -385,7 +385,7 @@
 
 .react-datepicker__day {
   color: var(--color-text-primary);
-  border-radius: var(--border-radius-sm);
+  border-radius: var(--radius-cell);
 }
 
 .react-datepicker__day:hover {
@@ -430,7 +430,7 @@
 .react-datepicker__month-text {
   width: 5.5rem;
   padding: 0.4rem 0;
-  border-radius: var(--border-radius-sm);
+  border-radius: var(--radius-cell);
   color: var(--color-text-primary);
 }
 
@@ -500,7 +500,7 @@
 .react-datepicker__year-select {
   background-color: var(--color-surface);
   border: 1px solid var(--color-border-primary);
-  border-radius: var(--border-radius-sm);
+  border-radius: var(--radius-field);
   color: var(--color-text-primary);
   padding: var(--space-0) var(--space-1);
 }
@@ -738,7 +738,7 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border-tertiary);
   border-left: 4px solid var(--tile-tone);
-  border-radius: 0 var(--border-radius-md) var(--border-radius-md) 0;
+  border-radius: 0 var(--radius-tile) var(--radius-tile) 0;
 }
 
 

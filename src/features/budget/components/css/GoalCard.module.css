@@ -9,7 +9,7 @@
   margin: 0;
   padding: 0.55rem var(--space-3);
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-button);
   text-align: left;
   background: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
   font-size: var(--fs-text);
@@ -183,7 +183,7 @@
   width: var(--pour-w, 5px);
   height: calc(100% - var(--from, 0%));
   margin-left: calc(var(--pour-w, 5px) / -2);
-  border-radius: 0 0 3px 3px;
+  border-radius: 0 0 var(--radius-mark) var(--radius-mark);
   background: var(--tile-liquid);
   transform-origin: 50% 100%;
   animation: tankPour var(--pour-ms, 520ms) var(--ease-standard) both;
@@ -442,8 +442,8 @@
   background: color-mix(in srgb, var(--band) var(--band-strength), var(--band-ink));
   color: var(--on-band);
   /* Inside the card's own border, so a pixel tighter than its radius. */
-  border-top-left-radius: calc(var(--border-radius-lg) - 1px);
-  border-top-right-radius: calc(var(--border-radius-lg) - 1px);
+  border-top-left-radius: calc(var(--radius-card) - 1px);
+  border-top-right-radius: calc(var(--radius-card) - 1px);
 }
 
 .band[data-tone="brand"] {

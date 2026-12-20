@@ -239,10 +239,15 @@ side-by-side screenshots.
 - **A row of filters is one height** — `--control-h` (shape.css, R63, owner 2026-12-15: «ίδιο ύψος τα search με τα
   υπόλοιπα»): `SearchInput`, a small select, a choice group (`Segmented`/`ViewSwitch`, items = it less the group's
   padding), the ‹ › of a period, a button beside them. Never a px height of a control's own in a filter row.
-- **Corners only from the `--radius-*` tokens in `shape.css`** (owner, 2026-12-15: «να τα παίρνει όλα από
-  εκεί … τα γράφεις χειροκίνητα σε κάθε αρχείο»): a kind of thing gets a named one (`--radius-card`,
-  `--radius-choice` …), never a px/rem typed in a module. Something inside something rounded takes the outer's
-  less the room between (`--radius-choice-item` is the model) — R70.
+- **Every corner names its KIND** (R21.1, the kit sheet approved 2026-12-20): `var(--radius-card)` (16) · `tile` (14) ·
+  `button` / `field` (12) · `modal` (20) · `hero` (24) · `menu` · `popover` · `tooltip` · `icon` (10) · `cell` (8: a day or
+  month in a grid) · `mark` (3: bars, fills, swatches) · `pill` / `chip` / `progress` · `round` · `choice` / `choice-item` — never
+  a size and never a px/rem, in CSS and in inline styles alike. Something inside something rounded takes the outer's corner
+  less the room between: `calc(var(--radius-card) - 6px)` (R70). `--radius-scale` in `shape.css` is the one dial for the
+  whole app. `radiusTokens.test.ts` holds it.
+- **Elevation is four levels** (R21.1): 0 flat (page, list rows) · 1 a card at rest `--shadow-sm` · 2 raised (hover, menus)
+  `--shadow-md` · 3 dialogs `--shadow-lg`. By day a shadow AND the hairline; in the dark none at rest (`--shadow-sm` is
+  `none` there) — the lighter surface does it.
 - Never pure white or pure black. Decorative gradients run dark top-left → light bottom-right.
 - Text pairs ≥ 8:1 (`contrast.test.ts`); the red #C4302B and green #12855A in light mode are the
   named AA exceptions, and so is the shell's lettering on a menu group's colour (owner's «Ζωντανό», 2026-12-10).

@@ -77,7 +77,7 @@ export function captureDialog(dialog?: Element | null): DialogLikeness | null {
   ghost.removeAttribute("id");
   ghost.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
   ghost.classList.add("dialog-flight-ghost");
-  // Outside its dialog it has none of the dialog's own variables: its surface, edge and corners go with it.
+  // Outside its dialog it has none of the dialog's own variables: its surface and edge go with it, its corners are a dialog's.
   const look = getComputedStyle(card);
   Object.assign(ghost.style, {
     left: `${rect.left}px`,
@@ -85,7 +85,7 @@ export function captureDialog(dialog?: Element | null): DialogLikeness | null {
     width: `${rect.width}px`,
     height: `${rect.height}px`,
     backgroundColor: look.backgroundColor,
-    borderRadius: look.borderRadius,
+    borderRadius: "var(--radius-modal)",
     boxShadow: look.boxShadow,
   });
   layer.append(ghost);

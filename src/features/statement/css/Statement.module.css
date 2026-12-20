@@ -52,7 +52,7 @@
 .figure {
   padding: var(--space-3) 0.875rem;
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-tile);
 }
 
 .figureLabel {
@@ -269,7 +269,7 @@
   width: 2.5rem;
   height: 2.5rem;
   border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-button);
   background: var(--surface);
   color: var(--text);
   cursor: pointer;

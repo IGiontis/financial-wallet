@@ -46,7 +46,7 @@
   flex-shrink: 0;
   width: 2rem;
   height: 2rem;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-icon);
   background: var(--brand-soft);
   color: var(--on-brand-soft);
   font-size: var(--fs-body);
@@ -75,7 +75,7 @@
   min-width: 0; /* lets the chart shrink instead of forcing the grid wider */
   padding: var(--pad-card-y) var(--pad-card-x);
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-card);
   background: var(--color-surface);
   box-shadow: var(--shadow-sm);
 }
@@ -208,7 +208,7 @@
 
 .chartSkeleton :global(.react-loading-skeleton) {
   display: block;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-tile);
 }
 
 /* ── Shared legend (stacked area, pace, combo) ────────────────────────────── */
@@ -232,7 +232,7 @@
 .swatch {
   width: 9px;
   height: 9px;
-  border-radius: 2px;
+  border-radius: var(--radius-mark);
   flex-shrink: 0;
 }
 
@@ -257,7 +257,7 @@
   margin-left: var(--space-1);
   padding: 0 var(--space-1);
   border: 1px dashed var(--color-border-primary);
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-pill);
   color: var(--color-text-secondary);
   font-size: var(--fs-caption);
   font-weight: 500;
@@ -296,7 +296,7 @@
   width: var(--control-h);
   height: var(--control-h);
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-button);
   background: var(--color-surface);
   color: var(--color-text-primary);
 }
@@ -456,7 +456,7 @@
 .heatCell {
   width: 13px;
   height: 13px;
-  border-radius: 2px;
+  border-radius: var(--radius-mark);
   background: var(--color-background-secondary);
 }
 
@@ -478,7 +478,7 @@
 .heatLegendCell {
   width: 11px;
   height: 11px;
-  border-radius: 2px;
+  border-radius: var(--radius-mark);
 }
 
 /* Opens a bigger copy of a chart the card is too small to hold. Sits with the

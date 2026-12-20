@@ -46,7 +46,7 @@ export function FuelDetailsPanel({ fuelType, pricePerUnit, quantity, odometer, p
         marginTop: 16,
         padding: "12px 14px",
         background: "color-mix(in srgb, var(--bs-primary) 6%, var(--color-surface))",
-        borderRadius: 10,
+        borderRadius: "var(--radius-card)",
         border: "1px solid color-mix(in srgb, var(--bs-primary) 25%, transparent)",
       }}
     >
@@ -157,7 +157,7 @@ export function FuelDetailsPanel({ fuelType, pricePerUnit, quantity, odometer, p
               style={{
                 background: "color-mix(in srgb, var(--bs-primary) 10%, transparent)",
                 border: "1px solid color-mix(in srgb, var(--bs-primary) 28%, transparent)",
-                borderRadius: 8,
+                borderRadius: "var(--radius-tile)",
                 padding: "8px 12px",
                 width: "100%",
               }}

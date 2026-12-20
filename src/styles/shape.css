@@ -5,8 +5,7 @@
    look the way it does. It is deliberately the ONLY place these numbers are
    set, so a different feel is an edit here and nowhere else:
 
-     square corners       set --radius-xs … --radius-xxl to 0 (the pills and
-                          circles keep their name: --radius-pill, --radius-round)
+     square corners       set --radius-scale to 0 (pills and circles stay)
      tighter / airier     change the --pad-* tokens, or the --space-* scale
      flatter / deeper     change the --shadow-a-* strengths
 
@@ -41,45 +40,44 @@
   --fs-title: calc(var(--bs-body-font-size) * 1.25); /* 20px */
   --fs-display: calc(var(--bs-body-font-size) * 1.5); /* 24px */
 
-  /* ── Radius scale ─────────────────────────────────────────────────────────── */
-  --radius-xs: 0.25rem;
-  --radius-sm: 0.375rem;
-  --radius-md: 0.625rem;
-  --radius-lg: 0.875rem;
-  /* Bootstrap's own larger steps (its --bs-border-radius-lg/-xl/-xxl), kept at
-     its defaults so its components look as they always did. */
-  --radius-bs-lg: 0.5rem;
-  --radius-xl: 1rem;
-  --radius-xxl: 2rem;
-  --radius-pill: 999px;
+  /* ── Corners ──────────────────────────────────────────────────────────────── */
+  /* Every corner is the corner of a KIND of thing (approved on the kit sheet, R20, 2026-12-20): a page's CSS names
+     the kind, never a size, and radiusTokens.test.ts holds it to that. `--radius-scale` is the one dial: 0 is square,
+     1 as approved, 1.25 rounder — pills and circles stay what they are. Something sitting inside something rounded
+     takes the outer's corner less the room between: `calc(var(--radius-card) - <gap>)` (R70). */
+  --radius-scale: 1;
+  --radius-card: calc(1rem * var(--radius-scale)); /* cards, panels, sections, a list's frame */
+  --radius-tile: calc(0.875rem * var(--radius-scale)); /* tiles: a figure, a choice, a small card in a grid */
+  --radius-button: calc(0.75rem * var(--radius-scale)); /* buttons that are not round */
+  --radius-field: calc(0.75rem * var(--radius-scale)); /* inputs, selects, searches */
+  --radius-modal: calc(1.25rem * var(--radius-scale)); /* dialogs and sheets */
+  --radius-hero: calc(1.5rem * var(--radius-scale)); /* the one hero card of a page */
+  --radius-menu: var(--radius-card); /* a menu or a list that opens over the page */
+  --radius-popover: var(--radius-button);
+  --radius-tooltip: calc(0.5rem * var(--radius-scale));
+  --radius-icon: calc(0.625rem * var(--radius-scale)); /* the square an icon sits in */
+  --radius-cell: calc(0.5rem * var(--radius-scale)); /* a day or a month in a calendar grid or a strip */
+  --radius-mark: calc(0.1875rem * var(--radius-scale)); /* thin bars, fills, swatches, small marks */
+  --radius-tab: var(--radius-button);
+  --radius-pill: 999px; /* chips, badges, tags, page tabs, a progress track */
+  --radius-chip: var(--radius-pill);
+  --radius-progress: var(--radius-pill);
   --radius-round: 50%;
-
-  /* What each kind of thing takes from the scale. */
-  --radius-base: var(--radius-sm); /* Bootstrap's --bs-border-radius: inputs, list groups, alerts */
-  --radius-button: var(--radius-sm);
-  --radius-card: var(--radius-sm);
-  --radius-modal: var(--radius-lg);
-  --radius-menu: var(--radius-md);
-  --radius-chip: var(--radius-sm);
-  --radius-tab: var(--radius-sm);
-  --radius-tile: var(--radius-md);
-  --radius-popover: var(--radius-bs-lg);
-  --radius-tooltip: var(--radius-sm);
-  --radius-progress: var(--radius-sm);
-  /* A choice inside a page or form (R65): its grey group, the room round its options, and theirs —
-     concentric, the group's less that room. */
-  --radius-choice: var(--radius-md);
+  /* A choice inside a page or form (R65): its grey group, the room round its options, and theirs — concentric. */
+  --radius-choice: var(--radius-button);
   --pad-choice: 0.1875rem;
   --radius-choice-item: calc(var(--radius-choice) - var(--pad-choice));
+  /* What Bootstrap's own components take (theme.css feeds them): its small and large steps. */
+  --radius-base: var(--radius-field);
+  --radius-bs-sm: calc(0.25rem * var(--radius-scale));
+  --radius-bs-lg: calc(0.5rem * var(--radius-scale));
+  --radius-bs-xl: var(--radius-card);
+  --radius-bs-xxl: calc(2rem * var(--radius-scale));
 
   /* One height for every control in a row of filters (R63, owner 2026-12-15: «ίδιο ύψος τα search με τα
      υπόλοιπα»): a search, a select, a choice group, the ‹ › of a period — Bootstrap's own field height. */
   --control-h: 2.375rem;
 
-  /* The older names the stylesheets already use. */
-  --border-radius-sm: var(--radius-sm);
-  --border-radius-md: var(--radius-md);
-  --border-radius-lg: var(--radius-lg);
 
   /* ── Spacing scale ────────────────────────────────────────────────────────── */
   --space-0: 0.125rem;
@@ -108,16 +106,19 @@
   --pad-table-cell: var(--space-2);
   --pad-table-cell-sm: var(--space-1);
 
-  /* ── Shadows ──────────────────────────────────────────────────────────────── */
-  /* The strengths are the only numbers; the ink is the page's own text colour
-     in light mode and a near-black in dark (theme.css, tokens.css), so a shadow
-     on a blue page is blue-black, on a gold one charcoal. */
-  --shadow-a-sm: 7%;
-  --shadow-a-md: 9%;
-  --shadow-a-lg: 14%;
-  --shadow-sm: 0 1px 2px color-mix(in srgb, var(--shadow-ink, var(--text)) var(--shadow-a-sm), transparent);
-  --shadow-md: 0 4px 14px color-mix(in srgb, var(--shadow-ink, var(--text)) var(--shadow-a-md), transparent);
-  --shadow-lg: 0 12px 32px color-mix(in srgb, var(--shadow-ink, var(--text)) var(--shadow-a-lg), transparent);
+  /* ── Elevation ────────────────────────────────────────────────────────────── */
+  /* Four levels (R20): 0 flat (the page, list rows) · 1 a card at rest (--shadow-sm) · 2 raised: hover, menus
+     (--shadow-md) · 3 over the page: dialogs (--shadow-lg). By day a soft shadow AND the hairline border; in the dark
+     no shadow at rest — the surface itself is lighter — and shadows only for 2 and 3. The ink is the page's text
+     colour by day and a near-black at night, so a shadow on a blue page is blue-black, on a gold one charcoal. */
+  --shadow-a-sm: 6%;
+  --shadow-a-md: 10%;
+  --shadow-a-lg: 16%;
+  --shadow-sm:
+    0 1px 2px color-mix(in srgb, var(--shadow-ink, var(--text)) var(--shadow-a-sm), transparent),
+    0 2px 8px color-mix(in srgb, var(--shadow-ink, var(--text)) calc(var(--shadow-a-sm) - 1%), transparent);
+  --shadow-md: 0 6px 18px color-mix(in srgb, var(--shadow-ink, var(--text)) var(--shadow-a-md), transparent);
+  --shadow-lg: 0 18px 44px color-mix(in srgb, var(--shadow-ink, var(--text)) var(--shadow-a-lg), transparent);
 
   /* ── Layers ───────────────────────────────────────────────────────────────── */
   /* Bootstrap's own scale (dropdown 1000, sticky 1020, modal 1055, tooltip 1080)
@@ -164,10 +165,10 @@
 }
 
 [data-bs-theme="dark"] {
-  /* Near-black ink needs more of itself to show on a dark ground. */
-  --shadow-a-sm: 45%;
+  /* Near-black ink needs more of itself to show on a dark ground; a card at rest has none (elevation 1). */
   --shadow-a-md: 50%;
   --shadow-a-lg: 60%;
+  --shadow-sm: none;
 }
 
 /* Less motion asked for: nothing travels. Everything else stays as it is — a

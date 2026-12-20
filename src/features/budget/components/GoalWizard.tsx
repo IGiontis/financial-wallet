@@ -168,7 +168,7 @@ export function GoalLookStep({ form, notesPlaceholder, storedIcon, children }: {
               style={{
                 fontSize: 20,
                 border: `2px solid ${values.icon === icon ? "var(--bs-primary)" : "var(--color-border-tertiary)"}`,
-                borderRadius: "var(--border-radius-md)",
+                borderRadius: "var(--radius-icon)",
                 padding: "var(--space-1) 6px",
                 background: "transparent",
                 cursor: "pointer",
@@ -238,7 +238,7 @@ export function GoalLookStep({ form, notesPlaceholder, storedIcon, children }: {
 export function GoalReview({ values, kindLabel, rows, onGo, children }: { values: GoalFieldValues; kindLabel: string; rows: GoalReviewRow[]; onGo: (step: GoalStep) => void; children?: ReactNode }) {
   return (
     <>
-      <div className="d-flex align-items-center gap-3 mb-3 p-3" style={{ border: `2px solid ${values.color || PRESET_COLORS[0]}`, borderRadius: "var(--border-radius-lg)" }}>
+      <div className="d-flex align-items-center gap-3 mb-3 p-3" style={{ border: `2px solid ${values.color || PRESET_COLORS[0]}`, borderRadius: "var(--radius-card)" }}>
         <span style={{ fontSize: 32 }} aria-hidden>
           {values.icon || "💰"}
         </span>

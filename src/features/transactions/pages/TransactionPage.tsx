@@ -168,7 +168,7 @@ function CategorySelect({ value, onChange, categories, size }: { value: string; 
           paddingLeft: 10,
           paddingRight: 32,
           border: "1px solid var(--color-border-primary)",
-          borderRadius: 4,
+          borderRadius: "var(--radius-field)",
           background: "var(--color-surface)",
           color: "var(--color-text-primary)",
           cursor: "pointer",
@@ -782,7 +782,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
             {isLoading ? (
               <SkeletonCard>
                 <SkeletonHeading />
-                <Skeleton height={230} style={{ borderRadius: "var(--border-radius-md)" }} />
+                <Skeleton height={230} style={{ borderRadius: "var(--radius-card)" }} />
               </SkeletonCard>
             ) : (
               <TransactionCalendar {...calendarProps} />
@@ -925,7 +925,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
                                     style={{
                                       display: "inline-block",
                                       padding: "3px 10px",
-                                      borderRadius: 20,
+                                      borderRadius: "var(--radius-pill)",
                                       fontSize: "var(--fs-text)",
                                       fontWeight: 500,
                                       background: chipStyle.background,
@@ -941,14 +941,14 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
                                 <td className="text-end pe-3 d-none d-xl-table-cell">
                                   <div className="d-flex justify-content-end gap-2 align-items-center" onClick={(e) => e.stopPropagation()}>
                                     {tx.transferId && (
-                                      <span style={{ display: "inline-block", padding: "2px 8px", borderRadius: 4, fontWeight: 600, fontSize: "var(--fs-caption)", ...tinted("--color-text-secondary") }}>{t("transactions.transfer.badge")}</span>
+                                      <span style={{ display: "inline-block", padding: "2px 8px", borderRadius: "var(--radius-pill)", fontWeight: 600, fontSize: "var(--fs-caption)", ...tinted("--color-text-secondary") }}>{t("transactions.transfer.badge")}</span>
                                     )}
                                     {!tx.transferId && !tx.isInvestmentTransaction && !tx.isGoalTransaction && (
                                       <span
                                         style={{
                                           display: "inline-block",
                                           padding: "2px 8px",
-                                          borderRadius: 4,
+                                          borderRadius: "var(--radius-pill)",
                                           fontWeight: 600,
                                           fontSize: "var(--fs-caption)",
                                           background: `color-mix(in srgb, var(${tx.type === "income" ? "--color-income" : "--color-expense"}) 16%, transparent)`,
@@ -964,7 +964,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
                                           ...getGoalBadgeStyle(tx.contributionType),
                                           display: "inline-block",
                                           padding: "2px 8px",
-                                          borderRadius: 4,
+                                          borderRadius: "var(--radius-pill)",
                                           fontWeight: 600,
                                           fontSize: "var(--fs-caption)",
                                         }}
@@ -978,7 +978,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
                                           ...getInvestmentBadgeStyle(tx.contributionType),
                                           display: "inline-block",
                                           padding: "2px 8px",
-                                          borderRadius: 4,
+                                          borderRadius: "var(--radius-pill)",
                                           fontWeight: 600,
                                           fontSize: "var(--fs-caption)",
                                         }}
@@ -1046,7 +1046,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
         {isLoading ? (
           <SkeletonCard>
             <SkeletonHeading />
-            <Skeleton height={120} style={{ borderRadius: "var(--border-radius-md)" }} />
+            <Skeleton height={120} style={{ borderRadius: "var(--radius-card)" }} />
           </SkeletonCard>
         ) : (
           // Held at the top while the days scroll under it: which dates are on

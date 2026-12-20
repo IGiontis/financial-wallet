@@ -477,7 +477,7 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
       aria-busy={busy("investmentGoals", goal.id) || undefined}
       style={{
         border: "1px solid var(--color-border-tertiary)",
-        borderRadius: "var(--border-radius-lg)",
+        borderRadius: "var(--radius-card)",
         boxShadow: "none",
         // Deliberately not `overflow: hidden`. Clipping tidies the band's
         // corners and takes the row menu with it: the dropdown opened inside

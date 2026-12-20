@@ -5,7 +5,7 @@
 
 .periodCard {
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-card);
   background: var(--color-surface);
   box-shadow: var(--shadow-sm);
 }
@@ -29,7 +29,7 @@
   padding: 0.625rem 0.5rem;
   text-align: center;
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-tile);
   background: var(--color-surface);
 }
 
@@ -80,7 +80,7 @@
 
 .forecastCard {
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-card);
   background: var(--color-surface);
   box-shadow: var(--shadow-sm);
 }
@@ -235,7 +235,7 @@
   /* Tight on purpose: a dozen of these have to fit a phone screen without
      turning the answer to "what is coming" into a scroll. */
   padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-tile);
   background: var(--color-background-secondary);
 }
 
@@ -441,7 +441,7 @@
   align-items: center;
   justify-content: center;
   font-size: 18px;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-icon);
   background: var(--color-background-secondary);
 }
 
@@ -459,7 +459,7 @@
   flex: 1;
   min-width: 0;
   padding: 6px 2px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-cell);
   text-align: center;
   font-size: var(--fs-caption);
   font-weight: 600;
@@ -586,7 +586,7 @@
   min-width: 0;
   padding: 0.625rem 0.75rem;
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-tile);
   background: var(--color-surface);
 }
 
@@ -636,7 +636,7 @@
   gap: 0.5rem;
   min-height: 40px;
   padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-tile);
   background: var(--color-background-secondary);
   font-size: var(--fs-text);
 }
@@ -648,7 +648,7 @@
   flex-direction: column;
   gap: 0.375rem;
   padding: 0.5rem;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-tile);
   background: var(--color-background-secondary);
 }
 
@@ -696,7 +696,7 @@
   width: 34px;
   height: 34px;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-button);
   background: none;
   color: var(--color-text-secondary);
   cursor: pointer;
@@ -753,7 +753,7 @@
   gap: 0;
   min-height: 38px;
   padding: 2px 1px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-cell);
   font-size: 10px;
   line-height: 1.1;
   cursor: pointer;
@@ -887,7 +887,7 @@
 
 .leaveBand {
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
   background: var(--color-surface);
   padding: 0.75rem 0.875rem;
 }
@@ -915,7 +915,7 @@
 .leaveBar {
   display: flex;
   height: 10px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   overflow: hidden;
   background: var(--color-background-secondary);
   margin-top: 0.5rem;
@@ -942,7 +942,7 @@
   display: inline-block;
   width: 7px;
   height: 7px;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-mark);
   margin-right: 5px;
   vertical-align: baseline;
 }
@@ -963,7 +963,7 @@
 .yearAhead {
   background: var(--color-surface);
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
   padding: var(--space-4);
 }
 
@@ -1149,7 +1149,7 @@
 /* A narrow sheet: the figure, then each day as a dated group of bill rows. */
 
 .runwaySheet {
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-modal);
 }
 
 .runwaySheetTitle {
@@ -1225,7 +1225,7 @@
   margin-top: 0.4rem;
   padding: 0.65rem 0.75rem;
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-tile);
   background: var(--color-surface);
   color: inherit;
   text-align: left;
@@ -1283,7 +1283,7 @@
   min-width: 0;
   padding: 0.6rem 0.7rem;
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-tile);
   /* A card's surface: these sit on the page itself, where the inset grey they
      used to have was the page's own colour and the tiles vanished into it. */
   background: var(--color-surface);
@@ -1409,7 +1409,7 @@
   width: 100%;
   padding: var(--space-2);
   border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-tile);
   background: var(--surface);
   color: var(--text);
   text-align: left;
@@ -1450,7 +1450,7 @@
   display: block;
   height: 6px;
   margin-top: 2px;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-pill);
   background: var(--page-inset);
   overflow: hidden;
 }
@@ -1458,7 +1458,7 @@
 .costFill {
   display: block;
   height: 100%;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-mark);
   background: var(--expense-fill);
 }
 
@@ -1505,7 +1505,7 @@
   gap: var(--space-2);
   background: var(--color-surface);
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-tile);
   padding: var(--space-3);
 }
 
@@ -1545,7 +1545,7 @@
   width: 2.75rem;
   min-height: 2.75rem;
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-cell);
   background: var(--color-background-secondary);
   color: var(--color-text-primary);
   line-height: 1.1;
@@ -1658,7 +1658,7 @@
   min-width: 0;
   padding: var(--space-2);
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-tile);
 }
 
 .footText {

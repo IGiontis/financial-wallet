@@ -196,7 +196,7 @@ export default function CategoryModal({ existing, scope: initialScope, category,
                     fontSize: 18,
                     lineHeight: 1,
                     cursor: "pointer",
-                    borderRadius: "var(--border-radius-md)",
+                    borderRadius: "var(--radius-icon)",
                     background: icon === choice ? "var(--brand-soft)" : "var(--color-background-secondary)",
                     border: `1px solid ${icon === choice ? "var(--brand)" : "transparent"}`,
                   }}

@@ -11,7 +11,7 @@
 
 .stack {
   border: 0.5px solid var(--color-border-tertiary);
-  border-radius: var(--border-radius-md);
+  border-radius: var(--radius-card);
   background: var(--color-surface);
   overflow: hidden;
 }
@@ -117,7 +117,7 @@
   gap: 12px;
   padding: 10px var(--space-3);
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--border-radius-md);
+  border-radius: var(--radius-tile);
   background: var(--color-surface);
   cursor: pointer;
   transition: background-color 0.15s ease;

@@ -16,7 +16,7 @@
   flex-direction: column;
   gap: 0.375rem;
   padding: 0.5rem;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-tile);
   background: var(--page-inset);
 }
 
@@ -51,7 +51,7 @@
   width: 2rem;
   height: 2rem;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-button);
   background: none;
   color: var(--text-2);
 }
@@ -164,7 +164,7 @@
 .bar {
   position: relative;
   height: 0.625rem;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-mark);
   background: var(--page-inset);
   overflow: hidden;
 }
@@ -219,7 +219,7 @@
   margin: 0;
   padding: var(--space-1) var(--space-2);
   border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-button);
   background: var(--surface);
   color: var(--text-2);
   font-size: var(--fs-small);

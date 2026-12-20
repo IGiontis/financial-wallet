@@ -349,7 +349,7 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
               {/* Which period the money settles — separate from the date it left
                   the account, so an early payment lands on the right month. */}
               {presetPeriodKey ? (
-                <div className="p-2" style={{ borderRadius: "var(--border-radius-md)", background: "var(--color-background-secondary)", fontSize: "var(--fs-text)" }}>
+                <div className="p-2" style={{ borderRadius: "var(--radius-field)", background: "var(--color-background-secondary)", fontSize: "var(--fs-text)" }}>
                   {t("bills.payForPeriod", { period: presetLabel })}
                 </div>
               ) : (

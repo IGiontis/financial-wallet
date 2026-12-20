@@ -35,7 +35,7 @@
   justify-content: center;
   width: 30px;
   height: 30px;
-  border-radius: var(--radius-bs-lg);
+  border-radius: var(--radius-icon);
   background: var(--brand);
   color: var(--on-brand);
 }
@@ -46,7 +46,7 @@
   gap: 0.35rem;
   padding: 0.35rem 0.6rem;
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--border-radius-md);
+  border-radius: var(--radius-button);
   background: var(--color-surface);
   color: var(--color-text-primary);
   font-size: var(--fs-text);
@@ -58,7 +58,7 @@
   max-width: 760px;
   margin: 0.5rem auto 1.5rem;
   padding: var(--space-5) 1.25rem;
-  border-radius: var(--border-radius-lg);
+  border-radius: var(--radius-card);
   background: var(--color-surface);
   font-size: var(--fs-lead);
   line-height: 1.6;

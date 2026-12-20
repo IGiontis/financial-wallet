@@ -219,10 +219,10 @@
 
   /* Bootstrap's own scale, at its own defaults (0.375 / 0.25 / 0.5 / 1 / 2rem). */
   --bs-border-radius: var(--radius-base);
-  --bs-border-radius-sm: var(--radius-xs);
+  --bs-border-radius-sm: var(--radius-bs-sm);
   --bs-border-radius-lg: var(--radius-bs-lg);
-  --bs-border-radius-xl: var(--radius-xl);
-  --bs-border-radius-xxl: var(--radius-xxl);
+  --bs-border-radius-xl: var(--radius-bs-xl);
+  --bs-border-radius-xxl: var(--radius-bs-xxl);
   --bs-border-radius-pill: var(--radius-pill);
   --bs-box-shadow: var(--shadow-md);
   --bs-box-shadow-sm: var(--shadow-sm);
@@ -1657,7 +1657,7 @@ tr.row-flash.flash-new > td:last-child {
   left: var(--x);
   width: 0.5rem;
   height: 0.75rem;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-mark);
   background: var(--c);
   animation: confetti-fall 1600ms var(--ease-out) var(--delay) both;
 }

@@ -43,12 +43,12 @@
    (Bootstrap squares every child that is not the group's last). */
 .group > :global(.input-group-text):has(+ :global(.invalid-feedback)),
 .group > :global(.input-group-text):has(+ :global(.valid-feedback)) {
-  border-top-right-radius: var(--bs-border-radius);
-  border-bottom-right-radius: var(--bs-border-radius);
+  border-top-right-radius: var(--radius-field);
+  border-bottom-right-radius: var(--radius-field);
 }
 
 .group:global(.input-group-sm) > :global(.input-group-text):has(+ :global(.invalid-feedback)),
 .group:global(.input-group-sm) > :global(.input-group-text):has(+ :global(.valid-feedback)) {
-  border-top-right-radius: var(--bs-border-radius-sm);
-  border-bottom-right-radius: var(--bs-border-radius-sm);
+  border-top-right-radius: var(--radius-field);
+  border-bottom-right-radius: var(--radius-field);
 }

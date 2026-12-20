@@ -85,7 +85,7 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
-  border-radius: var(--radius-bs-lg);
+  border-radius: var(--radius-button);
   color: inherit;
   text-decoration: none;
 }
@@ -105,7 +105,7 @@
   place-items: center;
   width: 30px;
   height: 30px;
-  border-radius: var(--radius-bs-lg);
+  border-radius: var(--radius-icon);
   background: var(--shell-logo);
   color: var(--shell-on-logo);
   font-size: var(--fs-body);
@@ -129,7 +129,7 @@
   margin-left: auto;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-bs-lg);
+  border-radius: var(--radius-button);
   background: var(--shell-hover);
   color: var(--shell-text-2);
   font-size: var(--fs-figure);
@@ -226,7 +226,7 @@
   width: 8px;
   height: 8px;
   margin-right: 7px;
-  border-radius: 2px;
+  border-radius: var(--radius-mark);
   background: var(--group);
   vertical-align: 1px;
 }
@@ -234,7 +234,7 @@
 .sidebar .sidebar-group .nav-icon {
   box-sizing: content-box;
   padding: 4px;
-  border-radius: 7px;
+  border-radius: var(--radius-icon);
   /* Filled, with a dark icon, so both the tile and the picture on it stand out on every group's
      shell (owner's «Β», R58, 2026-12-14). */
   background: var(--group);
@@ -266,7 +266,7 @@
   height: 36px;
   margin-top: 2px;
   padding: 0 10px;
-  border-radius: var(--radius-bs-lg);
+  border-radius: var(--radius-button);
   color: var(--shell-text);
   font-size: var(--fs-lead);
   font-weight: 500;
@@ -345,7 +345,7 @@
   top: 8px;
   bottom: 8px;
   width: 3px;
-  border-radius: 0 3px 3px 0;
+  border-radius: 0 var(--radius-mark) var(--radius-mark) 0;
   background: var(--shell-accent);
 }
 
@@ -441,7 +441,7 @@
   height: 36px;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-bs-lg);
+  border-radius: var(--radius-button);
   background: transparent;
   color: var(--shell-text-2);
   font-size: var(--fs-figure);
@@ -555,7 +555,7 @@
   z-index: var(--z-flyout); /* above the sidebar and its drawer backdrop */
   max-width: 260px;
   padding: 7px 11px;
-  border-radius: var(--radius-bs-lg);
+  border-radius: var(--radius-tooltip);
   background: var(--color-tooltip-bg);
   color: var(--color-tooltip-text);
   font-size: var(--fs-text);
@@ -633,7 +633,7 @@
 .sidebar .nav-item.sidebar-group-open {
   margin-block: 2px;
   padding-bottom: var(--space-1);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
   background: var(--shell-hover);
   box-shadow: inset 0 0 0 1px var(--shell-rule);
 }
@@ -678,7 +678,7 @@
     top: 8px;
     bottom: 8px;
     width: 3px;
-    border-radius: 0 3px 3px 0;
+    border-radius: 0 var(--radius-mark) var(--radius-mark) 0;
     background: var(--shell-accent);
   }
 }
@@ -690,7 +690,7 @@
   min-width: 190px;
   padding: 6px;
   border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-menu);
   background: var(--surface-raised);
   box-shadow: var(--shadow-lg);
 }
@@ -709,7 +709,7 @@
   align-items: center;
   gap: 9px;
   padding: var(--space-2) 10px;
-  border-radius: 7px;
+  border-radius: calc(var(--radius-menu) - 6px);
   color: var(--text);
   font-size: var(--fs-text);
   font-weight: 500;

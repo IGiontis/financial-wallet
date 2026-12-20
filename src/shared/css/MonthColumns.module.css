@@ -57,7 +57,7 @@
   width: 100%;
   max-width: 2.25rem;
   margin: 0 auto;
-  border-radius: var(--radius-xs) var(--radius-xs) 0 0;
+  border-radius: var(--radius-mark) var(--radius-mark) 0 0;
   background: color-mix(in srgb, var(--brand) 60%, var(--surface));
   transition: background-color var(--motion-fast) ease;
 }
@@ -70,7 +70,7 @@
 .column:focus-visible {
   outline: var(--focus-width) solid var(--focus);
   outline-offset: var(--focus-offset);
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-mark);
 }
 
 .name {

@@ -16,7 +16,7 @@ export function SkeletonCard({ className = "", children, style }: { className?: 
   return (
     <div
       className={`p-3 p-lg-4 ${className}`}
-      style={{ border: "1px solid var(--color-border-tertiary)", borderRadius: "var(--border-radius-lg)", background: "var(--color-surface)", ...style }}
+      style={{ border: "1px solid var(--color-border-tertiary)", borderRadius: "var(--radius-card)", background: "var(--color-surface)", ...style }}
     >
       {children}
     </div>
@@ -66,7 +66,7 @@ export function SkeletonChartCard({ height = 220, className = "" }: { height?: n
   return (
     <SkeletonCard className={className}>
       <SkeletonHeading />
-      <Skeleton height={height} style={{ borderRadius: "var(--border-radius-md)" }} />
+      <Skeleton height={height} style={{ borderRadius: "var(--radius-tile)" }} />
     </SkeletonCard>
   );
 }
@@ -115,7 +115,7 @@ export function SkeletonCardGrid({ count = 6 }: { count?: number }) {
                 <Skeleton height={10} width="45%" style={{ marginTop: 4 }} />
               </div>
             </div>
-            <Skeleton height={8} style={{ borderRadius: "var(--radius-xs)" }} />
+            <Skeleton height={8} style={{ borderRadius: "var(--radius-pill)" }} />
             <div className="d-flex justify-content-between mt-3">
               <Skeleton height={12} width={70} />
               <Skeleton height={12} width={70} />
@@ -135,7 +135,7 @@ export function SkeletonSummary() {
     <>
       <SkeletonCard className="mb-3">
         <SkeletonHeading width="50%" />
-        <Skeleton height={10} style={{ borderRadius: 5 }} />
+        <Skeleton height={10} style={{ borderRadius: "var(--radius-pill)" }} />
       </SkeletonCard>
       <div className="d-grid gap-3 mb-3" style={{ gridTemplateColumns: "1fr 1fr" }}>
         <SkeletonCard>

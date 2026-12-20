@@ -84,7 +84,7 @@
   width: 5rem;
   height: 5rem;
   margin-bottom: var(--space-5);
-  border-radius: var(--radius-xxl);
+  border-radius: var(--radius-tile);
   background: linear-gradient(135deg, var(--brand-active), var(--brand));
   box-shadow: 0 14px 30px color-mix(in srgb, var(--brand) 35%, transparent);
   font-size: 2.5rem;

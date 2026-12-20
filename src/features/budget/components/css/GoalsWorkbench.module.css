@@ -6,7 +6,7 @@
 .panel:focus-visible {
   outline: var(--focus-width) solid var(--focus);
   outline-offset: var(--focus-offset);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-card);
 }
 
 /* ── A tab of goals: its search row ───────────────────────────────────────── */
@@ -107,7 +107,7 @@
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--border-soft);
   border-top: 3px solid var(--edge, var(--border));
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-tile);
   background: var(--surface);
 }
 
@@ -144,7 +144,7 @@
 
 .overviewCard {
   border-color: var(--border-soft);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-card);
 }
 
 /* «Κοντά στο τέλος»: a goal a row — name and %, its bar, its money under it. */

@@ -27,7 +27,7 @@
   width: var(--control-h);
   height: var(--control-h);
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-button);
   background: var(--color-surface);
   color: var(--color-text-primary);
 }
@@ -105,7 +105,7 @@
   flex-direction: column;
   padding: 0.6rem var(--space-3);
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-tile);
   background: var(--color-surface);
   min-width: 0;
 }
@@ -133,7 +133,7 @@
 .day {
   margin-bottom: 0.75rem;
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
   background: var(--color-surface);
   overflow: hidden;
 }
@@ -253,7 +253,7 @@
   text-align: center;
   color: var(--color-text-secondary);
   border: 1px dashed var(--color-border-tertiary);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
 }
 
 /* ── Categories ── */
@@ -267,7 +267,7 @@
 .catSection {
   padding: var(--space-3);
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
   background: var(--color-surface);
 }
 
@@ -285,7 +285,7 @@
   margin: calc(-1 * var(--space-1));
   padding: var(--space-1);
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: calc(var(--radius-card) - 8px);
   background: transparent;
   color: inherit;
   text-align: left;
@@ -365,7 +365,7 @@
   margin: 0 -0.35rem;
   padding: var(--space-1) 0.35rem;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: calc(var(--radius-card) - 6px);
   background: transparent;
   color: inherit;
   text-align: left;
@@ -439,7 +439,7 @@
 
 .catModalList {
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
   overflow: hidden;
 }
 

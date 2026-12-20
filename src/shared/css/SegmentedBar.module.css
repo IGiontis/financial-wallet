@@ -12,7 +12,7 @@
   flex-shrink: 1;
   min-width: 0;
   border: 1px solid var(--seg-tone);
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-mark);
 }
 
 .done {
@@ -43,14 +43,14 @@
 /* Too many to count: one bar, filled to the share that is done. */
 .track {
   height: 0.5rem;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-pill);
   background: var(--color-background-secondary);
   overflow: hidden;
 }
 
 .fill {
   height: 100%;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-pill);
   background: var(--seg-tone);
 }
 

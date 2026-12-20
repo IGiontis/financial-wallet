@@ -135,7 +135,7 @@
   gap: var(--space-1);
   height: 2.25rem;
   padding: 0 var(--space-3);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-button);
   font-size: var(--fs-lead);
   font-weight: 600;
   white-space: nowrap;
@@ -199,7 +199,7 @@
 
 .note {
   border: 1px solid var(--pending-edge);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-card);
   background: var(--pending-wash-solid);
   padding: var(--space-5);
   margin-bottom: var(--space-4);

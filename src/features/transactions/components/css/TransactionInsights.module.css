@@ -23,7 +23,7 @@
 
 .stat {
   padding: var(--space-2) 0.625rem;
-  border-radius: var(--border-radius-md);
+  border-radius: var(--radius-tile);
   background: var(--color-background-secondary);
   min-width: 0;
 }
@@ -57,7 +57,7 @@
 .card {
   padding: 0.875rem var(--space-4);
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--border-radius-md);
+  border-radius: var(--radius-card);
   background: var(--color-surface);
   min-width: 0;
 }
@@ -160,7 +160,7 @@
   width: 100%;
   padding: 1px var(--space-0);
   border: 0;
-  border-radius: var(--border-radius-sm);
+  border-radius: var(--radius-button);
   background: none;
   font-size: var(--fs-small);
   text-align: left;
@@ -183,7 +183,7 @@
 .swatch {
   width: 8px;
   height: 8px;
-  border-radius: 2px;
+  border-radius: var(--radius-mark);
   flex-shrink: 0;
 }
 
@@ -274,7 +274,7 @@
 }
 
 .bar {
-  border-radius: var(--radius-xs) var(--radius-xs) 0 0;
+  border-radius: var(--radius-mark) var(--radius-mark) 0 0;
   background: var(--color-expense);
   transition: height 0.25s ease;
   min-height: 2px;
@@ -297,14 +297,14 @@
 
 .payeeTrack {
   height: 5px;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-progress);
   background: var(--color-background-secondary);
   overflow: hidden;
 }
 
 .payeeFill {
   height: 100%;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-mark);
   background: var(--bs-primary);
   transition: width 0.25s ease;
 }
@@ -372,7 +372,7 @@
   gap: 0.25rem;
   margin-bottom: 0.75rem;
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--border-radius-md);
+  border-radius: var(--radius-card);
   background: var(--color-background-secondary);
 }
 
@@ -417,7 +417,7 @@
   gap: 0.125rem 0.75rem;
   margin: 0 0 0.5rem;
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--border-radius-md);
+  border-radius: var(--radius-card);
   background: var(--color-background-secondary);
   font-size: var(--fs-small);
 }

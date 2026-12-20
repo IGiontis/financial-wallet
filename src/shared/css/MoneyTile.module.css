@@ -47,7 +47,7 @@
   place-items: center;
   width: 1.5rem;
   height: 1.5rem;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-icon);
   background: var(--surface);
   color: var(--tile-ink, var(--text-2));
   font-size: var(--fs-text);

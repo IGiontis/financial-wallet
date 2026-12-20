@@ -44,7 +44,7 @@
   flex: none;
   align-items: center;
   gap: 0.5rem;
-  border-radius: var(--radius-bs-lg);
+  border-radius: var(--radius-button);
   color: var(--shell-text);
   text-decoration: none;
 }
@@ -65,7 +65,7 @@
 
 .logo {
   flex: none;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-icon);
 }
 
 .name {

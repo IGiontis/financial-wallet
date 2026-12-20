@@ -143,7 +143,7 @@ export function AccountsPage() {
                 <div className="row g-2 mt-1">
                   {[0, 1, 2, 3].map((i) => (
                     <div key={i} className="col-6">
-                      <Skeleton height={96} style={{ borderRadius: "var(--border-radius-lg)" }} />
+                      <Skeleton height={96} style={{ borderRadius: "var(--radius-card)" }} />
                     </div>
                   ))}
                 </div>
@@ -151,7 +151,7 @@ export function AccountsPage() {
             </Card>
           </Col>
           <Col lg={5}>
-            <Skeleton height={38} className="mb-3" style={{ borderRadius: "var(--border-radius-md)" }} />
+            <Skeleton height={38} className="mb-3" style={{ borderRadius: "var(--radius-button)" }} />
             <SkeletonCard className="mb-3">
               <SkeletonHeading />
               <SkeletonRows count={2} icon={false} />

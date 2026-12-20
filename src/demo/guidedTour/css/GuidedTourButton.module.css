@@ -23,7 +23,7 @@
   height: 2rem;
   padding: 0;
   border: 1px solid color-mix(in srgb, var(--bs-primary) 35%, transparent);
-  border-radius: var(--border-radius-md, 0.625rem);
+  border-radius: var(--radius-button);
   background-color: color-mix(in srgb, var(--bs-primary) 10%, transparent);
   color: var(--color-link);
   font-size: var(--fs-lead);

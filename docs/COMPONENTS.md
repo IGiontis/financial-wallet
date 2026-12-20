@@ -567,7 +567,8 @@ Read/save paths and costs: `docs/DATA_FLOW.md`, `docs/DATABASE.md`, `.claude/rul
 | The shared hover/focus of anything clickable: `.hover-card` (wash + edge) / `.hover-row` (wash only, ring inside); a module opts in with `composes: hover-card from global;` — never a `:hover` of its own. Bootstrap `a.card`/`button.card`/`.card[role=button]` get it by themselves. Colours `--hover-wash` / `--hover-edge` (and the bills paid cards `--paid-wash` / `--paid-edge`), stronger in light mode | `src/styles/theme.css` («The shared hover», «Hover and paid») | — |
 | A choice inside a page or form (`Segmented`, `ViewSwitch`, `DensitySwitch` — R65): `--choice-track` (the grey group), `--choice-on` / `--choice-on-edge` (the chosen tint and edge, from the page's `--choice-group`); corners `--radius-choice` / `--radius-choice-item` and `--pad-choice` in shape.css. Their height, and every filter row's: `--control-h` (shape.css, R63). Chips (`YesNoChoice`, the planner's horizon pills, the list's range chips) keep `--segment-item*` / `--color-segment-active*` — change them here, not in a module | `src/styles/theme.css` (top, «Tabs, segments…») | `src/styles/contrast.test.ts` (`text-2`/`text` on `surface`) |
 | A money dialog's header band `.tone-head-expense` / `.tone-head-income`, handed out by `moneyToneHead` (rule 15a) | `src/styles/theme.css` («A money dialog's tone goes on its HEADER») | `src/styles/contrast.test.ts` (`text` on «{tone} strong over surface») |
-| Font sizes `--fs-caption…--fs-display`, radius `--radius-*`, spacing `--space-0…8`, shadows, motion `--motion-*` | `src/styles/shape.css` | `src/styles/typeScale.test.ts` (px exceptions listed by name) |
+| Font sizes `--fs-caption…--fs-display`, spacing `--space-0…8`, motion `--motion-*` | `src/styles/shape.css` | `src/styles/typeScale.test.ts` (px exceptions listed by name) |
+| Corners by KIND (`--radius-card` 16 · `tile` 14 · `button`/`field` 12 · `modal` 20 · `hero` 24 · `icon` 10 · `cell` 8 · `mark` 3 · `menu` · `popover` · `tooltip` · `pill` · `round` · `choice`), one dial `--radius-scale`; elevation `--shadow-sm` (card at rest, none in the dark) · `--shadow-md` (raised) · `--shadow-lg` (dialogs) | `src/styles/shape.css` | `src/styles/radiusTokens.test.ts` |
 | Bootstrap wired to tokens; `.row-flash` (+ `.flash-new`; on a table row's cells), `.dialog-flight-*`, `.row-leaving`, `.card-flash` | `src/styles/theme.css` (`@layer theme` for one-class rules) | `src/styles/cssLayers.test.ts` |
 | Layer order `app-important, app-base, bootstrap, theme` | top of `src/index.css` | `src/styles/cssLayers.test.ts` |
 | Motion: reduced motion drops movement, endless loops use `var(--loop-play, running)` | each module | `src/styles/reducedMotion.test.ts` |
@@ -630,8 +631,8 @@ Places that do not use the shared piece today. Do not copy them; fix one when yo
 11. **Weekday as `<select>`** — `src/features/bills/AddBillModal.tsx:617` and
     `src/features/incomes/components/IncomeFormModal.tsx:314`: no shared weekday picker (the day-of-month one is
     `DayPicker`); a candidate for `Segmented`.
-12. **Inline px/hard values** — `src/features/categories/FuelDetailsPanel.tsx:46,160` (`borderRadius: 10/8`,
-    `padding: "8px 12px"`) instead of `--radius-*` / `--space-*`.
+12. **Inline px/hard values** — `src/features/categories/FuelDetailsPanel.tsx` (`padding: "8px 12px"`) instead of
+    `--space-*`.
 13. **Dead / damaged** — `src/features/overview/components/MetricCard.tsx` is imported nowhere (and formats
     with `toLocaleString`, `:13`); `src/features/overview/pages/css/OverviewPage.module.css:1` and other
     comment rules in it are mojibake.

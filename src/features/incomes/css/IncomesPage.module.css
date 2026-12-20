@@ -9,7 +9,7 @@
 
 .card {
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-card);
   background: var(--color-surface);
   box-shadow: var(--shadow-sm);
 }
@@ -35,7 +35,7 @@
   display: flex;
   gap: 2px;
   height: 12px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   overflow: hidden;
   background: var(--color-background-secondary);
 }
@@ -82,7 +82,7 @@
 .legendDot {
   width: 9px;
   height: 9px;
-  border-radius: 2px;
+  border-radius: var(--radius-mark);
   flex-shrink: 0;
 }
 
@@ -101,7 +101,7 @@
 
 .sumChip {
   padding: 1px 7px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -130,7 +130,7 @@
   height: 100%;
   padding: 0.625rem 0.75rem;
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-tile);
   background: var(--color-surface);
 }
 
@@ -197,7 +197,7 @@
 
 .lines {
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
   overflow: hidden;
   background: var(--color-surface);
 }
@@ -236,7 +236,7 @@
 .lineButton:focus-visible {
   outline: 2px solid var(--bs-primary);
   outline-offset: 2px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-button);
 }
 
 .lineIcon {
@@ -246,7 +246,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-bs-lg);
+  border-radius: var(--radius-icon);
   background: var(--color-background-secondary);
   font-size: 15px;
 }
@@ -280,7 +280,7 @@
   width: 36px;
   height: 36px;
   margin-right: -8px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-button);
 }
 
 .lineMenu:hover {
@@ -399,7 +399,7 @@
   font-size: var(--fs-caption);
   font-weight: 600;
   padding: 1px 7px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   white-space: normal;
 }
 
@@ -445,7 +445,7 @@
 .ask {
   margin: 0 13px 12px;
   padding: 10px 12px;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-tile);
   border: 1px solid var(--invest-edge);
   background: var(--invest-wash-solid);
   font-size: var(--fs-text);
@@ -475,7 +475,7 @@
 .nextMonth {
   padding: 12px 14px;
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
   background: var(--color-surface);
 }
 
@@ -496,7 +496,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-button);
   background: var(--color-surface);
   color: var(--color-text-primary);
 }
@@ -529,7 +529,7 @@
   align-items: stretch;
   gap: 2px;
   padding: var(--space-0);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-cell);
   text-align: left;
   font-size: var(--fs-small);
 }
@@ -563,7 +563,7 @@
   display: block;
   padding: 0 var(--space-0);
   border: 1px solid var(--border-soft);
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-mark);
   background: var(--surface);
   color: var(--text);
   font-size: var(--fs-caption);
@@ -602,7 +602,7 @@
   margin-top: 10px;
   padding: 10px 12px;
   border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
   background: var(--surface);
 }
 
@@ -681,7 +681,7 @@
 .chip {
   min-width: 0;
   padding: var(--space-1) var(--space-0);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-cell);
   border: 1px solid transparent;
   background: var(--color-background-secondary);
   text-align: center;
@@ -798,7 +798,7 @@
   height: 12px;
   margin-right: 5px;
   border: 1px solid transparent;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-mark);
   vertical-align: -2px;
 }
 
@@ -808,7 +808,7 @@
 
 .readCard {
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
   background: var(--color-background-secondary);
 }
 
@@ -851,7 +851,7 @@
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: var(--radius-bs-lg);
+  border-radius: var(--radius-icon);
   background: var(--color-surface);
   color: var(--color-text-secondary);
   font-size: 14px;
@@ -911,7 +911,7 @@
   min-height: 44px;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-tile);
   background: var(--color-surface);
   color: var(--color-text-primary);
   text-align: left;
@@ -967,7 +967,7 @@
   min-height: 44px;
   padding: 6px 4px;
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-tile);
   background: var(--color-surface);
   color: var(--color-text-primary);
   font-size: var(--fs-text);
@@ -982,7 +982,7 @@
 .suggestion {
   padding: 14px;
   border: 1px solid color-mix(in srgb, var(--bs-primary) 45%, transparent);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
   background: color-mix(in srgb, var(--bs-primary) 7%, var(--color-surface));
   text-align: left;
 }

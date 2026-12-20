@@ -17,7 +17,7 @@ const isRecurringGoal = (g: Pick<InvestmentGoalWithStats, "targetPeriod">) => g.
 /** Read-only fact, e.g. "Remaining — €200". Mirrors BillDetailModal's Fact. */
 function Fact({ label, value, accent }: { label: string; value: string; accent?: string }) {
   return (
-    <div className="p-2" style={{ background: "var(--color-background-secondary)", borderRadius: "var(--border-radius-md)" }}>
+    <div className="p-2" style={{ background: "var(--color-background-secondary)", borderRadius: "var(--radius-tile)" }}>
       <div className="text-uppercase text-body-secondary" style={{ fontSize: "var(--fs-caption)", fontWeight: 600, letterSpacing: "0.05em" }}>
         {label}
       </div>
@@ -181,7 +181,7 @@ export default function GoalDetailModal({ goal, formatCurrency, onClose }: GoalD
               <div
                 key={c.id}
                 className="d-flex align-items-center justify-content-between px-2 py-2"
-                style={{ borderRadius: "var(--border-radius-sm)", background: "var(--color-background-secondary)", fontSize: "var(--fs-text)" }}
+                style={{ borderRadius: "var(--radius-tile)", background: "var(--color-background-secondary)", fontSize: "var(--fs-text)" }}
               >
                 <span className="text-body-secondary">{dateFmt.format(firestoreToDate(c.date))}</span>
                 <span className="fw-semibold" style={{ color: c.contributionType === "withdrawal" ? "var(--color-expense-text)" : "var(--color-income-text)" }}>

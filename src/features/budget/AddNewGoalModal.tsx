@@ -330,7 +330,7 @@ export default function AddNewGoalModal({ isOpen, onClose, onSubmit, defaultGoal
           {step === "review" && (
             <GoalReview values={formik.values} kindLabel={kindLabel} rows={rows} onGo={(s) => void goTo(s)}>
               {formik.values.isActive === false && (
-                <div className="small mt-3 p-2" style={{ background: "var(--bs-warning-bg-subtle)", border: "1px solid var(--bs-warning-border-subtle)", borderRadius: "var(--border-radius-md)" }}>
+                <div className="small mt-3 p-2" style={{ background: "var(--bs-warning-bg-subtle)", border: "1px solid var(--bs-warning-border-subtle)", borderRadius: "var(--radius-tile)" }}>
                   <Trans i18nKey="goals.createdPausedNote" components={{ strong: <strong /> }} />
                 </div>
               )}

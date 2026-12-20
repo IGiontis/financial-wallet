@@ -200,7 +200,8 @@ this file disagree, ask him — one of them is a bug.
      hairline (a shadow alone vanishes in sunlight). Dark: no drop shadow at rest — the surface
      steps LIGHTER (`--surface` → `--surface-raised`) plus a hairline; shadow only on overlays.
   4. **Shape:** card 16px · tile 14 · button 12 (not pill) · input 12 · chip/segment pill · modal 20 ·
-     hero 24 — approved on the kit sheet (2026-12-20), to be frozen in `shape.css` (R21.1).
+     hero 24 — approved on the kit sheet (2026-12-20), built in R21.1 as KIND tokens in `shape.css` (plus icon 10,
+     cell 8 for a day/month in a grid, mark 3) behind one `--radius-scale` dial; the size names are gone.
   5. **One shared tile** — `StatTile`: icon chip (tone scale) + label + big tabular figure + delta
      (icon + sign + word, never colour alone, ui.md 14) + optional sparkline. One `HeroCard`
      per page, gradient dark top-left → light bottom-right, in BOTH colourways (the gold one too).

@@ -10,7 +10,7 @@ export function GridCell({ label, value, fullWidth = false, accent }: { label: s
       style={{
         gridColumn: fullWidth ? "1 / -1" : undefined,
         border: "1px solid var(--color-border-tertiary)",
-        borderRadius: 8,
+        borderRadius: "var(--radius-tile)",
         padding: "8px 10px",
         background: "var(--color-surface)",
       }}
@@ -108,7 +108,7 @@ export function TransactionReviewBody({
       <div
         style={{
           ...heroBorderStyle,
-          borderRadius: 12,
+          borderRadius: "var(--radius-card)",
           overflow: "hidden",
           marginBottom: 16,
         }}
@@ -132,14 +132,14 @@ export function TransactionReviewBody({
                   {categoryIcon} {categoryName}
                 </span>
               )}
-              <span style={{ fontSize: "var(--fs-caption)", fontWeight: 600, padding: "1px 7px", borderRadius: 20, background: colors.badgeBg, color: colors.badgeTxt }}>{primaryBadge}</span>
+              <span style={{ fontSize: "var(--fs-caption)", fontWeight: 600, padding: "1px 7px", borderRadius: "var(--radius-pill)", background: colors.badgeBg, color: colors.badgeTxt }}>{primaryBadge}</span>
               {secondaryBadge && (
                 <span
                   style={{
                     fontSize: "var(--fs-caption)",
                     fontWeight: 600,
                     padding: "1px 7px",
-                    borderRadius: 20,
+                    borderRadius: "var(--radius-pill)",
                     ...toneChip(secondaryBadgeKind === "deposit" ? "expense" : "income"),
                   }}
                 >
@@ -150,7 +150,7 @@ export function TransactionReviewBody({
             {account && (
               <span
                 className="d-inline-flex align-items-center mt-2"
-                style={{ fontSize: "var(--fs-small)", fontWeight: 600, gap: 4, padding: "2px 9px", borderRadius: 20, border: `1px solid ${colors.amtTxt}`, color: colors.amtTxt, maxWidth: "100%" }}
+                style={{ fontSize: "var(--fs-small)", fontWeight: 600, gap: 4, padding: "2px 9px", borderRadius: "var(--radius-pill)", border: `1px solid ${colors.amtTxt}`, color: colors.amtTxt, maxWidth: "100%" }}
               >
                 <span aria-hidden>🏦</span>
                 <span className="text-truncate">

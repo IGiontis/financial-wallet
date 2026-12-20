@@ -107,7 +107,7 @@
   min-height: 2.75rem;
   padding: var(--space-2);
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: calc(var(--radius-menu) - 0.5rem);
   background: transparent;
   color: inherit;
   font-size: var(--fs-lead);

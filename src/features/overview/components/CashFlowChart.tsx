@@ -74,7 +74,7 @@ function CashFlowTooltip({
       style={{
         background: "var(--color-tooltip-bg)",
         color: "var(--color-tooltip-text)",
-        borderRadius: "var(--radius-md)",
+        borderRadius: "var(--radius-tooltip)",
         padding: "var(--space-3) var(--space-4)",
         minWidth: 190,
         boxShadow: "var(--shadow-lg)",
@@ -89,7 +89,7 @@ function CashFlowTooltip({
         .map((r) => (
           <div key={r.labelKey} className="d-flex justify-content-between align-items-center mb-1" style={{ gap: 16 }}>
             <span className="d-flex align-items-center" style={{ fontSize: "var(--fs-text)", opacity: 0.75, gap: 7 }}>
-              <span style={{ width: 8, height: 8, borderRadius: 2, background: cssVar(r.token), display: "inline-block" }} />
+              <span style={{ width: 8, height: 8, borderRadius: "var(--radius-mark)", background: cssVar(r.token), display: "inline-block" }} />
               {t(r.labelKey)}
             </span>
             <span className="fw-semibold" style={{ fontSize: "var(--fs-text)", color: cssVar(r.token) }}>

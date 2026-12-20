@@ -167,7 +167,7 @@ export function CustomRangeModal({ isOpen, onClose, onApply, initialRange, minYe
         {/* Summary */}
         <div
           className="d-flex align-items-center justify-content-center flex-wrap mt-3 px-3 py-2"
-          style={{ gap: 6, background: "var(--color-background-secondary)", borderRadius: "var(--border-radius-md)" }}
+          style={{ gap: 6, background: "var(--color-background-secondary)", borderRadius: "var(--radius-tile)" }}
         >
           <span className="fw-medium text-primary" style={{ fontSize: "var(--fs-text)" }}>
             {fromLabel}

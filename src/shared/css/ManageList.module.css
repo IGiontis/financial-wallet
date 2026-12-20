@@ -10,7 +10,7 @@
   margin: 8px 0 0;
   padding: 0;
   border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--border-radius-lg);
+  border-radius: var(--radius-card);
   background: var(--color-surface);
   overflow: hidden;
 }
@@ -58,7 +58,7 @@
   height: 32px;
   display: grid;
   place-items: center;
-  border-radius: var(--radius-bs-lg);
+  border-radius: var(--radius-icon);
   background: var(--color-surface-raised);
   font-size: 17px;
 }
@@ -110,7 +110,7 @@
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: var(--radius-bs-lg);
+  border-radius: var(--radius-button);
   background: none;
   color: var(--color-text-secondary);
 }

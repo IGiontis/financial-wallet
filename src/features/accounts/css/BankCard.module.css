@@ -16,7 +16,7 @@
   padding: var(--space-2) var(--space-3);
   overflow: hidden;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: var(--card);
   color: var(--card-ink);
   text-align: left;
@@ -116,7 +116,7 @@ button.card:focus-visible {
   position: relative;
   width: 24px;
   height: 18px;
-  border-radius: 5px;
+  border-radius: var(--radius-mark);
   background: linear-gradient(135deg, color-mix(in srgb, var(--pending) 85%, var(--shadow-ink)), color-mix(in srgb, var(--pending) 45%, var(--surface)));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--shadow-ink) 18%, transparent);
 }
@@ -167,7 +167,7 @@ button.card:focus-visible {
 .cash {
   padding: 0;
   justify-content: flex-end;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
   background: transparent;
   color: var(--text);
   box-shadow: none;
@@ -186,7 +186,7 @@ button.card:focus-visible {
   left: 9%;
   right: 9%;
   height: 52%;
-  border-radius: 3px;
+  border-radius: var(--radius-mark);
   background:
     repeating-linear-gradient(135deg, color-mix(in srgb, var(--income-text) 9%, transparent) 0 2px, transparent 2px 7px),
     linear-gradient(135deg, var(--income-wash-strong-solid), var(--surface));
@@ -204,7 +204,7 @@ button.card:focus-visible {
   gap: 2px;
   height: 66%;
   padding: 10px var(--space-3) var(--space-2);
-  border-radius: 6px 6px var(--radius-md) var(--radius-md);
+  border-radius: var(--radius-mark) var(--radius-mark) var(--radius-card) var(--radius-card);
   background: color-mix(in srgb, var(--income) var(--tone-tank), var(--surface));
   box-shadow:
     0 3px 8px color-mix(in srgb, var(--shadow-ink) 16%, transparent),
@@ -217,7 +217,7 @@ button.card:focus-visible {
   position: absolute;
   inset: 4px;
   border: 1.5px dashed var(--income-edge-strong);
-  border-radius: 4px 4px 8px 8px;
+  border-radius: var(--radius-mark) var(--radius-mark) calc(var(--radius-card) - 4px) calc(var(--radius-card) - 4px);
   pointer-events: none;
 }
 
@@ -322,7 +322,7 @@ button.card:focus-visible {
 .compact {
   aspect-ratio: 1.9;
   padding: var(--space-2) 10px;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
 }
 
 .compact .amount {
@@ -379,5 +379,5 @@ button.card:focus-visible {
 /* A compact wallet keeps its own shape: no card padding round the pocket. */
 .compact.cash {
   padding: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
 }

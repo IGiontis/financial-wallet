@@ -92,6 +92,6 @@ export function tooltipStyle(palette: ChartPalette) {
     borderWidth: 0,
     padding: [10, 14] as [number, number],
     textStyle: { color: palette.tooltipText, fontSize: 12.5 },
-    extraCssText: "border-radius: var(--radius-md); box-shadow: var(--shadow-lg);",
+    extraCssText: "border-radius: var(--radius-tooltip); box-shadow: var(--shadow-lg);",
   };
 }
