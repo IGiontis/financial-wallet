@@ -1,6 +1,7 @@
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Modal, ModalBody } from "reactstrap";
+import { Modal, ModalBody } from "reactstrap";
+import { ActionButton } from "../buttons";
 import { FiRefreshCw } from "react-icons/fi";
 import { useAppUpdate } from "../hooks/useAppUpdate";
 
@@ -60,9 +61,9 @@ export function UpdatePrompt() {
           {t("common.updateTitle")}
         </h2>
         <p className="small text-body-secondary mb-3">{t("common.updateBody")}</p>
-        <Button color="primary" className="w-100" onClick={refresh} disabled={applying}>
+        <ActionButton intent="confirm" className="w-100" onClick={refresh} disabled={applying}>
           {applying ? t("common.updating") : t("common.updateNow")}
-        </Button>
+        </ActionButton>
       </ModalBody>
     </Modal>
   );

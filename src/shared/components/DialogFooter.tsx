@@ -16,10 +16,10 @@ import styles from "../css/DialogFooter.module.css";
  *
  *   <DialogFooter
  *     remove={isEdit && <DeleteButton iconOnly … />}
- *     back={<Button color="secondary" outline onClick={back}>‹ Πίσω</Button>}
+ *     back={<ActionButton intent="back" onClick={back}>‹ Πίσω</ActionButton>}
  *   >
  *     <UnchangedHint show={unchanged} />
- *     <Button type="submit" color="primary">Επόμενο ›</Button>
+ *     <ActionButton type="submit" intent="next">Επόμενο ›</ActionButton>
  *   </DialogFooter>
  *
  * The rule is drawn only when the left slot really holds two buttons: a footer

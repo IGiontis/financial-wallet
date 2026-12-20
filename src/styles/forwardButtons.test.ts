@@ -72,10 +72,11 @@ const PICKS: { file: string; expr: string; why: string }[] = [
   { file: "features/accounts/AccountsPage.tsx", expr: "touched && !ready", why: "grey only after a press that already marked what is missing" },
 ];
 
-/** `disabled={…}` of every primary or submit `<Button>`, braces balanced. */
+/** `disabled={…}` of every primary or submit `<Button>`, and every forward `<ActionButton>` (R21.2), braces balanced. */
 function forwardButtons(text: string): { line: number; expr: string }[] {
   const out: { line: number; expr: string }[] = [];
-  for (let i = text.indexOf("<Button"); i !== -1; i = text.indexOf("<Button", i + 1)) {
+  for (const found of text.matchAll(/<(?:Action)?Button\b/g)) {
+    const i = found.index!;
     let depth = 0;
     let end = i;
     for (; end < text.length; end++) {
@@ -85,7 +86,7 @@ function forwardButtons(text: string): { line: number; expr: string }[] {
       else if (c === ">" && depth === 0) break;
     }
     const tag = text.slice(i, end);
-    if (!/color="primary"|type="submit"/.test(tag)) continue;
+    if (!/color="primary"|type="submit"|intent="(?:save|next|confirm|add)"/.test(tag)) continue;
     const at = tag.indexOf("disabled={");
     if (at === -1) continue;
     let d = 0;

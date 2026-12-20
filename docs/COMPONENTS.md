@@ -442,6 +442,14 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   `buildSearchNames` (search by description, category name in el+en, business name, «Κέρδος»/«Ζημιά»);
   names via `hooks/useSearchNames()` (user doc, no read). Any screen that filters or searches records.
 
+## Buttons
+
+- `src/shared/buttons/ActionButton.tsx` (+ `ActionButton.module.css`, `index.ts`) — every button by what it DOES (R21.2):
+  `intent` save · next · confirm · add (the brand, filled) · cancel · back · edit · secondary (outlined) · danger (outlined
+  red) · link; `size` sm · md · lg; `busy` (locked, spinner and «Αποθήκευση…», width held); `iconOnly`. `index.ts` also
+  hands out `DeleteButton` and `AddButton`. `buttonsFromKit.test.ts` counts the raw Reactstrap buttons left outside the
+  kit — the number only goes down; `forwardButtons.test.ts` reads forward ActionButtons too.
+
 ## Calendars & charts
 
 - `src/shared/components/Sparkline.tsx` — a run of numbers as a small line at the size of text, no axes: the figure

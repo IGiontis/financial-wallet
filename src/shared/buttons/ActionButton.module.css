@@ -1,0 +1,40 @@
+/* The kit's button (R21.2): its corner from shape.css; it gives a little under a press. */
+.button {
+  border-radius: var(--radius-button);
+}
+
+.button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.iconOnly {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  padding: 0;
+  min-width: var(--control-h);
+}
+
+.faces {
+  display: inline-grid;
+}
+
+.face,
+.hidden {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.hidden {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button:active:not(:disabled) {
+    transform: none;
+  }
+}

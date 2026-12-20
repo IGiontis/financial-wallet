@@ -1,4 +1,5 @@
-import { Alert, Button } from "reactstrap";
+import { Alert } from "reactstrap";
+import { ActionButton } from "../buttons";
 import { useTranslation } from "react-i18next";
 import type { NameMatch } from "../utils/nameMatch";
 
@@ -17,9 +18,9 @@ export function NameCheck({ match, label, onUse, useLabel }: { match: NameMatch<
   if (!match) return null;
   const name = label ?? match.name;
   const button = onUse && (
-    <Button type="button" size="sm" color="secondary" outline className="flex-shrink-0" onClick={onUse}>
+    <ActionButton type="button" size="sm" intent="secondary" className="flex-shrink-0" onClick={onUse}>
       {useLabel ?? t("names.useExisting", { name })}
-    </Button>
+    </ActionButton>
   );
 
   if (match.kind === "same")
