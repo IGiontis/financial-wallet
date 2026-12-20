@@ -423,16 +423,19 @@ describe("«every year?» on a new cost of some months", () => {
     expect(within(group).getByRole("radio", { name: /^Yes/ })).toBeChecked();
     expect(within(group).getByRole("radio", { name: /^No/ })).not.toBeChecked();
     expect(screen.queryByText("Pick Yes or No")).toBeNull();
-    // Every year: the months are tapped, no year — December then February runs over the new year.
+    // Every year: the months are tapped one by one, no year — they need not touch (R76).
     await userEvent.click(screen.getByRole("button", { name: "Dec" }));
-    await userEvent.click(screen.getByRole("button", { name: "Feb" }));
-    expect(screen.getByText(/Dec – Feb, every year/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Apr" }));
+    await userEvent.click(screen.getByRole("button", { name: "Jan" }));
+    expect(screen.getByText(/Jan, Apr, Dec, every year/)).toBeInTheDocument();
     await next();
     await next();
     await save();
-    // What is shown is what is saved: the «Yes» on screen is on the draft, not only drawn —
-    // and the run is kept as before: Dec 2026 to Feb 2027.
-    expect(onSave.mock.calls[0][0]).toMatchObject({ yearly: true, from: "2026-12", to: "2027-02" });
+    // What is shown is what is saved: the «Yes» on screen is on the draft, not only drawn — the months in the
+    // year's order, from the start of the year it begins in, and no closing month beside them.
+    const saved = onSave.mock.calls[0][0];
+    expect(saved).toMatchObject({ yearly: true, from: "2026-01", months: [0, 3, 11] });
+    expect(saved.to).toBeUndefined();
   });
 
   it("saves «No» as no repeat", async () => {
@@ -465,17 +468,27 @@ describe("when it comes back every year", () => {
     expect(onSave.mock.calls[0][0]).toMatchObject({ from: "2026-08", yearly: true, until: "2030-08" });
   });
 
-  it("Dec – Feb every year, stopping after 2030: its last run ends in Feb 2031", async () => {
+  it("Jan, Apr and Nov every year, stopping after 2030: its last month is Nov 2030", async () => {
     setup("line", { label: "Ski", amount: "200" });
     await userEvent.click(cadence(/^Some months/));
-    await userEvent.click(screen.getByRole("button", { name: "Dec" }));
-    await userEvent.click(screen.getByRole("button", { name: "Feb" }));
+    for (const name of ["Jan", "Apr", "Nov"]) await userEvent.click(screen.getByRole("button", { name }));
     await userEvent.selectOptions(screen.getByLabelText("Stops (optional)"), "2030");
     await next();
     await next();
     await save();
-    // The run that starts in December 2030 is the last; it ends in February 2031.
-    expect(onSave.mock.calls[0][0]).toMatchObject({ from: "2026-12", to: "2027-02", yearly: true, until: "2031-02" });
+    expect(onSave.mock.calls[0][0]).toMatchObject({ from: "2026-01", months: [0, 3, 10], yearly: true, until: "2030-11" });
+  });
+
+  it("a season stored as Dec – Feb opens with its three months picked, and a tap takes one off", async () => {
+    setup("line", { id: "ski", label: "Ski", amount: "200", from: "2026-12", to: "2027-02", yearly: true }, true);
+    const pressed = () => ["Jan", "Feb", "Mar", "Nov", "Dec"].filter((name) => screen.getByRole("button", { name }).getAttribute("aria-pressed") === "true");
+    expect(pressed()).toEqual(["Jan", "Feb", "Dec"]);
+    await userEvent.click(screen.getByRole("button", { name: "Jan" }));
+    expect(pressed()).toEqual(["Feb", "Dec"]);
+    await next();
+    await next();
+    await save();
+    expect(onSave.mock.calls[0][0]).toMatchObject({ yearly: true, months: [1, 11] });
   });
 
   it("an existing «stops» reads back as its year, «never» clears it", async () => {

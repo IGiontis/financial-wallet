@@ -3,7 +3,7 @@ import { Button, FormFeedback, FormGroup, Input, Label, Modal, ModalBody, ModalH
 import { useTranslation } from "react-i18next";
 
 import { DateField } from "../../../shared/components/DateField";
-import { MonthRunGrid } from "../../../shared/components/MonthRunGrid";
+import { MonthPicks, MonthRunGrid } from "../../../shared/components/MonthRunGrid";
 import { DeleteButton } from "../../../shared/components/DeleteButton";
 import { WizardSteps } from "../../transactions/components/WizardSteps";
 import { MAX_REPEAT_MONTHS, monthStart, oneOffDate, repeatLabel } from "../plannerUtils";
@@ -42,6 +42,8 @@ export interface EntryDraft {
   to?: string;
   /** The season comes back every year. */
   yearly?: boolean;
+  /** A yearly season's months picked one by one, 0–11 — see `BudgetLine.months`. */
+  months?: number[];
   /** A monthly line's categories, which make it a limit — see `BudgetLine.categoryIds`. */
   categoryIds?: string[];
 }
@@ -212,10 +214,9 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
   const shortMonth = useMemo(() => dateFormat("monthShort", lang), [lang]);
   const monthName = (month: number) => shortMonth.format(new Date(2000, month, 1));
 
-  // ── What comes back every year is asked in months, without a year (owner's «Α»,
-  // 2026-12-09: a year on «every year» only confused). Stored as before — the first
-  // run's months with their year (`from`/`to`), the last run's end in `until` — so
-  // nothing already saved changes; the year is the one the line starts in.
+  // ── What comes back every year is asked in months, without a year (owner's «Α», 2026-12-09). Its months are
+  // picked one by one (R76) into `months`, `from` the year it starts in; the last year's end is `until`. A season
+  // stored as a run (`from`–`to`) shows its months picked and is kept as it is until they are changed.
   const pad = (month: number) => String(month + 1).padStart(2, "0");
   const keyOk = (ym?: string) => !!ym && /^\d{4}-\d{2}$/.test(ym);
   const monthOfKey = (ym?: string) => (keyOk(ym) ? Number(ym!.slice(5, 7)) - 1 : undefined);
@@ -226,11 +227,17 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
   const wraps = cadence === "season" && runFrom !== undefined && runTo !== undefined && runTo < runFrom;
   // Where the last run ends, for a line that stops after `year`.
   const lastRunEnd = (year: number, from = runFrom, to = runTo) =>
-    cadence === "yearly" ? `${year}-${pad(from ?? 0)}` : `${to !== undefined && from !== undefined && to < from ? year + 1 : year}-${pad(to ?? from ?? 0)}`;
+    cadence === "yearly"
+      ? `${year}-${pad(from ?? 0)}`
+      : value.months?.length
+        ? `${year}-${pad(value.months[value.months.length - 1])}`
+        : `${to !== undefined && from !== undefined && to < from ? year + 1 : year}-${pad(to ?? from ?? 0)}`;
   const stopYear = !dated && keyOk(value.until) ? yearOfKey(value.until)! - (wraps ? 1 : 0) : undefined;
   const stopYears = Array.from({ length: MAX_REPEAT_MONTHS / 12 + 1 }, (_, i) => baseYear + i);
-  const setRun = (first: number, last: number) =>
-    set({ from: `${baseYear}-${pad(first)}`, to: `${last < first ? baseYear + 1 : baseYear}-${pad(last)}`, ...(stopYear !== undefined ? { until: lastRunEnd(stopYear, first, last) } : {}) });
+  const runMonths = runFrom === undefined ? [] : Array.from({ length: (((runTo ?? runFrom) - runFrom + 12) % 12) + 1 }, (_, i) => (runFrom + i) % 12).sort((a, b) => a - b);
+  const picks = value.months ?? runMonths;
+  const setPicks = (months: number[]) =>
+    set({ months, to: undefined, ...(months.length ? { from: `${baseYear}-${pad(months[0])}` } : {}), ...(stopYear !== undefined && months.length ? { until: `${stopYear}-${pad(months[months.length - 1])}` } : {}) });
   const setYearlyMonth = (month: number) => set({ from: `${baseYear}-${pad(month)}`, ...(stopYear !== undefined ? { until: `${stopYear}-${pad(month)}` } : {}) });
   const runSpan = runFrom === undefined ? "" : runFrom === runTo || runTo === undefined ? monthName(runFrom) : `${monthName(runFrom)} – ${monthName(runTo)}`;
   const money = formatCurrency(amountOk ? amount : 0);
@@ -254,7 +261,7 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
     const until = stopYear !== undefined ? ` · ${t("planner.stopAfterYear", { year: stopYear })}` : "";
     const start = monthStart(v.from);
     if (cadence === "yearly") return `${start ? monthName(start.getMonth()) : "—"} · ${t("planner.seasonYearlyTag")}${until}`;
-    if (v.yearly) return `${runSpan || "—"} · ${t("planner.seasonYearlyTag")}${until}`;
+    if (v.yearly) return `${(v.months?.length ? v.months.map(monthName).join(", ") : runSpan) || "—"} · ${t("planner.seasonYearlyTag")}${until}`;
     const to = monthText(v.to, lang);
     return from && to ? `${from} — ${to}` : from ? t("planner.seasonFromOnly", { month: from }) : to ? t("planner.seasonToOnly", { month: to }) : "—";
   })();
@@ -280,8 +287,8 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
     const from = monthText(v.from, lang);
     const to = monthText(v.to, lang);
     if (v.yearly && start) {
-      const count = seasonMonths(v.from, v.to || v.from) || 1;
-      const span = count > 1 ? `${monthName(start.getMonth())} — ${monthName((start.getMonth() + count - 1) % 12)}` : monthName(start.getMonth());
+      const count = v.months?.length || seasonMonths(v.from, v.to || v.from) || 1;
+      const span = v.months?.length ? v.months.map(monthName).join(", ") : count > 1 ? `${monthName(start.getMonth())} — ${monthName((start.getMonth() + count - 1) % 12)}` : monthName(start.getMonth());
       return t("planner.preview_seasonYearly", { count, span, amount: money, year: times(count) });
     }
     if (from && to) {
@@ -424,15 +431,7 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
                           {t("planner.seasonWhichMonths")}
                           <RequiredMark />
                         </p>
-                        <MonthRunGrid
-                          wrap
-                          from={runFrom}
-                          to={runTo}
-                          label={t("planner.seasonWhichMonths")}
-                          pickEndHint={t("planner.seasonPickEnd")}
-                          hint={runFrom !== undefined ? t("planner.seasonEveryYearSpan", { span: runSpan }) : t("planner.seasonTapHint")}
-                          onChange={setRun}
-                        />
+                        <MonthPicks months={picks} onChange={setPicks} label={t("planner.seasonWhichMonths")} hint={picks.length > 0 ? t("planner.seasonEveryYearSpan", { span: picks.map(monthName).join(", ") }) : t("planner.seasonTapHint")} />
                       </>
                     )}
                     {seasonYearly === false && (

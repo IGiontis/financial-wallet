@@ -620,12 +620,21 @@ this file disagree, ask him — one of them is a bug.
 - **[planner:when-step] A line's «when» asks every-year months without a year** (owner, 2026-12-09: «το έως δεν θα
   έπρεπε να λέει έτος γιατί μπερδεύει … μπερδεύουν οι 4 επιλογές … στα έως γιατί μπορώ να βάλω προηγούμενους μήνες»).
   Picked Α of three: names «Έναν μήνα» · «Κάθε μήνα» · «Έναν μήνα κάθε χρόνο» · «Κάποιους μήνες»; in «Κάποιους μήνες»
-  «Επαναλαμβάνεται κάθε χρόνο;» comes FIRST — «Ναι» → twelve months without a year (`MonthRunGrid`, two taps, may run
-  over the new year), «Όχι, μόνο μία φορά» → «από / έως» with their year; «one month every year» is one tap on the same
-  grid; the end of a yearly repeat is «Σταματά (προαιρετικό)» with a YEAR, «Ποτέ» or «σταματά μετά το 2030». Stored as
-  before (first run's months with their year, `until` = the last run's end), so nothing saved changes. An «έως» never
+  «Επαναλαμβάνεται κάθε χρόνο;» comes FIRST — «Ναι» → twelve months without a year, each tapped on or off — they need not
+  touch (`MonthPicks`, R76, 2026-12-20), «Όχι, μόνο μία φορά» → «από / έως» with their year; «one month every year» is one tap on the same
+  grid; the end of a yearly repeat is «Σταματά (προαιρετικό)» with a YEAR, «Ποτέ» or «σταματά μετά το 2030». Picked
+  months are stored as `months` (0–11) with `from` = the year it starts in and `until` = the last picked month of the
+  last year; a line stored as a run (`from`–`to`) keeps it until its months are changed (see `[months:picked]`). An «έως» never
   offers a month or day before its «από» — here and in every from–to pair (bill pause, income pause, income end).
   Rejected: Β the same fields without the year, Γ three choices (one month every year inside «Κάποιους μήνες»).
+- **[months:picked] «Some months» are picked one by one, beside what is stored** (owner, 2026-12-20, R76: «να μπορεί
+  να κλικάρει έναν έναν μήνα … γιατί μπορεί να μην είναι στην ίδια σειρά, π.χ. Ιανουάριος, Απρίλιος, Νοέμβριος,
+  Δεκέμβριος» — «κι αν υπάρχει και αλλού να φτιαχτεί»). Picked «Α» (a grid of twelve, each tap on or off) for the
+  look, «1» for the data and «only the every-year kind» for pauses: a planner line's «Κάποιους μήνες · κάθε χρόνο»
+  and a bill's or an income's pause «κάθε χρόνο» store `months` beside `from`; nothing already saved is converted —
+  a stored run reads as before and shows its months picked when opened, and is written the new way only when its
+  months are changed. A pause's «Από» stays: before it nothing is paused, so a pause set today never wipes months
+  that were owed. «Μία φορά» (from–to) and «για πάντα» stay as they were.
 - **[nav:group-colours] The menu's four groups each have a colour** (owner, 2026-12-09: «επειδή είναι πολλά tabs
   χάνομαι»; picked «Γ» of three — «με τις χρωματικές ομάδες, απλά θα πρέπει να είναι συμβατό για τα 4 θέματα»). Πού
   είσαι blue, Καθημερινά green, Σχέδιο amber, Τι έχεις & τι χρωστάς pink: a square before the group's name, each page's

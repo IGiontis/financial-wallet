@@ -41,7 +41,7 @@ const everyNOf = (every: number | undefined): number => {
 };
 
 /** Which cadence a stored figure is. Every stored shape lands on exactly one. */
-export function cadenceOf(mode: EntryMode, draft: Pick<EntryDraft, "from" | "to" | "yearly" | "every">): Cadence {
+export function cadenceOf(mode: EntryMode, draft: Pick<EntryDraft, "from" | "to" | "yearly" | "every" | "months">): Cadence {
   if (mode === "oneoff") {
     const every = repeatMonths(draft.every);
     if (!every) return "once";
@@ -49,6 +49,7 @@ export function cadenceOf(mode: EntryMode, draft: Pick<EntryDraft, "from" | "to"
     if (every === 12) return "yearly";
     return "everyN";
   }
+  if (draft.from && draft.yearly && draft.months?.length) return "season";
   if (!draft.from && !draft.to) return "monthly";
   // A yearly season with no closing month is one month a year (`lineRanges`).
   if (draft.from && draft.yearly && (!draft.to || draft.to === draft.from)) return "yearly";
@@ -66,6 +67,7 @@ export function draftFor(mode: EntryMode, cadence: Cadence, draft: EntryDraft): 
   delete clean.from;
   delete clean.to;
   delete clean.yearly;
+  delete clean.months;
   delete clean.until;
   delete clean.every;
   delete clean.date;
@@ -89,6 +91,12 @@ export function draftFor(mode: EntryMode, cadence: Cadence, draft: EntryDraft): 
     // which is how one was always written.
     clean.from = draft.from;
     clean.yearly = true;
+    if (draft.until) clean.until = draft.until;
+  } else if (cadence === "season" && draft.yearly && draft.from && draft.months?.length) {
+    // Months picked one by one: they are the season, so no closing month is kept beside them.
+    clean.from = draft.from;
+    clean.yearly = true;
+    clean.months = draft.months;
     if (draft.until) clean.until = draft.until;
   } else if (cadence === "season") {
     if (draft.from) clean.from = draft.from;
@@ -115,6 +123,10 @@ export function cadenceProblem(mode: EntryMode, cadence: Cadence, draft: EntryDr
     return undefined;
   }
   // A season.
+  if (draft.yearly && draft.months) {
+    if (draft.months.length === 0) return "planner.cadence_seasonNeedsMonth";
+    return draft.until && draft.from && draft.until < draft.from ? "planner.repeatBackwards" : undefined;
+  }
   if (!draft.from && !draft.to) return "planner.cadence_seasonNeedsMonth";
   if (draft.from && draft.to && draft.to < draft.from) return "planner.seasonBackwards";
   if (draft.yearly && !draft.from) return "planner.seasonNeedsStart";
@@ -143,6 +155,12 @@ export function nextTimes(mode: EntryMode, draft: EntryDraft, now: Date, count =
   }
   const start = monthStart(draft.from);
   const thisMonth = startOfMonth(now);
+  if (start && draft.yearly && draft.months?.length) {
+    const stop = monthStart(draft.until);
+    const months: Date[] = [];
+    for (let m = start < thisMonth ? thisMonth : start; months.length < count && (!stop || m <= stop) && m < addYears(thisMonth, 2); m = addMonths(m, 1)) if (draft.months.includes(m.getMonth())) months.push(m);
+    return months;
+  }
   if (!start) {
     // Only an end: every month from now to it.
     const end = monthStart(draft.to);
@@ -186,5 +204,6 @@ export const lineOf = (draft: EntryDraft, amount: number): BudgetLine => ({
   ...(draft.to ? { to: draft.to } : {}),
   ...(draft.from && draft.yearly ? { yearly: true } : {}),
   ...(draft.from && draft.yearly && draft.until ? { until: draft.until } : {}),
+  ...(draft.from && draft.yearly && draft.months?.length ? { months: draft.months } : {}),
 });
 

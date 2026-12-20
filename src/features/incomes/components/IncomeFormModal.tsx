@@ -27,6 +27,8 @@ import { NameCheck } from "../../../shared/components/NameCheck";
 import { INCOMES_KEY, cleanIncomes, type Income as StoredIncome } from "../incomesUtils";
 import { typedBlur } from "../../../shared/utils/typedBlur";
 import { RequiredMark } from "../../../shared/components/RequiredMark";
+import { MonthPicks } from "../../../shared/components/MonthRunGrid";
+import { yearlyPauseMonths } from "../../bills/billsUtils";
 import { MoneyInput } from "../../../shared/components/MoneyInput";
 import { useFormChanged } from "../../../shared/hooks/useFormChanged";
 import { UnchangedHint } from "../../../shared/components/UnchangedHint";
@@ -190,6 +192,8 @@ export default function IncomeFormModal({ draft: initial, isEdit, startStep, cat
   const categoryName = (() => {
     return category ? `${category.icon ? `${category.icon} ` : ""}${categoryLabel(category.name, t)}` : "—";
   })();
+  // A yearly pause's months: as picked, or — until the grid is touched — the run stored before it.
+  const pausePicks = draft.pauseMonths ?? yearlyPauseMonths({ from: draft.pauseFrom, to: draft.pauseTo });
   const monthLabel = (value: string) => {
     const month = parseISOMonth(value);
     return month ? f.monthYearShort.format(month) : value;
@@ -210,9 +214,11 @@ export default function IncomeFormModal({ draft: initial, isEdit, startStep, cat
     {
       step: "where",
       label: t("incomes.card.pause"),
-      value: draft.hasPause
-        ? `${monthLabel(draft.pauseFrom)} – ${draft.pauseTo ? monthLabel(draft.pauseTo) : t("incomes.form.pauseForever")}${draft.pauseYearly ? ` · ${t("incomes.form.reviewYearly")}` : ""}`
-        : t("incomes.form.reviewNoPause"),
+      value: !draft.hasPause
+        ? t("incomes.form.reviewNoPause")
+        : draft.pauseYearly
+          ? `${pausePicks.map((month) => f.monthShort.format(new Date(2026, month, 1))).join(", ") || "—"} · ${t("incomes.form.reviewYearly")}`
+          : `${monthLabel(draft.pauseFrom)} – ${draft.pauseTo ? monthLabel(draft.pauseTo) : t("incomes.form.pauseForever")}`,
     },
     { step: "where", label: t("incomes.form.reviewEnds"), value: draft.hasEnd && draft.end ? monthLabel(draft.end) : t("incomes.form.reviewNoEnd") },
     { step: "where", label: t("incomes.form.reviewSalary"), value: draft.isSalary ? t("incomes.form.reviewSalaryYes") : t("incomes.form.reviewSalaryNo") },
@@ -427,14 +433,16 @@ export default function IncomeFormModal({ draft: initial, isEdit, startStep, cat
                       </Label>
                       <DateField id="income-pause-from" month value={draft.pauseFrom} onChange={(v) => set("pauseFrom", v)} invalid={!!errors.pauseFrom} />
                     </FormGroup>
-                    <FormGroup className="mb-2" style={{ flex: 1 }}>
-                      <Label for="income-pause-to" className="small">
-                        {t("incomes.form.pauseTo")}
-                        {draft.pauseYearly && <RequiredMark />}
-                      </Label>
-                      {/* Never a month before the pause starts (2026-12-09). */}
-                      <DateField id="income-pause-to" month clearable minDate={parseISOMonth(draft.pauseFrom) ?? undefined} value={draft.pauseTo} onChange={(v) => set("pauseTo", v)} invalid={!!errors.pauseTo} placeholder={t("incomes.form.pauseForever")} />
-                    </FormGroup>
+                    {/* Every year, the months are picked on the grid below instead of an end. */}
+                    {!draft.pauseYearly && (
+                      <FormGroup className="mb-2" style={{ flex: 1 }}>
+                        <Label for="income-pause-to" className="small">
+                          {t("incomes.form.pauseTo")}
+                        </Label>
+                        {/* Never a month before the pause starts (2026-12-09). */}
+                        <DateField id="income-pause-to" month clearable minDate={parseISOMonth(draft.pauseFrom) ?? undefined} value={draft.pauseTo} onChange={(v) => set("pauseTo", v)} invalid={!!errors.pauseTo} placeholder={t("incomes.form.pauseForever")} />
+                      </FormGroup>
+                    )}
                   </div>
                   {errors.pauseTo && <div className="invalid-feedback d-block mt-n1 mb-2">{error("pauseTo")}</div>}
                   <FormGroup check className="mb-1">
@@ -443,6 +451,16 @@ export default function IncomeFormModal({ draft: initial, isEdit, startStep, cat
                       {t("incomes.form.pauseYearly")}
                     </Label>
                   </FormGroup>
+                  {draft.pauseYearly && (
+                    <FormGroup className="mt-2 mb-2">
+                      <Label className="small">
+                        {t("incomes.form.pauseWhichMonths")}
+                        <RequiredMark />
+                      </Label>
+                      <MonthPicks months={pausePicks} onChange={(months) => set("pauseMonths", months)} label={t("incomes.form.pauseWhichMonths")} />
+                      {errors.pauseMonths && <div className="invalid-feedback d-block">{error("pauseMonths")}</div>}
+                    </FormGroup>
+                  )}
                   {pauseYear && pauseYear.rows[0] && (
                     <div className="text-body-secondary" style={{ fontSize: "var(--fs-small)" }}>
                       {t("incomes.form.pausePreview", { total: format(pauseYear.total), count: pauseYear.rows[0].count, each: format(pauseYear.rows[0].each) })}

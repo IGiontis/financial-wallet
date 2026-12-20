@@ -112,9 +112,12 @@ const isStartKey = (value: unknown): value is string => typeof value === "string
 
 function cleanPause(raw: unknown): BillPause | undefined {
   if (!raw || typeof raw !== "object") return undefined;
-  const { from, to, yearly } = raw as BillPause;
+  const { from, to, yearly, months } = raw as BillPause;
   if (!isMonthKey(from)) return undefined;
   if (to !== undefined && !isMonthKey(to)) return undefined;
+  // Months picked one by one (R76): whole calendar months, each once, in order.
+  const picked = yearly && Array.isArray(months) ? [...new Set(months.filter((m) => Number.isInteger(m) && m >= 0 && m <= 11))].sort((a, b) => a - b) : [];
+  if (picked.length > 0) return { from, yearly: true, months: picked };
   return withoutUndefined({ from, to, yearly: yearly && to ? true : undefined });
 }
 

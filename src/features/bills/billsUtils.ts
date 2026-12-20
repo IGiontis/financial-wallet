@@ -262,8 +262,14 @@ interface PauseBounds {
   from: number;
   /** Absent on a pause that does not come back, and on a yearly one. */
   to?: number;
-  /** Months off each year, 1–12. Yearly only. */
-  length?: number;
+  /** Yearly only: which calendar months are off, indexed 0–11. */
+  off?: boolean[];
+}
+
+/** The calendar months a list picks, as twelve flags; undefined when it picks none it can use. */
+function monthFlags(months: readonly number[]): boolean[] | undefined {
+  const off = Array.from({ length: 12 }, (_, m) => months.includes(m));
+  return off.some(Boolean) ? off : undefined;
 }
 
 /**
@@ -276,6 +282,10 @@ function pauseBounds(pause: BillPause | undefined): PauseBounds | undefined {
   if (!pause) return undefined;
   const from = parseISOMonth(pause.from ?? "");
   if (!from) return undefined;
+  if (pause.yearly && pause.months) {
+    const off = monthFlags(pause.months);
+    return off ? { from: monthNumber(from), off } : undefined;
+  }
   if (!pause.to) return { from: monthNumber(from) };
 
   const to = parseISOMonth(pause.to);
@@ -283,9 +293,22 @@ function pauseBounds(pause: BillPause | undefined): PauseBounds | undefined {
 
   // Only the months matter for a yearly pause: November to March is five months
   // whichever years the two ends were typed with.
-  if (pause.yearly) return { from: monthNumber(from), length: ((to.getMonth() - from.getMonth() + 12) % 12) + 1 };
+  if (pause.yearly) {
+    const length = ((to.getMonth() - from.getMonth() + 12) % 12) + 1;
+    return { from: monthNumber(from), off: Array.from({ length: 12 }, (_, m) => (m - from.getMonth() + 12) % 12 < length) };
+  }
 
   return monthNumber(to) < monthNumber(from) ? undefined : { from: monthNumber(from), to: monthNumber(to) };
+}
+
+/** A yearly pause's months off, 0–11 in the year's order — picked one by one, or the run a stored `from`–`to` covers. */
+export function yearlyPauseMonths(pause: Pick<BillPause, "from" | "to" | "months">): number[] {
+  if (pause.months) return [...pause.months].sort((a, b) => a - b);
+  const from = parseISOMonth(pause.from ?? "");
+  const to = parseISOMonth(pause.to ?? "");
+  if (!from || !to) return [];
+  const length = ((to.getMonth() - from.getMonth() + 12) % 12) + 1;
+  return Array.from({ length }, (_, i) => (from.getMonth() + i) % 12).sort((a, b) => a - b);
 }
 
 /** The first month a bill is charged, as a month number — see `Bill.startsOn`. */
@@ -319,7 +342,7 @@ export function isPausedOn(bill: Pick<Bill, "pause" | "startsOn">, date: Date): 
   if (!bounds) return false;
 
   if (month < bounds.from) return false;
-  if (bounds.length !== undefined) return (month - bounds.from) % 12 < bounds.length;
+  if (bounds.off) return bounds.off[month % 12];
   return bounds.to === undefined || month <= bounds.to;
 }
 
@@ -339,7 +362,7 @@ export function firstUnpausedDue(bill: Bill, due: Date): Date | undefined {
   // Not started yet and never paused: it simply comes on its start. Paused for
   // good, it may never come back.
   const bounds = pauseBounds(bill.pause);
-  if (bounds && bounds.length === undefined && bounds.to === undefined && monthNumber(due) >= bounds.from) return undefined;
+  if (bounds && !bounds.off && bounds.to === undefined && monthNumber(due) >= bounds.from) return undefined;
 
   const periodStart = getPeriodStart(bill, due);
   for (let step = 1; step <= MAX_PAUSE_WALK; step++) {
@@ -406,13 +429,20 @@ export function currentPause(bill: Pick<Bill, "pause">, now: Date = new Date()):
   if (!bounds) return undefined;
   const month = monthNumber(now);
 
-  if (bounds.length !== undefined) {
-    const length = bounds.length;
-    const stretch = (first: number, state: PauseStretch["state"]): PauseStretch => ({ state, from: monthFromNumber(first), to: monthFromNumber(first + length - 1) });
-    if (month < bounds.from) return stretch(bounds.from, "upcoming");
-
-    const seasonStart = month - ((month - bounds.from) % 12);
-    return month - seasonStart < length ? stretch(seasonStart, "paused") : stretch(seasonStart + 12, "upcoming");
+  if (bounds.off) {
+    const off = bounds.off;
+    const isOff = (n: number) => n >= bounds.from && off[n % 12];
+    // A run of months off in a row: back to where it began (not before `from`), on to where it ends.
+    const stretch = (inside: number, state: PauseStretch["state"]): PauseStretch => {
+      let first = inside;
+      while (first - 1 >= bounds.from && isOff(first - 1) && inside - first < 11) first--;
+      let last = inside;
+      while (isOff(last + 1) && last - first < 11) last++;
+      return { state, from: monthFromNumber(first), to: monthFromNumber(last) };
+    };
+    if (isOff(month)) return stretch(month, "paused");
+    for (let next = Math.max(month + 1, bounds.from); next <= Math.max(month, bounds.from) + 12; next++) if (isOff(next)) return stretch(next, "upcoming");
+    return undefined;
   }
 
   if (bounds.to === undefined) return { state: month >= bounds.from ? "ended" : "upcoming", from: monthFromNumber(bounds.from) };

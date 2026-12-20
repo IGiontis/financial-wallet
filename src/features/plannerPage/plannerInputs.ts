@@ -99,6 +99,7 @@ export function lineFromDraft(draft: EntryDraft, fallbackName: string): BudgetLi
     ...(draft.to ? { to: draft.to } : {}),
     ...(draft.from && draft.yearly ? { yearly: true } : {}),
     ...(draft.from && draft.yearly && draft.until ? { until: draft.until } : {}),
+    ...(draft.from && draft.yearly && draft.months?.length ? { months: draft.months } : {}),
     ...(draft.categoryIds?.length ? { categoryIds: draft.categoryIds } : {}),
   };
 }

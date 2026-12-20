@@ -12,6 +12,10 @@ export function lineWhenLabel(line: BudgetLine | undefined, t: TFunction, lang: 
   if (!line?.from && !line?.to) return undefined;
   const short = dateFormat("monthShort", lang);
   const withYear = dateFormat("monthYearShort", lang);
+  const stop = monthStart(line.until);
+  const until = (text: string) => (stop ? `${text} ${t("planner.seasonToOnly", { month: withYear.format(stop) })}` : text);
+  // Months picked one by one: named, in the year's order.
+  if (line.yearly && line.months?.length) return until(`${line.months.map((m) => short.format(new Date(2026, m, 1))).join(", ")} · ${t("planner.seasonYearlyTag")}`);
   const name = (key: string | undefined) => (monthStart(key) ? short.format(monthStart(key)!) : undefined);
   const from = name(line.from);
   const to = name(line.to);
@@ -21,7 +25,5 @@ export function lineWhenLabel(line: BudgetLine | undefined, t: TFunction, lang: 
   const span = from && to ? (line.from === line.to ? (line.yearly ? from : withYear.format(monthStart(line.from)!)) : `${from} — ${to}`) : from ? (line.yearly ? from : t("planner.seasonFromOnly", { month: withYear.format(monthStart(line.from)!) })) : t("planner.seasonToOnly", { month: withYear.format(monthStart(line.to)!) });
   if (!line.yearly) return span;
 
-  const stop = monthStart(line.until);
-  const yearly = `${span} · ${t("planner.seasonYearlyTag")}`;
-  return stop ? `${yearly} ${t("planner.seasonToOnly", { month: withYear.format(stop) })}` : yearly;
+  return until(`${span} · ${t("planner.seasonYearlyTag")}`);
 }

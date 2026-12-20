@@ -66,7 +66,7 @@ export function BudgetsPage() {
   usePageAdd(t("budgets.add"), addLimit);
 
   const openEditor = (line: BudgetLine) =>
-    setEditor({ id: line.id, label: line.label, amount: String(line.amount), from: line.from, to: line.to, yearly: line.yearly, until: line.until, categoryIds: line.categoryIds });
+    setEditor({ id: line.id, label: line.label, amount: String(line.amount), from: line.from, to: line.to, yearly: line.yearly, until: line.until, months: line.months, categoryIds: line.categoryIds });
 
   const save = (draft: EntryDraft) => {
     const entry = lineFromDraft(draft, t("planner.lineFallbackName"));

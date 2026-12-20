@@ -50,6 +50,7 @@ function pauseText(income: Income, t: TFunction, f: IncomeFormats): string | und
   const from = parseISOMonth(pause.from);
   const to = pause.to ? parseISOMonth(pause.to) : null;
   if (!from) return undefined;
+  if (pause.yearly && pause.months) return t("incomes.card.pauseYearlyMonths", { months: pause.months.map((m) => f.monthShort.format(new Date(2026, m, 1))).join(", ") });
   if (!to) return t("incomes.card.stopsFrom", { month: f.monthYearShort.format(from) });
   if (pause.yearly) return t("incomes.card.pauseYearly", { from: f.monthShort.format(from), to: f.monthShort.format(to) });
   return t("incomes.card.pauseOnce", { from: f.monthYearShort.format(from), to: f.monthYearShort.format(to) });

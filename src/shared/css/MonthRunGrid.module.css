@@ -20,6 +20,10 @@
   color: var(--text);
   font-size: var(--fs-text);
   cursor: pointer;
+  transition:
+    background-color var(--motion-base) ease,
+    border-color var(--motion-base) ease,
+    color var(--motion-base) ease;
 }
 
 .month:disabled {

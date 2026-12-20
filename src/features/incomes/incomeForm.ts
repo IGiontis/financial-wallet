@@ -35,6 +35,8 @@ export interface IncomeDraft {
   pauseFrom: string;
   pauseTo: string;
   pauseYearly: boolean;
+  /** Yearly: the months off, picked one by one; null until the grid is touched, so a stored run is kept as it is. */
+  pauseMonths: number[] | null;
   hasEnd: boolean;
   end: string;
   isSalary: boolean | undefined;
@@ -64,6 +66,7 @@ export function emptyDraft(now: Date, preset: Partial<IncomeDraft> = {}): Income
     pauseFrom: toISOMonth(new Date(now.getFullYear(), now.getMonth() + 1, 1)),
     pauseTo: "",
     pauseYearly: false,
+    pauseMonths: null,
     hasEnd: false,
     end: "",
     isSalary: undefined,
@@ -91,6 +94,7 @@ export function incomeToDraft(income: Income, toDisplay: (base: number) => numbe
     pauseFrom: income.pause?.from ?? toISOMonth(new Date(now.getFullYear(), now.getMonth() + 1, 1)),
     pauseTo: income.pause?.to ?? "",
     pauseYearly: !!income.pause?.yearly,
+    pauseMonths: income.pause?.months ?? null,
     hasEnd: !!income.end,
     end: income.end ?? "",
     isSalary: !!income.isSalary,
@@ -135,7 +139,8 @@ export function validateDraft(draft: IncomeDraft, step: DraftStep): DraftErrors 
     if (draft.isSalary === undefined) errors.isSalary = "validation.answerYesNo";
     if (draft.hasPause) {
       if (!parseISOMonth(draft.pauseFrom)) errors.pauseFrom = "validation.required";
-      if (draft.pauseYearly && !parseISOMonth(draft.pauseTo)) errors.pauseTo = "validation.pauseToRequired";
+      // Every year: the months picked on the grid, or — until it is touched — the run stored before it.
+      if (draft.pauseYearly && (draft.pauseMonths ? draft.pauseMonths.length === 0 : !parseISOMonth(draft.pauseTo))) errors.pauseMonths = "validation.pauseMonthsRequired";
       const from = parseISOMonth(draft.pauseFrom);
       const to = parseISOMonth(draft.pauseTo);
       // A yearly pause may wrap the new year — November to March.
@@ -178,7 +183,11 @@ export function draftToIncome(draft: IncomeDraft, toBase: (display: number) => n
     month: draft.frequency === "yearly" ? num(draft.month) : undefined,
     start,
     end: draft.hasEnd ? draft.end : undefined,
-    pause: draft.hasPause ? { from: draft.pauseFrom, to: draft.pauseTo || undefined, yearly: draft.pauseYearly && !!draft.pauseTo } : undefined,
+    pause: !draft.hasPause
+      ? undefined
+      : draft.pauseYearly && draft.pauseMonths?.length
+        ? { from: draft.pauseFrom, yearly: true, months: draft.pauseMonths }
+        : { from: draft.pauseFrom, to: draft.pauseTo || undefined, yearly: draft.pauseYearly && !!draft.pauseTo },
     accountId: draft.accountId || undefined,
     categoryId: draft.categoryId || undefined,
     isSalary: !!draft.isSalary,

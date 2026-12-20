@@ -326,7 +326,7 @@ export function PlannerPage() {
   const openLineEditor = (line: BudgetLine) =>
     setEditor({
       mode: "line",
-      draft: { id: line.id, label: line.label, amount: String(line.amount), from: line.from, to: line.to, yearly: line.yearly, until: line.until, categoryIds: line.categoryIds },
+      draft: { id: line.id, label: line.label, amount: String(line.amount), from: line.from, to: line.to, yearly: line.yearly, until: line.until, months: line.months, categoryIds: line.categoryIds },
     });
 
   /** Opens the editor for a row the user owns; undefined for rows the app keeps. */

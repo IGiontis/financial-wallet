@@ -298,6 +298,11 @@ export interface BudgetLine {
   /** "YYYY-MM" — the last month a yearly season runs. Absent means it never stops. */
   until?: string;
   /**
+   * A yearly season's months, 0–11, picked one by one (R76) — Jan, Apr and Nov need not touch. When present they are
+   * the season and `to` is not read; `from` is where it begins. A season stored before it keeps its `from`–`to`.
+   */
+  months?: number[];
+  /**
    * The categories it pays for, which make it a limit as well as a rate: the
    * plan reads what this month has spent under them and charges the rest of
    * the month only what is left of the line — see `lineSpentThisMonth`. A
@@ -363,6 +368,7 @@ function clampRange(from: number, to: number, days: number): LineRange | undefin
  */
 export function lineRanges(line: BudgetLine, today: Date, days: number): LineRange[] {
   const seasonStart = monthStart(line.from);
+  if (line.yearly && seasonStart && line.months?.length) return pickedMonthRanges(line.months, seasonStart, monthStart(line.until), today, days);
   const seasonEnd = monthStart(line.to);
   if (!seasonStart && !seasonEnd) return [{ from: 0, to: days }];
 
@@ -394,6 +400,21 @@ export function lineRanges(line: BudgetLine, today: Date, days: number): LineRan
 
     const range = clampRange(from, Math.min(endOfSeason(addYears(closes, year)), lastDay), days);
     if (range) ranges.push(range);
+  }
+  return ranges;
+}
+
+/** The window's stretches of a season of months picked one by one: each picked month, whole; neighbours joined. */
+function pickedMonthRanges(months: readonly number[], start: Date, stop: Date | undefined, today: Date, days: number): LineRange[] {
+  const lastDay = stop ? Math.min(differenceInCalendarDays(endOfMonth(stop), today), days) : days;
+  const ranges: LineRange[] = [];
+  for (let month = start < startOfMonth(today) ? startOfMonth(today) : start; differenceInCalendarDays(month, today) <= lastDay; month = addMonths(month, 1)) {
+    if (!months.includes(month.getMonth())) continue;
+    const range = clampRange(differenceInCalendarDays(month, today), Math.min(differenceInCalendarDays(endOfMonth(month), today), lastDay), days);
+    if (!range) continue;
+    const previous = ranges[ranges.length - 1];
+    if (previous && previous.to + 1 === range.from) previous.to = range.to;
+    else ranges.push(range);
   }
   return ranges;
 }

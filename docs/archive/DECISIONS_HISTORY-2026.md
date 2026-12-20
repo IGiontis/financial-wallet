@@ -4,6 +4,11 @@
 αυτούσιο, με το κλειδί του θέματος και την ημερομηνία που αντικαταστάθηκε. Τα πιο νέα πάνω.
 Οι agents ΔΕΝ διαβάζουν αυτό το αρχείο ολόκληρο, μόνο το ψάχνουν όταν ο Ηλίας ρωτήσει για το παρελθόν.
 
+## [planner:when-step] — μέρος του αντικαταστάθηκε 2026-12-20 (R76)
+
+- «Ναι» → twelve months without a year (`MonthRunGrid`, two taps, may run over the new year) … Stored as before
+  (first run's months with their year, `until` = the last run's end), so nothing saved changes.
+
 ## [choice:group] — αντικαταστάθηκε 2026-12-15 (R65)
 
 - **An option not chosen sits on the cards' white** (2026-11-19, rule 11): every tab, segment, view and

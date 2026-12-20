@@ -87,7 +87,7 @@ describe("the income wizard's required fields", () => {
     await next();
 
     // The end is a choice that always has one. «A break?» starts on «Ναι» (owner, 2026-11-12):
-    // a break needs its first month; its last only when it comes back every year.
+    // a break needs its first month; every year, also which months.
     expect(markedLabels(dialog)).toEqual(["Does it take a break some months?", "From", "Is it your salary?"]);
     const [pause] = screen.getAllByRole("radiogroup").filter((g) => g.getAttribute("aria-required") === "true");
     await userEvent.click(within(pause).getByRole("radio", { name: /^No/ }));
@@ -95,7 +95,8 @@ describe("the income wizard's required fields", () => {
     await userEvent.click(within(pause).getByRole("radio", { name: /^Yes/ }));
     expect(markedLabels(dialog)).toEqual(["Does it take a break some months?", "From", "Is it your salary?"]);
     await userEvent.click(screen.getByLabelText(/every year/i));
-    expect(markedLabels(dialog)).toEqual(["Does it take a break some months?", "From", "Until", "Is it your salary?"]);
+    // Every year: the months off, picked on the grid, are required instead of an end (R76).
+    expect(markedLabels(dialog)).toEqual(["Does it take a break some months?", "From", "Which months doesn't it come?", "Is it your salary?"]);
     // No other income is the salary here, so «Is it your salary?» starts on «Ναι» too.
     expect(within(screen.getByRole("radiogroup", { name: /your salary/i })).getByRole("radio", { name: /^Yes/ })).toHaveAttribute("aria-checked", "true");
   });

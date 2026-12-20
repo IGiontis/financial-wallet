@@ -37,8 +37,9 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   the brand's (`.grouped`, `--add-group-*`); `PageHeader` finds it too (`pageGroupFor`, `PAGE_GROUPS` in
   `src/shared/utils/pageIcons.ts`), and the floating «+» fills itself with it.
 - `src/shared/components/MonthRunGrid.tsx` — twelve months in a grid and a run of them in two taps (first starts, second
-  ends, the months between lit); `wrap` (a run over the new year, Δεκ → Απρ), `single` (one month), `lastMonth`, `hint`.
-  The statement's period and a planner line's «every year» months. Styles `src/shared/css/MonthRunGrid.module.css`.
+  ends, the months between lit); `single` (one month), `lastMonth`, `hint`. The statement's period and a planner line's
+  «one month every year». **`MonthPicks`** in the same file: the twelve months, each tap on or off (R76) — a planner
+  line's «Κάποιους μήνες · κάθε χρόνο» and a bill's or an income's yearly pause. Styles `src/shared/css/MonthRunGrid.module.css`.
 - `src/shared/utils/pageIcons.ts` — `PAGE_ICONS` (each section's icon, the ONE table the menu `Sidebar` draws from)
   and `pageIconFor(pathname)` (longest section the address is in). Used by `PageHeader`'s «+» and the floating
   «+»'s menu (`AddFab`). A new section gets its icon here, never one of its own in the menu.

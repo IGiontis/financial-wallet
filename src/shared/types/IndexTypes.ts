@@ -470,8 +470,13 @@ export interface BillPause {
   from: string;
   /** Last month not charged, inclusive. Absent: it does not come back. */
   to?: string;
-  /** Off over the same months every year, beginning with `from`. Needs `to`. */
+  /** Off over the same months every year, beginning with `from`. Needs `to` or `months`. */
   yearly?: boolean;
+  /**
+   * Yearly only: the months off, 0–11, picked one by one (R76) — Jan, Apr and Nov need not touch. When present it
+   * is the pause's months and `to` is not read; a pause stored before it keeps its `from`–`to`.
+   */
+  months?: number[];
 }
 
 export interface Bill {

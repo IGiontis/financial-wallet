@@ -332,3 +332,48 @@ describe("currentPause — what the list says", () => {
     expect(currentPause(makeBill({ pause: WINTER }), new Date(2027, 6, 1))).toBeUndefined();
   });
 });
+
+// ── R76: months picked one by one ────────────────────────────────────────────
+describe("a yearly pause of months picked one by one", () => {
+  // Off in January, April, November and December, from November 2026 on.
+  const pause: BillPause = { from: "2026-11", yearly: true, months: [0, 3, 10, 11] };
+  const bill = makeBill({ pause });
+
+  it("is off exactly in the picked months, and never before it was set", () => {
+    const off = (y: number, m: number) => isPausedOn(bill, new Date(y, m, 15));
+    expect(off(2026, 9)).toBe(false); // October 2026: before the pause began
+    expect([10, 11].map((m) => off(2026, m))).toEqual([true, true]);
+    // 2027, month by month: Jan off, Feb–Mar on, Apr off, May–Oct on, Nov–Dec off.
+    expect(Array.from({ length: 12 }, (_, m) => off(2027, m))).toEqual([true, false, false, true, false, false, false, false, false, false, true, true]);
+  });
+
+  it("charges 8 of 2027's 12 months: 8 × 60 = 480", () => {
+    const charged = Array.from({ length: 12 }, (_, m) => (isPausedOn(bill, new Date(2027, m, 5)) ? 0 : bill.amount)).reduce((a, b) => a + b, 0);
+    expect(charged).toBe(480);
+    // A second way: the year less the four months off.
+    expect((12 - pause.months!.length) * bill.amount).toBe(480);
+  });
+
+  it("names the run of months off that is under way, or the next", () => {
+    // December 2026: November to January in a row.
+    expect(currentPause(bill, new Date(2026, 11, 10))).toEqual({ state: "paused", from: new Date(2026, 10, 1), to: new Date(2027, 0, 1) });
+    // February 2027: April alone comes next.
+    expect(currentPause(bill, new Date(2027, 1, 10))).toEqual({ state: "upcoming", from: new Date(2027, 3, 1), to: new Date(2027, 3, 1) });
+    // September 2026, before it begins: November first.
+    expect(currentPause(bill, new Date(2026, 8, 10))?.state).toBe("upcoming");
+  });
+
+  it("brings the bill back on the first month that is not off", () => {
+    expect(firstUnpausedDue(bill, new Date(2026, 10, 5))).toEqual(new Date(2027, 1, 5));
+    expect(firstUnpausedDue(bill, new Date(2027, 3, 5))).toEqual(new Date(2027, 4, 5));
+  });
+
+  it("reads a pause stored as November–March the same as those five months picked", () => {
+    const range = makeBill({ pause: { from: "2026-11", to: "2027-03", yearly: true } });
+    const picked = makeBill({ pause: { from: "2026-11", yearly: true, months: [10, 11, 0, 1, 2] } });
+    for (let n = 0; n < 36; n++) {
+      const day = new Date(2026, 8 + n, 5);
+      expect(isPausedOn(picked, day), day.toDateString()).toBe(isPausedOn(range, day));
+    }
+  });
+});

@@ -8,7 +8,8 @@ import { useTranslation } from "react-i18next";
 import { firestoreToDate, dateFormat, formatMonthName } from "../../shared/utils/dates";
 import { validationMessage } from "../../shared/utils/validationMessage";
 import { categoryLabel } from "../../shared/utils/categories";
-import { chargedShare, installmentIntervalOptions, monthlyEquivalent } from "./billsUtils";
+import { chargedShare, installmentIntervalOptions, monthlyEquivalent, yearlyPauseMonths } from "./billsUtils";
+import { MonthPicks } from "../../shared/components/MonthRunGrid";
 import { DateField } from "../../shared/components/DateField";
 import { parseISOMonth } from "../../shared/utils/dates";
 import { FORM_MODAL, moneyToneHead } from "../../shared/components/formModal";
@@ -76,6 +77,8 @@ interface BillFormValues {
   pauseFrom: string; // "YYYY-MM"
   pauseTo: string; // "YYYY-MM"
   pauseYearly: boolean;
+  /** Yearly: the months off, picked one by one; null until the grid is touched, so a stored run is kept as it is. */
+  pauseMonths: number[] | null;
   notes: string;
   /** Off: kept in the list, counted nowhere. */
   isActive: boolean | undefined;
@@ -86,7 +89,7 @@ const STEP_FIELDS: Record<Step, (keyof BillFormValues)[]> = {
   what: ["name", "isActive"],
   amount: ["amount", "categoryId", "isVariableAmount"],
   when: ["intervalCount", "installmentCount"],
-  extras: ["hasGrace", "graceDays", "hasPause", "pauseFrom", "pauseTo", "notes"],
+  extras: ["hasGrace", "graceDays", "hasPause", "pauseFrom", "pauseTo", "pauseMonths", "notes"],
   review: [],
 };
 
@@ -97,9 +100,10 @@ const toMonthInput = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1)
  * describe a whole one yet. Built with no undefined keys, since Firestore
  * refuses those even inside a nested object.
  */
-function pauseFromValues(values: Pick<BillFormValues, "hasPause" | "pauseKind" | "pauseFrom" | "pauseTo" | "pauseYearly">): BillPause | undefined {
+function pauseFromValues(values: Pick<BillFormValues, "hasPause" | "pauseKind" | "pauseFrom" | "pauseTo" | "pauseYearly" | "pauseMonths">): BillPause | undefined {
   if (!values.hasPause || !parseISOMonth(values.pauseFrom)) return undefined;
   if (values.pauseKind === "forever") return { from: values.pauseFrom };
+  if (values.pauseYearly && values.pauseMonths) return values.pauseMonths.length > 0 ? { from: values.pauseFrom, yearly: true, months: values.pauseMonths } : undefined;
   if (!parseISOMonth(values.pauseTo)) return undefined;
   return values.pauseYearly ? { from: values.pauseFrom, to: values.pauseTo, yearly: true } : { from: values.pauseFrom, to: values.pauseTo };
 }
@@ -175,8 +179,16 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
           is: true,
           then: (schema) => schema.required("validation.required"),
         }),
-        pauseTo: Yup.string().when(["hasPause", "pauseKind"], {
-          is: (hasPause: boolean, kind: string) => hasPause && kind === "stretch",
+        // Every year, the months are picked on the grid; a stored run (`pauseTo`) still counts until it is touched.
+        pauseMonths: Yup.mixed<number[]>().nullable().when(["hasPause", "pauseKind", "pauseYearly"], {
+          is: (hasPause: boolean, kind: string, yearly: boolean) => hasPause && kind === "stretch" && yearly,
+          then: (schema) =>
+            schema.test("some-month", "validation.pauseMonthsRequired", function (value) {
+              return Array.isArray(value) ? value.length > 0 : !!parseISOMonth((this.parent as BillFormValues).pauseTo ?? "");
+            }),
+        }),
+        pauseTo: Yup.string().when(["hasPause", "pauseKind", "pauseYearly"], {
+          is: (hasPause: boolean, kind: string, yearly: boolean) => hasPause && kind === "stretch" && !yearly,
           then: (schema) =>
             schema
               .required("validation.pauseToRequired")
@@ -221,6 +233,7 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
       pauseFrom: bill?.pause?.from ?? toMonthInput(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1)),
       pauseTo: bill?.pause?.to ?? "",
       pauseYearly: bill?.pause?.yearly ?? false,
+      pauseMonths: bill?.pause?.months ?? null,
       notes: bill?.notes ?? "",
       isActive: bill ? bill.isActive !== false : true,
     },
@@ -348,10 +361,10 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
   const draftPause = pauseFromValues(formik.values);
   const pausePreview = (() => {
     if (!draftPause) return undefined;
-    if (!draftPause.to) return t("bills.pausePreviewForever");
+    if (!draftPause.to && !draftPause.months) return t("bills.pausePreviewForever");
     if (!draftPause.yearly) {
       const from = parseISOMonth(draftPause.from)!;
-      const to = parseISOMonth(draftPause.to)!;
+      const to = parseISOMonth(draftPause.to ?? "")!;
       const months = (to.getFullYear() - from.getFullYear()) * 12 + to.getMonth() - from.getMonth() + 1;
       return months > 0 ? t("bills.pausePreviewStretch", { count: months }) : undefined;
     }
@@ -397,8 +410,12 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
   const pauseText = (() => {
     if (!formik.values.hasPause) return t("common.no");
     if (formik.values.pauseKind === "forever") return t("bills.wizard.pauseForever", { from: monthText(formik.values.pauseFrom) });
-    const range = `${monthText(formik.values.pauseFrom)} – ${monthText(formik.values.pauseTo)}`;
-    return formik.values.pauseYearly ? `${range} · ${t("bills.wizard.everyYear")}` : range;
+    if (formik.values.pauseYearly) {
+      const short = dateFormat("monthShort", lang);
+      const names = yearlyPauseMonths({ from: formik.values.pauseFrom, to: formik.values.pauseTo, months: formik.values.pauseMonths ?? undefined }).map((m) => short.format(new Date(2026, m, 1)));
+      return `${names.join(", ") || "—"} · ${t("bills.wizard.everyYear")}`;
+    }
+    return `${monthText(formik.values.pauseFrom)} – ${monthText(formik.values.pauseTo)}`;
   })();
   const reviewRows: { step: Step; label: string; value: string }[] = [
     { step: "what", label: t("common.name"), value: formik.values.name.trim() || "—" },
@@ -767,7 +784,7 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
                   </FormGroup>
 
                   <Row className="g-2">
-                    <Col xs={formik.values.pauseKind === "stretch" ? 6 : 12}>
+                    <Col xs={formik.values.pauseKind === "stretch" && !formik.values.pauseYearly ? 6 : 12}>
                       <FormGroup className="mb-0">
                         <Label className="small fw-medium">
                           {t("bills.pauseFrom")}
@@ -784,7 +801,7 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
                         {formik.touched.pauseFrom && formik.errors.pauseFrom && <div className="invalid-feedback d-block">{t(formik.errors.pauseFrom)}</div>}
                       </FormGroup>
                     </Col>
-                    {formik.values.pauseKind === "stretch" && (
+                    {formik.values.pauseKind === "stretch" && !formik.values.pauseYearly && (
                       <Col xs={6}>
                         <FormGroup className="mb-0">
                           <Label className="small fw-medium">
@@ -816,6 +833,25 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
                       <Label check for="pause-yearly" className="small">
                         {t("bills.pauseYearly")}
                       </Label>
+                    </FormGroup>
+                  )}
+
+                  {/* Every year: the months off, picked one by one (R76) — they need not touch. */}
+                  {formik.values.pauseKind === "stretch" && formik.values.pauseYearly && (
+                    <FormGroup className="mt-2 mb-0">
+                      <Label className="small fw-medium">
+                        {t("bills.pauseWhichMonths")}
+                        <RequiredMark />
+                      </Label>
+                      <MonthPicks
+                        months={formik.values.pauseMonths ?? yearlyPauseMonths({ from: formik.values.pauseFrom, to: formik.values.pauseTo })}
+                        onChange={(months) => {
+                          formik.setFieldValue("pauseMonths", months);
+                          formik.setFieldTouched("pauseMonths", true, false);
+                        }}
+                        label={t("bills.pauseWhichMonths")}
+                      />
+                      {formik.touched.pauseMonths && formik.errors.pauseMonths && <div className="invalid-feedback d-block">{t(String(formik.errors.pauseMonths))}</div>}
                     </FormGroup>
                   )}
 

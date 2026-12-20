@@ -586,3 +586,22 @@ describe("incomeInMonth", () => {
     expect(incomeInMonth(income({ every: 2, start: "2026-01" }), [], d(2026, 2, 10))).toBeUndefined();
   });
 });
+
+// ── R76: a yearly pause of months picked one by one ─────────────────────────
+describe("an income off in months picked one by one", () => {
+  // Lessons, 1.000 a month on the 15th, off in July, August and December every year from 2026.
+  const lessonsOff = income({ pause: { from: "2026-07", yearly: true, months: [6, 7, 11] } });
+
+  it("is kept as stored, the months tidied", () => {
+    const [kept] = cleanIncomes([{ ...lessonsOff, pause: { from: "2026-07", yearly: true, months: [11, 6, 7, 7, 14] } }]);
+    expect(kept.pause).toEqual({ from: "2026-07", yearly: true, months: [6, 7, 11] });
+  });
+
+  it("comes 9 times in 2027: 9 × 1.000 = 9.000", () => {
+    const comes = incomeOccurrences(lessonsOff, d(2027, 1, 1), d(2027, 12, 31));
+    expect(days(comes).map((day) => day.slice(5, 7))).toEqual(["01", "02", "03", "04", "05", "06", "09", "10", "11"]);
+    expect(comes.length * lessonsOff.amount).toBe(9000);
+    // A second way: the year less the three months off.
+    expect((12 - 3) * 1000).toBe(9000);
+  });
+});

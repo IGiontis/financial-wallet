@@ -148,7 +148,7 @@ reasons are in `docs/DECISIONS.md`.
 - Fields: `name`, `amount` (period total; an estimate when `isVariableAmount`), `categoryId`,
   `frequency` `"weekly" | "monthly" | "yearly"`, `intervalCount?`, `anchorDate?`, `dueDay?`,
   `dueMonth?`, `graceDays?`, `installmentCount?`, `installmentIntervalMonths?`, `isActive`,
-  `pause?` `{from "YYYY-MM", to?, yearly?}`, `startsOn?` "YYYY-MM", `notes?`, `icon?`, `color?`.
+  `pause?` `{from "YYYY-MM", to?, yearly?, months?}` (`months` 0–11: a yearly pause's months picked one by one, R76 — then `to` is not read), `startsOn?` "YYYY-MM", `notes?`, `icon?`, `color?`.
 - Writers: `createBill`, `updateBill`, `deleteBill` (`firestore.ts:541–595`); `names.ts`
   (category merge).
 - Read: `syncedList("bills")` + `syncedList("billPayments")`, combined into `BillWithStatus`
@@ -243,6 +243,8 @@ Keyed by the uid (no `userId` field). Read by `getUser` (`firestore.ts:101`) and
     `planner-oneoffs`, `planner-skip`, `planner-occurrences`, `planner-salary`
     (`src/features/plannerPage/plannerInputs.ts:18`, `incomeMigration.ts:38`). `planner-lines` is read AND written by
     the Planner and by «Προϋπολογισμοί» (`features/budgets`), both through `lineFromDraft`.
+    A line (`BudgetLine`): `id`, `label`, `amount`, `kind`, `from?`/`to?` "YYYY-MM", `yearly?`, `until?`, `months?` (0–11, a
+    yearly season picked one by one, R76 — then `to` is not read), `categoryIds?`.
   - Incomes: `incomes` (definitions), `incomes-declined-salary`
     (`src/features/incomes/incomesUtils.ts:34`)
   - Banks & cash: `money-accounts`, `balance-check-ins`

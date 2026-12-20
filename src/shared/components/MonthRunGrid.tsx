@@ -10,17 +10,50 @@ import styles from "../css/MonthRunGrid.module.css";
  * «which months?»: the statement's period (R17) and a planner line's season
  * every year (owner's «Α», 2026-12-09).
  *
- * `wrap`: a run may cross the new year — Δεκ then Απρ is December to April; the
- * first tap is always the start. Without it the two taps are put in order.
  * `single`: one month only — a tap picks it (a line «one month every year»).
  * `lastMonth`: months after it cannot be tapped (a statement is of what happened).
  * The caller says the run in words under it (`hint`).
  */
+/** The twelve month names, short, in the reader's language. */
+function useMonthNames(): string[] {
+  const { i18n } = useTranslation();
+  const lang = i18n.resolvedLanguage ?? "en";
+  return useMemo(() => {
+    const short = dateFormat("monthShort", lang);
+    return Array.from({ length: 12 }, (_, i) => short.format(new Date(2026, i, 1)));
+  }, [lang]);
+}
+
+/**
+ * The same twelve months, any of them picked — each tap turns one on or off (R76: Ιαν, Απρ, Νοε, Δεκ need not
+ * touch). The yearly «some months» of a planner line and of a bill's or an income's pause.
+ */
+export function MonthPicks({ months, onChange, label, hint }: { months: readonly number[]; onChange: (months: number[]) => void; label: string; hint?: React.ReactNode }) {
+  const names = useMonthNames();
+  // Always in the year's order, whatever order they were tapped or stored in.
+  const toggle = (month: number) => onChange((months.includes(month) ? months.filter((m) => m !== month) : [...months, month]).sort((a, b) => a - b));
+  return (
+    <div className={styles.run}>
+      <div className={styles.months} role="group" aria-label={label}>
+        {names.map((name, month) => (
+          <button key={name} type="button" className={`${styles.month} ${months.includes(month) ? styles.monthIn : ""}`} aria-pressed={months.includes(month)} onClick={() => toggle(month)}>
+            {name}
+          </button>
+        ))}
+      </div>
+      {hint && (
+        <p className={styles.line} aria-live="polite">
+          {hint}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function MonthRunGrid({
   from,
   to,
   onChange,
-  wrap = false,
   single = false,
   lastMonth = 11,
   label,
@@ -31,7 +64,6 @@ export function MonthRunGrid({
   from?: number;
   to?: number;
   onChange: (from: number, to: number) => void;
-  wrap?: boolean;
   single?: boolean;
   lastMonth?: number;
   /** Names the group for a screen reader. */
@@ -41,14 +73,9 @@ export function MonthRunGrid({
   /** Said while the first tap waits for the second. */
   pickEndHint?: string;
 }) {
-  const { i18n } = useTranslation();
-  const lang = i18n.resolvedLanguage ?? "en";
   // The first tap of a run, until the second.
   const [anchor, setAnchor] = useState<number | null>(null);
-  const names = useMemo(() => {
-    const short = dateFormat("monthShort", lang);
-    return Array.from({ length: 12 }, (_, i) => short.format(new Date(2026, i, 1)));
-  }, [lang]);
+  const names = useMonthNames();
 
   const inRun = (month: number) => {
     if (from === undefined || to === undefined) return false;
@@ -62,8 +89,7 @@ export function MonthRunGrid({
       onChange(month, month);
     } else {
       setAnchor(null);
-      if (wrap) onChange(anchor, month);
-      else onChange(Math.min(anchor, month), Math.max(anchor, month));
+      onChange(Math.min(anchor, month), Math.max(anchor, month));
     }
   };
 
