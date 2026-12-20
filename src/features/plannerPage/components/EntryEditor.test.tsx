@@ -345,7 +345,8 @@ describe("a new figure from the page's «+»", () => {
     onSave.mockReset();
     return render(<EntryEditor draft={{ label: "", amount: "" }} formatCurrency={fmt} onSave={onSave} onClose={() => {}} now={NOW} />);
   };
-  const steps = () => [...document.querySelectorAll("[aria-current], button")].filter((b) => b.querySelector("span")?.textContent?.match(/^\d$/)).map((b) => b.textContent);
+  // The rail is the group named «Step n of m»; each of its buttons reads its number and word.
+  const steps = () => [...document.querySelectorAll("[aria-label^='Step '] > button")].map((b) => b.textContent);
 
   it("asks «Money in or money out?» as two tiles, nothing picked, no error until Next", async () => {
     fresh();

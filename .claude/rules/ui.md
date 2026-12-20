@@ -101,7 +101,8 @@ every difference you can see.
 
 17. **A wizard shows every step's WORD, at every width** — MUST, for every wizard that exists
     and every one built later (owner, 2026-11-24): `WizardSteps`, the straight rail, the number
-    in the dot and the name under it. On a phone with 4+ steps the dots shrink to make room and
+    in the dot and the name under it; a step passed turns ✓ and the line fills — forward and back
+    both move, never jump (R60, owner's «Β», 2026-12-20). On a phone with 4+ steps the dots shrink to make room and
     a word that still does not fit is cut with «…» (the button keeps it whole for a screen
     reader); never hide the words for a «Βήμα 2/5 · …» line. The reader must see the whole path
     before starting.

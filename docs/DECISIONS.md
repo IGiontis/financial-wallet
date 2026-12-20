@@ -527,6 +527,11 @@ this file disagree, ask him — one of them is a bug.
   `MoneyInput` — and a bill payment's correction is the day, then the amount with ✓ / ✕. Rejected: one row with
   the full sign cell (names cut) and one row with a slim sign cell (names cut, a cell unlike every other).
 
+- **[wizard:progress] The steps show the way walked, and every move is animated** (owner, 2026-12-20, R60: «όταν
+  προχωράει να γεμίζει με χρώμα τη γραμμή και ο αριθμός που περάσαμε να γίνεται check»; picked «Β» of three: «όταν θα
+  προχωράει μπροστά ή πίσω να γίνεται animation … όχι απευθείας»): a step passed is a soft dot with ✓, the current one
+  the full dot with a halo; the line between two dots fills going forward and empties going back, and the dot it
+  reaches turns only when the line gets there. Every wizard, through `WizardSteps`.
 - **[form:next-always] «Επόμενο» / «Αποθήκευση» always shown and pressable** (owner, 2026-11-30, «συμφωνώ μαζί
   σου» to my recommendation — he had asked whether Next should appear only when everything is right):
   pressed with something missing, the form marks the field red with a line saying what it needs. Hidden, the

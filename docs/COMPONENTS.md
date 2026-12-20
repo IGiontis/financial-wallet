@@ -150,8 +150,9 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   Reference: `AddTransactionModal`, `AddDebtModal`, `ClosingWizard`. **Every step shows its word at
   every width** (owner, 2026-11-24, rule 17): under 576px a rail of 4+ steps shrinks its dots and
   rail to make room (`.stepsMany`), and only a word that still does not fit is cut with «…» — the
-  button's own name and its `title` keep it whole. It used to hide the words for one «Βήμα 2/5 ·
-  Κατηγορία» line; that line and its key are gone.
+  button's own name and its `title` keep it whole. **A step passed is a soft dot with ✓**, where you are is the full
+  one with a halo, and the line from dot to dot fills as you go and empties as you go back; the dot it reaches turns
+  when the line gets there (R60, `--step-travel` in `TransactionWizard.module.css`).
 - `src/shared/css/Wizard.module.css` — the review step: `.wizCard` / `.wizRow` (a row that jumps back to its
   step) / `.wizLabel` / `.wizValue` / `.wizNote` / `.wizStatic` / **`.wizSub`** (the short line UNDER a figure
   that stands on its own, rule 15c — the rows already carry their label beside the figure; reference:

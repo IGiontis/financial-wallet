@@ -1,22 +1,12 @@
-import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
+import { FiCheck } from "react-icons/fi";
 import styles from "./css/TransactionWizard.module.css";
 
 /**
- * The progress rail shared by the add and edit wizards.
- *
- * Both screens ask the same questions in the same order; only the first one
- * differs, because adding chooses the type and editing cannot change it. So the
- * step list is a parameter rather than a constant here — same control, same
- * behaviour, three stops or four.
- *
- * A finished step stays clickable: going back to change the category is the
- * correction people actually make, and making them tap Back twice for it would
- * be the whole reason wizards get a bad name.
- *
- * Other forms walk the same rail with their own steps: `label` names them, and
- * `open` lets an edit, where every step is already filled in, jump forward as
- * well as back.
+ * The numbered step rail every wizard walks (`label` names a form's own steps). A passed step is ✓ and stays
+ * clickable — going back to change the category is the correction people make; `open` lets an edit, where every
+ * step is filled in, jump forward too. Moving fills or empties the line between the dots, and the dot it reaches
+ * turns when the line gets there (the CSS times it).
  */
 export function WizardSteps<Step extends string>({
   steps,
@@ -39,33 +29,29 @@ export function WizardSteps<Step extends string>({
   const nameOf = (step: Step) => (label ? label(step) : t(`transactions.wizard.${step}`));
   const many = steps.length > 3;
 
-  // Every step shows its word, at every width (owner, 2026-11-24): the point
-  // of the rail is to see the whole path before starting. Labels wrap where
-  // there is room; on a phone a rail of four steps or more has little, so
-  // there the dots shrink and a word that still does not fit is cut with «…»
-  // (`.stepsMany`) — the button's accessible name keeps it whole.
+  // Every step shows its word at every width: the rail is there to show the whole path before starting.
   return (
     <div className={`${styles.steps} ${large ? styles.stepsLarge : ""} ${many ? styles.stepsMany : ""}`} aria-label={t("transactions.wizard.stepOf", { current: index + 1, total: steps.length })}>
       {steps.map((step, i) => (
-        <Fragment key={step}>
-          {i > 0 && <span className={`${styles.stepBar} ${i <= index ? styles.stepBarDone : ""}`} aria-hidden />}
-          {/* An unreached step is inert rather than hidden, so the length of
-              the path stays visible from the first screen. */}
-          <button
-            type="button"
-            className={`${styles.step} ${i === index ? styles.stepCurrent : ""} ${i < index ? styles.stepDone : ""}`}
-            disabled={open ? i === index : i >= index}
-            aria-current={i === index ? "step" : undefined}
-            onClick={() => onGo(step)}
-          >
-            <span className={styles.stepDot}>{i + 1}</span>
-            {/* `title` so a cut word can still be read on a desktop; the
-                button's text is the whole word either way. */}
-            <span className={styles.stepLabel} title={nameOf(step)}>
-              {nameOf(step)}
-            </span>
-          </button>
-        </Fragment>
+        // An unreached step is inert rather than hidden, so the length of the path shows from the first screen.
+        <button
+          key={step}
+          type="button"
+          className={`${styles.step} ${i === index ? styles.stepCurrent : ""} ${i < index ? styles.stepDone : ""}`}
+          disabled={open ? i === index : i >= index}
+          aria-current={i === index ? "step" : undefined}
+          onClick={() => onGo(step)}
+        >
+          {i > 0 && <span className={`${styles.stepLine} ${i <= index ? styles.stepLineDone : ""}`} aria-hidden />}
+          <span className={styles.stepDot}>
+            <span className={styles.stepNum}>{i + 1}</span>
+            <FiCheck className={styles.stepCheck} aria-hidden />
+          </span>
+          {/* `title` so a cut word can still be read on a desktop; the button's text is the whole word either way. */}
+          <span className={styles.stepLabel} title={nameOf(step)}>
+            {nameOf(step)}
+          </span>
+        </button>
       ))}
     </div>
   );

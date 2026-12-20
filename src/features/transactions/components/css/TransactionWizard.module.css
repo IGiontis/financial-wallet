@@ -1,21 +1,24 @@
-/* The four-step path through adding a transaction.
-   Bootstrap has no stepper and no split-choice control, so both are here; every
+/* The wizards' shared parts. Bootstrap has no stepper and no split-choice control, so both are here; every
    other part of the form is still Reactstrap. */
 
 /* ── Progress ─────────────────────────────────────────────────────────────── */
-/* Shown at every step, because the value of a wizard is knowing how much is
-   left. A finished step stays clickable: going back to change the category is
-   the correction people actually make, and making them tap Back twice for it
-   would be the whole reason wizards get a bad name. */
+/* Every step's word, at every width; a step passed is ✓ and stays clickable. A move forward or back is never a
+   jump (owner's «Β», R60): the line between two dots fills or empties, and the dot it reaches turns only when the
+   line gets there. */
 
 .steps {
+  --dot: 26px;
+  --step-gap: 0.25rem;
+  /* How long the line takes from one dot to the next; the dot it reaches waits for it. */
+  --step-travel: 320ms;
   display: flex;
   align-items: flex-start;
-  gap: 0.25rem;
+  gap: var(--step-gap);
   margin-bottom: 1rem;
 }
 
 .step {
+  position: relative;
   flex: 1;
   min-width: 0;
   display: flex;
@@ -32,16 +35,14 @@
   cursor: pointer;
 }
 
-/* Three steps leave room for bigger circles. Every size here is the base one
-   scaled up, so the rail between them still meets the circles' middles. */
+/* Three steps leave room for bigger circles. */
 .stepsLarge {
-  gap: 0.5rem;
+  --dot: 38px;
+  --step-gap: 0.5rem;
   margin-bottom: 1.25rem;
 }
 
 .stepsLarge .stepDot {
-  width: 38px;
-  height: 38px;
   font-size: 16px;
   font-weight: 700;
 }
@@ -50,17 +51,14 @@
   font-size: var(--fs-text);
 }
 
-.stepsLarge .stepBar {
-  width: 28px;
-  margin-top: 19px;
-}
-
 .stepDot {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: var(--dot);
+  height: var(--dot);
   border-radius: var(--radius-round);
   border: 1px solid var(--color-border-primary);
   background: var(--color-surface);
@@ -68,17 +66,83 @@
   font-size: 12px;
   font-weight: 600;
   line-height: 1;
+  transition:
+    background-color var(--motion-base) ease,
+    border-color var(--motion-base) ease,
+    color var(--motion-base) ease,
+    box-shadow var(--motion-base) ease;
 }
 
+/* Passed: a soft dot with a ✓ — only where you are is a full one. */
 .stepDone .stepDot {
-  border-color: var(--bs-primary);
-  color: var(--bs-primary);
+  border-color: var(--brand-edge);
+  background: var(--brand-soft);
+  color: var(--brand-text);
 }
 
 .stepCurrent .stepDot {
   border-color: var(--brand);
   background: var(--brand);
   color: var(--on-brand);
+  box-shadow: 0 0 0 4px var(--brand-soft);
+}
+
+/* The number and the ✓ share the dot and trade places, the ✓ with a small bounce. */
+.stepNum,
+.stepCheck {
+  transition:
+    opacity var(--motion-base) ease,
+    transform var(--motion-base) var(--ease-out);
+}
+
+.stepCheck {
+  position: absolute;
+  opacity: 0;
+  transform: scale(0.4);
+}
+
+.stepDone .stepNum {
+  opacity: 0;
+  transform: scale(0.4);
+}
+
+.stepDone .stepCheck {
+  opacity: 1;
+  transform: none;
+  transition-timing-function: ease, cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* The dot becoming the current one waits for the line to reach it, going either way. */
+.stepCurrent .stepDot,
+.stepCurrent .stepNum,
+.stepCurrent .stepCheck {
+  transition-delay: calc(var(--step-travel) * 0.75);
+}
+
+/* The line from the step before to this one, between the two dots. */
+.stepLine {
+  position: absolute;
+  top: calc(var(--dot) / 2 - 1.5px);
+  left: calc(-50% - var(--step-gap) + var(--dot) / 2 + 3px);
+  right: calc(50% + var(--dot) / 2 + 3px);
+  height: 3px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-border-primary);
+}
+
+.stepLine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--brand);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--step-travel) var(--ease-standard);
+}
+
+.stepLineDone::after {
+  transform: none;
 }
 
 /* A long word wraps (breaking inside it only when nothing else fits). */
@@ -91,27 +155,30 @@
   line-height: 1.25;
 }
 
-/* A phone, with a rail of 4+ steps (owner, 2026-11-24): every step keeps its
-   word, so the reader sees the whole path from the first screen — it used to
-   give way to one «Βήμα 2/5 · Κατηγορία» line, which says where you are and
-   nothing about what is coming. Five steps across 320px leave about 50px each,
-   so the dots and the rail shrink to make room, and a word that still does not
-   fit is cut with «…» rather than broken across two lines (the button's own
-   name carries it in full for a screen reader). */
+.stepCurrent .stepLabel {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+/* Less motion asked for: the ✓ fades without its bounce; the line still fills, as a colour does. */
+@media (prefers-reduced-motion: reduce) {
+  .stepNum,
+  .stepCheck,
+  .stepDone .stepNum {
+    transform: none;
+  }
+}
+
+/* A phone, with a rail of 4+ steps: five steps across 320px leave about 50px each, so the dots shrink and a word
+   that still does not fit is cut with «…» (the button's own name carries it whole for a screen reader). */
 @media (max-width: 575.98px) {
   .stepsMany {
-    gap: 0.15rem;
+    --dot: 22px;
+    --step-gap: 0.15rem;
   }
 
   .stepsMany .stepDot {
-    width: 22px;
-    height: 22px;
     font-size: var(--fs-caption);
-  }
-
-  .stepsMany .stepBar {
-    width: 5px;
-    margin-top: 11px;
   }
 
   .stepsMany .stepLabel {
@@ -120,25 +187,6 @@
     white-space: nowrap;
     text-overflow: ellipsis;
   }
-}
-
-.stepCurrent .stepLabel {
-  color: var(--color-text-primary);
-  font-weight: 600;
-}
-
-/* The rail between two dots. Sits on the row, not inside a step, so it can
-   never push a label out of line. */
-.stepBar {
-  flex: 0 0 auto;
-  width: 12px;
-  height: 1px;
-  margin-top: 13px;
-  background: var(--color-border-primary);
-}
-
-.stepBarDone {
-  background: var(--bs-primary);
 }
 
 /* ── Step 1: which way the money goes ─────────────────────────────────────── */
