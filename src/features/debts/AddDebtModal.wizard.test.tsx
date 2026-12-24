@@ -60,20 +60,21 @@ const no = () => screen.getByRole("radio", { name: /^No, a plain debt/ });
 const moneyYes = () => userEvent.click(screen.getByRole("radio", { name: /^Yes, (into|from) a card or cash/ }));
 const open = () => render(<AddDebtModal knownPeople={["Keki"]} onClose={() => {}} />);
 
-// WHERE before HOW MUCH (owner, 2026-11-12): who → money (did it move, which
-// card, and how much) → interest → when → review.
+// WHERE and WHEN before HOW MUCH: who → when → money (did it move, which card,
+// and how much) → interest → review.
 
-/** Step 1 (who), then the money step: «Yes» unless told otherwise, and the amount. Ends on the money step. */
+/** Step 1 (who), the day as it is, then the money step: «Yes» unless told otherwise, and the amount. Ends on the money step. */
 async function fillWho(person: string, amount: string, { what, money = "yes" }: { what?: string; money?: "yes" | "unanswered" } = {}) {
   await userEvent.type(screen.getByPlaceholderText("e.g. my brother"), person);
   if (what) await userEvent.type(screen.getByLabelText("What for"), what);
+  await next();
   await next();
   if (money === "yes") await moneyYes();
   await userEvent.type(screen.getByLabelText(/^Amount/), amount);
 }
 
 describe("the loan wizard's steps", () => {
-  it("walks who → money → interest → when → review, with Save only on the review", async () => {
+  it("walks who → when → money → interest → review, with Save only on the review", async () => {
     open();
     expect(current()).toMatch(/Who/);
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
@@ -81,14 +82,15 @@ describe("the loan wizard's steps", () => {
     expect(screen.queryByLabelText(/^Amount/)).toBeNull();
     await userEvent.type(screen.getByPlaceholderText("e.g. my brother"), "Keki");
     await next();
+    expect(current()).toMatch(/When/);
+    expect(screen.queryByLabelText(/^Amount/)).toBeNull();
+    await next();
     expect(current()).toMatch(/Money/);
     await moneyYes();
     await userEvent.type(screen.getByLabelText(/^Amount/), "100");
     await next();
     expect(current()).toMatch(/Interest/);
     await userEvent.click(no());
-    await next();
-    expect(current()).toMatch(/When/);
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     await next();
     expect(current()).toMatch(/Review/);
@@ -121,6 +123,7 @@ describe("the loan wizard's steps", () => {
     expect(screen.getByText("Enter who with")).toBeInTheDocument();
     await userEvent.type(screen.getByPlaceholderText("e.g. my brother"), "Keki");
     await next();
+    await next();
     expect(current()).toMatch(/Money/);
     await moneyYes();
     await userEvent.type(screen.getByLabelText(/^Amount/), "0");
@@ -142,7 +145,7 @@ describe("the loan wizard's steps", () => {
     expect(screen.queryByLabelText("Yearly interest")).toBeNull();
     expect(screen.queryByText("Pick Yes or No")).toBeNull();
     await next();
-    expect(current()).toMatch(/When/);
+    expect(current()).toMatch(/Review/);
   });
 
   it("«Yes» reveals the rate type, rate and term in the same step; «No» hides them and moves on", async () => {
@@ -164,7 +167,7 @@ describe("the loan wizard's steps", () => {
     expect(screen.queryByLabelText("Index today")).toBeNull();
     expect(screen.queryByLabelText("Paid over")).toBeNull();
     await next();
-    expect(current()).toMatch(/When/);
+    expect(current()).toMatch(/Review/);
   });
 
   it("each review row jumps back to its own step", async () => {
@@ -172,7 +175,6 @@ describe("the loan wizard's steps", () => {
     await fillWho("Keki", "100");
     await next();
     await userEvent.click(no());
-    await next();
     await next();
     await userEvent.click(screen.getByRole("button", { name: /^Who with/ }));
     expect(current()).toMatch(/Who/);
@@ -187,7 +189,6 @@ describe("what the wizard saves", () => {
     await fillWho("Keki", "250.5", { what: "  Dinner " });
     await next();
     await userEvent.click(no());
-    await next();
     await next();
     // Plain: the receipt is the amount alone, no interest.
     const receipt = screen.getByRole("group", { name: "What you pay back" });
@@ -224,7 +225,6 @@ describe("what the wizard saves", () => {
     await userEvent.click(yes());
     await userEvent.type(screen.getByLabelText("Yearly interest"), "6");
     await userEvent.type(screen.getByLabelText("Paid over"), "60");
-    await next();
     await next();
 
     // Worked out by hand, the annuity formula: P·r / (1 − (1 + r)^−n).
@@ -264,7 +264,6 @@ describe("what the wizard saves", () => {
     await userEvent.type(screen.getByLabelText("Paid over"), "300");
     await userEvent.type(screen.getByLabelText("Interest-free"), "3");
     await next();
-    await next();
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     const [data] = spies.create.mock.calls[0];
     expect(data.interestRate).toBeCloseTo(3.6, 10);
@@ -280,7 +279,6 @@ describe("what the wizard saves", () => {
     await userEvent.type(screen.getByLabelText("Yearly interest"), "5");
     expect(screen.getByText(/With no term in months it is saved as a plain debt/)).toBeInTheDocument();
     await next();
-    await next();
     expect(screen.getByText(/With no term in months it is saved as a plain debt/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     const [data] = spies.create.mock.calls[0];
@@ -295,7 +293,6 @@ describe("what the wizard saves", () => {
     await userEvent.click(screen.getByRole("radio", { name: /^No — you paid for them/ }));
     await next();
     await userEvent.click(no());
-    await next();
     await next();
     expect(screen.getByRole("group", { name: "What you get back" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Where the money came out of\s*No money moved/ })).toBeInTheDocument();
@@ -344,7 +341,7 @@ describe("correcting a saved loan", () => {
     render(<AddDebtModal debt={saved} knownPeople={["Bank"]} onClose={() => {}} />);
     await userEvent.type(screen.getByLabelText("What for"), " ");
     // The amount is on the money step, after the card.
-    await userEvent.click(screen.getByRole("button", { name: /^2\s*Money/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^3\s*Money/ }));
     const amount = screen.getByLabelText(/^Amount/);
     await userEvent.clear(amount);
     await userEvent.type(amount, "120000.00");
@@ -352,13 +349,13 @@ describe("correcting a saved loan", () => {
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     expect(screen.getByText("Nothing has changed")).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: /^2\s*Money/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^3\s*Money/ }));
     await userEvent.clear(screen.getByLabelText(/^Amount/));
     await userEvent.type(screen.getByLabelText(/^Amount/), "119000");
     await userEvent.click(screen.getByRole("button", { name: /Review/ }));
     expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
 
-    await userEvent.click(screen.getByRole("button", { name: /^2\s*Money/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^3\s*Money/ }));
     await userEvent.clear(screen.getByLabelText(/^Amount/));
     await userEvent.type(screen.getByLabelText(/^Amount/), "120000");
     await userEvent.click(screen.getByRole("button", { name: /Review/ }));
@@ -422,7 +419,6 @@ describe("where the money went is asked, never assumed", () => {
     await next();
     await userEvent.click(no());
     await next();
-    await next();
     expect(current()).toMatch(/Review/);
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(spies.create.mock.calls[0][0]).toMatchObject({ amount: 80, accountId: "rev" });
@@ -456,7 +452,6 @@ describe("the money question on a new debt", () => {
   const toReview = async () => {
     await next();
     await userEvent.click(no());
-    await next();
     await next();
   };
   const moneyYesTile = () => screen.getByRole("radio", { name: /^Yes, into a card or cash/ });
@@ -526,6 +521,10 @@ describe("the loan wizard's required fields", () => {
     await userEvent.type(screen.getByPlaceholderText("e.g. my brother"), "Keki");
     await next();
 
+    // The day it was given; «back by» is optional.
+    expect(markedLabels(dialog)).toEqual(["When"]);
+    await next();
+
     // Borrowed: did it reach a card? «Yes» then asks which — required too; then how much.
     expect(markedLabels(dialog)).toEqual(["Did the money go in somewhere?", "Amount"]);
     expect(screen.getByLabelText(/^Amount/)).toHaveAttribute("aria-required", "true");
@@ -540,10 +539,6 @@ describe("the loan wizard's required fields", () => {
     // «Yes» opens the loan's figures: none of them is required.
     await userEvent.click(yes());
     expect(markedLabels(dialog)).toEqual(["Is it a loan with interest?"]);
-    await next();
-
-    // The day it was given; «back by» is optional.
-    expect(markedLabels(dialog)).toEqual(["When"]);
   });
 });
 

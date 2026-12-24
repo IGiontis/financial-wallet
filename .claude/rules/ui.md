@@ -86,7 +86,7 @@ every difference you can see.
     the whole chart, like the cash-flow chart, so a value reads at a glance (owner, 2026-11-19).
 14. **Status is an icon + a word, never colour alone**: ✓ paid/done (green), «!» due but in time
     (amber), ⚠ late (red), each with an accessible label (owner, 2026-11-17).
-15a. **A dialog's money tone goes on its HEADER, not its body** (owner, 2026-11-19): a dialog about money owed / going out tints its header red, money coming in / owed to me green (the tone tokens); the body stays the normal surface so red and green figures inside stay readable. Everywhere — debts, transactions, transfers, goals.
+15a. **A dialog's money tone goes on its HEADER, not its body** (owner, 2026-11-19): a dialog about money owed / going out tints its header red, money coming in / owed to me green (the tone tokens); the body stays the normal surface so red and green figures inside stay readable. A goal's or an investment's own move wears its own tone (`moneyToneHead("goal" | "invest")`), a loan's money none. Everywhere — debts, transactions, transfers, goals.
 15c. **Every wizard review number has explanatory text under it** — MUST, for every existing and future wizard (owner, 2026-11-19): a figure alone is never enough; one short line under it says what it is/how it's made up. Consistent across all wizards — audit existing ones.
 15d. **Money/account pickers never offer a zero-balance card or cash** (owner, 2026-11-19): everywhere money is taken FROM an account (deposits, repayments, expenses tied to a card…), a card/cash at 0,00 is not selectable — current and future forms.
 15b. **Footer layout** (owner, 2026-11-19, corrected 2026-11-23): LEFT slot = delete first (outlined danger, icon), then a thin divider INSIDE that group, then Back/Cancel. RIGHT slot = only the forward actions (Next/Save/Confirm). The divider shows only when the left slot holds two or more buttons, never floating in the gap between the slots. `DialogFooter` is the shared piece.
@@ -125,10 +125,11 @@ every difference you can see.
     and every page's own `PageHeader` title, names what that page lists — «Πληρωμές & έσοδα»,
     «Ημερολόγιο συναλλαγών», «Δικαιούχοι», «Κατηγορίες».
 22. **No account goes below zero, and it is checked where the AMOUNT is typed** — MUST, every
-    form that takes money out (owner, 2026-11-24): `useSpendCheck` + `SpendNote`, Save refused
-    while it is short, in the kind's own words (cash is not in the pocket; a card's balance may
-    just be behind). The card is picked first, so the check belongs on the amount step and must
-    re-run when either changes — never only on the card step. An account whose balance is
+    form that takes money out, corrections too (owner, 2026-11-24): `useSpendCheck` + `SpendNote`, Next and Save
+    refused while it is short, in the kind's own words (cash is not in the pocket; a card's balance may
+    just be behind). The card and the day come first, so the check belongs on the amount step and must
+    re-run when any of them changes — never only on the card step. Pass it the `day` (one the last reading has counted is
+    not weighed) and, on a correction, the record it `replaces` (only the difference is asked). `SpendNote` brings «Ενημέρωση υπολοίπου» with it (`BalanceFix`). An account whose balance is
     unknown is never refused on a guess. **Except a card marked «can go below 0»** (R16, owner's «Β»,
     2026-12-08 — a credit card or overdraft, asked on the card form, banks only): it is told where it
     lands (`below`, a plain note, saved) and refused only past its optional limit. Unanswered = «Όχι».
@@ -160,8 +161,8 @@ side-by-side screenshots.
   still loading (`src/styles/forwardButtons.test.ts` reads every primary/submit button; a real new pick is
   named there with its reason). A yes/no question inside a step is two choice tiles (`MoneyMovedPicker`,
   `YesNoChoice`); picking «Ναι» reveals what it needs in the same step. No switches.
-- **Order inside a form: WHERE before HOW MUCH** — the card / cash / account is picked first,
-  the amount after it, in every form that has both.
+- **Order inside a form: WHERE and WHEN before HOW MUCH** — the card / cash / account first, then the day, then
+  the amount (R82, 2026-12-24); a day on the amount's own step sits beside it.
 - **A yes/no choice starts on «Ναι»** (picked by default) — except a choice that would take
   money from a card or erase records: never pre-pick a card or an answer that moves money out
   (the inventory: `docs/DECISIONS.md` «Yes/no starts on «Ναι»»).

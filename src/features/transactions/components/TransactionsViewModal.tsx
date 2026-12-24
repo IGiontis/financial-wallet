@@ -1,270 +1,194 @@
-import { Modal, ModalHeader, ModalBody } from "reactstrap";
-import { ActionButton } from "../../../shared/buttons";
-import { DialogFooter } from "../../../shared/components/DialogFooter";
-import { FiEdit2 } from "react-icons/fi";
-import { DeleteButton } from "../../../shared/components/DeleteButton";
-import { useTranslation } from "react-i18next";
-import type { Transaction, Category, BillWithStatus } from "../../../shared/types/IndexTypes";
 import { useContext } from "react";
+import { Modal, ModalHeader, ModalBody } from "reactstrap";
 import { QueryClientContext } from "@tanstack/react-query";
+import { FiEdit2 } from "react-icons/fi";
+import { useTranslation } from "react-i18next";
+import type { BillWithStatus, Category, DebtWithStatus, InvestmentGoal, Transaction } from "../../../shared/types/IndexTypes";
+import { ActionButton } from "../../../shared/buttons";
+import { DeleteButton } from "../../../shared/components/DeleteButton";
+import { DialogFooter } from "../../../shared/components/DialogFooter";
+import { moneyToneHead } from "../../../shared/components/formModal";
 import { useAuth } from "../../../shared/hooks/useAuth";
-import { billKeys } from "../../bills/billCache";
-import { categoryLabel } from "../../../shared/utils/categories";
-import { dateFormat, firestoreToDate, formatRecordDay, sameDay, formatTime, formatDayShortTime } from "../../../shared/utils/dates";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
+import { categoryLabel, findCategory } from "../../../shared/utils/categories";
+import { firestoreToDate, formatDayShortTime, formatMonthYearShort, formatTime, formatWeekdayDayYear, sameDay } from "../../../shared/utils/dates";
+import { goalPaid, isDebtTransfer, isGoalWithdrawal } from "../../../shared/utils/moneyModel";
+import type { Tone } from "../../../shared/utils/tone";
 import { intlLocale } from "../../../i18n";
-import {
-  formatUnitPrice,
-  fuelTypeLabelKey,
-  getUnitLabel,
-} from "../../categories/fuelTypes";
-import { TransactionReviewBody, type FuelCell } from "./TransactionReviewBody";
-import {
-  EXPENSE_COLORS,
-  INCOME_COLORS,
-  GOAL_COLORS,
-  INVESTMENT_COLORS,
-} from "./reviewPalettes";
-import { findCategory } from "../../../shared/utils/categories";
 import { useAccountList } from "../../accounts/useMoneyAccounts";
 import { mainAccount } from "../../accounts/accountsUtils";
-import { goalPaid, isGoalWithdrawal } from "../../../shared/utils/moneyModel";
-import { LockNote } from "./LockNote";
+import { billKeys } from "../../bills/billCache";
+import { isSavingsGoal } from "../../budget/goalKinds";
+import { debtKeys } from "../../debts/useDebts";
+import { investmentKeys } from "../../budget/useInvestments";
+import { fuelFacts } from "../fuelFacts";
+import { isFullyLocked, recordLock } from "../linkedRecords";
+import { repaymentParts, yearWithName } from "../recordFacts";
 import type { LockState } from "../hooks/useRecordLocks";
-
-function resolveCategory(tx: Transaction, categories: Category[]) {
-  if (tx.isGoalTransaction) return { icon: "🎯", name: "Goal" };
-  if (tx.isInvestmentTransaction)
-    return (
-      categories.find((c) => c.name === "Investments") ?? {
-        icon: "📈",
-        name: "Investments",
-      }
-    );
-  return findCategory(categories, tx.categoryId);
-}
+import { LockNote } from "./LockNote";
+import { TransactionReviewBody, type Fact, type Tied } from "./TransactionReviewBody";
 
 interface Props {
   transaction: Transaction;
+  /** Every record, for what the same name adds up to this year. */
+  records?: readonly Transaction[];
   categories: Category[];
   formatCurrency: (n: number) => string;
   onClose: () => void;
   /** Where the phone list's records are changed and deleted — the list itself only opens them. */
   onEdit?: () => void;
   onDelete?: () => void;
-  /** Half of a linked set? See `useRecordLocks`. Without it, only a loan's own cash is known to be. */
+  /** Half of a linked set? See `useRecordLocks`. Without it, only what the record itself says is known. */
   lock?: LockState;
 }
 
-export default function TransactionViewModal({
-  transaction: tx,
-  categories,
-  formatCurrency,
-  onClose,
-  onEdit,
-  onDelete,
-  lock,
-}: Props) {
+const NO_RECORDS: readonly Transaction[] = [];
+
+export default function TransactionViewModal({ transaction: tx, records = NO_RECORDS, categories, formatCurrency, onClose, onEdit, onDelete, lock }: Props) {
   const { t, i18n } = useTranslation();
+  const lang = i18n.resolvedLanguage ?? "en";
   const { displayCurrency } = useCurrencyConverter();
-  // The context, not `useQueryClient()`: the sheet is also drawn where no data
-  // layer is around it (its own tests, a preview) — there it simply has no
-  // bills to look in, rather than throwing.
-  const queryClient = useContext(QueryClientContext);
   const { currentUser } = useAuth();
   const accounts = useAccountList();
-  const cat = resolveCategory(tx, categories);
-  const lang = i18n.resolvedLanguage ?? "en";
+  // The context, not `useQueryClient()`: the sheet is also drawn with no data layer around it, where it has nothing to look in.
+  const cache = useContext(QueryClientContext);
+  const uid = currentUser?.uid ?? "";
+  const bills = cache?.getQueryData<BillWithStatus[]>(billKeys.all(uid));
+  const goals = cache?.getQueryData<InvestmentGoal[]>(investmentKeys.goals(uid));
 
-  // Where the money went in or came out: its card, or the main account when
-  // none was named — which is where every figure in the app counts it.
-  const named = accounts.find((a) => a.id === tx.accountId);
-  const main = mainAccount(accounts);
-  const accountName = named ? named.name : main ? t("transactions.view.mainCard", { name: main.name }) : undefined;
-
-  // The time it was written down. The date of a record is a day, not a
-  // moment, so the clock comes from when it was entered — and says so.
-  const created = tx.createdAt ? firestoreToDate(tx.createdAt) : undefined;
-  const writtenThatDay = sameDay(created, firestoreToDate(tx.date));
-  const recordedAt =
-    created && !Number.isNaN(created.getTime())
-      ? (writtenThatDay ? formatTime(created, lang) : formatDayShortTime(created, lang))
-      : undefined;
   const isGoal = !!tx.isGoalTransaction;
-  const lockState: LockState = lock ?? { lock: tx.debtId ? { kind: "debt", debtId: tx.debtId } : tx.businessEntryId ? { kind: "business", entryId: tx.businessEntryId } : undefined, pending: false };
-  // A covered expense keeps its payee and notes editable; it is deleted only with its debt.
-  const covered = lockState.lock?.kind === "covered";
-  const noEdit = isGoal || !!tx.isInvestmentTransaction || !!tx.debtId || !!tx.businessEntryId || lockState.pending;
-  const noDelete = noEdit || covered;
-  /**
-   * The card, said the way the money moved. A goal's money kept in your own
-   * bank never left it: "kept in". Handed to someone (`heldBy`) it did leave —
-   * "given from Eurobank → Athanasia" — and given back, it came into a card.
-   */
-  const goalAccount = (name: string) => {
-    if (isGoal && tx.heldBy) {
-      return tx.contributionType === "withdrawal"
-        ? { label: t("transactions.view.returnedInto"), name: `${tx.heldBy} → ${name}` }
-        : { label: t("transactions.view.givenFrom"), name: `${name} → ${tx.heldBy}` };
-    }
-    if (isGoal) return { label: t("goalWizard.rowHeldIn"), name };
-    return { label: t(isPositive ? "transactions.view.into" : "transactions.view.outOf"), name };
-  };
   const isInvestment = !!tx.isInvestmentTransaction && !isGoal;
-  const isPositive =
-    isGoal || isInvestment
-      ? tx.contributionType === "withdrawal"
-      : tx.type === "income";
-
+  const withdrawal = tx.contributionType === "withdrawal";
+  const loan = isDebtTransfer(tx);
   // Money out of a goal is not money in: no sign, no green.
   const freed = isGoalWithdrawal(tx);
-  const contributionSign = freed ? "" : tx.contributionType === "withdrawal" ? "+" : "−";
-  const directionColor = freed
-    ? "var(--color-goal)"
-    : tx.contributionType === "withdrawal"
-      ? "var(--color-income)"
-      : "var(--color-expense)";
+  const comesIn = isGoal || isInvestment ? withdrawal : tx.type === "income";
 
-  const colors = isGoal
-    ? { ...GOAL_COLORS, sign: contributionSign }
+  const tone: Tone | undefined = isGoal ? "goal" : isInvestment ? "invest" : loan ? undefined : comesIn ? "income" : "expense";
+  const title = isGoal
+    ? t(withdrawal ? "transactions.view.goalOut" : "transactions.view.goalIn")
     : isInvestment
-      ? { ...INVESTMENT_COLORS, sign: contributionSign }
-      : isPositive
-        ? INCOME_COLORS
-        : EXPENSE_COLORS;
+      ? t(withdrawal ? "transactions.view.investOut" : "transactions.view.investIn")
+      : loan
+        ? t("transactions.loanMove")
+        : t(comesIn ? "transactions.income" : "transactions.expense");
 
-  const gradientFrom = isGoal
-    ? "var(--color-goal)"
-    : isInvestment
-      ? "var(--bs-primary)"
-      : undefined;
-  const gradientTo = isGoal || isInvestment ? directionColor : undefined;
+  const category = findCategory(categories, tx.categoryId);
+  const icon = isGoal ? "🎯" : isInvestment ? "📈" : (category?.icon ?? "");
+  // A goal's, an investment's and a loan's category only says again what the title does.
+  const meta = isGoal || isInvestment || loan ? undefined : categoryLabel(category?.name, t);
 
-  const primaryBadge = isGoal
-    ? categoryLabel("Goal", t)
-    : isInvestment
-      ? categoryLabel("Investments", t)
-      : isPositive
-        ? t("transactions.income")
-        : t("transactions.expense");
-  const secondaryBadgeKind =
-    (isGoal || isInvestment) && tx.contributionType
-      ? tx.contributionType === "withdrawal"
-        ? "withdrawal"
-        : "deposit"
-      : undefined;
-  const secondaryBadge = secondaryBadgeKind
-    ? t(
-        secondaryBadgeKind === "withdrawal"
-          ? "transactions.withdrawal"
-          : "transactions.deposit",
-      )
-    : goalPaid(tx) > 0
-      ? t("transactions.fromGoal")
-      : undefined;
+  const lockState: LockState = lock ?? { lock: recordLock(tx, new Map(), cache?.getQueryData<DebtWithStatus[]>(debtKeys.all(uid))), pending: false };
+  const noEdit = isFullyLocked(lockState.lock) || lockState.pending;
+  // A covered expense keeps its payee and notes editable; it is deleted only with its debt.
+  const noDelete = noEdit || lockState.lock?.kind === "covered";
 
-  const meta = tx.metadata;
-  const fuelCells: FuelCell[] = meta?.fuelType
-    ? [
-        {
-          label: t("transactions.fuelType"),
-          value: t(fuelTypeLabelKey(meta.fuelType)),
-        },
-        ...(meta.pricePerUnit != null
-          ? [
-              {
-                label: t("transactions.pricePerUnitLabel", {
-                  unit: getUnitLabel(meta.fuelType),
-                }),
-                value: formatUnitPrice(
-                  meta.pricePerUnit,
-                  displayCurrency,
-                  intlLocale(i18n.resolvedLanguage),
-                ),
-              },
-            ]
-          : []),
-        ...(meta.quantity != null
-          ? [
-              {
-                label: t("transactions.quantity"),
-                value: String(meta.quantity),
-              },
-            ]
-          : []),
-        ...(meta.odometer != null
-          ? [
-              {
-                label: t("transactions.odometer"),
-                value: `${meta.odometer} km`,
-              },
-            ]
-          : []),
-        ...(meta.place
-          ? [{ label: t("transactions.place"), value: meta.place }]
-          : []),
-      ]
-    : [];
+  const day = firestoreToDate(tx.date);
+  const facts: Fact[] = [{ label: t("common.date"), value: formatWeekdayDayYear(day, lang) }];
+  // A record's date is a day, not a moment: the clock is when it was written down, with its day when that was another one.
+  const created = tx.createdAt ? firestoreToDate(tx.createdAt) : undefined;
+  if (created && !Number.isNaN(created.getTime())) {
+    facts.push({ label: t("transactions.view.recorded"), value: sameDay(created, day) ? formatTime(created, lang) : formatDayShortTime(created, lang) });
+  }
+  const parts = repaymentParts(tx, records);
+  if (parts) {
+    facts.push(
+      { label: t(parts.other.part === "interest" ? "transactions.view.interest" : "transactions.view.principal"), value: formatCurrency(parts.other.amount) },
+      { label: t("transactions.view.wholeRepayment"), value: formatCurrency(parts.whole) },
+    );
+  }
 
-  // A clearing bill's expense says so, and which months it closed — read off
-  // the bills already on the device (no read of its own).
-  const clearing = (() => {
-    if (!tx.billId) return undefined;
-    const payments = queryClient?.getQueryData<BillWithStatus[]>(billKeys.all(currentUser?.uid ?? ""))?.flatMap((b) => b.payments) ?? [];
+  // Its card, or the main account when none was named — which is where every figure in the app counts it.
+  const main = mainAccount(accounts);
+  const account = accounts.find((a) => a.id === tx.accountId)?.name ?? (main && t("transactions.view.mainCard", { name: main.name }));
+  if (account) {
+    // A goal's money kept in your own bank never left it; handed to someone (`heldBy`), it did.
+    if (isGoal && tx.heldBy) facts.push(withdrawal ? { label: t("transactions.view.returnedInto"), value: `${tx.heldBy} → ${account}` } : { label: t("transactions.view.givenFrom"), value: `${account} → ${tx.heldBy}` });
+    else facts.push({ label: t(isGoal ? "goalWizard.rowHeldIn" : comesIn ? "transactions.view.into" : "transactions.view.outOf"), value: account });
+  }
+
+  /** The months a bill's payment is for — several when it was a clearing one. */
+  const billMonths = () => {
+    const payments = bills?.flatMap((b) => b.payments) ?? [];
     const payment = payments.find((p) => p.transactionId === tx.id);
-    if (!payment?.covers?.length) return undefined;
+    if (!payment) return undefined;
+    const monthOf = (key: string) => (/^\d{4}-\d{2}$/.test(key) ? formatMonthYearShort(new Date(`${key}-01T00:00:00`), lang) : undefined);
+    if (!payment.covers?.length) {
+      const month = monthOf(payment.periodKey);
+      return month && t("transactions.view.forMonth", { month });
+    }
     const keys = [payment.periodKey, ...payments.filter((p) => p.coveredBy === payment.id).map((p) => p.periodKey)].sort();
-    const monthOf = (key: string) => (/^\d{4}-\d{2}$/.test(key) ? dateFormat("monthYearShort", lang).format(new Date(`${key}-01T00:00:00`)) : key);
-    const span = keys.length > 1 ? `${monthOf(keys[0])} – ${monthOf(keys[keys.length - 1])}` : monthOf(keys[0]);
+    const span = [...new Set([keys[0], keys[keys.length - 1]])].map((k) => monthOf(k) ?? k).join(" – ");
     return t("bills.clear.boxValue", { count: 1 + payment.covers.length, span });
+  };
+
+  /** Where a goal is shown; nowhere once it is deleted. */
+  const goalLink = (id: string | undefined): Pick<Tied, "to" | "state"> => {
+    const goal = goals?.find((g) => g.id === id);
+    if (!id || (goals && !goal)) return {};
+    return { to: (goal ? isSavingsGoal(goal) : !isInvestment) ? "/goals" : "/investments", state: { goal: id } };
+  };
+
+  const tied = ((): Tied | undefined => {
+    const held = lockState.lock;
+    if (held?.kind === "debt" || held?.kind === "covered") {
+      const why = held.kind === "debt" ? t("transactions.view.onlyFromDebts") : t(held.payeeLocked ? "transactions.view.coveredNotesOnly" : "transactions.view.covered");
+      return { title: held.person ? t("transactions.view.debt", { name: held.person }) : t("transactions.view.debtPlain"), why, to: "/debts", state: held.person ? { person: held.person } : undefined };
+    }
+    if (held?.kind === "business") return { title: t("nav.business"), why: t("transactions.businessLocked"), to: "/business" };
+    if (held?.kind === "goalPaid") {
+      const paid = goalPaid(tx);
+      const own = Math.round((tx.amount - paid) * 100) / 100;
+      const why = own > 0 ? t("transactions.view.goalPaidPart", { paid: formatCurrency(paid), own: formatCurrency(own) }) : t("transactions.view.goalPaidAll");
+      return { title: t("transactions.view.goal", { name: held.goal }), why, tone: "goal", ...goalLink(tx.fromGoalId) };
+    }
+    if (held?.kind === "goal") return { title: t(isGoal ? "transactions.view.onlyFromGoals" : "transactions.view.onlyFromInvestments"), tone: isGoal ? "goal" : undefined, ...goalLink(tx.goalId) };
+    if (tx.billId) {
+      const bill = bills?.find((b) => b.id === tx.billId);
+      if (bills && !bill) return undefined;
+      return { title: t("transactions.view.bill", { name: bill?.name ?? tx.description }), why: billMonths(), to: "/bills", state: { bill: tx.billId } };
+    }
+    return undefined;
   })();
+
+  const year = yearWithName(tx, records);
 
   return (
     <Modal isOpen toggle={onClose} centered size="md">
-      <ModalHeader toggle={onClose}>
-        {t("transactions.transactionDetails")}
+      <ModalHeader className={moneyToneHead(tone)} toggle={onClose}>
+        {title}
       </ModalHeader>
       <ModalBody>
         <TransactionReviewBody
-          subtitle={t("transactions.detailsSubtitle")}
-          description={tx.description}
-          categoryIcon={cat?.icon ?? ""}
-          categoryName={categoryLabel(cat?.name, t) || "—"}
-          primaryBadge={primaryBadge}
-          secondaryBadge={secondaryBadge}
-          secondaryBadgeKind={secondaryBadgeKind}
-          colors={colors}
-          amount={tx.amount}
-          formatAmount={formatCurrency}
-          dateFormatted={formatRecordDay(firestoreToDate(tx.date), i18n.resolvedLanguage ?? "en")}
+          icon={icon}
+          name={tx.description}
+          meta={meta}
+          tone={tone}
+          amount={`${freed ? "" : comesIn ? "+" : "−"}${formatCurrency(tx.amount)}`}
+          tied={tied}
+          onLeave={onClose}
+          facts={facts}
+          fuel={fuelFacts(tx.metadata, tx.description, t, displayCurrency, intlLocale(lang))}
           notes={tx.notes}
-          fuelCells={fuelCells}
-          hideCategoryLabel={isGoal || isInvestment}
-          gradientFrom={gradientFrom}
-          gradientTo={gradientTo}
-          account={accountName ? goalAccount(accountName) : undefined}
-          recordedAt={recordedAt}
-          clearing={clearing}
+          foot={
+            year && {
+              label: year.year === new Date().getFullYear() ? t("transactions.view.thisYear", { name: tx.description }) : t("transactions.view.inYear", { name: tx.description, year: year.year }),
+              value: t("transactions.view.times", { count: year.count, amount: formatCurrency(year.total) }),
+            }
+          }
         />
-        {/* A loan's money, or the expense of a goal a friend paid: written
-            by the debt and kept in step with it — changed from there. */}
-        <LockNote state={lockState} onLeave={onClose} />
+        {lockState.pending && <LockNote state={lockState} />}
       </ModalBody>
+      {/* No "Close": the ✕ above closes it. Delete far left, away from Edit (rule 15b, `DialogFooter`). */}
       {(onEdit || onDelete) && (
-        <>
-          {/* No "Close": the ✕ above closes it, and a third button was one more thing to read. */}
-          {/* Delete far left, away from Edit (rule 15b, `DialogFooter`). A goal's or an
-              investment's mirror is changed and deleted from its goal: here it
-              would leave the contribution behind. */}
-          <DialogFooter remove={onDelete ? <DeleteButton opensConfirm onClick={onDelete} disabled={noDelete} /> : undefined}>
-            {onEdit && (
-              <ActionButton intent="confirm" onClick={onEdit} disabled={noEdit}>
-                <FiEdit2 size={14} className="me-1" aria-hidden />
-                {t("common.edit")}
-              </ActionButton>
-            )}
-          </DialogFooter>
-        </>
+        <DialogFooter remove={onDelete ? <DeleteButton opensConfirm onClick={onDelete} disabled={noDelete} /> : undefined}>
+          {onEdit && (
+            <ActionButton intent="confirm" onClick={onEdit} disabled={noEdit}>
+              <FiEdit2 size={14} className="me-1" aria-hidden />
+              {t("common.edit")}
+            </ActionButton>
+          )}
+        </DialogFooter>
       )}
     </Modal>
   );

@@ -224,7 +224,7 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 - Forms `components/AddTransactionModal.tsx` (reference wizard), `EditTransactionModal`, `TransferWizard`, `WizardSteps`, `PayeeInput`, `TransactionsViewModal`.
 - Hooks in `hooks/`: `useTransactions.ts` (also categories), `useTransfers.ts`, `usePayees.ts` (user doc), `useRecordLocks.ts`.
 - Firebase `firestore.ts`; collections `transactions`, `categories`, user doc.
-- Logic `transfers.ts`, `linkedRecords.ts`, `ledger.ts`, `transactionInsights.ts`, `payeeStore.ts`, `transactionFilter.ts` (the category filter's choices — the user's categories one per name plus the used virtual ones: «Δουλειά», «Μεταφορά», «Δάνεια», «Τόκοι» — and the search: description, category name in both languages, a business's name, «Κέρδος»/«Ζημιά»; used by the list and the ledger; names from `hooks/useSearchNames.ts`); tests next to each, `hooks/useTransactions.test.tsx`.
+- Logic `transfers.ts`, `linkedRecords.ts`, `ledger.ts`, `transactionInsights.ts`, `recordFacts.ts` (what the same name adds up to in a year, a repayment's two parts), `fuelFacts.ts`, `payeeStore.ts`, `transactionFilter.ts` (the category filter's choices — the user's categories one per name plus the used virtual ones: «Δουλειά», «Μεταφορά», «Δάνεια», «Τόκοι» — and the search: description, category name in both languages, a business's name, «Κέρδος»/«Ζημιά»; used by the list and the ledger; names from `hooks/useSearchNames.ts`); tests next to each, `hooks/useTransactions.test.tsx`.
 
 ## Locales
 

@@ -721,9 +721,44 @@ describe("editing a record that already took money (owner, 2026-11-24)", () => {
     expect(20 + 100).toBe(c1.amounts.cash);
   });
 
+  it("a correction that asks for no more than it took is never held, even on an account already below zero", () => {
+    // 120 read − 100 − 40 = −20: the pocket is short already, and lowering the 100 to 90 only helps.
+    const below = [...spent, tx(40, 27, { accountId: "cash" })];
+    const read = readCheckIns([c1], accounts, below)[0];
+    expect(expectedByAccount(accounts, read, below).cash).toBe(-20);
+    expect(spendCheck(accounts, read, below, "cash", 90, 100)).toEqual({ kind: "ok" });
+    expect(spendCheck(accounts, read, below, "cash", 100, 100)).toEqual({ kind: "ok" });
+    // 101 asks for one more: −20 + 100 = 80 is what it could be, 21 too much.
+    expect(spendCheck(accounts, read, below, "cash", 101, 100)).toEqual({ kind: "refuse", on: "cash", holds: 80, short: 21 });
+  });
+
   it("gives nothing back when the record moves to another account", () => {
     // The same record moved onto Revolut (180, untouched): the whole 115 leaves THAT card.
     expect(spendCheck(accounts, fresh[0], spent, "rev", 115, 0)).toEqual({ kind: "ok" });
     expect(spendCheck(accounts, fresh[0], spent, "rev", 215, 0)).toEqual({ kind: "refuse", on: "bank", holds: 180, short: 35 });
+  });
+});
+
+describe("a payment of a day the last reading has already counted (R82)", () => {
+  // Read on 21 September at 18:00: cash 120. A payment of 500 cannot come out of it — unless it already had.
+  const latest = readCheckIns([c1], accounts, logged)[0];
+  const on = (when: { date: Date; createdAt?: Date }) => spendCheck(accounts, latest, logged, "cash", 500, 0, when);
+  const refused = { kind: "refuse", on: "cash", holds: 120, short: 380 };
+
+  it("is not weighed on an earlier day, and is on a later one", () => {
+    expect(on({ date: new Date(2026, 8, 20) })).toEqual({ kind: "ok" });
+    expect(on({ date: new Date(2026, 8, 22) })).toEqual(refused);
+  });
+
+  it("on the reading's own day, one written now came after it", () => {
+    expect(on({ date: new Date(2026, 8, 21) })).toEqual(refused);
+    expect(on({ date: new Date(2026, 8, 21), createdAt: new Date(2026, 8, 21, 9) })).toEqual({ kind: "ok" });
+  });
+
+  it("agrees with what the balance does once it is written", () => {
+    // The second way: write it, and read the pocket again.
+    const cashWith = (day: number) => expectedByAccount(accounts, latest, [...logged, tx(500, day, { accountId: "cash", createdDay: 30 })]).cash;
+    expect(cashWith(20)).toBe(120);
+    expect(cashWith(22)).toBe(120 - 500);
   });
 });

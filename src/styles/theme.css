@@ -779,6 +779,16 @@
   border-bottom-color: var(--income-edge-strong);
 }
 
+.modal-header.tone-head-goal {
+  background: color-mix(in srgb, var(--goal) var(--dialog-tone-wash), var(--surface));
+  border-bottom-color: var(--goal-edge-strong);
+}
+
+.modal-header.tone-head-invest {
+  background: color-mix(in srgb, var(--invest) var(--dialog-tone-wash), var(--surface));
+  border-bottom-color: var(--invest-edge-strong);
+}
+
 /* ── Every dialog and sheet arrives and leaves the same way ──────────────────
    A fade with a slight rise, the backdrop fading with it. Bootstrap's own was
    a 0.15s fade over a 0.3s, 50px slide DOWN: the fade finished while the

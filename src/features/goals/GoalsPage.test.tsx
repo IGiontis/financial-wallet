@@ -1,0 +1,87 @@
+import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createMemoryRouter, RouterProvider } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import i18n from "../../i18n";
+import GoalsPage from "./GoalsPage";
+import TransactionViewModal from "../transactions/components/TransactionsViewModal";
+import type { InvestmentContribution, InvestmentGoal, Transaction } from "../../shared/types/IndexTypes";
+
+// From a transaction's details to the goal it is tied to: «Στόχοι» opens on that goal's moves (R80).
+
+const api = vi.hoisted(() => ({ getInvestmentGoals: vi.fn(), getAllContributions: vi.fn(), getDebts: vi.fn(async () => []), getDebtPayments: vi.fn(async () => []), getTransactions: vi.fn(async () => []) }));
+vi.mock("../../firebase/firestore", () => api);
+vi.mock("../../shared/hooks/useAuth", () => ({ useAuth: () => ({ currentUser: { uid: "u1" } }) }));
+vi.mock("../../shared/hooks/useCurrencyConverter", () => ({
+  useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}`, convert: (n: number) => n, convertToBase: (n: number) => n, baseCurrency: "EUR", displayCurrency: "EUR" }),
+}));
+vi.mock("../accounts/useMoneyAccounts", () => ({ useAccountList: () => [], useMoneyAccounts: () => ({ accounts: [], checkIns: [], setCheckIns: vi.fn() }) }));
+
+const day = new Date(2026, 5, 2);
+const goal = (id: string, name: string): InvestmentGoal => ({ id, userId: "u1", name, goalType: "targeted", targetAmount: 1000, isActive: true, isCompleted: false, createdAt: day, updatedAt: day });
+const deposit = (goalId: string, amount: number, notes: string): InvestmentContribution => ({ id: `c-${goalId}`, userId: "u1", goalId, amount, contributionType: "deposit", date: day, notes, createdAt: day, updatedAt: day });
+const laptop = { id: "t", userId: "u1", amount: 300, type: "expense", categoryId: "c", description: "Plaisio", date: day, createdAt: day, updatedAt: day, fromGoalId: "g2", fromGoalName: "Laptop", fromGoalAmount: 300 } as Transaction;
+
+beforeAll(async () => {
+  window.matchMedia ??= ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as unknown as typeof window.matchMedia;
+  await i18n.changeLanguage("en");
+});
+beforeEach(() => {
+  localStorage.clear();
+  api.getInvestmentGoals.mockResolvedValue([goal("g1", "Trip"), goal("g2", "Laptop")]);
+  api.getAllContributions.mockResolvedValue([deposit("g1", 50, "for the trip"), deposit("g2", 400, "for the laptop")]);
+});
+
+function open(entry: string | { pathname: string; state: unknown } = "/transactions") {
+  const router = createMemoryRouter(
+    [
+      { path: "/transactions", element: <TransactionViewModal transaction={laptop} categories={[]} formatCurrency={(n) => `€${n.toFixed(2)}`} onClose={() => {}} /> },
+      { path: "/goals", element: <GoalsPage /> },
+    ],
+    { initialEntries: [entry] },
+  );
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } })}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return router;
+}
+
+describe("the goal a transaction asked for", () => {
+  it("opens on its own moves, once: closed, it stays closed, and so on the way back", async () => {
+    const router = open();
+    await userEvent.click(screen.getByRole("link", { name: /Goal: Laptop/ }));
+
+    const moves = (await screen.findByText(/Laptop — History/)).closest<HTMLElement>("[role=dialog]")!;
+    expect(await within(moves).findByText("for the laptop")).toBeInTheDocument();
+    expect(within(moves).queryByText("for the trip")).toBeNull();
+    // The request is spent.
+    expect(router.state.location).toMatchObject({ pathname: "/goals", state: null });
+
+    await userEvent.click(within(moves).getAllByRole("button", { name: "Close" })[0]);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await act(() => router.navigate("/transactions"));
+    await act(() => router.navigate(-1));
+    await screen.findByRole("heading", { name: "Goals" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("leaves the page's tab in the address, as on any other arrival", async () => {
+    const router = open();
+    await act(() => router.navigate("/goals"));
+    expect(router.state.location.search).toBe("?tab=overview");
+    await act(() => router.navigate("/transactions"));
+
+    await userEvent.click(screen.getByRole("link", { name: /Goal: Laptop/ }));
+    await screen.findByText(/Laptop — History/);
+    expect(router.state.location.search).toBe("?tab=overview");
+  });
+
+  it("deleted meanwhile: the page as always, nothing over it", async () => {
+    open({ pathname: "/goals", state: { goal: "gone" } });
+    expect((await screen.findAllByText("Trip")).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});

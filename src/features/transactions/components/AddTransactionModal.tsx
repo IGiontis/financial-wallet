@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, type ReactNode } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useFormik } from "formik";
 import * as Yup from "yup";
 import { toast } from "react-toastify";
@@ -24,19 +24,15 @@ import { useTransactions } from "../hooks/useTransactions";
 import { frequentCategoryIds } from "../../categories/frequentCategories";
 import { frequentPayees, recentPayees } from "../payeeStore";
 import CategoryPicker from "../../categories/CategoryPicker";
-import { categoryLabel } from "../../../shared/utils/categories";
 import { FuelDetailsPanel } from "../../categories/FuelDetailsPanel";
-import { formatUnitPrice, fuelTypeLabelKey, getUnitLabel } from "../../categories/fuelTypes";
-import { intlLocale } from "../../../i18n";
-import { TransactionReviewBody, type FuelCell } from "./TransactionReviewBody";
-import { EXPENSE_COLORS, INCOME_COLORS } from "./reviewPalettes";
+import { TransactionReview } from "./TransactionReview";
 import { TypeBadge, WizardSteps } from "./WizardSteps";
 import styles from "./css/TransactionWizard.module.css";
 import { FORM_MODAL, moneyToneHead } from "../../../shared/components/formModal";
 import { DialogFooter } from "../../../shared/components/DialogFooter";
 import { RequiredMark } from "../../../shared/components/RequiredMark";
 import { MoneyInput } from "../../../shared/components/MoneyInput";
-import { dayToDate, toISODay, isFutureDay, NOT_IN_FUTURE, formatRecordDay } from "../../../shared/utils/dates";
+import { dayToDate, parseISODay, toISODay, isFutureDay, NOT_IN_FUTURE } from "../../../shared/utils/dates";
 
 // ─── Form shape ───────────────────────────────────────────────────────────────
 
@@ -100,44 +96,6 @@ const validationSchema = Yup.object({
   odometer: Yup.number().typeError("validation.mustBeNumber").min(0, "validation.mustBePositive").optional(),
   place: Yup.string().max(20, "validation.maxChars|20").optional(),
 });
-
-// ─── Review ───────────────────────────────────────────────────────────────────
-
-function ReviewStep({ values, categories, formatAmount, currency, lead }: { values: TransactionFormValues; categories: Category[]; formatAmount: (n: number) => string; currency: string; lead?: ReactNode }) {
-  const { t, i18n } = useTranslation();
-  const category = categories.find((c) => c.id === values.categoryId);
-  const isIncome = values.type === "income";
-  const colors = isIncome ? INCOME_COLORS : EXPENSE_COLORS;
-  const unit = getUnitLabel(values.fuelType);
-  const hasFuel = values.showFuelDetails && values.fuelType && values.pricePerUnit !== "" && values.quantity !== "";
-
-  const fuelCells: FuelCell[] = hasFuel
-    ? [
-        { label: t("transactions.fuelType"),    value: values.fuelType ? t(fuelTypeLabelKey(values.fuelType)) : "—" },
-        { label: t("transactions.pricePerUnitLabel", { unit }), value: values.pricePerUnit !== "" ? formatUnitPrice(Number(values.pricePerUnit), currency, intlLocale(i18n.resolvedLanguage)) : "—" },
-        { label: t("transactions.quantity"),     value: values.quantity !== "" ? `${values.quantity} ${unit}` : "—" },
-        ...(values.odometer !== "" ? [{ label: t("transactions.odometer"), value: `${values.odometer} km` }] : []),
-        ...(values.place ? [{ label: t("transactions.place"), value: values.place }] : []),
-      ]
-    : [];
-
-  return (
-    <TransactionReviewBody
-      subtitle={t("transactions.reviewBeforeSaving")}
-      description={values.description}
-      categoryIcon={category?.icon ?? ""}
-      categoryName={categoryLabel(category?.name, t) || "—"}
-      primaryBadge={isIncome ? t("transactions.income") : t("transactions.expense")}
-      colors={colors}
-      amount={Number(values.amount)}
-      formatAmount={formatAmount}
-      dateFormatted={formatRecordDay(dayToDate(values.date), i18n.resolvedLanguage ?? "en")}
-      notes={values.notes || undefined}
-      fuelCells={fuelCells}
-      lead={lead}
-    />
-  );
-}
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -327,7 +285,9 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
 
   // Can this come off the card that was chosen a step back? Money OUT only —
   // an income lands ON a card and takes nothing from it (rule 22).
-  const spend = useSpendCheck(formik.values.type === "expense" ? formik.values.accountId : undefined, Number(formik.values.amount));
+  const spend = useSpendCheck(formik.values.type === "expense" ? formik.values.accountId : undefined, baseCurrency === displayCurrency ? Number(formik.values.amount) : convertToBase(Number(formik.values.amount)), {
+    day: parseISODay(formik.values.date),
+  });
 
   // The amount as typed, already in the display currency: shown, not converted again.
   const formatAmount = (n: number) => format(n, displayCurrency);
@@ -574,7 +534,8 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
         {/* ── 4. Read it back before it is written ── */}
         {/* The card first, then the amount — as the steps asked them. */}
         {step === "review" && (
-          <ReviewStep
+          <TransactionReview
+            subtitle={t("transactions.reviewBeforeSaving")}
             values={formik.values}
             categories={categories}
             formatAmount={formatAmount}

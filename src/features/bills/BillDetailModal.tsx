@@ -18,6 +18,10 @@ import { DeleteButton } from "../../shared/components/DeleteButton";
 import { useFormChanged } from "../../shared/hooks/useFormChanged";
 import { UnchangedHint } from "../../shared/components/UnchangedHint";
 import { asNumber, sameValues } from "../../shared/utils/sameValues";
+import { SpendNote } from "../accounts/SpendNote";
+import { useMoneyAccounts } from "../accounts/useMoneyAccounts";
+import { mainAccount } from "../accounts/accountsUtils";
+import { useSpendCheck } from "../accounts/useSpendCheck";
 
 interface BillDetailModalProps {
   bill: BillWithStatus;
@@ -117,8 +121,14 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
   // A payment happened: today or earlier — the day it already had may stay.
   const dateError = editing && editedPayment ? happenedDayError(editing.date, new Date(), toISODay(firestoreToDate(editedPayment.paidDate))) : undefined;
 
+  // The expense it wrote names the card, and only the difference is asked of it (rule 22). Settled without one, no card moves.
+  const { accounts, transactions } = useMoneyAccounts();
+  const expense = editedPayment?.transactionId ? transactions.find((tx) => tx.id === editedPayment.transactionId) : undefined;
+  const cardOf = expense && (accounts.find((a) => a.id === expense.accountId) ?? mainAccount(accounts))?.id;
+  const spend = useSpendCheck(cardOf, Number(editing?.amount), { day: editing ? parseISODay(editing.date) : undefined, replaces: expense });
+
   const saveEdit = (payment: BillPayment) => {
-    if (!editing || paymentUnchanged || dateError) return;
+    if (!editing || paymentUnchanged || dateError || spend.blocked) return;
     const amount = parseFloat(editing.amount);
     const paidDate = parseISODay(editing.date) ?? undefined;
 
@@ -335,14 +345,15 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
                     <div className={styles.paymentEditLabel}>{t("common.amount")}</div>
                     <div className={styles.paymentEditAmount}>
                       {/* What was paid is stored as typed, in the base currency. */}
-                      <MoneyInput size="sm" min={0} currency={baseCurrency} value={editing.amount} onChange={(amount) => setEditing({ ...editing, amount })} ariaLabel={t("common.amount")} />
-                      <ActionButton intent="save" size="sm" onClick={() => saveEdit(p)} disabled={paymentUnchanged || !!dateError} aria-label={t("common.save")} title={paymentUnchanged ? t("common.nothingChanged") : t("common.save")}>
+                      <MoneyInput size="sm" min={0} currency={baseCurrency} value={editing.amount} invalid={spend.blocked} onChange={(amount) => setEditing({ ...editing, amount })} ariaLabel={t("common.amount")} />
+                      <ActionButton intent="save" size="sm" onClick={() => saveEdit(p)} disabled={paymentUnchanged || !!dateError || spend.blocked} aria-label={t("common.save")} title={paymentUnchanged ? t("common.nothingChanged") : t("common.save")}>
                         <FiCheck size={14} />
                       </ActionButton>
                       <ActionButton intent="cancel" size="sm" onClick={() => setEditing(null)} aria-label={t("common.cancel")} title={t("common.cancel")}>
                         <FiX size={14} />
                       </ActionButton>
                     </div>
+                    <SpendNote check={spend} />
                     <UnchangedHint show={paymentUnchanged} />
                   </div>
                 );

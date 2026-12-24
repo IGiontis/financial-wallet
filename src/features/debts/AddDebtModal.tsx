@@ -50,9 +50,9 @@ const today = () => toISODay(new Date());
 const asInput = (n: number | undefined) => (n === undefined || n === null ? "" : String(n));
 const cents = (n: number) => Math.round(n * 100) / 100;
 
-// WHERE before HOW MUCH (owner, 2026-11-12): whether money moved, and through
-// which card, is asked before the amount — so the amount sits on the money step.
-const DEBT_STEPS = ["who", "money", "interest", "dates", "review"] as const;
+// WHERE and WHEN before HOW MUCH: the amount sits on the money step, under its
+// card, and is weighed against what that card held on that day (rule 22).
+const DEBT_STEPS = ["who", "dates", "money", "interest", "review"] as const;
 type Step = (typeof DEBT_STEPS)[number];
 const STEP_LABEL: Record<Step, string> = {
   who: "debts.addWizard.stepWho",
@@ -217,9 +217,12 @@ export default function AddDebtModal({
   const instalment = isLoanEntry && Number.isFinite(value) ? monthlyInstalment(value, allInRate, termValue, freeValue) : 0;
   const personOk = person.trim() !== "";
   const amountOk = Number.isFinite(value) && value > 0;
-  // Money I LEND leaves my card; money I borrow arrives on it (rule 22).
-  const spend = useSpendCheck(direction === "owed_to_me" ? (typeof writtenAccount === "string" ? writtenAccount : undefined) : undefined, value);
   const when = parseISODay(date);
+  // Money I LEND leaves my card; money I borrow arrives on it (rule 22).
+  const spend = useSpendCheck(direction === "owed_to_me" ? (typeof writtenAccount === "string" ? writtenAccount : undefined) : undefined, value, {
+    day: when,
+    replaces: debt?.direction === "owed_to_me" && debt.accountId !== undefined ? debt : undefined,
+  });
   // The day the debt began happened: today or earlier, whether or not money
   // moved (the safer reading of the owner's rule, 2026-11-14). An edit may keep
   // the day it had. The due date is a plan and may be later.
@@ -387,6 +390,8 @@ export default function AddDebtModal({
     { step: "who", label: t("debts.direction"), value: t(borrowed ? "debts.iBorrowed" : "debts.iLent") },
     { step: "who", label: t("debts.person"), value: person.trim() || "—" },
     { step: "who", label: t("debts.what"), value: label.trim() || forGoal?.name || "—" },
+    { step: "dates", label: t("debts.when"), value: when ? formatRecordDay(when, lang) : "—" },
+    { step: "dates", label: t("debts.dueDate"), value: due ? formatRecordDay(due, lang) : "—" },
     // The card before the amount, as the money step asks them.
     ...(linked ? [] : [{ step: "money" as Step, label: t(borrowed ? "debts.loanInto" : "debts.loanFrom"), value: cardName }]),
     ...(forGoal
@@ -409,8 +414,6 @@ export default function AddDebtModal({
           { step: "interest" as Step, label: t("debts.interestFree"), value: freeValue > 0 ? t("debts.addWizard.months", { count: freeValue }) : "—" },
         ]
       : []),
-    { step: "dates", label: t("debts.when"), value: when ? formatRecordDay(when, lang) : "—" },
-    { step: "dates", label: t("debts.dueDate"), value: due ? formatRecordDay(due, lang) : "—" },
   ];
   // The receipt adds up to the cent: the total is the instalments, rounded once,
   // and the interest is what is left of it after the loan itself.

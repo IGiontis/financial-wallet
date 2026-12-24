@@ -4,6 +4,21 @@
 αυτούσιο, με το κλειδί του θέματος και την ημερομηνία που αντικαταστάθηκε. Τα πιο νέα πάνω.
 Οι agents ΔΕΝ διαβάζουν αυτό το αρχείο ολόκληρο, μόνο το ψάχνουν όταν ο Ηλίας ρωτήσει για το παρελθόν.
 
+## [forms:order] — αντικαταστάθηκε 2026-12-24 (R82)
+
+- **WHERE before HOW MUCH, built everywhere (2026-11-16).** Every form with both a card/cash/account
+  and an amount asks the card first, and its review lists the card before the amount: transactions
+  (new/edit/page: type → category → card → details; review card on top), transfers (from → to →
+  amount), goal/investment deposits and withdrawals (use → card/who → amount → when), «Πληρώθηκε»
+  and settling overdue (card → amount → when), «Ήρθε» (account above the amount), repayments and their
+  corrections (did money move / card → amount → when), new/edit debt (who → money: did it move, which
+  card, how much → interest → dates), gap records (a move's other account above the amount), business
+  closing (day → «Πού» → incomes → expenses; before the amounts the card is asked for the profit — or
+  the loss — and is required while there is one to pick), incomes (the account on the amount step,
+  above the amount; the last step is now «Ως πότε»). Bills and planner lines carry no account.
+  Validation, «no change, no Save» and run-once are unchanged; only the order of the checks follows
+  the steps. A deposit's «not enough free money on this card» is now said on the amount step.
+
 ## [money:withdrawals] — αντικαταστάθηκε 2026-12-24 (R78 Α)
 
 - **Withdrawals count as income; deposits are counted gross** (2026-08-03). A deposit to a goal

@@ -27,14 +27,14 @@ import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
 import { toast } from "react-toastify";
 
 // Recording a repayment, paying a debt back or being paid back, as the same
-// four steps as a transaction and an income: through which card (if any), how
-// much, when, and then the check. The check is the only place Save is, and it says
+// four steps as a transaction and an income: through which card (if any), when,
+// how much, and then the check. The check is the only place Save is, and it says
 // what the payment does before it does it: how it divides into interest and
 // debt, what the debt reads afterwards, which card moves.
 
-// WHERE before HOW MUCH (owner, 2026-11-12): did money move, and through
-// which card, first; then the amount and the day.
-const STEPS = ["card", "amount", "when", "review"] as const;
+// WHERE and WHEN before HOW MUCH: the amount is weighed against what that card
+// held on that day (rule 22).
+const STEPS = ["card", "when", "amount", "review"] as const;
 type Step = (typeof STEPS)[number];
 /** Each step's strings, kept under the numbers they were written with (`debts.wizard.in1` = the amount …). */
 const TEXT_KEY: Record<Step, string> = { amount: "1", when: "2", card: "3", review: "4" };
@@ -91,6 +91,8 @@ export default function RepaymentWizard({
         setTried(true);
         return setStep("amount");
       }
+      // More than the card holds: the note under the amount says what to do first.
+      if (before === "amount" && spend.blocked) return setStep("amount");
       if (before === "when" && (!when || dateError)) {
         setDateTried(true);
         return setStep("when");
@@ -101,7 +103,7 @@ export default function RepaymentWizard({
 
   // Paying someone back takes the money out of the card picked on the step
   // before; money coming back TO me takes nothing out (rule 22).
-  const spend = useSpendCheck(borrowed ? writtenAccount : undefined, value);
+  const spend = useSpendCheck(borrowed ? writtenAccount : undefined, value, { day: when });
   const preview = amountOk && when ? previewRepayment(debt, value, when) : undefined;
   const cardName = (() => {
     if (account === undefined) return t("debts.noMoney");
@@ -124,7 +126,7 @@ export default function RepaymentWizard({
   const save = () =>
     void run(() => {
       // Anything missing sends the reader to the step that asks for it, saying what (R45).
-      if (!amountOk || !when || dateError || moneyMissing) return goTo("review");
+      if (!amountOk || !when || dateError || moneyMissing || spend.blocked) return goTo("review");
       // Paid off by this one: the debt's milestone (confetti).
       const paidOff = !debt.isSettled && !!preview?.settles;
       void saveWithoutWaiting(record, { debtId: debt.id, amount: value, date: when, accountId: writtenAccount, notes: notes.trim() || undefined }, undefined, [["debts", debt.id]]);
@@ -138,8 +140,8 @@ export default function RepaymentWizard({
   const rows: { step: Step; label: string; value: string }[] = [
     { step: "card", label: t(borrowed ? "debts.paidFrom" : "debts.paidInto"), value: cardName },
     ...(notes.trim() ? [{ step: "card" as Step, label: t("debts.note"), value: `«${notes.trim()}»` }] : []),
-    { step: "amount", label: t("common.amount"), value: formatCurrency(amountOk ? value : 0) },
     { step: "when", label: t("debts.when"), value: when ? formatRecordDay(when, i18n.resolvedLanguage ?? "en") : "—" },
+    { step: "amount", label: t("common.amount"), value: formatCurrency(amountOk ? value : 0) },
   ];
 
   return (
@@ -160,7 +162,7 @@ export default function RepaymentWizard({
           <WizardSteps steps={STEPS} current={step} onGo={goTo} label={(s) => t(`debts.wizard.stepShort${TEXT_KEY[s]}`)} large />
           <div className="fw-semibold mb-3" style={{ fontSize: "var(--fs-lead)" }}>
             {t(`debts.wizard.${borrowed ? "out" : "in"}${TEXT_KEY[step]}`)}
-            {/* The first three steps are one asked question each — the card, the amount, the day — with the field's own label hidden. */}
+            {/* The first three steps are one asked question each — the card, the day, the amount — with the field's own label hidden. */}
             {step !== "review" && <RequiredMark />}
           </div>
 
@@ -170,9 +172,9 @@ export default function RepaymentWizard({
                 {t("common.amount")}
               </Label>
               {/* A debt is kept in the base currency; the amount is typed in it. */}
-              <MoneyInput id="repay-amount" required autoFocus min={0} currency={baseCurrency} value={amount} invalid={tried && !amountOk} onChange={setAmount}>
+              <MoneyInput id="repay-amount" required autoFocus min={0} currency={baseCurrency} value={amount} invalid={(tried && !amountOk) || spend.blocked} onChange={setAmount}>
                 <InputGroupText>{t("debts.of", { amount: formatCurrency(debt.remaining) })}</InputGroupText>
-                <FormFeedback>{t("debts.wizard.amountNeeded")}</FormFeedback>
+                {!amountOk && <FormFeedback>{t("debts.wizard.amountNeeded")}</FormFeedback>}
               </MoneyInput>
               <SpendNote check={spend} />
               <div className={styles.wizChips}>

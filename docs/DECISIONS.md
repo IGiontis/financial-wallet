@@ -278,7 +278,12 @@ this file disagree, ask him — one of them is a bug.
   exception chosen 2026-12-08, R16, «Β» of three): every form that takes money OUT checks where the AMOUNT is typed
   (the card is chosen first), re-running when either changes. Cash is refused when it is not in the pocket; a card,
   in words that point at updating its balance. The balance used is what the account should hold NOW, never its free
-  money; an account the last reading never read is never refused on a guess. **A card answered «Μπορεί να πάει κάτω
+  money; an account the last reading never read is never refused on a guess. **Next does not pass either**, and
+  corrections are checked too, for the difference alone (R82, 2026-12-24: «πρέπει πρώτα να πάει να το ενημερώσει και
+  μετά να τον αφήσουμε να προχωρήσει»); a day the last reading has already counted is not weighed. **«Ενημέρωση υπολοίπου» sits beside the message** («Α» of two,
+  2026-12-24): a step over the same dialog, nothing typed is lost; it asks what the bank shows and whether the money has
+  already left — if so the reading written holds it too, so it is not taken off twice. Not on the correction of a transfer, nor
+  of a payment moved to another card: updating one side would freeze the other (the message sends to the page). **A card answered «Μπορεί να πάει κάτω
   από το 0;» = «Ναι»** (asked on the card form in place of «κύρια τράπεζα;», banks only, unanswered = «Όχι») is not
   refused: a note says where it lands («θα πάει στο −120 €»), and with its optional limit (e.g. 1.500) it is refused
   only past −1.500. Rejected: Α a plain yes/no with no limit, Γ yes with no note at all. **«Κύρια τράπεζα»** is no
@@ -378,18 +383,13 @@ this file disagree, ask him — one of them is a bug.
   a card); every new/edit/delete shows a toast; an action waits for its answer — buttons
   locked while it runs (he could press «delete goal» twice and saw an error for an action that
   had gone through), honest success/failure.
-- **WHERE before HOW MUCH, built everywhere (2026-11-16).** Every form with both a card/cash/account
-  and an amount asks the card first, and its review lists the card before the amount: transactions
-  (new/edit/page: type → category → card → details; review card on top), transfers (from → to →
-  amount), goal/investment deposits and withdrawals (use → card/who → amount → when), «Πληρώθηκε»
-  and settling overdue (card → amount → when), «Ήρθε» (account above the amount), repayments and their
-  corrections (did money move / card → amount → when), new/edit debt (who → money: did it move, which
-  card, how much → interest → dates), gap records (a move's other account above the amount), business
-  closing (day → «Πού» → incomes → expenses; before the amounts the card is asked for the profit — or
-  the loss — and is required while there is one to pick), incomes (the account on the amount step,
-  above the amount; the last step is now «Ως πότε»). Bills and planner lines carry no account.
-  Validation, «no change, no Save» and run-once are unchanged; only the order of the checks follows
-  the steps. A deposit's «not enough free money on this card» is now said on the amount step.
+- **[forms:order] WHERE and WHEN before HOW MUCH** (2026-11-12 the card; the day added 2026-12-24, R82, «ναι και στη
+  μέρα πριν το ποσό»): the card/cash is asked first, then the day, then the amount, and the review lists them so. Why
+  the day: a payment of a day the last balance update has already counted takes nothing more from the card, so it must
+  not be refused. Repayments, «Πληρώθηκε», the final bill (months → card → when → amount), goal/investment money (use →
+  card/who → when → amount), new/edit debt (who → dates → money → interest), closing (day → «Πού» → incomes → expenses).
+  Where the day sits on the same step as the amount (transactions, transfers, corrections of a payment) it stays beside
+  it and the check re-runs on either. «Ήρθε» and gap records: account above the amount. Bills and planner lines carry no account.
 - **Yes/no starts on «Ναι» — the inventory (2026-11-16, his rule of 2026-11-12).** A new record's
   yes/no starts on «Ναι»; an edit shows what is stored. Unpicked only where «Ναι» takes money from a
   card, erases records, or would take something from another record.
@@ -406,6 +406,9 @@ this file disagree, ask him — one of them is a bug.
   Not yes/no pairs, unchanged: debt direction, income «Λήγει;» (Ποτέ / Σε ημερομηνία, starts Ποτέ),
   the business picker. *Note:* a «Ναι» that reveals a required field (grace days, pause months) means
   a new record must fill it or answer «Όχι».
+- **[goal:category] A new goal asks first «Για τι είναι;»: his own expense categories** (2026-12-24, «Α» of two, over a ready
+  list of the app's; to be built, R84): the usual ones for goals first, then all, «Νέα», and «Απλά στην άκρη» for money with no
+  purpose. Goals are grouped by it. The icons keep their own natural colours («τα κανονικά τους χρώματα») — never one tint.
 - **A goal's / investment's icon is one emoji (2026-11-16)**, as a category's: typed text is cut to
   its first character and refused as it is typed. Goals saved earlier with text for an icon are not
   migrated: they open and save as they are; only a CHANGED icon must be one emoji (touched, the field
@@ -523,6 +526,11 @@ this file disagree, ask him — one of them is a bug.
   buttons to keep apart. *Why:* the bin was pressed instead of «Πίσω», which stood flush against it.
   One shared piece does it (`DialogFooter`), not a `justify-content-between` per dialog. *Don't:* move
   Back/Cancel over to the Save side — that was a first reading of the rule and he corrected it.
+- **[transactions:details] A transaction's details say each thing once** (owner's «Β», evolved, 2026-12-24: «έχουμε πολλές
+  φορές την ίδια πληροφορία και στο κουτάκι και στο πάνω μέρος, θέλω πιο καθαρά»). The dialog's title is the kind, in its
+  colour; name, category and amount on top, the day the first box («την ημερομηνία σε κουτάκι, ώστε να έχει χώρο για κάτι άλλο»); one coloured line to what it is tied to (a bill with the months it
+  closes, a debt, a goal with how much it paid), which opens it; boxes only for the rest; «Το γέμισμα» for fuel; notes; at the foot
+  what the same name adds up to that year («βάλε και τη γραμμή»), when there is more than one. The wizards' review step is the same piece.
 - **Every figure that stands alone on a review step says what it is** (2026-11-19, rule 15c): a short quiet
   line under it (`Wizard.module.css` `.wizSub`). The review ROWS already carry their label beside the
   figure, so they satisfy it as they are; this is for a figure on its own — the big amount at the head of

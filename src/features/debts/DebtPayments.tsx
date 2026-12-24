@@ -18,7 +18,9 @@ import { asNumber } from "../../shared/utils/sameValues";
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
 import type { DebtPayment, DebtWithStatus } from "../../shared/types/IndexTypes";
 import { accountMissing, chosenAccount } from "../accounts/accountsUtils";
+import { SpendNote } from "../accounts/SpendNote";
 import { useAccountList } from "../accounts/useMoneyAccounts";
+import { useSpendCheck, type ReplacedRecord } from "../accounts/useSpendCheck";
 import { MoneyMovedPicker } from "./MoneyMovedPicker";
 import { PaymentNote } from "./PaymentNote";
 import { forgivenTag, loanSplits } from "./debtsUtils";
@@ -57,11 +59,14 @@ function PaymentPanel({
   onNotes,
   unchanged = false,
   storedDate,
+  stored,
 }: {
   amount: string;
   date: string;
   /** The repayment's day as stored ("yyyy-MM-dd"): kept, it is never refused, even if in the future. */
   storedDate?: string;
+  /** The repayment as it stands, when its money went through a card. */
+  stored?: ReplacedRecord;
   notes: string;
   /** A correction that would save nothing new (`useFormChanged`): Save waits, with the hint. */
   unchanged?: boolean;
@@ -91,6 +96,8 @@ function PaymentPanel({
   const places = useAccountList();
   const cardMissing = account !== undefined && accountMissing(places, account);
   const [tried, setTried] = useState(false);
+  // Only money I pay leaves a card, and only the difference is asked of it (rule 22).
+  const spend = useSpendCheck(income || account === undefined ? undefined : chosenAccount(places, account), value, { day: parseISODay(date), replaces: stored });
 
   return (
     <div className={styles.paymentPanel}>
@@ -102,8 +109,8 @@ function PaymentPanel({
       </div>
       {/* Two fields to a row: at 375px a third squeezes the amount out of sight. */}
       <div className={styles.paymentFields}>
-        <MoneyInput size="sm" min={0} currency={baseCurrency} value={amount} invalid={(tried || amount !== "") && !amountValid} onChange={onAmount} ariaLabel={t("common.amount")} required>
-          <FormFeedback>{t(amount === "" ? "validation.amountRequired" : "validation.amountPositive")}</FormFeedback>
+        <MoneyInput size="sm" min={0} currency={baseCurrency} value={amount} invalid={((tried || amount !== "") && !amountValid) || spend.blocked} onChange={onAmount} ariaLabel={t("common.amount")} required>
+          {!amountValid && <FormFeedback>{t(amount === "" ? "validation.amountRequired" : "validation.amountPositive")}</FormFeedback>}
         </MoneyInput>
         {/* The app's own calendar, like every other date in it — not the
             browser's, which opens from a small icon and looks different on
@@ -116,6 +123,7 @@ function PaymentPanel({
           {dateError ? <div className="invalid-feedback d-block">{t(dateError)}</div> : tried && !parseISODay(date) && <div className="invalid-feedback d-block">{t("validation.dateRequired")}</div>}
         </div>
       </div>
+      <SpendNote check={spend} className="mb-2" />
       <PaymentNote value={notes} onChange={onNotes} className="mb-2" small />
       <div className={styles.paymentButtons}>
         <ActionButton
@@ -124,6 +132,7 @@ function PaymentPanel({
           onClick={() => {
             // Always pressable (R45): with something missing it refuses and the field says what.
             if (cardMissing || !valid) return setTried(true);
+            if (spend.blocked) return;
             onSave();
           }}
           disabled={saving || unchanged}
@@ -300,6 +309,7 @@ export function DebtPayments({ debt, formatCurrency, locale }: { debt: DebtWithS
                   income={!borrowed}
                   unchanged={panelUnchanged}
                   storedDate={toISODay(payment.date)}
+                  stored={payment.accountId === undefined ? undefined : payment}
                 />
               )}
             </li>

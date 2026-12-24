@@ -125,7 +125,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 
 - `src/shared/components/formModal.ts` — `FORM_MODAL` (`{ backdrop: "static" }`): spread on every `<Modal>`
   that takes data. Read-only views keep closing on backdrop. Also **`moneyToneHead(tone)`** (`MoneyTone` =
-  `"expense" | "income"`) — the class for a money dialog's HEADER band (rule 15a): red for money going out or
+  `"expense" | "income" | "goal" | "invest"`) — the class for a money dialog's HEADER band (rule 15a): red for money going out or
   owed by me, green for money coming in or owed to me; the BODY stays the plain surface so the red and green
   figures in it stay readable. `<ModalHeader className={moneyToneHead(borrowed ? "expense" : "income")} …>`;
   nothing passed = a plain header (a transfer, a bank reading, a confirmation). Colours: `styles/theme.css`
@@ -160,7 +160,13 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 - `src/shared/css/Wizard.module.css` — the review step: `.wizCard` / `.wizRow` (a row that jumps back to its
   step) / `.wizLabel` / `.wizValue` / `.wizNote` / `.wizStatic` / **`.wizSub`** (the short line UNDER a figure
   that stands on its own, rule 15c — the rows already carry their label beside the figure; reference:
-  `TransactionReviewBody`'s hero amount). Not a new review table.
+  `TransactionReviewBody`'s amount). Not a new review table.
+- `src/features/transactions/components/TransactionReviewBody.tsx` — one transaction read back: icon, name, `meta` (the
+  category), signed `amount` on top; `tied` (`Tied`: `title`, `why`, `to` + `state`, `tone`) = the coloured line to its bill, debt or
+  goal; `facts` / `fuel` (`Fact[]`) = the boxes; `notes`; `foot`. Never a box for what the top says. Used by the details
+  (`TransactionsViewModal`) and, through `TransactionReview`, by both wizards' review step.
+- `src/shared/hooks/useArrivedId.ts` — `const [id, done] = useArrivedId("bill")`: the record a link asked this page to open
+  (`<Link to="/bills" state={{ bill: id }}>`), once. Bills (`bill`), Goals and Investments (`goal`) read it.
 - `src/features/transactions/components/css/TransactionWizard.module.css` — the transaction wizard's
   page/step/type-card/saved-panel classes; shared by `MarkPaidModal`, `ContributionWizard`, `GoalDeleteModal`;
   the page and saved-panel classes are used by `ClosingWizard asPage` alone.
@@ -187,6 +193,10 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 - `src/shared/components/UnchangedHint.tsx` — `UnchangedHint` (`show`, `className`): «Δεν άλλαξε τίποτα» / "Nothing
   has changed" beside a disabled Save (`common.nothingChanged`). Inline row editors put it under the row (`d-block`).
 - `src/features/accounts/AccountPicker.tsx` — the "which card / cash" step (required, nothing preselected).
+- `src/features/accounts/useSpendCheck.ts` + `SpendNote.tsx` — «can the account give it?» under every amount that takes money out
+  (rule 22): `useSpendCheck(accountId, amountInBase, { day, replaces })` → `blocked` for Next/Save, `<SpendNote check>` for the words.
+- `src/features/accounts/BalanceFix.tsx` — «Ενημέρωση υπολοίπου» beside a refusal (`SpendNote` draws it; the goal wizard passes its own
+  `fix`): a step over the dialog it sits in, or a dialog of its own on a page. The figures: `fixOutcome`, `fixedReading` (accountsUtils).
 - `src/features/accounts/ReviewCard.tsx` — the chosen card on the review step, optional before → after `delta`.
   On the transaction wizards it goes in `TransactionReviewBody`'s `lead` slot (under the subtitle, before the
   amount): the review lists the card before the amount, as the steps ask them (WHERE before HOW MUCH).

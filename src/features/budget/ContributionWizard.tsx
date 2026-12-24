@@ -6,7 +6,7 @@ import { toast } from "react-toastify";
 import { DateField } from "../../shared/components/DateField";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { parseISODay, toISODay, happenedDayError, formatRecordDay } from "../../shared/utils/dates";
-import type { CreateInvestmentContributionDTO, CreateTransactionDTO, InvestmentGoalWithStats } from "../../shared/types/IndexTypes";
+import type { CreateInvestmentContributionDTO, CreateTransactionDTO, InvestmentGoalWithStats, Transaction } from "../../shared/types/IndexTypes";
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
 import { useCategories } from "../transactions/hooks/useTransactions";
 import CategoryPicker from "../categories/CategoryPicker";
@@ -16,7 +16,9 @@ import { usePayees } from "../transactions/hooks/usePayees";
 import { categoryLabel } from "../../shared/utils/categories";
 import AccountPicker from "../accounts/AccountPicker";
 import { useMoneyAccounts } from "../accounts/useMoneyAccounts";
-import { chosenAccount, expectedByAccount, freeByAccount, mainAccount } from "../accounts/accountsUtils";
+import { isAfterReading } from "../../shared/utils/balance";
+import { chosenAccount, expectedByAccount, freeByAccount, mainAccount, type BalanceFix as Fix } from "../accounts/accountsUtils";
+import { BalanceFix } from "../accounts/BalanceFix";
 import { WizardSteps } from "../transactions/components/WizardSteps";
 import { goalHolding } from "./goalHolding";
 import { useCoveredFunding } from "./useCoveredFunding";
@@ -33,7 +35,7 @@ import { MoneyInput } from "../../shared/components/MoneyInput";
 // "use" first on a goal: where the money goes, or what became of it, decides
 // everything after — which card moves, who holds it, whether an expense is written.
 // Then WHERE before HOW MUCH (owner, 2026-11-12): the card, then the amount.
-const ALL_STEPS = ["use", "card", "amount", "when", "review"] as const;
+const ALL_STEPS = ["use", "card", "when", "amount", "review"] as const;
 type Step = (typeof ALL_STEPS)[number];
 
 /**
@@ -176,10 +178,19 @@ export default function ContributionWizard({
   // A deposit cannot set aside, or hand over, money the card does not have
   // (item 97d): kept in it, given from it, or into an investment from it. Its
   // free money is what it holds less what goals already keep in it. A card whose
-  // balance is unknown (no reading yet) is never refused on a guess.
-  const checksFree = deposit && (!isGoal || mode === "kept" || mode === "given");
+  // balance is unknown (no reading yet) is never refused on a guess, and money
+  // that left on a day the last reading has already counted takes nothing more.
+  const alreadyCounted = leavesCard && !!when && !!latest && !isAfterReading({ date: when } as Transaction, latest.at);
+  const checksFree = deposit && (!isGoal || mode === "kept" || mode === "given") && !alreadyCounted;
   const cardFree = checksFree && pickedAccount ? freeMoney[pickedAccount] : undefined;
   const overFree = !!cardFree && totalInBase > cardFree.free + 0.005;
+  // Handed over, it leaves the card and must not touch the goals' money; kept, it stays there but must fit beside it.
+  const balanceFix: Fix | undefined =
+    overFree && cardFree
+      ? leavesCard
+        ? { accountId: pickedAccount, leaves: totalInBase, weighed: !when || isAfterReading({ date: when } as Transaction, new Date()), floor: cardFree.held }
+        : { accountId: pickedAccount, leaves: 0, weighed: false, floor: round2(cardFree.held + totalInBase) }
+      : undefined;
   const freeMessage = (id: string) => {
     const known = freeMoney[id];
     const name = accounts.find((a) => a.id === id)?.name ?? "";
@@ -329,9 +340,9 @@ export default function ContributionWizard({
         ]
       : [{ step: "card" as Step, label: t(cardRowKey()), value: cardName }]),
     // The card (or who) before the amount, as the steps ask them.
-    { step: "amount", label: t("common.amount"), value: format(totalInBase) },
     { step: "when", label: t("common.date"), value: when ? formatRecordDay(when, lang) : "—" },
     ...(notes.trim() ? [{ step: "when" as Step, label: t("common.notes"), value: notes.trim() }] : []),
+    { step: "amount", label: t("common.amount"), value: format(totalInBase) },
   ];
 
   function cardRowKey() {
@@ -476,6 +487,7 @@ export default function ContributionWizard({
                     })}
                   </div>
                 )}
+                {balanceFix && <BalanceFix fix={balanceFix} className="mb-2" />}
                 {capped && !full && <FormText style={{ fontSize: "var(--fs-caption)" }}>{t("investments.maxDepositHint", { amount: format(remaining) })}</FormText>}
                 {/* What the chosen card can give (chosen on the step before); without one, what each can. */}
                 {checksFree && !overFree && pickedAccount && cardFree && (

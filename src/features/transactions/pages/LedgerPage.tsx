@@ -374,7 +374,7 @@ export function LedgerPage() {
       )}
 
       {/* To look at only: no Edit, no Delete. Over the category's list, when opened from it. */}
-      {viewing && <TransactionViewModal transaction={viewing} categories={categories} formatCurrency={format} onClose={() => setViewing(null)} />}
+      {viewing && <TransactionViewModal transaction={viewing} records={transactions} categories={categories} formatCurrency={format} onClose={() => setViewing(null)} />}
     </PageShell>
   );
 }

@@ -63,8 +63,9 @@ vi.mock("./useBills", () => ({
 }));
 vi.mock("../transactions/hooks/useTransactions", () => ({
   useCategories: () => ({ data: [] }),
-  useCreateCategoryScope: () => ({ mutateAsync: vi.fn() }),
+  useCreateCategoryScope: () => ({ mutateAsync: vi.fn() }), useTransactions: () => ({ data: [] }),
 }));
+vi.mock("../accounts/useMoneyAccounts", () => ({ useAccountList: () => [], useMoneyAccounts: () => ({ accounts: [], latest: undefined, transactions: [] }) }));
 // No salary on «Έσοδα»: the page shows what it shows without one.
 vi.mock("../incomes/useSalaryIncome", () => ({ useSalaryIncome: () => ({ monthly: 0, thisMonth: undefined, isLoading: false }) }));
 vi.mock("../../shared/hooks/useCurrencyConverter", () => ({

@@ -183,10 +183,10 @@ describe("paying a bill", () => {
     expect(within(dialog).queryByRole("button", { name: "Mark as paid" })).toBeNull();
 
     await user.click(within(dialog).getByRole("button", { name: "Revolut" }));
-    // Then the amount, then the day.
+    // Then the day, then the amount.
+    await user.click(within(dialog).getByRole("button", { name: /Next/ }));
     await user.click(within(dialog).getByRole("button", { name: /Next/ }));
     expect(within(dialog).getByPlaceholderText("0,00")).toBeInTheDocument();
-    await user.click(within(dialog).getByRole("button", { name: /Next/ }));
     await user.click(within(dialog).getByRole("button", { name: /Next/ }));
     expect(within(dialog).getByRole("group", { name: "What will happen" })).toHaveTextContent("Revolut");
     await user.click(within(dialog).getByRole("button", { name: "Mark as paid" }));
@@ -268,10 +268,10 @@ describe("a repayment", () => {
     await user.click(within(dialog).getByRole("button", { name: /Next/ }));
     expect(within(dialog).getByText(OUT)).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Revolut" }));
-    // Then the amount (100 suggested) and the day, then the check.
+    // Then the day and the amount (100 suggested), then the check.
+    await user.click(within(dialog).getByRole("button", { name: /Next/ }));
     await user.click(within(dialog).getByRole("button", { name: /Next/ }));
     expect(within(dialog).getByPlaceholderText("0,00")).toHaveValue("100");
-    await user.click(within(dialog).getByRole("button", { name: /Next/ }));
     await user.click(within(dialog).getByRole("button", { name: /Next/ }));
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
     expect(repay).toHaveBeenCalledWith(expect.objectContaining({ amount: 100, accountId: "rev" }));

@@ -1,0 +1,101 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { usePayees } from "./usePayees";
+
+// The hand-kept payee list lives in one field of the user document: every edit
+// writes the whole list, so what matters is that no edit loses a name, and that
+// a refused one leaves the list exactly as it was.
+
+const api = vi.hoisted(() => ({ getUser: vi.fn(), updateUser: vi.fn() }));
+vi.mock("../../../firebase/firestore", () => api);
+vi.mock("../../../shared/hooks/useAuth", () => ({ useAuth: () => ({ currentUser: { uid: "u1" } }) }));
+
+/** The stored field; its order is the order the names were added in. */
+let stored: string[];
+let client: QueryClient;
+const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+
+async function mount() {
+  const view = renderHook(() => usePayees(), { wrapper });
+  await waitFor(() => expect(view.result.current.isReady).toBe(true));
+  return view.result;
+}
+
+const LIST = ["Shell", "Βενζινάδικο", "aldi"];
+beforeEach(() => {
+  stored = [...LIST];
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  api.getUser.mockReset().mockImplementation(async () => ({ id: "u1", savedPayees: stored }));
+  api.updateUser.mockReset().mockImplementation(async (_uid: string, data: { savedPayees: string[] }) => { stored = data.savedPayees; });
+});
+afterEach(() => client.clear());
+
+describe("usePayees", () => {
+  it("shows the names in order while the stored order is left alone", async () => {
+    const list = await mount();
+    expect(list.current.payees).toEqual(["aldi", "Shell", "Βενζινάδικο"]);
+    expect(stored).toEqual(LIST);
+  });
+
+  it("is not ready before the stored list has come", () => {
+    api.getUser.mockImplementation(() => new Promise(() => {}));
+    const { result } = renderHook(() => usePayees(), { wrapper });
+    expect(result.current).toMatchObject({ payees: [], isReady: false });
+  });
+
+  it("adds one to the end, cleaned, on the list before the server answers — nobody else touched", async () => {
+    const list = await mount();
+    let answer!: () => void;
+    api.updateUser.mockImplementation((_uid, data) => new Promise<void>((resolve) => { answer = () => { stored = data.savedPayees; resolve(); }; }));
+    let saving!: Promise<void>;
+    act(() => { saving = list.current.add("  Maria   K. "); });
+    await waitFor(() => expect(list.current.payees).toContain("Maria K."));
+    expect(stored).toEqual(LIST);
+    await act(async () => { answer(); await saving; });
+    expect(stored).toEqual([...LIST, "Maria K."]);
+    expect(list.current.payees).toHaveLength(4);
+  });
+
+  it("renames in place and removes exactly one, whatever the case or accents typed", async () => {
+    const list = await mount();
+    await act(() => list.current.rename("shell", "BP"));
+    expect(stored).toEqual(["BP", "Βενζινάδικο", "aldi"]);
+    await waitFor(() => expect(list.current.payees).toContain("BP"));
+    await act(() => list.current.remove("ΒΕΝΖΙΝΑΔΙΚΟ"));
+    expect(stored).toEqual(["BP", "aldi"]);
+    await waitFor(() => expect(list.current.payees).toEqual(["aldi", "BP"]));
+    expect(api.updateUser).toHaveBeenCalledTimes(2);
+  });
+
+  it("writes nothing for an empty name, one already there, or a rename onto another", async () => {
+    const list = await mount();
+    await act(() => list.current.add("   "));
+    await act(() => list.current.add("SHELL"));
+    await act(() => list.current.rename("Shell", "Aldi"));
+    expect(api.updateUser).not.toHaveBeenCalled();
+    expect(stored).toEqual(LIST);
+  });
+
+  it.each([
+    ["add", (p: ReturnType<typeof usePayees>) => p.add("Maria")],
+    ["rename", (p: ReturnType<typeof usePayees>) => p.rename("Shell", "BP")],
+    ["remove", (p: ReturnType<typeof usePayees>) => p.remove("Shell")],
+  ])("%s refused: the list is as it was, and the caller hears of it", async (_name, edit) => {
+    const list = await mount();
+    api.updateUser.mockRejectedValue(new Error("permission-denied"));
+    await act(async () => { await expect(edit(list.current)).rejects.toThrow("payee-save-failed"); });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(list.current.payees).toEqual(["aldi", "Shell", "Βενζινάδικο"]);
+    expect(stored).toEqual(LIST);
+  });
+
+  it("touches only the names of the user on hand", async () => {
+    api.getUser.mockImplementation(async () => ({ id: "u1", city: "Athens", savedPayees: stored }));
+    const list = await mount();
+    await act(() => list.current.add("Maria"));
+    expect(api.updateUser).toHaveBeenCalledWith("u1", { savedPayees: [...LIST, "Maria"] });
+    expect(client.getQueryCache().getAll().map((q) => q.state.data)).toEqual([{ id: "u1", city: "Athens", savedPayees: [...LIST, "Maria"] }]);
+  });
+});

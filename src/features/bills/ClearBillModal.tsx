@@ -22,7 +22,7 @@ import wiz from "../../shared/css/Wizard.module.css";
 import wizard from "../transactions/components/css/TransactionWizard.module.css";
 import { clearablePeriods } from "./billsUtils";
 
-const STEPS = ["months", "card", "amount", "when", "review"] as const;
+const STEPS = ["months", "card", "when", "amount", "review"] as const;
 type Step = (typeof STEPS)[number];
 
 interface ClearBillModalProps {
@@ -82,7 +82,7 @@ export default function ClearBillModal({ bill, onClose, onConfirm }: ClearBillMo
   const stopMonth = useMemo(() => monthKey(new Date()), []);
 
   // Paid from the card picked a step back (rule 22): no account below zero.
-  const spend = useSpendCheck(picked || mainAccount(accounts)?.id, amountOk ? (baseCurrency === displayCurrency ? typed : convertToBase(typed)) : 0);
+  const spend = useSpendCheck(picked || mainAccount(accounts)?.id, amountOk ? (baseCurrency === displayCurrency ? typed : convertToBase(typed)) : 0, { day: parseISODay(date) });
 
   const monthFmt = dateFormat("monthYear", lang);
   const monthsText = chosen.map((p) => monthFmt.format(p.date)).join(", ");

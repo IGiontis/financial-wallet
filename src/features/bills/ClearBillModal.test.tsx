@@ -57,15 +57,15 @@ describe("a final bill", () => {
     await next();
     await userEvent.click(screen.getByRole("button", { name: /Eurobank/ }));
     await next();
+    // «Does the bill carry on?» starts on Yes.
+    const carry = screen.getByRole("radiogroup", { name: "Does the bill carry on?" });
+    expect(within(carry).getByRole("radio", { name: /^Yes/ })).toBeChecked();
+    await next();
     // Never filled in for him: the reckoned 4 × 30 = 120 is a guide, not the value.
     const amount = screen.getByLabelText(/Final amount/);
     expect(amount).toHaveValue("");
     expect(screen.getByText(/reckoned at about €120.00/)).toBeInTheDocument();
     await userEvent.type(amount, "96");
-    await next();
-    // «Does the bill carry on?» starts on Yes.
-    const carry = screen.getByRole("radiogroup", { name: "Does the bill carry on?" });
-    expect(within(carry).getByRole("radio", { name: /^Yes/ })).toBeChecked();
     await next();
     await userEvent.click(screen.getByRole("button", { name: "Save final bill" }));
     expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ periodKeys: ["2026-07", "2026-08", "2026-09", "2026-10"], amount: 96, accountId: "eb", stopFrom: undefined }));
@@ -76,10 +76,10 @@ describe("a final bill", () => {
     await next();
     await userEvent.click(screen.getByRole("button", { name: /Eurobank/ }));
     await next();
-    await userEvent.type(screen.getByLabelText(/Final amount/), "96");
-    await next();
     await userEvent.click(within(screen.getByRole("radiogroup", { name: "Does the bill carry on?" })).getByRole("radio", { name: /^No/ }));
     expect(screen.getByText(/stops from today/)).toBeInTheDocument();
+    await next();
+    await userEvent.type(screen.getByLabelText(/Final amount/), "96");
     await next();
     await userEvent.click(screen.getByRole("button", { name: "Save final bill" }));
     expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ stopFrom: "2026-10" }));
@@ -91,8 +91,8 @@ describe("a final bill", () => {
     await next();
     await userEvent.click(screen.getByRole("button", { name: /Eurobank/ }));
     await next();
-    await userEvent.type(screen.getByLabelText(/Final amount/), "70");
     await next();
+    await userEvent.type(screen.getByLabelText(/Final amount/), "70");
     await next();
     await userEvent.click(screen.getByRole("button", { name: "Save final bill" }));
     expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ periodKeys: ["2026-07", "2026-08", "2026-09"], amount: 70 }));
@@ -106,6 +106,7 @@ describe("a final bill", () => {
     await userEvent.click(screen.getAllByRole("checkbox")[0]);
     await next();
     await userEvent.click(screen.getByRole("button", { name: /Eurobank/ }));
+    await next();
     await next();
     await next();
     expect(screen.getByLabelText(/Final amount/)).toBeInTheDocument();

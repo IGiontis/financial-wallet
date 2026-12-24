@@ -163,7 +163,10 @@ export default function ClosingWizard({
   const written = accounts.length > 0 ? chosenAccount(accounts, account) : undefined;
   // A closing that ends in a LOSS takes that money out of the card (rule 22);
   // a profit puts money on it and takes nothing.
-  const spend = useSpendCheck(move?.type === "expense" ? chosenAccount(accounts, account) : undefined, move?.amount ?? 0);
+  const spend = useSpendCheck(move?.type === "expense" ? chosenAccount(accounts, account) : undefined, move?.amount ?? 0, {
+    day: when,
+    replaces: linked?.type === "expense" ? linked : undefined,
+  });
   const accountGap = !!move && accountMissing(accounts, account);
   const dayOk = !!when && !dateError && !!business;
   const ready = dayOk && incomesOk && expensesOk && !accountGap;

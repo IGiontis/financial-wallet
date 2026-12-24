@@ -375,6 +375,10 @@ export function goalHeldByAccount(accounts: MoneyAccount[], transactions: Transa
  * the figure its card already shows — not its free money: cash set aside for a
  * goal is still cash in the pocket. An account the latest reading never read
  * (added since, or no reading at all) is unknown and never refused on a guess.
+ *
+ * Only what will move that balance is weighed: a record of a day the reading
+ * has already counted (`when`, by `isAfterReading`) takes nothing more from it,
+ * and neither does a correction that asks for no more than the record took.
  */
 export type SpendVerdict =
   | { kind: "ok" }
@@ -394,10 +398,14 @@ export function spendCheck(
    * to 101 € asks the card for one euro more, not for another 101.
    */
   already = 0,
+  /** The day the money left, and when that was written down (nothing: now). Not given: it moves the balance. */
+  when?: Pick<Transaction, "date" | "inReading"> & { createdAt?: Date },
 ): SpendVerdict {
   const account = accounts.find((a) => a.id === accountId);
   if (!account || !latest || !Number.isFinite(amount) || amount <= 0) return { kind: "ok" };
   if (!Number.isFinite(latest.checkIn.amounts[account.id])) return { kind: "ok" };
+  if (when && !isAfterReading(when as Transaction, latest.at)) return { kind: "ok" };
+  if (already > 0 && amount <= already + 0.005) return { kind: "ok" };
   const holds = round2((expectedByAccount(accounts, latest, transactions)[account.id] ?? 0) + (Number.isFinite(already) ? already : 0));
   // Half a cent of slack, as everywhere else money is compared.
   if (amount <= holds + 0.005) return { kind: "ok" };
@@ -408,6 +416,49 @@ export function spendCheck(
     return { kind: "refuse", on: "limit", holds, short: round2(amount - holds - limit), limit };
   }
   return { kind: "refuse", on: account.kind === "cash" ? "cash" : "bank", holds, short: round2(amount - holds) };
+}
+
+/**
+ * What a refused form needs to bring its account's balance up to date in place
+ * (`BalanceFix`).
+ */
+export interface BalanceFix {
+  accountId: string;
+  /** What saving the form will take from the account; 0 when the money stays in it (set aside for a goal). */
+  leaves: number;
+  /** Whether that will move the balance after a reading taken now, or be part of it (an earlier day). */
+  weighed: boolean;
+  /** The least the account may be left with: 0, below it for a card that can, above it for goal money. */
+  floor: number;
+}
+
+/**
+ * The reading to write when the bank shows `shows`, and what is left at the end.
+ *
+ * A payment that will still be taken off the balance once it is saved must be
+ * IN the figure read — else, already gone from the bank, it would leave twice.
+ */
+export function fixOutcome(fix: BalanceFix, shows: number, alreadyLeft: boolean): { after: number; reading: number; short: number } {
+  const after = round2(alreadyLeft ? shows : shows - fix.leaves);
+  const short = round2(fix.floor - after);
+  return { after, reading: round2(fix.weighed ? after + fix.leaves : after), short: short > 0.005 ? short : 0 };
+}
+
+/** How far the phone's clock may run ahead of the server's stamp on the payment saved right after. */
+const CLOCK_SLACK = 2 * 60_000;
+
+/**
+ * A reading of one account, the others at what they are expected to hold — so
+ * only this one can show a difference. An account no reading has read stays unread.
+ */
+export function fixedReading(accounts: MoneyAccount[], latest: CheckInReading, transactions: Transaction[], accountId: string, amount: number, now: Date): Omit<BalanceCheckIn, "id"> {
+  const expected = expectedByAccount(accounts, latest, transactions);
+  const amounts = Object.fromEntries(Object.entries(expected).filter(([id]) => id in latest.checkIn.amounts));
+  // A little in the past, but never before anything the figures above already hold.
+  const stamps = transactions.map((tx) => (tx.createdAt ? firestoreToDate(tx.createdAt).getTime() : NaN)).filter((ms) => ms <= now.getTime());
+  const newest = stamps.reduce((max, ms) => Math.max(max, ms), latest.at.getTime());
+  const at = Math.min(now.getTime(), Math.max(now.getTime() - CLOCK_SLACK, newest + 1, startOfDay(now).getTime()));
+  return { at: new Date(at).toISOString(), amounts: { ...amounts, [accountId]: amount } };
 }
 
 export interface FreeMoney {

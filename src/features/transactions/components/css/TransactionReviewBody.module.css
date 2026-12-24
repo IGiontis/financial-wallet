@@ -1,0 +1,177 @@
+/* One transaction read back: the details sheet and the wizards' review step. */
+
+.body {
+  --tone: var(--text);
+  --tone-ground: var(--color-background-secondary);
+  display: grid;
+  gap: var(--space-3);
+}
+
+.body[data-tone="expense"] {
+  --tone: var(--expense-text);
+  --tone-ground: var(--expense-chip);
+}
+
+.body[data-tone="income"] {
+  --tone: var(--income-text);
+  --tone-ground: var(--income-chip);
+}
+
+.body[data-tone="goal"] {
+  --tone: var(--goal-text);
+  --tone-ground: var(--goal-chip);
+}
+
+.body[data-tone="invest"] {
+  --tone: var(--invest-text);
+  --tone-ground: var(--invest-chip);
+}
+
+.subtitle {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-text);
+}
+
+/* The figure goes under the name when both do not fit on one line. */
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-icon);
+  background: var(--tone-ground);
+  font-size: var(--fs-title);
+}
+
+.what {
+  flex: 1 1 130px;
+  min-width: 0;
+}
+
+.name {
+  font-size: var(--fs-body);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  color: var(--text-2);
+  font-size: var(--fs-text);
+}
+
+.much {
+  margin-left: auto;
+  text-align: right;
+}
+
+.amount {
+  color: var(--tone);
+  font-size: var(--fs-figure);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.fact {
+  min-width: 0;
+  padding: 9px var(--space-3);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-tile);
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.fact dt {
+  color: var(--text-2);
+  font-size: var(--fs-text);
+  font-weight: 400;
+}
+
+.fact dd {
+  margin: 0;
+  font-size: var(--fs-lead);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Notes keep their lines. */
+.wide dd {
+  white-space: pre-line;
+}
+
+.tied {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 10px var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-tile);
+  background: var(--brand-soft);
+  color: var(--brand-text);
+  font-size: var(--fs-lead);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tiedGoal {
+  background: var(--goal-chip);
+  color: var(--goal-text);
+}
+
+.tiedLink {
+  composes: hover-card from global;
+}
+
+.tiedWords {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tiedWords small {
+  display: block;
+  font-size: var(--fs-text);
+  font-weight: 400;
+}
+
+.section {
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-lead);
+  font-weight: 700;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-soft);
+  color: var(--text-2);
+  font-size: var(--fs-text);
+}
+
+.foot strong {
+  color: var(--text);
+  font-size: var(--fs-lead);
+  font-variant-numeric: tabular-nums;
+}

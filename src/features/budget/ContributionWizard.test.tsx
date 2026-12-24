@@ -83,7 +83,13 @@ beforeEach(() => {
 const next = (dialog: HTMLElement) => userEvent.click(within(dialog).getByRole("button", { name: /Next/ }));
 const check = (dialog: HTMLElement) => within(dialog).getByRole("group", { name: "What will happen" });
 
-// WHERE before HOW MUCH (owner, 2026-11-12): use → card → amount → when → check.
+// WHERE and WHEN before HOW MUCH: use → card → when → amount → check.
+
+/** From the card step, past the day as it is, to the amount. */
+async function toAmount(dialog: HTMLElement) {
+  await next(dialog);
+  await next(dialog);
+}
 
 /** The first step's answer, then on to the card step. */
 async function answer(dialog: HTMLElement, choice: RegExp) {
@@ -91,11 +97,10 @@ async function answer(dialog: HTMLElement, choice: RegExp) {
   await next(dialog);
 }
 
-/** From the card step: the amount, the date as it is, and on to the check. */
+/** From the card step: the day as it is, the amount, and on to the check. */
 async function amountThenCheck(dialog: HTMLElement, amount: string) {
-  await next(dialog);
+  await toAmount(dialog);
   await userEvent.type(within(dialog).getByLabelText(/Amount/), amount);
-  await next(dialog);
   await next(dialog);
 }
 
@@ -147,7 +152,7 @@ describe("putting money into a goal", () => {
     const dialog = screen.getByRole("dialog");
     await answer(dialog, /stays on my card/);
     await userEvent.click(within(dialog).getByRole("button", { name: /^Revolut/ }));
-    await next(dialog);
+    await toAmount(dialog);
     await userEvent.type(within(dialog).getByLabelText(/Amount/), "2500");
     await next(dialog);
     expect(within(dialog).getByLabelText(/Amount/)).toBeInvalid();
@@ -210,7 +215,7 @@ describe("taking money out of a goal Athanasia holds 500 of", () => {
     const dialog = screen.getByRole("dialog");
     await answer(dialog, /gave it back/);
     await userEvent.click(within(dialog).getByRole("button", { name: /^Revolut/ }));
-    await next(dialog);
+    await toAmount(dialog);
     await userEvent.type(within(dialog).getByLabelText(/Amount/), "600");
     await next(dialog);
     expect(within(dialog).getByText("Only €500.00 there")).toBeInTheDocument();
@@ -285,7 +290,7 @@ describe("someone else paid part of the goal", () => {
     expect(within(dialog).getByLabelText("Person")).toBeInvalid();
     expect(within(dialog).queryByLabelText(/Amount/)).toBeNull();
     await userEvent.type(within(dialog).getByLabelText("Person"), "Nikos");
-    await next(dialog);
+    await toAmount(dialog);
     await userEvent.type(within(dialog).getByLabelText(/Amount/), "600");
     await next(dialog);
     // 600 is more than the 550 still needed: held on the amount step, and said.
@@ -360,7 +365,7 @@ describe("a deposit takes no more than the card's free money (item 97d)", () => 
     const dialog = screen.getByRole("dialog");
     await answer(dialog, /stays on my card/);
     await userEvent.click(within(dialog).getByRole("button", { name: card }));
-    await next(dialog);
+    await toAmount(dialog);
     await userEvent.type(within(dialog).getByLabelText(/Amount/), amount);
     return dialog;
   };
@@ -378,7 +383,6 @@ describe("a deposit takes no more than the card's free money (item 97d)", () => 
     holdings.latest = reading({ eurobank: 250, revolut: 900 });
     const dialog = await keepOn("250", /^Eurobank/);
     expect(freeAlert(dialog)).toBeUndefined();
-    await next(dialog);
     await next(dialog);
     expect(check(dialog)).toHaveTextContent("€0.00 → €250.00");
   });
@@ -399,7 +403,6 @@ describe("a deposit takes no more than the card's free money (item 97d)", () => 
     await userEvent.type(amount, String(free));
     expect(freeAlert(dialog)).toBeUndefined();
     await next(dialog);
-    await next(dialog);
     expect(check(dialog)).toHaveTextContent(`€0.00 → €${free.toFixed(2)}`);
   });
 
@@ -410,7 +413,7 @@ describe("a deposit takes no more than the card's free money (item 97d)", () => 
     await answer(dialog, /gave it to someone/);
     await userEvent.click(within(dialog).getByRole("button", { name: /^Eurobank/ }));
     await userEvent.type(within(dialog).getByLabelText("Person"), "Athanasia");
-    await next(dialog);
+    await toAmount(dialog);
     await userEvent.type(within(dialog).getByLabelText(/Amount/), "300");
     expect(freeAlert(dialog)).toHaveTextContent("Eurobank has €250.00 free.");
     await next(dialog);
@@ -421,7 +424,6 @@ describe("a deposit takes no more than the card's free money (item 97d)", () => 
     holdings.latest = undefined;
     const dialog = await keepOn("1500", /^Eurobank/);
     expect(freeAlert(dialog)).toBeUndefined();
-    await next(dialog);
     await next(dialog);
     expect(check(dialog)).toHaveTextContent("€0.00 → €1500.00");
   });
@@ -443,8 +445,9 @@ describe("a deposit takes no more than the card's free money (item 97d)", () => 
     expect(within(dialog).queryAllByRole("button", { pressed: true })).toHaveLength(0);
     // Back from an amount of 100: Eurobank's 50 is not enough for it.
     await userEvent.click(within(dialog).getByRole("button", { name: /^Revolut/ }));
-    await next(dialog);
+    await toAmount(dialog);
     await userEvent.type(within(dialog).getByLabelText(/Amount/), "100");
+    await userEvent.click(within(dialog).getByRole("button", { name: /Back/ }));
     await userEvent.click(within(dialog).getByRole("button", { name: /Back/ }));
     expect(names()).toEqual(["Revolut, €900.00 free", "Eurobank, €50.00 not enough", "Piggy", "Alpha"]);
   });
@@ -462,6 +465,8 @@ describe("the deposit and withdrawal dialogs open without errors", () => {
     expectNoErrors(dialog);
     await userEvent.click(within(dialog).getByRole("button", { name: /^Eurobank/ }));
     await userEvent.type(within(dialog).getByLabelText("Person"), "Athanasia");
+    await next(dialog);
+    expectNoErrors(dialog);
     await next(dialog);
     expectNoErrors(dialog);
     await userEvent.type(within(dialog).getByLabelText(/Amount/), "100");

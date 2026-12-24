@@ -50,7 +50,7 @@ beforeEach(() => {
 
 const open = () => render(<AddDebtModal knownPeople={["Keki"]} defaultPerson="Keki" onClose={() => {}} />);
 
-// The wizard's steps: who → money (where, then how much) → interest → dates → review.
+// The wizard's steps: who → dates → money (where, then how much) → interest → review.
 const next = () => userEvent.click(screen.getByRole("button", { name: /^Next/ }));
 const pick = async (field: string | RegExp, option: string | RegExp) => {
   await userEvent.click(screen.getByLabelText(field));
@@ -60,13 +60,13 @@ const back = () => userEvent.click(screen.getByRole("button", { name: /^‹ Back
 /** From the first step to «Did the money …?», the amount typed there too. */
 async function toMoney(amount?: string) {
   await next();
+  await next();
   if (amount) await userEvent.type(screen.getByLabelText(/^Amount/), amount);
 }
 /** From an answered money step: a plain debt, the day as it is, on to the review. */
 async function moneyToReview() {
   await next();
   await userEvent.click(screen.getByRole("radio", { name: /^No, a plain debt/ }));
-  await next();
   await next();
 }
 /** From a saved debt, every step already answered, to the review. */
@@ -168,8 +168,9 @@ describe("a new loan whose money went to a goal", () => {
     expect(screen.getByRole("radio", { name: /^No — they paid for you/ })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByText(/they paid your hotel/)).toBeInTheDocument();
     await back();
+    await back();
     await userEvent.click(screen.getByRole("button", { name: /^I lent/ }));
-    await next();
+    await toMoney();
     // Lent: the question and the "no" turn round — it is now money that would have left.
     expect(screen.getByRole("radiogroup", { name: "Did the money come out of somewhere?" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /^No — you paid for them/ })).toHaveAttribute("aria-checked", "true");
@@ -209,12 +210,11 @@ describe("a saved debt that paid part of a goal, corrected", () => {
   it("sends the goal's deposit and the expense with the new amount, and says so", async () => {
     edit();
     expect(screen.getByText(/Paid part of «Ski»/)).toBeInTheDocument();
-    // The amount is on the money step, the second.
-    await next();
+    await toMoney();
     const amount = screen.getByDisplayValue("200");
     await userEvent.clear(amount);
     await userEvent.type(amount, "150");
-    for (let i = 0; i < 3; i++) await next();
+    for (let i = 0; i < 2; i++) await next();
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     const [args] = spies.edit.mock.calls[0];
     expect(args.data.amount).toBe(150);
@@ -224,7 +224,7 @@ describe("a saved debt that paid part of a goal, corrected", () => {
   it("keeps which way and that no card moved: those cannot be changed here", async () => {
     edit();
     expect(screen.getByRole("button", { name: /^I lent/ })).toBeDisabled();
-    await next();
+    await toMoney();
     // Hidden by Bootstrap's class, which the test page has no stylesheet for.
     expect(screen.getByRole("radiogroup", { name: "Did the money go in somewhere?" }).closest(".d-none")).not.toBeNull();
   });

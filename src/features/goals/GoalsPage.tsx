@@ -41,6 +41,7 @@ import { CoveredRepaidError } from "../budget/useInvestments";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../shared/hooks/useAuth";
 import { usePageAdd } from "../../shared/hooks/usePageAdd";
+import { useArrivedId } from "../../shared/hooks/useArrivedId";
 import { usePendingRecords } from "../../shared/hooks/usePendingRecords";
 
 // ─── Scope ────────────────────────────────────────────────────────────────────
@@ -59,6 +60,8 @@ export default function GoalsPage() {
   const { t } = useTranslation();
   const [groupBy, setGroupBy] = useLocalStorage<GoalGroupBy>("goals:groupBy", "deadline");
   const [historyGoal, setHistoryGoal] = useState<InvestmentGoalWithStats | null>(null);
+  // From a transaction's details: the goal it is tied to opens on its moves.
+  const [arrivedGoal, arrivedDone] = useArrivedId("goal");
   const [depositGoal, setDepositGoal] = useState<InvestmentGoalWithStats | null>(null);
   const [withdrawGoal, setWithdrawGoal] = useState<InvestmentGoalWithStats | null>(null);
   const [showNewGoal, setShowNewGoal] = useState(false);
@@ -69,6 +72,7 @@ export default function GoalsPage() {
 
   const goalsQuery = useInvestmentGoals();
   const { data: goals = [] } = goalsQuery;
+  const shownHistory = historyGoal ?? goals.find((g) => g.id === arrivedGoal);
   // The skeleton for a few seconds at most, then the page — see `usePageLoad`.
   const load = usePageLoad(noAnswerYet(goalsQuery));
   // The list `useInvestmentGoals` has just read for the goals' stats — no second read.
@@ -277,7 +281,7 @@ export default function GoalsPage() {
       />
 
       {/* Modals */}
-      {historyGoal && <HistoryModal goal={historyGoal} onClose={() => setHistoryGoal(null)} formatCurrency={formatCurrency} />}
+      {shownHistory && <HistoryModal goal={shownHistory} onClose={() => { setHistoryGoal(null); arrivedDone(); }} formatCurrency={formatCurrency} />}
       {depositGoal && <ContributionWizard goal={depositGoal} kind="deposit" isGoal={true} onClose={() => setDepositGoal(null)} onSubmit={handleDeposit} />}
       {withdrawGoal && <ContributionWizard goal={withdrawGoal} kind="withdrawal" isGoal={true} onClose={() => setWithdrawGoal(null)} onSubmit={handleWithdraw} />}
       {editGoal && <EditGoalModal goal={editGoal} isOpen onClose={() => setEditGoal(null)} onSubmit={handleEditGoal} onDelete={() => { setDeleteGoal(editGoal); setEditGoal(null); }} />}

@@ -59,8 +59,8 @@ const PERIOD_CHOICES = 4;
  */
 const PERIOD_LOOKBACK = MAX_ARREARS_LOOKBACK;
 
-// WHERE before HOW MUCH (owner, 2026-11-12): the card it was paid from first.
-const STEPS = ["card", "amount", "when", "review"] as const;
+// WHERE and WHEN before HOW MUCH: the amount is weighed against what that card held on that day (rule 22).
+const STEPS = ["card", "when", "amount", "review"] as const;
 type Step = (typeof STEPS)[number];
 
 /**
@@ -187,6 +187,7 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
         setStep("card");
         return;
       }
+      if (spend.blocked) return setStep("amount");
       const typed = Number(values.amount);
       const amountInBase = baseCurrency === displayCurrency ? typed : convertToBase(typed);
       const when = dayToDate(values.date);
@@ -201,7 +202,7 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
   // Paying a bill takes the money out of the card picked on the step before —
   // the one it will really go against, which is the main account when the
   // payment names none (rule 22).
-  const spend = useSpendCheck(picked || mainAccount(accounts)?.id, typedAmount);
+  const spend = useSpendCheck(picked || mainAccount(accounts)?.id, baseCurrency === displayCurrency ? typedAmount : convertToBase(typedAmount), { day: parseISODay(formik.values.date) });
   const differsFromEstimate = isVariable && Math.abs(typedAmount - suggestedInDisplay) > 0.01;
 
   const selectedPeriod = periods.find((p) => p.key === formik.values.periodKey);
@@ -244,6 +245,8 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
           formik.setFieldTouched("amount", true);
           return setStep("amount");
         }
+        // More than the card holds: the note under the amount says what to do first.
+        if (before === "amount" && spend.blocked) return setStep("amount");
         if (before === "when" && (errors.date || errors.periodKey)) {
           formik.setFieldTouched("date", true);
           formik.setFieldTouched("periodKey", true);
@@ -256,9 +259,9 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
 
   const rows: { step: Step; label: string; value: string }[] = [
     { step: "card", label: t("bills.pay.rowCard"), value: cardName },
-    { step: "amount", label: t("bills.pay.rowAmount"), value: format(typedAmount) + (installmentTotal > 1 ? ` · ${t("bills.pay.partOf", { index: installmentIndex + 1, count: installmentTotal })}` : "") },
     { step: "when", label: t("common.date"), value: chosenDate ? formatRecordDay(chosenDate, lang) : "—" },
     { step: "when", label: t("bills.pay.rowPeriod"), value: chosenPeriodLabel },
+    { step: "amount", label: t("bills.pay.rowAmount"), value: format(typedAmount) + (installmentTotal > 1 ? ` · ${t("bills.pay.partOf", { index: installmentIndex + 1, count: installmentTotal })}` : "") },
   ];
 
   return (
@@ -318,9 +321,9 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
                   value={formik.values.amount}
                   onChange={(v) => void formik.setFieldValue("amount", v)}
                   onBlur={() => void formik.setFieldTouched("amount", true)}
-                  invalid={!!(formik.touched.amount && formik.errors.amount)}
+                  invalid={!!(formik.touched.amount && formik.errors.amount) || spend.blocked}
                 >
-                  <FormFeedback>{formik.errors.amount && t(formik.errors.amount)}</FormFeedback>
+                  {formik.errors.amount && <FormFeedback>{t(formik.errors.amount)}</FormFeedback>}
                 </MoneyInput>
                 {/* The card was chosen on the step before; this is where the
                     two meet (rule 22). */}

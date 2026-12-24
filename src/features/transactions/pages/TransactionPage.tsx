@@ -1105,6 +1105,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
       {viewTransaction && !viewTransaction.transferId && (
         <TransactionViewModal
           transaction={viewTransaction}
+          records={transactions}
           categories={categories}
           formatCurrency={formatCurrency}
           lock={lockOf(viewTransaction)}

@@ -90,6 +90,7 @@ import { billViewFrom, billViewFromOld, type BillView } from "./billViews";
 import type { IconType } from "react-icons";
 import { useToday } from "../../shared/hooks/useToday";
 import { usePageAdd } from "../../shared/hooks/usePageAdd";
+import { useArrivedId } from "../../shared/hooks/useArrivedId";
 
 // ─── Cash runway — how much, by when ─────────────────────────────────────────
 
@@ -1147,7 +1148,9 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
   const [showModal, setShowModal] = useState(false);
   const [editBill, setEditBill] = useState<Bill | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<BillWithStatus | null>(null);
-  const [detailBill, setDetailBill] = useState<BillWithStatus | null>(null);
+  // From a transaction's details: the bill it paid opens.
+  const [arrivedBill] = useArrivedId("bill");
+  const [detailBill, setDetailBill] = useState<Pick<BillWithStatus, "id"> | null>(arrivedBill ? { id: arrivedBill } : null);
 
   const [openCategory, setOpenCategory] = useState<{ id: string; label: string } | null>(null);
   const [payingBill, setPayingBill] = useState<BillWithStatus | null>(null);

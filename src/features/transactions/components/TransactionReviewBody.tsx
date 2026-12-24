@@ -1,202 +1,122 @@
 import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { toneChip } from "../../../shared/utils/tone";
+import { FiChevronRight } from "react-icons/fi";
+import type { Tone } from "../../../shared/utils/tone";
 import wiz from "../../../shared/css/Wizard.module.css";
-import type { ReviewColors } from "./reviewPalettes";
+import styles from "./css/TransactionReviewBody.module.css";
 
-export function GridCell({ label, value, fullWidth = false, accent }: { label: string; value: string; fullWidth?: boolean; accent?: string }) {
-  return (
-    <div
-      style={{
-        gridColumn: fullWidth ? "1 / -1" : undefined,
-        border: "1px solid var(--color-border-tertiary)",
-        borderRadius: "var(--radius-tile)",
-        padding: "8px 10px",
-        background: "var(--color-surface)",
-      }}
-    >
-      <p style={{ fontSize: "var(--fs-caption)", fontWeight: 600, letterSpacing: "0.05em", textTransform: "uppercase", color: "var(--color-text-secondary)", margin: "0 0 3px" }}>{label}</p>
-      <p style={{ fontSize: "var(--fs-text)", fontWeight: 600, color: accent ?? "var(--color-text-primary)", margin: 0 }}>{value}</p>
-    </div>
-  );
-}
-
-export function SectionHead({ label }: { label: string }) {
-  return (
-    <p style={{ fontSize: "var(--fs-caption)", fontWeight: 600, letterSpacing: "0.07em", textTransform: "uppercase", color: "var(--color-text-secondary)", margin: "12px 0 6px" }}>{label}</p>
-  );
-}
-
-export interface FuelCell {
+export interface Fact {
   label: string;
   value: string;
+  /** Takes the whole row: words, not a figure. */
+  wide?: boolean;
+}
+
+/** What the record is tied to — its bill, debt or goal — with the way there. */
+export interface Tied {
+  title: string;
+  why?: string;
+  /** Nowhere to go when the other side is gone: a deleted goal. */
+  to?: string;
+  state?: Record<string, string>;
+  tone?: "goal";
 }
 
 export interface TransactionReviewBodyProps {
-  subtitle: string;
-  description: string;
-  categoryIcon: string;
-  categoryName: string;
-  primaryBadge: string;
-  secondaryBadge?: string;
-  /** What the secondary badge says, untranslated — it picks the badge colour. */
-  secondaryBadgeKind?: "deposit" | "withdrawal";
-  colors: ReviewColors;
-  amount: number;
-  formatAmount: (n: number) => string;
-  dateFormatted: string;
-  notes?: string;
-  fuelCells?: FuelCell[];
-  /**
-   * The expense of a CLEARING bill (owner, 2026-11-26): one more box saying it
-   * closed several months at once, and which — «Κλείνει 4 μήνες: Ιούλ – Οκτ 2026».
-   */
-  clearing?: string;
-  hideCategoryLabel?: boolean;
-  gradientFrom?: string;
-  gradientTo?: string;
-  /** The card or cash, as a chip under the name and a cell: «Μπήκαν σε Revolut». */
-  account?: { label: string; name: string };
-  /** When it was written down: «16:33», or with its day when that was another one. */
-  recordedAt?: string;
-  /** Shown under the subtitle, before the amount: the card (`ReviewCard`) — WHERE before HOW MUCH. */
+  icon: string;
+  name: string;
+  /** Under the name: the category, unless the dialog's title already says it. */
+  meta?: string;
+  /** With its sign. */
+  amount: string;
+  /** What the figure is — a review step's figure never stands alone (rule 15c). */
+  amountNote?: string;
+  /** Absent for money that is neither in nor out: a loan's own. */
+  tone?: Tone;
+  subtitle?: string;
+  /** Before the name and the amount: the card (`ReviewCard`) — WHERE before HOW MUCH. */
   lead?: ReactNode;
+  tied?: Tied;
+  onLeave?: () => void;
+  facts?: Fact[];
+  fuel?: Fact[];
+  notes?: string;
+  foot?: { label: string; value: string };
 }
 
-export function TransactionReviewBody({
-  subtitle,
-  description,
-  categoryIcon,
-  categoryName,
-  primaryBadge,
-  secondaryBadge,
-  secondaryBadgeKind,
-  colors,
-  amount,
-  formatAmount,
-  dateFormatted,
-  notes,
-  fuelCells,
-  clearing,
-  hideCategoryLabel = false,
-  gradientFrom,
-  gradientTo,
-  account,
-  recordedAt,
-  lead,
-}: TransactionReviewBodyProps) {
+function Facts({ facts }: { facts: Fact[] }) {
+  // Two in a row; one left over at the end takes the whole row.
+  const halves = facts.filter((f) => !f.wide);
+  const alone = halves.length % 2 ? halves[halves.length - 1] : undefined;
+  return (
+    <dl className={styles.facts}>
+      {facts.map((f) => (
+        <div key={f.label} className={f.wide || f === alone ? `${styles.fact} ${styles.wide}` : styles.fact}>
+          <dt>{f.label}</dt>
+          <dd>{f.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function TiedLine({ tied, onLeave }: { tied: Tied; onLeave?: () => void }) {
+  const className = [styles.tied, tied.tone === "goal" && styles.tiedGoal, tied.to && styles.tiedLink].filter(Boolean).join(" ");
+  const words = (
+    <span className={styles.tiedWords}>
+      {tied.title}
+      {tied.why && <small>{tied.why}</small>}
+    </span>
+  );
+  if (!tied.to) return <div className={className}>{words}</div>;
+  return (
+    <Link to={tied.to} state={tied.state} onClick={onLeave} className={className}>
+      {words}
+      <FiChevronRight size={18} aria-hidden className="flex-shrink-0" />
+    </Link>
+  );
+}
+
+/**
+ * One transaction, read back: what it was and how much on top, once — the boxes hold only what the top does not
+ * say. The record's details and the review step of a new or edited one are this same piece.
+ */
+export function TransactionReviewBody({ icon, name, meta, amount, amountNote, tone, subtitle, lead, tied, onLeave, facts = [], fuel = [], notes, foot }: TransactionReviewBodyProps) {
   const { t } = useTranslation();
-  const hasGradient = !!(gradientFrom && gradientTo);
-
-  const heroBorderStyle = hasGradient
-    ? {
-        background: `linear-gradient(var(--color-surface), var(--color-surface)) padding-box, linear-gradient(135deg, ${gradientFrom}, ${gradientTo}) border-box`,
-        border: "2px solid transparent",
-      }
-    : {
-        border: `2px solid ${colors.cardBorder}`,
-      };
-
-  const heroInnerBg = hasGradient ? `linear-gradient(135deg, ${gradientFrom}22, ${gradientTo}18)` : colors.heroBg;
-
+  const boxes = notes ? [...facts, { label: t("common.notes"), value: notes, wide: true }] : facts;
 
   return (
-    <>
-      <p style={{ fontSize: "var(--fs-text)", color: "var(--color-text-secondary)", marginBottom: "1rem" }}>{subtitle}</p>
-      {lead && <div className="mb-3">{lead}</div>}
-
-      <div
-        style={{
-          ...heroBorderStyle,
-          borderRadius: "var(--radius-card)",
-          overflow: "hidden",
-          marginBottom: 16,
-        }}
-      >
-        <div
-          style={{
-            background: heroInnerBg,
-            borderBottom: hasGradient ? `1px solid transparent` : `1px solid ${colors.heroBorder}`,
-            backgroundImage: hasGradient ? `linear-gradient(135deg, ${gradientFrom}22, ${gradientTo}18)` : undefined,
-            padding: "14px 16px",
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-          }}
-        >
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <p style={{ fontSize: "var(--fs-lead)", fontWeight: 700, margin: 0, color: colors.nameTxt, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{description}</p>
-            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 3 }}>
-              {!hideCategoryLabel && (
-                <span style={{ fontSize: "var(--fs-small)", color: colors.subTxt }}>
-                  {categoryIcon} {categoryName}
-                </span>
-              )}
-              <span style={{ fontSize: "var(--fs-caption)", fontWeight: 600, whiteSpace: "nowrap", padding: "1px 7px", borderRadius: "var(--radius-pill)", background: colors.badgeBg, color: colors.badgeTxt }}>{primaryBadge}</span>
-              {secondaryBadge && (
-                <span
-                  style={{
-                    fontSize: "var(--fs-caption)",
-                    fontWeight: 600,
-                    whiteSpace: "nowrap",
-                    padding: "1px 7px",
-                    borderRadius: "var(--radius-pill)",
-                    ...toneChip(secondaryBadgeKind === "deposit" ? "expense" : "income"),
-                  }}
-                >
-                  {secondaryBadge}
-                </span>
-              )}
-            </div>
-            {account && (
-              <span
-                className="d-inline-flex align-items-center mt-2"
-                style={{ fontSize: "var(--fs-small)", fontWeight: 600, gap: 4, padding: "2px 9px", borderRadius: "var(--radius-pill)", border: `1px solid ${colors.amtTxt}`, color: colors.amtTxt, maxWidth: "100%" }}
-              >
-                <span aria-hidden>🏦</span>
-                <span className="text-truncate">
-                  {account.label} {account.name}
-                </span>
-              </span>
-            )}
-          </div>
-          {/* The figure, and under it the short line that says what it is —
-              rule 15c (owner, 2026-11-19): on a review step a figure alone is
-              never enough. Which way it goes comes from the palette's own sign
-              (`reviewPalettes.ts`), so every caller gets it without passing
-              anything: «−» money out, «+» money in, neither for a goal's or an
-              investment's own movement. */}
-          <div style={{ flexShrink: 0, textAlign: "right" }}>
-            <p style={{ fontSize: "var(--stat-figure-size)", fontWeight: 700, margin: 0, color: colors.amtTxt }}>
-              {colors.sign}
-              {formatAmount(amount)}
-            </p>
-            <span className={wiz.wizSub}>{t(colors.sign === "−" ? "transactions.amountNoteOut" : colors.sign === "+" ? "transactions.amountNoteIn" : "transactions.amountNotePlain")}</span>
-          </div>
+    <div className={styles.body} data-tone={tone}>
+      {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
+      {lead}
+      <div className={styles.top}>
+        <span className={styles.icon} aria-hidden>
+          {icon}
+        </span>
+        <div className={styles.what}>
+          <div className={styles.name}>{name}</div>
+          {meta && <div className={styles.meta}>{meta}</div>}
+        </div>
+        <div className={styles.much}>
+          <span className={styles.amount}>{amount}</span>
+          {amountNote && <span className={wiz.wizSub}>{amountNote}</span>}
         </div>
       </div>
-
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-        <GridCell label={t("common.date")} value={dateFormatted} />
-        <GridCell label={t("common.category")} value={`${categoryIcon} ${categoryName}`} />
-        <GridCell label={t("common.amount")} value={formatAmount(amount)} accent={colors.amtTxt} />
-        <GridCell label={t("common.type")} value={primaryBadge} accent={colors.amtTxt} />
-        {account && <GridCell label={account.label} value={account.name} />}
-        {recordedAt && <GridCell label={t("transactions.view.recorded")} value={recordedAt} />}
-        {clearing && <GridCell label={t("bills.clear.boxLabel")} value={clearing} fullWidth />}
-        {notes && <GridCell label={t("common.notes")} value={notes} fullWidth />}
-      </div>
-
-      {fuelCells && fuelCells.length > 0 && (
-        <>
-          <SectionHead label={t("transactions.fuelDetails")} />
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-            {fuelCells.map((cell) => (
-              <GridCell key={cell.label} label={cell.label} value={cell.value} />
-            ))}
-          </div>
-        </>
+      {tied && <TiedLine tied={tied} onLeave={onLeave} />}
+      {boxes.length > 0 && <Facts facts={boxes} />}
+      {fuel.length > 0 && (
+        <section>
+          <h6 className={styles.section}>{t("transactions.view.fill")}</h6>
+          <Facts facts={fuel} />
+        </section>
       )}
-    </>
+      {foot && (
+        <div className={styles.foot}>
+          <span>{foot.label}</span>
+          <strong>{foot.value}</strong>
+        </div>
+      )}
+    </div>
   );
 }

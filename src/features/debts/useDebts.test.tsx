@@ -1,0 +1,687 @@
+import { afterAll, beforeAll, beforeEach, afterEach, describe, expect, it, vi } from "vitest";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { enterDemo, exitDemo } from "../../demo/demoMode";
+import { memoryCollection, resetMemoryFirestore } from "../../demo/memoryFirestore";
+import { isEarning, isSpending } from "../../shared/utils/moneyModel";
+import { firestoreToDate, toISODay } from "../../shared/utils/dates";
+import { investmentKeys, useAllContributions } from "../budget/useInvestments";
+import { transactionKeys, useTransactions } from "../transactions/hooks/useTransactions";
+import type { CreateDebtDTO, DebtWithStatus, InvestmentContribution, Transaction } from "../../shared/types/IndexTypes";
+import {
+  debtKeys,
+  useCreateDebt,
+  useDebts,
+  useDeleteClosedDebts,
+  useDeleteDebt,
+  useDeleteRepayment,
+  useEditDebt,
+  useHealDebtCash,
+  useRecordRepayment,
+  useUpdateDebt,
+  useUpdateRepayment,
+} from "./useDebts";
+
+// What a debt's save, correction and delete leave behind — on the server and on
+// the screen. The hooks run over the real data layer and an in-memory server
+// that refuses, as the live rules do, a batch that names a missing document.
+// Every figure is worked out by hand here and then read twice: from the lists
+// the device holds and from the documents the server holds.
+
+const server = vi.hoisted(() => ({
+  /** Every write that reached the server, as the documents it named; the user document's log aside. */
+  writes: [] as string[][],
+  /** The same as they are sent, answered or not. */
+  sent: [] as string[][],
+  /** While set, the server has not answered yet. */
+  gate: undefined as Promise<void> | undefined,
+  refuse: undefined as ((ops: string[]) => boolean) | undefined,
+}));
+
+vi.mock("../../demo/memoryFirestore", async (original) => {
+  const real = await original<typeof import("../../demo/memoryFirestore")>();
+  const denied = () => Object.assign(new Error("PERMISSION_DENIED"), { code: "permission-denied" });
+  const send = async (ops: string[], go: () => Promise<void>) => {
+    if (ops.every((op) => op.includes(" users/"))) return go();
+    server.sent.push(ops);
+    await server.gate;
+    const missing = ops.some((op) => {
+      const [kind, path] = op.split(" ");
+      const [col, id] = path.split("/");
+      return kind === "delete" && !(id in real.memoryCollection(col));
+    });
+    if (missing || server.refuse?.(ops)) throw denied();
+    server.writes.push(ops);
+    await go();
+  };
+  type Ref = { path: string };
+  return {
+    ...real,
+    setDoc: (ref: Ref, data: unknown) => send([`set ${ref.path}`], () => real.setDoc(ref, data)),
+    updateDoc: (ref: Ref, ...rest: [unknown, ...unknown[]]) => send([`update ${ref.path}`], () => real.updateDoc(ref, ...rest)),
+    deleteDoc: (ref: Ref) => send([`delete ${ref.path}`], () => real.deleteDoc(ref)),
+    writeBatch: () => {
+      const batch = real.writeBatch();
+      const ops: string[] = [];
+      return {
+        set: (ref: Ref, data: unknown) => (ops.push(`set ${ref.path}`), batch.set(ref, data)),
+        update: (ref: Ref, data: unknown) => (ops.push(`update ${ref.path}`), batch.update(ref, data)),
+        delete: (ref: Ref) => (ops.push(`delete ${ref.path}`), batch.delete(ref)),
+        commit: () => send(ops, () => batch.commit()),
+      };
+    },
+  };
+});
+vi.mock("firebase/firestore", () => ({ Timestamp: class Timestamp {} }));
+vi.mock("../../firebase/config", () => ({ db: {}, auth: {} }));
+vi.mock("../../shared/hooks/useAuth", () => ({ useAuth: () => ({ currentUser: { uid: "u1" } }) }));
+const toasts = vi.hoisted(() => ({ error: vi.fn(), warning: vi.fn(), success: vi.fn() }));
+vi.mock("react-toastify", () => ({ toast: toasts }));
+
+const NOW = new Date(2027, 0, 15, 12);
+const day = (y: number, m: number, d: number) => new Date(y, m - 1, d);
+const stamp = { createdAt: day(2026, 9, 1), updatedAt: day(2026, 9, 1) };
+const cash = (type: "income" | "expense", amount: number, date: Date, debtId: string, debtPart: string, accountId: string, debtPaymentId?: string) => ({
+  userId: "u1", type, amount, date, debtId, debtPart, accountId, categoryId: debtPart === "interest" ? "debt-interest" : "debt", description: "x", ...(debtPaymentId ? { debtPaymentId } : {}), ...stamp,
+});
+
+// The bank's loan: 10.000 at 7,3 % a year is 0,02 % a day (7,3 / 365), so 2,00 a day on 10.000.
+//   1 Oct, 30 days: interest 10.000 × 0,0002 × 30 = 60,00 → 440,00 off, 9.560,00 owed
+//   31 Oct, 30 days: interest 9.560 × 0,006 = 57,36 → 442,64 off, 9.117,36 owed
+// And 300 lent to Nikos in cash, and a coffee no debt has anything to do with.
+const SEED = () => ({
+  users: { u1: { id: "u1", currency: "EUR" } },
+  debts: {
+    loan: { userId: "u1", person: "Bank", direction: "owed_by_me", amount: 10000, interestRate: 7.3, termMonths: 60, date: day(2026, 9, 1), accountId: "eurobank", ...stamp },
+    nikos: { userId: "u1", person: "Nikos", direction: "owed_to_me", amount: 300, date: day(2026, 11, 10), accountId: "cash", ...stamp },
+  },
+  debtPayments: {
+    p1: { userId: "u1", debtId: "loan", amount: 500, date: day(2026, 10, 1), accountId: "eurobank", ...stamp },
+    p2: { userId: "u1", debtId: "loan", amount: 500, date: day(2026, 10, 31), accountId: "eurobank", ...stamp },
+  },
+  transactions: {
+    debt_loan: cash("income", 10000, day(2026, 9, 1), "loan", "loan", "eurobank"),
+    debtpay_p1: cash("expense", 440, day(2026, 10, 1), "loan", "principal", "eurobank", "p1"),
+    debtint_p1: cash("expense", 60, day(2026, 10, 1), "loan", "interest", "eurobank", "p1"),
+    debtpay_p2: cash("expense", 442.64, day(2026, 10, 31), "loan", "principal", "eurobank", "p2"),
+    debtint_p2: cash("expense", 57.36, day(2026, 10, 31), "loan", "interest", "eurobank", "p2"),
+    debt_nikos: cash("expense", 300, day(2026, 11, 10), "nikos", "loan", "cash"),
+    coffee: { userId: "u1", type: "expense", amount: 3.5, date: day(2026, 12, 1), accountId: "cash", categoryId: "food", description: "Coffee", ...stamp },
+  },
+});
+// By hand: Eurobank 10.000 − 500 − 500; cash −300 − 3,50.
+const START = { eurobank: 9000, cash: -303.5 };
+
+type Row = Pick<Transaction, "id" | "type" | "amount" | "accountId" | "date" | "debtPart"> & { debtKept?: boolean };
+const cents = (n: number) => Math.round(n * 100) / 100;
+
+let client: QueryClient;
+const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+
+const held = <T,>(key: readonly unknown[]) => client.getQueryData<T[]>(key) ?? [];
+const onScreen = () => held<Transaction>(transactionKeys.all("u1"));
+const debtOnScreen = (id: string) => held<DebtWithStatus>(debtKeys.all("u1")).find((d) => d.id === id);
+const stored = (col: string) => Object.entries(memoryCollection(col)).map(([id, data]) => ({ id, ...data }));
+/** The money as a list of facts, so two lists can be held side by side. */
+const facts = (rows: unknown[]) => (rows as Row[]).map((r) => `${r.id} ${r.type} ${r.amount} ${r.accountId ?? "-"} ${toISODay(firestoreToDate(r.date))} ${r.debtPart ?? "-"}${r.debtKept ? " kept" : ""}`).sort();
+/** What each card or cash moved by: the records' own signs added up, record by record. */
+const moved = (rows: unknown[]) => {
+  const by: Record<string, number> = {};
+  for (const r of rows as Row[]) by[r.accountId ?? "main"] = cents((by[r.accountId ?? "main"] ?? 0) + (r.type === "income" ? r.amount : -r.amount));
+  return by;
+};
+const amountOf = (id: string) => onScreen().find((r) => r.id === id)?.amount;
+const logged = () => Object.keys((memoryCollection("users").u1.syncDeletes as object | undefined) ?? {}).map((k) => k.replace("__", "/")).sort();
+
+/** The screen and the server say the same money, and it is this much on each card. */
+const bothSay = (balances: Record<string, number>) => {
+  expect(moved(onScreen())).toEqual(balances);
+  expect(moved(stored("transactions"))).toEqual(balances);
+  expect(facts(onScreen())).toEqual(facts(stored("transactions")));
+};
+
+/** The server keeps what it is sent until `answer` is called. */
+const holdServer = () => {
+  let answer!: () => void;
+  server.gate = new Promise((resolve) => (answer = resolve));
+  return () => act(async () => { answer(); server.gate = undefined; await new Promise((r) => setTimeout(r, 30)); });
+};
+const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 30)));
+
+async function mount<T>(hook: () => T) {
+  const view = renderHook(() => ({ debts: useDebts(), transactions: useTransactions(), contributions: useAllContributions(), action: hook() }), { wrapper });
+  await waitFor(() => expect(view.result.current.debts.isSuccess && view.result.current.transactions.isSuccess && view.result.current.contributions.isSuccess).toBe(true));
+  return { ...view, action: () => view.result.current.action };
+}
+
+beforeAll(() => enterDemo());
+afterAll(() => exitDemo());
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(NOW);
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  Object.values(toasts).forEach((t) => t.mockReset());
+  resetMemoryFirestore(SEED());
+  Object.assign(server, { writes: [], sent: [], gate: undefined, refuse: undefined });
+  client = new QueryClient({ defaultOptions: { queries: { staleTime: 5 * 60 * 1000, retry: false }, mutations: { retry: false } } });
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe("the seed itself", () => {
+  it("is what the debts say: nothing drifted, and each card at its hand-worked sum", async () => {
+    await mount(useCreateDebt);
+    bothSay(START);
+    // 9.117,36 on 31 Oct, then 76 days to 15 January: 9.117,36 × 0,0152 = 138,58.
+    expect(debtOnScreen("loan")).toMatchObject({ paid: 1000, remaining: cents(9117.36 + 138.58), isSettled: false });
+    expect(debtOnScreen("nikos")).toMatchObject({ paid: 0, remaining: 300 });
+  });
+});
+
+describe("a new debt", () => {
+  const maria: CreateDebtDTO = { person: "Maria", direction: "owed_by_me", amount: 250.1, date: day(2026, 12, 31), accountId: "cash" };
+
+  it("is on screen with its money before the server answers, and then stored exactly so", async () => {
+    const { action } = await mount(useCreateDebt);
+    const answer = holdServer();
+    act(() => action().mutate(maria));
+    await waitFor(() => expect(held<DebtWithStatus>(debtKeys.all("u1"))).toHaveLength(3));
+    const id = held<DebtWithStatus>(debtKeys.all("u1")).find((d) => d.person === "Maria")!.id;
+    await waitFor(() => expect(amountOf(`debt_${id}`)).toBe(250.1));
+    // Cash: −303,50 + 250,10 = −53,40. Nothing is on the server yet.
+    expect(moved(onScreen())).toEqual({ eurobank: 9000, cash: -53.4 });
+    expect(stored("debts")).toHaveLength(2);
+    const shown = facts(onScreen());
+
+    await answer();
+    expect(server.writes).toEqual([[`set debts/${id}`], [`set transactions/debt_${id}`]]);
+    bothSay({ eurobank: 9000, cash: -53.4 });
+    expect(facts(onScreen())).toEqual(shown);
+    expect(debtOnScreen(id)).toMatchObject({ remaining: 250.1, paid: 0 });
+    // Borrowed money is neither earned nor spent.
+    const record = onScreen().find((r) => r.id === `debt_${id}`)!;
+    expect([isEarning(record), isSpending(record)]).toEqual([false, false]);
+  });
+
+  it("that moved no money writes the debt alone", async () => {
+    const { action } = await mount(useCreateDebt);
+    await act(() => action().mutateAsync({ ...maria, accountId: undefined }));
+    expect(server.writes.flat().filter((w) => w.includes("transactions/"))).toEqual([]);
+    expect(held<DebtWithStatus>(debtKeys.all("u1")).find((d) => d.person === "Maria")?.remaining).toBe(250.1);
+    bothSay(START);
+  });
+
+  it("refused: both lists as they were, nothing stored, and it is said", async () => {
+    const { action } = await mount(useCreateDebt);
+    server.refuse = () => true;
+    await act(() => action().mutateAsync(maria).catch(() => {}));
+    await settle();
+    expect(held(debtKeys.all("u1"))).toHaveLength(2);
+    expect(stored("debts")).toHaveLength(2);
+    bothSay(START);
+    expect(toasts.error).toHaveBeenCalledTimes(1);
+  });
+
+  it("whose money is refused stands as saved — said, not thrown — and the next visit writes the money", async () => {
+    const { action } = await mount(useCreateDebt);
+    server.refuse = (ops) => ops.some((op) => op.includes("transactions/"));
+    let id = "";
+    await act(async () => { id = await action().mutateAsync(maria); });
+    await settle();
+    expect(toasts.warning).toHaveBeenCalledTimes(1);
+    expect(toasts.error).not.toHaveBeenCalled();
+    expect(stored("debts")).toHaveLength(3);
+    expect(moved(stored("transactions"))).toEqual(START);
+
+    // The Debts page opened again, on a device that has read both lists anew.
+    server.refuse = undefined;
+    client.clear();
+    renderHook(() => useHealDebtCash(useDebts(), useTransactions()), { wrapper });
+    await waitFor(() => expect(memoryCollection("transactions")).toHaveProperty(`debt_${id}`));
+    await settle();
+    bothSay({ eurobank: 9000, cash: -53.4 });
+  });
+});
+
+describe("correcting a debt", () => {
+  const nikos: CreateDebtDTO = { person: "Nikos", direction: "owed_to_me", amount: 300, date: day(2026, 11, 10), accountId: "cash" };
+
+  it("moves its one record to the new amount and card — never a second one", async () => {
+    const { action } = await mount(useEditDebt);
+    const answer = holdServer();
+    act(() => action().mutate({ debtId: "nikos", data: { ...nikos, amount: 280.45, accountId: "eurobank" } }));
+    // Eurobank 9.000 − 280,45 = 8.719,55; cash back to the coffee alone.
+    const after = { eurobank: 8719.55, cash: -3.5 };
+    await waitFor(() => expect(moved(onScreen())).toEqual(after));
+    expect(moved(stored("transactions"))).toEqual(START);
+    await answer();
+    bothSay(after);
+    expect(server.writes).toEqual([["update debts/nikos"], ["set transactions/debt_nikos"]]);
+    expect(debtOnScreen("nikos")?.remaining).toBe(280.45);
+  });
+
+  const cardOff = { debtId: "nikos", data: { ...nikos, accountId: undefined } };
+
+  it("taking the card off takes its record off the screen; what is owed stays", async () => {
+    const { action } = await mount(useEditDebt);
+    await act(() => action().mutateAsync(cardOff));
+    expect(memoryCollection("debts").nikos).not.toHaveProperty("accountId");
+    expect(debtOnScreen("nikos")).toMatchObject({ remaining: 300 });
+    expect(moved(onScreen())).toEqual({ eurobank: 9000, cash: -3.5 });
+  });
+
+  // BUG: the save has already taken the record off the screen when `write` asks the screen which records exist, so the server is never told to delete it.
+  it.fails("taking the card off deletes its record on the server too", async () => {
+    const { action } = await mount(useEditDebt);
+    await act(() => action().mutateAsync(cardOff));
+    expect(moved(stored("transactions"))).toEqual({ eurobank: 9000, cash: -3.5 });
+  });
+
+  it("the record left behind comes back with the next read, and the next Debts visit takes it out", async () => {
+    const { action } = await mount(useEditDebt);
+    await act(() => action().mutateAsync(cardOff));
+    await act(() => client.refetchQueries({ queryKey: transactionKeys.all("u1") }));
+    renderHook(() => useHealDebtCash(useDebts(), useTransactions()), { wrapper });
+    await waitFor(() => expect(memoryCollection("transactions")).not.toHaveProperty("debt_nikos"));
+    await settle();
+    bothSay({ eurobank: 9000, cash: -3.5 });
+  });
+
+  const interestOff = { debtId: "loan", data: { person: "Bank", direction: "owed_by_me" as const, amount: 10000, date: day(2026, 9, 1), accountId: "eurobank" } };
+
+  // BUG, the same cause: the two interest records (60,00 + 57,36) stay on the server beside repayments now written whole, 117,36 too much out of the card.
+  it.fails("switching the interest off deletes the interest records on the server", async () => {
+    const { action } = await mount(useEditDebt);
+    await act(() => action().mutateAsync(interestOff));
+    expect(moved(stored("transactions"))).toEqual(START);
+  });
+
+  it("switching the interest off turns every repayment into the debt alone, on screen", async () => {
+    const { action } = await mount(useEditDebt);
+    await act(() => action().mutateAsync(interestOff));
+    // 10.000 − 500 − 500, no interest: the card is where it was, the records are not.
+    expect(debtOnScreen("loan")?.remaining).toBe(9000);
+    expect([amountOf("debtpay_p1"), amountOf("debtpay_p2")]).toEqual([500, 500]);
+    expect([amountOf("debtint_p1"), amountOf("debtint_p2")]).toEqual([undefined, undefined]);
+    expect(moved(onScreen())).toEqual(START);
+  });
+
+  it("saved with nothing changed writes nothing", async () => {
+    const { action } = await mount(useEditDebt);
+    await act(() => action().mutateAsync({ debtId: "nikos", data: { ...nikos } }));
+    await settle();
+    expect(server.writes).toEqual([]);
+  });
+
+  it("refused: the old amount, card and record come back", async () => {
+    const { action } = await mount(useEditDebt);
+    server.refuse = () => true;
+    await act(() => action().mutateAsync({ debtId: "nikos", data: { ...nikos, amount: 1 } }).catch(() => {}));
+    await settle();
+    expect(debtOnScreen("nikos")?.remaining).toBe(300);
+    bothSay(START);
+    expect(toasts.error).toHaveBeenCalledTimes(1);
+  });
+
+  // BUG: `sameAsStored` reads "" (the main account) and «no money moved» as the same, so the correction is dropped.
+  it.fails("from the main account to «no money moved» takes its record out", async () => {
+    const seed = SEED();
+    seed.debts.nikos.accountId = "";
+    resetMemoryFirestore(seed);
+    const { action } = await mount(useEditDebt);
+    await act(() => action().mutateAsync({ debtId: "nikos", data: { ...nikos, accountId: undefined } }));
+    await settle();
+    expect(amountOf("debt_nikos")).toBeUndefined();
+  });
+});
+
+describe("forgiving a debt", () => {
+  it("settles it without moving a cent, and taking it back opens it again", async () => {
+    const { action } = await mount(useUpdateDebt);
+    await act(() => action().mutateAsync({ debtId: "nikos", data: { forgiven: { date: NOW, amount: 300 } } }));
+    expect(debtOnScreen("nikos")).toMatchObject({ remaining: 0, isSettled: true, paid: 0 });
+    bothSay(START);
+    await act(() => action().mutateAsync({ debtId: "nikos", data: { forgiven: null } }));
+    expect(debtOnScreen("nikos")).toMatchObject({ remaining: 300, isSettled: false });
+    expect(memoryCollection("debts").nikos).not.toHaveProperty("forgiven");
+    bothSay(START);
+  });
+
+  it("refused: still open, at what it was", async () => {
+    const { action } = await mount(useUpdateDebt);
+    server.refuse = () => true;
+    await act(() => action().mutateAsync({ debtId: "nikos", data: { forgiven: { date: NOW, amount: 300 } } }).catch(() => {}));
+    await settle();
+    expect(debtOnScreen("nikos")).toMatchObject({ remaining: 300, isSettled: false });
+  });
+});
+
+describe("a repayment", () => {
+  it("between people is all debt: what is left, and the cash it came into", async () => {
+    const { action } = await mount(useRecordRepayment);
+    const answer = holdServer();
+    act(() => action().mutate({ debtId: "nikos", amount: 120.05, date: day(2027, 1, 2), accountId: "cash" }));
+    // 300 − 120,05 = 179,95 left; cash −303,50 + 120,05 = −183,45.
+    await waitFor(() => expect(moved(onScreen())).toEqual({ eurobank: 9000, cash: -183.45 }));
+    expect(debtOnScreen("nikos")).toMatchObject({ paid: 120.05, remaining: 179.95 });
+    expect(stored("debtPayments")).toHaveLength(2);
+    await answer();
+    bothSay({ eurobank: 9000, cash: -183.45 });
+    const id = debtOnScreen("nikos")!.payments[0].id;
+    expect(server.writes[0]).toEqual([`set debtPayments/${id}`]);
+    expect(onScreen().find((r) => r.id === `debtint_${id}`)).toBeUndefined();
+    expect(isEarning(onScreen().find((r) => r.id === `debtpay_${id}`)!)).toBe(false);
+  });
+
+  it("on a loan, across the new year, splits into the interest it met and the debt", async () => {
+    const { action } = await mount(useRecordRepayment);
+    await act(() => action().mutateAsync({ debtId: "loan", amount: 500, date: day(2027, 1, 9), accountId: "eurobank" }));
+    const id = debtOnScreen("loan")!.payments[0].id;
+    // 31 Oct → 9 Jan is 70 days: 9.117,36 × 0,0002 × 70 = 127,64304 interest, 372,36 off.
+    expect([amountOf(`debtint_${id}`), amountOf(`debtpay_${id}`)]).toEqual([127.64, 372.36]);
+    expect(127.64 + 372.36).toBe(500);
+    // 9.117,36 + 127,64304 − 500 = 8.745,00304, then 6 days: × 1,0012 = 8.755,50.
+    expect(debtOnScreen("loan")).toMatchObject({ paid: 1500, remaining: 8755.5 });
+    bothSay({ ...START, eurobank: 8500 });
+    // Only the interest is spending: 60 + 57,36 + 127,64.
+    const spent = onScreen().filter((r) => r.debtId === "loan" && isSpending(r)).reduce((s, r) => s + r.amount, 0);
+    expect(cents(spent)).toBe(245);
+  });
+
+  it("refused: not on the debt, not on the card", async () => {
+    const { action } = await mount(useRecordRepayment);
+    server.refuse = () => true;
+    await act(() => action().mutateAsync({ debtId: "nikos", amount: 300, date: NOW, accountId: "cash" }).catch(() => {}));
+    await settle();
+    expect(debtOnScreen("nikos")).toMatchObject({ paid: 0, remaining: 300, isSettled: false });
+    bothSay(START);
+  });
+});
+
+describe("correcting a repayment", () => {
+  const p1 = { paymentId: "p1", debtId: "loan", amount: 500, date: day(2026, 10, 1), accountId: "eurobank" };
+
+  it("reworks the later one's interest too, on screen at once as the server will hold it", async () => {
+    const { action } = await mount(useUpdateRepayment);
+    const answer = holdServer();
+    act(() => action().mutate({ ...p1, amount: 1000 }));
+    // p1: 60 interest, 940 off → 9.060. p2: 9.060 × 0,006 = 54,36 interest, 445,64 off → 8.614,36.
+    await waitFor(() => expect(amountOf("debtpay_p1")).toBe(940));
+    const parts = () => ["debtint_p1", "debtpay_p1", "debtint_p2", "debtpay_p2"].map(amountOf);
+    expect(parts()).toEqual([60, 940, 54.36, 445.64]);
+    expect(moved(onScreen())).toEqual({ ...START, eurobank: 8500 });
+    await answer();
+    expect(parts()).toEqual([60, 940, 54.36, 445.64]);
+    bothSay({ ...START, eurobank: 8500 });
+    // 8.614,36 and 76 days on: × 1,0152 = 8.745,298… = 8.745,30.
+    expect(debtOnScreen("loan")).toMatchObject({ paid: 1500, remaining: 8745.3 });
+  });
+
+  it("taking its card off removes its two records from the screen and leaves what is owed alone", async () => {
+    const { action } = await mount(useUpdateRepayment);
+    const owed = debtOnScreen("loan")!.remaining;
+    await act(() => action().mutateAsync({ ...p1, accountId: null }));
+    expect(debtOnScreen("loan")!.remaining).toBe(owed);
+    expect(moved(onScreen())).toEqual({ ...START, eurobank: 9500 });
+  });
+
+  // BUG, the same cause as the debt's card: the server keeps both records, 500 out of a card that never paid them.
+  it.fails("taking its card off deletes its two records on the server too", async () => {
+    const { action } = await mount(useUpdateRepayment);
+    await act(() => action().mutateAsync({ ...p1, accountId: null }));
+    expect(moved(stored("transactions"))).toEqual({ ...START, eurobank: 9500 });
+  });
+
+  it("with nothing changed writes nothing; refused, puts all of it back", async () => {
+    const { action } = await mount(useUpdateRepayment);
+    await act(() => action().mutateAsync({ ...p1 }));
+    expect(server.writes).toEqual([]);
+    server.refuse = () => true;
+    await act(() => action().mutateAsync({ ...p1, amount: 1 }).catch(() => {}));
+    await settle();
+    expect(debtOnScreen("loan")?.paid).toBe(1000);
+    bothSay(START);
+  });
+
+  // BUG: as with the debt itself, "" (the main account) → «no money moved» is taken for no change and never written.
+  it.fails("from the main account to «no money moved» takes its records out", async () => {
+    const seed = SEED();
+    seed.debtPayments.p1.accountId = "";
+    resetMemoryFirestore(seed);
+    const { action } = await mount(useUpdateRepayment);
+    await act(() => action().mutateAsync({ ...p1, accountId: null }));
+    await settle();
+    expect([amountOf("debtpay_p1"), amountOf("debtint_p1")]).toEqual([undefined, undefined]);
+  });
+});
+
+describe("deleting a repayment", () => {
+  it("waits for the server, then takes its records along and gives the later one its real interest", async () => {
+    const { action } = await mount(useDeleteRepayment);
+    const answer = holdServer();
+    act(() => action().mutate({ paymentId: "p1", debtId: "loan" }));
+    await settle();
+    expect(debtOnScreen("loan")?.payments).toHaveLength(2);
+    expect(moved(onScreen())).toEqual(START);
+    await answer();
+    // p2 now meets 60 days on 10.000: 120,00 interest, 380,00 off. The card: 10.000 − 500.
+    expect(["debtpay_p1", "debtint_p1", "debtint_p2", "debtpay_p2"].map(amountOf)).toEqual([undefined, undefined, 120, 380]);
+    bothSay({ ...START, eurobank: 9500 });
+    // 9.620 and 76 days on: × 1,0152 = 9.766,22.
+    expect(debtOnScreen("loan")).toMatchObject({ paid: 500, remaining: 9766.22 });
+    expect(logged()).toEqual(["debtPayments/p1", "transactions/debtint_p1", "transactions/debtpay_p1"]);
+  });
+
+  it("with no interest record never names one: the live rules would refuse the whole batch", async () => {
+    const { action } = await mount(() => ({ record: useRecordRepayment(), remove: useDeleteRepayment() }));
+    let id = "";
+    await act(async () => { id = await action().record.mutateAsync({ debtId: "nikos", amount: 50, date: NOW, accountId: "cash" }); });
+    server.writes.length = 0;
+    await act(() => action().remove.mutateAsync({ paymentId: id, debtId: "nikos" }));
+    expect(server.writes[0]).toEqual([`delete debtPayments/${id}`]);
+    expect(server.writes[1]).toEqual(["set transactions/debt_nikos", `delete transactions/debtpay_${id}`]);
+    expect(toasts.warning).not.toHaveBeenCalled();
+    bothSay(START);
+  });
+
+  it("refused: still there with its money, and it is said", async () => {
+    const { action } = await mount(useDeleteRepayment);
+    server.refuse = () => true;
+    await act(() => action().mutateAsync({ paymentId: "p1", debtId: "loan" }).catch(() => {}));
+    expect(debtOnScreen("loan")?.payments).toHaveLength(2);
+    bothSay(START);
+    expect(toasts.error).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("deleting a debt", () => {
+  it("takes its repayments and every record they wrote, and nothing else — pressed twice, once", async () => {
+    const { action } = await mount(useDeleteDebt);
+    await act(async () => {
+      const vars = { debtId: "loan", paymentIds: ["p1", "p2"] };
+      await Promise.all([action().mutateAsync(vars), action().mutateAsync({ ...vars })]);
+    });
+    await settle();
+    expect(server.writes).toHaveLength(2);
+    expect(server.writes[0].sort()).toEqual(["delete debtPayments/p1", "delete debtPayments/p2", "delete debts/loan"]);
+    expect(server.writes[1].sort()).toEqual(["debt_loan", "debtint_p1", "debtint_p2", "debtpay_p1", "debtpay_p2"].map((id) => `delete transactions/${id}`));
+    expect(held<DebtWithStatus>(debtKeys.all("u1")).map((d) => d.id)).toEqual(["nikos"]);
+    expect(stored("debtPayments")).toEqual([]);
+    // Nothing of the loan on Eurobank: no record names it any more.
+    bothSay({ cash: -303.5 });
+  });
+
+  it("refused: the debt, its repayments and its money all stay", async () => {
+    const { action } = await mount(useDeleteDebt);
+    server.refuse = () => true;
+    await act(() => action().mutateAsync({ debtId: "loan", paymentIds: ["p1", "p2"] }).catch(() => {}));
+    expect(debtOnScreen("loan")?.payments).toHaveLength(2);
+    bothSay(START);
+    expect(toasts.error).toHaveBeenCalledTimes(1);
+  });
+
+  it("gone while its money stayed: the next visit takes the orphans out", async () => {
+    const { action } = await mount(useDeleteDebt);
+    server.refuse = (ops) => ops.some((op) => op.includes("transactions/"));
+    await act(() => action().mutateAsync({ debtId: "loan", paymentIds: ["p1", "p2"] }));
+    await settle();
+    expect(toasts.warning).toHaveBeenCalledTimes(1);
+    expect(moved(stored("transactions"))).toEqual(START);
+    server.refuse = undefined;
+    renderHook(() => useHealDebtCash(useDebts(), useTransactions()), { wrapper });
+    await waitFor(() => expect(memoryCollection("transactions")).not.toHaveProperty("debt_loan"));
+    await settle();
+    bothSay({ cash: -303.5 });
+  });
+});
+
+describe("a debt that paid part of a goal", () => {
+  // Nikos paid 550 of the ski trip: the goal's deposit, the expense, and the loan that covers it, on the main account.
+  const seedCovered = () => {
+    const seed = SEED();
+    resetMemoryFirestore({
+      ...seed,
+      debts: { ...seed.debts, ski: { userId: "u1", person: "Nikos", direction: "owed_by_me", amount: 550, date: day(2026, 12, 20), accountId: "", forGoalId: "g1", coveredExpenseId: "hotel", ...stamp } },
+      transactions: {
+        ...seed.transactions,
+        debt_ski: { userId: "u1", type: "income", amount: 550, date: day(2026, 12, 20), debtId: "ski", debtPart: "loan", categoryId: "debt", description: "Nikos", ...stamp },
+        hotel: { userId: "u1", type: "expense", amount: 550, date: day(2026, 12, 20), categoryId: "travel", description: "Ski", ...stamp },
+      },
+      investmentContributions: { dep: { userId: "u1", goalId: "g1", amount: 550, contributionType: "deposit", date: day(2026, 12, 20), debtId: "ski", coveredBy: "Nikos", ...stamp } },
+    });
+  };
+  const deposits = () => held<InvestmentContribution>(investmentKeys.contributions("u1")).map((c) => c.amount);
+  const edit = { debtId: "ski", data: { person: "Nikos", direction: "owed_by_me" as const, amount: 499.9, date: day(2026, 12, 20), accountId: "", forGoalId: "g1" }, covered: { contribution: { id: "dep", set: { amount: 499.9 } }, expense: { id: "hotel", set: { amount: 499.9 } } } };
+
+  it("corrected: the debt, the deposit and the expense in one batch, the main account still at 0", async () => {
+    seedCovered();
+    const { action } = await mount(useEditDebt);
+    const answer = holdServer();
+    act(() => action().mutate(edit));
+    await waitFor(() => expect([deposits()[0], amountOf("hotel"), amountOf("debt_ski"), debtOnScreen("ski")?.remaining]).toEqual([499.9, 499.9, 499.9, 499.9]));
+    expect(memoryCollection("investmentContributions").dep.amount).toBe(550);
+    await answer();
+    expect(server.writes).toEqual([["update debts/ski", "update investmentContributions/dep", "update transactions/hotel"], ["set transactions/debt_ski"]]);
+    expect(memoryCollection("investmentContributions").dep.amount).toBe(499.9);
+    // Borrowed 499,90 and spent 499,90: the card never moved.
+    bothSay({ ...START, main: 0 });
+  });
+
+  it("refused: all four come back to 550", async () => {
+    seedCovered();
+    const { action } = await mount(useEditDebt);
+    server.refuse = () => true;
+    await act(() => action().mutateAsync(edit).catch(() => {}));
+    await settle();
+    expect([deposits()[0], amountOf("hotel"), amountOf("debt_ski"), debtOnScreen("ski")?.remaining]).toEqual([550, 550, 550, 550]);
+  });
+
+  it("deleted: the deposit and the expense go in the debt's own batch, the loan record after", async () => {
+    seedCovered();
+    const { action } = await mount(useDeleteDebt);
+    await act(() => action().mutateAsync({ debtId: "ski", paymentIds: [], covered: { contributionId: "dep", expenseId: "hotel" } }));
+    await settle();
+    expect(server.writes).toEqual([["delete investmentContributions/dep", "delete transactions/hotel", "delete debts/ski"], ["delete transactions/debt_ski"]]);
+    expect(deposits()).toEqual([]);
+    expect(stored("investmentContributions")).toEqual([]);
+    bothSay(START);
+  });
+
+  it("deleted when its expense is already gone: the missing one is not named, the rest still go", async () => {
+    seedCovered();
+    const { action } = await mount(useDeleteDebt);
+    const { deleteDoc, doc } = await import("../../demo/memoryFirestore");
+    await deleteDoc(doc({}, "transactions", "hotel"));
+    await act(() => action().mutateAsync({ debtId: "ski", paymentIds: [], covered: { contributionId: "dep", expenseId: "hotel" } }));
+    await settle();
+    expect(memoryCollection("debts")).not.toHaveProperty("ski");
+    expect(memoryCollection("transactions")).not.toHaveProperty("debt_ski");
+    expect(toasts.error).not.toHaveBeenCalled();
+  });
+});
+
+describe("deleting closed debts from «Αρχείο»", () => {
+  it("keeps every cent where it was, marked kept — and the next visit does not take it out", async () => {
+    const { action } = await mount(useDeleteClosedDebts);
+    await act(() => action().mutateAsync(["nikos", "loan"]));
+    expect(held(debtKeys.all("u1"))).toEqual([]);
+    expect([stored("debts"), stored("debtPayments")]).toEqual([[], []]);
+    bothSay(START);
+    expect(onScreen().filter((r) => r.debtKept)).toHaveLength(6);
+    expect(onScreen().find((r) => r.id === "coffee")).not.toHaveProperty("debtKept");
+    server.writes.length = 0;
+    renderHook(() => useHealDebtCash(useDebts(), useTransactions()), { wrapper });
+    await settle();
+    expect(server.writes).toEqual([]);
+    bothSay(START);
+  });
+});
+
+describe("putting drifted money right on a visit (useHealDebtCash)", () => {
+  /** Nikos's record at an old figure, the loan's first interest never written, and a deleted debt's money left behind. */
+  const drift = () => {
+    const seed = SEED();
+    const transactions: Record<string, Record<string, unknown>> = { ...seed.transactions, debt_gone: cash("income", 80, day(2026, 12, 5), "gone", "loan", "cash") };
+    transactions.debt_nikos = { ...transactions.debt_nikos, amount: 200 };
+    delete transactions.debtint_p1;
+    resetMemoryFirestore({ ...seed, transactions });
+  };
+  const heal = () => renderHook(() => useHealDebtCash(useDebts(), useTransactions()), { wrapper });
+
+  it("writes only the three that differ, once per visit", async () => {
+    drift();
+    const view = heal();
+    await waitFor(() => expect(server.writes).toHaveLength(1));
+    await settle();
+    expect(server.writes[0].sort()).toEqual(["delete transactions/debt_gone", "set transactions/debt_nikos", "set transactions/debtint_p1"]);
+    bothSay(START);
+    view.rerender();
+    await settle();
+    expect(server.writes).toHaveLength(1);
+  });
+
+  it("waits while anything is being saved, and does nothing offline", async () => {
+    drift();
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    heal();
+    await settle();
+    expect(server.writes).toEqual([]);
+    online.mockReturnValue(true);
+    const { action } = await mount(useUpdateDebt);
+    const answer = holdServer();
+    act(() => action().mutate({ debtId: "nikos", data: { notes: "x" } }));
+    await settle();
+    heal();
+    await settle();
+    expect(server.sent).toEqual([["update debts/nikos"]]);
+    await answer();
+    await waitFor(() => expect(moved(stored("transactions"))).toEqual(START));
+  });
+
+  it("never reads a list that has not come as «no debts»: the money stays", async () => {
+    const transactions = { data: stored("transactions") as unknown as Transaction[], isSuccess: true, isFetching: false };
+    renderHook(() => useHealDebtCash({ data: undefined, isSuccess: false, isFetching: true }, transactions), { wrapper });
+    renderHook(() => useHealDebtCash({ data: [], isSuccess: true, isFetching: true }, transactions), { wrapper });
+    await settle();
+    expect(server.writes).toEqual([]);
+  });
+});
+
+describe("with the transactions not loaded yet", () => {
+  it("a repayment is saved; its money, if refused, is said and written by the next visit", async () => {
+    // The device cannot know which records exist, so it names the interest one too — missing, and refused with the batch.
+    const { result } = renderHook(() => ({ debts: useDebts(), record: useRecordRepayment() }), { wrapper });
+    await waitFor(() => expect(result.current.debts.isSuccess).toBe(true));
+    await act(async () => { await result.current.record.mutateAsync({ debtId: "nikos", amount: 100, date: NOW, accountId: "cash" }); });
+    expect(debtOnScreen("nikos")?.remaining).toBe(200);
+    expect(toasts.warning).toHaveBeenCalledTimes(1);
+    renderHook(() => useHealDebtCash(useDebts(), useTransactions()), { wrapper });
+    // Cash: −303,50 + 100.
+    await waitFor(() => expect(moved(stored("transactions"))).toEqual({ ...START, cash: -203.5 }));
+    await settle();
+    bothSay({ ...START, cash: -203.5 });
+  });
+});

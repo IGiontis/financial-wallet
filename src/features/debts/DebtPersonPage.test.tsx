@@ -176,9 +176,10 @@ describe("recording a payment", () => {
   const next = () => userEvent.click(within(wizard()).getByRole("button", { name: /Next/ }));
   // «Did money move?» starts unanswered (no prefill): answered «Yes» here.
   const moneyMoved = () => userEvent.click(within(wizard()).getByRole("radio", { name: /^Yes,/ }));
-  // WHERE before HOW MUCH: the card is the first step; «Yes» there, then on to the amount.
+  // WHERE and WHEN before HOW MUCH: «Yes» on the card step, the day as it is, then the amount.
   const toAmount = async () => {
     await moneyMoved();
+    await next();
     await next();
   };
 
@@ -191,7 +192,6 @@ describe("recording a payment", () => {
     await toAmount();
     expect(within(wizard()).getByLabelText("Amount")).toHaveValue("185.26");
     await next();
-    await next();
     await userEvent.click(within(wizard()).getByRole("button", { name: "Save" }));
 
     expect(spies.record).toHaveBeenCalledWith(expect.objectContaining({ debtId: "car", amount: 185.26, accountId: "" }));
@@ -203,7 +203,6 @@ describe("recording a payment", () => {
     await userEvent.click(screen.getByRole("button", { name: "Pay back" }));
     await toAmount();
     expect(within(wizard()).getByLabelText("Amount")).toHaveValue("300");
-    await next();
     await next();
     await userEvent.click(within(wizard()).getByRole("button", { name: "Save" }));
 
@@ -221,7 +220,6 @@ describe("recording a payment", () => {
     // The card first: no amount field yet.
     expect(within(wizard()).queryByLabelText("Amount")).not.toBeInTheDocument();
     await toAmount();
-    await next();
     expect(within(wizard()).queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
     await next();
     expect(within(wizard()).getByRole("button", { name: "Save" })).toBeInTheDocument();
@@ -249,7 +247,6 @@ describe("recording a payment", () => {
     await userEvent.clear(within(wizard()).getByLabelText("Amount"));
     await userEvent.type(within(wizard()).getByLabelText("Amount"), "100");
     await next();
-    await next();
 
     // 300 was left of the 500 after the two payments; 100 more leaves 200.
     const effect = within(wizard()).getByRole("group", { name: "What changes" });
@@ -262,7 +259,6 @@ describe("recording a payment", () => {
     await userEvent.clear(within(wizard()).getByLabelText("Amount"));
     await userEvent.type(within(wizard()).getByLabelText("Amount"), "300");
     await next();
-    await next();
     expect(within(wizard()).getByRole("group", { name: "What changes" })).toHaveTextContent("Owed afterPaid off");
   });
 
@@ -271,7 +267,6 @@ describe("recording a payment", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Pay back €185.26" }));
     await toAmount();
-    await next();
     await next();
 
     const effect = within(wizard()).getByRole("group", { name: "What changes" });
@@ -402,7 +397,7 @@ describe("the rest of the loan, on the one page", () => {
     await screen.findAllByText("Edit loan");
     const form = screen.getAllByRole("dialog").find((d) => within(d).queryByDisplayValue("March rent"))!;
     // The amount is on the money step, after the card.
-    await userEvent.click(within(form).getByRole("button", { name: /^2\s*Money/ }));
+    await userEvent.click(within(form).getByRole("button", { name: /^3\s*Money/ }));
     expect(within(form).getByLabelText(/^Amount/)).toHaveValue("500");
   });
 

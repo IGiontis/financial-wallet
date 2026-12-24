@@ -11,8 +11,8 @@
  */
 export const FORM_MODAL = { backdrop: "static" } as const;
 
-/** Which way the money in this dialog goes. */
-export type MoneyTone = "expense" | "income";
+/** Which way the money in this dialog goes, or that it is a goal's or an investment's own. */
+export type MoneyTone = "expense" | "income" | "goal" | "invest";
 
 /**
  * The tone band a money dialog wears on its HEADER (`.claude/rules/ui.md`

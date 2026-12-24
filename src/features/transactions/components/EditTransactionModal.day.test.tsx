@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import { format } from "date-fns";
 import i18n from "../../../i18n";
 import EditTransactionModal from "./EditTransactionModal";
-import { firestoreToDate, toISODay, formatRecordDay } from "../../../shared/utils/dates";
+import { firestoreToDate, toISODay, formatWeekdayDayYear } from "../../../shared/utils/dates";
 import type { Transaction, UpdateTransactionDTO } from "../../../shared/types/IndexTypes";
 
 // The edit form opens on the day the list shows (2026-11-16 bug: it read the
@@ -77,7 +77,7 @@ describe("the edit form shows the stored day the list shows (Greek time)", () =>
     ["UTC midnight 25 Oct (= 03:00 summer time, before the change)", new Date(Date.UTC(2026, 9, 25)), [2026, 9, 25]],
   ] as [string, Date, [number, number, number]][])("%s", async (_, stored, [y, m, d]) => {
     const transaction = tx(stored);
-    // The list row: formatRecordDay(firestoreToDate(date)).
+    // The day the list shows.
     const listDay = toISODay(firestoreToDate(transaction.date));
     expect(listDay).toBe(`${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`);
 
@@ -89,7 +89,7 @@ describe("the edit form shows the stored day the list shows (Greek time)", () =>
     // A change elsewhere saves, and the untouched day is not sent again.
     await user.type(notes(), "weekly shop");
     await user.click(reviewButton());
-    expect(screen.getByText(formatRecordDay(firestoreToDate(transaction.date), "en"))).toBeInTheDocument();
+    expect(screen.getByText(formatWeekdayDayYear(firestoreToDate(transaction.date), "en"))).toBeInTheDocument();
     await user.click(saveButton());
     expect(onSubmit).toHaveBeenCalledOnce();
     expect(onSubmit.mock.calls[0][1].date).toBeUndefined();
