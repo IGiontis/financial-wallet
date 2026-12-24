@@ -1,7 +1,7 @@
 import { differenceInCalendarDays, endOfMonth, getDaysInMonth, startOfDay, startOfMonth } from "date-fns";
 import type { Transaction } from "../../shared/types/IndexTypes";
 import { expectedAmount, incomeOccurrences, incomeWindow, isActiveIncome, resolveIncomes, type Income, type IncomeStatus } from "../incomes/incomesUtils";
-import { lookbackStart, type Actuals, type ResolvedOccurrence } from "./plannerActuals";
+import { lookbackStart, movedInto, type Actuals, type ResolvedOccurrence } from "./plannerActuals";
 import type { PlannerEvent, PlanRow } from "./plannerUtils";
 
 // The plan's money in, read from «Έσοδα».
@@ -135,10 +135,14 @@ export function planIncomes(incomes: Income[], { today, end, days, skipIds, now,
   // order, so a record goes to the same time here as there.
   const byIncome = new Map<string, IncomeStatus[]>();
   if (actuals) {
-    const statuses = resolveIncomes(active, { transactions, overrides: actuals.overrides, lastReadingAt: actuals.lastReadingAt, now }, incomeWindow(now).from, end);
+    // Times moved into the window from outside it are the plan's too; one from after its end needs a longer look.
+    const movedIn = new Map(active.map((income) => [income.id, movedInto(actuals.overrides, "income", income.id, lookFrom, end)]));
+    const isMovedIn = (status: IncomeStatus) => !status.undated && status.state !== "arrived" && !!movedIn.get(status.incomeId)?.some((day) => day.getTime() === status.date.getTime());
+    const until = [...movedIn.values()].flat().reduce((latest, day) => (day > latest ? day : latest), end);
+    const statuses = resolveIncomes(active, { transactions, overrides: actuals.overrides, lastReadingAt: actuals.lastReadingAt, now }, incomeWindow(now).from, until);
     for (const status of statuses) {
       if (status.arrival && !status.arrival.manual) for (const id of status.arrival.transactionIds) claimed.add(id);
-      if (lastDayOf(status) < lookFrom) continue;
+      if ((lastDayOf(status) < lookFrom || status.date > end) && !isMovedIn(status)) continue;
       const list = byIncome.get(status.incomeId) ?? [];
       list.push(status);
       byIncome.set(status.incomeId, list);

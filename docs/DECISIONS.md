@@ -75,6 +75,11 @@ this file disagree, ask him — one of them is a bug.
   instead of being deleted. Not worded as a purchase: it may be a trip or anything else («μπορεί να μην είναι αγορά … θέλω
   μια ολοκληρωμένη λύση»). Rejected: Β the question on the card only, Γ a page with the goal's story, «τρόπος 2» goal
   purchases kept out of spending.
+- **[goal:spend-slowly] Collected and spent are two different things** (2026-12-24, his trip of 700: 200 to hotels, 500 left to eat there;
+  built in R78 Γ): a full goal stays completed while its money is spent bit by bit, each payment one ordinary expense marked as
+  from the goal, the card showing spent and left. «Τελείωσε» gives the account: less, exactly or more than was collected. What goes
+  over the goal comes off the card as an ordinary expense and still shows in the trip's account; for what is left over it asks:
+  available again, or to another goal.
 - **Goal parts with ranges** (2026-10-27): target = Σ «έως»; a deposit fills each «από» in
   order, then up to each «έως»; 👁 on the card. Single-amount goals are not migrated.
 - **Bills with custom intervals** (2026-08-03): `frequency` × `intervalCount` from `anchorDate`;

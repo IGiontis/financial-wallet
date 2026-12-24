@@ -34,6 +34,18 @@ export const debtKeys = {
 };
 
 /**
+ * Whether the server holds a money record, where the screen says otherwise: a
+ * save edits the list before its write, so the list alone no longer tells the
+ * write which records it may delete. One map for every hook of the same client.
+ */
+const onServerOf = new WeakMap<QueryClient, Map<string, boolean>>();
+const onServerFor = (queryClient: QueryClient) => {
+  const held = onServerOf.get(queryClient) ?? new Map<string, boolean>();
+  onServerOf.set(queryClient, held);
+  return held;
+};
+
+/**
  * Loans and their repayments in one query.
  *
  * Both collections are small and always read together — a loan without its
@@ -77,10 +89,11 @@ export function useDebtRefresh() {
 
   return useMemo(() => {
     const key = transactionKeys.all(userId);
-    /** Of these ids, the ones this device knows exist; all of them when the list is not loaded. */
+    const onServer = onServerFor(queryClient);
+    /** Of these ids, the ones this device knows the server holds; all of them when the list is not loaded. */
     const existing = (ids: string[]) => {
       const rows = queryClient.getQueryData<Transaction[]>(key);
-      return rows ? ids.filter((id) => rows.some((row) => row.id === id)) : ids;
+      return rows ? ids.filter((id) => onServer.get(id) ?? rows.some((row) => row.id === id)) : ids;
     };
     /** The written records in, the removed ones out — the list as the server now holds it. */
     const patchTransactions = (records: DebtCashRecord[], removed: string[]) => {
@@ -92,10 +105,15 @@ export function useDebtRefresh() {
     const moneyLater = (error: unknown) => {
       console.error("debt money not written", error);
       void queryClient.invalidateQueries({ queryKey: debtKeys.all(userId) });
+      // What the server really holds, so the next visit to «Χρέη» finds what to put right.
+      void queryClient.invalidateQueries({ queryKey: key });
       toast.warning(i18n.t("debts.moneyLater"));
     };
     const write = async (records: DebtCashRecord[], removing: string[]) => {
-      await syncDebtCash(userId, records, removing, existing(removing));
+      const gone = existing(removing);
+      // Named once: a second delete of the same record would be refused, and its whole batch with it.
+      for (const id of [...removing, ...records.map((record) => record.id)]) onServer.delete(id);
+      await syncDebtCash(userId, records, removing, gone);
       patchTransactions(records, removing);
     };
     /**
@@ -112,10 +130,17 @@ export function useDebtRefresh() {
       const { records, remove } = debtCashRecords(debt);
       const gone = new Set(remove);
       const written = new Map(records.map((record) => [record.id, { ...record, userId, updatedAt: new Date() } as unknown as Transaction]));
+      const rows = queryClient.getQueryData<Transaction[]>(key);
+      const shownNow = new Set(rows?.map((row) => row.id));
+      // What this edit takes off the list, and what it puts there: the server is still as it was.
+      const changes = rows ? [...remove.filter((id) => shownNow.has(id)), ...records.map((r) => r.id).filter((id) => !shownNow.has(id))] : [];
+      const noted = changes.filter((id) => !onServer.has(id));
+      for (const id of noted) onServer.set(id, shownNow.has(id));
       const transactions = await editList<Transaction>(queryClient, key, (rows) => [...rows.filter((row) => !gone.has(row.id) && !written.has(row.id)), ...written.values()]);
-      return { debts, transactions };
+      return { debts, transactions, noted };
     };
     const undo = (shown: DebtPreview | undefined) => {
+      for (const id of shown?.noted ?? []) onServer.delete(id);
       restoreList(queryClient, shown?.transactions);
       restoreList(queryClient, shown?.debts);
     };
@@ -159,6 +184,8 @@ export function useDebtRefresh() {
 export interface DebtPreview {
   debts: ListSnapshot<DebtWithStatus>;
   transactions?: ListSnapshot<Transaction>;
+  /** The money records it noted in `onServerOf`. */
+  noted?: string[];
 }
 
 /** Said whenever the debt's own write fails: nothing was saved, so trying again is right. */
@@ -201,6 +228,12 @@ export function useCreateDebt() {
 /** The debt as the cached list holds it — what «nothing changed» is checked against (no read). */
 const storedDebt = (queryClient: QueryClient, userId: string, debtId: string) => queryClient.getQueryData<DebtWithStatus[]>(debtKeys.all(userId))?.find((d) => d.id === debtId);
 
+/**
+ * The same answer to «which card»: on a debt or a repayment "" is the main
+ * account and absent is «no money moved», which `sameAsStored` reads as one.
+ */
+const sameCard = (stored: string | null | undefined, given: string | null | undefined) => (stored ?? undefined) === (given ?? undefined);
+
 export function useUpdateDebt() {
   const queryClient = useQueryClient();
   const { userId, sync, preview, undo } = useDebtRefresh();
@@ -234,7 +267,8 @@ export function useEditDebt() {
     unchangedWhen: ({ debtId, data, covered }) => {
       if (covered && !isEmptyEdit(covered)) return false;
       const { set, clear } = debtEdit(data);
-      return sameAsStored(storedDebt(queryClient, userId, debtId), { ...set, ...Object.fromEntries(clear.map((field) => [field, undefined])) });
+      const stored = storedDebt(queryClient, userId, debtId);
+      return sameCard(stored?.accountId, data.accountId) && sameAsStored(stored, { ...set, ...Object.fromEntries(clear.map((field) => [field, undefined])) });
     },
     // On screen at once, as `editDebt` will write it: the form's fields set,
     // the ones it now leaves empty taken off (`debtEdit`); a goal's deposit
@@ -375,12 +409,11 @@ export function useUpdateRepayment() {
   return useOnceMutation<void, Error, { paymentId: string; debtId: string; amount: number; date: Date; accountId?: string | null; notes?: string | null; /** The repayment's day as stored — see `useEditDebt`. */ storedDate?: Date }, DebtPreview>({
     onceBy: sameCall,
     // The repayment as stored already says all of it: nothing is written.
-    unchangedWhen: ({ paymentId, debtId, amount, date, accountId, notes }) =>
-      sameAsStored(
-        storedDebt(queryClient, userId, debtId)?.payments.find((p) => p.id === paymentId),
-        // `undefined` here means «left as it is» — only what is given is compared.
-        withoutUndefined({ amount, date, accountId, notes }),
-      ),
+    unchangedWhen: ({ paymentId, debtId, amount, date, accountId, notes }) => {
+      const stored = storedDebt(queryClient, userId, debtId)?.payments.find((p) => p.id === paymentId);
+      // `undefined` here means «left as it is» — only what is given is compared.
+      return (accountId === undefined || sameCard(stored?.accountId, accountId)) && sameAsStored(stored, withoutUndefined({ amount, date, accountId, notes }));
+    },
     mutationFn: ({ paymentId, amount, date, accountId, notes, storedDate }) => updateDebtPayment(paymentId, { amount, date, accountId, notes }, storedDate),
     // As `updateDebtPayment` writes it: `accountId: null` and an empty note take them off.
     onMutate: ({ paymentId, debtId, amount, date, accountId, notes }) =>

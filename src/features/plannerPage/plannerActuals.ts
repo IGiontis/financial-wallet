@@ -113,7 +113,26 @@ export interface Actuals {
   lastReadingAt?: Date;
 }
 
-export const occurrenceKey = (source: OccurrenceSource, refId: string, date: Date) => `${source}:${refId}:${toISODay(date)}`;
+const keyPrefix = (source: OccurrenceSource, refId: string) => `${source}:${refId}:`;
+export const occurrenceKey = (source: OccurrenceSource, refId: string, date: Date) => `${keyPrefix(source, refId)}${toISODay(date)}`;
+
+/**
+ * The times said to come on a day between `from` and `to` whose own day is
+ * outside it, by their own day, earliest first. A window read by the day each
+ * was first due misses them.
+ */
+export function movedInto(overrides: Actuals["overrides"], source: OccurrenceSource, refId: string, from: Date, to: Date): Date[] {
+  const prefix = keyPrefix(source, refId);
+  const within = (day: Date) => day >= from && day <= to;
+  const days: Date[] = [];
+  for (const [key, said] of Object.entries(overrides)) {
+    if (!key.startsWith(prefix) || !said?.date || said.state === "received" || said.state === "skipped") continue;
+    const due = parseISODay(key.slice(prefix.length));
+    const moved = parseISODay(said.date);
+    if (due && moved && !within(due) && within(moved)) days.push(due);
+  }
+  return days.sort((a, b) => a.getTime() - b.getTime());
+}
 
 /** Money in that is ordinary income — not savings coming back. */
 // Borrowed money is never the salary arriving, however close the figure.
@@ -172,15 +191,18 @@ export function createResolver(actuals: Actuals, now: Date = new Date(), settled
     // Money in is never guessed from the records: it is settled by the owner,
     // on «Έσοδα» or in the plan. Only a loan's own repayments are looked for.
     if (occurrence.source !== "loan") return undefined;
-    const from = addDays(occurrence.date, -EARLY_DAYS);
-    const to = addDays(occurrence.date, LATE_DAYS);
+    // Moved to another day, it may have been paid on either.
+    const moved = parseISODay(actuals.overrides[occurrence.key]?.date ?? "");
+    const days = moved ? [occurrence.date, moved] : [occurrence.date];
+    const near = (date: Date) => days.some((day) => date >= addDays(day, -EARLY_DAYS) && date <= addDays(day, LATE_DAYS));
+    const away = (date: Date) => Math.min(...days.map((day) => Math.abs(daysBetween(date, day))));
     let best: Candidate | undefined;
     for (const c of candidatesFor(occurrence)) {
-      if (used.has(c.id) || c.date < from || c.date > to || c.date > today || !close(c.amount, occurrence.amount)) continue;
+      if (used.has(c.id) || !near(c.date) || c.date > today || !close(c.amount, occurrence.amount)) continue;
       const better =
         !best ||
-        Math.abs(daysBetween(c.date, occurrence.date)) < Math.abs(daysBetween(best.date, occurrence.date)) ||
-        (Math.abs(daysBetween(c.date, occurrence.date)) === Math.abs(daysBetween(best.date, occurrence.date)) &&
+        away(c.date) < away(best.date) ||
+        (away(c.date) === away(best.date) &&
           Math.abs(Math.abs(c.amount) - Math.abs(occurrence.amount)) < Math.abs(Math.abs(best.amount) - Math.abs(occurrence.amount)));
       if (better) best = c;
     }

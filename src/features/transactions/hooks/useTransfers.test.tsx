@@ -216,8 +216,7 @@ describe("correcting a transfer", () => {
     bothSay(START);
   });
 
-  // BUG: a cleared note is simply missing from the halves (`transferRecords`), so the save looks unchanged and is dropped; the note stays.
-  it.fails("a note cleared goes from both halves", async () => {
+  it("a note cleared goes from both halves", async () => {
     const action = await mount(useSaveTransfer);
     await act(() => action().mutateAsync(correct({ note: undefined })));
     expect(onServer().filter((r) => r.transferId).map((r) => r.notes)).toEqual([undefined, undefined]);

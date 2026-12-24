@@ -32,9 +32,10 @@ export function useSaveTransfer() {
   return useOnceMutation<void, Error, { records: TransferRecord[]; createdAt?: Date; /** A correction's day as stored — see `saveTransfer`. */ storedDate?: Date }, { transactions: ListSnapshot<Transaction> }>({
     onceBy: sameCall,
     // A correction whose two halves are already stored exactly so: nothing is written.
+    // The halves are written whole, so a note they leave out is one to take off.
     unchangedWhen: ({ records }) => {
       const rows = queryClient.getQueryData<Transaction[]>(key) ?? [];
-      return records.length > 0 && records.every((record) => sameAsStored(rows.find((row) => row.id === record.id), record));
+      return records.length > 0 && records.every((record) => sameAsStored(rows.find((row) => row.id === record.id), { ...record, notes: record.notes }));
     },
     mutationFn: ({ records, createdAt, storedDate }) => saveTransfer(userId, records, createdAt, storedDate),
     onMutate: async ({ records, createdAt }) => ({ transactions: await editList(queryClient, key, putPair(rowsOf(records, createdAt))) }),

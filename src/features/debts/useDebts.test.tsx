@@ -273,8 +273,7 @@ describe("correcting a debt", () => {
     expect(moved(onScreen())).toEqual({ eurobank: 9000, cash: -3.5 });
   });
 
-  // BUG: the save has already taken the record off the screen when `write` asks the screen which records exist, so the server is never told to delete it.
-  it.fails("taking the card off deletes its record on the server too", async () => {
+  it("taking the card off deletes its record on the server too", async () => {
     const { action } = await mount(useEditDebt);
     await act(() => action().mutateAsync(cardOff));
     expect(moved(stored("transactions"))).toEqual({ eurobank: 9000, cash: -3.5 });
@@ -292,8 +291,7 @@ describe("correcting a debt", () => {
 
   const interestOff = { debtId: "loan", data: { person: "Bank", direction: "owed_by_me" as const, amount: 10000, date: day(2026, 9, 1), accountId: "eurobank" } };
 
-  // BUG, the same cause: the two interest records (60,00 + 57,36) stay on the server beside repayments now written whole, 117,36 too much out of the card.
-  it.fails("switching the interest off deletes the interest records on the server", async () => {
+  it("switching the interest off deletes the interest records on the server", async () => {
     const { action } = await mount(useEditDebt);
     await act(() => action().mutateAsync(interestOff));
     expect(moved(stored("transactions"))).toEqual(START);
@@ -326,8 +324,7 @@ describe("correcting a debt", () => {
     expect(toasts.error).toHaveBeenCalledTimes(1);
   });
 
-  // BUG: `sameAsStored` reads "" (the main account) and «no money moved» as the same, so the correction is dropped.
-  it.fails("from the main account to «no money moved» takes its record out", async () => {
+  it("from the main account to «no money moved» takes its record out", async () => {
     const seed = SEED();
     seed.debts.nikos.accountId = "";
     resetMemoryFirestore(seed);
@@ -335,6 +332,56 @@ describe("correcting a debt", () => {
     await act(() => action().mutateAsync({ debtId: "nikos", data: { ...nikos, accountId: undefined } }));
     await settle();
     expect(amountOf("debt_nikos")).toBeUndefined();
+    bothSay({ eurobank: 9000, cash: -3.5 });
+  });
+
+  it("from «no money moved» to the main account writes its record", async () => {
+    const seed = SEED();
+    delete (seed.debts.nikos as { accountId?: string }).accountId;
+    delete (seed.transactions as { debt_nikos?: unknown }).debt_nikos;
+    resetMemoryFirestore(seed);
+    const { action } = await mount(useEditDebt);
+    await act(() => action().mutateAsync({ debtId: "nikos", data: { ...nikos, accountId: "" } }));
+    await settle();
+    bothSay({ eurobank: 9000, cash: -3.5, main: -300 });
+  });
+
+  it("the card taken off and put back leaves one record on the server, and off again takes it out", async () => {
+    const { action } = await mount(useEditDebt);
+    await act(() => action().mutateAsync(cardOff));
+    await act(() => action().mutateAsync({ debtId: "nikos", data: { ...nikos } }));
+    await settle();
+    bothSay(START);
+    await act(() => action().mutateAsync(cardOff));
+    await settle();
+    bothSay({ eurobank: 9000, cash: -3.5 });
+    expect(toasts.warning).not.toHaveBeenCalled();
+  });
+
+  it("two corrections in flight at once delete the record once, and neither is refused", async () => {
+    const { action } = await mount(useEditDebt);
+    const answer = holdServer();
+    act(() => {
+      action().mutate(cardOff);
+      action().mutate({ debtId: "nikos", data: { ...nikos, accountId: undefined, amount: 250 } });
+    });
+    await settle();
+    await answer();
+    await settle();
+    expect(server.writes.flat().filter((op) => op === "delete transactions/debt_nikos")).toHaveLength(1);
+    expect(toasts.warning).not.toHaveBeenCalled();
+    bothSay({ eurobank: 9000, cash: -3.5 });
+  });
+
+  it("the card taken off and refused: a later save deletes nothing", async () => {
+    const { action } = await mount(useEditDebt);
+    server.refuse = () => true;
+    await act(() => action().mutateAsync(cardOff).catch(() => {}));
+    await settle();
+    server.refuse = undefined;
+    await act(() => action().mutateAsync({ debtId: "nikos", data: { ...nikos, amount: 280 } }));
+    await settle();
+    bothSay({ eurobank: 9000, cash: -283.5 });
   });
 });
 
@@ -428,8 +475,7 @@ describe("correcting a repayment", () => {
     expect(moved(onScreen())).toEqual({ ...START, eurobank: 9500 });
   });
 
-  // BUG, the same cause as the debt's card: the server keeps both records, 500 out of a card that never paid them.
-  it.fails("taking its card off deletes its two records on the server too", async () => {
+  it("taking its card off deletes its two records on the server too", async () => {
     const { action } = await mount(useUpdateRepayment);
     await act(() => action().mutateAsync({ ...p1, accountId: null }));
     expect(moved(stored("transactions"))).toEqual({ ...START, eurobank: 9500 });
@@ -446,8 +492,7 @@ describe("correcting a repayment", () => {
     bothSay(START);
   });
 
-  // BUG: as with the debt itself, "" (the main account) → «no money moved» is taken for no change and never written.
-  it.fails("from the main account to «no money moved» takes its records out", async () => {
+  it("from the main account to «no money moved» takes its records out", async () => {
     const seed = SEED();
     seed.debtPayments.p1.accountId = "";
     resetMemoryFirestore(seed);
@@ -683,5 +728,131 @@ describe("with the transactions not loaded yet", () => {
     await waitFor(() => expect(moved(stored("transactions"))).toEqual({ ...START, cash: -203.5 }));
     await settle();
     bothSay({ ...START, cash: -203.5 });
+  });
+});
+
+describe("one save on top of another", () => {
+  const lent = { person: "Nikos", direction: "owed_to_me" as const, amount: 300, date: day(2026, 11, 10), accountId: "cash" };
+  const noCardSeed = () => {
+    const seed = SEED();
+    delete (seed.debts.nikos as { accountId?: string }).accountId;
+    delete (seed.transactions as { debt_nikos?: unknown }).debt_nikos;
+    return seed;
+  };
+
+  it("card put on, then taken off again before the server answered", async () => {
+    resetMemoryFirestore(noCardSeed());
+    const { action } = await mount(useEditDebt);
+    const answer = holdServer();
+    act(() => action().mutate({ debtId: "nikos", data: lent }));
+    await settle();
+    act(() => action().mutate({ debtId: "nikos", data: { ...lent, accountId: undefined } }));
+    await settle();
+    await answer();
+    await settle();
+    expect(toasts.warning).not.toHaveBeenCalled();
+    bothSay({ eurobank: 9000, cash: -3.5 });
+  });
+  it("a new debt with a card, corrected to no card before the server answered", async () => {
+    const { action } = await mount(() => ({ create: useCreateDebt(), edit: useEditDebt() }));
+    const answer = holdServer();
+    const maria: CreateDebtDTO = { person: "Maria", direction: "owed_by_me", amount: 250.1, date: day(2026, 12, 31), accountId: "cash" };
+    act(() => action().create.mutate(maria));
+    await settle();
+    const id = held<DebtWithStatus>(debtKeys.all("u1")).find((d) => d.person === "Maria")!.id;
+    act(() => action().edit.mutate({ debtId: id, data: { ...maria, accountId: undefined } }));
+    await settle();
+    await answer();
+    await settle();
+    expect(toasts.warning).not.toHaveBeenCalled();
+    bothSay(START);
+  });
+  it("a new repayment of the loan with a card, corrected to no card before the server answered", async () => {
+    const { action } = await mount(() => ({ rec: useRecordRepayment(), edit: useUpdateRepayment() }));
+    const answer = holdServer();
+    act(() => action().rec.mutate({ debtId: "loan", amount: 500, date: day(2026, 11, 30), accountId: "eurobank" }));
+    await settle();
+    const p = debtOnScreen("loan")!.payments.find((x) => x.id !== "p1" && x.id !== "p2")!;
+    act(() => action().edit.mutate({ paymentId: p.id, debtId: "loan", amount: 500, date: day(2026, 11, 30), accountId: null }));
+    await settle();
+    await answer();
+    await settle();
+    expect(toasts.warning).not.toHaveBeenCalled();
+    bothSay(START);
+  });
+  it("off, on, off quickly", async () => {
+    const { action } = await mount(useEditDebt);
+    const answer = holdServer();
+    for (const accountId of [undefined, "cash", undefined]) { act(() => action().mutate({ debtId: "nikos", data: { ...lent, accountId } })); await settle(); }
+    await answer();
+    await settle();
+    expect(toasts.warning).not.toHaveBeenCalled();
+    bothSay({ eurobank: 9000, cash: -3.5 });
+  });
+  it("money write refused, then another save", async () => {
+    const { action } = await mount(useEditDebt);
+    server.refuse = (ops) => ops.some((o) => o.includes("transactions/"));
+    await act(() => action().mutateAsync({ debtId: "nikos", data: { ...lent, accountId: undefined } }).catch(() => {}));
+    await settle();
+    server.refuse = undefined;
+    await act(() => action().mutateAsync({ debtId: "nikos", data: { ...lent, accountId: undefined, amount: 250 } }));
+    await settle();
+    bothSay({ eurobank: 9000, cash: -3.5 });
+  });
+  it("correction to no card, then the debt deleted at once", async () => {
+    const { action } = await mount(() => ({ edit: useEditDebt(), del: useDeleteDebt() }));
+    const answer = holdServer();
+    act(() => action().edit.mutate({ debtId: "nikos", data: { ...lent, accountId: undefined } }));
+    await settle();
+    act(() => action().del.mutate({ debtId: "nikos", paymentIds: [] }));
+    await settle();
+    await answer();
+    await settle();
+    expect(toasts.warning).not.toHaveBeenCalled();
+    bothSay({ eurobank: 9000, cash: -3.5 });
+  });
+  it("repayment card off, then that repayment deleted at once", async () => {
+    const { action } = await mount(() => ({ edit: useUpdateRepayment(), del: useDeleteRepayment() }));
+    const answer = holdServer();
+    act(() => action().edit.mutate({ paymentId: "p2", debtId: "loan", amount: 500, date: day(2026, 10, 31), accountId: null }));
+    await settle();
+    act(() => action().del.mutate({ paymentId: "p2", debtId: "loan" }));
+    await settle();
+    await answer();
+    await settle();
+    expect(toasts.warning).not.toHaveBeenCalled();
+    bothSay({ ...START, eurobank: 9500 });
+  });
+  it("interest off then on again, in flight and one after another", async () => {
+    const { action } = await mount(useEditDebt);
+    const off = { person: "Bank", direction: "owed_by_me" as const, amount: 10000, date: day(2026, 9, 1), accountId: "eurobank" };
+    const on = { ...off, interestRate: 7.3, termMonths: 60 };
+    await act(() => action().mutateAsync({ debtId: "loan", data: off })); await settle();
+    bothSay(START); expect(stored("transactions").some((r) => r.id.startsWith("debtint"))).toBe(false);
+    await act(() => action().mutateAsync({ debtId: "loan", data: on })); await settle();
+    bothSay(START); expect(facts(stored("transactions"))).toEqual(facts(Object.entries(SEED().transactions).map(([id, d]) => ({ id, ...d }))));
+    const answer = holdServer();
+    act(() => action().mutate({ debtId: "loan", data: off })); await settle();
+    act(() => action().mutate({ debtId: "loan", data: on })); await settle();
+    await answer();
+    await settle();
+    bothSay(START); expect(facts(stored("transactions"))).toEqual(facts(Object.entries(SEED().transactions).map(([id, d]) => ({ id, ...d }))));
+    expect(toasts.warning).not.toHaveBeenCalled();
+  });
+  it("transactions list not loaded", async () => {
+    const { action } = await mount(useEditDebt);
+    client.removeQueries({ queryKey: transactionKeys.all("u1") });
+    await act(() => action().mutateAsync({ debtId: "nikos", data: { ...lent, accountId: undefined } })); await settle();
+    expect(moved(stored("transactions"))).toEqual({ eurobank: 9000, cash: -3.5 });
+  });
+  it("transactions refetched between preview and write", async () => {
+    const { action } = await mount(useEditDebt);
+    const answer = holdServer();
+    act(() => action().mutate({ debtId: "nikos", data: { ...lent, accountId: undefined } })); await settle();
+    await act(() => client.refetchQueries({ queryKey: transactionKeys.all("u1") }));
+    await answer();
+    await settle();
+    expect(toasts.warning).not.toHaveBeenCalled();
+    bothSay({ eurobank: 9000, cash: -3.5 });
   });
 });

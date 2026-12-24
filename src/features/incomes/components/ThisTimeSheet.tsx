@@ -7,6 +7,7 @@ import { DateField } from "../../../shared/components/DateField";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
 import { toISODay } from "../../../shared/utils/dates";
 import type { OccurrenceOverride } from "../../plannerPage/plannerActuals";
+import { sayAlso } from "../../plannerPage/plannerInputs";
 import type { Income, IncomeStatus } from "../incomesUtils";
 import type { IncomeFormats } from "../incomeText";
 import styles from "../css/IncomesPage.module.css";
@@ -27,6 +28,7 @@ type Mode = "menu" | "date" | "amount";
 export default function ThisTimeSheet({
   income,
   status,
+  override,
   formatCurrency,
   f,
   onClose,
@@ -35,6 +37,8 @@ export default function ThisTimeSheet({
 }: {
   income: Income;
   status: IncomeStatus;
+  /** What has already been said about this time: a new day or amount is added to it. */
+  override: OccurrenceOverride | undefined;
   formatCurrency: (n: number) => string;
   f: IncomeFormats;
   onClose: () => void;
@@ -78,7 +82,7 @@ export default function ThisTimeSheet({
               <DateField value={dateValue} onChange={setDateValue} small invalid={tried && !dateValue} />
               {tried && !dateValue && <div className="invalid-feedback d-block">{t("validation.dateRequired")}</div>}
             </div>
-            <ActionButton intent="save" size="sm" disabled={sameDay} onClick={() => (dateValue ? say({ date: dateValue }) : setTried(true))}>
+            <ActionButton intent="save" size="sm" disabled={sameDay} onClick={() => (dateValue ? say(sayAlso(override, { date: dateValue })) : setTried(true))}>
               {t("common.save")}
             </ActionButton>
           </div>
@@ -90,7 +94,7 @@ export default function ThisTimeSheet({
             <MoneyInput size="sm" value={amountValue} onChange={setAmountValue} ariaLabel={t("incomes.card.otherAmount")} invalid={tried && !(typed > 0)}>
               <FormFeedback>{t(amountValue.trim() === "" ? "validation.amountRequired" : "validation.amountPositive")}</FormFeedback>
             </MoneyInput>
-            <ActionButton intent="save" size="sm" disabled={sameAmount} onClick={() => (typed > 0 ? say({ amount: Math.round((baseCurrency === displayCurrency ? typed : convertToBase(typed)) * 100) / 100 }) : setTried(true))}>
+            <ActionButton intent="save" size="sm" disabled={sameAmount} onClick={() => (typed > 0 ? say(sayAlso(override, { amount: Math.round((baseCurrency === displayCurrency ? typed : convertToBase(typed)) * 100) / 100 })) : setTried(true))}>
               {t("common.save")}
             </ActionButton>
           </div>

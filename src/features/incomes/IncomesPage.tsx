@@ -524,6 +524,7 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
         <ThisTimeSheet
           income={byId.get(thisTime.incomeId)!}
           status={thisTime.status}
+          override={overrides[thisTime.status.key]}
           formatCurrency={formatCurrency}
           f={f}
           onClose={() => setThisTime(null)}

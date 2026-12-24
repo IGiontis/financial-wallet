@@ -210,7 +210,8 @@ He opened edit forms and could press Save with nothing changed. Two locks, one p
   `undefined` field as stored, so it is not compared, while `null` (take it off) must match an absent field — so a
   cleared field that IS stored counts as a change and is written;
   `updateTransaction` always writes `metadata` (none = taken off), and `editDebt` takes off every optional field the
-  form leaves empty (`debtEdit`) — both compared as such. Dates are compared as days (no form edits an hour).
+  form leaves empty (`debtEdit`) — both compared as such. A debt's or repayment's card is compared apart (`sameCard`):
+  `""` (main) and absent (no money moved) are two answers; a transfer's halves are written whole, so a note left out counts as cleared. Dates are compared as days (no form edits an hour).
 
 ### Clearing a field (2026-11-16)
 
@@ -386,7 +387,8 @@ Lock kinds: `goal`, `debt`, `business` = fully locked; `transfer` = edited/delet
 - **Two writes, not one batch**: the debt/repayment is saved, then `useDebtRefresh().sync`
   re-reads debts and calls `syncDebtCash(uid, records, remove, existed)` (`firestore.ts:843`):
   `set` every wanted record, delete only `existed` ids, then `noteRecreated` +
-  `noteDeleted`. A failure of the second write is a warning toast (`debts.moneyLater`), healed
+  `noteDeleted`. `existed` = the ids on the cached list, corrected by what `preview` noted (`onServerOf`): the save edits
+  the screen first, so a record it took off is still on the server and one it put there is not yet. A failure of the second write is a warning toast (`debts.moneyLater`), healed
   by `useHealDebtCash` (`debtCashDrift`) once per Debts visit (`useDebts.ts`, `DebtsPage.tsx`) — never a record marked `debtKept`.
 - Delete an OPEN debt (Ενέργειες on its page, typed by mistake): `deleteDebt` — repayments + debt in one batch, then
   `clear(allDebtCashIds(...))` removes the cash (a covered one: `deleteCoveredDebt`, deposit + expense with it).

@@ -8,6 +8,7 @@ import { DateField } from "../../../shared/components/DateField";
 import { toISODay } from "../../../shared/utils/dates";
 import { parseAmount } from "../../accounts/accountsUtils";
 import { daysLate, type OccurrenceOverride, type ResolvedOccurrence } from "../plannerActuals";
+import { sayAlso } from "../plannerInputs";
 import { FORM_MODAL } from "../../../shared/components/formModal";
 import { useFormChanged } from "../../../shared/hooks/useFormChanged";
 import { UnchangedHint } from "../../../shared/components/UnchangedHint";
@@ -60,7 +61,7 @@ export default function OccurrenceSheet({
 
   const open = occurrence.status === "due" || occurrence.status === "late";
   // The same override, with this one thing changed — a moved salary keeps a changed amount.
-  const keep = (patch: OccurrenceOverride): OccurrenceOverride => ({ ...(override?.state === "waiting" ? { state: "waiting" as const } : {}), date: override?.date, amount: override?.amount, ...patch });
+  const keep = (patch: OccurrenceOverride) => sayAlso(override, patch);
 
   const status = (() => {
     if (occurrence.status === "received" && occurrence.matched) {

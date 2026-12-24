@@ -193,14 +193,12 @@ describe("a time moved a long way (another day, «this time» on «Έσοδα»)
     expect(status).toMatchObject({ state: "upcoming", expected: 400, expectedDate: day(2027, 1, 20) });
   });
 
-  // BUG: the look-back is measured from the day it was first due, not the day it was moved to, so its 400 is in no plan.
-  it.fails("from before the look-back to a day in the window is counted on that day", () => {
+  it("from before the look-back to a day in the window is counted on that day", () => {
     const p = run([RENT], day(2027, 1, 31), { actuals: putOff });
     expect(events(p).sort()).toEqual(list([day(2027, 1, 20), "rent", 400], [day(2027, 1, 5), "rent", 400]).sort());
   });
 
-  // BUG, the other end: February's rent said to come on 30 January is past the window by its own day, so it is never looked at.
-  it.fails("from after the end to a day in the window is counted on that day", () => {
+  it("from after the end to a day in the window is counted on that day", () => {
     const early = actuals([settled], { [incomeOccurrenceKey("rent", "2027-02-05")]: { date: "2027-01-30" } });
     const p = run([RENT], day(2027, 1, 31), { actuals: early });
     expect(events(p).sort()).toEqual(list([day(2027, 1, 5), "rent", 400], [day(2027, 1, 30), "rent", 400]).sort());

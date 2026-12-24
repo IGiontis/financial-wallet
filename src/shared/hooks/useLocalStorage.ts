@@ -1,5 +1,5 @@
 // src/hooks/useLocalStorage.ts
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 /**
  * Works exactly like useState, but persists the value to localStorage.
@@ -16,10 +16,14 @@ export function useLocalStorage<T>(key: string, initialValue: T) {
     }
   });
 
+  // The last value given, drawn or not: a second change in the same tap builds on the first.
+  const latest = useRef(storedValue);
+
   const setValue = (value: T | ((prev: T) => T)) => {
     try {
       // Allow functional updates just like useState
-      const valueToStore = value instanceof Function ? value(storedValue) : value;
+      const valueToStore = value instanceof Function ? value(latest.current) : value;
+      latest.current = valueToStore;
       setStoredValue(valueToStore);
       localStorage.setItem(key, JSON.stringify(valueToStore));
     } catch {

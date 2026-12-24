@@ -1,6 +1,7 @@
 import { oneOffDate, type BudgetLine, type OneOff } from "./plannerUtils";
 import type { OccurrenceOverride, ResolvedOccurrence } from "./plannerActuals";
-import { toISODay } from "../../shared/utils/dates";
+import { parseISODay, toISODay } from "../../shared/utils/dates";
+import { withoutUndefined } from "../../lib/listCache";
 import type { EntryDraft } from "./components/EntryEditor";
 
 // ─── What the planner keeps, and how it is read back ─────────────────────────
@@ -46,16 +47,28 @@ export function cleanOverrides(stored: unknown): Record<string, OccurrenceOverri
 }
 
 /**
+ * What was said about one time, with one more thing said: a moved day keeps a
+ * changed amount and the other way round. The day and amount of one that came
+ * are what arrived, not what is expected, so they are not carried over.
+ */
+export function sayAlso(said: OccurrenceOverride | undefined, patch: OccurrenceOverride): OccurrenceOverride {
+  if (!said || said.state === "received") return patch;
+  return withoutUndefined({ state: said.state === "waiting" ? said.state : undefined, date: said.date, amount: said.amount, ...patch });
+}
+
+/**
  * The overrides with one set or cleared — and words about occurrences long gone
  * dropped on the way, so the map never grows past the handful that can still
- * matter. Keys end in the occurrence's expected day (`…:YYYY-MM-DD`).
+ * matter. Keys end in the occurrence's expected day (`…:YYYY-MM-DD`); one moved
+ * to a later day still matters until that has gone too.
  */
 export function withOverride(previous: unknown, key: string, value: OccurrenceOverride | undefined, now: Date): Record<string, OccurrenceOverride> {
   const next: Record<string, OccurrenceOverride> = {};
   const cutoff = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 120);
   for (const [k, v] of Object.entries(cleanOverrides(previous))) {
     const day = new Date(`${k.slice(-10)}T00:00:00`);
-    if (Number.isNaN(day.getTime()) || day >= cutoff) next[k] = v;
+    const moved = parseISODay(v?.date ?? "");
+    if (Number.isNaN(day.getTime()) || day >= cutoff || (moved && moved >= cutoff)) next[k] = v;
   }
   if (value) next[key] = value;
   else delete next[key];

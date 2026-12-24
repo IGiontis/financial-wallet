@@ -48,8 +48,7 @@ describe("useLocalStorage", () => {
     expect(localStorage.getItem(KEY)).toBe("3");
   });
 
-  // Wrong: both changes start from the value on screen, so the first one is lost (`useState` keeps both).
-  it.fails("two changes in the same tap both count, as with useState", () => {
+  it("two changes in the same tap both count, as with useState", () => {
     const { result } = renderHook(() => useLocalStorage(KEY, 1));
     act(() => {
       result.current[1]((n) => n + 1);

@@ -1,5 +1,5 @@
-import { addDays, addMonths, addYears, differenceInCalendarDays, endOfMonth, getDaysInMonth, startOfDay, startOfMonth } from "date-fns";
-import { createResolver, lookbackStart, occurrenceKey, type Actuals, type PlannedOccurrence, type ResolvedOccurrence } from "./plannerActuals";
+import { addDays, addMonths, addYears, differenceInCalendarDays, differenceInCalendarMonths, endOfMonth, getDaysInMonth, startOfDay, startOfMonth } from "date-fns";
+import { createResolver, lookbackStart, movedInto, occurrenceKey, type Actuals, type PlannedOccurrence, type ResolvedOccurrence } from "./plannerActuals";
 import { planIncomes } from "./plannerIncomes";
 import { firestoreToDate, parseISODay } from "../../shared/utils/dates";
 import type { Income } from "../incomes/incomesUtils";
@@ -1076,17 +1076,31 @@ export function buildPlan({ bills, goals, lines = [], oneOffs = [], debts = [], 
       // Last month's too when checking: an instalment not yet paid is still due.
       // The month ceiling is only a guard — the window is at most ten years, so
       // `end` stops the walk long before it — in case a date ever fails to compare.
-      const owed = () => (enabled ? placed.length : dates.length);
-      for (let month = resolve ? -1 : 0; owed() < payoff.months && month <= MAX_HORIZON_MONTHS + 1; month++) {
+      //
+      // One moved into the window from outside it is counted too, so the walk
+      // starts and stops at the furthest of those; the ones it passes after
+      // the end hold their place in the schedule and add nothing.
+      const moved = actuals ? movedInto(actuals.overrides, "loan", debt.id, lookFrom, end) : [];
+      const isMoved = (date: Date) => moved.some((day) => day.getTime() === date.getTime());
+      const lastDay = moved.reduce((latest, day) => (day > latest ? day : latest), end);
+      const firstMonth = Math.min(resolve ? -1 : 0, moved.length > 0 ? differenceInCalendarMonths(moved[0], today) : 0);
+      let passed = 0;
+      const owed = () => (enabled ? placed.length : dates.length) + passed;
+      for (let month = firstMonth; owed() < payoff.months && month <= MAX_HORIZON_MONTHS + 1; month++) {
         const date = clampDay(today.getFullYear(), today.getMonth() + month, startDay);
-        if (date < lookFrom) continue;
-        if (date > end) break;
+        if (date < lookFrom && !isMoved(date)) continue;
+        if (date > lastDay) break;
+        if (date > end && !isMoved(date)) {
+          const said = actuals?.overrides[occurrenceKey("loan", debt.id, date)]?.state;
+          if (said !== "skipped" && said !== "received") passed++;
+          continue;
+        }
         dates.push(date);
         // Each one for what the loan's own schedule says that payment is: the
         // instalment, and a smaller last one for whatever is left. Charging a
         // full instalment for the last as well put up to one instalment more in
         // the plan than the balance and the interest to come add up to.
-        const amount = -(payoff.schedule[placed.length]?.payment ?? instalment);
+        const amount = -(payoff.schedule[placed.length + passed]?.payment ?? instalment);
         // One at a time rather than as a batch: whether this instalment is still
         // to pay — or has already come off the balance — decides whether the
         // walk needs another month. Switched off, nothing is checked against the
@@ -1094,16 +1108,18 @@ export function buildPlan({ bills, goals, lines = [], oneOffs = [], debts = [], 
         if (enabled) placed.push(...settle([{ key: occurrenceKey("loan", debt.id, date), source: "loan", refId: debt.id, label, amount, date }]));
       }
 
+      // One moved past the end is still owed, and not in this window.
+      const inside = placed.filter((p) => p.date <= end);
       rows.push({
         id: debt.id,
         source: "debt",
         label: debt.person,
-        total: enabled ? negate(placed.reduce((sum, p) => sum - p.amount, 0)) : 0,
-        occurrences: enabled ? placed.length : dates.length,
+        total: enabled ? negate(inside.reduce((sum, p) => sum - p.amount, 0)) : 0,
+        occurrences: enabled ? inside.length : dates.length,
         perMonth: -instalment,
         enabled,
       });
-      for (const p of placed) events.push({ kind: "goal", label, amount: p.amount, date: p.date, debtId: debt.id, occurrenceKey: p.key, late: p.late, expected: p.expected });
+      for (const p of inside) events.push({ kind: "goal", label, amount: p.amount, date: p.date, debtId: debt.id, occurrenceKey: p.key, late: p.late, expected: p.expected });
       continue;
     }
 
@@ -1148,12 +1164,14 @@ export function buildPlan({ bills, goals, lines = [], oneOffs = [], debts = [], 
     // One date or many: a repeat is the same entry landing on every date its
     // cadence reaches inside the window, so the row totals what the window
     // actually holds rather than one payment of it.
-    const dates = oneOffDates(oneOff, lookFrom, end);
+    // With them, any moved into it from outside — if the entry still has that date.
+    const moved = actuals ? movedInto(actuals.overrides, "oneoff", oneOff.id, lookFrom, end).filter((day) => oneOffDates(oneOff, day, day).length > 0) : [];
+    const dates = [...oneOffDates(oneOff, lookFrom, end), ...moved];
     if (!dates.length) continue;
 
     const enabled = isOn(oneOff.id);
     const amount = round2(oneOff.amount);
-    const placed = enabled ? settle(dates.map((date) => ({ key: occurrenceKey("oneoff", oneOff.id, date), source: "oneoff" as const, refId: oneOff.id, label: oneOff.label, amount, date }))) : [];
+    const placed = enabled ? settle(dates.map((date) => ({ key: occurrenceKey("oneoff", oneOff.id, date), source: "oneoff" as const, refId: oneOff.id, label: oneOff.label, amount, date }))).filter((p) => p.date <= end) : [];
 
     rows.push({ id: oneOff.id, source: "oneoff", label: oneOff.label, total: enabled ? round2(placed.reduce((sum, p) => sum + p.amount, 0)) : 0, occurrences: enabled ? placed.length : dates.length, kind: "income", enabled });
     for (const p of placed) events.push({ kind: "income", label: oneOff.label, amount: p.amount, date: p.date, oneOffId: oneOff.id, occurrenceKey: p.key, late: p.late, expected: p.expected });
