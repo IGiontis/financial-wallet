@@ -207,7 +207,7 @@ export default function ClearBillModal({ bill, onClose, onConfirm }: ClearBillMo
                 <div className="invalid-feedback">{t("validation.amountPositive")}</div>
               </MoneyInput>
               <div className="form-text">{t("bills.clear.estimateHint", { amount: format(estimate), count: chosen.length })}</div>
-              <SpendNote check={spend} />
+              <SpendNote check={spend} onLeave={onClose} />
             </FormGroup>
           )}
 

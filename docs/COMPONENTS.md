@@ -166,7 +166,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   goal; `facts` / `fuel` (`Fact[]`) = the boxes; `notes`; `foot`. Never a box for what the top says. Used by the details
   (`TransactionsViewModal`) and, through `TransactionReview`, by both wizards' review step.
 - `src/shared/hooks/useArrivedId.ts` — `const [id, done] = useArrivedId("bill")`: the record a link asked this page to open
-  (`<Link to="/bills" state={{ bill: id }}>`), once. Bills (`bill`), Goals and Investments (`goal`) read it.
+  (`<Link to="/bills" state={{ bill: id }}>`), once. Bills (`bill`), Goals and Investments (`goal`), Accounts (`account`) read it.
 - `src/features/transactions/components/css/TransactionWizard.module.css` — the transaction wizard's
   page/step/type-card/saved-panel classes; shared by `MarkPaidModal`, `ContributionWizard`, `GoalDeleteModal`;
   the page and saved-panel classes are used by `ClosingWizard asPage` alone.
@@ -194,9 +194,9 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   has changed" beside a disabled Save (`common.nothingChanged`). Inline row editors put it under the row (`d-block`).
 - `src/features/accounts/AccountPicker.tsx` — the "which card / cash" step (required, nothing preselected).
 - `src/features/accounts/useSpendCheck.ts` + `SpendNote.tsx` — «can the account give it?» under every amount that takes money out
-  (rule 22): `useSpendCheck(accountId, amountInBase, { day, replaces })` → `blocked` for Next/Save, `<SpendNote check>` for the words.
-- `src/features/accounts/BalanceFix.tsx` — «Ενημέρωση υπολοίπου» beside a refusal (`SpendNote` draws it; the goal wizard passes its own
-  `fix`): a step over the dialog it sits in, or a dialog of its own on a page. The figures: `fixOutcome`, `fixedReading` (accountsUtils).
+  (rule 22): `useSpendCheck(accountId, amountInBase, { day, replaces })` → `blocked` for Next/Save, `<SpendNote check onLeave>` for the words (`onLeave` closes the dialog).
+- `src/features/accounts/SpendRefusal.tsx` — the red box of a refused amount: its words (children), «Πήγαινε στην κάρτα ›» and the question before
+  it leaves (`SpendNote` draws it; the goal wizard passes its own `way`). Opens `/accounts` with the update on that account (`useArrivedId`).
 - `src/features/accounts/ReviewCard.tsx` — the chosen card on the review step, optional before → after `delta`.
   On the transaction wizards it goes in `TransactionReviewBody`'s `lead` slot (under the subtitle, before the
   amount): the review lists the card before the amount, as the steps ask them (WHERE before HOW MUCH).

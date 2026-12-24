@@ -234,9 +234,8 @@ both sides of the save:
 - **Already explicit, unchanged**: `editDebt` / `editCoveredDebt` take off every optional loan field the form leaves
   empty (`debtEdit`); `updateDebtPayment` (`accountId: null`, empty note); `saveClosing` (notes, card, link);
   transfers and debt cash are written whole (`set`), so a cleared field is simply not in the new document.
-- **A balance updated from inside a form** (`BalanceFix`): one new reading in `balance-check-ins` — the account at what the bank shows
-  (plus the payment, when it has left and will still be taken off on save), the others at their expected amounts, one never read left
-  out; stamped up to 2′ back so the payment's server stamp falls after it. One write.
+- **A balance updated because a form refused** (`SpendRefusal` → `/accounts`): an ordinary check-in, typed by the reader. A payment of
+  today is written after it and taken off it, so `CheckInModal` (`leaves`) says to add one that has already left the bank.
 - **Workspace values** (accounts, planner lines, incomes, businesses, check-ins …) are written whole per key
   (`saveWorkspaceValue`): a field left off an entry is gone from the server too. Nested `undefined` is stripped
   (`withoutUndefinedDeep`) — Firestore would refuse the whole write for it — and a value of `undefined` deletes the key.

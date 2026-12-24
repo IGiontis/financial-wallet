@@ -353,7 +353,7 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
                         <FiX size={14} />
                       </ActionButton>
                     </div>
-                    <SpendNote check={spend} />
+                    <SpendNote check={spend} onLeave={onClose} />
                     <UnchangedHint show={paymentUnchanged} />
                   </div>
                 );

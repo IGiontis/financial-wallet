@@ -719,7 +719,7 @@ export default function AddDebtModal({
                 <MoneyInput id="debt-amount" required min={0} currency={baseCurrency} value={amount} onChange={setAmount} invalid={touched && !amountOk}>
                   <FormFeedback>{t("debts.wizard.amountNeeded")}</FormFeedback>
                 </MoneyInput>
-                <SpendNote check={spend} />
+                <SpendNote check={spend} onLeave={onClose} />
               </FormGroup>
 
             </>

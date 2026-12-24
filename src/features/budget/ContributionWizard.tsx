@@ -17,8 +17,8 @@ import { categoryLabel } from "../../shared/utils/categories";
 import AccountPicker from "../accounts/AccountPicker";
 import { useMoneyAccounts } from "../accounts/useMoneyAccounts";
 import { isAfterReading } from "../../shared/utils/balance";
-import { chosenAccount, expectedByAccount, freeByAccount, mainAccount, type BalanceFix as Fix } from "../accounts/accountsUtils";
-import { BalanceFix } from "../accounts/BalanceFix";
+import { chosenAccount, expectedByAccount, freeByAccount, mainAccount, type BalanceWay } from "../accounts/accountsUtils";
+import { SpendRefusal } from "../accounts/SpendRefusal";
 import { WizardSteps } from "../transactions/components/WizardSteps";
 import { goalHolding } from "./goalHolding";
 import { useCoveredFunding } from "./useCoveredFunding";
@@ -184,13 +184,12 @@ export default function ContributionWizard({
   const checksFree = deposit && (!isGoal || mode === "kept" || mode === "given") && !alreadyCounted;
   const cardFree = checksFree && pickedAccount ? freeMoney[pickedAccount] : undefined;
   const overFree = !!cardFree && totalInBase > cardFree.free + 0.005;
-  // Handed over, it leaves the card and must not touch the goals' money; kept, it stays there but must fit beside it.
-  const balanceFix: Fix | undefined =
-    overFree && cardFree
-      ? leavesCard
-        ? { accountId: pickedAccount, leaves: totalInBase, weighed: !when || isAfterReading({ date: when } as Transaction, new Date()), floor: cardFree.held }
-        : { accountId: pickedAccount, leaves: 0, weighed: false, floor: round2(cardFree.held + totalInBase) }
-      : undefined;
+  const way: BalanceWay = {
+    accountId: pickedAccount,
+    cash: accounts.find((a) => a.id === pickedAccount)?.kind === "cash",
+    // Kept on the card, nothing leaves it.
+    leaves: leavesCard && (!when || isAfterReading({ date: when } as Transaction, new Date())) ? round2(totalInBase) : 0,
+  };
   const freeMessage = (id: string) => {
     const known = freeMoney[id];
     const name = accounts.find((a) => a.id === id)?.name ?? "";
@@ -479,15 +478,14 @@ export default function ContributionWizard({
                 </MoneyInput>
                 {/* More than the chosen card has free: said as it is typed. */}
                 {overFree && cardFree && (
-                  <div className="invalid-feedback d-block" role="alert">
+                  <SpendRefusal way={way} onLeave={onClose} className="mb-2">
                     {t(cardFree.held > 0.005 ? "goalWizard.tooLittleFreeHeld" : "goalWizard.tooLittleFree", {
                       name: accounts.find((a) => a.id === pickedAccount)?.name ?? "",
                       free: format(Math.max(cardFree.free, 0)),
                       held: format(cardFree.held),
                     })}
-                  </div>
+                  </SpendRefusal>
                 )}
-                {balanceFix && <BalanceFix fix={balanceFix} className="mb-2" />}
                 {capped && !full && <FormText style={{ fontSize: "var(--fs-caption)" }}>{t("investments.maxDepositHint", { amount: format(remaining) })}</FormText>}
                 {/* What the chosen card can give (chosen on the step before); without one, what each can. */}
                 {checksFree && !overFree && pickedAccount && cardFree && (

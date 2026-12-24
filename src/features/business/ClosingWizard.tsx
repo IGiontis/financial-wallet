@@ -456,7 +456,7 @@ export default function ClosingWizard({
                 <span>{t(Math.round(figures.profit * 100) < 0 ? "business.loss" : "business.profit")}</span>
                 <span className={`${styles.total} ${profitTone(figures.profit, styles)}`}>{signed(figures.profit, format)}</span>
               </div>
-              <SpendNote check={spend} className="mt-2" />
+              <SpendNote check={spend} onLeave={asPage ? undefined : onClose} />
             </>
           )}
 

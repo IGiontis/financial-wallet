@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import i18n from "../../i18n";
 import MarkPaidModal from "../bills/MarkPaidModal";
 import RepaymentWizard from "../debts/RepaymentWizard";
@@ -105,54 +106,42 @@ describe("paying a debt back", () => {
   });
 });
 
-describe("«Update balance», without leaving the payment", () => {
-  const openStep = async () => {
-    render(wizard("owed_by_me"));
+describe("«Go to the card»", () => {
+  const onClose = vi.fn();
+  const refused = async () => {
+    onClose.mockClear();
+    const router = createMemoryRouter(
+      [
+        { path: "/debts", element: <RepaymentWizard debt={debt("owed_by_me")} suggested={5905.23} formatCurrency={(n) => `€${n.toFixed(2)}`} onClose={onClose} /> },
+        { path: "/accounts", element: <p>the accounts</p> },
+      ],
+      { initialEntries: ["/debts"] },
+    );
+    render(<RouterProvider router={router} />);
     await userEvent.click(screen.getByRole("radio", { name: /^Yes,/ }));
     await toAmount();
-    await userEvent.click(screen.getByRole("button", { name: "Update balance" }));
-    return within(screen.getByRole("group", { name: "Update balance" }));
+    await userEvent.click(screen.getByRole("button", { name: "Go to the card" }));
+    return router;
   };
-  const shows = (step: ReturnType<typeof within>, figure: string) => userEvent.type(step.getByLabelText(/^What does the bank show now/), figure);
 
-  it("already left: what the bank shows is what stays, and the payment goes on with everything typed", async () => {
-    const step = await openStep();
-    expect(step.getByText("Balance · Eurobank")).toBeInTheDocument();
-    await shows(step, "120");
-    expect(step.getByText("Will be left").parentElement).toHaveTextContent("€120.00");
-    await userEvent.click(step.getByRole("button", { name: "Update" }));
-
-    expect(screen.queryByRole("group", { name: "Update balance" })).toBeNull();
-    // 120 + the 5,905.23 about to be taken off.
-    expect(card.holds).toBe(6025.23);
+  it("asks first: «Stay» keeps the form and what was typed", async () => {
+    const router = await refused();
+    expect(screen.getByRole("group", { name: /what you typed will not be kept/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Stay" })).toHaveFocus();
+    await userEvent.click(screen.getByRole("button", { name: "Stay" }));
+    expect(screen.queryByText(/what you typed will not be kept/)).toBeNull();
+    expect(router.state.location.pathname).toBe("/debts");
+    expect(onClose).not.toHaveBeenCalled();
     expect(amount()).toHaveValue("5905.23");
+  });
+
+  it("«To the card» closes the form and opens the accounts on that card, with nothing in the address", async () => {
+    const router = await refused();
+    await userEvent.click(screen.getByRole("link", { name: "To the card" }));
+    expect(screen.getByText("the accounts")).toBeInTheDocument();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(router.state.location).toMatchObject({ pathname: "/accounts", search: "", state: { account: "eb", leaves: "5905.23" } });
     expect(repay).not.toHaveBeenCalled();
-    await next();
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(repay).toHaveBeenCalledWith(expect.objectContaining({ amount: 5905.23, accountId: "eb" }));
-  });
-
-  it("not left yet, and the bank has less than it: refused there too, nothing written", async () => {
-    const step = await openStep();
-    await userEvent.click(step.getByRole("radio", { name: "No" }));
-    await shows(step, "5900");
-    expect(step.getByRole("alert")).toHaveTextContent("€5.23");
-    await userEvent.click(step.getByRole("button", { name: "Update" }));
-    expect(card.holds).toBe(5832.98);
-  });
-
-  it("an empty field says what it needs; Back and Escape return to the payment, not out of it", async () => {
-    const step = await openStep();
-    await userEvent.click(step.getByRole("button", { name: "Update" }));
-    expect(step.getByText("Type the amount you see now.")).toBeInTheDocument();
-    await userEvent.click(step.getByRole("button", { name: /Back/ }));
-    expect(screen.queryByRole("group", { name: "Update balance" })).toBeNull();
-
-    await userEvent.click(screen.getByRole("button", { name: "Update balance" }));
-    await userEvent.keyboard("{Escape}");
-    expect(screen.queryByRole("group", { name: "Update balance" })).toBeNull();
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(amount()).toHaveValue("5905.23");
   });
 });
 
@@ -219,12 +208,14 @@ describe("correcting money that already left", () => {
     expect(onEditPayment).toHaveBeenCalledWith(payment, expect.objectContaining({ amount: 300 }));
   });
 
-  it("a transfer's correction points at the balance page instead: updating one side would freeze the other", async () => {
+  it("a transfer's correction past what the card has is refused, with the same way to the card", async () => {
     render(<TransferWizard initial={{ id: "T0", from: "eb", to: "rev", amount: 200, date: PAID, createdAt: PAID }} onClose={() => {}} />);
     await userEvent.click(screen.getByRole("button", { name: /^3/ }));
     await typeAmount("301");
-    expect(screen.getByText(/update the card's balance first/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Update balance" })).toBeNull();
+    expect(screen.getByRole("alert")).toHaveTextContent("The card shows €300.00 — €1.00 short.");
+    // 301 is a figure: the field does not ask for one.
+    expect(screen.queryByText(i18n.t("transactions.transfer.amountNeeded"))).toBeNull();
+    expect(screen.getByRole("button", { name: "Go to the card" })).toBeInTheDocument();
   });
 
   it("a transfer: a new note on 200 is not refused because only 100 is left", async () => {

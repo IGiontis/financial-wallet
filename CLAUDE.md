@@ -38,6 +38,10 @@ exploring the tree; open code to confirm a detail, not to discover what exists.
   (eslint warns on the 8 old ones) — a needed one says why in a comment.
 - Names: components `PascalCase.tsx`, hooks `useX.ts`, helpers `xUtils.ts`; a CSS module goes
   in its feature's `css/` folder, shared ones in `src/shared/css/`.
+- **Write it once** (owner, 2026-12-25): before writing a helper, hook, component, style, text or rule, search for the one that
+  does it and use it. What a second place needs moves to its common home — `src/shared/`, or the feature's own utils when only
+  that feature needs it — and both take it from there. Two figures that only look alike stay apart. Docs too: a fact
+  lives in one file, the others point at it. `src/test/writtenOnce.test.ts` refuses a copied function; its list only gets shorter.
 - Never touched: `.env` (secrets), the Firebase security rules (they live in the console, not
   the repo), and git — commit and push are the owner's.
 

@@ -418,47 +418,12 @@ export function spendCheck(
   return { kind: "refuse", on: account.kind === "cash" ? "cash" : "bank", holds, short: round2(amount - holds) };
 }
 
-/**
- * What a refused form needs to bring its account's balance up to date in place
- * (`BalanceFix`).
- */
-export interface BalanceFix {
+/** The way from a refused amount to its account's balance (`SpendRefusal`). */
+export interface BalanceWay {
   accountId: string;
-  /** What saving the form will take from the account; 0 when the money stays in it (set aside for a goal). */
+  cash: boolean;
+  /** What saving the form will take off a balance read NOW — 0 when that reading holds it already, or nothing leaves. */
   leaves: number;
-  /** Whether that will move the balance after a reading taken now, or be part of it (an earlier day). */
-  weighed: boolean;
-  /** The least the account may be left with: 0, below it for a card that can, above it for goal money. */
-  floor: number;
-}
-
-/**
- * The reading to write when the bank shows `shows`, and what is left at the end.
- *
- * A payment that will still be taken off the balance once it is saved must be
- * IN the figure read — else, already gone from the bank, it would leave twice.
- */
-export function fixOutcome(fix: BalanceFix, shows: number, alreadyLeft: boolean): { after: number; reading: number; short: number } {
-  const after = round2(alreadyLeft ? shows : shows - fix.leaves);
-  const short = round2(fix.floor - after);
-  return { after, reading: round2(fix.weighed ? after + fix.leaves : after), short: short > 0.005 ? short : 0 };
-}
-
-/** How far the phone's clock may run ahead of the server's stamp on the payment saved right after. */
-const CLOCK_SLACK = 2 * 60_000;
-
-/**
- * A reading of one account, the others at what they are expected to hold — so
- * only this one can show a difference. An account no reading has read stays unread.
- */
-export function fixedReading(accounts: MoneyAccount[], latest: CheckInReading, transactions: Transaction[], accountId: string, amount: number, now: Date): Omit<BalanceCheckIn, "id"> {
-  const expected = expectedByAccount(accounts, latest, transactions);
-  const amounts = Object.fromEntries(Object.entries(expected).filter(([id]) => id in latest.checkIn.amounts));
-  // A little in the past, but never before anything the figures above already hold.
-  const stamps = transactions.map((tx) => (tx.createdAt ? firestoreToDate(tx.createdAt).getTime() : NaN)).filter((ms) => ms <= now.getTime());
-  const newest = stamps.reduce((max, ms) => Math.max(max, ms), latest.at.getTime());
-  const at = Math.min(now.getTime(), Math.max(now.getTime() - CLOCK_SLACK, newest + 1, startOfDay(now).getTime()));
-  return { at: new Date(at).toISOString(), amounts: { ...amounts, [accountId]: amount } };
 }
 
 export interface FreeMoney {

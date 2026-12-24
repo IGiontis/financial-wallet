@@ -1,0 +1,137 @@
+import { describe, it, expect, vi, beforeAll } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import i18n from "../../i18n";
+import { BillYearGrid } from "./BillYearGrid";
+import { computeBillStatus } from "./billsUtils";
+import type { Bill, BillPayment } from "../../shared/types/IndexTypes";
+
+// «Pay by month»: a square for every month the bill covers — what state it is
+// in, what it costs, and where a press on it leads.
+
+const euro = (n: number) => `€${n.toFixed(2)}`;
+const bill = (over: Partial<Bill>): Bill => ({ id: "b", userId: "u", name: "Bill", amount: 10, categoryId: "c", frequency: "monthly", isActive: true, anchorDate: over.createdAt, createdAt: new Date(2026, 5, 1), updatedAt: new Date(2026, 5, 1), ...over }) as Bill;
+const paid = (periodKey: string, amount: number, paidDate: Date, installmentIndex?: number): BillPayment => ({ id: `${periodKey}#${installmentIndex ?? 0}`, userId: "u", billId: "b", periodKey, amount, paidDate, createdAt: paidDate, ...(installmentIndex !== undefined ? { installmentIndex } : {}) }) as BillPayment;
+
+function open(b: Bill, payments: BillPayment[], now: Date) {
+  const said = { onPay: vi.fn(), onOpenPayment: vi.fn() };
+  render(<BillYearGrid bill={computeBillStatus(b, payments, now)} now={now} formatCurrency={euro} {...said} />);
+  return said;
+}
+const month = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name} — `) });
+
+beforeAll(async () => {
+  await i18n.changeLanguage("en");
+});
+
+describe("a bill paid every month", () => {
+  // 13.99 on the 10th, since June; June paid late and dearer, July on the day; August and September never.
+  const NOW = new Date(2026, 9, 5, 10);
+  const netflix = bill({ amount: 13.99, dueDay: 10, pause: { from: "2026-12", to: "2026-12" } });
+  const JUNE = paid("2026-06", 14.5, new Date(2026, 5, 12));
+  const PAID = [paid("2026-07", 13.99, new Date(2026, 6, 10)), JUNE];
+
+  it("says each month's state and figure — a paid one at what was paid, on the day it was", () => {
+    open(netflix, PAID, NOW);
+    expect(month("Jun 2026")).toHaveAccessibleName("Jun 2026 — paid — €14.50");
+    expect(month("Jun 2026")).toHaveAttribute("title", "Jun 2026 · 12 Jun 2026 · €14.50");
+    expect(month("Aug 2026")).toHaveAccessibleName("Aug 2026 — overdue — €13.99");
+    expect(month("Aug 2026")).toHaveAttribute("title", "Aug 2026 · 10 Aug 2026 · €13.99");
+    expect(month("Oct 2026")).toHaveAccessibleName("Oct 2026 — due now — €13.99");
+    expect(month("Nov 2026")).toHaveAccessibleName("Nov 2026 — not yet due — €13.99");
+    // Off: nothing is charged.
+    expect(month("Dec 2026")).toHaveAccessibleName("Dec 2026 — paused — €0.00");
+  });
+
+  it("the months before the bill are there to see, not to press", () => {
+    open(netflix, PAID, NOW);
+    expect(screen.queryByRole("button", { name: /^May 2026/ })).not.toBeInTheDocument();
+    // June to December 2026, and the whole of 2027.
+    expect(screen.getAllByRole("button", { name: / — / })).toHaveLength(7 + 12);
+    for (const year of ["2024", "2025", "2026", "2027"]) expect(screen.getByText(year)).toBeInTheDocument();
+  });
+
+  it("an unpaid month opens the payment of that month, a paid one the payment made", async () => {
+    const { onPay, onOpenPayment } = open(netflix, PAID, NOW);
+    await userEvent.click(month("Aug 2026"));
+    expect(onPay).toHaveBeenCalledTimes(1);
+    expect(onPay.mock.calls[0][0]).toMatchObject({ periodKey: "2026-08", year: 2026, month: 7 });
+    expect(onOpenPayment).not.toHaveBeenCalled();
+
+    await userEvent.click(month("Jun 2026"));
+    expect(onOpenPayment).toHaveBeenCalledTimes(1);
+    expect(onOpenPayment.mock.calls[0][0].payment).toEqual(JUNE);
+    expect(onPay).toHaveBeenCalledTimes(1);
+  });
+
+  it("the key says what each colour is", async () => {
+    open(netflix, PAID, NOW);
+    await userEvent.click(screen.getByRole("button", { name: "What the colours mean" }));
+    const key = within(screen.getByRole("dialog"));
+    expect(key.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["due now", "overdue", "paid", "not yet due", "paused"]);
+    expect(key.getByText("a bold square is the month it is paid in")).toBeInTheDocument();
+  });
+});
+
+describe("a bill paid once a year", () => {
+  it("every month the payment bought is paid, and any of them opens it", async () => {
+    const PAYMENT = paid("2025", 80, new Date(2025, 9, 5));
+    const { onOpenPayment } = open(bill({ amount: 90, frequency: "yearly", dueMonth: 9, dueDay: 5, createdAt: new Date(2025, 0, 1) }), [PAYMENT], new Date(2026, 8, 1));
+    // October 2025 to September 2026.
+    expect(screen.getAllByRole("button", { name: / — paid — €80\.00$/ })).toHaveLength(12);
+    expect(month("Oct 2026")).toHaveAccessibleName("Oct 2026 — not yet due — €90.00");
+    await userEvent.click(month("Mar 2026"));
+    expect(onOpenPayment.mock.calls[0][0].payment).toEqual(PAYMENT);
+  });
+});
+
+it("a weekly bill has no months to show", () => {
+  open(bill({ frequency: "weekly", dueDay: 1 }), [], new Date(2026, 9, 5));
+  expect(screen.queryByText("Pay by month")).not.toBeInTheDocument();
+});
+
+describe("a year paid in three", () => {
+  // 360 in October, November and December; the first two paid, October's 10 over.
+  const NOW = new Date(2026, 10, 15);
+  const gym = bill({ amount: 360, frequency: "yearly", dueMonth: 9, dueDay: 5, installmentCount: 3, createdAt: new Date(2026, 0, 1) });
+  const OCT = paid("2026", 130, new Date(2026, 9, 7), 0);
+  const NOV = paid("2026", 120, new Date(2026, 10, 4), 1);
+
+  it("numbers the months money changes hands in, each its own share", () => {
+    open(gym, [NOV, OCT], NOW);
+    expect(month("Nov 2026")).toHaveAccessibleName(/instalment 2 of 3 — .* — €120\.00$/);
+    expect(month("Dec 2026")).toHaveAccessibleName(/instalment 3 of 3 — .* — €120\.00$/);
+    expect(month("Dec 2026")).toHaveTextContent("3/3");
+    expect(month("Jan 2027")).not.toHaveAccessibleName(/instalment \d/);
+  });
+
+  it("the part still owed goes to be paid, the paid ones do not", async () => {
+    const { onPay, onOpenPayment } = open(gym, [NOV, OCT], NOW);
+    await userEvent.click(month("Dec 2026"));
+    expect(onPay.mock.calls[0][0].installment).toMatchObject({ index: 2, amount: 120, paid: false });
+    await userEvent.click(month("Oct 2026"));
+    expect(onOpenPayment).toHaveBeenCalledTimes(1);
+    expect(onPay).toHaveBeenCalledTimes(1);
+  });
+
+  // `billCoverage` keeps ONE payment per period (`paidByKey`), so both squares hand back the same one.
+  it.fails("each paid part opens its own payment", async () => {
+    const { onOpenPayment } = open(gym, [NOV, OCT], NOW);
+    await userEvent.click(month("Oct 2026"));
+    await userEvent.click(month("Nov 2026"));
+    expect(onOpenPayment.mock.calls.map(([cell]) => cell.payment.id)).toEqual([OCT.id, NOV.id]);
+  });
+
+  // The square shows the share asked (360 ÷ 3), though 130 was paid; every other paid square shows what was paid.
+  it.fails("a paid part says what was paid for it", () => {
+    open(gym, [NOV, OCT], NOW);
+    expect(month("Oct 2026")).toHaveAccessibleName(/€130\.00$/);
+  });
+
+  // The words are the whole year's («covered, instalments left») on paid and unpaid parts alike; only the colour differs.
+  it.fails("a paid part and one still owed are not said the same way", () => {
+    open(gym, [NOV, OCT], NOW);
+    const said = (name: string) => month(name).getAttribute("aria-label")!.split(" — ")[2];
+    expect(said("Nov 2026")).not.toBe(said("Dec 2026"));
+  });
+});

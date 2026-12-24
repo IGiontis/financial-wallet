@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
 import type { Transaction } from "../../shared/types/IndexTypes";
-import { expectedByAccount, type CheckInReading, type MoneyAccount } from "./accountsUtils";
+import { expectedByAccount, readCheckIns, type CheckInReading, type MoneyAccount } from "./accountsUtils";
 import { useSpendCheck, type ReplacedRecord } from "./useSpendCheck";
 
 // What a correction asks of an account: only what its balance will really lose.
@@ -62,26 +62,33 @@ describe("a new payment", () => {
   });
 });
 
-describe("what the balance step is told", () => {
-  // «Now» is long past these days, so only a record without a day of its own moves the balance after a reading taken now.
-  it("a new payment takes the whole amount, a correction only the difference", () => {
-    expect(check("eb", 400, 13).fix).toEqual({ accountId: "eb", leaves: 400, weighed: false, floor: 0 });
-    expect(check("eb", 350, 13, old(13, "eb")).fix).toMatchObject({ leaves: 150 });
-    expect(check("eb", 300, 13).fix).toBeUndefined();
+describe("what the page of the card is told", () => {
+  // «Now» is long past these days: a reading taken now holds them already.
+  it("a payment of a day gone by takes nothing off a reading of now, a new one or a correction", () => {
+    expect(check("eb", 400, 13).way).toEqual({ accountId: "eb", cash: false, leaves: 0 });
+    expect(check("eb", 501, 13, old(13, "eb")).way).toEqual({ accountId: "eb", cash: false, leaves: 0 });
+    expect(check("eb", 300, 13).way).toBeUndefined();
   });
 
-  it("a payment of today moves the balance after the reading", () => {
+  it("a payment of today will be taken off it", () => {
     records.list = [];
-    expect(renderHook(() => useSpendCheck("eb", 400, { day: new Date() })).result.current.fix).toMatchObject({ weighed: true });
+    expect(renderHook(() => useSpendCheck("eb", 400, { day: new Date() })).result.current.way).toMatchObject({ leaves: 400 });
   });
 
-  it("a correction moved from another account is not offered it: that one would never get its money back", () => {
-    expect(check("rev", 51, 13, old(13, "eb"))).toMatchObject({ blocked: true, fix: undefined });
-  });
-
-  it("an edit that corrects the readings itself is offered it, moved or not", () => {
+  it("an edit that corrects the readings itself takes its difference off any of them", () => {
     records.list = [];
-    expect(renderHook(() => useSpendCheck("eb", 600, { already: 100 })).result.current.fix).toEqual({ accountId: "eb", leaves: 500, weighed: true, floor: 0 });
-    expect(renderHook(() => useSpendCheck("eb", 600, { already: 0 })).result.current.fix).toMatchObject({ leaves: 600, weighed: true });
+    expect(renderHook(() => useSpendCheck("eb", 600, { already: 100 })).result.current.way).toMatchObject({ accountId: "eb", leaves: 500 });
+    expect(renderHook(() => useSpendCheck("eb", 600, { already: 0 })).result.current.way).toMatchObject({ leaves: 600 });
+  });
+
+  it("read with it added, the payment written after leaves what the bank shows", () => {
+    records.list = [];
+    const today = new Date();
+    const { leaves } = renderHook(() => useSpendCheck("eb", 400, { day: today })).result.current.way!;
+    // The bank shows 25 with the 400 gone: 425 is typed, and 425 − 400 = 25.
+    const accounts: MoneyAccount[] = [{ id: "eb", name: "Eurobank", kind: "bank", main: true }];
+    const checkIn = { id: "n", at: today.toISOString(), amounts: { eb: 25 + leaves } };
+    const written = { id: "p", userId: "u", type: "expense", amount: 400, accountId: "eb", date: today, createdAt: new Date(today.getTime() + 30_000) } as unknown as Transaction;
+    expect(expectedByAccount(accounts, readCheckIns([checkIn], accounts, [written]).at(-1), [written])).toEqual({ eb: 25 });
   });
 });

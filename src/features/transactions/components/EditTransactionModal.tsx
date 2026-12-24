@@ -421,7 +421,7 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
                   {/* The card must carry the CHANGE, not the whole amount over
                       again: what this record already takes from it is given
                       back first (rule 22, `already`). */}
-                  <SpendNote check={spend} />
+                  <SpendNote check={spend} onLeave={handleClose} />
                 </FormGroup>
               </Col>
               <Col xs={6}>

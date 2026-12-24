@@ -21,6 +21,18 @@ describe("useArrivedId", () => {
     expect(screen.getByRole("button")).toHaveTextContent("nothing");
   });
 
+  it("asked again with the page already open, it opens again", async () => {
+    const router = createMemoryRouter([{ path: "/bills", element: <Page /> }], { initialEntries: [{ pathname: "/bills", state: null }] });
+    render(<RouterProvider router={router} />);
+    for (const time of [1, 2]) {
+      await act(() => router.navigate("/bills", { state: { bill: "b1" } }));
+      expect(screen.getByRole("button"), `time ${time}`).toHaveTextContent("b1");
+      await waitFor(() => expect(router.state.location.state).toBeNull());
+      act(() => screen.getByRole("button").click());
+      expect(screen.getByRole("button")).toHaveTextContent("nothing");
+    }
+  });
+
   it("lets go when the page is done with it", async () => {
     const router = createMemoryRouter([{ path: "/bills", element: <Page /> }], { initialEntries: [{ pathname: "/bills", state: { bill: "b1" } }] });
     render(<RouterProvider router={router} />);

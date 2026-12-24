@@ -3,7 +3,7 @@ import type { Transaction } from "../../shared/types/IndexTypes";
 import { isAfterReading } from "../../shared/utils/balance";
 import { firestoreToDate } from "../../shared/utils/dates";
 import { useMoneyAccounts } from "./useMoneyAccounts";
-import { mainAccount, spendCheck, type BalanceFix, type SpendVerdict } from "./accountsUtils";
+import { mainAccount, spendCheck, type BalanceWay, type SpendVerdict } from "./accountsUtils";
 
 /** The record a correction replaces: what it took, from where, and when. */
 export interface ReplacedRecord {
@@ -47,7 +47,7 @@ export function useSpendCheck(
     /** For a correction that moves the readings too (`adjustCheckInsForEdit`): what the record takes from this account now. */
     already?: number;
   } = {},
-): SpendVerdict & { blocked: boolean; /** Refused, and the balance can be brought up to date from here (`SpendNote`). */ fix?: BalanceFix } {
+): SpendVerdict & { blocked: boolean; /** Refused: where its balance is updated (`SpendNote`). */ way?: BalanceWay } {
   const { accounts, latest, transactions } = useMoneyAccounts();
   // By value: a form makes these anew on every render.
   const dayAt = day?.getTime();
@@ -65,18 +65,9 @@ export function useSpendCheck(
     const when = dayAt === undefined ? undefined : { ...written, date: new Date(dayAt) };
     const verdict = spendCheck(accounts, latest, transactions, accountId, amount, givenBack, when);
     if (verdict.kind !== "refuse" || !accountId) return { ...verdict, blocked: false };
-    // A record moved from another account: a reading taken now would freeze that one without its money back.
-    // An `already` correction moves the readings itself, so it can.
-    const movesReadings = already !== undefined;
-    const elsewhere = !movesReadings && oldDay !== undefined && placeOf(oldAccount) !== accountId;
-    const fix: BalanceFix | undefined = elsewhere
-      ? undefined
-      : {
-          accountId,
-          leaves: Math.round((amount - givenBack) * 100) / 100,
-          weighed: movesReadings || !when || isAfterReading(when as Transaction, new Date()),
-          floor: verdict.limit !== undefined ? -verdict.limit : 0,
-        };
-    return { ...verdict, blocked: true, fix };
+    // An `already` correction moves the readings itself, so it takes its difference off any of them.
+    const takenAfter = already !== undefined || !when || isAfterReading(when as Transaction, new Date());
+    const leaves = takenAfter ? Math.round((amount - givenBack) * 100) / 100 : 0;
+    return { ...verdict, blocked: true, way: { accountId, cash: verdict.on === "cash", leaves } };
   }, [accounts, latest, transactions, accountId, amount, already, dayAt, oldAccount, oldAmount, oldDay, writtenAt, inReading]);
 }

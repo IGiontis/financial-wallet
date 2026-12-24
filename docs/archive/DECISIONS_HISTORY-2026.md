@@ -4,6 +4,25 @@
 αυτούσιο, με το κλειδί του θέματος και την ημερομηνία που αντικαταστάθηκε. Τα πιο νέα πάνω.
 Οι agents ΔΕΝ διαβάζουν αυτό το αρχείο ολόκληρο, μόνο το ψάχνουν όταν ο Ηλίας ρωτήσει για το παρελθόν.
 
+## [money:below-zero] — αντικαταστάθηκε 2026-12-25 (R85: το κουμπί πάει στη σελίδα της κάρτας)
+
+- **[money:below-zero] No account goes below zero — unless it is a card marked as able to** (2026-11-24, after he
+  found a 3,00 € cash balance taken to −0,50 € with no check; sharpened the same day to «ούτε οι κάρτες»; the card
+  exception chosen 2026-12-08, R16, «Β» of three): every form that takes money OUT checks where the AMOUNT is typed
+  (the card is chosen first), re-running when either changes. Cash is refused when it is not in the pocket; a card,
+  in words that point at updating its balance. The balance used is what the account should hold NOW, never its free
+  money; an account the last reading never read is never refused on a guess. **Next does not pass either**, and
+  corrections are checked too, for the difference alone (R82, 2026-12-24: «πρέπει πρώτα να πάει να το ενημερώσει και
+  μετά να τον αφήσουμε να προχωρήσει»); a day the last reading has already counted is not weighed. **«Ενημέρωση υπολοίπου» sits beside the message** («Α» of two,
+  2026-12-24): a step over the same dialog, nothing typed is lost; it asks what the bank shows and whether the money has
+  already left — if so the reading written holds it too, so it is not taken off twice. Not on the correction of a transfer, nor
+  of a payment moved to another card: updating one side would freeze the other (the message sends to the page). **A card answered «Μπορεί να πάει κάτω
+  από το 0;» = «Ναι»** (asked on the card form in place of «κύρια τράπεζα;», banks only, unanswered = «Όχι») is not
+  refused: a note says where it lands («θα πάει στο −120 €»), and with its optional limit (e.g. 1.500) it is refused
+  only past −1.500. Rejected: Α a plain yes/no with no limit, Γ yes with no note at all. **«Κύρια τράπεζα»** is no
+  longer asked or badged (owner, 2026-11-23); the stored `main` is still READ for old records with no card — no
+  migration. *Don't:* check only at the card step, or refuse when the balance is unknown.
+
 ## [forms:order] — αντικαταστάθηκε 2026-12-24 (R82)
 
 - **WHERE before HOW MUCH, built everywhere (2026-11-16).** Every form with both a card/cash/account

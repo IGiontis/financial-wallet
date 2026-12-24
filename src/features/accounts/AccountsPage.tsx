@@ -46,6 +46,7 @@ import { CushionCard } from "./CushionCard";
 import styles from "./css/AccountsPage.module.css";
 import TransferWizard from "../transactions/components/TransferWizard";
 import { oneRowPerMove } from "../transactions/transfers";
+import { useArrivedId } from "../../shared/hooks/useArrivedId";
 import { usePageAdd } from "../../shared/hooks/usePageAdd";
 import { PageHeader } from "../../shared/components/PageHeader";
 import { MoneyInput } from "../../shared/components/MoneyInput";
@@ -89,7 +90,17 @@ export function AccountsPage() {
   const { data: categories = [] } = useCategories();
   const deleteGuard = useOfflineGuard("delete");
 
-  const [reading, setReading] = useState(false);
+  const [readingOpen, setReadingOpen] = useState(false);
+  // From a form that refused an amount (`SpendRefusal`): the update opens on that account.
+  const [arrivedAt, arrivedDone] = useArrivedId("account");
+  const [leaves, leavesDone] = useArrivedId("leaves");
+  const reading = readingOpen || arrivedAt !== undefined;
+  const setReading = (open: boolean) => {
+    setReadingOpen(open);
+    if (open) return;
+    arrivedDone();
+    leavesDone();
+  };
   const [editing, setEditing] = useState<MoneyAccount | "new" | null>(null);
   // The floating «+» adds a card or a cash wallet here.
   // Not before the account's list has come: the accounts are saved as one list,
@@ -475,6 +486,8 @@ export function AccountsPage() {
           formatCurrency={formatCurrency}
           categories={categories}
           earliest={latest ? toISODay(latest.at) : undefined}
+          focus={arrivedAt}
+          leaves={leaves === undefined ? undefined : Number(leaves)}
           onSave={(amounts) => {
             record(amounts);
             setReading(false);

@@ -129,7 +129,7 @@ every difference you can see.
     refused while it is short, in the kind's own words (cash is not in the pocket; a card's balance may
     just be behind). The card and the day come first, so the check belongs on the amount step and must
     re-run when any of them changes — never only on the card step. Pass it the `day` (one the last reading has counted is
-    not weighed) and, on a correction, the record it `replaces` (only the difference is asked). `SpendNote` brings «Ενημέρωση υπολοίπου» with it (`BalanceFix`). An account whose balance is
+    not weighed) and, on a correction, the record it `replaces` (only the difference is asked). `SpendNote` brings the way to the card's page with it (`SpendRefusal`; give it `onLeave`, the dialog's close). An account whose balance is
     unknown is never refused on a guess. **Except a card marked «can go below 0»** (R16, owner's «Β»,
     2026-12-08 — a credit card or overdraft, asked on the card form, banks only): it is told where it
     lands (`below`, a plain note, saved) and refused only past its optional limit. Unanswered = «Όχι».

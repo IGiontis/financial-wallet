@@ -57,7 +57,6 @@ const NEW_OR_ACTION_ONLY: Record<string, string> = {
   "features/debts/RepaymentWizard.tsx": "a new repayment",
   "features/debts/ForgiveDebtModal.tsx": "an action on the debt",
   "features/accounts/CheckInModal.tsx": "a new bank reading",
-  "features/accounts/BalanceFix.tsx": "a new reading of one account, from inside a payment",
   "features/accounts/GapRecordSheet.tsx": "new records of a difference",
   "features/incomes/components/ArrivedSheet.tsx": "a new income transaction («Ήρθε»)",
   "features/names/CategoryMergeModal.tsx": "an action: merge",

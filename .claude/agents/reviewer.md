@@ -12,7 +12,8 @@ Then `git diff` and `git status` for the change.
 
 Check, and report each finding with path:line, what is wrong, and the fix:
 1. **Reuse**: anything built by hand that `docs/COMPONENTS.md` already provides (tabs, choice
-   buttons, dialogs, money formatting, tones, name checks, empty/loading states).
+   buttons, dialogs, money formatting, tones, name checks, empty/loading states), and any helper, hook, style or
+   text written a second time (CLAUDE.md, «Write it once»).
 2. **Looks like the others**: open the demo (dev-emu, http://[::1]:5174 or localhost:5174) and
    screenshot the changed screen beside Goals and Debts/Bills at 320px and 1366px, light and
    dark, Greek. List every visible difference (header, «+» position, tabs, tiles, rows, button

@@ -1,0 +1,18 @@
+{
+  "(n: number) => Math.round(n * 100) / 100": 46,
+  "(d: Date) => d.getFullYear() * 12 + d.getMonth()": 4,
+  "() => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`": 2,
+  "() => toISODay(new Date())": 2,
+  "() => typeof window !== \"undefined\" && typeof window.matchMedia === \"function\" && window.matchMedia(\"(prefers-reduced-motion: reduce)\").matches": 2,
+  "(amount: unknown) => (typeof amount === \"number\" && Number.isFinite(amount) ? Math.round(amount * 100) : 0)": 2,
+  "(d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)": 2,
+  "(d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, \"0\")}`": 2,
+  "(key: string) { try { const raw = localStorage.getItem(key); return raw === null ? undefined : JSON.parse(raw); } catch { return undefined; } }": 2,
+  "(n: number) => Math.round(n * 100) / 100 + 0": 2,
+  "(name: string): string => textKey(name)": 2,
+  "(obj: Record<string, unknown>) => cleanTextFields(Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)))": 2,
+  "(tx: Transaction) => tx.type === \"income\" && !tx.isGoalTransaction && !tx.isInvestmentTransaction && !isMoneyMove(tx)": 2,
+  "(v: unknown): v is Record<string, unknown> => { if (v === null || typeof v !== \"object\") return false; const proto = Object.getPrototypeOf(v); return proto === Object.prototype || proto === null; }": 2,
+  "(value: unknown): string => (value ? toISODay(value) : \"\")": 2,
+  "(year: number, month: number, day: number) => new Date(year, month, Math.min(day, new Date(year, month + 1, 0).getDate()))": 2
+}

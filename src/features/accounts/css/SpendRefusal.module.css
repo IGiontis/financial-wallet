@@ -1,0 +1,17 @@
+.box {
+  margin-top: var(--space-2);
+  padding: 10px var(--space-3);
+  border-radius: var(--radius-field);
+  background: var(--expense-chip);
+  color: var(--expense-text);
+  font-size: var(--fs-text);
+}
+
+/* A line of its own at the right, away from the form's own buttons. */
+.go {
+  display: block;
+  margin: var(--space-1) 0 0 auto;
+  padding: 6px 0;
+  font-weight: 600;
+  text-decoration: none;
+}

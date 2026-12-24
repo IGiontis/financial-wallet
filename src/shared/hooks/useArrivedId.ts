@@ -10,7 +10,13 @@ export function useArrivedId(kind: string): [id: string | undefined, done: () =>
   const location = (useContext(UNSAFE_LocationContext) as { location?: { pathname: string; search: string; state: unknown } } | null)?.location;
   const navigator = useContext(UNSAFE_NavigationContext)?.navigator;
   const asked = (location?.state as Record<string, unknown> | null | undefined)?.[kind];
+  const [seen, setSeen] = useState(asked);
   const [id, setId] = useState(typeof asked === "string" ? asked : undefined);
+  // Asked again with the page already open: a link on it, or in a dialog over it.
+  if (asked !== seen) {
+    setSeen(asked);
+    if (typeof asked === "string") setId(asked);
+  }
 
   // A moment later: the page may write its open tab in the address as it arrives, and that must stay.
   useEffect(() => {

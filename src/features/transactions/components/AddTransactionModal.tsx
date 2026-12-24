@@ -452,7 +452,7 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
             {/* Can it come off the card at all? The card was chosen a step back
                 («WHERE before HOW MUCH»), so this is where the two meet —
                 rule 22: cash that is not there is refused, a bank card warned. */}
-            <SpendNote check={spend} className="mt-1" />
+            <SpendNote check={spend} onLeave={handleClose} />
 
             {/* ── Payee ── */}
             <Row className="g-3 mt-1">

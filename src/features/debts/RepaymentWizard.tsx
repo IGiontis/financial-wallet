@@ -176,7 +176,7 @@ export default function RepaymentWizard({
                 <InputGroupText>{t("debts.of", { amount: formatCurrency(debt.remaining) })}</InputGroupText>
                 {!amountOk && <FormFeedback>{t("debts.wizard.amountNeeded")}</FormFeedback>}
               </MoneyInput>
-              <SpendNote check={spend} />
+              <SpendNote check={spend} onLeave={onClose} />
               <div className={styles.wizChips}>
                 {suggested !== debt.remaining && (
                   <button type="button" className={styles.wizChip} onClick={() => setAmount(String(suggested))}>

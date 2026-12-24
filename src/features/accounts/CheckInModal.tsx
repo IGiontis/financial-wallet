@@ -45,6 +45,8 @@ export default function CheckInModal({
   formatCurrency,
   categories,
   earliest,
+  focus,
+  leaves,
   onSave,
   onClose,
 }: {
@@ -59,6 +61,10 @@ export default function CheckInModal({
   categories: Category[];
   /** "YYYY-MM-DD": the last reading's day, the earliest a record of the difference can be. */
   earliest?: string;
+  /** The account to start on: the reader comes from a form it had too little for. */
+  focus?: string;
+  /** What that form will take off this reading once saved. */
+  leaves?: number;
   onSave: (amounts: Record<string, number>) => void;
   onClose: () => void;
 }) {
@@ -94,7 +100,7 @@ export default function CheckInModal({
   };
 
   return (
-    <Modal {...FORM_MODAL} isOpen toggle={onClose} centered scrollable fullscreen="sm">
+    <Modal {...FORM_MODAL} isOpen toggle={onClose} onOpened={() => focus && document.getElementById(`read-${focus}`)?.focus()} centered scrollable fullscreen="sm">
       <ModalHeader toggle={onClose}>{t("accounts.readTitle")}</ModalHeader>
       <ModalBody>
         <p className="small text-body-secondary mb-2">{t(hasExpectation ? "accounts.readHint" : "accounts.readHintFirst")}</p>
@@ -145,6 +151,7 @@ export default function CheckInModal({
                   <FiPlus size={13} aria-hidden /> {t(change < 0 ? "accounts.gap.askOut" : "accounts.gap.askIn")}
                 </button>
               )}
+              {account.id === focus && !!leaves && <span className={`${styles.note} d-block mt-1`}>{t("accounts.way.alreadyLeft", { amount: formatCurrency(leaves) })}</span>}
               </div>
               <MoneyInput
                 className={styles.readInput}

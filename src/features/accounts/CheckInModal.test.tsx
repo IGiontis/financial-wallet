@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEventBase from "@testing-library/user-event";
 import i18n from "../../i18n";
 import CheckInModal from "./CheckInModal";
@@ -217,5 +217,19 @@ describe("writing down what the difference was", () => {
     expect(screen.queryByRole("button", { name: /Know where/ })).not.toBeInTheDocument();
     await save();
     expect(onSave).toHaveBeenCalledWith({ alpha: 1800, cash: 80 });
+  });
+});
+
+describe("coming from a form that had too little", () => {
+  it("starts on that account, and says to add back what has already left", async () => {
+    open({ focus: "cash", leaves: 50 });
+    await waitFor(() => expect(document.getElementById("read-cash")).toHaveFocus());
+    expect(screen.getAllByText(/already left/)).toHaveLength(1);
+    expect(screen.getByText(/€50\.00 already left\? Add it/)).toBeInTheDocument();
+  });
+
+  it("says nothing of it when the reading will hold the money already", () => {
+    open({ focus: "cash" });
+    expect(screen.queryByText(/already left/)).toBeNull();
   });
 });

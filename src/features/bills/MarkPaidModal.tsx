@@ -327,7 +327,7 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
                 </MoneyInput>
                 {/* The card was chosen on the step before; this is where the
                     two meet (rule 22). */}
-                <SpendNote check={spend} />
+                <SpendNote check={spend} onLeave={onClose} />
                 {differsFromEstimate && <FormText style={{ fontSize: "var(--fs-caption)" }}>{t("bills.differsFromEstimate")}</FormText>}
               </FormGroup>
             </>

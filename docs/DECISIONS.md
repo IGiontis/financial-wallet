@@ -118,6 +118,9 @@ this file disagree, ask him — one of them is a bug.
   «Πού πήγαν τα έξοδα» line lists the closings it came from, adding up to the bar. Read-only
   sheets; each row opens the closing's view.
 
+- **[code:write-once] Nothing is written twice** (owner, 2026-12-25: «to not repeat ourselves, αν κάτι υπάρχει να μπει κάπου common και να
+  τραβιέται από εκεί»): code, styles, texts and docs — the rule is CLAUDE.md, «Write it once». Until then it covered only what shows
+  on a screen. A test refuses a new copied function; the old copies go in R88.
 - **[tests:every-part] Every part has tests, and they are renewed with each change** (owner, 2026-12-24: «σε όλα τα κομμάτια
   θα πρέπει να έχουμε tests και έναν tester να τα ελέγχει και να τα ανανεώνει συνέχεια όταν αλλάζουμε κάτι»). The agent
   `tester` at the end of a change, `money-tester` for figures; `testedParts.test.ts` refuses a new part without a test.
@@ -285,10 +288,11 @@ this file disagree, ask him — one of them is a bug.
   in words that point at updating its balance. The balance used is what the account should hold NOW, never its free
   money; an account the last reading never read is never refused on a guess. **Next does not pass either**, and
   corrections are checked too, for the difference alone (R82, 2026-12-24: «πρέπει πρώτα να πάει να το ενημερώσει και
-  μετά να τον αφήσουμε να προχωρήσει»); a day the last reading has already counted is not weighed. **«Ενημέρωση υπολοίπου» sits beside the message** («Α» of two,
-  2026-12-24): a step over the same dialog, nothing typed is lost; it asks what the bank shows and whether the money has
-  already left — if so the reading written holds it too, so it is not taken off twice. Not on the correction of a transfer, nor
-  of a payment moved to another card: updating one side would freeze the other (the message sends to the page). **A card answered «Μπορεί να πάει κάτω
+  μετά να τον αφήσουμε να προχωρήσει»); a day the last reading has already counted is not weighed. **«Πήγαινε στην κάρτα ›» sits inside the message** («Α» of
+  three, 2026-12-24, R85: «το κουμπί να μας πάει στη σελίδα … σε θέση που να μην μπορεί να πατηθεί κατά λάθος και φύγει άθελά του»):
+  pressed, it asks first — «Φεύγεις από εδώ και ό,τι έγραψες δεν θα κρατηθεί», «Μείνε» / «Στην κάρτα» — and opens
+  «Τράπεζες & μετρητά» with the update on that card. There, when the payment will still be taken off, a line says to add it to
+  what the bank shows if it has already left. Rejected: Β a button at the top right, beside the ×; Γ a step of its own. **A card answered «Μπορεί να πάει κάτω
   από το 0;» = «Ναι»** (asked on the card form in place of «κύρια τράπεζα;», banks only, unanswered = «Όχι») is not
   refused: a note says where it lands («θα πάει στο −120 €»), and with its optional limit (e.g. 1.500) it is refused
   only past −1.500. Rejected: Α a plain yes/no with no limit, Γ yes with no note at all. **«Κύρια τράπεζα»** is no

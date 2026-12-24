@@ -178,8 +178,6 @@ export default function TransferWizard({
   // Moving money out of an account cannot take it below zero either (rule 22):
   // the shared check, in the shared words, instead of this screen's own hint.
   const spend = useSpendCheck(from, value, { day, replaces: initial && { ...initial, accountId: initial.from } });
-  // Correcting one: a reading taken now would freeze the OTHER account at the old amount, so it is updated on its own page.
-  const told = initial ? { ...spend, fix: undefined } : spend;
 
   // ── The frame ──
   const title = t(edit ? "transactions.transfer.editTitle" : "transactions.transfer.title");
@@ -255,9 +253,9 @@ export default function TransferWizard({
                 <RequiredMark />
               </Label>
               <MoneyInput id="transfer-amount" required min={0} autoFocus currency={baseCurrency} value={amount} invalid={(tried && problem === "amount") || spend.blocked} onChange={setAmount}>
-                <FormFeedback>{t("transactions.transfer.amountNeeded")}</FormFeedback>
+                {problem === "amount" && <FormFeedback>{t("transactions.transfer.amountNeeded")}</FormFeedback>}
               </MoneyInput>
-              <SpendNote check={told} />
+              <SpendNote check={spend} onLeave={onClose} />
             </FormGroup>
             <FormGroup>
               <Label for="transfer-date" className="small fw-medium">
@@ -287,7 +285,7 @@ export default function TransferWizard({
               ))}
             </div>
             <p className="small text-body-secondary mt-3 mb-0">{t("transactions.transfer.neither")}</p>
-            <SpendNote check={told} className="mt-2" />
+            <SpendNote check={spend} onLeave={onClose} />
           </>
         )}
       </ModalBody>
