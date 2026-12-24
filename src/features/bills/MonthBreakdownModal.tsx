@@ -152,8 +152,9 @@ export default function MonthBreakdownModal({ title, forecast, arrears, category
         ) : (
           <>
             {/* Debt first: it is owed now, and no plan for next month is honest
-                while a previous one is still outstanding. */}
-            <Section {...shared} heading={t("bills.sectionArrears")} items={arrears} kind="arrears" accent="var(--color-expense)" />
+                while a previous one is still outstanding. Counted in payments:
+                one bill can be late more than once. */}
+            <Section {...shared} heading={t("bills.sectionArrears")} items={arrears} kind="arrears" accent="var(--color-expense)" countLabel={(count) => t("bills.paymentCount", { count })} />
 
             {arrears.length > 0 && <hr className="my-3" />}
 

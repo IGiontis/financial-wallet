@@ -103,10 +103,20 @@ describe("on the reader's own loan", () => {
     expect(row("Finishes")).toEqual(["Sept 2036", "Sept 2036"]);
   });
 
-  // `Math.round(months / 12)`: 5 months say «0 years», 6 say «1 years», 18 say «2 years».
-  it.fails("a term that is not whole years is not rounded to one that is wrong", async () => {
-    const panel = await open(loan({ termMonths: 18 }));
-    expect(panel).toHaveTextContent("18 months");
-    expect(panel).not.toHaveTextContent("which is 2 years");
+  it.each([
+    [18, "repaid in. 18 months, which is 1 year and 6 months."],
+    [13, "repaid in. 13 months, which is 1 year and 1 month."],
+    [24, "repaid in. 24 months, which is 2 years."],
+    [5, "repaid in: 5 months."],
+  ])("a term of %i months is said as it is", async (termMonths, words) => {
+    expect(await open(loan({ termMonths }))).toHaveTextContent(words);
+  });
+
+  it("the term is the whole loan's, not what is left of it", async () => {
+    // 24 months, begun a year ago.
+    const { date } = loan({});
+    const begun = new Date(date);
+    begun.setFullYear(begun.getFullYear() - 1);
+    expect(await open(loan({ termMonths: 24, date: begun }))).toHaveTextContent("24 months, which is 2 years.");
   });
 });

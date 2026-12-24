@@ -32,12 +32,10 @@ const STATUS_ICON: Partial<Record<MonthCellStatus, IconType>> = {
  * A month in the calendars' shared colours (`dayTone`): red while it is to
  * pay, the amber dot when it is late, pale red and struck through once paid, a
  * dashed red edge for the months still to come, a dashed grey one for a month
- * off. An instalment square answers for itself — handed over or still owed —
- * not for the stretch it sits in.
+ * off.
  */
-function monthLook(cell: MonthCell): DayToneInput {
-  if (cell.installment) return { out: cell.installment.paid ? "done" : "todo" };
-  switch (cell.status) {
+function monthLook(state: MonthCellStatus): DayToneInput {
+  switch (state) {
     case "paid":
     case "partial":
       return { out: "done" };
@@ -91,24 +89,20 @@ export function BillYearGrid({ bill, now, formatCurrency, onPay, onOpenPayment }
     const marked = cell.installment ? true : cell.isPeriodStart;
     // An instalment month shows "2/3" instead of an icon, so it needs none.
     const Icon = marked && !cell.installment ? STATUS_ICON[cell.status] : undefined;
-    const settled = cell.installment ? cell.installment.paid : cell.status === "paid";
-    const when = cell.installment
-      ? dateFmt.format(cell.installment.dueDate)
-      : settled && cell.payment
-        ? dateFmt.format(cell.payment.paidDate)
-        : cell.dueDate
-          ? dateFmt.format(cell.dueDate)
-          : "";
-    const money = cell.installment ? cell.installment.amount : (cell.amount ?? 0);
+    // An instalment square answers for itself, not for the stretch it sits in.
+    const { status: state, amount: money = 0, dueDate } = cell.installment ?? cell;
+    const settled = state === "paid";
+    const day = settled && cell.payment ? cell.payment.paidDate : dueDate;
+    const when = day ? dateFmt.format(day) : "";
 
     return (
       <button
         key={cell.month}
         type="button"
-        className={`${styles.monthCell} ${dayTone(monthLook(cell))} ${marked ? styles.monthCellStart : ""}`}
+        className={`${styles.monthCell} ${dayTone(monthLook(state))} ${marked ? styles.monthCellStart : ""}`}
         onClick={() => (settled ? onOpenPayment(cell) : onPay(cell))}
         title={`${name} ${cell.year} · ${when} · ${formatCurrency(money)}`}
-        aria-label={`${name} ${cell.year} — ${cell.installment ? t("bills.installmentOf", { index: cell.installment.index + 1, count: cell.installment.count }) + " — " : ""}${t(`bills.monthState_${cell.status}`)} — ${formatCurrency(money)}`}
+        aria-label={`${name} ${cell.year} — ${cell.installment ? t("bills.installmentOf", { index: cell.installment.index + 1, count: cell.installment.count }) + " — " : ""}${t(`bills.monthState_${state}`)} — ${formatCurrency(money)}`}
       >
         <span className={styles.monthCellName}>{name}</span>
         {cell.installment ? (

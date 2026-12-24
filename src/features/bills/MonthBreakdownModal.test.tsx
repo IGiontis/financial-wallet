@@ -90,10 +90,10 @@ describe("next month, line by line", () => {
     expect(screen.getByText("Rent")).toContainElement(marks[0]);
   });
 
-  // The heading counts payments and calls them bills; the note under it says «2 payments» of the same two.
-  it.fails("one bill two months late is not «2 bills»", () => {
-    open();
-    expect(screen.getByText("Overdue").parentElement).not.toHaveTextContent("2 bills");
+  it("one bill two months late is 2 payments, in the heading as in the note", () => {
+    const { dialog } = open();
+    expect(screen.getByText("Overdue").parentElement).toHaveTextContent("Overdue2 payments€1000.00");
+    expect(dialog).toHaveTextContent("overdue from earlier (2 payments)");
   });
 });
 

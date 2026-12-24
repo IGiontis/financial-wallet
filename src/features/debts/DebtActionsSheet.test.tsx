@@ -226,8 +226,8 @@ describe("deleting a closed debt", () => {
     const { onClose, onDeleted } = open({}, [pay("p1", 300), pay("p2", 200)]);
     await toDelete();
     const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveTextContent("1 debt and its 2 repayment records are deleted.");
-    expect(dialog).toHaveTextContent("Their money stays in Transactions (3 records): no card balance and no total changes.");
+    expect(dialog).toHaveTextContent("1 debt and its repayment records (2) are deleted.");
+    expect(dialog).toHaveTextContent("Their money stays in Transactions (3): no card balance and no total changes.");
     expect(dialog).not.toHaveTextContent("paid part of a goal");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     await press("Delete");

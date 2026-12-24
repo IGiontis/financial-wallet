@@ -12,6 +12,7 @@ import { daysSinceContribution, formatDate, getGoalTypeLabel, getStatusConfig, g
 import styles from "./css/GoalDetails.module.css";
 import { CoveredMark } from "./CoveredMark";
 import { ownSaved } from "../goalHolding";
+import { wholePercent } from "../../../shared/utils/rounding";
 import { dateFormat } from "../../../shared/utils/dates";
 
 
@@ -190,7 +191,7 @@ function ProgressRing({ pct, accent }: { pct: number; accent: string }) {
           <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={`var(${accent})`} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${circumference * filled} ${circumference}`} />
         )}
       </svg>
-      <span className={styles.ringCentre}>{Math.round(pct)}%</span>
+      <span className={styles.ringCentre}>{wholePercent(pct)}%</span>
     </div>
   );
 }

@@ -1709,8 +1709,10 @@ export interface MonthInstallment {
   index: number;
   count: number;
   dueDate: Date;
-  amount: number;
-  paid: boolean;
+  /** What was paid for it, or what is asked for it; nothing in a paused period. */
+  amount?: number;
+  /** Its own: paid, late as the late list has it, or still ahead. Past its day with nothing owed, its period's. */
+  status: MonthCellStatus;
 }
 
 export interface MonthCell {
@@ -1724,8 +1726,9 @@ export interface MonthCell {
   /** The due date lands in this month, so the stretch begins here. */
   isPeriodStart: boolean;
   status: MonthCellStatus;
+  /** The payment behind it: the instalment's own where one lands, else the period's latest. */
   payment?: BillPayment;
-  /** What was paid, or what is expected. */
+  /** What was paid for the period, all its instalments together, or what is expected. */
   amount?: number;
   /**
    * Set when one of the covering period's instalments lands in this month.
@@ -1799,7 +1802,14 @@ export function coverageForMonths(bill: BillWithStatus, months: { year: number; 
   const windowEnd = new Date(last.year, last.month + 1, 0, 23, 59, 59, 999);
   const today = startOfDay(now);
   const endOfThisMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
-  const paidByKey = new Map(bill.payments.map((p) => [p.periodKey, p]));
+  const paidKeys = new Set(bill.payments.map((p) => p.periodKey));
+  const latest = (payments: BillPayment[]) =>
+    payments.reduce<BillPayment | undefined>((last, p) => (!last || firestoreToDate(p.paidDate) >= firestoreToDate(last.paidDate) ? p : last), undefined);
+  const sum = (payments: BillPayment[]) => round2(payments.reduce((total, p) => total + p.amount, 0));
+  // Measured against the deadline, not the due date: a bill inside its grace
+  // window is late in no meaningful sense.
+  const unpaidStatus = (due: Date, paused: boolean) =>
+    paused ? "paused" : (getDeadline(bill, due) ?? due) < today ? "overdue" : due <= endOfThisMonth ? "due" : "future";
 
   // One period back, so a month at the very start of the window is still
   // covered by whatever was paid before it.
@@ -1818,7 +1828,7 @@ export function coverageForMonths(bill: BillWithStatus, months: { year: number; 
     if (due > windowEnd) break;
 
     const key = getPeriodKey(bill, start);
-    if (start >= born || paidByKey.has(key)) periods.push({ key, due });
+    if (start >= born || paidKeys.has(key)) periods.push({ key, due });
     start = shiftPeriodStart(bill, start, 1);
   }
 
@@ -1826,18 +1836,27 @@ export function coverageForMonths(bill: BillWithStatus, months: { year: number; 
   // is covered" and "this is when you hand something over".
   const installmentCount = getInstallmentCount(bill);
   const total = expectedAmount(bill);
-  const byMonth = new Map<string, MonthInstallment & { periodKey: string }>();
+  const byMonth = new Map<string, { periodKey: string; installment: MonthInstallment; payment?: BillPayment }>();
+  const partKey = (periodKey: string, index = 0) => `${periodKey}#${index}`;
+  const late = new Map(installmentCount > 1 ? billOverdue(bill, now).items.map((item) => [partKey(item.periodKey, item.installmentIndex), item.amount]) : []);
 
   for (const period of periods) {
-    const settledHere = paidInstallments(bill.payments, period.key);
+    if (installmentCount === 1) break;
+    const parts = paymentsByInstallment(bill, bill.payments, period.key);
+    const paused = isPausedOn(bill, period.due);
     installmentDueDates(bill, period.due).forEach((dueDate, index) => {
+      const payments = parts.get(index);
+      const owed = late.get(partKey(period.key, index));
       byMonth.set(`${dueDate.getFullYear()}-${dueDate.getMonth()}`, {
         periodKey: period.key,
-        index,
-        count: installmentCount,
-        dueDate,
-        amount: installmentAmount(bill, total, index),
-        paid: settledHere.has(index),
+        installment: {
+          index,
+          count: installmentCount,
+          dueDate,
+          amount: payments ? sum(payments) : paused ? undefined : (owed ?? installmentAmount(bill, total, index)),
+          status: payments ? "paid" : owed !== undefined ? "overdue" : unpaidStatus(dueDate, paused),
+        },
+        payment: payments && latest(payments),
       });
     });
   }
@@ -1848,33 +1867,26 @@ export function coverageForMonths(bill: BillWithStatus, months: { year: number; 
     if (!covering) continue;
 
     const settledHere = paidInstallments(bill.payments, covering.key);
-    const payment = paidByKey.get(covering.key);
-    // Measured against the deadline, not the due date: a bill inside its grace
-    // window is late in no meaningful sense.
-    const deadline = getDeadline(bill, covering.due) ?? covering.due;
+    const payments = bill.payments.filter((p) => p.periodKey === covering.key);
 
     cell.periodKey = covering.key;
     cell.dueDate = covering.due;
     cell.isPeriodStart = covering.due.getFullYear() === cell.year && covering.due.getMonth() === cell.month;
-    cell.payment = payment;
+    cell.payment = latest(payments);
     const paused = isPausedOn(bill, covering.due);
     // A paused month costs nothing, so it has no amount to show.
-    cell.amount = payment ? payment.amount : paused ? undefined : total;
+    cell.amount = payments.length > 0 ? sum(payments) : paused ? undefined : total;
     cell.status =
-      settledHere.size >= installmentCount
-        ? "paid"
-        : settledHere.size > 0
-          ? "partial"
-          : paused
-            ? "paused"
-            : deadline < today
-            ? "overdue"
-            : covering.due <= endOfThisMonth
-              ? "due"
-              : "future";
+      settledHere.size >= installmentCount ? "paid" : settledHere.size > 0 ? "partial" : unpaidStatus(covering.due, paused);
 
     const here = byMonth.get(`${cell.year}-${cell.month}`);
-    if (here && here.periodKey === covering.key && installmentCount > 1) cell.installment = here;
+    if (here?.periodKey === covering.key) {
+      const { installment } = here;
+      // Past its day, yet not in the late list: the period was paid in one go, or was never owed.
+      const notOwed = installment.status === "overdue" && !late.has(partKey(covering.key, installment.index));
+      cell.installment = notOwed ? { ...installment, status: cell.status, amount: cell.amount } : installment;
+      cell.payment = here.payment;
+    }
   }
 
   return cells;

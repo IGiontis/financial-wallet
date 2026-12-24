@@ -1,6 +1,7 @@
 import type { InvestmentGoal, InvestmentContribution, InvestmentGoalWithStats, InvestmentGoalStatus } from "../../shared/types/IndexTypes";
 import { firestoreToDate as toDate } from "../../shared/utils/dates";
 import { cleanLine, textKey } from "../../shared/utils/cleanText";
+import { floorCents } from "../../shared/utils/rounding";
 
 /**
  * Every contribution's date read once, as numbers the loops below can compare.
@@ -122,7 +123,7 @@ export function deadlinePace(remaining: number, deadline: Date, savedThisMonth =
   // months more than is left — €0.05 over seven months is not six slices of a
   // cent — in which case they take the cent below and this month the rest.
   const nearest = round2(level);
-  const perMonth = nearest * (monthsLeft - 1) > owed ? Math.floor((owed / (monthsLeft - 1)) * 100) / 100 : nearest;
+  const perMonth = nearest * (monthsLeft - 1) > owed ? floorCents(owed / (monthsLeft - 1)) : nearest;
   const thisMonth = Math.min(Math.max(round2(owed - perMonth * (monthsLeft - 1)), 0), owed);
   return { monthsLeft, perMonth, thisMonth };
 }

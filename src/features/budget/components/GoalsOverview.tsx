@@ -1,3 +1,4 @@
+import { wholePercent } from "../../../shared/utils/rounding";
 import { useCallback, useMemo, type CSSProperties, type ReactNode } from "react";
 import { Card, CardBody, Col, Row } from "reactstrap";
 import { useTranslation } from "react-i18next";
@@ -131,9 +132,9 @@ export function GoalsOverview({
                         <span className={styles.nearName}>
                           <span aria-hidden>{goal.icon ?? "🎯"}</span> {goal.name}
                         </span>
-                        <span className={styles.nearPct}>{Math.round(pct)}%</span>
+                        <span className={styles.nearPct}>{wholePercent(pct)}%</span>
                       </div>
-                      <div className={styles.nearTrack} role="progressbar" aria-label={goal.name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
+                      <div className={styles.nearTrack} role="progressbar" aria-label={goal.name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={wholePercent(pct)}>
                         <span className={styles.nearFill} style={{ width: `${pct}%` }} />
                       </div>
                       <p className={styles.nearMoney}>

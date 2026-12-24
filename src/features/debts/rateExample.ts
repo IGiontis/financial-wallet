@@ -27,6 +27,7 @@ export interface RateExample {
   amount: number;
   base: number;
   margin: number;
+  /** The loan's whole term, not what is left of it. */
   months: number;
   /** The same on both sides — a rise moves the payment, not the end date. */
   finish: Date;
@@ -68,7 +69,7 @@ function price(subject: DebtWithStatus, yours: boolean, asOf: Date): RateExample
     amount: subject.amount,
     base: subject.baseRate ?? 0,
     margin: subject.margin ?? 0,
-    months: now.monthsLeft,
+    months: subject.termMonths ?? now.monthsLeft,
     finish: payoff.finishDate,
     now: { rate: now.rate, instalment: now.instalment, interest: now.interestToCome },
     up: { rate: up.rate, instalment: up.instalment, interest: up.interestToCome },

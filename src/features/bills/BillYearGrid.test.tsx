@@ -108,30 +108,58 @@ describe("a year paid in three", () => {
   it("the part still owed goes to be paid, the paid ones do not", async () => {
     const { onPay, onOpenPayment } = open(gym, [NOV, OCT], NOW);
     await userEvent.click(month("Dec 2026"));
-    expect(onPay.mock.calls[0][0].installment).toMatchObject({ index: 2, amount: 120, paid: false });
+    expect(onPay.mock.calls[0][0].installment).toMatchObject({ index: 2, amount: 120, status: "future" });
     await userEvent.click(month("Oct 2026"));
     expect(onOpenPayment).toHaveBeenCalledTimes(1);
     expect(onPay).toHaveBeenCalledTimes(1);
   });
 
-  // `billCoverage` keeps ONE payment per period (`paidByKey`), so both squares hand back the same one.
-  it.fails("each paid part opens its own payment", async () => {
-    const { onOpenPayment } = open(gym, [NOV, OCT], NOW);
+  it.each([["newest first", [NOV, OCT]], ["oldest first", [OCT, NOV]]])("each paid part opens its own payment, listed %s", async (_, payments) => {
+    const { onOpenPayment } = open(gym, payments, NOW);
     await userEvent.click(month("Oct 2026"));
     await userEvent.click(month("Nov 2026"));
     expect(onOpenPayment.mock.calls.map(([cell]) => cell.payment.id)).toEqual([OCT.id, NOV.id]);
   });
 
-  // The square shows the share asked (360 ÷ 3), though 130 was paid; every other paid square shows what was paid.
-  it.fails("a paid part says what was paid for it", () => {
+  it("a paid part says what was paid for it, and the day it was", () => {
     open(gym, [NOV, OCT], NOW);
-    expect(month("Oct 2026")).toHaveAccessibleName(/€130\.00$/);
+    expect(month("Oct 2026")).toHaveAccessibleName("Oct 2026 — instalment 1 of 3 — paid — €130.00");
+    expect(month("Oct 2026")).toHaveAttribute("title", "Oct 2026 · 7 Oct 2026 · €130.00");
   });
 
-  // The words are the whole year's («covered, instalments left») on paid and unpaid parts alike; only the colour differs.
-  it.fails("a paid part and one still owed are not said the same way", () => {
-    open(gym, [NOV, OCT], NOW);
-    const said = (name: string) => month(name).getAttribute("aria-label")!.split(" — ")[2];
-    expect(said("Nov 2026")).not.toBe(said("Dec 2026"));
+  it("each part says its own state, not the year's", () => {
+    // On 15 November: October paid, November forgotten since the 5th, December still ahead.
+    open(gym, [OCT], NOW);
+    expect(month("Oct 2026")).toHaveAccessibleName(/ — paid — /);
+    expect(month("Nov 2026")).toHaveAccessibleName(/ — overdue — €120\.00$/);
+    expect(month("Dec 2026")).toHaveAccessibleName(/ — not yet due — €120\.00$/);
+  });
+
+  it("a part owed this month is due until its deadline has passed", () => {
+    open({ ...gym, graceDays: 12 }, [OCT], NOW); // 5 November + 12 days
+    expect(month("Nov 2026")).toHaveAccessibleName(/ — due now — /);
+  });
+
+  it("a paid-up year: the months after the last part say the whole of it, and open the last payment", async () => {
+    const DEC = paid("2026", 115, new Date(2026, 11, 3), 2);
+    const { onOpenPayment } = open(gym, [DEC, OCT, NOV], new Date(2027, 1, 1));
+    // 130 + 120 + 115
+    expect(month("Mar 2027")).toHaveAccessibleName("Mar 2027 — paid — €365.00");
+    await userEvent.click(month("Mar 2027"));
+    expect(onOpenPayment.mock.calls[0][0].payment.id).toBe(DEC.id);
+  });
+
+  it("a year paused asks for no part of it", () => {
+    open({ ...gym, pause: { from: "2026-10" } } as Bill, [], NOW);
+    expect(month("Nov 2026")).toHaveAccessibleName(/ — paused — €0\.00$/);
+  });
+
+  it("a payment of a part the plan no longer has counts on the last one", async () => {
+    // Paid as part 4 of 4, now split in three.
+    const old = paid("2026", 90, new Date(2026, 9, 7), 3);
+    const { onOpenPayment } = open(gym, [old], NOW);
+    expect(month("Dec 2026")).toHaveAccessibleName(/ — paid — €90\.00$/);
+    await userEvent.click(month("Dec 2026"));
+    expect(onOpenPayment.mock.calls[0][0].payment.id).toBe(old.id);
   });
 });

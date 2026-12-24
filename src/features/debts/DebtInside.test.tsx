@@ -88,8 +88,7 @@ describe("money between people", () => {
     expect(screen.getByRole("article")).not.toHaveTextContent("100%");
   });
 
-  // 29 / 100 × 100 is 28.999999999999996 in binary, and the percent is cut, not rounded: «28% cleared». 57 and 58 of 100 too.
-  it.fails("29 of 100 is 29% cleared", () => {
+  it("29 of 100 is 29% cleared", () => {
     open({ amount: 100 }, [pay(29, new Date(2026, 4, 2))]);
     expect(screen.getByRole("article")).toHaveTextContent("29% cleared");
   });

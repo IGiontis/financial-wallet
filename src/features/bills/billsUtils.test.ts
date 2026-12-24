@@ -1439,9 +1439,9 @@ describe("instalments", () => {
     expect(at(2026, 9).status).toBe("partial");
     expect(at(2027, 5).status).toBe("partial");
 
-    expect(at(2026, 9).installment).toMatchObject({ index: 0, count: 3, amount: 120, paid: true });
-    expect(at(2026, 10).installment).toMatchObject({ index: 1, paid: false });
-    expect(at(2026, 11).installment).toMatchObject({ index: 2, paid: false });
+    expect(at(2026, 9).installment).toMatchObject({ index: 0, count: 3, amount: 120, status: "paid" });
+    expect(at(2026, 10).installment).toMatchObject({ index: 1, status: "overdue" });
+    expect(at(2026, 11).installment).toMatchObject({ index: 2, status: "future" });
     // The other nine months are covered but nothing changes hands in them.
     expect(at(2027, 5).installment).toBeUndefined();
   });

@@ -33,6 +33,10 @@ function RateExplainer({
   const share = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 });
   const monthFmt = dateFormat("monthYearShort", locale);
   const finish = monthFmt.format(facts.finish);
+  // 18 months is «1 year and 6 months», never «2 years».
+  const years = Math.floor(facts.months / 12);
+  const rest = facts.months % 12;
+  const length = [years > 0 && t("debts.termYears", { count: years }), rest > 0 && t("debts.termMonthsCount", { count: rest })].filter(Boolean).join(t("debts.termAnd"));
   const heavier = facts.now.instalment > 0 ? (facts.up.instalment - facts.now.instalment) / facts.now.instalment : 0;
 
   return (
@@ -79,7 +83,7 @@ function RateExplainer({
             <dd>{t("debts.fieldRateBody")}</dd>
 
             <dt>{t("debts.termMonths")}</dt>
-            <dd>{t("debts.fieldTermBody", { months: facts.months, years: Math.round(facts.months / 12) })}</dd>
+            <dd>{years > 0 ? t("debts.fieldTermBody", { months: facts.months, length }) : t("debts.fieldTermBodyShort", { length })}</dd>
 
             <dt>{t("debts.interestFree")}</dt>
             <dd>{t("debts.fieldFreeBody")}</dd>

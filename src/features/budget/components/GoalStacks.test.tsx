@@ -48,7 +48,20 @@ describe("a goal's line in the list", () => {
     expect(fill.style.width).toBe(`${(200 / 1200) * 100}%`);
     // Empty-coloured goals fall back to the token instead of drawing nothing.
     expect(fill.style.background).not.toBe("");
-    expect(screen.getByText("17%")).toBeInTheDocument();
+    expect(screen.getByText("16%")).toBeInTheDocument();
+  });
+
+  it("almost full is 99%, on the line and in its sheet; 100% only once it is full", async () => {
+    const at = (saved: number) => ({ ...laptop, totalSaved: saved, percentageReached: (saved / 1200) * 100 });
+    const { unmount } = render(<GoalStacks groups={[group([at(1199.99)])]} storageKey="t" formatCurrency={fmt} {...actions()} />);
+    expect(screen.getByText("99%")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Laptop: details/ }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("99%");
+    expect(screen.queryByText("100%")).toBeNull();
+    unmount();
+
+    render(<GoalStacks groups={[group([at(1200)])]} storageKey="t" formatCurrency={fmt} {...actions()} />);
+    expect(screen.getByText("100%")).toBeInTheDocument();
   });
 
   it("opens the goal's sheet when tapped, with the money moves and the rest in it", async () => {
@@ -60,7 +73,7 @@ describe("a goal's line in the list", () => {
     // The same figures as the row: saved, and of what.
     expect(sheet).toHaveTextContent(/€200.00/);
     expect(sheet).toHaveTextContent(/€1200.00/);
-    expect(sheet).toHaveTextContent("17%");
+    expect(sheet).toHaveTextContent("16%");
 
     await userEvent.click(within(sheet).getByRole("button", { name: /Withdraw/ }));
     expect(a.onWithdraw).toHaveBeenCalledWith(laptop);

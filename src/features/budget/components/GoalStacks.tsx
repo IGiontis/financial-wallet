@@ -10,6 +10,7 @@ import { usePendingRecords } from "../../../shared/hooks/usePendingRecords";
 import { GoalDetailsModal } from "./GoalDetailsModal";
 import { CoveredMark } from "./CoveredMark";
 import type { InvestmentGoalStatus, InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
+import { wholePercent } from "../../../shared/utils/rounding";
 import { startOfDay } from "../../../shared/utils/dates";
 
 // One line per goal, stacked under the horizon it belongs to.
@@ -106,7 +107,7 @@ const GoalRow = memo(function GoalRow(props: RowActions & { goal: InvestmentGoal
             <span className={styles.track}>
               <span className={styles.fill} style={{ width: `${pct}%`, background: accent }} />
             </span>
-            <span className={styles.pct}>{Math.round(pct)}%</span>
+            <span className={styles.pct}>{wholePercent(pct)}%</span>
           </div>
         )}
       </div>

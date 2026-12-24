@@ -501,6 +501,10 @@ this file disagree, ask him — one of them is a bug.
   μήνας να είναι κόκκινος και ο πιο μικρός πράσινος, και κάτι αντίστοιχο στα incomes»): in the «Σύνοψη» of Πάγια the
   highest month's column is red and the lowest green; in Έσοδα the highest green and the lowest red. Said in words under
   the chart too («Ακριβότερος: …», «Φθηνότερος: …»), never by colour alone; nothing marked when every month is equal.
+- **[percent:full] 100% only when it is full** (2026-12-25, he agreed to the proposal, R92): a goal's or a debt's percent is cut,
+  never rounded up — 99.6% reads 99% everywhere. Shares of a whole (categories, business lines) are still rounded.
+- **[bills:late-count] Late bills are counted in payments** (2026-12-25, he agreed to the proposal, R91): one bill two months late is
+  «2 πληρωμές», in the heading as in the note.
 - **[tiles:money] «Μπήκαν · Βγήκαν · Καθαρό» wear their meaning** (owner, 2026-12-15, R64, with a photo; picked «Α» of
   three): a soft wash of green (in) or red (out) with an edge in it and a small icon top right; the net takes its sign's
   colour; a figure with no side (per day) stays white. One piece, `MoneyTile`. The Overview's «Μπήκαν / Βγήκαν τον

@@ -554,6 +554,8 @@ Read/save paths and costs: `docs/DATA_FLOW.md`, `docs/DATABASE.md`, `.claude/rul
   ‹ › keeps `picked: Date | null` (none = this month, so it turns with the calendar). Its time of day is that of the
   day's FIRST reading: never compare a record's date-with-time against it — count whole days or up to `endOfDay(now)`.
 - `src/shared/hooks/useMotionEffects.ts` — Settings «Κινούμενα εφέ» (this device); drives `--loop-play`.
+- `src/shared/utils/rounding.ts` — `wholePercent(pct)` (cut, never rounded up to 100) and `floorCents(amount)`: never a bare
+  `Math.floor(… * 100)`, which loses one on figures like 29 of 100.
 - `src/shared/utils/dates.ts` — **the ONE place for date logic and date display: use these, never format
   a date or count a day yourself** (`dateHelpers.convention.test.ts` refuses `new Intl.DateTimeFormat`,
   `toLocaleDateString`, `setHours(0, 0, 0, 0)`, a local `sameDay`/`startOfDay`/`daysBetween`, an inline

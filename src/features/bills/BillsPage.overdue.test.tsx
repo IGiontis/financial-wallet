@@ -169,7 +169,7 @@ describe("water three periods behind, October not yet due", () => {
     const heading = within(dialog).getByText("Overdue");
     const section = heading.closest("[class*=_sectionHead_]")!;
 
-    expect(section).toHaveTextContent("3 bills");
+    expect(section).toHaveTextContent("3 payments");
     expect(section).toHaveTextContent("€180.00");
   });
 

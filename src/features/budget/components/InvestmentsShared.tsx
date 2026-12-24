@@ -31,6 +31,7 @@ import partStyles from "./css/GoalParts.module.css";
 import styles from "./css/GoalCard.module.css";
 import { pourSize, tankLevels, useTankPlay, type PourSize } from "./tankPlay";
 import type { GoalFlash } from "./useGoalFlash";
+import { wholePercent } from "../../../shared/utils/rounding";
 import { dateFormat } from "../../../shared/utils/dates";
 
 // ─── Progress ring ────────────────────────────────────────────────────────────
@@ -528,7 +529,7 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
       {/* ── The figure, and where it is going ─────────────────────────────── */}
       <CardBody style={{ padding: "14px 14px 10px", flex: "1 1 auto", display: "flex", flexDirection: "column", gap: 12 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-          {hasRing && <ProgressRing pct={ringPct} accent={accent} centre={`${Math.round(ringPct)}%`} />}
+          {hasRing && <ProgressRing pct={ringPct} accent={accent} centre={`${wholePercent(ringPct)}%`} />}
           <div style={{ minWidth: 0, flex: 1 }}>
             {reachOnce ? null : (
               <>

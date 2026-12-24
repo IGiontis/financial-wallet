@@ -9,6 +9,7 @@ import type { DebtWithStatus } from "../../shared/types/IndexTypes";
 import { useAccountList } from "../accounts/useMoneyAccounts";
 import { DebtPayments } from "./DebtPayments";
 import { PayMore, RateWatch } from "./DebtWhatIf";
+import { wholePercent } from "../../shared/utils/rounding";
 import { clearedPercent, currentRate, debtName, forgivenTag, isFloating, loanPayoff, loanReceipt, loanState, type ReceiptLine } from "./debtsUtils";
 import { moneyMovedName } from "./moneyMovedName";
 import styles from "./css/DebtsPage.module.css";
@@ -143,7 +144,7 @@ export function DebtInside({ debt, formatCurrency, locale, named = false, classN
             }
             value={formatCurrency(debt.remaining)}
             percent={clearedPercent(debt)}
-            start={t("debts.receiptCleared", { percent: Math.floor(clearedPercent(debt)) })}
+            start={t("debts.receiptCleared", { percent: wholePercent(clearedPercent(debt)) })}
             end={payoff ? t("debts.endsOn", { date: dateFormat("monthYearShort", locale).format(payoff.finishDate) }) : debt.dueDate ? t("debts.receiptBy", { date: dateFmt.format(firestoreToDate(debt.dueDate)) }) : undefined}
           />
         )}

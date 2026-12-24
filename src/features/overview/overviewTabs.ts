@@ -3,6 +3,7 @@ import type { PlannerPlan } from "../plannerPage/plannerUtils";
 import type { NetWorthPoint } from "../analytics/netWorthUtils";
 import { isPay } from "../plannerPage/payCycles";
 import { firestoreToDate, startOfDay } from "../../shared/utils/dates";
+import { floorCents, wholePercent } from "../../shared/utils/rounding";
 import { isPlainExpense } from "./overviewUtils";
 import type { BillWithStatus, DebtWithStatus, InvestmentGoalWithStats, Transaction } from "../../shared/types/IndexTypes";
 
@@ -180,7 +181,7 @@ export function paydayOutlook(plan: PlanWalk, now: Date): PaydayOutlook {
     lowest: round(lowest),
     breaksOn,
     breaksAt,
-    perDay: left > 0 ? Math.floor((left / days) * 100) / 100 : 0,
+    perDay: left > 0 ? floorCents(left / days) : 0,
     path,
   };
 }
@@ -222,7 +223,7 @@ export function goalsProgress(goals: InvestmentGoalWithStats[]): { saved: number
     saved += Math.min(goal.totalSaved, goal.targetAmount);
     target += goal.targetAmount;
   }
-  return { saved: Math.round(saved * 100) / 100, target: Math.round(target * 100) / 100, percent: target > 0 ? Math.floor((saved / target) * 100) : 0 };
+  return { saved: Math.round(saved * 100) / 100, target: Math.round(target * 100) / 100, percent: target > 0 ? wholePercent((saved / target) * 100) : 0 };
 }
 
 // ─── Position ───────────────────────────────────────────────────────────────

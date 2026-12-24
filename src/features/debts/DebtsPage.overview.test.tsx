@@ -158,8 +158,8 @@ describe("the archive", () => {
     const question = screen.getByRole("dialog");
     // The concert: 1 debt, its 1 repayment record; its 2 money records stay.
     expect(question).toHaveTextContent("Delete 1 debt?");
-    expect(question).toHaveTextContent("1 debt and its 1 repayment records are deleted.");
-    expect(question).toHaveTextContent("Their money stays in Transactions (2 records): no card balance and no total changes.");
+    expect(question).toHaveTextContent("1 debt and its repayment records (1) are deleted.");
+    expect(question).toHaveTextContent("Their money stays in Transactions (2): no card balance and no total changes.");
     expect(removed.calls).toEqual([]);
     await userEvent.click(within(question).getByRole("button", { name: "Delete" }));
     expect(removed.calls).toEqual([["concert"]]);

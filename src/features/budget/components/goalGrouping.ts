@@ -1,5 +1,6 @@
 import { differenceInCalendarDays, differenceInCalendarMonths } from "date-fns";
 import { getStatusConfig, goalHeadline, toDate } from "./goalDisplay";
+import { wholePercent } from "../../../shared/utils/rounding";
 import i18n from "../../../i18n";
 import type { InvestmentGoalStatus, InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 
@@ -125,7 +126,7 @@ const PROGRESS_BANDS: { id: string; label: string; from: number; to: number }[] 
 
 export function progressBand(goal: InvestmentGoalWithStats): (typeof PROGRESS_BANDS)[number] {
   // Floored, so 99.6% is not rounded up into a band it has not reached.
-  const pct = Math.floor(goalHeadline(goal).pct);
+  const pct = wholePercent(goalHeadline(goal).pct);
   return PROGRESS_BANDS.find((band) => pct >= band.from && pct <= band.to) ?? PROGRESS_BANDS[0];
 }
 
