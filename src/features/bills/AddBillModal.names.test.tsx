@@ -79,7 +79,7 @@ describe("the bill wizard's required fields", () => {
     expect(screen.getByLabelText(/^name/i)).toHaveAttribute("aria-required", "true");
     expect(screen.getByRole("radiogroup", { name: /is it active/i })).toHaveAttribute("aria-required", "true");
 
-    await fillNew("Water", "20", "c1");
+    await fillNew("Water", "20", "Electricity");
     // Step 2: amount, category and «does it change?».
     const [amount, ...rest] = markedLabels(dialog);
     // The currency is the field's end cell (`MoneyInput`), never a «(EUR)» in the label.

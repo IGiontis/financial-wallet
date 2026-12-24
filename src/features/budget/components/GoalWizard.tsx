@@ -11,6 +11,7 @@ import type { useGoalPartsField } from "./useGoalPartsField";
 import wiz from "../../../shared/css/Wizard.module.css";
 import { RequiredMark } from "../../../shared/components/RequiredMark";
 import { MoneyInput } from "../../../shared/components/MoneyInput";
+import { SelectField } from "../../../shared/components/SelectField";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
 import { parseISODay } from "../../../shared/utils/dates";
 import { firstGrapheme } from "../../../shared/utils/categoryNames";
@@ -114,10 +115,19 @@ export function GoalTargetStep({ form, partsField, withDeadline, formatCurrency 
                 {t("goals.periodLabel")}
                 <RequiredMark />
               </Label>
-              <Input id="goal-period" aria-required type="select" name="targetPeriod" value={values.targetPeriod} onChange={form.handleChange} onBlur={form.handleBlur} invalid={invalid(form, "targetPeriod")}>
-                <option value="monthly">{t("goals.periodMonthly")}</option>
-                <option value="yearly">{t("goals.periodYearly")}</option>
-              </Input>
+              <SelectField
+                id="goal-period"
+                required
+                label={t("goals.periodLabel")}
+                options={[
+                  { value: "monthly", label: t("goals.periodMonthly") },
+                  { value: "yearly", label: t("goals.periodYearly") },
+                ]}
+                value={values.targetPeriod}
+                onChange={(period) => void form.setFieldValue("targetPeriod", period)}
+                onBlur={() => void form.setFieldTouched("targetPeriod", true)}
+                invalid={invalid(form, "targetPeriod")}
+              />
               <FormFeedback>{msg(form.errors.targetPeriod, t)}</FormFeedback>
             </FormGroup>
           )}

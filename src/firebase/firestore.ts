@@ -7,6 +7,7 @@ import { meterRead } from "../lib/readMeter";
 import { localDeletePrefix, localGet, localSet } from "../lib/localStore";
 import { requireConnection } from "../shared/utils/offlinePolicy";
 import { debtEdit } from "../features/debts/debtsUtils";
+import { withLessFromGoal, type GoalTie } from "../features/budget/goalSpending";
 import { firestoreToDate, refuseFutureDates } from "../shared/utils/dates";
 import { cleanText, cleanTextFields } from "../shared/utils/cleanText";
 
@@ -227,7 +228,7 @@ const coveredRowsFor = async (link: BillPaymentLink, paymentIds: string[]): Prom
   return lists.flat();
 };
 
-export const updateTransaction = async (transactionId: string, data: UpdateTransactionDTO, billPayment?: BillPaymentLink) => {
+export const updateTransaction = async (transactionId: string, data: UpdateTransactionDTO, billPayment?: BillPaymentLink, tie?: GoalTie) => {
   // A new day must be today or earlier; a day left as it is is not sent (undefined).
   refuseFutureDates([data.date]);
   // `forUpdate`: undefined leaves a field as stored, `null` (a note or a card
@@ -238,6 +239,16 @@ export const updateTransaction = async (transactionId: string, data: UpdateTrans
     metadata: data.metadata == null ? deleteField() : withoutUndefinedDeep(data.metadata),
     updatedAt: serverTimestamp(),
   };
+
+  // An old expense a goal paid: the two records name each other from now on, so the new words cannot part them.
+  if (tie && (await stillThere("transactions", tie.withdrawalId))) {
+    const { withdrawalId, ...fromGoal } = tie;
+    const batch = writeBatch(db);
+    batch.update(doc(db, "transactions", transactionId), { ...firestoreData, ...clean(fromGoal) });
+    batch.update(doc(db, "transactions", withdrawalId), { paidExpenseId: transactionId, updatedAt: serverTimestamp() });
+    await batch.commit();
+    return;
+  }
 
   // The mirror image of `updateBillPayment`: correcting a bill's expense from
   // the Transactions screen corrects the payment with it, in the same batch.
@@ -524,13 +535,17 @@ const coveredErasure = async (userId: string, goalId: string, erase: CoveredEras
 /**
  * As `commitDeletes`, for records that must go together: each group whole in
  * one batch, never split across two. A group joins the current batch while it
- * fits under the chunk size, and opens the next one otherwise.
+ * fits under the chunk size, and opens the next one otherwise. `updates` go
+ * with the first batch.
  */
-const commitDeleteGroups = async (groups: ReturnType<typeof doc>[][]) => {
+const commitDeleteGroups = async (groups: ReturnType<typeof doc>[][], updates: { ref: ReturnType<typeof doc>; data: Record<string, unknown> }[] = []) => {
   let pending: ReturnType<typeof doc>[] = [];
+  let changes = updates;
   const send = async () => {
     if (pending.length === 0) return;
     const batch = writeBatch(db);
+    changes.forEach(({ ref, data }) => batch.update(ref, data));
+    changes = [];
     pending.forEach((ref) => batch.delete(ref));
     await batch.commit();
     pending = [];
@@ -566,10 +581,19 @@ export const deleteInvestmentGoal = async (userId: string, goalId: string, erase
   const ofGoal = (name: string) => query(collection(db, name), where("userId", "==", userId), where("goalId", "==", goalId));
   const [contributions, mirrors, loans] = await Promise.all([getDocs(ofGoal("investmentContributions")), getDocs(ofGoal("transactions")), coveredErasure(userId, goalId, erase)]);
 
+  // What the goal had already paid stays spent, as spending no goal paid.
+  const taken = new Map<string, number>();
+  for (const d of mirrors.docs) {
+    const { paidExpenseId, amount } = d.data() as Transaction;
+    if (paidExpenseId) taken.set(paidExpenseId, (taken.get(paidExpenseId) ?? 0) + Math.abs(amount));
+  }
+  const erased = new Set(loans.transactionIds);
+  const unpaid = (await Promise.all([...taken].filter(([id]) => !erased.has(id)).map(([id, amount]) => lessFromGoal(id, amount)))).filter((u) => u !== undefined);
+
   // The goal last: see `commitDeletes`. A goal with up to ~220 contributions
   // goes in one batch, all or nothing; each loan taken back goes whole, in one
   // batch with the rest of its records (`commitDeleteGroups`).
-  await commitDeleteGroups([...loans.groups, ...mirrors.docs.map((d) => [d.ref]), ...contributions.docs.map((d) => [d.ref]), [doc(db, "investmentGoals", goalId)]]);
+  await commitDeleteGroups([...loans.groups, ...mirrors.docs.map((d) => [d.ref]), ...contributions.docs.map((d) => [d.ref]), [doc(db, "investmentGoals", goalId)]], unpaid);
   const transactionIds = [...mirrors.docs.map((d) => d.id), ...loans.transactionIds];
   await noteDeletions(userId, { transactions: transactionIds, investmentContributions: contributions.docs.map((d) => d.id), investmentGoals: [goalId], debts: loans.debtIds });
 
@@ -617,15 +641,17 @@ export const createContributionWithTransaction = async (
   contribution: CreateInvestmentContributionDTO,
   transaction: CreateTransactionDTO,
   /** From `newDocId`, when the caller has already shown both rows under them. */
-  ids: { contributionId: string; transactionId: string } = { contributionId: newDocId("investmentContributions"), transactionId: newDocId("transactions") },
+  ids: { contributionId: string; transactionId: string; expenseId?: string } = { contributionId: newDocId("investmentContributions"), transactionId: newDocId("transactions") },
+  /** What a goal's withdrawal was spent on, written with it under `ids.expenseId`. */
+  expense?: CreateTransactionDTO,
 ) => {
-  // A deposit or withdrawal happened: today or earlier (owner's report, 2026-11-14).
-  refuseFutureDates([contribution.date, transaction.date]);
+  // A deposit or withdrawal happened: today or earlier.
+  refuseFutureDates([contribution.date, transaction.date, ...(expense ? [expense.date] : [])]);
   const batch = writeBatch(db);
 
   const contributionRef = doc(db, "investmentContributions", ids.contributionId);
   batch.set(contributionRef, {
-    ...clean({ ...contribution, userId }),
+    ...clean({ ...contribution, paidExpenseId: expense ? ids.expenseId : undefined, userId }),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
@@ -637,8 +663,12 @@ export const createContributionWithTransaction = async (
     updatedAt: serverTimestamp(),
   });
 
+  if (expense && ids.expenseId) {
+    batch.set(doc(db, "transactions", ids.expenseId), { ...clean({ ...expense, userId }), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  }
+
   await batch.commit();
-  return { contributionId: contributionRef.id, transactionId: transactionRef.id };
+  return { contributionId: contributionRef.id, transactionId: transactionRef.id, ...(expense && ids.expenseId ? { expenseId: ids.expenseId } : {}) };
 };
 
 /**
@@ -671,25 +701,47 @@ export const createCoveredFunding = async (
 };
 
 /**
+ * The change that takes `amount` off what a goal paid of an expense; at nothing
+ * left the expense is an ordinary one. Undefined when the expense is gone — an
+ * update of a missing document would fail the whole batch; the live rules
+ * answer a read of a missing document with «permission-denied». Any other
+ * failure stops the delete: the expense would go on saying a goal paid it.
+ */
+const lessFromGoal = async (expenseId: string | undefined, amount: number) => {
+  if (!expenseId) return undefined;
+  const ref = doc(db, "transactions", expenseId);
+  const snap = await getDoc(ref).catch((err: { code?: string }) => {
+    if (err?.code === "permission-denied") return undefined;
+    throw err;
+  });
+  if (!snap?.exists()) return undefined;
+  const { fromGoalId = null, fromGoalName = null, fromGoalAmount = null } = withLessFromGoal(snap.data() as Transaction, amount);
+  return { ref, data: { ...forUpdate({ fromGoalId, fromGoalName, fromGoalAmount }), updatedAt: serverTimestamp() } };
+};
+
+/**
  * Deletes one contribution and the transaction that mirrors it.
  *
  * Nothing stores which transaction that is, so it is recognised by what the
  * mirror copies from the contribution when both are written: the same `goalId`,
  * the same `contributionType`, the same amount and the same date to the
- * millisecond, on a record flagged `isInvestmentTransaction`. Two deposits
- * identical in all four are interchangeable — either one is the right one to
- * take — so exactly one match is deleted, never all of them.
+ * millisecond, on a record flagged `isInvestmentTransaction`. Of several alike
+ * exactly one is deleted: the one that paid the same expense as the
+ * contribution, then one that paid none.
+ *
+ * A withdrawal that paid an expense takes its share off that expense too: it
+ * stays, as spending no goal paid (`lessFromGoal`).
  *
  * Returns the mirror's id, or `null` when there was none (contributions from
- * before mirroring existed never had one).
+ * before mirroring existed never had one), and the expense it changed.
  */
-export const deleteContribution = async (userId: string, contribution: InvestmentContribution): Promise<{ transactionId: string | null }> => {
+export const deleteContribution = async (userId: string, contribution: InvestmentContribution): Promise<{ transactionId: string | null; expenseId?: string }> => {
   // Not queued: see `offlinePolicy`. A deletion decided against an offline
   // copy of the account is the one write with nothing to undo it.
   requireConnection("delete");
   const candidates = await getDocs(query(collection(db, "transactions"), where("userId", "==", userId), where("goalId", "==", contribution.goalId)));
   const when = firestoreToDate(contribution.date).getTime();
-  const mirror = candidates.docs.find((d) => {
+  const alike = candidates.docs.filter((d) => {
     const tx = d.data() as Transaction;
     return (
       tx.isInvestmentTransaction === true &&
@@ -698,13 +750,17 @@ export const deleteContribution = async (userId: string, contribution: Investmen
       firestoreToDate(tx.date).getTime() === when
     );
   });
+  const paid = (d: (typeof alike)[number]) => (d.data() as Transaction).paidExpenseId;
+  const mirror = alike.find((d) => paid(d) === contribution.paidExpenseId) ?? alike.find((d) => !paid(d)) ?? alike[0];
 
+  const expense = await lessFromGoal((mirror?.data() as Transaction | undefined)?.paidExpenseId, contribution.amount);
   const batch = writeBatch(db);
   batch.delete(doc(db, "investmentContributions", contribution.id));
   if (mirror) batch.delete(mirror.ref);
+  if (expense) batch.update(expense.ref, expense.data);
   await batch.commit();
   await noteDeletions(userId, { investmentContributions: [contribution.id], transactions: mirror ? [mirror.id] : [] });
-  return { transactionId: mirror?.id ?? null };
+  return { transactionId: mirror?.id ?? null, ...(expense ? { expenseId: expense.ref.id } : {}) };
 };
 
 // ─── BILLS ────────────────────────────────────────────────────────────────────

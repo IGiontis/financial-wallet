@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { investmentKeys, useAddContribution, useDeleteContribution, useDeleteGoal, useInvestmentGoals } from "./useInvestments";
 import { transactionKeys, useTransactions } from "../transactions/hooks/useTransactions";
 import { goalHeldTotal } from "../accounts/accountsUtils";
+import { goalPaid } from "../../shared/utils/moneyModel";
 import type { InvestmentContribution, InvestmentGoal, Transaction } from "../../shared/types/IndexTypes";
 
 // Goals: saving into one without re-reading everything, and deleting one
@@ -123,13 +124,36 @@ describe("useAddContribution", () => {
     expect(api.createContributionWithTransaction).toHaveBeenCalledWith("u1", vars().data, expect.objectContaining({ goalId: "gB", isGoalTransaction: true, amount: 50 }), {
       contributionId: "investmentContributions-new",
       transactionId: "transactions-new",
-    });
+    }, undefined);
     expect(contributions()?.find((c) => c.id === "investmentContributions-new")).toMatchObject({ goalId: "gB", amount: 50, userId: "u1" });
     expect(txs()?.find((t) => t.id === "transactions-new")).toMatchObject({ goalId: "gB", amount: 50, isInvestmentTransaction: true, isGoalTransaction: true, type: "investment" });
     // The goal's figures and Banks & cash move together.
     const b = result.current.goals.data.find((g) => g.id === "gB")!;
     expect(b.totalSaved).toBe(250);
     expect(heldVsSaved(result.current.goals.data)).toEqual({ held: 750, saved: 750 });
+  });
+
+  it("spent: the withdrawal and its expense are one save, name each other, and only the goal goes down", async () => {
+    let made = 0;
+    api.newDocId.mockImplementation((collection: string) => `${collection}-${++made}`);
+    api.createContributionWithTransaction.mockResolvedValue({});
+    const { result } = await mountWith(useAddContribution);
+    const expense = { type: "expense" as const, amount: 80, categoryId: "tech", description: "Charger", date: day(8) };
+
+    await act(() => result.current.mutation.mutateAsync({ data: { goalId: "gB", amount: 80, contributionType: "withdrawal", date: day(8) }, goalName: "gB", isGoalTransaction: true, expense }));
+    await settle();
+
+    expectNoRefetch();
+    expect(api.createContributionWithTransaction).toHaveBeenCalledTimes(1);
+    const [, , mirror, ids, paid] = api.createContributionWithTransaction.mock.calls[0];
+    expect(mirror.paidExpenseId).toBe(ids.expenseId);
+    expect(paid).toMatchObject({ amount: 80, fromGoalId: "gB", fromGoalName: "gB", fromGoalAmount: 80 });
+    // On screen: the expense under the id that was written, paid whole by the goal.
+    const shown = txs()!.find((t) => t.id === ids.expenseId)!;
+    expect([shown.amount, goalPaid(shown)]).toEqual([80, 80]);
+    // The goal is 80 down, and so is what the banks say is set aside.
+    expect(result.current.goals.data.find((g) => g.id === "gB")!.totalSaved).toBe(120);
+    expect(heldVsSaved(result.current.goals.data)).toEqual({ held: 620, saved: 620 });
   });
 
   it("rolls both lists back when the write fails", async () => {

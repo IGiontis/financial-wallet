@@ -32,6 +32,12 @@ beforeAll(async () => {
   await i18n.changeLanguage("en");
 });
 
+/** Opens one of the sheet's lists and picks from it. */
+const pick = async (field: string, option: string) => {
+  await userEvent.click(screen.getByLabelText(field));
+  await userEvent.click(screen.getByRole("option", { name: option }));
+};
+
 describe("several records for one difference", () => {
   it("counts down what is left, reviews, and saves them together", async () => {
     render(<GapRecordSheet accountId="euro" accountName="Eurobank" change={-73} categories={categories} accounts={accounts} earliest="2026-10-30" baseCurrency="EUR" formatCurrency={fmt} onClose={() => {}} now={new Date(2026, 10, 3, 18)} />);
@@ -41,7 +47,7 @@ describe("several records for one difference", () => {
     expect(amount).toHaveValue("73.00");
     await userEvent.clear(amount);
     await userEvent.type(amount, "18");
-    await userEvent.selectOptions(screen.getByLabelText("Category"), "food");
+    await pick("Category", "Food");
     await userEvent.click(screen.getByRole("button", { name: "Add it to the list" }));
     expect(screen.getByText("−€55.00")).toBeInTheDocument();
 
@@ -50,7 +56,7 @@ describe("several records for one difference", () => {
     expect(screen.getByLabelText("To which account").compareDocumentPosition(screen.getByLabelText("Amount")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await userEvent.clear(screen.getByLabelText("Amount"));
     await userEvent.type(screen.getByLabelText("Amount"), "50");
-    await userEvent.selectOptions(screen.getByLabelText("To which account"), "cash");
+    await pick("To which account", "Cash");
     await userEvent.click(screen.getByRole("button", { name: "Add it to the list" }));
     expect(screen.getByText("−€5.00")).toBeInTheDocument();
 
@@ -74,7 +80,7 @@ describe("several records for one difference", () => {
     render(<GapRecordSheet accountId="euro" accountName="Eurobank" change={-10} categories={categories} accounts={accounts} baseCurrency="EUR" formatCurrency={fmt} onClose={() => {}} now={new Date(2026, 10, 3, 18)} />);
     await userEvent.clear(screen.getByLabelText("Amount"));
     await userEvent.type(screen.getByLabelText("Amount"), "15");
-    await userEvent.selectOptions(screen.getByLabelText("Category"), "food");
+    await pick("Category", "Food");
     await userEvent.click(screen.getByRole("button", { name: "Add it to the list" }));
     expect(screen.getByText(/come to more than the difference: the update will show \+€5.00/)).toBeInTheDocument();
   }, 30_000);

@@ -22,6 +22,7 @@ import { gapNewId, useSaveGapRecords } from "./useGapRecords";
 import styles from "./css/AccountsPage.module.css";
 import { RequiredMark } from "../../shared/components/RequiredMark";
 import { MoneyInput } from "../../shared/components/MoneyInput";
+import { SelectField } from "../../shared/components/SelectField";
 
 const STEPS = ["1", "2"] as const;
 type Step = (typeof STEPS)[number];
@@ -272,14 +273,14 @@ export default function GapRecordSheet({
                     {t(draft.kind === "transferOut" ? "accounts.gap.transferTo" : "accounts.gap.transferFrom")}
                     <RequiredMark />
                   </Label>
-                  <Input id="gap-other" aria-required type="select" value={draft.otherAccountId} onChange={(e) => setDraft({ ...draft, otherAccountId: e.target.value })}>
-                    <option value="">{t("accounts.gap.pickAccount")}</option>
-                    {others.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.name}
-                      </option>
-                    ))}
-                  </Input>
+                  <SelectField
+                    id="gap-other"
+                    label={t(draft.kind === "transferOut" ? "accounts.gap.transferTo" : "accounts.gap.transferFrom")}
+                    required
+                    options={[{ value: "", label: t("accounts.gap.pickAccount") }, ...others.map((a) => ({ value: a.id, label: a.name }))]}
+                    value={draft.otherAccountId}
+                    onChange={(otherAccountId) => setDraft({ ...draft, otherAccountId })}
+                  />
                 </FormGroup>
               )}
 
@@ -297,15 +298,14 @@ export default function GapRecordSheet({
                     {t("common.category")}
                     <RequiredMark />
                   </Label>
-                  <Input id="gap-category" aria-required type="select" value={draft.categoryId} onChange={(e) => setDraft({ ...draft, categoryId: e.target.value })}>
-                    <option value="">{t("accounts.gap.pickCategory")}</option>
-                    {options.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.icon ? `${c.icon} ` : ""}
-                        {categoryLabel(c.name, t)}
-                      </option>
-                    ))}
-                  </Input>
+                  <SelectField
+                    id="gap-category"
+                    label={t("common.category")}
+                    required
+                    options={[{ value: "", label: t("accounts.gap.pickCategory") }, ...options.map((c) => ({ value: c.id, label: categoryLabel(c.name, t), icon: c.icon }))]}
+                    value={draft.categoryId}
+                    onChange={(categoryId) => setDraft({ ...draft, categoryId })}
+                  />
                 </FormGroup>
               )}
 
@@ -330,15 +330,20 @@ export default function GapRecordSheet({
                     {t("accounts.gap.whichDebt")}
                     <RequiredMark />
                   </Label>
-                  <Input id="gap-debt" aria-required type="select" value={draft.debtId} onChange={(e) => setDraft({ ...draft, debtId: e.target.value })}>
-                    <option value="">{t("accounts.gap.pickDebt")}</option>
-                    {openDebts.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {t(d.direction === "owed_to_me" ? "accounts.gap.debtOwedToMe" : "accounts.gap.debtOwedByMe", { who: d.person, amount: formatCurrency(d.remaining) })}
-                        {d.label ? ` · ${d.label}` : ""}
-                      </option>
-                    ))}
-                  </Input>
+                  <SelectField
+                    id="gap-debt"
+                    label={t("accounts.gap.whichDebt")}
+                    required
+                    options={[
+                      { value: "", label: t("accounts.gap.pickDebt") },
+                      ...openDebts.map((d) => ({
+                        value: d.id,
+                        label: `${t(d.direction === "owed_to_me" ? "accounts.gap.debtOwedToMe" : "accounts.gap.debtOwedByMe", { who: d.person, amount: formatCurrency(d.remaining) })}${d.label ? ` · ${d.label}` : ""}`,
+                      })),
+                    ]}
+                    value={draft.debtId}
+                    onChange={(debtId) => setDraft({ ...draft, debtId })}
+                  />
                 </FormGroup>
               )}
 

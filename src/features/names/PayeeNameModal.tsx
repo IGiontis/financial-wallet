@@ -13,6 +13,7 @@ import { MAX_PAYEE_LENGTH } from "../transactions/payeeStore";
 import { payeeRenameIds, savedAfterRename, type PayeeRow } from "./payeeNames";
 import type { Transaction } from "../../shared/types/IndexTypes";
 import { RequiredMark } from "../../shared/components/RequiredMark";
+import { SelectField } from "../../shared/components/SelectField";
 import { useFormChanged } from "../../shared/hooks/useFormChanged";
 import { UnchangedHint } from "../../shared/components/UnchangedHint";
 
@@ -123,21 +124,15 @@ export function PayeeNameModal({ mode, row, into, rows, transactions, linked, sa
                     {t("names.mergeIntoLabel", { name: row?.name ?? "" })}
                     <RequiredMark />
                   </Label>
-                  <Input
+                  <SelectField
                     id="payee-merge-into"
-                    aria-required
-                    type="select"
+                    label={t("names.mergeIntoLabel", { name: row?.name ?? "" })}
+                    required
+                    options={[{ value: "", label: t("names.pickOne") }, ...choices.map((r) => ({ value: r.key, label: r.name, hint: t("names.records", { count: r.count }) }))]}
                     value={mergeInto?.key ?? ""}
                     invalid={touched && !mergeInto}
-                    onChange={(e) => setMergeInto(others.find((r) => r.key === e.target.value) ?? null)}
-                  >
-                    <option value="">{t("names.pickOne")}</option>
-                    {choices.map((r) => (
-                      <option key={r.key} value={r.key}>
-                        {r.name} · {t("names.records", { count: r.count })}
-                      </option>
-                    ))}
-                  </Input>
+                    onChange={(key) => setMergeInto(others.find((r) => r.key === key) ?? null)}
+                  />
                   <FormFeedback>{t("names.pickOneError")}</FormFeedback>
                   {mode === "rename" && (
                     <ActionButton type="button" intent="link" size="sm" className="px-0 mt-1" onClick={() => setMergeInto(null)}>

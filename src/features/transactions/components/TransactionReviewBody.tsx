@@ -126,18 +126,19 @@ export function TransactionReviewBody({
         >
           <div style={{ flex: 1, minWidth: 0 }}>
             <p style={{ fontSize: "var(--fs-lead)", fontWeight: 700, margin: 0, color: colors.nameTxt, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{description}</p>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 3 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 3 }}>
               {!hideCategoryLabel && (
                 <span style={{ fontSize: "var(--fs-small)", color: colors.subTxt }}>
                   {categoryIcon} {categoryName}
                 </span>
               )}
-              <span style={{ fontSize: "var(--fs-caption)", fontWeight: 600, padding: "1px 7px", borderRadius: "var(--radius-pill)", background: colors.badgeBg, color: colors.badgeTxt }}>{primaryBadge}</span>
+              <span style={{ fontSize: "var(--fs-caption)", fontWeight: 600, whiteSpace: "nowrap", padding: "1px 7px", borderRadius: "var(--radius-pill)", background: colors.badgeBg, color: colors.badgeTxt }}>{primaryBadge}</span>
               {secondaryBadge && (
                 <span
                   style={{
                     fontSize: "var(--fs-caption)",
                     fontWeight: 600,
+                    whiteSpace: "nowrap",
                     padding: "1px 7px",
                     borderRadius: "var(--radius-pill)",
                     ...toneChip(secondaryBadgeKind === "deposit" ? "expense" : "income"),

@@ -93,7 +93,6 @@ const TSX_ALLOWED: Record<string, { count: number; why: string }> = {
   "src/features/incomes/IncomesPage.tsx": { count: 1, why: ICON },
   "src/features/overview/pages/OverviewPage.tsx": { count: 1, why: ICON },
   "src/features/transactions/components/TransactionCalendar.tsx": { count: 1, why: ICON },
-  "src/features/transactions/pages/TransactionPage.tsx": { count: 2, why: ICON },
   "src/features/settings/pages/SettingsPage.tsx": { count: 1, why: CIRCLE },
 };
 

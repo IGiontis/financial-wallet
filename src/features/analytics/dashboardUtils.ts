@@ -19,6 +19,8 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 export interface PeriodTotals {
   income: number;
   expenses: number;
+  /** How much of the expenses goals paid. */
+  fromGoals: number;
   /**
    * The sum of the months' own nets — the same figure the running "net
    * position" ends on, cent for cent, rather than income − expenses rounded
@@ -33,6 +35,7 @@ export function periodTotals(flows: MonthlyFlow[]): PeriodTotals {
   return {
     income: round2(flows.reduce((sum, f) => sum + f.income, 0)),
     expenses: round2(flows.reduce((sum, f) => sum + f.expenses, 0)),
+    fromGoals: round2(flows.reduce((sum, f) => sum + f.fromGoals, 0)),
     net: round2(flows.reduce((sum, f) => sum + f.net, 0)),
     rate: averageSavingsRate(flows),
   };

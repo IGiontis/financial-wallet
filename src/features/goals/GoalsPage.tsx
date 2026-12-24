@@ -13,7 +13,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useGoalFlash } from "../budget/components/useGoalFlash";
 import { Col, Row } from "reactstrap";
 import { ActionButton } from "../../shared/buttons";
-import type { CreateInvestmentContributionDTO, CreateInvestmentGoalDTO, InvestmentGoalWithStats, UpdateInvestmentGoalDTO } from "../../shared/types/IndexTypes";
+import type { CreateInvestmentContributionDTO, CreateInvestmentGoalDTO, CreateTransactionDTO, InvestmentGoalWithStats, UpdateInvestmentGoalDTO } from "../../shared/types/IndexTypes";
 import { GoalCard, HistoryModal } from "../budget/components/InvestmentsShared";
 import { GoalDeleteModal, type GoalEnding } from "../budget/components/GoalDeleteModal";
 import { ownSaved } from "../budget/goalHolding";
@@ -90,8 +90,8 @@ export default function GoalsPage() {
   const handleDeposit = (data: CreateInvestmentContributionDTO): Promise<void> =>
     saveWithoutWaiting(addContribution, { data, goalName: depositGoal?.name ?? "", isGoalTransaction: true }, () => toast.error(t("goals.depositFailed")), [["investmentGoals", data.goalId]]);
 
-  const handleWithdraw = (data: CreateInvestmentContributionDTO): Promise<void> =>
-    saveWithoutWaiting(addContribution, { data, goalName: withdrawGoal?.name ?? "", isGoalTransaction: true }, () => toast.error(t("goals.withdrawFailed")), [["investmentGoals", data.goalId]]);
+  const handleWithdraw = (data: CreateInvestmentContributionDTO, expense?: CreateTransactionDTO): Promise<void> =>
+    saveWithoutWaiting(addContribution, { data, goalName: withdrawGoal?.name ?? "", isGoalTransaction: true, expense }, () => toast.error(t("goals.withdrawFailed")), [["investmentGoals", data.goalId]]);
 
   const handleCreateGoal = (data: CreateInvestmentGoalDTO, isActive: boolean): Promise<void> =>
     saveWithoutWaiting(createGoalMutation, { data, isActive }, () => toast.error(t("goals.createFailed")));

@@ -65,6 +65,7 @@ const renderAt = (path = "/names/payees", view: "payees" | "categories" = "payee
   );
 
 beforeAll(async () => {
+  window.matchMedia = ((query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
   await i18n.changeLanguage("en");
 });
 

@@ -182,7 +182,8 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
   const [adjustReading, setAdjustReading] = useState(true);
   // The card step is there only when there are cards on the Banks & cash page.
   const accounts = useAccountList();
-  const covered = lock?.lock?.kind === "covered" ? lock.lock : undefined;
+  // Its money is written with another record, a debt's or a goal's: only its words change here.
+  const covered = lock?.lock?.kind === "covered" || lock?.lock?.kind === "goalPaid" ? lock.lock : undefined;
   // Not known yet whether the debts hold this one: nothing is saved until it is.
   const checking = !!lock?.pending;
   const withCards = accounts.length > 0 && !covered;
@@ -242,7 +243,7 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
 
         const data: UpdateTransactionDTO = covered
           ? {
-              // The money is the debt's: written back exactly as stored, never
+              // The money is the debt's or the goal's: written back exactly as stored, never
               // through the display currency, so not a cent can drift.
               amount: transaction.amount, type: transaction.type, categoryId: values.categoryId,
               // Kept as stored: an unchanged day is not sent again.

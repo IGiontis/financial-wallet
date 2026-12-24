@@ -1,6 +1,6 @@
 import { getDaysInMonth, startOfDay, startOfMonth, startOfWeek, subMonths } from "date-fns";
 import { firestoreToDate, monthKey, toISODay } from "../../shared/utils/dates";
-import { isGoalContribution, isInvestmentContribution, isMoneyMove, isSpending, isTransfer } from "../../shared/utils/moneyModel";
+import { goalPaid, isEarning, isGoalContribution, isGoalWithdrawal, isInvestmentContribution, isMoneyMove, isSpending, isTransfer } from "../../shared/utils/moneyModel";
 import type { Transaction } from "../../shared/types/IndexTypes";
 
 // Everything the Analytics page draws is derived here, from transactions the
@@ -51,20 +51,23 @@ export interface MonthlyFlow {
   /** "2026-03" */
   key: string;
   start: Date;
-  /** Plain income plus anything withdrawn back out of a goal or investment. */
+  /** Plain income plus anything withdrawn back out of an investment. */
   income: number;
   /** Real spending only — transfers excluded. */
   expenses: number;
+  /** How much of `expenses` goals paid. */
+  fromGoals: number;
   /** Gross deposits into non-goal investments. */
   invested: number;
   /** Gross deposits into targeted goals. */
   goals: number;
-  /** income − expenses: what you kept, whether it sits in cash or in a goal. */
+  /** income − expenses + fromGoals: what you kept, whether it sits in cash or in a goal. */
   net: number;
   /**
    * What was saved: `net` less what went into goals — the money invested and
    * the money left in the bank. A goal's money is set aside to be spent on it,
-   * so it is not saving; see `savingsRate`.
+   * so it is not saving, and money a goal sets free was earned before: neither
+   * counts. See `savingsRate`.
    */
   kept: number;
 }
@@ -100,7 +103,7 @@ export function monthlyFlows(transactions: Transaction[], from: Date | null, to:
 
   const months: MonthlyFlow[] = [];
   for (let cursor = first; cursor <= last; cursor = addMonth(cursor, 1)) {
-    months.push({ key: monthKey(cursor), start: cursor, income: 0, expenses: 0, invested: 0, goals: 0, net: 0, kept: 0 });
+    months.push({ key: monthKey(cursor), start: cursor, income: 0, expenses: 0, fromGoals: 0, invested: 0, goals: 0, net: 0, kept: 0 });
   }
 
   const byKey = new Map(months.map((m) => [m.key, m]));
@@ -115,8 +118,7 @@ export function monthlyFlows(transactions: Transaction[], from: Date | null, to:
     if (isMoneyMove(tx)) continue;
 
     if (isGoalContribution(tx)) {
-      if (tx.contributionType === "withdrawal") month.income += amount;
-      else month.goals += amount;
+      if (!isGoalWithdrawal(tx)) month.goals += amount;
     } else if (isInvestmentContribution(tx)) {
       if (tx.contributionType === "withdrawal") month.income += amount;
       else month.invested += amount;
@@ -124,6 +126,7 @@ export function monthlyFlows(transactions: Transaction[], from: Date | null, to:
       month.income += amount;
     } else {
       month.expenses += amount;
+      month.fromGoals += goalPaid(tx);
     }
   }
 
@@ -132,7 +135,8 @@ export function monthlyFlows(transactions: Transaction[], from: Date | null, to:
     m.expenses = round2(m.expenses);
     m.invested = round2(m.invested);
     m.goals = round2(m.goals);
-    m.net = round2(m.income - m.expenses);
+    m.fromGoals = round2(m.fromGoals);
+    m.net = round2(m.income - m.expenses + m.fromGoals);
     m.kept = round2(m.net - m.goals);
   }
 
@@ -372,7 +376,10 @@ export const FLOW_SAVINGS_ID = "savings";
 export const FLOW_GOALS_ID = "goals";
 export const FLOW_LEFTOVER_ID = "leftover";
 export const FLOW_DEFICIT_ID = "deficit";
+/** Money taken back out of an investment. */
 export const FLOW_WITHDRAWALS_ID = "withdrawals";
+/** Money taken out of a goal: a source of what was spent, not income. */
+export const FLOW_FROM_GOALS_ID = "fromGoals";
 
 export interface FlowNode {
   /** Unique across the whole diagram — see the prefixing note below. */
@@ -392,7 +399,7 @@ export interface FlowLink {
 export interface MoneyFlow {
   nodes: FlowNode[];
   links: FlowLink[];
-  /** Everything that came in, including any drawn from reserves. */
+  /** Everything that came in, including any drawn from goals and reserves. */
   total: number;
   otherCount: number;
 }
@@ -413,6 +420,7 @@ export function moneyFlow(transactions: Transaction[], limit = 6): MoneyFlow | u
   const incomeByCategory = new Map<string, number>();
   const spendByCategory = new Map<string, number>();
   let withdrawals = 0;
+  let fromGoals = 0;
   let invested = 0;
   let goals = 0;
 
@@ -420,7 +428,8 @@ export function moneyFlow(transactions: Transaction[], limit = 6): MoneyFlow | u
     const amount = Math.abs(tx.amount);
     if (isMoneyMove(tx)) continue;
     if (isTransfer(tx)) {
-      if (tx.contributionType === "withdrawal") withdrawals += amount;
+      if (isGoalWithdrawal(tx)) fromGoals += amount;
+      else if (tx.contributionType === "withdrawal") withdrawals += amount;
       else if (isGoalContribution(tx)) goals += amount;
       else invested += amount;
     } else if (tx.type === "income") {
@@ -436,7 +445,7 @@ export function moneyFlow(transactions: Transaction[], limit = 6): MoneyFlow | u
   const otherSpend = foldedSpend.reduce((s, [, v]) => s + v, 0);
 
   const totalSpend = rankedSpend.reduce((s, [, v]) => s + v, 0);
-  const earned = Array.from(incomeByCategory.values()).reduce((s, v) => s + v, 0) + withdrawals;
+  const earned = Array.from(incomeByCategory.values()).reduce((s, v) => s + v, 0) + withdrawals + fromGoals;
   const balance = earned - totalSpend - invested - goals;
 
   if (earned === 0 && totalSpend === 0 && invested === 0 && goals === 0) return undefined;
@@ -458,6 +467,7 @@ export function moneyFlow(transactions: Transaction[], limit = 6): MoneyFlow | u
     addSource(`in:${categoryId}`, value, categoryId);
   }
   addSource(FLOW_WITHDRAWALS_ID, withdrawals);
+  addSource(FLOW_FROM_GOALS_ID, fromGoals);
   addSource(FLOW_DEFICIT_ID, deficit);
 
   const addSink = (id: string, kind: FlowNode["kind"], value: number, categoryId?: string) => {
@@ -605,10 +615,12 @@ export const WATERFALL_LEFTOVER_ID = "leftover";
 export const WATERFALL_SAVINGS_ID = "__savings__";
 /** Money set aside for goals — its own step, not saving. */
 export const WATERFALL_GOALS_ID = "__goals__";
+/** Money taken out of goals — beside the income, never part of it. */
+export const WATERFALL_FROM_GOALS_ID = "__from_goals__";
 
 export interface WaterfallStep {
   id: string;
-  /** Signed: income is positive, each cost negative. */
+  /** Signed: income and what goals gave are positive, each cost negative. */
   amount: number;
   /** Running total after this step. */
   balance: number;
@@ -619,6 +631,9 @@ export interface WaterfallStep {
   kind: "income" | "expense" | "savings" | "goals" | "result";
 }
 
+/** Whether a step comes off the running total: a cost, or money put away. */
+export const stepTakes = (step: WaterfallStep) => step.kind === "expense" || ((step.kind === "savings" || step.kind === "goals") && step.amount < 0);
+
 /**
  * Income, then each large category taken off it in turn, then what was set
  * aside for goals, then what went into investments, then what survived.
@@ -627,20 +642,16 @@ export interface WaterfallStep {
  * these is bigger" is answered by comparing two heights rather than the widths
  * of two curved ribbons.
  *
- * And the same definition of what survived: income counts what was withdrawn
- * from goals and investments, and what was put into them comes off before the
- * last bar. This chart used to stop at income less spending, so a month of
- * 2,000 in, 1,200 spent and 500 into a goal was "800 left over" here while the
- * Sankey beside it and the Overview's money left both said 300 — two answers to
- * one question on the same page. Both halves are counted gross, as everywhere
- * else (see moneyModel): netting the deposits against the withdrawals *and*
- * counting the withdrawals as income would count the same euro twice.
+ * And the same definition of what survived as the Sankey's and the Overview's
+ * money left: what came out of goals is a step of its own after the income, and
+ * what was put into goals and investments comes off before the last bar. Both
+ * halves gross (see moneyModel).
  */
 export function spendingWaterfall(transactions: Transaction[], limit = 6): WaterfallStep[] {
-  const earned = transactions.filter((tx) => (!isTransfer(tx) && !isMoneyMove(tx) && tx.type === "income") || (isTransfer(tx) && tx.contributionType === "withdrawal"));
-  const income = round2(earned.reduce((sum, tx) => sum + Math.abs(tx.amount), 0));
   const deposits = transactions.filter((tx) => isTransfer(tx) && tx.contributionType !== "withdrawal");
   const sum = (rows: Transaction[]) => round2(rows.reduce((total, tx) => total + Math.abs(tx.amount), 0));
+  const income = sum(transactions.filter(isEarning));
+  const fromGoals = sum(transactions.filter(isGoalWithdrawal));
   const goals = sum(deposits.filter(isGoalContribution));
   const savings = sum(deposits.filter((tx) => !isGoalContribution(tx)));
 
@@ -654,6 +665,10 @@ export function spendingWaterfall(transactions: Transaction[], limit = 6): Water
   const steps: WaterfallStep[] = [];
   let balance = income;
   steps.push({ id: WATERFALL_INCOME_ID, amount: income, balance, kind: "income" });
+  if (fromGoals > 0) {
+    balance = round2(balance + fromGoals);
+    steps.push({ id: WATERFALL_FROM_GOALS_ID, amount: fromGoals, balance, kind: "goals" });
+  }
 
   for (const row of top) {
     balance = round2(balance - row.amount);

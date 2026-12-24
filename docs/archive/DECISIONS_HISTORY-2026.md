@@ -4,6 +4,12 @@
 αυτούσιο, με το κλειδί του θέματος και την ημερομηνία που αντικαταστάθηκε. Τα πιο νέα πάνω.
 Οι agents ΔΕΝ διαβάζουν αυτό το αρχείο ολόκληρο, μόνο το ψάχνουν όταν ο Ηλίας ρωτήσει για το παρελθόν.
 
+## [money:withdrawals] — αντικαταστάθηκε 2026-12-24 (R78 Α)
+
+- **Withdrawals count as income; deposits are counted gross** (2026-08-03). A deposit to a goal
+  or investment leaves the spendable pool, a withdrawal comes back — `overviewUtils.ts`.
+  *Don't:* net deposits *and* count withdrawals as income (double count).
+
 ## Η σελίδα ενός χρέους — μέρος της αντικαταστάθηκε 2026-12-24 (R77)
 
 - density «Απλό · Κανονικό · Αναλυτικό» (shared DensitySwitch, reused by Bills)

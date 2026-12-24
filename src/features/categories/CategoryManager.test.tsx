@@ -52,6 +52,7 @@ const fromMenu = async (user: ReturnType<typeof userEvent.setup>, item: string |
 };
 
 beforeAll(async () => {
+  window.matchMedia = ((query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
   await i18n.changeLanguage("en");
 });
 

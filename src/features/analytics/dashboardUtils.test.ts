@@ -14,6 +14,7 @@ const flows: MonthlyFlow[] = INCOME.map((income, i) => ({
   start: month(2025, 10 + i),
   income,
   expenses: EXPENSES[i],
+  fromGoals: 0,
   invested: 0,
   goals: 0,
   net: income - EXPENSES[i],

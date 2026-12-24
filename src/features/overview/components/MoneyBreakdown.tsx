@@ -32,7 +32,8 @@ export function MoneyBreakdown({
   inGoals: number;
   /** The figure above, which the lines must reach. */
   figure: number;
-  month?: { label: string; income: number; expenses: number };
+  /** `fromGoals`: how much of the expenses goals paid. */
+  month?: { label: string; income: number; expenses: number; fromGoals: number };
   formatCurrency: Money;
 }) {
   const { t } = useTranslation();
@@ -72,6 +73,7 @@ export function MoneyBreakdown({
           </span>
         </div>
       )}
+      {month && month.fromGoals > 0 && <div className="small text-body-secondary text-end">{t("transactions.goalsPaidOf", { amount: formatCurrency(month.fromGoals) })}</div>}
     </div>
   );
 }

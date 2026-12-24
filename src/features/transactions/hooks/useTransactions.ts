@@ -21,6 +21,7 @@ import {
 import type { Transaction, Category, CreateTransactionDTO, UpdateTransactionDTO, CreateCategoryDTO, UpdateCategoryDTO, BillWithStatus, TransactionType } from "../../../shared/types/IndexTypes";
 import { scopeTypes, type CategoryScope } from "../../../shared/utils/categoryNames";
 import { confirmList, editList, idsFor, mergeFields, removeWhere, restoreList, upsertById, withoutUndefined, type ListEdit, type ListSnapshot } from "../../../lib/listCache";
+import { pairOldGoalSpends, tieToWrite } from "../../budget/goalSpending";
 import { billKeys, editPayments, paymentFor, paymentIdFor } from "../../bills/billCache";
 import { sameAsStored } from "../../../shared/utils/sameValues";
 
@@ -49,7 +50,7 @@ export function useTransactions({ fetch = true }: { fetch?: boolean } = {}) {
   return useQuery<Transaction[]>({
     queryKey: transactionKeys.all(userId),
     enabled: !!userId && fetch,
-    queryFn: () => getTransactions(userId),
+    queryFn: async () => pairOldGoalSpends(await getTransactions(userId)),
   });
 }
 
@@ -180,7 +181,7 @@ export function useUpdateTransaction() {
     // stored), but `metadata` always is — it is taken off when the edit has none.
     unchangedWhen: ({ transactionId, data }) =>
       sameAsStored(queryClient.getQueryData<Transaction[]>(key)?.find((r) => r.id === transactionId), { ...withoutUndefined(data), metadata: data.metadata }),
-    mutationFn: ({ transactionId, data }) => updateTransaction(transactionId, data, billLinkFor(transactionId)),
+    mutationFn: ({ transactionId, data }) => updateTransaction(transactionId, data, billLinkFor(transactionId), tieToWrite(queryClient.getQueryData<Transaction[]>(key) ?? [], transactionId)),
 
     onMutate: async ({ transactionId, data }) => {
       const isBillExpense = !!billLinkFor(transactionId);

@@ -194,13 +194,14 @@ export function StatementPage({ kind = "personal" }: { kind?: "personal" | "busi
     if (statement.incomeLines.length) tables.push(lineTable(t("statement.incomeByCategory"), statement.incomeLines, statement.income, "income"));
     // One row is the period itself restated, which the summary above already
     // says — so the month table only earns its place with more than one month.
+    const goals = statement.fromGoals > 0;
     if (statement.months.length > 1) {
       tables.push({
         title: t("statement.byMonth"),
-        columns: [t("statement.month"), t("transactions.income"), t("transactions.expense"), t("statement.net")],
+        columns: [t("statement.month"), t("transactions.income"), t("transactions.expense"), ...(goals ? [t("overview.fromGoals")] : []), t("statement.net")],
         rows: [
-          ...statement.months.map((m) => ({ cells: [{ text: shortMonth.format(m.start) }, { text: formatCurrency(m.income) }, { text: formatCurrency(m.expenses) }, { text: signed(m.net), tone: netTone(m.net) }] })),
-          { total: true, cells: [{ text: t("common.total") }, { text: formatCurrency(statement.income) }, { text: formatCurrency(statement.expenses) }, { text: signed(statement.net), tone: netTone(statement.net) }] },
+          ...statement.months.map((m) => ({ cells: [{ text: shortMonth.format(m.start) }, { text: formatCurrency(m.income) }, { text: formatCurrency(m.expenses) }, ...(goals ? [{ text: formatCurrency(m.fromGoals) }] : []), { text: signed(m.net), tone: netTone(m.net) }] })),
+          { total: true, cells: [{ text: t("common.total") }, { text: formatCurrency(statement.income) }, { text: formatCurrency(statement.expenses) }, ...(goals ? [{ text: formatCurrency(statement.fromGoals) }] : []), { text: signed(statement.net), tone: netTone(statement.net) }] },
         ],
       });
     }
@@ -211,6 +212,7 @@ export function StatementPage({ kind = "personal" }: { kind?: "personal" | "busi
       summary: [
         { label: t("transactions.income"), value: { text: formatCurrency(statement.income), tone: "income" } },
         { label: t("transactions.expense"), value: { text: formatCurrency(statement.expenses), tone: "expense" } },
+        ...(goals ? [{ label: t("overview.fromGoals"), value: { text: formatCurrency(statement.fromGoals) } }] : []),
         { label: t("statement.net"), value: { text: signed(statement.net), tone: netTone(statement.net) } },
       ],
       tables,

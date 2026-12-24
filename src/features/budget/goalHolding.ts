@@ -84,6 +84,12 @@ export function undoByAccount(goalId: string, transactions: Transaction[]): Reco
   return out;
 }
 
+/** A record that closes a goal, under the id it will be written with. */
+export interface ClosingRecord {
+  id: string;
+  data: CreateTransactionDTO;
+}
+
 /**
  * The goal done and its money spent: the records that close it, written
  * before it is deleted so that its history stays in Transactions.
@@ -95,35 +101,39 @@ export function undoByAccount(goalId: string, transactions: Transaction[]): Reco
  *     card moves) and the expense off the card chosen — that card goes down.
  *
  * Every expense together is the goal's whole balance; every withdrawal
- * together brings it to nothing, so nothing is left counted as set aside.
+ * together brings it to nothing, so nothing is left counted as set aside. Each
+ * withdrawal names the expense it paid, and that expense the goal.
  */
 export function closingRecords(
   goal: Pick<InvestmentGoalWithStats, "id" | "name" | "totalSaved" | "totalCovered">,
   transactions: Transaction[],
-  choice: { bankAccountId?: string; categoryId: string; date: Date; note: string },
-): CreateTransactionDTO[] {
+  choice: { bankAccountId?: string; categoryId: string; date: Date; note: string; newId: () => string },
+): ClosingRecord[] {
   const { holders, inBanks, inBanksRecorded } = goalHolding(goal, transactions);
   const goalFields = { type: "investment" as const, categoryId: "", description: goal.name, isInvestmentTransaction: true, isGoalTransaction: true, goalId: goal.id, goalName: goal.name, contributionType: "withdrawal" as const };
-  const expense = (amount: number, accountId: string | undefined, description: string): CreateTransactionDTO => ({
-    amount: round2(amount),
-    type: "expense",
-    categoryId: choice.categoryId,
-    date: choice.date,
-    description,
-    notes: choice.note,
-    accountId,
-  });
-
-  const records: CreateTransactionDTO[] = [];
-  for (const h of holders) {
-    records.push({ ...goalFields, amount: h.amount, date: choice.date, accountId: h.accountId, heldBy: h.name });
-    records.push(expense(h.amount, h.accountId, `${goal.name} · ${h.name}`));
-  }
-  if (inBanks > 0.005) {
-    // Only what the records set aside is taken out of "set aside"; a balance
-    // from before goals were recorded was never counted there.
-    if (inBanksRecorded > 0.005) records.push({ ...goalFields, amount: inBanksRecorded, date: choice.date, accountId: choice.bankAccountId });
-    records.push(expense(inBanks, choice.bankAccountId, goal.name));
-  }
+  const records: ClosingRecord[] = [];
+  /** `fromGoal`: how much of it the goal's records had set aside, and so pay. */
+  const spend = (amount: number, fromGoal: number, accountId: string | undefined, description: string, heldBy?: string) => {
+    const id = choice.newId();
+    const paid = fromGoal > 0.005;
+    if (paid) records.push({ id: choice.newId(), data: { ...goalFields, amount: fromGoal, date: choice.date, accountId, ...(heldBy ? { heldBy } : {}), paidExpenseId: id } });
+    records.push({
+      id,
+      data: {
+        amount: round2(amount),
+        type: "expense",
+        categoryId: choice.categoryId,
+        date: choice.date,
+        description,
+        notes: choice.note,
+        accountId,
+        ...(paid ? { fromGoalId: goal.id, fromGoalName: goal.name, fromGoalAmount: round2(fromGoal) } : {}),
+      },
+    });
+  };
+  for (const h of holders) spend(h.amount, h.amount, h.accountId, `${goal.name} · ${h.name}`, h.name);
+  // Only what the records set aside is taken out of "set aside"; a balance
+  // from before goals were recorded was never counted there.
+  if (inBanks > 0.005) spend(inBanks, inBanksRecorded, choice.bankAccountId, goal.name);
   return records;
 }

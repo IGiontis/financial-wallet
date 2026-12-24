@@ -9,7 +9,8 @@ import { isAfterReading } from "../../shared/utils/balance";
 import type { Transaction } from "../../shared/types/IndexTypes";
 import { BankCard } from "./BankCard";
 import type { CardColor } from "./accountTones";
-import type { MoneyAccount } from "./accountsUtils";
+import { realDelta, type MoneyAccount } from "./accountsUtils";
+import { oneRowPerMove } from "../transactions/transfers";
 import styles from "./css/AccountsPage.module.css";
 import { DeleteButton } from "../../shared/components/DeleteButton";
 
@@ -51,9 +52,12 @@ export default function AccountSheet({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const sorted = [...movements].sort((a, b) => firestoreToDate(b.date).getTime() - firestoreToDate(a.date).getTime() || firestoreToDate(b.createdAt).getTime() - firestoreToDate(a.createdAt).getTime());
+  // Money a goal spent is one row, its expense, by what the pair did to this card (`realDelta`).
+  const paidBy = new Map<string, number>();
+  for (const tx of movements) if (tx.paidExpenseId) paidBy.set(tx.paidExpenseId, (paidBy.get(tx.paidExpenseId) ?? 0) + realDelta(tx));
+  const signed = (tx: Transaction) => Math.round((realDelta(tx) + (paidBy.get(tx.id) ?? 0)) * 100) / 100;
+  const sorted = oneRowPerMove(movements).sort((a, b) => firestoreToDate(b.date).getTime() - firestoreToDate(a.date).getTime() || firestoreToDate(b.createdAt).getTime() - firestoreToDate(a.createdAt).getTime());
   const shown = sorted.slice(0, SHOWN);
-  const signed = (tx: Transaction) => (tx.type === "income" || tx.contributionType === "withdrawal" ? tx.amount : -tx.amount);
   const since = readAt ? sorted.filter((tx) => isAfterReading(tx, readAt)) : [];
   const sinceNet = Math.round(since.reduce((sum, tx) => sum + signed(tx), 0) * 100) / 100;
 
@@ -113,7 +117,7 @@ export default function AccountSheet({
                     <span className={styles.when}>{dateFmt.format(firestoreToDate(tx.date))}</span>
                   </span>
                   <span className="fw-semibold text-nowrap" style={{ fontVariantNumeric: "tabular-nums", color: signed(tx) > 0 ? "var(--color-income-text)" : undefined }}>
-                    {signed(tx) > 0 ? "+" : "−"}
+                    {signed(tx) > 0 ? "+" : signed(tx) < 0 ? "−" : ""}
                     {formatCurrency(Math.abs(tx.amount))}
                   </span>
                 </div>

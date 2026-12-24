@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useFormik } from "formik";
 import * as Yup from "yup";
 import { toast } from "react-toastify";
-import { Modal, ModalHeader, ModalBody, FormGroup, Label, Input, FormFeedback, FormText, Alert } from "reactstrap";
+import { Modal, ModalHeader, ModalBody, FormGroup, Label, FormFeedback, FormText, Alert } from "reactstrap";
 import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { DateField } from "../../shared/components/DateField";
@@ -11,6 +11,7 @@ import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { dayToDate, parseISODay, toISODay, isFutureDay, NOT_IN_FUTURE, formatRecordDay, dateFormat } from "../../shared/utils/dates";
 import AccountPicker from "../accounts/AccountPicker";
 import { MoneyInput } from "../../shared/components/MoneyInput";
+import { SelectField } from "../../shared/components/SelectField";
 import { SpendNote } from "../accounts/SpendNote";
 import { useSpendCheck } from "../accounts/useSpendCheck";
 import { useMoneyAccounts } from "../accounts/useMoneyAccounts";
@@ -355,20 +356,23 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
                 </div>
               ) : (
                 <FormGroup className="mb-0">
-                  <Label className="small fw-medium">
+                  <Label className="small fw-medium" for="bill-period">
                     {t("bills.paymentPeriod")}
                     <RequiredMark />
                   </Label>
-                  <Input type="select" name="periodKey" aria-required value={formik.values.periodKey} onChange={formik.handleChange} onBlur={formik.handleBlur}>
-                    {periods.map((option) => (
-                      <option key={option.key} value={option.key} disabled={option.isPaid}>
-                        {periodLabel(option)}
-                        {option.offset === 0 ? ` — ${t("bills.periodCurrent")}` : ""}
-                        {option.offset < 0 ? ` — ${t("bills.periodPast")}` : ""}
-                        {option.isPaid ? ` — ${t("bills.periodAlreadyPaid")}` : ""}
-                      </option>
-                    ))}
-                  </Input>
+                  <SelectField
+                    id="bill-period"
+                    label={t("bills.paymentPeriod")}
+                    required
+                    options={periods.map((option) => ({
+                      value: option.key,
+                      label: `${periodLabel(option)}${option.offset === 0 ? ` — ${t("bills.periodCurrent")}` : ""}${option.offset < 0 ? ` — ${t("bills.periodPast")}` : ""}${option.isPaid ? ` — ${t("bills.periodAlreadyPaid")}` : ""}`,
+                      disabled: option.isPaid,
+                    }))}
+                    value={formik.values.periodKey}
+                    onChange={(key) => formik.setFieldValue("periodKey", key)}
+                    onBlur={() => formik.setFieldTouched("periodKey", true)}
+                  />
                   <FormText style={{ fontSize: "var(--fs-caption)" }}>{t("bills.paymentPeriodHint")}</FormText>
                 </FormGroup>
               )}

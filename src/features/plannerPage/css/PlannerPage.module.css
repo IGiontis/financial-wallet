@@ -2040,7 +2040,16 @@ a.scaleToggle {
   margin: 4px 0 10px;
 }
 
+/* The month and the year to pick, and «Έτοιμο»: whole words, on a second row where a phone has no room. */
+.monthPick {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
 .monthStep {
+  flex-shrink: 0;
   display: grid;
   place-items: center;
   width: 36px;

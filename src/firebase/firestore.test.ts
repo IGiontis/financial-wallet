@@ -62,7 +62,8 @@ const fs = vi.hoisted(() => {
     else {
       const current = table(r.col).get(r.id);
       if (!current) throw new Error(`No document to update: ${r.col}/${r.id}`);
-      table(r.col).set(r.id, { ...current, ...op[2] });
+      // `deleteField()` takes the field off, as the server does.
+      table(r.col).set(r.id, Object.fromEntries(Object.entries({ ...current, ...op[2] }).filter(([, v]) => v !== "DELETE_FIELD")));
     }
   };
 
@@ -1191,7 +1192,8 @@ describe("a goal someone paid for, deleted with its loans (2+ loans)", () => {
     const before = figures();
     const txs = rows<Transaction>("transactions").filter((t) => t.userId === "u1");
     const goal = computeGoalStats(rows<InvestmentGoal>("investmentGoals")[0], rows<InvestmentContribution>("investmentContributions"));
-    const records = closingRecords(goal, txs, { bankAccountId: "rev", categoryId: "travel", date: day(10), note: "" }).map((data, i) => ({ id: `close-${i}`, data }));
+    let closeIds = 0;
+    const records = closingRecords(goal, txs, { bankAccountId: "rev", categoryId: "travel", date: day(10), note: "", newId: () => `close-${closeIds++}` });
 
     await closeInvestmentGoal("u1", "trip", records, ERASE);
 
@@ -1376,7 +1378,8 @@ describe("deleteClosedDebts — the debts go, their money stays", () => {
     expect(tx("debtpay_pd1").debtKept).toBeUndefined();
     expect(tx("exp-c")).toEqual({ userId: "u1", type: "expense", amount: 100, accountId: "", date: day(1), categoryId: "food" });
     // The deposit stays with the goal, its link to the debt taken off.
-    expect(fs.table("investmentContributions").get("dep-c")).toMatchObject({ goalId: "g1", amount: 100, coveredBy: "Nikos", debtId: "DELETE_FIELD" });
+    expect(fs.table("investmentContributions").get("dep-c")).toMatchObject({ goalId: "g1", amount: 100, coveredBy: "Nikos" });
+    expect(fs.table("investmentContributions").get("dep-c")).not.toHaveProperty("debtId");
   });
 
   it("tells the other devices once, of the debts and the repayments only", async () => {
@@ -1423,5 +1426,56 @@ describe("deleteClosedDebts — the debts go, their money stays", () => {
     const last = fs.batches.at(-1)!;
     expect(last.at(-1)![1]).toMatchObject({ col: "debts", id: "huge" });
     expect(fs.batches[0].some(([, r]) => r.col === "debts")).toBe(false);
+  });
+});
+
+// ─── What a goal paid ─────────────────────────────────────────────────────────
+
+describe("a withdrawal and the expense it paid", () => {
+  const spend = () =>
+    createContributionWithTransaction(
+      "u1",
+      { goalId: "gL", amount: 1000, contributionType: "withdrawal", date: day(5) },
+      { amount: 1000, type: "investment", categoryId: "", date: day(5), description: "Laptop", goalId: "gL", isGoalTransaction: true, isInvestmentTransaction: true, contributionType: "withdrawal", paidExpenseId: "e-laptop" },
+      { contributionId: "c-out", transactionId: "t-out", expenseId: "e-laptop" },
+      { amount: 1000, type: "expense", categoryId: "tech", date: day(5), description: "Shop", fromGoalId: "gL", fromGoalName: "Laptop", fromGoalAmount: 1000 },
+    );
+  const withdrawal = { id: "c-out", userId: "u1", goalId: "gL", amount: 1000, contributionType: "withdrawal", date: day(5) } as InvestmentContribution;
+  const expense = () => fs.table("transactions").get("e-laptop") as unknown as Transaction | undefined;
+
+  beforeEach(() => {
+    put("investmentGoals", "gL", { userId: "u1", name: "Laptop", goalType: "targeted", createdAt: day(1) });
+    fs.rules.strictDeletes = true;
+  });
+
+  it("are written in one batch, naming each other", async () => {
+    await spend();
+    expect(fs.batches).toHaveLength(1);
+    expect(fs.table("transactions").get("t-out")).toMatchObject({ paidExpenseId: "e-laptop" });
+    expect(expense()).toMatchObject({ userId: "u1", amount: 1000, fromGoalId: "gL", fromGoalAmount: 1000 });
+  });
+
+  it("the withdrawal deleted: the expense stays, paid by nobody but you", async () => {
+    await spend();
+    const result = await deleteContribution("u1", withdrawal);
+    expect(result).toEqual({ transactionId: "t-out", expenseId: "e-laptop" });
+    expect(ids("transactions")).toEqual(["e-laptop"]);
+    expect(calculateMetrics([expense()!]).netIncome).toBe(-1000);
+  });
+
+  it("the goal deleted: the same, and no field still names it", async () => {
+    await spend();
+    await deleteInvestmentGoal("u1", "gL");
+    expect(ids("transactions")).toEqual(["e-laptop"]);
+    expect(expense()!.fromGoalId ?? null).toBeNull();
+    expect(calculateMetrics([expense()!]).fromGoals).toBe(0);
+  });
+
+  it("the expense already gone: the rest still goes, nothing missing is named", async () => {
+    await spend();
+    await deleteTransaction("u1", "e-laptop");
+    await deleteContribution("u1", withdrawal);
+    expect(ids("transactions")).toEqual([]);
+    expect(ids("investmentContributions")).toEqual([]);
   });
 });

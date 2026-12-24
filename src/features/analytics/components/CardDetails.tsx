@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { CategorySeries, FlowLink, FlowNode, MonthPace, WaterfallStep } from "../analyticsUtils";
+import { stepTakes, type CategorySeries, type FlowLink, type FlowNode, type MonthPace, type WaterfallStep } from "../analyticsUtils";
 import type { Payee } from "../../transactions/transactionInsights";
 import { ChartDetails, DetailsTable, type DetailsColumn } from "./DetailsTable";
 import { amountWith, signedPercent, signedWith, weekdayNames } from "./chartTheme";
@@ -69,10 +69,10 @@ export function WaterfallDetails({ steps, nameFor, formatCurrency }: { steps: Wa
       label: t("analytics.details.amount"),
       numeric: true,
       tone: (r) => (r.kind === "result" ? r.amount : undefined),
-      cell: (r) => `${r.kind === "expense" || r.kind === "savings" || r.kind === "goals" || r.amount < 0 ? "−" : "+"}${formatCurrency(Math.abs(r.amount))}`,
+      cell: (r) => `${stepTakes(r) || r.amount < 0 ? "−" : "+"}${formatCurrency(Math.abs(r.amount))}`,
     },
     { key: "share", label: t("analytics.details.ofIncome"), numeric: true, cell: (r) => (income > 0 ? percent((Math.abs(r.amount) / income) * 100) : "—") },
-    { key: "left", label: t("analytics.waterfall.left"), numeric: true, secondary: true, cell: (r) => (r.kind === "expense" || r.kind === "savings" || r.kind === "goals" ? amountWith(formatCurrency)(r.balance) : "") },
+    { key: "left", label: t("analytics.waterfall.left"), numeric: true, secondary: true, cell: (r) => (stepTakes(r) ? amountWith(formatCurrency)(r.balance) : "") },
   ];
   return (
     <ChartDetails

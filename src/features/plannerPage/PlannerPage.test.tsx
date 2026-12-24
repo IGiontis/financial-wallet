@@ -758,8 +758,10 @@ describe("«Month» on the card", () => {
     renderPage();
     await userEvent.click(screen.getByRole("button", { name: "Month" }));
     await userEvent.click(screen.getByRole("button", { name: "September 2026 — pick another month" }));
-    await userEvent.selectOptions(screen.getByLabelText("Year"), "2027");
-    await userEvent.selectOptions(screen.getByLabelText("Month"), "10");
+    await userEvent.click(screen.getByRole("combobox", { name: "Year" }));
+    await userEvent.click(screen.getByRole("option", { name: "2027" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Month" }));
+    await userEvent.click(screen.getByRole("option", { name: "November" }));
     await userEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(screen.getByRole("button", { name: "November 2027 — pick another month" })).toBeInTheDocument();
     expect(tile("Month starts with")).toMatch(money);

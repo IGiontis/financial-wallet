@@ -506,13 +506,23 @@ describe("the form", () => {
     const footer = form.querySelector(".modal-footer")!;
     expect(footer.firstElementChild!.firstElementChild).toHaveAccessibleName(/Διαγραφή/);
     await userEvent.click(within(form).getByRole("button", { name: /^3/ }));
-    const count = within(form).getByLabelText("Κάθε") as HTMLSelectElement;
-    const unit = within(form).getByLabelText("Μονάδα") as HTMLSelectElement;
+    const count = within(form).getByRole("combobox", { name: /^Κάθε/ });
+    const unit = within(form).getByRole("combobox", { name: "Μονάδα" });
+    const offered = async (field: HTMLElement) => {
+      await userEvent.click(field);
+      const words = screen.getAllByRole("option").map((o) => o.textContent);
+      await userEvent.click(field);
+      return words;
+    };
+    const pickUnit = async (option: RegExp) => {
+      await userEvent.click(unit);
+      await userEvent.click(screen.getByRole("option", { name: option }));
+    };
     expect(count.parentElement).toBe(unit.parentElement);
-    expect(count.options).toHaveLength(11);
-    await userEvent.selectOptions(unit, "weekly");
-    expect((within(form).getByLabelText("Κάθε") as HTMLSelectElement).options).toHaveLength(3);
-    await userEvent.selectOptions(unit, "monthly");
+    expect(await offered(count)).toHaveLength(11);
+    await pickUnit(/^εβδομάδ/);
+    expect(await offered(count)).toHaveLength(3);
+    await pickUnit(/^μήν/);
     // The day is a small grid of 1–31, not a 31-row dropdown.
     await userEvent.click(form.querySelector<HTMLButtonElement>("#income-day")!);
     expect(within(within(form).getByRole("listbox")).getAllByRole("option")).toHaveLength(31);

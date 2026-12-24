@@ -170,7 +170,7 @@ export const OverviewPage = () => {
   }, [accounts, lastReading, transactions]);
   const monthSoFar = useMemo(() => {
     const flow = monthlyFlows(transactions, startOfMonth(now), now).at(-1);
-    return flow ? { label: t("overview.heroThisMonth"), income: flow.income, expenses: flow.expenses } : undefined;
+    return flow ? { label: t("overview.heroThisMonth"), income: flow.income, expenses: flow.expenses, fromGoals: flow.fromGoals } : undefined;
   }, [transactions, now, t]);
 
   // ── Will it last until pay day ── the Planner's own walk, from the money above.
@@ -508,6 +508,7 @@ export const OverviewPage = () => {
           <MonthInOut
             income={thisMonth.totalIncome}
             expenses={thisMonth.totalExpenses}
+            fromGoals={thisMonth.fromGoals}
             unlogged={monthUnlogged}
             formatCurrency={formatCurrency}
             sub={outlook.known ? t("overview.paydayOn", { date: dateFormat("dayShort", locale).format(outlook.date) }) : undefined}
@@ -571,6 +572,7 @@ export const OverviewPage = () => {
             <span className={styles.statValue} style={{ color: "var(--color-expense-text)" }}>
               {formatCurrency(metrics.totalExpenses)}
             </span>
+            {metrics.fromGoals > 0 && <span className="small text-body-secondary">{t("transactions.goalsPaidOf", { amount: formatCurrency(metrics.fromGoals) })}</span>}
           </CardBody>
         </Card>
 

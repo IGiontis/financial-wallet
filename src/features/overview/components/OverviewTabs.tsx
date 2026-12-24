@@ -14,9 +14,10 @@ import type { Category, Transaction } from "../../../shared/types/IndexTypes";
 import { categoryLabel } from "../../../shared/utils/categories";
 import { firestoreToDate, dateFormat, formatMonthOf, sameDay } from "../../../shared/utils/dates";
 import { isPlainExpense } from "../overviewUtils";
+import { goalPaid } from "../../../shared/utils/moneyModel";
 import styles from "../pages/css/OverviewPage.module.css";
 import { findCategory } from "../../../shared/utils/categories";
-import { oneRowPerTransfer } from "../../transactions/transfers";
+import { oneRowPerMove } from "../../transactions/transfers";
 import { ROW_PENDING, usePendingRecords } from "../../../shared/hooks/usePendingRecords";
 
 type Money = (n: number) => string;
@@ -176,7 +177,7 @@ export function TodayPanel({ transactions, categories, now, formatCurrency }: { 
   const { t } = useTranslation();
   const yesterdayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
   // A transfer once, not as money both spent and earned.
-  const listed = oneRowPerTransfer(transactions);
+  const listed = oneRowPerMove(transactions);
   const today = listed.filter((tx) => sameDay(firestoreToDate(tx.date), now)).sort(newestFirst);
   const yesterday = listed.filter((tx) => sameDay(firestoreToDate(tx.date), yesterdayDate)).sort(newestFirst)[0];
   const spent = Math.round(today.filter(isPlainExpense).reduce((sum, tx) => sum + Math.abs(tx.amount), 0) * 100) / 100;
@@ -213,7 +214,7 @@ export function TodayPanel({ transactions, categories, now, formatCurrency }: { 
                 </span>
                 <span className={styles.todayName}>
                   <span className="text-truncate fw-semibold">{nameOf(tx)}</span>
-                  <span className="text-truncate small text-body-secondary">{categoryLabel(category?.name, t)}</span>
+                  <span className="text-truncate small text-body-secondary">{[categoryLabel(category?.name, t), goalPaid(tx) > 0 && t("transactions.fromGoal")].filter(Boolean).join(" · ")}</span>
                 </span>
                 <span className={styles.attentionAmount} style={{ color: income ? "var(--color-income-text)" : undefined }}>
                   {income ? "+" : ""}
@@ -235,9 +236,9 @@ export function TodayPanel({ transactions, categories, now, formatCurrency }: { 
  * arrived (positive) without a record — shown beside the figure it belongs to,
  * not folded into it, so the recorded total stays what was recorded.
  */
-export function MonthInOut({ income, expenses, formatCurrency, sub, unlogged = 0 }: { income: number; expenses: number; formatCurrency: Money; sub?: string; unlogged?: number }) {
+export function MonthInOut({ income, expenses, formatCurrency, sub, unlogged = 0, fromGoals = 0 }: { income: number; expenses: number; formatCurrency: Money; sub?: string; unlogged?: number; /** How much of `expenses` goals paid. */ fromGoals?: number }) {
   const { t } = useTranslation();
-  const net = Math.round((income - expenses) * 100) / 100;
+  const net = Math.round((income - expenses + fromGoals) * 100) / 100;
   const whole = income + expenses;
 
   // One side of the card: an arrow in its colour, and beside it what it is,
@@ -281,6 +282,7 @@ export function MonthInOut({ income, expenses, formatCurrency, sub, unlogged = 0
             expenses,
             <>
               <span className={styles.inOutNote}>{t("overview.soFarThisMonth")}</span>
+              {fromGoals > 0 && <span className={styles.inOutNote}>{t("transactions.goalsPaidOf", { amount: formatCurrency(fromGoals) })}</span>}
               {unlogged < 0 && (
                 <Link to="/accounts" className={`${styles.inOutNote} text-decoration-none`} style={{ color: "var(--color-expense-text)" }}>
                   {t("overview.unloggedOut", { amount: formatCurrency(-unlogged) })}

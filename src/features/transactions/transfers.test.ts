@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { oneRowPerTransfer, transferOf, transferProblem, transferRecords } from "./transfers";
+import { oneRowPerMove, transferOf, transferProblem, transferRecords } from "./transfers";
 import { expectedByAccount, readCheckIns, type MoneyAccount } from "../accounts/accountsUtils";
 import { isEarning, isMoneyMove, isSpending } from "../../shared/utils/moneyModel";
 import type { Transaction } from "../../shared/types/IndexTypes";
@@ -48,7 +48,7 @@ describe("a transfer", () => {
     const halves = [out, inn].map((r) => asTx(r, new Date()));
     const other = { id: "x", type: "expense", amount: 5 } as Transaction;
     expect(transferOf([other, ...halves], "t1")).toEqual({ out: halves[0], in: halves[1] });
-    expect(oneRowPerTransfer([other, ...halves]).map((tx) => tx.id)).toEqual(["x", "xfer_t1_out"]);
+    expect(oneRowPerMove([other, ...halves]).map((tx) => tx.id)).toEqual(["x", "xfer_t1_out"]);
   });
 
   it("is refused between an account and itself, without both ends, or without an amount", () => {

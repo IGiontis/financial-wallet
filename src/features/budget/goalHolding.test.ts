@@ -3,7 +3,7 @@ import { closingRecords, goalHolding, undoByAccount } from "./goalHolding";
 import { computeGoalStats } from "./investmentsUtils";
 import { realDelta, goalHeldTotal } from "../accounts/accountsUtils";
 import { balanceDelta } from "../../shared/utils/balance";
-import { isEarning, isSpending } from "../../shared/utils/moneyModel";
+import { isEarning, isSpending, sumGoalPaid } from "../../shared/utils/moneyModel";
 import type { CreateTransactionDTO, InvestmentGoalWithStats, Transaction } from "../../shared/types/IndexTypes";
 
 // The owner's case: 500 from Eurobank handed to Athanasia for the trip, and
@@ -59,8 +59,11 @@ describe("deleting the goal — given up on", () => {
   });
 });
 
+let ids = 0;
+const newId = () => `new-${++ids}`;
+
 describe("deleting the goal — done, the money spent", () => {
-  const closing = closingRecords(TRIP, RECORDS, { bankAccountId: "revolut", categoryId: "travel", date: day, note: "From the goal" });
+  const closing = closingRecords(TRIP, RECORDS, { bankAccountId: "revolut", categoryId: "travel", date: day, note: "From the goal", newId }).map((r) => ({ ...r.data, id: r.id }));
 
   it("writes 700 of expenses — the goal's whole balance", () => {
     const expenses = closing.filter((r) => r.type === "expense");
@@ -82,8 +85,15 @@ describe("deleting the goal — done, the money spent", () => {
     const all = [...RECORDS, ...(closing as Transaction[])];
     const spent = all.filter((r) => isSpending(r)).reduce((s, r) => s + r.amount, 0);
     const earned = all.filter((r) => isEarning(r)).reduce((s, r) => s + r.amount, 0);
-    // 700 spent; the 700 taken out of the goal count as money in, so the month's net is the goal's, not the pay's.
-    expect([spent, earned]).toEqual([700, 700]);
+    // 700 spent, nothing earned — and all 700 of it paid by the goal, so the month is not 700 down.
+    expect([spent, earned]).toEqual([700, 0]);
+    expect(sumGoalPaid(all)).toBe(700);
+    // Each expense is named by the one withdrawal that paid it, for the same money on the same card.
+    for (const e of all.filter((r) => isSpending(r))) {
+      const paid = all.filter((r) => r.paidExpenseId === e.id);
+      expect(paid.map((w) => [w.amount, w.accountId])).toEqual([[e.amount, e.accountId]]);
+      expect([e.fromGoalId, e.fromGoalName, e.fromGoalAmount]).toEqual(["trip", "Trip", e.amount]);
+    }
     // The spendable balance: the deposits had set 700 aside; the withdrawals give it back; the expenses spend it.
     expect(all.reduce((s, r) => s + balanceDelta(r), 0)).toBe(-700);
   });
@@ -125,7 +135,7 @@ describe("a part of a goal that someone else paid", () => {
   });
 
   it("closing the goal spends only his own 150 — the 550 was written as an expense the day Nikos paid", () => {
-    const records = closingRecords(goal, [own], { bankAccountId: "revolut", categoryId: "travel", date: day, note: "" });
+    const records = closingRecords(goal, [own], { bankAccountId: "revolut", categoryId: "travel", date: day, note: "", newId }).map((r) => r.data);
     const expenses = records.filter((r) => r.type === "expense");
     expect(expenses.map((r) => r.amount)).toEqual([150]);
     // The withdrawal takes back what was set aside, and no more.
@@ -135,7 +145,7 @@ describe("a part of a goal that someone else paid", () => {
   it("the whole of it, a second way: his 150 and Nikos's 550 are the trip's 700 of spending", () => {
     // The expense written when Nikos paid, and the one that closing writes.
     const paid = 550;
-    const closing = closingRecords(goal, [own], { bankAccountId: "revolut", categoryId: "travel", date: day, note: "" }).filter((r) => r.type === "expense");
+    const closing = closingRecords(goal, [own], { bankAccountId: "revolut", categoryId: "travel", date: day, note: "", newId }).map((r) => r.data).filter((r) => r.type === "expense");
     expect(paid + closing.reduce((s, r) => s + r.amount, 0)).toBe(goal.totalSaved);
   });
 });

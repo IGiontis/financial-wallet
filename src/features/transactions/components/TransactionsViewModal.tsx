@@ -28,6 +28,7 @@ import {
 import { findCategory } from "../../../shared/utils/categories";
 import { useAccountList } from "../../accounts/useMoneyAccounts";
 import { mainAccount } from "../../accounts/accountsUtils";
+import { goalPaid, isGoalWithdrawal } from "../../../shared/utils/moneyModel";
 import { LockNote } from "./LockNote";
 import type { LockState } from "../hooks/useRecordLocks";
 
@@ -115,9 +116,12 @@ export default function TransactionViewModal({
       ? tx.contributionType === "withdrawal"
       : tx.type === "income";
 
-  const contributionSign = tx.contributionType === "withdrawal" ? "+" : "−";
-  const directionColor =
-    tx.contributionType === "withdrawal"
+  // Money out of a goal is not money in: no sign, no green.
+  const freed = isGoalWithdrawal(tx);
+  const contributionSign = freed ? "" : tx.contributionType === "withdrawal" ? "+" : "−";
+  const directionColor = freed
+    ? "var(--color-goal)"
+    : tx.contributionType === "withdrawal"
       ? "var(--color-income)"
       : "var(--color-expense)";
 
@@ -155,7 +159,9 @@ export default function TransactionViewModal({
           ? "transactions.withdrawal"
           : "transactions.deposit",
       )
-    : undefined;
+    : goalPaid(tx) > 0
+      ? t("transactions.fromGoal")
+      : undefined;
 
   const meta = tx.metadata;
   const fuelCells: FuelCell[] = meta?.fuelType

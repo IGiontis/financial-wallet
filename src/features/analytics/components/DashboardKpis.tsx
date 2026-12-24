@@ -17,6 +17,8 @@ interface Tile {
   color: string;
   value: string;
   delta: { text: string; tone: Tone };
+  /** A quiet line under the comparison. */
+  note?: string;
   series: (number | null)[];
 }
 
@@ -105,6 +107,7 @@ export function DashboardKpis({
       color: "var(--chart-expense)",
       value: formatCurrency(current.expenses),
       delta: percent(current.expenses, lastYear?.expenses, false),
+      note: current.fromGoals > 0 ? t("transactions.goalsPaidOf", { amount: formatCurrency(current.fromGoals) }) : undefined,
       series: months.map((m) => m.expenses),
     },
     {
@@ -150,6 +153,7 @@ export function DashboardKpis({
           </div>
           <p className={styles.kpiValue}>{tile.value}</p>
           <span className={`${styles.kpiDelta} ${toneClass[tile.delta.tone]}`}>{tile.delta.text}</span>
+          {tile.note && <span className={`${styles.kpiDelta} ${styles.kpiQuiet}`}>{tile.note}</span>}
           <Sparkline values={tile.series} />
         </section>
       ))}

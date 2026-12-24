@@ -76,9 +76,10 @@ export function TransactionsCalendarTab({ transactions, renderRecords, now: give
               {(borrowed || (day.records.length > 1 && (day.in > 0 || day.out > 0))) && (
                 <div className={`${calendarStyles.sheetNet} mt-3`}>
                   <span>{t(borrowed ? "transactions.calendar.ownNet" : "calendar.net")}</span>
-                  <strong style={{ color: day.net < 0 ? "var(--color-expense-text)" : "var(--color-income-text)" }}>{signedMoney(day.net, formatCurrency)}</strong>
+                  <strong style={{ color: day.net === 0 ? undefined : day.net < 0 ? "var(--color-expense-text)" : "var(--color-income-text)" }}>{signedMoney(day.net, formatCurrency)}</strong>
                 </div>
               )}
+              {day.fromGoals > 0 && <p className={calendarStyles.sheetAside}>{t("transactions.goalsPaidOf", { amount: formatCurrency(day.fromGoals) })}</p>}
               {day.borrowedIn > 0 && <p className={calendarStyles.sheetAside}>{t("transactions.calendar.borrowedIn", { amount: formatCurrency(day.borrowedIn) })}</p>}
               {day.borrowedOut > 0 && <p className={calendarStyles.sheetAside}>{t("transactions.calendar.borrowedOut", { amount: formatCurrency(day.borrowedOut) })}</p>}
             </>
@@ -95,6 +96,7 @@ function spokenDay(day: TransactionDay, t: TFunction, formatCurrency: (n: number
   const parts: string[] = [];
   if (day.in > 0) parts.push(`${t("calendar.in")} +${formatCurrency(day.in)}`);
   if (day.out > 0) parts.push(`${t("calendar.out")} −${formatCurrency(day.out)}`);
+  if (day.fromGoals > 0) parts.push(t("transactions.goalsPaidOf", { amount: formatCurrency(day.fromGoals) }));
   // The borrowed part is said too, and said as borrowed: the day's own figure leaves it out.
   if (day.borrowedIn > 0) parts.push(t("transactions.calendar.borrowedIn", { amount: formatCurrency(day.borrowedIn) }));
   if (day.borrowedOut > 0) parts.push(t("transactions.calendar.borrowedOut", { amount: formatCurrency(day.borrowedOut) }));

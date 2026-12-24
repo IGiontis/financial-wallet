@@ -286,6 +286,7 @@
     "allEntries": "All ›",
     "waitsForAnswer": "Needs an answer",
     "monthNet": "Difference",
+    "fromGoals": "From goals",
     "tileDebtOwe": "You owe",
     "tileDebtLent": "Owed to you",
     "tileDebtNetIn": "net in your favour",
@@ -1122,7 +1123,6 @@
     "emptyHint": "Write down your first — an expense, an income or a transfer — and this is where you will see where your money goes.",
     "allCategories": "All Categories",
     "categories": "Categories",
-    "clearFilter": "Clear filter",
     "totalSpent": "Spent",
     "totalEarned": "Earned",
     "net": "Net",
@@ -1226,6 +1226,13 @@
     "rangeAllDates": "All dates",
     "debtLocked": "Written by a loan. Change or delete it on Debts & loans.",
     "lockFromDebts": "Changed from Debts",
+    "lockGoalPaid": "Paid by the goal “{{name}}”",
+    "lockGoalPaidWhy": "The amount, date and card stay as written. The description, category and notes can change.",
+    "lockGoalPaidDelete": "If you delete it, the money goes back to your spendable money, not to the goal.",
+    "fromGoal": "From a goal",
+    "fromGoalNamed": "From the goal “{{name}}”",
+    "goalsPaid": "From goals",
+    "goalsPaidOf": "{{amount}} paid by goals",
     "lockCoveredWhy": "The expense of a goal someone else paid (Paid by: {{person}}). Amount, date, card and type follow the debt, and it is deleted with it. The description and notes can be changed here too.",
     "lockCoveredNotesOnly": "The expense of a goal someone else paid (Paid by: {{person}}). Amount, date, card, type and description follow the debt, and it is deleted with it. The notes can be changed here too.",
     "lockChecking": "Checking whether it belongs to a debt…",
@@ -1267,7 +1274,7 @@
     "viewTable": "Table",
     "viewTree": "Tree",
     "calendar": {
-      "scope": "Your transactions: income and expenses. Transfers between your own accounts, loan money and deposits into goals and investments show on their day but are not counted.",
+      "scope": "Your transactions: income and expenses. Transfers between your own accounts, loan money, money into or out of goals and deposits into investments show on their day but are not counted.",
       "keyIn": "Money came in",
       "keyOut": "Money went out",
       "keyBoth": "Both on the same day — the net figure inside",
@@ -1332,7 +1339,7 @@
       "savings": "Investments",
       "leftover": "Left over",
       "deficit": "From reserves",
-      "withdrawals": "Withdrawn",
+      "withdrawals": "From investments",
       "goals": "Set aside for goals"
     },
     "categoryTrend": {
@@ -1530,7 +1537,7 @@
       "empty": "No incomes or bills in this year."
     },
     "cashFlow": {
-      "note": "The Overview's chart, over this page's range: what came in (withdrawals included), what was spent, and what went into investments and goals."
+      "note": "The Overview's chart, over this page's range: what came in (with what you took back from investments), what was spent, and what went into investments and goals. Money from a goal is not income: it is shown apart."
     },
     "twoWay": {
       "title": "In and out, one category",
@@ -3155,6 +3162,7 @@
     "inTransactions": "In Transactions",
     "recordIn": "deposit {{amount}}",
     "recordOut": "withdrawal {{amount}}",
+    "recordPaid": "expense {{amount}} · {{on}}, paid by the goal",
     "doneIn": "{{amount}} into “{{name}}”",
     "doneOut": "{{amount}} out of “{{name}}”",
     "step_use": "What for",

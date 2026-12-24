@@ -8,6 +8,7 @@ import { FiInfo } from "react-icons/fi";
 import { useWorkspaceSetting } from "../../../shared/hooks/useWorkspaceSetting";
 import { useToday } from "../../../shared/hooks/useToday";
 import { ViewSwitch } from "../../../shared/components/ViewSwitch";
+import { SelectField } from "../../../shared/components/SelectField";
 import { FORM_MODAL } from "../../../shared/components/formModal";
 import { useBills } from "../../bills/useBills";
 import { BILL_ALERTS_BY_BILL_KEY, BILL_ALERTS_KEY, BILL_ALERTS_MODE_KEY, BILL_ALERTS_OFF_KEY, BILL_ALERTS_REACH_KEY, useBillAlerts, type BillAlertsMode } from "../../bills/useBillAlerts";
@@ -119,11 +120,7 @@ export default function BillAlertSetting() {
 
   const reachOptions = ALERT_REACHES.map((option) => {
     const { count, unit } = reachParts(option);
-    return (
-      <option key={option} value={option}>
-        {t(`settings.billAlertsReach_${unit}`, { count })}
-      </option>
-    );
+    return { value: option, label: t(`settings.billAlertsReach_${unit}`, { count }) };
   });
   const toggleBill = (id: string, shown: boolean) => edit({ off: shown ? draft.off.filter((other) => other !== id) : [...draft.off, id] });
   const perBill = draft.mode === "bill";
@@ -164,9 +161,7 @@ export default function BillAlertSetting() {
           ]}
         />
         {!perBill && (
-          <Input type="select" aria-label={t("settings.billAlertsReachAll")} value={draft.reach} onChange={(event) => edit({ reach: asReach(event.target.value) })} className={`mb-3 ${styles.generalSelect}`}>
-            {reachOptions}
-          </Input>
+          <SelectField label={t("settings.billAlertsReachAll")} options={reachOptions} value={draft.reach} onChange={(next) => edit({ reach: next })} className={`mb-3 ${styles.generalSelect}`} />
         )}
 
         {/* The bills: ticked to be shown — and, each its own, how early. */}
@@ -186,17 +181,15 @@ export default function BillAlertSetting() {
                     </Label>
                     {perBill && (
                       // Each its own, starting from the one for all.
-                      <Input
-                        type="select"
-                        bsSize="sm"
-                        aria-label={t("settings.billAlertsReachOf", { name: bill.name })}
+                      <SelectField
+                        size="sm"
+                        label={t("settings.billAlertsReachOf", { name: bill.name })}
+                        options={reachOptions}
                         value={asReach(draft.byBill[bill.id] ?? draft.reach)}
                         disabled={!shown}
-                        onChange={(event) => edit({ byBill: { ...draft.byBill, [bill.id]: asReach(event.target.value) } })}
+                        onChange={(next) => edit({ byBill: { ...draft.byBill, [bill.id]: next } })}
                         className={styles.billSelect}
-                      >
-                        {reachOptions}
-                      </Input>
+                      />
                     )}
                   </div>
                 );

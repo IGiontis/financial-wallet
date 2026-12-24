@@ -1,5 +1,6 @@
 import { endOfMonth, startOfMonth } from "date-fns";
 import { firestoreToDate } from "../../shared/utils/dates";
+import { goalPaid } from "../../shared/utils/moneyModel";
 import { categorySplit } from "../transactions/transactionInsights";
 import type { Bill, Transaction } from "../../shared/types/IndexTypes";
 import type { BudgetLine, PlannerEvent } from "./plannerUtils";
@@ -14,12 +15,25 @@ import type { BudgetLine, PlannerEvent } from "./plannerUtils";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-/** What actually left, per category, between two dates — the sum and how many times. */
+/**
+ * What a record takes out of a limit: what a goal paid of it takes nothing —
+ * that money was put aside before the month began. Undefined when nothing is left.
+ */
+function chargedToLimit(tx: Transaction): Transaction | undefined {
+  const paid = goalPaid(tx);
+  if (paid === 0) return tx;
+  const amount = round2(Math.abs(tx.amount) - paid);
+  return amount > 0.005 ? { ...tx, amount } : undefined;
+}
+
+/** What limits are charged, per category, between two dates — the sum and how many times. */
 function spendingByCategory(transactions: Transaction[], from: Date, to: Date): Map<string, { amount: number; count: number }> {
-  const inRange = transactions.filter((tx) => {
-    const date = firestoreToDate(tx.date);
-    return date >= from && date <= to;
-  });
+  const inRange = transactions
+    .filter((tx) => {
+      const date = firestoreToDate(tx.date);
+      return date >= from && date <= to;
+    })
+    .flatMap((tx) => chargedToLimit(tx) ?? []);
 
   // Through `categorySplit` rather than a fresh sum: it already knows that a
   // goal deposit is a transfer and not spending, and a second opinion on that
@@ -27,7 +41,7 @@ function spendingByCategory(transactions: Transaction[], from: Date, to: Date): 
   return new Map(categorySplit(inRange, "expense", Number.MAX_SAFE_INTEGER).map((slice) => [slice.categoryId, { amount: round2(slice.amount), count: slice.count }]));
 }
 
-/** What actually left, per category, between two dates. */
+/** What limits are charged, per category, between two dates. */
 export function spentByCategory(transactions: Transaction[], from: Date, to: Date): Map<string, number> {
   return new Map([...spendingByCategory(transactions, from, to)].map(([id, { amount }]) => [id, amount]));
 }
@@ -101,10 +115,12 @@ export function lineMonthRecords(line: Pick<BudgetLine, "categoryIds">, transact
   const from = startOfMonth(month);
   const to = endOfMonth(month);
   const records = new Map<string, Transaction[]>();
-  for (const tx of transactions) {
-    if (!covered.has(tx.categoryId)) continue;
-    const date = firestoreToDate(tx.date);
+  for (const record of transactions) {
+    if (!covered.has(record.categoryId)) continue;
+    const date = firestoreToDate(record.date);
     if (date < from || date > to) continue;
+    const tx = chargedToLimit(record);
+    if (!tx) continue;
     const slice = categorySplit([tx], "expense", 1)[0];
     if (slice?.categoryId !== tx.categoryId) continue;
     records.set(tx.categoryId, [...(records.get(tx.categoryId) ?? []), tx]);

@@ -8,7 +8,7 @@ import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { parseISODay, toISODay, happenedDayError, formatRecordDay } from "../../shared/utils/dates";
 import type { CreateInvestmentContributionDTO, CreateTransactionDTO, InvestmentGoalWithStats } from "../../shared/types/IndexTypes";
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
-import { useCategories, useCreateTransaction } from "../transactions/hooks/useTransactions";
+import { useCategories } from "../transactions/hooks/useTransactions";
 import CategoryPicker from "../categories/CategoryPicker";
 import { frequentCategoryIds } from "../categories/frequentCategories";
 import { PayeeInput } from "../transactions/components/PayeeInput";
@@ -66,9 +66,8 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
  * money that had in fact gone.
  *
  * Every record lands in Transactions, marked as the goal's or the
- * investment's, with the card and — handed to someone — the person on it. A
- * goal's withdrawal counts as money in and its expense as money out, so a
- * month's net is untouched by spending what was saved.
+ * investment's, with the card and — handed to someone — the person on it. Money
+ * a goal spent is written with its expense, the two as one (`goalPaid`).
  */
 export default function ContributionWizard({
   goal,
@@ -82,7 +81,8 @@ export default function ContributionWizard({
   /** A savings goal (Goals page) rather than an investment. */
   isGoal: boolean;
   onClose: () => void;
-  onSubmit: (data: CreateInvestmentContributionDTO) => Promise<void>;
+  /** `expense`: what a goal's withdrawal was spent on, written with it. */
+  onSubmit: (data: CreateInvestmentContributionDTO, expense?: CreateTransactionDTO) => Promise<void>;
 }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
@@ -97,7 +97,6 @@ export default function ContributionWizard({
   const holding = useMemo(() => goalHolding(goal, transactions), [goal, transactions]);
   const { data: categories = [] } = useCategories();
   const { payees } = usePayees();
-  const createExpense = useCreateTransaction();
   const coveredFunding = useCoveredFunding();
   const toBase = (n: number) => (baseCurrency === displayCurrency ? n : convertToBase(n));
 
@@ -265,21 +264,20 @@ export default function ContributionWizard({
       heldBy,
     };
     try {
-      await onSubmit(dto);
-      if (writesExpense) {
-        // What it was spent on: an ordinary expense, on the card the money left — for
-        // "theySpent" the card it was handed from, where it cancels the withdrawal.
-        const expense: CreateTransactionDTO = {
-          amount: totalInBase,
-          type: "expense",
-          categoryId: category,
-          date: when,
-          description: mode === "spent" ? person.trim() : `${goal.name} · ${holder?.name ?? ""}`,
-          notes: t("goalWizard.fromGoal", { name: goal.name }),
-          accountId: cardAccount || undefined,
-        };
-        await saveWithoutWaiting(createExpense, expense, () => toast.error(t("transactions.saveFailed")));
-      }
+      // What it was spent on, on the card the money left — for "theySpent" the
+      // card it was handed from, where it cancels the withdrawal.
+      const expense: CreateTransactionDTO | undefined = writesExpense
+        ? {
+            amount: totalInBase,
+            type: "expense",
+            categoryId: category,
+            date: when,
+            description: mode === "spent" ? person.trim() : `${goal.name} · ${holder?.name ?? ""}`,
+            notes: t("goalWizard.fromGoal", { name: goal.name }),
+            accountId: cardAccount || undefined,
+          }
+        : undefined;
+      await (expense ? onSubmit(dto, expense) : onSubmit(dto));
       toast.success(doneMessage());
       celebrateSave({ kind: "new", collection: "investmentContributions", id: goal.id, milestone: reachesTarget });
       onClose();
@@ -645,17 +643,13 @@ export default function ContributionWizard({
                     </div>
                     <div>
                       <span>{t("goalWizard.inTransactions")}</span>
-                      <strong>{t(deposit ? "goalWizard.recordIn" : "goalWizard.recordOut", { amount: format(totalInBase) })}</strong>
+                      <strong>
+                        {writesExpense
+                          ? t("goalWizard.recordPaid", { amount: format(totalInBase), on: mode === "spent" ? person.trim() : categoryName })
+                          : t(deposit ? "goalWizard.recordIn" : "goalWizard.recordOut", { amount: format(totalInBase) })}
+                      </strong>
                     </div>
                   </>
-                )}
-                {writesExpense && (
-                  <div>
-                    <span>{t("goalWizard.andExpense")}</span>
-                    <strong>
-                      −{format(totalInBase)} · {mode === "spent" ? person.trim() : categoryName}
-                    </strong>
-                  </div>
                 )}
               </div>
             </>

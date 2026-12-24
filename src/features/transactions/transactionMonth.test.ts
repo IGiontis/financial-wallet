@@ -12,7 +12,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 //   3rd   Salary +1.200 (income), Groceries −45,50 (expense)
 //   5th   a transfer of 300 between two cards (both halves), Maria's loan +200 — neither counts
 //   10th  Coffee −20 (expense), a goal deposit of 100 — the deposit does not count
-//   12th  50 taken back out of the goal (counts in, as on the Overview), an ETF deposit of 70 (does not)
+//   12th  50 taken back out of the goal, an ETF deposit of 70 — neither counts
 //   18th  Kostas lends 100 — the day's only record
 //   19th  Kostas lends 100, and 45,50 + 31,60 of shopping
 //   20th  a repayment: 60 off the debt and 4 of interest — the interest is a real cost
@@ -56,9 +56,9 @@ describe("transactionMonth", () => {
   const { days, totals } = transactionMonth(all, new Date(2026, NOV, 1));
 
   it("adds up the month as worked out by hand", () => {
-    expect(totals.earned).toBe(1250);
+    expect(totals.earned).toBe(1200);
     expect(totals.spent).toBe(146.6);
-    expect(totals.net).toBe(1103.4);
+    expect(totals.net).toBe(1053.4);
   });
 
   it("the days add up to the month's tiles — a second way to the same figures", () => {
@@ -81,7 +81,7 @@ describe("transactionMonth", () => {
     expect([...days.keys()].sort((a, b) => a - b)).toEqual([3, 5, 10, 12, 18, 19, 20]);
     expect(days.get(3)).toMatchObject({ in: 1200, out: 45.5, net: 1154.5 });
     expect(days.get(10)).toMatchObject({ in: 0, out: 20, net: -20 });
-    expect(days.get(12)).toMatchObject({ in: 50, out: 0, net: 50 });
+    expect(days.get(12)).toMatchObject({ in: 0, out: 0, net: 0 });
   });
 
   it("leaves transfers and a loan's cash out, and lists a transfer once", () => {
@@ -144,8 +144,8 @@ describe("transactionMonth", () => {
     const fromRecords = all.filter((r) => r.date instanceof Date && r.date.getMonth() === NOV && isDebtTransfer(r));
     expect(round2(fromRecords.filter((r) => r.type === "income").reduce((s, r) => s + r.amount, 0))).toBe(borrowedIn);
     expect(round2(fromRecords.filter((r) => r.type !== "income").reduce((s, r) => s + Math.abs(r.amount), 0))).toBe(borrowedOut);
-    // The tiles would read 1.650 in and 206,60 out if a cent of it had leaked.
-    expect(totals.earned).toBe(1250);
+    // The tiles would read 1.600 in and 206,60 out if a cent of it had leaked.
+    expect(totals.earned).toBe(1200);
     expect(totals.spent).toBe(146.6);
   });
 
@@ -157,7 +157,7 @@ describe("transactionMonth", () => {
 
   it("October holds only its rent", () => {
     const october = transactionMonth(all, new Date(2026, 9, 1));
-    expect(october.totals).toEqual({ earned: 0, spent: 500, net: -500, count: 1 });
+    expect(october.totals).toEqual({ earned: 0, spent: 500, fromGoals: 0, net: -500, count: 1 });
     expect([...october.days.keys()]).toEqual([28]);
   });
 });

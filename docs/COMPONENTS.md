@@ -422,7 +422,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   `.tileButton` / `.lineButton` and a «›» (`.opens`); what it opens is a read-only sheet of the records
   behind the figure, adding up to it — `LedgerCategoryModal` (ledger), `BusinessListSheet` (business).
 - `src/shared/utils/moneyModel.ts` — what counts as in/out: `isSpending`, `isEarning`, `isTransfer`,
-  `isMoneyMove`… Every total. `src/shared/utils/balance.ts` — current balance from a reading
+  `isMoneyMove`, `goalPaid` / `sumGoalPaid` (what a goal paid of an expense: net = in − out + it)… Every total. `src/shared/utils/balance.ts` — current balance from a reading
   (`currentBalance`, `affectsBalance`); `src/shared/hooks/useOpeningBalance.ts` supplies the opening figure.
   Banks & cash figures (Banks page, Overview money card, «Περιουσία» → «Από τι αποτελείται») all come from
   `features/accounts/accountsUtils.ts`: `projectedTotal` (banks & cash now), `expectedByAccount` (each card),
@@ -459,7 +459,10 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 - `src/shared/components/SelectField.tsx` (+ `src/shared/css/SelectField.module.css`) — the app's one select (R68): `options`
   `{ value, label, icon?, hint?, group?, keywords? }`, `value`, `onChange`; a search inside past 7 choices
   (`matchesQuery`), arrows / Enter / Escape. Under the field on a wider screen, a sheet from the bottom on a phone; a menu,
-  not a dialog, so it opens inside one too. New lists use it; the browser's `type="select"` ones move to it in R21.4.
+  not a dialog, so it opens inside one too — drawn inside the `.modal` there, so a screen reader reaches it; Escape closes only
+  the list. Role `combobox`, named by its `<Label for>` or `label`. `invalid`, `required`, `onBlur`, `inline` (as wide as its
+  words, a filter), `size` "md" (16px, a form) / "sm" (a filter). It is the only one: `oneSelect.test.ts` fails on a browser
+  `<select>`. In tests: `pickFrom` / `offered` (`src/test/selectField.ts`).
 
 ## Motion
 

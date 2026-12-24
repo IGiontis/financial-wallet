@@ -1,6 +1,7 @@
 import { expect } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { pickFrom } from "../../test/selectField";
 
 // Walking the bill wizard in tests: its rail, «Next», and the check's Save.
 
@@ -63,7 +64,7 @@ export const tile = async (question: RegExp, yes: boolean) => within(await scree
  * amount, a category and «changes? Όχι» — the answers the form used to assume.
  * Leaves it on «Ποσό».
  */
-export async function fillNew(name: string, amount: string, categoryId: string) {
+export async function fillNew(name: string, amount: string, category: string) {
   await userEvent.type(await screen.findByLabelText(/^name/i), name);
   // «Is it active?» starts on «Ναι» (owner, 2026-11-12): clicking it again keeps it.
   await userEvent.click(await tile(/is it active/i, true));
@@ -71,5 +72,5 @@ export async function fillNew(name: string, amount: string, categoryId: string) 
   // «Does it change?» starts on «Ναι» too, which names the field «Estimated amount»: «Όχι» first.
   await userEvent.click(await tile(/amount change/i, false));
   await userEvent.type(screen.getByLabelText(/^amount/i), amount);
-  await userEvent.selectOptions(screen.getByLabelText(/^category/i), categoryId);
+  await pickFrom(screen.getByLabelText(/^category/i), category);
 }

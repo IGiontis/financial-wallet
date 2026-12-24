@@ -12,6 +12,8 @@ Report each result plainly, including what failed or was skipped.
 3. `npx vitest run --dir src` (add `--testTimeout=30000` when the machine is busy). Includes
    the convention tests: `uiConventions`, `contrast`, `typeScale`, `cssLayers`,
    `reducedMotion`, `fixtures`, and the docs-map test.
+3b. **The tests moved with the change**: bigger than a small fix → the `tester` agent (figures → `money-tester`). A new
+   part with no test fails `testedParts.test.ts`; `src/test/untested.json` only gets shorter.
 4. **Anything visible**: the public demo via `preview_start` "dev-emu" (http://[::1]:5174, or
    localhost:5174 if [::1] is refused). Screenshot the changed screen **beside Goals and
    Debts/Bills** at 320px and 1366px, light and dark, Greek (and a glance in English). Fix every

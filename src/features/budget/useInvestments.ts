@@ -16,6 +16,8 @@ import {
 } from "../../firebase/firestore";
 import { computeGoalStats } from "./investmentsUtils";
 import { debtKeys } from "../debts/useDebts";
+import type { ClosingRecord } from "./goalHolding";
+import { withLessFromGoal } from "./goalSpending";
 
 /** Thrown when a loan to take back with its goal turned out to have repayments — see `coveredErasure`. */
 export { CoveredRepaidError } from "../../firebase/firestore";
@@ -218,6 +220,8 @@ export function useDeleteGoal() {
       // and by id, what went with the loans taken back (their expenses and cash records).
       const gone = new Set(deleted?.transactionIds ?? []);
       confirmList(queryClient, transactionKeys.all(userId), removeWhere<Transaction>((t) => t.goalId === goalId || gone.has(t.id)));
+      // What it paid earlier is paid by nobody but you now.
+      confirmList<Transaction>(queryClient, transactionKeys.all(userId), (rows) => rows.map((t) => (t.fromGoalId === goalId ? withLessFromGoal(t, t.fromGoalAmount ?? 0) : t)));
       forgetDebts(queryClient, userId, deleted?.debtIds);
     },
   });
@@ -240,13 +244,8 @@ export function useCloseGoal() {
 
   return useOnceMutation({
     onceBy: (vars: { goalId: string }) => vars.goalId,
-    mutationFn: ({ goalId, records, erase = [] }: { goalId: string; records: CreateTransactionDTO[]; erase?: CoveredErase[] }) =>
-      closeInvestmentGoal(
-        userId,
-        goalId,
-        records.map((data) => ({ id: newDocId("transactions"), data })),
-        erase,
-      ),
+    mutationFn: ({ goalId, records, erase = [] }: { goalId: string; records: ClosingRecord[]; erase?: CoveredErase[] }) =>
+      closeInvestmentGoal(userId, goalId, records, erase),
     onSuccess: (closed, { goalId }) => {
       confirmList(queryClient, investmentKeys.goals(userId), removeWhere<InvestmentGoal>((g) => g.id === goalId));
       confirmList(queryClient, investmentKeys.contributions(userId), removeWhere<InvestmentContribution>((c) => c.goalId === goalId));
@@ -265,10 +264,22 @@ export interface AddContributionVars {
   data: CreateInvestmentContributionDTO;
   goalName: string;
   isGoalTransaction?: boolean;
+  /** What a goal's withdrawal was spent on: written with it, the two naming each other. */
+  expense?: CreateTransactionDTO;
 }
 
+interface AddContributionIds {
+  contributionId: string;
+  transactionId: string;
+  expenseId?: string;
+}
+
+/** The expense a withdrawal paid, saying which goal paid it. */
+const paidExpenseOf = ({ data, goalName, expense }: AddContributionVars): CreateTransactionDTO | undefined =>
+  expense && { ...expense, fromGoalId: data.goalId, fromGoalName: goalName, fromGoalAmount: data.amount };
+
 /** The TransactionsPage entry a contribution is mirrored as. */
-const mirrorOf = ({ data, goalName, isGoalTransaction = false }: AddContributionVars): CreateTransactionDTO => ({
+const mirrorOf = ({ data, goalName, isGoalTransaction = false }: AddContributionVars, { expenseId }: AddContributionIds): CreateTransactionDTO => ({
   amount: data.amount,
   type: "investment",
   categoryId: "",
@@ -282,44 +293,60 @@ const mirrorOf = ({ data, goalName, isGoalTransaction = false }: AddContribution
   contributionType: data.contributionType,
   accountId: data.accountId,
   heldBy: data.heldBy,
+  paidExpenseId: expenseId,
 });
 
-/** One pair of ids per save, shared by the optimistic rows and the write — see `idsFor`. */
-const contributionIds = new WeakMap<AddContributionVars, { contributionId: string; transactionId: string }>();
+/** One set of ids per save, shared by the optimistic rows and the write — see `idsFor`. */
+const contributionIds = new WeakMap<AddContributionVars, AddContributionIds>();
 
 interface AddContext {
   contribution: InvestmentContribution;
   mirror: Transaction;
+  expense?: Transaction;
   contributions: ListSnapshot<InvestmentContribution>;
   transactions: ListSnapshot<Transaction>;
 }
+
+/** The withdrawal and, when it was spent, the expense it paid. */
+const withRows = (mirror: Transaction, expense: Transaction | undefined) => (rows: Transaction[]) => {
+  const next = insertTransaction(mirror)(rows);
+  return expense ? insertTransaction(expense)(next) : next;
+};
 
 export function useAddContribution() {
   const { currentUser } = useAuth();
   const queryClient = useQueryClient();
   const userId = currentUser?.uid ?? "";
   const idsOf = (vars: AddContributionVars) =>
-    idsFor(contributionIds, vars, () => ({ contributionId: newDocId("investmentContributions"), transactionId: newDocId("transactions") }));
+    idsFor(contributionIds, vars, () => ({
+      contributionId: newDocId("investmentContributions"),
+      transactionId: newDocId("transactions"),
+      ...(vars.expense ? { expenseId: newDocId("transactions") } : {}),
+    }));
 
-  return useOnceMutation<{ contributionId: string; transactionId: string }, Error, AddContributionVars, AddContext>({
-    // Contribution record + its mirrored TransactionsPage entry, written
+  return useOnceMutation<AddContributionIds, Error, AddContributionVars, AddContext>({
+    // Contribution record + its mirrored TransactionsPage entry (+ the expense it paid), written
     // atomically so a partial failure can't leave the totals out of sync.
     onceBy: sameCall,
-    mutationFn: (vars: AddContributionVars) => createContributionWithTransaction(userId, vars.data, mirrorOf(vars), idsOf(vars)),
+    mutationFn: (vars: AddContributionVars) => createContributionWithTransaction(userId, vars.data, mirrorOf(vars, idsOf(vars)), idsOf(vars), paidExpenseOf(vars)),
 
-    // Both rows on screen at once, under the ids they will keep. The goal
+    // Every row on screen at once, under the ids they will keep. The goal
     // document is not written here — completion is derived on read, in
     // `useInvestmentGoals` — so there is nothing to change about the goals.
     onMutate: async (vars) => {
-      const { contributionId, transactionId } = idsOf(vars);
+      const ids = idsOf(vars);
+      const { contributionId, transactionId, expenseId } = ids;
       const now = new Date();
-      const contribution = { ...withoutUndefined(vars.data), id: contributionId, userId, createdAt: now, updatedAt: now } as InvestmentContribution;
-      const mirror = { ...withoutUndefined(mirrorOf(vars)), id: transactionId, userId, createdAt: now, updatedAt: now } as Transaction;
+      const contribution = { ...withoutUndefined(vars.data), ...(vars.expense && expenseId ? { paidExpenseId: expenseId } : {}), id: contributionId, userId, createdAt: now, updatedAt: now } as InvestmentContribution;
+      const mirror = { ...withoutUndefined(mirrorOf(vars, ids)), id: transactionId, userId, createdAt: now, updatedAt: now } as Transaction;
+      const paid = paidExpenseOf(vars);
+      const expense = paid && expenseId ? ({ ...withoutUndefined(paid), id: expenseId, userId, createdAt: now, updatedAt: now } as Transaction) : undefined;
       return {
         contribution,
         mirror,
+        expense,
         contributions: await editList(queryClient, investmentKeys.contributions(userId), upsertById(contribution)),
-        transactions: await editList(queryClient, transactionKeys.all(userId), insertTransaction(mirror)),
+        transactions: await editList(queryClient, transactionKeys.all(userId), withRows(mirror, expense)),
       };
     },
 
@@ -331,7 +358,7 @@ export function useAddContribution() {
     onSuccess: (_ids, _vars, context) => {
       if (!context) return;
       confirmList(queryClient, investmentKeys.contributions(userId), upsertById(context.contribution));
-      confirmList(queryClient, transactionKeys.all(userId), insertTransaction(context.mirror));
+      confirmList(queryClient, transactionKeys.all(userId), withRows(context.mirror, context.expense));
     },
   });
 }
@@ -348,9 +375,12 @@ export function useDeleteContribution() {
   return useOnceMutation({
     onceBy: (contribution: InvestmentContribution) => contribution.id,
     mutationFn: (contribution: InvestmentContribution) => deleteContribution(userId, contribution),
-    onSuccess: ({ transactionId }, contribution) => {
+    onSuccess: ({ transactionId, expenseId: stored }, contribution) => {
+      // An old pair is tied only on this device (`pairOldGoalSpends`): the server had no expense to name.
+      const expenseId = stored ?? queryClient.getQueryData<Transaction[]>(transactionKeys.all(userId))?.find((t) => t.id === transactionId)?.paidExpenseId;
       confirmList(queryClient, investmentKeys.contributions(userId), removeWhere<InvestmentContribution>((c) => c.id === contribution.id));
       if (transactionId) confirmList(queryClient, transactionKeys.all(userId), removeWhere<Transaction>((t) => t.id === transactionId));
+      if (expenseId) confirmList<Transaction>(queryClient, transactionKeys.all(userId), (rows) => rows.map((t) => (t.id === expenseId ? withLessFromGoal(t, contribution.amount) : t)));
     },
   });
 }

@@ -8,7 +8,7 @@ import type { LockState } from "../hooks/useRecordLocks";
  * with the way to where it is: «Αλλάζει από τα Δάνεια», opening the Debts page
  * on the person the debt is with. Nothing for a record that is free.
  */
-export function LockNote({ state, onLeave }: { state: LockState | undefined; onLeave?: () => void }) {
+export function LockNote({ state, onLeave, deleting = false }: { state: LockState | undefined; onLeave?: () => void; /** Under a delete question: only what the delete does. */ deleting?: boolean }) {
   const { t } = useTranslation();
   if (state?.pending) return <p className="small text-body-secondary mt-3 mb-0">{t("transactions.lockChecking")}</p>;
   const lock = state?.lock;
@@ -22,6 +22,19 @@ export function LockNote({ state, onLeave }: { state: LockState | undefined; onL
           <FiArrowRight size={13} aria-hidden />
         </Link>
         <span className="text-body-secondary">{t("transactions.businessLocked")}</span>
+      </div>
+    );
+  if (lock?.kind === "goalPaid")
+    return (
+      <div className="small mt-3 mb-0 d-flex flex-column gap-1" role="note">
+        <span className="d-inline-flex align-items-center gap-1 fw-semibold">
+          <FiLock size={13} aria-hidden />
+          {t("transactions.lockGoalPaid", { name: lock.goal })}
+        </span>
+        <span className="text-body-secondary">
+          {!deleting && `${t("transactions.lockGoalPaidWhy")} `}
+          {t("transactions.lockGoalPaidDelete")}
+        </span>
       </div>
     );
   if (!lock || (lock.kind !== "covered" && lock.kind !== "debt")) return null;

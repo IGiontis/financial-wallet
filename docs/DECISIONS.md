@@ -25,9 +25,11 @@ this file disagree, ask him — one of them is a bug.
 
 ## Money model
 
-- **Withdrawals count as income; deposits are counted gross** (2026-08-03). A deposit to a goal
-  or investment leaves the spendable pool, a withdrawal comes back — `overviewUtils.ts`.
-  *Don't:* net deposits *and* count withdrawals as income (double count).
+- **[money:withdrawals] Money out of a goal is never income; money out of an investment is** (owner, 2026-12-24: «ναι σε
+  όλα»; past months too). Deposits are counted gross. What a goal pays is spending like any other, in its category, and
+  is said beside it («Από στόχους»): net = in − out + what goals paid. Money a goal sets free is neither in nor out — it
+  only adds to what is left, and counts in no savings rate (in 1.000, out 500, 2.000 set free: 50%). An expense a goal paid takes nothing off its category's limit (Προϋπολογισμοί,
+  Προγραμματισμός). One rule, `shared/utils/moneyModel.ts`. *Don't:* net the deposits as well (double count).
 - **Banks & cash = model A, check-ins** (2026-09-28). Readings compare only the **total** of
   banks + cash with what the records predict; the gap shows as «χωρίς εγγραφή», live. Each
   reading is a balance anchor. Stored on the user doc (`money-accounts`, `balance-check-ins`).
@@ -67,10 +69,25 @@ this file disagree, ask him — one of them is a bug.
   repaid can't be erased from the goal delete (it would change a card for money that really
   left it): the dialog says so — delete the repayments in Debts first (confirmed by him
   2026-11-13).
+- **[goal:done] A goal that fills asks what becomes of the money** (2026-12-24; the figures are built, the dialog is R78 Β). His «Α»: a dialog by
+  itself right after the goal fills; «όχι ακόμα» leaves a button on its card. Spent = ONE row in Transactions, marked as paid
+  from the goal, counted in spending and its category, never in income («τρόπος 1»). The goal stays under «Ολοκληρωμένοι»
+  instead of being deleted. Not worded as a purchase: it may be a trip or anything else («μπορεί να μην είναι αγορά … θέλω
+  μια ολοκληρωμένη λύση»). Rejected: Β the question on the card only, Γ a page with the goal's story, «τρόπος 2» goal
+  purchases kept out of spending.
 - **Goal parts with ranges** (2026-10-27): target = Σ «έως»; a deposit fills each «από» in
   order, then up to each «έως»; 👁 on the card. Single-amount goals are not migrated.
 - **Bills with custom intervals** (2026-08-03): `frequency` × `intervalCount` from `anchorDate`;
   period keys unchanged for interval 1.
+- **Answered ahead of the work** (owner, 2026-12-24, each picked of two or three; built with its ROADMAP number):
+  - **[debt:pay-many]** one payment over many debts closes the smallest first (R79).
+  - **[salary:weekend]** a salary due on a weekend is expected the Friday before; only the salary, set per income (R29).
+  - **[date:format]** one form everywhere, «6 Σεπ 2026» / «6 Sep 2026» (R27).
+  - **[goal:delete-deposit]** one deposit can be deleted, from the goal's history, asked first; its amount is not edited (R43).
+  - **[goal:on-track]** one line on a goal with a deadline: ahead or behind, and by how much — no chart (R23).
+  - **[transaction:quick-add]** «+» starts with expense or income, as it does.
+  - **[category:delete]** a category with records asks where they go, and says how many (R23).
+  - **[category:presets]** each user may rename, re-icon or hide the ready ones, for himself only (R23).
 - **Subscriptions: PAUSED.** Don't build on them until he restarts it.
 - **Business («Δουλειά»)** (2026-11-12): off by default, turned on in Settings. A day's closing =
   turnover − expense lines = profit; the profit goes **automatically** into personal money as a
@@ -95,6 +112,10 @@ this file disagree, ask him — one of them is a bug.
   month's closing days (date, business in «Όλες», profit or loss, a loss marked in words); each
   «Πού πήγαν τα έξοδα» line lists the closings it came from, adding up to the bar. Read-only
   sheets; each row opens the closing's view.
+
+- **[tests:every-part] Every part has tests, and they are renewed with each change** (owner, 2026-12-24: «σε όλα τα κομμάτια
+  θα πρέπει να έχουμε tests και έναν tester να τα ελέγχει και να τα ανανεώνει συνέχεια όταν αλλάζουμε κάτι»). The agent
+  `tester` at the end of a change, `money-tester` for figures; `testedParts.test.ts` refuses a new part without a test.
 
 ## How it looks
 

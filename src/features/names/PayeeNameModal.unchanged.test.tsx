@@ -19,6 +19,7 @@ const transactions = [
 ] as Transaction[];
 
 beforeAll(async () => {
+  window.matchMedia = ((query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
   await i18n.changeLanguage("en");
 });
 
@@ -76,5 +77,29 @@ describe("renaming a payee — No change, no Save", () => {
     expect(onRename).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: /Saving/ })).toBeDisabled();
     answer(undefined);
+  });
+});
+
+describe("merging a payee into another", () => {
+  it("nothing picked: Next says so in red; one picked, the review names it and Save writes to it", async () => {
+    const onRename = vi.fn<(vars: PayeeRenameVars) => Promise<undefined>>(async () => undefined);
+    render(<PayeeNameModal mode="merge" row={row} rows={[row, other]} transactions={transactions} saved={["Coffee Island"]} onClose={() => {}} onAdd={vi.fn()} onRename={onRename} onShow={vi.fn()} />);
+    const into = screen.getByRole("combobox", { name: /^Make “Coffee Island” one with/ });
+    expect(into).not.toHaveClass("is-invalid");
+    await userEvent.click(nextButton());
+    // `is-invalid` is what shows the line under it.
+    expect(into).toHaveClass("is-invalid");
+    expect(into.nextElementSibling).toHaveTextContent(i18n.t("names.pickOneError"));
+
+    await userEvent.click(into);
+    // Its own name is not offered; the other carries how many records it has.
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([i18n.t("names.pickOne"), `Lidl${i18n.t("names.records", { count: 5 })}`]);
+    await userEvent.click(screen.getByRole("option", { name: /^Lidl/ }));
+    expect(into).not.toHaveClass("is-invalid");
+    await userEvent.click(nextButton());
+    expect(screen.getByTestId("payee-review")).toHaveTextContent("«Coffee Island» → «Lidl»");
+    await userEvent.click(screen.getByRole("button", { name: i18n.t("names.mergeAction") }));
+    expect(onRename).toHaveBeenCalledTimes(1);
+    expect(onRename.mock.calls[0][0]).toMatchObject({ ids: ["t1", "t2"], to: "Lidl" });
   });
 });

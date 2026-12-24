@@ -26,6 +26,7 @@ const looksWritten = (t: Transaction, debt: CoveredDebt, goalName: string | unde
   t.type === "expense" &&
   !t.debtId &&
   !t.goalId &&
+  !t.fromGoalId &&
   Math.abs(t.amount - debt.amount) < 0.005 &&
   [debt.label, goalName].some((name) => sameText(t.description, name)) &&
   isSameDay(firestoreToDate(t.date), firestoreToDate(debt.date));

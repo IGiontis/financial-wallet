@@ -1,4 +1,5 @@
 import { firestoreToDate } from "../../shared/utils/dates";
+import { sumGoalPaid } from "../../shared/utils/moneyModel";
 import { monthlyFlows, type MonthlyFlow } from "../analytics/analyticsUtils";
 import { categorySplit } from "../transactions/transactionInsights";
 import type { Transaction } from "../../shared/types/IndexTypes";
@@ -32,6 +33,7 @@ export interface StatementMonth {
   start: Date;
   income: number;
   expenses: number;
+  fromGoals: number;
   net: number;
 }
 
@@ -40,7 +42,9 @@ export interface Statement {
   to: Date;
   income: number;
   expenses: number;
-  /** income − expenses. Negative means the period ran past what came in. */
+  /** How much of the expenses goals paid. */
+  fromGoals: number;
+  /** income − expenses + fromGoals. Negative means the period ran past what came in. */
   net: number;
   /** Rows counted, so a statement of nothing says so rather than showing zeros. */
   count: number;
@@ -83,12 +87,14 @@ export function buildStatement(transactions: Transaction[], from: Date, to: Date
   const expenses = round2(expenseLines.reduce((sum, line) => sum + line.amount, 0));
   const income = round2(incomeLines.reduce((sum, line) => sum + line.amount, 0));
 
+  const fromGoals = sumGoalPaid(scoped);
   const months: StatementMonth[] = monthlyFlows(scoped, from, to).map((flow: MonthlyFlow) => ({
     key: flow.key,
     start: flow.start,
     income: round2(flow.income),
     expenses: round2(flow.expenses),
-    net: round2(flow.income - flow.expenses),
+    fromGoals: flow.fromGoals,
+    net: flow.net,
   }));
 
   return {
@@ -96,7 +102,8 @@ export function buildStatement(transactions: Transaction[], from: Date, to: Date
     to,
     income,
     expenses,
-    net: round2(income - expenses),
+    fromGoals,
+    net: round2(income - expenses + fromGoals),
     count: expenseLines.reduce((n, l) => n + l.count, 0) + incomeLines.reduce((n, l) => n + l.count, 0),
     expenseLines,
     incomeLines,

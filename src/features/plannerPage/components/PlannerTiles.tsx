@@ -2,9 +2,9 @@ import { useState, type ReactNode, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { addMonths, isSameMonth } from "date-fns";
 import { FiAlertTriangle, FiCalendar, FiCheckCircle, FiChevronLeft, FiChevronRight, FiClock, FiXCircle } from "react-icons/fi";
-import { Input } from "reactstrap";
 import type { PlanMonth } from "../planMonthView";
 import { ViewSwitch } from "../../../shared/components/ViewSwitch";
+import { SelectField } from "../../../shared/components/SelectField";
 
 import type { PaydayOutlook } from "../../overview/overviewTabs";
 import type { PlannerHorizon, PlannerPlan } from "../plannerUtils";
@@ -175,21 +175,9 @@ export function PlannerTiles({ plan, outlook, horizon, onHorizon, scenario, ques
             </button>
             {picking ? (
               // Straight to any month: a year away is twelve taps of ‹ ›.
-              <span className="d-flex gap-2">
-                <Input type="select" bsSize="sm" className="w-auto" aria-label={t("planner.monthPickMonth")} value={month.getMonth()} onChange={(e) => onMonth(clampMonth(new Date(month.getFullYear(), Number(e.target.value), 1)))}>
-                  {monthNames.map((name, m) => (
-                    <option key={m} value={m}>
-                      {name}
-                    </option>
-                  ))}
-                </Input>
-                <Input type="select" bsSize="sm" className="w-auto" aria-label={t("planner.monthPickYear")} value={month.getFullYear()} onChange={(e) => onMonth(clampMonth(new Date(Number(e.target.value), month.getMonth(), 1)))}>
-                  {years.map((y) => (
-                    <option key={y} value={y}>
-                      {y}
-                    </option>
-                  ))}
-                </Input>
+              <span className={styles.monthPick}>
+                <SelectField inline label={t("planner.monthPickMonth")} options={monthNames.map((name, m) => ({ value: m, label: name }))} value={month.getMonth()} onChange={(m) => onMonth(clampMonth(new Date(month.getFullYear(), m, 1)))} />
+                <SelectField inline label={t("planner.monthPickYear")} options={years.map((y) => ({ value: y, label: String(y) }))} value={month.getFullYear()} onChange={(y) => onMonth(clampMonth(new Date(y, month.getMonth(), 1)))} />
                 <button type="button" className="btn btn-sm btn-primary" onClick={() => setPicking(false)}>
                   {t("common.done")}
                 </button>

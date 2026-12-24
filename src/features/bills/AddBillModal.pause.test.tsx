@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeAll } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import i18n from "../../i18n";
 import AddBillModal from "./AddBillModal";
 import { currentStep, fillNew, next, save, saveButton, tile, toStep } from "./billWizardTest";
+import { offered, pickFrom } from "../../test/selectField";
 import type { Bill, BillPause, Category, CreateBillDTO } from "../../shared/types/IndexTypes";
 
 // The bill form's "this bill stops" section, end to end.
@@ -157,7 +158,7 @@ describe("the bill form's pause", () => {
   it("stores no pause at all for a new bill that never stops", async () => {
     // `null` is an edit's way of removing a pause; a new bill has none to remove.
     const saved = open(null);
-    await fillNew("Water", "18", "c1");
+    await fillNew("Water", "18", "Electricity");
     await next();
     await next();
     // A new bill's question starts on «Ναι» (owner, 2026-11-12): «Όχι» is picked here.
@@ -196,7 +197,7 @@ describe("the bill form's on/off question", () => {
 describe("the bill form's yes / no questions", () => {
   it("asks each as two tiles, no switches, and «Ναι» on «late» reveals the days in the same step", async () => {
     open(null);
-    await fillNew("Water", "18", "c1");
+    await fillNew("Water", "18", "Electricity");
     expect(screen.queryByRole("switch")).toBeNull();
     await next();
     await next();
@@ -211,7 +212,7 @@ describe("the bill form's yes / no questions", () => {
 
   it("saves «Ναι» on a changing amount as a variable bill, and the days of grace given", async () => {
     const saved = open(null);
-    await fillNew("Water", "18", "c1");
+    await fillNew("Water", "18", "Electricity");
     await userEvent.click(await tile(/amount change/i, true));
     await next();
     await next();
@@ -233,7 +234,7 @@ describe("the bill wizard's steps", () => {
     expect(within(screen.getByRole("dialog")).getByRole("button", { name: /^5/ })).toBeDisabled();
     expect(await next()).toBe(false);
     expect(screen.getByText(/name is required|enter a name/i)).toBeInTheDocument();
-    await fillNew("Water", "18", "c1");
+    await fillNew("Water", "18", "Electricity");
     expect(saveButton()).toBeNull();
     // Back is always free; Cancel only on the first step.
     await userEvent.click(screen.getByRole("button", { name: /back/i }));
@@ -243,18 +244,17 @@ describe("the bill wizard's steps", () => {
 
   it("asks «how often» as a number and a unit from lists on one row, and the day from a list of 1–31", async () => {
     open(null);
-    await fillNew("Water", "18", "c1");
+    await fillNew("Water", "18", "Electricity");
     await next();
-    const count = screen.getByLabelText("How often") as HTMLSelectElement;
-    const unit = screen.getByLabelText("Unit") as HTMLSelectElement;
-    expect(count.tagName).toBe("SELECT");
+    const count = screen.getByRole("combobox", { name: /^How often/ });
+    const unit = screen.getByRole("combobox", { name: "Unit" });
     expect(count.parentElement).toBe(unit.parentElement);
-    expect([...count.options].map((o) => o.value)).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"]);
-    await userEvent.selectOptions(unit, "weekly");
-    expect([...count.options].map((o) => o.value)).toEqual(["1", "2", "3"]);
-    await userEvent.selectOptions(unit, "yearly");
-    expect((screen.getByLabelText("How often") as HTMLSelectElement).options).toHaveLength(10);
-    await userEvent.selectOptions(unit, "monthly");
+    expect(await offered(count)).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"]);
+    await pickFrom(unit, /^weeks?$/);
+    expect(await offered(count)).toEqual(["1", "2", "3"]);
+    await pickFrom(unit, /^years?$/);
+    expect(await offered(count)).toHaveLength(10);
+    await pickFrom(unit, /^months?$/);
     // The day is a small grid of 1–31 (and «No day», as the empty option was), not a 31-row dropdown.
     await userEvent.click(document.querySelector<HTMLButtonElement>("#bill-due-day")!);
     expect(within(screen.getByRole("listbox")).getAllByRole("option").map((o) => o.textContent)).toEqual(Array.from({ length: 31 }, (_, i) => String(i + 1)));
@@ -273,9 +273,9 @@ describe("the bill wizard's steps", () => {
 
   it("writes exactly what the one-page form wrote — a new bill, field by field", async () => {
     const saved = open(null);
-    await fillNew("Water", "18", "c1");
+    await fillNew("Water", "18", "Electricity");
     await next();
-    await userEvent.selectOptions(screen.getByLabelText("How often"), "2");
+    await pickFrom(screen.getByLabelText("How often"), "2");
     await userEvent.click(document.querySelector<HTMLButtonElement>("#bill-due-day")!);
     await userEvent.click(screen.getByRole("option", { name: /^31/ }));
     await next();
@@ -305,6 +305,50 @@ describe("the bill wizard's steps", () => {
       startsOn: undefined,
       isActive: true,
     });
+  });
+
+  const saveWithoutExtras = async () => {
+    await next();
+    await userEvent.click(await tile(/paid late/i, false));
+    await userEvent.click(await tile(/stop for a while/i, false));
+    await save();
+  };
+
+  it("writes the weekday, the month and the instalments' gap as numbers — Sunday and January are 0", async () => {
+    const weekly = open(null);
+    await fillNew("Water", "18", "Electricity");
+    await next();
+    await pickFrom(screen.getByLabelText("Unit"), /^weeks?$/);
+    expect(await offered(screen.getByLabelText("Expected weekday"))).toEqual(["—", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]);
+    await pickFrom(screen.getByLabelText("Expected weekday"), "Sunday");
+    await saveWithoutExtras();
+    await waitFor(() => expect(weekly).toHaveLength(1));
+    // One month is nearest to three weeks.
+    expect(weekly[0]).toMatchObject({ frequency: "weekly", intervalCount: 3, dueDay: 0, dueMonth: undefined });
+    cleanup();
+
+    const yearly = open(null);
+    await fillNew("Gym", "360", "Electricity");
+    await next();
+    await pickFrom(screen.getByLabelText("Unit"), /^years?$/);
+    fireEvent.change(document.querySelector('[name="installmentCount"]')!, { target: { value: "3" } });
+    await pickFrom(document.querySelector<HTMLElement>("#bill-installment-every")!, /^3 /);
+    await pickFrom(document.querySelector<HTMLElement>("#bill-due-month")!, "January");
+    await saveWithoutExtras();
+    await waitFor(() => expect(yearly).toHaveLength(1));
+    expect(yearly[0]).toMatchObject({ frequency: "yearly", intervalCount: 1, installmentCount: 3, installmentIntervalMonths: 3, dueMonth: 0, dueDay: undefined });
+  });
+
+  it("asks the day again when months become weeks — the 3rd is not a Wednesday", async () => {
+    open(edessa());
+    await screen.findByDisplayValue("Edessa electricity");
+    await toStep(3);
+    await pickFrom(screen.getByLabelText("Unit"), /^weeks?$/);
+    expect(screen.getByLabelText("Expected weekday")).toHaveTextContent("—");
+    await pickFrom(screen.getByLabelText("Expected weekday"), "Friday");
+    // Another count of the same unit keeps the answer.
+    await pickFrom(document.querySelector<HTMLElement>("#bill-every")!, "2");
+    expect(screen.getByLabelText("Expected weekday")).toHaveTextContent("Friday");
   });
 
   it("writes exactly what the one-page form wrote — an edit, field by field", async () => {

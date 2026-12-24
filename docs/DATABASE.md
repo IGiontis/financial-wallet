@@ -70,6 +70,9 @@ reasons are in `docs/DECISIONS.md`.
   - `incomeId`, `incomeDue` "YYYY-MM-DD" → an income definition on the user doc («Ήρθε»)
   - `goalId`, `goalName`, `isGoalTransaction`, `isInvestmentTransaction`, `contributionType`,
     `heldBy?` → mirror of an investmentContributions doc
+  - `paidExpenseId?` (on a goal's withdrawal) → the expense it paid; that expense carries `fromGoalId`,
+    `fromGoalName`, `fromGoalAmount` (how much of it the goal paid, ≤ `amount`). Older pairs have neither:
+    tied as they are read (`pairOldGoalSpends`)
   - `transferId`, `transferPart` `"out" | "in"` → the other half, ids `xfer_<id>_out/_in`
   - `debtId`, `debtPaymentId?`, `debtPart` `"loan" | "principal" | "interest"` → debt cash,
     ids `debt_<debtId>`, `debtpay_<paymentId>`, `debtint_<paymentId>`; `debtKept?: true` — its debt was deleted from «Αρχείο»
@@ -128,7 +131,7 @@ reasons are in `docs/DECISIONS.md`.
 - One deposit or withdrawal against a goal.
 - Fields: `goalId`, `amount`, `contributionType` `"deposit" | "withdrawal"`, `date`, `notes?`,
   `accountId?`, `heldBy?` (handed to a person to keep), `coveredBy?` (a person paid it),
-  `debtId?` (the debt that came with `coveredBy`).
+  `debtId?` (the debt that came with `coveredBy`), `paidExpenseId?` (a withdrawal that was spent: the expense it paid).
 - No stored link to its mirror transaction: the mirror is found by `goalId` +
   `contributionType` + `amount` + same `date` ms + `isInvestmentTransaction`
   (`deleteContribution`, `firestore.ts:511`). A `coveredBy` contribution has no mirror.

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Collapse, Input } from "reactstrap";
+import { Collapse } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { FiRepeat, FiTrendingDown, FiTrendingUp, FiChevronDown, FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import type { Transaction } from "../../../shared/types/IndexTypes";
@@ -10,11 +10,13 @@ import { Skeleton, SkeletonCard, SkeletonHeading, SkeletonRows } from "../../../
 import { PageWaiting } from "../../../shared/components/PageWaiting";
 import { noAnswerYet, usePageLoad } from "../../../shared/hooks/usePageLoad";
 import { SearchInput } from "../../../shared/components/SearchInput";
+import { SelectField } from "../../../shared/components/SelectField";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
 import { categoryLabel, findCategory } from "../../../shared/utils/categories";
 import { useCategories, useTransactions } from "../hooks/useTransactions";
 import { useAccountList } from "../../accounts/useMoneyAccounts";
 import { accountOf, mainAccount } from "../../accounts/accountsUtils";
+import { goalPaid } from "../../../shared/utils/moneyModel";
 import { useLoadMore } from "../../../shared/hooks/useLoadMore";
 import { useLocalStorage } from "../../../shared/hooks/useLocalStorage";
 import TransactionViewModal from "../components/TransactionsViewModal";
@@ -160,6 +162,7 @@ export function LedgerPage() {
           <span className={styles.desc}>{r.tx.description || name}</span>
           <span className={styles.meta}>
             {r.tx.transferId ? t("transactions.transfer.badge") : name}
+            {goalPaid(r.tx) > 0 && <span className={styles.moveTag}>{t("transactions.fromGoal")}</span>}
             {card && <span className={styles.card}>{card}</span>}
             {!r.counted && <span className={styles.moveTag}>{t("ledger.notCounted")}</span>}
           </span>
@@ -259,24 +262,17 @@ export function LedgerPage() {
           ))}
         </div>
         {accounts.length > 1 && (
-          <Input type="select" bsSize="sm" value={account} onChange={(e) => setAccount(e.target.value)} aria-label={t("ledger.card")} className={styles.cardSelect}>
-            <option value="">{t("ledger.allCards")}</option>
-            {accounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </Input>
+          <SelectField inline label={t("ledger.card")} className={styles.cardSelect} options={[{ value: "", label: t("ledger.allCards") }, ...accounts.map((a) => ({ value: a.id, label: a.name }))]} value={account} onChange={setAccount} />
         )}
         {/* Only categories something was ever written in: an unused one would offer a page of nothing. */}
-        <Input type="select" bsSize="sm" value={category} onChange={(e) => setCategory(e.target.value)} aria-label={t("ledger.category")} className={styles.cardSelect}>
-          <option value="">{t("ledger.allCategories")}</option>
-          {categoryNames.map((c) => (
-            <option key={c.value} value={c.value}>
-              {c.icon} {categoryLabel(c.name, t)}
-            </option>
-          ))}
-        </Input>
+        <SelectField
+          inline
+          label={t("ledger.category")}
+          className={styles.cardSelect}
+          options={[{ value: "", label: t("ledger.allCategories") }, ...categoryNames.map((c) => ({ value: c.value, label: categoryLabel(c.name, t), icon: c.icon, keywords: [c.name] }))]}
+          value={category}
+          onChange={setCategory}
+        />
         <div className={styles.search}>
           <SearchInput value={query} onChange={setQuery} placeholder={t("transactions.searchShort")} block />
         </div>
@@ -296,7 +292,7 @@ export function LedgerPage() {
       ) : load === "waiting" ? null : (
       <div className={styles.sums}>
         <MoneyTile label={t("ledger.in")} value={format(ledger.in)} tone="income" icon={FiTrendingUp} />
-        <MoneyTile label={t("ledger.out")} value={format(ledger.out)} tone="expense" icon={FiTrendingDown} />
+        <MoneyTile label={t("ledger.out")} value={format(ledger.out)} sub={ledger.fromGoals > 0 ? t("transactions.goalsPaidOf", { amount: format(ledger.fromGoals) }) : undefined} tone="expense" icon={FiTrendingDown} />
         <MoneyTile label={t("ledger.net")} value={signed(ledger.net)} tone={ledger.net > 0 ? "income" : ledger.net < 0 ? "expense" : undefined} icon={FiRepeat} />
         <MoneyTile label={t("ledger.perDay")} value={format(ledger.perDay)} sub={t("ledger.count", { count: ledger.count })} />
       </div>

@@ -21,7 +21,7 @@ const RECORDS = [
   tx({ amount: 200, description: "Revolut → Eurobank", transferId: "x", transferPart: "out", date: at(5, 0), createdAt: at(5, 10) }),
   tx({ type: "income", amount: 200, description: "Revolut → Eurobank", transferId: "x", transferPart: "in", date: at(5, 0), createdAt: at(5, 10) }),
   tx({ type: "investment", amount: 100, description: "Στόχος", isGoalTransaction: true, isInvestmentTransaction: true, contributionType: "deposit", date: at(6, 0), createdAt: at(6, 10) }),
-  // Money back out of a goal is money in.
+  // Money back out of a goal was earned before it went in: a move too.
   tx({ type: "investment", amount: 30, description: "Από στόχο", isGoalTransaction: true, isInvestmentTransaction: true, contributionType: "withdrawal", date: at(7, 0), createdAt: at(7, 10) }),
   tx({ type: "income", amount: 500, description: "Δάνειο", debtId: "d", debtPart: "loan", date: at(8, 0), createdAt: at(8, 10) }),
   // September: outside.
@@ -33,14 +33,14 @@ const OCT = { from: new Date(2026, 9, 1), to: new Date(2026, 9, 31), now: at(14,
 describe("the ledger of a month", () => {
   const ledger = buildLedger(RECORDS, OCT);
 
-  it("counts in 1.480 and out 453,50 — moves between pockets listed, not counted", () => {
-    // In: the salary 1.450 and the 30 back from the goal. Out: 50 + 3,50 + 400.
-    expect([ledger.in, ledger.out, ledger.net]).toEqual([1480, 453.5, 1026.5]);
-    expect(1450 + 30 - (50 + 3.5 + 400)).toBe(1026.5);
+  it("counts in 1.450 and out 453,50 — moves between pockets listed, not counted", () => {
+    // In: the salary alone. Out: 50 + 3,50 + 400.
+    expect([ledger.in, ledger.out, ledger.net]).toEqual([1450, 453.5, 996.5]);
+    expect(1450 - (50 + 3.5 + 400)).toBe(996.5);
     // Eight rows: the transfer is one, September is out.
     expect(ledger.count).toBe(8);
     // A second way: the days add up to the same totals.
-    expect(ledger.days.reduce((s, d) => s + d.in, 0)).toBe(1480);
+    expect(ledger.days.reduce((s, d) => s + d.in, 0)).toBe(1450);
     expect(ledger.days.reduce((s, d) => s + d.out, 0)).toBe(453.5);
   });
 
@@ -53,8 +53,8 @@ describe("the ledger of a month", () => {
       ["Καφές", 996.5],
       ["Revolut → Eurobank", 996.5],
       ["Στόχος", 996.5],
-      ["Από στόχο", 1026.5],
-      ["Δάνειο", 1026.5],
+      ["Από στόχο", 996.5],
+      ["Δάνειο", 996.5],
     ]);
     expect(oldestFirst.at(-1)!.running).toBe(ledger.net);
   });
@@ -78,15 +78,15 @@ describe("the ledger of a month", () => {
       ["coffee", 3.5],
     ]);
     expect(ledger.spending.reduce((s, c) => s + c.share, 0)).toBeCloseTo(1, 10);
-    expect(ledger.earning.map((c) => c.categoryId)).toEqual(["salary", "food"]);
+    expect(ledger.earning.map((c) => c.categoryId)).toEqual(["salary"]);
   });
 
   it("keeps each category's records — only the counted ones, newest first, adding up to its figure", () => {
     // «food» out is the supermarket alone: the transfer and the goal deposit carry the same category but are moves.
     const food = ledger.spending.find((c) => c.categoryId === "food")!;
     expect(food.rows.map((r) => r.tx.description)).toEqual(["Σούπερ μάρκετ"]);
-    // «food» in is the 30 back from the goal, not the supermarket.
-    expect(ledger.earning.find((c) => c.categoryId === "food")!.rows.map((r) => r.tx.description)).toEqual(["Από στόχο"]);
+    // Nothing came in under «food»: the 30 back from the goal is a move.
+    expect(ledger.earning.find((c) => c.categoryId === "food")).toBeUndefined();
     // A second way: every category's rows sum to its amount and number its count, and the side's rows to its total.
     for (const c of [...ledger.spending, ...ledger.earning]) {
       expect(c.rows.reduce((s, r) => s + r.amount, 0)).toBeCloseTo(c.amount, 10);
@@ -104,10 +104,10 @@ describe("the ledger of a month", () => {
 
 describe("narrowing it", () => {
   it("to money in, money out, or the moves", () => {
-    expect(buildLedger(RECORDS, { ...OCT, kinds: ["in"] }).count).toBe(2);
+    expect(buildLedger(RECORDS, { ...OCT, kinds: ["in"] }).count).toBe(1);
     expect(buildLedger(RECORDS, { ...OCT, kinds: ["out"] }).count).toBe(3);
     const moves = buildLedger(RECORDS, { ...OCT, kinds: ["moves"] });
-    expect(moves.days.flatMap((d) => d.rows.map((r) => r.tx.description)).sort()).toEqual(["Revolut → Eurobank", "Δάνειο", "Στόχος"].sort());
+    expect(moves.days.flatMap((d) => d.rows.map((r) => r.tx.description)).sort()).toEqual(["Revolut → Eurobank", "Δάνειο", "Στόχος", "Από στόχο"].sort());
     expect([moves.in, moves.out]).toEqual([0, 0]);
   });
 
@@ -117,17 +117,17 @@ describe("narrowing it", () => {
     expect(single.in.count + single.out.count + single.moves.count).toBe(buildLedger(RECORDS, OCT).count);
 
     const inOut = buildLedger(RECORDS, { ...OCT, kinds: ["in", "out"] });
-    expect(inOut.count).toBe(5);
+    expect(inOut.count).toBe(4);
     // Without the moves the in, out and net are the whole month's: moves count in neither.
-    expect([inOut.in, inOut.out, inOut.net]).toEqual([1480, 453.5, 1026.5]);
+    expect([inOut.in, inOut.out, inOut.net]).toEqual([1450, 453.5, 996.5]);
 
     const inMoves = buildLedger(RECORDS, { ...OCT, kinds: ["in", "moves"] });
     expect(inMoves.count).toBe(single.in.count + single.moves.count);
-    expect([inMoves.in, inMoves.out]).toEqual([1480, 0]);
+    expect([inMoves.in, inMoves.out]).toEqual([1450, 0]);
     expect(inMoves.days.flatMap((d) => d.rows.map((r) => r.tx.description)).sort()).toEqual(["Μισθός", "Από στόχο", "Revolut → Eurobank", "Στόχος", "Δάνειο"].sort());
 
     const outMoves = buildLedger(RECORDS, { ...OCT, kinds: ["out", "moves"] });
-    expect(outMoves.count).toBe(6);
+    expect(outMoves.count).toBe(7);
     expect([outMoves.in, outMoves.out, outMoves.net]).toEqual([0, 453.5, -453.5]);
     // A second way: the running net ends on the net, and the spending list on the out.
     expect([...outMoves.days].reverse().flatMap((d) => [...d.rows].reverse()).at(-1)!.running).toBe(outMoves.net);
@@ -179,9 +179,9 @@ describe("how a side built up over the stretch", () => {
 
   it("does the same for what came in", () => {
     const course = ledgerCourse(ledger.days, { ...OCT, by: "day", side: "in" });
-    // The salary on the 1st, the 30 back from the goal on the 7th; the loan is not income.
+    // The salary on the 1st; neither the 30 back from the goal on the 7th nor the loan is income.
     expect(course.values[0]).toBe(1450);
-    expect(course.values[6]).toBe(1480);
+    expect(course.values[6]).toBe(1450);
     expect(course.values.at(-1)).toBe(ledger.in);
   });
 

@@ -276,7 +276,7 @@ Transactions page their transaction half is locked: `recordLock` / `isFullyLocke
 `["debts", uid]` query) and explained by `LockNote`
 (`features/transactions/components/LockNote.tsx`) with a link to where it is changed.
 Lock kinds: `goal`, `debt`, `business` = fully locked; `transfer` = edited/deleted as a pair;
-`covered` = amount/date/card/type follow the debt.
+`covered` = amount/date/card/type follow the debt; `goalPaid` = they follow the goal's withdrawal, but it can be deleted.
 
 ### Transfers (between your own accounts)
 - Docs: two `transactions`, `xfer_<id>_out` (expense on `from`) and `xfer_<id>_in` (income on
@@ -289,7 +289,7 @@ Lock kinds: `goal`, `debt`, `business` = fully locked; `transfer` = edited/delet
 - Delete: `deleteTransfer` deletes both in one batch + `noteDeleted` (`firestore.ts:884`). If
   one half is already gone the batch is refused; `TransactionPage.tsx:494` deletes an orphan
   half alone with `deleteTransaction`.
-- List shows one row per transfer (`oneRowPerTransfer`).
+- List shows one row per transfer (`oneRowPerMove`).
 - Tests: `features/transactions/transfers.test.ts`, `firebase/firestore.test.ts` ("deleting
   what is left of a transfer"), `linkedRecords.test.ts`.
 
@@ -298,8 +298,18 @@ Lock kinds: `goal`, `debt`, `business` = fully locked; `transfer` = edited/delet
   `contributionType`, `isGoalTransaction` or `isInvestmentTransaction`, `heldBy?`).
 - Write: `createContributionWithTransaction`, one batch (`firestore.ts:443`); hook
   `useAddContribution` (`features/budget/useInvestments.ts:245`), optimistic on both lists.
-- Link: none stored. The mirror is found by goalId + type + amount + exact date
+- Link: none stored. The mirror is found by goalId + type + amount + exact date (+ `paidExpenseId` among several alike)
   (`deleteContribution`, `firestore.ts:511`); exactly one match is deleted.
+- **Spent (a withdrawal that paid an expense):** the same batch also writes the expense, under an id made first; the mirror
+  names it (`paidExpenseId`) and it names the goal (`fromGoalId/Name/Amount`). Lists show one row, the expense
+  (`oneRowPerMove`); the card moves once (the withdrawal +, the expense −, the goal's hold −). Expense deleted → the
+  withdrawal shows again, as money set free. Withdrawal or goal deleted → the expense stays, its goal fields taken off
+  (`lessFromGoal`: one read per expense, so a batch never updates one that is gone).
+- **Pairs written before those fields** are tied in `useTransactions`' read (`pairOldGoalSpends`,
+  `features/budget/goalSpending.ts`): same amount, day and card, and the expense says the goal — by its note, or by its
+  name when it has no note; an old close with part of the money on record (a smaller withdrawal) by the note alone. Marked
+  `tiedOnRead` on the device, never stored; editing such an expense writes the tie on both records in the same batch
+  (`tieToWrite` → `updateTransaction`), so its new words cannot part them.
 - Delete one: `deleteContribution` — query mirrors, batch-delete contribution + mirror.
 - Delete goal: `deleteInvestmentGoal` — queries contributions and mirrors from the server,
   deletes them, goal LAST (`firestore.ts:397`), one log write. Loans someone paid that are
@@ -309,7 +319,8 @@ Lock kinds: `goal`, `debt`, `business` = fully locked; `transfer` = edited/delet
   mirrors are KEPT as history (`firestore.ts:420`).
 - Locked: the mirror (`goal`), changed only from the goal.
 - Tests: `features/budget/useInvestments.test.tsx`, `firebase/firestore.test.ts`
-  (deleteInvestmentGoal, deleteContribution), `goalHolding.test.ts`, `ContributionWizard.test.tsx`.
+  (deleteInvestmentGoal, deleteContribution, «a withdrawal and the expense it paid»), `goalSpending.test.ts` (one month on
+  every screen), `goalHolding.test.ts`, `ContributionWizard.test.tsx`.
 
 ### Goal paid by a friend ("covered")
 - Docs, one batch (`createCoveredFunding`, `firestore.ts:484`): `investmentContributions`

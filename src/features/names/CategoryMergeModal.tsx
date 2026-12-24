@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useRunOnce } from "../../shared/hooks/useRunOnce";
-import { FormFeedback, FormGroup, Input, Label, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { FormFeedback, FormGroup, Label, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
 import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { FORM_MODAL } from "../../shared/components/formModal";
@@ -10,6 +10,7 @@ import { similarName } from "../../shared/utils/nameMatch";
 import type { CategoryGroup } from "../../shared/utils/categoryNames";
 import { groupKey, mergeTargets, movedCount, planCategoryMerge, type CategoryMergePlan, type MergeSources } from "./categoryMerge";
 import { RequiredMark } from "../../shared/components/RequiredMark";
+import { SelectField } from "../../shared/components/SelectField";
 
 const STEPS = ["into", "review"] as const;
 type Step = (typeof STEPS)[number];
@@ -106,14 +107,18 @@ export function CategoryMergeModal({ drop, into, groups, sources, counts, locked
                   {t("names.mergeIntoLabel", { name: dropLabel })}
                   <RequiredMark />
                 </Label>
-                <Input id="category-merge-into" aria-required type="select" value={keepKey} invalid={touched && !keep} onChange={(e) => setKeepKey(e.target.value)}>
-                  <option value="">{t("names.pickOne")}</option>
-                  {choices.map((g) => (
-                    <option key={groupKey(g)} value={groupKey(g)}>
-                      {label(g)} · {t("names.records", { count: groupTxCount(g) })}
-                    </option>
-                  ))}
-                </Input>
+                <SelectField
+                  id="category-merge-into"
+                  label={t("names.mergeIntoLabel", { name: dropLabel })}
+                  required
+                  options={[
+                    { value: "", label: t("names.pickOne") },
+                    ...choices.map((g) => ({ value: groupKey(g), label: categoryLabel(g.name, t), icon: g.icon, hint: t("names.records", { count: groupTxCount(g) }) })),
+                  ]}
+                  value={keepKey}
+                  invalid={touched && !keep}
+                  onChange={setKeepKey}
+                />
                 <FormFeedback>{t("names.pickOneError")}</FormFeedback>
               </FormGroup>
             ))}

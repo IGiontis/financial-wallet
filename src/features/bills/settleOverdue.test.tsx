@@ -117,7 +117,8 @@ describe("the payment wizard, on a bill with something overdue", () => {
   };
   const amount = () => Number((screen.getByPlaceholderText("0,00") as HTMLInputElement).value);
   const toWhen = () => userEvent.click(screen.getByRole("button", { name: /Next/ }));
-  const period = () => (screen.getByRole("combobox") as HTMLSelectElement).value;
+  /** The period the field shows, without what is said after it («— current»). */
+  const period = () => screen.getByRole("combobox").textContent!.split(" — ")[0];
 
   it("starts with July, the oldest overdue, at €60 — not October", async () => {
     await openFor(water());
@@ -125,7 +126,7 @@ describe("the payment wizard, on a bill with something overdue", () => {
     expect(amount()).toBe(60);
     await toWhen();
     // Was "2026-10": the current period, leaving July to September overdue.
-    expect(period()).toBe("2026-07");
+    expect(period()).toBe("July 2026");
     // Second route: the oldest item of the late figure itself.
     expect(billOverdue(water(), NOW).items[0]).toMatchObject({ periodKey: "2026-07", amount: 60 });
     expect(screen.getByText(/oldest overdue first/i)).toBeInTheDocument();
@@ -142,7 +143,7 @@ describe("the payment wizard, on a bill with something overdue", () => {
     // And the form moves on to August next time.
     await openFor(afterJuly);
     await toWhen();
-    expect(period()).toBe("2026-08");
+    expect(period()).toBe("August 2026");
   });
 
   it("keeps today's choice when nothing is overdue", async () => {
@@ -152,7 +153,7 @@ describe("the payment wizard, on a bill with something overdue", () => {
     await openFor(upToDate);
     await toWhen();
 
-    expect(period()).toBe("2026-10");
+    expect(period()).toBe("October 2026");
     expect(screen.queryByText(/oldest overdue first/i)).not.toBeInTheDocument();
   });
 
@@ -166,8 +167,11 @@ describe("the payment wizard, on a bill with something overdue", () => {
     await toWhen();
     // At six periods back the form stopped at April 2026: December was owed and
     // could not be chosen.
-    expect(period()).toBe("2025-12");
-    expect([...(screen.getByRole("combobox") as HTMLSelectElement).options].map((o) => o.value)).toContain("2025-12");
+    expect(period()).toBe("December 2025");
+    await userEvent.click(screen.getByRole("combobox"));
+    expect(screen.getByRole("option", { name: /^December 2025/ })).toHaveAttribute("aria-selected", "true");
+    // The months already paid are shown, and cannot be picked.
+    expect(screen.getByRole("option", { name: /^November 2025/ })).toBeDisabled();
   });
 
   it("starts a part-paid year on its late part, which it used to offer as already paid", async () => {
@@ -228,6 +232,17 @@ describe("paying a bill, step by step", () => {
     expect([amount, periodKey]).toEqual([60, "2026-07"]);
     // No cards or cash on the Banks page at all: nothing to name, written as none.
     expect(accountId).toBeUndefined();
+  });
+
+  it("files the payment on the period picked from the list", async () => {
+    open();
+    await next();
+    await next();
+    await userEvent.click(screen.getByLabelText(/period/i));
+    await userEvent.click(screen.getByRole("option", { name: /^September 2026/ }));
+    await next();
+    await userEvent.click(screen.getByRole("button", { name: "Mark as paid" }));
+    expect(onConfirm.mock.calls[0].slice(0, 3)).toEqual([60, expect.any(Date), "2026-09"]);
   });
 });
 

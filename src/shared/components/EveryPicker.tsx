@@ -1,5 +1,6 @@
-import { Input, Label } from "reactstrap";
+import { Label } from "reactstrap";
 import { RequiredMark } from "./RequiredMark";
+import { SelectField } from "./SelectField";
 
 /** The unit a repeat counts in. */
 export type EveryUnit = "weekly" | "monthly" | "yearly";
@@ -75,31 +76,15 @@ export function EveryPicker({
         {required && <RequiredMark />}
       </Label>
       <div className="d-flex gap-2">
-        <Input id={id} type="select" className="w-auto flex-shrink-0" aria-required={required || undefined} value={count} invalid={invalid} onChange={(e) => onChange(unit, Number(e.target.value))}>
-          {counts.map((n) => (
-            <option key={n} value={n}>
-              {n}
-            </option>
-          ))}
-        </Input>
-        <Input
-          type="select"
-          className="flex-grow-1"
-          style={{ minWidth: 0 }}
+        {/* A short run of numbers: nothing to search for. */}
+        <SelectField id={id} label={label} inline size="md" className="flex-shrink-0" searchable={false} required={required} invalid={invalid} options={counts.map((n) => ({ value: n, label: String(n) }))} value={count} onChange={(n) => onChange(unit, n)} />
+        <SelectField
+          label={unitAria}
+          required={required}
+          options={units.map((u) => ({ value: u, label: unitText(u, count) }))}
           value={unit}
-          aria-label={unitAria}
-          aria-required={required || undefined}
-          onChange={(e) => {
-            const next = e.target.value as EveryUnit;
-            onChange(next, carryEvery(unit, count, next, min?.[next] ?? 1, maxes?.[next] ?? EVERY_MAX[next]));
-          }}
-        >
-          {units.map((u) => (
-            <option key={u} value={u}>
-              {unitText(u, count)}
-            </option>
-          ))}
-        </Input>
+          onChange={(next) => onChange(next, carryEvery(unit, count, next, min?.[next] ?? 1, maxes?.[next] ?? EVERY_MAX[next]))}
+        />
       </div>
     </div>
   );

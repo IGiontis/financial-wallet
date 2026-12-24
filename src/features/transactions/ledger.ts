@@ -1,7 +1,7 @@
 import { firestoreToDate, startOfDay, endOfDay, daysBetween, toISODay } from "../../shared/utils/dates";
-import { isEarning, isMoneyMove, isSpending, isTransfer } from "../../shared/utils/moneyModel";
+import { goalPaid, isEarning, isSpending, isTransfer } from "../../shared/utils/moneyModel";
 import type { Transaction } from "../../shared/types/IndexTypes";
-import { oneRowPerTransfer } from "./transfers";
+import { oneRowPerMove } from "./transfers";
 import { matchesQuery, searchQuery, type SearchQuery } from "../../shared/utils/search";
 
 // «Βιβλίο κινήσεων»: every record of a stretch, dense and read-only, by day,
@@ -9,7 +9,7 @@ import { matchesQuery, searchQuery, type SearchQuery } from "../../shared/utils/
 //
 // What counts as in and out is the money model's (`isEarning`, `isSpending`),
 // so the totals here are the totals everywhere. Money that only changed
-// pockets — a transfer, a loan's money, a deposit into a goal — is listed,
+// pockets — a transfer, a loan's money, money into or out of a goal — is listed,
 // signed by the way it moved, and counted in neither.
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -29,7 +29,7 @@ export interface LedgerRow {
   amount: number;
   /** Counted in the stretch's in and out; a move between pockets is not. */
   counted: boolean;
-  /** The stretch's net, from its first record up to and including this one. */
+  /** The stretch's net up to and including this record; what a goal paid of it takes nothing off. */
   running: number;
 }
 
@@ -56,6 +56,9 @@ export interface Ledger {
   days: LedgerDay[];
   in: number;
   out: number;
+  /** How much of `out` goals paid. */
+  fromGoals: number;
+  /** `in − out + fromGoals`. */
   net: number;
   count: number;
   /** Spending per day over the days of the stretch that have begun. */
@@ -98,8 +101,6 @@ function signOf(tx: Transaction): 1 | -1 {
   return tx.type === "income" ? 1 : -1;
 }
 
-const isMove = (tx: Transaction) => isMoneyMove(tx) || (isTransfer(tx) && tx.contributionType !== "withdrawal");
-
 function categories(rows: LedgerRow[], pick: (row: LedgerRow) => boolean): LedgerCategory[] {
   const by = new Map<string, { amount: number; rows: LedgerRow[] }>();
   for (const row of rows) {
@@ -125,7 +126,7 @@ export function buildLedger(transactions: Transaction[], options: LedgerOptions)
   const search = searchQuery(query);
 
   const rows: LedgerRow[] = [];
-  for (const tx of oneRowPerTransfer(transactions)) {
+  for (const tx of oneRowPerMove(transactions)) {
     const date = firestoreToDate(tx.date);
     if (date < start || date > end) continue;
     if (account !== undefined && options.accountOf?.(tx) !== account) continue;
@@ -133,7 +134,7 @@ export function buildLedger(transactions: Transaction[], options: LedgerOptions)
     if (!search.blank && !(options.matches ? options.matches(tx, search) : matchesQuery(tx.description, search))) continue;
     const counted = isEarning(tx) || isSpending(tx);
     const sign = signOf(tx);
-    if (on && !((on.has("in") && counted && sign > 0) || (on.has("out") && counted && sign < 0) || (on.has("moves") && isMove(tx)))) continue;
+    if (on && !((on.has("in") && counted && sign > 0) || (on.has("out") && counted && sign < 0) || (on.has("moves") && !counted))) continue;
     const created = tx.createdAt ? firestoreToDate(tx.createdAt) : undefined;
     rows.push({ tx, date, recordedAt: created && !Number.isNaN(created.getTime()) ? created : undefined, sign, amount: round2(Math.abs(tx.amount)), counted, running: 0 });
   }
@@ -142,7 +143,7 @@ export function buildLedger(transactions: Transaction[], options: LedgerOptions)
   rows.sort((a, b) => daysBetween(b.date, a.date) || (a.recordedAt?.getTime() ?? 0) - (b.recordedAt?.getTime() ?? 0));
   let running = 0;
   for (const row of rows) {
-    if (row.counted) running += row.sign * row.amount;
+    if (row.counted) running += row.sign * row.amount + goalPaid(row.tx);
     row.running = round2(running);
   }
 
@@ -163,6 +164,7 @@ export function buildLedger(transactions: Transaction[], options: LedgerOptions)
 
   const totalIn = round2(days.reduce((sum, d) => sum + d.in, 0));
   const totalOut = round2(days.reduce((sum, d) => sum + d.out, 0));
+  const fromGoals = round2(rows.reduce((sum, r) => sum + goalPaid(r.tx), 0));
   // The days of the stretch that have begun: a month half gone is divided by its half.
   const lastDay = end < now ? end : now;
   const daysRun = Math.max(1, daysBetween(start, lastDay) + 1);
@@ -171,7 +173,8 @@ export function buildLedger(transactions: Transaction[], options: LedgerOptions)
     days,
     in: totalIn,
     out: totalOut,
-    net: round2(totalIn - totalOut),
+    fromGoals,
+    net: round2(totalIn - totalOut + fromGoals),
     count: rows.length,
     perDay: round2(totalOut / daysRun),
     spending: categories(rows, (r) => r.counted && r.sign < 0),

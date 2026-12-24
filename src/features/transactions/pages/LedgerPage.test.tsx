@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from "vitest";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { pickFrom } from "../../../test/selectField";
 import { MemoryRouter } from "react-router-dom";
 import i18n from "../../../i18n";
 import type { Category, Transaction } from "../../../shared/types/IndexTypes";
@@ -43,6 +44,7 @@ vi.mock("../hooks/useSearchNames", async () => {
 beforeAll(async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(NOW);
+  window.matchMedia ??= ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
   await i18n.changeLanguage("en");
 });
 afterAll(() => vi.useRealTimers());
@@ -56,7 +58,7 @@ describe("the ledger page", () => {
     );
     expect(screen.getByText("Groceries")).toBeInTheDocument();
 
-    await userEvent.selectOptions(screen.getByLabelText("Category"), "Other");
+    await pickFrom(screen.getByLabelText("Category"), /Other$/);
     expect(screen.getByText("Odd job")).toBeInTheDocument();
     expect(screen.getByText("Gift")).toBeInTheDocument();
     expect(screen.queryByText("Groceries")).toBeNull();
@@ -118,8 +120,8 @@ describe("the ledger page", () => {
         </MemoryRouter>,
       );
       const sum = (label: string) => screen.getByText(label, { selector: "span" }).nextElementSibling!.textContent;
-      await userEvent.selectOptions(screen.getByLabelText("Category"), BUSINESS_CATEGORY_ID);
-      expect(screen.getByRole("option", { name: /Business/, selected: true })).toBeInTheDocument();
+      await pickFrom(screen.getByLabelText("Category"), /Business/);
+      expect(screen.getByLabelText("Category")).toHaveTextContent("Business");
       expect(screen.getByText("Profit · Pharmacy")).toBeInTheDocument();
       expect(screen.getByText("Loss · Pharmacy")).toBeInTheDocument();
       expect(screen.queryByText("Groceries")).toBeNull();
@@ -127,7 +129,7 @@ describe("the ledger page", () => {
       // By hand: in 260, out 40, net +220 — the two closings' profit and loss.
       expect([sum("In"), sum("Out"), sum("Net")]).toEqual(["€260.00", "€40.00", "+€220.00"]);
 
-      await userEvent.selectOptions(screen.getByLabelText("Category"), "");
+      await pickFrom(screen.getByLabelText("Category"), "All categories");
       await userEvent.type(screen.getByPlaceholderText(/search/i), "pharmacy");
       expect(screen.getByText("Profit · Pharmacy")).toBeInTheDocument();
       expect(screen.queryByText("Groceries")).toBeNull();

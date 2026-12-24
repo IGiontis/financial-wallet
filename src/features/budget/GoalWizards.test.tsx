@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeAll } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { pickFrom } from "../../test/selectField";
 import i18n from "../../i18n";
 import AddNewGoalModal from "./AddNewGoalModal";
 import EditGoalModal from "./EditGoalModal";
@@ -148,7 +149,7 @@ describe("a new investment (Investments page)", () => {
     await userEvent.type(nameInput(), "Savings");
     await next();
     await userEvent.type(screen.getByLabelText(/Target amount/), "150");
-    await userEvent.selectOptions(screen.getByLabelText(/Period/), "yearly");
+    await pickFrom(screen.getByLabelText(/Period/), /year/i);
     await next();
     await answerActive();
     await next();

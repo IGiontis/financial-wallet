@@ -45,7 +45,7 @@ import AccountModal, { type AccountDraft } from "./AccountModal";
 import { CushionCard } from "./CushionCard";
 import styles from "./css/AccountsPage.module.css";
 import TransferWizard from "../transactions/components/TransferWizard";
-import { oneRowPerTransfer } from "../transactions/transfers";
+import { oneRowPerMove } from "../transactions/transfers";
 import { usePageAdd } from "../../shared/hooks/usePageAdd";
 import { PageHeader } from "../../shared/components/PageHeader";
 import { MoneyInput } from "../../shared/components/MoneyInput";
@@ -115,7 +115,7 @@ export function AccountsPage() {
   const inGoals = goalHeldTotal(transactions);
   const available = currentBalance(transactions, anchors.at(-1));
   // A transfer is one thing that happened, not the two halves it is written as.
-  const since = latest ? oneRowPerTransfer(transactions).filter((tx) => isAfterReading(tx, latest.at)).length : 0;
+  const since = latest ? oneRowPerMove(transactions).filter((tx) => isAfterReading(tx, latest.at)).length : 0;
   const age = daysSince(latest);
   const main = mainAccount(accounts);
 

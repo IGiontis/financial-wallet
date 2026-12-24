@@ -2,6 +2,7 @@ import { useEffect, useMemo } from "react";
 import { FormGroup, Input, Label } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import type { Category, Transaction } from "../../../shared/types/IndexTypes";
+import { SelectField } from "../../../shared/components/SelectField";
 import { useLocalStorage } from "../../../shared/hooks/useLocalStorage";
 import { findCategory } from "../../../shared/utils/categories";
 import { twoWay, twoWayOptions, type TwoWay } from "../twoWay";
@@ -113,26 +114,18 @@ export function TwoWayCard({
   const isIncome = category && "type" in category && category.type === "income";
   const inWord = t("analytics.twoWay.in");
   const outWord = t("analytics.twoWay.out");
-  const optionText = (id: string, count: number) => `${findCategory(categories, id)?.icon ?? "•"} ${nameFor(id)} (${count})`;
   const signed = signedWith(formatCurrency);
 
   const toolbar = options.length > 0 && (
     <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
-      <Input
-        type="select"
-        bsSize="sm"
-        aria-label={t("analytics.twoWay.pick")}
+      <SelectField
+        size="sm"
+        label={t("analytics.twoWay.pick")}
+        options={options.map((o) => ({ value: o.id, label: nameFor(o.id), icon: findCategory(categories, o.id)?.icon ?? "•", hint: String(o.count) }))}
         value={selected}
-        onChange={(e) => setStored(e.target.value)}
-        className="flex-grow-1"
-        style={{ minWidth: 0, maxWidth: 320 }}
-      >
-        {options.map((o) => (
-          <option key={o.id} value={o.id}>
-            {optionText(o.id, o.count)}
-          </option>
-        ))}
-      </Input>
+        onChange={setStored}
+        className={`flex-grow-1 ${styles.twoWayPick}`}
+      />
       <div className={segmented.group} role="group" aria-label={t("analytics.twoWay.view")} style={{ padding: "var(--space-0)" }}>
         {[false, true].map((value) => (
           <button

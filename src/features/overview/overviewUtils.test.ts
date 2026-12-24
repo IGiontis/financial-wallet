@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { calculateMetrics, calculateMoneyLeft, filterTransactions, getDateRange, groupByMonth, groupByWeek, sumGoalSavings, sumInvestments, sumWithdrawals } from "./overviewUtils";
+import { calculateMetrics, calculateMoneyLeft, filterTransactions, getDateRange, groupByMonth, groupByWeek, sumGoalSavings, sumInvestments } from "./overviewUtils";
 import type { Transaction } from "../../shared/types/IndexTypes";
 
 const tx = (overrides: Partial<Transaction>): Transaction =>
@@ -46,14 +46,14 @@ describe("calculateMetrics", () => {
     expect(m.totalIncome).toBe(500);
   });
 
-  it("counts a goal withdrawal as income", () => {
+  it("never counts a goal withdrawal as income", () => {
     const m = calculateMetrics([goalWithdrawal(300)]);
-    expect(m.totalIncome).toBe(300);
+    expect([m.totalIncome, m.netIncome]).toEqual([0, 0]);
   });
 
-  it("adds withdrawals on top of plain income", () => {
+  it("adds only an investment's withdrawals on top of plain income", () => {
     const m = calculateMetrics([income(2000), investWithdrawal(400), goalWithdrawal(100)]);
-    expect(m.totalIncome).toBe(2500);
+    expect(m.totalIncome).toBe(2400);
   });
 
   it("reports a zero savings rate when there is no income", () => {
@@ -184,8 +184,8 @@ describe("groupByWeek", () => {
     const weeks = groupByWeek([goalDeposit(300, day), goalWithdrawal(100, day), investDeposit(200, day), investWithdrawal(50, day)], range);
 
     expect(weeks).toHaveLength(1);
-    // Gross in the deposit columns, net alongside, withdrawals in income.
-    expect(weeks[0]).toMatchObject({ income: 150, goals: 300, goalsNet: 200, investments: 200, investmentsNet: 150 });
+    // Gross in the deposit columns, net alongside; the investment's 50 is income, the goal's 100 its own figure.
+    expect(weeks[0]).toMatchObject({ income: 50, goals: 300, fromGoals: 100, goalsNet: 200, investments: 200, investmentsNet: 150 });
   });
 
   it("ignores anything outside the range", () => {
@@ -271,8 +271,8 @@ describe("overview figures that must agree with each other", () => {
     const m = calculateMetrics(month);
 
     expect(m.plainIncome).toBe(1950);
-    expect(sumWithdrawals(month)).toBe(210);
-    expect(m.totalIncome).toBe(m.plainIncome + sumWithdrawals(month));
+    // The 90 back from the investment is in it, the 120 out of the goal is not.
+    expect(m.totalIncome).toBe(1950 + 90);
     expect(m.netIncome).toBe(m.totalIncome - m.totalExpenses);
     expect(m.savingsRate).toBeCloseTo((m.netIncome / m.totalIncome) * 100, 10);
   });

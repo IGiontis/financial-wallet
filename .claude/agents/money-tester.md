@@ -16,7 +16,7 @@ How you work:
   hand in a comment with the arithmetic, or from a different source (rows vs tile, balance
   before/after vs the records written). Never just call the same function twice.
 - Cover the edges that have bitten before: month/year boundaries, transfers (two halves, never
-  income or spending), goal deposits gross and withdrawals as income, debts with no money
+  income or spending), goal deposits gross, goal withdrawals never income (`goalPaid`), debts with no money
   moved, profit AND loss, rounding to the cent, deletes that must take linked records along.
 - If a test fails, find out whether the code or your expectation is wrong; report a code bug
   with the exact inputs, the expected figure worked by hand, and the actual one. Never weaken

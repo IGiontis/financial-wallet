@@ -31,6 +31,7 @@ import { RequiredMark } from "../../../shared/components/RequiredMark";
 import { MonthPicks } from "../../../shared/components/MonthRunGrid";
 import { yearlyPauseMonths } from "../../bills/billsUtils";
 import { MoneyInput } from "../../../shared/components/MoneyInput";
+import { SelectField } from "../../../shared/components/SelectField";
 import { useFormChanged } from "../../../shared/hooks/useFormChanged";
 import { UnchangedHint } from "../../../shared/components/UnchangedHint";
 
@@ -361,14 +362,16 @@ export default function IncomeFormModal({ draft: initial, isEdit, startStep, cat
                     {t("incomes.form.weekday")}
                     <RequiredMark />
                   </Label>
-                  <Input id="income-weekday" aria-required type="select" value={draft.day} onChange={(e) => set("day", e.target.value)} invalid={!!errors.day}>
-                    <option value="">—</option>
-                    {[1, 2, 3, 4, 5, 6, 0].map((d) => (
-                      <option key={d} value={d}>
-                        {weekdayName(f, d)}
-                      </option>
-                    ))}
-                  </Input>
+                  <SelectField
+                    id="income-weekday"
+                    searchable={false}
+                    label={t("incomes.form.weekday")}
+                    required
+                    options={[{ value: "", label: "—" }, ...[1, 2, 3, 4, 5, 6, 0].map((d) => ({ value: String(d), label: weekdayName(f, d) }))]}
+                    value={draft.day}
+                    onChange={(day) => set("day", day)}
+                    invalid={!!errors.day}
+                  />
                   <FormFeedback>{error("day")}</FormFeedback>
                 </FormGroup>
               ) : (
@@ -379,13 +382,7 @@ export default function IncomeFormModal({ draft: initial, isEdit, startStep, cat
                         {t("incomes.form.month")}
                         <RequiredMark />
                       </Label>
-                      <Input id="income-month" aria-required type="select" value={draft.month} onChange={(e) => set("month", e.target.value)} invalid={!!errors.month}>
-                        {months.map((m, i) => (
-                          <option key={m} value={i}>
-                            {m}
-                          </option>
-                        ))}
-                      </Input>
+                      <SelectField id="income-month" label={t("incomes.form.month")} required options={months.map((m, i) => ({ value: String(i), label: m }))} value={draft.month} onChange={(month) => set("month", month)} invalid={!!errors.month} />
                     </FormGroup>
                   )}
                   <FormGroup style={{ flex: 1 }}>

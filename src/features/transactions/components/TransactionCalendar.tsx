@@ -3,6 +3,7 @@ import { Card, CardBody, Modal, ModalHeader, ModalBody } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { DateField } from "../../../shared/components/DateField";
 import type { Transaction } from "../../../shared/types/IndexTypes";
+import { isInvestmentContribution } from "../../../shared/utils/moneyModel";
 import { firestoreToDate, parseISODay, toISODay, dateFormat, sameDay, startOfDay, formatDay, formatMonthName, formatMonthYear } from "../../../shared/utils/dates";
 import { localeUpperCase } from "../../../shared/utils/upperCase";
 import { useToday } from "../../../shared/hooks/useToday";
@@ -222,7 +223,7 @@ function CalendarGrid({
               const k = toISODay(date);
               const dayTx = txMap[k] ?? [];
               // A transfer is neither: it would light both dots for money that only changed card.
-              const hasInc = dayTx.some((t) => (t.type === "income" && !t.transferId) || (t.isInvestmentTransaction && t.contributionType === "withdrawal"));
+              const hasInc = dayTx.some((t) => (t.type === "income" && !t.transferId) || (isInvestmentContribution(t) && t.contributionType === "withdrawal"));
               const hasExp = dayTx.some((t) => (t.type === "expense" && !t.transferId) || (t.isInvestmentTransaction && t.contributionType === "deposit"));
               const isFrom = sameDay(date, fromDate);
               const isTo = sameDay(date, toDate);

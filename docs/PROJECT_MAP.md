@@ -30,7 +30,7 @@ how things work — see `docs/ARCHITECTURE.md`.
   Every routed page's top is `shared/components/PageHeader.tsx` (the one header card) inside
   `PageShell`; `pageHeader.convention.test.ts` fails when a page of `APP_PAGES` draws its own.
 - `src/styles/` — `tokens.css` (colours), `shape.css` (sizes, `--fs-*`), `theme.css`, style tests.
-- `src/test/` — Vitest setup (`setup.ts`) and test helpers; `docsMap.test.ts`.
+- `src/test/` — Vitest setup (`setup.ts`) and test helpers; `docsMap.test.ts`, `testedParts.test.ts` (a new part without a test fails; `untested.json` lists the old ones).
 - `src/assets/` — Vite template leftovers, not imported anywhere.
 
 ## Routes
@@ -126,9 +126,10 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 ### `budget` — goals AND investments logic (despite the name)
 - Page `InvestmentsPage.tsx`; shared screen `components/GoalsWorkbench.tsx` (tabs: shared `PageTabs`, `useGoalTab.ts`), `GoalsOverview`, `GoalCard`/`InvestmentsShared`, `GoalStacks`, `GoalWizard`, `GoalDeleteModal`.
 - Forms `AddNewGoalModal.tsx`, `EditGoalModal.tsx`, `ContributionWizard.tsx`; parts `goalParts.ts`, `components/GoalPartsEditor.tsx`.
+- Money a goal spent `goalSpending.ts` (the withdrawal and its expense), `goalHolding.ts` (closing a goal).
 - Hooks `useInvestments.ts`, `useCoveredLink.ts`, `useCoveredFunding.ts` (goal paid by a friend → debt).
 - Firebase `firestore.ts`; collections `investmentGoals`, `investmentContributions`, `transactions`, `debts`.
-- Tests `investmentsUtils.test.ts`, `goalParts.test.ts`, `goalHolding.test.ts`, `coveredLink.test.ts`, `GoalWizards.test.tsx`, `components/GoalsWorkbench.test.tsx`.
+- Tests `investmentsUtils.test.ts`, `goalParts.test.ts`, `goalHolding.test.ts`, `goalSpending.test.ts`, `coveredLink.test.ts`, `GoalWizards.test.tsx`, `components/GoalsWorkbench.test.tsx`.
 
 ### `goals` — «Στόχοι» page only
 - `GoalsPage.tsx` is the only file; everything else imports from `../budget/`.

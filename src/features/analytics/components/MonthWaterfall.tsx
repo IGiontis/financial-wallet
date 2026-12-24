@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import styles from "./css/Waterfall.module.css";
-import type { WaterfallStep } from "../analyticsUtils";
+import { stepTakes, type WaterfallStep } from "../analyticsUtils";
 import { amountWith } from "./chartTheme";
 
 /**
@@ -28,17 +28,15 @@ export default function MonthWaterfall({ steps, nameFor, formatCurrency, compact
     const peak = Math.max(...steps.map((s) => Math.max(Math.abs(s.amount), Math.abs(s.balance))), 1);
     const pct = (n: number) => `${Math.max((Math.abs(n) / peak) * 100, 0.8)}%`;
 
-    return steps.map((step) => ({
-      ...step,
-      name: nameFor(step.id),
-      width: pct(step.amount),
+    return steps.map((step) => {
       // Money into goals and investments is not spending, but it leaves the pot
       // all the same, so it is drawn the way a cost is — in its own colour.
-      takesFrom: step.kind === "expense" || step.kind === "savings" || step.kind === "goals",
+      const takesFrom = stepTakes(step);
       // A cost hangs from where the running total was down to where it lands;
-      // income and the remainder start at the floor.
-      offset: step.kind === "expense" || step.kind === "savings" || step.kind === "goals" ? pct(step.balance) : "0%",
-    }));
+      // what goals gave sits on top of the income; the rest start at the floor.
+      const offset = takesFrom ? pct(step.balance) : step.kind === "goals" ? pct(step.balance - step.amount) : "0%";
+      return { ...step, name: nameFor(step.id), width: pct(step.amount), takesFrom, offset };
+    });
   }, [steps, nameFor]);
 
   return (

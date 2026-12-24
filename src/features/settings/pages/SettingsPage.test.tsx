@@ -74,6 +74,7 @@ const renderAt = (path: string) =>
 const panel = () => screen.getByRole("tabpanel");
 
 beforeAll(async () => {
+  window.matchMedia = ((query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
   await i18n.changeLanguage("en");
 });
 
@@ -183,6 +184,65 @@ describe("the profile — No change, no Save", () => {
     expect(updateUser).toHaveBeenCalledTimes(1);
     // What the form compares with is now what was saved: nothing more to save.
     await vi.waitFor(() => expect(save()).toBeDisabled());
+  });
+});
+
+// Country, currency and language come from the shared `SelectField`: what is stored stays the plain
+// string it always was, and only a real change can be saved.
+describe("country, currency and language", () => {
+  const save = (name: string) => screen.getByRole("button", { name });
+  const options = () => screen.getAllByRole("option").map((o) => o.textContent);
+  const pick = async (label: RegExp, option: string) => {
+    await userEvent.click(screen.getByLabelText(label));
+    await userEvent.click(screen.getByRole("option", { name: option }));
+  };
+
+  it("the country is found by typing, saved as its name, and cleared with the first choice", async () => {
+    const { updateUser } = await import("../../../firebase/firestore");
+    vi.mocked(updateUser).mockClear();
+    renderAt("/settings/profile");
+    await screen.findByDisplayValue("Ilias");
+    await userEvent.click(screen.getByLabelText(/^Country/));
+    expect(options()).toEqual(["Select country...", "Greece", "United States", "United Kingdom", "Germany", "France", "Spain", "Italy", "Netherlands", "Portugal", "Other"]);
+    await userEvent.type(screen.getByRole("searchbox"), "germ");
+    expect(options()).toEqual(["Germany"]);
+    await userEvent.click(screen.getByRole("option", { name: "Germany" }));
+    await userEvent.click(save("Save profile"));
+    expect(vi.mocked(updateUser).mock.calls[0][1]).toMatchObject({ country: "Germany" });
+    await vi.waitFor(() => expect(save("Save profile")).toBeDisabled());
+
+    await pick(/^Country/, "Select country...");
+    await userEvent.click(save("Save profile"));
+    expect(vi.mocked(updateUser).mock.calls[1][1]).toMatchObject({ country: null });
+  });
+
+  it("the currency is saved as its code; the same one picked again is no change", async () => {
+    const { updateUser } = await import("../../../firebase/firestore");
+    vi.mocked(updateUser).mockClear();
+    renderAt("/settings/preferences");
+    const currency = await screen.findByLabelText(/^Currency/);
+    expect(currency).toHaveTextContent("EUR — Euro (€)");
+    expect(currency).toHaveAttribute("aria-required", "true");
+    await userEvent.click(currency);
+    expect(options()).toEqual(["USD — US Dollar ($)", "EUR — Euro (€)", "GBP — British Pound (£)"]);
+    await userEvent.click(screen.getByRole("option", { name: /^EUR/ }));
+    expect(save("Save preferences")).toBeDisabled();
+    await pick(/^Currency/, "GBP — British Pound (£)");
+    await userEvent.click(save("Save preferences"));
+    expect(updateUser).toHaveBeenCalledTimes(1);
+    expect(updateUser).toHaveBeenCalledWith("u1", { currency: "GBP", locale: "en" });
+  });
+
+  it("the language is saved as its code and changes the app at once", async () => {
+    const { updateUser } = await import("../../../firebase/firestore");
+    vi.mocked(updateUser).mockClear();
+    renderAt("/settings/preferences");
+    expect(await screen.findByLabelText(/^Language/)).toHaveTextContent("English");
+    await pick(/^Language/, "🇬🇷 Ελληνικά");
+    await userEvent.click(save("Save preferences"));
+    expect(updateUser).toHaveBeenCalledWith("u1", { currency: "EUR", locale: "el" });
+    await vi.waitFor(() => expect(i18n.resolvedLanguage).toBe("el"));
+    await i18n.changeLanguage("en");
   });
 });
 

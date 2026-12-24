@@ -1,7 +1,7 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { FiCheck, FiChevronDown } from "react-icons/fi";
+import { FiAlertCircle, FiCheck, FiChevronDown } from "react-icons/fi";
 import { SearchInput } from "./SearchInput";
 import { matchesQuery } from "../utils/search";
 import { useNarrowScreen } from "../hooks/useNarrowScreen";
@@ -23,8 +23,12 @@ export interface SelectOption<V extends string | number = string> {
 
 export interface SelectFieldProps<V extends string | number = string> {
   options: readonly SelectOption<V>[];
+  /** Matched exactly: a number never finds the same number written as text. */
   value: V | null | undefined;
+  /** Another choice was picked; picking the one already chosen only closes the list. */
   onChange: (value: V) => void;
+  /** The reader is done with the field: focus left it, not merely moved into its own list. */
+  onBlur?: () => void;
   /** Names the field for a screen reader when no `<Label htmlFor>` points at `id`. */
   label?: string;
   id?: string;
@@ -36,18 +40,26 @@ export interface SelectFieldProps<V extends string | number = string> {
   required?: boolean;
   /** The field's width follows its content (filters) rather than the row's. */
   inline?: boolean;
+  /** Its words: `md` as in the inputs of a form, `sm` as in a row of filters. `sm` by itself when `inline`. */
+  size?: "sm" | "md";
   className?: string;
 }
+
+/** Between the field and its list; the least the list keeps from the screen's edges; the room worth opening down into. */
+const GAP = 6;
+const EDGE = 8;
+const ROOM = 240;
 
 /**
  * The app's one select (R68, the kit sheet approved 2026-12-20): a field that opens a list with a search in it — under
  * the field on a wider screen, as a sheet from the bottom on a phone. It is a menu, never a dialog, so it may open from
- * inside a dialog. The search finds the way every search does (`matchesQuery`: accents, case and Greeklish never matter).
+ * inside a dialog: Escape closes the list and not the dialog behind it. The search finds the way every search does (`matchesQuery`: accents, case and Greeklish never matter).
  */
 export function SelectField<V extends string | number = string>({
   options,
   value,
   onChange,
+  onBlur,
   label,
   id,
   placeholder,
@@ -56,6 +68,7 @@ export function SelectField<V extends string | number = string>({
   disabled = false,
   required = false,
   inline = false,
+  size = inline ? "sm" : "md",
   className = "",
 }: SelectFieldProps<V>) {
   const { t } = useTranslation();
@@ -66,7 +79,15 @@ export function SelectField<V extends string | number = string>({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
-  const [place, setPlace] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [place, setPlace] = useState<CSSProperties | null>(null);
+  // Drawn inside the dialog it belongs to: a screen reader ignores everything outside an `aria-modal` one.
+  const [host, setHost] = useState<Element | null>(null);
+  // Which side the list opened on: it stays there while the search shortens it.
+  const above = useRef(false);
+  // A dialog closes on Escape's key-UP: the one that closed the list must not reach it.
+  const swallowEscapeUp = useRef(false);
+  // The arrows moved the choice (not the pointer): the row is brought into view.
+  const byKey = useRef(false);
 
   const withSearch = searchable ?? options.length > 7;
   const chosen = options.find((o) => o.value === value);
@@ -76,45 +97,113 @@ export function SelectField<V extends string | number = string>({
   const close = (refocus = true) => {
     setOpen(false);
     setQuery("");
-    if (refocus) fieldRef.current?.focus();
+    setPlace(null);
+    if (refocus) fieldRef.current?.focus({ preventScroll: true });
+    else onBlur?.();
   };
   const pick = (option: SelectOption<V>) => {
     if (option.disabled) return;
-    onChange(option.value);
+    if (option.value !== value) onChange(option.value);
     close();
   };
   const openList = () => {
     if (disabled) return;
-    const box = fieldRef.current?.getBoundingClientRect();
-    if (box) setPlace({ top: box.bottom + 6, left: box.left, width: box.width });
     setActive(Math.max(0, enabled.findIndex((o) => o.value === value)));
+    setHost(fieldRef.current?.closest(".modal") ?? null);
     setOpen(true);
   };
 
-  // A tap or a click anywhere else closes it, as a menu does.
+  /** Under the field, or over it where there is little room; never past an edge of the screen. */
+  const settle = (opening: boolean) => {
+    const field = fieldRef.current;
+    const panel = panelRef.current;
+    if (!field || !panel) return;
+    const box = field.getBoundingClientRect();
+    const screenW = document.documentElement.clientWidth || window.innerWidth;
+    const screenH = document.documentElement.clientHeight || window.innerHeight;
+    const under = screenH - box.bottom - GAP - EDGE;
+    const over = box.top - GAP - EDGE;
+    if (opening) above.current = panel.offsetHeight > under && under < ROOM && over > under;
+    const minWidth = Math.min(Math.max(box.width, 240), screenW - 2 * EDGE);
+    const width = Math.max(panel.offsetWidth, minWidth);
+    setPlace({
+      ...(above.current ? { bottom: screenH - box.top + GAP } : { top: box.bottom + GAP }),
+      left: Math.max(EDGE, Math.min(box.left, screenW - width - EDGE)),
+      minWidth,
+      maxHeight: `min(52vh, 24rem, ${Math.max(0, above.current ? over : under)}px)`,
+    });
+  };
+  useLayoutEffect(() => {
+    if (open && !phone) settle(true);
+  }, [open, phone]);
+
+  // It follows its field while what is behind it scrolls, and closes once the field has scrolled out of sight.
   useEffect(() => {
-    if (!open) return;
-    const away = (event: PointerEvent) => {
-      const target = event.target as Node;
-      if (!panelRef.current?.contains(target) && !fieldRef.current?.contains(target)) close(false);
+    if (!open || phone) return;
+    const follow = (event: Event) => {
+      const scroller = event.target;
+      if (scroller instanceof Element) {
+        if (panelRef.current?.contains(scroller) || !scroller.contains(fieldRef.current)) return;
+        const box = fieldRef.current!.getBoundingClientRect();
+        const seen = scroller.getBoundingClientRect();
+        if (box.bottom <= seen.top || box.top >= seen.bottom) return close();
+      }
+      settle(false);
     };
-    document.addEventListener("pointerdown", away);
-    return () => document.removeEventListener("pointerdown", away);
+    window.addEventListener("scroll", follow, true);
+    window.addEventListener("resize", follow);
+    return () => {
+      window.removeEventListener("scroll", follow, true);
+      window.removeEventListener("resize", follow);
+    };
   });
 
+  // A click or the focus going anywhere else closes it, as a menu does. On a phone the scrim takes that tap itself, so
+  // it never presses what lies behind. The field's own label is part of the field.
+  useEffect(() => {
+    if (!open || phone) return;
+    const away = (event: Event) => {
+      const own = [panelRef.current, fieldRef.current, ...(fieldRef.current?.labels ?? [])];
+      if (!own.some((el) => el?.contains(event.target as Node))) close(false);
+    };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("focusin", away);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("focusin", away);
+    };
+  });
+
+  // React hands the list's keys to the form and the dialog around the field: the ones used here stop here.
   const onKey = (event: React.KeyboardEvent) => {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      event.stopPropagation();
+    if (event.key === "Tab") {
+      // Back on the field first, so Tab goes on to the one after it.
       close();
-    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      event.preventDefault();
-      const step = event.key === "ArrowDown" ? 1 : -1;
-      setActive((i) => (enabled.length ? (i + step + enabled.length) % enabled.length : 0));
-    } else if (event.key === "Enter") {
-      event.preventDefault();
-      if (enabled[active]) pick(enabled[active]);
+      return;
     }
+    if (!["Escape", "ArrowDown", "ArrowUp", "Enter"].includes(event.key)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.key === "Escape") {
+      swallowEscapeUp.current = true;
+      close();
+    } else if (event.key === "Enter") {
+      if (enabled[active]) pick(enabled[active]);
+    } else {
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      byKey.current = true;
+      setActive((i) => (enabled.length ? (i + step + enabled.length) % enabled.length : 0));
+    }
+  };
+  const onKeyUp = (event: React.KeyboardEvent) => {
+    if (event.key !== "Escape" || !swallowEscapeUp.current) return;
+    swallowEscapeUp.current = false;
+    event.stopPropagation();
+  };
+
+  const search = (text: string) => {
+    setQuery(text);
+    setActive(0);
   };
 
   // Groups in the order they first appear.
@@ -130,18 +219,22 @@ export function SelectField<V extends string | number = string>({
 
   const panel = open && (
     <>
-      {phone && <div className={styles.scrim} aria-hidden onPointerDown={() => close(false)} />}
+      {phone && <div className={styles.scrim} aria-hidden onClick={(event) => { event.stopPropagation(); close(); }} />}
       <div
         ref={panelRef}
         className={`${styles.panel} ${phone ? styles.sheet : ""}`}
-        style={phone || !place ? undefined : { top: place.top, left: place.left, minWidth: Math.max(place.width, 240) }}
+        style={phone || !place ? undefined : place}
+        tabIndex={-1}
+        // Nor is a click in the list a click on the row or card the field may sit in.
+        onClick={(event) => event.stopPropagation()}
         onKeyDown={onKey}
+        onKeyUp={onKeyUp}
       >
         {phone && <div className={styles.grab} aria-hidden />}
         {phone && label && <div className={styles.sheetTitle}>{label}</div>}
         {withSearch && (
           <div className={styles.find}>
-            <SearchInput value={query} onChange={setQuery} block size="sm" ariaLabel={t("common.search")} />
+            <SearchInput value={query} onChange={search} block size="sm" ariaLabel={t("common.search")} />
           </div>
         )}
         <div className={styles.list} role="listbox" id={listId} aria-label={label}>
@@ -158,11 +251,12 @@ export function SelectField<V extends string | number = string>({
                     role="option"
                     aria-selected={isChosen}
                     disabled={option.disabled}
+                    data-active={isActive || undefined}
                     className={`${styles.option} ${isChosen ? styles.chosen : ""} ${isActive ? styles.active : ""}`}
                     onClick={() => pick(option)}
                     onMouseEnter={() => setActive(enabled.findIndex((o) => o.value === option.value))}
                   >
-                    {option.icon && <span className={styles.icon}>{option.icon}</span>}
+                    {option.icon && <span className={styles.icon} aria-hidden>{option.icon}</span>}
                     <span className={styles.optionLabel}>{option.label}</span>
                     {option.hint && <span className={styles.hint}>{option.hint}</span>}
                     {isChosen && <FiCheck className={styles.tick} aria-hidden />}
@@ -177,12 +271,28 @@ export function SelectField<V extends string | number = string>({
     </>
   );
 
-  // Focus goes into the list: to its search, or to the chosen row.
+  // Focus goes into the list: to its search, or to the chosen row. On a phone always to the row — the search would
+  // bring up the keyboard over the sheet before anybody asked for it. Once the list has its height, so the chosen row
+  // can be put in the middle of it.
+  const placed = phone || place !== null;
   useEffect(() => {
-    if (!open) return;
-    const target = panelRef.current?.querySelector<HTMLElement>("input") ?? panelRef.current?.querySelector<HTMLElement>('[aria-selected="true"], [role="option"]');
-    target?.focus();
-  }, [open]);
+    const panel = panelRef.current;
+    if (!open || !placed || !panel) return;
+    const row = panel.querySelector<HTMLElement>('[aria-selected="true"]:enabled') ?? panel.querySelector<HTMLElement>('[role="option"]:enabled');
+    const list = panel.querySelector<HTMLElement>('[role="listbox"]');
+    if (row && list) list.scrollTop += row.getBoundingClientRect().top - list.getBoundingClientRect().top - (list.clientHeight - row.offsetHeight) / 2;
+    ((phone ? null : panel.querySelector<HTMLElement>("input")) ?? row ?? panel).focus({ preventScroll: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, placed]);
+
+  // The arrows carry the focus with them, except out of the search box, where the reader is typing.
+  useEffect(() => {
+    if (!open || !byKey.current) return;
+    byKey.current = false;
+    const row = panelRef.current?.querySelector<HTMLElement>("[data-active]");
+    row?.scrollIntoView?.({ block: "nearest" });
+    if (!(document.activeElement instanceof HTMLInputElement)) row?.focus({ preventScroll: true });
+  }, [open, active]);
 
   return (
     <>
@@ -190,27 +300,36 @@ export function SelectField<V extends string | number = string>({
         ref={fieldRef}
         id={id}
         type="button"
-        className={`${styles.field} ${inline ? styles.inline : ""} ${invalid ? styles.invalid : ""} ${className}`}
+        // A combobox: named by its label, its value the words inside it. `is-invalid` shows the FormFeedback after it.
+        role="combobox"
+        className={`${styles.field} ${size === "sm" ? styles.sm : ""} ${inline ? styles.inline : ""} ${invalid ? `is-invalid ${styles.invalid}` : ""} ${className}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
-        aria-label={label && !id ? `${label}: ${chosen?.label ?? placeholder ?? ""}` : undefined}
+        aria-label={label && !id ? label : undefined}
         aria-required={required || undefined}
         aria-invalid={invalid || undefined}
         disabled={disabled}
         onClick={() => (open ? close() : openList())}
         onKeyDown={(event) => {
+          swallowEscapeUp.current = false;
           if (!open && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
             event.preventDefault();
             openList();
           }
         }}
+        onKeyUp={onKeyUp}
+        onBlur={() => {
+          if (!panelRef.current) onBlur?.();
+        }}
       >
-        {chosen?.icon && <span className={styles.icon}>{chosen.icon}</span>}
+        {chosen?.icon && <span className={styles.icon} aria-hidden>{chosen.icon}</span>}
         <span className={chosen ? styles.value : styles.placeholder}>{chosen?.label ?? placeholder ?? "—"}</span>
+        {/* As Bootstrap marks a wrong input beside it. */}
+        {invalid && <FiAlertCircle className={styles.warn} aria-hidden />}
         <FiChevronDown className={styles.chevron} aria-hidden />
       </button>
-      {panel && createPortal(panel, document.body)}
+      {panel && createPortal(panel, host ?? document.body)}
     </>
   );
 }

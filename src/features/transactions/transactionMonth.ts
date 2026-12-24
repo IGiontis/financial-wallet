@@ -1,8 +1,8 @@
 import type { Transaction } from "../../shared/types/IndexTypes";
 import { firestoreToDate } from "../../shared/utils/dates";
-import { isDebtTransfer } from "../../shared/utils/moneyModel";
+import { goalPaid, isDebtTransfer } from "../../shared/utils/moneyModel";
 import { computeFilterTotals, totalsSide, type FilterTotals } from "./filterTotals";
-import { oneRowPerTransfer } from "./transfers";
+import { oneRowPerMove } from "./transfers";
 
 // The Transactions page's calendar tab: a month of records, by day — what
 // each day brought in and took out, by the page's own rule (`totalsSide`), so
@@ -21,7 +21,9 @@ export interface TransactionDay {
   records: Transaction[];
   in: number;
   out: number;
-  /** In less out, to the cent — the day's OWN money, with no borrowed part in it. */
+  /** How much of `out` goals paid. */
+  fromGoals: number;
+  /** In less out plus what goals paid, to the cent — the day's OWN money, with no borrowed part in it. */
   net: number;
   /** Borrowed money that came in: a loan received, or a loan repaid to you. */
   borrowedIn: number;
@@ -40,14 +42,14 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 export function transactionMonth(transactions: Transaction[], month: Date): TransactionMonth {
   const year = month.getFullYear();
   const index = month.getMonth();
-  const inMonth = oneRowPerTransfer(transactions)
+  const inMonth = oneRowPerMove(transactions)
     .map((tx) => ({ tx, date: firestoreToDate(tx.date), createdAt: firestoreToDate(tx.createdAt) }))
     .filter(({ date }) => date.getFullYear() === year && date.getMonth() === index)
     .sort((a, b) => (b.createdAt.getTime() || 0) - (a.createdAt.getTime() || 0));
 
   const days = new Map<number, TransactionDay>();
   for (const { tx, date } of inMonth) {
-    const day = days.get(date.getDate()) ?? { records: [], in: 0, out: 0, net: 0, borrowedIn: 0, borrowedOut: 0 };
+    const day = days.get(date.getDate()) ?? { records: [], in: 0, out: 0, fromGoals: 0, net: 0, borrowedIn: 0, borrowedOut: 0 };
     day.records.push(tx);
     const side = totalsSide(tx);
     if (side === "in") day.in = round2(day.in + tx.amount);
@@ -59,7 +61,8 @@ export function transactionMonth(transactions: Transaction[], month: Date): Tran
       if (tx.type === "income") day.borrowedIn = round2(day.borrowedIn + moved);
       else day.borrowedOut = round2(day.borrowedOut + moved);
     }
-    day.net = round2(day.in - day.out);
+    day.fromGoals = round2(day.fromGoals + goalPaid(tx));
+    day.net = round2(day.in - day.out + day.fromGoals);
     days.set(date.getDate(), day);
   }
 

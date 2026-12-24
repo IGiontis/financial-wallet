@@ -43,6 +43,7 @@ import { DeleteButton } from "../../../shared/components/DeleteButton";
 import { isDemo } from "../../../demo/demoMode";
 import { DemoAccountNote } from "../../../demo/DemoChrome";
 import { RequiredMark } from "../../../shared/components/RequiredMark";
+import { SelectField } from "../../../shared/components/SelectField";
 import { useFormChanged } from "../../../shared/hooks/useFormChanged";
 import { UnchangedHint } from "../../../shared/components/UnchangedHint";
 import { sameValues } from "../../../shared/utils/sameValues";
@@ -591,17 +592,18 @@ export function SettingsPage() {
                     </Col>
                     <Col xs={12} md={4}>
                       <FormGroup className="mb-0">
-                        <Label style={{ fontSize: "var(--fs-text)", fontWeight: 500 }}>
+                        <Label for="settings-country" style={{ fontSize: "var(--fs-text)", fontWeight: 500 }}>
                           {t("settings.country")} <span style={{ fontWeight: 400, color: "var(--color-text-secondary)" }}>({t("common.optional")})</span>
                         </Label>
-                        <Input type="select" name="country" value={profileForm.values.country} onChange={profileForm.handleChange}>
-                          <option value="">{t("settings.selectCountry")}</option>
-                          {COUNTRIES.map((c) => (
-                            <option key={c} value={c}>
-                              {c}
-                            </option>
-                          ))}
-                        </Input>
+                        <SelectField
+                          id="settings-country"
+                          label={t("settings.country")}
+                          options={[{ value: "", label: t("settings.selectCountry") }, ...COUNTRIES.map((c) => ({ value: c, label: c }))]}
+                          value={profileForm.values.country}
+                          // A stored value that is not on the list is shown as it is.
+                          placeholder={profileForm.values.country}
+                          onChange={(country) => profileForm.setFieldValue("country", country)}
+                        />
                       </FormGroup>
                     </Col>
                   </Row>
@@ -626,32 +628,36 @@ export function SettingsPage() {
                   <Row className="g-3">
                     <Col xs={12} md={6}>
                       <FormGroup className="mb-0">
-                        <Label style={{ fontSize: "var(--fs-text)", fontWeight: 500 }}>
+                        <Label for="settings-currency" style={{ fontSize: "var(--fs-text)", fontWeight: 500 }}>
                           {t("settings.currency")}
                           <RequiredMark />
                         </Label>
-                        <Input type="select" name="currency" aria-required value={prefsForm.values.currency} onChange={prefsForm.handleChange}>
-                          {CURRENCIES.map((c) => (
-                            <option key={c.value} value={c.value}>
-                              {c.label}
-                            </option>
-                          ))}
-                        </Input>
+                        <SelectField
+                          id="settings-currency"
+                          label={t("settings.currency")}
+                          required
+                          options={CURRENCIES}
+                          value={prefsForm.values.currency}
+                          placeholder={prefsForm.values.currency}
+                          onChange={(currency) => prefsForm.setFieldValue("currency", currency)}
+                        />
                       </FormGroup>
                     </Col>
                     <Col xs={12} md={6}>
                       <FormGroup className="mb-0">
-                        <Label style={{ fontSize: "var(--fs-text)", fontWeight: 500 }}>
+                        <Label for="settings-locale" style={{ fontSize: "var(--fs-text)", fontWeight: 500 }}>
                           {t("settings.language")}
                           <RequiredMark />
                         </Label>
-                        <Input type="select" name="locale" aria-required value={prefsForm.values.locale} onChange={prefsForm.handleChange}>
-                          {LOCALES.map((l) => (
-                            <option key={l.value} value={l.value}>
-                              {l.label}
-                            </option>
-                          ))}
-                        </Input>
+                        <SelectField
+                          id="settings-locale"
+                          label={t("settings.language")}
+                          required
+                          options={LOCALES}
+                          value={prefsForm.values.locale}
+                          placeholder={prefsForm.values.locale}
+                          onChange={(locale) => prefsForm.setFieldValue("locale", locale)}
+                        />
                       </FormGroup>
                     </Col>
                   </Row>

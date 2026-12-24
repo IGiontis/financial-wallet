@@ -14,6 +14,7 @@ import { useTranslation } from "react-i18next";
 import { toneChip } from "../../../shared/utils/tone";
 import { useDebounce } from "../../../shared/hooks/useDebounce";
 import { SearchInput } from "../../../shared/components/SearchInput";
+import { SelectField } from "../../../shared/components/SelectField";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
 import type { CreateTransactionDTO, UpdateTransactionDTO } from "../../../shared/types/IndexTypes";
 import { categoryLabel } from "../../../shared/utils/categories";
@@ -28,7 +29,7 @@ import AddTransactionModal from "../components/AddTransactionModal";
 import TransferWizard, { type TransferDraft } from "../components/TransferWizard";
 import TransferSheet from "../components/TransferSheet";
 import { useDeleteTransfer } from "../hooks/useTransfers";
-import { oneRowPerTransfer, transferOf } from "../transfers";
+import { oneRowPerMove, transferOf } from "../transfers";
 import EditTransactionModal from "../components/EditTransactionModal";
 import TransactionViewModal from "../components/TransactionsViewModal";
 import styles from "./css/TransactionPage.module.css";
@@ -39,7 +40,7 @@ import { useOfflineGuard } from "../../../shared/hooks/useOfflineGuard";
 import { useRunOnce } from "../../../shared/hooks/useRunOnce";
 import { useToday } from "../../../shared/hooks/useToday";
 import { DeleteButton } from "../../../shared/components/DeleteButton";
-import { isDebtTransfer } from "../../../shared/utils/moneyModel";
+import { goalPaid, isDebtTransfer, isGoalWithdrawal, isMoneyMove } from "../../../shared/utils/moneyModel";
 import { computeFilterTotals } from "../filterTotals";
 import { categoryChoices, matchesSearch, type CategoryChoice } from "../transactionFilter";
 import { searchQuery as foldSearch } from "../../../shared/utils/search";
@@ -97,15 +98,11 @@ function getAmountChipStyle(tx: Transaction): React.CSSProperties {
 
 // ─── Filter summary ───────────────────────────────────────────────────────────
 // Answers "how much have I spent on Food this period?" for whatever filter is
-// currently applied. Deposits into goals/investments are excluded from the
-// spent/earned figures (they are transfers, not spending); withdrawals count as
-// money coming back in, matching the Overview's model.
-
-// The rule itself lives in `filterTotals.ts`, shared with the calendar tab.
+// currently applied, by `filterTotals.ts` — the rule the calendar tab shares.
 
 function FilterSummary({ transactions, formatCurrency }: { transactions: Transaction[]; formatCurrency: (n: number) => string }) {
   const { t } = useTranslation();
-  const { earned, spent, net, count } = useMemo(() => computeFilterTotals(transactions), [transactions]);
+  const { earned, spent, fromGoals, net, count } = useMemo(() => computeFilterTotals(transactions), [transactions]);
 
   if (count === 0) return null;
 
@@ -116,6 +113,15 @@ function FilterSummary({ transactions, formatCurrency }: { transactions: Transac
           <span className={styles.summaryLabel}>{t("transactions.totalSpent")}</span>
           <span className={styles.summaryValue} style={{ color: "var(--color-expense)" }}>
             {formatCurrency(spent)}
+          </span>
+        </span>
+      )}
+
+      {fromGoals > 0 && (
+        <span className={styles.summaryItem}>
+          <span className={styles.summaryLabel}>{t("transactions.goalsPaid")}</span>
+          <span className={styles.summaryValue} style={{ color: "var(--color-goal)" }}>
+            {formatCurrency(fromGoals)}
           </span>
         </span>
       )}
@@ -153,67 +159,22 @@ function resolveCategory(tx: Transaction, categories: Category[]): Category | un
   return findCategory(categories, tx.categoryId) as Category | undefined;
 }
 
-
-function CategorySelect({ value, onChange, categories, size }: { value: string; onChange: (v: string) => void; categories: CategoryChoice[]; size?: string }) {
+/** The list's filter by kind or category. */
+function CategorySelect({ value, onChange, categories }: { value: string; onChange: (v: string) => void; categories: CategoryChoice[] }) {
   const { t } = useTranslation();
   return (
-    <div style={{ position: "relative", width: "100%" }}>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        style={{
-          width: "100%",
-          // The filter row's one height (R63, `--control-h`).
-          height: "var(--control-h)",
-          fontSize: size === "sm" ? 13 : 14,
-          paddingLeft: 10,
-          paddingRight: 32,
-          border: "1px solid var(--color-border-primary)",
-          borderRadius: "var(--radius-field)",
-          background: "var(--color-surface)",
-          color: "var(--color-text-primary)",
-          cursor: "pointer",
-          appearance: "none",
-          WebkitAppearance: "none",
-          MozAppearance: "none",
-        }}
-      >
-        <option value="all">{t("transactions.allCategories")}</option>
-        <option value="income">💰 {t("transactions.income")}</option>
-        <option value="expense">💸 {t("transactions.expense")}</option>
-        <optgroup label={t("transactions.categories")}>
-          {categories.map((c) => (
-            <option key={c.value} value={c.value}>
-              {c.icon} {categoryLabel(c.name, t)}
-            </option>
-          ))}
-        </optgroup>
-      </select>
-      {value !== "all" ? (
-        <button
-          onClick={() => onChange("all")}
-          style={{
-            position: "absolute",
-            right: 8,
-            top: "50%",
-            transform: "translateY(-50%)",
-            background: "none",
-            border: "none",
-            cursor: "pointer",
-            color: "var(--color-text-secondary)",
-            fontSize: 16,
-            lineHeight: 1,
-            padding: 0,
-            zIndex: 2,
-          }}
-          title={t("transactions.clearFilter")}
-        >
-          x
-        </button>
-      ) : (
-        <span style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", pointerEvents: "none", color: "var(--color-text-secondary)", fontSize: 11 }}>▾</span>
-      )}
-    </div>
+    <SelectField
+      size="sm"
+      label={t("common.category")}
+      options={[
+        { value: "all", label: t("transactions.allCategories") },
+        { value: "income", label: t("transactions.income"), icon: "💰" },
+        { value: "expense", label: t("transactions.expense"), icon: "💸" },
+        ...categories.map((c) => ({ value: c.value, label: categoryLabel(c.name, t), icon: c.icon, keywords: [c.name], group: t("transactions.categories") })),
+      ]}
+      value={value}
+      onChange={onChange}
+    />
   );
 }
 
@@ -221,7 +182,7 @@ function DeleteConfirmModal({ transaction, isDeleting, onConfirm, onClose, lock 
   const { t } = useTranslation();
   const deleteGuard = useOfflineGuard("delete");
   // Half of a linked set goes only with the rest of it, from where it was written.
-  const held = !!lock?.pending || !!lock?.lock;
+  const held = !!lock?.pending || (!!lock?.lock && lock.lock.kind !== "goalPaid");
   // Runs once; nothing here closes or presses again until the delete answers.
   const [run, running] = useRunOnce();
   const working = running || isDeleting;
@@ -238,7 +199,7 @@ function DeleteConfirmModal({ transaction, isDeleting, onConfirm, onClose, lock 
         </p>
         <p style={{ fontSize: "var(--fs-text)", color: "var(--color-text-secondary)", marginTop: 8, marginBottom: 0 }}>{t("transactions.deleteUndoneWarning", { defaultValue: "This cannot be undone." })}</p>
         {deleteGuard.locked && <p style={{ fontSize: "var(--fs-small)", color: "var(--color-text-secondary)", marginTop: 8, marginBottom: 0 }}>{deleteGuard.reason}</p>}
-        <LockNote state={lock} onLeave={close} />
+        <LockNote state={lock} onLeave={close} deleting />
       </ModalBody>
       <ModalFooter>
         <ActionButton intent="cancel" onClick={close} disabled={working}>
@@ -252,8 +213,11 @@ function DeleteConfirmModal({ transaction, isDeleting, onConfirm, onClose, lock 
   );
 }
 
-/** Money in: an income, or money taken back out of a goal or an investment. */
+/** Money in: an income, or money taken back out of an investment. */
 const isMoneyIn = (tx: Transaction) => (tx.isGoalTransaction || tx.isInvestmentTransaction ? tx.contributionType === "withdrawal" : tx.type === "income");
+
+/** Money that only changed place: a transfer between the reader's own accounts, a debt's, or a goal's set free. */
+const onlyMoved = (tx: Transaction) => isMoneyMove(tx) || isGoalWithdrawal(tx);
 
 /**
  * One record on the phone, and one record inside a day of «Ημερολόγιο
@@ -275,13 +239,13 @@ function TransactionCard({ tx, categories, formatCurrency, onView, flash = "" }:
   const cat = resolveCategory(tx, categories);
   const isInvestment = !!tx.isInvestmentTransaction;
   const isPositive = isMoneyIn(tx);
-  // A card only moved: a transfer between the reader's own accounts, or a
-  // debt's money (the sum borrowed or lent, and what comes off it).
-  const moved = !!tx.transferId || isDebtTransfer(tx);
+  const moved = onlyMoved(tx);
   // A tag only where it says more than the amount's sign and colour already
   // do: money into or out of a goal or an investment, or borrowed money.
   const kind = isDebtTransfer(tx)
     ? { label: t("transactions.loanMark"), style: tinted("--color-text-secondary") }
+    : goalPaid(tx) > 0
+      ? { label: t("transactions.fromGoal"), style: getGoalBadgeStyle("deposit") }
     : tx.isGoalTransaction || isInvestment
       ? { label: tx.contributionType === "withdrawal" ? t("transactions.withdrawal") : t("transactions.deposit"), style: tx.isGoalTransaction ? getGoalBadgeStyle(tx.contributionType) : getInvestmentBadgeStyle(tx.contributionType) }
       : undefined;
@@ -304,7 +268,7 @@ function TransactionCard({ tx, categories, formatCurrency, onView, flash = "" }:
       </span>
       <span
         className={styles.txAmount}
-        style={{ color: isDebtTransfer(tx) ? "var(--color-text-primary)" : tx.transferId ? "var(--color-text-secondary)" : isPositive ? "var(--color-income-text)" : "var(--color-expense-text)" }}
+        style={{ color: isDebtTransfer(tx) || isGoalWithdrawal(tx) ? "var(--color-text-primary)" : tx.transferId ? "var(--color-text-secondary)" : isPositive ? "var(--color-income-text)" : "var(--color-expense-text)" }}
       >
         {moved ? "" : isPositive ? "+" : "−"}
         {formatCurrency(tx.amount)}
@@ -326,11 +290,11 @@ function TransactionCard({ tx, categories, formatCurrency, onView, flash = "" }:
 /** What the filter holds, at the top of the phone's page: out and in, then the net and how many. */
 function MobileSummary({ transactions, formatCurrency }: { transactions: Transaction[]; formatCurrency: (n: number) => string }) {
   const { t } = useTranslation();
-  const { earned, spent, net, count } = useMemo(() => computeFilterTotals(transactions), [transactions]);
+  const { earned, spent, fromGoals, net, count } = useMemo(() => computeFilterTotals(transactions), [transactions]);
   return (
     <div className="mb-3" data-tour="transactions-list">
       <div className={styles.sumBoxes}>
-        <MoneyTile label={t("transactions.totalSpent")} value={formatCurrency(spent)} tone="expense" icon={FiTrendingDown} />
+        <MoneyTile label={t("transactions.totalSpent")} value={formatCurrency(spent)} sub={fromGoals > 0 ? t("transactions.goalsPaidOf", { amount: formatCurrency(fromGoals) }) : undefined} tone="expense" icon={FiTrendingDown} />
         <MoneyTile label={t("transactions.totalEarned")} value={formatCurrency(earned)} tone="income" icon={FiTrendingUp} />
       </div>
       <div className={styles.sumLine}>
@@ -597,7 +561,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
   const searchNames = useSearchNames();
 
   // A transfer is listed once, by the half that left: its pair is one move, not money both spent and earned.
-  const transactionsWithDates = useMemo(() => oneRowPerTransfer(transactions).map((tx) => ({ tx, date: firestoreToDate(tx.date), createdAt: firestoreToDate(tx.createdAt) })), [transactions]);
+  const transactionsWithDates = useMemo(() => oneRowPerMove(transactions).map((tx) => ({ tx, date: firestoreToDate(tx.date), createdAt: firestoreToDate(tx.createdAt) })), [transactions]);
 
   const filteredTransactions = useMemo(() => {
     const fromMid = fromDate ? startOfDay(fromDate).getTime() : null;
@@ -689,11 +653,11 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
       const leaf: TreeLeaf = {
         id: tx.id,
         direction: isMoneyIn(tx) ? "in" : "out",
-        neutral: !!tx.transferId || loanMove,
+        neutral: onlyMoved(tx),
         label: tx.description || categoryLabel(cat?.name, t) || "—",
         amount: Math.abs(tx.amount),
         icon: cat?.icon,
-        note: tx.transferId ? t("transactions.transfer.badge") : loanMove ? t("transactions.loanMark") : categoryLabel(cat?.name, t) || undefined,
+        note: tx.transferId ? t("transactions.transfer.badge") : loanMove ? t("transactions.loanMark") : goalPaid(tx) > 0 ? `${categoryLabel(cat?.name, t)} · ${t("transactions.fromGoal")}` : categoryLabel(cat?.name, t) || undefined,
       };
       byDay.set(day, [...(byDay.get(day) ?? []), leaf]);
     }
@@ -805,7 +769,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
                       value={selectedCategory}
                       onChange={setSelectedCategory}
                       categories={categoryChoiceList}
-                      size="sm"
+                     
                     />
                   </div>
                   <div className="d-flex gap-2 ms-auto flex-shrink-0">
@@ -915,6 +879,11 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
                                   <span className="d-block d-xl-none small fw-normal text-body-secondary">
                                     {cat?.icon} {categoryLabel(cat?.name, t) || "—"}
                                   </span>
+                                  {goalPaid(tx) > 0 && (
+                                    <span className="d-inline-block mt-1" style={{ ...getGoalBadgeStyle("deposit"), padding: "2px 8px", borderRadius: "var(--radius-pill)", fontWeight: 600 }}>
+                                      {t("transactions.fromGoalNamed", { name: tx.fromGoalName })}
+                                    </span>
+                                  )}
                                 </td>
                                 <td className="d-none d-xl-table-cell">
                                   <Badge color="light" className="text-dark">
@@ -935,7 +904,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
                                       whiteSpace: "nowrap",
                                     }}
                                   >
-                                    {tx.transferId ? "" : isPositive ? "+" : "−"}
+                                    {tx.transferId || isGoalWithdrawal(tx) ? "" : isPositive ? "+" : "−"}
                                     {formatCurrency(tx.amount)}
                                   </span>
                                 </td>

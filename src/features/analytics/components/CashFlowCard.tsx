@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { Transaction } from "../../../shared/types/IndexTypes";
 import { useNarrowScreen } from "../../../shared/hooks/useNarrowScreen";
-import { groupByMonth, groupByWeek, type ChartDataPoint } from "../../overview/overviewUtils";
+import { groupByMonth, groupByWeek, leftOf, type ChartDataPoint } from "../../overview/overviewUtils";
 import CashFlowChart from "../../overview/components/CashFlowChart";
 import { CashFlowLegend } from "../../overview/components/CashFlowLegend";
 import { ChartCard } from "./ChartCard";
@@ -13,9 +13,6 @@ import { dateFormat, endOfDay } from "../../../shared/utils/dates";
 
 /** The height the Overview's chart draws itself at; the card holds exactly that, so nothing scrolls inside it. */
 const CHART_HEIGHT = 280;
-
-/** What a month leaves: income (withdrawals included) less spending and gross deposits — the chart tooltip's own sum. */
-const leftOf = (p: ChartDataPoint) => p.income - p.expenses - p.investments - p.goals;
 
 /**
  * The Overview's «Ταμειακή ροή», here too: income, spending, investing and
@@ -54,6 +51,9 @@ export function CashFlowCard({ transactions, from, now, single, formatCurrency, 
     { key: "expenses", label: t("overview.expenses"), numeric: true, cell: (r) => formatCurrency(r.expenses), foot: formatCurrency(sum((p) => p.expenses)) },
     { key: "investments", label: t("overview.invested"), numeric: true, secondary: true, cell: (r) => formatCurrency(r.investments), foot: formatCurrency(sum((p) => p.investments)) },
     { key: "goals", label: t("overview.goals"), numeric: true, secondary: true, cell: (r) => formatCurrency(r.goals), foot: formatCurrency(sum((p) => p.goals)) },
+    ...(data.some((p) => p.fromGoals > 0)
+      ? [{ key: "fromGoals", label: t("overview.fromGoals"), numeric: true, secondary: true, cell: (r: ChartDataPoint) => formatCurrency(r.fromGoals), foot: formatCurrency(sum((p) => p.fromGoals)) }]
+      : []),
     { key: "left", label: t("overview.moneyLeft"), numeric: true, tone: leftOf, cell: (r) => signed(leftOf(r)), foot: signed(left) },
   ];
 

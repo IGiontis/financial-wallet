@@ -8,6 +8,7 @@ import { FUEL_TYPES, getUnitLabel } from "./fuelTypes";
 import { RequiredMark } from "../../shared/components/RequiredMark";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { MoneyInput } from "../../shared/components/MoneyInput";
+import { SelectField } from "../../shared/components/SelectField";
 
 interface FuelDetailsPanelProps {
   fuelType: FuelType | "";
@@ -56,24 +57,21 @@ export function FuelDetailsPanel({ fuelType, pricePerUnit, quantity, odometer, p
       <Row className="g-3">
         <Col xs={6}>
           <FormGroup className="mb-0">
-            <Label style={{ fontSize: "var(--fs-text)", fontWeight: 500 }}>{t("transactions.fuelType")}
+            <Label for="fuel-type" style={{ fontSize: "var(--fs-text)", fontWeight: 500 }}>{t("transactions.fuelType")}
               <RequiredMark />
             </Label>
-            <Input
-              type="select"
-              aria-required
+            <SelectField<FuelType | "">
+              id="fuel-type"
+              label={t("transactions.fuelType")}
+              required
+              options={[{ value: "", label: t("transactions.fuelTypeSelect") }, ...FUEL_TYPES.map((ft) => ({ value: ft.value, label: t(ft.labelKey) }))]}
               value={fuelType}
-              onChange={(e) => setFieldValue("fuelType", e.target.value)}
+              // A stored type outside the list is shown as it is.
+              placeholder={fuelType}
+              onChange={(next) => setFieldValue("fuelType", next)}
               onBlur={() => setFieldTouched("fuelType", true)}
               invalid={!!(touched.fuelType && errors.fuelType)}
-            >
-              <option value="">{t("transactions.fuelTypeSelect")}</option>
-              {FUEL_TYPES.map((ft) => (
-                <option key={ft.value} value={ft.value}>
-                  {t(ft.labelKey)}
-                </option>
-              ))}
-            </Input>
+            />
             <FormFeedback>{validationMessage(errors.fuelType, t)}</FormFeedback>
           </FormGroup>
         </Col>

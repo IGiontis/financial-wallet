@@ -272,7 +272,7 @@ describe("paying the water from the bill's own dialog", () => {
     expect((within(form).getByPlaceholderText("0,00") as HTMLInputElement).value).toBe("60");
     // The period is the third step. Was October: the current period, which is not even late yet.
     await userEvent.click(within(form).getByRole("button", { name: /Next/ }));
-    expect((within(form).getByRole("combobox") as HTMLSelectElement).value).toBe("2026-07");
+    expect(within(form).getByRole("combobox")).toHaveTextContent(/^July 2026/);
   });
 
   it("marks the ticked months paid without a transaction, and leaves an unticked one", async () => {

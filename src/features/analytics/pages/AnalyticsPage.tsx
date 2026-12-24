@@ -34,6 +34,8 @@ import {
   FLOW_GOALS_ID,
   WATERFALL_GOALS_ID,
   FLOW_WITHDRAWALS_ID,
+  FLOW_FROM_GOALS_ID,
+  WATERFALL_FROM_GOALS_ID,
   OTHER_CATEGORY_ID,
   type AnalyticsRange,
   type FlowNode,
@@ -185,6 +187,8 @@ export function AnalyticsPage() {
           return t("analytics.moneyFlow.deficit");
         case FLOW_WITHDRAWALS_ID:
           return t("analytics.moneyFlow.withdrawals");
+        case FLOW_FROM_GOALS_ID:
+          return t("overview.fromGoals");
         default:
           return node.id;
       }
@@ -210,6 +214,7 @@ export function AnalyticsPage() {
       if (id === OTHER_CATEGORY_ID) return t("analytics.waterfall.otherCategories");
       // The Sankey's own words for the same money, so the two charts agree on it.
       if (id === WATERFALL_SAVINGS_ID) return t("analytics.moneyFlow.savings");
+      if (id === WATERFALL_FROM_GOALS_ID) return t("overview.fromGoals");
       if (id === WATERFALL_GOALS_ID) return t("analytics.moneyFlow.goals");
       return nameFor(id);
     },

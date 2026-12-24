@@ -42,7 +42,7 @@ describe("the money card's breakdown", () => {
   });
 
   it("still gives the month when the banks are not there to list", () => {
-    render(<MoneyBreakdown accounts={[]} inGoals={0} figure={50} month={{ label: "This month", income: 1900, expenses: 155.3 }} formatCurrency={fmt} />);
+    render(<MoneyBreakdown accounts={[]} inGoals={0} figure={50} month={{ label: "This month", income: 1900, expenses: 155.3, fromGoals: 0 }} formatCurrency={fmt} />);
     expect(screen.getByText("This month").parentElement).toHaveTextContent("+€1900.00 / , out −€155.30");
     expect(screen.queryByRole("term")).not.toBeInTheDocument();
   });

@@ -11,7 +11,7 @@ import { expectNoErrors } from "../../test/noEarlyErrors";
 // Revolut 900, read on the 14th; on the 15th, 500 from Eurobank handed to
 // Athanasia for the trip, and 200 of the goal kept in his own bank.
 
-const spies = vi.hoisted(() => ({ expense: vi.fn(), covered: vi.fn() }));
+const spies = vi.hoisted(() => ({ covered: vi.fn() }));
 // Someone else paid: the three writes are the hook's, checked on their own.
 vi.mock("./useCoveredFunding", () => ({ useCoveredFunding: () => ({ mutate: spies.covered, mutateAsync: (vars: unknown) => (spies.covered(vars), new Promise(() => {})) }) }));
 vi.mock("react-toastify", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -35,8 +35,6 @@ vi.mock("../transactions/hooks/useTransactions", () => ({
       { id: "other", name: "Other Expense", type: "expense", icon: "🧾", isDefault: true, userId: null },
     ],
   }),
-  // `saveWithoutWaiting` starts the save with `mutateAsync`; never answered here — the dialog must not wait for it.
-  useCreateTransaction: () => ({ mutateAsync: (vars: unknown) => (spies.expense(vars), new Promise(() => {})) }),
   useCreateCategoryScope: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
 }));
 // The payee field is the transactions' own; a plain input stands in for it.
@@ -76,7 +74,6 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
-  spies.expense.mockClear();
   spies.covered.mockClear();
   holdings.transactions = [];
   holdings.accounts = TWO_CARDS;
@@ -143,7 +140,6 @@ describe("putting money into a goal", () => {
     expect(check(dialog)).toHaveTextContent("Athanasia holds€500.00");
     await userEvent.click(within(dialog).getByRole("button", { name: "Add deposit" }));
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ amount: 500, contributionType: "deposit", accountId: "eurobank", heldBy: "Athanasia" }));
-    expect(spies.expense).not.toHaveBeenCalled();
   });
 
   it("will not take more than a deadline goal still needs", async () => {
@@ -187,7 +183,8 @@ describe("taking money out of a goal Athanasia holds 500 of", () => {
     expect(check(dialog)).toHaveTextContent("Athanasia holds€300.00");
     await userEvent.click(within(dialog).getByRole("button", { name: "Confirm withdrawal" }));
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ amount: 200, contributionType: "withdrawal", accountId: "revolut", heldBy: "Athanasia" }));
-    expect(spies.expense).not.toHaveBeenCalled();
+    // The withdrawal alone: no expense with it.
+    expect(onSubmit.mock.calls[0]).toHaveLength(1);
   });
 
   it("she spent it: an expense on the card it was handed from, and no card moves", async () => {
@@ -200,8 +197,12 @@ describe("taking money out of a goal Athanasia holds 500 of", () => {
     await amountThenCheck(dialog, "500");
     expect(check(dialog)).toHaveTextContent("unchanged (it had already left)");
     await userEvent.click(within(dialog).getByRole("button", { name: "Confirm withdrawal" }));
-    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ amount: 500, contributionType: "withdrawal", accountId: "eurobank", heldBy: "Athanasia" }));
-    expect(spies.expense).toHaveBeenCalledWith(expect.objectContaining({ amount: 500, type: "expense", categoryId: "other", accountId: "eurobank" }));
+    // One save for both: the withdrawal, and the expense it paid.
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ amount: 500, contributionType: "withdrawal", accountId: "eurobank", heldBy: "Athanasia" }),
+      expect.objectContaining({ amount: 500, type: "expense", categoryId: "other", accountId: "eurobank" }),
+    );
   });
 
   it("will not take from her more than she holds", async () => {
@@ -231,8 +232,11 @@ describe("taking money out of a goal Athanasia holds 500 of", () => {
     await amountThenCheck(dialog, "200");
     expect(check(dialog)).toHaveTextContent("€900.00 → €700.00");
     await userEvent.click(within(dialog).getByRole("button", { name: "Confirm withdrawal" }));
-    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ amount: 200, heldBy: undefined, accountId: "revolut" }));
-    expect(spies.expense).toHaveBeenCalledWith(expect.objectContaining({ amount: 200, categoryId: "travel", description: "Maria", accountId: "revolut" }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ amount: 200, heldBy: undefined, accountId: "revolut" }),
+      expect.objectContaining({ amount: 200, categoryId: "travel", description: "Maria", accountId: "revolut" }),
+    );
   });
 });
 
@@ -258,7 +262,6 @@ describe("someone else paid part of the goal", () => {
 
     // One write for all three, and not the ordinary deposit.
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(spies.expense).not.toHaveBeenCalled();
     expect(spies.covered).toHaveBeenCalledTimes(1);
     const [vars] = spies.covered.mock.calls[0];
     expect(vars.contribution).toMatchObject({ goalId: "trip", amount: 550, contributionType: "deposit", coveredBy: "Nikos" });

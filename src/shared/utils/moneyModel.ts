@@ -4,13 +4,14 @@ import type { Transaction } from "../types/IndexTypes";
 //
 //   • A DEPOSIT into a goal or investment is money leaving the spendable pool —
 //     a transfer, not spending, so it is never an expense.
-//   • A WITHDRAWAL is money coming back, so it counts as income.
-//   • Deposit totals are therefore GROSS, never net: netting them *and*
-//     counting withdrawals as income would count the same euro twice.
+//   • Money out of an INVESTMENT is money coming back, so it counts as income.
+//   • Money out of a GOAL never is: it was earned once already, before it was
+//     set aside. It either pays an expense (`goalPaid`) or is free again.
+//   • Deposit totals are GROSS, never net.
+//   • A stretch's net is income − spending + what goals paid of that spending:
+//     a laptop saved for all year does not make its month a loss.
 //
-// These rules were written out separately in overviewUtils, transactionInsights
-// and analyticsUtils. Every screen that reports a total has to agree, so new
-// code reads them from here rather than restating them.
+// Every screen that reports a total reads the rules from here.
 
 export const isTransfer = (tx: Transaction) => !!tx.isInvestmentTransaction || !!tx.isGoalTransaction;
 
@@ -37,8 +38,17 @@ export const isGoalContribution = (tx: Transaction) => !!tx.isGoalTransaction;
 
 export const isInvestmentContribution = (tx: Transaction) => !!tx.isInvestmentTransaction && !tx.isGoalTransaction;
 
+/** Money taken out of a goal — spent on it, or free again. Never income. */
+export const isGoalWithdrawal = (tx: Pick<Transaction, "isGoalTransaction" | "contributionType">) => !!tx.isGoalTransaction && tx.contributionType === "withdrawal";
+
 /** Real spending — what actually left your pocket for good. */
 export const isSpending = (tx: Transaction) => !isTransfer(tx) && !isMoneyMove(tx) && tx.type === "expense";
 
-/** Plain income plus anything pulled back out of a goal or investment. */
-export const isEarning = (tx: Transaction) => (!isTransfer(tx) && !isMoneyMove(tx) && tx.type === "income") || (isTransfer(tx) && tx.contributionType === "withdrawal");
+/** Plain income plus anything pulled back out of an investment — never out of a goal. */
+export const isEarning = (tx: Transaction) => (!isTransfer(tx) && !isMoneyMove(tx) && tx.type === "income") || (isInvestmentContribution(tx) && tx.contributionType === "withdrawal");
+
+/** How much of an expense a goal's money paid — 0 for everything else. */
+export const goalPaid = (tx: Transaction) => (isSpending(tx) && tx.fromGoalAmount ? Math.min(Math.abs(tx.amount), tx.fromGoalAmount) : 0);
+
+/** The total goals paid of these records' spending, to the cent. */
+export const sumGoalPaid = (transactions: Transaction[]) => Math.round(transactions.reduce((sum, tx) => sum + goalPaid(tx), 0) * 100) / 100;

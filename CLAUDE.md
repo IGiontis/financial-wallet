@@ -26,6 +26,8 @@ exploring the tree; open code to confirm a detail, not to discover what exists.
 - **Every page looks like the others** — the MUST rules in `.claude/rules/ui.md`.
 - **A new Firestore collection is dead until he pastes its rules** in the console — hand him
   the block (skill `new-collection`).
+- **Every change brings its tests with it** (owner, 2026-12-24): what is new gets a test, what changed gets its tests
+  updated, what is gone loses them — `tester` (screens, forms, lists) or `money-tester` (figures) checks it before «done».
 - Verify before claiming, and say plainly what failed or was skipped (skill `verify`):
   `npx tsc -b` (plain `tsc --noEmit` checks nothing here) · `npx eslint <changed paths>` ·
   `npx vitest run --dir src` · the demo for anything visible (`preview_start` "dev-emu").
@@ -62,7 +64,7 @@ Skills: `new-feature` (the checklist for anything new), `new-collection`, `mocku
 bug: reproduce in the demo → cause → same bug elsewhere → failing test → fix → verify).
 
 Agents (Opus 5.6, high effort): `page-builder` (UI from the existing pieces), `money-tester`
-(figures reconciled a second way), `data-security` (Firestore, rules, cost, privacy),
+(figures reconciled a second way), `tester` (every other test, kept in step with each change), `data-security` (Firestore, rules, cost, privacy),
 `reviewer` (read-only check of a finished change, side-by-side screenshots). Add a new agent
 only when the same brief has been written three times.
 

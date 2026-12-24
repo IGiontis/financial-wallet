@@ -46,7 +46,7 @@ let n = 0;
 const tx = (description: string, amount: number, date: Date, extra: Partial<Transaction> = {}): Transaction =>
   ({ id: `t${++n}`, userId: "u1", type: "expense", amount, categoryId: "food", description, date, createdAt: date, updatedAt: date, ...extra }) as Transaction;
 
-// By hand — in: 1.200 + 50 = 1.250,00; out: 45,50 + 20 = 65,50.
+// By hand — in: 1.200,00 (the 50 out of the goal is not income); out: 45,50 + 20 = 65,50.
 mocks.transactions = [
   tx("Salary", 1200, at(3, 9), { type: "income" }),
   tx("Bread", 45.5, at(3, 18)),
@@ -99,15 +99,17 @@ describe("Transactions — the calendar page", () => {
     renderPage();
     // The list's own summary (desktop and phone both render here).
     expect(screen.getAllByText("€65.50").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("€1250.00").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("€1200.00").length).toBeGreaterThan(0);
 
     // The same records on their own page, «Ημερολόγιο συναλλαγών».
     cleanup();
     renderPage("/calendar/transactions");
-    expect(within(tile(i18n.t("calendar.in"))).getByText("€1250.00")).toBeInTheDocument();
+    expect(within(tile(i18n.t("calendar.in"))).getByText("€1200.00")).toBeInTheDocument();
     expect(within(tile(i18n.t("calendar.out"))).getByText("€65.50")).toBeInTheDocument();
     // Nothing the 300 transfer or the 100 deposit would have made.
-    expect(screen.queryByText("€1550.00")).not.toBeInTheDocument();
+    expect(screen.queryByText("€1500.00")).not.toBeInTheDocument();
+    // Nor the 50 back out of the goal.
+    expect(screen.queryByText("€1250.00")).not.toBeInTheDocument();
     expect(screen.queryByText("€365.50")).not.toBeInTheDocument();
     expect(screen.queryByText("€165.50")).not.toBeInTheDocument();
   });

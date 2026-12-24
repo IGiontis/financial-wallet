@@ -24,6 +24,7 @@ vi.mock("../../bills/useBills", () => ({ useBills: () => ({ data: BILLS.list }) 
 vi.mock("react-toastify", () => ({ toast: { success: vi.fn() } }));
 
 beforeAll(async () => {
+  window.matchMedia = ((query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(NOW);
   BILLS.list = [bill("power", "ΔΕΗ", 10), bill("water", "Νερό", 30)].map((b) => computeBillStatus(b, [], NOW));
@@ -41,6 +42,14 @@ const renderSetting = () =>
       <BillAlertSetting />
     </MemoryRouter>,
   );
+
+/** Opens a `SelectField` and picks one of its options. */
+const pickFrom = async (field: HTMLElement, option: string) => {
+  await userEvent.click(field);
+  await userEvent.click(screen.getByRole("option", { name: option }));
+};
+const forAll = () => screen.getByRole("combobox", { name: "How early, for all" });
+const reachOf = (name: string) => screen.getByRole("combobox", { name: `How early: ${name}` });
 
 describe("what «don't show again» hid", () => {
   it("says which payments are hidden, keeps the popup on, and shows them again on a tap", async () => {
@@ -63,21 +72,21 @@ describe("the bills popup's settings", () => {
     renderSetting();
     expect(screen.getByRole("button", { name: "Same for all" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Per bill" })).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByRole("combobox", { name: "How early, for all" })).toHaveValue("5d");
+    expect(forAll()).toHaveTextContent("5 days before");
   });
 
   it("writes nothing as it is changed, and Save and Revert wait for a change", async () => {
     renderSetting();
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Revert" })).toBeDisabled();
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "How early, for all" }), "1m");
+    await pickFrom(forAll(), "1 month before");
     expect(settings.writes).toEqual([]);
     expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
   });
 
   it("lists what changes before saving, and saves only on yes", async () => {
     renderSetting();
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "How early, for all" }), "1m");
+    await pickFrom(forAll(), "1 month before");
     await userEvent.click(screen.getByRole("checkbox", { name: "Νερό" }));
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -106,8 +115,8 @@ describe("the bills popup's settings", () => {
     settings.values = { "bill-alerts-scope": "all", "bill-alerts-reach": "3d", "bill-alerts-by-bill": { power: "6m" } };
     renderSetting();
     await userEvent.click(screen.getByRole("button", { name: "Per bill" }));
-    expect(screen.getByLabelText("How early: ΔΕΗ")).toHaveValue("3d");
-    expect(screen.getByLabelText("How early: Νερό")).toHaveValue("3d");
+    expect(reachOf("ΔΕΗ")).toHaveTextContent("3 days before");
+    expect(reachOf("Νερό")).toHaveTextContent("3 days before");
     // The tab alone moves no bill: nothing to save, nothing to revert.
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Revert" })).toBeDisabled();
@@ -126,7 +135,7 @@ describe("the bills popup's settings", () => {
     renderSetting();
     await userEvent.click(screen.getByRole("button", { name: "Same for all" }));
     await userEvent.click(screen.getByRole("button", { name: "Per bill" }));
-    expect(screen.getByLabelText("How early: ΔΕΗ")).toHaveValue("6m");
+    expect(reachOf("ΔΕΗ")).toHaveTextContent("6 months before");
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
   });
 
@@ -134,8 +143,8 @@ describe("the bills popup's settings", () => {
     settings.values = { "bill-alerts-reach": "3d" };
     renderSetting();
     await userEvent.click(screen.getByRole("button", { name: "Per bill" }));
-    expect(screen.getByLabelText("How early: ΔΕΗ")).toHaveValue("3d");
-    await userEvent.selectOptions(screen.getByLabelText("How early: ΔΕΗ"), "2m");
+    expect(reachOf("ΔΕΗ")).toHaveTextContent("3 days before");
+    await pickFrom(reachOf("ΔΕΗ"), "2 months before");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     const items = within(screen.getByRole("dialog")).getAllByRole("listitem").map((item) => item.textContent);
     expect(items).toEqual(["How early to show themSame for all → Per bill", "ΔΕΗ3 days before → 2 months before"]);

@@ -13,7 +13,8 @@ paths:
   different route to the same number (sum of rows vs the tile, before/after balance vs the
   record written). A second happy path through the same function is not a check.
 - Test the edges that have bitten before: month and year boundaries, transfers (two halves —
-  never counted as income or spending), goal deposits (gross) and withdrawals (income),
+  never counted as income or spending), goal deposits (gross), goal withdrawals (never income), investment
+  withdrawals (income), expenses a goal paid,
   refunds, debts with no money moved, a loss as well as a profit, rounding to the cent.
 - Ask the owner before changing how money is stored or counted (`docs/DECISIONS.md`).
 - Mutation checks (breaking code to prove a test catches it) run in a throwaway copy — a

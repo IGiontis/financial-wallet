@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "../../../i18n";
 import { GoalDeleteModal } from "./GoalDeleteModal";
+import type { ClosingRecord } from "../goalHolding";
 import type { InvestmentGoalWithStats, Transaction } from "../../../shared/types/IndexTypes";
 import { expectNoErrors } from "../../../test/noEarlyErrors";
 
@@ -117,11 +118,16 @@ describe("deleting a goal", () => {
 
     await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete & record the expense" }));
     const { close } = onConfirm.mock.calls[0][0];
-    const expenses = close.filter((r: { type: string }) => r.type === "expense");
-    expect(expenses.map((e: { amount: number; accountId?: string }) => [e.amount, e.accountId])).toEqual([
+    const expenses = close.filter((r: ClosingRecord) => r.data.type === "expense");
+    expect(expenses.map((e: ClosingRecord) => [e.data.amount, e.data.accountId])).toEqual([
       [500, "eurobank"],
       [200, "revolut"],
     ]);
+    // Each names the goal, and the withdrawal that paid it names it.
+    for (const e of expenses as ClosingRecord[]) {
+      expect(e.data.fromGoalAmount).toBe(e.data.amount);
+      expect(close.filter((r: ClosingRecord) => r.data.paidExpenseId === e.id).map((r: ClosingRecord) => r.data.amount)).toEqual([e.data.amount]);
+    }
   });
 });
 
@@ -153,7 +159,7 @@ describe("deleting a goal someone else paid part of", () => {
     expect(check()).toHaveTextContent("€900.00 → €700.00");
     await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete & record the expense" }));
     const { close } = onConfirm.mock.calls[0][0];
-    expect(close.filter((r: { type: string }) => r.type === "expense").map((e: { amount: number }) => e.amount)).toEqual([200]);
+    expect(close.filter((r: ClosingRecord) => r.data.type === "expense").map((e: ClosingRecord) => e.data.amount)).toEqual([200]);
   });
 });
 

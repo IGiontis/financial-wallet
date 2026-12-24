@@ -43,6 +43,19 @@ beforeAll(async () => {
   await i18n.changeLanguage("en");
 });
 
+/** Opens the `SelectField` named `label` and picks one of its options. */
+const pick = async (label: string, option: string) => {
+  await userEvent.click(screen.getByLabelText(label));
+  await userEvent.click(screen.getByRole("option", { name: option }));
+};
+/** What a `SelectField`'s list offers, opened and closed again. */
+const offered = async (label: string) => {
+  await userEvent.click(screen.getByLabelText(label));
+  const options = screen.getAllByRole("option").map((o) => o.textContent);
+  await userEvent.keyboard("{Escape}");
+  return options;
+};
+
 describe("an expense line", () => {
   it("asks how often first, and has no Save before the check", async () => {
     setup("line", { label: "Food", amount: "300" });
@@ -159,35 +172,34 @@ describe("an expense line", () => {
     setup("oneoff", { label: "Coupon", amount: "50", date: "2026-12-31" });
     await userEvent.click(cadence(/^Every few months/));
     for (const months of ["6", "11", "2"]) {
-      await userEvent.selectOptions(screen.getByLabelText("Every"), months);
-      expect(screen.getByLabelText("Every")).toHaveValue(months);
-      expect(screen.getByLabelText("Unit")).toHaveValue("monthly");
+      await pick("Every", months);
+      expect(screen.getByLabelText("Every").textContent).toBe(months);
+      expect(screen.getByLabelText("Unit").textContent).toBe("months");
     }
     // 2 months to years: the nearest the list holds, 2 years — not 2 snapping to anything else.
-    await userEvent.selectOptions(screen.getByLabelText("Unit"), "yearly");
-    expect(screen.getByLabelText("Every")).toHaveValue("2");
+    await pick("Unit", "years");
+    expect(screen.getByLabelText("Every").textContent).toBe("2");
     // 2 years back to months: 24 months is past the months list, so its largest.
-    await userEvent.selectOptions(screen.getByLabelText("Unit"), "monthly");
-    expect(screen.getByLabelText("Every")).toHaveValue("11");
+    await pick("Unit", "months");
+    expect(screen.getByLabelText("Every").textContent).toBe("11");
     expect(cadence(/^Every few months/)).toHaveAttribute("aria-checked", "true");
   });
 
   it("asks «every few months» as a number and a unit from lists on one row, stored in months", async () => {
     setup("oneoff", { label: "Coupon", amount: "50", date: "2026-12-31" });
     await userEvent.click(cadence(/^Every few months/));
-    const count = screen.getByLabelText("Every") as HTMLSelectElement;
-    const unit = screen.getByLabelText("Unit") as HTMLSelectElement;
-    expect(count.parentElement).toBe(unit.parentElement);
+    expect(screen.getByLabelText("Every").parentElement).toBe(screen.getByLabelText("Unit").parentElement);
     // From 2: one month and one year are cadences of their own.
-    expect([...count.options].map((o) => o.value)).toEqual(["2", "3", "4", "5", "6", "7", "8", "9", "10", "11"]);
-    await userEvent.selectOptions(count, "6");
+    expect(await offered("Every")).toEqual(["2", "3", "4", "5", "6", "7", "8", "9", "10", "11"]);
+    await pick("Every", "6");
     // 6 months turned to years is the nearest whole years the list holds — not 6 years.
-    await userEvent.selectOptions(unit, "yearly");
+    await pick("Unit", "years");
     // A repeat reaches as far as the planner looks ahead (ten years), so the years list holds 2–10.
-    expect([...(screen.getByLabelText("Every") as HTMLSelectElement).options].map((o) => o.value)).toEqual(["2", "3", "4", "5", "6", "7", "8", "9", "10"]);
-    expect(screen.getByLabelText("Every")).toHaveValue("2");
-    await userEvent.selectOptions(screen.getByLabelText("Every"), "2");
-    expect(screen.queryByRole("option", { name: "weeks" })).toBeNull();
+    expect(await offered("Every")).toEqual(["2", "3", "4", "5", "6", "7", "8", "9", "10"]);
+    expect(screen.getByLabelText("Every").textContent).toBe("2");
+    await pick("Every", "2");
+    // No weeks here.
+    expect(await offered("Unit")).toEqual(["months", "years"]);
     await next();
     await next();
     await save();
@@ -305,7 +317,7 @@ describe("pay on a date", () => {
   it("every few months: asks the gap, says the months of the year, and stores it", async () => {
     setup("oneoff", { label: "Coupon", amount: "120", date: "2026-03-15" });
     await userEvent.click(cadence(/^Every few months/));
-    await userEvent.selectOptions(screen.getByLabelText("Every"), "4");
+    await pick("Every", "4");
     await next();
     expect(screen.getByText("3 times a year: Mar, Jul, Nov — €120.00 each")).toBeInTheDocument();
     // From 2 November 2026: this November's, then March and July of 2027.
@@ -460,7 +472,7 @@ describe("when it comes back every year", () => {
     setup("line", { label: "Holiday", amount: "900" });
     await userEvent.click(cadence(/^One month every year/));
     await userEvent.click(screen.getByRole("button", { name: "Aug" }));
-    await userEvent.selectOptions(screen.getByLabelText("Stops (optional)"), "2030");
+    await pick("Stops (optional)", "stops after 2030");
     await next();
     await next();
     expect(within(review()).getByText(/Aug · every year · stops after 2030/)).toBeInTheDocument();
@@ -472,7 +484,7 @@ describe("when it comes back every year", () => {
     setup("line", { label: "Ski", amount: "200" });
     await userEvent.click(cadence(/^Some months/));
     for (const name of ["Jan", "Apr", "Nov"]) await userEvent.click(screen.getByRole("button", { name }));
-    await userEvent.selectOptions(screen.getByLabelText("Stops (optional)"), "2030");
+    await pick("Stops (optional)", "stops after 2030");
     await next();
     await next();
     await save();
@@ -493,8 +505,8 @@ describe("when it comes back every year", () => {
 
   it("an existing «stops» reads back as its year, «never» clears it", async () => {
     setup("line", { id: "ski", label: "Ski", amount: "200", from: "2026-12", to: "2027-02", yearly: true, until: "2031-02" }, true);
-    expect(screen.getByLabelText("Stops (optional)")).toHaveValue("2030");
-    await userEvent.selectOptions(screen.getByLabelText("Stops (optional)"), "");
+    expect(screen.getByLabelText("Stops (optional)").textContent).toBe("stops after 2030");
+    await pick("Stops (optional)", i18n.t("planner.stopNever"));
     await next();
     await next();
     await save();

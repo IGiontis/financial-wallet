@@ -51,7 +51,7 @@ export default function OverviewHero({
   /** Each bank and the cash as they stand now — only when the figure comes from the banks. */
   accounts?: AccountFigure[];
   /** The month so far, in and out. */
-  month?: { label: string; income: number; expenses: number };
+  month?: { label: string; income: number; expenses: number; fromGoals: number };
 }) {
   const { t } = useTranslation();
 

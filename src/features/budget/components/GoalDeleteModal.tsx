@@ -2,7 +2,7 @@ import { Fragment, useMemo, useState } from "react";
 import { Label, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
 import { ActionButton } from "../../../shared/buttons";
 import { Trans, useTranslation } from "react-i18next";
-import type { CreateTransactionDTO, InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
+import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 import { useOfflineGuard } from "../../../shared/hooks/useOfflineGuard";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
 import { categoryLabel } from "../../../shared/utils/categories";
@@ -13,12 +13,12 @@ import { accountMissing, chosenAccount, expectedByAccount, goalHeldTotal, mainAc
 import CategoryPicker from "../../categories/CategoryPicker";
 import { frequentCategoryIds } from "../../categories/frequentCategories";
 import { useCategories } from "../../transactions/hooks/useTransactions";
-import { closingRecords, goalHolding, ownSaved, undoByAccount } from "../goalHolding";
+import { closingRecords, goalHolding, ownSaved, undoByAccount, type ClosingRecord } from "../goalHolding";
 import wizard from "../../transactions/components/css/TransactionWizard.module.css";
 import { SkeletonRows } from "../../../shared/components/Skeletons";
 import { goalLoans, type GoalLoan, type LoanAnswer } from "../goalLoans";
 import { useGoalLoans } from "../useGoalLoans";
-import type { CoveredErase } from "../../../firebase/firestore";
+import { newDocId, type CoveredErase } from "../../../firebase/firestore";
 import { RequiredMark } from "../../../shared/components/RequiredMark";
 import { useRunOnce } from "../../../shared/hooks/useRunOnce";
 
@@ -30,7 +30,7 @@ export interface GoalEnding {
    * the money spent — these records close the goal before it goes (see
    * `closingRecords`), and its history stays in Transactions.
    */
-  close?: CreateTransactionDTO[];
+  close?: ClosingRecord[];
   /**
    * Loans someone took on for the goal that are owed no more — cancelled and
    * refunded to them, or typed by mistake: taken back with the goal, as if they
@@ -137,7 +137,7 @@ export function GoalDeleteModal({ goal, isDeleting, onConfirm, onClose }: { goal
   const closing = useMemo(
     () =>
       ending === "spent"
-        ? closingRecords(goal, transactions, { bankAccountId: bankAccount || undefined, categoryId: category, date: parseISODay(toISODay(new Date()))!, note: t("goalWizard.fromGoal", { name: goal.name }) })
+        ? closingRecords(goal, transactions, { bankAccountId: bankAccount || undefined, categoryId: category, date: parseISODay(toISODay(new Date()))!, note: t("goalWizard.fromGoal", { name: goal.name }), newId: () => newDocId("transactions") })
         : [],
     [ending, goal, transactions, bankAccount, category, t],
   );
@@ -392,13 +392,11 @@ export function GoalDeleteModal({ goal, isDeleting, onConfirm, onClose }: { goal
               ) : (
                 <>
                   {closing
-                    .filter((r) => r.type === "expense")
-                    .map((r, i) => (
-                      <div key={i}>
-                        <span>{t("goalWizard.andExpense")}</span>
-                        <strong>
-                          −{format(r.amount)} · {r.description}
-                        </strong>
+                    .filter((r) => r.data.type === "expense")
+                    .map(({ id, data: r }) => (
+                      <div key={id}>
+                        <span>{t("goalWizard.inTransactions")}</span>
+                        <strong>{t("goalWizard.recordPaid", { amount: format(r.amount), on: r.description })}</strong>
                       </div>
                     ))}
                   {holding.holders.map((h) => cardRow(h.accountId ?? "", 0, t("goalDelete.alreadyLeft", { who: h.name })))}

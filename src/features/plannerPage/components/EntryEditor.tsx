@@ -17,6 +17,7 @@ import { FORM_MODAL, moneyToneHead } from "../../../shared/components/formModal"
 import { DialogFooter } from "../../../shared/components/DialogFooter";
 import { YesNoChoice } from "../../../shared/components/YesNoChoice";
 import { EveryPicker } from "../../../shared/components/EveryPicker";
+import { SelectField } from "../../../shared/components/SelectField";
 import { useStepTried } from "../../../shared/hooks/useStepTried";
 import { cleanLine } from "../../../shared/utils/cleanText";
 import { RequiredMark } from "../../../shared/components/RequiredMark";
@@ -494,14 +495,15 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
                       <DateField id="entry-until" clearable name="entry-until" value={value.until ?? ""} onChange={(v) => set({ until: v })} placeholder={t("planner.repeatUntilPlaceholder")} minDate={oneOffDate(value.date ?? "") ?? undefined} />
                     ) : (
                       // A line that comes back every year stops after a YEAR — no month to pick twice.
-                      <Input id="entry-until" type="select" value={stopYear ?? ""} onChange={(e) => set({ until: e.target.value ? lastRunEnd(Number(e.target.value)) : undefined })}>
-                        <option value="">{t("planner.stopNever")}</option>
-                        {stopYears.map((year) => (
-                          <option key={year} value={year}>
-                            {t("planner.stopAfterYear", { year })}
-                          </option>
-                        ))}
-                      </Input>
+                      <SelectField<number | "">
+                        id="entry-until"
+                        label={t("planner.repeatUntil")}
+                        options={[{ value: "", label: t("planner.stopNever") }, ...stopYears.map((year) => ({ value: year, label: t("planner.stopAfterYear", { year }) }))]}
+                        value={stopYear ?? ""}
+                        // A stored year outside the list is still said.
+                        placeholder={stopYear === undefined ? undefined : t("planner.stopAfterYear", { year: stopYear })}
+                        onChange={(year) => set({ until: year === "" ? undefined : lastRunEnd(year) })}
+                      />
                     )}
                     <p className={styles.fieldHint}>{t(dated ? "planner.repeatUntilHint" : "planner.stopYearHint")}</p>
                   </div>

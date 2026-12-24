@@ -161,6 +161,22 @@ export interface Transaction {
    */
   heldBy?: string;
   /**
+   * On a goal's withdrawal that was spent: the expense it paid. The two are
+   * one thing that happened, and the lists show the expense alone
+   * (`oneRowPerMove`). Absent: the money is free again.
+   */
+  paidExpenseId?: string;
+  /**
+   * On an expense a goal paid: which goal (its name kept for after it is
+   * deleted) and how much of the amount — see `goalPaid`. The goal's
+   * withdrawal names this expense back through `paidExpenseId`.
+   */
+  fromGoalId?: string;
+  fromGoalName?: string;
+  fromGoalAmount?: number;
+  /** On this device only, never stored: the four fields above were worked out as the record was read (`pairOldGoalSpends`). */
+  tiedOnRead?: true;
+  /**
    * Written by a «Κλείσιμο ημέρας» on the «Δουλειά» page: the day's profit
    * coming into a card or cash (an income), or its loss covered from one (an
    * expense). The closing (`BusinessEntry`) names this record back through
@@ -194,6 +210,11 @@ export interface CreateTransactionDTO {
   accountId?: string;
   /** See `Transaction.heldBy`. */
   heldBy?: string;
+  /** See `Transaction.paidExpenseId` and `fromGoalId`. */
+  paidExpenseId?: string;
+  fromGoalId?: string;
+  fromGoalName?: string;
+  fromGoalAmount?: number;
   /** See `Transaction.businessEntryId` and `businessId`. */
   businessEntryId?: string;
   businessId?: string;
@@ -390,6 +411,8 @@ export interface InvestmentContribution {
   /** See `CreateInvestmentContributionDTO.coveredBy`. */
   coveredBy?: string;
   debtId?: string;
+  /** On a withdrawal that was spent: see `Transaction.paidExpenseId`. */
+  paidExpenseId?: string;
   createdAt: Date;
   updatedAt: Date;
 }

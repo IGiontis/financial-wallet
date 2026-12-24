@@ -28,6 +28,7 @@ import { NameCheck } from "../../shared/components/NameCheck";
 import { billKeys } from "./billCache";
 import { RequiredMark } from "../../shared/components/RequiredMark";
 import { MoneyInput } from "../../shared/components/MoneyInput";
+import { SelectField } from "../../shared/components/SelectField";
 import { useFormChanged } from "../../shared/hooks/useFormChanged";
 import { UnchangedHint } from "../../shared/components/UnchangedHint";
 import { sameValues } from "../../shared/utils/sameValues";
@@ -523,25 +524,20 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
                       {t("common.category")}
                       <RequiredMark />
                     </Label>
-                    <Input
+                    <SelectField
                       id="bill-category"
-                      aria-required
-                      type="select"
-                      name="categoryId"
+                      label={t("common.category")}
+                      required
+                      options={[
+                        { value: "", label: t("bills.selectCategory") },
+                        ...[...expenseCategories].sort((a, b) => a.name.localeCompare(b.name)).map((c) => ({ value: c.id, label: categoryLabel(c.name, t), icon: c.icon })),
+                      ]}
                       value={formik.values.categoryId}
-                      onChange={formik.handleChange}
-                      onBlur={formik.handleBlur}
+                      onChange={(categoryId) => formik.setFieldValue("categoryId", categoryId)}
+                      onBlur={() => formik.setFieldTouched("categoryId", true)}
                       invalid={!!(formik.touched.categoryId && formik.errors.categoryId)}
-                    >
-                      <option value="">{t("bills.selectCategory")}</option>
-                      {[...expenseCategories]
-                        .sort((a, b) => a.name.localeCompare(b.name))
-                        .map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.icon} {categoryLabel(c.name, t)}
-                          </option>
-                        ))}
-                    </Input>
+                      placeholder={t("bills.selectCategory")}
+                    />
                     <FormFeedback>{validationMessage(formik.errors.categoryId, t)}</FormFeedback>
                   </FormGroup>
                 </Col>
@@ -575,6 +571,8 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
                   unitText={(u, n) => t(u === "weekly" ? "bills.intervalWeeks" : u === "yearly" ? "bills.intervalYears" : "bills.intervalMonths", { count: n })}
                   onChange={(u, n) => {
                     void formik.setFieldValue("frequency", u);
+                    // A weekday is not a day of the month: the old answer means something else there.
+                    if ((u === "weekly") !== (frequency === "weekly")) void formik.setFieldValue("dueDay", "");
                     void formik.setFieldValue("intervalCount", n);
                   }}
                   invalid={!!(formik.touched.intervalCount && formik.errors.intervalCount)}
@@ -650,14 +648,14 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
                   {installmentCount > 1 && spacingOptions.length > 1 && (
                     <Col xs={12} sm={6}>
                       <FormGroup className="mb-0">
-                        <Label className="small fw-medium">{t("bills.installmentEvery")}</Label>
-                        <Input type="select" name="installmentIntervalMonths" value={spacing} onChange={formik.handleChange}>
-                          {spacingOptions.map((option) => (
-                            <option key={option} value={option}>
-                              {t("bills.installmentEveryOption", { count: option })}
-                            </option>
-                          ))}
-                        </Input>
+                        <Label className="small fw-medium" for="bill-installment-every">{t("bills.installmentEvery")}</Label>
+                        <SelectField
+                          id="bill-installment-every"
+                          label={t("bills.installmentEvery")}
+                          options={spacingOptions.map((option) => ({ value: option, label: t("bills.installmentEveryOption", { count: option }) }))}
+                          value={spacing}
+                          onChange={(months) => formik.setFieldValue("installmentIntervalMonths", months)}
+                        />
                         <FormText className="small">{t("bills.installmentEveryHint")}</FormText>
                       </FormGroup>
                     </Col>
@@ -670,15 +668,15 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
                 {frequency === "weekly" && (
                   <Col xs={12}>
                     <FormGroup className="mb-0">
-                      <Label className="small fw-medium">{t("bills.expectedWeekday")}</Label>
-                      <Input type="select" name="dueDay" value={formik.values.dueDay} onChange={formik.handleChange}>
-                        <option value="">—</option>
-                        {weekdays.map((d, i) => (
-                          <option key={d} value={i}>
-                            {d}
-                          </option>
-                        ))}
-                      </Input>
+                      <Label className="small fw-medium" for="bill-weekday">{t("bills.expectedWeekday")}</Label>
+                      <SelectField<number | "">
+                        id="bill-weekday"
+                        searchable={false}
+                        label={t("bills.expectedWeekday")}
+                        options={[{ value: "", label: "—" }, ...weekdays.map((d, i) => ({ value: i, label: d }))]}
+                        value={formik.values.dueDay}
+                        onChange={(day) => formik.setFieldValue("dueDay", day)}
+                      />
                     </FormGroup>
                   </Col>
                 )}
@@ -697,15 +695,14 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
                   <>
                     <Col xs={7}>
                       <FormGroup className="mb-0">
-                        <Label className="small fw-medium">{t("bills.expectedMonth")}</Label>
-                        <Input type="select" name="dueMonth" value={formik.values.dueMonth} onChange={formik.handleChange}>
-                          <option value="">—</option>
-                          {months.map((m, i) => (
-                            <option key={m} value={i}>
-                              {m}
-                            </option>
-                          ))}
-                        </Input>
+                        <Label className="small fw-medium" for="bill-due-month">{t("bills.expectedMonth")}</Label>
+                        <SelectField<number | "">
+                          id="bill-due-month"
+                          label={t("bills.expectedMonth")}
+                          options={[{ value: "", label: "—" }, ...months.map((m, i) => ({ value: i, label: m }))]}
+                          value={formik.values.dueMonth}
+                          onChange={(month) => formik.setFieldValue("dueMonth", month)}
+                        />
                       </FormGroup>
                     </Col>
                     <Col xs={5}>

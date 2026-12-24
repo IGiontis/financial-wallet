@@ -43,9 +43,14 @@ describe("computeStats", () => {
     expect(computeStats(rows, "expense", 10).count).toBe(2);
   });
 
-  it("counts a withdrawal as income", () => {
-    const rows = [tx({ amount: 300, type: "income" }), tx({ amount: 200, isInvestmentTransaction: true, contributionType: "withdrawal" })];
+  it("counts money back from an investment as income, and money out of a goal as nothing", () => {
+    const rows = [
+      tx({ amount: 300, type: "income" }),
+      tx({ amount: 200, isInvestmentTransaction: true, contributionType: "withdrawal" }),
+      tx({ amount: 70, isInvestmentTransaction: true, isGoalTransaction: true, contributionType: "withdrawal" }),
+    ];
     expect(computeStats(rows, "income", 10).total).toBe(500);
+    expect(computeStats(rows, "expense", 10).total).toBe(0);
   });
 
   it("spreads the total across the whole filtered span, not just active days", () => {
@@ -242,11 +247,11 @@ describe("sliceTransactions — opening up a slice of the pie", () => {
   });
 });
 
-describe("money coming back out of savings is its own slice", () => {
-  // A withdrawal is income, but it is not a salary and not a gift: it is the
-  // savings account handing money back, and lumping it in with the rest would
+describe("money coming back out of an investment is its own slice", () => {
+  // It is income, but it is not a salary and not a gift: it is the
+  // investment handing money back, and lumping it in with the rest would
   // flatter the month it lands in.
-  const withdrawal = tx({ amount: 400, type: "investment", isInvestmentTransaction: true, isGoalTransaction: true, contributionType: "withdrawal", categoryId: "" });
+  const withdrawal = tx({ amount: 400, type: "investment", isInvestmentTransaction: true, contributionType: "withdrawal", categoryId: "" });
   const rows = [withdrawal, tx({ amount: 900, type: "income", categoryId: "salary" })];
 
   it("keeps it apart from the plain income in the split", () => {

@@ -38,6 +38,7 @@ import { useAccountList } from "../accounts/useMoneyAccounts";
 import { accountMissing, chosenAccount, mainAccount } from "../accounts/accountsUtils";
 import { RequiredMark } from "../../shared/components/RequiredMark";
 import { MoneyInput } from "../../shared/components/MoneyInput";
+import { SelectField } from "../../shared/components/SelectField";
 import { useRunOnce } from "../../shared/hooks/useRunOnce";
 import { useFormChanged } from "../../shared/hooks/useFormChanged";
 import { UnchangedHint } from "../../shared/components/UnchangedHint";
@@ -669,16 +670,17 @@ export default function AddDebtModal({
                             <RequiredMark />
                           </Label>
                           {/* Nothing chosen in advance: the reader names the goal. */}
-                          <Input id="debt-goal" type="select" bsSize="sm" value={goalId} invalid={moneyTried && !forGoal} onChange={(e) => setGoalId(e.target.value)}>
-                            <option value="" disabled>
-                              {t("debts.toGoalPick")}
-                            </option>
-                            {goals.map((g) => (
-                              <option key={g.id} value={g.id}>
-                                {g.icon ?? "🎯"} {g.name}
-                              </option>
-                            ))}
-                          </Input>
+                          <SelectField
+                            id="debt-goal"
+                            size="sm"
+                            label={t("debts.toGoalWhich")}
+                            required
+                            options={goals.map((g) => ({ value: g.id, label: g.name, icon: g.icon ?? "🎯" }))}
+                            value={goalId}
+                            onChange={setGoalId}
+                            invalid={moneyTried && !forGoal}
+                            placeholder={t("debts.toGoalPick")}
+                          />
                           {moneyTried && !forGoal && <div className="invalid-feedback d-block">{t("debts.toGoalNeeded")}</div>}
                           {forGoal && (
                             <>
@@ -687,14 +689,14 @@ export default function AddDebtModal({
                               </Label>
                               {/* Nothing chosen in advance: left empty, the expense goes to «Άλλα
                                   έξοδα» at save — and the review says so. */}
-                              <Input id="debt-goal-category" type="select" bsSize="sm" value={goalCategory} onChange={(e) => setGoalCategory(e.target.value)}>
-                                <option value="">{t("debts.toGoalCategoryNone", { fallback: otherName })}</option>
-                                {expenseCategories.map((c) => (
-                                  <option key={c.id} value={c.id}>
-                                    {c.icon} {categoryLabel(c.name, t)}
-                                  </option>
-                                ))}
-                              </Input>
+                              <SelectField
+                                id="debt-goal-category"
+                                size="sm"
+                                label={t("debts.toGoalCategory")}
+                                options={[{ value: "", label: t("debts.toGoalCategoryNone", { fallback: otherName }) }, ...expenseCategories.map((c) => ({ value: c.id, label: categoryLabel(c.name, t), icon: c.icon }))]}
+                                value={goalCategory}
+                                onChange={setGoalCategory}
+                              />
                               <p className="small text-body-secondary mb-0 mt-2">{t("debts.toGoalHint", { goal: forGoal.name })}</p>
                             </>
                           )}

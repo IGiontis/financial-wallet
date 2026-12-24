@@ -1,6 +1,6 @@
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, ReferenceLine } from "recharts";
 import { useTranslation } from "react-i18next";
-import type { ChartDataPoint } from "../overviewUtils";
+import { leftOf, type ChartDataPoint } from "../overviewUtils";
 import { SERIES, cssVar } from "./cashFlowSeries";
 
 // ─── Rounded bar shape ────────────────────────────────────────────────────────
@@ -56,17 +56,16 @@ function CashFlowTooltip({
   const expenses = valueOf("expenses");
   const investments = valueOf("investments");
   const goals = valueOf("goals");
-
-  // `income` already includes withdrawals, so pair it with GROSS deposits.
-  // (The card below the chart uses plain income with net flows — both
-  // routes give the same figure; this one avoids re-deriving the split.)
-  const moneyLeft = income - expenses - investments - goals;
+  // Not a bar of its own: read off the point the bars are drawn from.
+  const fromGoals = payload[0]?.payload?.fromGoals ?? 0;
+  const moneyLeft = leftOf({ income, expenses, investments, goals, fromGoals });
 
   const rows = [
     { labelKey: "overview.income", value: income, token: "--color-income", always: true },
     { labelKey: "overview.expenses", value: expenses, token: "--color-expense", always: true },
     { labelKey: "overview.invested", value: investments, token: "--color-invest", always: false },
     { labelKey: "overview.goals", value: goals, token: "--color-goal", always: false },
+    { labelKey: "overview.fromGoals", value: fromGoals, token: "--color-goal", always: false },
   ];
 
   return (
