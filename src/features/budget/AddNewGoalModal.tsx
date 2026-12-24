@@ -33,6 +33,8 @@ import { DialogFooter } from "../../shared/components/DialogFooter";
 import { YesNoChoice } from "../../shared/components/YesNoChoice";
 import { WizardSteps } from "../transactions/components/WizardSteps";
 import segmented from "../../shared/css/Segmented.module.css";
+import { GoalWhyStep } from "./components/GoalWhyStep";
+import { useGoalWhy } from "./components/useGoalWhy";
 import { GoalLookStep, GoalReview, GoalTargetStep } from "./components/GoalWizard";
 import { GOAL_STEP_FIELDS, GOAL_STEP_LABEL, goalReviewRows, type GoalStep } from "./components/goalWizardSteps";
 import { iconProblem } from "../../shared/utils/iconText";
@@ -53,6 +55,8 @@ const defaultDeadline = toISODay(addMonths(new Date(), 1));
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface GoalFormValues {
+  /** What it is for — see `goalCategory`. "" until answered. */
+  categoryId: string;
   name: string;
   icon: string;
   color: string;
@@ -111,29 +115,34 @@ const validationSchema = Yup.object({
   isActive: Yup.boolean().required("validation.answerYesNo"),
 });
 
+/** A goal is asked what it is for; an investment is not. */
+const goalSchema = validationSchema.shape({ categoryId: Yup.string().required("validation.goalWhyRequired") });
+
 // ─── Component ────────────────────────────────────────────────────────────────
-// A wizard like every other add form: «Τι» (name, and on Investments the kind)
-// → «Στόχος» (a targeted one only) → «Εμφάνιση» (icon, colour, notes, active?)
+// A wizard like every other add form: «Για τι» (goals only) → «Όνομα» (name, and on Investments the kind)
+// → «Ποσό» (a targeted one only) → «Όψη» (icon, colour, notes, active?)
 // → «Έλεγχος», whose rows jump back to their step. Save only on the review;
 // what it writes is the same DTO the one-page form wrote.
 
 export default function AddNewGoalModal({ isOpen, onClose, onSubmit, defaultGoalType }: AddNewGoalModalProps) {
   const { t } = useTranslation();
-  const [step, setStep] = useState<GoalStep>("what");
+  // GoalsPage passes "targeted" → lock to targeted + custom deadline
+  // InvestmentsPage passes "recurring" → show type selector
+  const isGoalsPage = defaultGoalType === "targeted";
+  const firstStep: GoalStep = isGoalsPage ? "why" : "what";
+  const [step, setStep] = useState<GoalStep>(firstStep);
   const { format: formatCurrency } = useCurrencyConverter();
   const { currentUser } = useAuth();
   // Goals and investments already on screen: a new one may not take a name in use.
   const existingNames = useCachedList<InvestmentGoal>(investmentKeys.goals(currentUser?.uid ?? "")).map((g) => g.name);
 
-  // GoalsPage passes "targeted" → lock to targeted + custom deadline
-  // InvestmentsPage passes "recurring" → show type selector
-  const isGoalsPage = defaultGoalType === "targeted";
   const modalTitle = isGoalsPage ? t("goals.newGoal") : t("investments.newInvestment");
 
   // ── Initial values depend on which page opened the modal ─────────────────
   // useMemo keeps the reference stable so enableReinitialize doesn't loop
   const computedInitialValues = useMemo<GoalFormValues>(
     () => ({
+      categoryId: "",
       name: "",
       icon: "",
       color: "#3B82F6",
@@ -154,11 +163,12 @@ export default function AddNewGoalModal({ isOpen, onClose, onSubmit, defaultGoal
   const formik = useFormik<GoalFormValues>({
     enableReinitialize: true,
     initialValues: computedInitialValues,
-    validationSchema,
+    validationSchema: isGoalsPage ? goalSchema : validationSchema,
     onSubmit: async (values, { resetForm }) => {
       try {
         const dto: CreateInvestmentGoalDTO = {
           name: values.name,
+          categoryId: values.categoryId || undefined,
           icon: values.icon || undefined,
           color: values.color || undefined,
           notes: values.notes || undefined,
@@ -178,7 +188,7 @@ export default function AddNewGoalModal({ isOpen, onClose, onSubmit, defaultGoal
         resetForm({ values: computedInitialValues });
         // The modal stays mounted: the next new goal must not start with these parts.
         partsField.reset();
-        setStep("what");
+        setStep(firstStep);
         onClose();
       } catch (err) {
         toast.error(t("goals.createFailed"));
@@ -190,7 +200,7 @@ export default function AddNewGoalModal({ isOpen, onClose, onSubmit, defaultGoal
   const handleClose = () => {
     formik.resetForm({ values: computedInitialValues });
     partsField.reset();
-    setStep("what");
+    setStep(firstStep);
     onClose();
   };
 
@@ -201,7 +211,7 @@ export default function AddNewGoalModal({ isOpen, onClose, onSubmit, defaultGoal
   const nameMatch = matchNameIn(formik.values.name, existingNames);
 
   // A tracking investment has no target, so no step for one.
-  const steps: GoalStep[] = isTargeted ? ["what", "target", "look", "review"] : ["what", "look", "review"];
+  const steps: GoalStep[] = [...(isGoalsPage ? (["why"] as const) : []), "what", ...(isTargeted ? (["target"] as const) : []), "look", "review"];
   const index = Math.max(steps.indexOf(step), 0);
   // Forward only past steps that are valid; back is always free.
   const goTo = async (target: GoalStep) => {
@@ -226,8 +236,10 @@ export default function AddNewGoalModal({ isOpen, onClose, onSubmit, defaultGoal
   };
 
   const kindLabel = t(isTargeted ? (isGoalsPage ? "goals.kindTargeted" : "goals.kindRecurring") : "goals.kindTracking");
+  const why = useGoalWhy(formik.values.categoryId);
   const rows = goalReviewRows({
     values: formik.values,
+    why,
     kindLabel,
     isTargeted,
     withDeadline: isGoalsPage,
@@ -258,6 +270,14 @@ export default function AddNewGoalModal({ isOpen, onClose, onSubmit, defaultGoal
           <div className="fw-semibold mb-3" style={{ fontSize: "var(--fs-lead)" }}>
             {t(`goals.wizard.title_${step}`)}
           </div>
+
+          {step === "why" && (
+            <GoalWhyStep
+              value={formik.values.categoryId}
+              onChange={(id) => void formik.setFieldValue("categoryId", id)}
+              error={formik.touched.categoryId && formik.errors.categoryId ? validationMessage(formik.errors.categoryId, t) : undefined}
+            />
+          )}
 
           {step === "what" && (
             <>
@@ -343,7 +363,7 @@ export default function AddNewGoalModal({ isOpen, onClose, onSubmit, defaultGoal
             first on the left with the rule between them (rule 15b, `DialogFooter`). */}
         <DialogFooter
           back={
-            step === "what" ? (
+            step === firstStep ? (
               <ActionButton type="button" intent="cancel" onClick={handleClose}>
                 {t("common.cancel")}
               </ActionButton>

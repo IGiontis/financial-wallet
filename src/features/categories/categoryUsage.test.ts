@@ -7,11 +7,13 @@ const sources = {
   bills: [{ categoryId: "bet-x" }, { categoryId: "rent" }],
   incomes: [{ categoryId: "bet-i" }, { categoryId: undefined }, {}],
   plannerLines: [{ categoryIds: ["bet-x", "bet-i"] }, { categoryIds: ["food"] }, {}, { categoryIds: [] }],
+  // Two goals for betting, one simply put aside, one never asked.
+  goals: [{ categoryId: "bet-x" }, { categoryId: "bet-x" }, { categoryId: "aside" }, {}],
 };
 
 describe("categoryUsage", () => {
   it("counts each kind of record that uses either half of a pair", () => {
-    expect(categoryUsage(["bet-x", "bet-i"], sources)).toEqual({ transactions: 3, bills: 1, incomes: 1, plannerLines: 1 });
+    expect(categoryUsage(["bet-x", "bet-i"], sources)).toEqual({ transactions: 3, bills: 1, incomes: 1, plannerLines: 1, goals: 2 });
   });
 
   it("counts a Planner line naming both halves once, and a record once", () => {
@@ -22,6 +24,7 @@ describe("categoryUsage", () => {
     expect(both.transactions).toBe(x.transactions + i.transactions);
     expect(both.bills).toBe(x.bills + i.bills);
     expect(both.incomes).toBe(x.incomes + i.incomes);
+    expect(both.goals).toBe(x.goals + i.goals);
     // The one line names both: counted in each alone, once together.
     expect(both.plannerLines).toBe(x.plannerLines + i.plannerLines - 1);
   });
@@ -33,7 +36,12 @@ describe("categoryUsage", () => {
   });
 
   it("totals the kinds", () => {
-    expect(totalUsage({ transactions: 3, bills: 1, incomes: 1, plannerLines: 2 })).toBe(7);
+    expect(totalUsage({ transactions: 3, bills: 1, incomes: 1, plannerLines: 2, goals: 4 })).toBe(11);
+  });
+
+  it("a goal alone keeps a category in use (R84)", () => {
+    const usage = categoryUsage(["travel"], { transactions: [], bills: [], incomes: [], plannerLines: [], goals: [{ categoryId: "travel" }] });
+    expect(totalUsage(usage)).toBe(1);
   });
 });
 

@@ -8,12 +8,22 @@ import EditGoalModal from "./EditGoalModal";
 import type { InvestmentGoalWithStats } from "../../shared/types/IndexTypes";
 import { expectNoErrors, shownErrors } from "../../test/noEarlyErrors";
 
-// The goal and investment forms as wizards: «What» → «Target» → «Look» →
-// «Review», Save only on the review, rows jumping back. What they save must be
+// The goal and investment forms as wizards: «What for» (a goal) → «Name» → «Amount» →
+// «Look» → «Review», Save only on the review, rows jumping back. What they save must be
 // exactly what the one-page forms saved — written out by hand here, field by
 // field, not worked out by the code under test.
 
 vi.mock("../../shared/hooks/useCurrencyConverter", () => ({ useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}`, baseCurrency: "EUR" }) }));
+const categories = vi.hoisted(() => ({
+  list: [
+    { id: "travel", name: "Travel", type: "expense", icon: "✈️" },
+    { id: "games", name: "Games", type: "expense", icon: "🎮" },
+  ],
+}));
+vi.mock("../transactions/hooks/useTransactions", () => ({
+  useCategories: () => ({ data: categories.list }),
+  useCreateCategoryScope: () => ({ mutateAsync: vi.fn(async () => ({})) }),
+}));
 vi.mock("react-toastify", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 beforeAll(async () => {
@@ -22,6 +32,11 @@ beforeAll(async () => {
 });
 
 const next = () => userEvent.click(screen.getByRole("button", { name: /^Next/ }));
+/** A goal is asked first what it is for: «Travel», and on to its name. */
+const answerWhy = async () => {
+  await userEvent.click(screen.getByRole("option", { name: /Travel/ }));
+  await next();
+};
 const current = () => document.querySelector("[aria-current=step]")?.textContent;
 const nameInput = () => document.querySelector<HTMLInputElement>('input[name="name"]')!;
 
@@ -29,16 +44,18 @@ const nameInput = () => document.querySelector<HTMLInputElement>('input[name="na
 const answerActive = () => userEvent.click(screen.getByRole("radio", { name: /^Active/ }));
 
 describe("a new goal (Goals page)", () => {
-  it("walks what → target → look → review, with Save only on the review", async () => {
+  it("walks what for → name → amount → look → review, with Save only on the review", async () => {
     render(<AddNewGoalModal isOpen onClose={() => {}} onSubmit={vi.fn()} defaultGoalType="targeted" />);
-    expect(current()).toMatch(/What/);
+    expect(current()).toMatch(/What for/);
+    await answerWhy();
+    expect(current()).toMatch(/Name/);
     await next();
-    expect(current()).toMatch(/What/); // no name, no going on
+    expect(current()).toMatch(/Name/); // no name, no going on
     await userEvent.type(nameInput(), "Trip");
     await next();
-    expect(current()).toMatch(/Target/);
+    expect(current()).toMatch(/Amount/);
     await next();
-    expect(current()).toMatch(/Target/); // no amount
+    expect(current()).toMatch(/Amount/); // no amount
     await userEvent.type(screen.getByLabelText(/Target amount/), "700");
     expect(screen.queryByRole("button", { name: /Confirm/ })).toBeNull();
     await next();
@@ -49,12 +66,13 @@ describe("a new goal (Goals page)", () => {
     expect(screen.getByRole("button", { name: /Confirm/ })).toBeInTheDocument();
     // A row jumps back to its step.
     await userEvent.click(screen.getByRole("button", { name: /^Target\s*€700\.00/ }));
-    expect(current()).toMatch(/Target/);
+    expect(current()).toMatch(/Amount/);
   });
 
   it("saves the same goal the one-page form saved", async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(<AddNewGoalModal isOpen onClose={() => {}} onSubmit={onSubmit} defaultGoalType="targeted" />);
+    await answerWhy();
     await userEvent.type(nameInput(), "Trip");
     await next();
     await userEvent.type(screen.getByLabelText(/Target amount/), "700");
@@ -71,6 +89,7 @@ describe("a new goal (Goals page)", () => {
     expect(dto.deadline).toBeInstanceOf(Date);
     expect(dto).toEqual({
       name: "Trip",
+      categoryId: "travel",
       icon: "✈️",
       color: "#3B82F6",
       notes: "Sifnos",
@@ -88,6 +107,7 @@ describe("the new-goal modal, which stays mounted between uses", () => {
   it("starts the next goal without the previous goal's parts", async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(<AddNewGoalModal isOpen onClose={() => {}} onSubmit={onSubmit} defaultGoalType="targeted" />);
+    await answerWhy();
     await userEvent.type(nameInput(), "Ski");
     await next();
     await userEvent.click(screen.getByRole("button", { name: "Parts" }));
@@ -99,8 +119,10 @@ describe("the new-goal modal, which stays mounted between uses", () => {
     await userEvent.click(screen.getByRole("button", { name: /Confirm/ }));
     expect(onSubmit.mock.calls[0][0].parts).toHaveLength(1);
 
-    // Same modal, next goal: one amount, no parts left over.
-    expect(current()).toMatch(/What/);
+    // Same modal, next goal: asked again what it is for, one amount, no parts left over.
+    expect(current()).toMatch(/What for/);
+    expect(screen.queryByRole("option", { selected: true })).toBeNull();
+    await answerWhy();
     await userEvent.type(nameInput(), "Car");
     await next();
     expect(screen.queryByLabelText("Part 1: what for")).toBeNull();
@@ -114,11 +136,13 @@ describe("the new-goal modal, which stays mounted between uses", () => {
 
   it("closing it drops the parts too", async () => {
     const { rerender } = render(<AddNewGoalModal isOpen onClose={() => {}} onSubmit={vi.fn()} defaultGoalType="targeted" />);
+    await answerWhy();
     await userEvent.type(nameInput(), "Ski");
     await next();
     await userEvent.click(screen.getByRole("button", { name: "Parts" }));
     await userEvent.click(document.querySelector<HTMLButtonElement>(".modal .btn-close")!);
     rerender(<AddNewGoalModal isOpen onClose={() => {}} onSubmit={vi.fn()} defaultGoalType="targeted" />);
+    await answerWhy();
     await userEvent.type(nameInput(), "Car");
     await next();
     expect(screen.queryByLabelText("Part 1: what for")).toBeNull();
@@ -131,7 +155,7 @@ describe("a new investment (Investments page)", () => {
     render(<AddNewGoalModal isOpen onClose={() => {}} onSubmit={onSubmit} defaultGoalType="recurring" />);
     await userEvent.type(nameInput(), "ETF");
     await userEvent.click(screen.getByRole("radio", { name: /Tracking/ }));
-    expect(screen.queryByRole("button", { name: /Target/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Amount/ })).toBeNull();
     await next();
     expect(current()).toMatch(/Look/);
     await answerActive();
@@ -204,31 +228,32 @@ describe("editing a goal", () => {
   it("No change, no Save: a stray space or 700 as 700.00 is none; a real change is; changed back it is none again", async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(<EditGoalModal goal={goal} isOpen onClose={() => {}} onSubmit={onSubmit} />);
+    await userEvent.click(screen.getByRole("button", { name: /^2\s*Name/ }));
     await userEvent.type(screen.getByLabelText(/^Goal name/), " ");
-    await userEvent.click(screen.getByRole("button", { name: /^2\s*Target/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^3\s*Amount/ }));
     const target = screen.getByLabelText(/Target amount/);
     await userEvent.clear(target);
     await userEvent.type(target, "700.00");
-    await userEvent.click(screen.getByRole("button", { name: /^4\s*Review/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^5\s*Review/ }));
     expect(screen.getByRole("button", { name: /Confirm/ })).toBeDisabled();
     expect(screen.getByText("Nothing has changed")).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: /^3\s*Look/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^4\s*Look/ }));
     await userEvent.type(screen.getByLabelText("Notes"), "!");
-    await userEvent.click(screen.getByRole("button", { name: /^4\s*Review/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^5\s*Review/ }));
     expect(screen.getByRole("button", { name: /Confirm/ })).toBeEnabled();
     expect(screen.queryByText("Nothing has changed")).toBeNull();
 
-    await userEvent.click(screen.getByRole("button", { name: /^3\s*Look/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^4\s*Look/ }));
     await userEvent.type(screen.getByLabelText("Notes"), "{Backspace}");
-    await userEvent.click(screen.getByRole("button", { name: /^4\s*Review/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^5\s*Review/ }));
     expect(screen.getByRole("button", { name: /Confirm/ })).toBeDisabled();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it("switching to parts alone counts as a change", async () => {
     render(<EditGoalModal goal={goal} isOpen onClose={() => {}} onSubmit={vi.fn()} />);
-    await userEvent.click(screen.getByRole("button", { name: /Target/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Amount/ }));
     await userEvent.click(screen.getByRole("button", { name: "Parts" }));
     // Written as one part of 700: the target figure is the same, the goal is not.
     await userEvent.type(screen.getByLabelText("Part 1: what for"), "Hotel");
@@ -287,6 +312,8 @@ describe("the goal dialogs open without errors", () => {
     render(<AddNewGoalModal isOpen onClose={() => {}} onSubmit={vi.fn()} defaultGoalType="targeted" />);
     const dialog = screen.getByRole("dialog");
     expectNoErrors(dialog);
+    await answerWhy();
+    expectNoErrors(dialog);
     // The dialog, a tile or Cancel takes the focus before anything is typed.
     nameInput().focus();
     nameInput().blur();
@@ -299,15 +326,16 @@ describe("the goal dialogs open without errors", () => {
 
   it("a new goal: the target step opens clean, the parts editor too", async () => {
     render(<AddNewGoalModal isOpen onClose={() => {}} onSubmit={vi.fn()} defaultGoalType="targeted" />);
+    await answerWhy();
     await userEvent.type(nameInput(), "Trip");
     await next();
-    expect(current()).toMatch(/Target/);
+    expect(current()).toMatch(/Amount/);
     expectNoErrors(screen.getByRole("dialog"));
     await userEvent.click(screen.getByRole("button", { name: "Parts" }));
     expectNoErrors(screen.getByRole("dialog"));
     await next();
     await next();
-    expect(current()).toMatch(/Target/);
+    expect(current()).toMatch(/Amount/);
     // Refused — and it SAYS why: with no part written, the first one asks for its name and «to».
     expect(screen.getByText("Needs a name and a «to».")).toBeInTheDocument();
     expect(screen.getByLabelText("Part 1: what for")).toHaveClass("is-invalid");
@@ -400,6 +428,7 @@ describe("a goal's icon", () => {
 
   it("a goal on the Goals page: the same field, the same check (the ones above are an investment's)", async () => {
     render(<AddNewGoalModal isOpen onClose={() => {}} onSubmit={vi.fn()} defaultGoalType="targeted" />);
+    await answerWhy();
     await userEvent.type(nameInput(), "Trip");
     await next();
     await userEvent.type(screen.getByLabelText(/Target amount/), "700");

@@ -26,12 +26,15 @@ const STATUS_TONE: Record<InvestmentGoalStatus, string> = {
   completed: "var(--color-text-secondary)",
 };
 
-type RowActions = Omit<GoalCardProps, "goal">;
+type RowActions = Omit<GoalCardProps, "goal"> & {
+  /** Asks a goal that was never asked what it is for. */
+  onPickWhy?: (goal: InvestmentGoalWithStats) => void;
+};
 
 // Memoised, now that the handlers above hold still: a row redraws when its own
 // goal changes and not because someone typed a letter in the search box.
 const GoalRow = memo(function GoalRow(props: RowActions & { goal: InvestmentGoalWithStats }) {
-  const { goal, formatCurrency, onAddDeposit } = props;
+  const { goal, formatCurrency, onAddDeposit, onPickWhy } = props;
   const { t } = useTranslation();
   // The row is the way in: tapped, it opens the goal's sheet, where every action is.
   const [open, setOpen] = useState(false);
@@ -93,6 +96,18 @@ const GoalRow = memo(function GoalRow(props: RowActions & { goal: InvestmentGoal
               : (goal.notes ?? "")}
         </div>
         <CoveredMark goal={goal} compact />
+        {onPickWhy && (
+          <button
+            type="button"
+            className={styles.why}
+            onClick={(event) => {
+              event.stopPropagation();
+              onPickWhy(goal);
+            }}
+          >
+            {t("goals.wizard.title_why")} ›
+          </button>
+        )}
       </div>
 
       {/* How much, and how far — the two things a list is read for. The pace
@@ -150,7 +165,8 @@ function Stack({ group, actions, storageKey }: { group: GoalGroup; actions: RowA
           <span className={`${styles.chevron} ${shut ? styles.chevronShut : ""}`}>
             <FiChevronDown size={15} />
           </span>
-          {group.icon ? <span className={styles.glyph}>{group.icon}</span> : <span className={styles.title}>{group.label}</span>}
+          {group.icon && <span className={styles.glyph}>{group.icon}</span>}
+          {group.label !== group.icon && <span className={styles.title}>{group.label}</span>}
           <span className={styles.count}>{group.goals.length}</span>
         </span>
 
@@ -165,7 +181,7 @@ function Stack({ group, actions, storageKey }: { group: GoalGroup; actions: RowA
         )}
       </button>
 
-      {!shut && group.goals.map((goal) => <GoalRow key={goal.id} goal={goal} {...actions} />)}
+      {!shut && group.goals.map((goal) => <GoalRow key={goal.id} goal={goal} {...actions} onPickWhy={group.unanswered ? actions.onPickWhy : undefined} />)}
     </section>
   );
 }
@@ -175,10 +191,10 @@ export function GoalStacks({ groups, storageKey, ...actions }: { groups: GoalGro
   // down and spread onto every row — so every row saw new props whatever the
   // page did about its handlers. Holding it steady is what makes the work the
   // page has done upstream reach the rows at all.
-  const { formatCurrency, onViewHistory, onAddDeposit, onWithdraw, onDelete, onEdit, onTogglePause, flashed } = actions;
+  const { formatCurrency, onViewHistory, onAddDeposit, onWithdraw, onDelete, onEdit, onTogglePause, onPickWhy, flashed } = actions;
   const steady = useMemo<RowActions>(
-    () => ({ formatCurrency, onViewHistory, onAddDeposit, onWithdraw, onDelete, onEdit, onTogglePause, flashed }),
-    [formatCurrency, onViewHistory, onAddDeposit, onWithdraw, onDelete, onEdit, onTogglePause, flashed],
+    () => ({ formatCurrency, onViewHistory, onAddDeposit, onWithdraw, onDelete, onEdit, onTogglePause, onPickWhy, flashed }),
+    [formatCurrency, onViewHistory, onAddDeposit, onWithdraw, onDelete, onEdit, onTogglePause, onPickWhy, flashed],
   );
 
   return (

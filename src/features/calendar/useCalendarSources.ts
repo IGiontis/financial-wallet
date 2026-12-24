@@ -65,8 +65,8 @@ export function useCalendarSources(): { sources: CalendarSources; first: Date; l
     return starts;
   }, [incomes, now]);
   const sources = useMemo<CalendarSources>(
-    () => ({ now, bills, statuses, incomeName, oneOffs, debts: allDebts, incomeStarts, ...plans }),
-    [now, bills, statuses, incomeName, oneOffs, allDebts, incomeStarts, plans],
+    () => ({ now, bills, statuses, incomeName, oneOffs, overrides, debts: allDebts, incomeStarts, ...plans }),
+    [now, bills, statuses, incomeName, oneOffs, overrides, allDebts, incomeStarts, plans],
   );
 
   return {

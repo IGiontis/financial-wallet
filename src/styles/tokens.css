@@ -127,6 +127,17 @@
   --card-ink: #f8fafc;
   --card-veil: #060a12;
   --card-veil-rgb: 6, 10, 18;
+
+  /* Cash: a leather wallet with notes in it (BankCard, CashIcon). The same in both modes, as the cards' finishes are. */
+  --wallet: #6a3f24;
+  --wallet-flap: #7d4d2e;
+  --wallet-strap: #8a5835;
+  --wallet-clasp: #f0c063;
+  --wallet-ink: #fff6e8;
+  --wallet-note: #b9e2c6;
+  --wallet-note-back: #8cc9a4;
+  --wallet-note-edge: #2f7d55;
+  --wallet-note-ink: #1f5f3f;
 }
 
 :root[data-bs-theme="dark"] {
@@ -173,6 +184,16 @@
   --card-ink: #f8fafc;
   --card-veil: #060a12;
   --card-veil-rgb: 6, 10, 18;
+
+  --wallet: #6a3f24;
+  --wallet-flap: #7d4d2e;
+  --wallet-strap: #8a5835;
+  --wallet-clasp: #f0c063;
+  --wallet-ink: #fff6e8;
+  --wallet-note: #b9e2c6;
+  --wallet-note-back: #8cc9a4;
+  --wallet-note-edge: #2f7d55;
+  --wallet-note-ink: #1f5f3f;
 }
 
 /* ══ The grounds, in both colourways ═════════════════════════════════════════

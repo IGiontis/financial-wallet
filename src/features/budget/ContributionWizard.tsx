@@ -10,6 +10,7 @@ import type { CreateInvestmentContributionDTO, CreateTransactionDTO, InvestmentG
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
 import { useCategories } from "../transactions/hooks/useTransactions";
 import CategoryPicker from "../categories/CategoryPicker";
+import { goalSpendCategoryId } from "./goalCategory";
 import { frequentCategoryIds } from "../categories/frequentCategories";
 import { PayeeInput } from "../transactions/components/PayeeInput";
 import { usePayees } from "../transactions/hooks/usePayees";
@@ -130,8 +131,7 @@ export default function ContributionWizard({
   const [changingCategory, setChangingCategory] = useState(false);
 
   const holder = holding.holders.find((h) => h.name === holderName);
-  const otherExpense = categories.find((c) => c.type === "expense" && c.name === "Other Expense")?.id ?? "";
-  const category = pickedCategory || otherExpense;
+  const category = pickedCategory || goalSpendCategoryId(goal, categories);
   const categoryName = category ? categoryLabel(categories.find((c) => c.id === category)?.name, t) : "—";
 
   // ── What each mode needs ──

@@ -132,3 +132,27 @@ describe("a bank card's lettering", () => {
     expect(contrast(oldDarkModeInk, hex("#0b0f14"))).toBeLessThan(1.3);
   });
 });
+
+describe("the cash wallet's lettering", () => {
+  it.each(["wallet", "wallet-flap", "wallet-strap"])("reads on --%s, one colour for both modes", (ground) => {
+    for (const name of ["wallet-ink", ground]) {
+      expect(token(name)).toHaveLength(2);
+      expect(new Set(token(name)).size).toBe(1);
+    }
+    expect(contrast(hex(token("wallet-ink")[0]), hex(token(ground)[0]))).toBeGreaterThanOrEqual(ground === "wallet" ? 8 : MIN);
+  });
+
+  it("every wallet colour is declared in daylight and in the dark: a missing one leaves the wallet undrawn", () => {
+    const names = [...TOKENS.matchAll(/--(wallet[a-z-]*):/g)].map((m) => m[1]);
+    const used = [...CSS.matchAll(/var\(--(wallet[a-z-]*)\)/g)].map((m) => m[1]);
+    expect(used.length).toBeGreaterThan(0);
+    for (const name of new Set([...names, ...used])) {
+      expect(token(name), name).toHaveLength(2);
+      expect(new Set(token(name)).size, name).toBe(1);
+    }
+  });
+
+  it("the sign reads on the note", () => {
+    expect(contrast(hex(token("wallet-note-ink")[0]), hex(token("wallet-note")[0]))).toBeGreaterThanOrEqual(MIN);
+  });
+});

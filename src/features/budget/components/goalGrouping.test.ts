@@ -1,8 +1,14 @@
-import { describe, it, expect } from "vitest";
+import { beforeAll, describe, it, expect } from "vitest";
 import { addDays, addMonths } from "date-fns";
 import { deadlineBucket, groupGoals, kindBucket, progressBand, stackByDeadline, stackByKind } from "./goalGrouping";
 import { relativeToNow } from "./goalDisplay";
-import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
+import i18n from "../../../i18n";
+import { PUT_ASIDE } from "../goalCategory";
+import type { Category, InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
+
+beforeAll(async () => {
+  await i18n.changeLanguage("en");
+});
 
 // Which stack a goal lands in decides what gets read first, so the boundaries
 // are checked from both sides: the last day that is still "this month" and the
@@ -243,6 +249,57 @@ describe("groupGoals — by status", () => {
 });
 
 describe("groupGoals — by category", () => {
+  const cat = (id: string, name: string, icon?: string) => ({ id, name, icon, type: "expense" }) as Category;
+  const CATS = [cat("travel", "Travel", "✈️"), cat("games", "Games", "🎮"), cat("moto", "Μηχανή")];
+  const by = (goals: InvestmentGoalWithStats[]) => groupGoals(goals, "category", NOW, CATS);
+  const never = (n: number) => Array.from({ length: n }, (_, i) => goal({ id: `never${i}`, remaining: 1 }));
+
+  it("one stack per category, biggest first, with its name and icon; its sums are its goals'", () => {
+    const stacks = by([
+      goal({ id: "console", icon: "🚗", categoryId: "games", remaining: 400, monthlyRequired: 100 }),
+      goal({ id: "sifnos", categoryId: "travel", remaining: 350, monthlyRequired: 70 }),
+      goal({ id: "rome", categoryId: "travel", remaining: 180, monthlyRequired: 180 }),
+    ]);
+    // The goal's own icon plays no part.
+    expect(stacks.map((s) => [s.label, s.icon])).toEqual([["Travel", "✈️"], ["Games", "🎮"]]);
+    expect(stacks[0].goals.map((g) => g.id)).toEqual(["sifnos", "rome"]);
+    // By hand: 350 + 180 = 530, 70 + 180 = 250.
+    expect([stacks[0].remaining, stacks[0].monthlyNeeded]).toEqual([530, 250]);
+    expect(stacks.some((s) => s.unanswered)).toBe(false);
+  });
+
+  it("of two as big, by name", () => {
+    expect(by([goal({ categoryId: "travel" }), goal({ categoryId: "games" })]).map((s) => s.label)).toEqual(["Games", "Travel"]);
+  });
+
+  it("«just put aside» then «no category» come last however many they are, and only the last is still to be asked", () => {
+    const rows = [...never(4), goal({ categoryId: PUT_ASIDE }), goal({ categoryId: PUT_ASIDE }), goal({ categoryId: PUT_ASIDE }), goal({ categoryId: "moto" })];
+    const stacks = by(rows);
+    expect(stacks.map((s) => [s.label, s.goals.length, !!s.unanswered])).toEqual([
+      ["Μηχανή", 1, false],
+      ["Just put aside", 3, false],
+      ["No category", 4, true],
+    ]);
+    // Every goal in one stack, once.
+    expect(new Set(stacks.flatMap((s) => s.goals.map((g) => g.id))).size).toBe(rows.length);
+  });
+
+  it("a goal whose category was deleted is asked again", () => {
+    expect(by([goal({ id: "g", categoryId: "gone" })])).toMatchObject([{ label: "No category", unanswered: true, goals: [{ id: "g" }] }]);
+  });
+
+  it("in Greek, in Greek", async () => {
+    await i18n.changeLanguage("el");
+    try {
+      expect(by([goal({ categoryId: "travel" }), goal({ categoryId: PUT_ASIDE }), goal()]).map((s) => s.label)).toEqual(["Ταξίδια", "Απλά στην άκρη", "Χωρίς κατηγορία"]);
+    } finally {
+      await i18n.changeLanguage("en");
+    }
+  });
+});
+
+// Investments are not asked what they are for: their icon groups them.
+describe("groupGoals — by icon", () => {
   const rows = [
     goal({ id: "tyres", icon: "🚗", remaining: 180, monthlyRequired: 180 }),
     goal({ id: "service", icon: "🚗", remaining: 350, monthlyRequired: 70 }),
@@ -250,20 +307,20 @@ describe("groupGoals — by category", () => {
     goal({ id: "plain", remaining: 40 }),
   ];
 
-  it("collects the goals that share an icon, biggest stack first", () => {
-    const stacks = groupGoals(rows, "category", NOW);
+  it("collects the ones that share an icon, biggest stack first", () => {
+    const stacks = groupGoals(rows, "icon", NOW);
     expect(stacks[0].icon).toBe("🚗");
     expect(stacks[0].goals.map((g) => g.id)).toEqual(["service", "tyres"]);
     expect(stacks[0].remaining).toBe(530);
     expect(stacks[0].monthlyNeeded).toBe(250);
   });
 
-  it("names the stack with the icon itself, since nobody typed a category", () => {
-    const stacks = groupGoals(rows, "category", NOW);
+  it("names the stack with the icon itself; the ones without one say so in words, and are asked nothing", () => {
+    const stacks = groupGoals(rows, "icon", NOW);
     expect(stacks[0].label).toBe("🚗");
-    // And the one goal without an icon gets a stack that says so in words.
     const none = stacks.find((s) => s.id === "none")!;
     expect(none.icon).toBeUndefined();
-    expect(none.label.length).toBeGreaterThan(1);
+    expect(none.label).toBe("No icon");
+    expect(stacks.some((s) => s.unanswered)).toBe(false);
   });
 });

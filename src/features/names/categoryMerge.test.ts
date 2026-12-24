@@ -38,8 +38,9 @@ describe("planCategoryMerge", () => {
     { id: "l3", amount: 20, categoryIds: ["kafes"] },
     { id: "l4", amount: 10 },
   ];
+  const goals = [{ id: "g1", categoryId: "kafes" }, { id: "g2", categoryId: "food" }, { id: "g3", categoryId: "aside" }, { id: "g4" }];
   const pairs = { kafes: "coffee" };
-  const plan = planCategoryMerge(pairs, { transactions, bills, incomes, plannerLines });
+  const plan = planCategoryMerge(pairs, { transactions, bills, incomes, plannerLines, goals });
 
   it("moves exactly the records that point at the dropped category — and the guard agrees", () => {
     expect(plan.transactions).toEqual([
@@ -48,9 +49,11 @@ describe("planCategoryMerge", () => {
       { id: "t6", to: "coffee" },
     ]);
     expect(plan.bills).toEqual([{ id: "b1", to: "coffee" }]);
-    expect(plan.moves).toEqual({ transactions: 3, bills: 1, incomes: 1, plannerLines: 2 });
+    // Only the goal for it: one put aside, or never asked, stays as it is.
+    expect(plan.goals).toEqual([{ id: "g1", to: "coffee" }]);
+    expect(plan.moves).toEqual({ transactions: 3, bills: 1, incomes: 1, plannerLines: 2, goals: 1 });
     // A second count: the delete guard's own, over the same lists.
-    const guard = categoryUsage(["kafes"], { transactions, bills, incomes: incomes.filter((i): i is Exclude<typeof i, string> => typeof i !== "string"), plannerLines });
+    const guard = categoryUsage(["kafes"], { transactions, bills, incomes: incomes.filter((i): i is Exclude<typeof i, string> => typeof i !== "string"), plannerLines, goals });
     expect(guard).toEqual(plan.moves);
     expect(movedCount(plan)).toBe(totalUsage(guard));
     expect(plan.deleteIds).toEqual(["kafes"]);
@@ -85,7 +88,7 @@ describe("planCategoryMerge", () => {
   });
 
   it("leaves the workspace lists alone when nothing in them moves", () => {
-    const quiet = planCategoryMerge({ other: "coffee" }, { transactions, bills, incomes, plannerLines });
+    const quiet = planCategoryMerge({ other: "coffee" }, { transactions, bills, incomes, plannerLines, goals });
     expect(quiet.incomes).toBeNull();
     expect(quiet.plannerLines).toBeNull();
     expect(movedCount(quiet)).toBe(0);
@@ -94,7 +97,7 @@ describe("planCategoryMerge", () => {
   it("a «both» pair: each side moves to its own side", () => {
     const records = [tx("e", "bet-exp", 10), tx("i", "bet-inc", 25)];
     const both = mergeTargets([{ id: "bet-exp", type: "expense" }, { id: "bet-inc", type: "income" }], [{ id: "stoixima-exp", type: "expense" }, { id: "stoixima-inc", type: "income" }])!;
-    const p = planCategoryMerge(both, { transactions: records, bills: [], incomes: [], plannerLines: [] });
+    const p = planCategoryMerge(both, { transactions: records, bills: [], incomes: [], plannerLines: [], goals: [] });
     expect(p.transactions).toEqual([
       { id: "e", to: "stoixima-exp" },
       { id: "i", to: "stoixima-inc" },

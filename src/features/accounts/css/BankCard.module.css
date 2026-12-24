@@ -3,7 +3,7 @@
    holds — and no card number, which would only invite comparing it with the
    real one. The finish comes from `--card`, set per account.
 
-   Cash is not a card, and does not look like one: it is a banknote. */
+   Cash is not a card, and does not look like one: it is a wallet. */
 
 .card {
   position: relative;
@@ -156,106 +156,108 @@ button.card:focus-visible {
   white-space: nowrap;
 }
 
-/* ── Cash: a wallet with a note in it ────────────────────────────────────── */
-/* Not a card, and not card-shaped inside: a stitched leather pocket with a
-   banknote sticking out of its top — the € seal printed on the note — so it
-   can never be taken for one of the bank cards beside it. Same cell size as a
-   card, so the grid stays even. Colours from the income tone and the tone
-   scale only: the pocket is the goal tiles' tank strength (--tone-tank), whose
-   body ink reads at ≥ 12:1 in daylight and ≥ 8:1 in the dark (index.css). */
+/* ── Cash: a wallet with notes in it ─────────────────────────────────────── */
+/* Brown leather with a flap and a clasped strap, two notes standing straight
+   out of its top. Same cell as a card, so the grid stays even. Colours: the
+   `--wallet-*` tokens, the same in both modes. */
 
 .cash {
   padding: 0;
   justify-content: flex-end;
-  border-radius: var(--radius-card);
   background: transparent;
-  color: var(--text);
+  color: var(--wallet-ink);
   box-shadow: none;
 }
 
+/* The two notes: the back one to the left, the front one to the right. */
+.cash::before,
 .cash::after {
-  display: none;
-}
-
-/* The note, tilted, its top half out of the pocket. */
-.cash::before {
   content: "";
   position: absolute;
   z-index: -1;
-  top: 3%;
-  left: 9%;
-  right: 9%;
-  height: 52%;
+  top: 7%;
+  left: 13%;
+  right: 7%;
+  width: auto;
+  height: 50%;
+  border: 1px solid var(--wallet-note-edge);
   border-radius: var(--radius-mark);
-  background:
-    repeating-linear-gradient(135deg, color-mix(in srgb, var(--income-text) 9%, transparent) 0 2px, transparent 2px 7px),
-    linear-gradient(135deg, var(--income-wash-strong-solid), var(--surface));
-  border: 1px solid var(--income-edge-strong);
-  box-shadow: inset 0 0 0 3px var(--surface), inset 0 0 0 4px var(--income-edge);
-  transform: rotate(-4deg);
+  background: var(--wallet-note);
+  transform: none;
   pointer-events: none;
 }
 
+.cash::after {
+  z-index: -2;
+  top: 1%;
+  left: 8%;
+  right: 13%;
+  background: var(--wallet-note-back);
+}
+
+/* The leather; its top band is the flap. */
 .pocket {
   position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 2px;
-  height: 66%;
-  padding: 10px var(--space-3) var(--space-2);
-  border-radius: var(--radius-mark) var(--radius-mark) var(--radius-card) var(--radius-card);
-  background: color-mix(in srgb, var(--income) var(--tone-tank), var(--surface));
+  height: 75%;
+  padding: 14px var(--space-3) var(--space-2);
+  border-radius: var(--radius-card);
+  background: linear-gradient(var(--wallet-flap) 0 10px, color-mix(in srgb, var(--wallet) 70%, var(--shadow-ink)) 10px 11px, var(--wallet) 11px);
   box-shadow:
     0 3px 8px color-mix(in srgb, var(--shadow-ink) 16%, transparent),
-    inset 0 0 0 1px var(--income-edge);
+    inset 0 0 0 1px color-mix(in srgb, var(--wallet-ink) 16%, transparent);
 }
 
-/* The stitching round the pocket. */
-.pocket::before {
-  content: "";
+/* The strap across the right edge, between the name and the balance, and its clasp. */
+.strap {
   position: absolute;
-  inset: 4px;
-  border: 1.5px dashed var(--income-edge-strong);
-  border-radius: var(--radius-mark) var(--radius-mark) calc(var(--radius-card) - 4px) calc(var(--radius-card) - 4px);
-  pointer-events: none;
+  top: 44%;
+  right: 0;
+  width: 19%;
+  height: 24%;
+  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
+  background: radial-gradient(circle at 34% 50%, var(--wallet-clasp) 0 3.5px, transparent 4px), var(--wallet-strap);
+  transform: translateY(-50%);
 }
 
-.cash .name,
-.cash .amount {
-  text-shadow: none;
+.pocket > .top,
+.pocket > .bottom {
+  position: relative;
 }
 
-/* The € seal, printed on the note above the pocket. */
+/* The currency's sign, printed on the front note. */
 .seal {
   position: absolute;
   top: 9%;
-  right: 16%;
+  left: 50%;
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
-  border: 1.5px solid var(--income-edge-strong);
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--wallet-note-edge);
   border-radius: var(--radius-round);
-  background: var(--surface);
-  color: var(--text);
-  font-size: var(--fs-small);
+  color: var(--wallet-note-ink);
+  font-size: var(--fs-caption);
   font-weight: 800;
-  transform: rotate(-4deg);
+  line-height: 1;
 }
 
 .cash .badge {
-  background: var(--surface);
-}
-
-.cash .check {
-  bottom: 9px;
-  right: 9px;
+  background: color-mix(in srgb, var(--shadow-ink) 30%, var(--wallet));
 }
 
 .compact.cash .pocket {
-  height: 72%;
-  padding: 7px 10px 6px;
+  height: 80%;
+  padding: 11px 10px 5px;
+  background: linear-gradient(var(--wallet-flap) 0 7px, color-mix(in srgb, var(--wallet) 70%, var(--shadow-ink)) 7px 8px, var(--wallet) 8px);
+}
+
+/* Too small for a sign to be read on the note. */
+.compact .seal {
+  display: none;
 }
 
 /* ── "No particular card" ─────────────────────────────────────────────────── */
@@ -376,8 +378,7 @@ button.card:focus-visible {
   }
 }
 
-/* A compact wallet keeps its own shape: no card padding round the pocket. */
+/* A compact wallet has no card padding round the leather. */
 .compact.cash {
   padding: 0;
-  border-radius: var(--radius-card);
 }

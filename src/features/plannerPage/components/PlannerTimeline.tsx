@@ -6,7 +6,7 @@ import { daysLate, type ResolvedOccurrence } from "../plannerActuals";
 
 import { isHardDeadline } from "../../bills/billsUtils";
 import type { PlannerEvent } from "../plannerUtils";
-import type { PlanSlice } from "../payCycles";
+import { sliceSteps, type PlanSlice, type SliceStep } from "../payCycles";
 import type { BillWithStatus } from "../../../shared/types/IndexTypes";
 import styles from "../css/PlannerPage.module.css";
 import { dateFormat } from "../../../shared/utils/dates";
@@ -152,9 +152,12 @@ function PlannerTimelineBase({ months, bills, breakingEvent, formatCurrency, dat
 
   const renderSheet = () => {
     if (!month) return null;
-    const events = [...month.payEvents, ...month.items].sort((a, b) => a.date.getTime() - b.date.getTime());
-    const came = month.pay + month.incoming;
-    const went = month.bills + month.commitments + month.lines;
+    // Rows that land on the closing figure to the cent; the two totals are theirs.
+    const steps = sliceSteps(month);
+    const moves = steps.filter((step) => step.kind !== "carried");
+    const total = (side: SliceStep[]) => Math.round(side.reduce((sum, step) => sum + Math.abs(step.amount), 0) * 100) / 100;
+    const came = total(moves.filter((step) => step.amount > 0));
+    const went = total(moves.filter((step) => step.amount < 0));
     const first = month.from === 0;
     const stats: [string, string, string | undefined][] = [
       [t("planner.moneyIn"), signed(came), came > 0 ? "var(--color-income-text)" : undefined],
@@ -183,9 +186,9 @@ function PlannerTimelineBase({ months, bills, breakingEvent, formatCurrency, dat
         <div className={`${styles.label} mt-3`}>{t("planner.monthMoves")}</div>
         {/* From what it starts with to what it ends on: the rows add up to the last. */}
         {summaryRow("carried", dateFmt.format(month.start), t(first ? "planner.openingBalance" : "planner.monthCarried"), formatCurrency(month.carried))}
-        {events.map(renderEvent)}
-        {month.linesIn > 0 && summaryRow("lines-in", "—", t("planner.monthLinesIn"), signed(month.linesIn))}
-        {month.lines > 0 && summaryRow("lines", "—", t("planner.monthLines"), signed(-month.lines))}
+        {moves.map((step, index) =>
+          step.event ? renderEvent(step.event, index) : summaryRow(step.kind, "—", t(step.kind === "linesIn" ? "planner.monthLinesIn" : "planner.monthLines"), signed(step.amount)),
+        )}
         {summaryRow("close", dateFmt.format(month.end), t("planner.monthEndsOn"), formatCurrency(month.close), true)}
         {onOccurrence && <p className={`${styles.cardHint} mt-2 mb-0`}>{t("planner.tapToFix")}</p>}
       </>

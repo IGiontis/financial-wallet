@@ -16,12 +16,13 @@ const STEPS = ["into", "review"] as const;
 type Step = (typeof STEPS)[number];
 
 /** The kinds a merge moves, in the order the review names them. */
-const KINDS = ["transactions", "bills", "incomes", "plannerLines"] as const;
+const KINDS = ["transactions", "bills", "incomes", "plannerLines", "goals"] as const;
 const KIND_KEY: Record<(typeof KINDS)[number], string> = {
   transactions: "categories.usageTransactions",
   bills: "categories.usageBills",
   incomes: "categories.usageIncomes",
   plannerLines: "categories.usagePlannerLines",
+  goals: "categories.usageGoals",
 };
 
 interface Props {

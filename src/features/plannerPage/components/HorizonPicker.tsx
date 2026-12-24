@@ -59,13 +59,17 @@ export function HorizonPicker({ horizon, onChange, now = new Date(), locale }: H
   // range, it refuses and the field says what it needs.
   const [tried, setTried] = useState(false);
   const problem = !Number.isFinite(months) ? "validation.required" : months < MIN_HORIZON_MONTHS ? "validation.atLeast" : months > MAX_HORIZON_MONTHS ? "validation.atMost" : "";
+  // However it closes, the next time it opens it is empty.
+  const close = () => {
+    setAsking(false);
+    setTyped("");
+    setTried(false);
+  };
   const commit = () => {
     if (!valid) return setTried(true);
     if (unchanged) return;
     onChange(asHorizon(months));
-    setAsking(false);
-    setTyped("");
-    setTried(false);
+    close();
   };
 
   return (
@@ -92,8 +96,8 @@ export function HorizonPicker({ horizon, onChange, now = new Date(), locale }: H
       </div>
 
       {asking && (
-        <Modal {...FORM_MODAL} isOpen toggle={() => setAsking(false)} centered size="sm">
-          <ModalHeader toggle={() => setAsking(false)}>
+        <Modal {...FORM_MODAL} isOpen toggle={close} centered size="sm">
+          <ModalHeader toggle={close}>
             {t("planner.horizonCustom")}
           </ModalHeader>
           <ModalBody className="pt-2" onKeyDown={(e) => e.key === "Enter" && commit()}>
@@ -106,7 +110,7 @@ export function HorizonPicker({ horizon, onChange, now = new Date(), locale }: H
                   intent={current === option ? "confirm" : "secondary"}
                   onClick={() => {
                     onChange(option);
-                    setAsking(false);
+                    close();
                   }}
                 >
                   {label(option)}
@@ -133,7 +137,7 @@ export function HorizonPicker({ horizon, onChange, now = new Date(), locale }: H
           </ModalBody>
           <ModalFooter>
             <UnchangedHint show={unchanged} className="me-auto" />
-            <ActionButton intent="cancel" onClick={() => setAsking(false)}>
+            <ActionButton intent="cancel" onClick={close}>
               {t("common.cancel")}
             </ActionButton>
             <ActionButton intent="save" onClick={commit} disabled={unchanged}>

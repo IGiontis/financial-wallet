@@ -26,6 +26,7 @@ const state = vi.hoisted(() => ({
   bills: [] as unknown[],
   incomes: [] as unknown[],
   lines: [] as unknown[],
+  goals: { data: [] as unknown[], missing: false, isError: false },
   update: vi.fn(async (...args: unknown[]) => void args),
   create: vi.fn(async (...args: unknown[]) => ({ args })),
   remove: vi.fn(),
@@ -40,6 +41,7 @@ vi.mock("../transactions/hooks/useTransactions", () => ({
   useDeleteCategoryGroup: () => ({ isPending: false, mutate: state.remove, mutateAsync: async (...args: unknown[]) => (state.remove(...(args as [never])), undefined) }),
 }));
 vi.mock("../bills/useBills", () => ({ useBills: () => ({ data: state.bills, isSuccess: true }) }));
+vi.mock("../budget/useInvestments", () => ({ useInvestmentGoals: () => state.goals }));
 vi.mock("../incomes/useIncomes", () => ({ useIncomeList: () => ({ incomes: state.incomes, isLoading: false }) }));
 vi.mock("../../shared/hooks/useWorkspaceSetting", () => ({ useWorkspaceSetting: () => [state.lines, vi.fn()] }));
 vi.mock("../../shared/hooks/useOfflineGuard", () => ({ useOfflineGuard: () => ({ locked: false, reason: undefined }) }));
@@ -62,6 +64,7 @@ beforeEach(() => {
   state.bills = [];
   state.incomes = [];
   state.lines = [];
+  state.goals = { data: [], missing: false, isError: false };
   state.update.mockClear();
   state.create.mockClear();
   state.remove.mockClear();
@@ -145,6 +148,7 @@ describe("CategoryManager — deleting", () => {
     state.bills = [{ categoryId: "bet-x" }];
     state.incomes = [{ categoryId: "bet-i" }];
     state.lines = [{ id: "l1", label: "Fun", amount: 50, kind: "expense", categoryIds: ["bet-x", "bet-i"] }];
+    state.goals.data = [{ id: "g1", categoryId: "bet-x" }, { id: "g2", categoryId: "bet-x" }, { id: "g3", categoryId: "aside" }, { id: "g4" }];
     const user = userEvent.setup();
     render(<CategoryManager />);
     await fromMenu(user, "Delete");
@@ -154,9 +158,34 @@ describe("CategoryManager — deleting", () => {
     expect(blocked).toHaveTextContent("1 bill");
     expect(blocked).toHaveTextContent("1 income");
     expect(blocked).toHaveTextContent("1 Planner line");
+    expect(blocked).toHaveTextContent("2 goals");
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).queryByRole("button", { name: "Delete" })).toBeNull();
     expect(state.remove).not.toHaveBeenCalled();
+  });
+
+  // R84: what a goal is for keeps its category; the goals' own two answers that are no category do not.
+  it("a goal alone keeps it; one put aside or never asked does not", async () => {
+    state.goals.data = [{ id: "g1", categoryId: "bet-x" }, { id: "g2", categoryId: "aside" }, { id: "g3" }];
+    const user = userEvent.setup();
+    render(<CategoryManager />);
+    await fromMenu(user, "Delete");
+    expect(screen.getByTestId("category-in-use")).toHaveTextContent("1 goal");
+    expect(within(screen.getByRole("dialog")).queryByRole("button", { name: "Delete" })).toBeNull();
+  });
+
+  it.each([
+    ["have not come", { missing: true, isError: false }],
+    ["did not load", { missing: false, isError: true }],
+  ])("while the goals %s it cannot be deleted: nothing says yet that it is free", async (_, load) => {
+    state.goals = { data: [], ...load };
+    const user = userEvent.setup();
+    render(<CategoryManager />);
+    await fromMenu(user, "Delete");
+    const del = within(screen.getByRole("dialog")).queryByRole("button", { name: "Delete" });
+    if (del) await user.click(del);
+    expect(state.remove).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("category-in-use")).toBeNull();
   });
 
   it("deletes an unused category after the confirm, both halves together", async () => {
@@ -236,6 +265,7 @@ describe("CategoryManager — the categories tab", () => {
     state.categories = [own("kafes", "Kafes", "expense"), builtIn("coffee", "Coffee", "expense")];
     state.transactions = [{ id: "t1", categoryId: "kafes" }, { id: "t2", categoryId: "kafes" }, { id: "t3", categoryId: "coffee" }];
     state.bills = [{ id: "b1", categoryId: "kafes" }];
+    state.goals.data = [{ id: "g1", categoryId: "kafes" }, { id: "g2", categoryId: "coffee" }];
     const user = userEvent.setup();
     render(<CategoryManager />);
     const box = screen.getByTestId("similar-pairs");
@@ -247,14 +277,16 @@ describe("CategoryManager — the categories tab", () => {
     expect(review).toHaveTextContent("Kafes");
     expect(review).toHaveTextContent("2 transactions");
     expect(review).toHaveTextContent("1 bill");
+    expect(review).toHaveTextContent("1 goal");
     await user.click(within(dialog).getByRole("button", { name: "Merge" }));
     expect(state.merge).toHaveBeenCalledTimes(1);
-    const plan = state.merge.mock.calls[0][0] as { transactions: { id: string; to: string }[]; bills: unknown[]; deleteIds: string[] };
+    const plan = state.merge.mock.calls[0][0] as { transactions: { id: string; to: string }[]; bills: unknown[]; goals: unknown[]; deleteIds: string[] };
     expect(plan.transactions).toEqual([
       { id: "t1", to: "coffee" },
       { id: "t2", to: "coffee" },
     ]);
     expect(plan.bills).toEqual([{ id: "b1", to: "coffee" }]);
+    expect(plan.goals).toEqual([{ id: "g1", to: "coffee" }]);
     expect(plan.deleteIds).toEqual(["kafes"]);
   });
 

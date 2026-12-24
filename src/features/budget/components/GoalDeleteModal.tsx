@@ -11,6 +11,7 @@ import AccountPicker from "../../accounts/AccountPicker";
 import { useMoneyAccounts } from "../../accounts/useMoneyAccounts";
 import { accountMissing, chosenAccount, expectedByAccount, goalHeldTotal, mainAccount } from "../../accounts/accountsUtils";
 import CategoryPicker from "../../categories/CategoryPicker";
+import { goalSpendCategoryId } from "../goalCategory";
 import { frequentCategoryIds } from "../../categories/frequentCategories";
 import { useCategories } from "../../transactions/hooks/useTransactions";
 import { closingRecords, goalHolding, ownSaved, undoByAccount, type ClosingRecord } from "../goalHolding";
@@ -113,8 +114,7 @@ export function GoalDeleteModal({ goal, isDeleting, onConfirm, onClose }: { goal
   const [picked, setPicked] = useState("");
   const [changingCategory, setChangingCategory] = useState(false);
   const [tried, setTried] = useState(false);
-  const otherExpense = categories.find((c) => c.type === "expense" && c.name === "Other Expense")?.id ?? "";
-  const category = picked || otherExpense;
+  const category = picked || goalSpendCategoryId(goal, categories);
   const categoryName = category ? categoryLabel(categories.find((c) => c.id === category)?.name, t) : "—";
   // A card is asked for only where money leaves one now: what sat in your bank.
   const ready = loansChosen && (ending === "dropped" || (ending === "spent" && (!inBanks || !accountMissing(accounts, account)) && !!category));

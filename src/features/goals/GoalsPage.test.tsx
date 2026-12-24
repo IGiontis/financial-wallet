@@ -10,7 +10,7 @@ import type { InvestmentContribution, InvestmentGoal, Transaction } from "../../
 
 // From a transaction's details to the goal it is tied to: «Στόχοι» opens on that goal's moves (R80).
 
-const api = vi.hoisted(() => ({ getInvestmentGoals: vi.fn(), getAllContributions: vi.fn(), getDebts: vi.fn(async () => []), getDebtPayments: vi.fn(async () => []), getTransactions: vi.fn(async () => []) }));
+const api = vi.hoisted(() => ({ getInvestmentGoals: vi.fn(), getAllContributions: vi.fn(), getDebts: vi.fn(async () => []), getDebtPayments: vi.fn(async () => []), getTransactions: vi.fn(async () => []), getCategories: vi.fn(), updateInvestmentGoal: vi.fn() }));
 vi.mock("../../firebase/firestore", () => api);
 vi.mock("../../shared/hooks/useAuth", () => ({ useAuth: () => ({ currentUser: { uid: "u1" } }) }));
 vi.mock("../../shared/hooks/useCurrencyConverter", () => ({
@@ -29,6 +29,8 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   localStorage.clear();
+  api.getCategories.mockResolvedValue([{ id: "travel", name: "Travel", type: "expense", icon: "✈️" }]);
+  api.updateInvestmentGoal.mockReset().mockResolvedValue(undefined);
   api.getInvestmentGoals.mockResolvedValue([goal("g1", "Trip"), goal("g2", "Laptop")]);
   api.getAllContributions.mockResolvedValue([deposit("g1", 50, "for the trip"), deposit("g2", 400, "for the laptop")]);
 });
@@ -83,5 +85,45 @@ describe("the goal a transaction asked for", () => {
     open({ pathname: "/goals", state: { goal: "gone" } });
     expect((await screen.findAllByText("Trip")).length).toBeGreaterThan(0);
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+// R84: the list is grouped by what each goal is for, and an older goal is asked there.
+describe("the goals by what they are for", () => {
+  const stacks = () => screen.getAllByRole("button", { expanded: true }).map((b) => b.textContent);
+
+  it("is how the list opens: the category, «just put aside», then those never asked", async () => {
+    api.getInvestmentGoals.mockResolvedValue([goal("g1", "Trip"), { ...goal("g2", "Laptop"), categoryId: "aside" }, { ...goal("g3", "Sifnos"), categoryId: "travel" }]);
+    open("/goals?tab=list");
+    await screen.findByText("Travel");
+    expect(stacks()).toEqual([expect.stringMatching(/^✈️Travel1/), expect.stringMatching(/^🛟Just put aside1/), expect.stringMatching(/^No category1/)]);
+    // Only the one never asked has the question.
+    expect(screen.getAllByRole("button", { name: /^What is it for\?/ })).toHaveLength(1);
+  });
+
+  it("answered from its line, the goal goes under its category at once, and only the answer is written", async () => {
+    let written!: () => void;
+    api.updateInvestmentGoal.mockImplementation(() => new Promise<void>((resolve) => (written = resolve)));
+    open("/goals?tab=list");
+    const [ask] = await screen.findAllByRole("button", { name: /^What is it for\?/ });
+    const name = within(ask.closest("section")!).getAllByRole("button", { name: /: details/ })[0].getAttribute("aria-label")!;
+    await userEvent.click(ask);
+    const dialog = screen.getByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("option", { name: /Travel/ }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+
+    // The server has not answered yet.
+    const travel = await screen.findByRole("button", { name: /^✈️\s*Travel\s*1/ });
+    expect(within(travel.closest("section")!).getByRole("button", { name })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /^What is it for\?/ })).toHaveLength(1);
+    expect(api.updateInvestmentGoal).toHaveBeenCalledExactlyOnceWith(name.startsWith("Trip") ? "g1" : "g2", { categoryId: "travel" });
+    await act(async () => written());
+  });
+
+  it("a grouping he picked before is kept", async () => {
+    localStorage.setItem("goals:groupBy", JSON.stringify("progress"));
+    open("/goals?tab=list");
+    expect(await screen.findByRole("button", { name: /^1–24%/ })).toBeInTheDocument();
+    expect(screen.queryByText("No category")).toBeNull();
   });
 });

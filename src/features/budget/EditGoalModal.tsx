@@ -15,6 +15,8 @@ import { FORM_MODAL } from "../../shared/components/formModal";
 import { DialogFooter } from "../../shared/components/DialogFooter";
 import { DeleteButton } from "../../shared/components/DeleteButton";
 import { WizardSteps } from "../transactions/components/WizardSteps";
+import { GoalWhyStep } from "./components/GoalWhyStep";
+import { useGoalWhy } from "./components/useGoalWhy";
 import { GoalLookStep, GoalReview, GoalTargetStep } from "./components/GoalWizard";
 import { GOAL_STEP_FIELDS, GOAL_STEP_LABEL, goalReviewRows, type GoalStep } from "./components/goalWizardSteps";
 import { iconProblem } from "../../shared/utils/iconText";
@@ -29,6 +31,8 @@ import { useFormChanged } from "../../shared/hooks/useFormChanged";
 import { UnchangedHint } from "../../shared/components/UnchangedHint";
 
 interface EditGoalFormValues {
+  /** What it is for — see `goalCategory`. "" on an older goal, which may stay so. */
+  categoryId: string;
   name: string;
   icon: string;
   color: string;
@@ -88,22 +92,24 @@ interface EditGoalModalProps {
 
 /**
  * Correcting a goal or an investment, as the same wizard a new one is written
- * in: «Τι» → «Στόχος» (a targeted one) → «Εμφάνιση» → «Έλεγχος». Every step is
+ * in: «Για τι» (a goal) → «Όνομα» → «Ποσό» (a targeted one) → «Όψη» → «Έλεγχος». Every step is
  * already answered, so the rail jumps anywhere at once. The kind is fixed once
  * saved. What is written is the same update the one-page form wrote.
  */
 export default function EditGoalModal({ goal, isOpen, onClose, onSubmit, onDelete }: EditGoalModalProps) {
   const { t } = useTranslation();
-  const [step, setStep] = useState<GoalStep>("what");
   const { format: formatCurrency } = useCurrencyConverter();
 
   const isTargeted = goal.goalType === "targeted";
   // Determined once from the saved goal — never changes during editing
   const isGoalsPageGoal = goal.targetPeriod === "custom";
+  const firstStep: GoalStep = isGoalsPageGoal ? "why" : "what";
+  const [step, setStep] = useState<GoalStep>(firstStep);
 
   const formik = useFormik<EditGoalFormValues>({
     enableReinitialize: true,
     initialValues: {
+      categoryId: goal.categoryId ?? "",
       name: goal.name,
       icon: goal.icon ?? "",
       color: goal.color ?? "#3B82F6",
@@ -123,6 +129,7 @@ export default function EditGoalModal({ goal, isOpen, onClose, onSubmit, onDelet
       try {
         const data: UpdateInvestmentGoalDTO = {
           name: values.name,
+          categoryId: values.categoryId || undefined,
           // Cleared: `null`, so the stored value is taken off rather than kept (`forUpdate`).
           icon: values.icon.trim() ? values.icon : null,
           color: values.color || null,
@@ -141,7 +148,7 @@ export default function EditGoalModal({ goal, isOpen, onClose, onSubmit, onDelet
         toast.success(t("goals.updatedSuccess", { name: values.name }));
         celebrateSave({ kind: "edit", collection: "investmentGoals", id: goal.id });
         resetForm();
-        setStep("what");
+        setStep(firstStep);
         onClose();
       } catch (err) {
         toast.error(t("goals.updateFailed"));
@@ -155,7 +162,7 @@ export default function EditGoalModal({ goal, isOpen, onClose, onSubmit, onDelet
 
   const handleClose = () => {
     formik.resetForm();
-    setStep("what");
+    setStep(firstStep);
     onClose();
   };
 
@@ -171,7 +178,7 @@ export default function EditGoalModal({ goal, isOpen, onClose, onSubmit, onDelet
     .map((g) => g.name);
   const nameMatch = matchNameIn(formik.values.name, otherNames);
 
-  const steps: GoalStep[] = isTargeted ? ["what", "target", "look", "review"] : ["what", "look", "review"];
+  const steps: GoalStep[] = [...(isGoalsPageGoal ? (["why"] as const) : []), "what", ...(isTargeted ? (["target"] as const) : []), "look", "review"];
   const index = Math.max(steps.indexOf(step), 0);
   // Any step can be reached, but not past one that is no longer valid.
   const goTo = async (target: GoalStep) => {
@@ -196,8 +203,10 @@ export default function EditGoalModal({ goal, isOpen, onClose, onSubmit, onDelet
   };
 
   const kindLabel = isTargeted ? t("goals.kindTargeted") : t("goals.kindOpenEndedGoal");
+  const why = useGoalWhy(formik.values.categoryId);
   const rows = goalReviewRows({
     values: formik.values,
+    why: isGoalsPageGoal ? (why ?? "—") : undefined,
     kindLabel,
     isTargeted,
     withDeadline: isGoalsPageGoal,
@@ -226,6 +235,8 @@ export default function EditGoalModal({ goal, isOpen, onClose, onSubmit, onDelet
             {t(`goals.wizard.title_${step}`)}
           </div>
 
+          {step === "why" && <GoalWhyStep value={formik.values.categoryId} onChange={(id) => void formik.setFieldValue("categoryId", id)} />}
+
           {step === "what" && (
             <FormGroup className="mb-0">
               <Label for="goal-name" className="small fw-medium">
@@ -253,7 +264,7 @@ export default function EditGoalModal({ goal, isOpen, onClose, onSubmit, onDelet
         <DialogFooter
           remove={onDelete ? <DeleteButton opensConfirm iconOnly label={t("common.delete")} onClick={onDelete} disabled={formik.isSubmitting} /> : undefined}
           back={
-            step === "what" ? (
+            step === firstStep ? (
               <ActionButton type="button" intent="cancel" onClick={handleClose}>
                 {t("common.cancel")}
               </ActionButton>

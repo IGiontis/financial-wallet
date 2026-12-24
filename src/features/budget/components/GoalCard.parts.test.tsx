@@ -14,6 +14,7 @@ import { PLAY_MS, pourSize } from "./tankPlay";
 vi.mock("../../debts/useDebts", () => ({ useDebts: () => ({ data: [] }) }));
 vi.mock("../../../shared/hooks/useOfflineGuard", () => ({ useOfflineGuard: () => ({ locked: false, reason: "" }) }));
 vi.mock("../../../shared/hooks/useCurrencyConverter", () => ({ useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}` }) }));
+vi.mock("../../transactions/hooks/useTransactions", () => ({ useCategories: () => ({ data: [{ id: "travel", name: "Travel", type: "expense", icon: "✈️" }] }) }));
 vi.mock("../useInvestments", () => ({ useContributions: () => ({ data: [], isLoading: false }) }));
 
 const SKI = {

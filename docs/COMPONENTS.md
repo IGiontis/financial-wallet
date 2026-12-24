@@ -197,11 +197,13 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   (rule 22): `useSpendCheck(accountId, amountInBase, { day, replaces })` → `blocked` for Next/Save, `<SpendNote check onLeave>` for the words (`onLeave` closes the dialog).
 - `src/features/accounts/SpendRefusal.tsx` — the red box of a refused amount: its words (children), «Πήγαινε στην κάρτα ›» and the question before
   it leaves (`SpendNote` draws it; the goal wizard passes its own `way`). Opens `/accounts` with the update on that account (`useArrivedId`).
+- `src/features/accounts/BankCard.tsx` — one account drawn: a bank card, or a leather wallet for cash (`kind`); `compact` for a row of
+  several. `CashIcon.tsx` = the small wallet beside cash's name in a list or a choice; never an emoji. Colours: `--wallet-*`.
 - `src/features/accounts/ReviewCard.tsx` — the chosen card on the review step, optional before → after `delta`.
   On the transaction wizards it goes in `TransactionReviewBody`'s `lead` slot (under the subtitle, before the
   amount): the review lists the card before the amount, as the steps ask them (WHERE before HOW MUCH).
 - `src/features/categories/CategoryPicker.tsx` — the category step grid (`value`, `type`, `onChange`,
-  `manage: "create" | "link"`, `frequent`). `frequent` = ids from `frequentCategoryIds`
+  `manage: "create" | "link" | "tile"`, `frequent`; `topTitle` = another heading over those, `other` = an answer that is no category). `frequent` = ids from `frequentCategoryIds`
   (`frequentCategories.ts`: hand-written records of the last 3 months, used ≥ 2 times, 6 at most): «Συχνές» first,
   a line «Όλες · Α–Ω», the rest — none twice; searching shows one list, those first (R46). Every caller passes it.
 - `src/features/categories/CategoryMultiPicker.tsx` — the same cards, several at once (`selected`, `onToggle`,

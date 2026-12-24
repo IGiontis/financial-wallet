@@ -11,7 +11,8 @@ import { transactionKeys } from "../transactions/hooks/useTransactions";
 import { billKeys } from "../bills/billCache";
 import { INCOMES_KEY } from "../incomes/incomesUtils";
 import { PLANNER_KEYS } from "../plannerPage/plannerInputs";
-import type { Bill, Category, Transaction, User } from "../../shared/types/IndexTypes";
+import { investmentKeys } from "../budget/useInvestments";
+import type { Bill, Category, InvestmentGoal, Transaction, User } from "../../shared/types/IndexTypes";
 import type { CategoryMergePlan } from "./categoryMerge";
 
 /**
@@ -42,7 +43,7 @@ export function useRenamePayee() {
 /**
  * One category merged into another. The incomes and Planner lines on the user
  * document move first, through their own settings (which keep the device copy
- * in step); then the transactions and bills, and the dropped categories last.
+ * in step); then the transactions, bills and goals, and the dropped categories last.
  */
 export function useMergeCategories() {
   const { currentUser } = useAuth();
@@ -66,6 +67,8 @@ export function useMergeCategories() {
       const billTo = new Map(plan.bills.map((m) => [m.id, m.to]));
       confirmList<Transaction>(queryClient, transactionKeys.all(userId), (rows) => rows.map((row) => (txTo.has(row.id) ? { ...row, categoryId: txTo.get(row.id)!, updatedAt: now } : row)));
       confirmList<Bill>(queryClient, billKeys.all(userId), (rows) => rows.map((row) => (billTo.has(row.id) ? { ...row, categoryId: billTo.get(row.id)!, updatedAt: now } : row)));
+      const goalTo = new Map(plan.goals.map((m) => [m.id, m.to]));
+      confirmList<InvestmentGoal>(queryClient, investmentKeys.goals(userId), (rows) => rows.map((row) => (goalTo.has(row.id) ? { ...row, categoryId: goalTo.get(row.id)!, updatedAt: now } : row)));
       confirmList<Category>(queryClient, transactionKeys.categories(userId), removeWhere((c) => plan.deleteIds.includes(c.id)));
     },
   });

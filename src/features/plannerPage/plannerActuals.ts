@@ -116,21 +116,28 @@ export interface Actuals {
 const keyPrefix = (source: OccurrenceSource, refId: string) => `${source}:${refId}:`;
 export const occurrenceKey = (source: OccurrenceSource, refId: string, date: Date) => `${keyPrefix(source, refId)}${toISODay(date)}`;
 
+/** The own days of the times something is said about, for one income, extra income or loan. */
+export function saidDays(overrides: Actuals["overrides"], source: OccurrenceSource, refId: string): Date[] {
+  const prefix = keyPrefix(source, refId);
+  return Object.keys(overrides).flatMap((key) => {
+    const day = key.startsWith(prefix) ? parseISODay(key.slice(prefix.length)) : undefined;
+    return day ? [day] : [];
+  });
+}
+
 /**
  * The times said to come on a day between `from` and `to` whose own day is
  * outside it, by their own day, earliest first. A window read by the day each
  * was first due misses them.
  */
 export function movedInto(overrides: Actuals["overrides"], source: OccurrenceSource, refId: string, from: Date, to: Date): Date[] {
-  const prefix = keyPrefix(source, refId);
   const within = (day: Date) => day >= from && day <= to;
-  const days: Date[] = [];
-  for (const [key, said] of Object.entries(overrides)) {
-    if (!key.startsWith(prefix) || !said?.date || said.state === "received" || said.state === "skipped") continue;
-    const due = parseISODay(key.slice(prefix.length));
+  const days = saidDays(overrides, source, refId).filter((due) => {
+    const said = overrides[occurrenceKey(source, refId, due)];
+    if (!said?.date || said.state === "received" || said.state === "skipped") return false;
     const moved = parseISODay(said.date);
-    if (due && moved && !within(due) && within(moved)) days.push(due);
-  }
+    return !!moved && !within(due) && within(moved);
+  });
   return days.sort((a, b) => a.getTime() - b.getTime());
 }
 

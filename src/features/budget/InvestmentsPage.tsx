@@ -37,7 +37,7 @@ import { usePendingRecords } from "../../shared/hooks/usePendingRecords";
 // ─── Scope ────────────────────────────────────────────────────────────────────
 
 /** Nothing on this screen has a deadline, so that dimension is not offered. */
-const INVESTMENT_GROUPINGS: GoalGroupBy[] = ["kind", "progress", "status", "category"];
+const INVESTMENT_GROUPINGS: GoalGroupBy[] = ["kind", "progress", "status", "icon"];
 
 const belongsHere = (g: InvestmentGoalWithStats) => isRecurringGoal(g) || isTrackingGoal(g);
 
@@ -45,7 +45,8 @@ const belongsHere = (g: InvestmentGoalWithStats) => isRecurringGoal(g) || isTrac
 
 export default function InvestmentsPage() {
   const { t } = useTranslation();
-  const [groupBy, setGroupBy] = useLocalStorage<GoalGroupBy>("investments:groupBy", "kind");
+  const [storedGroupBy, setGroupBy] = useLocalStorage<GoalGroupBy>("investments:groupBy", "kind");
+  const groupBy = INVESTMENT_GROUPINGS.includes(storedGroupBy) ? storedGroupBy : "kind";
   const [historyGoal, setHistoryGoal] = useState<InvestmentGoalWithStats | null>(null);
   // From a transaction's details: the goal it is tied to opens on its moves.
   const [arrivedGoal, arrivedDone] = useArrivedId("goal");

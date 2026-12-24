@@ -16,6 +16,7 @@ import { newCategoryIds, useCategories, useCreateCategoryScope, useUpdateCategor
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
 import { answerOrLetGo } from "../../shared/utils/pendingRecords";
 import { matchesQuery } from "../../shared/utils/search";
+import { useInvestmentGoals } from "../budget/useInvestments";
 import { useBills } from "../bills/useBills";
 import { useIncomeList } from "../incomes/useIncomes";
 import { INCOMES_KEY } from "../incomes/incomesUtils";
@@ -45,7 +46,7 @@ const COLUMNS: { scope: CategoryScope; label: string }[] = [
 ];
 
 /** The kinds of record the delete dialog names, in the order it names them. */
-const USAGE_KINDS: (keyof CategoryUsage)[] = ["transactions", "bills", "incomes", "plannerLines"];
+const USAGE_KINDS: (keyof CategoryUsage)[] = ["transactions", "bills", "incomes", "plannerLines", "goals"];
 
 /** Rows drawn at a time; the next ones arrive as the end comes into view. */
 const PAGE = 40;
@@ -60,12 +61,13 @@ const PAGE = 40;
 function useUsageSources() {
   const transactions = useTransactions();
   const bills = useBills();
+  const goals = useInvestmentGoals();
   const { incomes, isLoading: incomesLoading } = useIncomeList();
   const [storedLines] = useWorkspaceSetting<BudgetLine[]>(PLANNER_KEYS.lines, []);
   const [storedIncomes] = useWorkspaceSetting<unknown[]>(INCOMES_KEY, []);
   const plannerLines = useMemo(() => cleanLines(storedLines), [storedLines]);
-  const ready = transactions.isSuccess && bills.isSuccess && !incomesLoading;
-  const sources = useMemo(() => ({ transactions: transactions.data ?? [], bills: bills.data ?? [], incomes, plannerLines }), [transactions.data, bills.data, incomes, plannerLines]);
+  const ready = transactions.isSuccess && bills.isSuccess && !goals.missing && !goals.isError && !incomesLoading;
+  const sources = useMemo(() => ({ transactions: transactions.data ?? [], bills: bills.data ?? [], goals: goals.data, incomes, plannerLines }), [transactions.data, bills.data, goals.data, incomes, plannerLines]);
   const stored = useMemo(
     () => ({ ...sources, incomes: Array.isArray(storedIncomes) ? storedIncomes : [], plannerLines: Array.isArray(storedLines) ? (storedLines as unknown[]) : [] }),
     [sources, storedIncomes, storedLines],

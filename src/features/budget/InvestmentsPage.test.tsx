@@ -18,6 +18,7 @@ vi.mock("../../firebase/firestore", () => ({
   getDebts: async () => [],
   getDebtPayments: async () => [],
   getTransactions: async () => [],
+  getCategories: async () => [{ id: "travel", name: "Travel", type: "expense", icon: "✈️" }],
 }));
 vi.mock("../../shared/hooks/useAuth", () => ({ useAuth: () => ({ currentUser: { uid: "u1" } }) }));
 vi.mock("../../shared/hooks/useCurrencyConverter", () => ({
@@ -43,7 +44,7 @@ beforeEach(() => {
 });
 
 /** The deposit's details, with the goals already on the device, and the page its link opens. */
-function open(goalId: string, entry: { pathname: string; state?: unknown } = { pathname: "/transactions" }) {
+function open(goalId: string, entry: { pathname: string; search?: string; state?: unknown } = { pathname: "/transactions" }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   client.setQueryData(investmentKeys.goals("u1"), GOALS.list);
   render(
@@ -74,5 +75,32 @@ describe("the investment a deposit asked for", () => {
     open("i1", { pathname: "/investments", state: { goal: "gone" } });
     expect((await screen.findAllByText("Every month")).length).toBeGreaterThan(0);
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+// R84: «category» is the goals' own grouping; an investment has none.
+describe("how the investments' list is grouped", () => {
+  const list = { pathname: "/investments", search: "?tab=list" };
+
+  it.each([
+    ["nothing kept", undefined],
+    ["«category», kept from before", "category"],
+    ["a grouping that is not offered here", "deadline"],
+  ])("%s: by kind", async (_, kept) => {
+    if (kept) localStorage.setItem("investments:groupBy", JSON.stringify(kept));
+    open("i1", list);
+    expect(await screen.findByRole("button", { name: /^Group by.*Kind/ })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /^Recurring · Monthly\s*1/ })).toBeInTheDocument();
+    expect(screen.queryByText("No category")).toBeNull();
+    expect(screen.queryByRole("button", { name: /What is it for/ })).toBeNull();
+  });
+
+  it("by icon it offers the icon, and asks nothing of the ones without", async () => {
+    localStorage.setItem("investments:groupBy", JSON.stringify("icon"));
+    GOALS.list = [{ ...fund, icon: "📈" }, monthly];
+    open("i1", list);
+    expect(await screen.findByRole("button", { name: /^No icon\s*1/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^📈\s*1/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /What is it for/ })).toBeNull();
   });
 });

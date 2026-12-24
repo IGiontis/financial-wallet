@@ -12,8 +12,17 @@ import { markedLabels } from "../../test/requiredMarks";
 // a Greeklish or one-typo twin is only pointed out.
 
 vi.mock("../../shared/hooks/useCurrencyConverter", () => ({ useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}`, baseCurrency: "EUR" }) }));
+vi.mock("../transactions/hooks/useTransactions", () => ({
+  useCategories: () => ({ data: [{ id: "travel", name: "Travel", type: "expense", icon: "✈️" }] }),
+  useCreateCategoryScope: () => ({ mutateAsync: vi.fn() }),
+}));
 
 const next = () => userEvent.click(screen.getByRole("button", { name: /^Next/ }));
+/** A goal is asked first what it is for: «Travel», and on to its name. */
+const answerWhy = async () => {
+  await userEvent.click(screen.getByRole("option", { name: /Travel/ }));
+  await next();
+};
 const current = () => document.querySelector("[aria-current=step]")?.textContent ?? "";
 const nameField = () => document.querySelector<HTMLInputElement>('input[name="name"]')!;
 
@@ -35,19 +44,21 @@ beforeAll(async () => {
 describe("a goal's name", () => {
   it("is refused when another goal has it — after Next, not while typing", async () => {
     open("targeted");
+    await answerWhy();
     await userEvent.type(nameField(), "ταξιδι στη  ΣΙΦΝΟ");
     expect(screen.queryByTestId("name-exists")).toBeNull();
     await next();
-    expect(current()).toMatch(/^1/);
+    expect(current()).toMatch(/^2/);
     expect(screen.getByTestId("name-exists")).toHaveTextContent("Already exists: Ταξίδι στη Σίφνο");
   });
 
   it("a Greeklish twin is only suggested: Next goes on", async () => {
     open("targeted");
+    await answerWhy();
     await userEvent.type(nameField(), "Taxidi sti Sifno");
     expect(screen.getByTestId("name-similar")).toHaveTextContent("Did you mean “Ταξίδι στη Σίφνο”?");
     await next();
-    expect(current()).toMatch(/^2/);
+    expect(current()).toMatch(/^3/);
   });
 });
 
@@ -65,6 +76,7 @@ describe("the goal wizard's required fields", () => {
   it("a goal: its name, then its target and deadline — or its parts' «what for» and «to»", async () => {
     open("targeted");
     const dialog = screen.getByRole("dialog");
+    await answerWhy();
     expect(markedLabels(dialog)).toEqual(["Goal name"]);
     expect(nameField()).toHaveAttribute("aria-required", "true");
     await userEvent.type(nameField(), "Ski");

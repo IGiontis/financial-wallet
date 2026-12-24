@@ -125,6 +125,7 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 
 ### `budget` — goals AND investments logic (despite the name)
 - Page `InvestmentsPage.tsx`; shared screen `components/GoalsWorkbench.tsx` (tabs: shared `PageTabs`, `useGoalTab.ts`), `GoalsOverview`, `GoalCard`/`InvestmentsShared`, `GoalStacks`, `GoalWizard`, `GoalDeleteModal`.
+- What a goal is for (R84): `goalCategory.ts` (the category, where its spending is filed, the usual ones), `components/GoalWhyStep` (the question), `GoalWhyModal` (it alone, for an older goal), `useGoalWhy.ts` (the answer in words).
 - Forms `AddNewGoalModal.tsx`, `EditGoalModal.tsx`, `ContributionWizard.tsx`; parts `goalParts.ts`, `components/GoalPartsEditor.tsx`.
 - Money a goal spent `goalSpending.ts` (the withdrawal and its expense), `goalHolding.ts` (closing a goal).
 - Hooks `useInvestments.ts`, `useCoveredLink.ts`, `useCoveredFunding.ts` (goal paid by a friend → debt).

@@ -591,9 +591,10 @@ export function createIncomeResolver(incomes: Income[], ctx: IncomeContext) {
     return found;
   };
 
-  /** Early or late, against the day it was due — not a day moved for this time. */
-  const timing = (arrived: Date, due: Date) => {
-    const early = differenceInCalendarDays(due, arrived);
+  /** Early or late, against the day it was due — not a day moved for this time. With no day of its own, neither. */
+  const timing = (arrived: Date, occurrence: IncomeOccurrence) => {
+    if (occurrence.undated) return {};
+    const early = differenceInCalendarDays(occurrence.date, arrived);
     return { earlyDays: early >= EARLY_LABEL_DAYS ? early : undefined, lateDays: early < 0 ? -early : undefined };
   };
 
@@ -617,14 +618,14 @@ export function createIncomeResolver(incomes: Income[], ctx: IncomeContext) {
     if (records.length > 0) {
       const date = records.map((tx) => startOfDay(firestoreToDate(tx.date))).reduce((a, b) => (b < a ? b : a));
       const amount = round2(records.reduce((sum, tx) => sum + Math.abs(tx.amount), 0));
-      return { ...base, state: "arrived", arrival: { date, amount, transactionIds: records.map((tx) => tx.id), manual: false }, ...timing(date, occurrence.date) };
+      return { ...base, state: "arrived", arrival: { date, amount, transactionIds: records.map((tx) => tx.id), manual: false }, ...timing(date, occurrence) };
     }
 
     // 2. What was said about this time.
     if (override?.state === "skipped") return { ...base, state: "skipped" };
     if (override?.state === "received") {
       const date = parseISODay(override.date ?? "") ?? occurrence.date;
-      return { ...base, state: "arrived", arrival: { date, amount: expected, transactionIds: [], manual: true }, ...timing(date, occurrence.date) };
+      return { ...base, state: "arrived", arrival: { date, amount: expected, transactionIds: [], manual: true }, ...timing(date, occurrence) };
     }
 
     // Undated: expected somewhere in its month and never late — there is no

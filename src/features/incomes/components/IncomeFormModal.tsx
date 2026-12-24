@@ -13,6 +13,7 @@ import { incomeIcon, incomeOccurrences, incomeYear, kindForCategory, suggestInco
 import CategoryPicker from "../../categories/CategoryPicker";
 import { draftToIncome, validateAll, validateDraft, type DraftErrors, type DraftStep, type IncomeDraft } from "../incomeForm";
 import { scheduleText, weekdayName, type IncomeFormats } from "../incomeText";
+import { CashIcon } from "../../accounts/CashIcon";
 import segmented from "../../../shared/css/Segmented.module.css";
 import { WizardSteps } from "../../transactions/components/WizardSteps";
 import { FORM_MODAL, moneyToneHead } from "../../../shared/components/formModal";
@@ -296,15 +297,16 @@ export default function IncomeFormModal({ draft: initial, isEdit, startStep, cat
                 <FormGroup>
                   <Label className="small fw-medium d-block">{t("incomes.form.where")}</Label>
                   <div className={segmented.group} role="radiogroup" aria-label={t("incomes.form.where")}>
-                    {[...accounts.map((a) => ({ id: a.id, name: `${a.kind === "cash" ? "💵 " : ""}${a.name}` })), { id: "", name: t("incomes.form.noAccount") }].map((option) => (
+                    {[...accounts, { id: "", name: t("incomes.form.noAccount"), kind: undefined }].map((option) => (
                       <button
                         key={option.id || "none"}
                         type="button"
                         role="radio"
                         aria-checked={draft.accountId === option.id}
-                        className={`${segmented.item} ${draft.accountId === option.id ? segmented.active : ""}`}
+                        className={`${segmented.item} d-inline-flex align-items-center gap-1 ${draft.accountId === option.id ? segmented.active : ""}`}
                         onClick={() => set("accountId", option.id)}
                       >
+                        {option.kind === "cash" && <CashIcon />}
                         {option.name}
                       </button>
                     ))}

@@ -25,6 +25,8 @@ import type { GoalGroupBy } from "../budget/components/goalGrouping";
 import ContributionWizard from "../budget/ContributionWizard";
 import { GoalsOverview, type OverviewTile } from "../budget/components/GoalsOverview";
 import { goalsSummary, monthlyMoves, nearestToDone, type GoalStatusOption } from "../budget/components/goalOverview";
+import { GoalWhyModal } from "../budget/components/GoalWhyModal";
+import { useCategories } from "../transactions/hooks/useTransactions";
 import AddNewGoalModal from "../budget/AddNewGoalModal";
 import EditGoalModal from "../budget/EditGoalModal";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
@@ -49,7 +51,7 @@ import { usePendingRecords } from "../../shared/hooks/usePendingRecords";
 // Recurring targeted goals (monthly/yearly) live in InvestmentsPage instead.
 
 /** A targeted goal has a deadline, so every dimension here means something. */
-const GOAL_GROUPINGS: GoalGroupBy[] = ["deadline", "progress", "status", "category"];
+const GOAL_GROUPINGS: GoalGroupBy[] = ["category", "deadline", "progress", "status"];
 
 const belongsHere = isSavingsGoal;
 const running = (g: InvestmentGoalWithStats) => g.isActive && !g.isCompleted;
@@ -58,7 +60,7 @@ const running = (g: InvestmentGoalWithStats) => g.isActive && !g.isCompleted;
 
 export default function GoalsPage() {
   const { t } = useTranslation();
-  const [groupBy, setGroupBy] = useLocalStorage<GoalGroupBy>("goals:groupBy", "deadline");
+  const [groupBy, setGroupBy] = useLocalStorage<GoalGroupBy>("goals:groupBy", "category");
   const [historyGoal, setHistoryGoal] = useState<InvestmentGoalWithStats | null>(null);
   // From a transaction's details: the goal it is tied to opens on its moves.
   const [arrivedGoal, arrivedDone] = useArrivedId("goal");
@@ -69,6 +71,8 @@ export default function GoalsPage() {
   usePageAdd(t("goals.newGoal"), () => setShowNewGoal(true));
   const [deleteGoal, setDeleteGoal] = useState<InvestmentGoalWithStats | null>(null);
   const [editGoal, setEditGoal] = useState<InvestmentGoalWithStats | null>(null);
+  const [whyGoal, setWhyGoal] = useState<InvestmentGoalWithStats | null>(null);
+  const { data: categories } = useCategories();
 
   const goalsQuery = useInvestmentGoals();
   const { data: goals = [] } = goalsQuery;
@@ -257,7 +261,7 @@ export default function GoalsPage() {
              asked for — see `goalGrouping`. */
           <GoalStacks
             flashed={goalFlash}
-            groups={groupGoals(shown, groupBy)}
+            groups={groupGoals(shown, groupBy, undefined, categories)}
             storageKey={`goals:stack:${groupBy}`}
             formatCurrency={formatCurrency}
             onViewHistory={setHistoryGoal}
@@ -266,6 +270,7 @@ export default function GoalsPage() {
             onDelete={setDeleteGoal}
             onEdit={setEditGoal}
             onTogglePause={handleTogglePause}
+            onPickWhy={setWhyGoal}
           />
         )}
         empty={
@@ -285,6 +290,7 @@ export default function GoalsPage() {
       {depositGoal && <ContributionWizard goal={depositGoal} kind="deposit" isGoal={true} onClose={() => setDepositGoal(null)} onSubmit={handleDeposit} />}
       {withdrawGoal && <ContributionWizard goal={withdrawGoal} kind="withdrawal" isGoal={true} onClose={() => setWithdrawGoal(null)} onSubmit={handleWithdraw} />}
       {editGoal && <EditGoalModal goal={editGoal} isOpen onClose={() => setEditGoal(null)} onSubmit={handleEditGoal} onDelete={() => { setDeleteGoal(editGoal); setEditGoal(null); }} />}
+      {whyGoal && <GoalWhyModal goal={whyGoal} onClose={() => setWhyGoal(null)} onSubmit={handleEditGoal} />}
       {deleteGoal && <GoalDeleteModal goal={deleteGoal} isDeleting={pending.busy("investmentGoals", deleteGoal.id)} onConfirm={handleDeleteGoal} onClose={() => setDeleteGoal(null)} />}
       {/*
         defaultGoalType="targeted":

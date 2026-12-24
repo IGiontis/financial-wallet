@@ -6,7 +6,7 @@ import { currencySymbol } from "../../shared/utils/currency";
 import styles from "./css/BankCard.module.css";
 
 /**
- * One account, drawn small and plain: a card for a bank, a banknote for cash.
+ * One account, drawn small and plain: a card for a bank, a wallet for cash.
  *
  * The same drawing on the Banks & cash page and in the step of the transaction
  * form that asks where the money came from, so the card you pick is the card
@@ -65,13 +65,14 @@ export function BankCard({
       style={kind === "cash" ? undefined : { ["--card" as string]: CARD_FINISH[finish].background }}
     >
       {kind === "cash" ? (
-        // A wallet: the note (drawn by the stylesheet) out of its top, the
-        // currency's sign on the note, and the name and balance on the pocket.
+        // A wallet: the notes (drawn by the stylesheet) out of its top, the
+        // currency's sign on the front one, the name and balance on the leather.
         <>
           <span className={styles.seal} aria-hidden>
             {sign}
           </span>
           <span className={styles.pocket}>
+            <span className={styles.strap} aria-hidden />
             {top}
             {bottom}
           </span>

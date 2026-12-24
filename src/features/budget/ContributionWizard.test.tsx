@@ -245,6 +245,77 @@ describe("taking money out of a goal Athanasia holds 500 of", () => {
   });
 });
 
+// R84: money spent from a goal is filed under what the goal is for, until he picks another. The figures are the same.
+describe("the category of what a goal's money was spent on", () => {
+  beforeEach(() => {
+    holdings.transactions = [HANDED];
+  });
+  /** Athanasia spent the 500 she held: from the first question to the save. */
+  const spentByHer = async (categoryId?: string) => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const { unmount } = render(<ContributionWizard goal={{ ...TRIP_FUNDED, categoryId }} kind="withdrawal" isGoal onClose={() => {}} onSubmit={onSubmit} />);
+    const dialog = screen.getByRole("dialog");
+    await answer(dialog, /spent it on the goal/);
+    const said = within(dialog).getByText(/^Category:/).textContent;
+    await amountThenCheck(dialog, "500");
+    const review = check(dialog).textContent;
+    await userEvent.click(within(dialog).getByRole("button", { name: "Confirm withdrawal" }));
+    unmount();
+    const [withdrawal, expense] = onSubmit.mock.calls[0];
+    return { said, review, withdrawal, expense };
+  };
+
+  it.each([
+    ["travel", "Travel", "travel"],
+    ["aside", "Other Expense", "other"],
+    ["deleted", "Other Expense", "other"],
+  ])("a goal for «%s»: %s, said before anything is written", async (goalFor, name, filed) => {
+    const { said, expense } = await spentByHer(goalFor);
+    expect(said).toBe(`Category: ${name}`);
+    expect(expense).toMatchObject({ type: "expense", amount: 500, categoryId: filed });
+  });
+
+  it("moves no figure: with it and without, the same withdrawal, the same expense but for its category", async () => {
+    const forTravel = await spentByHer("travel");
+    const never = await spentByHer();
+    // Each save stamps its own moment.
+    const still = ({ date, ...rest }: Record<string, unknown>) => ({ ...rest, day: (date as Date).toDateString() });
+    expect(still(forTravel.withdrawal)).toEqual(still(never.withdrawal));
+    expect(still(forTravel.expense)).toEqual({ ...still(never.expense), categoryId: "travel" });
+    expect(never.expense.categoryId).toBe("other");
+    expect(forTravel.review!.replaceAll("Travel", "Other Expense")).toBe(never.review);
+  });
+
+  it("another one picked is the one written", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(
+      <MemoryRouter>
+        <ContributionWizard goal={{ ...TRIP_FUNDED, categoryId: "travel" }} kind="withdrawal" isGoal onClose={() => {}} onSubmit={onSubmit} />
+      </MemoryRouter>,
+    );
+    const dialog = screen.getByRole("dialog");
+    await answer(dialog, /spent it on the goal/);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Change category" }));
+    expect(within(dialog).getByRole("option", { selected: true })).toHaveTextContent("Travel");
+    await userEvent.click(within(dialog).getByRole("option", { name: /Other Expense/ }));
+    await amountThenCheck(dialog, "500");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Confirm withdrawal" }));
+    expect(onSubmit.mock.calls[0][1]).toMatchObject({ amount: 500, categoryId: "other" });
+  });
+
+  it("paid by someone else, its expense goes there too", async () => {
+    render(<ContributionWizard goal={{ ...TRIP, categoryId: "travel" }} kind="deposit" isGoal onClose={() => {}} onSubmit={vi.fn()} />);
+    const dialog = screen.getByRole("dialog");
+    await answer(dialog, /Someone paid it for me/);
+    await userEvent.type(within(dialog).getByLabelText("Person"), "Nikos");
+    await amountThenCheck(dialog, "550");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Add deposit" }));
+    const [vars] = spies.covered.mock.calls[0];
+    expect(vars.expense).toMatchObject({ amount: 550, categoryId: "travel" });
+    expect([vars.contribution.amount, vars.debt.amount]).toEqual([550, 550]);
+  });
+});
+
 describe("someone else paid part of the goal", () => {
   const TRIP_700 = { ...TRIP, targetAmount: 700, remaining: 550, totalSaved: 150 } as unknown as InvestmentGoalWithStats;
 

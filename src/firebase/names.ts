@@ -22,7 +22,7 @@ import { cleanLine, cleanTextFields } from "../shared/utils/cleanText";
 /** Firestore allows 500 operations per batch; stay clear of it. */
 export const WRITE_CHUNK = 450;
 
-export type NamesCollection = "transactions" | "bills" | "users" | "categories";
+export type NamesCollection = "transactions" | "bills" | "investmentGoals" | "users" | "categories";
 
 export type NamesOp = { kind: "update"; collection: NamesCollection; id: string; data: Record<string, unknown> } | { kind: "delete"; collection: NamesCollection; id: string };
 
@@ -38,6 +38,8 @@ function refOf(op: NamesOp) {
       return doc(db, "transactions", op.id);
     case "bills":
       return doc(db, "bills", op.id);
+    case "investmentGoals":
+      return doc(db, "investmentGoals", op.id);
     case "users":
       return doc(db, "users", op.id);
     case "categories":
@@ -92,10 +94,11 @@ export interface CategoryMergeWrite {
   /** Records to move, each known to exist, with the category it moves to. */
   transactions: readonly { id: string; to: string }[];
   bills: readonly { id: string; to: string }[];
+  goals: readonly { id: string; to: string }[];
 }
 
 /**
- * Two categories made one: every transaction and bill moved to the kept one,
+ * Two categories made one: every transaction, bill and goal moved to the kept one,
  * and the dropped category documents deleted LAST, so a failure part-way
  * leaves them in place to merge again. The incomes and Planner lines on the
  * user document are moved by the caller through `useWorkspaceSetting` first —
@@ -107,6 +110,7 @@ export async function mergeCategoriesEverywhere(userId: string, plan: CategoryMe
   const ops: NamesOp[] = [
     ...plan.transactions.map((m): NamesOp => ({ kind: "update", collection: "transactions", id: m.id, data: { categoryId: m.to } })),
     ...plan.bills.map((m): NamesOp => ({ kind: "update", collection: "bills", id: m.id, data: { categoryId: m.to } })),
+    ...plan.goals.map((m): NamesOp => ({ kind: "update", collection: "investmentGoals", id: m.id, data: { categoryId: m.to } })),
   ];
 
   const deleteIds = Object.keys(plan.pairs);

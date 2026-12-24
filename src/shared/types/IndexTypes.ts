@@ -345,6 +345,8 @@ export interface InvestmentGoal {
   icon?: string;
   color?: string;
   notes?: string;
+  /** What it is for: an expense category, or `PUT_ASIDE` (`goalCategory.ts`). Absent: never asked — an older goal, or an investment. */
+  categoryId?: string;
   goalType: InvestmentGoalType;
   targetAmount?: number;
   targetPeriod?: TargetPeriod;
@@ -370,6 +372,8 @@ export interface CreateInvestmentGoalDTO {
   icon?: string;
   color?: string;
   notes?: string;
+  /** See `InvestmentGoal.categoryId`. */
+  categoryId?: string;
   goalType: InvestmentGoalType;
   targetAmount?: number;
   targetPeriod?: TargetPeriod;
@@ -385,6 +389,8 @@ export interface UpdateInvestmentGoalDTO {
   icon?: string | null;
   color?: string | null;
   notes?: string | null;
+  /** See `InvestmentGoal.categoryId`. */
+  categoryId?: string;
   targetAmount?: number;
   targetPeriod?: TargetPeriod;
   deadline?: Date | null;

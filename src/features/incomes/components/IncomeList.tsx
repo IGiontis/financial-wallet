@@ -214,7 +214,7 @@ function IncomeLine(props: ListProps & { row: IncomeRow }) {
     // Asked about one not due yet — next month's rent inside its ten days — is
     // "for" its day, not "was for" it.
     if (focus.state === "late" || focus.state === "ask") {
-      tags.push({ icon: FiCalendar, text: t(focus.date < startOfDay(now) ? "incomes.list.wasFor" : "incomes.list.dueOn", { date: f.dayMonth.format(focus.date) }), kind: "when" });
+      tags.push({ icon: FiCalendar, text: t(focus.expectedDate < startOfDay(now) ? "incomes.list.wasFor" : "incomes.list.dueOn", { date: f.dayMonth.format(focus.expectedDate) }), kind: "when" });
     } else {
       tags.push({ icon: FiRepeat, text: shortSchedule(income, t, f), kind: "schedule" });
     }

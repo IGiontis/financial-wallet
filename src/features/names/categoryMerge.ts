@@ -5,8 +5,8 @@ import type { CategoryUsage } from "../categories/categoryUsage";
 //
 // Two categories that are one («Kafes» and «Καφές»): every record filed under
 // the one that goes is moved to the one that stays, then the one that goes is
-// deleted. The same four kinds of record the delete guard counts
-// (`categoryUsage`) — transactions, bills, incomes, Planner lines — so after a
+// deleted. The same kinds of record the delete guard counts
+// (`categoryUsage`) — transactions, bills, incomes, Planner lines, goals — so after a
 // merge nothing points at the deleted category, and the guard would have let
 // it go.
 //
@@ -48,6 +48,7 @@ export interface MergeSources<Tx extends { id: string; categoryId?: string | nul
   incomes: readonly unknown[];
   /** The Planner's lines as stored on the user document. */
   plannerLines: readonly unknown[];
+  goals: readonly { id: string; categoryId?: string | null }[];
 }
 
 export interface RecordMove {
@@ -61,6 +62,7 @@ export interface CategoryMergePlan {
   /** Documents to write, each known to exist (they come from the lists held), with the category each moves to. */
   transactions: RecordMove[];
   bills: RecordMove[];
+  goals: RecordMove[];
   /** The stored lists rewritten, or null when nothing in them moves. */
   incomes: unknown[] | null;
   plannerLines: unknown[] | null;
@@ -79,8 +81,10 @@ export function planCategoryMerge<Tx extends { id: string; categoryId?: string |
 ): CategoryMergePlan {
   const moves = (id: unknown) => typeof id === "string" && id in pairs;
 
-  const transactions = sources.transactions.filter((tx) => moves(tx.categoryId)).map((tx) => ({ id: tx.id, to: pairs[tx.categoryId as string] }));
-  const bills = sources.bills.filter((bill) => moves(bill.categoryId)).map((bill) => ({ id: bill.id, to: pairs[bill.categoryId as string] }));
+  const moved = (records: readonly { id: string; categoryId?: string | null }[]): RecordMove[] => records.filter((r) => moves(r.categoryId)).map((r) => ({ id: r.id, to: pairs[r.categoryId as string] }));
+  const transactions = moved(sources.transactions);
+  const bills = moved(sources.bills);
+  const goals = moved(sources.goals);
 
   let incomeMoves = 0;
   const incomes = sources.incomes.map((income) => {
@@ -102,12 +106,13 @@ export function planCategoryMerge<Tx extends { id: string; categoryId?: string |
     pairs,
     transactions,
     bills,
+    goals,
     incomes: incomeMoves > 0 ? incomes : null,
     plannerLines: lineMoves > 0 ? plannerLines : null,
-    moves: { transactions: transactions.length, bills: bills.length, incomes: incomeMoves, plannerLines: lineMoves },
+    moves: { transactions: transactions.length, bills: bills.length, incomes: incomeMoves, plannerLines: lineMoves, goals: goals.length },
     deleteIds: Object.keys(pairs),
   };
 }
 
 /** Records moved by a plan, apart from the category documents deleted. */
-export const movedCount = (plan: CategoryMergePlan): number => plan.moves.transactions + plan.moves.bills + plan.moves.incomes + plan.moves.plannerLines;
+export const movedCount = (plan: CategoryMergePlan): number => plan.moves.transactions + plan.moves.bills + plan.moves.incomes + plan.moves.plannerLines + plan.moves.goals;

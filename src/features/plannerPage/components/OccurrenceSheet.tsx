@@ -55,13 +55,20 @@ export default function OccurrenceSheet({
   // it refuses and the field says what it needs.
   const [tried, setTried] = useState(false);
   const parsedAmount = parseAmount(amount);
-  // «No change, no Save»: the day or the amount this time already has.
-  const { unchanged: sameDay } = useFormChanged(toISODay(occurrence.date), date);
-  const { unchanged: sameAmount } = useFormChanged(Math.abs(occurrence.amount), parsedAmount);
+  // «No change, no Save»: against what is said now for this time, its own day and usual amount when nothing is.
+  const ownDay = toISODay(occurrence.date);
+  const ownAmount = Math.abs(occurrence.amount);
+  const { unchanged: sameDay } = useFormChanged(override?.date ?? ownDay, date);
+  const { unchanged: sameAmount } = useFormChanged(override?.amount ?? ownAmount, parsedAmount);
 
   const open = occurrence.status === "due" || occurrence.status === "late";
   // The same override, with this one thing changed — a moved salary keeps a changed amount.
-  const keep = (patch: OccurrenceOverride) => sayAlso(override, patch);
+  // Back on its own day or at its usual amount, there is nothing left to say about that.
+  const keep = (patch: OccurrenceOverride) => {
+    const { date: day, amount: figure, ...rest } = sayAlso(override, patch);
+    const said = { ...rest, ...(day && day !== ownDay ? { date: day } : {}), ...(figure !== undefined && figure !== ownAmount ? { amount: figure } : {}) };
+    return Object.keys(said).length > 0 ? said : undefined;
+  };
 
   const status = (() => {
     if (occurrence.status === "received" && occurrence.matched) {

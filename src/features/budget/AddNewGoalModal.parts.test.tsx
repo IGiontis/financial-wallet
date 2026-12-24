@@ -7,8 +7,17 @@ import AddNewGoalModal from "./AddNewGoalModal";
 // A ski trip written as its parts: saved with them, and with the target their «to» added up.
 
 vi.mock("../../shared/hooks/useCurrencyConverter", () => ({ useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}`, baseCurrency: "EUR" }) }));
+vi.mock("../transactions/hooks/useTransactions", () => ({
+  useCategories: () => ({ data: [{ id: "travel", name: "Travel", type: "expense", icon: "✈️" }] }),
+  useCreateCategoryScope: () => ({ mutateAsync: vi.fn() }),
+}));
 
 const next = () => userEvent.click(screen.getByRole("button", { name: /^Next/ }));
+/** A goal is asked first what it is for: «Travel», and on to its name. */
+const answerWhy = async () => {
+  await userEvent.click(screen.getByRole("option", { name: /Travel/ }));
+  await next();
+};
 
 beforeAll(async () => {
   window.matchMedia ??= ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as unknown as typeof window.matchMedia;
@@ -23,6 +32,7 @@ describe("a new goal from parts", () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(<AddNewGoalModal isOpen onClose={() => {}} onSubmit={onSubmit} defaultGoalType="targeted" />);
 
+    await answerWhy();
     await userEvent.type(document.querySelector<HTMLInputElement>('input[name="name"]')!, "Ski");
     await next();
     await userEvent.click(screen.getByRole("button", { name: "Parts" }));
@@ -55,6 +65,7 @@ describe("a new goal from parts", () => {
   it("will not go on with a part half written", async () => {
     const onSubmit = vi.fn();
     render(<AddNewGoalModal isOpen onClose={() => {}} onSubmit={onSubmit} defaultGoalType="targeted" />);
+    await answerWhy();
     await userEvent.type(document.querySelector<HTMLInputElement>('input[name="name"]')!, "Ski");
     await next();
     await userEvent.click(screen.getByRole("button", { name: "Parts" }));
@@ -62,7 +73,7 @@ describe("a new goal from parts", () => {
     await next();
     // It stays on the target step and says what is missing.
     expect(screen.getByText("Needs a name and a «to».")).toBeInTheDocument();
-    expect(document.querySelector("[aria-current=step]")?.textContent).toMatch(/Target/);
+    expect(document.querySelector("[aria-current=step]")?.textContent).toMatch(/Amount/);
     expect(onSubmit).not.toHaveBeenCalled();
   });
 });

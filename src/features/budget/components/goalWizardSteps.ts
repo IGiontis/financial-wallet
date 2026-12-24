@@ -7,8 +7,9 @@ export const PRESET_ICONS = ["💰", "🚗", "🏠", "✈️", "🎓", "💻", "
 // Stored on the goal as data (its own colour), not a theme colour.
 export const PRESET_COLORS = ["#3B82F6", "#10B981", "#F59E0B", "#EF4444", "#8B5CF6", "#EC4899", "#14B8A6", "#F97316"];
 
-export type GoalStep = "what" | "target" | "look" | "review";
+export type GoalStep = "why" | "what" | "target" | "look" | "review";
 export const GOAL_STEP_LABEL: Record<GoalStep, string> = {
+  why: "goals.wizard.stepWhy",
   what: "goals.wizard.stepWhat",
   target: "goals.wizard.stepTarget",
   look: "goals.wizard.stepLook",
@@ -16,6 +17,7 @@ export const GOAL_STEP_LABEL: Record<GoalStep, string> = {
 };
 /** Which fields each step answers — what has to be valid before leaving it. */
 export const GOAL_STEP_FIELDS: Record<GoalStep, string[]> = {
+  why: ["categoryId"],
   what: ["name", "goalType"],
   target: ["targetAmount", "targetPeriod", "deadline", "planFrom"],
   look: ["icon", "color", "notes", "isActive"],
@@ -23,6 +25,8 @@ export const GOAL_STEP_FIELDS: Record<GoalStep, string[]> = {
 };
 
 export interface GoalFieldValues {
+  /** What it is for (`InvestmentGoal.categoryId`); "" until answered. Asked of goals only. */
+  categoryId: string;
   name: string;
   icon: string;
   color: string;
@@ -42,6 +46,7 @@ export interface GoalReviewRow {
 /** The review rows every goal form shows, in step order. */
 export function goalReviewRows({
   values,
+  why,
   kindLabel,
   isTargeted,
   withDeadline,
@@ -51,6 +56,8 @@ export function goalReviewRows({
   extra = [],
 }: {
   values: GoalFieldValues;
+  /** What it is for, in words. Absent: not asked of this one. */
+  why?: string;
   kindLabel: string;
   isTargeted: boolean;
   withDeadline: boolean;
@@ -61,6 +68,7 @@ export function goalReviewRows({
 }): GoalReviewRow[] {
   const day = (iso: string) => formatNumericDay(dayToDate(iso), undefined);
   return [
+    ...(why ? [{ step: "why" as GoalStep, label: t("goals.whyLabel"), value: why }] : []),
     { step: "what", label: t("goals.wizard.nameLabel"), value: values.name },
     { step: "what", label: t("goals.typeLabel"), value: kindLabel },
     ...(isTargeted && values.targetAmount ? [{ step: "target" as GoalStep, label: t("goals.targetLabel"), value: formatCurrency(Number(values.targetAmount)) }] : []),

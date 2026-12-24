@@ -497,7 +497,7 @@ Lock kinds: `goal`, `debt`, `business` = fully locked; `transfer` = edited/delet
 
 ### Names: payee rename, category merge
 - `renamePayeeEverywhere`, `mergeCategoriesEverywhere` (`src/firebase/names.ts`): update every
-  record id held on the device, ≤ 450 per batch, the user doc / dropped categories LAST.
+  record id held on the device (a category's goals too), ≤ 450 per batch, the user doc / dropped categories LAST.
   Bulk/delete → online only. Tests: `firebase/names.test.ts`.
 
 ## Demo mode — zero Firebase calls

@@ -221,7 +221,7 @@ export function IncomeCalendar({
                     <div className="fw-semibold">{income.name}</div>
                     <div className="text-body-secondary" style={{ fontSize: "var(--fs-small)" }}>
                       {tag.text}
-                      {isSettled(mark.status) && !isSameDay(mark.status.arrival!.date, mark.status.expectedDate) && ` · ${t("incomes.calendar.itsDay", { date: f.weekdayDate.format(mark.status.expectedDate) })}`}
+                      {isSettled(mark.status) && !mark.status.undated && !isSameDay(mark.status.arrival!.date, mark.status.expectedDate) && ` · ${t("incomes.calendar.itsDay", { date: f.weekdayDate.format(mark.status.expectedDate) })}`}
                     </div>
                     <div className="d-flex gap-3 mt-1" style={{ fontSize: "var(--fs-text)" }}>
                       <button type="button" className={styles.linkButton} onClick={() => onOpen(income)}>
@@ -264,7 +264,7 @@ export function IncomeCalendar({
                         <span className={styles.lineName}>
                           {income.name} · {statusTag(status, t, f).text}
                         </span>
-                        <span className={styles.lineSub}>{t("incomes.list.wasFor", { date: f.weekdayDate.format(status.date) })}</span>
+                        <span className={styles.lineSub}>{t("incomes.list.wasFor", { date: f.weekdayDate.format(status.expectedDate) })}</span>
                       </span>
                     </button>
                     <ActionButton intent="confirm" size="sm" className={styles.arriveButton} onClick={() => onArrive(income, status)}>
@@ -288,7 +288,9 @@ export function IncomeCalendar({
               if (!income) return null;
               const settled = isSettled(status) && status.arrival;
               const sentence = settled
-                ? differenceInCalendarDays(status.arrival!.date, status.date) === 0
+                ? status.undated
+                  ? statusTag(status, t, f).text
+                  : differenceInCalendarDays(status.arrival!.date, status.date) === 0
                   ? t("incomes.calendar.cameOnDay", { date: f.dayMonth.format(status.arrival!.date) })
                   : t("incomes.calendar.expectedCame", { expected: f.dayMonth.format(status.date), arrived: f.dayMonth.format(status.arrival!.date) }) +
                     (status.earlyDays ? `, ${t("incomes.status.early", { count: status.earlyDays })}` : "")

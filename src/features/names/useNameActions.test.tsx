@@ -8,6 +8,7 @@ import { exchangeRateKeys } from "../../shared/hooks/useCurrencyConverter";
 import { resetWorkspaceDeviceCache, useWorkspace, workspaceKeys } from "../../shared/hooks/useWorkspaceSetting";
 import { transactionKeys } from "../transactions/hooks/useTransactions";
 import { billKeys } from "../bills/billCache";
+import { investmentKeys } from "../budget/useInvestments";
 import { INCOMES_KEY } from "../incomes/incomesUtils";
 import { PLANNER_KEYS } from "../plannerPage/plannerInputs";
 import { mergeTargets, planCategoryMerge } from "./categoryMerge";
@@ -37,13 +38,18 @@ const SEED = () => ({
     t6: tx("Board game", 30, "games-x"),
   } as Record<string, Record<string, unknown>>,
   bills: { b1: { userId: "u1", name: "Tipster", amount: 9.99, categoryId: "bets-x", ...stamp }, b2: { userId: "u1", name: "Rent", amount: 500, categoryId: "rent", ...stamp } } as Record<string, Record<string, unknown>>,
+  investmentGoals: {
+    g1: { userId: "u1", name: "Vegas", targetAmount: 900, categoryId: "bets-x", ...stamp },
+    g2: { userId: "u1", name: "Rainy day", targetAmount: 500, categoryId: "aside", ...stamp },
+    g3: { userId: "u1", name: "Old one", targetAmount: 100, ...stamp },
+  } as Record<string, Record<string, unknown>>,
   categories: Object.fromEntries(["bets-x", "bets-i", "games-x", "games-i", "food"].map((id) => [id, { userId: "u1", name: id.split("-")[0], type: id.endsWith("-i") ? "income" : "expense", ...stamp }])) as Record<string, Record<string, unknown>>,
 });
 
 let client: QueryClient;
 const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 const stored = (col: string) => Object.entries(memoryCollection(col)).map(([id, data]) => ({ id, ...data })) as Row[];
-const KEYS: Record<string, readonly unknown[]> = { transactions: transactionKeys.all("u1"), bills: billKeys.all("u1"), categories: transactionKeys.categories("u1") };
+const KEYS: Record<string, readonly unknown[]> = { transactions: transactionKeys.all("u1"), bills: billKeys.all("u1"), investmentGoals: investmentKeys.goals("u1"), categories: transactionKeys.categories("u1") };
 const onScreen = (col: string) => client.getQueryData<Row[]>(KEYS[col]) ?? [];
 const facts = (rows: Row[]) => rows.map((r) => `${r.id} ${r.categoryId ?? "-"} ${r.description ?? r.name}`).sort();
 const user = () => memoryCollection("users").u1 as { savedPayees: string[]; workspace: Record<string, unknown> };
@@ -114,16 +120,18 @@ describe("two categories made one", () => {
   const plan = () =>
     planCategoryMerge(
       mergeTargets([{ id: "bets-x", type: "expense" }, { id: "bets-i", type: "income" }], [{ id: "games-x", type: "expense" }, { id: "games-i", type: "income" }])!,
-      { transactions: stored("transactions") as never[], bills: stored("bills") as never[], incomes: INCOMES, plannerLines: LINES },
+      { transactions: stored("transactions") as never[], bills: stored("bills") as never[], goals: stored("investmentGoals") as never[], incomes: INCOMES, plannerLines: LINES },
     );
 
   it("every record moves to its own side and the category goes — here as on the server", async () => {
     const { result } = await mount(useMergeCategories);
     await act(() => result.current.action.mutateAsync(plan()));
-    for (const col of ["transactions", "bills", "categories"]) expect(facts(onScreen(col))).toEqual(facts(stored(col)));
+    for (const col of ["transactions", "bills", "investmentGoals", "categories"]) expect(facts(onScreen(col))).toEqual(facts(stored(col)));
     // By hand: 10 + 15.50 staked beside the 30 already there; the 40 won; food 20.10 + 35.25 untouched.
     expect(byCategory(onScreen("transactions"))).toEqual({ "games-x": -5550, "games-i": 4000, food: -5535 });
     expect(onScreen("bills").map((b) => b.categoryId)).toEqual(["games-x", "rent"]);
+    // The goal follows its category, its figure as it was; the others keep their own answer, or none.
+    expect(onScreen("investmentGoals").map((g) => [g.name, g.categoryId, g.targetAmount])).toEqual([["Vegas", "games-x", 900], ["Rainy day", "aside", 500], ["Old one", undefined, 100]]);
     expect(onScreen("categories").map((c) => c.id).sort()).toEqual(["food", "games-i", "games-x"]);
   });
 
@@ -151,7 +159,7 @@ describe("two categories made one", () => {
     const moving = plan();
     moving.bills.push({ id: "gone", to: "games-x" });
     await act(() => expect(result.current.action.mutateAsync(moving)).rejects.toThrow());
-    for (const col of ["transactions", "bills", "categories"]) expect(facts(onScreen(col))).toEqual(facts(stored(col)));
+    for (const col of ["transactions", "bills", "investmentGoals", "categories"]) expect(facts(onScreen(col))).toEqual(facts(stored(col)));
     expect(onScreen("categories").map((c) => c.id)).toContain("bets-x");
   });
 });

@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import { Col, Row } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { currentPause } from "../../bills/billsUtils";
-import type { Income, IncomeYear, MonthSummary, SegmentState } from "../incomesUtils";
+import { isActiveIncome, type Income, type IncomeYear, type MonthSummary, type SegmentState } from "../incomesUtils";
 import type { IncomeFormats } from "../incomeText";
 import styles from "../css/IncomesPage.module.css";
 
@@ -136,7 +136,8 @@ export function IncomeMonthCard({
 /** The two tiles under the card: a month across the year, and how many are running. */
 export function IncomeTiles({ year, incomes, formatCurrency, now }: { year: IncomeYear; incomes: Income[]; formatCurrency: (n: number) => string; now: Date }) {
   const { t } = useTranslation();
-  const active = incomes.filter((i) => i.active !== false);
+  // One stopped for good is not running, whatever its switch says.
+  const active = incomes.filter((i) => isActiveIncome(i) && currentPause(i, now)?.state !== "ended");
   // A pause that is on now or still to come — «1 με παύση το καλοκαίρι».
   const withPause = active.filter((i) => {
     const state = currentPause(i, now)?.state;

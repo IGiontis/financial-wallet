@@ -38,7 +38,7 @@ vi.mock("../../accounts/useMoneyAccounts", () => {
   return { useMoneyAccounts: () => ({ accounts, latest, transactions: store.transactions }) };
 });
 vi.mock("../../transactions/hooks/useTransactions", () => ({
-  useCategories: () => ({ data: [{ id: "other", name: "Other Expense", type: "expense", icon: "🧾", isDefault: true, userId: null }] }),
+  useCategories: () => ({ data: [{ id: "other", name: "Other Expense", type: "expense", icon: "🧾", isDefault: true, userId: null }, { id: "travel", name: "Travel", type: "expense", icon: "✈️", isDefault: true, userId: null }] }),
   useCreateCategoryScope: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
 }));
 
@@ -128,6 +128,44 @@ describe("deleting a goal", () => {
       expect(e.data.fromGoalAmount).toBe(e.data.amount);
       expect(close.filter((r: ClosingRecord) => r.data.paidExpenseId === e.id).map((r: ClosingRecord) => r.data.amount)).toEqual([e.data.amount]);
     }
+  });
+});
+
+// R84: closed as done, its expenses are filed under what the goal was for — their amounts and cards as before.
+describe("the category of a goal closed as done", () => {
+  const closed = async (categoryId?: string, pick?: RegExp) => {
+    const onConfirm = vi.fn();
+    const { unmount } = render(<GoalDeleteModal goal={{ ...goal(700), categoryId }} isDeleting={false} onConfirm={onConfirm} onClose={() => {}} />);
+    await userEvent.click(screen.getByRole("radio", { name: /money was spent/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Revolut" }));
+    if (pick) {
+      await userEvent.click(screen.getByRole("button", { name: "Change category" }));
+      await userEvent.click(screen.getByRole("option", { name: pick }));
+    }
+    await next();
+    const said = screen.getByRole("button", { name: /^Category/ }).textContent;
+    const review = check().textContent;
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete & record the expense" }));
+    unmount();
+    const records = onConfirm.mock.calls[0][0].close as ClosingRecord[];
+    return { said, review, expenses: records.filter((r) => r.data.type === "expense").map(({ data }) => [data.amount, data.accountId, data.categoryId]), all: records.map(({ data }) => [data.type, data.amount, data.accountId]) };
+  };
+
+  it("goes where the goal says, and moves no figure", async () => {
+    const forTravel = await closed("travel");
+    const never = await closed();
+    expect(forTravel.said).toBe("CategoryTravel");
+    expect(never.said).toBe("CategoryOther Expense");
+    // By hand: Athanasia's 500 from Eurobank and his own 200 from Revolut, 700 in all.
+    expect(forTravel.expenses).toEqual([[500, "eurobank", "travel"], [200, "revolut", "travel"]]);
+    expect(never.expenses).toEqual([[500, "eurobank", "other"], [200, "revolut", "other"]]);
+    expect(forTravel.all).toEqual(never.all);
+    expect(forTravel.review).toBe(never.review);
+  });
+
+  it("put aside, or its category deleted: «Other Expense»; another one picked wins", async () => {
+    for (const gone of ["aside", "deleted"]) expect((await closed(gone)).expenses.map((e) => e[2])).toEqual(["other", "other"]);
+    expect((await closed("travel", /Other Expense/)).expenses.map((e) => e[2])).toEqual(["other", "other"]);
   });
 });
 

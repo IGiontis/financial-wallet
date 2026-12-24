@@ -119,7 +119,8 @@ reasons are in `docs/DECISIONS.md`.
 - One goal (savings) or investment.
 - Fields: `name`, `goalType` `"targeted" | "open_ended"`, `targetAmount?`, `targetPeriod?`,
   `deadline?`, `planFrom?` "YYYY-MM-DD", `parts?` `GoalPart[]` (`{id,label,min,max}`, target
-  = Σ max), `isActive`, `isCompleted`, `completedAt?`, `icon?`, `color?`, `notes?`.
+  = Σ max), `isActive`, `isCompleted`, `completedAt?`, `icon?`, `color?`, `notes?`,
+  `categoryId?` (what it is for: an expense category's id, or `"aside"` = «Απλά στην άκρη»; absent = never asked, and on investments).
 - Completion is derived on read; adding money writes no goal update.
 - Writers: `createInvestmentGoal`, `updateInvestmentGoal`, `deleteInvestmentGoal` (cascade),
   `closeInvestmentGoal` (`firestore.ts:353–432`).

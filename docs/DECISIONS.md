@@ -86,7 +86,8 @@ this file disagree, ask him — one of them is a bug.
   period keys unchanged for interval 1.
 - **Answered ahead of the work** (owner, 2026-12-24, each picked of two or three; built with its ROADMAP number):
   - **[debt:pay-many]** one payment over many debts closes the smallest first (R79).
-  - **[salary:weekend]** a salary due on a weekend is expected the Friday before; only the salary, set per income (R29).
+  - **[salary:weekend]** a salary due on a weekend may be expected the Friday before: a choice made as the income is recorded, because some are
+    paid on weekends too (2026-12-25); an income already saved stays as it is until he changes it (R29).
   - **[date:format]** one form everywhere, «6 Σεπ 2026» / «6 Sep 2026» (R27).
   - **[goal:delete-deposit]** one deposit can be deleted, from the goal's history, asked first; its amount is not edited (R43).
   - **[goal:on-track]** one line on a goal with a deadline: ahead or behind, and by how much — no chart (R23).
@@ -415,9 +416,12 @@ this file disagree, ask him — one of them is a bug.
   Not yes/no pairs, unchanged: debt direction, income «Λήγει;» (Ποτέ / Σε ημερομηνία, starts Ποτέ),
   the business picker. *Note:* a «Ναι» that reveals a required field (grace days, pause months) means
   a new record must fill it or answer «Όχι».
+- **[cash:look] Cash is a leather wallet with notes in it** (2026-12-25, «Α» of three: wallet, banknote, coins; he did not like the green
+  pocket): the same drawing on the Banks page, in every picker and review, and small beside the name in Income.
 - **[goal:category] A new goal asks first «Για τι είναι;»: his own expense categories** (2026-12-24, «Α» of two, over a ready
-  list of the app's; to be built, R84): the usual ones for goals first, then all, «Νέα», and «Απλά στην άκρη» for money with no
-  purpose. Goals are grouped by it. The icons keep their own natural colours («τα κανονικά τους χρώματα») — never one tint.
+  list of the app's; built 2026-12-25): the usual ones for goals first, then all, «Νέα», and «Απλά στην άκρη» for money with no
+  purpose. Goals are grouped by it, an older one waits under «Χωρίς κατηγορία» with the question on its row, and what is spent
+  from a goal is filed there. Investments are not asked. The icons keep their own natural colours («τα κανονικά τους χρώματα») — never one tint.
 - **A goal's / investment's icon is one emoji (2026-11-16)**, as a category's: typed text is cut to
   its first character and refused as it is typed. Goals saved earlier with text for an icon are not
   migrated: they open and save as they are; only a CHANGED icon must be one emoji (touched, the field

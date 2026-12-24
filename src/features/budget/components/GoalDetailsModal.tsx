@@ -10,6 +10,7 @@ import { DeleteButton } from "../../../shared/components/DeleteButton";
 import i18n from "../../../i18n";
 import { daysSinceContribution, formatDate, getGoalTypeLabel, getStatusConfig, goalHeadline, perWeek, projectedFinish, savingPace, toDate } from "./goalDisplay";
 import styles from "./css/GoalDetails.module.css";
+import { useGoalWhy } from "./useGoalWhy";
 import { CoveredMark } from "./CoveredMark";
 import { ownSaved } from "../goalHolding";
 import { wholePercent } from "../../../shared/utils/rounding";
@@ -215,6 +216,7 @@ function ProgressRing({ pct, accent }: { pct: number; accent: string }) {
 export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDeposit, onWithdraw, onDelete, onEdit, onTogglePause, onClose }: GoalCardProps & { onClose: () => void }) {
   const { t } = useTranslation();
   const summary = goalSummary(goal, formatCurrency);
+  const why = useGoalWhy(goal.categoryId);
 
   return (
     <Modal isOpen toggle={onClose} centered scrollable>
@@ -226,7 +228,7 @@ export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDep
       </ModalHeader>
       <ModalBody>
         <div className="d-flex align-items-center justify-content-between gap-2 mb-3">
-          <span className="small text-body-secondary">{summary.subtitle}</span>
+          <span className="small text-body-secondary">{[why, summary.subtitle].filter(Boolean).join(" · ")}</span>
           <StatusChip summary={summary} />
         </div>
 

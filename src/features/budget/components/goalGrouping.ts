@@ -2,7 +2,9 @@ import { differenceInCalendarDays, differenceInCalendarMonths } from "date-fns";
 import { getStatusConfig, goalHeadline, toDate } from "./goalDisplay";
 import { wholePercent } from "../../../shared/utils/rounding";
 import i18n from "../../../i18n";
-import type { InvestmentGoalStatus, InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
+import { categoryLabel } from "../../../shared/utils/categories";
+import { goalCategory, PUT_ASIDE, PUT_ASIDE_ICON } from "../goalCategory";
+import type { Category, InvestmentGoalStatus, InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 
 // Goals in stacks rather than a grid.
 //
@@ -13,13 +15,14 @@ import type { InvestmentGoalStatus, InvestmentGoalWithStats } from "../../../sha
 // by when it is due, by how far along it is, by what kind of thing it is.
 
 /** The dimensions a list can be stacked by. */
-export type GoalGroupBy = "deadline" | "progress" | "status" | "category" | "kind";
+export type GoalGroupBy = "deadline" | "progress" | "status" | "category" | "icon" | "kind";
 
 export const GROUP_BY_OPTIONS: { value: GoalGroupBy; labelKey: string; icon: string }[] = [
   { value: "deadline", labelKey: "goals.groupDeadline", icon: "calendar" },
   { value: "progress", labelKey: "goals.groupProgress", icon: "percent" },
   { value: "status", labelKey: "goals.groupStatus", icon: "flag" },
   { value: "category", labelKey: "goals.groupCategory", icon: "tag" },
+  { value: "icon", labelKey: "goals.icon", icon: "smile" },
   { value: "kind", labelKey: "goals.groupKind", icon: "layers" },
 ];
 
@@ -28,8 +31,10 @@ export interface GoalGroup {
   id: string;
   /** Already in the reader's language — these are resolved where they are made. */
   label: string;
-  /** Shown instead of a word when the dimension is the goal's own icon. */
+  /** Beside the word; alone when the dimension is the goal's own icon. */
   icon?: string;
+  /** Goals never asked what they are for: each row offers the question. */
+  unanswered?: boolean;
   /** The stack that wants reading first, drawn in the warning colour. */
   urgent?: boolean;
   goals: InvestmentGoalWithStats[];
@@ -151,6 +156,7 @@ interface Bucketed {
   label: string;
   icon?: string;
   urgent?: boolean;
+  unanswered?: boolean;
   goals: InvestmentGoalWithStats[];
 }
 
@@ -183,7 +189,9 @@ function fixed<K extends string>(
   return order.filter((key) => stacks.has(key)).map((key) => totalled({ ...describe(key), goals: stacks.get(key) ?? [] }));
 }
 
-/** Collects into stacks the data names for itself, biggest first. */
+const LAST = [PUT_ASIDE, "none"];
+
+/** Collects into stacks the data names for itself, biggest first; the ones for no category, then the unanswered, last. */
 function discovered(goals: InvestmentGoalWithStats[], describe: (goal: InvestmentGoalWithStats) => Omit<Bucketed, "goals">): GoalGroup[] {
   const stacks = new Map<string, Bucketed>();
   for (const goal of goals) {
@@ -195,7 +203,7 @@ function discovered(goals: InvestmentGoalWithStats[], describe: (goal: Investmen
 
   return Array.from(stacks.values())
     .map(totalled)
-    .sort((a, b) => b.goals.length - a.goals.length || a.label.localeCompare(b.label));
+    .sort((a, b) => LAST.indexOf(a.id) - LAST.indexOf(b.id) || b.goals.length - a.goals.length || a.label.localeCompare(b.label));
 }
 
 // ─── The one entry point ─────────────────────────────────────────────────────
@@ -204,10 +212,9 @@ function discovered(goals: InvestmentGoalWithStats[], describe: (goal: Investmen
  * The goals, stacked the way the reader asked for.
  *
  * Labels are resolved here rather than in the component, because two of these
- * dimensions name themselves from the data — a goal's own icon is a category
- * nobody typed and no translation file knows about.
+ * dimensions name themselves from the data: the goal's category and its icon.
  */
-export function groupGoals(goals: InvestmentGoalWithStats[], by: GoalGroupBy, now: Date = new Date()): GoalGroup[] {
+export function groupGoals(goals: InvestmentGoalWithStats[], by: GoalGroupBy, now: Date = new Date(), categories: readonly Category[] = []): GoalGroup[] {
   if (by === "deadline") {
     return fixed<DeadlineGroup>(goals, DEADLINE_ORDER, (goal) => deadlineBucket(goal, now), (key) => ({
       id: key,
@@ -238,9 +245,16 @@ export function groupGoals(goals: InvestmentGoalWithStats[], by: GoalGroupBy, no
     });
   }
 
-  // Category: the goal's own icon, which is the only thing on a goal that groups
-  // one with another — nobody typed a category, so nothing else can. The icon is
-  // the heading; printing a word beside it would be the same word every time.
+  if (by === "category") {
+    return discovered(goals, (goal) => {
+      const category = goalCategory(goal, categories);
+      if (category) return { id: category.id, label: categoryLabel(category.name, i18n.t), icon: category.icon };
+      if (goal.categoryId === PUT_ASIDE) return { id: PUT_ASIDE, label: i18n.t("goals.putAside"), icon: PUT_ASIDE_ICON };
+      return { id: "none", label: i18n.t("goals.stackNoCategory"), unanswered: true };
+    });
+  }
+
+  // The icon is the heading: a word beside it would be the same word every time.
   return discovered(goals, (goal) => (goal.icon ? { id: goal.icon, label: goal.icon, icon: goal.icon } : { id: "none", label: i18n.t("goals.stackNoIcon") }));
 }
 

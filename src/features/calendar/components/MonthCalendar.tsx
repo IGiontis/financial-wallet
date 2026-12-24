@@ -57,7 +57,7 @@ export interface MonthCalendarProps {
 export function MonthCalendar({ month, onMonthChange, now, first, last, titleAs: Title = "h1", scope, totals, dayOf, renderDay, emptyDay, "data-tour": gridTour, picked: pickedFromPage, onPick }: MonthCalendarProps) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
-  const { format: formatCurrency } = useCurrencyConverter();
+  const { format: formatCurrency, convert } = useCurrencyConverter();
 
   // A phone reads the chosen day in a list under the month — today's, until
   // another is tapped. A tablet or a desk opens it in a dialog, only when tapped.
@@ -76,15 +76,17 @@ export function MonthCalendar({ month, onMonthChange, now, first, last, titleAs:
   const dayTitle = useMemo(() => dateFormat("dayMonthWeekday", lang), [lang]);
   const weekdays = useMemo(() => Array.from({ length: 7 }, (_, i) => dateFormat("weekdayNarrow", lang).format(new Date(2024, 0, 1 + i))), [lang]);
   // Whole euros in a cell, signed. A desk's cell has room for the currency, and
-  // it comes from the page's own formatter so it converts like every other
-  // figure; a phone's is about 48px, where the figure goes without it and
-  // thousands as 1,45k. The cents are the sheet's.
+  // a phone's is about 48px, where the figure goes without it and thousands as
+  // 1,45k; both in the currency the page is read in. The cents are the sheet's.
   const withCurrency = (n: number) => formatCurrency(Math.round(Math.abs(n))).replace(/[.,]00(?!\d)/, "");
   const plain = useMemo(() => {
     const whole = new Intl.NumberFormat(lang, { maximumFractionDigits: 0 });
     const thousands = new Intl.NumberFormat(lang, { maximumFractionDigits: 2 });
-    return (n: number) => (Math.abs(n) >= 1000 ? `${thousands.format(Math.round(Math.abs(n) / 10) / 100)}k` : whole.format(Math.abs(n)));
-  }, [lang]);
+    return (net: number) => {
+      const n = Math.abs(convert(net));
+      return n >= 1000 ? `${thousands.format(Math.round(n / 10) / 100)}k` : whole.format(n);
+    };
+  }, [lang, convert]);
 
   const cells = useMemo(() => {
     const lead = (month.getDay() + 6) % 7;

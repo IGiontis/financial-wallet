@@ -1,11 +1,12 @@
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { getDaysInMonth } from "date-fns";
+import { getDaysInMonth, isSameDay } from "date-fns";
 import { Modal, ModalBody, ModalHeader } from "reactstrap";
 import { BalanceLine } from "../BalanceLine";
 import type { PlannerPlan } from "../plannerUtils";
 import styles from "../css/BalanceScrub.module.css";
 import { dateFormat } from "../../../shared/utils/dates";
+import { useToday } from "../../../shared/hooks/useToday";
 
 /**
  * The running balance as a line you scrub with a finger, and above it the day
@@ -23,6 +24,7 @@ import { dateFormat } from "../../../shared/utils/dates";
  */
 export function BalanceScrub({ plan, formatCurrency, locale }: { plan: PlannerPlan; formatCurrency: (n: number) => string; locale: string }) {
   const { t } = useTranslation();
+  const today = useToday();
   // Held here rather than by the page: dragging along the line changes it on
   // every point passed, and each change would re-render every editor below.
   const [selected, setSelected] = useState(-1);
@@ -44,7 +46,7 @@ export function BalanceScrub({ plan, formatCurrency, locale }: { plan: PlannerPl
   const pointLabel = (date: Date) => {
     if (plan.pointStep === "day") return dateFmt.format(date);
     if (plan.pointStep === "month" && getDaysInMonth(date) === date.getDate()) return periodFmt.format(date);
-    if (plan.pointStep === "week" && date.getTime() !== plan.end.getTime()) return t("planner.weekTo", { date: periodFmt.format(date) });
+    if (plan.pointStep === "week" && !isSameDay(date, plan.end)) return t("planner.weekTo", { date: periodFmt.format(date) });
     return dateFmt.format(date);
   };
 
@@ -104,7 +106,7 @@ export function BalanceScrub({ plan, formatCurrency, locale }: { plan: PlannerPl
       />
 
       <div className={styles.heroAxis}>
-        <span>{t("planner.today")}</span>
+        <span>{isSameDay(plan.start, today) ? t("planner.today") : dateFmt.format(plan.start)}</span>
         <span>{dateFmt.format(plan.end)}</span>
       </div>
 

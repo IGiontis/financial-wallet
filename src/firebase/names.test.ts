@@ -168,17 +168,19 @@ describe("merging categories", () => {
     const bills = [{ id: "b1", categoryId: "own-kafes" }];
     for (const t of transactions) put("transactions", t.id, { categoryId: t.categoryId });
     put("bills", "b1", { categoryId: "own-kafes" });
+    const goals = [{ id: "g1", categoryId: "own-kafes" }, { id: "g2", categoryId: "aside" }];
+    for (const g of goals) put("investmentGoals", g.id, { categoryId: g.categoryId });
     put("categories", "own-kafes", { name: "Kafes" });
 
     const pairs = mergeTargets([{ id: "own-kafes", type: "expense" }], [{ id: "def-coffee", type: "expense", isDefault: true }])!;
-    const plan = planCategoryMerge(pairs, { transactions, bills, incomes: [], plannerLines: [] });
+    const plan = planCategoryMerge(pairs, { transactions, bills, goals, incomes: [], plannerLines: [] });
     await mergeCategoriesEverywhere("u1", plan);
 
-    expect(named()).toEqual(["transactions/t1", "transactions/t2", "bills/b1", "categories/own-kafes"]);
+    expect(named()).toEqual(["transactions/t1", "transactions/t2", "bills/b1", "investmentGoals/g1", "categories/own-kafes"]);
     expect(fs.table("categories").has("own-kafes")).toBe(false);
     expect(noted.deleted).toEqual([["u1", "categories", ["own-kafes"]]]);
     // Nothing points at the deleted category any more.
-    const stillThere = [...fs.table("transactions").values(), ...fs.table("bills").values()].filter((d) => d.categoryId === "own-kafes");
+    const stillThere = [...fs.table("transactions").values(), ...fs.table("bills").values(), ...fs.table("investmentGoals").values()].filter((d) => d.categoryId === "own-kafes");
     expect(stillThere).toHaveLength(0);
   });
 });

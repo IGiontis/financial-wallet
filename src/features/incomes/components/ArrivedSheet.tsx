@@ -13,6 +13,7 @@ import { isPausedOn } from "../../bills/billsUtils";
 import { accountMissing, chosenAccount, type MoneyAccount } from "../../accounts/accountsUtils";
 import { bankAnswerDate, isOnReadingDay, isSettled, type ArrivalInput, type ExpectedAmount, type Income, type IncomeStatus } from "../incomesUtils";
 import type { IncomeFormats } from "../incomeText";
+import { CashIcon } from "../../accounts/CashIcon";
 import segmented from "../../../shared/css/Segmented.module.css";
 import styles from "../css/IncomesPage.module.css";
 import { FORM_MODAL, moneyToneHead } from "../../../shared/components/formModal";
@@ -199,10 +200,10 @@ export default function ArrivedSheet({ income, status, options, expected, readin
                     type="button"
                     role="radio"
                     aria-checked={place === account.id}
-                    className={`${segmented.item} ${place === account.id ? segmented.active : ""}`}
+                    className={`${segmented.item} d-inline-flex align-items-center gap-1 ${place === account.id ? segmented.active : ""}`}
                     onClick={() => setAccountId(account.id)}
                   >
-                    {account.kind === "cash" ? "💵 " : ""}
+                    {account.kind === "cash" && <CashIcon />}
                     {account.name}
                   </button>
                 ))}

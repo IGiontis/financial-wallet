@@ -40,6 +40,7 @@ const SOURCES = {
   bills: [{ id: "b1", categoryId: "bets-x" }, { id: "b2", categoryId: "rent" }],
   incomes: [{ id: "i1", categoryId: "rent" }],
   plannerLines: [{ id: "l1", categoryIds: ["bets-x", "games-x"] }, { id: "l2", categoryIds: ["food"] }],
+  goals: [{ id: "g1", categoryId: "bets-x" }, { id: "g2", categoryId: "bets-x" }, { id: "g3", categoryId: "food" }],
 };
 const COUNTS = new Map([["bets-x", 3], ["bets-i", 1], ["games-x", 1], ["games-i", 1]]);
 
@@ -96,7 +97,7 @@ describe("what it says will happen, and what it does", () => {
     await press(/Next/);
     const review = screen.getByTestId("category-merge-review");
     expect(review).toHaveTextContent("«🎲 Bets» → «🎮 Games night»");
-    expect(within(review).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["4 transactions", "1 bill", "1 Planner line"]);
+    expect(within(review).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["4 transactions", "1 bill", "1 Planner line", "2 goals"]);
     expect(review).toHaveTextContent("Then the category “🎲 Bets” is deleted.");
 
     await press("Merge");
@@ -105,6 +106,7 @@ describe("what it says will happen, and what it does", () => {
       // Spent stays spent, won stays won.
       transactions: [{ id: "t1", to: "games-x" }, { id: "t2", to: "games-x" }, { id: "t3", to: "games-x" }, { id: "t4", to: "games-i" }],
       bills: [{ id: "b1", to: "games-x" }],
+      goals: [{ id: "g1", to: "games-x" }, { id: "g2", to: "games-x" }],
       incomes: null,
       plannerLines: [{ id: "l1", categoryIds: ["games-x"] }, { id: "l2", categoryIds: ["food"] }],
       deleteIds: ["bets-x", "bets-i"],

@@ -14,10 +14,11 @@ vi.mock("./useDebts", () => ({
   useCreateDebt: () => ({ mutate: spies.create, mutateAsync: async (...args: unknown[]) => (spies.create(...(args as [never])), "new-debt"), isPending: false }),
   useEditDebt: () => ({ mutate: spies.edit, mutateAsync: async (...args: unknown[]) => (spies.edit(...(args as [never])), undefined), isPending: false }),
 }));
+const ski = vi.hoisted(() => ({ categoryId: undefined as string | undefined }));
 vi.mock("../budget/useInvestments", () => ({
   useInvestmentGoals: () => ({
     data: [
-      { id: "ski", name: "Ski", goalType: "targeted", isActive: true, isCompleted: false },
+      { id: "ski", name: "Ski", goalType: "targeted", isActive: true, isCompleted: false, categoryId: ski.categoryId },
       { id: "etf", name: "ETF", goalType: "open_ended", isActive: true, isCompleted: false },
     ],
   }),
@@ -45,6 +46,7 @@ beforeEach(() => {
   spies.create.mockClear();
   spies.covered.mockClear();
   spies.edit.mockClear();
+  ski.categoryId = undefined;
   linked.value = { link: undefined, goalName: undefined, ready: true };
 });
 
@@ -147,6 +149,41 @@ describe("a new loan whose money went to a goal", () => {
     // The three are one amount: what went in the goal is what is owed and what was spent.
     expect([vars.contribution.amount, vars.debt.amount, vars.expense.amount]).toEqual([200, 200, 200]);
     expect(vars.debt).toMatchObject({ person: "Keki", direction: "owed_by_me", forGoalId: "ski" });
+  });
+
+  // R84: the expense is filed under what the goal is for, said on the field and in the review; the figures do not move.
+  it.each([
+    ["travel", undefined, "Travel", "travel"],
+    ["travel", "Other Expense", "Travel", "other"],
+    ["aside", undefined, "Other Expense", "other"],
+    ["deleted", undefined, "Other Expense", "other"],
+  ])("a goal for «%s», picked %s: the field says %s, the expense goes to %s", async (goalFor, picked, fallback, filed) => {
+    ski.categoryId = goalFor;
+    open();
+    await toMoney("200");
+    await userEvent.click(screen.getByRole("radio", { name: /^No — they paid for you/ }));
+    await userEvent.click(screen.getByRole("radio", { name: /^Yes, to a goal/ }));
+    await pick(/^Which goal/, "Ski");
+    expect(screen.getByLabelText("Expense category")).toHaveTextContent(`None chosen — it goes to «${fallback}»`);
+    if (picked) await pick("Expense category", new RegExp(`${picked}$`));
+    await moneyToReview();
+    expect(screen.getByRole("button", { name: /^Expense category/ })).toHaveTextContent(picked ?? fallback);
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    const [vars] = spies.covered.mock.calls[0];
+    expect(vars).toEqual(
+      coveredFundingVars({
+        goal: { id: "ski", name: "Ski" },
+        who: "Keki",
+        amount: 200,
+        date: vars.debt.date,
+        categoryId: filed,
+        notes: "Paid by Keki",
+        expenseNotes: "Paid by Keki · debt",
+        debt: { label: "Ski", dueDate: undefined },
+      }),
+    );
+    expect(vars.expense.categoryId).toBe(filed);
+    expect([vars.contribution.amount, vars.debt.amount, vars.expense.amount]).toEqual([200, 200, 200]);
   });
 
   it("is an ordinary debt when it did not go to a goal", async () => {

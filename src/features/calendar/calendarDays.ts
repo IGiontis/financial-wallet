@@ -2,8 +2,8 @@ import { addMonths, endOfMonth, startOfDay, startOfMonth } from "date-fns";
 import { monthForecast, startsLater } from "../bills/billsUtils";
 import { isSettled, type IncomeStatus } from "../incomes/incomesUtils";
 import { buildPlan, oneOffDates, type OneOff, type PlannerEvent } from "../plannerPage/plannerUtils";
-import type { Actuals } from "../plannerPage/plannerActuals";
-import { firestoreToDate } from "../../shared/utils/dates";
+import { occurrenceKey, saidDays, type Actuals } from "../plannerPage/plannerActuals";
+import { firestoreToDate, parseISODay } from "../../shared/utils/dates";
 import type { BillWithStatus, DebtWithStatus, InvestmentGoalWithStats } from "../../shared/types/IndexTypes";
 
 // The calendar's days: what comes in and what goes out on each, from the same
@@ -99,6 +99,8 @@ export interface CalendarSources {
   incomeName: (incomeId: string) => string;
   /** The planner's own extra incomes, with the ones switched off already taken out. */
   oneOffs: OneOff[];
+  /** What was said about one time — moved, another amount, came, not coming — as the planner reads it. */
+  overrides?: Actuals["overrides"];
   /**
    * Every debt. The payments of the ones the user owes are listed — the settled
    * ones' too: paying the last of a debt does not unpay the days it was paid on.
@@ -114,6 +116,23 @@ export interface CalendarSources {
 function firstBillPeriod(bill: BillWithStatus, date: Date, now: Date): boolean {
   const starts = startsLater(bill, now);
   return !!starts && date.getFullYear() === starts.getFullYear() && date.getMonth() === starts.getMonth();
+}
+
+/**
+ * An extra income's times that fall in `month`, where the planner puts them: on its own day, on the day it was
+ * moved to — into this month or out of it — or on the day it came; one not coming is nowhere.
+ */
+function extraIncomeTimes(oneOff: OneOff, month: Date, overrides: Actuals["overrides"], today: Date): Pick<CalendarItem, "date" | "amount" | "state">[] {
+  const own = new Map(oneOffDates(oneOff, startOfMonth(month), endOfMonth(month)).map((date) => [startOfDay(date).getTime(), startOfDay(date)]));
+  // Spoken about, whichever month it was first due in — if the entry still has that day.
+  for (const day of saidDays(overrides, "oneoff", oneOff.id)) if (oneOffDates(oneOff, day, day).length > 0) own.set(day.getTime(), day);
+  return [...own.values()].flatMap((due) => {
+    const said = overrides[occurrenceKey("oneoff", oneOff.id, due)];
+    const date = startOfDay(parseISODay(said?.date ?? "") ?? due);
+    if (said?.state === "skipped" || !inMonth(date, month)) return [];
+    const state: CalendarState = said?.state === "received" ? "done" : date >= today ? "todo" : said ? "late" : "done";
+    return [{ date, amount: round2(said?.amount ?? oneOff.amount), state }];
+  });
 }
 
 /** Every item that falls in `month`, earliest first. */
@@ -162,9 +181,8 @@ export function calendarItems(month: Date, sources: CalendarSources): CalendarIt
   }
 
   for (const oneOff of sources.oneOffs) {
-    for (const date of oneOffDates(oneOff, startOfMonth(month), endOfMonth(month))) {
-      const day = startOfDay(date);
-      items.push({ id: `oneoff:${oneOff.id}:${day.getTime()}`, date: day, kind: "income", direction: "in", label: oneOff.label, amount: round2(oneOff.amount), state: day < today ? "done" : "todo" });
+    for (const { date, amount, state } of extraIncomeTimes(oneOff, month, sources.overrides ?? {}, today)) {
+      items.push({ id: `oneoff:${oneOff.id}:${date.getTime()}`, date, kind: "income", direction: "in", label: oneOff.label, amount, state });
     }
   }
 

@@ -67,6 +67,12 @@
   background: color-mix(in srgb, var(--bs-primary) 12%, transparent);
 }
 
+/* «Νέα»: a way to one more, not one of them. */
+.cardNew {
+  border-style: dashed;
+  color: var(--color-text-secondary);
+}
+
 .cardIcon {
   font-size: 20px;
   line-height: 1.1;

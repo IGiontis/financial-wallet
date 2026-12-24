@@ -10,6 +10,7 @@ import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 // goal's sheet with every action in it, and a "+" of its own.
 
 // The mark for what someone else paid reads the debts; it has its own test.
+vi.mock("../../transactions/hooks/useTransactions", () => ({ useCategories: () => ({ data: [{ id: "travel", name: "Travel", type: "expense", icon: "✈️" }] }) }));
 vi.mock("./CoveredMark", () => ({ CoveredMark: () => null }));
 vi.mock("../../../shared/hooks/useOfflineGuard", () => ({ useOfflineGuard: () => ({ locked: false, reason: "" }) }));
 
@@ -97,5 +98,48 @@ describe("a goal's line in the list", () => {
     await userEvent.click(screen.getByRole("button", { name: /Add deposit — Laptop/ }));
     expect(a.onAddDeposit).toHaveBeenCalledWith(laptop);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});
+
+// R84: what a goal is for, in the list.
+describe("what the goals are for", () => {
+  const show = (over: Partial<GoalGroup>, goal = laptop) => {
+    const onPickWhy = vi.fn();
+    render(<GoalStacks groups={[{ ...group([goal]), ...over }]} storageKey="t" formatCurrency={fmt} {...actions()} onPickWhy={onPickWhy} />);
+    return onPickWhy;
+  };
+  const question = () => screen.queryByRole("button", { name: /^What is it for\?/ });
+
+  it("a goal never asked has the question on its line, which asks it without opening the goal", async () => {
+    const onPickWhy = show({ id: "none", label: "No category", unanswered: true });
+    await userEvent.click(question()!);
+    expect(onPickWhy).toHaveBeenCalledExactlyOnceWith(laptop);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("an answered one has no question; its stack says the category's icon and name", () => {
+    show({ id: "travel", label: "Travel", icon: "✈️" });
+    expect(question()).toBeNull();
+    expect(screen.getByRole("button", { name: /✈️\s*Travel\s*1/ })).toBeInTheDocument();
+  });
+
+  it("a stack named by its icon says the icon once", () => {
+    show({ id: "🚗", label: "🚗", icon: "🚗" });
+    expect(screen.getAllByText("🚗")).toHaveLength(1);
+  });
+
+  it.each([
+    ["travel", "✈️ Travel · "],
+    ["aside", "🛟 Just put aside · "],
+  ])("its sheet says it (%s)", async (categoryId, words) => {
+    show({}, { ...laptop, categoryId });
+    await userEvent.click(screen.getByRole("button", { name: /Laptop: details/ }));
+    expect(screen.getByRole("dialog")).toHaveTextContent(words);
+  });
+
+  it("with no answer the sheet says only what it said before", async () => {
+    show({});
+    await userEvent.click(screen.getByRole("button", { name: /Laptop: details/ }));
+    expect(screen.getByRole("dialog")).not.toHaveTextContent(/Travel|put aside|undefined/);
   });
 });

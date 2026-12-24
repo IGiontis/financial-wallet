@@ -63,7 +63,22 @@
   color: var(--color-text-primary);
 }
 
-/* A stack the data named for itself: the icon is the heading. */
+/* A goal never asked what it is for: the question, on its line. */
+.why {
+  align-self: flex-start;
+  padding: var(--space-1) 0 0;
+  border: 0;
+  background: none;
+  font-size: var(--fs-small);
+  color: var(--color-link);
+  text-align: left;
+}
+
+.why:hover {
+  text-decoration: underline;
+}
+
+/* A stack the data named for itself: its icon, before the word or alone. */
 .glyph {
   font-size: 16px;
   line-height: 1;

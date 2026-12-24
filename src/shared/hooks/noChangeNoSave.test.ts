@@ -50,6 +50,7 @@ const EDIT_FORMS = [
 const NEW_OR_ACTION_ONLY: Record<string, string> = {
   "features/transactions/components/AddTransactionModal.tsx": "a new transaction",
   "features/budget/AddNewGoalModal.tsx": "a new goal",
+  "features/budget/components/GoalWhyModal.tsx": "an answer to a goal that has none — always a change",
   "features/budget/ContributionWizard.tsx": "a new deposit / withdrawal",
   "features/bills/MarkPaidModal.tsx": "a new payment",
   "features/bills/SettleOverdueModal.tsx": "new payments for ticked months",

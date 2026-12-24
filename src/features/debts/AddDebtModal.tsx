@@ -27,6 +27,7 @@ import { toast } from "react-toastify";
 import { useInvestmentGoals } from "../budget/useInvestments";
 import { isSavingsGoal } from "../budget/goalKinds";
 import { useCoveredFunding } from "../budget/useCoveredFunding";
+import { goalSpendCategoryId } from "../budget/goalCategory";
 import { coveredFundingVars } from "../budget/coveredFunding";
 import { coveredEdit, isLive } from "../budget/coveredLink";
 import { useCoveredLink } from "../budget/useCoveredLink";
@@ -180,7 +181,6 @@ export default function AddDebtModal({
   const goals = allGoals.filter((g) => isSavingsGoal(g) && g.isActive && !g.isCompleted);
   const { data: categories = [] } = useCategories();
   const expenseCategories = categories.filter((c) => c.type === "expense");
-  const otherExpense = expenseCategories.find((c) => c.name === "Other Expense")?.id ?? expenseCategories[0]?.id ?? "";
   const [goalId, setGoalId] = useState("");
   const [goalCategory, setGoalCategory] = useState("");
   // «Πήγε σε στόχο;» — asked only for a new debt, borrowed, with no card, while
@@ -190,6 +190,8 @@ export default function AddDebtModal({
   const goalAsked = !debt && direction === "owed_by_me" && account === undefined && goals.length > 0;
   const coveredFunding = useCoveredFunding();
   const forGoal = goalAsked && toGoalAnswer === true ? goals.find((g) => g.id === goalId) : undefined;
+  // Until another is picked: what the goal is for, else «Άλλο έξοδο».
+  const goalDefaultCategory = goalSpendCategoryId(forGoal, expenseCategories) || expenseCategories[0]?.id || "";
   const goalMissing = goalAsked && (toGoalAnswer === undefined || (toGoalAnswer && !forGoal));
   // A saved debt that paid part of a goal: the goal's deposit and the expense
   // follow what is saved here (see `coveredEdit`), and which way the money went
@@ -325,7 +327,7 @@ export default function AddDebtModal({
           who,
           amount: value,
           date: when,
-          categoryId: goalCategory || otherExpense,
+          categoryId: goalCategory || goalDefaultCategory,
           notes: t("goalWizard.coveredNote", { who }),
           expenseNotes: t("goalWizard.coveredExpenseNote", { who }),
           debt: { label: data.label ?? forGoal.name, dueDate: data.dueDate },
@@ -379,11 +381,11 @@ export default function AddDebtModal({
     return main ? t("debts.wizard.mainCard", { name: main.name }) : t("accounts.noCard");
   })();
   const otherName = (() => {
-    const c = expenseCategories.find((x) => x.id === otherExpense);
+    const c = expenseCategories.find((x) => x.id === goalDefaultCategory);
     return c ? categoryLabel(c.name, t) : "—";
   })();
   const goalCategoryName = (() => {
-    const c = expenseCategories.find((x) => x.id === (goalCategory || otherExpense));
+    const c = expenseCategories.find((x) => x.id === (goalCategory || goalDefaultCategory));
     return c ? `${c.icon ?? ""} ${categoryLabel(c.name, t)}`.trim() : "—";
   })();
   const rows: { step: Step; label: string; value: string }[] = [
@@ -690,8 +692,8 @@ export default function AddDebtModal({
                               <Label className="small fw-medium mt-2" for="debt-goal-category">
                                 {t("debts.toGoalCategory")}
                               </Label>
-                              {/* Nothing chosen in advance: left empty, the expense goes to «Άλλα
-                                  έξοδα» at save — and the review says so. */}
+                              {/* Nothing chosen in advance: left empty, the expense goes where the goal's
+                                  own category says at save — and the review says so. */}
                               <SelectField
                                 id="debt-goal-category"
                                 size="sm"
