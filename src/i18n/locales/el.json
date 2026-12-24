@@ -807,7 +807,9 @@
       "active": "Ενεργά",
       "withPause_one": "{{count}} με παύση",
       "withPause_other": "{{count}} με παύση",
-      "allRunning": "όλα τρέχουν"
+      "allRunning": "όλα τρέχουν",
+      "stopped_one": "{{count}} σταμάτησε",
+      "stopped_other": "{{count}} σταμάτησαν"
     },
     "list": {
       "waiting": "Περιμένεις",

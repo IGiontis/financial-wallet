@@ -137,7 +137,9 @@ export function IncomeMonthCard({
 export function IncomeTiles({ year, incomes, formatCurrency, now }: { year: IncomeYear; incomes: Income[]; formatCurrency: (n: number) => string; now: Date }) {
   const { t } = useTranslation();
   // One stopped for good is not running, whatever its switch says.
-  const active = incomes.filter((i) => isActiveIncome(i) && currentPause(i, now)?.state !== "ended");
+  const kept = incomes.filter(isActiveIncome);
+  const active = kept.filter((i) => currentPause(i, now)?.state !== "ended");
+  const stopped = kept.length - active.length;
   // A pause that is on now or still to come — «1 με παύση το καλοκαίρι».
   const withPause = active.filter((i) => {
     const state = currentPause(i, now)?.state;
@@ -160,7 +162,7 @@ export function IncomeTiles({ year, incomes, formatCurrency, now }: { year: Inco
         <div className={styles.statBox}>
           <div className={styles.statLabel}>{t("incomes.tiles.active")}</div>
           <div className={styles.statValue}>{active.length}</div>
-          <div className={styles.statSub}>{withPause > 0 ? t("incomes.tiles.withPause", { count: withPause }) : t("incomes.tiles.allRunning")}</div>
+          <div className={styles.statSub}>{withPause > 0 ? t("incomes.tiles.withPause", { count: withPause }) : stopped > 0 ? t("incomes.tiles.stopped", { count: stopped }) : t("incomes.tiles.allRunning")}</div>
         </div>
       </Col>
     </Row>

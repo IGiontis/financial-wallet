@@ -207,9 +207,9 @@ describe("the line under the figures", () => {
     expect(within(screen.getByRole("dialog")).getAllByText("Rent")).toHaveLength(1);
   });
 
-  // `BalanceScrub` writes «today» at the left end whatever the line starts on.
-  it.fails("a month to come does not start «today»", () => {
+  it("a month to come starts on its first day, not «today»", () => {
     open({ view: "month", month: NOV });
     expect(screen.queryByText("today")).not.toBeInTheDocument();
+    expect(screen.getByText(formatDayShort(new Date(2026, 10, 1), "en"))).toBeInTheDocument();
   });
 });

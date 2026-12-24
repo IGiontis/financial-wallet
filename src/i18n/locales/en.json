@@ -807,7 +807,9 @@
       "active": "Active",
       "withPause_one": "{{count}} with a pause",
       "withPause_other": "{{count}} with a pause",
-      "allRunning": "all running"
+      "allRunning": "all running",
+      "stopped_one": "{{count}} has stopped",
+      "stopped_other": "{{count}} have stopped"
     },
     "list": {
       "waiting": "Expecting",

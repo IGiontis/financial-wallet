@@ -12,7 +12,7 @@ import { formatDayMonthWeekday } from "../../../shared/utils/dates";
 
 const money = vi.hoisted(() => ({ rate: 1 }));
 vi.mock("../../../shared/hooks/useCurrencyConverter", () => ({
-  useCurrencyConverter: () => ({ format: (n: number) => new Intl.NumberFormat("en", { style: "currency", currency: money.rate === 1 ? "EUR" : "USD" }).format(n * money.rate) }),
+  useCurrencyConverter: () => ({ convert: (n: number) => n * money.rate, format: (n: number) => new Intl.NumberFormat("en", { style: "currency", currency: money.rate === 1 ? "EUR" : "USD" }).format(n * money.rate) }),
 }));
 
 const userEvent = userEventBase.setup({ delay: null });
@@ -121,8 +121,7 @@ describe("a day's square", () => {
     expect(figure(3, "withCurrency")).toBe("$1,000"); // 500 × 2
   });
 
-  // The phone's figure skips the converter: 500,40 € read in dollars at 2 says «500», while the list says $1,000.80.
-  it.fails("on a phone too", () => {
+  it("on a phone too", () => {
     money.rate = 2;
     open();
     expect(figure(3, "plain")).toBe("1k");

@@ -113,8 +113,7 @@ describe("any other length", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
-  // Cancel and ✕ leave what was typed, and the red, for the next time it opens.
-  it.fails("opened again after a refused length was cancelled, it starts empty and not red", async () => {
+  it("opened again after a refused length was cancelled, it starts empty and not red", async () => {
     open(3);
     let dialog = await ask();
     await userEvent.type(dialog.getByLabelText("Months"), "0");

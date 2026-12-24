@@ -11,7 +11,7 @@ import type { BusinessEntry } from "../../shared/types/IndexTypes";
 const screenIs = vi.hoisted(() => ({ phone: false }));
 vi.mock("../../shared/hooks/useNarrowScreen", () => ({ useNarrowScreen: () => screenIs.phone }));
 vi.mock("../../shared/hooks/useCurrencyConverter", () => ({
-  useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}`, displayCurrency: "EUR", baseCurrency: "EUR" }),
+  useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}`, convert: (n: number) => n, displayCurrency: "EUR", baseCurrency: "EUR" }),
 }));
 
 const euro = (n: number) => `€${n.toFixed(2)}`;

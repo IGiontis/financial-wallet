@@ -110,15 +110,13 @@ describe("what a row says", () => {
     expect(row("Skipped")).toContain("not this time");
   });
 
-  // Bug: moved to the 20th and 4 days late, the row says «was due 5 Sep» — its card says the 20th.
-  it.fails("a time moved to another day was due on that day", () => {
+  it("a time moved to another day was due on that day", () => {
     open([rent], { overrides: { "income:rent:2026-09-05": { date: "2026-09-20" } } });
     expect(section("Expecting")).toContain("4 days late");
     expect(section("Expecting")).toContain("was due 20 Sep 2026");
   });
 
-  // Bug: with no day set, a record of the 10th reads «9 days later» — counted from the 1st, a day nobody gave.
-  it.fails("one with no day is never early or late", () => {
+  it("one with no day is never early or late", () => {
     open([undated], { transactions: [came("allow", 70, 9, 10, 1)] });
     expect(section("Arrived")).toContain("✓ 10 Sep 2026");
     expect(section("Arrived")).not.toContain("later");

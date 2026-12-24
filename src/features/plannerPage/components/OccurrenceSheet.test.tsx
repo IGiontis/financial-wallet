@@ -109,13 +109,23 @@ describe("another day", () => {
     expect(screen.getByLabelText("day")).toHaveValue("2026-10-05");
   });
 
-  // R87: the day is compared with the original one, not with the day it was moved to.
-  it.fails("one moved already goes back to its own day", async () => {
+  it("one moved already goes back to its own day, and nothing is left said about it", async () => {
     open(bonus, { date: "2026-10-05" });
     await press("Coming on another day");
     await userEvent.clear(screen.getByLabelText("day"));
     await userEvent.type(screen.getByLabelText("day"), "2026-09-30");
-    expect(save()).toBeEnabled();
+    await userEvent.click(save());
+    expect(onSave).toHaveBeenCalledExactlyOnceWith(undefined);
+  });
+
+  it("back on its own day, the amount said stays", async () => {
+    open(bonus, { date: "2026-10-05", amount: 1500 });
+    await press("Coming on another day");
+    expect(save()).toBeDisabled(); // on the day it was moved to
+    await userEvent.clear(screen.getByLabelText("day"));
+    await userEvent.type(screen.getByLabelText("day"), "2026-09-30");
+    await userEvent.click(save());
+    expect(onSave).toHaveBeenCalledExactlyOnceWith({ amount: 1500 });
   });
 });
 
@@ -149,12 +159,19 @@ describe("another amount", () => {
     expect(onSave).toHaveBeenCalledExactlyOnceWith({ date: "2026-10-05", amount: 1500.5 });
   });
 
-  // The amount is compared with the usual one, not with the one already said for this time — the day's fault in R87.
-  it.fails("one said to be 1.500 goes back to its usual 1.450", async () => {
+  it("one said to be 1.500 goes back to its usual 1.450", async () => {
     open(bonus, { amount: 1500 });
     await press(OTHER_AMOUNT);
     await userEvent.type(screen.getByRole("textbox", { name: OTHER_AMOUNT }), "1450");
-    expect(save()).toBeEnabled();
+    await userEvent.click(save());
+    expect(onSave).toHaveBeenCalledExactlyOnceWith(undefined);
+  });
+
+  it("the amount already said for this time is nothing to save", async () => {
+    open(bonus, { amount: 1500 });
+    await press(OTHER_AMOUNT);
+    await userEvent.type(screen.getByRole("textbox", { name: OTHER_AMOUNT }), "1500");
+    expect(save()).toBeDisabled();
   });
 });
 

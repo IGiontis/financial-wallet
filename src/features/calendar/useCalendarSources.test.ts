@@ -128,11 +128,57 @@ describe("what was said about one time", () => {
     expect(list()).toEqual([[14, "Salary", 1440, "done"]]);
   });
 
-  // R86: the calendar reads extra incomes straight from their dates, never what was said about one time.
-  it.fails("an extra income moved is on its new day", () => {
-    settings.set("planner-oneoffs", [bonus]);
-    settings.set("planner-occurrences", { [occurrenceKey("oneoff", "bonus", new Date(2026, 9, 20))]: { date: "2026-10-25" } });
-    expect(list()[0]).toEqual([25, "Bonus", 120.5, "todo"]);
+  describe("an extra income", () => {
+    const own = occurrenceKey("oneoff", "bonus", new Date(2026, 9, 20));
+    const say = (said: object, entry: OneOff = bonus) => {
+      settings.set("planner-oneoffs", [entry]);
+      settings.set("planner-occurrences", { [own]: said });
+    };
+    const bonusIn = (m = month(9)) => list(m).filter((row) => row[1] === "Bonus");
+
+    it("moved is on its new day", () => {
+      say({ date: "2026-10-25" });
+      expect(bonusIn()).toEqual([[25, "Bonus", 120.5, "todo"]]);
+    });
+
+    it("moved to another month, for another amount: there, and no longer here", () => {
+      say({ date: "2026-11-03", amount: 90 });
+      expect(bonusIn()).toEqual([]);
+      expect(bonusIn(month(10))).toEqual([[3, "Bonus", 90, "todo"]]);
+    });
+
+    it("not coming is nowhere", () => {
+      say({ state: "skipped" });
+      expect(bonusIn()).toEqual([]);
+    });
+
+    it("came: on the day it came, for what came", () => {
+      say({ state: "received", date: "2026-10-14", amount: 100 });
+      expect(bonusIn()).toEqual([[14, "Bonus", 100, "done"]]);
+    });
+
+    it("still waited for, its day gone, wants an answer", () => {
+      say({ state: "waiting", date: "2026-10-12" });
+      expect(bonusIn()).toEqual([[12, "Bonus", 120.5, "late"]]);
+    });
+
+    it("one time of a repeat moved leaves the others where they are", () => {
+      say({ date: "2026-10-25" }, { ...bonus, repeat: "monthly" } as OneOff);
+      expect(bonusIn()).toEqual([[25, "Bonus", 120.5, "todo"]]);
+      expect(bonusIn(month(10))).toEqual([[20, "Bonus", 120.5, "todo"]]);
+    });
+
+    it("something said about a day the entry no longer has puts nothing on the calendar", () => {
+      say({ date: "2026-10-25" }, { ...bonus, date: "2026-10-22" });
+      expect(bonusIn()).toEqual([[22, "Bonus", 120.5, "todo"]]);
+    });
+
+    it("is on the day, and for the amount, the plan has it", () => {
+      say({ date: "2026-11-03", amount: 90 });
+      const overrides = settings.get("planner-occurrences") as Record<string, object>;
+      const event = buildPlan({ bills: [], goals: [], oneOffs: [bonus], now: NOW, horizon: 2, actuals: { transactions: [], debts: [], overrides } } as never).events.find((e) => e.oneOffId === "bonus")!;
+      expect(bonusIn(event.date)).toEqual([[event.date.getDate(), "Bonus", event.amount, "todo"]]);
+    });
   });
 });
 

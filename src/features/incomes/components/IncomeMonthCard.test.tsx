@@ -94,9 +94,10 @@ describe("the two tiles", () => {
     expect(screen.getByText("1 with a pause")).toBeInTheDocument();
   });
 
-  // Bug: an income stopped for good is in «Active», and the tile says «all running» while the list says «has stopped».
-  it.fails("does not say «all running» with one that has stopped", () => {
+  it("one that has stopped is not among the active, and is said", () => {
     tiles([rent, income("gone", "Gone", 100, 1, { pause: { from: "2026-08" } })]);
     expect(screen.queryByText("all running")).not.toBeInTheDocument();
+    expect(screen.getByText("Active").nextElementSibling).toHaveTextContent(/^1$/);
+    expect(screen.getByText("1 has stopped")).toBeInTheDocument();
   });
 });

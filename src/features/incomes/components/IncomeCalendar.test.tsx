@@ -121,12 +121,12 @@ describe("pressing a day", () => {
     expect(screen.queryByRole("button", { name: "Arrived" })).not.toBeInTheDocument();
   });
 
-  // Bug: with no day set, the panel says «its day was Tue 1 Sep» — a day nobody gave.
-  it.fails("one with no day has no day of its own to speak of", async () => {
+  it("one with no day has no day of its own to speak of", async () => {
     open([undated], { transactions: [came("allow", 70, new Date(2026, 8, 10), "2026-09-01")] });
     await press(/10 September/);
     expect(text()).toContain("✓ 10 Sep 2026");
     expect(text()).not.toContain("its day was");
+    expect(text()).not.toContain("1 Sep 2026"); // nor in the list below
   });
 });
 

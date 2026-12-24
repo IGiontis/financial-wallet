@@ -167,8 +167,8 @@ describe("a month opened", () => {
   });
 
   // Income with no day (200 a month) beside a line of 100, over 7 of 30 days: +46,67 − 23,33 from 1.000 is
-  // 1.023,34, and the month ends on 1.023,33. `sliceSteps` places that cent; this sheet does not use it.
-  it.fails("the rows add up to the last one, to the cent", async () => {
+  // 1.023,34, and the month ends on 1.023,33: the cent is on the budget lines' row, and in what goes out.
+  it("the rows add up to the last one, to the cent", async () => {
     open({ bills: [], incomes: [undatedIncome("spread", "Odd jobs", 200)], lines: [{ ...OWN, amount: 100 }] });
     const rows = rowsOf(await openMonth("September 2026"));
     expect(rows.at(-1)![2]).toBe("€1023.33");

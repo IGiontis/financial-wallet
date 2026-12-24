@@ -118,8 +118,7 @@ describe("a longer window", () => {
     expect(readout().getByText("€862.26")).toBeInTheDocument();
   });
 
-  // The last point is compared with `plan.end`, which is 23:59:59.999 and never equal to a day: it says «Week to 31 Mar».
-  it.fails("names its last point, less than a week, by its date", async () => {
+  it("names its last point, less than a week, by its date", async () => {
     show(planOf({ horizon: 6 }));
     await goTo(0);
     await userEvent.keyboard("{End}");
