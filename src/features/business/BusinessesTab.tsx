@@ -1,5 +1,6 @@
 import { useMemo, type CSSProperties } from "react";
-import { Button, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { FiEdit2, FiTrash2 } from "react-icons/fi";
@@ -90,9 +91,9 @@ export function FirstBusinessInvite({ onAdd, manageLink }: { onAdd: () => void; 
       </p>
       <p className="fw-medium text-body-emphasis">{t("business.firstBusinessTitle")}</p>
       <p className="small">{t("business.firstBusinessBody")}</p>
-      <Button color="primary" onClick={onAdd} disabled={guard.locked} title={guard.reason}>
+      <ActionButton intent="add" onClick={onAdd} disabled={guard.locked} title={guard.reason}>
         + {t("business.firstBusinessAdd")}
-      </Button>
+      </ActionButton>
       {manageLink && (
         <p className="small mt-3 mb-0">
           <Link to="/business/manage">{t("business.goManage")}</Link>
@@ -138,12 +139,12 @@ export function DeleteBusinessModal({ business, entries, busy, formatCurrency, o
         {guard.locked && <p className="small text-body-secondary mt-2 mb-0">{guard.reason}</p>}
       </ModalBody>
       <ModalFooter>
-        <Button color="secondary" outline onClick={close} disabled={working}>
+        <ActionButton intent="cancel" onClick={close} disabled={working}>
           {t("common.cancel")}
-        </Button>
-        <Button color="danger" onClick={() => void run(onConfirm)} disabled={working || guard.locked} aria-busy={working || undefined}>
+        </ActionButton>
+        <ActionButton intent="destroy" onClick={() => void run(onConfirm)} disabled={working || guard.locked} aria-busy={working || undefined}>
           {working ? t("common.deleting") : reach.closings > 0 ? t("business.deleteAll") : t("common.delete")}
-        </Button>
+        </ActionButton>
       </ModalFooter>
     </Modal>
   );

@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { Alert, Button } from "reactstrap";
+import { Alert } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { FiBriefcase, FiDownload, FiPrinter, FiShoppingBag, FiUser } from "react-icons/fi";
@@ -326,21 +327,21 @@ export function StatementPage({ kind = "personal" }: { kind?: "personal" | "busi
             {/* On a phone the file is the way; on a computer, the print
                 dialogue first (real text), the file beside it. */}
             {!pdfFirst && (
-              <Button color="primary" size="sm" onClick={() => window.print()} disabled={isLoading}>
+              <ActionButton intent="confirm" size="sm" onClick={() => window.print()} disabled={isLoading}>
                 <FiPrinter size={15} className="me-1" aria-hidden />
                 {t("statement.print")}
-              </Button>
+              </ActionButton>
             )}
             {pdf.phase === "ready" ? (
-              <Button color="primary" size="sm" onClick={() => void hand(pdf.blob)}>
+              <ActionButton intent="save" size="sm" onClick={() => void hand(pdf.blob)}>
                 <FiDownload size={15} className="me-1" aria-hidden />
                 {t("statement.savePdf")}
-              </Button>
+              </ActionButton>
             ) : (
-              <Button color="primary" outline={!pdfFirst} size="sm" onClick={() => void makePdf()} disabled={isLoading || pdf.phase === "making"}>
+              <ActionButton intent={pdfFirst ? "confirm" : "accent"} size="sm" onClick={() => void makePdf()} disabled={isLoading || pdf.phase === "making"}>
                 <FiDownload size={15} className="me-1" aria-hidden />
                 {pdf.phase === "making" ? t("statement.makingPdf") : t("statement.pdf")}
-              </Button>
+              </ActionButton>
             )}
           </div>
         </div>

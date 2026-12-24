@@ -1,7 +1,8 @@
 // src/features/errors/ErrorBoundary.tsx
 import { useRouteError, isRouteErrorResponse, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Alert, Button, Container } from "reactstrap";
+import { Alert, Container } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { isStaleChunkError } from "../../lib/staleChunk";
 
 export const ErrorBoundary: React.FC = () => {
@@ -10,7 +11,7 @@ export const ErrorBoundary: React.FC = () => {
 
   const homeButton = (
     <Link to="/">
-      <Button color="primary">{t("errors.goHome")}</Button>
+      <ActionButton intent="confirm">{t("errors.goHome")}</ActionButton>
     </Link>
   );
 
@@ -36,7 +37,7 @@ export const ErrorBoundary: React.FC = () => {
             <h1>401 — {t("errors.unauthorizedTitle")}</h1>
             <p>{t("errors.unauthorizedBody")}</p>
             <Link to="/login">
-              <Button color="primary">{t("auth.signIn")}</Button>
+              <ActionButton intent="confirm">{t("auth.signIn")}</ActionButton>
             </Link>
           </Alert>
         </Container>
@@ -65,9 +66,9 @@ export const ErrorBoundary: React.FC = () => {
         <Alert color="info">
           <h1>{t("errors.outdatedTitle")}</h1>
           <p>{t("errors.outdatedBody")}</p>
-          <Button color="primary" onClick={() => window.location.reload()}>
+          <ActionButton intent="confirm" onClick={() => window.location.reload()}>
             {t("errors.reload")}
-          </Button>
+          </ActionButton>
         </Alert>
       </Container>
     );

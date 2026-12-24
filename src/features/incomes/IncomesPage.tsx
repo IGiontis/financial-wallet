@@ -1,7 +1,8 @@
 import { toast } from "react-toastify";
 import { celebrateSave, sendOff, useSavedFlash } from "../../shared/feedback/saveFeedback";
 import { useMemo, useState } from "react";
-import { Button, Col, Row } from "reactstrap";
+import { Col, Row } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { addMonths, startOfMonth } from "date-fns";
@@ -312,19 +313,19 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
               <div className="fw-semibold">{t("incomes.empty.foundTitle", { amount: formatCurrency(suggestion.pattern.amount), day: suggestion.pattern.dayOfMonth })}</div>
               <div className="small text-body-secondary mb-2">{t("incomes.empty.foundBody", { count: suggestion.pattern.occurrences })}</div>
               <div className="d-flex gap-2">
-                <Button color="primary" size="sm" onClick={acceptSuggestion}>
+                <ActionButton intent="add" size="sm" onClick={acceptSuggestion}>
                   {t("incomes.empty.add")}
-                </Button>
-                <Button color="secondary" outline size="sm" onClick={() => decline(suggestion.signature)}>
+                </ActionButton>
+                <ActionButton intent="cancel" size="sm" onClick={() => decline(suggestion.signature)}>
                   {t("incomes.empty.no")}
-                </Button>
+                </ActionButton>
               </div>
             </div>
           )}
 
-          <Button color="secondary" outline onClick={() => openNew()}>
+          <ActionButton intent="secondary" onClick={() => openNew()}>
             + {t("incomes.new")}
-          </Button>
+          </ActionButton>
         </div>
       ) : (
         <Row className={`g-3 g-lg-4 ${showFigures ? "" : "justify-content-center"}`}>

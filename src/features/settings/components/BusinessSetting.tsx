@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
-import { Button, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../../shared/buttons";
 import { useWorkspaceSetting } from "../../../shared/hooks/useWorkspaceSetting";
 import { FEATURE_KEYS, useHasAccess } from "../../../shared/hooks/useHasAccess";
 import { useOfflineGuard } from "../../../shared/hooks/useOfflineGuard";
@@ -66,12 +67,12 @@ export function BusinessSetting() {
           <p className="small text-body-secondary mb-0">{t(asking ? "settings.businessOnSays" : "settings.businessOffSays")}</p>
         </ModalBody>
         <ModalFooter>
-          <Button color="secondary" outline onClick={() => setAsking(null)}>
+          <ActionButton intent="back" onClick={() => setAsking(null)}>
             {t("common.back")}
-          </Button>
-          <Button color="primary" onClick={confirm}>
+          </ActionButton>
+          <ActionButton intent="save" onClick={confirm}>
             {t("common.save")}
-          </Button>
+          </ActionButton>
         </ModalFooter>
       </Modal>
     </>

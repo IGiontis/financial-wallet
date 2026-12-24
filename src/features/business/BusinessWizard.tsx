@@ -1,5 +1,6 @@
 import { Fragment, useId, useMemo, useState, type ReactNode } from "react";
-import { Button, FormFeedback, FormGroup, Input, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { FormFeedback, FormGroup, Input, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import { FiPlus, FiX } from "react-icons/fi";
@@ -148,9 +149,9 @@ export default function BusinessWizard({ business, entries, entriesLoaded, onClo
             );
           })}
         </ul>
-        <Button type="button" color="primary" outline size="sm" onClick={() => setRows([...rows, { key: nextKey(rows), name: "" }])} disabled={filledLines(rows).length >= LINES_MAX} className="d-inline-flex align-items-center gap-1">
+        <ActionButton intent="accent" type="button" size="sm" onClick={() => setRows([...rows, { key: nextKey(rows), name: "" }])} disabled={filledLines(rows).length >= LINES_MAX} className="d-inline-flex align-items-center gap-1">
           <FiPlus aria-hidden /> {t(kind === "incomes" ? "business.addIncomeLine" : "business.addExpenseLine")}
-        </Button>
+        </ActionButton>
         {tried.has(kind) && !(kind === "incomes" ? incomesOk : expensesOk) && (
           <div className="invalid-feedback d-block mt-2">{t(kind === "incomes" && filledLines(rows).length === 0 ? "business.incomeLineNeeded" : "business.lineNamesClash")}</div>
         )}
@@ -289,27 +290,27 @@ export default function BusinessWizard({ business, entries, entriesLoaded, onClo
           remove={editing && onDelete ? <DeleteButton opensConfirm iconOnly onClick={onDelete} disabled={deleteGuard.locked} title={deleteGuard.reason} /> : undefined}
           back={
             index === 0 || (editing && step === "review") ? (
-              <Button type="button" color="secondary" outline onClick={onClose}>
+              <ActionButton intent="cancel" type="button" onClick={onClose}>
                 {t("common.cancel")}
-              </Button>
+              </ActionButton>
             ) : (
-              <Button type="button" color="secondary" outline onClick={() => setStep(STEPS[index - 1])}>
+              <ActionButton intent="back" type="button" onClick={() => setStep(STEPS[index - 1])}>
                 ‹ {t("common.back")}
-              </Button>
+              </ActionButton>
             )
           }
         >
           {step === "review" ? (
             <div className="d-flex align-items-center gap-2">
               <UnchangedHint show={unchanged} />
-              <Button type="submit" color="primary" disabled={!changed || guard.locked} title={guard.reason}>
+              <ActionButton intent="save" type="submit" disabled={!changed || guard.locked} title={guard.reason}>
                 {t("common.save")}
-              </Button>
+              </ActionButton>
             </div>
           ) : (
-            <Button type="submit" color="primary">
+            <ActionButton intent="next" type="submit">
               {t("common.next")} ›
-            </Button>
+            </ActionButton>
           )}
         </DialogFooter>
       </form>

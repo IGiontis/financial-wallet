@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Button, FormFeedback, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { FormFeedback, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { FiPlus } from "react-icons/fi";
 import type { Category } from "../../shared/types/IndexTypes";
@@ -194,12 +195,12 @@ export default function CheckInModal({
           )}
         </div>
         <div className="d-flex gap-2">
-          <Button color="secondary" outline onClick={onClose} className="flex-grow-1">
+          <ActionButton intent="cancel" onClick={onClose} className="flex-grow-1">
             {t("common.cancel")}
-          </Button>
-          <Button color="primary" onClick={save} className="flex-grow-1 fw-semibold">
+          </ActionButton>
+          <ActionButton intent="save" onClick={save} className="flex-grow-1 fw-semibold">
             {t("common.save")}
-          </Button>
+          </ActionButton>
         </div>
       </ModalFooter>
     </Modal>

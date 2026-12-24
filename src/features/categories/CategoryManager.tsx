@@ -1,7 +1,8 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useRunOnce } from "../../shared/hooks/useRunOnce";
 import { celebrateSave, joinFlash, useSavedFlash } from "../../shared/feedback/saveFeedback";
-import { Alert, Button, Modal, ModalHeader, ModalBody, ModalFooter } from "reactstrap";
+import { Alert, Modal, ModalHeader, ModalBody, ModalFooter } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import { Skeleton, SkeletonRows } from "../../shared/components/Skeletons";
@@ -395,13 +396,13 @@ export default function CategoryManager() {
           )}
         </ModalBody>
         <ModalFooter>
-          <Button color="secondary" outline onClick={closeDelete} disabled={deleting}>
+          <ActionButton intent="cancel" onClick={closeDelete} disabled={deleting}>
             {inUse ? t("common.close") : t("common.cancel")}
-          </Button>
+          </ActionButton>
           {!inUse && usage !== null && (
-            <Button color="danger" onClick={() => void confirmDelete()} disabled={deleting || deleteGuard.locked} title={deleteGuard.reason} aria-busy={deleting || undefined}>
+            <ActionButton intent="destroy" onClick={() => void confirmDelete()} disabled={deleting || deleteGuard.locked} title={deleteGuard.reason} aria-busy={deleting || undefined}>
               {deleting ? t("common.deleting") : t("common.delete")}
-            </Button>
+            </ActionButton>
           )}
         </ModalFooter>
       </Modal>

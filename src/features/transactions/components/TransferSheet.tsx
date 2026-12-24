@@ -1,4 +1,5 @@
-import { Button, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { Modal, ModalBody, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../../shared/buttons";
 import { DialogFooter } from "../../../shared/components/DialogFooter";
 import { useTranslation } from "react-i18next";
 import { DeleteButton } from "../../../shared/components/DeleteButton";
@@ -73,9 +74,9 @@ export default function TransferSheet({
           `DialogFooter`); it asks first, as every delete does, and takes
           whichever halves are there. */}
       <DialogFooter remove={<DeleteButton iconOnly onClick={onDelete} what={out.description} disabled={deleteGuard.locked} title={deleteGuard.reason} />}>
-        <Button color="primary" onClick={onEdit} disabled={!!editBlocked}>
+        <ActionButton intent="confirm" onClick={onEdit} disabled={!!editBlocked}>
           {t("common.edit")}
-        </Button>
+        </ActionButton>
       </DialogFooter>
     </Modal>
   );

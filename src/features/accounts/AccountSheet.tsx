@@ -1,4 +1,5 @@
-import { Button, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { Modal, ModalBody, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { DialogFooter } from "../../shared/components/DialogFooter";
 import { useTranslation } from "react-i18next";
 import { FiEdit2 } from "react-icons/fi";
@@ -125,10 +126,10 @@ export default function AccountSheet({
       </ModalBody>
       {/* Delete far left, a rule, then the way out (rule 15b, `DialogFooter`). */}
       <DialogFooter remove={<DeleteButton opensConfirm onClick={onDelete} disabled={deleteLocked} />}>
-        <Button color="primary" onClick={onEdit}>
+        <ActionButton intent="confirm" onClick={onEdit}>
           <FiEdit2 size={15} className="me-1" aria-hidden />
           {t("accounts.edit")}
-        </Button>
+        </ActionButton>
       </DialogFooter>
     </Modal>
   );

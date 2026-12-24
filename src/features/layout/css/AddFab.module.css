@@ -74,7 +74,7 @@
   inset: 0;
   z-index: 1029;
   background: color-mix(in srgb, var(--shadow-ink, var(--text)) 30%, transparent);
-  animation: fab-fade var(--motion-base) var(--ease-out);
+  animation: global(fade-in) var(--motion-base) var(--ease-out);
 }
 
 .menu {
@@ -89,7 +89,7 @@
   background: var(--surface-raised);
   color: var(--text);
   box-shadow: var(--shadow-lg);
-  animation: fab-menu-in var(--motion-base) var(--ease-out);
+  animation: global(fab-menu-in) var(--motion-base) var(--ease-out);
 }
 
 .question {
@@ -132,19 +132,6 @@
   display: block;
   font-size: var(--fs-small);
   color: var(--text-2);
-}
-
-@keyframes fab-menu-in {
-  from {
-    opacity: 0;
-    transform: translateY(var(--rise));
-  }
-}
-
-@keyframes fab-fade {
-  from {
-    opacity: 0;
-  }
 }
 
 /* On a page in one of the menu's groups, the «+» is filled with that group's

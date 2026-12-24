@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Button } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { FiGitMerge } from "react-icons/fi";
 import styles from "./css/Names.module.css";
@@ -30,17 +30,17 @@ export function SimilarPairs<T>({ pairs, render, keyOf, onMerge }: { pairs: read
             <span className={styles.similarNames}>
               {render(pair[0])} <span aria-hidden>·</span> {render(pair[1])}
             </span>
-            <Button type="button" size="sm" color="secondary" outline className="flex-shrink-0" onClick={() => onMerge(pair)}>
+            <ActionButton type="button" size="sm" intent="secondary" className="flex-shrink-0" onClick={() => onMerge(pair)}>
               <FiGitMerge aria-hidden className="me-1" />
               {t("names.mergeAction")}
-            </Button>
+            </ActionButton>
           </li>
         ))}
       </ul>
       {pairs.length > FIRST && (
-        <Button type="button" color="link" size="sm" className="px-0" onClick={() => setAll((v) => !v)} aria-expanded={all}>
+        <ActionButton type="button" intent="link" size="sm" className="px-0" onClick={() => setAll((v) => !v)} aria-expanded={all}>
           {all ? t("names.showFewer") : t("names.showAll", { count: pairs.length })}
-        </Button>
+        </ActionButton>
       )}
     </section>
   );

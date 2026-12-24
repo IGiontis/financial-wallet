@@ -1,5 +1,6 @@
 import { Fragment, useMemo, useState } from "react";
-import { Button, Label, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { Label, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../../shared/buttons";
 import { Trans, useTranslation } from "react-i18next";
 import type { CreateTransactionDTO, InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 import { useOfflineGuard } from "../../../shared/hooks/useOfflineGuard";
@@ -416,21 +417,21 @@ export function GoalDeleteModal({ goal, isDeleting, onConfirm, onClose }: { goal
       </ModalBody>
       <ModalFooter className="justify-content-between">
         {stage === "review" && held ? (
-          <Button color="secondary" outline onClick={() => setStage("choose")} disabled={working}>
+          <ActionButton intent="back" onClick={() => setStage("choose")} disabled={working}>
             ‹ {t("common.back")}
-          </Button>
+          </ActionButton>
         ) : (
-          <Button color="secondary" outline onClick={close} disabled={working}>
+          <ActionButton intent="cancel" onClick={close} disabled={working}>
             {t("common.cancel")}
-          </Button>
+          </ActionButton>
         )}
         {stage === "choose" ? (
-          <Button color="primary" onClick={next} disabled={moneyLoading}>
+          <ActionButton intent="next" onClick={next} disabled={moneyLoading}>
             {t("common.next")} ›
-          </Button>
+          </ActionButton>
         ) : (
-          <Button
-            color="danger"
+          <ActionButton
+            intent="destroy"
             aria-busy={working || undefined}
             disabled={working || deleteGuard.locked || !ready || moneyLoading}
             onClick={() =>
@@ -444,7 +445,7 @@ export function GoalDeleteModal({ goal, isDeleting, onConfirm, onClose }: { goal
             }
           >
             {working ? t("common.deleting") : t(ending === "spent" ? "goalDelete.confirmSpent" : "common.delete")}
-          </Button>
+          </ActionButton>
         )}
       </ModalFooter>
     </Modal>

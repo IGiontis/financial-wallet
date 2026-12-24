@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Button, FormFeedback, FormGroup, Input, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { FormFeedback, FormGroup, Input, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../../shared/buttons";
 import { useTranslation } from "react-i18next";
 
 import { DateField } from "../../../shared/components/DateField";
@@ -584,27 +585,27 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
           remove={onDelete ? <DeleteButton iconOnly onClick={onDelete} what={draft.label || undefined} /> : undefined}
           back={
             index === 0 ? (
-              <Button type="button" color="secondary" outline onClick={onClose}>
+              <ActionButton type="button" intent="cancel" onClick={onClose}>
                 {t("common.cancel")}
-              </Button>
+              </ActionButton>
             ) : (
-              <Button type="button" color="secondary" outline onClick={() => showStep(steps[index - 1])}>
+              <ActionButton type="button" intent="back" onClick={() => showStep(steps[index - 1])}>
                 ‹ {t("common.back")}
-              </Button>
+              </ActionButton>
             )
           }
         >
             {step === "3" ? (
               <>
                 <UnchangedHint show={unchanged} />
-                <Button type="submit" color="primary" disabled={unchanged}>
+                <ActionButton type="submit" intent="save" disabled={unchanged}>
                   {t("common.save")}
-                </Button>
+                </ActionButton>
               </>
             ) : (
-              <Button type="submit" color="primary">
+              <ActionButton type="submit" intent="next">
                 {t("common.next")} ›
-              </Button>
+              </ActionButton>
             )}
         </DialogFooter>
       </form>

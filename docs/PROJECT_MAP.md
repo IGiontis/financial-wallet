@@ -19,14 +19,14 @@ how things work — see `docs/ARCHITECTURE.md`.
 ## `src/` at a glance
 
 - `src/main.tsx`, `src/App.tsx` — boot and the app shell's providers (see ARCHITECTURE).
-- `src/index.css` — Bootstrap cascade layer, global rules; imports `src/styles/*`.
+- `src/index.css` — Bootstrap cascade layer, global rules; imports `src/styles/*` and `src/shared/motion/motion.css`.
 - `src/context/` — `AuthContext.tsx`, `ThemeContext.tsx` (+ their `*ContextValue.ts`).
 - `src/demo/` — the public demo: in-memory Firestore, fixtures, demo chrome, guided tour.
 - `src/features/` — one folder per page/area (below).
 - `src/firebase/` — the ONLY place that talks to Firebase (config, auth, Firestore calls).
 - `src/i18n/` — i18next setup and `locales/el.json`, `locales/en.json`.
 - `src/lib/` — router, lazy chunks, guards, query client, sync/cache helpers, PWA update.
-- `src/shared/` — reusable `components/`, `hooks/`, `utils/`, `feedback/`, `types/`, `css/`.
+- `src/shared/` — reusable `components/`, `hooks/`, `utils/`, `feedback/`, `motion/`, `types/`, `css/`.
   Every routed page's top is `shared/components/PageHeader.tsx` (the one header card) inside
   `PageShell`; `pageHeader.convention.test.ts` fails when a page of `APP_PAGES` draws its own.
 - `src/styles/` — `tokens.css` (colours), `shape.css` (sizes, `--fs-*`), `theme.css`, style tests.

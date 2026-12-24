@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { celebrateSave } from "../../shared/feedback/saveFeedback";
-import { Button, FormFeedback, FormGroup, InputGroupText, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { FormFeedback, FormGroup, InputGroupText, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { DateField } from "../../shared/components/DateField";
 import { parseISODay, toISODay, happenedDayError, formatRecordDay } from "../../shared/utils/dates";
@@ -261,24 +262,24 @@ export default function RepaymentWizard({
         <DialogFooter
           back={
             index === 0 ? (
-              <Button type="button" color="secondary" outline onClick={onClose}>
+              <ActionButton intent="cancel" type="button" onClick={onClose}>
                 {t("common.cancel")}
-              </Button>
+              </ActionButton>
             ) : (
-              <Button type="button" color="secondary" outline onClick={() => setStep(STEPS[index - 1])} disabled={working}>
+              <ActionButton intent="back" type="button" onClick={() => setStep(STEPS[index - 1])} disabled={working}>
                 ‹ {t("common.back")}
-              </Button>
+              </ActionButton>
             )
           }
         >
           {step === "review" ? (
-            <Button type="submit" color="primary" disabled={working} aria-busy={working || undefined}>
+            <ActionButton intent="save" type="submit" disabled={working} aria-busy={working || undefined}>
               {working ? t("common.saving") : t("common.save")}
-            </Button>
+            </ActionButton>
           ) : (
-            <Button type="submit" color="primary">
+            <ActionButton intent="next" type="submit">
               {t("common.next")} ›
-            </Button>
+            </ActionButton>
           )}
         </DialogFooter>
       </form>

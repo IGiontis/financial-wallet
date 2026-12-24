@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Button, FormFeedback, FormGroup, Input, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { FormFeedback, FormGroup, Input, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import segmented from "../../shared/css/Segmented.module.css";
 import { useOfflineGuard } from "../../shared/hooks/useOfflineGuard";
@@ -281,12 +282,12 @@ export default function AccountModal({
               <p className="small mb-2">{t("accounts.deleteConfirm", { name: account.name })}</p>
               {deleteGuard.locked && <p className="small text-body-secondary mb-2">{deleteGuard.reason}</p>}
               <div className="d-flex gap-2">
-                <Button size="sm" color="secondary" outline onClick={() => setConfirming(false)}>
+                <ActionButton intent="cancel" size="sm" onClick={() => setConfirming(false)}>
                   {t("common.cancel")}
-                </Button>
-                <Button size="sm" color="danger" onClick={onDelete} disabled={deleteGuard.locked}>
+                </ActionButton>
+                <ActionButton intent="destroy" size="sm" onClick={onDelete} disabled={deleteGuard.locked}>
                   {t("common.delete")}
-                </Button>
+                </ActionButton>
               </div>
             </div>
           )}
@@ -299,27 +300,27 @@ export default function AccountModal({
           remove={account && onDelete && !confirming ? <DeleteButton opensConfirm iconOnly label={t("accounts.delete")} onClick={() => setConfirming(true)} /> : undefined}
           back={
             step === "what" ? (
-              <Button type="button" color="secondary" outline onClick={onClose}>
+              <ActionButton intent="cancel" type="button" onClick={onClose}>
                 {t("common.cancel")}
-              </Button>
+              </ActionButton>
             ) : (
-              <Button type="button" color="secondary" outline onClick={() => setStep(STEPS[index - 1])}>
+              <ActionButton intent="back" type="button" onClick={() => setStep(STEPS[index - 1])}>
                 ‹ {t("common.back")}
-              </Button>
+              </ActionButton>
             )
           }
         >
           {step === "review" ? (
             <div className="d-flex align-items-center gap-2">
               <UnchangedHint show={unchanged} />
-              <Button type="submit" color="primary" disabled={unchanged}>
+              <ActionButton intent="save" type="submit" disabled={unchanged}>
                 {t("common.save")}
-              </Button>
+              </ActionButton>
             </div>
           ) : (
-            <Button type="submit" color="primary">
+            <ActionButton intent="next" type="submit">
               {t("common.next")} ›
-            </Button>
+            </ActionButton>
           )}
         </DialogFooter>
       </form>

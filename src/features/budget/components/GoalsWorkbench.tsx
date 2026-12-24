@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { Button } from "reactstrap";
+import { ActionButton } from "../../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import type { IconType } from "react-icons";
 import { FiFilter, FiGrid, FiLayers, FiList, FiPieChart } from "react-icons/fi";
@@ -154,9 +154,9 @@ export function GoalsWorkbench({
           <div className={styles.empty}>
             <p className="fw-medium mb-2">{searching ? t("investments.noResultsFor", { query: state.search.trim() }) : t("goals.noneWithStatus", { status: option?.label ?? "" })}</p>
             {narrowed && (
-              <Button color="secondary" outline size="sm" onClick={() => set({ status: statuses[0].id })}>
+              <ActionButton intent="secondary" size="sm" onClick={() => set({ status: statuses[0].id })}>
                 {t("goals.showAllStatuses", { status: statuses[0].label })}
-              </Button>
+              </ActionButton>
             )}
           </div>
         ) : (

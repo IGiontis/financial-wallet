@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Button } from "reactstrap";
+import { ActionButton } from "../../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { FiCheck, FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { addMonths, differenceInCalendarDays, isSameDay, startOfMonth } from "date-fns";
@@ -206,9 +206,9 @@ export function IncomeCalendar({
               <span className="text-body-secondary" style={{ fontSize: "var(--fs-text)" }}>
                 {t("incomes.calendar.emptyDay")}
               </span>
-              <Button color="primary" outline size="sm" onClick={() => onNewOnDay(selected.getDate())}>
+              <ActionButton intent="accent" size="sm" onClick={() => onNewOnDay(selected.getDate())}>
                 {t("incomes.calendar.newOnDay", { day: selected.getDate() })}
-              </Button>
+              </ActionButton>
             </div>
           ) : (
             selectedMarks.map((mark) => {
@@ -232,10 +232,10 @@ export function IncomeCalendar({
                   <div className="d-flex align-items-center gap-2">
                     <span className={styles.factAmount}>{markText(mark)}</span>
                     {mark.status.canArrive && mark.kind !== "expected" && mark.kind !== "arrived" && (
-                      <Button color="primary" size="sm" onClick={() => onArrive(income, mark.status)}>
+                      <ActionButton intent="confirm" size="sm" onClick={() => onArrive(income, mark.status)}>
                         <FiCheck className="me-1" aria-hidden />
                         {t("incomes.arrive")}
-                      </Button>
+                      </ActionButton>
                     )}
                   </div>
                 </div>
@@ -267,10 +267,10 @@ export function IncomeCalendar({
                         <span className={styles.lineSub}>{t("incomes.list.wasFor", { date: f.weekdayDate.format(status.date) })}</span>
                       </span>
                     </button>
-                    <Button color="primary" size="sm" className={styles.arriveButton} onClick={() => onArrive(income, status)}>
+                    <ActionButton intent="confirm" size="sm" className={styles.arriveButton} onClick={() => onArrive(income, status)}>
                       <FiCheck className="me-1" aria-hidden />
                       {t("incomes.arrive")}
-                    </Button>
+                    </ActionButton>
                   </div>
                 </div>
               );

@@ -1,7 +1,7 @@
 ---
 name: money-tester
 description: Writes and reviews MyFiWallet tests for anything that computes, stores or moves money — reconciling every figure a second, independent way. Use whenever a change touches totals, balances, transfers, goals, debts, bills, the planner or the business closing.
-model: opus
+model: claude-opus-5-6
 effort: high
 ---
 

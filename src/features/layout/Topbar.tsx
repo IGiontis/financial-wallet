@@ -1,5 +1,6 @@
 import type { Ref, RefObject } from "react";
-import { Navbar, Container, Button } from "reactstrap";
+import { Navbar, Container } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { useNavigate } from "react-router-dom";
 import { useDataReady } from "../../shared/hooks/useDataReady";
 import styles from "./css/Topbar.module.css";
@@ -44,9 +45,9 @@ export function Topbar({ toggleSidebar, menuButtonRef, isDrawerOpen, titleRef }:
     // `app-shell`: one frame with the sidebar and the footer (styles/theme.css).
     <Navbar container={false} data-shell className={`app-shell border-bottom ${styles.topbar}`}>
       <Container fluid className={`${styles.topbarContainer} d-flex align-items-center flex-nowrap`}>
-        <Button
+        <ActionButton
+          intent="link"
           innerRef={menuButtonRef}
-          color="link"
           className={`d-lg-none ${styles.iconButton} ${styles.menuButton}`}
           onClick={toggleSidebar}
           aria-expanded={isDrawerOpen}
@@ -55,7 +56,7 @@ export function Topbar({ toggleSidebar, menuButtonRef, isDrawerOpen, titleRef }:
         >
           <FiMenu aria-hidden />
           {!!billsDue && <span className={styles.menuDot} aria-hidden />}
-        </Button>
+        </ActionButton>
 
         {!demo && <div ref={titleRef} className={styles.title} />}
 
@@ -68,15 +69,15 @@ export function Topbar({ toggleSidebar, menuButtonRef, isDrawerOpen, titleRef }:
         )}
 
         <div className={styles.rightContent}>
-          <Button
-            color="link"
+          <ActionButton
+            intent="link"
             className={styles.iconButton}
             onClick={toggleTheme}
             aria-label={theme === "dark" ? t("nav.lightMode") : t("nav.darkMode")}
             title={theme === "dark" ? t("nav.lightMode") : t("nav.darkMode")}
           >
             {theme === "dark" ? <FiSun aria-hidden /> : <FiMoon aria-hidden />}
-          </Button>
+          </ActionButton>
 
           {/* The two display controls, kept apart: light/dark | language. */}
           <span className={styles.controlDivider} aria-hidden />

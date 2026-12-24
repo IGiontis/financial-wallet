@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { celebrateSave, useSavedFlash } from "../../shared/feedback/saveFeedback";
-import { Badge, Button, Col, Row, Modal, ModalHeader, ModalBody, ModalFooter } from "reactstrap";
+import { Badge, Col, Row, Modal, ModalHeader, ModalBody, ModalFooter } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { toneChip } from "../../shared/utils/tone";
 import { toast } from "react-toastify";
@@ -1478,9 +1479,9 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
                 <p style={{ fontSize: 40 }}>🧾</p>
                 <p className="fw-medium mb-1">{t("bills.noBillsYet")}</p>
                 <p className="small mb-3">{t("bills.noBillsHint")}</p>
-                <Button color="primary" onClick={openNew}>
+                <ActionButton intent="add" onClick={openNew}>
                   + {t("bills.newBill")}
-                </Button>
+                </ActionButton>
               </div>
             ) : view === "all" && compact && mobileView === "year" ? (
               <YearlyProjection bills={bills} categoryFor={categoryFor} formatCurrency={formatCurrency} onOpenCategory={(id, label) => setOpenCategory({ id, label })} />
@@ -1799,11 +1800,11 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
           )}
         </ModalBody>
         <ModalFooter>
-          <Button color="secondary" outline onClick={() => setUndoTarget(null)}>
+          <ActionButton intent="cancel" onClick={() => setUndoTarget(null)}>
             {t("common.cancel")}
-          </Button>
-          <Button
-            color="warning"
+          </ActionButton>
+          <ActionButton
+            intent="caution"
             onClick={() => {
               // Optimistic: the dialog closes on the first press, so there is no second.
               if (undoTarget) handleDeletePayment(undoTarget.payment);
@@ -1812,7 +1813,7 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
             disabled={!undoTarget}
           >
             {t("bills.undoPayment")}
-          </Button>
+          </ActionButton>
         </ModalFooter>
       </Modal>
 
@@ -1827,12 +1828,12 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
           )}
         </ModalBody>
         <ModalFooter>
-          <Button color="secondary" outline onClick={closeDelete} disabled={deleting}>
+          <ActionButton intent="cancel" onClick={closeDelete} disabled={deleting}>
             {t("common.cancel")}
-          </Button>
-          <Button color="danger" onClick={() => void confirmDelete()} disabled={deleting || deleteGuard.locked} aria-busy={deleting || undefined}>
+          </ActionButton>
+          <ActionButton intent="destroy" onClick={() => void confirmDelete()} disabled={deleting || deleteGuard.locked} aria-busy={deleting || undefined}>
             {deleting ? t("common.deleting") : t("common.delete")}
-          </Button>
+          </ActionButton>
         </ModalFooter>
       </Modal>
     </PageShell>

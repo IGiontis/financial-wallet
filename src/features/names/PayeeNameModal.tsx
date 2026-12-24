@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useRunOnce } from "../../shared/hooks/useRunOnce";
-import { Button, FormFeedback, FormGroup, Input, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { FormFeedback, FormGroup, Input, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { FORM_MODAL } from "../../shared/components/formModal";
 import { DialogFooter } from "../../shared/components/DialogFooter";
@@ -139,9 +140,9 @@ export function PayeeNameModal({ mode, row, into, rows, transactions, linked, sa
                   </Input>
                   <FormFeedback>{t("names.pickOneError")}</FormFeedback>
                   {mode === "rename" && (
-                    <Button type="button" color="link" size="sm" className="px-0 mt-1" onClick={() => setMergeInto(null)}>
+                    <ActionButton type="button" intent="link" size="sm" className="px-0 mt-1" onClick={() => setMergeInto(null)}>
                       {t("names.backToRename")}
-                    </Button>
+                    </ActionButton>
                   )}
                 </FormGroup>
               ) : (
@@ -194,13 +195,13 @@ export function PayeeNameModal({ mode, row, into, rows, transactions, linked, sa
         <DialogFooter
           back={
             step === "name" ? (
-              <Button type="button" color="secondary" outline onClick={onClose}>
+              <ActionButton type="button" intent="cancel" onClick={onClose}>
                 {t("common.cancel")}
-              </Button>
+              </ActionButton>
             ) : (
-              <Button type="button" color="secondary" outline onClick={() => setStep("name")} disabled={saving}>
+              <ActionButton type="button" intent="back" onClick={() => setStep("name")} disabled={saving}>
                 ‹ {t("common.back")}
-              </Button>
+              </ActionButton>
             )
           }
         >
@@ -208,13 +209,13 @@ export function PayeeNameModal({ mode, row, into, rows, transactions, linked, sa
             <UnchangedHint show={unchanged} />
             {step === "review" ? (
               // `blocked` too: the rail reaches the review with the name step unanswered.
-              <Button type="submit" color="primary" disabled={saving || unchanged || blocked || (mode !== "add" && !!locked)} title={mode !== "add" ? lockReason : undefined}>
+              <ActionButton type="submit" intent="save" disabled={saving || unchanged || blocked || (mode !== "add" && !!locked)} title={mode !== "add" ? lockReason : undefined}>
                 {saving ? t("common.saving") : merging ? t("names.mergeAction") : t("common.save")}
-              </Button>
+              </ActionButton>
             ) : (
-              <Button type="submit" color="primary" disabled={unchanged || (touched && blocked)}>
+              <ActionButton type="submit" intent="next" disabled={unchanged || (touched && blocked)}>
                 {t("common.next")} ›
-              </Button>
+              </ActionButton>
             )}
           </div>
         </DialogFooter>

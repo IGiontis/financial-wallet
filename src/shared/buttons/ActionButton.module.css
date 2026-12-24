@@ -20,8 +20,13 @@
   display: inline-grid;
 }
 
+/* The resting face is the page's own content, spaced as the page spaced it; only the working face lays out its spinner. */
 .face,
 .hidden {
+  grid-area: 1 / 1;
+}
+
+.working {
   grid-area: 1 / 1;
   display: inline-flex;
   align-items: center;

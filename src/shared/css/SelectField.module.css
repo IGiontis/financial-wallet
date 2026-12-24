@@ -1,0 +1,185 @@
+/* The app's one select (R68) — see SelectField.tsx. The field is a filter row's height; the list a menu (elevation 2). */
+.field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--control-h);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-field);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-lead);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--motion-fast) ease;
+}
+
+.field:hover:not(:disabled) {
+  border-color: var(--brand-edge);
+}
+
+.field:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 1px;
+}
+
+.field:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.inline {
+  width: auto;
+  max-width: 100%;
+}
+
+.invalid {
+  border-color: var(--expense);
+}
+
+.value,
+.placeholder {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.placeholder {
+  color: var(--placeholder);
+}
+
+.chevron {
+  flex-shrink: 0;
+  color: var(--text-2);
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-icon);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.panel {
+  position: fixed;
+  z-index: var(--z-menu);
+  display: flex;
+  flex-direction: column;
+  max-width: min(22rem, calc(100vw - 1rem));
+  max-height: min(52vh, 24rem);
+  padding: var(--space-1);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-menu);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-md);
+}
+
+/* A phone: a sheet from the bottom, over a soft scrim. */
+.sheet {
+  inset: auto 0 0 0;
+  max-width: none;
+  max-height: 70vh;
+  padding: var(--space-2) var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom));
+  border-bottom: 0;
+  border-radius: var(--radius-modal) var(--radius-modal) 0 0;
+  box-shadow: var(--shadow-lg);
+}
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-menu);
+  background: color-mix(in srgb, var(--shadow-ink, var(--text)) 35%, transparent);
+}
+
+.grab {
+  width: 2.5rem;
+  height: 0.25rem;
+  margin: 0 auto var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--border-soft);
+}
+
+.sheetTitle {
+  margin: 0 var(--space-1) var(--space-2);
+  font-size: var(--fs-figure);
+  font-weight: 600;
+}
+
+.find {
+  padding: var(--space-1);
+}
+
+.list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.group {
+  padding: var(--space-2) var(--space-2) var(--space-1);
+  color: var(--text-2);
+  font-size: var(--fs-caption);
+  font-weight: 600;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: calc(var(--radius-menu) - 4px);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-lead);
+  text-align: left;
+  cursor: pointer;
+}
+
+.option:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.active {
+  background: color-mix(in srgb, var(--brand) 8%, transparent);
+}
+
+.chosen {
+  background: var(--brand-soft);
+  color: var(--on-brand-soft);
+  font-weight: 600;
+}
+
+.optionLabel {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hint {
+  flex-shrink: 0;
+  color: var(--text-2);
+  font-size: var(--fs-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.tick {
+  flex-shrink: 0;
+}
+
+.empty {
+  padding: var(--space-3);
+  color: var(--text-2);
+  font-size: var(--fs-text);
+  text-align: center;
+}

@@ -1394,20 +1394,6 @@ html:root {
 /* In and out: a short travel and a fade, the dialogs' own motion (the
    container's transition, lib/toastDefaults.ts). Under reduced motion --rise
    is 0, so only the fade is left. */
-@keyframes toast-enter {
-  from {
-    opacity: 0;
-    transform: translateY(var(--toast-from, var(--rise)));
-  }
-}
-
-@keyframes toast-exit {
-  to {
-    opacity: 0;
-    transform: translateY(calc(var(--toast-from, var(--rise)) * 0.5));
-  }
-}
-
 .toast-enter {
   animation: toast-enter var(--motion-toast) var(--ease-out) both;
 }
@@ -1423,14 +1409,6 @@ html:root {
    that goes with it. Put on and taken off by `useRowFlash`
    (shared/hooks/useRowFlash.ts). A change of colour, nothing that moves, so
    it plays under reduced motion too. */
-@keyframes row-flash {
-  from,
-  25% {
-    background-color: var(--brand-soft);
-    box-shadow: inset 0 0 0 1px var(--brand-edge);
-  }
-}
-
 .row-flash {
   animation: row-flash var(--motion-flash) var(--ease-standard);
 }
@@ -1438,14 +1416,6 @@ html:root {
 /* A NEW row (R55, owner's «Α», 2026-12-14 — `flash-new` from `useSavedFlash`):
    the dialog lands in it and it glows in the money-in green, where a changed one
    glows in the brand; the rows under it have already made room (listMotion.ts). */
-@keyframes row-arrive {
-  from,
-  25% {
-    background-color: var(--income-wash-strong-solid);
-    box-shadow: inset 0 0 0 1px var(--income-edge-strong);
-  }
-}
-
 .row-flash.flash-new {
   animation: row-arrive var(--motion-flash) var(--ease-standard);
 }
@@ -1453,26 +1423,6 @@ html:root {
 /* A table row: its cells paint their own ground over the row's, and a ring on a
    table row is not drawn at all — so in a table the light goes on the cells: the
    wash on each, a line along the top and the bottom, and the two ends closed. */
-@keyframes cell-flash {
-  from,
-  25% {
-    background-color: var(--brand-soft);
-    box-shadow:
-      inset 0 1px 0 var(--brand-edge),
-      inset 0 -1px 0 var(--brand-edge);
-  }
-}
-
-@keyframes cell-arrive {
-  from,
-  25% {
-    background-color: var(--income-wash-strong-solid);
-    box-shadow:
-      inset 0 1px 0 var(--income-edge-strong),
-      inset 0 -1px 0 var(--income-edge-strong);
-  }
-}
-
 tr.row-flash {
   animation: none;
 }
@@ -1503,61 +1453,15 @@ tr.row-flash.flash-new > td:last-child {
   animation-name: cell-arrive, cell-edge-end-new;
 }
 
-@keyframes cell-edge-start {
-  from,
-  25% {
-    border-left-color: var(--brand-edge);
-  }
-}
-
-@keyframes cell-edge-end {
-  from,
-  25% {
-    border-right-color: var(--brand-edge);
-  }
-}
-
-@keyframes cell-edge-start-new {
-  from,
-  25% {
-    border-left-color: var(--income-edge-strong);
-  }
-}
-
-@keyframes cell-edge-end-new {
-  from,
-  25% {
-    border-right-color: var(--income-edge-strong);
-  }
-}
-
 /* The same answer on a CARD (a goal, a bank card — `useSavedFlash(…, "card")`):
    its own ground is a surface or a picture, so a ring of the brand round it
    instead, fading out with the row's timing. A colour, nothing that moves:
    it plays under reduced motion too. */
-@keyframes card-flash {
-  from,
-  25% {
-    box-shadow:
-      0 0 0 2px var(--brand-edge),
-      0 0 0 6px var(--brand-soft);
-  }
-}
-
 .card-flash {
   animation: card-flash var(--motion-flash) var(--ease-standard);
 }
 
 /* A NEW card: its ring in the money-in green (R55). */
-@keyframes card-arrive {
-  from,
-  25% {
-    box-shadow:
-      0 0 0 2px var(--income-edge-strong),
-      0 0 0 6px var(--income-wash-strong-solid);
-  }
-}
-
 .card-flash.flash-new {
   animation: card-arrive var(--motion-flash) var(--ease-standard);
 }
@@ -1617,13 +1521,7 @@ tr.row-flash.flash-new > td:last-child {
   border-radius: inherit;
   background: var(--expense-wash-strong-solid);
   opacity: 0.85;
-  animation: row-turns-red 160ms var(--ease-out) both;
-}
-
-@keyframes row-turns-red {
-  from {
-    opacity: 0;
-  }
+  animation: fade-in 160ms var(--ease-out) both;
 }
 
 /* Confetti, for a milestone only (a goal reached, a debt paid off): small
@@ -1635,20 +1533,6 @@ tr.row-flash.flash-new > td:last-child {
   z-index: calc(var(--z-toast) - 1);
   overflow: hidden;
   pointer-events: none;
-}
-
-@keyframes confetti-fall {
-  from {
-    opacity: 1;
-    transform: translate3d(0, -2rem, 0) rotate(0deg);
-  }
-  80% {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-    transform: translate3d(var(--drift), 100dvh, 0) rotate(var(--spin));
-  }
 }
 
 .mfw-confetti__piece {
@@ -1664,15 +1548,6 @@ tr.row-flash.flash-new > td:last-child {
 
 /* Reduced motion: no pieces (saveFeedback.ts draws none), a wash of the brand
    that fades out — the moment marked in colour. */
-@keyframes confetti-wash {
-  from {
-    opacity: 0.18;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
 .mfw-confetti--calm {
   background: var(--brand-soft);
   animation: confetti-wash 1600ms var(--ease-standard) both;
@@ -1760,14 +1635,8 @@ tr.row-flash.flash-new > td:last-child {
 }
 
 /* Opacity only: the menu is placed by a transform of its own (Floating UI). */
-@keyframes menu-in {
-  from {
-    opacity: 0;
-  }
-}
-
 .dropdown-menu.show {
-  animation: menu-in var(--motion-fast) var(--ease-out);
+  animation: fade-in var(--motion-fast) var(--ease-out);
 }
 
 @media (prefers-reduced-motion: reduce) {

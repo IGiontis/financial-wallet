@@ -1,7 +1,7 @@
 ---
 name: data-security
 description: MyFiWallet's Firestore and security specialist — collection design, the console security rules, indexes, read/write cost on the free plan, batch safety, account deletion, who can see what. Use when a change adds or changes stored data, rules, sync or auth.
-model: opus
+model: claude-opus-5-6
 effort: high
 ---
 

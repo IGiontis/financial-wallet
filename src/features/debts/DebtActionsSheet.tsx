@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Alert, Button, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { Alert, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { DialogFooter } from "../../shared/components/DialogFooter";
 import { moneyToneHead } from "../../shared/components/formModal";
 import { useTranslation } from "react-i18next";
@@ -168,11 +169,11 @@ export function DebtActionsSheet({
             </ModalBody>
           )}
           <ModalFooter>
-            <Button color="secondary" outline onClick={toMenu} disabled={removing}>
+            <ActionButton intent="cancel" onClick={toMenu} disabled={removing}>
               {t("common.cancel")}
-            </Button>
-            <Button
-              color="danger"
+            </ActionButton>
+            <ActionButton
+              intent="destroy"
               disabled={removing || deleteGuard.locked || (!keeps && (!deletingLink.ready || transactionsQuery.data === undefined))}
               aria-busy={removing || undefined}
               title={deleteGuard.reason}
@@ -209,7 +210,7 @@ export function DebtActionsSheet({
               }
             >
               {removing ? t("common.deleting") : t("common.delete")}
-            </Button>
+            </ActionButton>
           </ModalFooter>
         </>
       );
@@ -222,19 +223,18 @@ export function DebtActionsSheet({
         </ModalHeader>
         <ModalBody>
           <div className={styles.actionsList}>
-            <Button color="secondary" outline onClick={() => setStep("edit")}>
+            <ActionButton intent="edit" onClick={() => setStep("edit")}>
               <FiEdit2 size={14} aria-hidden /> {t("debts.actionEdit")}
-            </Button>
+            </ActionButton>
             {!debt.isSettled && (
-              <Button color="secondary" outline onClick={() => setStep("forgive")}>
+              <ActionButton intent="secondary" onClick={() => setStep("forgive")}>
                 <FiGift size={14} aria-hidden /> {t("debts.forgiveAction")}
-              </Button>
+              </ActionButton>
             )}
             {/* A refund went with its goal and its expense: taking it back would leave a debt for nothing. */}
             {debt.forgiven && !debt.forgiven.refund && (
-              <Button
-                color="secondary"
-                outline
+              <ActionButton
+                intent="secondary"
                 disabled={unforgive.isPending || unforgiving}
                 aria-busy={unforgiving || undefined}
                 onClick={() =>
@@ -247,7 +247,7 @@ export function DebtActionsSheet({
                 }
               >
                 <FiRotateCcw size={14} aria-hidden /> {unforgiving ? t("common.saving") : t("debts.unforgive")}
-              </Button>
+              </ActionButton>
             )}
           </div>
           {/* Closed debts are the archive: there by themselves, never deleted by it. */}
@@ -258,9 +258,9 @@ export function DebtActionsSheet({
         <DialogFooter
           remove={<DeleteButton opensConfirm wordFromSm label={t("debts.deleteLoan")} onClick={() => setStep("delete")} disabled={deleteGuard.locked} title={deleteGuard.reason} />}
           back={
-            <Button color="secondary" outline onClick={close}>
+            <ActionButton intent="cancel" onClick={close}>
               {t("common.close")}
-            </Button>
+            </ActionButton>
           }
         />
       </>

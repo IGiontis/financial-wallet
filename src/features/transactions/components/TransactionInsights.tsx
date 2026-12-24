@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
-import { Button, Collapse } from "reactstrap";
+import { Collapse } from "reactstrap";
+import { ActionButton } from "../../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { FiChevronDown, FiChevronUp } from "react-icons/fi";
 import type { Category, Transaction } from "../../../shared/types/IndexTypes";
@@ -219,10 +220,10 @@ export function TransactionInsights({ transactions, allTransactions, categories,
   return (
     <div className="mb-3">
       <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
-        <Button color="link" className="p-0 text-decoration-none d-flex align-items-center gap-1 text-body-emphasis" style={{ fontSize: "var(--fs-text)", fontWeight: 600 }} onClick={() => setOpen((v) => !v)}>
+        <ActionButton intent="link" className="p-0 text-decoration-none d-flex align-items-center gap-1 text-body-emphasis" style={{ fontSize: "var(--fs-text)", fontWeight: 600 }} onClick={() => setOpen((v) => !v)}>
           {t("transactions.insights")}
           {open ? <FiChevronUp size={15} /> : <FiChevronDown size={15} />}
-        </Button>
+        </ActionButton>
 
       </div>
 

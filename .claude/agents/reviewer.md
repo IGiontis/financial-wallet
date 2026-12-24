@@ -1,7 +1,7 @@
 ---
 name: reviewer
 description: Read-only reviewer for a finished MyFiWallet change — checks it against the project's rules, the component registry and the existing pages (side-by-side screenshots), and that the docs were updated. Use before telling the owner a change is done.
-model: opus
+model: claude-opus-5-6
 effort: high
 ---
 

@@ -5,26 +5,33 @@ import styles from "./ActionButton.module.css";
 
 /**
  * What a button DOES; the look follows from it, the same on every page (R21.2, the kit sheet approved 2026-12-20).
- * save · next · confirm · add — the brand, filled; cancel · back · edit · secondary — outlined; danger — outlined red
- * (a delete that asks first is `DeleteButton`); link — a word-only action.
+ * save · next · confirm · add — the brand, filled; accent — the brand, outlined; cancel · back · edit · secondary — outlined;
+ * danger — outlined red (a delete that asks first is `DeleteButton`); destroy — filled red, the «yes, delete» inside a
+ * question; warning — outlined amber; caution — filled amber; plain — the light grey of a pager or a row's icon;
+ * link — a word-only action.
  */
-export type ButtonIntent = "save" | "next" | "confirm" | "add" | "cancel" | "back" | "edit" | "secondary" | "danger" | "link";
+export type ButtonIntent = "save" | "next" | "confirm" | "add" | "accent" | "cancel" | "back" | "edit" | "secondary" | "danger" | "destroy" | "warning" | "caution" | "plain" | "link";
 
 const LOOK: Record<ButtonIntent, { color: string; outline?: boolean }> = {
   save: { color: "primary" },
   next: { color: "primary" },
   confirm: { color: "primary" },
   add: { color: "primary" },
+  accent: { color: "primary", outline: true },
   cancel: { color: "secondary", outline: true },
   back: { color: "secondary", outline: true },
   edit: { color: "secondary", outline: true },
   secondary: { color: "secondary", outline: true },
   danger: { color: "danger", outline: true },
+  destroy: { color: "danger" },
+  warning: { color: "warning", outline: true },
+  caution: { color: "warning" },
+  plain: { color: "light" },
   link: { color: "link" },
 };
 
 /** The word a working button says while it waits, by what it does. */
-const BUSY_WORD: Partial<Record<ButtonIntent, string>> = { save: "common.saving", confirm: "common.saving", danger: "common.deleting" };
+const BUSY_WORD: Partial<Record<ButtonIntent, string>> = { save: "common.saving", confirm: "common.saving", danger: "common.deleting", destroy: "common.deleting" };
 
 export interface ActionButtonProps extends Omit<ButtonProps, "color" | "outline" | "size"> {
   intent: ButtonIntent;
@@ -49,7 +56,8 @@ export function ActionButton({ intent, size = "md", busy = false, busyLabel, ico
       outline={look.outline}
       size={size === "md" ? undefined : size}
       disabled={disabled || busy}
-      aria-busy={busy || undefined}
+      // A page that runs the work itself may say so with its own aria-busy.
+      aria-busy={busy || rest["aria-busy"] || undefined}
       data-intent={intent}
       className={[styles.button, iconOnly ? styles.iconOnly : "", className ?? ""].filter(Boolean).join(" ")}
     >
@@ -57,7 +65,7 @@ export function ActionButton({ intent, size = "md", busy = false, busyLabel, ico
       <span className={styles.faces}>
         <span className={busy ? styles.hidden : styles.face}>{children}</span>
         {busy && (
-          <span className={styles.face}>
+          <span className={styles.working}>
             <Spinner size="sm" aria-hidden />
             {!iconOnly && working}
           </span>

@@ -1,4 +1,5 @@
-import { Modal, ModalHeader, ModalBody, Button } from "reactstrap";
+import { Modal, ModalHeader, ModalBody } from "reactstrap";
+import { ActionButton } from "../../../shared/buttons";
 import { DialogFooter } from "../../../shared/components/DialogFooter";
 import { FiEdit2 } from "react-icons/fi";
 import { DeleteButton } from "../../../shared/components/DeleteButton";
@@ -251,10 +252,10 @@ export default function TransactionViewModal({
               would leave the contribution behind. */}
           <DialogFooter remove={onDelete ? <DeleteButton opensConfirm onClick={onDelete} disabled={noDelete} /> : undefined}>
             {onEdit && (
-              <Button color="primary" onClick={onEdit} disabled={noEdit}>
+              <ActionButton intent="confirm" onClick={onEdit} disabled={noEdit}>
                 <FiEdit2 size={14} className="me-1" aria-hidden />
                 {t("common.edit")}
-              </Button>
+              </ActionButton>
             )}
           </DialogFooter>
         </>

@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { useRunOnce } from "../../shared/hooks/useRunOnce";
 import { answerOrLetGo } from "../../shared/utils/pendingRecords";
-import { Button, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import { FiEdit2, FiGitMerge, FiTrash2 } from "react-icons/fi";
@@ -270,12 +271,12 @@ export function PayeesTab() {
           )}
         </ModalBody>
         <ModalFooter className="justify-content-between">
-          <Button color="secondary" outline onClick={() => setDeleting(null)} disabled={busy}>
+          <ActionButton intent="cancel" onClick={() => setDeleting(null)} disabled={busy}>
             {t("common.cancel")}
-          </Button>
-          <Button color="danger" onClick={() => void confirmDelete()} disabled={busy || deleteGuard.locked} title={deleteGuard.reason}>
+          </ActionButton>
+          <ActionButton intent="destroy" onClick={() => void confirmDelete()} disabled={busy || deleteGuard.locked} title={deleteGuard.reason}>
             {busy ? t("common.deleting") : t("common.delete")}
-          </Button>
+          </ActionButton>
         </ModalFooter>
       </Modal>
     </>

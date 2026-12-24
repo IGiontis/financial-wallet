@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Modal, ModalHeader, ModalBody, Button, Input, Label } from "reactstrap";
+import { Modal, ModalHeader, ModalBody, Input, Label } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import type { BillWithStatus } from "../../shared/types/IndexTypes";
 import { useOfflineGuard } from "../../shared/hooks/useOfflineGuard";
@@ -97,14 +98,14 @@ export default function SettleOverdueModal({ bill, formatCurrency, onClose, onCo
             first on the left with the rule between them (rule 15b, `DialogFooter`). */}
       <DialogFooter
         back={
-          <Button color="secondary" outline onClick={onClose}>
+          <ActionButton intent="cancel" onClick={onClose}>
             {t("common.cancel")}
-          </Button>
+          </ActionButton>
         }
       >
-        <Button color="primary" disabled={chosen.length === 0 || guard.locked} onClick={() => onConfirm(chosen)}>
+        <ActionButton intent="confirm" disabled={chosen.length === 0 || guard.locked} onClick={() => onConfirm(chosen)}>
           {t("bills.settleOverdueConfirm", { count: chosen.length })}
-        </Button>
+        </ActionButton>
       </DialogFooter>
     </Modal>
   );

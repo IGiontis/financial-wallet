@@ -4,7 +4,7 @@ import { Link, Navigate, UNSAFE_LocationContext } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { FiArchive, FiFlag, FiPieChart } from "react-icons/fi";
 import { Skeleton, SkeletonCard, SkeletonHeading, SkeletonRows } from "../../shared/components/Skeletons";
-import { Button } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { useDebts, useDeleteClosedDebts, useHealDebtCash } from "./useDebts";
@@ -241,9 +241,9 @@ function DebtsList() {
         <p className="mb-3" style={{ fontSize: "var(--fs-text)" }}>
           {t("debts.empty")}
         </p>
-        <Button color="primary" onClick={() => setAdding(true)}>
+        <ActionButton intent="add" onClick={() => setAdding(true)}>
           + {t("debts.add")}
-        </Button>
+        </ActionButton>
       </div>
     ) : (
       <>

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Modal, ModalHeader, ModalBody, ModalFooter, Button, Badge } from "reactstrap";
+import { Modal, ModalHeader, ModalBody, ModalFooter, Badge } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { FiCheck, FiLock } from "react-icons/fi";
 import type { Category } from "../../shared/types/IndexTypes";
@@ -230,9 +231,9 @@ export default function MonthBreakdownModal({ title, forecast, arrears, category
       </ModalBody>
 
       <ModalFooter>
-        <Button color="secondary" outline onClick={onClose}>
+        <ActionButton intent="cancel" onClick={onClose}>
           {t("common.close")}
-        </Button>
+        </ActionButton>
       </ModalFooter>
     </Modal>
   );

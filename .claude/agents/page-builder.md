@@ -1,7 +1,7 @@
 ---
 name: page-builder
 description: Builds or changes MyFiWallet screens — pages, tabs, wizards, rows, sheets — strictly from the app's existing pieces so every page looks like the others. Use for any UI implementation after the owner has picked a mockup.
-model: opus
+model: claude-opus-5-6
 effort: high
 ---
 

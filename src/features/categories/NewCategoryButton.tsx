@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { toast } from "react-toastify";
 import { useRunOnce } from "../../shared/hooks/useRunOnce";
-import { Button } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { sameName } from "../../shared/utils/nameMatch";
 import { FiPlus } from "react-icons/fi";
@@ -16,7 +16,7 @@ interface NewCategoryButtonProps {
   type: "expense" | "income";
   /** Receives the new category's id so the form can select it immediately. */
   onCreated: (categoryId: string) => void;
-  size?: string;
+  size?: "sm" | "md" | "lg";
 }
 
 /**
@@ -35,10 +35,9 @@ export default function NewCategoryButton({ categories, type, onCreated, size }:
 
   return (
     <>
-      <Button
+      <ActionButton
         type="button"
-        color="secondary"
-        outline
+        intent="secondary"
         size={size}
         onClick={() => setOpen(true)}
         aria-label={t("categories.new")}
@@ -46,7 +45,7 @@ export default function NewCategoryButton({ categories, type, onCreated, size }:
         style={{ flexShrink: 0 }}
       >
         <FiPlus size={14} />
-      </Button>
+      </ActionButton>
 
       {open && (
         <CategoryModal

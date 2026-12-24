@@ -22,7 +22,8 @@ import { toast } from "react-toastify";
 import { celebrateSave } from "../../shared/feedback/saveFeedback";
 import { Trans, useTranslation } from "react-i18next";
 import { validationMessage } from "../../shared/utils/validationMessage";
-import { Button, FormFeedback, FormGroup, Input, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { FormFeedback, FormGroup, Input, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import type { CreateInvestmentGoalDTO, InvestmentGoalType, TargetPeriod } from "../../shared/types/IndexTypes";
 import { useGoalPartsField } from "./components/useGoalPartsField";
 import { addMonths } from "date-fns";
@@ -343,24 +344,24 @@ export default function AddNewGoalModal({ isOpen, onClose, onSubmit, defaultGoal
         <DialogFooter
           back={
             step === "what" ? (
-              <Button type="button" color="secondary" outline onClick={handleClose}>
+              <ActionButton type="button" intent="cancel" onClick={handleClose}>
                 {t("common.cancel")}
-              </Button>
+              </ActionButton>
             ) : (
-              <Button type="button" color="secondary" outline onClick={() => setStep(steps[index - 1])} disabled={formik.isSubmitting}>
+              <ActionButton type="button" intent="back" onClick={() => setStep(steps[index - 1])} disabled={formik.isSubmitting}>
                 ‹ {t("common.back")}
-              </Button>
+              </ActionButton>
             )
           }
         >
           {step === "review" ? (
-            <Button type="submit" color="primary" disabled={formik.isSubmitting}>
+            <ActionButton type="submit" intent="save" disabled={formik.isSubmitting}>
               {formik.isSubmitting ? t("goals.creating") : t("goals.confirmAndCreate")}
-            </Button>
+            </ActionButton>
           ) : (
-            <Button type="submit" color="primary">
+            <ActionButton type="submit" intent="next">
               {t("common.next")} ›
-            </Button>
+            </ActionButton>
           )}
         </DialogFooter>
       </form>

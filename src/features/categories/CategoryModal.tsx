@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Modal, ModalHeader, ModalBody, Button, FormGroup, Label, Input, FormFeedback, FormText, Alert } from "reactstrap";
+import { Modal, ModalHeader, ModalBody, FormGroup, Label, Input, FormFeedback, FormText, Alert } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import type { Category } from "../../shared/types/IndexTypes";
 import { categoryLabel } from "../../shared/utils/categories";
@@ -126,9 +127,9 @@ export default function CategoryModal({ existing, scope: initialScope, category,
                 {t("categories.duplicateWarning", { name: shownName(duplicate) })}
               </span>
               {onUseExisting && (
-                <Button type="button" size="sm" color="secondary" outline onClick={() => onUseExisting(duplicate, categoryLabel(duplicate.name, t))}>
+                <ActionButton type="button" size="sm" intent="secondary" onClick={() => onUseExisting(duplicate, categoryLabel(duplicate.name, t))}>
                   {t("names.useExisting", { name: shownName(duplicate) })}
-                </Button>
+                </ActionButton>
               )}
             </Alert>
           )}
@@ -212,16 +213,16 @@ export default function CategoryModal({ existing, scope: initialScope, category,
             first on the left with the rule between them (rule 15b, `DialogFooter`). */}
         <DialogFooter
           back={
-            <Button type="button" color="secondary" outline onClick={onClose} disabled={isSaving}>
+            <ActionButton type="button" intent="cancel" onClick={onClose} disabled={isSaving}>
               {t("common.cancel")}
-            </Button>
+            </ActionButton>
           }
         >
           <UnchangedHint show={unchanged} />
           {/* Pressable with something missing (R45): the submit marks the fields, which say what they need. */}
-          <Button type="submit" color="primary" disabled={isSaving || unchanged}>
+          <ActionButton type="submit" intent="save" disabled={isSaving || unchanged}>
             {isSaving ? t("common.saving") : category ? t("common.save") : t("categories.create")}
-          </Button>
+          </ActionButton>
         </DialogFooter>
       </form>
     </Modal>

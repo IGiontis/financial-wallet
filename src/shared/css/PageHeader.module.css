@@ -189,19 +189,6 @@
   height: 8px;
   border-radius: var(--radius-round);
   background: var(--dot);
-  animation: live-dot 2s ease-in-out infinite;
+  animation: global(live-dot) 2s ease-in-out infinite;
   animation-play-state: var(--loop-play, running);
-}
-
-@keyframes live-dot {
-  0%,
-  100% {
-    opacity: 1;
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--dot) 55%, transparent);
-  }
-
-  50% {
-    opacity: 0.45;
-    box-shadow: 0 0 0 5px color-mix(in srgb, var(--dot) 0%, transparent);
-  }
 }

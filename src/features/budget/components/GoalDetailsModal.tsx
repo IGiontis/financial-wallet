@@ -1,5 +1,6 @@
 import { Fragment } from "react";
-import { Button, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { Modal, ModalBody, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../../shared/buttons";
 import { DialogFooter } from "../../../shared/components/DialogFooter";
 import { useTranslation } from "react-i18next";
 import { FiClock, FiEdit2, FiMinus, FiPause, FiPlay, FiPlus } from "react-icons/fi";
@@ -271,31 +272,31 @@ export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDep
 
         {!summary.isDone && (
           <div className={styles.mainActions}>
-            <Button color="primary" onClick={() => onAddDeposit(goal)}>
+            <ActionButton intent="add" onClick={() => onAddDeposit(goal)}>
               {/* One word: «Προσθήκη κατάθεσης» wrapped beside «Ανάληψη» on a phone. */}
               <FiPlus size={15} aria-hidden /> {t("goals.addShort")}
-            </Button>
+            </ActionButton>
             {/* Only your own money comes back out: what someone else paid was spent the day they paid. */}
             {ownSaved(goal) > 0 && (
-              <Button color="secondary" outline onClick={() => onWithdraw(goal)}>
+              <ActionButton intent="secondary" onClick={() => onWithdraw(goal)}>
                 <FiMinus size={15} aria-hidden /> {t("investments.withdraw")}
-              </Button>
+              </ActionButton>
             )}
           </div>
         )}
 
         <div className={styles.moreActions}>
-          <Button color="secondary" outline size="sm" onClick={() => onViewHistory(goal)}>
+          <ActionButton intent="secondary" size="sm" onClick={() => onViewHistory(goal)}>
             <FiClock size={14} aria-hidden /> {t("goals.history")}
-          </Button>
+          </ActionButton>
           {/* A finished goal still edits — a raised target simply opens it again. */}
-          <Button color="secondary" outline size="sm" onClick={() => onEdit(goal)}>
+          <ActionButton intent="edit" size="sm" onClick={() => onEdit(goal)}>
             <FiEdit2 size={14} aria-hidden /> {t("common.edit")}
-          </Button>
+          </ActionButton>
           {!summary.isDone && (
-            <Button color="secondary" outline size="sm" onClick={() => onTogglePause(goal)}>
+            <ActionButton intent="secondary" size="sm" onClick={() => onTogglePause(goal)}>
               {goal.isActive ? <FiPause size={14} aria-hidden /> : <FiPlay size={14} aria-hidden />} {t(goal.isActive ? "goals.pause" : "goals.resume")}
-            </Button>
+            </ActionButton>
           )}
         </div>
       </ModalBody>
@@ -311,9 +312,9 @@ export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDep
           />
         }
         back={
-          <Button color="secondary" outline onClick={onClose}>
+          <ActionButton intent="cancel" onClick={onClose}>
             {t("common.close")}
-          </Button>
+          </ActionButton>
         }
       />
     </Modal>

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useFormik } from "formik";
 import * as Yup from "yup";
-import { FormGroup, Label, Input, FormFeedback, Button, Alert } from "reactstrap";
+import { FormGroup, Label, Input, FormFeedback, Alert } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import type { AuthActions } from "./authActions";
 import { cooldownLeft, resetOutcome, startCooldown } from "./passwordReset";
@@ -117,9 +118,9 @@ export function PasswordResetStep({ actions, initialEmail, onBack, showHeading =
           <FormFeedback>{showFieldError && t(formik.errors.email!)}</FormFeedback>
         </FormGroup>
 
-        <Button type="submit" color="primary" className="w-100" disabled={formik.isSubmitting || wait > 0}>
+        <ActionButton intent="confirm" type="submit" className="w-100" disabled={formik.isSubmitting || wait > 0}>
           {buttonText}
-        </Button>
+        </ActionButton>
       </form>
 
       <p className="text-center small mt-4 mb-0">

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { FiInfo } from "react-icons/fi";
 import { rateExample } from "./rateExample";
@@ -147,9 +147,9 @@ function RateExplainer({
       </div>
 
       <div className="d-flex justify-content-end">
-        <Button color="secondary" outline size="sm" onClick={onClose}>
+        <ActionButton intent="cancel" size="sm" onClick={onClose}>
           {t("debts.rateHelpGot")}
-        </Button>
+        </ActionButton>
       </div>
     </div>
   );

@@ -83,31 +83,13 @@
 /* The first visit to the demo: a few soft rings round it, then still — so
    whoever has just arrived sees where the tour is, and is not nagged by it. */
 .hint {
-  animation: tour-hint 1.6s ease-out 3;
-}
-
-@keyframes tour-hint {
-  0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--bs-primary) 45%, transparent);
-  }
-  100% {
-    box-shadow: 0 0 0 0.5rem color-mix(in srgb, var(--bs-primary) 0%, transparent);
-  }
+  animation: global(tour-hint) 1.6s ease-out 3;
 }
 
 /* Reduced motion: the ring does not spread; it shows at its full width and
    fades, three times, where it is. The hover's colour still eases. */
-@keyframes tour-hint-still {
-  0% {
-    box-shadow: 0 0 0 0.25rem color-mix(in srgb, var(--bs-primary) 45%, transparent);
-  }
-  100% {
-    box-shadow: 0 0 0 0.25rem color-mix(in srgb, var(--bs-primary) 0%, transparent);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .hint {
-    animation-name: tour-hint-still;
+    animation-name: global(tour-hint-still);
   }
 }

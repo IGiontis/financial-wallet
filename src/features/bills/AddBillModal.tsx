@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useFormik } from "formik";
 import * as Yup from "yup";
-import { Modal, ModalHeader, ModalBody, Button, FormGroup, Label, Input, FormFeedback, FormText, Row, Col } from "reactstrap";
+import { Modal, ModalHeader, ModalBody, FormGroup, Label, Input, FormFeedback, FormText, Row, Col } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import type { Bill, BillFrequency, BillPause, CreateBillDTO, Category } from "../../shared/types/IndexTypes";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { useTranslation } from "react-i18next";
@@ -889,27 +890,27 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
           remove={isEdit && onDelete ? <DeleteButton opensConfirm iconOnly label={t("bills.deleteBill")} onClick={onDelete} disabled={deleteLocked} title={deleteReason} /> : undefined}
           back={
             step === "what" ? (
-              <Button type="button" color="secondary" outline onClick={handleClose}>
+              <ActionButton intent="cancel" type="button" onClick={handleClose}>
                 {t("common.cancel")}
-              </Button>
+              </ActionButton>
             ) : (
-              <Button type="button" color="secondary" outline onClick={() => setStep(BILL_STEPS[index - 1])}>
+              <ActionButton intent="back" type="button" onClick={() => setStep(BILL_STEPS[index - 1])}>
                 ‹ {t("common.back")}
-              </Button>
+              </ActionButton>
             )
           }
         >
           {step === "review" ? (
             <div className="d-flex align-items-center gap-2">
               <UnchangedHint show={unchanged} />
-              <Button type="submit" color="primary" disabled={formik.isSubmitting || unchanged}>
+              <ActionButton intent="save" type="submit" disabled={formik.isSubmitting || unchanged}>
                 {formik.isSubmitting ? t("common.saving") : isEdit ? t("bills.saveChanges") : t("bills.addBill")}
-              </Button>
+              </ActionButton>
             </div>
           ) : (
-            <Button type="submit" color="primary">
+            <ActionButton intent="next" type="submit">
               {t("common.next")} ›
-            </Button>
+            </ActionButton>
           )}
         </DialogFooter>
       </form>

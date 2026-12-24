@@ -445,10 +445,26 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 ## Buttons
 
 - `src/shared/buttons/ActionButton.tsx` (+ `ActionButton.module.css`, `index.ts`) — every button by what it DOES (R21.2):
-  `intent` save · next · confirm · add (the brand, filled) · cancel · back · edit · secondary (outlined) · danger (outlined
-  red) · link; `size` sm · md · lg; `busy` (locked, spinner and «Αποθήκευση…», width held); `iconOnly`. `index.ts` also
-  hands out `DeleteButton` and `AddButton`. `buttonsFromKit.test.ts` counts the raw Reactstrap buttons left outside the
-  kit — the number only goes down; `forwardButtons.test.ts` reads forward ActionButtons too.
+  `intent` save · next · confirm · add (the brand, filled) · accent (the brand, outlined) · cancel · back · edit ·
+  secondary (outlined) · danger (outlined red) · destroy (filled red: the «yes, delete» of a question) · warning ·
+  caution (filled amber) · plain (light grey: a pager, a row's icon) · link; `size` sm · md · lg; `busy` (locked,
+  spinner and «Αποθήκευση…», width held); `iconOnly`. `index.ts` also hands out `DeleteButton` and `AddButton`. No page
+  draws a coloured Reactstrap `<Button>` (`buttonsFromKit.test.ts`); `forwardButtons.test.ts` reads the forward ones.
+
+## A choice from a list
+
+- `src/shared/components/SelectField.tsx` (+ `src/shared/css/SelectField.module.css`) — the app's one select (R68): `options`
+  `{ value, label, icon?, hint?, group?, keywords? }`, `value`, `onChange`; a search inside past 7 choices
+  (`matchesQuery`), arrows / Enter / Escape. Under the field on a wider screen, a sheet from the bottom on a phone; a menu,
+  not a dialog, so it opens inside one too. New lists use it; the browser's `type="select"` ones move to it in R21.4.
+
+## Motion
+
+- `src/shared/motion/motion.css` — every `@keyframes` of the app, once each, loaded by `src/index.css` (R21.3). Reuse before
+  adding: `fade-in`, `fade-in-full` (to opacity 1), `rise-in`, `bar-run` (an endless short bar). A plain stylesheet writes
+  `animation: fade-in …`, a CSS module `animation: global(fade-in) …` — a bare name in a module plays nothing.
+  `motionInOnePlace.test.ts` fails on keyframes elsewhere, on an unknown name and on one nothing plays. No TypeScript
+  names a keyframe: it puts on a class, or draws with `el.animate`.
 
 ## Calendars & charts
 
@@ -579,7 +595,7 @@ Read/save paths and costs: `docs/DATA_FLOW.md`, `docs/DATABASE.md`, `.claude/rul
 | Corners by KIND (`--radius-card` 16 · `tile` 14 · `button`/`field` 12 · `modal` 20 · `hero` 24 · `icon` 10 · `cell` 8 · `mark` 3 · `menu` · `popover` · `tooltip` · `pill` · `round` · `choice`), one dial `--radius-scale`; elevation `--shadow-sm` (card at rest, none in the dark) · `--shadow-md` (raised) · `--shadow-lg` (dialogs) | `src/styles/shape.css` | `src/styles/radiusTokens.test.ts` |
 | Bootstrap wired to tokens; `.row-flash` (+ `.flash-new`; on a table row's cells), `.dialog-flight-*`, `.row-leaving`, `.card-flash` | `src/styles/theme.css` (`@layer theme` for one-class rules) | `src/styles/cssLayers.test.ts` |
 | Layer order `app-important, app-base, bootstrap, theme` | top of `src/index.css` | `src/styles/cssLayers.test.ts` |
-| Motion: reduced motion drops movement, endless loops use `var(--loop-play, running)` | each module | `src/styles/reducedMotion.test.ts` |
+| Motion: keyframes in one file; reduced motion drops movement, endless loops use `var(--loop-play, running)` | `src/shared/motion/motion.css`, played by each stylesheet | `src/shared/motion/motionInOnePlace.test.ts`, `src/styles/reducedMotion.test.ts` |
 | Green buttons, retry messages, page rules a test can see | — | `src/styles/uiConventions.test.ts` |
 | Next / Save never grey for a missing answer (R45) — only saving, locked, unchanged, below zero, loading, or a named pick | each form | `src/styles/forwardButtons.test.ts` |
 

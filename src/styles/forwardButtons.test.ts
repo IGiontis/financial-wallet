@@ -86,7 +86,7 @@ function forwardButtons(text: string): { line: number; expr: string }[] {
       else if (c === ">" && depth === 0) break;
     }
     const tag = text.slice(i, end);
-    if (!/color="primary"|type="submit"|intent="(?:save|next|confirm|add)"/.test(tag)) continue;
+    if (!/color="primary"|type="submit"|intent="(?:save|next|confirm|add|accent)"/.test(tag)) continue;
     const at = tag.indexOf("disabled={");
     if (at === -1) continue;
     let d = 0;

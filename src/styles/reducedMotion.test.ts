@@ -81,12 +81,12 @@ describe("reduced motion", () => {
     const reduce = reduceBlocks.filter(({ path }) => path === card.path).map((b) => b.body).join("\n");
     expect(reduce, "the wave is not switched off under reduce").not.toMatch(/\.liquid::(before|after)/);
     // The wave: a row slid left, nothing that brightens, pulses, rises or turns.
-    const flow = keyframes.get("tankFlow");
+    const flow = keyframes.get("tank-flow");
     expect(flow).toBeDefined();
     expect(flow).toMatch(/translateX\(/);
     expect(flow).not.toMatch(/opacity|translateY|scale|rotate|filter|background|color/);
     const wave = [...card.css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, sel]) => /\.liquid::(before|after)/.test(sel)).map(([, , body]) => body).join(";");
-    expect(wave).toMatch(/animation:\s*tankFlow\b[^;]*infinite/);
+    expect(wave).toMatch(/animation:\s*global\(tank-flow\)[^;]*infinite/);
     expect(wave).not.toMatch(/opacity/);
     // What follows reduce: the level does not slide, the save's play is hidden.
     expect(blocks(reduce, /\.liquid\s/).map((b) => b.body).join(";")).toMatch(/transition:\s*none/);
@@ -103,11 +103,11 @@ describe("reduced motion", () => {
     const barInReduce = blocks(reduce, /\.bar\s/).map((b) => b.body).join(";");
     expect(barInReduce, "the bar keeps its slide under reduce").not.toMatch(/animation(-name)?\s*:/);
     expect(barInReduce).toMatch(/animation-duration:\s*2\.4s/);
-    const slide = keyframes.get("welcome-bar");
+    const slide = keyframes.get("bar-run");
     expect(slide).toMatch(/translateX\(/);
     expect(slide).not.toMatch(/opacity|translateY|scale|rotate|filter|background|color/);
     const bar = [...splash.css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, sel]) => /^\s*\.bar\s*$/.test(sel)).map(([, , body]) => body).join(";");
-    expect(bar).toMatch(/animation:\s*welcome-bar\b[^;]*infinite/);
+    expect(bar).toMatch(/animation:\s*global\(bar-run\)[^;]*infinite/);
     expect(bar).toMatch(/animation-play-state:\s*var\(--loop-play,\s*running\)/);
   });
 
@@ -128,7 +128,7 @@ describe("reduced motion", () => {
   it("plays only keyframes that do not move anything", () => {
     const played = reduceBlocks.flatMap(({ path, body }) =>
       [...body.matchAll(/animation(?:-name)?\s*:\s*([^;]+);/g)]
-        .map((m) => m[1].trim().split(/\s+/)[0])
+        .map((m) => m[1].trim().split(/\s+/)[0].replace(/^global\((.*)\)$/, "$1"))
         .filter((first) => first !== "none")
         .map((frames) => ({ path, frames })),
     );

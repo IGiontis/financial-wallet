@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Modal, ModalHeader, ModalBody, ModalFooter, Button } from "reactstrap";
+import { Modal, ModalHeader, ModalBody, ModalFooter } from "reactstrap";
+import { ActionButton } from "../../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import type { CustomRange } from "../overviewUtils";
 import styles from "./css/MonthPicker.module.css";
@@ -189,11 +190,11 @@ export function CustomRangeModal({ isOpen, onClose, onApply, initialRange, minYe
       </ModalBody>
 
       <ModalFooter>
-        <Button color="secondary" outline size="sm" onClick={onClose}>
+        <ActionButton intent="cancel" size="sm" onClick={onClose}>
           {t("common.cancel")}
-        </Button>
-        <Button
-          color="primary"
+        </ActionButton>
+        <ActionButton
+          intent="confirm"
           size="sm"
           onClick={() => {
             onApply(draft);
@@ -201,7 +202,7 @@ export function CustomRangeModal({ isOpen, onClose, onApply, initialRange, minYe
           }}
         >
           {t("overview.apply")}
-        </Button>
+        </ActionButton>
       </ModalFooter>
     </Modal>
   );

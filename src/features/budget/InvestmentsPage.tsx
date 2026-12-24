@@ -8,7 +8,8 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { useGoalFlash } from "./components/useGoalFlash";
-import { Button, Col, Row } from "reactstrap";
+import { Col, Row } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import type { CreateInvestmentContributionDTO, CreateInvestmentGoalDTO, InvestmentGoalWithStats, UpdateInvestmentGoalDTO } from "../../shared/types/IndexTypes";
 import { GoalCard, DeleteConfirmModal, HistoryModal } from "./components/InvestmentsShared";
 import { GoalStacks } from "./components/GoalStacks";
@@ -163,10 +164,10 @@ export default function InvestmentsPage() {
   }
 
   const newButton = (
-    <Button color="primary" onClick={() => setShowNewGoal(true)}>
+    <ActionButton intent="add" onClick={() => setShowNewGoal(true)}>
       <span className="d-none d-sm-inline">+ {t("investments.newInvestment")}</span>
       <span className="d-sm-none">+ {t("bills.new")}</span>
-    </Button>
+    </ActionButton>
   );
 
   return (

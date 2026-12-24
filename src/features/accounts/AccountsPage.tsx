@@ -1,7 +1,8 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { toast } from "react-toastify";
 import { celebrateSave, sendOff, useSavedFlash } from "../../shared/feedback/saveFeedback";
-import { Alert, Badge, Button, Card, CardBody, Col, Input, Modal, ModalBody, ModalFooter, ModalHeader, Row } from "reactstrap";
+import { Alert, Badge, Card, CardBody, Col, Input, Modal, ModalBody, ModalFooter, ModalHeader, Row } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { FiAlertTriangle, FiCheckCircle, FiEdit2, FiPlus, FiRefreshCw, FiRepeat, FiTrash2, FiTrendingUp, FiX } from "react-icons/fi";
 
@@ -266,15 +267,15 @@ export function AccountsPage() {
   // update — no correcting either by hand.
   const updateButton = (
     <div className="d-flex gap-2">
-      <Button color="primary" className="flex-grow-1 fw-semibold" onClick={() => setReading(true)}>
+      <ActionButton intent="confirm" className="flex-grow-1 fw-semibold" onClick={() => setReading(true)}>
         <FiRefreshCw size={17} className="me-2" aria-hidden />
         {t("accounts.update")}
-      </Button>
+      </ActionButton>
       {accounts.length > 1 && (
-        <Button color="primary" outline className="flex-shrink-0 fw-semibold" onClick={() => setTransferring(true)}>
+        <ActionButton intent="accent" className="flex-shrink-0 fw-semibold" onClick={() => setTransferring(true)}>
           <FiRepeat size={16} className="me-2" aria-hidden />
           {t("transactions.transfer.title")}
-        </Button>
+        </ActionButton>
       )}
     </div>
   );
@@ -330,7 +331,7 @@ export function AccountsPage() {
                   read as part of the first card. */}
               <div className={`d-flex justify-content-between align-items-center ${styles.listHead}`}>
                 <span className="small fw-semibold text-body-secondary">{t("accounts.listTitle", { count: accounts.length })}</span>
-                <Button color="link" size="sm" className="p-0 text-decoration-none" onClick={() => setManaging((m) => !m)} aria-pressed={managing}>
+                <ActionButton intent="link" size="sm" className="p-0 text-decoration-none" onClick={() => setManaging((m) => !m)} aria-pressed={managing}>
                   {managing ? (
                     t("accounts.done")
                   ) : (
@@ -339,7 +340,7 @@ export function AccountsPage() {
                       {t("accounts.manage")}
                     </>
                   )}
-                </Button>
+                </ActionButton>
               </div>
 
               <div className={cardStyles.grid}>
@@ -412,21 +413,21 @@ export function AccountsPage() {
                 <div className="d-flex justify-content-between align-items-center pt-1 pb-1">
                   <span className="small fw-semibold text-body-secondary">{t("accounts.history")}</span>
                   {readings.length > 1 && !confirmUndo && (
-                    <Button color="link" size="sm" className="p-0 text-decoration-none" onClick={() => setConfirmUndo(true)} disabled={deleteGuard.locked} title={deleteGuard.reason}>
+                    <ActionButton intent="link" size="sm" className="p-0 text-decoration-none" onClick={() => setConfirmUndo(true)} disabled={deleteGuard.locked} title={deleteGuard.reason}>
                       {t("accounts.undoLatest")}
-                    </Button>
+                    </ActionButton>
                   )}
                 </div>
                 {confirmUndo && (
                   <Alert color="warning" className="small py-2 mb-2">
                     <div className="mb-2">{t("accounts.undoConfirm")}</div>
                     <div className="d-flex gap-2">
-                      <Button size="sm" color="secondary" outline onClick={() => setConfirmUndo(false)}>
+                      <ActionButton intent="cancel" size="sm" onClick={() => setConfirmUndo(false)}>
                         {t("common.cancel")}
-                      </Button>
-                      <Button size="sm" color="danger" onClick={undoLatest} disabled={deleteGuard.locked}>
+                      </ActionButton>
+                      <ActionButton intent="destroy" size="sm" onClick={undoLatest} disabled={deleteGuard.locked}>
                         {t("accounts.undoYes")}
-                      </Button>
+                      </ActionButton>
                     </div>
                   </Alert>
                 )}
@@ -447,9 +448,9 @@ export function AccountsPage() {
                   );
                 })}
                 {!showAll && history.length > HISTORY_SHOWN && (
-                  <Button color="link" size="sm" className="p-0 text-decoration-none" onClick={() => setShowAll(true)}>
+                  <ActionButton intent="link" size="sm" className="p-0 text-decoration-none" onClick={() => setShowAll(true)}>
                     {t("accounts.showAll", { count: history.length })}
-                  </Button>
+                  </ActionButton>
                 )}
               </CardBody>
             </Card>
@@ -561,12 +562,12 @@ function DeleteAccountModal({ account, onConfirm, onClose }: { account: MoneyAcc
         {deleteGuard.locked && <p className="small text-body-secondary mt-2 mb-0">{deleteGuard.reason}</p>}
       </ModalBody>
       <ModalFooter>
-        <Button color="secondary" outline onClick={onClose}>
+        <ActionButton intent="cancel" onClick={onClose}>
           {t("common.cancel")}
-        </Button>
-        <Button color="danger" onClick={onConfirm} disabled={deleteGuard.locked}>
+        </ActionButton>
+        <ActionButton intent="destroy" onClick={onConfirm} disabled={deleteGuard.locked}>
           {t("common.delete")}
-        </Button>
+        </ActionButton>
       </ModalFooter>
     </Modal>
   );
@@ -620,12 +621,12 @@ function LatestFinding({
   // it, and it stays in the month as spent without a record).
   const actions = (
     <span className="d-flex flex-wrap gap-2 mt-2">
-      <Button size="sm" color="primary" outline onClick={onFix}>
+      <ActionButton intent="accent" size="sm" onClick={onFix}>
         {t("accounts.fixReading")}
-      </Button>
-      <Button size="sm" color="secondary" outline onClick={onAccept}>
+      </ActionButton>
+      <ActionButton intent="secondary" size="sm" onClick={onAccept}>
         {t("accounts.acceptGap")}
-      </Button>
+      </ActionButton>
     </span>
   );
   return latest.unlogged < 0
@@ -708,27 +709,27 @@ function Setup({ baseCurrency, onSave }: { baseCurrency: string; onSave: (rows: 
                 />
               </div>
               {rows.length > 1 && (
-                <Button color="link" className="p-1 text-body-secondary flex-shrink-0" aria-label={t("accounts.removeRow")} onClick={() => setRows((all) => all.filter((r) => r.key !== row.key))}>
+                <ActionButton intent="link" className="p-1 text-body-secondary flex-shrink-0" aria-label={t("accounts.removeRow")} onClick={() => setRows((all) => all.filter((r) => r.key !== row.key))}>
                   <FiX size={18} aria-hidden />
-                </Button>
+                </ActionButton>
               )}
             </div>
           );
         })}
 
-        <Button
-          color="link"
+        <ActionButton
+          intent="link"
           size="sm"
           className="px-0 text-decoration-none"
           onClick={() => setRows((all) => [...all, { key: Math.max(0, ...all.map((r) => r.key)) + 1, name: "", kind: "bank", amount: "" }])}
         >
           <FiPlus size={14} className="me-1" aria-hidden />
           {t("accounts.setupAnother")}
-        </Button>
+        </ActionButton>
 
-        <Button color="primary" size="lg" className="w-100 mt-3 fw-semibold" onClick={save} disabled={touched && !ready}>
+        <ActionButton intent="save" size="lg" className="w-100 mt-3 fw-semibold" onClick={save} disabled={touched && !ready}>
           {t("accounts.setupSave")}
-        </Button>
+        </ActionButton>
 
         <details className={`${styles.how} mt-3`}>
           <summary>{t("accounts.howTitle")}</summary>

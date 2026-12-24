@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "reactstrap";
+import { ActionButton } from "../shared/buttons";
 import { FiArrowLeft, FiChevronDown, FiLogIn, FiPlay, FiUserPlus } from "react-icons/fi";
 import { isKnownDevice } from "../lib/sessionHint";
 import { useNarrowScreen } from "../shared/hooks/useNarrowScreen";
@@ -94,18 +94,18 @@ export function DemoAccountActions() {
   return (
     <div className={styles.actions} data-demo="account-actions">
       {!narrow && (
-        <Button color="primary" outline className={styles.action} onClick={() => openAuthDialog("login")} title={t("demoMode.signIn")}>
+        <ActionButton intent="accent" className={styles.action} onClick={() => openAuthDialog("login")} title={t("demoMode.signIn")}>
           <FiLogIn className={styles.icon} aria-hidden />
           <span>{t("demoMode.signIn")}</span>
-        </Button>
+        </ActionButton>
       )}
-      <Button color="primary" className={styles.action} onClick={() => openAuthDialog("register")} title={t("demoMode.createAccount")}>
+      <ActionButton intent="confirm" className={styles.action} onClick={() => openAuthDialog("register")} title={t("demoMode.createAccount")}>
         <FiUserPlus className={styles.icon} aria-hidden />
         <span className={styles.longLabel}>{t("demoMode.createAccount")}</span>
         <span className={styles.shortLabel} aria-hidden>
           {t("demoMode.createAccountShort")}
         </span>
-      </Button>
+      </ActionButton>
       <DemoAuthDialogHost />
     </div>
   );
@@ -124,10 +124,10 @@ export function DemoAccountNote() {
         {t("demoMode.noteTitle")}
       </h2>
       <p className={styles.noteBody}>{t("demoMode.noteBody")}</p>
-      <Button color="primary" className="d-inline-flex align-items-center gap-2" onClick={() => openAuthDialog("register")}>
+      <ActionButton intent="confirm" className="d-inline-flex align-items-center gap-2" onClick={() => openAuthDialog("register")}>
         <FiUserPlus aria-hidden />
         {t("demoMode.createAccount")}
-      </Button>
+      </ActionButton>
     </section>
   );
 }

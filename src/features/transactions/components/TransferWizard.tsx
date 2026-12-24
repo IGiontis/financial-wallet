@@ -1,7 +1,8 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { celebrateSave } from "../../../shared/feedback/saveFeedback";
 import { Link } from "react-router-dom";
-import { Button, FormFeedback, FormGroup, Input, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { FormFeedback, FormGroup, Input, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import { DateField } from "../../../shared/components/DateField";
@@ -206,7 +207,7 @@ export default function TransferWizard({
             </Link>
           </p>
         </ModalBody>
-        {footer(null, <Button color="secondary" outline onClick={onClose}>{t("common.close")}</Button>)}
+        {footer(null, <ActionButton intent="cancel" onClick={onClose}>{t("common.close")}</ActionButton>)}
       </>,
     );
   }
@@ -293,30 +294,30 @@ export default function TransferWizard({
         step === "review" ? (
           <div className="d-flex align-items-center gap-2">
             <UnchangedHint show={unchanged} />
-            <Button type="submit" color="primary" disabled={unchanged || spend.blocked}>
+            <ActionButton intent="save" type="submit" disabled={unchanged || spend.blocked}>
               {t("transactions.confirmAndSave")}
-            </Button>
+            </ActionButton>
           </div>
         ) : step === "amount" ? (
           // An amount the «from» account cannot carry does not reach the review (rule 22).
-          <Button type="submit" color="primary" disabled={spend.blocked}>
+          <ActionButton intent="next" type="submit" disabled={spend.blocked}>
             {t("common.next")} ›
-          </Button>
+          </ActionButton>
         ) : null,
         step === "from" ? (
           onBack ? (
-            <Button type="button" color="secondary" outline onClick={onBack}>
+            <ActionButton intent="back" type="button" onClick={onBack}>
               ‹ {t("common.back")}
-            </Button>
+            </ActionButton>
           ) : (
-            <Button type="button" color="secondary" outline onClick={onClose}>
+            <ActionButton intent="cancel" type="button" onClick={onClose}>
               {t("common.cancel")}
-            </Button>
+            </ActionButton>
           )
         ) : (
-          <Button type="button" color="secondary" outline onClick={() => setStep(STEPS[index - 1])}>
+          <ActionButton intent="back" type="button" onClick={() => setStep(STEPS[index - 1])}>
             ‹ {t("common.back")}
-          </Button>
+          </ActionButton>
         ),
       )}
     </form>,

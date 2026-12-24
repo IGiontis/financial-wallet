@@ -43,7 +43,7 @@
 .step3,
 .step4,
 .step5 {
-  animation: welcome-in 0.5s ease-out both;
+  animation: global(rise-in) 0.5s ease-out both;
   animation-delay: 0s;
 }
 
@@ -61,17 +61,6 @@
 
 .step5 {
   animation-delay: 2.8s;
-}
-
-@keyframes welcome-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
 }
 
 /* ── The lines ──────────────────────────────────────────────────────────── */
@@ -143,17 +132,8 @@
   width: 40%;
   border-radius: inherit;
   background: var(--brand);
-  animation: welcome-bar 1.2s ease-in-out infinite;
+  animation: global(bar-run) 1.2s ease-in-out infinite;
   animation-play-state: var(--loop-play, running);
-}
-
-@keyframes welcome-bar {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(250%);
-  }
 }
 
 .skip {
@@ -168,22 +148,13 @@
    exception, beside the goal tanks' wave (owner, 2026-12-07, R11 — «η μπάρα δεν
    κινείται στο PC»): it keeps sliding, slower; «Κινούμενα εφέ: Όχι» stops it.
    Tapping still closes it. */
-@keyframes welcome-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .step1,
   .step2,
   .step3,
   .step4,
   .step5 {
-    animation-name: welcome-fade;
+    animation-name: global(fade-in-full);
   }
 
   .bar {

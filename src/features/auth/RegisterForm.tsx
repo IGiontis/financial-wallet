@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useFormik } from "formik";
 import * as Yup from "yup";
 import { Row, Col, FormGroup, Label, Input, FormFeedback, Button, Alert, type InputProps } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { validationMessage } from "../../shared/utils/validationMessage";
 import { LegalLinks } from "../legal/LegalLinks";
@@ -195,9 +196,9 @@ export function RegisterForm({ actions = appAuthActions, onSignedIn, onSwitch, s
           </Col>
         </Row>
 
-        <Button type="submit" color="primary" className="w-100" disabled={formik.isSubmitting || googleLoading}>
+        <ActionButton intent="confirm" type="submit" className="w-100" disabled={formik.isSubmitting || googleLoading}>
           {formik.isSubmitting ? t("auth.creatingAccount") : t("auth.createAccount")}
-        </Button>
+        </ActionButton>
       </form>
 
       <p className="text-center small text-body-secondary mt-4 mb-0">

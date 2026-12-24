@@ -1,5 +1,6 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { Button, Card, CardBody } from "reactstrap";
+import { Card, CardBody } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import type { IconType } from "react-icons";
@@ -245,9 +246,9 @@ function BusinessScreen() {
       </p>
       <p className="fw-medium text-body-emphasis">{chosen ? t("business.emptyTitleOne", { name: chosen.name }) : t("business.emptyTitle")}</p>
       <p className="small">{t("business.emptyBody")}</p>
-      <Button color="primary" onClick={addClosing}>
+      <ActionButton intent="add" onClick={addClosing}>
         + {t("business.addFirst")}
-      </Button>
+      </ActionButton>
     </div>
   );
 

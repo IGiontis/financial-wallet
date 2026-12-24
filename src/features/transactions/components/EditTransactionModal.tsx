@@ -4,7 +4,8 @@ import { useFormik } from "formik";
 import * as Yup from "yup";
 import { dayToDate, happenedDayError, NOT_IN_FUTURE, toISODay, formatRecordDay } from "../../../shared/utils/dates";
 import { toast } from "react-toastify";
-import { Modal, ModalHeader, ModalBody, Button, FormGroup, Label, Input, FormFeedback, FormText, Row, Col } from "reactstrap";
+import { Modal, ModalHeader, ModalBody, FormGroup, Label, Input, FormFeedback, FormText, Row, Col } from "reactstrap";
+import { ActionButton } from "../../../shared/buttons";
 import type { Transaction, UpdateTransactionDTO, Category, FuelMetadata, FuelType } from "../../../shared/types/IndexTypes";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
 import { useTranslation } from "react-i18next";
@@ -600,30 +601,30 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
       <DialogFooter
         back={
           step === "category" ? (
-            <Button color="secondary" outline onClick={handleClose}>
+            <ActionButton intent="cancel" onClick={handleClose}>
               {t("common.cancel")}
-            </Button>
+            </ActionButton>
           ) : (
-            <Button color="secondary" outline onClick={goBack} disabled={formik.isSubmitting}>
+            <ActionButton intent="back" onClick={goBack} disabled={formik.isSubmitting}>
               {t("common.back")}
-            </Button>
+            </ActionButton>
           )
         }
       >
         {step === "category" && (
-          <Button color="primary" disabled={!formik.values.categoryId} onClick={() => setStep(afterCategory)}>{t("common.next")}</Button>
+          <ActionButton intent="next" disabled={!formik.values.categoryId} onClick={() => setStep(afterCategory)}>{t("common.next")}</ActionButton>
         )}
-        {step === "account" && <Button color="primary" onClick={leaveAccount}>{t("common.next")}</Button>}
+        {step === "account" && <ActionButton intent="next" onClick={leaveAccount}>{t("common.next")}</ActionButton>}
         {/* «No change, no Save»: opening a record and closing it again never
             offers to save it back unchanged — on the details step or the review. */}
         {(step === "details" || step === "review") && (
           <div className="d-flex align-items-center gap-2">
             <UnchangedHint show={unchanged} />
-            {step === "details" && <Button color="primary" disabled={unchanged || checking || spend.blocked} onClick={handleReview}>{t("transactions.reviewChanges")}</Button>}
+            {step === "details" && <ActionButton intent="next" disabled={unchanged || checking || spend.blocked} onClick={handleReview}>{t("transactions.reviewChanges")}</ActionButton>}
             {step === "review" && (
-              <Button color="primary" onClick={() => formik.submitForm()} disabled={formik.isSubmitting || checking || unchanged || spend.blocked}>
+              <ActionButton intent="save" onClick={() => formik.submitForm()} disabled={formik.isSubmitting || checking || unchanged || spend.blocked}>
                 {formik.isSubmitting ? t("common.saving") : t("transactions.confirmAndSave")}
-              </Button>
+              </ActionButton>
             )}
           </div>
         )}

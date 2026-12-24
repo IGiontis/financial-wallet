@@ -6,7 +6,8 @@ import { toast } from "react-toastify";
 import { celebrateSave } from "../../shared/feedback/saveFeedback";
 import { useTranslation } from "react-i18next";
 import { validationMessage } from "../../shared/utils/validationMessage";
-import { Modal, ModalHeader, ModalBody, Button, FormGroup, Label, Input, FormFeedback } from "reactstrap";
+import { Modal, ModalHeader, ModalBody, FormGroup, Label, Input, FormFeedback } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import type { InvestmentGoalWithStats, UpdateInvestmentGoalDTO, InvestmentGoalType, TargetPeriod } from "../../shared/types/IndexTypes";
 import { useGoalPartsField } from "./components/useGoalPartsField";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
@@ -253,13 +254,13 @@ export default function EditGoalModal({ goal, isOpen, onClose, onSubmit, onDelet
           remove={onDelete ? <DeleteButton opensConfirm iconOnly label={t("common.delete")} onClick={onDelete} disabled={formik.isSubmitting} /> : undefined}
           back={
             step === "what" ? (
-              <Button type="button" color="secondary" outline onClick={handleClose}>
+              <ActionButton type="button" intent="cancel" onClick={handleClose}>
                 {t("common.cancel")}
-              </Button>
+              </ActionButton>
             ) : (
-              <Button type="button" color="secondary" outline onClick={() => setStep(steps[index - 1])} disabled={formik.isSubmitting}>
+              <ActionButton type="button" intent="back" onClick={() => setStep(steps[index - 1])} disabled={formik.isSubmitting}>
                 ‹ {t("common.back")}
-              </Button>
+              </ActionButton>
             )
           }
         >
@@ -268,14 +269,14 @@ export default function EditGoalModal({ goal, isOpen, onClose, onSubmit, onDelet
             // `updatedAt` and spread to every device by the delta sync.
             <div className="d-flex align-items-center gap-2">
               <UnchangedHint show={unchanged} />
-              <Button type="submit" color="primary" disabled={formik.isSubmitting || !changed}>
+              <ActionButton type="submit" intent="save" disabled={formik.isSubmitting || !changed}>
                 {formik.isSubmitting ? t("common.saving") : t("goals.confirmAndSave")}
-              </Button>
+              </ActionButton>
             </div>
           ) : (
-            <Button type="submit" color="primary">
+            <ActionButton type="submit" intent="next">
               {t("common.next")} ›
-            </Button>
+            </ActionButton>
           )}
         </DialogFooter>
       </form>

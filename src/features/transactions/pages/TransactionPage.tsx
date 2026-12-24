@@ -1,6 +1,7 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
-import { Row, Col, Card, CardBody, Table, Badge, Button, Modal, ModalHeader, ModalBody, ModalFooter } from "reactstrap";
+import { Row, Col, Card, CardBody, Table, Badge, Modal, ModalHeader, ModalBody, ModalFooter } from "reactstrap";
+import { ActionButton } from "../../../shared/buttons";
 import { FiEdit2, FiGitCommit, FiList, FiTrendingDown, FiTrendingUp, FiUsers } from "react-icons/fi";
 import { MoneyTile } from "../../../shared/components/MoneyTile";
 import { ViewSwitch } from "../../../shared/components/ViewSwitch";
@@ -240,12 +241,12 @@ function DeleteConfirmModal({ transaction, isDeleting, onConfirm, onClose, lock 
         <LockNote state={lock} onLeave={close} />
       </ModalBody>
       <ModalFooter>
-        <Button color="secondary" outline onClick={close} disabled={working}>
+        <ActionButton intent="cancel" onClick={close} disabled={working}>
           {t("common.cancel")}
-        </Button>
-        <Button color="danger" onClick={() => void run(onConfirm)} disabled={working || deleteGuard.locked || held} aria-busy={working || undefined}>
+        </ActionButton>
+        <ActionButton intent="destroy" onClick={() => void run(onConfirm)} disabled={working || deleteGuard.locked || held} aria-busy={working || undefined}>
           {working ? t("common.deleting") : t("common.delete")}
-        </Button>
+        </ActionButton>
       </ModalFooter>
     </Modal>
   );
@@ -426,15 +427,15 @@ function Pagination({
     >
       <span>{t("transactions.paginationRange", { from, to, total: totalItems })}</span>
       <div style={{ display: "flex", gap: 4 }}>
-        <Button size="sm" color="light" disabled={currentPage === 1} onClick={() => onPageChange(currentPage - 1)} style={{ padding: "2px 10px", fontSize: "var(--fs-text)" }}>
+        <ActionButton size="sm" intent="plain" disabled={currentPage === 1} onClick={() => onPageChange(currentPage - 1)} style={{ padding: "2px 10px", fontSize: "var(--fs-text)" }}>
           {t("common.prev")}
-        </Button>
+        </ActionButton>
         <span style={{ display: "flex", alignItems: "center", padding: "0 8px", fontSize: "var(--fs-text)", fontWeight: 500, color: "var(--color-text-primary)" }}>
           {currentPage} / {totalPages}
         </span>
-        <Button size="sm" color="light" disabled={currentPage === totalPages} onClick={() => onPageChange(currentPage + 1)} style={{ padding: "2px 10px", fontSize: "var(--fs-text)" }}>
+        <ActionButton size="sm" intent="plain" disabled={currentPage === totalPages} onClick={() => onPageChange(currentPage + 1)} style={{ padding: "2px 10px", fontSize: "var(--fs-text)" }}>
           {t("common.next")}
-        </Button>
+        </ActionButton>
       </div>
     </div>
   );
@@ -667,9 +668,9 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
       </p>
       <p className="fw-medium text-body-emphasis mb-1">{t("transactions.emptyTitle")}</p>
       <p className="small mb-3">{t("transactions.emptyHint")}</p>
-      <Button color="primary" onClick={() => setShowAddModal(true)}>
+      <ActionButton intent="add" onClick={() => setShowAddModal(true)}>
         + {t("transactions.addTransaction")}
-      </Button>
+      </ActionButton>
     </div>
   );
 
@@ -998,9 +999,9 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
                                       const why = lock?.kind === "covered" ? t("transactions.lockFromDebts") : lock?.kind === "debt" ? t("transactions.debtLocked") : lock?.kind === "business" ? t("transactions.businessLocked") : undefined;
                                       return (
                                         <>
-                                          <Button
+                                          <ActionButton
                                             size="sm"
-                                            color="light"
+                                            intent="plain"
                                             disabled={noEdit}
                                             style={{ padding: "2px 8px", opacity: noEdit ? 0.35 : 1, cursor: noEdit ? "not-allowed" : "pointer" }}
                                             onClick={() => {
@@ -1011,7 +1012,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
                                             title={orphan ? t("transactions.transfer.orphan") : lock?.kind === "transfer" ? t("transactions.lockTransferRow") : (why ?? t("common.edit"))}
                                           >
                                             <FiEdit2 size={13} />
-                                          </Button>
+                                          </ActionButton>
                                           {tx.transferId ? (
                                             // Asks first, as the transfer's own sheet does, and takes both halves.
                                             <DeleteButton iconOnly size="sm" what={tx.description} title={t("transactions.lockTransferRow")} onClick={() => deleteTransfer(tx, () => undefined)} />

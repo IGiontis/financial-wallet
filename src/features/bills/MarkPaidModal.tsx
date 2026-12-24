@@ -2,7 +2,8 @@ import { useMemo, useState } from "react";
 import { useFormik } from "formik";
 import * as Yup from "yup";
 import { toast } from "react-toastify";
-import { Modal, ModalHeader, ModalBody, Button, FormGroup, Label, Input, FormFeedback, FormText, Alert } from "reactstrap";
+import { Modal, ModalHeader, ModalBody, FormGroup, Label, Input, FormFeedback, FormText, Alert } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { DateField } from "../../shared/components/DateField";
 import type { BillWithStatus } from "../../shared/types/IndexTypes";
@@ -375,9 +376,9 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
               {dateBelongsElsewhere && (
                 <Alert color="warning" className="py-2 mt-2 mb-0" style={{ fontSize: "var(--fs-small)" }}>
                   <div className="mb-2">{t("bills.periodDateMismatch", { period: periodLabel(dateBelongsElsewhere) })}</div>
-                  <Button type="button" color="warning" size="sm" disabled={dateBelongsElsewhere.isPaid} onClick={() => formik.setFieldValue("periodKey", dateBelongsElsewhere.key)}>
+                  <ActionButton type="button" intent="caution" size="sm" disabled={dateBelongsElsewhere.isPaid} onClick={() => formik.setFieldValue("periodKey", dateBelongsElsewhere.key)}>
                     {dateBelongsElsewhere.isPaid ? t("bills.periodAlreadyPaid") : t("bills.usePeriod", { period: periodLabel(dateBelongsElsewhere) })}
-                  </Button>
+                  </ActionButton>
                 </Alert>
               )}
 
@@ -403,9 +404,9 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
           {step === "card" && onClearing && !presetPeriodKey && clearableCount > 1 && (
             <Alert color="info" className="py-2 d-flex align-items-center justify-content-between gap-2 flex-wrap" style={{ fontSize: "var(--fs-small)" }}>
               <span>{t("bills.clear.payHint", { count: clearableCount })}</span>
-              <Button type="button" size="sm" color="primary" outline onClick={onClearing}>
+              <ActionButton intent="accent" type="button" size="sm" onClick={onClearing}>
                 {t("bills.clear.payHintButton")}
-              </Button>
+              </ActionButton>
             </Alert>
           )}
           {step === "card" && <AccountPicker value={account} onChoose={setAccount} income={false} invalid={tried("card")} />}
@@ -453,24 +454,24 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
         <DialogFooter
           back={
             index === 0 ? (
-              <Button type="button" color="secondary" outline onClick={onClose} disabled={isSaving}>
+              <ActionButton intent="cancel" type="button" onClick={onClose} disabled={isSaving}>
                 {t("common.cancel")}
-              </Button>
+              </ActionButton>
             ) : (
-              <Button type="button" color="secondary" outline onClick={() => setStep(STEPS[index - 1])} disabled={isSaving}>
+              <ActionButton intent="back" type="button" onClick={() => setStep(STEPS[index - 1])} disabled={isSaving}>
                 ‹ {t("common.back")}
-              </Button>
+              </ActionButton>
             )
           }
         >
           {step === "review" ? (
-            <Button type="submit" color="primary" disabled={isSaving}>
+            <ActionButton intent="confirm" type="submit" disabled={isSaving}>
               {isSaving ? t("common.saving") : t("bills.confirmPaid")}
-            </Button>
+            </ActionButton>
           ) : (
-            <Button type="submit" color="primary">
+            <ActionButton intent="next" type="submit">
               {t("common.next")} ›
-            </Button>
+            </ActionButton>
           )}
         </DialogFooter>
       </form>

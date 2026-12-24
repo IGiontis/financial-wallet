@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
-import { Button, FormGroup, Input, Label, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { FormGroup, Input, Label, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../../shared/buttons";
 import { FiInfo } from "react-icons/fi";
 import { useWorkspaceSetting } from "../../../shared/hooks/useWorkspaceSetting";
 import { useToday } from "../../../shared/hooks/useToday";
@@ -206,12 +207,12 @@ export default function BillAlertSetting() {
       </fieldset>
 
       <div className={styles.actions}>
-        <Button color="secondary" outline disabled={!dirty} onClick={() => setEdits({})}>
+        <ActionButton intent="secondary" disabled={!dirty} onClick={() => setEdits({})}>
           {t("settings.billAlertsRevert")}
-        </Button>
-        <Button color="primary" disabled={!dirty} onClick={() => setConfirming(true)}>
+        </ActionButton>
+        <ActionButton intent="save" disabled={!dirty} onClick={() => setConfirming(true)}>
           {t("common.save")}
-        </Button>
+        </ActionButton>
       </div>
 
       <Modal {...FORM_MODAL} isOpen={confirming} toggle={() => setConfirming(false)} centered>
@@ -229,12 +230,12 @@ export default function BillAlertSetting() {
           </ul>
         </ModalBody>
         <ModalFooter>
-          <Button color="secondary" outline onClick={() => setConfirming(false)}>
+          <ActionButton intent="back" onClick={() => setConfirming(false)}>
             {t("common.back")}
-          </Button>
-          <Button color="primary" onClick={save}>
+          </ActionButton>
+          <ActionButton intent="save" onClick={save}>
             {t("common.save")}
-          </Button>
+          </ActionButton>
         </ModalFooter>
       </Modal>
     </div>

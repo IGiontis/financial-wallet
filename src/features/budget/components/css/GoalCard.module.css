@@ -137,7 +137,7 @@
     radial-gradient(calc(var(--wave) / 4) calc(var(--crest) / 2) at 25% 50%, var(--tile-liquid) 98%, transparent 100%) 0 0 / var(--wave) var(--crest) repeat-x,
     radial-gradient(calc(var(--wave) / 4) calc(var(--crest) / 2) at 75% 0, transparent 98%, var(--tile-liquid) 100%) 0 100% / var(--wave) calc(var(--crest) / 2) repeat-x;
   pointer-events: none;
-  animation: tankFlow 6s linear infinite;
+  animation: global(tank-flow) 6s linear infinite;
   animation-play-state: var(--loop-play, running);
 }
 
@@ -147,12 +147,6 @@
   --crest: 4px;
   animation-duration: 11s;
   animation-delay: -5s;
-}
-
-@keyframes tankFlow {
-  to {
-    transform: translateX(calc(-1 * var(--wave)));
-  }
 }
 
 /* An empty tank has no surface, and a full one (the whole) a flat, still lid. */
@@ -186,20 +180,8 @@
   border-radius: 0 0 var(--radius-mark) var(--radius-mark);
   background: var(--tile-liquid);
   transform-origin: 50% 100%;
-  animation: tankPour var(--pour-ms, 520ms) var(--ease-standard) both;
+  animation: global(tank-pour) var(--pour-ms, 520ms) var(--ease-standard) both;
   pointer-events: none;
-}
-
-@keyframes tankPour {
-  0% {
-    transform: translateY(-100%);
-  }
-  50% {
-    transform: translateY(0) scaleY(1);
-  }
-  100% {
-    transform: translateY(0) scaleY(0);
-  }
 }
 
 /* The splash where it lands: two drops thrown up and out, riding the surface. */
@@ -221,45 +203,11 @@
   height: 5px;
   border-radius: var(--radius-round);
   background: var(--tile-liquid);
-  animation: tankSplashLeft 520ms var(--ease-out) calc(var(--pour-ms, 520ms) * 0.45) both;
+  animation: global(tank-splash-left) 520ms var(--ease-out) calc(var(--pour-ms, 520ms) * 0.45) both;
 }
 
 .splash::after {
-  animation-name: tankSplashRight;
-}
-
-@keyframes tankSplashLeft {
-  0% {
-    transform: translate(0, 0) scale(0.4);
-    opacity: 0;
-  }
-  20% {
-    opacity: 1;
-  }
-  50% {
-    transform: translate(-9px, -9px) scale(1);
-  }
-  100% {
-    transform: translate(-14px, 0) scale(0.6);
-    opacity: 0;
-  }
-}
-
-@keyframes tankSplashRight {
-  0% {
-    transform: translate(0, 0) scale(0.4);
-    opacity: 0;
-  }
-  20% {
-    opacity: 1;
-  }
-  50% {
-    transform: translate(8px, -11px) scale(1);
-  }
-  100% {
-    transform: translate(13px, 0) scale(0.6);
-    opacity: 0;
-  }
+  animation-name: global(tank-splash-right);
 }
 
 /* Bubbles (1–5, more for a bigger amount): as tall as the tank's liquid, so
@@ -268,7 +216,7 @@
 .bubble {
   position: absolute;
   inset: 0;
-  animation: tankBubble 900ms var(--ease-standard) calc(var(--pour-ms, 520ms) * 0.5 + var(--i, 0) * 120ms) both;
+  animation: global(tank-bubble) 900ms var(--ease-standard) calc(var(--pour-ms, 520ms) * 0.5 + var(--i, 0) * 120ms) both;
 }
 
 .bubble::before {
@@ -283,20 +231,6 @@
   box-shadow: inset 0 0 0 1px var(--surface);
 }
 
-@keyframes tankBubble {
-  0% {
-    transform: translateY(0);
-    opacity: 0;
-  }
-  15% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(calc(-100% + 4px));
-    opacity: 0;
-  }
-}
-
 /* The drain: a whirl opening at the foot of the tank that goes down, and
    closing again — wider and longer the bigger the amount. */
 .drain {
@@ -309,26 +243,7 @@
   border-radius: 50% 50% 0 0 / 100% 100% 0 0;
   background: radial-gradient(closest-side at 50% 100%, var(--surface), var(--tile-foam) 60%, transparent);
   transform-origin: 50% 100%;
-  animation: tankDrain calc(var(--pour-ms, 520ms) + 240ms) var(--ease-standard) both;
-}
-
-@keyframes tankDrain {
-  0% {
-    transform: scale(0.2, 0);
-    opacity: 0;
-  }
-  30% {
-    transform: scale(1, 1);
-    opacity: 1;
-  }
-  70% {
-    transform: scale(0.85, 1.15);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(0.3, 0);
-    opacity: 0;
-  }
+  animation: global(tank-drain) calc(var(--pour-ms, 520ms) + 240ms) var(--ease-standard) both;
 }
 
 /* Reduced motion's play: no stream, splash, bubbles or sway. The band between
@@ -336,12 +251,6 @@
    off what is new (up), the liquid's fading off what has gone (down). */
 .fade {
   display: none;
-}
-
-@keyframes tankFade {
-  to {
-    opacity: 0;
-  }
 }
 
 /* Reduced motion: the level does not slide and a save brings no stream,
@@ -366,7 +275,7 @@
     z-index: -1;
     height: max(calc(var(--level) - var(--from)), calc(var(--from) - var(--level)));
     background: var(--surface);
-    animation: tankFade var(--motion-tank) var(--ease-out) both;
+    animation: global(tank-fade) var(--motion-tank) var(--ease-out) both;
   }
 
   .fade[data-way="down"] {
@@ -545,4 +454,3 @@
   font-size: var(--fs-lead);
   box-shadow: var(--shadow-md);
 }
-

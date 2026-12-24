@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Alert, Button, FormFeedback, FormGroup, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { Alert, FormFeedback, FormGroup, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { FiCheck } from "react-icons/fi";
 import { addMonths, startOfDay } from "date-fns";
@@ -287,25 +288,25 @@ export default function ArrivedSheet({ income, status, options, expected, readin
         <DialogFooter
           back={
             reviewing ? (
-              <Button type="button" color="secondary" outline onClick={() => setReviewing(false)}>
+              <ActionButton intent="back" type="button" onClick={() => setReviewing(false)}>
                 ‹ {t("incomes.arrived.change")}
-              </Button>
+              </ActionButton>
             ) : (
-              <Button type="button" color="secondary" outline onClick={onClose}>
+              <ActionButton intent="cancel" type="button" onClick={onClose}>
                 {t("common.cancel")}
-              </Button>
+              </ActionButton>
             )
           }
         >
           {reviewing ? (
-            <Button type="submit" color="primary">
+            <ActionButton intent="confirm" type="submit">
               <FiCheck className="me-1" aria-hidden />
               {display ? t("incomes.arrived.submit", { amount: display }) : t("incomes.arrived.submitPlain")}
-            </Button>
+            </ActionButton>
           ) : (
-            <Button type="submit" color="primary">
+            <ActionButton intent="next" type="submit">
               {t("common.next")} ›
-            </Button>
+            </ActionButton>
           )}
         </DialogFooter>
       </form>

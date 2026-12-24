@@ -596,30 +596,17 @@
   color: var(--color-text-primary);
   text-align: left;
   cursor: pointer;
-  animation: strip-in 0.18s ease-out;
+  animation: global(planner-strip-in) 0.18s ease-out;
 }
 
 .stripScenario {
   border: 1.5px dashed var(--color-invest);
 }
 
-@keyframes strip-in {
-  from {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-}
-
 /* Reduced motion: it fades in where it stands. */
-@keyframes strip-fade {
-  from {
-    opacity: 0;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .strip {
-    animation-name: strip-fade;
+    animation-name: global(fade-in);
   }
 }
 

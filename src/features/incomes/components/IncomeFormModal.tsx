@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Button, FormFeedback, FormGroup, FormText, Input, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { FormFeedback, FormGroup, FormText, Input, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import type { Category } from "../../../shared/types/IndexTypes";
 import { DateField } from "../../../shared/components/DateField";
@@ -502,27 +503,27 @@ export default function IncomeFormModal({ draft: initial, isEdit, startStep, cat
           remove={isEdit && onDelete ? <DeleteButton opensConfirm iconOnly onClick={onDelete} disabled={deleteLocked} title={deleteReason} /> : undefined}
           back={
             view === "what" ? (
-              <Button type="button" color="secondary" outline onClick={onClose}>
+              <ActionButton intent="cancel" type="button" onClick={onClose}>
                 {t("common.cancel")}
-              </Button>
+              </ActionButton>
             ) : (
-              <Button type="button" color="secondary" outline onClick={() => setView(STEPS[index - 1])}>
+              <ActionButton intent="back" type="button" onClick={() => setView(STEPS[index - 1])}>
                 ‹ {t("common.back")}
-              </Button>
+              </ActionButton>
             )
           }
         >
           {view === "review" ? (
             <div className="d-flex align-items-center gap-2">
               <UnchangedHint show={unchanged} />
-              <Button type="submit" color="primary" disabled={unchanged}>
+              <ActionButton intent="save" type="submit" disabled={unchanged}>
                 {t("common.save")}
-              </Button>
+              </ActionButton>
             </div>
           ) : (
-            <Button type="submit" color="primary">
+            <ActionButton intent="next" type="submit">
               {t("common.next")} ›
-            </Button>
+            </ActionButton>
           )}
         </DialogFooter>
       </form>

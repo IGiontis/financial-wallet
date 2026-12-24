@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Alert, Button, FormFeedback, FormGroup, FormText, Input, InputGroupText, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { Alert, FormFeedback, FormGroup, FormText, Input, InputGroupText, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import { DateField } from "../../shared/components/DateField";
@@ -496,9 +497,9 @@ export default function ContributionWizard({
                 )}
               </FormGroup>
               {!deposit && available > 0 && (
-                <Button type="button" size="sm" color="secondary" outline onClick={() => setAmount(String(availableInDisplay))}>
+                <ActionButton type="button" size="sm" intent="secondary" onClick={() => setAmount(String(availableInDisplay))}>
                   {t("investments.withdrawAll")} · {format(available)}
-                </Button>
+                </ActionButton>
               )}
               {takingAll && (
                 <FormGroup className="mt-3 mb-0">
@@ -666,24 +667,24 @@ export default function ContributionWizard({
         <DialogFooter
           back={
             index === 0 ? (
-              <Button type="button" color="secondary" outline onClick={onClose}>
+              <ActionButton type="button" intent="cancel" onClick={onClose}>
                 {t("common.cancel")}
-              </Button>
+              </ActionButton>
             ) : (
-              <Button type="button" color="secondary" outline onClick={() => setStep(STEPS[index - 1])} disabled={saving}>
+              <ActionButton type="button" intent="back" onClick={() => setStep(STEPS[index - 1])} disabled={saving}>
                 ‹ {t("common.back")}
-              </Button>
+              </ActionButton>
             )
           }
         >
           {step === "review" ? (
-            <Button type="submit" color="primary" disabled={saving}>
+            <ActionButton type="submit" intent="save" disabled={saving}>
               {saving ? t("common.saving") : t(deposit ? "investments.addDeposit" : "investments.confirmWithdrawal")}
-            </Button>
+            </ActionButton>
           ) : (
-            <Button type="submit" color="primary" disabled={full || moneyLoading}>
+            <ActionButton type="submit" intent="next" disabled={full || moneyLoading}>
               {t("common.next")} ›
-            </Button>
+            </ActionButton>
           )}
         </DialogFooter>
       </form>

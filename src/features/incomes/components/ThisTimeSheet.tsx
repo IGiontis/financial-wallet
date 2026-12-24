@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Button, FormFeedback, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { FormFeedback, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { FiCalendar, FiCheck, FiRotateCcw, FiSlash } from "react-icons/fi";
 import { DateField } from "../../../shared/components/DateField";
@@ -77,9 +78,9 @@ export default function ThisTimeSheet({
               <DateField value={dateValue} onChange={setDateValue} small invalid={tried && !dateValue} />
               {tried && !dateValue && <div className="invalid-feedback d-block">{t("validation.dateRequired")}</div>}
             </div>
-            <Button color="primary" size="sm" disabled={sameDay} onClick={() => (dateValue ? say({ date: dateValue }) : setTried(true))}>
+            <ActionButton intent="save" size="sm" disabled={sameDay} onClick={() => (dateValue ? say({ date: dateValue }) : setTried(true))}>
               {t("common.save")}
-            </Button>
+            </ActionButton>
           </div>
         )}
         {mode === "date" && <UnchangedHint show={sameDay} className="d-block mt-1" />}
@@ -89,9 +90,9 @@ export default function ThisTimeSheet({
             <MoneyInput size="sm" value={amountValue} onChange={setAmountValue} ariaLabel={t("incomes.card.otherAmount")} invalid={tried && !(typed > 0)}>
               <FormFeedback>{t(amountValue.trim() === "" ? "validation.amountRequired" : "validation.amountPositive")}</FormFeedback>
             </MoneyInput>
-            <Button color="primary" size="sm" disabled={sameAmount} onClick={() => (typed > 0 ? say({ amount: Math.round((baseCurrency === displayCurrency ? typed : convertToBase(typed)) * 100) / 100 }) : setTried(true))}>
+            <ActionButton intent="save" size="sm" disabled={sameAmount} onClick={() => (typed > 0 ? say({ amount: Math.round((baseCurrency === displayCurrency ? typed : convertToBase(typed)) * 100) / 100 }) : setTried(true))}>
               {t("common.save")}
-            </Button>
+            </ActionButton>
           </div>
         )}
         {mode === "amount" && <UnchangedHint show={sameAmount} className="d-block mt-1" />}

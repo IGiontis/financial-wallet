@@ -45,8 +45,9 @@ every difference you can see.
    thing. **Clickable cards/rows use the shared hover** (owner, 2026-11-17): `composes: hover-card` /
    `hover-row from global` (theme.css) — calm brand wash (+ edge on a card), the same on keyboard focus;
    never an ad-hoc `:hover` background or border of a page's own.
-4. Buttons: every save / submit / confirm and «Ήρθε» / «Πληρώθηκε» is `color="primary"` (the
-   brand), never green; cancel/back `secondary outline`; delete far left, danger. A choice
+4. Buttons: only `ActionButton` (`src/shared/buttons`, R21.2), by what the button DOES (`intent`), never a colour:
+   every save / submit / confirm and «Ήρθε» / «Πληρώθηκε» is the filled brand, never green; cancel/back outlined;
+   delete far left, danger (`buttonsFromKit.test.ts`). A choice
    between options uses the shared segmented control or choice tiles — never a hand-made
    Bootstrap `btn-group`.
 5. Required fields show the shared required mark (`RequiredMark`); optional ones don't.

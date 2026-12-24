@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { Button, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { Modal, ModalBody, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { FiCalendar, FiCheck, FiCreditCard, FiEdit2, FiPauseCircle, FiRepeat, FiRotateCcw } from "react-icons/fi";
@@ -227,8 +228,8 @@ export default function IncomeCard({ income, statuses, expected, arrivals, accou
                   <span className="d-flex align-items-center gap-2">
                     <span className={`${styles.factAmount} ${styles.amountArrived}`}>{formatCurrency(arrival.amount)}</span>
                     {onUndoArrival && (
-                      <Button
-                        color="link"
+                      <ActionButton
+                        intent="link"
                         size="sm"
                         className="p-1 text-body-secondary"
                         onClick={() => onUndoArrival(income, arrival)}
@@ -236,7 +237,7 @@ export default function IncomeCard({ income, statuses, expected, arrivals, accou
                         title={t("incomes.actions.undoArrival")}
                       >
                         <FiRotateCcw size={15} aria-hidden />
-                      </Button>
+                      </ActionButton>
                     )}
                   </span>
                 </div>
@@ -253,24 +254,24 @@ export default function IncomeCard({ income, statuses, expected, arrivals, accou
         <div className="d-flex gap-2">
           {archived ? (
             onRestore && (
-              <Button color="primary" onClick={() => onRestore(income)}>
+              <ActionButton intent="confirm" onClick={() => onRestore(income)}>
                 <FiRotateCcw className="me-1" aria-hidden />
                 {t("incomes.card.restore")}
-              </Button>
+              </ActionButton>
             )
           ) : (
             <>
               {onEdit && (
-                <Button color="secondary" outline onClick={() => onEdit(income)}>
+                <ActionButton intent="edit" onClick={() => onEdit(income)}>
                   <FiEdit2 className="me-1" aria-hidden />
                   {editLabel ?? t("common.edit")}
-                </Button>
+                </ActionButton>
               )}
               {open && (
-                <Button color="primary" onClick={() => onArrive(income, open)}>
+                <ActionButton intent="confirm" onClick={() => onArrive(income, open)}>
                   <FiCheck className="me-1" aria-hidden />
                   {t("incomes.arrive")}
-                </Button>
+                </ActionButton>
               )}
             </>
           )}

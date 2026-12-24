@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Button, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { addMonths, isSameMonth, startOfMonth } from "date-fns";
 import { FiChevronDown, FiChevronLeft, FiChevronRight, FiEdit2 } from "react-icons/fi";
@@ -87,13 +88,13 @@ export function LineSpendSheet({
       <ModalHeader toggle={onClose}>{line.label}</ModalHeader>
       <ModalBody>
         <div className="d-flex justify-content-between align-items-center mb-2">
-          <Button color="link" size="sm" className="p-1" onClick={() => setMonth(addMonths(month, -1))} disabled={month <= oldest} aria-label={t("planner.monthPrev")}>
+          <ActionButton intent="link" size="sm" className="p-1" onClick={() => setMonth(addMonths(month, -1))} disabled={month <= oldest} aria-label={t("planner.monthPrev")}>
             <FiChevronLeft aria-hidden />
-          </Button>
+          </ActionButton>
           <span className="fw-semibold text-capitalize">{monthFmt.format(month)}</span>
-          <Button color="link" size="sm" className="p-1" onClick={() => setMonth(addMonths(month, 1))} disabled={month >= latest} aria-label={t("planner.monthNext")}>
+          <ActionButton intent="link" size="sm" className="p-1" onClick={() => setMonth(addMonths(month, 1))} disabled={month >= latest} aria-label={t("planner.monthNext")}>
             <FiChevronRight aria-hidden />
-          </Button>
+          </ActionButton>
         </div>
 
         <div>{t("planner.lineSpentOf", { spent: formatCurrency(spend.total), limit: formatCurrency(limit) })}</div>
@@ -146,9 +147,9 @@ export function LineSpendSheet({
                       ))}
                     </ul>
                     {rows.length > limitShown && (
-                      <Button color="link" size="sm" className={styles.lineSpendMore} onClick={() => setShown(categoryId, limitShown + PAGE)}>
+                      <ActionButton intent="link" size="sm" className={styles.lineSpendMore} onClick={() => setShown(categoryId, limitShown + PAGE)}>
                         {t("planner.lineShowMore", { count: Math.min(PAGE, rows.length - limitShown) })}
-                      </Button>
+                      </ActionButton>
                     )}
                   </div>
                 )}
@@ -158,10 +159,10 @@ export function LineSpendSheet({
         </ul>
       </ModalBody>
       <ModalFooter>
-        <Button color="secondary" outline className="w-100 d-inline-flex align-items-center justify-content-center gap-2" onClick={onEdit}>
+        <ActionButton intent="edit" className="w-100 d-inline-flex align-items-center justify-content-center gap-2" onClick={onEdit}>
           <FiEdit2 size={15} aria-hidden />
           {t("planner.editEntry")}
-        </Button>
+        </ActionButton>
       </ModalFooter>
     </Modal>
   );

@@ -61,7 +61,7 @@ Rules that load by area: `.claude/rules/ui.md` (pages, CSS, strings),
 Skills: `new-feature` (the checklist for anything new), `new-collection`, `mockups`, `verify`, `bug` (a reported
 bug: reproduce in the demo → cause → same bug elsewhere → failing test → fix → verify).
 
-Agents (Opus, high effort): `page-builder` (UI from the existing pieces), `money-tester`
+Agents (Opus 5.6, high effort): `page-builder` (UI from the existing pieces), `money-tester`
 (figures reconciled a second way), `data-security` (Firestore, rules, cost, privacy),
 `reviewer` (read-only check of a finished change, side-by-side screenshots). Add a new agent
 only when the same brief has been written three times.

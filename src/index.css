@@ -43,13 +43,15 @@
 @import "./styles/tokens.css";
 @import "./styles/shape.css";
 @import "./styles/theme.css";
+@import "./shared/motion/motion.css";
 
 /* ============================================================================
    MyFiWallet — base styles that are not themed by a token alone.
 
    The palettes (styles/tokens.css), the shape and spacing scale
-   (styles/shape.css) and the theme layer that wires Bootstrap and the older
-   --color-* names to them (styles/theme.css) are imported above; this file
+   (styles/shape.css), the theme layer that wires Bootstrap and the older
+   --color-* names to them (styles/theme.css) and the keyframes
+   (shared/motion/motion.css) are imported above; this file
    keeps what remains: the tone scale, the dialogs' layout, the date picker,
    skeletons and scrollbars.
    ============================================================================ */
@@ -577,20 +579,14 @@
   line-height: 1;
 }
 
-/* The shimmer is a highlight sweeping across, and a page full of it is a page
-   full of motion. Under reduced motion the library hides it; the block breathes
-   in place instead — a change of opacity, so a loading page still looks alive. */
-@keyframes skeleton-breathe {
-  50% {
-    opacity: 0.55;
-  }
-}
-
 /* «Κινούμενα εφέ: Όχι» (Settings) stops the loading shimmer where it stands. */
 .react-loading-skeleton::after {
   animation-play-state: var(--loop-play, running);
 }
 
+/* The shimmer is a highlight sweeping across, and a page full of it is a page
+   full of motion. Under reduced motion the library hides it; the block breathes
+   in place instead — a change of opacity, so a loading page still looks alive. */
 @media (prefers-reduced-motion: reduce) {
   .react-loading-skeleton::after {
     animation: none;
@@ -608,7 +604,7 @@
    `animation-play-state: var(--loop-play, running)` (reducedMotion.test.ts
    holds every endless animation to it). One-off effects (a dialog's fade, a
    row's flash, a save's pour) still play, and follow reduced motion as before.
-   shared/motion/motionEffects.ts sets the attribute. */
+   shared/hooks/useMotionEffects.ts sets the attribute. */
 :root[data-motion="off"] {
   --loop-play: paused;
 }

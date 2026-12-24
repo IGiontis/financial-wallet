@@ -1,4 +1,4 @@
-import { Button } from "reactstrap";
+import { ActionButton } from "../../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { FiCalendar, FiCheck, FiCreditCard, FiEdit2, FiInfo, FiPauseCircle, FiRepeat, FiRotateCcw, FiShuffle, FiSliders, FiTrash2 } from "react-icons/fi";
@@ -263,10 +263,10 @@ function IncomeLine(props: ListProps & { row: IncomeRow }) {
         {canArrive && focus && (
           <span className={styles.lineAside}>
             <span className={styles.lineAmount}>{amount}</span>
-            <Button color="primary" size="sm" className={styles.arriveButton} onClick={() => onArrive(income, focus)} aria-label={t("incomes.list.arriveFor", { name: income.name })}>
+            <ActionButton intent="confirm" size="sm" className={styles.arriveButton} onClick={() => onArrive(income, focus)} aria-label={t("incomes.list.arriveFor", { name: income.name })}>
               <FiCheck aria-hidden className="me-1" />
               {t("incomes.arrive")}
-            </Button>
+            </ActionButton>
           </span>
         )}
         <RowMenu
@@ -281,12 +281,12 @@ function IncomeLine(props: ListProps & { row: IncomeRow }) {
           <div className="fw-semibold mb-1">{t("incomes.ask.title", { name: income.name })}</div>
           <div className="mb-2">{t("incomes.ask.body", { date: lastReadingAt ? f.weekdayDate.format(lastReadingAt) : "" })}</div>
           <div className="d-flex flex-wrap gap-2">
-            <Button color="primary" size="sm" onClick={() => onBankAnswer(income, focus, true)}>
+            <ActionButton intent="confirm" size="sm" onClick={() => onBankAnswer(income, focus, true)}>
               {t("incomes.ask.yes")}
-            </Button>
-            <Button color="secondary" outline size="sm" onClick={() => onBankAnswer(income, focus, false)}>
+            </ActionButton>
+            <ActionButton intent="cancel" size="sm" onClick={() => onBankAnswer(income, focus, false)}>
               {t("incomes.ask.notYet")}
-            </Button>
+            </ActionButton>
           </div>
         </div>
       )}

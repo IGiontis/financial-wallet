@@ -1,4 +1,5 @@
-import { Button, Input } from "reactstrap";
+import { Input } from "reactstrap";
+import { ActionButton } from "../../../shared/buttons";
 import { MoneyInput } from "../../../shared/components/MoneyInput";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
 import { useTranslation } from "react-i18next";
@@ -58,9 +59,9 @@ export function GoalPartsEditor({ drafts, onChange, formatCurrency, showErrors }
           </div>
         );
       })}
-      <Button color="link" size="sm" className="p-0 d-inline-flex align-items-center gap-1 text-decoration-none" onClick={() => onChange([...drafts, newPartDraft()])}>
+      <ActionButton intent="link" size="sm" className="p-0 d-inline-flex align-items-center gap-1 text-decoration-none" onClick={() => onChange([...drafts, newPartDraft()])}>
         <FiPlus aria-hidden /> {t("goals.partAdd")}
-      </Button>
+      </ActionButton>
       <div className={styles.total}>
         <span>{t("goals.partsTotal")}</span>
         <b>{totals.min === totals.max ? formatCurrency(totals.max) : `${formatCurrency(totals.min)} – ${formatCurrency(totals.max)}`}</b>

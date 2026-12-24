@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Button, FormFeedback, Input, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { FormFeedback, Input, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { FiMoreHorizontal } from "react-icons/fi";
 
@@ -99,18 +100,17 @@ export function HorizonPicker({ horizon, onChange, now = new Date(), locale }: H
             {/* The lengths a phone has no pill for, as one tap each. */}
             <div className="d-flex flex-wrap gap-2 mb-3">
               {PLANNER_HORIZONS.filter((option) => !PHONE_HORIZONS.includes(option)).map((option) => (
-                <Button
+                <ActionButton
                   key={option}
                   size="sm"
-                  color={current === option ? "primary" : "secondary"}
-                  outline={current !== option}
+                  intent={current === option ? "confirm" : "secondary"}
                   onClick={() => {
                     onChange(option);
                     setAsking(false);
                   }}
                 >
                   {label(option)}
-                </Button>
+                </ActionButton>
               ))}
             </div>
             <label className={styles.fieldLabel} htmlFor="horizon-months">
@@ -133,12 +133,12 @@ export function HorizonPicker({ horizon, onChange, now = new Date(), locale }: H
           </ModalBody>
           <ModalFooter>
             <UnchangedHint show={unchanged} className="me-auto" />
-            <Button color="secondary" outline onClick={() => setAsking(false)}>
+            <ActionButton intent="cancel" onClick={() => setAsking(false)}>
               {t("common.cancel")}
-            </Button>
-            <Button color="primary" onClick={commit} disabled={unchanged}>
+            </ActionButton>
+            <ActionButton intent="save" onClick={commit} disabled={unchanged}>
               {t("common.save")}
-            </Button>
+            </ActionButton>
           </ModalFooter>
         </Modal>
       )}

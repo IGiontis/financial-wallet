@@ -1,4 +1,5 @@
-import { Button, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 import type { PlanRow } from "../plannerUtils";
@@ -117,10 +118,10 @@ export function PlanRowSheet({
         )}
       </ModalBody>
       <ModalFooter>
-        <Button color={row.enabled ? "secondary" : "primary"} outline={row.enabled} className="w-100 d-inline-flex align-items-center justify-content-center gap-2" onClick={onToggle}>
+        <ActionButton intent={row.enabled ? "secondary" : "confirm"} className="w-100 d-inline-flex align-items-center justify-content-center gap-2" onClick={onToggle}>
           {row.enabled ? <FiEyeOff size={15} aria-hidden /> : <FiEye size={15} aria-hidden />}
           {t(row.enabled ? "planner.rowTakeOut" : "planner.rowPutIn")}
-        </Button>
+        </ActionButton>
       </ModalFooter>
     </Modal>
   );

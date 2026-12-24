@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Button, Input, Label, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { Input, Label, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { FiAlertCircle, FiAlertTriangle } from "react-icons/fi";
 import { hasUnseenAlert, reachFor, reachParts, type BillAlert } from "./billAlerts";
 import { BILL_ALERTS_SETTINGS, useBillAlerts } from "./useBillAlerts";
@@ -136,12 +137,12 @@ export function BillAlertPopup() {
       </ModalBody>
       {/* Close at one end, the way on at the other. */}
       <ModalFooter className="justify-content-between">
-        <Button color="secondary" outline onClick={close}>
+        <ActionButton intent="cancel" onClick={close}>
           {t("common.close")}
-        </Button>
-        <Button color="primary" onClick={() => goTo("/bills/pay")}>
+        </ActionButton>
+        <ActionButton intent="confirm" onClick={() => goTo("/bills/pay")}>
           {t("billAlert.toBills")}
-        </Button>
+        </ActionButton>
       </ModalFooter>
     </Modal>
   );

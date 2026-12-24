@@ -74,32 +74,14 @@
 /* The first visit to the demo, on a phone: a few soft rings round the chip,
    where the tour now lives — then still. */
 .hint {
-  animation: demo-hint 1.6s ease-out 3;
-}
-
-@keyframes demo-hint {
-  0% {
-    box-shadow: 0 0 0 0 var(--pending-edge-strong);
-  }
-  100% {
-    box-shadow: 0 0 0 0.5rem transparent;
-  }
+  animation: global(demo-hint) 1.6s ease-out 3;
 }
 
 /* Reduced motion: the ring does not spread; it shows at its full width and
    fades, three times, where it is. */
-@keyframes demo-hint-still {
-  0% {
-    box-shadow: 0 0 0 0.25rem var(--pending-edge-strong);
-  }
-  100% {
-    box-shadow: 0 0 0 0.25rem transparent;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .hint {
-    animation-name: demo-hint-still;
+    animation-name: global(demo-hint-still);
   }
 }
 

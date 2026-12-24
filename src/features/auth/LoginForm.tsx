@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useFormik } from "formik";
 import * as Yup from "yup";
 import { FormGroup, Label, Input, FormFeedback, Button, Alert } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { RecaptchaNotice } from "../legal/RecaptchaNotice";
 import { AgeTermsNotice } from "../legal/AgeTermsConsent";
@@ -196,9 +197,9 @@ export function LoginForm({ actions = appAuthActions, onSignedIn, onSwitch, show
           <FormFeedback>{formik.errors.password && t(formik.errors.password)}</FormFeedback>
         </FormGroup>
 
-        <Button type="submit" color="primary" className="w-100" disabled={formik.isSubmitting || googleLoading}>
+        <ActionButton intent="confirm" type="submit" className="w-100" disabled={formik.isSubmitting || googleLoading}>
           {formik.isSubmitting ? t("auth.signingIn") : t("auth.signIn")}
-        </Button>
+        </ActionButton>
       </form>
 
       <p className="text-center small text-body-secondary mt-4 mb-0">

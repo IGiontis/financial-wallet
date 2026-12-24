@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Button, Input, Label, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { Input, Label, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { FiChevronLeft, FiChevronRight, FiSliders, FiX } from "react-icons/fi";
 import type { Category, Transaction } from "../../../shared/types/IndexTypes";
@@ -102,9 +103,9 @@ export function CategoryTrendCard({ transactions, categories, now, nameFor, form
         ) : (
           <span className={styles.stepLabel}>{stretch}</span>
         )}
-        <Button color="secondary" outline size="sm" className="d-inline-flex align-items-center gap-1 ms-auto" onClick={() => setChoosing(true)} disabled={options.length === 0}>
+        <ActionButton intent="secondary" size="sm" className="d-inline-flex align-items-center gap-1 ms-auto" onClick={() => setChoosing(true)} disabled={options.length === 0}>
           <FiSliders aria-hidden /> {t("analytics.trend.pick", { count: picked.length })}
-        </Button>
+        </ActionButton>
       </div>
 
       {picked.length > 0 && (
@@ -219,12 +220,12 @@ function CategoryChooser({
         </div>
       </ModalBody>
       <ModalFooter className="justify-content-between">
-        <Button color="secondary" outline onClick={onClose}>
+        <ActionButton intent="cancel" onClick={onClose}>
           {t("common.cancel")}
-        </Button>
-        <Button color="primary" disabled={chosen.length === 0} onClick={() => onDone(options.map((o) => o.id).filter((id) => chosen.includes(id)))}>
+        </ActionButton>
+        <ActionButton intent="confirm" disabled={chosen.length === 0} onClick={() => onDone(options.map((o) => o.id).filter((id) => chosen.includes(id)))}>
           {t("analytics.trend.show", { count: chosen.length })}
-        </Button>
+        </ActionButton>
       </ModalFooter>
     </Modal>
   );

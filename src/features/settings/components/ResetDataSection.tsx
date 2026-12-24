@@ -2,7 +2,8 @@ import { useState } from "react";
 import { toast } from "react-toastify";
 import { useRunOnce } from "../../../shared/hooks/useRunOnce";
 import { answerOrLetGo } from "../../../shared/utils/pendingRecords";
-import { Alert, Button, Modal, ModalHeader, ModalBody, ModalFooter, Input, Label } from "reactstrap";
+import { Alert, Modal, ModalHeader, ModalBody, ModalFooter, Input, Label } from "reactstrap";
+import { ActionButton } from "../../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { useDataReady } from "../../../shared/hooks/useDataReady";
 import { useQueryClient } from "@tanstack/react-query";
@@ -98,9 +99,9 @@ export default function ResetDataSection() {
         {t("settings.resetBody")}
       </p>
       {/* Not before the account's data has come (R51): it would be emptying what is not here yet. */}
-      <Button color="warning" outline onClick={() => setOpen(true)} disabled={!ready} title={ready ? undefined : t("common.loadingData")}>
+      <ActionButton intent="warning" onClick={() => setOpen(true)} disabled={!ready} title={ready ? undefined : t("common.loadingData")}>
         {t("settings.resetAction")}
-      </Button>
+      </ActionButton>
 
       <Modal {...FORM_MODAL} isOpen={open} toggle={close} keyboard={!busy} centered>
         <ModalHeader toggle={busy ? undefined : close}>{t("settings.resetTitle")}</ModalHeader>
@@ -162,13 +163,13 @@ export default function ResetDataSection() {
           )}
         </ModalBody>
         <ModalFooter>
-          <Button color="secondary" outline onClick={close} disabled={busy}>
+          <ActionButton intent="cancel" onClick={close} disabled={busy}>
             {deleted !== null ? t("common.close") : t("common.cancel")}
-          </Button>
+          </ActionButton>
           {deleted === null && (
-            <Button color="danger" onClick={() => void run()} aria-busy={busy || undefined} disabled={busy || !anySelected || !confirmed || deleteGuard.locked} title={deleteGuard.reason}>
+            <ActionButton intent="destroy" onClick={() => void run()} aria-busy={busy || undefined} disabled={busy || !anySelected || !confirmed || deleteGuard.locked} title={deleteGuard.reason}>
               {busy ? t("common.deleting") : t("settings.resetConfirmAction")}
-            </Button>
+            </ActionButton>
           )}
         </ModalFooter>
       </Modal>

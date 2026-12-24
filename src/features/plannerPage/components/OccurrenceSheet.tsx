@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Button, FormFeedback, ListGroup, ListGroupItem, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { FormFeedback, ListGroup, ListGroupItem, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { FiCalendar, FiCheck, FiEdit3, FiRotateCcw, FiSkipForward } from "react-icons/fi";
 
@@ -110,9 +111,9 @@ export default function OccurrenceSheet({
                     <DateField value={date} onChange={setDate} invalid={tried && !date} />
                     {tried && !date && <div className="invalid-feedback d-block">{t("validation.dateRequired")}</div>}
                   </div>
-                  <Button color="primary" disabled={sameDay} onClick={() => (date ? onSave(keep({ date })) : setTried(true))}>
+                  <ActionButton intent="save" disabled={sameDay} onClick={() => (date ? onSave(keep({ date })) : setTried(true))}>
                     {t("common.save")}
-                  </Button>
+                  </ActionButton>
                 </div>
               )}
               {editing === "date" && <UnchangedHint show={sameDay} className="d-block mt-1" />}
@@ -130,9 +131,9 @@ export default function OccurrenceSheet({
                   <MoneyInput type="text" currency={baseCurrency} placeholder={String(expectedAmount).replace(".", ",")} value={amount} onChange={setAmount} inputStyle={{ fontSize: 16 }} ariaLabel={t("planner.occOtherAmount")} invalid={tried && !(parsedAmount !== undefined && parsedAmount > 0)}>
                     <FormFeedback>{t(amount.trim() === "" ? "validation.amountRequired" : "validation.amountPositive")}</FormFeedback>
                   </MoneyInput>
-                  <Button color="primary" disabled={sameAmount} onClick={() => (parsedAmount !== undefined && parsedAmount > 0 ? onSave(keep({ amount: parsedAmount })) : setTried(true))}>
+                  <ActionButton intent="save" disabled={sameAmount} onClick={() => (parsedAmount !== undefined && parsedAmount > 0 ? onSave(keep({ amount: parsedAmount })) : setTried(true))}>
                     {t("common.save")}
-                  </Button>
+                  </ActionButton>
                 </div>
               )}
               {editing === "amount" && <UnchangedHint show={sameAmount} className="d-block mt-1" />}

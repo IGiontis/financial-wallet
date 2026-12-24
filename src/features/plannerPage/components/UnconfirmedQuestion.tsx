@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Button } from "reactstrap";
+import { ActionButton } from "../../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { FiAlertTriangle } from "react-icons/fi";
 
@@ -59,12 +59,12 @@ export function UnconfirmedQuestion({
           <span>{question}</span>
         </div>
         <div className="d-flex flex-wrap gap-2">
-          <Button size="sm" color="primary" aria-label={`${label} · ${date}: ${arrived}`} onClick={() => onAnswer(true)}>
+          <ActionButton size="sm" intent="confirm" aria-label={`${label} · ${date}: ${arrived}`} onClick={() => onAnswer(true)}>
             {arrived}
-          </Button>
-          <Button size="sm" color="secondary" outline aria-label={`${label} · ${date}: ${notYet}`} onClick={() => onAnswer(false)}>
+          </ActionButton>
+          <ActionButton size="sm" intent="cancel" aria-label={`${label} · ${date}: ${notYet}`} onClick={() => onAnswer(false)}>
             {notYet}
-          </Button>
+          </ActionButton>
         </div>
         <small className={styles.askNote}>{t(isSalary ? "planner.unconfirmedNoteSalary" : "planner.unconfirmedNoteOther")}</small>
       </div>
@@ -78,12 +78,12 @@ export function UnconfirmedQuestion({
       </span>
       {amount}
       <span className="d-inline-flex gap-1 flex-shrink-0">
-        <Button size="sm" color="primary" outline aria-label={`${label} · ${date}: ${arrived}`} onClick={() => onAnswer(true)}>
+        <ActionButton size="sm" intent="accent" aria-label={`${label} · ${date}: ${arrived}`} onClick={() => onAnswer(true)}>
           {arrived}
-        </Button>
-        <Button size="sm" color="secondary" outline aria-label={`${label} · ${date}: ${notYet}`} onClick={() => onAnswer(false)}>
+        </ActionButton>
+        <ActionButton size="sm" intent="cancel" aria-label={`${label} · ${date}: ${notYet}`} onClick={() => onAnswer(false)}>
           {notYet}
-        </Button>
+        </ActionButton>
       </span>
     </div>
   );

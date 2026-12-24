@@ -3,7 +3,8 @@ import { useRunOnce } from "../../shared/hooks/useRunOnce";
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
 import { toast } from "react-toastify";
 import { celebrateSave } from "../../shared/feedback/saveFeedback";
-import { Button, FormGroup, Input, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { FormGroup, Input, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { FiEdit2, FiX } from "react-icons/fi";
 import type { Category } from "../../shared/types/IndexTypes";
@@ -222,12 +223,12 @@ export default function GapRecordSheet({
             <span className={styles.gapFigure}>{signed(gapEffect(r, openDebts))}</span>
             {editable && (
               <span className="d-flex gap-1">
-                <Button color="link" size="sm" className="p-1" onClick={() => edit(r)} aria-label={t("accounts.gap.editOne", { what: describe(r) })}>
+                <ActionButton intent="link" size="sm" className="p-1" onClick={() => edit(r)} aria-label={t("accounts.gap.editOne", { what: describe(r) })}>
                   <FiEdit2 size={14} aria-hidden />
-                </Button>
-                <Button color="link" size="sm" className="p-1 text-danger" onClick={() => remove(r.key)} aria-label={t("accounts.gap.removeOne", { what: describe(r) })}>
+                </ActionButton>
+                <ActionButton intent="link" size="sm" className="p-1 text-danger" onClick={() => remove(r.key)} aria-label={t("accounts.gap.removeOne", { what: describe(r) })}>
                   <FiX size={15} aria-hidden />
-                </Button>
+                </ActionButton>
               </span>
             )}
           </li>
@@ -358,9 +359,9 @@ export default function GapRecordSheet({
 
               {tried && problem && <p className="small text-danger mb-2">{t(problem)}</p>}
               {afterThis !== undefined && <p className="small text-body-secondary mb-2">{t("accounts.gap.afterThis", { amount: signed(afterThis) })}</p>}
-              <Button color="primary" outline className="w-100" onClick={add}>
+              <ActionButton intent="accent" className="w-100" onClick={add}>
                 {t("accounts.gap.addToList")}
-              </Button>
+              </ActionButton>
             </fieldset>
           </>
         )}
@@ -386,24 +387,24 @@ export default function GapRecordSheet({
       <DialogFooter
         back={
           step === "1" ? (
-            <Button color="secondary" outline onClick={onClose}>
+            <ActionButton intent="cancel" onClick={onClose}>
               {t("accounts.gap.skip")}
-            </Button>
+            </ActionButton>
           ) : (
-            <Button color="secondary" outline onClick={() => setStep("1")} disabled={working}>
+            <ActionButton intent="back" onClick={() => setStep("1")} disabled={working}>
               ‹ {t("common.back")}
-            </Button>
+            </ActionButton>
           )
         }
       >
         {step === "1" ? (
-          <Button color="primary" onClick={() => setStep("2")} disabled={records.length === 0}>
+          <ActionButton intent="next" onClick={() => setStep("2")} disabled={records.length === 0}>
             {t("common.next")} ›
-          </Button>
+          </ActionButton>
         ) : (
-          <Button color="primary" onClick={submit} disabled={records.length === 0 || working} aria-busy={working || undefined}>
+          <ActionButton intent="save" onClick={submit} disabled={records.length === 0 || working} aria-busy={working || undefined}>
             {t("accounts.gap.saveAll", { count: records.length })}
-          </Button>
+          </ActionButton>
         )}
       </DialogFooter>
     </Modal>

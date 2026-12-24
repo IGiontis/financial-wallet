@@ -4,7 +4,8 @@ import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { useFormik } from "formik";
 import * as Yup from "yup";
 import { toast } from "react-toastify";
-import { Row, Col, Card, CardBody, FormGroup, Label, Input, FormFeedback, Button, Modal, ModalHeader, ModalBody, ModalFooter, Alert } from "reactstrap";
+import { Row, Col, Card, CardBody, FormGroup, Label, Input, FormFeedback, Modal, ModalHeader, ModalBody, ModalFooter, Alert } from "reactstrap";
+import { ActionButton } from "../../../shared/buttons";
 import { useAuth } from "../../../shared/hooks/useAuth";
 import { getUser, updateUser } from "../../../firebase/firestore";
 import { deleteMyAccount, AccountDeletionError } from "../../../firebase/accountDeletion";
@@ -606,9 +607,9 @@ export function SettingsPage() {
                   </Row>
                   <div className="d-flex justify-content-end align-items-center gap-2 mt-4">
                     <UnchangedHint show={profileUnchanged} />
-                    <Button type="submit" color="primary" disabled={profileForm.isSubmitting || profileUnchanged || settingsGuard.locked} title={settingsGuard.reason}>
+                    <ActionButton intent="save" type="submit" disabled={profileForm.isSubmitting || profileUnchanged || settingsGuard.locked} title={settingsGuard.reason}>
                       {profileForm.isSubmitting ? t("common.saving") : t("settings.saveProfile")}
-                    </Button>
+                    </ActionButton>
                   </div>
                 </form>
               )}
@@ -656,9 +657,9 @@ export function SettingsPage() {
                   </Row>
                   <div className="d-flex justify-content-end align-items-center gap-2 mt-4">
                     <UnchangedHint show={prefsUnchanged} />
-                    <Button type="submit" color="primary" disabled={prefsForm.isSubmitting || prefsUnchanged || settingsGuard.locked} title={settingsGuard.reason}>
+                    <ActionButton intent="save" type="submit" disabled={prefsForm.isSubmitting || prefsUnchanged || settingsGuard.locked} title={settingsGuard.reason}>
                       {prefsForm.isSubmitting ? t("common.saving") : t("settings.savePreferences")}
-                    </Button>
+                    </ActionButton>
                   </div>
                 </form>
               </Section>
@@ -697,9 +698,9 @@ export function SettingsPage() {
             <Col xs={12}>
               {/* ── The welcome tour, again ───────────────────────────────────── */}
               <Section title={t("tour.settingsTitle")} subtitle={t("tour.settingsSubtitle")} fill>
-                <Button color="primary" outline onClick={() => navigate(`/?${TOUR_PARAM}=1`)}>
+                <ActionButton intent="accent" onClick={() => navigate(`/?${TOUR_PARAM}=1`)}>
                   {t("tour.settingsButton")}
-                </Button>
+                </ActionButton>
               </Section>
             </Col>
             <Col xs={12}>
@@ -805,9 +806,9 @@ export function SettingsPage() {
                         </Col>
                       </Row>
                       <div className="d-flex justify-content-end mt-4">
-                        <Button type="submit" color="primary" disabled={emailForm.isSubmitting || !emailForm.dirty || settingsGuard.locked} title={settingsGuard.reason}>
+                        <ActionButton intent="confirm" type="submit" disabled={emailForm.isSubmitting || !emailForm.dirty || settingsGuard.locked} title={settingsGuard.reason}>
                           {emailForm.isSubmitting ? t("settings.updating") : t("settings.updateEmail")}
-                        </Button>
+                        </ActionButton>
                       </div>
                     </form>
                   </Section>
@@ -873,9 +874,9 @@ export function SettingsPage() {
                         </Col>
                       </Row>
                       <div className="d-flex justify-content-end mt-4">
-                        <Button type="submit" color="primary" disabled={passwordForm.isSubmitting || !passwordForm.dirty || settingsGuard.locked} title={settingsGuard.reason}>
+                        <ActionButton intent="confirm" type="submit" disabled={passwordForm.isSubmitting || !passwordForm.dirty || settingsGuard.locked} title={settingsGuard.reason}>
                           {passwordForm.isSubmitting ? t("settings.changing") : t("settings.changePassword")}
-                        </Button>
+                        </ActionButton>
                       </div>
                     </form>
                   </Section>
@@ -887,10 +888,10 @@ export function SettingsPage() {
               <Col xs={12} lg={6}>
                 {/* ── Sign out ──────────────────────────────────────────────── */}
                 <Section title={t("nav.signOut")} subtitle={t("settings.signOutSubtitle")} fill>
-                  <Button color="secondary" outline onClick={signOut} className="d-inline-flex align-items-center gap-2">
+                  <ActionButton intent="secondary" onClick={signOut} className="d-inline-flex align-items-center gap-2">
                     <FiLogOut size={16} aria-hidden />
                     {t("nav.signOut")}
-                  </Button>
+                  </ActionButton>
                 </Section>
               </Col>
               <Col xs={12} lg={6}>
@@ -934,12 +935,12 @@ export function SettingsPage() {
           )}
         </ModalBody>
         <ModalFooter>
-          <Button color="secondary" outline onClick={closeDeleteModal} disabled={deleteLoading}>
+          <ActionButton intent="cancel" onClick={closeDeleteModal} disabled={deleteLoading}>
             {t("common.cancel")}
-          </Button>
-          <Button color="danger" onClick={() => void handleDeleteAccount()} aria-busy={deleteLoading || undefined} disabled={deleteLoading || (!googleUser && !deletePassword) || deleteGuard.locked} title={deleteGuard.reason}>
+          </ActionButton>
+          <ActionButton intent="destroy" onClick={() => void handleDeleteAccount()} aria-busy={deleteLoading || undefined} disabled={deleteLoading || (!googleUser && !deletePassword) || deleteGuard.locked} title={deleteGuard.reason}>
             {deleteLoading ? t("common.deleting") : t("settings.deleteMyAccount")}
-          </Button>
+          </ActionButton>
         </ModalFooter>
       </Modal>
     </PageShell>

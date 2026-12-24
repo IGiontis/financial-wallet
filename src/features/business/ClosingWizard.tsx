@@ -1,5 +1,6 @@
 import { Fragment, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
-import { Button, FormGroup, Input, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { FormGroup, Input, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import { FiPlus, FiX } from "react-icons/fi";
@@ -328,14 +329,14 @@ export default function ClosingWizard({
           bare
           className={page.pageFooter}
           back={
-            <Button color="secondary" outline onClick={onClose}>
+            <ActionButton intent="secondary" onClick={onClose}>
               {t("business.pageOverview")}
-            </Button>
+            </ActionButton>
           }
         >
-          <Button color="primary" onClick={onAgain}>
+          <ActionButton intent="add" onClick={onAgain}>
             + {t("nav.newClosing")}
-          </Button>
+          </ActionButton>
         </DialogFooter>
       </div>
     );
@@ -432,17 +433,16 @@ export default function ClosingWizard({
                   })}
                 </ul>
               )}
-              <Button
+              <ActionButton
+                intent="accent"
                 type="button"
-                color="primary"
-                outline
                 size="sm"
                 onClick={() => setOneOffs((all) => [...all, { key: nextKey, name: "", amount: "" }])}
                 disabled={expenseLines.length + oneOffs.length >= CLOSING_LINES_MAX}
                 className="d-inline-flex align-items-center gap-1"
               >
                 <FiPlus aria-hidden /> {t("business.addOneOff")}
-              </Button>
+              </ActionButton>
               {tried("expenses") && !expenseFieldsOk && <div className="invalid-feedback d-block mt-2">{t("business.oneOffNeeded")}</div>}
               {tried("expenses") && expenseFieldsOk && !anyAmount && <div className="invalid-feedback d-block mt-2">{t("business.someAmountNeeded")}</div>}
               <div className={`${wiz.wizNote} mt-3 d-flex justify-content-between gap-2`}>
@@ -537,27 +537,27 @@ export default function ClosingWizard({
   const footerRemove = editing && onDelete ? <DeleteButton opensConfirm iconOnly onClick={onDelete} disabled={deleteGuard.locked} title={deleteGuard.reason} /> : undefined;
   const footerBack =
     index === 0 || (editing && step === "review") ? (
-      <Button type="button" color="secondary" outline onClick={onClose}>
+      <ActionButton intent="cancel" type="button" onClick={onClose}>
         {t("common.cancel")}
-      </Button>
+      </ActionButton>
     ) : (
-      <Button type="button" color="secondary" outline onClick={() => setStep(STEPS[index - 1])}>
+      <ActionButton intent="back" type="button" onClick={() => setStep(STEPS[index - 1])}>
         ‹ {t("common.back")}
-      </Button>
+      </ActionButton>
     );
   const footerForward = (
     <>
       {step === "review" ? (
         <div className="d-flex align-items-center gap-2">
           <UnchangedHint show={nothingChanged} />
-          <Button type="submit" color="primary" disabled={nothingChanged || spend.blocked}>
+          <ActionButton intent="save" type="submit" disabled={nothingChanged || spend.blocked}>
             {t("common.save")}
-          </Button>
+          </ActionButton>
         </div>
       ) : (
-        <Button type="submit" color="primary">
+        <ActionButton intent="next" type="submit">
           {t("common.next")} ›
-        </Button>
+        </ActionButton>
       )}
     </>
   );

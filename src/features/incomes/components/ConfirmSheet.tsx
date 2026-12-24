@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Button, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { useRunOnce } from "../../../shared/hooks/useRunOnce";
 
@@ -58,17 +59,17 @@ export function ConfirmSheet({
         )}
       </ModalBody>
       <ModalFooter>
-        <Button color="secondary" outline onClick={close} disabled={running}>
+        <ActionButton intent="cancel" onClick={close} disabled={running}>
           {t("common.cancel")}
-        </Button>
-        <Button
-          color="danger"
+        </ActionButton>
+        <ActionButton
+          intent="destroy"
           onClick={() => void run(onConfirm)}
           disabled={!!lockedReason || running}
           aria-busy={running || undefined}
         >
           {running ? (busyLabel ?? t("common.deleting")) : confirmLabel}
-        </Button>
+        </ActionButton>
       </ModalFooter>
     </Modal>
   );

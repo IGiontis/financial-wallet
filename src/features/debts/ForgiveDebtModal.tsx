@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Button, FormGroup, Input, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { FormGroup, Input, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { FiGift } from "react-icons/fi";
 import { DateField } from "../../shared/components/DateField";
@@ -107,14 +108,14 @@ export function ForgiveDebtModal({
             first on the left with the rule between them (rule 15b, `DialogFooter`). */}
       <DialogFooter
         back={
-          <Button color="secondary" outline onClick={close} disabled={working}>
+          <ActionButton intent="cancel" onClick={close} disabled={working}>
             {t("common.cancel")}
-          </Button>
+          </ActionButton>
         }
       >
-        <Button color="primary" onClick={() => void save()} disabled={working} aria-busy={working || undefined}>
+        <ActionButton intent="confirm" onClick={() => void save()} disabled={working} aria-busy={working || undefined}>
           <FiGift size={14} aria-hidden /> {working ? t("common.saving") : t("debts.forgiveConfirm", values)}
-        </Button>
+        </ActionButton>
       </DialogFooter>
     </>
   );

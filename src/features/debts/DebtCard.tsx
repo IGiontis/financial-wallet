@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { DecimalInput } from "../../shared/components/DecimalInput";
-import { Button, InputGroup, InputGroupText, FormFeedback } from "reactstrap";
+import { InputGroup, InputGroupText, FormFeedback } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { FiArrowDownLeft, FiArrowUpRight, FiEdit2, FiGift, FiMoreHorizontal, FiPlus, FiRotateCcw, FiSlash, FiX } from "react-icons/fi";
 import { differenceInCalendarMonths } from "date-fns";
@@ -178,9 +179,9 @@ function RateWatch({ debt, formatCurrency, locale }: { debt: DebtWithStatus; for
           />
           <InputGroupText>%</InputGroupText>
         </InputGroup>
-        <Button color="secondary" outline size="sm" disabled={!changed || savingIndex} onClick={() => void saveIndex()} aria-busy={savingIndex || undefined}>
+        <ActionButton intent="secondary" size="sm" disabled={!changed || savingIndex} onClick={() => void saveIndex()} aria-busy={savingIndex || undefined}>
           {savingIndex ? t("common.saving") : t("debts.updateIndex")}
-        </Button>
+        </ActionButton>
         <UnchangedHint show={typedOnce && unchanged} />
       </div>
 
@@ -278,8 +279,8 @@ function PaymentPanel({
       </div>
       <PaymentNote value={notes} onChange={onNotes} className="mb-2" small />
       <div className={styles.paymentButtons}>
-        <Button
-          color="primary"
+        <ActionButton
+          intent="save"
           size="sm"
           onClick={() => {
             // Always pressable (R45): with something missing it refuses and the field says what.
@@ -289,16 +290,16 @@ function PaymentPanel({
           disabled={saving || unchanged}
         >
           {t("common.save")}
-        </Button>
+        </ActionButton>
         {/* Asks first («Διαγραφή;»), on the page — the one dialog there is. */}
         {onDelete && (
           <DeleteButton size="sm" onClick={onDelete} disabled={deleteGuard.locked} title={deleteGuard.reason} />
         )}
         {/* A cross rather than a word: at 375px "Cancel" beside the other two
             fell onto a line of its own. Tapping the row again closes it too. */}
-        <Button color="secondary" outline size="sm" onClick={onCancel} className={styles.paymentClose} aria-label={t("common.cancel")} title={t("common.cancel")}>
+        <ActionButton intent="cancel" size="sm" onClick={onCancel} className={styles.paymentClose} aria-label={t("common.cancel")} title={t("common.cancel")}>
           <FiX size={15} aria-hidden />
-        </Button>
+        </ActionButton>
       </div>
       <UnchangedHint show={unchanged} className="d-block mt-1" />
       {onDelete && deleteGuard.reason && <div className={styles.paymentHint}>{deleteGuard.reason}</div>}
@@ -695,13 +696,13 @@ export function DebtCard({
 
       {/* «Ενέργειες» at its word's width, the one thing to do taking the rest. */}
       <div className={styles.debtButtons}>
-        <Button color="secondary" outline onClick={onActions} disabled={pending} className={styles.ctaActions} aria-label={`${t("debts.actions")} — ${name}`}>
+        <ActionButton intent="secondary" onClick={onActions} disabled={pending} className={styles.ctaActions} aria-label={`${t("debts.actions")} — ${name}`}>
           <FiMoreHorizontal size={16} aria-hidden /> {t("debts.actions")}
-        </Button>
+        </ActionButton>
         {!debt.isSettled && (
-          <Button color="primary" onClick={() => onRecord(instalmentDue ?? debt.remaining)} disabled={pending} className={styles.ctaMain}>
+          <ActionButton intent="confirm" onClick={() => onRecord(instalmentDue ?? debt.remaining)} disabled={pending} className={styles.ctaMain}>
             <FiPlus size={16} aria-hidden /> {ctaLabel}
-          </Button>
+          </ActionButton>
         )}
       </div>
     </article>

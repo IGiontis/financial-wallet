@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Modal, ModalHeader, ModalBody, Button, FormGroup, Label, Input } from "reactstrap";
+import { Modal, ModalHeader, ModalBody, FormGroup, Label, Input } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import type { BillWithStatus } from "../../shared/types/IndexTypes";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
@@ -275,24 +276,24 @@ export default function ClearBillModal({ bill, onClose, onConfirm }: ClearBillMo
         <DialogFooter
           back={
             index === 0 ? (
-              <Button type="button" color="secondary" outline onClick={onClose}>
+              <ActionButton intent="cancel" type="button" onClick={onClose}>
                 {t("common.cancel")}
-              </Button>
+              </ActionButton>
             ) : (
-              <Button type="button" color="secondary" outline onClick={() => setStep(STEPS[index - 1])}>
+              <ActionButton intent="back" type="button" onClick={() => setStep(STEPS[index - 1])}>
                 ‹ {t("common.back")}
-              </Button>
+              </ActionButton>
             )
           }
         >
           {step === "review" ? (
-            <Button type="submit" color="primary" disabled={spend.blocked}>
+            <ActionButton intent="save" type="submit" disabled={spend.blocked}>
               {t("bills.clear.confirm")}
-            </Button>
+            </ActionButton>
           ) : (
-            <Button type="submit" color="primary" disabled={step === "amount" && spend.blocked}>
+            <ActionButton intent="next" type="submit" disabled={step === "amount" && spend.blocked}>
               {t("common.next")} ›
-            </Button>
+            </ActionButton>
           )}
         </DialogFooter>
       </form>

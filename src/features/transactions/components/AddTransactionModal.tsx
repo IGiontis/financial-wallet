@@ -2,7 +2,8 @@ import { useState, useEffect, useMemo, type ReactNode } from "react";
 import { useFormik } from "formik";
 import * as Yup from "yup";
 import { toast } from "react-toastify";
-import { Modal, ModalHeader, ModalBody, Button, FormGroup, Label, Input, FormFeedback, FormText, Row, Col } from "reactstrap";
+import { Modal, ModalHeader, ModalBody, FormGroup, Label, Input, FormFeedback, FormText, Row, Col } from "reactstrap";
+import { ActionButton } from "../../../shared/buttons";
 import { FiArrowDownLeft, FiArrowUpRight, FiRepeat } from "react-icons/fi";
 import { celebrateSave } from "../../../shared/feedback/saveFeedback";
 import type { CreateTransactionDTO, Category, FuelMetadata, FuelType } from "../../../shared/types/IndexTypes";
@@ -599,25 +600,25 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
       <DialogFooter
         back={
           step === "type" ? (
-            <Button color="secondary" outline onClick={handleClose}>
+            <ActionButton intent="cancel" onClick={handleClose}>
               {t("common.cancel")}
-            </Button>
+            </ActionButton>
           ) : (
-            <Button color="secondary" outline onClick={goBack} disabled={formik.isSubmitting}>
+            <ActionButton intent="back" onClick={goBack} disabled={formik.isSubmitting}>
               {t("common.back")}
-            </Button>
+            </ActionButton>
           )
         }
       >
         {step === "category" && (
-          <Button color="primary" disabled={!formik.values.categoryId} onClick={() => setStep(afterCategory)}>{t("common.next")}</Button>
+          <ActionButton intent="next" disabled={!formik.values.categoryId} onClick={() => setStep(afterCategory)}>{t("common.next")}</ActionButton>
         )}
-        {step === "account" && <Button color="primary" onClick={leaveAccount}>{t("common.next")}</Button>}
-        {step === "details" && <Button color="primary" onClick={handleReview}>{t("transactions.reviewBtn")}</Button>}
+        {step === "account" && <ActionButton intent="next" onClick={leaveAccount}>{t("common.next")}</ActionButton>}
+        {step === "details" && <ActionButton intent="next" onClick={handleReview}>{t("transactions.reviewBtn")}</ActionButton>}
         {step === "review" && (
-          <Button color="primary" onClick={() => formik.submitForm()} disabled={formik.isSubmitting}>
+          <ActionButton intent="save" onClick={() => formik.submitForm()} disabled={formik.isSubmitting}>
             {formik.isSubmitting ? t("common.saving") : t("transactions.confirmAndSave")}
-          </Button>
+          </ActionButton>
         )}
       </DialogFooter>
     </Modal>

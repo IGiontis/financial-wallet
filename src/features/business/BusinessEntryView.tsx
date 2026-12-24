@@ -1,5 +1,6 @@
 import { Fragment } from "react";
-import { Button, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { DialogFooter } from "../../shared/components/DialogFooter";
 import { useTranslation } from "react-i18next";
 import { FiEdit2 } from "react-icons/fi";
@@ -111,10 +112,10 @@ export function BusinessEntryView({
       </ModalBody>
       {/* Delete far left, a rule, then the way out (rule 15b, `DialogFooter`). */}
       <DialogFooter remove={<DeleteButton opensConfirm onClick={onDelete} disabled={deleteGuard.locked} title={deleteGuard.reason} />}>
-        <Button color="primary" onClick={onEdit}>
+        <ActionButton intent="confirm" onClick={onEdit}>
           <FiEdit2 size={14} className="me-1" aria-hidden />
           {t("common.edit")}
-        </Button>
+        </ActionButton>
       </DialogFooter>
     </Modal>
   );
@@ -146,12 +147,12 @@ export function BusinessDeleteModal({ entry, businessName, formatCurrency, busy,
         <p className="small text-body-secondary mt-2 mb-0">{t("business.cannotUndo")}</p>
       </ModalBody>
       <ModalFooter>
-        <Button color="secondary" outline onClick={close} disabled={working}>
+        <ActionButton intent="cancel" onClick={close} disabled={working}>
           {t("common.cancel")}
-        </Button>
-        <Button color="danger" onClick={() => void run(onConfirm)} disabled={working || deleteGuard.locked} title={deleteGuard.reason} aria-busy={working || undefined}>
+        </ActionButton>
+        <ActionButton intent="destroy" onClick={() => void run(onConfirm)} disabled={working || deleteGuard.locked} title={deleteGuard.reason} aria-busy={working || undefined}>
           {working ? t("common.deleting") : linked ? t("business.deleteBoth") : t("common.delete")}
-        </Button>
+        </ActionButton>
       </ModalFooter>
     </Modal>
   );

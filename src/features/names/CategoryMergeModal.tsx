@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useRunOnce } from "../../shared/hooks/useRunOnce";
-import { Button, FormFeedback, FormGroup, Input, Label, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { FormFeedback, FormGroup, Input, Label, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { FORM_MODAL } from "../../shared/components/formModal";
 import { WizardSteps } from "../transactions/components/WizardSteps";
@@ -142,23 +143,23 @@ export function CategoryMergeModal({ drop, into, groups, sources, counts, locked
 
         <ModalFooter className="justify-content-between">
           {step === "into" ? (
-            <Button type="button" color="secondary" outline onClick={onClose}>
+            <ActionButton type="button" intent="cancel" onClick={onClose}>
               {t("common.cancel")}
-            </Button>
+            </ActionButton>
           ) : (
-            <Button type="button" color="secondary" outline onClick={() => setStep("into")} disabled={saving}>
+            <ActionButton type="button" intent="back" onClick={() => setStep("into")} disabled={saving}>
               ‹ {t("common.back")}
-            </Button>
+            </ActionButton>
           )}
           {step === "review" ? (
             // Only with its one required answer given: the rail reaches the review without one.
-            <Button type="submit" color="primary" disabled={saving || !!locked || !plan} title={lockReason}>
+            <ActionButton type="submit" intent="confirm" disabled={saving || !!locked || !plan} title={lockReason}>
               {saving ? t("common.saving") : t("names.mergeAction")}
-            </Button>
+            </ActionButton>
           ) : (
-            <Button type="submit" color="primary" disabled={choices.length === 0 || (touched && !keep)}>
+            <ActionButton type="submit" intent="next" disabled={choices.length === 0 || (touched && !keep)}>
               {t("common.next")} ›
-            </Button>
+            </ActionButton>
           )}
         </ModalFooter>
       </form>

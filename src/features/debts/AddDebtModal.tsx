@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { DecimalInput } from "../../shared/components/DecimalInput";
 import { celebrateSave } from "../../shared/feedback/saveFeedback";
-import { Button, FormFeedback, FormGroup, Input, InputGroup, InputGroupText, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { FormFeedback, FormGroup, Input, InputGroup, InputGroupText, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { PayeeInput } from "../transactions/components/PayeeInput";
 import { WizardSteps } from "../transactions/components/WizardSteps";
@@ -766,25 +767,25 @@ export default function AddDebtModal({
           remove={debt && onDelete ? <DeleteButton opensConfirm iconOnly label={t("debts.deleteLoan")} onClick={onDelete} disabled={deleteLocked || saving} title={deleteReason} /> : undefined}
           back={
             step === "who" ? (
-              <Button type="button" color="secondary" outline onClick={onClose} disabled={saving}>
+              <ActionButton intent="cancel" type="button" onClick={onClose} disabled={saving}>
                 {t("common.cancel")}
-              </Button>
+              </ActionButton>
             ) : (
-              <Button type="button" color="secondary" outline onClick={() => setStep(DEBT_STEPS[index - 1])} disabled={saving || savingCovered}>
+              <ActionButton intent="back" type="button" onClick={() => setStep(DEBT_STEPS[index - 1])} disabled={saving || savingCovered}>
                 ‹ {t("common.back")}
-              </Button>
+              </ActionButton>
             )
           }
         >
           {step === "review" && <UnchangedHint show={unchanged} />}
           {step === "review" ? (
-            <Button type="submit" color="primary" disabled={saving || savingCovered || !covered.ready || unchanged}>
+            <ActionButton intent="save" type="submit" disabled={saving || savingCovered || !covered.ready || unchanged}>
               {saving || savingCovered ? t("common.saving") : t("common.save")}
-            </Button>
+            </ActionButton>
           ) : (
-            <Button type="submit" color="primary">
+            <ActionButton intent="next" type="submit">
               {t("common.next")} ›
-            </Button>
+            </ActionButton>
           )}
         </DialogFooter>
       </form>

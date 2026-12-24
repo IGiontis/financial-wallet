@@ -25,7 +25,7 @@ const isSource = (name: string) => /\.(tsx?|css)$/.test(name) && !/\.test\.tsx?$
 describe("the project map in docs/", () => {
   it("lists every shared piece in COMPONENTS.md by its path", () => {
     const registry = doc("COMPONENTS.md");
-    const shared = ["components", "hooks", "utils", "feedback", "css"].flatMap((folder) => files(join(ROOT, "src", "shared", folder), isSource));
+    const shared = ["components", "hooks", "utils", "feedback", "motion", "css"].flatMap((folder) => files(join(ROOT, "src", "shared", folder), isSource));
     expect(shared.length).toBeGreaterThan(20);
     const missing = shared.filter((path) => !registry.includes(`\`${path}\``));
     expect(missing).toEqual([]);

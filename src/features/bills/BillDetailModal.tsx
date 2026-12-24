@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { MoneyInput } from "../../shared/components/MoneyInput";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
-import { Modal, ModalHeader, ModalBody, ModalFooter, Button, Badge, Row, Col } from "reactstrap";
+import { Modal, ModalHeader, ModalBody, ModalFooter, Badge, Row, Col } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { DialogFooter } from "../../shared/components/DialogFooter";
 import { useTranslation } from "react-i18next";
 import { toneChip } from "../../shared/utils/tone";
@@ -158,37 +159,37 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
           // What can be done to the bill, each one tap; the money ones open their own form, as before.
           <div className="d-grid gap-2">
             <div className="stat-head">{t("common.actions")}</div>
-            <Button color="secondary" outline onClick={() => onEdit(bill)} disabled={isBusy} className="text-start">
+            <ActionButton intent="edit" onClick={() => onEdit(bill)} disabled={isBusy} className="text-start">
               <FiEdit2 size={15} className="me-2" aria-hidden />
               {t("common.edit")}
-            </Button>
-            <Button color="secondary" outline onClick={() => onToggle(bill, !bill.isActive)} disabled={isBusy} className="text-start">
+            </ActionButton>
+            <ActionButton intent="secondary" onClick={() => onToggle(bill, !bill.isActive)} disabled={isBusy} className="text-start">
               {bill.isActive ? <FiPause size={15} className="me-2" aria-hidden /> : <FiPlay size={15} className="me-2" aria-hidden />}
               {t(bill.isActive ? "bills.actionPause" : "bills.actionResume")}
-            </Button>
+            </ActionButton>
             {/* For months the bank paid and the app was never told: marks them
                 paid without writing a transaction, so the balance does not lose
                 the money a second time. */}
             {behind && (
-              <Button color="secondary" outline onClick={() => onSettleOverdue(bill)} disabled={isBusy} className="text-start">
+              <ActionButton intent="secondary" onClick={() => onSettleOverdue(bill)} disabled={isBusy} className="text-start">
                 <FiCheck size={15} className="me-2" aria-hidden />
                 {t("bills.settleOverdue")}
-              </Button>
+              </ActionButton>
             )}
             {/* One final figure for every unpaid month — water left to pile up,
                 then a single bill (owner, 2026-11-26). Only with months owed and
                 a bill paid in one go per period (`clearablePeriods`). */}
             {onClear && clearablePeriods(bill).length > 0 && (
-              <Button color="secondary" outline onClick={() => onClear(bill)} disabled={isBusy} className="text-start">
+              <ActionButton intent="secondary" onClick={() => onClear(bill)} disabled={isBusy} className="text-start">
                 <FiFileText size={15} className="me-2" aria-hidden />
                 {t("bills.clear.action")}
-              </Button>
+              </ActionButton>
             )}
             {paid && (
-              <Button color="secondary" outline onClick={() => onUndoPayment(bill)} disabled={isBusy} className="text-start">
+              <ActionButton intent="secondary" onClick={() => onUndoPayment(bill)} disabled={isBusy} className="text-start">
                 <FiRotateCcw size={15} className="me-2" aria-hidden />
                 {t("bills.undoPayment")}
-              </Button>
+              </ActionButton>
             )}
           </div>
         ) : (
@@ -335,12 +336,12 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
                     <div className={styles.paymentEditAmount}>
                       {/* What was paid is stored as typed, in the base currency. */}
                       <MoneyInput size="sm" min={0} currency={baseCurrency} value={editing.amount} onChange={(amount) => setEditing({ ...editing, amount })} ariaLabel={t("common.amount")} />
-                      <Button color="primary" size="sm" onClick={() => saveEdit(p)} disabled={paymentUnchanged || !!dateError} aria-label={t("common.save")} title={paymentUnchanged ? t("common.nothingChanged") : t("common.save")}>
+                      <ActionButton intent="save" size="sm" onClick={() => saveEdit(p)} disabled={paymentUnchanged || !!dateError} aria-label={t("common.save")} title={paymentUnchanged ? t("common.nothingChanged") : t("common.save")}>
                         <FiCheck size={14} />
-                      </Button>
-                      <Button color="secondary" outline size="sm" onClick={() => setEditing(null)} aria-label={t("common.cancel")} title={t("common.cancel")}>
+                      </ActionButton>
+                      <ActionButton intent="cancel" size="sm" onClick={() => setEditing(null)} aria-label={t("common.cancel")} title={t("common.cancel")}>
                         <FiX size={14} />
-                      </Button>
+                      </ActionButton>
                     </div>
                     <UnchangedHint show={paymentUnchanged} />
                   </div>
@@ -360,8 +361,8 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
                         ? t("bills.clear.deleteConfirm", { count: p.covers.length })
                         : t(p.transactionId ? "bills.deletePaymentConfirm" : "bills.deletePaymentNoTxConfirm")}
                     </span>
-                    <Button
-                      color="danger"
+                    <ActionButton
+                      intent="destroy"
                       size="sm"
                       onClick={() => {
                         onDeletePayment(p);
@@ -369,10 +370,10 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
                       }}
                     >
                       {t("common.delete")}
-                    </Button>
-                    <Button color="secondary" outline size="sm" onClick={() => setConfirmingDelete(null)}>
+                    </ActionButton>
+                    <ActionButton intent="cancel" size="sm" onClick={() => setConfirmingDelete(null)}>
                       {t("common.cancel")}
-                    </Button>
+                    </ActionButton>
                   </div>
                 );
               }
@@ -437,32 +438,32 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
         <DialogFooter
           remove={<DeleteButton opensConfirm wordFromSm onClick={() => onDelete(bill)} disabled={isBusy} />}
           back={
-            <Button color="secondary" outline onClick={() => setStep("view")} className="text-nowrap">
+            <ActionButton intent="back" onClick={() => setStep("view")} className="text-nowrap">
               <FiChevronLeft size={15} className="me-1" aria-hidden />
               {t("common.back")}
-            </Button>
+            </ActionButton>
           }
         />
       ) : (
         <ModalFooter className="justify-content-between gap-2">
-          <Button color="secondary" outline onClick={() => setStep("actions")} disabled={isBusy} className="text-nowrap">
+          <ActionButton intent="secondary" onClick={() => setStep("actions")} disabled={isBusy} className="text-nowrap">
             <FiMoreHorizontal size={15} className="me-1" aria-hidden />
             {t("common.actions")}
-          </Button>
+          </ActionButton>
           {paid ? (
             // Settled for now, but the next one can still be cleared early.
-            <Button color="primary" outline onClick={() => onMarkPaid(bill)} disabled={isBusy} className="text-nowrap">
+            <ActionButton intent="accent" onClick={() => onMarkPaid(bill)} disabled={isBusy} className="text-nowrap">
               <FiFastForward size={15} className="me-1" />
               {t("bills.payAhead")}
-            </Button>
+            </ActionButton>
           ) : (
             // Naming a figure here would be a promise the next screen breaks: the
             // form lets you change it, a variable bill only has an estimate, and
             // an instalment plan owes a fraction of it.
-            <Button color="primary" onClick={() => onMarkPaid(bill)} disabled={isBusy} className="text-nowrap">
+            <ActionButton intent="confirm" onClick={() => onMarkPaid(bill)} disabled={isBusy} className="text-nowrap">
               <FiCheck size={16} className="me-1" />
               {t("bills.payNow")}
-            </Button>
+            </ActionButton>
           )}
         </ModalFooter>
       )}

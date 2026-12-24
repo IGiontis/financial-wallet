@@ -1,4 +1,4 @@
-import { Button } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../shared/hooks/useAuth";
@@ -34,9 +34,9 @@ export function LanguageToggle() {
 
   const label = greek ? t("nav.switchToEnglish") : t("nav.switchToGreek");
   return (
-    <Button color="link" className={`${styles.iconButton} ${styles.languageToggle}`} onClick={toggle} aria-label={label} title={label}>
+    <ActionButton intent="link" className={`${styles.iconButton} ${styles.languageToggle}`} onClick={toggle} aria-label={label} title={label}>
       {greek ? <GreekFlag /> : <BritishFlag />}
-    </Button>
+    </ActionButton>
   );
 }
 

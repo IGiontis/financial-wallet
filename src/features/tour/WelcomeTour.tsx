@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Modal, ModalBody, ModalFooter } from "reactstrap";
+import { Modal, ModalBody, ModalFooter } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { BanksPreview, BillsPreview, CalendarPreview, DebtsPreview, GoalsPreview, IncomesPreview, InvestmentsPreview, OverviewPreview, PlannerPreview, QuickPreview, StatsPreview, TransactionsPreview } from "./TourPreviews";
 import styles from "./css/WelcomeTour.module.css";
 
@@ -74,18 +75,18 @@ export function WelcomeTour({ onDone }: { onDone: () => void }) {
       </ModalBody>
       <ModalFooter>
         <div className={styles.footer}>
-          <Button color="link" className="px-0 text-body-secondary" onClick={onDone}>
+          <ActionButton intent="link" className="px-0 text-body-secondary" onClick={onDone}>
             {t("tour.skip")}
-          </Button>
+          </ActionButton>
           <div>
             {index > 0 && (
-              <Button color="secondary" outline onClick={() => go(index - 1)}>
+              <ActionButton intent="back" onClick={() => go(index - 1)}>
                 {t("common.back")}
-              </Button>
+              </ActionButton>
             )}
-            <Button color="primary" onClick={last ? onDone : () => go(index + 1)}>
+            <ActionButton intent={last ? "confirm" : "next"} onClick={last ? onDone : () => go(index + 1)}>
               {last ? t("tour.start") : t("tour.next")}
-            </Button>
+            </ActionButton>
           </div>
         </div>
       </ModalFooter>

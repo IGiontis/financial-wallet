@@ -9,15 +9,8 @@ import { FiCalendar, FiChevronRight, FiClock, FiDatabase, FiEye, FiPause, FiPlay
 import type { IconType } from "react-icons";
 import { Fragment, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import {
-  Button,
-  Card,
-  CardBody,
-  Modal,
-  ModalBody,
-  ModalFooter,
-  ModalHeader,
-} from "reactstrap";
+import { Card, CardBody, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { ActionButton } from "../../../shared/buttons";
 import type { InvestmentGoalWithStats, InvestmentContribution } from "../../../shared/types/IndexTypes";
 import { useContributions } from "../useInvestments";
 import { SkeletonRows } from "../../../shared/components/Skeletons";
@@ -618,23 +611,23 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
       {/* Paused: nothing goes in or out — resume, or look at its history. */}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, padding: "var(--space-3) 14px", borderTop: "1px solid var(--color-border-tertiary)" }}>
         {isPaused && (
-          <Button size="sm" color="primary" style={{ flex: "1 1 auto", minWidth: 96 }} onClick={() => onTogglePause(goal)}>
+          <ActionButton size="sm" intent="confirm" style={{ flex: "1 1 auto", minWidth: 96 }} onClick={() => onTogglePause(goal)}>
             <FiPlay aria-hidden /> {i18n.t("goals.resume")}
-          </Button>
+          </ActionButton>
         )}
         {!isPaused && !isEffectivelyCompleted && (
-          <Button size="sm" color="primary" style={{ flex: "1 1 auto", minWidth: 96 }} onClick={() => onAddDeposit(goal)}>
+          <ActionButton size="sm" intent="add" style={{ flex: "1 1 auto", minWidth: 96 }} onClick={() => onAddDeposit(goal)}>
             {i18n.t("investments.addDeposit")}
-          </Button>
+          </ActionButton>
         )}
         {!isPaused && ownSaved(goal) > 0 && !isEffectivelyCompleted && (
-          <Button size="sm" color="secondary" outline style={{ flex: "1 1 auto", minWidth: 84 }} onClick={() => onWithdraw(goal)}>
+          <ActionButton size="sm" intent="secondary" style={{ flex: "1 1 auto", minWidth: 84 }} onClick={() => onWithdraw(goal)}>
             {i18n.t("investments.withdraw")}
-          </Button>
+          </ActionButton>
         )}
-        <Button size="sm" color="secondary" outline style={{ flex: "1 1 auto", minWidth: 78 }} onClick={() => onViewHistory(goal)}>
+        <ActionButton size="sm" intent="secondary" style={{ flex: "1 1 auto", minWidth: 78 }} onClick={() => onViewHistory(goal)}>
           {i18n.t("goals.history")}
-        </Button>
+        </ActionButton>
       </div>
       </div>
       {/* Paused, among running ones: a frosted veil over the whole card. It
@@ -645,9 +638,9 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
           <span className={styles.pausedChip}>
             <FiPause aria-hidden /> {i18n.t("common.paused")}
           </span>
-          <Button size="sm" color="primary" onClick={() => onTogglePause(goal)} aria-label={`${i18n.t("goals.resume")} · ${goal.name}`}>
+          <ActionButton size="sm" intent="confirm" onClick={() => onTogglePause(goal)} aria-label={`${i18n.t("goals.resume")} · ${goal.name}`}>
             <FiPlay aria-hidden /> {i18n.t("goals.resume")}
-          </Button>
+          </ActionButton>
         </div>
       )}
       {detailsOpen && (
@@ -704,12 +697,12 @@ export function DeleteConfirmModal({ goal, isDeleting, onConfirm, onClose }: { g
         )}
       </ModalBody>
       <ModalFooter>
-        <Button color="secondary" outline onClick={close} disabled={working}>
+        <ActionButton intent="cancel" onClick={close} disabled={working}>
           {t("common.cancel")}
-        </Button>
-        <Button color="danger" onClick={() => void run(onConfirm)} disabled={working || deleteGuard.locked} aria-busy={working || undefined}>
+        </ActionButton>
+        <ActionButton intent="destroy" onClick={() => void run(onConfirm)} disabled={working || deleteGuard.locked} aria-busy={working || undefined}>
           {working ? t("common.deleting") : t("common.delete")}
-        </Button>
+        </ActionButton>
       </ModalFooter>
     </Modal>
   );
@@ -874,9 +867,9 @@ export function HistoryModal({ goal, onClose, formatCurrency }: { goal: Investme
         )}
       </ModalBody>
       <ModalFooter style={{ padding: "10px var(--space-4)" }}>
-        <Button color="secondary" outline size="sm" onClick={onClose}>
+        <ActionButton intent="cancel" size="sm" onClick={onClose}>
           {t("common.close")}
-        </Button>
+        </ActionButton>
       </ModalFooter>
     </Modal>
   );

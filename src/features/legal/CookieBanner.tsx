@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button } from "reactstrap";
+import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { analyticsConfigured, applyConsent, onConsentChange, readConsent, setConsent } from "../../lib/analytics";
 
@@ -40,12 +40,12 @@ export function CookieBanner() {
           </a>
         </p>
         <div className="d-flex justify-content-between gap-2 flex-shrink-0">
-          <Button color="secondary" outline size="sm" onClick={() => setConsent("denied")}>
+          <ActionButton intent="cancel" size="sm" onClick={() => setConsent("denied")}>
             {t("legal.cookies.decline")}
-          </Button>
-          <Button color="primary" size="sm" onClick={() => setConsent("granted")}>
+          </ActionButton>
+          <ActionButton intent="confirm" size="sm" onClick={() => setConsent("granted")}>
             {t("legal.cookies.accept")}
-          </Button>
+          </ActionButton>
         </div>
       </div>
     </div>
