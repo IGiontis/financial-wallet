@@ -30,7 +30,7 @@ const CELL = "a label under 10px in a fixed calendar, heatmap or chart cell";
 const MICRO = "a label under 10px in a fixed-size chip (kept from the worktree port)";
 const CIRCLE = "initials or a step number in a fixed circle";
 const BADGE = "the sidebar's .nav-badge pills";
-const HERO = "the welcome splash's fluid hero type, larger than the scale on purpose";
+const HERO = "the one hero figure of a screen (the welcome splash, a page's HeroCard), larger than the scale on purpose";
 
 /** `file :: selector` → why its font size is not a token. */
 const CSS_ALLOWED: Record<string, string> = {
@@ -65,6 +65,7 @@ const CSS_ALLOWED: Record<string, string> = {
   "src/features/layout/css/Topbar.module.css :: .userInfoAvatar": CIRCLE,
   "src/features/overview/pages/css/OverviewPage.module.css :: .todayIcon": ICON,
   "src/features/tour/css/WelcomeTour.module.css :: .icon": ICON,
+  "src/shared/css/HeroCard.module.css :: .value": HERO,
   "src/features/transactions/components/css/TransactionInsights.module.css :: .donutCaption": CELL,
   "src/features/transactions/components/css/TransactionInsights.module.css :: .barLabel": CELL,
   "src/features/transactions/components/css/TransactionWizard.module.css :: .stepsLarge .stepDot": CIRCLE,

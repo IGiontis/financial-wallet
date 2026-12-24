@@ -9,7 +9,7 @@ import styles from "../css/MoneyTile.module.css";
  */
 export function MoneyTile({ label, value, tone, icon: Icon, sub }: { label: string; value: ReactNode; tone?: "income" | "expense"; icon?: IconType; sub?: ReactNode }) {
   return (
-    <div className={`${styles.tile} ${tone ? styles[tone] : ""}`}>
+    <div className={`${styles.tile} ${tone ? styles[tone] : ""} ${Icon ? styles.iconed : ""}`}>
       <span className={styles.label}>{label}</span>
       <span className={styles.value}>{value}</span>
       {sub && <span className={styles.sub}>{sub}</span>}

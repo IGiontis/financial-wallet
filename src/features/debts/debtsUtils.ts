@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { addMonths, differenceInCalendarDays, differenceInCalendarMonths } from "date-fns";
 import { firestoreToDate } from "../../shared/utils/dates";
 import type { DebtForgiveness, CreateDebtDTO, Debt, DebtPayment, DebtPerson, DebtWithStatus } from "../../shared/types/IndexTypes";
@@ -339,6 +340,20 @@ export function debtProgress(debt: DebtWithStatus, asOf: Date = new Date()): Deb
     interest += split.interest;
   }
   return { started: debt.amount, handedBack: debt.paid, principal: round2(principal), interest: round2(interest), remaining: debt.remaining };
+}
+
+/** What a debt is called: its own words, or which way it went. */
+export const debtName = (debt: Pick<DebtWithStatus, "label" | "direction">, t: TFunction): string => debt.label || t(debt.direction === "owed_by_me" ? "debts.iBorrowed" : "debts.iLent");
+
+/**
+ * How much of the debt is gone, 0–100 — not how much was handed over: on a bank loan those differ by the interest, six
+ * payments of 198 on a 10.000 loan being 12% handed over and 8% repaid.
+ */
+export function clearedPercent(debt: DebtWithStatus, asOf: Date = new Date()): number {
+  if (debt.amount <= 0) return 0;
+  const loan = loanState(debt, asOf);
+  const cleared = loan ? debt.amount - loan.balance : debt.paid;
+  return Math.min(Math.max((cleared / debt.amount) * 100, 0), 100);
 }
 
 /** One line of a loan's receipt, signed: what it adds to, or takes off, what is owed. */

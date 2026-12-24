@@ -4,6 +4,10 @@
 αυτούσιο, με το κλειδί του θέματος και την ημερομηνία που αντικαταστάθηκε. Τα πιο νέα πάνω.
 Οι agents ΔΕΝ διαβάζουν αυτό το αρχείο ολόκληρο, μόνο το ψάχνουν όταν ο Ηλίας ρωτήσει για το παρελθόν.
 
+## Η σελίδα ενός χρέους — μέρος της αντικαταστάθηκε 2026-12-24 (R77)
+
+- density «Απλό · Κανονικό · Αναλυτικό» (shared DensitySwitch, reused by Bills)
+
 ## [planner:when-step] — μέρος του αντικαταστάθηκε 2026-12-20 (R76)
 
 - «Ναι» → twelve months without a year (`MonthRunGrid`, two taps, may run over the new year) … Stored as before

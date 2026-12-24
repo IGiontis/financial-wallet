@@ -1,0 +1,46 @@
+/* A page's one hero card (HeroCard.tsx): dark top left to light bottom right, both ends ≥ 8:1 under its lettering. */
+
+.hero {
+  padding: var(--space-4) 1.25rem;
+  border-radius: var(--radius-hero);
+  background: linear-gradient(135deg, var(--hero-dark), var(--hero-light));
+  color: var(--on-hero);
+}
+
+.label {
+  font-size: var(--fs-lead);
+}
+
+.value {
+  margin: 2px 0 var(--space-3);
+  font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bar {
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--on-hero) 26%, transparent);
+  overflow: hidden;
+}
+
+.bar > span {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--on-hero);
+}
+
+.ends {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px var(--space-3);
+  margin-top: var(--space-2);
+  font-size: var(--fs-text);
+  font-variant-numeric: tabular-nums;
+}

@@ -435,13 +435,13 @@ this file disagree, ask him — one of them is a bug.
   «να είναι όπως τα άλλα tabs … το icon top να κάνει add … 2 ξεχωριστά paths, όχι με dropdown»), each page with the
   header's square «+» like every other, no small «+» beside its search.
 - **[debts:inside] Inside a debt, the amount comes first** (owner, 2026-12-24, R77; picked «Α» of three on
-  `kit.local/debts.html`; not built yet): the page's one hero card says what is left, how much is paid off and when it
+  `kit.local/debts.html`; built the same day): the page's one hero card says what is left, how much is paid off and when it
   ends; right under it «+ Επιστροφή» and «Ενέργειες»; three tiles (instalment, instalments left, rate); the last 3
-  payments and «Δες και τις 14»; «Αν δίνεις παραπάνω;»; the receipt folded. On a PC two columns. A person's page: the
-  same hero, then each debt with its own bar and buttons. A repayment is money out, so it is written with a minus and
+  payments and «Δες και τις 14»; «Αν δίνεις παραπάνω;»; the receipt folded. On a PC two columns. A person's page with
+  several debts: the same hero for all, then each with its own bar and buttons, its name opening its own page. A repayment is money out, so it is written with a minus and
   never green. «Απλό · Κανονικό · Αναλυτικό» leaves the debts («συμφωνώ να φύγει»); the bills keep it. Rejected: Β a
   curve down to zero, Γ a box per instalment.
-- **A debt person/loan opens as its OWN PAGE** (2026-11-17, he agreed — he got lost in the dialog): «Χρέη › Δέσποινα» with «‹ Πίσω», tabs «Ενεργά · Εξοφλημένα», density «Απλό · Κανονικό · Αναλυτικό» (shared DensitySwitch, reused by Bills), «+ Επιστροφή» and «Ενέργειες». Prefer a page over a big dialog when a record has its own history and actions.
+- **A debt person/loan opens as its OWN PAGE** (2026-11-17, he agreed — he got lost in the dialog): «Χρέη › Δέσποινα» with «‹ Πίσω», tabs «Ενεργά · Εξοφλημένα», «+ Επιστροφή» and «Ενέργειες» (what is inside: `[debts:inside]`). Prefer a page over a big dialog when a record has its own history and actions.
 - **Opaque ids in addresses** (2026-11-17, he asked for «globalID» style): every URL that points at a record uses its random Firestore id or a hash, never a name — privacy, not access control (access is the security rules). No extra library: Firestore ids are already random; hashes via the browser's crypto.
 - **Archive delete keeps transactions — no choice (owner 2026-11-17).** Deleting closed debts
   from «Αρχείο» (several via «Επιλογή», or one from its page's «Ενέργειες») deletes the debts and

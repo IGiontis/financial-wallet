@@ -201,6 +201,9 @@ export const PAIRS: Pair[] = [
   { fg: "text-2", bg: "brand-soft" },
   { fg: "link", bg: "brand-soft" },
   { fg: "on-brand-soft", bg: "brand-soft" },
+  // The hero card's figures, on both ends of its gradient.
+  { fg: "on-hero", bg: "hero-dark" },
+  { fg: "on-hero", bg: "hero-light" },
   { fg: "on-neutral-soft", bg: "neutral-soft" },
   { fg: "on-neutral-soft", bg: "surface" },
   { fg: "on-neutral-soft", bg: "page" },
@@ -336,7 +339,7 @@ export const REQUIRED_ROLES = [
   "link", "link-hover", "focus", "neutral-soft", "on-neutral-soft",
   "shell-mid", ...["standing", "daily", "plan", "holdings"].flatMap((g) => [`shell-${g}-day`, `shell-${g}-night`]), "shell-text", "shell-text-2", "shell-rule", "shell-hover", "shell-current", "shell-on-current",
   "shell-accent", "shell-focus", "shell-logo", "shell-on-logo", "shell-badge", "shell-on-badge", "shell-badge-warn", "shell-on-badge-warn",
-  "fab-dark", "fab-light", "on-fab",
+  "fab-dark", "fab-light", "on-fab", "hero-dark", "hero-light", "on-hero",
 ]; // prettier-ignore
 
 /** Defined once per mode, shared by every colourway. */
@@ -510,9 +513,10 @@ describe("the brand and the meanings", () => {
 // Every decorative gradient starts dark at the top left and ends light at the
 // bottom right, in every colourway and mode. (The shell is one colour now.)
 
-describe("the «+» gradient", () => {
+describe("the «+» and the hero card's gradient", () => {
   it.each(COLOURWAYS.flatMap((cw) => MODES.map((m) => [cw, m] as const)))("%s / %s: the «+» runs dark to light too", (cw, mode) => {
     expect(luminance(resolve("fab-dark", cw, mode))).toBeLessThan(luminance(resolve("fab-light", cw, mode)));
+    expect(luminance(resolve("hero-dark", cw, mode))).toBeLessThan(luminance(resolve("hero-light", cw, mode)));
   });
 });
 

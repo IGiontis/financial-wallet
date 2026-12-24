@@ -14,7 +14,7 @@ const LABEL: Record<Density, string> = {
  * with these three words on every page that has it. Keep the choice with
  * `useDensity(pageKey)`:
  *
- *   const [density, setDensity] = useDensity("debts-person");
+ *   const [density, setDensity] = useDensity("bills");
  *   <DensitySwitch value={density} onChange={setDensity} />
  *
  * Reference: `features/debts/DebtPersonPage.tsx`.

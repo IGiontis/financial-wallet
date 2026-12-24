@@ -46,6 +46,8 @@
      brand(-hover/-active) a solid action, and the text on it (on-brand)
      brand-text, link      the brand as lettering; links
      brand-soft            a tint for a chosen or highlighted thing (on-brand-soft)
+     hero-dark/-light, on-hero  a page's one hero card (HeroCard): dark to light, and what is
+                           lettered on it
      neutral-soft          the resting state of a tab or chip (on-neutral-soft)
      hover-wash, hover-edge  a clickable card or row under the pointer or the
                            keyboard: a calm brand wash and edge (`.hover-card`,
@@ -232,6 +234,9 @@
   --brand-soft: #e2eaf8;
   --on-brand-soft: #0e2b5c;
   --brand-edge: #8eaee2;
+  --hero-dark: #0e3070;
+  --hero-light: #1c4a96;
+  --on-hero: #f8fafc;
   --link: #133c86;
   --link-rgb: 19, 60, 134;
   --link-hover: #0e3172;
@@ -322,6 +327,9 @@
   --brand-soft: #24344f;
   --on-brand-soft: #dbe7fb;
   --brand-edge: #4f6f9f;
+  --hero-dark: #0b2556;
+  --hero-light: #1c4a96;
+  --on-hero: #f8fafc;
   --link: #b5d1fc;
   --link-rgb: 181, 209, 252;
   --link-hover: #d2e3fd;
@@ -417,6 +425,9 @@
   --brand-soft: #ece6d3;
   --on-brand-soft: #31280d;
   --brand-edge: #b0a37a;
+  --hero-dark: #1c1709;
+  --hero-light: #5c4b22;
+  --on-hero: #f8fafc;
   --link: #4a3d18;
   --link-rgb: 74, 61, 24;
   --link-hover: #362c10;
@@ -494,6 +505,9 @@
   --brand-soft: #36322a;
   --on-brand-soft: #efe8d6;
   --brand-edge: #7a705a;
+  --hero-dark: #141109;
+  --hero-light: #5a4920;
+  --on-hero: #f8fafc;
   --link: #e6d4a0;
   --link-rgb: 230, 212, 160;
   --link-hover: #f2e5bf;

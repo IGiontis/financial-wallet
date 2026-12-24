@@ -74,8 +74,8 @@ Calendar are ONE entry each; their pages are the header's tabs (`features/layout
 | `/calendar/transactions` | `TransactionsPage view="calendar"` (`features/transactions/pages/TransactionPage.tsx`) — «Ημερολόγιο συναλλαγών» | `transactions` | Plan › Calendar (header tab «Transactions calendar») | — |
 | `/allocation` | `<Navigate to="/planner">` (old page, merged into Planner) | — | — | — |
 | `/debts` | default export of `features/debts/DebtsPage.tsx` | `debts` | Holdings › Debts | `?tab=overview` \| `plan` \| `archive` (`usePageTab`); route state `{ person }` (old links) → `/debts/person/:key` |
-| `/debts/person/:key` | `DebtPersonPage` (`features/debts/DebtPersonPage.tsx`, re-exported by `DebtsPage.tsx`) — one person's debts | `debts` | — (from the list's rows) | `:key` = `personKey(name)` — an opaque 10-character hash, never the name (no personal data in addresses); unknown key → «not found» + way back; `?tab=open` \| `settled` (`usePageTab`); density remembered per device (`useDensity("debts-person")`) |
-| `/debts/loan/:id` | `DebtPersonPage` (same file) — one bank loan | `debts` | — (from the list's rows) | `:id` = the debt's id; no tabs |
+| `/debts/person/:key` | `DebtPersonPage` (`features/debts/DebtPersonPage.tsx`, re-exported by `DebtsPage.tsx`) — one person's debts | `debts` | — (from the list's rows) | `:key` = `personKey(name)` — an opaque 10-character hash, never the name (no personal data in addresses); unknown key → «not found» + way back; `?tab=open` \| `settled` (`usePageTab`) |
+| `/debts/loan/:id` | `DebtPersonPage` (same file) — one debt, a bank loan or one of several with a person | `debts` | — (from the list's rows) | `:id` = the debt's id; no tabs |
 | `/accounts` | default export of `features/accounts/AccountsPage.tsx` | `accounts` | Holdings › Accounts | — |
 | `/business` | default export of `features/business/BusinessPage.tsx` (`view="main"`) | `business` | Daily › Business › Summary (only if `useHasAccess("business")`) | `?tab=overview` \| `days` \| `calendar` (`usePageTab`); `?business=<id>` (absent = all); old `?tab=businesses` redirects to `/business/manage` |
 | `/business/manage` | `BusinessPage view="manage"` (same file) — «Οι δουλειές μου» | `business` | Daily › Business › My businesses | — |
@@ -151,7 +151,10 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 
 ### `debts` — «Χρέη & δάνεια», people and bank loans
 - Page `DebtsPage.tsx` (`/debts`, «Ζυγαριά», 2026-11-16): tabs «Επισκόπηση» (balance bar + the two sides, `debtSides.ts`), «Σχέδιο αποπληρωμής» (`DebtOrder`), «Αρχείο N» (closed debts, `archivedDebts`). Rows link to the person's / loan's page.
-- Page `DebtPersonPage.tsx` (`/debts/person/:key`, `/debts/loan/:id`, 2026-11-17): «Ενεργά · Εξοφλημένα», the shared density switch, a `DebtCard` per debt (`DebtCard.tsx`: receipt, repayments with in-place correction, what-if; `PayMore`, `RateWatch`, `PaymentPanel`, `ProgressPanel`).
+- Page `DebtPersonPage.tsx` (`/debts/person/:key`, `/debts/loan/:id`): «Ενεργά · Εξοφλημένα» for a person. One debt in sight is
+  `DebtInside.tsx` (hero, buttons, a loan's three tiles, the receipt folded, payments, «Αν δίνεις παραπάνω;»); several are a
+  hero with their total and a `DebtCard.tsx` each, opening its own page. `DebtPayments.tsx` (the list, a repayment's
+  correction and delete), `DebtWhatIf.tsx` (`PayMore`, `RateWatch`).
 - Dialogs, one at a time: `DebtActionsSheet` («Ενέργειες»: edit / forgive / take back / delete as steps), `AddDebtModal` (wizard; `embedded` inside the sheet), `RepaymentWizard`, `ForgiveDebtModal` (`embedded`), `MoneyMovedPicker` (the yes/no tile pattern), `RateExplainer` (opens in place).
 - Hook `useDebts.ts` (incl. `useHealDebtCash`).
 - Firebase `firestore.ts`; collections `debts`, `debtPayments`, `transactions`, `investmentContributions` (covered goals).

@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import i18n from "../../i18n";
 import { DebtPersonPage } from "./DebtPersonPage";
 import { personKey, personPath } from "./debtSides";
-import { computeDebtStatus, debtsByPerson, loanSplits, loanState } from "./debtsUtils";
+import { clearedPercent, computeDebtStatus, debtsByPerson, loanPayoff, loanSplits, loanState, payoffSaving } from "./debtsUtils";
+import { extraRange } from "./DebtWhatIf";
 import type { Debt, DebtPayment, DebtWithStatus } from "../../shared/types/IndexTypes";
 
 // One person's debts on a page of their own (`/debts/person/:key`).
@@ -121,6 +122,8 @@ const renderStatuses = (list: DebtWithStatus[], at = personPath("Nikos")) => {
   );
 };
 const renderSheet = (debts?: Debt[], at?: string) => renderStatuses(nikos(debts).debts, at);
+/** The page's hero card: its label is said again only as the receipt's total. */
+const theHero = () => screen.getAllByText(i18n.t("debts.leftToGive"))[0].closest<HTMLElement>("[class*=_hero_]")!;
 const payRows = () => within(screen.getByRole("list", { name: "Payments" })).getAllByRole("listitem").map((row) => row.textContent ?? "");
 
 beforeAll(async () => {
@@ -133,9 +136,7 @@ beforeEach(() => {
   Object.values(spies).forEach((spy) => spy.mockReset());
   accounts.list = [];
   records.list = [];
-  // Every figure in sight unless a test says otherwise — «Αναλυτικό».
   localStorage.clear();
-  localStorage.setItem("density:debts-person", JSON.stringify("detailed"));
 });
 
 afterEach(() => {
@@ -365,17 +366,30 @@ describe("correcting a payment", () => {
 });
 
 describe("the rest of the loan, on the one page", () => {
-  it("asks 'what if' only of a loan, where paying more changes something", async () => {
+  it("asks what paying more would do only of a loan, where it changes something", () => {
     renderSheet([rent]);
-    expect(screen.queryByText("What if…")).not.toBeInTheDocument();
+    expect(screen.queryByRole("slider")).not.toBeInTheDocument();
   });
 
-  it("opens the pay-more question on a loan", async () => {
+  it("answers, as the slider is dragged, with the months and the interest the loan maths gives", () => {
     renderSheet([car]);
+    const debt = nikos([car]).debts[0];
+    fireEvent.change(screen.getByRole("slider", { name: "If you paid extra?" }), { target: { value: "50" } });
 
-    await userEvent.click(screen.getByText("What if…"));
+    const saving = payoffSaving(debt, 50)!;
+    // A second way: the loan walked twice, once with 50 more a month.
+    const [plain, faster] = [loanPayoff(debt)!, loanPayoff(debt, 50)!];
+    expect(saving.monthsSaved).toBe(plain.months - faster.months);
+    expect(saving.interestSaved).toBeCloseTo(plain.interestToCome - faster.interestToCome, 2);
+    expect(screen.getByText(new RegExp(`^You finish ${saving.monthsSaved} months sooner .*save ${fmt(saving.interestSaved).replace(".", "\\.")} in interest`))).toBeInTheDocument();
+  });
 
-    expect(screen.getByText("Pay extra each month")).toBeInTheDocument();
+  it("gives the slider room up to about the instalment, in round steps", () => {
+    expect(extraRange(191.2)).toEqual({ max: 200, step: 10 });
+    expect(extraRange(40)).toEqual({ max: 100, step: 10 });
+    expect(extraRange(620)).toEqual({ max: 700, step: 25 });
+    // Every top is reachable: a whole number of steps.
+    for (const pay of [40, 191.2, 250, 620, 1000, 1810]) expect(extraRange(pay).max % extraRange(pay).step).toBe(0);
   });
 
   it("opens the loan form filled in, to correct the loan", async () => {
@@ -451,7 +465,8 @@ describe("the receipt", () => {
 
     expect(line(/^You gave, /)).toBe(500);
     expect(line("You got back")).toBe(-200);
-    expect(screen.getByText("Left to get back")).toBeInTheDocument();
+    // On the hero, and as the receipt's total.
+    expect(screen.getAllByText("Left to get back")).toHaveLength(2);
   });
 });
 
@@ -551,8 +566,9 @@ describe("the two tabs, «Ενεργά · Εξοφλημένα»", () => {
   it("titles the page «Debts › Nikos» with the way back to the list", async () => {
     renderSheet([rent]);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Debts › Nikos");
-    // What is still owed, 500 − 200, under the title.
-    expect(screen.getByText("You owe €300.00")).toBeInTheDocument();
+    // How it began under the title; what is left, 500 − 200, is the hero's.
+    expect(screen.getByText("You took €500.00 · 3 Mar 2026")).toBeInTheDocument();
+    expect(theHero().firstChild!.nextSibling).toHaveTextContent("€300.00");
     await userEvent.click(screen.getByRole("link", { name: /Back/ }));
     expect(screen.getByText("the list")).toBeInTheDocument();
   });
@@ -583,52 +599,101 @@ describe("a bank loan's own page", () => {
   });
 });
 
-describe("how much each debt says — «Απλό · Κανονικό · Αναλυτικό»", () => {
-  beforeEach(() => localStorage.clear());
-
-  it("opens on «Normal»: the bar and the last repayment, no receipt", () => {
-    renderSheet([rent]);
-    expect(screen.getByRole("button", { name: "Normal" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText(/^40% cleared/)).toBeInTheDocument();
-    expect(screen.getByText("Last paid 2 May 2026 · €80.00")).toBeInTheDocument();
-    expect(screen.queryByRole("list", { name: "Payments" })).not.toBeInTheDocument();
+describe("one debt, whole (R77)", () => {
+  it("says what is left once, big, with how much is gone and when it ends", () => {
+    renderSheet([car]);
+    const debt = nikos([car]).debts[0];
+    const hero = theHero();
+    expect(hero).toHaveTextContent(fmt(debt.remaining));
+    expect(hero).toHaveTextContent(`${Math.floor(clearedPercent(debt))}% cleared`);
+    // A second way: of the 6.000, what the payments' own splits took off it. The balance also carries the interest
+    // run on since the last one, so it is never more than that.
+    const off = [...loanSplits(debt)!.values()].reduce((sum, x) => sum + x.principal, 0);
+    expect(clearedPercent(debt)).toBeLessThanOrEqual((off / 6000) * 100 + 0.01);
+    expect(hero).toHaveTextContent(/ends \w+ 20\d\d/);
+    expect(screen.getByText("Payments left").nextSibling).toHaveTextContent(String(loanPayoff(debt)!.months));
   });
 
-  it("«Simple»: what is left and one line", async () => {
-    renderSheet([rent]);
-    await userEvent.click(screen.getByRole("button", { name: "Simple" }));
-    const card = screen.getByRole("article", { name: "March rent" });
-    expect(card).toHaveTextContent("€300.00");
-    expect(card).toHaveTextContent("You took €500.00 · 3 Mar 2026");
-    expect(within(card).queryByText(/cleared/)).not.toBeInTheDocument();
+  it("says what it is for under a person's name, and not twice under its own", () => {
+    const { unmount } = renderSheet([rent]);
+    expect(theHero()).toHaveTextContent("Left to give · March rent".replace("Left to give", i18n.t("debts.leftToGive")));
+    unmount();
+    renderSheet([rent], "/debts/loan/rent");
+    expect(theHero()).not.toHaveTextContent("March rent");
   });
 
-  it("«Detailed»: the whole history, and it is remembered on the device", async () => {
-    renderSheet([rent]);
-    await userEvent.click(screen.getByRole("button", { name: "Detailed" }));
+  it("writes a payment that left as money out, one that came as money in, and none when no money moved", () => {
+    accounts.list = [{ id: "cash", name: "Cash", kind: "cash" }];
+    const out = [{ ...pay("a", "rent", 80, new Date(2026, 4, 2)), accountId: "cash" }, pay("b", "rent", 20, new Date(2026, 3, 2))];
+    const { unmount } = renderStatuses([computeDebtStatus(rent, out)]);
+    expect(payRows()[0]).toContain("−€80.00");
+    expect(payRows()[1]).toMatch(/[^−+]€20\.00/);
+    unmount();
+    renderStatuses([computeDebtStatus({ ...rent, direction: "owed_to_me" }, out)]);
+    expect(payRows()[0]).toContain("+€80.00");
+  });
+
+  it("shows the last three of many payments, and all of them with where it began on a tap", async () => {
+    const many = Array.from({ length: 6 }, (_, i) => pay(`m${i}`, "rent", 10 + i, new Date(2026, 8 - i, 1)));
+    renderStatuses([computeDebtStatus(rent, many)]);
     expect(payRows()).toHaveLength(3);
-    expect(JSON.parse(localStorage.getItem("density:debts-person")!)).toBe("detailed");
+    await userEvent.click(screen.getByRole("button", { name: "See all 6" }));
+    expect(payRows()).toHaveLength(7);
+    expect(payRows().at(-1)).toMatch(/You took.*€500\.00/);
+    await userEvent.click(screen.getByRole("button", { name: "Only the latest 3" }));
+    expect(payRows()).toHaveLength(3);
+  });
+
+  it("does not ask for one more row: four payments are all there", () => {
+    const four = Array.from({ length: 4 }, (_, i) => pay(`f${i}`, "rent", 10, new Date(2026, 8 - i, 1)));
+    renderStatuses([computeDebtStatus(rent, four)]);
+    expect(payRows()).toHaveLength(5);
+    expect(screen.queryByRole("button", { name: /^See all/ })).not.toBeInTheDocument();
+  });
+
+  it("names one of several and goes back to the person, a bank's loan to the list", () => {
+    renderSheet(undefined, "/debts/loan/rent");
+    expect(screen.getByRole("link", { name: /Back/ })).toHaveAttribute("href", personPath("Nikos"));
+  });
+
+  it("goes back to the list from a bank's loan", () => {
+    renderSheet(undefined, "/debts/loan/car");
+    expect(screen.getByRole("link", { name: /Back/ })).toHaveAttribute("href", "/debts");
   });
 });
 
-describe("the total with one person («Detailed», several debts)", () => {
-  it("adds up the tab's debts with them", () => {
+describe("several debts with one person (R77)", () => {
+  it("adds up the open ones on the hero", () => {
     renderSheet();
-
-    const total = screen.getByText("All together · 2 loans").parentElement!;
-    // Second route: 6000 + 500 borrowed, the open two.
-    expect(within(total).getByText("You started with").nextSibling).toHaveTextContent("€6500.00");
-    const paidOff = parseFloat(within(total).getByText("Paid off").closest("div")!.querySelector("dd")!.textContent!.replace("€", ""));
-    // Rent 200 + what came off the car loan.
-    const carOff = loanSplits(nikos([car]).debts[0])!;
-    const expected = 200 + [...carOff.values()].reduce((sum, s) => sum + s.principal, 0);
-    expect(paidOff).toBeCloseTo(expected, 2);
+    const [a, b] = nikos().debts.filter((d) => !d.isSettled);
+    const hero = theHero();
+    // Second route: the two balances, and the 6.000 + 500 they began as.
+    expect(hero).toHaveTextContent(fmt(Math.round((a.remaining + b.remaining) * 100) / 100));
+    expect(hero).toHaveTextContent("of €6500.00 in all");
+    // Handed back: 80 + 120 on the rent, 3 × 185,26 on the car.
+    expect(hero).toHaveTextContent(`You paid back ${fmt(200 + 3 * 185.26)}`);
   });
 
-  it("is not there for a single debt, whose own figures already say it", () => {
-    renderSheet([rent]);
+  it("never nets the two directions: what they owe you is said beside it", () => {
+    renderStatuses([computeDebtStatus(rent, payments), computeDebtStatus({ ...rent, id: "lent", label: "Wedding", direction: "owed_to_me", amount: 90 }, [])]);
+    const hero = theHero();
+    expect(hero).toHaveTextContent("€300.00");
+    expect(hero).toHaveTextContent("Owes you €90.00");
+  });
 
-    expect(screen.queryByText(/All together/)).not.toBeInTheDocument();
+  it("each opens its own page, where its payments are", async () => {
+    renderSheet();
+    expect(screen.queryByRole("list", { name: "Payments" })).not.toBeInTheDocument();
+    const card = screen.getByRole("article", { name: "March rent" });
+    expect(card).toHaveTextContent("€300.00");
+    await userEvent.click(within(card).getByRole("link"));
+    expect(payRows()).toHaveLength(3);
+  });
+
+  it("records a repayment on the one its button is in", async () => {
+    renderSheet();
+    await userEvent.click(within(screen.getByRole("article", { name: "Car" })).getByRole("button", { name: "Pay back €185.26" }));
+    expect(screen.getAllByRole("dialog").at(-1)).toHaveTextContent("Car");
   });
 });
 

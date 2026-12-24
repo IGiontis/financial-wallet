@@ -24,9 +24,13 @@
   --tile-ink: var(--expense-text);
 }
 
+.iconed .label,
+.iconed .sub {
+  padding-right: 1.75rem; /* room for the icon */
+}
+
 .label,
 .sub {
-  padding-right: 1.75rem; /* room for the icon */
   font-size: var(--stat-tile-label-size);
   color: var(--text-2);
 }

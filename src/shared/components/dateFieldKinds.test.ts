@@ -37,7 +37,7 @@ const KINDS: Record<string, { happened: number; planned: number }> = {
   "features/bills/ClearBillModal.tsx": { happened: 1, planned: 0 }, // the day a final bill was paid
   "features/bills/BillDetailModal.tsx": { happened: 1, planned: 0 }, // a payment's correction
   "features/debts/RepaymentWizard.tsx": { happened: 1, planned: 0 },
-  "features/debts/DebtCard.tsx": { happened: 1, planned: 0 }, // a repayment's correction
+  "features/debts/DebtPayments.tsx": { happened: 1, planned: 0 }, // a repayment's correction
   "features/debts/ForgiveDebtModal.tsx": { happened: 1, planned: 0 },
   "features/incomes/components/ArrivedSheet.tsx": { happened: 1, planned: 0 }, // «Ήρθε»
   "features/accounts/GapRecordSheet.tsx": { happened: 1, planned: 0 }, // a bank difference's records
