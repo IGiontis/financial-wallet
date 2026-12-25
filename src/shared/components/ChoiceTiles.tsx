@@ -16,6 +16,8 @@ export interface ChoiceTile<K extends string> {
  *
  * Three ways, by what a tap does: `onOpen` goes to the next question at once (no answer is marked); `value` + `onPick`
  * marks ONE; `values` + `onPick` marks any number, each with its tick.
+ *
+ * `compact`: small ones side by side, for answers that are only a name, asked several times in one dialog.
  */
 export function ChoiceTiles<K extends string>({
   label,
@@ -24,6 +26,8 @@ export function ChoiceTiles<K extends string>({
   values,
   onPick,
   onOpen,
+  compact = false,
+  required = false,
 }: {
   label: string;
   choices: readonly ChoiceTile<K>[];
@@ -31,11 +35,14 @@ export function ChoiceTiles<K extends string>({
   values?: readonly K[];
   onPick?: (key: K) => void;
   onOpen?: (key: K) => void;
+  compact?: boolean;
+  /** The form will not go on without an answer; the star goes on the question. */
+  required?: boolean;
 }) {
   const many = values !== undefined;
   const role = onOpen ? undefined : many ? "checkbox" : "radio";
   return (
-    <div className={styles.list} role={onOpen || many ? "group" : "radiogroup"} aria-label={label}>
+    <div className={`${styles.list} ${compact ? styles.compact : ""}`} role={onOpen || many ? "group" : "radiogroup"} aria-label={label} aria-required={(required && role === "radio") || undefined}>
       {choices.map((choice) => {
         const on = many ? values.includes(choice.key) : value === choice.key;
         return (

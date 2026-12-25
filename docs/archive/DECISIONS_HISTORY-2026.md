@@ -4,6 +4,18 @@
 αυτούσιο, με το κλειδί του θέματος και την ημερομηνία που αντικαταστάθηκε. Τα πιο νέα πάνω.
 Οι agents ΔΕΝ διαβάζουν αυτό το αρχείο ολόκληρο, μόνο το ψάχνουν όταν ο Ηλίας ρωτήσει για το παρελθόν.
 
+## [button:actions] — αντικαταστάθηκε 2026-12-25 (R100: το «Διαγραφή» φεύγει από τις φόρμες, οι ενέργειες γίνονται γραμμές)
+
+- **Delete is kept apart in every footer** (2026-11-19, corrected 2026-11-23): the footer has three slots —
+  the bin far LEFT, a thin vertical rule with air on either side, then Back / Cancel; the RIGHT holds only
+  the forward actions (Next / Save / Confirm). The rule belongs to the left group and sits BETWEEN its two
+  buttons, never floating in the empty space between the slots, and it is drawn only when there are two
+  buttons to keep apart. *Why:* the bin was pressed instead of «Πίσω», which stood flush against it.
+  One shared piece does it (`DialogFooter`), not a `justify-content-between` per dialog. *Don't:* move
+  Back/Cancel over to the Save side — that was a first reading of the rule and he corrected it.
+- (Bills list, built 2026-11-17) The bill sheet: «Προβολή» with «Πληρώθηκε» (primary) and «Ενέργειες» as a step in the same dialog
+  (edit, pause, «τα έχω πληρώσει», undo the payment, delete far left).
+
 ## [money:below-zero] — αντικαταστάθηκε 2026-12-25 (R85: το κουμπί πάει στη σελίδα της κάρτας)
 
 - **[money:below-zero] No account goes below zero — unless it is a card marked as able to** (2026-11-24, after he

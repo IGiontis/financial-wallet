@@ -40,6 +40,39 @@ describe("the delete button", () => {
     expect(screen.queryByText("Delete?")).toBeNull();
   });
 
+  // As the last row of a record's actions (`ActionList`), it is the same button.
+  describe("as a row", () => {
+    it("asks first and deletes on the question's button", async () => {
+      const onClick = vi.fn();
+      render(<DeleteButton row onClick={onClick} what="Food" />);
+      await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+      expect(onClick).not.toHaveBeenCalled();
+      await userEvent.click(within(screen.getByText("Delete?").closest(".modal-content") as HTMLElement).getByRole("button", { name: "Delete" }));
+      expect(onClick).toHaveBeenCalledOnce();
+    });
+
+    it("hands on once, however fast it is pressed, and says it is working", async () => {
+      let settle!: () => void;
+      const onClick = vi.fn(() => new Promise<void>((resolve) => (settle = resolve)));
+      render(<DeleteButton row opensConfirm onClick={onClick} />);
+      const row = screen.getByRole("button", { name: "Delete" });
+      act(() => {
+        fireEvent.click(row);
+        fireEvent.click(row);
+      });
+      expect(onClick).toHaveBeenCalledOnce();
+      expect(screen.getByRole("button", { name: "Deleting..." })).toBeDisabled();
+      await act(async () => settle());
+      expect(screen.getByRole("button", { name: "Delete" })).toBeEnabled();
+    });
+
+    it("is locked with its reason written under it", () => {
+      render(<DeleteButton row onClick={() => {}} disabled title="You're offline" />);
+      expect(screen.getByRole("button", { name: "Delete" })).toBeDisabled();
+      expect(screen.getByText("You're offline")).toBeVisible();
+    });
+  });
+
   // «An action waits for its answer» (.claude/rules/ui.md): the owner's
   // second press on a delete that was still running.
   describe("while the delete runs", () => {

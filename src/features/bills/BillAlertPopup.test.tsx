@@ -64,7 +64,7 @@ describe("the bills popup", () => {
 
   it("closed as it is, keeps nothing — it comes back next time", async () => {
     renderPopup();
-    await userEvent.click(screen.getAllByRole("button", { name: "Close" }).at(-1)!);
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(settings.writes).toEqual([]);
   });
 
@@ -149,7 +149,7 @@ describe("the app left open overnight", () => {
   it("closed on the 28th, stays closed that evening and comes back on the 29th, a day on", async () => {
     renderPopup();
     expect(within(screen.getByRole("dialog")).getByRole("region", { name: "Within 5 days" })).toHaveTextContent("Νερόin 2 days · 30 Oct€60.00");
-    await userEvent.click(screen.getAllByRole("button", { name: "Close" }).at(-1)!);
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).toBeNull();
 
     moveTo(new Date(2026, 9, 28, 23));

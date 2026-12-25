@@ -49,7 +49,7 @@ import {
   isStoppedNow,
   restingNow,
   getIntervalCount,
-  mainPayment,
+  paymentToUndo,
   monthlyEquivalent,
 } from "./billsUtils";
 import { billStartText } from "./billStartText";
@@ -1321,15 +1321,12 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
   };
 
   const handleUndoPayment = (bill: BillWithStatus) => {
-    // The most recent instalment, not "the payment": undoing a part-paid year
-    // has to take back the last part rather than an arbitrary one.
-    const latest = bill.payments.filter((p) => p.periodKey === bill.currentPeriodKey)[0] ?? bill.payment;
-    if (!latest) return;
+    const payment = paymentToUndo(bill);
+    if (!payment) return;
     // Asked first: it takes the payment back and deletes the expense it wrote,
     // and one tap used to do both. The dialog says which, how much and when.
     setDetailBill(null);
-    // Settled by a payment for many periods: that one is undone, never its covered row alone.
-    setUndoTarget({ bill, payment: mainPayment(latest, bill.payments) });
+    setUndoTarget({ bill, payment });
   };
 
   // Correcting a payment edits the expense it wrote rather than adding another:
@@ -1623,17 +1620,6 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
         categories={categories}
         bill={editBill}
         onSubmit={handleSubmit}
-        // Delete far left on an edit: the form closes and the page's own confirm asks.
-        onDelete={
-          editBill
-            ? () => {
-                setShowModal(false);
-                setDeleteTarget(bills.find((b) => b.id === editBill.id) ?? null);
-              }
-            : undefined
-        }
-        deleteLocked={deleteGuard.locked}
-        deleteReason={deleteGuard.reason}
       />
 
       {/* Every active bill in one place, reached from the count that names
@@ -1713,7 +1699,6 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
           onMarkPaid={(b) => {
             // Hand off to the confirmation step — never stack the two modals.
             setDetailBill(null);
-            setPayingPeriod(undefined);
             setPayingPeriod(undefined);
             setPayingInstallment(undefined);
             setPayingBill(b);

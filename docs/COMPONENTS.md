@@ -136,18 +136,18 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   nothing passed = a plain header (a transfer, a bank reading, a confirmation). Colours: `styles/theme.css`
   «A money dialog's tone goes on its HEADER». Replaced the old body wash `.wash-expense`/`.wash-income`
   (index.css) — **never tint a dialog's body**.
-- `src/shared/components/DialogFooter.tsx` — **THE footer of every dialog and wizard**, three slots:
-  `[🗑 remove] │ [‹ back] ……… [children]`. `remove` (the `DeleteButton`) goes first on the far LEFT, then a
-  thin vertical rule with air on either side, then `back` — the way out of this step (Πίσω / Ακύρωση /
-  Κλείσιμο). `children` are the FORWARD actions (Next / Save / Confirm) and they alone sit on the right;
-  they render in their order, so Save comes last. The rule is drawn only when the left slot really holds
-  two buttons — no `remove`, or `remove` with no `back`, and there is nothing to keep apart (rule 15b: a
-  button flush against the bin gets pressed by mistake). `bare` + `className` draws the same three slots in
-  a plain `<div>` for a wizard laid out as a PAGE (`TransactionWizard.module.css .pageFooter`; reference:
-  `ClosingWizard` on `/business/new`). The delete inside it is the bin
-  alone (`iconOnly`) or `wordFromSm`, so the row still fits 320px. Styles:
-  `src/shared/css/DialogFooter.module.css`. Never a `ModalFooter className="justify-content-between"` with a
-  `d-flex gap-2` of a dialog's own.
+- `src/shared/components/DialogFooter.tsx` — **THE footer of every dialog and wizard** (rule 15b). Left slot: `back`
+  (Πίσω / Ακύρωση, a form or wizard) OR `remove` (`DeleteButton` with its word, a window that shows a record) — the types
+  refuse both; `children` = the way forward. `main`: a record's one or two main buttons share the whole width, the rest are
+  an `ActionList`. Equal heights, Back never wraps; on a phone the forward button takes the rest, the `UnchangedHint` stands
+  above, and a delete that does not fit goes to a line of its own. Children go in bare (a fragment, never a `<div>`).
+  `bare` + `className`: the same in a plain `<div>` for a wizard laid out as a PAGE (`TransactionWizard.module.css .pageFooter`;
+  reference: `ClosingWizard` on `/business/new`). Styles: `src/shared/css/DialogFooter.module.css`. Never a
+  `ModalFooter className="justify-content-between"` of a dialog's own.
+- `src/shared/components/ActionList.tsx` — what can be done to a record, as rows in one bordered list in its window's body:
+  `ActionRow` (`icon`, `label`, `line` = what it does; `disabled` + `reason`; `busy` + `busyLabel`; `expanded` + children for a
+  field that opens under it), delete last as `<DeleteButton row />`. References: `GoalDetailsModal`, `BillDetailModal`,
+  `DebtActionsSheet`. Styles: `src/shared/css/ActionList.module.css`.
 - `src/shared/components/modalMotion.ts` — `MODAL_MS` (dialog fade, = `--motion-modal`) and
   `installModalMotion()` (installed once at startup). Use `MODAL_MS` for anything timed to a dialog closing.
 - `src/shared/components/dialogClickGuard.ts` — `installDialogClickGuard()` (once, App.tsx): for `CLICK_GUARD_MS`
@@ -227,6 +227,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   the inventory is in `docs/DECISIONS.md`. Never a switch in a form. Styles: `src/shared/components/css/YesNoChoice.module.css`.
 - `src/shared/components/ChoiceTiles.tsx` — answers one under the other, each a tile with icon, name, a line of what it means and an
   amount at its end: `onOpen` goes to the next question at once, `value` + `onPick` marks one, `values` + `onPick` any number.
+  `compact`: small tiles side by side, for answers that are only a name (`DeleteAccountModal`); `required` for the group's `aria-required`.
   Styles: `src/shared/components/css/ChoiceTiles.module.css`. Reference: `GoalEndModal`.
 - `src/features/debts/MoneyMovedPicker.tsx` — "did money change hands, through which card?" — `YesNoChoice` +
   card pick (`value: null` unanswered, `""` yes-without-card). Any record that may or may not move cash.
@@ -392,7 +393,8 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   clickable items check. `useSavedFlash` already adds `.row-pending`, so a list that lights its saves needs
   nothing more; goal cards/rows add it themselves (`useGoalFlash` is the flash alone).
 - `src/shared/components/DeleteButton.tsx` — every delete: asks first (`what` names it in the question);
-  `opensConfirm` when the page opens its own fuller confirm (cascades); `iconOnly`, `wordFromSm`. Far left.
+  `opensConfirm` when the page opens its own fuller confirm (cascades); `row` (+ `line`) = the last row of an `ActionList`;
+  `iconOnly` only in a row of a dense list. In the window that shows the record, not in its form (rule 15b).
   **Runs once**: return `answerOrLetGo(() => remove.mutateAsync(id), {…})` from `onClick` and the question stays
   up, «Διαγραφή…», every button and its close/Esc locked, until the answer — 7 s at most; `busy` draws it
   working when the delete runs elsewhere. Never `mutate(…, { onSuccess })` for a delete.
@@ -661,7 +663,7 @@ Places that do not use the shared piece today. Do not copy them; fix one when yo
    Still outside it on purpose: `LegalPage` (a public document, its own reading layout) and the sign-in /
    sign-up pages, which sit outside the app shell.
 3. **Hand-rolled confirm dialogs** (no shared confirm; `ConfirmSheet` is the one to reuse/extract):
-   `src/features/bills/BillsPage.tsx:1762`, `src/features/accounts/AccountsPage.tsx:495`,
+   `src/features/bills/BillsPage.tsx:1762`, `src/features/accounts/DeleteAccountModal.tsx`,
    `src/features/budget/components/InvestmentsShared.tsx:665` (`DeleteConfirmModal`),
    `src/features/transactions/pages/TransactionPage.tsx:208` (another `DeleteConfirmModal`).
 4. **Local currency formatting** — fixed 2026-11-16 (the transaction wizards, `ArrivedSheet`,
@@ -696,15 +698,11 @@ Places that do not use the shared piece today. Do not copy them; fix one when yo
 13. **Dead / damaged** — `src/features/overview/components/MetricCard.tsx` is imported nowhere (and formats
     with `toLocaleString`, `:13`); `src/features/overview/pages/css/OverviewPage.module.css:1` and other
     comment rules in it are mojibake.
-14. **Footers still laid out by hand** (rule 15b is `DialogFooter`'s now) — the dialogs with nothing to
-    delete that a page owns or that are two-row by design: `src/features/accounts/CheckInModal.tsx:179`
-    (`ModalFooter className="d-block"`, the answer line over two half-width buttons — nothing to keep apart),
-    and the hand-rolled confirms of #3 above (`BillsPage`, `AccountsPage`, `InvestmentsShared`
-    `DeleteConfirmModal`, `TransactionPage`), `ConfirmSheet`, `GoalDeleteModal`, `EditReadingModal`,
-    `MonthBreakdownModal`, `CustomRangeModal`, `HorizonPicker`, `LineSpendSheet`, `PlanRowSheet`,
-    `CategoryMergeModal`, `BusinessesTab`, `CategoryManager`, `PayeesTab`, `WelcomeTour`, the Settings
-    sheets. None holds a `DeleteButton` beside another button, so none breaks the rule; move them to
-    `DialogFooter` when you touch them.
+14. **Footers still laid out by hand** (`ModalFooter` instead of `DialogFooter`) — the questions («Ακύρωση» + the red one:
+    `BillsPage`, `InvestmentsShared` `DeleteConfirmModal`, `TransactionPage`, `ConfirmSheet`, `GoalDeleteModal`,
+    `CategoryMergeModal`, `BusinessesTab`, `CategoryManager`, `PayeesTab`, the Settings sheets), and `CheckInModal`,
+    `EditReadingModal` (two-row by design), `CustomRangeModal`, `HorizonPicker`, `PlanRowSheet`, `WelcomeTour`. None breaks
+    rule 15b; move them to `DialogFooter` when you touch them.
 15. **An underline strip as a filter** — `src/features/budget/components/InvestmentsShared.tsx:745`
     (`HistoryTabBar`, «Όλες · Καταθέσεις · Αναλήψεις» in a goal's history dialog): inline-styled underline
     buttons, no tab roles. A one-of-many filter, so `Segmented.module.css` (or `ViewSwitch`), not `PageTabs`.

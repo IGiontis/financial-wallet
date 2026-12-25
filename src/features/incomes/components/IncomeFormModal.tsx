@@ -19,7 +19,6 @@ import { WizardSteps } from "../../transactions/components/WizardSteps";
 import { FORM_MODAL, moneyToneHead } from "../../../shared/components/formModal";
 import { DialogFooter } from "../../../shared/components/DialogFooter";
 import { YesNoChoice } from "../../../shared/components/YesNoChoice";
-import { DeleteButton } from "../../../shared/components/DeleteButton";
 import { EveryPicker } from "../../../shared/components/EveryPicker";
 import { DayPicker } from "../../../shared/components/DayPicker";
 import wiz from "../../../shared/css/Wizard.module.css";
@@ -62,10 +61,6 @@ export interface IncomeFormModalProps {
   now: Date;
   onSave: (income: Income) => void;
   onClose: () => void;
-  /** On an edit: delete, far left in the footer (opens the page's own confirm). */
-  onDelete?: () => void;
-  deleteLocked?: boolean;
-  deleteReason?: string;
 }
 
 /** Four steps that ask, then the check. */
@@ -92,7 +87,7 @@ function stepErrors(draft: IncomeDraft, view: View): DraftErrors {
   return {};
 }
 
-export default function IncomeFormModal({ draft: initial, isEdit, startStep, categories, accounts, frequentCategories, salaryName, f, now, onSave, onClose, onDelete, deleteLocked, deleteReason }: IncomeFormModalProps) {
+export default function IncomeFormModal({ draft: initial, isEdit, startStep, categories, accounts, frequentCategories, salaryName, f, now, onSave, onClose }: IncomeFormModalProps) {
   const { t } = useTranslation();
   const { convertToBase, baseCurrency, displayCurrency, format } = useCurrencyConverter();
   // An old income saved before it had a category is shown under the one its kind suggested;
@@ -506,9 +501,7 @@ export default function IncomeFormModal({ draft: initial, isEdit, startStep, cat
           )}
         </ModalBody>
 
-        {/* Delete far left, a rule, then Back / Cancel; Next / Save on the right (rule 15b, `DialogFooter`). */}
         <DialogFooter
-          remove={isEdit && onDelete ? <DeleteButton opensConfirm iconOnly onClick={onDelete} disabled={deleteLocked} title={deleteReason} /> : undefined}
           back={
             view === "what" ? (
               <ActionButton intent="cancel" type="button" onClick={onClose}>
@@ -522,12 +515,12 @@ export default function IncomeFormModal({ draft: initial, isEdit, startStep, cat
           }
         >
           {view === "review" ? (
-            <div className="d-flex align-items-center gap-2">
+            <>
               <UnchangedHint show={unchanged} />
               <ActionButton intent="save" type="submit" disabled={unchanged}>
                 {t("common.save")}
               </ActionButton>
-            </div>
+            </>
           ) : (
             <ActionButton intent="next" type="submit">
               {t("common.next")} ›

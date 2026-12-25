@@ -10,7 +10,6 @@ import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { useCreateDebt, useEditDebt } from "./useDebts";
 import { monthlyInstalment } from "./debtsUtils";
 import { DateField } from "../../shared/components/DateField";
-import { DeleteButton } from "../../shared/components/DeleteButton";
 import { YesNoChoice } from "../../shared/components/YesNoChoice";
 import { RateHelpButton } from "./RateExplainer";
 import styles from "./css/DebtsPage.module.css";
@@ -83,9 +82,6 @@ export default function AddDebtModal({
   onClose,
   debt,
   defaultPerson,
-  onDelete,
-  deleteLocked,
-  deleteReason,
   embedded = false,
   onSaved,
 }: {
@@ -98,10 +94,6 @@ export default function AddDebtModal({
   debt?: Debt;
   /** Who a new loan is with, when it is added from their own sheet. */
   defaultPerson?: string;
-  /** Editing only: hands over to the sheet's own delete question. */
-  onDelete?: () => void;
-  deleteLocked?: boolean;
-  deleteReason?: string;
 }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
@@ -771,9 +763,7 @@ export default function AddDebtModal({
           )}
         </ModalBody>
 
-        {/* Delete far left, a rule, then Back / Cancel; Next / Save on the right (rule 15b, `DialogFooter`). */}
         <DialogFooter
-          remove={debt && onDelete ? <DeleteButton opensConfirm iconOnly label={t("debts.deleteLoan")} onClick={onDelete} disabled={deleteLocked || saving} title={deleteReason} /> : undefined}
           back={
             step === "who" ? (
               <ActionButton intent="cancel" type="button" onClick={onClose} disabled={saving}>

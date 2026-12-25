@@ -305,7 +305,7 @@ export default function GoalsPage() {
       {shownHistory && <HistoryModal goal={shownHistory} onClose={() => { setHistoryGoal(null); arrivedDone(); }} formatCurrency={formatCurrency} />}
       {depositGoal && <ContributionWizard goal={depositGoal} kind="deposit" isGoal={true} onClose={() => setDepositGoal(null)} onSubmit={handleDeposit} />}
       {withdrawGoal && <ContributionWizard goal={withdrawGoal} kind="withdrawal" isGoal={true} onClose={() => setWithdrawGoal(null)} onSubmit={handleWithdraw} />}
-      {editGoal && <EditGoalModal goal={editGoal} isOpen onClose={() => setEditGoal(null)} onSubmit={handleEditGoal} onDelete={() => { setDeleteGoal(editGoal); setEditGoal(null); }} />}
+      {editGoal && <EditGoalModal goal={editGoal} isOpen onClose={() => setEditGoal(null)} onSubmit={handleEditGoal} />}
       {whyGoal && <GoalWhyModal goal={whyGoal} onClose={() => setWhyGoal(null)} onSubmit={handleEditGoal} />}
       {expenseGoal && <GoalExpenseModal goal={expenseGoal} onClose={() => setExpenseGoal(null)} />}
       {endGoal && <GoalEndModal goal={endGoal} onClose={() => setEndGoal(null)} />}

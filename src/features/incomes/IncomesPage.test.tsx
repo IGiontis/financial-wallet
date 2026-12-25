@@ -365,7 +365,7 @@ describe("what cannot be taken back asks first", () => {
 });
 
 describe("an income's card", () => {
-  it("is for reading — how often, how much, where — with delete on its own and edit beside «Ήρθε»", async () => {
+  it("is for reading — how often, how much, where — then edit and delete as rows, and «Ήρθε» alone in the foot", async () => {
     renderPage();
     await userEvent.click(await screen.findByRole("button", { name: "Ιδιαίτερα μαθήματα: λεπτομέρειες" }));
     const card = screen.getByRole("dialog");
@@ -375,11 +375,11 @@ describe("an income's card", () => {
     expect(within(card).getByText("Πόσο").nextElementSibling).toHaveTextContent(/≈ 320,00\s?€/);
     expect(within(card).getByText("Πού μπαίνουν").nextElementSibling).toHaveTextContent("Μετρητά");
 
-    // In the body only each «Ήρθε»'s undo, one per record; the footer has the three.
+    // The rest of the body's buttons are each «Ήρθε»'s undo, one per record.
     const buttons = within(card)
       .getAllByRole("button")
       .map((b) => b.textContent?.trim() || b.getAttribute("aria-label"));
-    expect(buttons.filter((b) => !b?.startsWith("Αναίρεση"))).toEqual(["Close", "Διαγραφή", "Επεξεργασία", "Ήρθε"]);
+    expect(buttons.filter((b) => !b?.startsWith("Αναίρεση"))).toEqual(["Close", "ΕπεξεργασίαΠοσό, μέρα, κάρτα", "Διαγραφή", "Ήρθε"]);
     expect(buttons.filter((b) => b?.startsWith("Αναίρεση"))).toHaveLength(3);
   });
 });
@@ -498,13 +498,12 @@ describe("the form", () => {
     expect(before).toMatchObject({ id: "allow", name: "Επίδομα", kind: "allowance", amount: 70, frequency: "monthly", day: 20, start: "2025-09" });
   });
 
-  it("asks «how often» as a number and a unit from lists on one row, the day from 1–31, and has delete far left on an edit", async () => {
+  it("asks «how often» as a number and a unit from lists on one row, the day from 1–31, with no delete in the form", async () => {
     renderPage();
     await userEvent.click(await screen.findByRole("button", { name: "Επίδομα: ενέργειες" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Επεξεργασία" }));
     const form = screen.getByRole("dialog");
-    const footer = form.querySelector(".modal-footer")!;
-    expect(footer.firstElementChild!.firstElementChild).toHaveAccessibleName(/Διαγραφή/);
+    expect(within(form).queryByRole("button", { name: /Διαγραφή/ })).toBeNull();
     await userEvent.click(within(form).getByRole("button", { name: /^3/ }));
     const count = within(form).getByRole("combobox", { name: /^Κάθε/ });
     const unit = within(form).getByRole("combobox", { name: "Μονάδα" });

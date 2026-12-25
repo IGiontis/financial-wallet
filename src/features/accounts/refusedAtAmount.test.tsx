@@ -202,7 +202,8 @@ describe("correcting money that already left", () => {
       <BillDetailModal bill={computeBillStatus(bill, [payment], new Date(2026, 9, 14))} categoryLabel="Power" formatCurrency={(n) => `€${n.toFixed(2)}`} isBusy={false}
         onClose={none} onMarkPaid={none} onUndoPayment={none} onEditPayment={onEditPayment} onDeletePayment={none} onPayPeriod={none} onSettleOverdue={none} onEdit={none} onDelete={none} onToggle={none} />,
     );
-    await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+    // The payment's own pencil, in the history under the bill's rows.
+    await userEvent.click(screen.getAllByRole("button", { name: "Edit" }).at(-1)!);
     await typeAmount("301");
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     await typeAmount("300");
@@ -221,7 +222,8 @@ describe("correcting money that already left", () => {
       <BillDetailModal bill={computeBillStatus(bill, [payment], new Date(2026, 9, 14))} categoryLabel="Power" formatCurrency={(n) => `€${n.toFixed(2)}`} isBusy={false}
         onClose={none} onMarkPaid={none} onUndoPayment={none} onEditPayment={onEditPayment} onDeletePayment={none} onPayPeriod={none} onSettleOverdue={none} onEdit={none} onDelete={none} onToggle={none} />,
     );
-    await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+    // The payment's own pencil, in the history under the bill's rows.
+    await userEvent.click(screen.getAllByRole("button", { name: "Edit" }).at(-1)!);
     await typeAmount("85");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(onEditPayment).toHaveBeenCalledWith(payment, expect.objectContaining({ amount: 85 }));

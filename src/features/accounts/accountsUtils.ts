@@ -350,18 +350,20 @@ export function expectedByAccount(accounts: MoneyAccount[], latest: CheckInReadi
 }
 
 /**
- * Goal money set aside in each account now — the per-account form of
- * `goalHeldTotal`: each goal record on the account it names, one that names
- * none on the main account. So is one of a deleted account: the goal still has
+ * The account a goal's record keeps its money in: the one it names, or the main
+ * one when it names none. So is one of a deleted account: the goal still has
  * that money, and it has to be somewhere for `freeByAccount` to set it aside.
  */
+export const goalCardOf = (record: Pick<Transaction, "accountId">, accounts: MoneyAccount[], main: MoneyAccount | undefined): string | undefined => accountOf(record, accounts, main) ?? main?.id;
+
+/** Goal money set aside in each account now — the per-account form of `goalHeldTotal`. */
 export function goalHeldByAccount(accounts: MoneyAccount[], transactions: Transaction[]): Record<string, number> {
   const main = mainAccount(accounts);
   const result: Record<string, number> = {};
   for (const tx of transactions) {
     const delta = goalHeldDelta(tx);
     if (delta === 0) continue;
-    const id = accountOf(tx, accounts, main) ?? main?.id;
+    const id = goalCardOf(tx, accounts, main);
     if (id) result[id] = (result[id] ?? 0) + delta;
   }
   for (const id of Object.keys(result)) result[id] = round2(result[id]);
@@ -578,6 +580,12 @@ export function unloggedBetween(readings: CheckInReading[], from: Date, to: Date
 export function daysSince(latest: CheckInReading | undefined, now: Date = new Date()): number | undefined {
   if (!latest) return undefined;
   return Math.max(0, Math.floor((now.getTime() - latest.at.getTime()) / DAY));
+}
+
+/** The accounts left when one is deleted. The main one deleted, the next in line takes the records that name none. */
+export function accountsWithout(accounts: MoneyAccount[], accountId: string): MoneyAccount[] {
+  const next = accounts.filter((a) => a.id !== accountId);
+  return next.some((a) => a.main) ? next : next.map((a) => (a.id === mainAccount(next)?.id ? { ...a, main: true } : a));
 }
 
 /** Removing an account removes it from every reading, and readings left empty go with it. */

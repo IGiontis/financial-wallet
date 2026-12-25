@@ -285,9 +285,12 @@ describe("an expense line", () => {
     expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
   });
 
-  it("keeps the bin to the left, and only for a figure that exists", () => {
+  it("offers delete as a row of the step it opens on, never in the footer", async () => {
     setup("line", { id: "a", label: "Food", amount: "300" }, true);
-    expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
+    expect(within(screen.getByRole("group", { name: "Actions" })).getByRole("button", { name: "Delete" })).toBeInTheDocument();
+    expect(document.querySelector(".modal-footer")).not.toHaveTextContent("Delete");
+    await next();
+    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
   });
 
   it("offers no «every few months» for a cost — that is a bill", () => {

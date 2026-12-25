@@ -3,13 +3,11 @@ import { FormFeedback, FormGroup, Input, Label, Modal, ModalBody, ModalHeader } 
 import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import segmented from "../../shared/css/Segmented.module.css";
-import { useOfflineGuard } from "../../shared/hooks/useOfflineGuard";
 import { parseAmount, type MoneyAccount, type MoneyAccountKind } from "./accountsUtils";
 import { BankCard } from "./BankCard";
 import { CARD_COLORS, CARD_FINISH, type CardColor } from "./accountTones";
 import styles from "./css/AccountsPage.module.css";
 import wiz from "../../shared/css/Wizard.module.css";
-import { DeleteButton } from "../../shared/components/DeleteButton";
 import { FORM_MODAL } from "../../shared/components/formModal";
 import { DialogFooter } from "../../shared/components/DialogFooter";
 import { YesNoChoice } from "../../shared/components/YesNoChoice";
@@ -59,7 +57,6 @@ export default function AccountModal({
   defaultColor,
   baseCurrency,
   onSave,
-  onDelete,
   onClose,
 }: {
   account?: MoneyAccount;
@@ -67,11 +64,9 @@ export default function AccountModal({
   defaultColor?: CardColor | "cash";
   baseCurrency: string;
   onSave: (draft: AccountDraft) => void;
-  onDelete?: () => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const deleteGuard = useOfflineGuard("delete");
   const [step, setStep] = useState<Step>("what");
   const [name, setName] = useState(account?.name ?? "");
   const [kind, setKind] = useState<MoneyAccountKind>(account?.kind ?? "bank");
@@ -82,7 +77,6 @@ export default function AccountModal({
   const [limitText, setLimitText] = useState(account?.belowZeroLimit !== undefined ? String(account.belowZeroLimit) : "");
   const [color, setColor] = useState<CardColor>(defaultColor && defaultColor !== "cash" ? defaultColor : "blue");
   const [amount, setAmount] = useState("");
-  const [confirming, setConfirming] = useState(false);
   const { tried: triedOn, mark: markTried } = useStepTried<Step>();
   const touched = triedOn(step);
   const { format: formatCurrency } = useCurrencyConverter();
@@ -276,28 +270,9 @@ export default function AccountModal({
             </>
           )}
 
-          {/* Asked only once the bin in the footer is pressed. */}
-          {account && onDelete && confirming && (
-            <div className="border-top mt-3 pt-3">
-              <p className="small mb-2">{t("accounts.deleteConfirm", { name: account.name })}</p>
-              {deleteGuard.locked && <p className="small text-body-secondary mb-2">{deleteGuard.reason}</p>}
-              <div className="d-flex gap-2">
-                <ActionButton intent="cancel" size="sm" onClick={() => setConfirming(false)}>
-                  {t("common.cancel")}
-                </ActionButton>
-                <ActionButton intent="destroy" size="sm" onClick={onDelete} disabled={deleteGuard.locked}>
-                  {t("common.delete")}
-                </ActionButton>
-              </div>
-            </div>
-          )}
         </ModalBody>
 
-        {/* The bin far left, then Back / Cancel; Next or Save on the right, away
-            from the bin: a slip of the thumb beside Save started the wrong thing. */}
-        {/* Delete far left, a rule, then the way out (rule 15b, `DialogFooter`). */}
         <DialogFooter
-          remove={account && onDelete && !confirming ? <DeleteButton opensConfirm iconOnly label={t("accounts.delete")} onClick={() => setConfirming(true)} /> : undefined}
           back={
             step === "what" ? (
               <ActionButton intent="cancel" type="button" onClick={onClose}>
@@ -311,12 +286,12 @@ export default function AccountModal({
           }
         >
           {step === "review" ? (
-            <div className="d-flex align-items-center gap-2">
+            <>
               <UnchangedHint show={unchanged} />
               <ActionButton intent="save" type="submit" disabled={unchanged}>
                 {t("common.save")}
               </ActionButton>
-            </div>
+            </>
           ) : (
             <ActionButton intent="next" type="submit">
               {t("common.next")} ›

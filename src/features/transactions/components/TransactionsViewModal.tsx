@@ -192,7 +192,6 @@ export default function TransactionViewModal({ transaction: tx, records = NO_REC
         />
         {lockState.pending && <LockNote state={lockState} />}
       </ModalBody>
-      {/* No "Close": the ✕ above closes it. Delete far left, away from Edit (rule 15b, `DialogFooter`). */}
       {(onEdit || onDelete) && (
         <DialogFooter remove={onDelete ? <DeleteButton opensConfirm onClick={onDelete} disabled={noDelete} /> : undefined}>
           {onEdit && (

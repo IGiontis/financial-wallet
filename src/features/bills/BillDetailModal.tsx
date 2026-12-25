@@ -1,16 +1,18 @@
 import { useState } from "react";
 import { MoneyInput } from "../../shared/components/MoneyInput";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
-import { Modal, ModalHeader, ModalBody, ModalFooter, Badge, Row, Col } from "reactstrap";
+import { Modal, ModalHeader, ModalBody, Badge, Row, Col } from "reactstrap";
 import { ActionButton } from "../../shared/buttons";
+import { ActionList, ActionRow } from "../../shared/components/ActionList";
 import { DialogFooter } from "../../shared/components/DialogFooter";
+import { useOfflineGuard } from "../../shared/hooks/useOfflineGuard";
 import { useTranslation } from "react-i18next";
 import { toneChip } from "../../shared/utils/tone";
-import { FiCheck, FiChevronLeft, FiEdit2, FiFastForward, FiFileText, FiMoreHorizontal, FiPause, FiPlay, FiRotateCcw, FiX } from "react-icons/fi";
+import { FiCheck, FiEdit2, FiFastForward, FiFileText, FiPause, FiPlay, FiRotateCcw, FiX } from "react-icons/fi";
 import type { BillPayment, BillWithStatus } from "../../shared/types/IndexTypes";
 import { firestoreToDate, parseISODay, toISODay, happenedDayError, dateFormat, formatDay } from "../../shared/utils/dates";
 import { DateField } from "../../shared/components/DateField";
-import { billOverdue, clearablePeriods, daysUntilDeadline, expectedAmount, getFrequencyLabel, getFrequencyToken, getIntervalCount, mainPayment, monthlyEquivalent, paidThisPeriod, sinkingFund, type MonthCell } from "./billsUtils";
+import { billOverdue, clearablePeriods, daysUntilDeadline, expectedAmount, getFrequencyLabel, getFrequencyToken, getIntervalCount, mainPayment, monthlyEquivalent, paidThisPeriod, paymentToUndo, sinkingFund, type MonthCell } from "./billsUtils";
 import { billStartText } from "./billStartText";
 import { forPeriods, paidThroughLabel, periodsLabel, settledSpans } from "./billPeriodText";
 import { BillYearGrid } from "./BillYearGrid";
@@ -44,7 +46,7 @@ interface BillDetailModalProps {
   onClear?: (bill: BillWithStatus) => void;
   onEdit: (bill: BillWithStatus) => void;
   onDelete: (bill: BillWithStatus) => void;
-  /** Off for now, or back on (the page's toggle, with its toast) — under «Ενέργειες». */
+  /** Off for now, or back on (the page's toggle, with its toast). */
   onToggle: (bill: BillWithStatus, active: boolean) => void;
 }
 
@@ -71,9 +73,8 @@ function Fact({ label, value, accent, sub }: { label: string; value: string; acc
 export default function BillDetailModal({ bill, categoryLabel, formatCurrency, isBusy, onClose, onMarkPaid, onUndoPayment, onEditPayment, onDeletePayment, onPayPeriod, onSettleOverdue, onClear, onEdit, onDelete, onToggle }: BillDetailModalProps) {
   const { t, i18n } = useTranslation();
   const { baseCurrency } = useCurrencyConverter();
-  // «Προβολή» first; «Ενέργειες» is a step inside the same dialog — never a dialog over it (owner, 2026-11-16).
-  const [step, setStep] = useState<"view" | "actions">("view");
   const freq = getFrequencyLabel(bill);
+  const deleteGuard = useOfflineGuard("delete");
   const paid = bill.isPaidThisPeriod;
   const paidDate = bill.payment ? firestoreToDate(bill.payment.paidDate) : undefined;
   // Behind on anything, this period's or an earlier one's, the dialog says so
@@ -180,45 +181,6 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
       </ModalHeader>
 
       <ModalBody>
-        {step === "actions" ? (
-          // What can be done to the bill, each one tap; the money ones open their own form, as before.
-          <div className="d-grid gap-2">
-            <div className="stat-head">{t("common.actions")}</div>
-            <ActionButton intent="edit" onClick={() => onEdit(bill)} disabled={isBusy} className="text-start">
-              <FiEdit2 size={15} className="me-2" aria-hidden />
-              {t("common.edit")}
-            </ActionButton>
-            <ActionButton intent="secondary" onClick={() => onToggle(bill, !bill.isActive)} disabled={isBusy} className="text-start">
-              {bill.isActive ? <FiPause size={15} className="me-2" aria-hidden /> : <FiPlay size={15} className="me-2" aria-hidden />}
-              {t(bill.isActive ? "bills.actionPause" : "bills.actionResume")}
-            </ActionButton>
-            {/* For months the bank paid and the app was never told: marks them
-                paid without writing a transaction, so the balance does not lose
-                the money a second time. */}
-            {behind && (
-              <ActionButton intent="secondary" onClick={() => onSettleOverdue(bill)} disabled={isBusy} className="text-start">
-                <FiCheck size={15} className="me-2" aria-hidden />
-                {t("bills.settleOverdue")}
-              </ActionButton>
-            )}
-            {/* One final figure for every unpaid month — water left to pile up,
-                then a single bill (owner, 2026-11-26). Only with months owed and
-                a bill paid in one go per period (`clearablePeriods`). */}
-            {onClear && clearablePeriods(bill).length > 0 && (
-              <ActionButton intent="secondary" onClick={() => onClear(bill)} disabled={isBusy} className="text-start">
-                <FiFileText size={15} className="me-2" aria-hidden />
-                {t("bills.clear.action")}
-              </ActionButton>
-            )}
-            {paid && (
-              <ActionButton intent="secondary" onClick={() => onUndoPayment(bill)} disabled={isBusy} className="text-start">
-                <FiRotateCcw size={15} className="me-2" aria-hidden />
-                {t("bills.undoPayment")}
-              </ActionButton>
-            )}
-          </div>
-        ) : (
-        <>
         <Row className="g-2 mb-3">
           <Col xs={6}>
             {/* Same figure as the list row — the recent average once a variable
@@ -332,6 +294,28 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
             {bill.notes}
           </p>
         )}
+
+        {/* What can be done to it, before its year and its history: the money ones open their own form. */}
+        <ActionList className="mb-3">
+          {paid && (
+            <ActionRow icon={<FiRotateCcw />} label={t("bills.undoPayment")} line={t(paymentToUndo(bill)?.transactionId ? "bills.undoLine" : "bills.undoLineNoExpense")} onClick={() => onUndoPayment(bill)} disabled={isBusy} />
+          )}
+          {/* Months the bank paid and the app was never told of: marked paid with no transaction, so the balance does not lose the money twice. */}
+          {behind && <ActionRow icon={<FiCheck />} label={t("bills.settleOverdue")} line={t("bills.settleOverdueLine")} onClick={() => onSettleOverdue(bill)} disabled={isBusy} />}
+          {/* Only with months owed and a bill paid in one go per period (`clearablePeriods`). */}
+          {onClear && clearablePeriods(bill).length > 0 && (
+            <ActionRow icon={<FiFileText />} label={t("bills.clear.action")} line={t("bills.clear.actionHint")} onClick={() => onClear(bill)} disabled={isBusy} />
+          )}
+          <ActionRow icon={<FiEdit2 />} label={t("common.edit")} line={t("bills.editLine")} onClick={() => onEdit(bill)} disabled={isBusy} />
+          <ActionRow
+            icon={bill.isActive ? <FiPause /> : <FiPlay />}
+            label={t(bill.isActive ? "bills.actionPause" : "bills.actionResume")}
+            line={t(bill.isActive ? "bills.pauseLine" : "bills.resumeLine")}
+            onClick={() => onToggle(bill, !bill.isActive)}
+            disabled={isBusy}
+          />
+          <DeleteButton row opensConfirm onClick={() => onDelete(bill)} disabled={isBusy || deleteGuard.locked} title={deleteGuard.reason} />
+        </ActionList>
 
         <BillYearGrid bill={bill} now={new Date()} formatCurrency={formatCurrency} onPay={(cell) => onPayPeriod(bill, cell)} onOpenPayment={openPaymentFor} />
 
@@ -450,50 +434,15 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
             })}
           </div>
         )}
-        </>
-        )}
       </ModalBody>
 
-      {/* Four actions do not fit one line on a phone. Rather than letting them
-          wrap into a ragged second row, the footer becomes two full-width rows
-          below `sm` — payment nearest the thumb, edit and delete above it — and
-          collapses back to a single row on wider screens. */}
-      {/* «Προβολή»: «Ενέργειες» on the left, the payment on the right, nearest the thumb.
-          «Ενέργειες»: delete far left, the way back on the right. */}
-      {step === "actions" ? (
-        // Delete far left, a rule, then the way back (rule 15b).
-        <DialogFooter
-          remove={<DeleteButton opensConfirm wordFromSm onClick={() => onDelete(bill)} disabled={isBusy} />}
-          back={
-            <ActionButton intent="back" onClick={() => setStep("view")} className="text-nowrap">
-              <FiChevronLeft size={15} className="me-1" aria-hidden />
-              {t("common.back")}
-            </ActionButton>
-          }
-        />
-      ) : (
-        <ModalFooter className="justify-content-between gap-2">
-          <ActionButton intent="secondary" onClick={() => setStep("actions")} disabled={isBusy} className="text-nowrap">
-            <FiMoreHorizontal size={15} className="me-1" aria-hidden />
-            {t("common.actions")}
-          </ActionButton>
-          {paid ? (
-            // Settled for now, but the next one can still be cleared early.
-            <ActionButton intent="accent" onClick={() => onMarkPaid(bill)} disabled={isBusy} className="text-nowrap">
-              <FiFastForward size={15} className="me-1" />
-              {t("bills.payAhead")}
-            </ActionButton>
-          ) : (
-            // Naming a figure here would be a promise the next screen breaks: the
-            // form lets you change it, a variable bill only has an estimate, and
-            // an instalment plan owes a fraction of it.
-            <ActionButton intent="confirm" onClick={() => onMarkPaid(bill)} disabled={isBusy} className="text-nowrap">
-              <FiCheck size={16} className="me-1" />
-              {t("bills.payNow")}
-            </ActionButton>
-          )}
-        </ModalFooter>
-      )}
+      <DialogFooter main>
+        {/* Settled for now, the next one can still be paid early. No figure on the button: the form lets you change it. */}
+        <ActionButton intent="confirm" onClick={() => onMarkPaid(bill)} disabled={isBusy}>
+          {paid ? <FiFastForward size={15} className="me-1" aria-hidden /> : <FiCheck size={16} className="me-1" aria-hidden />}
+          {t(paid ? "bills.payAhead" : "bills.payNow")}
+        </ActionButton>
+      </DialogFooter>
     </Modal>
   );
 }

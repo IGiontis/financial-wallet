@@ -2,50 +2,37 @@ import type { ReactNode } from "react";
 import { ModalFooter } from "reactstrap";
 import styles from "../css/DialogFooter.module.css";
 
+interface FooterProps {
+  children?: ReactNode;
+  className?: string;
+  /** The same footer as a plain `<div>`, for a wizard laid out across a PAGE (reference: `ClosingWizard`). */
+  bare?: boolean;
+}
+
+/** Delete stands in the footer of a window that SHOWS a record; the way back, in a form's or a wizard's. Never both. */
+type FooterSlots = { remove?: ReactNode; back?: undefined; main?: false } | { remove?: undefined; back?: ReactNode; main?: false } | { remove?: undefined; back?: undefined; main: true };
+
 /**
- * Every dialog's and wizard's footer, in three slots:
+ * Every dialog's and wizard's footer (rule 15b):
  *
- *   [🗑 Διαγραφή] │ [‹ Πίσω / Ακύρωση] ……… [Επόμενο › / Αποθήκευση]
+ *   a form or a wizard        [‹ Πίσω / Ακύρωση] ……… [Επόμενο › / Αποθήκευση]
+ *   a record, few actions     [🗑 Διαγραφή] ……………… [Επεξεργασία]
+ *   a record, with a list     [Προσθήκη] [Ανάληψη]            — `main`: they share its width
  *
- * **Delete is kept apart** (rule 15b, owner 2026-11-19): `remove` goes first on
- * the far left, then a thin vertical rule with a clear gap on either side of
- * it, then `back` — the way out of this step. `children` are the forward
- * actions, and they alone sit on the right. The rule is what keeps a thumb
- * aiming for «Πίσω» off the bin; before it the two stood side by side in one
- * `d-flex gap-2`, half a centimetre apart.
+ * The buttons of one footer are equally tall; on a phone the way back stays on one line and the way forward takes the
+ * rest, so buttons and the `UnchangedHint` are its direct children (a fragment is fine), never in a `<div>`.
  *
- *   <DialogFooter
- *     remove={isEdit && <DeleteButton iconOnly … />}
- *     back={<ActionButton intent="back" onClick={back}>‹ Πίσω</ActionButton>}
- *   >
- *     <UnchangedHint show={unchanged} />
- *     <ActionButton type="submit" intent="next">Επόμενο ›</ActionButton>
- *   </DialogFooter>
- *
- * The rule is drawn only when the left slot really holds two buttons: a footer
- * with no delete, or with nothing but a delete, has nothing to keep apart and
- * gets no rule. `children` render in their order, so Save / Next comes last.
- *
- * `bare` + `className` draws the same three slots in a plain `<div>` — for a
- * wizard whose steps run across a PAGE rather than inside a dialog, where the
- * bar is sticky and the page's own (`TransactionWizard.module.css`
- * `.pageFooter`; reference: `ClosingWizard` on `/business/new`).
- *
- * The layout is this one piece's (`shared/css/DialogFooter.module.css`) —
- * never a `justify-content-between` and a `d-flex gap-2` of a dialog's own.
+ * With `main` the rest of the record's actions, delete last, are an `ActionList` in the body. Never a «Κλείσιμο»:
+ * the × in the header does that. One filled button at most (`windowButtons.test.ts`).
  */
-export function DialogFooter({ remove, back, children, className, bare = false }: { remove?: ReactNode; back?: ReactNode; children?: ReactNode; className?: string; bare?: boolean }) {
+export function DialogFooter({ remove, back, main = false, children, className, bare = false }: FooterProps & FooterSlots) {
   const parts = (
     <>
-      <div className={styles.left}>
-        {remove}
-        {remove && back ? <span className={styles.rule} aria-hidden /> : null}
-        {back}
-      </div>
+      {!main && <div className={styles.left}>{remove ?? back}</div>}
       <div className={styles.group}>{children}</div>
     </>
   );
-  const classes = `${styles.foot} ${className ?? ""}`;
+  const classes = [styles.foot, remove ? styles.record : "", main ? styles.main : "", className ?? ""].filter(Boolean).join(" ");
   return bare ? <div className={classes}>{parts}</div> : <ModalFooter className={classes}>{parts}</ModalFooter>;
 }
 

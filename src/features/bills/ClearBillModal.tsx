@@ -272,7 +272,6 @@ export default function ClearBillModal({ bill, onClose, onConfirm }: ClearBillMo
           )}
         </ModalBody>
 
-        {/* Ακύρωση / Πίσω on the left, the way forward on the right (rule 15b). */}
         <DialogFooter
           back={
             index === 0 ? (

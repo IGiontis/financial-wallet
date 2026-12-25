@@ -136,6 +136,15 @@ describe("limits not counted this month", () => {
     expect(screen.getByRole("list", { name: "Budgets" }).textContent).not.toMatch(/Presents|Move/);
   });
 
+  it("deletes one from its own window, once confirmed", async () => {
+    settings.set(PLANNER_KEYS.lines, [GROCERIES, MOVE]);
+    renderPage();
+    await userEvent.click(within(screen.getByRole("list", { name: "Budgets" })).getAllByRole("button")[0]);
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
+    await userEvent.click(within(screen.getByText("Delete?").closest(".modal-content") as HTMLElement).getByRole("button", { name: "Delete" }));
+    expect((settings.get(PLANNER_KEYS.lines) as BudgetLine[]).map((l) => l.id)).toEqual(["mv"]);
+  });
+
   it("deletes one only after asking, from the Planner's list too", async () => {
     settings.set(PLANNER_KEYS.lines, [GROCERIES, MOVE]);
     renderPage();

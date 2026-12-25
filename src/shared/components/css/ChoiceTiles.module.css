@@ -17,6 +17,20 @@
   text-align: start;
 }
 
+.compact {
+  grid-template-columns: repeat(auto-fit, minmax(6.25rem, 1fr));
+}
+
+.compact .tile {
+  min-height: 3.25rem;
+  padding: var(--space-2);
+  text-align: center;
+}
+
+.compact .title {
+  font-size: var(--fs-text);
+}
+
 .on {
   border-color: var(--bs-primary);
   background: color-mix(in srgb, var(--bs-primary) var(--tone-wash-strong), var(--surface));

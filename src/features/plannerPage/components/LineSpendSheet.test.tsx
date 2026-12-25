@@ -24,7 +24,7 @@ const spent = (categoryId: string, amount: number, date: Date, over: Partial<Tra
 const sep = (day: number) => new Date(2026, 8, day, 9);
 
 function open(transactions: Transaction[], over: Partial<Parameters<typeof LineSpendSheet>[0]> = {}) {
-  const said = { onEdit: vi.fn(), onClose: vi.fn() };
+  const said = { onEdit: vi.fn(), onDelete: vi.fn(), onClose: vi.fn() };
   render(<LineSpendSheet line={FOOD} categories={CATEGORIES} transactions={transactions} now={NOW} formatCurrency={euro} locale="en" {...said} {...over} />);
   return said;
 }
@@ -167,4 +167,14 @@ it("goes on to change the limit", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Edit" }));
   expect(onEdit).toHaveBeenCalledTimes(1);
   expect(onClose).not.toHaveBeenCalled();
+});
+
+it("deletes the limit once confirmed, naming it", async () => {
+  const { onDelete } = open([]);
+  await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+  expect(onDelete).not.toHaveBeenCalled();
+  const question = screen.getByText("Delete?").closest(".modal-content") as HTMLElement;
+  expect(question).toHaveTextContent("“Food” will be deleted for good.");
+  await userEvent.click(within(question).getByRole("button", { name: "Delete" }));
+  expect(onDelete).toHaveBeenCalledOnce();
 });

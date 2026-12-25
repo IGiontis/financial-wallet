@@ -5,14 +5,12 @@ import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import { FiPlus, FiX } from "react-icons/fi";
 import { DateField } from "../../shared/components/DateField";
-import { DeleteButton } from "../../shared/components/DeleteButton";
 import { FORM_MODAL } from "../../shared/components/formModal";
 import { DialogFooter } from "../../shared/components/DialogFooter";
 import { RequiredMark } from "../../shared/components/RequiredMark";
 import { MoneyInput } from "../../shared/components/MoneyInput";
 import { celebrateSave } from "../../shared/feedback/saveFeedback";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
-import { useOfflineGuard } from "../../shared/hooks/useOfflineGuard";
 import { useStepTried } from "../../shared/hooks/useStepTried";
 import { categoryLabel, VIRTUAL_CATEGORIES, BUSINESS_CATEGORY_ID } from "../../shared/utils/categories";
 import { cleanLine } from "../../shared/utils/cleanText";
@@ -90,7 +88,6 @@ export default function ClosingWizard({
   businesses,
   preset,
   onClose,
-  onDelete,
   asPage = false,
   onAgain,
 }: {
@@ -109,7 +106,6 @@ export default function ClosingWizard({
   // The personal record being corrected: the shared list, usually held already (delta-synced when not).
   const { data: transactions } = useTransactions();
   const save = useSaveClosing();
-  const deleteGuard = useOfflineGuard("delete");
   const { tried, mark } = useStepTried<Step>();
   const ids = { date: useId(), notes: useId(), field: useId() };
   // On the page, what was just saved — shown until «Νέο κλείσιμο» starts another.
@@ -536,9 +532,7 @@ export default function ClosingWizard({
     </>
   );
 
-  // Delete far left, a rule, then Back / Cancel; Next / Save on the right
-  // (rule 15b) — the same parts whether this is a dialog or the whole page.
-  const footerRemove = editing && onDelete ? <DeleteButton opensConfirm iconOnly onClick={onDelete} disabled={deleteGuard.locked} title={deleteGuard.reason} /> : undefined;
+  // The same parts whether this is a dialog or the whole page.
   const footerBack =
     index === 0 || (editing && step === "review") ? (
       <ActionButton intent="cancel" type="button" onClick={onClose}>
@@ -552,12 +546,12 @@ export default function ClosingWizard({
   const footerForward = (
     <>
       {step === "review" ? (
-        <div className="d-flex align-items-center gap-2">
+        <>
           <UnchangedHint show={nothingChanged} />
           <ActionButton intent="save" type="submit" disabled={nothingChanged || spend.blocked}>
             {t("common.save")}
           </ActionButton>
-        </div>
+        </>
       ) : (
         <ActionButton intent="next" type="submit">
           {t("common.next")} ›
@@ -572,7 +566,7 @@ export default function ClosingWizard({
     return (
       <form noValidate onSubmit={onSubmit} className={page.page}>
         <div className={page.pageBody}>{content}</div>
-        <DialogFooter bare className={page.pageFooter} remove={footerRemove} back={footerBack}>
+        <DialogFooter bare className={page.pageFooter} back={footerBack}>
           {footerForward}
         </DialogFooter>
       </form>
@@ -583,7 +577,7 @@ export default function ClosingWizard({
       <ModalHeader toggle={onClose}>{header}</ModalHeader>
       <form noValidate onSubmit={onSubmit}>
         <ModalBody>{content}</ModalBody>
-        <DialogFooter remove={footerRemove} back={footerBack}>
+        <DialogFooter back={footerBack}>
           {footerForward}
         </DialogFooter>
       </form>

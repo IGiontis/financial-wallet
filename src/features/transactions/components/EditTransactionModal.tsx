@@ -560,7 +560,6 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
         )}
       </ModalBody>
 
-      {/* Back / Cancel on the left, the way forward on the right (rule 15b, `DialogFooter`). */}
       <DialogFooter
         back={
           step === "category" ? (
@@ -581,7 +580,7 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
         {/* «No change, no Save»: opening a record and closing it again never
             offers to save it back unchanged — on the details step or the review. */}
         {(step === "details" || step === "review") && (
-          <div className="d-flex align-items-center gap-2">
+          <>
             <UnchangedHint show={unchanged} />
             {step === "details" && <ActionButton intent="next" disabled={unchanged || checking || spend.blocked} onClick={handleReview}>{t("transactions.reviewChanges")}</ActionButton>}
             {step === "review" && (
@@ -589,7 +588,7 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
                 {formik.isSubmitting ? t("common.saving") : t("transactions.confirmAndSave")}
               </ActionButton>
             )}
-          </div>
+          </>
         )}
       </DialogFooter>
     </Modal>

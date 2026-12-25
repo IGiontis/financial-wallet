@@ -244,21 +244,15 @@ describe("paying the water from the bill's own dialog", () => {
     return screen.findByRole("dialog");
   };
 
-  it("shows the bill first, and its actions as a step inside the same dialog", async () => {
+  it("shows the bill first, and its actions as rows in the same dialog", async () => {
     render(<BillsPage />, { wrapper: MemoryRouter });
     const dialog = await openDialog();
-    // «Προβολή»: the payment is the one primary action; the rest wait behind «Ενέργειες».
-    expect(within(dialog).getByRole("button", { name: i18n.t("bills.payNow") })).toHaveClass("btn-primary");
-    expect(within(dialog).queryByRole("button", { name: "I've paid these" })).toBeNull();
-
-    await userEvent.click(within(dialog).getByRole("button", { name: "Actions" }));
-    // Still the one dialog — no dialog over a dialog.
-    expect(screen.getAllByRole("dialog")).toHaveLength(1);
-    for (const name of ["Edit", "Pause", "I've paid these"]) expect(within(dialog).getByRole("button", { name })).toBeInTheDocument();
-    expect(within(dialog).queryByRole("button", { name: i18n.t("bills.payNow") })).toBeNull();
-
-    await userEvent.click(within(dialog).getByRole("button", { name: "Back" }));
-    expect(within(dialog).getByRole("button", { name: i18n.t("bills.payNow") })).toBeInTheDocument();
+    // The payment is the footer's one button, filled; the rest are rows, delete last.
+    const foot = dialog.querySelector(".modal-footer") as HTMLElement;
+    expect(within(foot).getAllByRole("button").map((b) => b.textContent)).toEqual([i18n.t("bills.payNow")]);
+    expect(within(foot).getByRole("button")).toHaveClass("btn-primary");
+    const rows = within(within(dialog).getByRole("group", { name: "Actions" })).getAllByRole("button");
+    expect(rows.map((row) => row.textContent)).toEqual(["I've paid theseMarked as paid, with no new expense", "A final bill cameOne closing amount for every unpaid month", "EditName, amount, day", "PauseIt stops coming", "Delete"]);
   });
 
   it("opens the payment form on July, the oldest overdue, at €60", async () => {
@@ -281,8 +275,6 @@ describe("paying the water from the bill's own dialog", () => {
     render(<BillsPage />, { wrapper: MemoryRouter });
     const dialog = await openDialog();
 
-    // Under «Ενέργειες», a step inside the same dialog.
-    await userEvent.click(within(dialog).getByRole("button", { name: "Actions" }));
     await userEvent.click(within(dialog).getByRole("button", { name: "I've paid these" }));
     const confirm = await screen.findByRole("dialog");
     expect(confirm).toHaveTextContent("Marked as paid without writing a transaction — the money has already left the bank.");
@@ -315,8 +307,6 @@ describe("paying the water from the bill's own dialog", () => {
     try {
       render(<BillsPage />, { wrapper: MemoryRouter });
       const dialog = await openDialog();
-      // Under «Ενέργειες», a step inside the same dialog.
-      await userEvent.click(within(dialog).getByRole("button", { name: "Actions" }));
       await userEvent.click(within(dialog).getByRole("button", { name: "I've paid these" }));
       const confirm = await screen.findByRole("dialog");
 

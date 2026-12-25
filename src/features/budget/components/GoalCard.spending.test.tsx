@@ -50,6 +50,7 @@ function card(goal: InvestmentGoalWithStats) {
   return { ...a, unmount: view.unmount };
 }
 const box = (label: string) => screen.getByText(label).previousElementSibling!.textContent;
+const footer = (sheet: HTMLElement) => within(sheet.querySelector(".modal-footer") as HTMLElement).getAllByRole("button").map((b) => b.textContent?.trim());
 const button = (name: string | RegExp) => screen.queryByRole("button", { name });
 
 describe("a goal that filled, spent bit by bit", () => {
@@ -96,6 +97,7 @@ describe("a goal that filled, spent bit by bit", () => {
     const sheet = screen.getByRole("dialog");
     for (const words of ["Collected ✓", "You saved all you wanted", "1 expense so far", "€700.00", "€200.00", "€500.00"]) expect(sheet).toHaveTextContent(words);
     expect(button(/Withdraw/)).toBeNull();
+    expect(footer(sheet)).toEqual(["+ Expense", "It's over"]);
     await userEvent.click(within(sheet).getByRole("button", { name: "+ Expense" }));
     expect([a.onExpense.mock.calls.length, onClose.mock.calls.length]).toEqual([1, 1]);
     await userEvent.click(within(sheet).getByRole("button", { name: "It's over" }));
@@ -116,6 +118,17 @@ describe("spent from before it filled", () => {
   it("the same line on its sheet, once", () => {
     render(<GoalDetailsModal goal={early} formatCurrency={money} {...acts()} onClose={vi.fn()} />);
     expect(screen.getAllByText("You spent €200.00 · €300.00 left")).toHaveLength(1);
+    // The two done most in the foot, one of them filled; the rest rows that say what they do, delete last.
+    const sheet = screen.getByRole("dialog");
+    expect(footer(sheet)).toEqual(["Add", "Withdraw"]);
+    expect(sheet.querySelectorAll(".btn-primary")).toHaveLength(1);
+    expect(within(within(sheet).getByRole("group", { name: "Actions" })).getAllByRole("button").map((row) => row.textContent)).toEqual([
+      "HistoryEvery deposit and withdrawal",
+      "What became of the money?Spent, kept for something else, or back",
+      "EditName, amount, deadline",
+      "PauseIt stops asking you for money",
+      "Delete",
+    ]);
     expect(button("+ Expense")).toBeNull();
   });
 });
@@ -147,6 +160,7 @@ describe("kept for a time of need", () => {
     render(<GoalDetailsModal goal={cushion} formatCurrency={money} {...a} onClose={vi.fn()} />);
     expect(screen.getByRole("dialog")).toHaveTextContent("It stays there for a time of need");
     expect(button("It's over")).toBeNull();
+    expect(footer(screen.getByRole("dialog"))).toEqual(["I took money"]);
     await userEvent.click(button("I took money")!);
     expect(a.onWithdraw).toHaveBeenCalledOnce();
   });

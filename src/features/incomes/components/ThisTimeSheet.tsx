@@ -10,7 +10,7 @@ import type { OccurrenceOverride } from "../../plannerPage/plannerActuals";
 import { sayAlso } from "../../plannerPage/plannerInputs";
 import type { Income, IncomeStatus } from "../incomesUtils";
 import type { IncomeFormats } from "../incomeText";
-import styles from "../css/IncomesPage.module.css";
+import { ActionList, ActionRow } from "../../../shared/components/ActionList";
 import { FORM_MODAL } from "../../../shared/components/formModal";
 import { useFormChanged } from "../../../shared/hooks/useFormChanged";
 import { UnchangedHint } from "../../../shared/components/UnchangedHint";
@@ -102,44 +102,27 @@ export default function ThisTimeSheet({
         {mode === "amount" && <UnchangedHint show={sameAmount} className="d-block mt-1" />}
 
         {mode === "menu" && (
-          <div className={styles.choices}>
-            {status.canArrive && (
-              <button
-                type="button"
-                className={`${styles.choice} ${styles.choiceArrive}`}
-                onClick={() => {
-                  onClose();
-                  onArrive(income, status);
-                }}
-              >
-                <FiCheck aria-hidden className={styles.choiceIcon} />
-                {t("incomes.arrive")}
-              </button>
-            )}
-            <button type="button" className={styles.choice} onClick={() => setMode("date")}>
-              <FiCalendar aria-hidden className={styles.choiceIcon} />
-              {t("incomes.card.otherDay")}
-            </button>
-            <button type="button" className={styles.choice} onClick={() => setMode("amount")}>
-              <span aria-hidden className={styles.choiceIcon}>
-                {sign}
-              </span>
-              {t("incomes.card.otherAmount")}
-            </button>
-            <button type="button" className={`${styles.choice} ${styles.choiceSkip}`} onClick={() => say({ state: "skipped" })}>
-              <FiSlash aria-hidden className={styles.choiceIcon} />
-              {t("incomes.card.notThisTime")}
-            </button>
-            {status.overridden && (
-              <button type="button" className={styles.choice} onClick={() => say(undefined)}>
-                <FiRotateCcw aria-hidden className={styles.choiceIcon} />
-                {t("incomes.thisTime.undo")}
-              </button>
-            )}
-            <div className="text-body-secondary" style={{ fontSize: "var(--fs-small)" }}>
+          <>
+            <ActionList>
+              {status.canArrive && (
+                <ActionRow
+                  icon={<FiCheck />}
+                  label={t("incomes.arrive")}
+                  onClick={() => {
+                    onClose();
+                    onArrive(income, status);
+                  }}
+                />
+              )}
+              <ActionRow icon={<FiCalendar />} label={t("incomes.card.otherDay")} onClick={() => setMode("date")} />
+              <ActionRow icon={sign} label={t("incomes.card.otherAmount")} onClick={() => setMode("amount")} />
+              <ActionRow icon={<FiSlash />} label={t("incomes.card.notThisTime")} onClick={() => say({ state: "skipped" })} />
+              {status.overridden && <ActionRow icon={<FiRotateCcw />} label={t("incomes.thisTime.undo")} onClick={() => say(undefined)} />}
+            </ActionList>
+            <p className="text-body-secondary mt-2 mb-0" style={{ fontSize: "var(--fs-small)" }}>
               {t("incomes.card.thisTimeOnly")}
-            </div>
-          </div>
+            </p>
+          </>
         )}
       </ModalBody>
     </Modal>

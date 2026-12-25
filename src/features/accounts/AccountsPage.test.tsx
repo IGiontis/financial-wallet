@@ -3,6 +3,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEventBase from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
+import { toast } from "react-toastify";
 import i18n from "../../i18n";
 import { AccountsPage } from "./AccountsPage";
 import { ACCOUNTS_KEY, CHECK_INS_KEY, type BalanceCheckIn, type MoneyAccount } from "./accountsUtils";
@@ -27,14 +28,31 @@ const NOW = new Date(2027, 0, 5, 12);
 const store = vi.hoisted(() => ({
   user: undefined as { workspace?: Record<string, unknown> } | undefined,
   transactions: undefined as unknown[] | undefined,
+  goals: [] as unknown[],
+  contributions: [] as unknown[],
 }));
+/** What a delete asked to be written about the goals' money, against the records above. */
+const placed = vi.hoisted(() => ({ calls: [] as unknown[], answer: undefined as (() => Promise<void>) | undefined }));
 vi.mock("../../shared/hooks/useAuth", () => ({ useAuth: () => ({ currentUser: { uid: "u1" } }) }));
 vi.mock("../../firebase/firestore", () => ({
   // No user set: the account never answers.
   getUser: () => (store.user ? Promise.resolve(store.user) : new Promise(() => {})),
   saveWorkspaceValue: vi.fn(async () => {}),
+  getInvestmentGoals: async () => store.goals,
+  getAllContributions: async () => store.contributions,
+  newDocId: () => `new-${placed.calls.length}-${Math.random()}`,
+  placeGoalMoney: async (_uid: string, ids: string[], place: (records: unknown) => unknown) => {
+    const of = (rows: unknown[] = []) => rows.filter((r) => ids.includes((r as { goalId: string }).goalId));
+    const result = place({ contributions: of(store.contributions), transactions: of(store.transactions) });
+    placed.calls.push(result);
+    await placed.answer?.();
+    return result;
+  },
 }));
+vi.mock("react-toastify", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("../transactions/hooks/useTransactions", () => ({
+  transactionKeys: { all: (id: string) => ["transactions", id] },
+  insertTransaction: (row: unknown) => (rows: unknown[]) => [...rows, row],
   useTransactions: () => ({ data: store.transactions, isLoading: store.transactions === undefined }),
   useCategories: () => ({ data: [] }),
 }));
@@ -106,6 +124,12 @@ beforeEach(() => {
   localStorage.clear();
   store.user = { workspace: {} };
   store.transactions = RECORDS;
+  store.goals = [];
+  store.contributions = [];
+  placed.calls = [];
+  placed.answer = undefined;
+  vi.mocked(toast.success).mockClear();
+  vi.mocked(toast.error).mockClear();
 });
 afterEach(() => vi.useRealTimers());
 
@@ -318,6 +342,7 @@ describe("what the buttons do", () => {
   });
 
   it("the card old records count on is deleted: another takes its place", async () => {
+    store.transactions = RECORDS.filter((r) => !r.isGoalTransaction);
     const page = open();
     await press("Edit");
     await press("Delete Alpha");
@@ -344,6 +369,142 @@ describe("what the buttons do", () => {
     unmount();
     open({ accounts: [ACCOUNTS[0]] });
     expect(screen.queryByRole("button", { name: "Transfer" })).toBeNull();
+  });
+});
+
+describe("deleting a card that keeps goals' money", () => {
+  // In Cash: 40 for the trip and 30 for the boat; 450 for the trip in Alpha already. Cash holds its 176,50 all the same.
+  const VIVA: MoneyAccount = { id: "viva", name: "Viva Wallet", kind: "bank", main: false };
+  const goal = (id: string, name: string, over = {}) => ({ id, userId: "u1", name, icon: "🏝️", goalType: "targeted", targetAmount: 900, isActive: true, createdAt: new Date(2026, 10, 1), updatedAt: new Date(2026, 10, 1), ...over });
+  const kept = [tx("Trip", 40, new Date(2027, 0, 3), { ...goalMoney, accountId: "cash" }), tx("Boat", 30, new Date(2027, 0, 3), { ...goalMoney, goalId: "b", accountId: "cash" })];
+  const names = (dialog: HTMLElement) => within(dialog).getAllByRole("radiogroup").map((group) => group.getAttribute("aria-label"));
+  const pick = (dialog: HTMLElement, of: string, answer: string) => userEvent.click(within(within(dialog).getByRole("radiogroup", { name: of })).getByRole("radio", { name: answer }));
+  const ask = async (name: string, has: string | RegExp = "Where is each goal's money now?") => {
+    await press("Edit");
+    await press(`Delete ${name}`);
+    const dialog = screen.getByRole("dialog");
+    await within(dialog).findByText(has);
+    return dialog;
+  };
+
+  beforeEach(() => {
+    store.transactions = [...RECORDS, ...kept];
+    store.goals = [goal("g", "Trip"), goal("b", "Boat"), goal("x", "Old", { ended: { how: "back", on: "2026-12-01", saved: 0, spent: 0, contributionIds: [], transactionIds: [] } })];
+  });
+
+  it("asks goal by goal, nothing chosen, and refuses until each is answered, naming the one missing", async () => {
+    const page = open({ accounts: [...ACCOUNTS, VIVA] });
+    const dialog = await ask("Cash");
+    expect(names(dialog)).toEqual(["Trip", "Boat"]);
+    expect(dialog).toHaveTextContent("🏝️ Trip€40.00");
+    expect(within(dialog).getAllByRole("radio").map((r) => r.textContent)).toEqual(["Alpha", "Viva Wallet", "I don't have it", "Alpha", "Viva Wallet", "I don't have it"]);
+    expect(within(dialog).queryByRole("radio", { checked: true })).toBeNull();
+    expect(within(dialog).queryByRole("status")).toBeNull();
+
+    await pick(dialog, "Trip", "Alpha");
+    await press("Delete", dialog);
+    expect(within(dialog).getAllByRole("alert").map((a) => a.textContent)).toEqual(["Say where the money for “Boat” is."]);
+    expect(placed.calls).toEqual([]);
+    expect(page.accounts()).toHaveLength(3);
+  });
+
+  it("says what the answers do, then writes them and deletes the card", async () => {
+    const page = open({ accounts: [...ACCOUNTS, VIVA] });
+    const dialog = await ask("Cash");
+    await pick(dialog, "Trip", "Alpha");
+    await pick(dialog, "Boat", "I don't have it");
+    // Alpha 874,10, with the 450 it kept and the 40: 384,10 left.
+    expect(450 + 40 + 384.1).toBeCloseTo(874.1, 10);
+    expect(within(dialog).getByRole("status")).toHaveTextContent("Alpha: of its €874.10, €490.00 in all is set aside for goals and €384.10 stays free.€30.00 leaves the goals. No expense is recorded.");
+    await press("Delete", dialog);
+
+    await waitFor(() => expect(page.accounts().map((a) => a.id)).toEqual(["alpha", "viva"]));
+    expect(page.checkIns()[1].amounts).toEqual({ alpha: 1000 });
+    expect(placed.calls).toHaveLength(1);
+    expect(placed.calls[0]).toMatchObject({
+      moved: { transactions: [{ id: kept[0].id, accountId: "alpha" }] },
+      written: { transactions: [{ data: { amount: 30, goalId: "b", contributionType: "withdrawal", accountId: "cash", notes: "I no longer have it" } }] },
+    });
+    expect(toast.success).toHaveBeenCalledWith("Account “Cash” deleted");
+  });
+
+  it("a card nobody has read says only what is set aside; one that holds less says so", async () => {
+    open({ accounts: [...ACCOUNTS, VIVA], checkIns: [{ ...SECOND, amounts: { alpha: 500, cash: 80 } }] });
+    const dialog = await ask("Cash");
+    await pick(dialog, "Boat", "Viva Wallet");
+    expect(within(dialog).getByRole("status")).toHaveTextContent(/^Viva Wallet: €30\.00 in all is set aside for goals\.$/);
+    await pick(dialog, "Trip", "Alpha");
+    // 500 − 25,90 − 100 = 374,10, for 490.
+    expect(within(dialog).getByRole("status")).toHaveTextContent("Alpha: €490.00 in all is set aside for goals, but it shows €374.10.");
+  });
+
+  it("the write refused: the card stays, with its readings, and the dialog with its answers", async () => {
+    placed.answer = () => Promise.reject(new Error("refused"));
+    const page = open();
+    const dialog = await ask("Cash");
+    await pick(dialog, "Trip", "Alpha");
+    await pick(dialog, "Boat", "Alpha");
+    await press("Delete", dialog);
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Account “Cash” wasn't deleted. Check your connection and try again."));
+    expect(page.accounts()).toEqual(ACCOUNTS);
+    expect(page.checkIns()).toEqual([FIRST, SECOND]);
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(within(dialog).getAllByRole("radio", { checked: true })).toHaveLength(2);
+    expect(within(dialog).getByRole("button", { name: "Delete" })).toBeEnabled();
+  });
+
+  it("until the answer comes the card is there, and nothing can be pressed twice", async () => {
+    let answer = () => {};
+    placed.answer = () => new Promise<void>((resolve) => (answer = resolve));
+    const page = open();
+    const dialog = await ask("Cash");
+    await pick(dialog, "Trip", "I don't have it");
+    await pick(dialog, "Boat", "Alpha");
+    await press("Delete", dialog);
+    expect(await within(dialog).findByRole("button", { name: "Deleting..." })).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeDisabled();
+    expect(page.accounts()).toHaveLength(2);
+    await act(async () => answer());
+    await waitFor(() => expect(page.accounts()).toHaveLength(1));
+    expect(placed.calls).toHaveLength(1);
+  });
+
+  it("the main card, with one goal: only the place left and «I don't have it»", async () => {
+    store.transactions = RECORDS;
+    open();
+    const dialog = await ask("Alpha", "Where is the goal's money now?");
+    expect(dialog).toHaveTextContent("Trip€450.00");
+    expect(within(dialog).getAllByRole("radio").map((r) => r.textContent)).toEqual(["Cash", "I don't have it"]);
+  });
+
+  it("the last one there is: nowhere else to name, so it says the goals keep the money and asks nothing", async () => {
+    store.transactions = RECORDS;
+    const page = open({ accounts: [ACCOUNTS[0]] });
+    const dialog = await ask("Alpha", /It keeps €450\.00 for goals/);
+    expect(within(dialog).queryByRole("radio")).toBeNull();
+    await press("Delete", dialog);
+    expect(page.accounts()).toEqual([]);
+    expect(placed.calls).toEqual([]);
+  });
+
+  it("six cards with long names: every one is offered by its whole name", async () => {
+    const names = Array.from({ length: 6 }, (_, i) => `National Bank of Greece, joint household account ${i + 1}`);
+    open({ accounts: [...ACCOUNTS, ...names.map((name, i): MoneyAccount => ({ id: `long${i}`, name, kind: "bank" }))] });
+    const dialog = await ask("Cash");
+    expect(within(within(dialog).getByRole("radiogroup", { name: "Boat" })).getAllByRole("radio").map((r) => r.textContent)).toEqual(["Alpha", ...names, "I don't have it"]);
+  });
+
+  it("only an ended goal's record there: deleted as any other card", async () => {
+    store.transactions = [tx("Old", 5, new Date(2026, 11, 1), { ...goalMoney, goalId: "x", accountId: "cash" })];
+    const page = open();
+    await press("Edit");
+    await press("Delete Cash");
+    const dialog = screen.getByRole("dialog");
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Delete" })).toBeEnabled());
+    expect(within(dialog).queryByRole("radio")).toBeNull();
+    await press("Delete", dialog);
+    expect(page.accounts()).toHaveLength(1);
+    expect(placed.calls).toEqual([]);
   });
 });
 

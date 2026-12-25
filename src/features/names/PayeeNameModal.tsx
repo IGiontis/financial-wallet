@@ -185,8 +185,6 @@ export function PayeeNameModal({ mode, row, into, rows, transactions, linked, sa
           )}
         </ModalBody>
 
-        {/* Ακύρωση / Πίσω on the left, the way forward on the right; a delete would go
-            first on the left with the rule between them (rule 15b, `DialogFooter`). */}
         <DialogFooter
           back={
             step === "name" ? (
@@ -200,7 +198,7 @@ export function PayeeNameModal({ mode, row, into, rows, transactions, linked, sa
             )
           }
         >
-          <div className="d-flex align-items-center gap-2">
+          <>
             <UnchangedHint show={unchanged} />
             {step === "review" ? (
               // `blocked` too: the rail reaches the review with the name step unanswered.
@@ -212,7 +210,7 @@ export function PayeeNameModal({ mode, row, into, rows, transactions, linked, sa
                 {t("common.next")} ›
               </ActionButton>
             )}
-          </div>
+          </>
         </DialogFooter>
       </form>
     </Modal>

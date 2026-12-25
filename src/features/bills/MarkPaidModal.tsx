@@ -516,7 +516,6 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
           )}
         </ModalBody>
 
-        {/* Ακύρωση / Πίσω on the left, the way forward on the right (rule 15b, `DialogFooter`). */}
         <DialogFooter
           back={
             index === 0 ? (

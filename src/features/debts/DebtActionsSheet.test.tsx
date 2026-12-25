@@ -25,12 +25,11 @@ const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(
 vi.mock("react-toastify", () => ({ toast }));
 // The loan form has its own tests; here, only what it hands back.
 vi.mock("./AddDebtModal", () => ({
-  default: ({ onSaved, onDelete, onClose }: { onSaved: (saved: { person: string }) => void; onDelete: () => void; onClose: () => void }) => (
+  default: ({ onSaved, onClose }: { onSaved: (saved: { person: string }) => void; onClose: () => void }) => (
     <>
       <p>the loan form</p>
       <button onClick={() => onSaved({ person: " Nikos " })}>save as it was</button>
       <button onClick={() => onSaved({ person: "Maria" })}>save as Maria</button>
-      <button onClick={onDelete}>its bin</button>
       <button onClick={onClose}>its cancel</button>
     </>
   ),
@@ -68,7 +67,7 @@ function open(over: Partial<Debt> = {}, payments: DebtPayment[] = []) {
   return said;
 }
 const press = (name: string | RegExp) => userEvent.click(screen.getByRole("button", { name }));
-const toDelete = () => press(/Delete loan/);
+const toDelete = () => press("Delete");
 const FORGIVEN = { date: new Date(2026, 4, 1), amount: 300 };
 
 describe("what the menu offers", () => {
@@ -94,7 +93,7 @@ describe("what the menu offers", () => {
   it("offline it cannot be deleted, and says why", () => {
     online(false);
     open();
-    expect(screen.getByRole("button", { name: /Delete loan/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Delete" })).toBeDisabled();
     expect(screen.getByText(/Deleting waits for a connection/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Change details/ })).toBeEnabled();
   });
@@ -132,15 +131,6 @@ describe("changing its details", () => {
     expect(onRenamed).not.toHaveBeenCalled();
     await press("save as Maria");
     expect(onRenamed).toHaveBeenCalledExactlyOnceWith("Maria");
-  });
-
-  it("the form's bin leads to the question, not to a delete", async () => {
-    open();
-    await press(/Change details/);
-    await press("its bin");
-    expect(screen.queryByText("the loan form")).not.toBeInTheDocument();
-    expect(screen.getByText(/every repayment against it\?/)).toBeInTheDocument();
-    expect(api.remove).not.toHaveBeenCalled();
   });
 });
 

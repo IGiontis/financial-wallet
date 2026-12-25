@@ -397,16 +397,19 @@ export default function CategoryManager() {
             </p>
           )}
         </ModalBody>
-        <ModalFooter>
-          <ActionButton intent="cancel" onClick={closeDelete} disabled={deleting}>
-            {inUse ? t("common.close") : t("common.cancel")}
-          </ActionButton>
-          {!inUse && usage !== null && (
-            <ActionButton intent="destroy" onClick={() => void confirmDelete()} disabled={deleting || deleteGuard.locked} title={deleteGuard.reason} aria-busy={deleting || undefined}>
-              {deleting ? t("common.deleting") : t("common.delete")}
+        {/* Refused: nothing to answer, the × closes it. */}
+        {!inUse && (
+          <ModalFooter>
+            <ActionButton intent="cancel" onClick={closeDelete} disabled={deleting}>
+              {t("common.cancel")}
             </ActionButton>
-          )}
-        </ModalFooter>
+            {usage !== null && (
+              <ActionButton intent="destroy" onClick={() => void confirmDelete()} disabled={deleting || deleteGuard.locked} title={deleteGuard.reason} aria-busy={deleting || undefined}>
+                {deleting ? t("common.deleting") : t("common.delete")}
+              </ActionButton>
+            )}
+          </ModalFooter>
+        )}
       </Modal>
     </>
   );

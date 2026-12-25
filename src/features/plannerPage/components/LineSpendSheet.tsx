@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
-import { Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { Modal, ModalBody, ModalHeader } from "reactstrap";
 import { ActionButton } from "../../../shared/buttons";
+import { DeleteButton } from "../../../shared/components/DeleteButton";
+import { DialogFooter } from "../../../shared/components/DialogFooter";
 import { useTranslation } from "react-i18next";
 import { addMonths, isSameMonth, startOfMonth } from "date-fns";
 import { FiChevronDown, FiChevronLeft, FiChevronRight, FiEdit2 } from "react-icons/fi";
@@ -18,7 +20,7 @@ const PAGE = 8;
 
 /**
  * A line with categories, opened: what its month has taken against its limit,
- * category by category, and the way to change it.
+ * category by category, and the ways to change it or delete it.
  *
  * Read before it is edited — the question that sends someone to a limit is
  * usually "where did it go", and the editor answers nothing. Months step back
@@ -37,6 +39,7 @@ export function LineSpendSheet({
   formatCurrency,
   locale,
   onEdit,
+  onDelete,
   onClose,
   initialMonth,
   billsInside,
@@ -48,6 +51,8 @@ export function LineSpendSheet({
   formatCurrency: (n: number) => string;
   locale: string;
   onEdit: () => void;
+  /** Once confirmed: the line goes, and this sheet with it. */
+  onDelete: () => void;
   onClose: () => void;
   /** The month to open on; this one when absent. */
   initialMonth?: Date;
@@ -158,12 +163,12 @@ export function LineSpendSheet({
           })}
         </ul>
       </ModalBody>
-      <ModalFooter>
-        <ActionButton intent="edit" className="w-100 d-inline-flex align-items-center justify-content-center gap-2" onClick={onEdit}>
-          <FiEdit2 size={15} aria-hidden />
+      <DialogFooter remove={<DeleteButton onClick={onDelete} what={line.label || undefined} />}>
+        <ActionButton intent="confirm" onClick={onEdit}>
+          <FiEdit2 size={14} className="me-1" aria-hidden />
           {t("planner.editEntry")}
         </ActionButton>
-      </ModalFooter>
+      </DialogFooter>
     </Modal>
   );
 }

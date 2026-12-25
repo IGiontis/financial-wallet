@@ -97,7 +97,7 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 `docs/DATABASE.md`.
 
 ### `accounts` — «Τράπεζες & μετρητά», bank/cash check-ins
-- Page `AccountsPage.tsx`; pieces `BankCard`, `CushionCard`, `ReviewCard`, `CheckInModal`, `AccountModal`, `GapRecordSheet`, `AccountPicker` (used by forms elsewhere).
+- Page `AccountsPage.tsx`; pieces `BankCard`, `CushionCard`, `ReviewCard`, `CheckInModal`, `AccountModal`, `DeleteAccountModal` (asks where the goals' money is), `GapRecordSheet`, `AccountPicker` (used by forms elsewhere).
 - Hooks `useMoneyAccounts.ts` (accounts + check-ins on the user doc), `useGapRecords.ts` (writes the "unlogged gap" as transactions via `saveGapRecords`).
 - Firebase `firestore.ts`; data: user doc, `transactions`.
 - Logic `accountsUtils.ts`, `cushion.ts`, `gapRecords.ts`; tests `accountsUtils.test.ts`, `gapRecords.test.ts`, `adjustCheckIns.test.ts`, `deletedCard.test.ts` / `deletedCard.forms.test.tsx`.
@@ -117,8 +117,8 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
   («Πληρωμές», «Όλα») switch between three views (`billViews.ts`, kept per device as `bills-view-2`, the old
   `bills-view` read once): «Λίστα» = a card per bill with its dates (`BillStrip`, `billStrip.ts`, density `useDensity("bills")`;
   «Κανονικό» adds a foot of two date blocks, `BillFootDay` — «Προηγούμενος» · «Επόμενος») ·
-  «Ο μήνας» (`BillMonthTimeline`) · «Η χρονιά» (`BillYearAhead` + `BillYearCost`); `BillDetailModal` = «Προβολή»
-  with «Ενέργειες» as a step inside it (edit, pause, «τα έχω πληρώσει», undo, delete); `AddBillModal` (wizard), `MarkPaidModal` (one period or many at once, boxes `PeriodPicks`), `SettleOverdueModal`, `BillManage`, `BillMonthTimeline`, `BillYearAhead`, `BillYearGrid`, `BillAlertPopup` (mounted in `MainLayout`).
+  «Ο μήνας» (`BillMonthTimeline`) · «Η χρονιά» (`BillYearAhead` + `BillYearCost`); `BillDetailModal` = the bill
+  with its actions as rows (undo, «τα έχω πληρώσει», edit, pause, delete) and «Πληρωμή» in the foot; `AddBillModal` (wizard), `MarkPaidModal` (one period or many at once, boxes `PeriodPicks`), `SettleOverdueModal`, `BillManage`, `BillMonthTimeline`, `BillYearAhead`, `BillYearGrid`, `BillAlertPopup` (mounted in `MainLayout`).
 - Hooks `useBills.ts` (+ `billCache.ts` keys/patches), `useBillAlerts.ts`; `useBillsNeedingAttention` feeds the sidebar badge.
 - Firebase `firestore.ts`; collections `bills`, `billPayments`, `transactions`.
 - Logic `billsUtils.ts`, `payPeriods.ts` (what one payment can settle), `billPeriodText.ts` (periods in words), `monthTimeline.ts`, `yearCost.ts`, `billAlerts.ts`; tests `billsUtils.test.ts`, `useBills.test.tsx`, `billPause.test.ts`, `billInstalments.test.ts`, `prepay.test.ts`, `payAhead.test.tsx`, `billsBadge.test.tsx` (the menu's «Πληρωμές» badge), `billStrip.test.ts`, `billViews.test.ts`, `BillsPage.*.test.tsx`.
@@ -127,10 +127,10 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 - Page `InvestmentsPage.tsx`; shared screen `components/GoalsWorkbench.tsx` (tabs: shared `PageTabs`, `useGoalTab.ts`), `GoalsOverview`, `GoalCard`/`InvestmentsShared`, `GoalStacks`, `GoalWizard`, `GoalDeleteModal`, `GoalEndModal` (what became of its money), `GoalExpenseModal` (one payment out of it), `GoalFilled` (opens it, in `MainLayout`).
 - What a goal is for (R84): `goalCategory.ts` (the category, where its spending is filed, the usual ones), `components/GoalWhyStep` (the question), `GoalWhyModal` (it alone, for an older goal), `useGoalWhy.ts` (the answer in words).
 - Forms `AddNewGoalModal.tsx`, `EditGoalModal.tsx`, `ContributionWizard.tsx`; parts `goalParts.ts`, `components/GoalPartsEditor.tsx`.
-- Money a goal spent `goalSpending.ts` (the withdrawal and its expense), `goalHolding.ts` (who holds what), `goalEnd.ts` (spending from a goal, ending it), `investmentKeys.ts` (the query keys).
+- Money a goal spent `goalSpending.ts` (the withdrawal and its expense), `goalHolding.ts` (who holds what), `goalEnd.ts` (spending from a goal, ending it), `goalPlacing.ts` (its money when the card that kept it is deleted), `investmentKeys.ts` (the query keys).
 - Hooks `useInvestments.ts`, `useCoveredLink.ts`, `useCoveredFunding.ts` (goal paid by a friend → debt).
 - Firebase `firestore.ts`; collections `investmentGoals`, `investmentContributions`, `transactions`, `debts`.
-- Tests `investmentsUtils.test.ts`, `goalParts.test.ts`, `goalHolding.test.ts`, `goalEnd.test.ts`, `goalSpending.test.ts`, `coveredLink.test.ts`, `GoalWizards.test.tsx`, `components/GoalsWorkbench.test.tsx`.
+- Tests `investmentsUtils.test.ts`, `goalParts.test.ts`, `goalHolding.test.ts`, `goalEnd.test.ts`, `goalPlacing.test.ts`, `goalSpending.test.ts`, `coveredLink.test.ts`, `GoalWizards.test.tsx`, `components/GoalsWorkbench.test.tsx`.
 
 ### `goals` — «Στόχοι» page only
 - `GoalsPage.tsx` is the only file; everything else imports from `../budget/`.

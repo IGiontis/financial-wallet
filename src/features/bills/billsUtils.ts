@@ -571,6 +571,12 @@ export function mainPayment(p: BillPayment, payments: BillPayment[]): BillPaymen
   return (p.coveredBy && payments.find((other) => other.id === p.coveredBy)) || p;
 }
 
+/** What «Αναίρεση πληρωμής» takes back: the current period's most recent instalment, or the payment for many periods that settled it. */
+export function paymentToUndo(bill: BillWithStatus): BillPayment | undefined {
+  const latest = bill.payments.find((p) => p.periodKey === bill.currentPeriodKey) ?? bill.payment;
+  return latest && mainPayment(latest, bill.payments);
+}
+
 const paidSum = (some: BillPayment[], all: BillPayment[]) => round2(some.reduce((sum, p) => sum + periodPaidAmount(p, all), 0));
 
 // ─── Paying ahead ───────────────────────────────────────────────────────────

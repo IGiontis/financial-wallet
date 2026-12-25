@@ -9,6 +9,7 @@ import { requireConnection } from "../shared/utils/offlinePolicy";
 import { debtEdit } from "../features/debts/debtsUtils";
 import { withLessFromGoal, type GoalTie } from "../features/budget/goalSpending";
 import type { GoalEndRecords, GoalMoneyRecords } from "../features/budget/goalEnd";
+import type { PlacedGoals, PlacingRecords } from "../features/budget/goalPlacing";
 import { firestoreToDate, refuseFutureDates } from "../shared/utils/dates";
 import { cleanText, cleanTextFields } from "../shared/utils/cleanText";
 
@@ -716,6 +717,44 @@ export const reopenInvestmentGoal = async (userId: string, goalId: string, ended
   await batch.commit();
   await noteDeletions(userId, { investmentContributions: contributionIds, transactions: transactionIds });
   return { contributionIds, transactionIds };
+};
+
+/**
+ * Goal money kept in a card about to be deleted, put where the user says it is
+ * (`placeGoals`). Worked out from the goals' records as the server has them, so
+ * only documents that are there are named, and a second try writes nothing twice.
+ * One batch; past its limit the contributions go first and running it again
+ * finishes the rest. The card itself is deleted by the caller, after this.
+ */
+export const placeGoalMoney = async (userId: string, goalIds: string[], place: (records: PlacingRecords) => PlacedGoals): Promise<PlacedGoals> => {
+  requireConnection("delete");
+  const of = async <T,>(name: string) => {
+    const found = await Promise.all(goalIds.map((goalId) => readAll(name, query(collection(db, name), where("userId", "==", userId), where("goalId", "==", goalId)))));
+    return found.flatMap((snap) => snap.docs.map((d) => ({ ...d.data(), id: d.id }) as T));
+  };
+  const [contributions, transactions] = await Promise.all([of<InvestmentContribution>("investmentContributions"), of<Transaction>("transactions")]);
+  const { moved, written, ties: asked } = place({ contributions, transactions });
+  refuseFutureDates([...written.contributions, ...written.transactions].map((r) => r.data.date));
+  const there = await Promise.all(asked.map((tie) => readIfThere("transactions", tie.expenseId)));
+  const ties = asked.filter((_, i) => there[i]);
+
+  type Write = (batch: ReturnType<typeof writeBatch>) => void;
+  const add = (name: string, { id, data }: { id: string; data: object }): Write => (batch) => batch.set(doc(db, name, id), { ...clean({ ...data, userId }), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  const change = (name: string, id: string, fields: Record<string, unknown>): Write => (batch) => batch.update(doc(db, name, id), { ...clean(fields), updatedAt: serverTimestamp() });
+  const paidBy = new Map(ties.map((tie) => [tie.withdrawalId, tie.expenseId]));
+  const writes = [
+    ...written.contributions.map((row) => add("investmentContributions", row)),
+    ...written.transactions.map((row) => add("transactions", row)),
+    ...moved.contributions.map(({ id, accountId }) => change("investmentContributions", id, { accountId })),
+    ...ties.map(({ expenseId, fromGoalId, fromGoalName, fromGoalAmount }) => change("transactions", expenseId, { fromGoalId, fromGoalName, fromGoalAmount })),
+    ...moved.transactions.map(({ id, accountId }) => change("transactions", id, { accountId, paidExpenseId: paidBy.get(id) })),
+  ];
+  for (let i = 0; i < writes.length; i += DELETE_CHUNK) {
+    const batch = writeBatch(db);
+    writes.slice(i, i + DELETE_CHUNK).forEach((write) => write(batch));
+    await batch.commit();
+  }
+  return { moved, written, ties };
 };
 
 // ─── INVESTMENT CONTRIBUTIONS ─────────────────────────────────────────────────

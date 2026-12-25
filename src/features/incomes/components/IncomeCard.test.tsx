@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEventBase from "@testing-library/user-event";
 import i18n from "../../../i18n";
 import type { Transaction } from "../../../shared/types/IndexTypes";
@@ -163,6 +163,17 @@ describe("its buttons", () => {
     expect(onEdit).toHaveBeenCalledExactlyOnceWith(income);
     await userEvent.click(button("Delete")!);
     expect(onDelete).toHaveBeenCalledExactlyOnceWith(income);
+  });
+
+  it("a time to mark: «Arrived» alone in the foot, the rest rows; none to mark: delete and edit in the foot", () => {
+    open();
+    const foot = () => [...document.querySelectorAll(".modal-footer button")].map((b) => b.textContent?.trim());
+    expect(foot()).toEqual(["Arrived"]);
+    expect(within(screen.getByRole("group", { name: "Actions" })).getAllByRole("button").map((b) => b.textContent)).toEqual(["EditAmount, day, card", "Delete"]);
+    cleanup();
+    open({ active: false });
+    expect(foot()).toEqual(["Delete", "Restore"]);
+    expect(screen.queryByRole("group", { name: "Actions" })).not.toBeInTheDocument();
   });
 
   it("opened from another page: its own words on the edit, no delete, no undo", () => {

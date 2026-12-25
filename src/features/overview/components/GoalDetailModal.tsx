@@ -1,6 +1,7 @@
 import { useMemo } from "react";
-import { Modal, ModalHeader, ModalBody, ModalFooter, Row, Col } from "reactstrap";
+import { Modal, ModalHeader, ModalBody, Row, Col } from "reactstrap";
 import { ActionButton } from "../../../shared/buttons";
+import { DialogFooter } from "../../../shared/components/DialogFooter";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { FiFlag } from "react-icons/fi";
@@ -196,10 +197,7 @@ export default function GoalDetailModal({ goal, formatCurrency, onClose }: GoalD
         )}
       </ModalBody>
 
-      <ModalFooter className="d-flex justify-content-between">
-        <ActionButton intent="cancel" onClick={onClose}>
-          {t("common.close")}
-        </ActionButton>
+      <DialogFooter main>
         <ActionButton
           intent="confirm"
           onClick={() => {
@@ -209,7 +207,7 @@ export default function GoalDetailModal({ goal, formatCurrency, onClose }: GoalD
         >
           {t("overview.manageGoal")}
         </ActionButton>
-      </ModalFooter>
+      </DialogFooter>
     </Modal>
   );
 }

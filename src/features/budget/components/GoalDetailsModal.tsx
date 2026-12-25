@@ -1,9 +1,10 @@
 import { Fragment } from "react";
 import { Modal, ModalBody, ModalHeader } from "reactstrap";
 import { ActionButton } from "../../../shared/buttons";
+import { ActionList, ActionRow } from "../../../shared/components/ActionList";
 import { DialogFooter } from "../../../shared/components/DialogFooter";
 import { useTranslation } from "react-i18next";
-import { FiClock, FiCornerUpLeft, FiEdit2, FiMinus, FiPause, FiPlay, FiPlus } from "react-icons/fi";
+import { FiClock, FiCornerUpLeft, FiEdit2, FiHelpCircle, FiMinus, FiPause, FiPlay, FiPlus } from "react-icons/fi";
 import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 import type { GoalCardProps } from "./InvestmentsShared";
 import { DeleteButton } from "../../../shared/components/DeleteButton";
@@ -205,10 +206,9 @@ function ProgressRing({ pct, accent }: { pct: number; accent: string }) {
  * list row opens. The row itself says little (the name, how far, how much);
  * this is where the rest went, along with every action but the "+".
  *
- * The figures the card leaves out, the line about pace, the notes; then the
- * two things done most — put money in, take it out — as the sheet's main
- * buttons, and the rest beneath. Delete sits alone at the far left of the
- * foot, away from everything else.
+ * The figures the card leaves out, the line about pace, the notes; then every
+ * other action as a row that says what it does, delete last. The two things
+ * done most — put money in, take it out — are the foot's buttons.
  *
  * It stays open under whatever it opens (the deposit wizard, the history),
  * and reads the goal it is handed — so after a deposit it already shows the
@@ -234,6 +234,37 @@ export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDep
     onClose();
     go(goal);
   };
+
+  const takeOut = (label: string, intent: "secondary" | "confirm") => (
+    <ActionButton intent={intent} onClick={() => onWithdraw(goal)}>
+      <FiMinus size={15} className="me-1" aria-hidden /> {label}
+    </ActionButton>
+  );
+  // The foot's one or two buttons, the first one filled; none on an ended goal, which is only read.
+  const mains = !summary.isDone ? (
+    <>
+      <ActionButton intent="add" onClick={() => onAddDeposit(goal)}>
+        <FiPlus size={15} className="me-1" aria-hidden /> {t("goals.addShort")}
+      </ActionButton>
+      {/* Only your own money comes back out: what someone else paid was spent the day they paid. */}
+      {ownSaved(goal) > 0 && takeOut(t(spending?.cushion ? "goalEnd.tookMoney" : "investments.withdraw"), "secondary")}
+    </>
+  ) : spending?.cushion ? (
+    spending.left > 0 && takeOut(t("goalEnd.tookMoney"), "confirm")
+  ) : (
+    canEnd && (
+      <>
+        {spends && (
+          <ActionButton intent="add" onClick={leaveTo(onExpense)}>
+            {t("goalEnd.addExpense")}
+          </ActionButton>
+        )}
+        <ActionButton intent={spends ? "secondary" : "confirm"} onClick={leaveTo(onEnd)}>
+          {t(spends ? "goalEnd.finished" : "goalEnd.title")}
+        </ActionButton>
+      </>
+    )
+  );
 
   return (
     <Modal isOpen toggle={onClose} centered scrollable>
@@ -292,86 +323,24 @@ export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDep
 
         {goal.notes && <p className={styles.notes}>{goal.notes}</p>}
 
-        {spending?.cushion && spending.full && spending.left > 0 && (
-          <div className={styles.mainActions}>
-            <ActionButton intent="secondary" onClick={() => onWithdraw(goal)}>
-              <FiMinus size={15} aria-hidden /> {t("goalEnd.tookMoney")}
-            </ActionButton>
-          </div>
-        )}
-
-        {!summary.isDone && (
-          <div className={styles.mainActions}>
-            <ActionButton intent="add" onClick={() => onAddDeposit(goal)}>
-              {/* One word: «Προσθήκη κατάθεσης» wrapped beside «Ανάληψη» on a phone. */}
-              <FiPlus size={15} aria-hidden /> {t("goals.addShort")}
-            </ActionButton>
-            {/* Only your own money comes back out: what someone else paid was spent the day they paid. */}
-            {ownSaved(goal) > 0 && (
-              <ActionButton intent="secondary" onClick={() => onWithdraw(goal)}>
-                <FiMinus size={15} aria-hidden /> {t(spending?.cushion ? "goalEnd.tookMoney" : "investments.withdraw")}
-              </ActionButton>
-            )}
-          </div>
-        )}
-
-        {summary.isDone && canEnd && !spending?.cushion && (
-          <div className={styles.mainActions}>
-            {spends && (
-              <ActionButton intent="add" onClick={leaveTo(onExpense)}>
-                {t("goalEnd.addExpense")}
-              </ActionButton>
-            )}
-            <ActionButton intent={spends ? "secondary" : "confirm"} onClick={leaveTo(onEnd)}>
-              {t(spends ? "goalEnd.finished" : "goalEnd.title")}
-            </ActionButton>
-          </div>
-        )}
-
-        <div className={styles.moreActions}>
-          <ActionButton intent="secondary" size="sm" onClick={() => onViewHistory(goal)}>
-            <FiClock size={14} aria-hidden /> {t("goals.history")}
-          </ActionButton>
+        <ActionList className="mt-3">
+          <ActionRow icon={<FiClock />} label={t("goals.history")} line={t("goals.historyLine")} onClick={() => onViewHistory(goal)} />
+          {(!summary.isDone || spending?.cushion) && canEnd && <ActionRow icon={<FiHelpCircle />} label={t("goalEnd.title")} line={t("goalEnd.titleLine")} onClick={leaveTo(onEnd)} />}
           {/* A finished goal still edits — a raised target simply opens it again. */}
-          {!end && (
-            <ActionButton intent="edit" size="sm" onClick={() => onEdit(goal)}>
-              <FiEdit2 size={14} aria-hidden /> {t("common.edit")}
-            </ActionButton>
-          )}
-          {end && onReopen && (
-            <ActionButton intent="secondary" size="sm" onClick={leaveTo(onReopen)}>
-              <FiCornerUpLeft size={14} aria-hidden /> {t("goalEnd.reopen")}
-            </ActionButton>
-          )}
-          {(!summary.isDone || spending?.cushion) && canEnd && (
-            <ActionButton intent="secondary" size="sm" onClick={leaveTo(onEnd)}>
-              {t("goalEnd.title")}
-            </ActionButton>
-          )}
+          {!end && <ActionRow icon={<FiEdit2 />} label={t("common.edit")} line={t("goals.editLine")} onClick={() => onEdit(goal)} />}
+          {end && onReopen && <ActionRow icon={<FiCornerUpLeft />} label={t("goalEnd.reopen")} line={t("goalEnd.reopenLine")} onClick={leaveTo(onReopen)} />}
           {!summary.isDone && (
-            <ActionButton intent="secondary" size="sm" onClick={() => onTogglePause(goal)}>
-              {goal.isActive ? <FiPause size={14} aria-hidden /> : <FiPlay size={14} aria-hidden />} {t(goal.isActive ? "goals.pause" : "goals.resume")}
-            </ActionButton>
+            <ActionRow
+              icon={goal.isActive ? <FiPause /> : <FiPlay />}
+              label={t(goal.isActive ? "goals.pause" : "goals.resume")}
+              line={t(goal.isActive ? "goals.pauseLine" : "goals.resumeLine")}
+              onClick={() => onTogglePause(goal)}
+            />
           )}
-        </div>
+          <DeleteButton row opensConfirm onClick={leaveTo(onDelete)} />
+        </ActionList>
       </ModalBody>
-      {/* Delete far left, a rule, then the way out (rule 15b, `DialogFooter`). */}
-      <DialogFooter
-        remove={
-          <DeleteButton
-            opensConfirm
-            onClick={() => {
-              onClose();
-              onDelete(goal);
-            }}
-          />
-        }
-        back={
-          <ActionButton intent="cancel" onClick={onClose}>
-            {t("common.close")}
-          </ActionButton>
-        }
-      />
+      {mains && <DialogFooter main>{mains}</DialogFooter>}
     </Modal>
   );
 }

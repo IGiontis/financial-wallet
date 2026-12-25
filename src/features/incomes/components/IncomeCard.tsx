@@ -10,6 +10,7 @@ import { incomeHistory, incomeRows, isSettled, type ExpectedAmount, type History
 import { useIncomeIcon } from "./incomeIconContext";
 import { incomeEndText, incomeStartText, scheduleText, statusTag, type IncomeFormats } from "../incomeText";
 import styles from "../css/IncomesPage.module.css";
+import { ActionList, ActionRow } from "../../../shared/components/ActionList";
 import { DeleteButton } from "../../../shared/components/DeleteButton";
 import { DialogFooter } from "../../../shared/components/DialogFooter";
 
@@ -19,8 +20,8 @@ import { DialogFooter } from "../../../shared/components/DialogFooter";
 // the income is «Επεξεργασία», and what is said about one time lives on the
 // row's ⋮ («Αυτή τη φορά…»).
 //
-// The buttons are split as on a bill: the delete on its own on the left, away
-// from the two everyday ones on the right.
+// With a time to mark, «Ήρθε» has the foot to itself and the rest are rows, as
+// on a bill; with none, delete left and the edit right.
 
 export interface IncomeCardProps {
   income: Income;
@@ -138,6 +139,7 @@ export default function IncomeCard({ income, statuses, expected, arrivals, accou
       : t("incomes.card.mean", { amount: formatCurrency(expected.amount), list: expected.recent.map((n) => formatCurrency(n)).join(" + ") })
     : t("incomes.card.fixed");
   const pause = pauseText(income, t, f);
+  const listed = !!open && !!onEdit && !!onDelete;
 
   const tones = new Set(chips.map((chip) => chipLook(chip, income, t, compact).tone));
   const legend = (["arrived", "late", "missed", "coming"] as const).filter((tone) => tones.has(tone));
@@ -182,6 +184,13 @@ export default function IncomeCard({ income, statuses, expected, arrivals, accou
           {pause && <Fact icon={FiPauseCircle} label={t("incomes.card.pause")} value={pause} />}
           {ends && <Fact icon={FiPauseCircle} label={t("incomes.card.lastTime")} value={ends} />}
         </div>
+
+        {listed && (
+          <ActionList className="mt-3">
+            <ActionRow icon={<FiEdit2 />} label={editLabel ?? t("common.edit")} line={t("incomes.card.editLine")} onClick={() => onEdit(income)} />
+            <DeleteButton row opensConfirm onClick={() => onDelete(income)} />
+          </ActionList>
+        )}
 
         <div className="fw-semibold mt-3 mb-2" style={{ fontSize: "var(--fs-text)" }}>
           {income.variable ? t("incomes.card.historyAmounts") : income.frequency === "monthly" ? t("incomes.card.historyDays") : t("incomes.card.historyTimes")}
@@ -247,35 +256,31 @@ export default function IncomeCard({ income, statuses, expected, arrivals, accou
         )}
       </ModalBody>
 
-      {/* Delete far left, alone — nothing on the left to keep it from (rule 15b,
-          `DialogFooter`); the word only where it fits, since on a phone the
-          three would not share a row. */}
-      <DialogFooter remove={onDelete ? <DeleteButton opensConfirm wordFromSm onClick={() => onDelete(income)} /> : undefined}>
-        <div className="d-flex gap-2">
-          {archived ? (
-            onRestore && (
-              <ActionButton intent="confirm" onClick={() => onRestore(income)}>
-                <FiRotateCcw className="me-1" aria-hidden />
-                {t("incomes.card.restore")}
+      <DialogFooter {...(listed ? { main: true } : { remove: onDelete ? <DeleteButton opensConfirm onClick={() => onDelete(income)} /> : undefined })}>
+        {archived ? (
+          onRestore && (
+            <ActionButton intent="confirm" onClick={() => onRestore(income)}>
+              <FiRotateCcw className="me-1" aria-hidden />
+              {t("incomes.card.restore")}
+            </ActionButton>
+          )
+        ) : (
+          <>
+            {onEdit && !listed && (
+              // With no time left to mark, changing it is the one thing to do here.
+              <ActionButton intent={open ? "edit" : "confirm"} onClick={() => onEdit(income)}>
+                <FiEdit2 className="me-1" aria-hidden />
+                {editLabel ?? t("common.edit")}
               </ActionButton>
-            )
-          ) : (
-            <>
-              {onEdit && (
-                <ActionButton intent="edit" onClick={() => onEdit(income)}>
-                  <FiEdit2 className="me-1" aria-hidden />
-                  {editLabel ?? t("common.edit")}
-                </ActionButton>
-              )}
-              {open && (
-                <ActionButton intent="confirm" onClick={() => onArrive(income, open)}>
-                  <FiCheck className="me-1" aria-hidden />
-                  {t("incomes.arrive")}
-                </ActionButton>
-              )}
-            </>
-          )}
-        </div>
+            )}
+            {open && (
+              <ActionButton intent="confirm" onClick={() => onArrive(income, open)}>
+                <FiCheck className="me-1" aria-hidden />
+                {t("incomes.arrive")}
+              </ActionButton>
+            )}
+          </>
+        )}
       </DialogFooter>
     </Modal>
   );

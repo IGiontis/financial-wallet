@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { FormFeedback, ListGroup, ListGroupItem, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { FormFeedback, Modal, ModalBody, ModalHeader } from "reactstrap";
 import { ActionButton } from "../../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { FiCalendar, FiCheck, FiEdit3, FiRotateCcw, FiSkipForward } from "react-icons/fi";
 
+import { ActionList, ActionRow } from "../../../shared/components/ActionList";
 import { DateField } from "../../../shared/components/DateField";
 import { toISODay } from "../../../shared/utils/dates";
 import { parseAmount } from "../../accounts/accountsUtils";
@@ -92,86 +93,62 @@ export default function OccurrenceSheet({
       <ModalBody>
         {status && <p className="small mb-3" style={{ color: occurrence.status === "received" ? "var(--color-income-text)" : occurrence.status === "late" ? "var(--color-goal-text)" : undefined }}>{status}</p>}
 
-        <ListGroup>
+        <ActionList>
           {open && (
-            <ListGroupItem action tag="button" type="button" className="d-flex align-items-center gap-2 py-3" onClick={() => onSave({ state: "received", date: toISODay(new Date()), amount: expectedAmount })}>
-              <FiCheck size={18} className="text-success flex-shrink-0" aria-hidden />
-              <span>
-                <span className="d-block fw-semibold">{t(outgoing ? "planner.occPaid" : "planner.occArrived")}</span>
-                <span className="d-block small text-body-secondary">{t("planner.occArrivedHint", { amount: formatCurrency(expectedAmount) })}</span>
-                {/* Marking it come takes it out of what is still expected; it
-                    only shows up in "what you have now" once it is recorded or
-                    the banks are read again. Said, rather than left to surprise. */}
-                <span className="d-block small text-body-secondary">{t(outgoing ? "planner.occPaidNote" : "planner.occArrivedNote")}</span>
-              </span>
-            </ListGroupItem>
+            <ActionRow
+              icon={<FiCheck />}
+              label={t(outgoing ? "planner.occPaid" : "planner.occArrived")}
+              // Marked come, it leaves what is still expected; it shows in «what you have now» only once recorded or read.
+              line={
+                <>
+                  <span className="d-block">{t("planner.occArrivedHint", { amount: formatCurrency(expectedAmount) })}</span>
+                  <span className="d-block">{t(outgoing ? "planner.occPaidNote" : "planner.occArrivedNote")}</span>
+                </>
+              }
+              onClick={() => onSave({ state: "received", date: toISODay(new Date()), amount: expectedAmount })}
+            />
           )}
 
           {open && (
-            <ListGroupItem className="py-3">
-              <button type="button" className="btn btn-link p-0 text-decoration-none text-body d-flex align-items-center gap-2 w-100 text-start" onClick={() => setEditing(editing === "date" ? null : "date")} aria-expanded={editing === "date"}>
-                <FiCalendar size={18} className="text-primary flex-shrink-0" aria-hidden />
-                <span className="fw-semibold">{t(outgoing ? "planner.occOtherDayPaid" : "planner.occOtherDay")}</span>
-              </button>
-              {editing === "date" && (
-                <div className="d-flex gap-2 mt-2">
-                  <div className="flex-grow-1">
-                    <DateField value={date} onChange={setDate} invalid={tried && !date} />
-                    {tried && !date && <div className="invalid-feedback d-block">{t("validation.dateRequired")}</div>}
-                  </div>
-                  <ActionButton intent="save" disabled={sameDay} onClick={() => (date ? onSave(keep({ date })) : setTried(true))}>
-                    {t("common.save")}
-                  </ActionButton>
+            <ActionRow icon={<FiCalendar />} label={t(outgoing ? "planner.occOtherDayPaid" : "planner.occOtherDay")} expanded={editing === "date"} onClick={() => setEditing(editing === "date" ? null : "date")}>
+              <div className="d-flex gap-2">
+                <div className="flex-grow-1">
+                  <DateField value={date} onChange={setDate} invalid={tried && !date} />
+                  {tried && !date && <div className="invalid-feedback d-block">{t("validation.dateRequired")}</div>}
                 </div>
-              )}
-              {editing === "date" && <UnchangedHint show={sameDay} className="d-block mt-1" />}
-            </ListGroupItem>
+                <ActionButton intent="save" disabled={sameDay} onClick={() => (date ? onSave(keep({ date })) : setTried(true))}>
+                  {t("common.save")}
+                </ActionButton>
+              </div>
+              <UnchangedHint show={sameDay} className="d-block mt-1" />
+            </ActionRow>
           )}
 
           {open && (
-            <ListGroupItem className="py-3">
-              <button type="button" className="btn btn-link p-0 text-decoration-none text-body d-flex align-items-center gap-2 w-100 text-start" onClick={() => setEditing(editing === "amount" ? null : "amount")} aria-expanded={editing === "amount"}>
-                <FiEdit3 size={18} className="text-primary flex-shrink-0" aria-hidden />
-                <span className="fw-semibold">{t("planner.occOtherAmount")}</span>
-              </button>
-              {editing === "amount" && (
-                <div className="d-flex gap-2 mt-2">
-                  <MoneyInput type="text" currency={baseCurrency} placeholder={String(expectedAmount).replace(".", ",")} value={amount} onChange={setAmount} inputStyle={{ fontSize: 16 }} ariaLabel={t("planner.occOtherAmount")} invalid={tried && !(parsedAmount !== undefined && parsedAmount > 0)}>
-                    <FormFeedback>{t(amount.trim() === "" ? "validation.amountRequired" : "validation.amountPositive")}</FormFeedback>
-                  </MoneyInput>
-                  <ActionButton intent="save" disabled={sameAmount} onClick={() => (parsedAmount !== undefined && parsedAmount > 0 ? onSave(keep({ amount: parsedAmount })) : setTried(true))}>
-                    {t("common.save")}
-                  </ActionButton>
-                </div>
-              )}
-              {editing === "amount" && <UnchangedHint show={sameAmount} className="d-block mt-1" />}
-            </ListGroupItem>
+            <ActionRow icon={<FiEdit3 />} label={t("planner.occOtherAmount")} expanded={editing === "amount"} onClick={() => setEditing(editing === "amount" ? null : "amount")}>
+              <div className="d-flex gap-2">
+                <MoneyInput type="text" currency={baseCurrency} placeholder={String(expectedAmount).replace(".", ",")} value={amount} onChange={setAmount} inputStyle={{ fontSize: 16 }} ariaLabel={t("planner.occOtherAmount")} invalid={tried && !(parsedAmount !== undefined && parsedAmount > 0)}>
+                  <FormFeedback>{t(amount.trim() === "" ? "validation.amountRequired" : "validation.amountPositive")}</FormFeedback>
+                </MoneyInput>
+                <ActionButton intent="save" disabled={sameAmount} onClick={() => (parsedAmount !== undefined && parsedAmount > 0 ? onSave(keep({ amount: parsedAmount })) : setTried(true))}>
+                  {t("common.save")}
+                </ActionButton>
+              </div>
+              <UnchangedHint show={sameAmount} className="d-block mt-1" />
+            </ActionRow>
           )}
 
-          {open && (
-            <ListGroupItem action tag="button" type="button" className="d-flex align-items-center gap-2 py-3" onClick={() => onSave({ state: "skipped" })}>
-              <FiSkipForward size={18} className="text-body-secondary flex-shrink-0" aria-hidden />
-              <span className="fw-semibold">{t(outgoing ? "planner.occSkipPaid" : "planner.occSkip")}</span>
-            </ListGroupItem>
-          )}
+          {open && <ActionRow icon={<FiSkipForward />} label={t(outgoing ? "planner.occSkipPaid" : "planner.occSkip")} onClick={() => onSave({ state: "skipped" })} />}
 
           {/* The records said it came, and they were wrong. Not for a record
               written with «Ήρθε» for this very time: that is undone on «Έσοδα»,
               by undoing the record. */}
           {occurrence.status === "received" && occurrence.matched && !occurrence.matched.manual && !occurrence.matched.recorded && (
-            <ListGroupItem action tag="button" type="button" className="d-flex align-items-center gap-2 py-3" onClick={() => onSave({ state: "waiting" })}>
-              <FiRotateCcw size={18} className="text-body-secondary flex-shrink-0" aria-hidden />
-              <span className="fw-semibold">{t("planner.occNotThis")}</span>
-            </ListGroupItem>
+            <ActionRow icon={<FiRotateCcw />} label={t("planner.occNotThis")} onClick={() => onSave({ state: "waiting" })} />
           )}
 
-          {override && (
-            <ListGroupItem action tag="button" type="button" className="d-flex align-items-center gap-2 py-3" onClick={() => onSave(undefined)}>
-              <FiRotateCcw size={18} className="text-danger flex-shrink-0" aria-hidden />
-              <span className="fw-semibold">{t("planner.occReset")}</span>
-            </ListGroupItem>
-          )}
-        </ListGroup>
+          {override && <ActionRow icon={<FiRotateCcw />} label={t("planner.occReset")} onClick={() => onSave(undefined)} />}
+        </ActionList>
 
         <p className="small text-body-secondary mt-3 mb-0">{t("planner.occOnlyThisTime")}</p>
       </ModalBody>

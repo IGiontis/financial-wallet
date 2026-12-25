@@ -322,8 +322,6 @@ export function PlannerPage() {
   // spread back into the next write.
   const toggleRow = (id: string) => setSkipped(skipped.includes(id) ? skipped.filter((s) => s !== id) : [...skipped, id]);
 
-  type Editor = { mode?: EntryMode; draft: EntryDraft };
-
   const openLineEditor = (line: BudgetLine) =>
     setEditor({
       mode: "line",
@@ -366,14 +364,13 @@ export function PlannerPage() {
     setEditor(null);
   };
 
-  const deleteEntry = (editor: Editor) => {
-    const id = editor.draft.id;
-    if (!id) return;
+  const deleteEntry = (mode: EntryMode | undefined, id: string, label: string) => {
     sendOff("plannerLines", id);
-    if (editor.mode === "oneoff") setOneOffs(oneOffs.filter((o) => o.id !== id));
+    if (mode === "oneoff") setOneOffs(oneOffs.filter((o) => o.id !== id));
     else setLines(allLines.filter((l) => l.id !== id));
     setEditor(null);
-    toast.success(t("toasts.plannerLineDeleted", { name: editor.draft.label || t("planner.lineFallbackName") }));
+    setViewLine(null);
+    toast.success(t("toasts.plannerLineDeleted", { name: label || t("planner.lineFallbackName") }));
   };
 
   // A failed read is tried again on its own (`installQueryAutoRetry`): no
@@ -770,6 +767,7 @@ export function PlannerPage() {
                 setViewLine(null);
                 openLineEditor(line);
               }}
+              onDelete={() => deleteEntry("line", line.id, line.label)}
             />
           );
         })()}
@@ -794,7 +792,7 @@ export function PlannerPage() {
           formatCurrency={formatCurrency}
           categories={categories}
           takenBy={categoryOwners(lines)}
-          onDelete={editor.draft.id ? () => deleteEntry(editor) : undefined}
+          onDelete={editor.draft.id && !editor.draft.categoryIds?.length ? () => deleteEntry(editor.mode, editor.draft.id!, editor.draft.label) : undefined}
           onSave={saveEntry}
           onClose={() => setEditor(null)}
         />

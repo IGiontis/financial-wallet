@@ -17,7 +17,6 @@ import { parseISOMonth } from "../../shared/utils/dates";
 import { FORM_MODAL, moneyToneHead } from "../../shared/components/formModal";
 import { DialogFooter } from "../../shared/components/DialogFooter";
 import { YesNoChoice } from "../../shared/components/YesNoChoice";
-import { DeleteButton } from "../../shared/components/DeleteButton";
 import { WizardSteps } from "../transactions/components/WizardSteps";
 import { EveryPicker } from "../../shared/components/EveryPicker";
 import { DayPicker } from "../../shared/components/DayPicker";
@@ -141,13 +140,9 @@ interface AddBillModalProps {
   categories: Category[];
   bill?: (Bill & { payments?: BillPayment[] }) | null; // present when editing
   onSubmit: (data: CreateBillDTO) => Promise<void>;
-  /** On an edit: delete, far left in the footer (opens the page's own confirm). */
-  onDelete?: () => void;
-  deleteLocked?: boolean;
-  deleteReason?: string;
 }
 
-export default function AddBillModal({ isOpen, onClose, categories, bill, onSubmit, onDelete, deleteLocked, deleteReason }: AddBillModalProps) {
+export default function AddBillModal({ isOpen, onClose, categories, bill, onSubmit }: AddBillModalProps) {
   const { t, i18n } = useTranslation();
   const { convertToBase, convert, baseCurrency, displayCurrency, format: formatCurrency } = useCurrencyConverter();
   const isEdit = !!bill;
@@ -897,9 +892,7 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
           )}
         </ModalBody>
 
-        {/* Delete far left, a rule, then Back / Cancel; Next / Save on the right (rule 15b, `DialogFooter`). */}
         <DialogFooter
-          remove={isEdit && onDelete ? <DeleteButton opensConfirm iconOnly label={t("bills.deleteBill")} onClick={onDelete} disabled={deleteLocked} title={deleteReason} /> : undefined}
           back={
             step === "what" ? (
               <ActionButton intent="cancel" type="button" onClick={handleClose}>
@@ -913,12 +906,12 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
           }
         >
           {step === "review" ? (
-            <div className="d-flex align-items-center gap-2">
+            <>
               <UnchangedHint show={unchanged} />
               <ActionButton intent="save" type="submit" disabled={formik.isSubmitting || unchanged}>
                 {formik.isSubmitting ? t("common.saving") : isEdit ? t("bills.saveChanges") : t("bills.addBill")}
               </ActionButton>
-            </div>
+            </>
           ) : (
             <ActionButton intent="next" type="submit">
               {t("common.next")} ›

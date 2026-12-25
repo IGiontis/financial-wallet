@@ -555,9 +555,6 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
         )}
       </ModalBody>
 
-      {/* Back / Cancel on the left, the way forward on the right; a delete would
-          go first on the left with the rule between them (rule 15b,
-          `DialogFooter`). This wizard has none. */}
       <DialogFooter
         back={
           step === "type" ? (

@@ -1,0 +1,93 @@
+/* A record's actions as rows — see ActionList.tsx. */
+
+.list {
+  border: 1px solid var(--color-border-tertiary);
+  border-radius: var(--radius-tile);
+  background: var(--color-surface);
+}
+
+.row {
+  composes: hover-row from global;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 52px;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  background: none;
+  color: var(--color-text-primary);
+  font-size: var(--fs-lead);
+  text-align: left;
+}
+
+.list > .row:not(:first-child) {
+  border-top: 1px solid var(--color-border-tertiary);
+}
+
+/* The list's own corners, instead of clipping it: a row's focus ring and a panel's calendar reach outside. */
+.list > .row:first-child {
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+}
+
+.list > .row:last-child {
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
+}
+
+.icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-icon);
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  font-size: var(--fs-body);
+}
+
+/* Words wrap, never cut. */
+.text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.word {
+  display: block;
+  font-weight: 600;
+}
+
+.line {
+  display: block;
+  font-size: var(--fs-small);
+  line-height: 1.35;
+  color: var(--color-text-secondary);
+}
+
+.chevron {
+  flex-shrink: 0;
+  color: var(--color-text-secondary);
+}
+
+.danger {
+  color: var(--color-expense-text);
+}
+
+.danger .icon {
+  background: color-mix(in srgb, var(--expense) 14%, transparent);
+}
+
+.row:disabled {
+  cursor: not-allowed;
+}
+
+/* The reason stays readable; only the mark, the word and the «›» fade. */
+.row:disabled :is(.icon, .word, .chevron) {
+  opacity: 0.5;
+}
+
+.panel {
+  padding: 0 var(--space-3) var(--space-3);
+}

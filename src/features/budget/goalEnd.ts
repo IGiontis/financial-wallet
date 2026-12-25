@@ -108,6 +108,24 @@ export interface GoalEndRecords extends GoalMoneyRecords {
   ended: GoalEnd;
 }
 
+/** A goal's withdrawal as Transactions keeps it: all its contribution says, and which goal it is. */
+export const withdrawalMirror = (goal: Pick<InvestmentGoalWithStats, "id" | "name">, { amount, date, notes, accountId, heldBy, paidExpenseId }: GoalMoneyRecords["contributions"][number]["data"]): CreateTransactionDTO => ({
+  amount,
+  type: "investment",
+  categoryId: "",
+  date,
+  description: goal.name,
+  notes,
+  isInvestmentTransaction: true,
+  isGoalTransaction: true,
+  goalId: goal.id,
+  goalName: goal.name,
+  contributionType: "withdrawal",
+  accountId,
+  heldBy,
+  paidExpenseId,
+});
+
 type GoalOf = Pick<InvestmentGoalWithStats, "id" | "name" | "totalSaved" | "totalCovered">;
 
 /** What the records say of themselves, in the user's language. */
@@ -198,12 +216,10 @@ function moneyOut(goal: GoalOf, transactions: Transaction[], words: Words, newId
     const mirrors: GoalMoneyRecords["transactions"] = [];
     for (const { amount, accountId, heldBy, recorded, expenseId, date, inReading } of pieces) {
       const notes = expenseId ? words.spent : words.back;
-      contributions.push({ id: newId(), data: { goalId: goal.id, amount, contributionType: "withdrawal", date, notes, accountId, heldBy, paidExpenseId: expenseId } });
+      const data = { goalId: goal.id, amount, contributionType: "withdrawal" as const, date, notes, accountId, heldBy, paidExpenseId: expenseId };
+      contributions.push({ id: newId(), data });
       if (!recorded) continue;
-      mirrors.push({
-        id: newId(),
-        data: { amount, type: "investment", categoryId: "", date, description: goal.name, notes, isInvestmentTransaction: true, isGoalTransaction: true, goalId: goal.id, goalName: goal.name, contributionType: "withdrawal", accountId, heldBy, paidExpenseId: expenseId, ...(inReading ? { inReading } : {}) },
-      });
+      mirrors.push({ id: newId(), data: { ...withdrawalMirror(goal, data), ...(inReading ? { inReading } : {}) } });
     }
 
     return { contributions, transactions: [...mirrors, ...expenses], ties };

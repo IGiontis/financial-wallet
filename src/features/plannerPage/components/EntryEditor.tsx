@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { DateField } from "../../../shared/components/DateField";
 import { MonthPicks, MonthRunGrid } from "../../../shared/components/MonthRunGrid";
+import { ActionList } from "../../../shared/components/ActionList";
 import { DeleteButton } from "../../../shared/components/DeleteButton";
 import { WizardSteps } from "../../transactions/components/WizardSteps";
 import { MAX_REPEAT_MONTHS, monthStart, oneOffDate, repeatLabel } from "../plannerUtils";
@@ -65,7 +66,7 @@ interface EntryEditorProps {
   categories?: Category[];
   /** Categories another line already has, with that line's name — one category, one line. */
   takenBy?: Map<string, { id: string; label: string }>;
-  /** Absent while creating. */
+  /** Only for a record this form is the only window of: absent while creating, and for a limit, which `LineSpendSheet` shows and deletes. */
   onDelete?: () => void;
   /** With the kind it was written as — the one asked on the first step, when it was. */
   onSave: (draft: EntryDraft, mode: EntryMode) => void;
@@ -578,13 +579,16 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
               {sentence && <div className="mt-3">{sentence}</div>}
             </>
           )}
+
+          {/* The record opens on this step, and has no window of its own to be deleted from. */}
+          {onDelete && index === 0 && (
+            <ActionList className="mt-4">
+              <DeleteButton row onClick={onDelete} what={draft.label || undefined} />
+            </ActionList>
+          )}
         </ModalBody>
 
-        {/* Delete far left, then the rule, then the way out (rule 15b,
-            `DialogFooter`): the two buttons of a small dialog sitting side by
-            side is how a delete gets pressed by accident. */}
         <DialogFooter
-          remove={onDelete ? <DeleteButton iconOnly onClick={onDelete} what={draft.label || undefined} /> : undefined}
           back={
             index === 0 ? (
               <ActionButton type="button" intent="cancel" onClick={onClose}>

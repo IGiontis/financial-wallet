@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Alert, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
 import { ActionButton } from "../../shared/buttons";
-import { DialogFooter } from "../../shared/components/DialogFooter";
+import { ActionList, ActionRow } from "../../shared/components/ActionList";
 import { moneyToneHead } from "../../shared/components/formModal";
 import { useTranslation } from "react-i18next";
 import { FiAlertTriangle, FiEdit2, FiGift, FiRotateCcw } from "react-icons/fi";
@@ -28,9 +28,9 @@ type Step = "menu" | "edit" | "forgive" | "delete";
 
 /**
  * «Ενέργειες» for one debt — ONE dialog, its forms steps inside it (owner,
- * 2026-11-16: never a dialog on a dialog). The menu: change the debt («Αλλαγή
- * στοιχείων», the loan wizard), let it go («Χαρίστηκε…»), take that back, and
- * delete it far left. Each form's Cancel / ‹ Πίσω comes back to the menu;
+ * 2026-11-16: never a dialog on a dialog). The menu, a row each: change the debt
+ * («Αλλαγή στοιχείων», the loan wizard), let it go («Χαρίστηκε…»), take that
+ * back, delete it. Each form's Cancel / ‹ Πίσω comes back to the menu;
  * a save closes the sheet with its toast.
  *
  * Archive needs nothing here: a settled, forgiven or cancelled debt is in the
@@ -109,11 +109,6 @@ export function DebtActionsSheet({
             onClose();
             if (person.trim() !== debt.person.trim()) onRenamed?.(person);
           }}
-          // The wizard's bin hands over to the delete step, which says what
-          // goes with a loan that paid part of a goal.
-          onDelete={() => setStep("delete")}
-          deleteLocked={deleteGuard.locked}
-          deleteReason={deleteGuard.reason}
         />
       );
     }
@@ -223,21 +218,18 @@ export function DebtActionsSheet({
           {t("debts.actionsTitle", { name })}
         </ModalHeader>
         <ModalBody>
-          <div className={styles.actionsList}>
-            <ActionButton intent="edit" onClick={() => setStep("edit")}>
-              <FiEdit2 size={14} aria-hidden /> {t("debts.actionEdit")}
-            </ActionButton>
-            {!debt.isSettled && (
-              <ActionButton intent="secondary" onClick={() => setStep("forgive")}>
-                <FiGift size={14} aria-hidden /> {t("debts.forgiveAction")}
-              </ActionButton>
-            )}
+          <ActionList>
+            <ActionRow icon={<FiEdit2 />} label={t("debts.actionEdit")} line={t("debts.actionEditLine")} onClick={() => setStep("edit")} />
+            {!debt.isSettled && <ActionRow icon={<FiGift />} label={t("debts.forgiveAction")} line={t("debts.forgiveLine")} onClick={() => setStep("forgive")} />}
             {/* A refund went with its goal and its expense: taking it back would leave a debt for nothing. */}
             {debt.forgiven && !debt.forgiven.refund && (
-              <ActionButton
-                intent="secondary"
-                disabled={unforgive.isPending || unforgiving}
-                aria-busy={unforgiving || undefined}
+              <ActionRow
+                icon={<FiRotateCcw />}
+                label={t("debts.unforgive")}
+                line={t("debts.unforgiveLine")}
+                disabled={unforgive.isPending}
+                busy={unforgiving}
+                busyLabel={t("common.saving")}
                 onClick={() =>
                   // An edit: on screen at once, never waiting for the server (`saveWithoutWaiting`).
                   void runUnforgive(() => {
@@ -246,24 +238,13 @@ export function DebtActionsSheet({
                     onClose();
                   })
                 }
-              >
-                <FiRotateCcw size={14} aria-hidden /> {unforgiving ? t("common.saving") : t("debts.unforgive")}
-              </ActionButton>
+              />
             )}
-          </div>
+            <DeleteButton row opensConfirm onClick={() => setStep("delete")} disabled={deleteGuard.locked} title={deleteGuard.reason} />
+          </ActionList>
           {/* Closed debts are the archive: there by themselves, never deleted by it. */}
           {debt.isSettled && <p className={styles.actionsNote}>{t("debts.archivedNote")}</p>}
-          {deleteGuard.reason && <p className={styles.actionsNote}>{deleteGuard.reason}</p>}
         </ModalBody>
-        {/* Delete far left, a rule, then the way out (rule 15b, `DialogFooter`). */}
-        <DialogFooter
-          remove={<DeleteButton opensConfirm wordFromSm label={t("debts.deleteLoan")} onClick={() => setStep("delete")} disabled={deleteGuard.locked} title={deleteGuard.reason} />}
-          back={
-            <ActionButton intent="cancel" onClick={close}>
-              {t("common.close")}
-            </ActionButton>
-          }
-        />
       </>
     );
   })();

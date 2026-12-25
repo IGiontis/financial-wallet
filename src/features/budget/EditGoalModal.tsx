@@ -13,7 +13,6 @@ import { useGoalPartsField } from "./components/useGoalPartsField";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { FORM_MODAL } from "../../shared/components/formModal";
 import { DialogFooter } from "../../shared/components/DialogFooter";
-import { DeleteButton } from "../../shared/components/DeleteButton";
 import { WizardSteps } from "../transactions/components/WizardSteps";
 import { GoalWhyStep } from "./components/GoalWhyStep";
 import { useGoalWhy } from "./components/useGoalWhy";
@@ -86,8 +85,6 @@ interface EditGoalModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSubmit: (goalId: string, data: UpdateInvestmentGoalDTO) => Promise<void>;
-  /** Hands over to the page's own delete question (which says what goes with it). */
-  onDelete?: () => void;
   /** The step it opens on, when it is opened for one thing («Μαζεύω κι άλλα» → the amount). */
   startAt?: GoalStep;
 }
@@ -98,7 +95,7 @@ interface EditGoalModalProps {
  * already answered, so the rail jumps anywhere at once. The kind is fixed once
  * saved. What is written is the same update the one-page form wrote.
  */
-export default function EditGoalModal({ goal, isOpen, onClose, onSubmit, onDelete, startAt }: EditGoalModalProps) {
+export default function EditGoalModal({ goal, isOpen, onClose, onSubmit, startAt }: EditGoalModalProps) {
   const { t } = useTranslation();
   const { format: formatCurrency } = useCurrencyConverter();
 
@@ -262,9 +259,7 @@ export default function EditGoalModal({ goal, isOpen, onClose, onSubmit, onDelet
           {step === "review" && <GoalReview values={formik.values} kindLabel={kindLabel} rows={rows} onGo={(s) => void goTo(s)} />}
         </ModalBody>
 
-        {/* Delete far left, a rule, then Back / Cancel; Next / Save on the right (rule 15b, `DialogFooter`). */}
         <DialogFooter
-          remove={onDelete ? <DeleteButton opensConfirm iconOnly label={t("common.delete")} onClick={onDelete} disabled={formik.isSubmitting} /> : undefined}
           back={
             step === firstStep ? (
               <ActionButton type="button" intent="cancel" onClick={handleClose}>
@@ -280,12 +275,12 @@ export default function EditGoalModal({ goal, isOpen, onClose, onSubmit, onDelet
           {step === "review" ? (
             // Nothing changed, nothing written: an unchanged save would still bump
             // `updatedAt` and spread to every device by the delta sync.
-            <div className="d-flex align-items-center gap-2">
+            <>
               <UnchangedHint show={unchanged} />
               <ActionButton type="submit" intent="save" disabled={formik.isSubmitting || !changed}>
                 {formik.isSubmitting ? t("common.saving") : t("goals.confirmAndSave")}
               </ActionButton>
-            </div>
+            </>
           ) : (
             <ActionButton type="submit" intent="next">
               {t("common.next")} ›

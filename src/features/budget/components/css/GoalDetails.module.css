@@ -105,34 +105,3 @@
   font-style: italic;
   color: var(--color-text-secondary);
 }
-
-.mainActions {
-  display: flex;
-  gap: 10px;
-  margin-top: 18px;
-}
-
-.mainActions > :global(.btn) {
-  flex: 1 1 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 44px;
-}
-
-.moreActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.moreActions > :global(.btn) {
-  flex: 1 1 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 38px;
-}

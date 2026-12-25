@@ -259,8 +259,6 @@ export default function RepaymentWizard({
           )}
         </ModalBody>
 
-        {/* Ακύρωση / Πίσω on the left, the way forward on the right; a delete would go
-            first on the left with the rule between them (rule 15b, `DialogFooter`). */}
         <DialogFooter
           back={
             index === 0 ? (

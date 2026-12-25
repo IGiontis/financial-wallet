@@ -2,6 +2,7 @@ import { Modal, ModalBody, ModalHeader } from "reactstrap";
 import { ActionButton } from "../../../shared/buttons";
 import { DialogFooter } from "../../../shared/components/DialogFooter";
 import { useTranslation } from "react-i18next";
+import { FiEdit2 } from "react-icons/fi";
 import { DeleteButton } from "../../../shared/components/DeleteButton";
 import { useOfflineGuard } from "../../../shared/hooks/useOfflineGuard";
 import { firestoreToDate, formatRecordDay } from "../../../shared/utils/dates";
@@ -71,11 +72,10 @@ export default function TransferSheet({
         <p className="small text-body-secondary mt-3 mb-0">{t("transactions.transfer.neither")}</p>
         {editBlocked && <p className="small text-body-secondary mt-2 mb-0">{editBlocked}</p>}
       </ModalBody>
-      {/* Delete far left, alone — nothing on the left to keep it from (rule 15b,
-          `DialogFooter`); it asks first, as every delete does, and takes
-          whichever halves are there. */}
-      <DialogFooter remove={<DeleteButton iconOnly onClick={onDelete} what={out.description} disabled={deleteGuard.locked} title={deleteGuard.reason} />}>
+      {/* The delete takes whichever halves are there. */}
+      <DialogFooter remove={<DeleteButton onClick={onDelete} what={out.description} disabled={deleteGuard.locked} title={deleteGuard.reason} />}>
         <ActionButton intent="confirm" onClick={onEdit} disabled={!!editBlocked}>
+          <FiEdit2 size={14} className="me-1" aria-hidden />
           {t("common.edit")}
         </ActionButton>
       </DialogFooter>

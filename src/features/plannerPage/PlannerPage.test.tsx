@@ -716,18 +716,36 @@ describe("a budget line with categories", () => {
     renderPage();
     const sheet = await openFood();
     await userEvent.click(within(sheet).getByRole("button", { name: "Edit" }));
+    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
     // It opens on how often the line comes round; the amount is the next step.
     expect(screen.getByRole("radio", { name: /^Every month/ })).toHaveAttribute("aria-checked", "true");
     await userEvent.click(screen.getByRole("button", { name: /Next/ }));
     expect(screen.getByLabelText("Amount each month")).toHaveValue("300");
   });
 
-  it("leaves a line with no categories opening straight on its editor", async () => {
+  it("is deleted from inside once confirmed", async () => {
+    renderPage();
+    const before = settings.get("planner-lines") as { id: string; label: string }[];
+    const confirmed = async () => {
+      const question = screen.getByText("Delete?").closest(".modal-content") as HTMLElement;
+      await userEvent.click(within(question).getByRole("button", { name: "Delete" }));
+    };
+    await userEvent.click(within(await openFood()).getByRole("button", { name: "Delete" }));
+    expect(settings.get("planner-lines")).toEqual(before);
+    await confirmed();
+    expect(settings.get("planner-lines")).toEqual(before.filter((l) => l.label !== "Food"));
+    expect(before.some((l) => l.label === "Food")).toBe(true);
+  });
+
+  it("leaves a line with no categories opening straight on its editor, the one window it can be deleted from", async () => {
     settings.set("planner-lines", [OWN]);
     renderPage();
     await userEvent.click(screen.getByRole("button", { name: /^Out/ }));
     await userEvent.click(screen.getByRole("button", { name: "Edit" }));
     expect(screen.getByRole("radiogroup", { name: "How often" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await userEvent.click(within(screen.getByText("Delete?").closest(".modal-content") as HTMLElement).getByRole("button", { name: "Delete" }));
+    expect(settings.get("planner-lines")).toEqual([]);
   });
 });
 

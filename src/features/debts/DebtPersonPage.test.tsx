@@ -410,7 +410,7 @@ describe("the rest of the loan, on the one page", () => {
     });
 
     await userEvent.click(screen.getByRole("button", { name: "Actions — March rent" }));
-    expect(screen.getByRole("button", { name: /Delete loan/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Delete" })).toBeDisabled();
   });
 });
 
@@ -697,15 +697,14 @@ describe("several debts with one person (R77)", () => {
 describe("«Ενέργειες»: one dialog, its forms steps inside it", () => {
   const openActions = () => userEvent.click(screen.getByRole("button", { name: "Actions — March rent" }));
 
-  it("offers the debt's actions, delete far left", async () => {
+  it("offers the debt's actions as rows, delete last and in red", async () => {
     renderSheet([rent]);
     await openActions();
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
     expect(screen.getByText("Actions · March rent")).toBeInTheDocument();
-    const footer = screen.getByRole("dialog").querySelector(".modal-footer")!;
-    expect(footer.firstElementChild).toHaveTextContent("Delete loan");
-    expect(screen.getByRole("button", { name: /Change details/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Forgiven…/ })).toBeInTheDocument();
+    const rows = within(screen.getByRole("group", { name: "Actions" })).getAllByRole("button");
+    expect(rows.map((row) => row.textContent)).toEqual(["Change detailsName, amount, dates", "Forgiven…It closes with nothing more to pay", "Delete"]);
+    expect(screen.getByRole("dialog").querySelector(".modal-footer")).toBeNull();
   });
 
   it("changes the debt inside the same dialog, and Cancel comes back to the actions", async () => {
@@ -729,7 +728,7 @@ describe("«Ενέργειες»: one dialog, its forms steps inside it", () => 
   it("asks before deleting, on a step, and deletes the debt with every repayment", async () => {
     renderSheet([rent]);
     await openActions();
-    await userEvent.click(screen.getByRole("button", { name: /Delete loan/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
     expect(spies.removeDebt).not.toHaveBeenCalled();
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
     expect(screen.getByText(i18n.t("debts.deleteLoanConfirm"))).toBeInTheDocument();
@@ -749,7 +748,7 @@ describe("«Ενέργειες»: one dialog, its forms steps inside it", () => 
     records.list = [rec("debt_rent", "income", 500, "rev"), rec("debtpay_r1", "expense", 120, "rev"), rec("debtpay_r2", "expense", 80, "cash"), { ...rec("t-coffee", "expense", 3, "rev"), debtId: undefined }];
     renderSheet([rent]);
     await openActions();
-    await userEvent.click(screen.getByRole("button", { name: /Delete loan/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
     const warning = screen.getByRole("alert");
     expect(warning).toHaveTextContent(i18n.t("debts.deleteErasesTitle"));
     // By hand: Revolut had 500 come in and 120 go out (2 records); cash 80 out (1). The coffee is not counted.
@@ -759,7 +758,7 @@ describe("«Ενέργειες»: one dialog, its forms steps inside it", () => 
   it("says nothing in red for a debt that moved no money", async () => {
     renderSheet([rent]);
     await openActions();
-    await userEvent.click(screen.getByRole("button", { name: /Delete loan/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });

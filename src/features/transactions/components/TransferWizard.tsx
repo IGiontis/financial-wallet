@@ -193,14 +193,6 @@ export default function TransferWizard({
 
   // ── The frame ──
   const title = t(edit ? "transactions.transfer.editTitle" : "transactions.transfer.title");
-  // Back / Cancel on the left, the way forward on the right; a delete would go
-  // first on the left with the rule between them (rule 15b, `DialogFooter`).
-  // A transfer has none.
-  const footer = (children: ReactNode, back?: ReactNode) => (
-    <DialogFooter back={back}>
-      {children}
-    </DialogFooter>
-  );
   const frame = (children: ReactNode) => (
     <Modal {...FORM_MODAL} isOpen toggle={onClose} centered scrollable>
       <ModalHeader toggle={onClose}>{title}</ModalHeader>
@@ -210,17 +202,14 @@ export default function TransferWizard({
 
   if (accounts.length < (initial && (gone(initial.from) || gone(initial.to)) ? 1 : 2)) {
     return frame(
-      <>
-        <ModalBody>
-          <p className="mb-0">
-            {t("transactions.transfer.needTwo")}{" "}
-            <Link to="/accounts" onClick={onClose}>
-              {t("transactions.transfer.goToBanks")}
-            </Link>
-          </p>
-        </ModalBody>
-        {footer(null, <ActionButton intent="cancel" onClick={onClose}>{t("common.close")}</ActionButton>)}
-      </>,
+      <ModalBody>
+        <p className="mb-0">
+          {t("transactions.transfer.needTwo")}{" "}
+          <Link to="/accounts" onClick={onClose}>
+            {t("transactions.transfer.goToBanks")}
+          </Link>
+        </p>
+      </ModalBody>,
     );
   }
 
@@ -302,23 +291,10 @@ export default function TransferWizard({
         )}
       </ModalBody>
 
-      {footer(
-        step === "review" ? (
-          <div className="d-flex align-items-center gap-2">
-            <UnchangedHint show={unchanged} />
-            <ActionButton intent="save" type="submit" disabled={unchanged || spend.blocked}>
-              {t("transactions.confirmAndSave")}
-            </ActionButton>
-          </div>
-        ) : step === "amount" ? (
-          // An amount the «from» account cannot carry does not reach the review (rule 22).
-          <ActionButton intent="next" type="submit" disabled={spend.blocked}>
-            {t("common.next")} ›
-          </ActionButton>
-        ) : null,
-        step === "from" ? (
-          onBack ? (
-            <ActionButton intent="back" type="button" onClick={onBack}>
+      <DialogFooter
+        back={
+          step !== "from" || onBack ? (
+            <ActionButton intent="back" type="button" onClick={step === "from" ? onBack : () => setStep(STEPS[index - 1])}>
               ‹ {t("common.back")}
             </ActionButton>
           ) : (
@@ -326,12 +302,24 @@ export default function TransferWizard({
               {t("common.cancel")}
             </ActionButton>
           )
+        }
+      >
+        {step === "review" ? (
+          <>
+            <UnchangedHint show={unchanged} />
+            <ActionButton intent="save" type="submit" disabled={unchanged || spend.blocked}>
+              {t("transactions.confirmAndSave")}
+            </ActionButton>
+          </>
         ) : (
-          <ActionButton intent="back" type="button" onClick={() => setStep(STEPS[index - 1])}>
-            ‹ {t("common.back")}
-          </ActionButton>
-        ),
-      )}
+          // An amount the «from» account cannot carry does not reach the review (rule 22).
+          step === "amount" && (
+            <ActionButton intent="next" type="submit" disabled={spend.blocked}>
+              {t("common.next")} ›
+            </ActionButton>
+          )
+        )}
+      </DialogFooter>
     </form>,
   );
 }

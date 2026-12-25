@@ -37,7 +37,7 @@ function usePersonalSide(entry: BusinessEntry) {
 /**
  * A closing, to read: its business, every income and expense line, the
  * profit, and what it did to the owner's own money. Changing it is a step from
- * here («Επεξεργασία»); deleting sits on its own at the far left.
+ * here («Επεξεργασία»).
  */
 export function BusinessEntryView({
   entry,
@@ -111,7 +111,6 @@ export function BusinessEntryView({
           )}
         </div>
       </ModalBody>
-      {/* Delete far left, a rule, then the way out (rule 15b, `DialogFooter`). */}
       <DialogFooter remove={<DeleteButton opensConfirm onClick={onDelete} disabled={deleteGuard.locked} title={deleteGuard.reason} />}>
         <ActionButton intent="confirm" onClick={onEdit}>
           <FiEdit2 size={14} className="me-1" aria-hidden />

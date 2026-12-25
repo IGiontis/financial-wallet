@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "../../i18n";
 import AddDebtModal from "./AddDebtModal";
@@ -383,19 +383,9 @@ describe("correcting a saved loan", () => {
     expect(data.rateReviewedAt).toBe(reviewed);
   });
 
-  it("has the bin far left, handing over to the sheet's own question", async () => {
-    const onDelete = vi.fn();
-    render(<AddDebtModal debt={saved} knownPeople={["Bank"]} onClose={() => {}} onDelete={onDelete} />);
-    const footer = document.querySelector(".modal-footer") as HTMLElement;
-    const bin = within(footer).getByRole("button", { name: "Delete loan" });
-    expect(footer.firstElementChild?.firstElementChild).toBe(bin);
-    await userEvent.click(bin);
-    expect(onDelete).toHaveBeenCalledOnce();
-  });
-
-  it("offers no bin on a new loan", () => {
-    render(<AddDebtModal knownPeople={[]} onClose={() => {}} onDelete={() => {}} />);
-    expect(screen.queryByRole("button", { name: "Delete loan" })).toBeNull();
+  it("offers no delete: the debt's «Ενέργειες» has it", () => {
+    render(<AddDebtModal debt={saved} knownPeople={["Bank"]} onClose={() => {}} />);
+    expect(screen.queryByRole("button", { name: /delete/i })).toBeNull();
   });
 });
 

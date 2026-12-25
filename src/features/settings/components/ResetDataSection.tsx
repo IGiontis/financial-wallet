@@ -162,16 +162,17 @@ export default function ResetDataSection() {
             </>
           )}
         </ModalBody>
-        <ModalFooter>
-          <ActionButton intent="cancel" onClick={close} disabled={busy}>
-            {deleted !== null ? t("common.close") : t("common.cancel")}
-          </ActionButton>
-          {deleted === null && (
+        {/* Done: only the count is left to read, the × closes it. */}
+        {deleted === null && (
+          <ModalFooter>
+            <ActionButton intent="cancel" onClick={close} disabled={busy}>
+              {t("common.cancel")}
+            </ActionButton>
             <ActionButton intent="destroy" onClick={() => void run()} aria-busy={busy || undefined} disabled={busy || !anySelected || !confirmed || deleteGuard.locked} title={deleteGuard.reason}>
               {busy ? t("common.deleting") : t("settings.resetConfirmAction")}
             </ActionButton>
-          )}
-        </ModalFooter>
+          </ModalFooter>
+        )}
       </Modal>
     </>
   );

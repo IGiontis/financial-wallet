@@ -1,66 +1,103 @@
-/* A dialog's / wizard's footer — see DialogFooter.tsx.
+/* A dialog's / wizard's footer — see DialogFooter.tsx. */
 
-   Rule 15b (owner, 2026-11-19, corrected 2026-11-23): DELETE IS KEPT APART.
-   Three slots:
-
-     [🗑 Διαγραφή] │ [‹ Πίσω / Ακύρωση] ……… [Επόμενο › / Αποθήκευση]
-
-   The LEFT slot holds the delete first, then a thin vertical rule with a clear
-   gap on either side of it, then the way out of this step. The rule belongs to
-   that group and sits BETWEEN its two buttons — never floating in the empty
-   space between the left and the right slot — and it is drawn only when there
-   really are two buttons to keep apart. The RIGHT slot holds the forward
-   actions and nothing else.
-
-   Before this the delete and Cancel/Back stood side by side in one
-   `d-flex gap-2`, half a centimetre apart: the bin was pressed by mistake.
-
-   One row, never wrapped. For that to hold at 320px the delete is the bin
-   alone (`iconOnly`) or the bin with its word only from `sm` up
-   (`wordFromSm`): a footer whose delete spells «Διαγραφή δανείου» at every
-   width pushed the rule onto the button beside it. What can grow — «Δεν άλλαξε
-   τίποτα» beside Save — wraps inside the right group instead, where it reads
-   as part of it. */
-
-/* No `justify-content` of its own on purpose: the two slots place themselves
-   with auto margins, so this works unchanged inside Bootstrap's `.modal-footer`
-   (flex-end) and inside a wizard's own sticky page bar, and neither has to win
-   a cascade against the other. */
+/* The two slots place themselves with auto margins, so this works unchanged inside Bootstrap's `.modal-footer` and
+   inside a wizard's own sticky page bar. Stretched: the buttons of one footer are always equally tall. */
 .foot {
+  /* Bootstrap's air around a footer's children; none on a page. */
+  --foot-air: calc(var(--bs-modal-footer-gap, 0rem) * 0.5);
   display: flex;
   flex-wrap: nowrap;
-  align-items: center;
+  align-items: stretch;
   gap: var(--space-2);
 }
 
-/* Delete · rule · the way out. The gap is the air on either side of the rule. */
+.foot :global(.btn) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-h);
+}
+
+/* The way out of this step, or the delete: always on one line. */
 .left {
   display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: var(--space-3);
-  margin-inline-end: auto;
-  min-width: 0;
-}
-
-/* The thin rule between the bin and the button that must not be mistaken for
-   it. A boundary, not lettering: `--border` is the app's visible edge (≥ 3:1 on
-   every ground). Drawn by DialogFooter only when both sides of it exist. */
-.rule {
   flex-shrink: 0;
-  align-self: stretch;
-  width: 1px;
-  min-height: 1.75rem;
-  background: var(--border);
+  margin-inline-end: auto;
 }
 
-/* Next / Save / Confirm, and the hint that belongs to Save. */
+.left :global(.btn) {
+  white-space: nowrap;
+}
+
+/* Next / Save / Confirm, and the hint that belongs to Save. Only a really long word wraps. */
 .group {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
   justify-content: flex-end;
   gap: var(--space-2);
   margin-inline-start: auto;
   min-width: 0;
+}
+
+.group > :global(.unchanged-hint) {
+  align-self: center;
+}
+
+/* A record: what does not fit beside the main buttons is the delete, on a line of its own under them. */
+.record {
+  flex-wrap: wrap-reverse;
+}
+
+/* A record's main buttons, side by side across the whole footer. */
+.main .group {
+  flex: 1;
+  margin-inline-start: var(--foot-air);
+}
+
+.main .group > * {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+}
+
+/* A phone: the way forward takes the room the way back leaves, and the hint stands over both. */
+@media (max-width: 575.98px) {
+  .foot:not(.record, .main) {
+    flex-wrap: wrap;
+  }
+
+  .foot:not(.record, .main) .group {
+    display: contents;
+  }
+
+  .foot:not(.record, .main) .group > * {
+    flex: 1 1 0;
+    margin-block: var(--foot-air);
+  }
+
+  .foot:not(.record, .main) .group > :last-child {
+    margin-inline-end: var(--foot-air);
+  }
+
+  .foot:not(.record, .main) .group > :global(.unchanged-hint) {
+    order: -1;
+    flex-basis: 100%;
+    margin-block-end: 0;
+    text-align: end;
+  }
+
+  .record .group {
+    flex: 1 1 auto;
+    margin-inline-start: var(--foot-air);
+  }
+
+  .record .group > * {
+    flex: 1 1 auto;
+  }
+}
+
+/* The narrowest phones: less padding before any wrapping. */
+@media (max-width: 359.98px) {
+  .foot :global(.btn) {
+    --bs-btn-padding-x: var(--space-2);
+  }
 }

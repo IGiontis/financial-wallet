@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { toast } from "react-toastify";
 import { celebrateSave, sendOff, useSavedFlash } from "../../shared/feedback/saveFeedback";
-import { Alert, Badge, Card, CardBody, Col, Input, Modal, ModalBody, ModalFooter, ModalHeader, Row } from "reactstrap";
+import { Alert, Badge, Card, CardBody, Col, Input, Row } from "reactstrap";
 import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { FiAlertTriangle, FiCheckCircle, FiEdit2, FiPlus, FiRefreshCw, FiRepeat, FiTrash2, FiTrendingUp, FiX } from "react-icons/fi";
@@ -19,6 +19,7 @@ import {
   STALE_AFTER_DAYS,
   daysSince,
   accountOf,
+  accountsWithout,
   expectedByAccount,
   pendingByAccount,
   gapAccepted,
@@ -43,6 +44,10 @@ import { useCategories } from "../transactions/hooks/useTransactions";
 import { toISODay, dateFormat } from "../../shared/utils/dates";
 import AccountModal, { type AccountDraft } from "./AccountModal";
 import { CushionCard } from "./CushionCard";
+import DeleteAccountModal, { type GoalAnswers } from "./DeleteAccountModal";
+import { usePlaceGoalMoney } from "../budget/useInvestments";
+import { usePendingRecords } from "../../shared/hooks/usePendingRecords";
+import { answerOrLetGo } from "../../shared/utils/pendingRecords";
 import styles from "./css/AccountsPage.module.css";
 import TransferWizard from "../transactions/components/TransferWizard";
 import { oneRowPerMove } from "../transactions/transfers";
@@ -89,6 +94,8 @@ export function AccountsPage() {
   // For writing down what a difference turned out to be, from inside the reading.
   const { data: categories = [] } = useCategories();
   const deleteGuard = useOfflineGuard("delete");
+  const removeFromCard = usePlaceGoalMoney();
+  const { busy, pendingClass } = usePendingRecords();
 
   const [readingOpen, setReadingOpen] = useState(false);
   // From a form that refused an amount (`SpendRefusal`): the update opens on that account.
@@ -212,19 +219,29 @@ export function AccountsPage() {
     setEditing(null);
   };
 
-  const deleteAccount = (id: string) => {
-    if (deleteGuard.locked) return;
-    const gone = accounts.find((a) => a.id === id);
-    const next = accounts.filter((a) => a.id !== id);
-    // The main account went with it: the first bank takes over.
-    const fallback = next.some((a) => a.main) ? next : next.map((a) => (a.id === mainAccount(next)?.id ? { ...a, main: true } : a));
-    sendOff("accounts", id);
-    setAccounts(fallback);
+  const dropAccount = ({ id, name }: MoneyAccount) => {
+    setAccounts((prev) => accountsWithout(prev, id));
     setCheckIns((prev) => withoutAccount(prev, id));
-    setEditing(null);
-    setDeleting(null);
-    if (next.length === 0) setManaging(false);
-    toast.success(t("toasts.accountDeleted", { name: gone?.name ?? "" }));
+    if (accounts.length === 1) setManaging(false);
+    toast.success(t("toasts.accountDeleted", { name }));
+  };
+
+  /** `answers`: where the goals' money it kept is now. That is written first: refused, the account stays. */
+  const deleteAccount = (account: MoneyAccount, answers?: GoalAnswers) => {
+    if (deleteGuard.locked) return;
+    if (!answers) {
+      sendOff("accounts", account.id);
+      dropAccount(account);
+      setEditing(null);
+      setDeleting(null);
+      return;
+    }
+    return answerOrLetGo(() => removeFromCard.mutateAsync({ accountId: account.id, accounts, ...answers, note: t("accounts.goalMoney.goneNote") }), {
+      records: [["accounts", account.id], ...answers.goals.map((goal) => ["investmentGoals", goal.id] as const)],
+      close: () => setDeleting((open) => (open?.id === account.id ? null : open)),
+      succeeded: () => dropAccount(account),
+      failed: () => toast.error(t("toasts.accountDeleteFailed", { name: account.name })),
+    });
   };
 
   const undoLatest = () => {
@@ -359,7 +376,7 @@ export function AccountsPage() {
                   const moved = (touched[account.id] ?? 0) > 0;
                   const note = moved ? t("accounts.estimatedShort") : latest && account.id in latest.checkIn.amounts ? dayFmt.format(latest.at) : t("accounts.notRead");
                   return (
-                    <div key={account.id} className="position-relative">
+                    <div key={account.id} className={`position-relative ${pendingClass("accounts", account.id)}`} aria-busy={busy("accounts", account.id) || undefined}>
                       <BankCard
                         name={account.name}
                         kind={account.kind}
@@ -526,7 +543,6 @@ export function AccountsPage() {
           account={editing === "new" ? undefined : editing}
           baseCurrency={baseCurrency}
           onSave={saveAccount}
-          onDelete={editing === "new" ? undefined : () => deleteAccount(editing.id)}
           onClose={() => setEditing(null)}
         />
       )}
@@ -557,32 +573,8 @@ export function AccountsPage() {
           onClose={() => setFixing(null)}
         />
       )}
-      {deleting && <DeleteAccountModal account={deleting} onConfirm={() => deleteAccount(deleting.id)} onClose={() => setDeleting(null)} />}
+      {deleting && <DeleteAccountModal account={deleting} onConfirm={(answers) => deleteAccount(deleting, answers)} onClose={() => setDeleting(null)} />}
     </PageShell>
-  );
-}
-
-function DeleteAccountModal({ account, onConfirm, onClose }: { account: MoneyAccount; onConfirm: () => void; onClose: () => void }) {
-  const { t } = useTranslation();
-  const deleteGuard = useOfflineGuard("delete");
-  return (
-    <Modal isOpen toggle={onClose} centered size="sm">
-      <ModalHeader toggle={onClose}>{t("accounts.delete")}</ModalHeader>
-      <ModalBody>
-        <p className="mb-0" style={{ fontSize: "var(--fs-lead)" }}>
-          {t("accounts.deleteConfirm", { name: account.name })}
-        </p>
-        {deleteGuard.locked && <p className="small text-body-secondary mt-2 mb-0">{deleteGuard.reason}</p>}
-      </ModalBody>
-      <ModalFooter>
-        <ActionButton intent="cancel" onClick={onClose}>
-          {t("common.cancel")}
-        </ActionButton>
-        <ActionButton intent="destroy" onClick={onConfirm} disabled={deleteGuard.locked}>
-          {t("common.delete")}
-        </ActionButton>
-      </ModalFooter>
-    </Modal>
   );
 }
 

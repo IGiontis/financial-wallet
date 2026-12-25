@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "../../i18n";
 import AccountModal from "./AccountModal";
@@ -172,25 +172,9 @@ describe("editing an account", () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
-  // Rule 15b (owner, 2026-11-19): the footer's LEFT slot is the bin, a thin
-  // rule, then Cancel — the rule is what keeps the two apart (`DialogFooter`);
-  // the right slot holds only the way forward.
-  it("has the bin far left, a rule, then Cancel, and asks before deleting", async () => {
-    const onDelete = vi.fn();
-    render(<AccountModal account={account} baseCurrency="EUR" onSave={vi.fn()} onDelete={onDelete} onClose={() => {}} />);
-    const footer = document.querySelector(".modal-footer") as HTMLElement;
-    const [left, group] = Array.from(footer.children) as HTMLElement[];
-    const [bin, cancel] = within(left).getAllByRole("button");
-    expect(bin).toHaveAccessibleName("Delete account");
-    expect(cancel).toHaveTextContent("Cancel");
-    // The rule sits between them, not in the gap between the two slots.
-    expect(bin.nextElementSibling).toHaveAttribute("aria-hidden");
-    expect(bin.nextElementSibling!.nextElementSibling).toBe(cancel);
-    expect(within(group).queryByText("Cancel")).toBeNull();
-    await userEvent.click(bin);
-    expect(onDelete).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
-    expect(onDelete).toHaveBeenCalledOnce();
+  it("offers no delete: the card's own window has it", () => {
+    render(<AccountModal account={account} baseCurrency="EUR" onSave={vi.fn()} onClose={() => {}} />);
+    expect(screen.queryByRole("button", { name: /delete/i })).toBeNull();
   });
 });
 

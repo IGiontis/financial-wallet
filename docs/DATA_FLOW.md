@@ -443,18 +443,26 @@ Lock kinds: `goal`, `debt`, `business` = fully locked; `transfer` = edited/delet
   future-dated one too, as `currentBalance` does (`netWorthSeries`). Tests: `overviewTabs.position.test.ts`.
 
 ### Records of a deleted card
-- Deleting a card (`AccountsPage`) writes the user doc only: the card leaves `money-accounts` and every check-in
-  (`withoutAccount`). Its transactions, debts and closings keep the `accountId`; nothing is migrated.
+- Deleting a card (`AccountsPage`, `DeleteAccountModal`) writes the user doc: the card leaves `money-accounts` (`accountsWithout`) and
+  every check-in (`withoutAccount`). Its transactions, debts and closings keep the `accountId`, except goal money kept in it:
+- **Goal money kept in it is placed first** (`placeGoals`, `features/budget/goalPlacing.ts` → `placeGoalMoney`, `firestore.ts`), goal by goal;
+  only when that is written does the card go, so a refusal leaves both as they were. On card X → the goal's in-bank records there (mirrors and
+  contributions, withdrawals too) take X's `accountId`: their `realDelta` is 0, so only `goalHeldByAccount` / `freeByAccount` change. «Δεν τα έχω» → one
+  withdrawal of the amount, today, on the deleted card, with its mirror and no expense. `heldBy` money and expenses the goal paid keep their card;
+  an old pair known by its card is tied for good (`tieToWrite`). Asked: open goals with money there by `goalCardOf`, so for the main card also
+  records that name none or a card deleted earlier. Other cards gave out more than they kept → what is left of the goal is all here.
+- Cost: reads every record of the goals asked (two queries each), online only, one batch (450+ writes: more, and running it again finishes).
 - One test, `ofDeletedCard` (`shared/utils/balance.ts`): names a card that is not among the ones there are. `accountOf` gives
   no account for it (`""` / absent is still the main one). Each reading carries the cards there are (`CheckInReading.cards`)
   and hands them to its anchor (`OpeningBalance.cards`), so `projectedTotal`, `currentBalance`, `netWorthSeries`, the gaps and
   `expectedByAccount` leave out the same records and Σ cards = total = to spend + in goals.
-- **Exception, goal money kept in the deleted card** (`goalInBank`): the goal still has it, so it stays in `goalHeldTotal`,
-  is held out of «to spend», and counts on the main card's goal money (`goalHeldByAccount`, `freeByAccount`).
+- **Goal money still on a deleted card** (`goalInBank`; cards deleted before the question, ended goals opened again, the last card deleted): the goal
+  still has it, so it stays in `goalHeldTotal`, is held out of «to spend», and counts on the main card's goal money (`goalCardOf`).
 - With no cards left at all, nothing is left out: the balance is what every record adds up to.
 - Edits: `chosenAccount` / `accountMissing` take the stored card and keep it when it is deleted; `adjustCheckInsForEdit` then
   touches no reading. Its name anywhere: `storedCardName`.
-- Tests: `features/accounts/deletedCard.test.ts` (figures), `deletedCard.forms.test.tsx` (corrections).
+- Tests: `features/accounts/deletedCard.test.ts` (figures), `deletedCard.forms.test.tsx` (corrections), `features/budget/goalPlacing.test.ts`
+  (goal money, on the real writer), `AccountsPage.test.tsx` and `DeleteAccountModal.test.tsx` (the question, a refused write).
 
 ### Bill payments
 - Docs: `billPayments` (`transactionId`) + `transactions` expense (`billId`), one batch

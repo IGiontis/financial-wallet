@@ -139,7 +139,7 @@ reasons are in `docs/DECISIONS.md`.
   `contributionType` + `amount` + same `date` ms + `isInvestmentTransaction`
   (`deleteContribution`, `firestore.ts:511`). A `coveredBy` contribution has no mirror.
 - Writers: `createContributionWithTransaction`, `createCoveredFunding`, `deleteContribution`,
-  `editCoveredDebt`, `deleteCoveredDebt`, goal delete/close.
+  `editCoveredDebt`, `deleteCoveredDebt`, goal delete/close, `placeGoalMoney` (`accountId`, a deleted card's goal money).
 - Read: `syncedList("investmentContributions")`, all at once (no N+1);
   `useAllContributions`, key `["investments", uid, "contributions"]`.
 
@@ -345,7 +345,7 @@ themselves are on `users/{uid}` (already allowed). The page is off by default
   (`firestore.ts:724`): one `getDoc`, "unsure (offline)" counts as there. Used by
   `billPaymentIdsFor`, `updateBillPayment`, `unmarkBillPaid`, `editCoveredDebt`,
   `deleteCoveredDebt`, `saveClosing`, `deleteClosing`. Cascades read their children from the
-  server by query instead (`deleteBill`, `deleteInvestmentGoal`, `reopenInvestmentGoal`); a
+  server by query instead (`deleteBill`, `deleteInvestmentGoal`, `reopenInvestmentGoal`, `placeGoalMoney`); a
   covered loan erased with its goal is read by id + query first (`coveredErasure`), and a read
   error stops the delete rather than counting as there.
   `syncDebtCash` deletes only the ids passed as `existed` (`firestore.ts:843`).

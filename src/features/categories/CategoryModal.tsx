@@ -211,8 +211,6 @@ export default function CategoryModal({ existing, scope: initialScope, category,
           </FormGroup>
         </ModalBody>
 
-        {/* Ακύρωση / Πίσω on the left, the way forward on the right; a delete would go
-            first on the left with the rule between them (rule 15b, `DialogFooter`). */}
         <DialogFooter
           back={
             <ActionButton type="button" intent="cancel" onClick={onClose} disabled={isSaving}>

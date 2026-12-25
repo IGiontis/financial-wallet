@@ -408,7 +408,7 @@ function BusinessScreen() {
           onClose={() => setSheet(null)}
         />
       )}
-      {open?.kind === "closing" && <ClosingWizard entry={open.entry} businesses={businesses} preset={filter} onClose={close} onDelete={open.entry ? () => askDelete(open.entry!) : undefined} />}
+      {open?.kind === "closing" && <ClosingWizard entry={open.entry} businesses={businesses} preset={filter} onClose={close} />}
       {open?.kind === "view" && <BusinessEntryView entry={open.entry} businesses={businesses} formatCurrency={formatCurrency} onClose={close} onEdit={() => edit(open.entry)} onDelete={() => askDelete(open.entry)} />}
       {open?.kind === "delete" && <BusinessDeleteModal entry={open.entry} businessName={nameOf(open.entry)} formatCurrency={formatCurrency} busy={pending.busy("businessEntries", open.entry.id)} onConfirm={() => confirmDelete(open.entry)} onClose={close} />}
       <BusinessDialogs
@@ -511,7 +511,7 @@ function BusinessDialogs({
     });
 
   if (open?.kind === "business")
-    return <BusinessWizard business={open.business} entries={entries} entriesLoaded={entriesLoaded} onClose={close} onDelete={open.business ? () => onChange({ kind: "deleteBusiness", business: open.business! }) : undefined} />;
+    return <BusinessWizard business={open.business} entries={entries} entriesLoaded={entriesLoaded} onClose={close} />;
   if (open?.kind === "deleteBusiness")
     return <DeleteBusinessModal business={open.business} entries={entries} busy={pending.busy("businesses", open.business.id)} formatCurrency={formatCurrency} onConfirm={() => confirmDelete(open.business)} onClose={close} />;
   return null;

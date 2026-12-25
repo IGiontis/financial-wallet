@@ -79,12 +79,9 @@ export function BudgetsPage() {
   const removeLine = (id: string, label: string) => {
     sendOff("plannerLines", id);
     setLines(allLines.filter((l) => l.id !== id));
-    toast.success(t("toasts.plannerLineDeleted", { name: label || t("planner.lineFallbackName") }));
-  };
-  const remove = (draft: EntryDraft) => {
-    if (!draft.id) return;
-    removeLine(draft.id, draft.label);
     setEditor(null);
+    setViewLine(null);
+    toast.success(t("toasts.plannerLineDeleted", { name: label || t("planner.lineFallbackName") }));
   };
   // A limit of the grey list, asked about before it goes (its ⋮ → «Διαγραφή»).
   const [deleting, setDeleting] = useState<BudgetLine | null>(null);
@@ -99,7 +96,7 @@ export function BudgetsPage() {
       formatCurrency={formatCurrency}
       categories={categories}
       takenBy={categoryOwners(lines)}
-      onDelete={editor.id ? () => remove(editor) : undefined}
+      onDelete={editor.id && !editor.categoryIds?.length ? () => removeLine(editor.id!, editor.label) : undefined}
       onSave={(draft) => save(draft)}
       onClose={() => setEditor(null)}
     />
@@ -268,6 +265,7 @@ export function BudgetsPage() {
                 setViewLine(null);
                 openEditor(line);
               }}
+              onDelete={() => removeLine(line.id, line.label)}
             />
           );
         })()}

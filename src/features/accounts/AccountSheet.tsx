@@ -130,7 +130,6 @@ export default function AccountSheet({
           </div>
         )}
       </ModalBody>
-      {/* Delete far left, a rule, then the way out (rule 15b, `DialogFooter`). */}
       <DialogFooter remove={<DeleteButton opensConfirm onClick={onDelete} disabled={deleteLocked} />}>
         <ActionButton intent="confirm" onClick={onEdit}>
           <FiEdit2 size={15} className="me-1" aria-hidden />

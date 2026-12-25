@@ -3,6 +3,7 @@ import { Button, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { FiTrash2 } from "react-icons/fi";
 import { useRunOnce } from "../hooks/useRunOnce";
+import { ActionRow } from "./ActionList";
 
 interface DeleteButtonProps {
   /**
@@ -17,10 +18,12 @@ interface DeleteButtonProps {
   onClick: () => void | Promise<unknown>;
   /** What it says beside the bin; "Delete" unless told otherwise. */
   label?: string;
-  /** Only the bin — for a row with no room for a word. Still named for a screen reader. */
+  /** The last row of an `ActionList`: red, its word, and `line` / `title` (why it is locked) under it. */
+  row?: boolean;
+  /** With `row`: what goes with it, in a few words. */
+  line?: string;
+  /** Only the bin — for a row of a dense list, never in a window's footer. Still named for a screen reader. */
   iconOnly?: boolean;
-  /** The word from `sm` up, the bin alone on a phone. */
-  wordFromSm?: boolean;
   size?: "sm";
   disabled?: boolean;
   /**
@@ -46,7 +49,7 @@ interface DeleteButtonProps {
 
 /**
  * The one way the app asks to delete something: a red outlined button with a
- * bin, and the word when there is room for it.
+ * bin and its word, or the last row of a record's action list (`row`).
  *
  * And nothing is deleted on one tap: unless the click opens a confirmation of
  * the page's own (`opensConfirm`), this asks first — "Delete …? It can't be
@@ -59,7 +62,7 @@ interface DeleteButtonProps {
  * press used to send a second batch naming what the first had deleted, and
  * the rules refused it with an error for a delete that had gone through.
  */
-export function DeleteButton({ onClick, label, iconOnly = false, wordFromSm = false, size, disabled, busy = false, title, ariaLabel, what, opensConfirm = false, className, style }: DeleteButtonProps) {
+export function DeleteButton({ onClick, label, row = false, line, iconOnly = false, size, disabled, busy = false, title, ariaLabel, what, opensConfirm = false, className, style }: DeleteButtonProps) {
   const { t } = useTranslation();
   const [asking, setAsking] = useState(false);
   const [run, running] = useRunOnce();
@@ -72,24 +75,30 @@ export function DeleteButton({ onClick, label, iconOnly = false, wordFromSm = fa
   // said what happened (`run` never rejects).
   const confirm = () => run(onClick).then(() => setAsking(false));
 
+  const press = () => (opensConfirm ? void run(onClick) : setAsking(true));
+
   return (
     <>
-      <Button
-        type="button"
-        color="danger"
-        outline
-        size={size}
-        disabled={disabled || working}
-        aria-busy={working || undefined}
-        onClick={() => (opensConfirm ? void run(onClick) : setAsking(true))}
-        title={title ?? (iconOnly || wordFromSm ? text : undefined)}
-        aria-label={ariaLabel ?? (iconOnly || wordFromSm ? text : undefined)}
-        className={`d-inline-flex align-items-center justify-content-center gap-1 flex-shrink-0 text-nowrap ${className ?? ""}`}
-        style={style}
-      >
-        <FiTrash2 size={size === "sm" ? 13 : 15} aria-hidden />
-        {!iconOnly && <span className={wordFromSm ? "d-none d-sm-inline" : undefined}>{working && opensConfirm ? t("common.deleting") : text}</span>}
-      </Button>
+      {row ? (
+        <ActionRow danger icon={<FiTrash2 />} label={text} line={line} onClick={press} disabled={disabled} reason={title} busy={working} busyLabel={t("common.deleting")} ariaLabel={ariaLabel} />
+      ) : (
+        <Button
+          type="button"
+          color="danger"
+          outline
+          size={size}
+          disabled={disabled || working}
+          aria-busy={working || undefined}
+          onClick={press}
+          title={title ?? (iconOnly ? text : undefined)}
+          aria-label={ariaLabel ?? (iconOnly ? text : undefined)}
+          className={`d-inline-flex align-items-center justify-content-center gap-1 flex-shrink-0 text-nowrap ${className ?? ""}`}
+          style={style}
+        >
+          <FiTrash2 size={size === "sm" ? 13 : 15} aria-hidden />
+          {!iconOnly && <span>{working && opensConfirm ? t("common.deleting") : text}</span>}
+        </Button>
+      )}
 
       {!opensConfirm && (
         // Above whatever sheet the button sits in. While the delete runs it

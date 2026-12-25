@@ -11,6 +11,7 @@ import {
   outstandingTotal,
   paidAmountRange,
   paidThisPeriod,
+  paymentToUndo,
   periodPaidAmount,
 } from "./billsUtils";
 import { billOccurrences } from "../plannerPage/plannerUtils";
@@ -38,6 +39,16 @@ const prepaid = (keys: string[], amount: number, paidDate = NOW, id = "pre"): Bi
 const months = (year: number, from = 1, to = 12) => Array.from({ length: to - from + 1 }, (_, i) => `${year}-${String(from + i).padStart(2, "0")}`);
 const DECEMBER = single("2026-12", 500, new Date(2026, 11, 5));
 const YEAR = months(2027);
+
+describe("what «Undo payment» takes back", () => {
+  const undone = (payments: BillPayment[]) => paymentToUndo(computeBillStatus(rent(), payments, NOW))?.id;
+
+  it("is this period's payment, or the one for many periods that settled it", () => {
+    expect(undone([DECEMBER, single("2026-11", 500, new Date(2026, 10, 5))])).toBe(DECEMBER.id);
+    expect(undone(prepaid(["2026-12", ...YEAR], 6500))).toBe("pre");
+    expect(undone([])).toBeUndefined();
+  });
+});
 
 describe("the share of each period", () => {
   it("adds up to the amount paid to the cent, the odd ones on the row that carries it", () => {

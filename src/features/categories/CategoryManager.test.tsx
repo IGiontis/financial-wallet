@@ -160,7 +160,8 @@ describe("CategoryManager — deleting", () => {
     expect(blocked).toHaveTextContent("1 Planner line");
     expect(blocked).toHaveTextContent("2 goals");
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).queryByRole("button", { name: "Delete" })).toBeNull();
+    // Nothing to answer: only the ×.
+    expect(within(dialog).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Close"]);
     expect(state.remove).not.toHaveBeenCalled();
   });
 

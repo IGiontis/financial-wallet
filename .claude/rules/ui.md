@@ -47,7 +47,7 @@ every difference you can see.
    never an ad-hoc `:hover` background or border of a page's own.
 4. Buttons: only `ActionButton` (`src/shared/buttons`, R21.2), by what the button DOES (`intent`), never a colour:
    every save / submit / confirm and «Ήρθε» / «Πληρώθηκε» is the filled brand, never green; cancel/back outlined;
-   delete far left, danger (`buttonsFromKit.test.ts`). A choice
+   delete is `DeleteButton`, never one of a page's own (`buttonsFromKit.test.ts`); at most ONE filled button per window (15b). A choice
    between options uses the shared segmented control or choice tiles — never a hand-made
    Bootstrap `btn-group`.
 5. Required fields show the shared required mark (`RequiredMark`); optional ones don't.
@@ -89,7 +89,13 @@ every difference you can see.
 15a. **A dialog's money tone goes on its HEADER, not its body** (owner, 2026-11-19): a dialog about money owed / going out tints its header red, money coming in / owed to me green (the tone tokens); the body stays the normal surface so red and green figures inside stay readable. A goal's or an investment's own move wears its own tone (`moneyToneHead("goal" | "invest")`), a loan's money none. Everywhere — debts, transactions, transfers, goals.
 15c. **Every wizard review number has explanatory text under it** — MUST, for every existing and future wizard (owner, 2026-11-19): a figure alone is never enough; one short line under it says what it is/how it's made up. Consistent across all wizards — audit existing ones.
 15d. **Where money is taken FROM an account, one with nothing to give is grey and cannot be pressed** — current and future forms: `AccountPicker` does it, a screen that draws its own cards uses `useEmptyCards` + `EmptyCardsLine`. The exceptions: DECISIONS `[account:empty]`.
-15b. **Footer layout** (owner, 2026-11-19, corrected 2026-11-23): LEFT slot = delete first (outlined danger, icon), then a thin divider INSIDE that group, then Back/Cancel. RIGHT slot = only the forward actions (Next/Save/Confirm). The divider shows only when the left slot holds two or more buttons, never floating in the gap between the slots. `DialogFooter` is the shared piece.
+15b. **A window's buttons** (owner, 2026-12-25, `windowButtons.test.ts`), all in `DialogFooter`:
+   - **A form or wizard**: `back` left, the forward button right. **No delete in it**; the test lists the exceptions, each with why.
+   - **A window that SHOWS a record**: the one or two things pressed most in the footer (`main`), ONE of them filled; everything else
+     a row of an `ActionList` in the body — icon, word, a line saying what it does — delete last (`<DeleteButton row />`).
+     With only delete and ONE more: no list, `remove` left, the other right.
+   - **Delete always has its word** in a window; `iconOnly` is for a row of a dense list. **No «Κλείσιμο»** where the header has its ×.
+   - Buttons of one footer are equally tall; Back / Cancel never wrap, Save takes the room left (hand them over bare, no `<div>`).
 15. **View-only vs actions**: a page or tab that only shows (e.g. a month overview) has no edit
     actions; actions live where the records are managed (owner, 2026-11-19).
 16. **Ένας τίτλος διαλόγου, ένα μέγεθος: ο τίτλος μπαίνει στο `ModalHeader` χωρίς δικό του
@@ -148,7 +154,7 @@ side-by-side screenshots.
 ## Forms and records
 
 - **Add / record / edit forms are wizards**: numbered steps (`WizardSteps`), a final review
-  step that shows every figure, Save only on review, delete far left, `{...FORM_MODAL}` (no
+  step that shows every figure, Save only on review, no delete (15b), `{...FORM_MODAL}` (no
   close on backdrop). **A tap CHOOSES, Next MOVES ON** — no choice turns the page by itself
   (owner, 2026-11-27) — **except the transaction forms** (`AddTransactionModal`,
   `EditTransactionModal`): there a tap on the kind, the category or the card moves on at once,

@@ -927,11 +927,6 @@ export function HistoryModal({ goal, onClose, formatCurrency }: { goal: Investme
           </p>
         )}
       </ModalBody>
-      <ModalFooter style={{ padding: "10px var(--space-4)" }}>
-        <ActionButton intent="cancel" size="sm" onClick={onClose}>
-          {t("common.close")}
-        </ActionButton>
-      </ModalFooter>
     </Modal>
   );
 }

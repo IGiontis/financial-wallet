@@ -106,16 +106,19 @@ describe("a bill paid for thirteen months at once", () => {
 
   it("deleted from the history: says every month that opens again, and takes the rows with it", async () => {
     const dialog = await openBill();
-    await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+    // The last «Delete» is the history's own; the bill's is the last row of its actions, above it.
+    const press = () => userEvent.click(within(dialog).getAllByRole("button", { name: "Delete" }).at(-1)!);
+    await press();
     expect(dialog).toHaveTextContent("Its expense goes too, and these are unpaid again: Dec 2026 – Dec 2027.");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+    await press();
     expect(page.undo).toHaveBeenCalledWith({ paymentId: "pre", transactionId: "tx", covers: KEYS.slice(0, 12).map((_, n) => `c${n}`) });
   });
 
   it("undone from this month, whose own row holds no money: the whole payment, at its amount", async () => {
     const dialog = await openBill();
-    await userEvent.click(within(dialog).getByRole("button", { name: "Actions" }));
-    await userEvent.click(within(dialog).getByRole("button", { name: "Undo payment" }));
+    const undo = within(dialog).getByRole("button", { name: "Undo payment" });
+    expect(undo).toHaveAccessibleDescription("Unpaid again, and its expense goes too");
+    await userEvent.click(undo);
     const ask = (await screen.findByText("Undo payment?")).closest("[role=dialog]") as HTMLElement;
     expect(ask).toHaveTextContent("€6500.00");
     expect(ask).toHaveTextContent("these will be unpaid again: Dec 2026 – Dec 2027");

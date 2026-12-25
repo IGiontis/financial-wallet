@@ -502,14 +502,6 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
           f={f}
           now={now}
           onClose={() => setForm(null)}
-          // Delete far left on an edit: the page's own confirm asks.
-          onDelete={
-            form.isEdit && form.draft.id && byId.get(form.draft.id)
-              ? () => askDelete(byId.get(form.draft.id!)!)
-              : undefined
-          }
-          deleteLocked={deleteGuard.locked}
-          deleteReason={deleteGuard.reason}
           onSave={(income) => {
             saveIncome(income);
             // A new income's id is given at save: the row that appears is lit.

@@ -8,6 +8,7 @@ import {
   updateInvestmentGoal,
   deleteInvestmentGoal,
   writeGoalMoney,
+  placeGoalMoney,
   reopenInvestmentGoal,
   getAllContributions,
   createContributionWithTransaction,
@@ -19,6 +20,8 @@ import { investmentKeys } from "./investmentKeys";
 import { computeGoalStats } from "./investmentsUtils";
 import { debtKeys } from "../debts/useDebts";
 import type { GoalEndRecords, GoalMoneyRecords } from "./goalEnd";
+import { placeGoals, withPlaced, type GoalPlaces } from "./goalPlacing";
+import type { MoneyAccount } from "../accounts/accountsUtils";
 import { withLessFromGoal } from "./goalSpending";
 
 export { investmentKeys } from "./investmentKeys";
@@ -228,6 +231,15 @@ function forgetDebts(queryClient: ReturnType<typeof useQueryClient>, userId: str
 // ─── useGoalMoney ─────────────────────────────────────────────────────────────
 // What becomes of a goal's money: a payment out of it (`goalSpendRecords`), or closing it (`goalEndRecords`).
 
+/** New records of a goal's money as the lists hold them, before the server's own times. */
+function newRows(records: Pick<GoalMoneyRecords, "contributions" | "transactions">, userId: string) {
+  const stamp = { userId, createdAt: new Date(), updatedAt: new Date() };
+  return {
+    contributions: records.contributions.map(({ id, data }) => ({ ...withoutUndefined(data), ...stamp, id }) as InvestmentContribution),
+    transactions: records.transactions.map(({ id, data }) => ({ ...withoutUndefined(data), ...stamp, id }) as Transaction),
+  };
+}
+
 interface GoalMoneyVars {
   goalId: string;
   records: GoalMoneyRecords & Partial<GoalEndRecords>;
@@ -240,9 +252,7 @@ export function useGoalMoney() {
 
   /** The three lists as the write leaves them. */
   const edits = ({ goalId, records }: GoalMoneyVars) => {
-    const stamp = { userId, createdAt: new Date(), updatedAt: new Date() };
-    const contributions = records.contributions.map(({ id, data }) => ({ ...withoutUndefined(data), ...stamp, id }) as InvestmentContribution);
-    const written = records.transactions.map(({ id, data }) => ({ ...withoutUndefined(data), ...stamp, id }) as Transaction);
+    const { contributions, transactions: written } = newRows(records, userId);
     const ties = new Map(records.ties.map(({ id, ...fromGoal }) => [id, fromGoal]));
     return {
       goals: (rows: InvestmentGoal[]) => (records.ended ? rows.map((g) => (g.id === goalId ? { ...g, ended: records.ended } : g)) : rows),
@@ -278,6 +288,54 @@ export function useGoalMoney() {
       confirmList(queryClient, investmentKeys.goals(userId), context.edit.goals);
       confirmList(queryClient, investmentKeys.contributions(userId), context.edit.contributions);
       confirmList(queryClient, transactionKeys.all(userId), context.edit.transactions);
+    },
+  });
+}
+
+// ─── usePlaceGoalMoney ────────────────────────────────────────────────────────
+// Where the goals' money is, once the card that kept it is deleted — `placeGoalMoney`.
+// Online only, like the delete it comes before: the lists are edited once the server has agreed.
+
+interface PlaceGoalMoneyVars {
+  accountId: string;
+  /** The accounts as they are before the delete. */
+  accounts: MoneyAccount[];
+  goals: InvestmentGoalWithStats[];
+  places: GoalPlaces;
+  /** What the withdrawal of money the user no longer has says of itself. */
+  note: string;
+}
+
+export function usePlaceGoalMoney() {
+  const { currentUser } = useAuth();
+  const queryClient = useQueryClient();
+  const userId = currentUser?.uid ?? "";
+
+  return useOnceMutation({
+    onceBy: ({ accountId }: PlaceGoalMoneyVars) => accountId,
+    mutationFn: (vars: PlaceGoalMoneyVars) => {
+      const onDevice = queryClient.getQueryData<Transaction[]>(transactionKeys.all(userId)) ?? [];
+      return placeGoalMoney(
+        userId,
+        vars.goals.map((goal) => goal.id),
+        (records) => placeGoals(records, { ...vars, onDevice, newId: () => newDocId("transactions") }),
+      );
+    },
+    onError: () => {
+      // Refused half-way, some of a very long list may have moved.
+      void queryClient.invalidateQueries({ queryKey: transactionKeys.all(userId) });
+      void queryClient.invalidateQueries({ queryKey: investmentKeys.contributions(userId) });
+    },
+    onSuccess: (placed) => {
+      const { contributions, transactions } = newRows(placed.written, userId);
+      const cards = new Map(placed.moved.contributions.map((m) => [m.id, m.accountId]));
+      confirmList<InvestmentContribution>(queryClient, investmentKeys.contributions(userId), (rows) =>
+        contributions.reduce(
+          (all, row) => upsertById(row)(all),
+          rows.map((c) => (cards.has(c.id) ? { ...c, accountId: cards.get(c.id) } : c)),
+        ),
+      );
+      confirmList<Transaction>(queryClient, transactionKeys.all(userId), (rows) => transactions.reduce((all, row) => insertTransaction(row)(all), withPlaced(rows, placed)));
     },
   });
 }

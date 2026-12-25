@@ -116,7 +116,7 @@ describe("a simpler month", () => {
     const { dialog, onClose } = open([], []);
     expect(dialog).toHaveTextContent("Nothing due next month");
     expect(dialog).not.toHaveTextContent("Roughly");
-    await userEvent.click(within(dialog).getAllByRole("button", { name: "Close" }).at(-1)!);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

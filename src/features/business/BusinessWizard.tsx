@@ -4,7 +4,6 @@ import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import { FiPlus, FiX } from "react-icons/fi";
-import { DeleteButton } from "../../shared/components/DeleteButton";
 import { FORM_MODAL } from "../../shared/components/formModal";
 import { DialogFooter } from "../../shared/components/DialogFooter";
 import { NameCheck } from "../../shared/components/NameCheck";
@@ -48,12 +47,11 @@ const nextKey = (rows: readonly Row[]) => Math.max(-1, ...rows.map((r) => r.key)
 /** The rows a list starts with: the stored lines, or one empty row to type in. */
 const startRows = (lines: { id: string; name: string }[]): Row[] => (lines.length > 0 ? rowsOf(lines) : [{ key: 0, name: "" }]);
 
-export default function BusinessWizard({ business, entries, entriesLoaded, onClose, onDelete }: { business?: Business; entries: readonly BusinessEntry[]; entriesLoaded: boolean; onClose: () => void; onDelete?: () => void }) {
+export default function BusinessWizard({ business, entries, entriesLoaded, onClose }: { business?: Business; entries: readonly BusinessEntry[]; entriesLoaded: boolean; onClose: () => void }) {
   const { t } = useTranslation();
   const { format, displayCurrency } = useCurrencyConverter();
   const [businesses, setBusinesses] = useBusinesses();
   const guard = useOfflineGuard("settings");
-  const deleteGuard = useOfflineGuard("delete");
   const nameId = useId();
   const editing = !!business;
   const uses = useMemo(() => lineUses(entries.filter((e) => e.businessId === business?.id)), [entries, business?.id]);
@@ -285,9 +283,7 @@ export default function BusinessWizard({ business, entries, entriesLoaded, onClo
           )}
         </ModalBody>
 
-        {/* Delete far left, a rule, then Back / Cancel; Next / Save on the right (rule 15b, `DialogFooter`). */}
         <DialogFooter
-          remove={editing && onDelete ? <DeleteButton opensConfirm iconOnly onClick={onDelete} disabled={deleteGuard.locked} title={deleteGuard.reason} /> : undefined}
           back={
             index === 0 || (editing && step === "review") ? (
               <ActionButton intent="cancel" type="button" onClick={onClose}>
@@ -301,12 +297,12 @@ export default function BusinessWizard({ business, entries, entriesLoaded, onClo
           }
         >
           {step === "review" ? (
-            <div className="d-flex align-items-center gap-2">
+            <>
               <UnchangedHint show={unchanged} />
               <ActionButton intent="save" type="submit" disabled={!changed || guard.locked} title={guard.reason}>
                 {t("common.save")}
               </ActionButton>
-            </div>
+            </>
           ) : (
             <ActionButton intent="next" type="submit">
               {t("common.next")} ›
