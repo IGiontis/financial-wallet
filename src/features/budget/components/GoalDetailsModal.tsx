@@ -3,7 +3,7 @@ import { Modal, ModalBody, ModalHeader } from "reactstrap";
 import { ActionButton } from "../../../shared/buttons";
 import { DialogFooter } from "../../../shared/components/DialogFooter";
 import { useTranslation } from "react-i18next";
-import { FiClock, FiEdit2, FiMinus, FiPause, FiPlay, FiPlus } from "react-icons/fi";
+import { FiClock, FiCornerUpLeft, FiEdit2, FiMinus, FiPause, FiPlay, FiPlus } from "react-icons/fi";
 import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 import type { GoalCardProps } from "./InvestmentsShared";
 import { DeleteButton } from "../../../shared/components/DeleteButton";
@@ -11,6 +11,7 @@ import i18n from "../../../i18n";
 import { daysSinceContribution, formatDate, getGoalTypeLabel, getStatusConfig, goalHeadline, perWeek, projectedFinish, savingPace, toDate } from "./goalDisplay";
 import styles from "./css/GoalDetails.module.css";
 import { useGoalWhy } from "./useGoalWhy";
+import { hasMoneyToEnd, useGoalEnd } from "./useGoalEnd";
 import { CoveredMark } from "./CoveredMark";
 import { ownSaved } from "../goalHolding";
 import { wholePercent } from "../../../shared/utils/rounding";
@@ -213,10 +214,17 @@ function ProgressRing({ pct, accent }: { pct: number; accent: string }) {
  * and reads the goal it is handed — so after a deposit it already shows the
  * new figure when the wizard closes.
  */
-export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDeposit, onWithdraw, onDelete, onEdit, onTogglePause, onClose }: GoalCardProps & { onClose: () => void }) {
+export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDeposit, onWithdraw, onDelete, onEdit, onTogglePause, onEnd, onReopen, onClose }: GoalCardProps & { onClose: () => void }) {
   const { t } = useTranslation();
   const summary = goalSummary(goal, formatCurrency);
   const why = useGoalWhy(goal.categoryId);
+  const end = useGoalEnd(goal, formatCurrency);
+  const canEnd = !!onEnd && hasMoneyToEnd(goal);
+  // The sheet gives way: the question, or the confirmation, is a dialog of its own.
+  const leaveTo = (go: (goal: InvestmentGoalWithStats) => void) => () => {
+    onClose();
+    go(goal);
+  };
 
   return (
     <Modal isOpen toggle={onClose} centered scrollable>
@@ -228,8 +236,8 @@ export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDep
       </ModalHeader>
       <ModalBody>
         <div className="d-flex align-items-center justify-content-between gap-2 mb-3">
-          <span className="small text-body-secondary">{[why, summary.subtitle].filter(Boolean).join(" · ")}</span>
-          <StatusChip summary={summary} />
+          <span className="small text-body-secondary">{[why, end?.closedOn ?? summary.subtitle].filter(Boolean).join(" · ")}</span>
+          <StatusChip summary={end ? { ...summary, statusLabel: end.chip } : summary} />
         </div>
 
         <div className={styles.hero}>
@@ -243,6 +251,7 @@ export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDep
                     .join(" · ")
                 : t("investments.totalSaved")}
             </div>
+            {end && <div className={styles.heroNote}>{end.account}</div>}
             {summary.note && (
               <div className={styles.heroNote} style={{ color: summary.note.tone }}>
                 {summary.note.text}
@@ -257,7 +266,7 @@ export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDep
           </div>
         </div>
 
-        <div className={styles.figures}>
+        {!end && <div className={styles.figures}>
           {summary.figures.map((figure, index) => (
             <Fragment key={figure.label}>
               {index > 0 && <span className={styles.figureRule} />}
@@ -269,7 +278,7 @@ export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDep
               </div>
             </Fragment>
           ))}
-        </div>
+        </div>}
 
         {goal.notes && <p className={styles.notes}>{goal.notes}</p>}
 
@@ -288,14 +297,34 @@ export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDep
           </div>
         )}
 
+        {summary.isDone && canEnd && (
+          <div className={styles.mainActions}>
+            <ActionButton intent="confirm" onClick={leaveTo(onEnd)}>
+              {t("goalEnd.title")}
+            </ActionButton>
+          </div>
+        )}
+
         <div className={styles.moreActions}>
           <ActionButton intent="secondary" size="sm" onClick={() => onViewHistory(goal)}>
             <FiClock size={14} aria-hidden /> {t("goals.history")}
           </ActionButton>
           {/* A finished goal still edits — a raised target simply opens it again. */}
-          <ActionButton intent="edit" size="sm" onClick={() => onEdit(goal)}>
-            <FiEdit2 size={14} aria-hidden /> {t("common.edit")}
-          </ActionButton>
+          {!end && (
+            <ActionButton intent="edit" size="sm" onClick={() => onEdit(goal)}>
+              <FiEdit2 size={14} aria-hidden /> {t("common.edit")}
+            </ActionButton>
+          )}
+          {end && onReopen && (
+            <ActionButton intent="secondary" size="sm" onClick={leaveTo(onReopen)}>
+              <FiCornerUpLeft size={14} aria-hidden /> {t("goalEnd.reopen")}
+            </ActionButton>
+          )}
+          {!summary.isDone && canEnd && (
+            <ActionButton intent="secondary" size="sm" onClick={leaveTo(onEnd)}>
+              {t("goalEnd.title")}
+            </ActionButton>
+          )}
           {!summary.isDone && (
             <ActionButton intent="secondary" size="sm" onClick={() => onTogglePause(goal)}>
               {goal.isActive ? <FiPause size={14} aria-hidden /> : <FiPlay size={14} aria-hidden />} {t(goal.isActive ? "goals.pause" : "goals.resume")}

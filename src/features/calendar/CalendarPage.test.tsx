@@ -19,7 +19,7 @@ vi.mock("../layout/SectionTabs", () => ({ SectionTabs: () => null }));
 vi.mock("./useCalendarSources", () => ({ useCalendarSources: () => ({ sources: { now: NOW }, first: new Date(2026, 4, 1), last: new Date(2027, 4, 1), isLoading: false }) }));
 vi.mock("./calendarDays", async (importOriginal) => ({ ...(await importOriginal<typeof import("./calendarDays")>()), calendarItems: () => [rent] }));
 vi.mock("./components/MoneyTimeline", () => ({ MoneyTimeline: () => <p>the timeline</p> }));
-vi.mock("../../shared/hooks/useCurrencyConverter", () => ({ useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}` }) }));
+vi.mock("../../shared/hooks/useCurrencyConverter", () => ({ useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}`, convert: (n: number) => n }) }));
 
 beforeAll(async () => {
   // A phone: the day's list sits under the month.

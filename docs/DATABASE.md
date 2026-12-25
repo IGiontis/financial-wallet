@@ -84,8 +84,8 @@ reasons are in `docs/DECISIONS.md`.
     — no `categories` document, never one of the user's.
 - Writers: `firestore.ts` (`createTransaction`, `updateTransaction`, `deleteTransaction`,
   `markBillPaid`, `createContributionWithTransaction`, `createCoveredFunding`,
-  `closeInvestmentGoal`, `syncDebtCash`, `saveTransfer`, `deleteTransfer`, `saveGapRecords`,
-  `editCoveredDebt`, `deleteInvestmentGoal` / `closeInvestmentGoal` with `erase` (a covered
+  `endInvestmentGoal`, `reopenInvestmentGoal`, `syncDebtCash`, `saveTransfer`, `deleteTransfer`, `saveGapRecords`,
+  `editCoveredDebt`, `deleteInvestmentGoal` with `erase` (a covered
   loan's expense and cash records)), `business.ts` (`saveClosing`, `deleteClosing`,
   `deleteBusinessRecords`),
   `names.ts` (payee rename, category merge).
@@ -120,10 +120,12 @@ reasons are in `docs/DECISIONS.md`.
 - Fields: `name`, `goalType` `"targeted" | "open_ended"`, `targetAmount?`, `targetPeriod?`,
   `deadline?`, `planFrom?` "YYYY-MM-DD", `parts?` `GoalPart[]` (`{id,label,min,max}`, target
   = Σ max), `isActive`, `isCompleted`, `completedAt?`, `icon?`, `color?`, `notes?`,
-  `categoryId?` (what it is for: an expense category's id, or `"aside"` = «Απλά στην άκρη»; absent = never asked, and on investments).
+  `categoryId?` (what it is for: an expense category's id, or `"aside"` = «Απλά στην άκρη»; absent = never asked, and on investments),
+  `ended?` `GoalEnd` (R78: what became of its money — `how` "spent" | "back", `on` "YYYY-MM-DD", `saved`, `spent`, and the ids its
+  ending wrote or tied: `contributionIds`, `transactionIds`, `tiedIds?`; absent = still open).
 - Completion is derived on read; adding money writes no goal update.
 - Writers: `createInvestmentGoal`, `updateInvestmentGoal`, `deleteInvestmentGoal` (cascade),
-  `closeInvestmentGoal` (`firestore.ts:353–432`).
+  `endInvestmentGoal`, `reopenInvestmentGoal`.
 - Read: `syncedList("investmentGoals")`; `useInvestmentGoals`
   (`src/features/budget/useInvestments.ts`), key `["investments", uid, "goals"]`.
 - Rules: goal `parts` a list ≤ 50.
@@ -184,8 +186,8 @@ reasons are in `docs/DECISIONS.md`.
   a friend), `forgiven?` `{date, amount, note?, refund?}` (`refund` is no longer written since
   2026-11-13 — older ones still read «Ακυρώθηκε»), `inReading?`.
 - Writers: `createDebt` (addDoc), `updateDebt`, `editDebt`, `editCoveredDebt`,
-  `deleteDebt`, `deleteCoveredDebt`, `createCoveredFunding`, `deleteInvestmentGoal` /
-  `closeInvestmentGoal` (`erase`), `getDebtsByIds` (read by id),
+  `deleteDebt`, `deleteCoveredDebt`, `createCoveredFunding`, `deleteInvestmentGoal`
+  (`erase`), `getDebtsByIds` (read by id),
   `saveGapRecords` (`firestore.ts:745–1161`).
 - Read: `syncedList("debts")` + `syncedList("debtPayments")` together, `useDebts`
   (`src/features/debts/useDebts.ts`), key `["debts", uid]`.
@@ -250,7 +252,8 @@ Keyed by the uid (no `userId` field). Read by `getUser` (`firestore.ts:101`) and
     A line (`BudgetLine`): `id`, `label`, `amount`, `kind`, `from?`/`to?` "YYYY-MM", `yearly?`, `until?`, `months?` (0–11, a
     yearly season picked one by one, R76 — then `to` is not read), `categoryIds?`.
   - Incomes: `incomes` (definitions), `incomes-declined-salary`
-    (`src/features/incomes/incomesUtils.ts:34`)
+    (`src/features/incomes/incomesUtils.ts:34`) An income: `fridayBefore?` (R29: expected the Friday before
+    when its day falls on a weekend; absent = on its own day; never on a weekly one).
   - Banks & cash: `money-accounts`, `balance-check-ins`
     (`src/features/accounts/accountsUtils.ts:59`). An account: `id`, `name`, `kind` (bank|cash), `color?`, `main?`
     (no longer asked — still read for old uncarded records), `belowZero?` + `belowZeroLimit?` (R16, 2026-12-08: a
@@ -341,7 +344,7 @@ themselves are on `users/{uid}` (already allowed). The page is off by default
   (`firestore.ts:724`): one `getDoc`, "unsure (offline)" counts as there. Used by
   `billPaymentIdsFor`, `updateBillPayment`, `unmarkBillPaid`, `editCoveredDebt`,
   `deleteCoveredDebt`, `saveClosing`, `deleteClosing`. Cascades read their children from the
-  server by query instead (`deleteBill`, `deleteInvestmentGoal`, `closeInvestmentGoal`); a
+  server by query instead (`deleteBill`, `deleteInvestmentGoal`, `reopenInvestmentGoal`); a
   covered loan erased with its goal is read by id + query first (`coveredErasure`), and a read
   error stops the delete rather than counting as there.
   `syncDebtCash` deletes only the ids passed as `existed` (`firestore.ts:843`).

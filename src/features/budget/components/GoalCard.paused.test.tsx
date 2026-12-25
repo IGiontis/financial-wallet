@@ -16,6 +16,7 @@ vi.mock("../../debts/useDebts", () => ({ useDebts: () => ({ data: [] }) }));
 vi.mock("../../../shared/hooks/useOfflineGuard", () => ({ useOfflineGuard: () => ({ locked: false, reason: "" }) }));
 vi.mock("../../../shared/hooks/useCurrencyConverter", () => ({ useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}` }) }));
 vi.mock("../useInvestments", () => ({ useContributions: () => ({ data: [], isLoading: false }) }));
+vi.mock("../../transactions/hooks/useTransactions", () => ({ useTransactions: () => ({ data: undefined }), useCategories: () => ({ data: [] }) }));
 
 const TRIP = {
   id: "trip",

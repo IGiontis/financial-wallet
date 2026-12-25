@@ -75,7 +75,7 @@ day on or after the start of the day after tomorrow (a day of slack: forms store
 UTC midnight, and a phone may cross a time zone; the forms themselves refuse tomorrow already):
 `createTransaction`, `updateTransaction` (only when the edit sends `date` — an unchanged day is
 left out), `saveTransfer`, `createContributionWithTransaction`, `createCoveredFunding`,
-`closeInvestmentGoal`, `markBillPaid`, `updateBillPayment`, `markBillPeriodsSettled`, `createDebt`
+`endInvestmentGoal`, `markBillPaid`, `updateBillPayment`, `markBillPeriodsSettled`, `createDebt`
 (its `dueDate` is a plan, not checked), `updateDebt` (`forgiven.date`), `editDebt` /
 `editCoveredDebt`, `createDebtPayment`, `updateDebtPayment`, `saveGapRecords`, `saveClosing`
 (`business.ts`). A whole-record correction (`saveTransfer`, `saveClosing`, `editDebt`,
@@ -317,13 +317,20 @@ Lock kinds: `goal`, `debt`, `business` = fully locked; `transfer` = edited/delet
 - Delete goal: `deleteInvestmentGoal` — queries contributions and mirrors from the server,
   deletes them, goal LAST (`firestore.ts:397`), one log write. Loans someone paid that are
   owed no more go in the same write (`erase`, see «Goal paid by a friend» below).
-- Close goal (money spent): `closeInvestmentGoal` — one batch writes the closing transactions
-  (`closingRecords`, `features/budget/goalHolding.ts:100`), deletes contributions + goal;
-  mirrors are KEPT as history (`firestore.ts:420`).
+- **End a goal** (R78, «Τι έγιναν τα λεφτά;»): `endInvestmentGoal` writes what `goalEndRecords` (`features/budget/goalEnd.ts`)
+  worked out, in one batch: a withdrawal for every bit of the user's own money (what others hold first, then card by
+  card, then what no record accounts for), each with its mirror; the new expenses, or the tie on ones already written;
+  and `ended` on the goal. The goal stays, complete (`computeGoalStats`), its cards read `goalHeadline`. Money someone
+  held left its card when handed over: its expense is written on that same card, where the two cancel. Over the goal → an
+  ordinary cost of the card; under → a withdrawal that paid nothing (available again). A few writes, no reads.
+- **Open it again**: `reopenInvestmentGoal`, online only — reads the goal's records by query, deletes those `ended` names,
+  unties the expenses it tied, removes `ended`; one log write.
+- **Known:** an expense already written, paid by one card for money someone was handed from another: the total is right, the
+  two cards are each off by it until corrected.
 - Locked: the mirror (`goal`), changed only from the goal.
 - Tests: `features/budget/useInvestments.test.tsx`, `firebase/firestore.test.ts`
   (deleteInvestmentGoal, deleteContribution, «a withdrawal and the expense it paid»), `goalSpending.test.ts` (one month on
-  every screen), `goalHolding.test.ts`, `ContributionWizard.test.tsx`.
+  every screen), `goalHolding.test.ts`, `goalEnd.test.ts` and `goalEnd.edges.test.ts` (ending and opening again), `ContributionWizard.test.tsx`.
 
 ### Goal paid by a friend ("covered")
 - Docs, one batch (`createCoveredFunding`, `firestore.ts:484`): `investmentContributions`
@@ -344,7 +351,7 @@ Lock kinds: `goal`, `debt`, `business` = fully locked; `transfer` = edited/delet
     (the debt keeps `forGoalId` to a goal that is gone).
   - «Δεν του χρωστάω τίποτα — σβήσ' τα» (cancelled & refunded, or typed by mistake) — as if it
     never happened: the debt, its expense, its deposit and its cash records (`debt_<id>` …)
-    deleted IN THE SAME BATCH as the goal (`deleteInvestmentGoal` / `closeInvestmentGoal` with
+    deleted IN THE SAME BATCH as the goal (`deleteInvestmentGoal` with
     `erase: CoveredErase[]`, read by `coveredErasure`, `firestore.ts`). Spendable and every card
     are unchanged by it (the expense and its loan record cancelled on the main account);
     «Χρωστάς» drops by the debt; the month's spending drops by the expense.

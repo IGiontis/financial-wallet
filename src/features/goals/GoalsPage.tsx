@@ -29,9 +29,12 @@ import { GoalWhyModal } from "../budget/components/GoalWhyModal";
 import { useCategories } from "../transactions/hooks/useTransactions";
 import AddNewGoalModal from "../budget/AddNewGoalModal";
 import EditGoalModal from "../budget/EditGoalModal";
+import { GoalEndModal } from "../budget/components/GoalEndModal";
+import { ConfirmSheet } from "../incomes/components/ConfirmSheet";
+import { useOfflineGuard } from "../../shared/hooks/useOfflineGuard";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { useTranslation } from "react-i18next";
-import { useAllContributions, useInvestmentGoals, useCreateGoal, useAddContribution, useCloseGoal, useDeleteGoal, useUpdateGoal } from "../budget/useInvestments";
+import { useAllContributions, useInvestmentGoals, useCreateGoal, useAddContribution, useDeleteGoal, useReopenGoal, useUpdateGoal } from "../budget/useInvestments";
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
 import { answerOrLetGo } from "../../shared/utils/pendingRecords";
 import { toast } from "react-toastify";
@@ -70,6 +73,8 @@ export default function GoalsPage() {
   // The floating «+» adds a goal here.
   usePageAdd(t("goals.newGoal"), () => setShowNewGoal(true));
   const [deleteGoal, setDeleteGoal] = useState<InvestmentGoalWithStats | null>(null);
+  const [endGoal, setEndGoal] = useState<InvestmentGoalWithStats | null>(null);
+  const [reopenGoal, setReopenGoal] = useState<InvestmentGoalWithStats | null>(null);
   const [editGoal, setEditGoal] = useState<InvestmentGoalWithStats | null>(null);
   const [whyGoal, setWhyGoal] = useState<InvestmentGoalWithStats | null>(null);
   const { data: categories } = useCategories();
@@ -87,7 +92,8 @@ export default function GoalsPage() {
   const updateGoalMutation = useUpdateGoal();
   const addContribution = useAddContribution();
   const deleteGoalMutation = useDeleteGoal();
-  const closeGoalMutation = useCloseGoal();
+  const reopenGoalMutation = useReopenGoal();
+  const reopenGuard = useOfflineGuard("delete");
   // Records with an online-only action on its way (`answerOrLetGo`).
   const pending = usePendingRecords();
 
@@ -107,11 +113,9 @@ export default function GoalsPage() {
   const handleEditGoal = (goalId: string, data: UpdateInvestmentGoalDTO): Promise<void> =>
     saveWithoutWaiting(updateGoalMutation, { goalId, data }, () => toast.error(t("goals.updateFailed")), [["investmentGoals", goalId]]);
 
-  // Given up on: the goal and every record of it go, so money handed to
-  // someone comes back to the card it left. Done: it is closed instead — the
-  // closing records and the deletion in one batch, its history kept. Either
-  // way, loans someone took on for it that are owed no more go in the same
-  // write (`ending.erase`, see `CoveredErase`); the rest stay in «Χρέη».
+  // The goal and every record of it go, so money handed to someone comes back
+  // to the card it left. Loans someone took on for it that are owed no more go
+  // in the same write (`ending.erase`, see `CoveredErase`); the rest stay in «Χρέη».
   const queryClient = useQueryClient();
   const { currentUser } = useAuth();
 
@@ -125,23 +129,14 @@ export default function GoalsPage() {
     if (!deleteGoal) return;
     const goal = deleteGoal;
     const erase = ending.erase ?? [];
-    const closing = !!ending.close;
     return answerOrLetGo(
       () =>
-        ending.close
-          ? closeGoalMutation.mutateAsync({ goalId: goal.id, records: ending.close, erase })
-          : deleteGoalMutation.mutateAsync(erase.length > 0 ? { goalId: goal.id, erase } : goal.id),
+        deleteGoalMutation.mutateAsync(erase.length > 0 ? { goalId: goal.id, erase } : goal.id),
       {
         records: [["investmentGoals", goal.id]],
-        // A goal closed, not deleted, is kept: it does not leave red.
-        leaves: !closing,
         close: () => setDeleteGoal((open) => (open?.id === goal.id ? null : open)),
         succeeded: () => {
-          const done = closing
-            ? t("goalDelete.doneSpent", { amount: formatCurrency(ownSaved(goal)), name: goal.name })
-            : ownSaved(goal) > 0
-              ? t("goalDelete.doneDropped", { amount: formatCurrency(ownSaved(goal)) })
-              : t("toasts.goalDeleted", { name: goal.name });
+          const done = ownSaved(goal) > 0 ? t("goalDelete.doneDropped", { amount: formatCurrency(ownSaved(goal)) }) : t("toasts.goalDeleted", { name: goal.name });
           // What became of each loan, said in the same toast.
           const said = [done];
           if (ending.erasedNames?.length) said.push(t("goalDelete.doneErased", { who: ending.erasedNames.join(", ") }));
@@ -159,6 +154,19 @@ export default function GoalsPage() {
         },
       },
     );
+  };
+
+  // Deletes what closing it wrote, so it waits for the server like a delete.
+  const handleReopen = (goal: InvestmentGoalWithStats) => {
+    const { ended } = goal;
+    if (!ended) return;
+    return answerOrLetGo(() => reopenGoalMutation.mutateAsync({ goalId: goal.id, ended }), {
+      records: [["investmentGoals", goal.id]],
+      leaves: false,
+      close: () => setReopenGoal(null),
+      succeeded: () => toast.success(t("goalEnd.reopened", { name: goal.name })),
+      failed: () => toast.error(t("goalEnd.reopenFailed")),
+    });
   };
 
   // Stable, because it is handed to every row on the screen: a new function each
@@ -250,6 +258,8 @@ export default function GoalsPage() {
                   onDelete={setDeleteGoal}
                   onEdit={setEditGoal}
                   onTogglePause={handleTogglePause}
+                  onEnd={setEndGoal}
+                  onReopen={setReopenGoal}
                   pausedView={status === "paused"}
                 />
               </Col>
@@ -270,6 +280,8 @@ export default function GoalsPage() {
             onDelete={setDeleteGoal}
             onEdit={setEditGoal}
             onTogglePause={handleTogglePause}
+            onEnd={setEndGoal}
+            onReopen={setReopenGoal}
             onPickWhy={setWhyGoal}
           />
         )}
@@ -291,6 +303,19 @@ export default function GoalsPage() {
       {withdrawGoal && <ContributionWizard goal={withdrawGoal} kind="withdrawal" isGoal={true} onClose={() => setWithdrawGoal(null)} onSubmit={handleWithdraw} />}
       {editGoal && <EditGoalModal goal={editGoal} isOpen onClose={() => setEditGoal(null)} onSubmit={handleEditGoal} onDelete={() => { setDeleteGoal(editGoal); setEditGoal(null); }} />}
       {whyGoal && <GoalWhyModal goal={whyGoal} onClose={() => setWhyGoal(null)} onSubmit={handleEditGoal} />}
+      {endGoal && <GoalEndModal goal={endGoal} onClose={() => setEndGoal(null)} />}
+      {reopenGoal?.ended && (
+        <ConfirmSheet
+          title={t("goalEnd.reopenTitle")}
+          body={t("goalEnd.reopenBody", { name: reopenGoal.name, amount: formatCurrency(reopenGoal.ended.saved) })}
+          hint={reopenGoal.ended.how === "spent" ? t("goalEnd.reopenSpent") : undefined}
+          confirmLabel={t("goalEnd.reopen")}
+          busyLabel={t("goalEnd.reopening")}
+          lockedReason={reopenGuard.locked ? reopenGuard.reason : undefined}
+          onConfirm={() => handleReopen(reopenGoal)}
+          onClose={() => setReopenGoal(null)}
+        />
+      )}
       {deleteGoal && <GoalDeleteModal goal={deleteGoal} isDeleting={pending.busy("investmentGoals", deleteGoal.id)} onConfirm={handleDeleteGoal} onClose={() => setDeleteGoal(null)} />}
       {/*
         defaultGoalType="targeted":

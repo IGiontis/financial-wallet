@@ -75,6 +75,8 @@ export interface Income {
   day?: number;
   /** Yearly only: the month, 0–11. */
   month?: number;
+  /** Monthly and yearly: a day that falls on a weekend is expected the Friday before. Absent: on the day itself. */
+  fridayBefore?: boolean;
   /**
    * The first time, "YYYY-MM" (or "YYYY-MM-DD" for a weekly one, which needs a
    * day to count its weeks from). "Every N" is counted from here.
@@ -158,6 +160,7 @@ export function cleanIncome(raw: unknown): Income | undefined {
     every: everyOf({ every: r.every as number }) > 1 ? everyOf({ every: r.every as number }) : undefined,
     day: frequency === "weekly" ? intIn(r.day, 0, 6) : intIn(r.day, 1, 31),
     month: frequency === "yearly" ? intIn(r.month, 0, 11) : undefined,
+    fridayBefore: r.fridayBefore === true && frequency !== "weekly" ? true : undefined,
     start: r.start,
     end: isMonthKey(r.end) ? r.end : undefined,
     pause: cleanPause(r.pause),
@@ -206,9 +209,9 @@ export interface IncomeOccurrence {
   /** `income:{id}:{due}` — the key the Planner's per-occurrence words are kept under. */
   key: string;
   incomeId: string;
-  /** The day it is expected, local midnight. The 1st of its month when `undated`. */
+  /** The day it is expected, local midnight — the Friday before a weekend with `fridayBefore`. The 1st of its month when `undated`. */
   date: Date;
-  /** `date` as "YYYY-MM-DD" — what «Ήρθε» writes into `incomeDue`. */
+  /** Its own day by the schedule, "YYYY-MM-DD" — what «Ήρθε» writes into `incomeDue`. A weekend does not move it. */
   due: string;
   /** The month it is for, "YYYY-MM". An arrival counts here, whenever it came. */
   forMonth: string;
@@ -227,6 +230,14 @@ const monthNumber = (d: Date) => d.getFullYear() * 12 + d.getMonth();
 
 /** A day the month does not have is its last day: the 31st in April is the 30th. */
 const clampDay = (year: number, month: number, day: number) => new Date(year, month, Math.min(day, new Date(year, month + 1, 0).getDate()));
+
+/** The most days `fridayBefore` brings one forward: a Sunday to its Friday. */
+export const WEEKEND_DAYS = 2;
+
+const fridayBefore = (date: Date) => {
+  const weekday = date.getDay();
+  return weekday === 6 ? addDays(date, -1) : weekday === 0 ? addDays(date, -WEEKEND_DAYS) : date;
+};
 
 /** The first day it can come. */
 export function incomeStart(income: Pick<Income, "start">): Date | undefined {
@@ -250,19 +261,27 @@ const MAX_STEPS = 5000;
  * first time it crosses February and stay there. "Every N" counts from the
  * start; a paused month is skipped, the same months the Bills page pauses
  * (`isPausedOn`); nothing comes before the start or after the end.
+ *
+ * With `fridayBefore` the window is asked of the day it is expected, while the
+ * start, the end, the pause and the month it is for stay with its own day: a
+ * salary of Sunday 1 November is on Friday 30 October, and is November's.
  */
 export function incomeOccurrences(income: Income, from: Date, to: Date): IncomeOccurrence[] {
   const first = incomeStart(income);
   if (!first) return [];
-  const lower = first > startOfDay(from) ? first : startOfDay(from);
+  const since = startOfDay(from);
+  const lower = first > since ? first : since;
   const last = incomeEnd(income);
-  const upper = last && last < to ? last : to;
+  const reach = income.fridayBefore ? addDays(to, WEEKEND_DAYS) : to;
+  const upper = last && last < reach ? last : reach;
   if (upper < lower) return [];
 
   const every = everyOf(income);
-  const dates: { date: Date; undated: boolean }[] = [];
-  const push = (date: Date, undated = false) => {
-    if (date >= lower && date <= upper && !isPausedOn({ pause: income.pause }, date)) dates.push({ date, undated });
+  const dates: { own: Date; date: Date; undated: boolean }[] = [];
+  const push = (own: Date, undated = false) => {
+    if (own < lower || own > upper || isPausedOn({ pause: income.pause }, own)) return;
+    const date = income.fridayBefore && !undated ? fridayBefore(own) : own;
+    if (date >= since && date <= to) dates.push({ own, date, undated });
   };
 
   switch (income.frequency) {
@@ -308,10 +327,19 @@ export function incomeOccurrences(income: Income, from: Date, to: Date): IncomeO
     }
   }
 
-  return dates.map(({ date, undated }) => {
-    const due = toISODay(date);
-    return withoutUndefined({ key: incomeOccurrenceKey(income.id, due), incomeId: income.id, date, due, forMonth: toISOMonth(date), amount: income.amount, undated: undated || undefined });
+  return dates.map(({ own, date, undated }) => {
+    const due = toISODay(own);
+    return withoutUndefined({ key: incomeOccurrenceKey(income.id, due), incomeId: income.id, date, due, forMonth: toISOMonth(own), amount: income.amount, undated: undated || undefined });
   });
+}
+
+/** A time's own day by the schedule: the day that says which month or year it is for. */
+export const ownDay = (occurrence: Pick<IncomeOccurrence, "due" | "date">): Date => parseISODay(occurrence.due) ?? occurrence.date;
+
+/** Every time that is *for* the months from `from`'s to `to`'s, whichever day a weekend brought it forward to. */
+function occurrencesForMonths(income: Income, from: Date, to: Date): IncomeOccurrence[] {
+  const [first, last] = [toISOMonth(from), toISOMonth(to)];
+  return incomeOccurrences(income, addDays(startOfMonth(from), -WEEKEND_DAYS), endOfMonth(to)).filter((o) => o.forMonth >= first && o.forMonth <= last);
 }
 
 /** The next time it comes on or after `from`, looking up to five years ahead. */
@@ -329,8 +357,10 @@ export function incomeStartsLater(income: Income, now: Date): Date | undefined {
   const start = incomeStart(income);
   if (!start) return undefined;
   const today = startOfDay(now);
-  if (start <= today && incomeOccurrences(income, start, today).length > 0) return undefined;
-  const first = nextIncomeOccurrence(income, start > today ? start : today);
+  // A first time on a weekend may come before the start itself.
+  const from = addDays(start, -WEEKEND_DAYS);
+  if (from <= today && incomeOccurrences(income, from, today).length > 0) return undefined;
+  const first = nextIncomeOccurrence(income, from > today ? from : today);
   return first && first.date > today ? first.date : undefined;
 }
 
@@ -402,7 +432,7 @@ export interface ArrivalUndo {
 export function undoableArrivals(income: Pick<Income, "id">, statuses: IncomeStatus[], transactions: Transaction[]): ArrivalUndo[] {
   const fromStatuses: ArrivalUndo[] = statuses
     .filter((s) => s.incomeId === income.id && s.state === "arrived" && s.arrival)
-    .map((s) => ({ key: s.key, due: s.date, date: s.arrival!.date, amount: s.arrival!.amount, transactionIds: s.arrival!.transactionIds }));
+    .map((s) => ({ key: s.key, due: ownDay(s), date: s.arrival!.date, amount: s.arrival!.amount, transactionIds: s.arrival!.transactionIds }));
   const covered = new Set(fromStatuses.flatMap((u) => u.transactionIds));
   const older: ArrivalUndo[] = incomeArrivals(income, transactions)
     .filter((a) => !a.transactions.some((tx) => covered.has(tx.id)))
@@ -447,12 +477,13 @@ export function salaryIncome(incomes: Income[]): Income | undefined {
  * When an income comes in the month `date` falls in, and what it brings —
  * the first time, for a month laid out day by day (the Bills page's and the
  * Overview's month). Undefined when it does not come that month, or has no
- * day to put it on.
+ * day to put it on. The month's pay that a weekend brought into the month
+ * before is there from the 1st.
  */
 export function incomeInMonth(income: Income, transactions: Transaction[], date: Date): { amount: number; dayOfMonth: number } | undefined {
-  const first = incomeOccurrences(income, startOfMonth(date), endOfMonth(date))[0];
+  const first = occurrencesForMonths(income, date, date)[0];
   if (!first || first.undated) return undefined;
-  return { amount: expectedAmount(income, transactions).amount, dayOfMonth: first.date.getDate() };
+  return { amount: expectedAmount(income, transactions).amount, dayOfMonth: first.date < startOfMonth(date) ? 1 : first.date.getDate() };
 }
 
 /** Weeks in an average month: 52 a year over 12 months. */
@@ -857,7 +888,7 @@ export function incomeYear(incomes: Income[], transactions: Transaction[], now: 
     .filter(isActiveIncome)
     .map((income) => {
       const expected = expectedAmount(income, transactions);
-      const count = incomeOccurrences(income, from, to).length;
+      const count = occurrencesForMonths(income, from, to).length;
       return { income, each: expected.amount, count, total: round2(expected.amount * count), approximate: !!income.variable };
     })
     .sort((a, b) => b.total - a.total);
@@ -894,7 +925,7 @@ export function incomeMonthItems(incomes: Income[], transactions: Transaction[],
     .filter(isActiveIncome)
     .flatMap((income) => {
       const each = expectedAmount(income, transactions).amount;
-      return incomeOccurrences(income, start, endOfMonth(start)).map((o) => ({ income, date: o.date, undated: !!o.undated, amount: each, approximate: !!income.variable }));
+      return occurrencesForMonths(income, start, start).map((o) => ({ income, date: o.date, undated: !!o.undated, amount: each, approximate: !!income.variable }));
     })
     .sort((a, b) => a.date.getTime() - b.date.getTime() || b.amount - a.amount);
 }

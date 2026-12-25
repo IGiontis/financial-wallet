@@ -50,8 +50,13 @@ export function makeFormats(language: string): IncomeFormats {
 /** A weekday by number, Sunday = 0, in the reader's language. */
 export const weekdayName = (f: IncomeFormats, weekday: number) => f.weekdayLong.format(new Date(2024, 0, 7 + weekday));
 
-/** «κάθε μήνα στις 30», «κάθε 2 εβδομάδες, Παρασκευή», «κάθε χρόνο, 20 Δεκ». */
+/** «κάθε μήνα στις 30», «κάθε 2 εβδομάδες, Παρασκευή», «κάθε χρόνο, 20 Δεκ» — and what a weekend does to it. */
 export function scheduleText(income: Income, t: TFunction, f: IncomeFormats): string {
+  const text = plainSchedule(income, t, f);
+  return income.fridayBefore && income.day !== undefined ? `${text} · ${t("incomes.schedule.fridayBefore")}` : text;
+}
+
+function plainSchedule(income: Income, t: TFunction, f: IncomeFormats): string {
   const every = everyOf(income);
   if (income.frequency === "weekly") {
     const weekday = weekdayName(f, income.day ?? 1);

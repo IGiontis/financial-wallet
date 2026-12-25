@@ -10,7 +10,7 @@ import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 // goal's sheet with every action in it, and a "+" of its own.
 
 // The mark for what someone else paid reads the debts; it has its own test.
-vi.mock("../../transactions/hooks/useTransactions", () => ({ useCategories: () => ({ data: [{ id: "travel", name: "Travel", type: "expense", icon: "✈️" }] }) }));
+vi.mock("../../transactions/hooks/useTransactions", () => ({ useTransactions: () => ({ data: undefined }), useCategories: () => ({ data: [{ id: "travel", name: "Travel", type: "expense", icon: "✈️" }] }) }));
 vi.mock("./CoveredMark", () => ({ CoveredMark: () => null }));
 vi.mock("../../../shared/hooks/useOfflineGuard", () => ({ useOfflineGuard: () => ({ locked: false, reason: "" }) }));
 

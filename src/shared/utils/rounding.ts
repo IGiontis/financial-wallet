@@ -6,3 +6,6 @@ export const wholePercent = (percent: number) => Math.floor(percent + HAIR);
 
 /** An amount cut to the cent: a share that must not add up to more than there is. */
 export const floorCents = (amount: number) => Math.floor(amount * 100 + HAIR) / 100;
+
+/** An amount to the cent. */
+export const round2 = (n: number) => Math.round(n * 100) / 100;

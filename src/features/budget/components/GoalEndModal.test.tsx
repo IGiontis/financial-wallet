@@ -1,0 +1,183 @@
+import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import userEvent from "@testing-library/user-event";
+import i18n from "../../../i18n";
+import { GoalEndModal } from "./GoalEndModal";
+import type { GoalEndRecords } from "../goalEnd";
+import type { InvestmentGoalWithStats, Transaction } from "../../../shared/types/IndexTypes";
+import { expectNoErrors } from "../../../test/noEarlyErrors";
+
+// «Ο στόχος γέμισε — τι γίνεται με τα λεφτά;». The trip of 700: 500 handed to
+// Athanasia from Eurobank, 200 kept in Revolut. The figures themselves are
+// `goalEnd.test.ts`; here, what is asked, what it says, and what is sent.
+
+const sent = vi.hoisted(() => ({ end: vi.fn() }));
+vi.mock("../useInvestments", async (original) => ({
+  ...(await original<typeof import("../useInvestments")>()),
+  useEndGoal: () => ({ mutateAsync: (vars: unknown) => (sent.end(vars), new Promise(() => {})), mutate: sent.end }),
+  useUpdateGoal: () => ({ mutateAsync: vi.fn(), mutate: vi.fn() }),
+}));
+vi.mock("../../../shared/utils/saveWithoutWaiting", () => ({ saveWithoutWaiting: async (_m: unknown, vars: unknown) => void sent.end(vars) }));
+vi.mock("react-toastify", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("../EditGoalModal", () => ({ default: ({ startAt }: { startAt: string }) => <p>edit opens on {startAt}</p> }));
+vi.mock("../../../shared/hooks/useCurrencyConverter", () => ({
+  useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}`, convert: (n: number) => n, convertToBase: (n: number) => n, baseCurrency: "EUR", displayCurrency: "EUR" }),
+}));
+const store = vi.hoisted(() => ({ transactions: [] as unknown[] }));
+vi.mock("../../accounts/useMoneyAccounts", () => {
+  const accounts = [
+    { id: "eurobank", name: "Eurobank", kind: "bank", main: true },
+    { id: "revolut", name: "Revolut", kind: "bank" },
+  ];
+  const latest = { at: new Date(2026, 9, 14), checkIn: { id: "c", at: new Date(2026, 9, 14).toISOString(), amounts: { eurobank: 2000, revolut: 900 } } };
+  return { useMoneyAccounts: () => ({ accounts, latest, transactions: store.transactions, isLoading: false }), useAccountList: () => accounts };
+});
+vi.mock("../../transactions/hooks/useRecordLocks", () => ({ useRecordLocks: () => () => ({}) }));
+vi.mock("../../transactions/hooks/useTransactions", () => ({
+  useCategories: () => ({ data: [{ id: "travel", name: "Travel", type: "expense", icon: "✈️", isDefault: true, userId: null }] }),
+  useCreateCategoryScope: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
+}));
+
+const day = new Date(2026, 9, 15, 10);
+const mirror = (id: string, amount: number, accountId: string, heldBy?: string) =>
+  ({ id, userId: "u", type: "investment", amount, categoryId: "", description: "Trip", date: day, createdAt: day, updatedAt: day, isInvestmentTransaction: true, isGoalTransaction: true, goalId: "trip", goalName: "Trip", contributionType: "deposit", accountId, heldBy }) as Transaction;
+const paid = (id: string, amount: number) => ({ id, userId: "u", type: "expense", amount, categoryId: "travel", description: id, date: day, createdAt: day, updatedAt: day, accountId: "revolut" }) as Transaction;
+const trip = (more: Partial<InvestmentGoalWithStats> = {}) =>
+  ({ id: "trip", name: "Trip", icon: "✈️", goalType: "targeted", targetPeriod: "custom", targetAmount: 700, totalSaved: 700, isCompleted: true, isActive: true, categoryId: "travel", ...more }) as InvestmentGoalWithStats;
+
+beforeAll(async () => {
+  window.matchMedia ??= ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as unknown as typeof window.matchMedia;
+  await i18n.changeLanguage("en");
+});
+beforeEach(() => {
+  sent.end.mockClear();
+  store.transactions = [mirror("m1", 500, "eurobank", "Athanasia"), mirror("m2", 200, "revolut")];
+});
+
+function open(goal = trip()) {
+  const onClose = vi.fn();
+  render(
+    <MemoryRouter>
+      <GoalEndModal goal={goal} onClose={onClose} />
+    </MemoryRouter>,
+  );
+  return onClose;
+}
+const press = (name: RegExp | string) => userEvent.click(screen.getByRole("button", { name }));
+const save = () => press("Save");
+const saved = () => sent.end.mock.calls[0][0] as { goalId: string; records: GoalEndRecords };
+const yesNo = (name: RegExp) => userEvent.click(within(screen.getByRole("radiogroup", { name: /already recorded it/ })).getByRole("radio", { name }));
+
+describe("a goal that filled", () => {
+  it("asks, with three answers; «Not yet» writes nothing", async () => {
+    const onClose = open();
+    expect(screen.getByRole("dialog")).toHaveTextContent("The goal is full");
+    expect(screen.getByText("You saved €700.00")).toBeInTheDocument();
+    expect(within(screen.getByRole("group", { name: /What happens with the money/ })).getAllByRole("button")).toHaveLength(3);
+    expectNoErrors(screen.getByRole("dialog"));
+    await press("Not yet");
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(sent.end).not.toHaveBeenCalled();
+  });
+
+  it("not full yet: it does not offer to leave the money where it is", () => {
+    open(trip({ isCompleted: false, targetAmount: 900 }));
+    expect(screen.queryByText("It stays put aside")).toBeNull();
+    expect(screen.getByRole("dialog")).toHaveTextContent("What became of the money?");
+  });
+
+  it("only the user's own part is asked about", () => {
+    store.transactions = [mirror("m2", 200, "revolut")];
+    open(trip({ totalSaved: 750, totalCovered: 550 }));
+    expect(screen.getByText("You saved €200.00, others paid another €550.00")).toBeInTheDocument();
+  });
+});
+
+describe("«I spent it»", () => {
+  it("a new expense: says what leaves the card and what had left already, then sends it once", async () => {
+    const onClose = open();
+    await press(/I spent it/);
+    expect(screen.queryByLabelText(/How much was it/)).toBeNull();
+    // Save with nothing answered says what is missing.
+    await save();
+    expect(screen.getByText("Pick Yes or No")).toBeInTheDocument();
+    await yesNo(/^No/);
+    expectNoErrors(screen.getByRole("dialog"));
+    await save();
+    expect(screen.getByText("Write how much it was")).toBeInTheDocument();
+    expect(sent.end).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: /Revolut/ }));
+    await press("What I saved: €700.00");
+    // 700 less the 500 Athanasia had.
+    expect(screen.getByRole("status")).toHaveTextContent("€200.00 leaves Revolut. Another €500.00 had already left.");
+    await save();
+    expect(sent.end).toHaveBeenCalledOnce();
+    expect(saved().goalId).toBe("trip");
+    expect(saved().records.transactions.filter((r) => r.data.type === "expense").map((r) => [r.data.amount, r.data.accountId, r.data.categoryId])).toEqual([[500, "eurobank", "travel"], [200, "revolut", "travel"]]);
+    expect(saved().records.ended).toMatchObject({ how: "spent", saved: 700, spent: 700 });
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("less or more than was saved: says where the difference goes", async () => {
+    open();
+    await press(/I spent it/);
+    await yesNo(/^No/);
+    await userEvent.click(screen.getByRole("button", { name: /Revolut/ }));
+    const price = screen.getByLabelText(/How much was it/);
+    await userEvent.type(price, "620,50");
+    expect(screen.getByRole("status")).toHaveTextContent("The €79.50 left over goes back to available.");
+    await userEvent.clear(price);
+    await userEvent.type(price, "710");
+    expect(screen.getByRole("status")).toHaveTextContent("The €10.00 above the goal comes out of available.");
+  });
+
+  it("already recorded: several can be picked, no new expense is written", async () => {
+    store.transactions = [mirror("m2", 700, "revolut"), paid("Hotel", 400), paid("Flights", 250)];
+    open();
+    await press(/I spent it/);
+    await yesNo(/^Yes/);
+    await save();
+    expect(screen.getByText("Pick at least one expense")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("checkbox", { name: /Hotel/ }));
+    await userEvent.click(screen.getByRole("checkbox", { name: /Flights/ }));
+    expect(screen.getByRole("status")).toHaveTextContent("The goal paid €650.00.");
+    expect(screen.getByRole("status")).toHaveTextContent("The €50.00 left over");
+    await save();
+    expect(saved().records.transactions.some((r) => r.data.type === "expense")).toBe(false);
+    expect(saved().records.ties.map((tie) => [tie.id, tie.fromGoalAmount]).sort()).toEqual([["Flights", 250], ["Hotel", 400]]);
+  });
+
+  it("already recorded, with money someone held: says that card gets it back, never that no card changes", async () => {
+    store.transactions = [...store.transactions, paid("Hotel", 700)];
+    open();
+    await press(/I spent it/);
+    await yesNo(/^Yes/);
+    await userEvent.click(screen.getByRole("checkbox", { name: /Hotel/ }));
+    const says = screen.getByRole("status");
+    expect(says).toHaveTextContent("The €500.00 that Athanasia held goes back on Eurobank");
+    expect(says).not.toHaveTextContent("No card changes");
+  });
+});
+
+describe("the other answers", () => {
+  it("«Back to available» shows the figures first, and only then writes", async () => {
+    open();
+    await press(/Back to available/);
+    expect(screen.getByText("€200.00 is in your bank and becomes available again.")).toBeInTheDocument();
+    expect(screen.getByText("Athanasia gives €500.00 back to Eurobank.")).toBeInTheDocument();
+    expect(sent.end).not.toHaveBeenCalled();
+    await press("Make it available");
+    expect(saved().records.ended).toMatchObject({ how: "back", saved: 700, spent: 0 });
+  });
+
+  it("«It stays»: later closes with nothing written; saving more opens the goal's amount", async () => {
+    const onClose = open();
+    await press(/It stays put aside/);
+    await press(/I'm saving more/);
+    expect(await screen.findByText("edit opens on target")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(sent.end).not.toHaveBeenCalled();
+  });
+});

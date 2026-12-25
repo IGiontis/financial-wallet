@@ -1,0 +1,71 @@
+.list {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.tile {
+  composes: hover-card from global;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-tertiary);
+  border-radius: var(--radius-tile);
+  background: var(--surface);
+  color: var(--color-text-primary);
+  text-align: start;
+}
+
+.on {
+  border-color: var(--bs-primary);
+  background: color-mix(in srgb, var(--bs-primary) var(--tone-wash-strong), var(--surface));
+}
+
+.icon {
+  flex: 0 0 auto;
+  font-size: var(--fs-title);
+  line-height: 1;
+}
+
+.words {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.title {
+  display: block;
+  font-size: var(--fs-lead);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.hint {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-text);
+  color: var(--color-text-secondary);
+}
+
+.side {
+  flex: 0 0 auto;
+  font-size: var(--fs-lead);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tick {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--color-border-secondary);
+  border-radius: var(--radius-round);
+  color: var(--bs-primary);
+}
+
+.on .tick {
+  border-color: var(--bs-primary);
+}

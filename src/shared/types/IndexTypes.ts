@@ -363,8 +363,26 @@ export interface InvestmentGoal {
   isActive: boolean;
   isCompleted: boolean;
   completedAt?: Date;
+  /** What became of its money (`goalEnd.ts`). Such a goal is completed for good, until it is opened again. */
+  ended?: GoalEnd;
   createdAt: Date;
   updatedAt: Date;
+}
+
+/** How a goal ended, and the ids of what its ending wrote — what opening it again takes back. */
+export interface GoalEnd {
+  /** Spent, or its money available again. */
+  how: "spent" | "back";
+  /** "YYYY-MM-DD". */
+  on: string;
+  /** The user's own money that was in it. */
+  saved: number;
+  spent: number;
+  contributionIds: string[];
+  /** The withdrawals' records in Transactions, and the new expenses. */
+  transactionIds: string[];
+  /** Every expense picked as already written, also one the goal's money did not reach: together they are what was spent. */
+  tiedIds?: string[];
 }
 
 export interface CreateInvestmentGoalDTO {

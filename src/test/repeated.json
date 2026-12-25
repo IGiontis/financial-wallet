@@ -1,5 +1,5 @@
 {
-  "(n: number) => Math.round(n * 100) / 100": 46,
+  "(n: number) => Math.round(n * 100) / 100": 42,
   "(d: Date) => d.getFullYear() * 12 + d.getMonth()": 4,
   "() => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`": 2,
   "() => toISODay(new Date())": 2,

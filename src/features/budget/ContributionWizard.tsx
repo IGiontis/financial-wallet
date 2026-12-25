@@ -9,9 +9,7 @@ import { parseISODay, toISODay, happenedDayError, formatRecordDay } from "../../
 import type { CreateInvestmentContributionDTO, CreateTransactionDTO, InvestmentGoalWithStats, Transaction } from "../../shared/types/IndexTypes";
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
 import { useCategories } from "../transactions/hooks/useTransactions";
-import CategoryPicker from "../categories/CategoryPicker";
 import { goalSpendCategoryId } from "./goalCategory";
-import { frequentCategoryIds } from "../categories/frequentCategories";
 import { PayeeInput } from "../transactions/components/PayeeInput";
 import { usePayees } from "../transactions/hooks/usePayees";
 import { categoryLabel } from "../../shared/utils/categories";
@@ -21,6 +19,8 @@ import { isAfterReading } from "../../shared/utils/balance";
 import { chosenAccount, expectedByAccount, freeByAccount, mainAccount, type BalanceWay } from "../accounts/accountsUtils";
 import { SpendRefusal } from "../accounts/SpendRefusal";
 import { WizardSteps } from "../transactions/components/WizardSteps";
+import { SpendCategory } from "./components/SpendCategory";
+import { round2 } from "../../shared/utils/rounding";
 import { goalHolding } from "./goalHolding";
 import { useCoveredFunding } from "./useCoveredFunding";
 import { coveredFundingVars } from "./coveredFunding";
@@ -56,7 +56,6 @@ type Step = (typeof ALL_STEPS)[number];
  */
 type Mode = "kept" | "given" | "spent" | "returned" | "theySpent" | "covered";
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * Money into a goal or an investment, or out of one — in steps, the check last
@@ -128,7 +127,6 @@ export default function ContributionWizard({
   /** "given": who to; "spent": to whom or for what. */
   const [person, setPerson] = useState("");
   const [pickedCategory, setPickedCategory] = useState("");
-  const [changingCategory, setChangingCategory] = useState(false);
 
   const holder = holding.holders.find((h) => h.name === holderName);
   const category = pickedCategory || goalSpendCategoryId(goal, categories);
@@ -372,33 +370,7 @@ export default function ContributionWizard({
     return t("goalWizard.leftHint");
   };
 
-  const categoryChooser = (
-    <>
-      <div className="small text-body-secondary mt-2 d-flex flex-wrap align-items-center gap-2">
-        <span>
-          {t("common.category")}: <strong>{categoryName}</strong>
-        </span>
-        <button type="button" className="btn btn-link btn-sm p-0" onClick={() => setChangingCategory((v) => !v)}>
-          {t(changingCategory ? "common.close" : "goalWizard.changeCategory")}
-        </button>
-      </div>
-      {changingCategory && (
-        <div className="mt-2">
-          <CategoryPicker
-            manage="link"
-            categories={categories}
-            value={category}
-            type="expense"
-            frequent={frequentCategoryIds(transactions, "expense", new Date())}
-            onChange={(id) => {
-              setPickedCategory(id);
-              setChangingCategory(false);
-            }}
-          />
-        </div>
-      )}
-    </>
-  );
+  const categoryChooser = <SpendCategory value={category} onChange={setPickedCategory} categories={categories} transactions={transactions} />;
 
   const title = t(deposit ? "investments.addDepositTitle" : "investments.withdrawTitle", { icon: goal.icon ?? "💰", name: goal.name });
 

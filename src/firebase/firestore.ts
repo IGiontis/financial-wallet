@@ -8,6 +8,7 @@ import { localDeletePrefix, localGet, localSet } from "../lib/localStore";
 import { requireConnection } from "../shared/utils/offlinePolicy";
 import { debtEdit } from "../features/debts/debtsUtils";
 import { withLessFromGoal, type GoalTie } from "../features/budget/goalSpending";
+import type { GoalEndRecords } from "../features/budget/goalEnd";
 import { firestoreToDate, refuseFutureDates } from "../shared/utils/dates";
 import { cleanText, cleanTextFields } from "../shared/utils/cleanText";
 
@@ -27,6 +28,7 @@ import type {
   TransactionType,
   CreateCategoryDTO,
   UpdateCategoryDTO,
+  GoalEnd,
   InvestmentGoal,
   CreateInvestmentGoalDTO,
   UpdateInvestmentGoalDTO,
@@ -601,30 +603,48 @@ export const deleteInvestmentGoal = async (userId: string, goalId: string, erase
 };
 
 /**
- * A goal done and its money spent: the records that close it written, then the
- * goal and its contributions deleted — its records in Transactions kept, as
- * the history of what happened to the money. See `closingRecords`.
- *
- * One batch: the closing records never land without the goal going, nor the
- * goal go without them.
+ * A goal that filled, and what became of its money (`goalEndRecords`): the
+ * withdrawals with their records, the new expenses, what the goal paid of ones
+ * already written, and the goal marked as ended — one batch, all or none.
  */
-export const closeInvestmentGoal = async (userId: string, goalId: string, records: { id: string; data: CreateTransactionDTO }[], erase: CoveredErase[] = []) => {
-  requireConnection("delete");
-  refuseFutureDates(records.map((r) => r.data.date));
-  const [contributions, loans] = await Promise.all([
-    getDocs(query(collection(db, "investmentContributions"), where("userId", "==", userId), where("goalId", "==", goalId))),
-    coveredErasure(userId, goalId, erase),
-  ]);
+export const endInvestmentGoal = async (userId: string, goalId: string, { contributions, transactions, ties, ended }: GoalEndRecords) => {
+  refuseFutureDates([...contributions, ...transactions].map((r) => r.data.date));
+  const stamp = () => ({ createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
   const batch = writeBatch(db);
-  for (const { id, data } of records) {
-    batch.set(doc(db, "transactions", id), { ...clean({ ...data, userId }), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
-  }
-  for (const ref of loans.groups.flat()) batch.delete(ref);
-  for (const d of contributions.docs) batch.delete(d.ref);
-  batch.delete(doc(db, "investmentGoals", goalId));
+  for (const { id, data } of contributions) batch.set(doc(db, "investmentContributions", id), { ...clean({ ...data, userId }), ...stamp() });
+  for (const { id, data } of transactions) batch.set(doc(db, "transactions", id), { ...clean({ ...data, userId }), ...stamp() });
+  for (const { id, ...fromGoal } of ties) batch.update(doc(db, "transactions", id), { ...fromGoal, updatedAt: serverTimestamp() });
+  batch.update(doc(db, "investmentGoals", goalId), { ended, updatedAt: serverTimestamp() });
   await batch.commit();
-  await noteDeletions(userId, { investmentContributions: contributions.docs.map((d) => d.id), investmentGoals: [goalId], transactions: loans.transactionIds, debts: loans.debtIds });
-  return { contributionIds: contributions.docs.map((d) => d.id), transactionIds: loans.transactionIds, debtIds: loans.debtIds };
+};
+
+/**
+ * A goal ended by mistake, open again: what its ending wrote is deleted, the
+ * expenses it was tied to are nobody's but the user's, and the money is back in
+ * the goal. Only records that are there are named — found by the goal, with
+ * equality filters — for the rules refuse a batch that deletes a missing one.
+ */
+export const reopenInvestmentGoal = async (userId: string, goalId: string, ended: GoalEnd) => {
+  requireConnection("delete");
+  const of = (name: string, field: string) => readAll(name, query(collection(db, name), where("userId", "==", userId), where(field, "==", goalId)));
+  const [contributions, mirrors, paid] = await Promise.all([of("investmentContributions", "goalId"), of("transactions", "goalId"), of("transactions", "fromGoalId")]);
+  const written = new Set([...ended.contributionIds, ...ended.transactionIds]);
+  const found = [...mirrors.docs, ...paid.docs];
+  // An expense no goal's record paid carries no goal to be found by: looked up by its own id.
+  const unseen = ended.transactionIds.filter((id) => !found.some((d) => d.id === id));
+  const loose = await Promise.all(unseen.map((id) => readIfThere("transactions", id)));
+  const contributionIds = contributions.docs.map((d) => d.id).filter((id) => written.has(id));
+  const transactionIds = [...found.map((d) => d.id).filter((id) => written.has(id)), ...unseen.filter((_, i) => loose[i])];
+  const tied = paid.docs.filter((d) => ended.tiedIds?.includes(d.id));
+
+  const batch = writeBatch(db);
+  for (const id of contributionIds) batch.delete(doc(db, "investmentContributions", id));
+  for (const id of transactionIds) batch.delete(doc(db, "transactions", id));
+  for (const d of tied) batch.update(d.ref, { ...forUpdate({ fromGoalId: null, fromGoalName: null, fromGoalAmount: null }), updatedAt: serverTimestamp() });
+  batch.update(doc(db, "investmentGoals", goalId), { ...forUpdate({ ended: null }), updatedAt: serverTimestamp() });
+  await batch.commit();
+  await noteDeletions(userId, { investmentContributions: contributionIds, transactions: transactionIds });
+  return { contributionIds, transactionIds };
 };
 
 // ─── INVESTMENT CONTRIBUTIONS ─────────────────────────────────────────────────
@@ -701,22 +721,29 @@ export const createCoveredFunding = async (
 };
 
 /**
- * The change that takes `amount` off what a goal paid of an expense; at nothing
- * left the expense is an ordinary one. Undefined when the expense is gone — an
- * update of a missing document would fail the whole batch; the live rules
- * answer a read of a missing document with «permission-denied». Any other
- * failure stops the delete: the expense would go on saying a goal paid it.
+ * A document, or undefined when it is gone — naming a missing one in a batch
+ * would fail all of it. The live rules answer a read of a missing document with
+ * «permission-denied»; any other failure is thrown.
  */
-const lessFromGoal = async (expenseId: string | undefined, amount: number) => {
-  if (!expenseId) return undefined;
-  const ref = doc(db, "transactions", expenseId);
-  const snap = await getDoc(ref).catch((err: { code?: string }) => {
+const readIfThere = async (name: string, id: string) => {
+  const snap = await getDoc(doc(db, name, id)).catch((err: { code?: string }) => {
     if (err?.code === "permission-denied") return undefined;
     throw err;
   });
-  if (!snap?.exists()) return undefined;
+  return snap?.exists() ? snap : undefined;
+};
+
+/**
+ * The change that takes `amount` off what a goal paid of an expense; at nothing
+ * left the expense is an ordinary one. Undefined when the expense is gone. A
+ * failed read stops the delete: the expense would go on saying a goal paid it.
+ */
+const lessFromGoal = async (expenseId: string | undefined, amount: number) => {
+  if (!expenseId) return undefined;
+  const snap = await readIfThere("transactions", expenseId);
+  if (!snap) return undefined;
   const { fromGoalId = null, fromGoalName = null, fromGoalAmount = null } = withLessFromGoal(snap.data() as Transaction, amount);
-  return { ref, data: { ...forUpdate({ fromGoalId, fromGoalName, fromGoalAmount }), updatedAt: serverTimestamp() } };
+  return { ref: doc(db, "transactions", expenseId), data: { ...forUpdate({ fromGoalId, fromGoalName, fromGoalAmount }), updatedAt: serverTimestamp() } };
 };
 
 /**

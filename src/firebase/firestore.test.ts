@@ -11,11 +11,10 @@ import { createCategories, createUser, saveWorkspaceValue } from "./firestore";
 import { createContributionWithTransaction, createTransaction, deleteAllUserData,deleteBill, deleteContribution, deleteInvestmentGoal, deleteTransaction, deleteTransfer, markBillPaid, syncDebtCash, unmarkBillPaid, updateBillPayment, updateTransaction } from "./firestore";
 import type { DebtCashRecord } from "../features/debts/debtCash";
 import { allDebtCashIds, debtCashRecords } from "../features/debts/debtCash";
-import { closeInvestmentGoal, CoveredRepaidError, createCoveredFunding, deleteClosedDebts, deleteCoveredDebt, getDebtsByIds, type CoveredErase } from "./firestore";
+import { CoveredRepaidError, createCoveredFunding, deleteClosedDebts, deleteCoveredDebt, getDebtsByIds, type CoveredErase } from "./firestore";
 import { computeDebtStatus, debtsByPerson } from "../features/debts/debtsUtils";
 import { coveredFundingVars } from "../features/budget/coveredFunding";
 import { goalLoans } from "../features/budget/goalLoans";
-import { closingRecords } from "../features/budget/goalHolding";
 import type { Debt, DebtPayment } from "../shared/types/IndexTypes";
 import { createElement, type ReactNode } from "react";
 import { act, renderHook } from "@testing-library/react";
@@ -1185,30 +1184,6 @@ describe("a goal someone paid for, deleted with its loans (2+ loans)", () => {
     // Only the goal's own deposit and its mirror went.
     expect(after.spendable).toBe(round2(before.spendable + 200));
     expect(orphans()).toEqual([]);
-  });
-
-  it("done (spent) — the same answers: the closing records, the erased loans and the goal in one batch", async () => {
-    await seedTrip();
-    const before = figures();
-    const txs = rows<Transaction>("transactions").filter((t) => t.userId === "u1");
-    const goal = computeGoalStats(rows<InvestmentGoal>("investmentGoals")[0], rows<InvestmentContribution>("investmentContributions"));
-    let closeIds = 0;
-    const records = closingRecords(goal, txs, { bankAccountId: "rev", categoryId: "travel", date: day(10), note: "", newId: () => `close-${closeIds++}` });
-
-    await closeInvestmentGoal("u1", "trip", records, ERASE);
-
-    expect(fs.batches).toHaveLength(1);
-    const deleted = fs.batches[0].filter(([kind]) => kind === "delete").map(([, r]) => `${r.col}/${r.id}`);
-    expect(deleted.filter((p) => p.includes("l1"))).toEqual([]);
-    expect(ids("debts")).toEqual(["g1", "n1"]);
-    expect(orphans()).toEqual([]);
-
-    const after = figures();
-    // Only his own 200 leaves Revolut (450 → 250); Eurobank unchanged; spendable stays 1.247 — what was set aside was spent.
-    expect(after.byAccount).toEqual({ eb: before.byAccount.eb, rev: round2(before.byAccount.rev - 200) });
-    expect(after.held).toBe(0);
-    expect(after.spendable).toBe(before.spendable);
-    expect(after.owe).toBe(400);
   });
 
   it("a loan erased the moment after it was written — before its money was: names no record that is not there", async () => {

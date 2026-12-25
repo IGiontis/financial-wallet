@@ -9,6 +9,7 @@ import type { GoalCardProps } from "./InvestmentsShared";
 import { usePendingRecords } from "../../../shared/hooks/usePendingRecords";
 import { GoalDetailsModal } from "./GoalDetailsModal";
 import { CoveredMark } from "./CoveredMark";
+import { useGoalEnd } from "./useGoalEnd";
 import type { InvestmentGoalStatus, InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 import { wholePercent } from "../../../shared/utils/rounding";
 import { startOfDay } from "../../../shared/utils/dates";
@@ -50,6 +51,7 @@ const GoalRow = memo(function GoalRow(props: RowActions & { goal: InvestmentGoal
   const { busy, pendingClass } = usePendingRecords();
 
   const deadline = toDate(goal.deadline);
+  const end = useGoalEnd(goal, formatCurrency);
   // Midnight today, built rather than set: `setHours` would move `now` itself,
   // and everything read after it would be measured from a different moment.
   const startOfToday = startOfDay(now);
@@ -89,7 +91,9 @@ const GoalRow = memo(function GoalRow(props: RowActions & { goal: InvestmentGoal
             the stack is named after the kind, so printing the type on every
             line was a word of furniture per row. */}
         <div className={`${styles.meta} ${overdue ? styles.metaLate : ""}`}>
-          {isRecurring
+          {end
+            ? `${end.chip} · ${end.closedOn}`
+            : isRecurring
             ? t(goal.targetPeriod === "yearly" ? "goals.thisYearShort" : "goals.thisMonthShort")
             : deadline
               ? `${formatDate(deadline)} · ${relativeToNow(deadline, now)}`
@@ -191,10 +195,10 @@ export function GoalStacks({ groups, storageKey, ...actions }: { groups: GoalGro
   // down and spread onto every row — so every row saw new props whatever the
   // page did about its handlers. Holding it steady is what makes the work the
   // page has done upstream reach the rows at all.
-  const { formatCurrency, onViewHistory, onAddDeposit, onWithdraw, onDelete, onEdit, onTogglePause, onPickWhy, flashed } = actions;
+  const { formatCurrency, onViewHistory, onAddDeposit, onWithdraw, onDelete, onEdit, onTogglePause, onEnd, onReopen, onPickWhy, flashed } = actions;
   const steady = useMemo<RowActions>(
-    () => ({ formatCurrency, onViewHistory, onAddDeposit, onWithdraw, onDelete, onEdit, onTogglePause, onPickWhy, flashed }),
-    [formatCurrency, onViewHistory, onAddDeposit, onWithdraw, onDelete, onEdit, onTogglePause, onPickWhy, flashed],
+    () => ({ formatCurrency, onViewHistory, onAddDeposit, onWithdraw, onDelete, onEdit, onTogglePause, onEnd, onReopen, onPickWhy, flashed }),
+    [formatCurrency, onViewHistory, onAddDeposit, onWithdraw, onDelete, onEdit, onTogglePause, onEnd, onReopen, onPickWhy, flashed],
   );
 
   return (

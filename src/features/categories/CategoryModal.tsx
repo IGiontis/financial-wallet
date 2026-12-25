@@ -81,6 +81,8 @@ export default function CategoryModal({ existing, scope: initialScope, category,
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    // Opened from inside another form (a goal, a bill), whose own submit React would send this one on to.
+    e.stopPropagation();
     if (unchanged) return;
     setTouched(true);
     if (!canSave) return;

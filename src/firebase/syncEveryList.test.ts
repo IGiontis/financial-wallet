@@ -71,7 +71,8 @@ import {
   deleteDebt,
   deleteCoveredDebt,
   deleteTransaction,
-  closeInvestmentGoal,
+  endInvestmentGoal,
+  reopenInvestmentGoal,
   deleteAllUserData,
   createDebtPayment,
   markBillPaid,
@@ -637,25 +638,39 @@ describe("cascading deletes leave nothing stale", () => {
     expect(warm.debtPayments).toEqual([]);
   });
 
-  it("closing a goal takes it and its contributions off the other device", async () => {
+  it("a goal ended and opened again on one device reads so on the other, for its changes only", async () => {
     on(laptop);
     await start();
     on(phone);
     later(HOUR);
-    await closeInvestmentGoal(U, "g2", [
-      {
-        id: "t-close",
-        data: { amount: 30, type: "expense", date: new Date() } as never,
-      },
-    ]);
+    const ended = { how: "spent" as const, on: "2026-12-01", saved: 30, spent: 30, contributionIds: ["c-end"], transactionIds: ["t-end", "t-exp"] };
+    const date = new Date();
+    await endInvestmentGoal(U, "g2", {
+      contributions: [{ id: "c-end", data: { goalId: "g2", amount: 30, contributionType: "withdrawal", date, paidExpenseId: "t-exp" } }],
+      transactions: [
+        { id: "t-end", data: { amount: 30, type: "investment", categoryId: "", date, goalId: "g2", contributionType: "withdrawal", paidExpenseId: "t-exp" } as never },
+        { id: "t-exp", data: { amount: 30, type: "expense", categoryId: "x", date, fromGoalId: "g2", fromGoalAmount: 30 } as never },
+      ],
+      ties: [],
+      ended,
+    });
 
     later(HOUR);
     on(laptop);
     const warm = await start();
     for (const name of LISTS) expect(warm[name]).toEqual(onServer(name));
-    expect(warm.investmentGoals.map((r) => r.id)).toEqual(["g1"]);
-    expect(warm.investmentContributions.map((r) => r.id)).toEqual(["c1", "c2"]);
-    expect(warm.transactions.map((r) => r.id)).toContain("t-close");
+    expect(warm.investmentGoals.find((r) => r.id === "g2")).toMatchObject({ ended });
+    expect(warm.transactions.map((r) => r.id)).toEqual(expect.arrayContaining(["t-end", "t-exp"]));
+
+    on(phone);
+    later(HOUR);
+    await reopenInvestmentGoal(U, "g2", ended);
+    later(HOUR);
+    on(laptop);
+    const again = await start();
+    for (const name of LISTS) expect(again[name]).toEqual(onServer(name));
+    expect(again.investmentGoals.find((r) => r.id === "g2")).not.toHaveProperty("ended");
+    expect(again.transactions.map((r) => r.id)).not.toEqual(expect.arrayContaining(["t-exp"]));
   });
 
   it("each cascade costs one write to the user document for its log, not one per list", async () => {

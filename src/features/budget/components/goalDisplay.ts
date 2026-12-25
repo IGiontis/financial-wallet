@@ -4,11 +4,10 @@
 import type { InvestmentGoalWithStats, InvestmentGoalStatus } from "../../../shared/types/IndexTypes";
 import { differenceInCalendarDays, differenceInCalendarMonths } from "date-fns";
 import { firestoreToDate, firestoreToDateOrUndefined, dateFormat } from "../../../shared/utils/dates";
+import { round2 } from "../../../shared/utils/rounding";
 import i18n from "../../../i18n";
 
 export const toDate = firestoreToDateOrUndefined;
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 // Not components, so these read the app language straight off the shared i18n
 // instance rather than the useTranslation() hook — dates here were hardcoded to
@@ -108,7 +107,8 @@ export function goalHeadline(goal: InvestmentGoalWithStats): GoalHeadline {
   const recurring = goal.targetPeriod === "monthly" || goal.targetPeriod === "yearly";
 
   if (!recurring) {
-    return { saved: goal.totalSaved ?? 0, target, pct: Math.min(Math.max(goal.percentageReached ?? 0, 0), 100) };
+    // Ended, it reads what it had come to: the money itself has left it.
+    return { saved: round2((goal.totalSaved ?? 0) + (goal.ended?.saved ?? 0)), target, pct: Math.min(Math.max(goal.percentageReached ?? 0, 0), 100) };
   }
 
   const saved = goal.currentPeriodSaved ?? 0;

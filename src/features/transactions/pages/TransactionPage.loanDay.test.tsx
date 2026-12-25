@@ -38,7 +38,7 @@ vi.mock("../hooks/useTransfers", () => ({ useDeleteTransfer: () => ({ mutate: vi
 vi.mock("../components/TransferWizard", () => ({ default: () => null }));
 vi.mock("../components/TransferSheet", () => ({ default: () => null }));
 vi.mock("../hooks/usePayees", () => ({ usePayees: () => ({ payees: [], isReady: true, add: vi.fn(), rename: vi.fn(), remove: vi.fn() }) }));
-vi.mock("../../../shared/hooks/useCurrencyConverter", () => ({ useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}` }) }));
+vi.mock("../../../shared/hooks/useCurrencyConverter", () => ({ useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}`, convert: (n: number) => n }) }));
 vi.mock("../../../shared/hooks/useOfflineGuard", () => ({ useOfflineGuard: () => ({ locked: false, reason: "" }) }));
 vi.mock("../components/TransactionCalendar", () => ({ TransactionCalendar: () => null, MobileCalendar: () => null }));
 vi.mock("../components/AddTransactionModal", () => ({ default: () => null }));

@@ -10,7 +10,7 @@ import type { InvestmentContribution, InvestmentGoal, Transaction } from "../../
 
 // From a transaction's details to the goal it is tied to: «Στόχοι» opens on that goal's moves (R80).
 
-const api = vi.hoisted(() => ({ getInvestmentGoals: vi.fn(), getAllContributions: vi.fn(), getDebts: vi.fn(async () => []), getDebtPayments: vi.fn(async () => []), getTransactions: vi.fn(async () => []), getCategories: vi.fn(), updateInvestmentGoal: vi.fn() }));
+const api = vi.hoisted(() => ({ getInvestmentGoals: vi.fn(), getAllContributions: vi.fn(), getDebts: vi.fn(async () => []), getDebtPayments: vi.fn(async () => []), getTransactions: vi.fn(async () => []), getCategories: vi.fn(), updateInvestmentGoal: vi.fn(), reopenInvestmentGoal: vi.fn() }));
 vi.mock("../../firebase/firestore", () => api);
 vi.mock("../../shared/hooks/useAuth", () => ({ useAuth: () => ({ currentUser: { uid: "u1" } }) }));
 vi.mock("../../shared/hooks/useCurrencyConverter", () => ({
@@ -125,5 +125,50 @@ describe("the goals by what they are for", () => {
     open("/goals?tab=list");
     expect(await screen.findByRole("button", { name: /^1–24%/ })).toBeInTheDocument();
     expect(screen.queryByText("No category")).toBeNull();
+  });
+});
+
+// R78: a goal whose money was spent stays, done, with what it cost; and it can be opened again.
+describe("a goal that has ended", () => {
+  const ended = { how: "spent" as const, on: "2026-06-10", saved: 1000, spent: 950, contributionIds: ["out"], transactionIds: ["out-tx", "bought"], tiedIds: [] };
+  const mirror = (id: string, type: "expense" | "goal", amount: number) => ({ id, userId: "u1", amount, type, categoryId: "travel", description: "Trip", date: day, createdAt: day, updatedAt: day, ...(id === "bought" && { fromGoalId: "g1", fromGoalName: "Trip", fromGoalAmount: 950 }) }) as Transaction;
+
+  beforeEach(() => {
+    api.reopenInvestmentGoal.mockReset().mockResolvedValue(undefined);
+    api.getInvestmentGoals.mockResolvedValue([{ ...goal("g1", "Trip"), ended }]);
+    api.getAllContributions.mockResolvedValue([deposit("g1", 1000, "saved"), { ...deposit("g1", 1000, "spent"), id: "out", contributionType: "withdrawal" }]);
+    api.getTransactions.mockResolvedValue([mirror("out-tx", "goal", 1000), mirror("bought", "expense", 950)] as never);
+  });
+
+  it("reads done and full, says what it saved and cost, and takes no more money", async () => {
+    open("/goals?tab=cards");
+    expect(await screen.findByText("You saved €1000.00 and spent €950.00")).toBeInTheDocument();
+    expect(screen.getByText("100%")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add deposit" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "What became of the money?" })).toBeNull();
+  });
+
+  it("opened again, after asking: its closing records go and it is full with its money in", async () => {
+    open("/goals?tab=cards");
+    await userEvent.click(await screen.findByRole("button", { name: /^Trip: details/ }));
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Open it again" }));
+    expect(api.reopenInvestmentGoal).not.toHaveBeenCalled();
+
+    const ask = (await screen.findByText("Open it again?")).closest<HTMLElement>("[role=dialog]")!;
+    expect(within(ask).getByText(/€1000\.00 in it/)).toBeInTheDocument();
+    await userEvent.click(within(ask).getByRole("button", { name: "Open it again" }));
+
+    await waitFor(() => expect(screen.queryByText("You saved €1000.00 and spent €950.00")).toBeNull());
+    expect(api.reopenInvestmentGoal).toHaveBeenCalledExactlyOnceWith("u1", "g1", ended);
+  });
+
+  it("left closed: nothing is touched", async () => {
+    open("/goals?tab=cards");
+    await userEvent.click(await screen.findByRole("button", { name: /^Trip: details/ }));
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Open it again" }));
+    const ask = (await screen.findByText("Open it again?")).closest<HTMLElement>("[role=dialog]")!;
+    await userEvent.click(within(ask).getByRole("button", { name: "Cancel" }));
+    expect(api.reopenInvestmentGoal).not.toHaveBeenCalled();
+    expect(screen.getByText("You saved €1000.00 and spent €950.00")).toBeInTheDocument();
   });
 });

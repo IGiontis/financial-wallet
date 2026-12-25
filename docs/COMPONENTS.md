@@ -218,6 +218,9 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   (`undefined` = unanswered), `onChange`, `children` (shown on «Ναι»), `whenNo`, `required`, `hideQuestion`.
   A new record passes `true` (starts on «Ναι») unless «Ναι» takes money from a card or erases records —
   the inventory is in `docs/DECISIONS.md`. Never a switch in a form. Styles: `src/shared/components/css/YesNoChoice.module.css`.
+- `src/shared/components/ChoiceTiles.tsx` — answers one under the other, each a tile with icon, name, a line of what it means and an
+  amount at its end: `onOpen` goes to the next question at once, `value` + `onPick` marks one, `values` + `onPick` any number.
+  Styles: `src/shared/components/css/ChoiceTiles.module.css`. Reference: `GoalEndModal`.
 - `src/features/debts/MoneyMovedPicker.tsx` — "did money change hands, through which card?" — `YesNoChoice` +
   card pick (`value: null` unanswered, `""` yes-without-card). Any record that may or may not move cash.
 - `src/shared/css/Segmented.module.css` — THE one-of-many control (one grey group, the chosen mark slides — `ChoiceSlides`): `.group` > `.item` (+ `.active`);
@@ -392,8 +395,11 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 - A dialog's forms as STEPS of one dialog (never a dialog on a dialog): `AddDebtModal` / `ForgiveDebtModal` take `embedded`
   (their header, body and footer only) and `onSaved` (after a save; `onClose` then means Cancel). Reference:
   `src/features/debts/DebtActionsSheet.tsx` (menu → edit / forgive / delete as steps, Esc and Cancel back to the menu).
-- `src/features/budget/components/GoalDeleteModal.tsx` — goal delete with "what happens to the money" choice;
+- `src/features/budget/components/GoalDeleteModal.tsx` — goal delete: what goes with it, card by card, and what becomes of its loans;
   locked while `onConfirm`'s promise runs.
+- `src/features/budget/components/GoalEndModal.tsx` — «Τι γίνεται με τα λεφτά;» of a full (or finished) goal; `GoalFilled` (in `MainLayout`)
+  opens it right after a save fills one, the card, the row's sheet and the menu any time. What an ended goal says: `useGoalEnd`.
+- `src/features/budget/components/SpendCategory.tsx` — «Κατηγορία: … · Αλλαγή», the picker under it on a tap (goal spending).
 - `src/shared/hooks/useRunOnce.ts` — `const [run, running] = useRunOnce()`: a button's lock while its action runs.
   `run(action)` refuses a second call at once (a ref — a double-click lands before React draws `disabled`);
   `running` for `disabled` / «Αποθήκευση…» / the dialog's `keyboard={!running}` + `backdrop="static"` + no ✕.

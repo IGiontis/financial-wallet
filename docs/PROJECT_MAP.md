@@ -124,13 +124,13 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 - Logic `billsUtils.ts`, `monthTimeline.ts`, `yearCost.ts`, `billAlerts.ts`; tests `billsUtils.test.ts`, `useBills.test.tsx`, `billPause.test.ts`, `billInstalments.test.ts`, `billsBadge.test.tsx` (the menu's «Πληρωμές» badge), `billStrip.test.ts`, `billViews.test.ts`, `BillsPage.*.test.tsx`.
 
 ### `budget` — goals AND investments logic (despite the name)
-- Page `InvestmentsPage.tsx`; shared screen `components/GoalsWorkbench.tsx` (tabs: shared `PageTabs`, `useGoalTab.ts`), `GoalsOverview`, `GoalCard`/`InvestmentsShared`, `GoalStacks`, `GoalWizard`, `GoalDeleteModal`.
+- Page `InvestmentsPage.tsx`; shared screen `components/GoalsWorkbench.tsx` (tabs: shared `PageTabs`, `useGoalTab.ts`), `GoalsOverview`, `GoalCard`/`InvestmentsShared`, `GoalStacks`, `GoalWizard`, `GoalDeleteModal`, `GoalEndModal` (what became of its money), `GoalFilled` (opens it, in `MainLayout`).
 - What a goal is for (R84): `goalCategory.ts` (the category, where its spending is filed, the usual ones), `components/GoalWhyStep` (the question), `GoalWhyModal` (it alone, for an older goal), `useGoalWhy.ts` (the answer in words).
 - Forms `AddNewGoalModal.tsx`, `EditGoalModal.tsx`, `ContributionWizard.tsx`; parts `goalParts.ts`, `components/GoalPartsEditor.tsx`.
-- Money a goal spent `goalSpending.ts` (the withdrawal and its expense), `goalHolding.ts` (closing a goal).
+- Money a goal spent `goalSpending.ts` (the withdrawal and its expense), `goalHolding.ts` (who holds what), `goalEnd.ts` (ending a goal).
 - Hooks `useInvestments.ts`, `useCoveredLink.ts`, `useCoveredFunding.ts` (goal paid by a friend → debt).
 - Firebase `firestore.ts`; collections `investmentGoals`, `investmentContributions`, `transactions`, `debts`.
-- Tests `investmentsUtils.test.ts`, `goalParts.test.ts`, `goalHolding.test.ts`, `goalSpending.test.ts`, `coveredLink.test.ts`, `GoalWizards.test.tsx`, `components/GoalsWorkbench.test.tsx`.
+- Tests `investmentsUtils.test.ts`, `goalParts.test.ts`, `goalHolding.test.ts`, `goalEnd.test.ts`, `goalSpending.test.ts`, `coveredLink.test.ts`, `GoalWizards.test.tsx`, `components/GoalsWorkbench.test.tsx`.
 
 ### `goals` — «Στόχοι» page only
 - `GoalsPage.tsx` is the only file; everything else imports from `../budget/`.
@@ -173,7 +173,7 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 
 ### `layout` — the frame around every signed-in page
 - `SectionTabs.tsx` — a section's pages as the page header's link tabs (Transactions, Incomes, Bills, Calendar).
-- `MainLayout.tsx` (mounts `Sidebar`, `Topbar`, `AppFooter`, `AddFab`, `BillAlertPopup`, `TourGate`, `NavPendingBar`, `PageAddProvider`; starts the idle prefetch).
+- `MainLayout.tsx` (mounts `Sidebar`, `Topbar`, `AppFooter`, `AddFab`, `BillAlertPopup`, `GoalFilled`, `TourGate`, `NavPendingBar`, `PageAddProvider`; starts the idle prefetch).
 - `Sidebar.tsx` (nav groups), `Topbar.tsx` (theme toggle, `LanguageToggle`, demo badge), `usePendingNav.ts`, `useProfile.ts`, `pageEnter.ts`, `useShellGroup.ts` (the shell in the page's menu-group colour, spreading from the tap).
 - Tests `MainLayout.test.tsx`, `AddFab.test.tsx`, `NavPendingBar.test.tsx`.
 

@@ -68,9 +68,9 @@ describe("every write runs once", () => {
     expect(awaited).toEqual([]);
   });
 
-  it("every `mutateAsync` left is an online-only action (delete, remove, merge, rename everywhere, closing a goal) run through `answerOrLetGo` — never a create or an edit", () => {
+  it("every `mutateAsync` left is an online-only action (delete, remove, merge, rename everywhere, opening a goal again) run through `answerOrLetGo` — never a create or an edit", () => {
     expect(calls.length).toBeGreaterThan(5);
-    const wrong = calls.filter(({ name, before }) => !/(delete|remove|merge|rename|close)/i.test(name) || !insideAnswerOrLetGo(before)).map(({ path, name }) => `${path}: ${name}`);
+    const wrong = calls.filter(({ name, before }) => !/(delete|remove|merge|rename|reopen)/i.test(name) || !insideAnswerOrLetGo(before)).map(({ path, name }) => `${path}: ${name}`);
     expect(wrong).toEqual([]);
   });
 

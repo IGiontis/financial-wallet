@@ -88,6 +88,8 @@ interface EditGoalModalProps {
   onSubmit: (goalId: string, data: UpdateInvestmentGoalDTO) => Promise<void>;
   /** Hands over to the page's own delete question (which says what goes with it). */
   onDelete?: () => void;
+  /** The step it opens on, when it is opened for one thing («Μαζεύω κι άλλα» → the amount). */
+  startAt?: GoalStep;
 }
 
 /**
@@ -96,7 +98,7 @@ interface EditGoalModalProps {
  * already answered, so the rail jumps anywhere at once. The kind is fixed once
  * saved. What is written is the same update the one-page form wrote.
  */
-export default function EditGoalModal({ goal, isOpen, onClose, onSubmit, onDelete }: EditGoalModalProps) {
+export default function EditGoalModal({ goal, isOpen, onClose, onSubmit, onDelete, startAt }: EditGoalModalProps) {
   const { t } = useTranslation();
   const { format: formatCurrency } = useCurrencyConverter();
 
@@ -104,7 +106,7 @@ export default function EditGoalModal({ goal, isOpen, onClose, onSubmit, onDelet
   // Determined once from the saved goal — never changes during editing
   const isGoalsPageGoal = goal.targetPeriod === "custom";
   const firstStep: GoalStep = isGoalsPageGoal ? "why" : "what";
-  const [step, setStep] = useState<GoalStep>(firstStep);
+  const [step, setStep] = useState<GoalStep>(startAt ?? firstStep);
 
   const formik = useFormik<EditGoalFormValues>({
     enableReinitialize: true,

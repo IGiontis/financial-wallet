@@ -136,9 +136,8 @@ export function planIncomes(incomes: Income[], { today, end, days, skipIds, now,
   const byIncome = new Map<string, IncomeStatus[]>();
   if (actuals) {
     // Times moved into the window from outside it are the plan's too; one from after its end needs a longer look.
-    const movedIn = new Map(active.map((income) => [income.id, movedInto(actuals.overrides, "income", income.id, lookFrom, end)]));
-    const isMovedIn = (status: IncomeStatus) => !status.undated && status.state !== "arrived" && !!movedIn.get(status.incomeId)?.some((day) => day.getTime() === status.date.getTime());
-    const until = [...movedIn.values()].flat().reduce((latest, day) => (day > latest ? day : latest), end);
+    const isMovedIn = (status: IncomeStatus) => !status.undated && status.state !== "arrived" && status.state !== "skipped" && status.expectedDate >= lookFrom && status.expectedDate <= end;
+    const until = active.flatMap((income) => movedInto(actuals.overrides, "income", income.id, lookFrom, end)).reduce((latest, day) => (day > latest ? day : latest), end);
     const statuses = resolveIncomes(active, { transactions, overrides: actuals.overrides, lastReadingAt: actuals.lastReadingAt, now }, incomeWindow(now).from, until);
     for (const status of statuses) {
       if (status.arrival && !status.arrival.manual) for (const id of status.arrival.transactionIds) claimed.add(id);

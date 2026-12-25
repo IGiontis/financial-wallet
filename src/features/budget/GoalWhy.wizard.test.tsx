@@ -29,6 +29,20 @@ const show = (form: React.ReactElement) => render(<QueryClientProvider client={c
 const press = (name: string | RegExp) => userEvent.click(screen.getByRole("button", { name }));
 const next = () => press(/^Next/);
 const step = () => document.querySelector("[aria-current=step]")?.textContent;
+/** Waits for the step to be this one: the form checks its answers before it moves. */
+const onStep = (name: RegExp) => waitFor(() => expect(step()).toMatch(name));
+/** Next, once for each step named. */
+const nextTo = async (...names: RegExp[]) => {
+  for (const name of names) {
+    await next();
+    await onStep(name);
+  }
+};
+/** By the rail: only an edit has every step open. */
+const toReview = async () => {
+  await press(/Review$/);
+  await onStep(/Review/);
+};
 const option = (name: string | RegExp) => screen.getByRole("option", { name });
 const words = (root: HTMLElement) => within(root).getAllByRole("option").map((o) => o.textContent);
 
@@ -62,11 +76,9 @@ describe("a new goal is asked first what it is for", () => {
   /** From the name to the save, everything else the same each time. */
   const finish = async () => {
     await userEvent.type(screen.getByLabelText(/^Goal name/), "Sifnos");
-    await next();
+    await nextTo(/Amount/);
     await userEvent.type(screen.getByLabelText(/^Target amount/), "700");
-    await next();
-    await next();
-    expect(step()).toMatch(/Review/);
+    await nextTo(/Look/, /Review/);
   };
 
   it("offers what his goals already use, then the usual ones, then the rest — nothing chosen, no income", () => {
@@ -81,28 +93,28 @@ describe("a new goal is asked first what it is for", () => {
   it("Next with no answer stays and says so; an answer clears it, and a tap alone does not move on", async () => {
     open();
     await next();
+    expect(await screen.findByText(REQUIRED)).toBeInTheDocument();
     expect(step()).toMatch(/What for/);
-    expect(screen.getByText(REQUIRED)).toBeInTheDocument();
     await userEvent.click(option(/Travel/));
     await waitFor(() => expect(screen.queryByText(REQUIRED)).toBeNull());
     expect(step()).toMatch(/What for/);
     expect(option(/Travel/)).toHaveAttribute("aria-selected", "true");
     expect(screen.getByText(GOES_THERE)).toBeInTheDocument();
-    await next();
-    expect(step()).toMatch(/Name/);
+    await nextTo(/Name/);
   });
 
   it("the review says it, its row goes back to it, and the last answer is the one saved", async () => {
     const onSubmit = open();
     await userEvent.click(option(/Travel/));
-    await next();
+    await nextTo(/Name/);
     await finish();
     await press(/^What for\s*✈️ Travel/);
-    expect(step()).toMatch(/What for/);
+    await onStep(/What for/);
     await userEvent.click(option(/Games/));
-    for (let i = 0; i < 4; i++) await next();
+    await nextTo(/Name/, /Amount/, /Look/, /Review/);
     expect(screen.getByRole("button", { name: /^What for\s*🎮 Games/ })).toBeInTheDocument();
     await press(/Confirm/);
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     expect(onSubmit.mock.calls[0][0]).toMatchObject({ name: "Sifnos", categoryId: "games", targetAmount: 700 });
   });
 
@@ -110,17 +122,18 @@ describe("a new goal is asked first what it is for", () => {
     const onSubmit = open();
     await userEvent.click(option(/Just put aside/));
     expect(screen.getByText("Money you save without knowing yet what for.")).toBeInTheDocument();
-    await next();
+    await nextTo(/Name/);
     await finish();
     expect(screen.getByRole("button", { name: /^What for\s*🛟 Just put aside/ })).toBeInTheDocument();
     await press(/Confirm/);
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     expect(onSubmit.mock.calls[0][0]).toMatchObject({ categoryId: "aside", targetAmount: 700 });
   });
 
   it("closed half-way, the next one starts at the question with nothing chosen", async () => {
     open();
     await userEvent.click(option(/Travel/));
-    await next();
+    await nextTo(/Name/);
     await userEvent.click(document.querySelector<HTMLButtonElement>(".modal .btn-close")!);
     expect(step()).toMatch(/What for/);
     expect(screen.queryByRole("option", { selected: true })).toBeNull();
@@ -133,10 +146,10 @@ describe("a new goal is asked first what it is for", () => {
     expect(screen.queryByText("What for")).toBeNull();
     await userEvent.type(screen.getByLabelText(/^Investment name/), "ETF");
     await userEvent.click(screen.getByRole("radio", { name: /Tracking/ }));
-    await next();
-    await next();
+    await nextTo(/Look/, /Review/);
     expect(screen.queryByRole("button", { name: /^What for/ })).toBeNull();
     await press(/Confirm/);
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     expect(onSubmit.mock.calls[0][0].categoryId).toBeUndefined();
   });
 });
@@ -151,8 +164,7 @@ describe("a category made from the question", () => {
     expect(api.createCategories).toHaveBeenCalledTimes(1);
     expect(step()).toMatch(/What for/);
     expect(screen.queryByText(REQUIRED)).toBeNull();
-    await next();
-    expect(step()).toMatch(/Name/);
+    await nextTo(/Name/);
   });
 
   it("refused — no name written — the category's dialog stays, and the goal's own question is as it was", async () => {
@@ -190,16 +202,17 @@ describe("editing what a goal is for", () => {
   it("an older goal may stay unanswered: Next goes on, nothing to save — and another change saves without it", async () => {
     const onSubmit = open();
     expect(step()).toMatch(/What for/);
-    await next();
-    expect(step()).toMatch(/Name/);
-    await press(/Review/);
+    await nextTo(/Name/);
+    await toReview();
     expect(screen.getByRole("button", { name: /^What for\s*—/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Confirm/ })).toBeDisabled();
 
     await press(/^2\s*Name/);
+    await onStep(/Name/);
     await userEvent.type(screen.getByLabelText(/^Goal name/), " 2027");
-    await press(/Review$/);
+    await toReview();
     await press(/Confirm/);
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     expect(onSubmit.mock.calls[0]).toEqual(["g9", expect.objectContaining({ name: "Sifnos 2027", targetAmount: 700 })]);
     expect(onSubmit.mock.calls[0][1].categoryId).toBeUndefined();
   });
@@ -208,12 +221,14 @@ describe("editing what a goal is for", () => {
     const onSubmit = open({ categoryId: "travel" });
     expect(option(/Travel/)).toHaveAttribute("aria-selected", "true");
     await userEvent.click(option(/Travel/));
-    await press(/Review$/);
+    await toReview();
     expect(screen.getByRole("button", { name: /Confirm/ })).toBeDisabled();
     await press(/^What for\s*✈️ Travel/);
+    await onStep(/What for/);
     await userEvent.click(option(/Just put aside/));
-    await press(/Review$/);
+    await toReview();
     await press(/Confirm/);
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     const [, data] = onSubmit.mock.calls[0];
     expect(data).toMatchObject({ categoryId: "aside", name: "Sifnos", icon: "🏖️", targetAmount: 700 });
     // The day was not touched: not sent.
@@ -223,7 +238,7 @@ describe("editing what a goal is for", () => {
   it("its category deleted since: nothing chosen, «—» in the review, and no change of its own", async () => {
     open({ categoryId: "gone" });
     expect(screen.queryByRole("option", { selected: true })).toBeNull();
-    await press(/Review$/);
+    await toReview();
     expect(screen.getByRole("button", { name: /^What for\s*—/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Confirm/ })).toBeDisabled();
   });
@@ -232,6 +247,13 @@ describe("editing what a goal is for", () => {
     open({ targetPeriod: "monthly", deadline: undefined });
     expect(step()).toMatch(/^1\s*Name/);
     expect(screen.queryByText("What is it for?")).toBeNull();
+  });
+
+  it("a category made here is the answer, and the question stays until Next", async () => {
+    open();
+    await makeCategory("Climbing");
+    expect(step()).toMatch(/What for/);
+    expect(option(/Climbing/)).toHaveAttribute("aria-selected", "true");
   });
 
   it("a category refused — no name written — leaves its dialog open over the same question", async () => {

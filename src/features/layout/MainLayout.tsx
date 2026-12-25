@@ -9,6 +9,7 @@ import { Topbar } from "./Topbar";
 import "./css/MainLayout.css";
 import { AppFooter } from "./AppFooter";
 import { BillAlertPopup } from "../bills/BillAlertPopup";
+import { GoalFilled } from "../budget/components/GoalFilled";
 import { AddFab } from "./AddFab";
 import { PageAddProvider } from "../../shared/components/PageAddProvider";
 import { DataReadyProvider } from "../../shared/components/DataReadyProvider";
@@ -156,6 +157,8 @@ export function MainLayout() {
         <ChoiceSlides />
         {/* The bills to pay, once on arrival — here so it is there whichever page the app opens on. */}
         <BillAlertPopup />
+        {/* A goal just filled, on any page: what becomes of its money. */}
+        <GoalFilled />
         {/* The «+» on every page: the page's own add, or a new transaction. */}
         <AddFab />
         {/* The welcome tour, once — and again when the settings ask. */}

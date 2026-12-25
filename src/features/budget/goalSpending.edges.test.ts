@@ -54,7 +54,7 @@ vi.mock("firebase/firestore", () => ({
 vi.mock("../../firebase/config", () => ({ db: {} }));
 vi.mock("../../firebase/syncList", () => ({ syncedList: async () => [], noteDeleted: async () => {}, noteDeletions: async () => {}, noteRecreated: async () => {}, noteReset: async () => {} }));
 
-import { closeInvestmentGoal, createContributionWithTransaction, deleteContribution, deleteInvestmentGoal, deleteTransaction, updateTransaction } from "../../firebase/firestore";
+import { createContributionWithTransaction, deleteContribution, deleteInvestmentGoal, deleteTransaction, endInvestmentGoal, reopenInvestmentGoal, updateTransaction } from "../../firebase/firestore";
 import type { InvestmentContribution, InvestmentGoalWithStats, Transaction } from "../../shared/types/IndexTypes";
 import { goalPaid } from "../../shared/utils/moneyModel";
 import { goalHeldTotal, realDelta } from "../accounts/accountsUtils";
@@ -67,7 +67,7 @@ import { computeFilterTotals } from "../transactions/filterTotals";
 import { buildLedger } from "../transactions/ledger";
 import { transactionMonth } from "../transactions/transactionMonth";
 import { oneRowPerMove } from "../transactions/transfers";
-import { closingRecords } from "./goalHolding";
+import { goalEndRecords } from "./goalEnd";
 import { pairOldGoalSpends, tieToWrite } from "./goalSpending";
 
 const DEC = 11;
@@ -244,21 +244,30 @@ describe("against the store", () => {
     expectScreens(records(), [0, 700, 0, -700]);
   });
 
-  it("the goal closed, some of it with a friend: every cent out once, nothing left set aside", async () => {
+  it("the goal ended, some of it with a friend: every cent out once, nothing left set aside — and opened again, all as before", async () => {
     // 3 × 333,33 = 999,99; 250,25 of it had been handed to Maria. In the bank 749,74.
     const saved = [goalTx("d1", 333.33, at(1, 9), "deposit"), goalTx("d2", 333.33, at(1, 10), "deposit"), goalTx("d3", 83.08, at(2), "deposit"), goalTx("d4", 250.25, at(3), "deposit", "Laptop", { heldBy: "Maria" })];
     saved.forEach((t) => (put(t), contribution(`c-${t.id}`, t.amount, t.date as unknown as Date, "deposit")));
     const goal = { id: "Laptop", name: "Laptop", totalSaved: 999.99 } as InvestmentGoalWithStats;
     let n = 0;
-    await closeInvestmentGoal("u1", "Laptop", closingRecords(goal, saved, { bankAccountId: "eb", categoryId: "tech", date: at(20), note: "n", newId: () => `close-${++n}` }));
+    const goalsBefore = fs.table("investmentGoals").size;
+    const end = goalEndRecords(goal, records(), { how: "spent", date: at(20), amount: 999.99, accountId: "eb", categoryId: "tech" }, { spent: "s", back: "b", fromGoal: "n" }, () => `close-${++n}`);
+    await endInvestmentGoal("u1", "Laptop", end);
 
-    expect(fs.table("investmentGoals").size + fs.table("investmentContributions").size).toBe(0);
+    // The goal stays, with its whole history: four deposits and what took them out.
+    expect(fs.table("investmentGoals").size).toBe(goalsBefore);
+    expect(fs.table("investmentContributions").size).toBe(saved.length + end.contributions.length);
     const spent = records().filter((t) => t.date === undefined || !saved.some((s) => s.id === t.id));
     expectScreens(spent, [0, 999.99, 999.99, 0]);
     expect(oneRowPerMove(spent).map((t) => t.amount).sort((a, b) => a - b)).toEqual([250.25, 749.74]);
     // The card: 250,25 when handed over, 749,74 now.
     expect([goalHeldTotal(records()), card(records())]).toEqual([0, -999.99]);
     expect(lineMonthSpend({ categoryIds: ["tech"] }, records(), from).total).toBe(0);
+
+    await reopenInvestmentGoal("u1", "Laptop", end.ended);
+    expect(records().map((t) => t.id).sort()).toEqual(["d1", "d2", "d3", "d4"]);
+    expect([...fs.table("investmentContributions").keys()].sort()).toEqual(["c-d1", "c-d2", "c-d3", "c-d4"]);
+    expect([goalHeldTotal(records()), card(records())]).toEqual([749.74, -250.25]);
   });
 
   it("the category changed after: only the category changes", async () => {
@@ -347,8 +356,8 @@ describe("old pairs that look alike", () => {
     // day, one card, the goal's own note. Closed today it says 300 from the goal: −800 + 300.
     const closed = [goalTx("o", 300, at(10), "withdrawal"), tx("e", 800, at(10), { description: "Laptop", notes: note("Laptop") })];
     let n = 0;
-    const today = closingRecords({ id: "Laptop", name: "Laptop", totalSaved: 800 } as InvestmentGoalWithStats, [goalTx("d", 300, at(1), "deposit")], { bankAccountId: "eb", categoryId: "food", date: at(10), note: note("Laptop"), newId: () => `n${++n}` });
-    expectScreens(today.map((r) => ({ ...r.data, id: r.id, userId: "u1", createdAt: at(10), updatedAt: at(10) }) as Transaction), [0, 800, 300, -500]);
+    const today = goalEndRecords({ id: "Laptop", name: "Laptop", totalSaved: 800 } as InvestmentGoalWithStats, [goalTx("d", 300, at(1), "deposit")], { how: "spent", date: at(10), amount: 800, accountId: "eb", categoryId: "food" }, { spent: "s", back: "b", fromGoal: note("Laptop") }, () => `n${++n}`);
+    expectScreens(today.transactions.map((r) => ({ ...r.data, id: r.id, userId: "u1", createdAt: at(10), updatedAt: at(10) }) as Transaction), [0, 800, 300, -500]);
     expectScreens(pairOldGoalSpends(closed), [0, 800, 300, -500]);
   });
 });

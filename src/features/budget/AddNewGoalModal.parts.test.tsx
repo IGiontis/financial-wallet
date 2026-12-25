@@ -17,6 +17,7 @@ const next = () => userEvent.click(screen.getByRole("button", { name: /^Next/ })
 const answerWhy = async () => {
   await userEvent.click(screen.getByRole("option", { name: /Travel/ }));
   await next();
+  await screen.findByText("What do you call it?");
 };
 
 beforeAll(async () => {

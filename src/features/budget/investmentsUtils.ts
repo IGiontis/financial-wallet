@@ -313,6 +313,12 @@ function goalStats(goal: InvestmentGoal, contributions: InvestmentContribution[]
   let monthlyRequired: number | undefined;
   let yearlyRequired: number | undefined;
 
+  // Ended: its money is out of it, and it stays as far as it had come — closed before it was full, it never reads 100%.
+  if (goal.ended) {
+    const came = targetAmount > 0 ? Math.min(((totalSaved + goal.ended.saved) / targetAmount) * 100, 100) : 100;
+    return { ...goal, totalDeposited, totalWithdrawn, totalSaved, percentageReached: came, remaining: 0, currentPeriodSaved, status: "completed", contributionCount, withdrawalCount, lastContributionDate };
+  }
+
   if (goal.deadline) {
     // The same slices the Planner charges and the Allocation page sets aside.
     // A deadline this month or already gone asks for everything left, now,

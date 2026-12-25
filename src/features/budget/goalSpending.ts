@@ -1,14 +1,13 @@
 import { firestoreToDate, startOfDay } from "../../shared/utils/dates";
 import { isGoalWithdrawal, isSpending } from "../../shared/utils/moneyModel";
 import { textKey } from "../../shared/utils/cleanText";
+import { round2 } from "../../shared/utils/rounding";
 import type { Transaction } from "../../shared/types/IndexTypes";
 
 // Money a goal spent is two records: the goal's withdrawal, which names the
 // expense it paid (`paidExpenseId`), and the expense, which says which goal
 // paid how much of it (`fromGoalId`, `fromGoalAmount`). One thing that
 // happened, shown as one row (`oneRowPerMove`).
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** An expense as it is once `amount` of what a goal paid of it is taken back; at nothing, an ordinary expense. */
 export function withLessFromGoal<T extends Pick<Transaction, "fromGoalId" | "fromGoalName" | "fromGoalAmount">>(expense: T, amount: number): T {

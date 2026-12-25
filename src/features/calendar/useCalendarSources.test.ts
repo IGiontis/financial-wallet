@@ -163,7 +163,7 @@ describe("what was said about one time", () => {
     });
 
     it("one time of a repeat moved leaves the others where they are", () => {
-      say({ date: "2026-10-25" }, { ...bonus, repeat: "monthly" } as OneOff);
+      say({ date: "2026-10-25" }, { ...bonus, every: 1 });
       expect(bonusIn()).toEqual([[25, "Bonus", 120.5, "todo"]]);
       expect(bonusIn(month(10))).toEqual([[20, "Bonus", 120.5, "todo"]]);
     });

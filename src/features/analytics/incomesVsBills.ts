@@ -1,5 +1,6 @@
+import { addDays } from "date-fns";
 import { monthForecast, periodTotals } from "../bills/billsUtils";
-import { isActiveIncome, monthSummary, resolveIncomes, type Income } from "../incomes/incomesUtils";
+import { isActiveIncome, monthSummary, resolveIncomes, WEEKEND_DAYS, type Income } from "../incomes/incomesUtils";
 import type { OccurrenceOverride } from "../plannerPage/plannerActuals";
 import type { BillWithStatus, Transaction } from "../../shared/types/IndexTypes";
 import { monthKey } from "../../shared/utils/dates";
@@ -68,7 +69,8 @@ export function incomesVsBills(year: number, { incomes, overrides, transactions,
   // months it ran: those are facts, so the actual months count them. What is
   // still to come is only what is still on.
   const everyIncome = incomes.map((income) => ({ ...income, active: true }));
-  const statuses = resolveIncomes(everyIncome, { transactions, overrides, now }, new Date(year, 0, 1), new Date(year, 11, 31, 23, 59, 59, 999));
+  // From a weekend before the year: January's pay may come on the last Friday of December.
+  const statuses = resolveIncomes(everyIncome, { transactions, overrides, now }, addDays(new Date(year, 0, 1), -WEEKEND_DAYS), new Date(year, 11, 31, 23, 59, 59, 999));
   const activeIds = new Set(incomes.filter(isActiveIncome).map((i) => i.id));
   const scheduledStatuses = statuses.filter((s) => activeIds.has(s.incomeId));
   const everyBill = bills.map((bill) => ({ ...bill, isActive: true }));

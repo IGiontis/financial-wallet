@@ -103,7 +103,7 @@ export default function IncomeFormModal({ draft: initial, isEdit, startStep, cat
   const [draft, setDraft] = useState<IncomeDraft>(() => {
     const shown = shownCategory ? { ...initial, categoryId: shownCategory } : initial;
     if (isEdit) return shown;
-    return { ...shown, variable: shown.variable ?? true, hasPause: shown.hasPause ?? true, isSalary: shown.isSalary ?? (salaryName ? undefined : true) };
+    return { ...shown, variable: shown.variable ?? true, fridayBefore: shown.fridayBefore ?? true, hasPause: shown.hasPause ?? true, isSalary: shown.isSalary ?? (salaryName ? undefined : true) };
   });
   const [view, setView] = useState<View>(startStep ? FROM_DRAFT_STEP[startStep] : "what");
   const [errors, setErrors] = useState<DraftErrors>({});
@@ -401,6 +401,15 @@ export default function IncomeFormModal({ draft: initial, isEdit, startStep, cat
                 <FormText className="d-block mt-n2 mb-3" style={{ fontSize: "var(--fs-small)" }}>
                   {t("incomes.form.dayHint")}
                 </FormText>
+              )}
+              {draft.frequency !== "weekly" && (
+                <YesNoChoice
+                  question={t("incomes.form.qWeekend")}
+                  value={draft.fridayBefore}
+                  onChange={(yes) => set("fridayBefore", yes)}
+                  yesLabel={t("incomes.form.weekendFriday")}
+                  noLabel={t("incomes.form.weekendSame")}
+                />
               )}
 
               <FormGroup className="mb-2">

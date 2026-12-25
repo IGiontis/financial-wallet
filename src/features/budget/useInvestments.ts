@@ -7,7 +7,8 @@ import {
   createInvestmentGoal,
   updateInvestmentGoal,
   deleteInvestmentGoal,
-  closeInvestmentGoal,
+  endInvestmentGoal,
+  reopenInvestmentGoal,
   getAllContributions,
   createContributionWithTransaction,
   deleteContribution,
@@ -16,7 +17,7 @@ import {
 } from "../../firebase/firestore";
 import { computeGoalStats } from "./investmentsUtils";
 import { debtKeys } from "../debts/useDebts";
-import type { ClosingRecord } from "./goalHolding";
+import type { GoalEndRecords } from "./goalEnd";
 import { withLessFromGoal } from "./goalSpending";
 
 /** Thrown when a loan to take back with its goal turned out to have repayments — see `coveredErasure`. */
@@ -26,6 +27,7 @@ import type {
   DebtWithStatus,
   UpdateInvestmentGoalDTO,
   CreateInvestmentContributionDTO,
+  GoalEnd,
   InvestmentGoal,
   InvestmentGoalWithStats,
   InvestmentContribution,
@@ -54,30 +56,31 @@ export const investmentKeys = {
 // Every contribution the user has, in one query. Per-goal views filter this
 // list rather than issuing their own `where goalId ==` read.
 
-export function useAllContributions() {
+/** `fetch: false` — only what a page has already loaded; see `useTransactions`. */
+export function useAllContributions({ fetch = true }: { fetch?: boolean } = {}) {
   const { currentUser } = useAuth();
   const userId = currentUser?.uid ?? "";
 
   return useQuery<InvestmentContribution[]>({
     queryKey: investmentKeys.contributions(userId),
-    enabled: !!userId,
+    enabled: fetch && !!userId,
     queryFn: () => getAllContributions(userId),
   });
 }
 
 // ─── useInvestmentGoals ───────────────────────────────────────────────────────
 
-export function useInvestmentGoals() {
+export function useInvestmentGoals({ fetch = true }: { fetch?: boolean } = {}) {
   const { currentUser } = useAuth();
   const userId = currentUser?.uid ?? "";
 
   const goalsQuery = useQuery<InvestmentGoal[]>({
     queryKey: investmentKeys.goals(userId),
-    enabled: !!userId,
+    enabled: fetch && !!userId,
     queryFn: () => getInvestmentGoals(userId),
   });
 
-  const contributionsQuery = useAllContributions();
+  const contributionsQuery = useAllContributions({ fetch });
 
   const data = useMemo<InvestmentGoalWithStats[]>(() => {
     const goals = goalsQuery.data;
@@ -234,24 +237,82 @@ function forgetDebts(queryClient: ReturnType<typeof useQueryClient>, userId: str
   confirmList(queryClient, debtKeys.all(userId), removeWhere<DebtWithStatus>((d) => gone.has(d.id)));
 }
 
-// ─── useCloseGoal ─────────────────────────────────────────────────────────────
-// The goal done and its money spent — see `closingRecords` and `closeInvestmentGoal`.
+// ─── useEndGoal ───────────────────────────────────────────────────────────────
+// A goal that filled, and what became of its money — see `goalEndRecords`.
 
-export function useCloseGoal() {
+interface EndGoalVars {
+  goalId: string;
+  records: GoalEndRecords;
+}
+
+export function useEndGoal() {
+  const { currentUser } = useAuth();
+  const queryClient = useQueryClient();
+  const userId = currentUser?.uid ?? "";
+
+  /** The three lists as the write leaves them. */
+  const edits = ({ goalId, records }: EndGoalVars) => {
+    const stamp = { userId, createdAt: new Date(), updatedAt: new Date() };
+    const contributions = records.contributions.map(({ id, data }) => ({ ...withoutUndefined(data), ...stamp, id }) as InvestmentContribution);
+    const written = records.transactions.map(({ id, data }) => ({ ...withoutUndefined(data), ...stamp, id }) as Transaction);
+    const ties = new Map(records.ties.map(({ id, ...fromGoal }) => [id, fromGoal]));
+    return {
+      goals: (rows: InvestmentGoal[]) => rows.map((g) => (g.id === goalId ? { ...g, ended: records.ended } : g)),
+      contributions: (rows: InvestmentContribution[]) => contributions.reduce((all, row) => upsertById(row)(all), rows),
+      transactions: (rows: Transaction[]) =>
+        written.reduce(
+          (all, row) => insertTransaction(row)(all),
+          rows.map((tx) => (ties.has(tx.id) ? { ...tx, ...ties.get(tx.id) } : tx)),
+        ),
+    };
+  };
+
+  return useOnceMutation({
+    onceBy: (vars: EndGoalVars) => vars.goalId,
+    mutationFn: ({ goalId, records }: EndGoalVars) => endInvestmentGoal(userId, goalId, records),
+    onMutate: async (vars) => {
+      const edit = edits(vars);
+      return {
+        edit,
+        goals: await editList(queryClient, investmentKeys.goals(userId), edit.goals),
+        contributions: await editList(queryClient, investmentKeys.contributions(userId), edit.contributions),
+        transactions: await editList(queryClient, transactionKeys.all(userId), edit.transactions),
+      };
+    },
+    onError: (_error, _vars, context) => {
+      restoreList(queryClient, context?.goals);
+      restoreList(queryClient, context?.contributions);
+      restoreList(queryClient, context?.transactions);
+    },
+    onSuccess: (_done, _vars, context) => {
+      if (!context) return;
+      confirmList(queryClient, investmentKeys.goals(userId), context.edit.goals);
+      confirmList(queryClient, investmentKeys.contributions(userId), context.edit.contributions);
+      confirmList(queryClient, transactionKeys.all(userId), context.edit.transactions);
+    },
+  });
+}
+
+// ─── useReopenGoal ────────────────────────────────────────────────────────────
+// Takes the ending back — `reopenInvestmentGoal`. It deletes, so it waits for the
+// server, and the lists are edited once it has agreed.
+
+export function useReopenGoal() {
   const { currentUser } = useAuth();
   const queryClient = useQueryClient();
   const userId = currentUser?.uid ?? "";
 
   return useOnceMutation({
     onceBy: (vars: { goalId: string }) => vars.goalId,
-    mutationFn: ({ goalId, records, erase = [] }: { goalId: string; records: ClosingRecord[]; erase?: CoveredErase[] }) =>
-      closeInvestmentGoal(userId, goalId, records, erase),
-    onSuccess: (closed, { goalId }) => {
-      confirmList(queryClient, investmentKeys.goals(userId), removeWhere<InvestmentGoal>((g) => g.id === goalId));
-      confirmList(queryClient, investmentKeys.contributions(userId), removeWhere<InvestmentContribution>((c) => c.goalId === goalId));
-      // The closing records are new: the list reads just them on its next sync.
-      void queryClient.invalidateQueries({ queryKey: transactionKeys.all(userId) });
-      forgetDebts(queryClient, userId, closed?.debtIds);
+    mutationFn: ({ goalId, ended }: { goalId: string; ended: GoalEnd }) => reopenInvestmentGoal(userId, goalId, ended),
+    onSuccess: (_gone, { goalId, ended }) => {
+      const written = new Set([...ended.contributionIds, ...ended.transactionIds]);
+      const tied = new Set(ended.tiedIds);
+      confirmList<InvestmentGoal>(queryClient, investmentKeys.goals(userId), (rows) => rows.map((g) => (g.id === goalId ? { ...g, ended: undefined } : g)));
+      confirmList(queryClient, investmentKeys.contributions(userId), removeWhere<InvestmentContribution>((c) => written.has(c.id)));
+      confirmList<Transaction>(queryClient, transactionKeys.all(userId), (rows) =>
+        rows.filter((tx) => !written.has(tx.id)).map((tx) => (tied.has(tx.id) && tx.fromGoalId === goalId ? withLessFromGoal(tx, tx.fromGoalAmount ?? 0) : tx)),
+      );
     },
   });
 }

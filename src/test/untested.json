@@ -3,8 +3,6 @@
   "demo/guidedTour/useGuidedTour.ts",
   "demo/guidedTour/waitForTarget.ts",
   "features/accounts/AccountSheet.tsx",
-  "features/accounts/AccountsPage.tsx",
-  "features/accounts/useMoneyAccounts.ts",
   "features/analytics/components/CategoryTrendCard.tsx",
   "features/analytics/components/ChartCard.tsx",
   "features/analytics/components/DashboardKpis.tsx",

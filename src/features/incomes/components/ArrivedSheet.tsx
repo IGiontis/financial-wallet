@@ -3,7 +3,7 @@ import { Alert, FormFeedback, FormGroup, Label, Modal, ModalBody, ModalHeader } 
 import { ActionButton } from "../../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { FiCheck } from "react-icons/fi";
-import { addMonths, startOfDay } from "date-fns";
+import { addMonths, startOfDay, startOfMonth } from "date-fns";
 import type { Category } from "../../../shared/types/IndexTypes";
 import { DateField } from "../../../shared/components/DateField";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
@@ -11,7 +11,7 @@ import { parseISODay, toISODay, toISOMonth, happenedDayError } from "../../../sh
 import { categoryLabel } from "../../../shared/utils/categories";
 import { isPausedOn } from "../../bills/billsUtils";
 import { accountMissing, chosenAccount, type MoneyAccount } from "../../accounts/accountsUtils";
-import { bankAnswerDate, isOnReadingDay, isSettled, type ArrivalInput, type ExpectedAmount, type Income, type IncomeStatus } from "../incomesUtils";
+import { bankAnswerDate, isOnReadingDay, isSettled, ownDay, type ArrivalInput, type ExpectedAmount, type Income, type IncomeStatus } from "../incomesUtils";
 import type { IncomeFormats } from "../incomeText";
 import { CashIcon } from "../../accounts/CashIcon";
 import segmented from "../../../shared/css/Segmented.module.css";
@@ -72,7 +72,7 @@ function choicesFor(income: Income, status: IncomeStatus, options: IncomeStatus[
   const mine = options.filter((s) => s.incomeId === income.id);
   if (income.frequency === "monthly") {
     return [-1, 0, 1].flatMap((offset): Choice[] => {
-      const month = addMonths(new Date(status.date.getFullYear(), status.date.getMonth(), 1), offset);
+      const month = addMonths(startOfMonth(ownDay(status)), offset);
       const key = toISOMonth(month);
       const found = offset === 0 ? status : mine.find((s) => s.forMonth === key);
       const label = f.monthShort.format(month);
@@ -141,8 +141,8 @@ export default function ArrivedSheet({ income, status, options, expected, readin
             no band carries the secondary ink at 8:1 (contrast.test.ts). */}
         <span className="d-block fw-normal" style={{ fontSize: "var(--fs-text)" }}>
           {chosen.undated
-            ? t("incomes.arrived.subtitleUndated", { month: f.monthName(chosen.date) })
-            : t("incomes.arrived.subtitle", { month: f.monthName(chosen.date), date: f.weekdayDate.format(chosen.expectedDate) })}
+            ? t("incomes.arrived.subtitleUndated", { month: f.monthName(ownDay(chosen)) })
+            : t("incomes.arrived.subtitle", { month: f.monthName(ownDay(chosen)), date: f.weekdayDate.format(chosen.expectedDate) })}
         </span>
       </ModalHeader>
       <form
@@ -164,7 +164,7 @@ export default function ArrivedSheet({ income, status, options, expected, readin
                 { label: t("incomes.arrived.when"), value: f.weekdayDate.format(day) },
                 {
                   label: income.frequency === "monthly" ? t("incomes.arrived.forMonth") : t("incomes.arrived.forTime"),
-                  value: income.frequency === "monthly" ? `${f.monthName(chosen.date)} ${chosen.date.getFullYear()}` : f.dayMonth.format(chosen.date),
+                  value: income.frequency === "monthly" ? `${f.monthName(ownDay(chosen))} ${ownDay(chosen).getFullYear()}` : f.dayMonth.format(chosen.date),
                 },
                 { label: t("common.category"), value: category ? categoryLabel(category.name, t) : t("incomes.arrived.noCategory") },
               ].map((row) => (

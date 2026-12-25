@@ -1,0 +1,621 @@
+import { createElement, type ReactNode } from "react";
+import { act, renderHook } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// A goal ended, opened again and deleted, against a small in-memory Firestore
+// that refuses as the live rules do. Every figure is worked by hand beside it,
+// and read from the cards' side as well as from the month's.
+
+type Data = Record<string, unknown>;
+type Ref = { col: string; id: string };
+type Query = { col: string; filters: { field: string; value: unknown }[] };
+
+const fs = vi.hoisted(() => {
+  const store = new Map<string, Map<string, Record<string, unknown>>>();
+  const table = (col: string) => store.get(col) ?? store.set(col, new Map()).get(col)!;
+  const refuse = (what: string) => {
+    throw Object.assign(new Error(`PERMISSION_DENIED: ${what}`), { code: "permission-denied" });
+  };
+  const update = (r: { col: string; id: string }, d: Record<string, unknown>) => {
+    const now = table(r.col).get(r.id);
+    if (!now) return refuse(`update ${r.col}/${r.id}`);
+    table(r.col).set(r.id, Object.fromEntries(Object.entries({ ...now, ...d }).filter(([, v]) => v !== "DELETE_FIELD")));
+  };
+  // A delete of a missing document is refused.
+  const remove = (r: { col: string; id: string }) => {
+    if (!table(r.col).delete(r.id)) refuse(`delete ${r.col}/${r.id}`);
+  };
+  /** All of a batch, or none of it. */
+  const atomic = (ops: (() => void)[]) => {
+    const kept = [...store].map(([col, rows]) => [col, new Map(rows)] as const);
+    try {
+      ops.forEach((op) => op());
+    } catch (error) {
+      store.clear();
+      kept.forEach(([col, rows]) => store.set(col, rows));
+      throw error;
+    }
+  };
+  let auto = 0;
+  return { store, table, update, remove, atomic, refuse, nextId: () => `auto-${++auto}`, offline: false };
+});
+
+vi.mock("firebase/firestore", () => ({
+  collection: (_db: unknown, col: string) => ({ col }),
+  doc: (parent: { col?: string }, col?: string, id?: string): Ref => (col === undefined ? { col: parent.col!, id: fs.nextId() } : { col, id: id! }),
+  query: (c: { col: string }, ...filters: Query["filters"]): Query => ({ col: c.col, filters }),
+  where: (field: string, _op: string, value: unknown) => ({ field, value }),
+  getDocs: async (q: Query) => {
+    const docs = [...fs.table(q.col)].filter(([, d]) => q.filters.every((f) => d[f.field] === f.value)).map(([id, d]) => ({ id, ref: { col: q.col, id }, data: () => d }));
+    return { docs, size: docs.length };
+  },
+  // A read of a missing document is refused too.
+  getDoc: async (r: Ref) => (fs.table(r.col).has(r.id) ? { id: r.id, ref: r, exists: () => true, data: () => fs.table(r.col).get(r.id) } : fs.refuse(`get ${r.col}/${r.id}`)),
+  updateDoc: async (r: Ref, d: Data) => fs.update(r, d),
+  deleteDoc: async (r: Ref) => fs.remove(r),
+  writeBatch: () => {
+    const ops: (() => void)[] = [];
+    return {
+      set: (r: Ref, d: Data) => ops.push(() => fs.table(r.col).set(r.id, d)),
+      update: (r: Ref, d: Data) => ops.push(() => fs.update(r, d)),
+      delete: (r: Ref) => ops.push(() => fs.remove(r)),
+      commit: async () => {
+        if (fs.offline) throw new Error("refused");
+        fs.atomic(ops);
+      },
+    };
+  },
+  serverTimestamp: () => new Date(2026, 11, 24, 12),
+  deleteField: () => "DELETE_FIELD",
+}));
+vi.mock("../../firebase/config", () => ({ db: {} }));
+vi.mock("../../firebase/syncList", () => ({ syncedList: async () => [], noteDeleted: async () => {}, noteDeletions: async () => {}, noteRecreated: async () => {}, noteReset: async () => {} }));
+vi.mock("../../shared/hooks/useAuth", () => ({ useAuth: () => ({ currentUser: { uid: "u1" } }) }));
+
+import { deleteContribution, deleteInvestmentGoal, deleteTransaction, endInvestmentGoal, reopenInvestmentGoal, updateTransaction } from "../../firebase/firestore";
+import type { InvestmentContribution, InvestmentGoal, InvestmentGoalWithStats, Transaction } from "../../shared/types/IndexTypes";
+import { currentBalance } from "../../shared/utils/balance";
+import { goalHeldTotal, projectedTotal, readCheckIns, realDelta, type MoneyAccount } from "../accounts/accountsUtils";
+import { categoryTrend, monthlyFlows, spendingWaterfall } from "../analytics/analyticsUtils";
+import { calculateMetrics, calculateMoneyLeft } from "../overview/overviewUtils";
+import { lineMonthSpend } from "../plannerPage/lineSpending";
+import { buildPlan } from "../plannerPage/plannerUtils";
+import { buildStatement } from "../statement/statementUtils";
+import { computeFilterTotals } from "../transactions/filterTotals";
+import { transactionKeys } from "../transactions/hooks/useTransactions";
+import { buildLedger } from "../transactions/ledger";
+import { transactionMonth } from "../transactions/transactionMonth";
+import { oneRowPerMove } from "../transactions/transfers";
+import { goalHeadline } from "./components/goalDisplay";
+import { goalsSummary } from "./components/goalOverview";
+import { goalEndRecords, spentNow, type GoalEndAnswer } from "./goalEnd";
+import { undoByAccount } from "./goalHolding";
+import { pairOldGoalSpends } from "./goalSpending";
+import { computeGoalStats } from "./investmentsUtils";
+import { investmentKeys, useEndGoal, useReopenGoal } from "./useInvestments";
+
+const NOV = 10;
+const DEC = 11;
+const U = "u1";
+const at = (d: number, month = DEC, year = 2026) => new Date(year, month, d);
+const cents = (n: number) => Math.round(n * 100) / 100 + 0;
+const WORDS = { spent: "s", back: "b", fromGoal: "Από τον στόχο «Trip»" };
+
+// ─── What is stored ──────────────────────────────────────────────────────────
+
+const put = (tx: Transaction) => {
+  const { id, ...data } = tx;
+  fs.table("transactions").set(id, data as unknown as Data);
+};
+const rowsOf = <T>(col: string) => [...fs.table(col)].map(([id, d]) => ({ ...d, id }) as T);
+const records = () => rowsOf<Transaction>("transactions");
+const one = (id: string) => records().find((t) => t.id === id)!;
+const tx = (id: string, amount: number, date: Date, accountId: string | undefined, extra: Partial<Transaction> = {}) =>
+  put({ id, userId: U, type: "expense", amount, categoryId: "travel", description: id, date, createdAt: date, updatedAt: date, accountId, ...extra } as Transaction);
+
+const contribute = (id: string, amount: number, date: Date, extra: Partial<InvestmentContribution> = {}) =>
+  fs.table("investmentContributions").set(id, { userId: U, goalId: "trip", amount, contributionType: "deposit", date, createdAt: date, updatedAt: date, ...extra });
+/** A move of the goal: its contribution and, unless `recorded` is off, its record in Transactions. */
+const move = (id: string, amount: number, date: Date, accountId: string, extra: Partial<Transaction> = {}, recorded = true) => {
+  const contributionType = extra.contributionType ?? "deposit";
+  contribute(`c-${id}`, amount, date, { contributionType, accountId, heldBy: extra.heldBy, paidExpenseId: extra.paidExpenseId });
+  if (recorded) tx(id, amount, date, accountId, { type: "investment", categoryId: "", description: "Trip", isInvestmentTransaction: true, isGoalTransaction: true, goalId: "trip", goalName: "Trip", contributionType, ...extra });
+};
+const goalDoc = (more: Partial<InvestmentGoal> = {}) =>
+  fs.table("investmentGoals").set("trip", { userId: U, name: "Trip", goalType: "targeted", targetAmount: 700.05, targetPeriod: "custom", isActive: true, isCompleted: false, createdAt: at(1, NOV), updatedAt: at(1, NOV), ...more });
+/** The goal as the screens have it (`useInvestmentGoals`). */
+const goal = (): InvestmentGoalWithStats => {
+  const stats = computeGoalStats(rowsOf<InvestmentGoal>("investmentGoals").find((g) => g.id === "trip")!, rowsOf<InvestmentContribution>("investmentContributions"));
+  return stats.status === "completed" ? { ...stats, isCompleted: true } : stats;
+};
+
+const byId = (a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id);
+const without = (row: Data & { id: string }, ...fields: string[]) => Object.fromEntries(Object.entries(row).filter(([k]) => !fields.includes(k))) as Data & { id: string };
+/** Every document, but for when it was last touched. */
+const everything = () =>
+  Object.fromEntries(["investmentGoals", "investmentContributions", "transactions"].map((col) => [col, rowsOf<Data & { id: string }>(col).map((row) => without(row, "updatedAt")).sort(byId)]));
+
+let made = 0;
+const answerRecords = (answer: GoalEndAnswer) => goalEndRecords(goal(), records(), answer, WORDS, () => `end-${++made}`);
+const end = async (answer: GoalEndAnswer) => {
+  const written = answerRecords(answer);
+  await endInvestmentGoal(U, "trip", written);
+  return written;
+};
+const reopen = () => reopenInvestmentGoal(U, "trip", goal().ended!);
+
+// ─── What the screens say ────────────────────────────────────────────────────
+
+/** What the records did to each card, what is set aside, and what is free to spend. */
+const money = (list = records()): Record<string, number> => {
+  const cards: Record<string, number> = {};
+  for (const r of list) cards[r.accountId ?? "none"] = cents((cards[r.accountId ?? "none"] ?? 0) + realDelta(r));
+  return { ...Object.fromEntries(Object.entries(cards).filter(([, v]) => v !== 0)), aside: cents(goalHeldTotal(list)), free: currentBalance(list) };
+};
+
+/** [in, out, from goals, net] of a month, by every screen that says it. */
+function screens(month: Date, list = records()) {
+  const from = new Date(month.getFullYear(), month.getMonth(), 1);
+  const to = new Date(month.getFullYear(), month.getMonth() + 1, 0, 23, 59, 59, 999);
+  const inMonth = list.filter((r) => (r.date as Date) >= from && (r.date as Date) <= to);
+  const m = calculateMetrics(inMonth);
+  const l = computeFilterTotals(oneRowPerMove(inMonth));
+  const c = transactionMonth(list, from).totals;
+  const b = buildLedger(list, { from, to, now: to });
+  const [f] = monthlyFlows(list, from, to);
+  const s = buildStatement(list, from, to, (id) => ({ label: id, icon: "" }));
+  return {
+    overview: [m.totalIncome, m.totalExpenses, m.fromGoals, m.netIncome].map(cents),
+    list: [l.earned, l.spent, l.fromGoals, l.net].map(cents),
+    calendar: [c.earned, c.spent, c.fromGoals, c.net].map(cents),
+    ledger: [b.in, b.out, b.fromGoals, b.net].map(cents),
+    statistics: [f.income, f.expenses, f.fromGoals, f.net].map(cents),
+    statement: [s.income, s.expenses, s.fromGoals, s.net].map(cents),
+  };
+}
+const expectMonth = (month: Date, figures: [number, number, number, number], list = records()) =>
+  expect(screens(month, list)).toEqual({ overview: figures, list: figures, calendar: figures, ledger: figures, statistics: figures, statement: figures });
+const limit = (month = at(1)) => lineMonthSpend({ categoryIds: ["travel"] }, records(), month).total;
+
+// ─── The trip ────────────────────────────────────────────────────────────────
+//
+// 333,33 from Eurobank handed to Athanasia and 366,72 kept in Revolut = 700,05.
+// The month: 2.000 of pay into Eurobank, flights 120,10 with Eurobank, the
+// hotel 410,49 with Revolut — 530,59 spent.
+//
+//   Eurobank   2.000 − 333,33 − 120,10            = 1.546,57
+//   Revolut                    − 410,49           =  −410,49   (366,72 of it set aside)
+//   free       1.546,57 − 410,49 − 366,72         =   769,36
+
+const BEFORE = { eurobank: 1546.57, revolut: -410.49, aside: 366.72, free: 769.36 };
+const seedTrip = (recorded = true) => {
+  goalDoc();
+  tx("pay", 2000, at(1), "eurobank", { type: "income", categoryId: "salary" });
+  tx("flights", 120.1, at(5), "eurobank");
+  tx("hotel", 410.49, at(6), "revolut");
+  move("d1", 333.33, at(3, NOV), "eurobank", { heldBy: "Athanasia" }, recorded);
+  move("d2", 366.72, at(28, NOV), "revolut", {}, recorded);
+};
+const spent = (amount: number, accountId = "revolut"): GoalEndAnswer => ({ how: "spent", date: at(20), amount, accountId, categoryId: "travel" });
+const written = (...ids: string[]): GoalEndAnswer => ({ how: "written", date: at(20), expenses: ids.map(one) });
+const back: GoalEndAnswer = { how: "back", date: at(20) };
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, DEC, 24, 12));
+  fs.store.clear();
+  fs.offline = false;
+  made = 0;
+});
+afterEach(() => vi.useRealTimers());
+
+/** Each ending of the trip, with what it leaves behind, by hand. */
+const ENDINGS: { name: string; answer: () => GoalEndAnswer; cards: ReturnType<typeof money>; month: [number, number, number, number]; limit: number }[] = [
+  {
+    // 650,40: Athanasia's 333,33 cancels on Eurobank, 317,07 leaves Revolut; 366,72 − 317,07 = 49,65 is free.
+    // Revolut −410,49 − 317,07 = −727,56. Free 769,36 + 49,65 = 819,01. Out 530,59 + 650,40 = 1.180,99.
+    name: "spent",
+    answer: () => spent(650.4),
+    cards: { eurobank: 1546.57, revolut: -727.56, aside: 0, free: 819.01 },
+    month: [2000, 1180.99, 650.4, 1469.41],
+    limit: 530.59,
+  },
+  {
+    // The two expenses, 530,59, are the goal's: 333,33 is given back into Eurobank (1.879,90), Revolut stays.
+    // Free 769,36 + 700,05 = 1.469,41. The month's own spending is nothing: net 2.000.
+    name: "written",
+    answer: () => written("flights", "hotel"),
+    cards: { eurobank: 1879.9, revolut: -410.49, aside: 0, free: 1469.41 },
+    month: [2000, 530.59, 530.59, 2000],
+    limit: 0,
+  },
+  {
+    // Nothing spent: the cards as with «written», the month as it was.
+    name: "back",
+    answer: () => back,
+    cards: { eurobank: 1879.9, revolut: -410.49, aside: 0, free: 1469.41 },
+    month: [2000, 530.59, 0, 1469.41],
+    limit: 530.59,
+  },
+];
+
+describe.each(ENDINGS)("the trip ended: $name", ({ answer, cards, month, limit: charged }) => {
+  beforeEach(() => seedTrip());
+
+  it("counts once on every screen, and opened again leaves not one record or cent changed", async () => {
+    const before = everything();
+    expect(money()).toEqual(BEFORE);
+    expectMonth(at(1), [2000, 530.59, 0, 1469.41]);
+
+    await end(answer());
+    expect(money()).toEqual(cards);
+    expectMonth(at(1), month);
+    expect(limit()).toBe(charged);
+    // November: 700,05 went into the goal, and still did.
+    expectMonth(at(1, NOV), [0, 0, 0, 0]);
+    expect(monthlyFlows(records(), at(1, NOV), at(30, NOV))[0].goals).toBe(700.05);
+    // Read afresh, nothing is taken for an old pair.
+    expect(pairOldGoalSpends(records())).toEqual(records());
+
+    await reopen();
+    expect(everything()).toEqual(before);
+    expect(money()).toEqual(BEFORE);
+    expect([goal().totalSaved, goal().status, limit()]).toEqual([700.05, "completed", 530.59]);
+  });
+
+  it("deleted after: the expenses stay whole, every card stays, and nobody but you paid", async () => {
+    await end(answer());
+    const expenses = records().filter((r) => r.type === "expense").map((r) => [r.id, r.amount, r.accountId]);
+    // What the dialog says the delete does to each card.
+    expect(Object.values(undoByAccount("trip", records())).filter((change) => change !== 0)).toEqual([]);
+    await deleteInvestmentGoal(U, "trip");
+    expect(records().filter((r) => r.type === "expense").map((r) => [r.id, r.amount, r.accountId])).toEqual(expenses);
+    expect(records().filter((r) => r.goalId || r.fromGoalId || r.fromGoalAmount)).toEqual([]);
+    expect([fs.table("investmentGoals").size, fs.table("investmentContributions").size]).toEqual([0, 0]);
+    expect(money()).toEqual(cards);
+    // Out as before; none of it from a goal: net 2.000 less what went out.
+    expectMonth(at(1), [2000, month[1], 0, cents(2000 - month[1])]);
+  });
+
+  it("the screens' lists hold what the server holds — at once, and after opening it again", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } } });
+    const lists = { investmentGoals: investmentKeys.goals(U), investmentContributions: investmentKeys.contributions(U), transactions: transactionKeys.all(U) };
+    for (const [col, key] of Object.entries(lists)) client.setQueryData(key, rowsOf(col));
+    const onScreen = () =>
+      Object.fromEntries(
+        Object.entries(lists).map(([col, key]) => [
+          col,
+          client
+            .getQueryData<(Data & { id: string })[]>(key)!
+            .map((row) => without(row, "updatedAt", "createdAt"))
+            .sort(byId),
+        ]),
+      );
+    const onServer = () => Object.fromEntries(Object.entries(everything()).map(([col, rows]) => [col, rows.map((row) => without(row, "createdAt"))]));
+    const wrapper = ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children);
+    const { result } = renderHook(() => ({ end: useEndGoal(), reopen: useReopenGoal() }), { wrapper });
+    const before = onServer();
+    const ending = answerRecords(answer());
+
+    // Refused: the screen goes back to what the server still has.
+    fs.offline = true;
+    await act(() => result.current.end.mutateAsync({ goalId: "trip", records: ending }).catch(() => undefined));
+    expect(onServer()).toEqual(before);
+    expect(onScreen()).toEqual(before);
+    fs.offline = false;
+
+    let optimistic: ReturnType<typeof onScreen> | undefined;
+    const stop = client.getMutationCache().subscribe((event) => {
+      if (event.mutation?.state.status === "pending" && event.mutation.state.context) optimistic ??= onScreen();
+    });
+    await act(() => result.current.end.mutateAsync({ goalId: "trip", records: ending }));
+    stop();
+    expect(onServer()).not.toEqual(before);
+    expect(optimistic).toEqual(onServer());
+    expect(onScreen()).toEqual(onServer());
+    expect(money(client.getQueryData<Transaction[]>(lists.transactions))).toEqual(cards);
+
+    await act(() => result.current.reopen.mutateAsync({ goalId: "trip", ended: ending.ended }));
+    expect(onServer()).toEqual(before);
+    expect(onScreen()).toEqual(before);
+    expect(money(client.getQueryData<Transaction[]>(lists.transactions))).toEqual(BEFORE);
+  });
+});
+
+describe("opened again after something changed in between", () => {
+  it("one of its new expenses deleted: the batch is not refused, and all is as before", async () => {
+    seedTrip();
+    const before = everything();
+    const { transactions } = await end(spent(650.4));
+    const mine = transactions.find((r) => r.data.type === "expense" && r.data.accountId === "revolut")!;
+    expect(mine.data.amount).toBe(317.07);
+    await deleteTransaction(U, mine.id);
+    // Revolut has its 317,07 again; the money is out of the goal, so it is free: 819,01 + 317,07 = 1.136,08.
+    expect(money()).toEqual({ eurobank: 1546.57, revolut: -410.49, aside: 0, free: 1136.08 });
+    // Out 1.180,99 − 317,07 = 863,92, of it 333,33 the goal's.
+    expectMonth(at(1), [2000, 863.92, 333.33, 1469.41]);
+    // The withdrawal has no expense to stand behind: it is a row again.
+    expect(oneRowPerMove(records()).filter((r) => r.paidExpenseId === mine.id).map((r) => r.amount)).toEqual([317.07]);
+    expect(spentNow(goal().ended!, records())).toBe(333.33);
+    await reopen();
+    expect(everything()).toEqual(before);
+  });
+
+  it("one of its withdrawals deleted, record and all", async () => {
+    seedTrip();
+    const before = everything();
+    await end(spent(650.4));
+    const out = rowsOf<InvestmentContribution>("investmentContributions").find((c) => c.amount === 317.07)!;
+    await deleteContribution(U, out);
+    await reopen();
+    expect(everything()).toEqual(before);
+  });
+
+  it("an expense it was tied to, deleted: it stays deleted, the goal has its money, and no card is off", async () => {
+    seedTrip();
+    await end(written("flights", "hotel"));
+    await deleteTransaction(U, "hotel");
+    expect(spentNow(goal().ended!, records())).toBe(120.1);
+    await reopen();
+    // As before without the 410,49: Revolut 0, free 769,36 + 410,49 = 1.179,85.
+    expect(money()).toEqual({ eurobank: 1546.57, aside: 366.72, free: 1179.85 });
+    expectMonth(at(1), [2000, 120.1, 0, 1879.9]);
+    expect(goal().totalSaved).toBe(700.05);
+    expect("fromGoalId" in one("flights")).toBe(false);
+  });
+
+  it("an expense it was tied to, corrected: the correction stays, the tie goes", async () => {
+    seedTrip();
+    await end(written("flights", "hotel"));
+    await updateTransaction("hotel", { amount: 398.2 });
+    // 120,10 + 398,20 = 518,30 spent; a goal never pays more of an expense than it is.
+    expect(spentNow(goal().ended!, records())).toBe(518.3);
+    expectMonth(at(1), [2000, 518.3, 518.3, 2000]);
+    await reopen();
+    // The hotel 12,29 cheaper: Revolut −398,20, free 769,36 + 12,29 = 781,65.
+    expect(money()).toEqual({ eurobank: 1546.57, revolut: -398.2, aside: 366.72, free: 781.65 });
+    expectMonth(at(1), [2000, 518.3, 0, 1481.7]);
+    expect(Object.keys(one("hotel")).filter((k) => k.startsWith("fromGoal"))).toEqual([]);
+  });
+
+  it("what the goal had paid before it was ended is still the goal's", async () => {
+    // 90,55 of Revolut's 366,72 went to a museum in the first days: 609,50 left to end.
+    seedTrip();
+    tx("museum", 90.55, at(10), "revolut", { fromGoalId: "trip", fromGoalName: "Trip", fromGoalAmount: 90.55 });
+    move("w0", 90.55, at(10), "revolut", { contributionType: "withdrawal", paidExpenseId: "museum" });
+    const before = everything();
+    const { ended, contributions } = await end(spent(609.5));
+    expect([ended.saved, cents(contributions.reduce((s, c) => s + c.data.amount, 0))]).toEqual([609.5, 609.5]);
+    // Out 530,59 + 90,55 + 609,50 = 1.230,64; the goal's 90,55 + 609,50 = 700,05.
+    expectMonth(at(1), [2000, 1230.64, 700.05, 1469.41]);
+    await reopen();
+    expect(everything()).toEqual(before);
+    expect(one("museum").fromGoalAmount).toBe(90.55);
+  });
+
+  it("ended, opened and ended another way: only the last ending counts", async () => {
+    seedTrip();
+    await end(spent(650.4));
+    await reopen();
+    await end(back);
+    expect(money()).toEqual({ eurobank: 1879.9, revolut: -410.49, aside: 0, free: 1469.41 });
+    expect(fs.table("investmentContributions").size).toBe(4);
+  });
+});
+
+describe("money with no record in Transactions", () => {
+  // Nothing was ever set aside there, so the 700,05 is still in what is free:
+  // Eurobank 2.000 − 120,10 = 1.879,90, Revolut −410,49, free 1.469,41.
+  const UNRECORDED = { eurobank: 1879.9, revolut: -410.49, aside: 0, free: 1469.41 };
+  beforeEach(() => seedTrip(false));
+
+  it("spent: an ordinary expense, found again and taken back when it opens", async () => {
+    const before = everything();
+    expect(money()).toEqual(UNRECORDED);
+    const { transactions } = await end(spent(650.4));
+    // One expense and no withdrawal: Revolut −410,49 − 650,40 = −1.060,89; all of it the month's own.
+    expect(transactions.map((r) => [r.data.type, r.data.amount, r.data.fromGoalId])).toEqual([["expense", 650.4, undefined]]);
+    expect(money()).toEqual({ eurobank: 1879.9, revolut: -1060.89, aside: 0, free: 819.01 });
+    expectMonth(at(1), [2000, 1180.99, 0, 819.01]);
+    expect(goal().totalSaved).toBe(0);
+    await reopen();
+    expect(everything()).toEqual(before);
+  });
+
+  it("spent, its expense deleted since: it still opens", async () => {
+    const before = everything();
+    const { transactions } = await end(spent(650.4));
+    await deleteTransaction(U, transactions[0].id);
+    await reopen();
+    expect(everything()).toEqual(before);
+  });
+
+  it("back: only the goal is emptied", async () => {
+    const before = everything();
+    await end(back);
+    expect(money()).toEqual(UNRECORDED);
+    expect(goal().totalSaved).toBe(0);
+    await reopen();
+    expect(everything()).toEqual(before);
+  });
+
+  it("already written: what was spent is what the two expenses say, 530,59", async () => {
+    const { ended } = await end(written("flights", "hotel"));
+    expect(money()).toEqual(UNRECORDED);
+    expect(ended.spent).toBe(530.59);
+    expect(spentNow(ended, records())).toBe(530.59);
+  });
+});
+
+describe("several expenses already written, together more than the goal", () => {
+  beforeEach(() => {
+    // 300,05 kept in Revolut.
+    goalDoc({ targetAmount: 300.05 });
+    move("d1", 300.05, at(2), "revolut");
+  });
+
+  it("tied up to what the goal had, to the cent, and the rest is the month's own", async () => {
+    // 199,99 whole, then 100,06 of 250,50. Out 450,49, net −150,44, and that much off the limit.
+    tx("a", 199.99, at(5), "revolut");
+    tx("b", 250.5, at(6), "eurobank");
+    const before = everything();
+    const { ended } = await end(written("a", "b"));
+    expect([one("a").fromGoalAmount, one("b").fromGoalAmount]).toEqual([199.99, 100.06]);
+    expectMonth(at(1), [0, 450.49, 300.05, -150.44]);
+    expect(limit()).toBe(150.44);
+    expect(money()).toEqual({ revolut: -199.99, eurobank: -250.5, aside: 0, free: -450.49 });
+    // Two rows in the list, no withdrawal beside them.
+    expect(oneRowPerMove(records()).filter((r) => r.contributionType !== "deposit").map((r) => r.id)).toEqual(["a", "b"]);
+    expect([ended.spent, spentNow(ended, records())]).toEqual([450.49, 450.49]);
+    await reopen();
+    expect(everything()).toEqual(before);
+  });
+
+  it("one the goal had nothing left for is still part of what was spent", async () => {
+    // 310 takes all 300,05; the 80 gets nothing. Spent on the trip: 390.
+    tx("a", 310, at(5), "revolut");
+    tx("b", 80, at(6), "revolut");
+    const { ended } = await end(written("a", "b"));
+    expectMonth(at(1), [0, 390, 300.05, -89.95]);
+    expect(ended.spent).toBe(390);
+    expect(spentNow(ended, records())).toBe(390);
+  });
+});
+
+describe("the hotel written on another card than the one the money was handed from", () => {
+  // 500 of Eurobank handed to Athanasia, who paid the hotel with it; the hotel was written on Revolut.
+  // What really happened: Eurobank −500, Revolut nothing. In all −500.
+  beforeEach(() => {
+    goalDoc({ targetAmount: 500 });
+    move("d1", 500, at(2), "eurobank", { heldBy: "Athanasia" });
+    tx("hotel", 500, at(5), "revolut");
+  });
+
+  it("the total is right; each card is off by the 500 her money paid of it", async () => {
+    // Until it is ended the same 500 is counted twice.
+    expect(money()).toEqual({ eurobank: -500, revolut: -500, aside: 0, free: -1000 });
+    await end(written("hotel"));
+    expect(money()).toEqual({ revolut: -500, aside: 0, free: -500 });
+    expectMonth(at(1), [0, 500, 500, 0]);
+  });
+});
+
+describe("partly paid by someone else", () => {
+  // 150,25 of the user's own, 549,80 Nikos paid in November, written then as an expense with no card.
+  beforeEach(() => {
+    goalDoc();
+    move("d1", 150.25, at(28, NOV), "revolut");
+    contribute("c-nikos", 549.8, at(10, NOV), { coveredBy: "Nikos", debtId: "debt" });
+    tx("covered", 549.8, at(10, NOV), undefined, { notes: "Paid by: Nikos" });
+  });
+
+  it("only the user's 150,25 comes out; the goal still reads 700,05, and opens as it was", async () => {
+    const before = everything();
+    expect([goal().status, goal().totalSaved, goal().totalCovered]).toEqual(["completed", 700.05, 549.8]);
+    const { ended, contributions } = await end(spent(150.25));
+    expect([ended.saved, contributions.map((c) => c.data.amount)]).toEqual([150.25, [150.25]]);
+    // 549,80 of his stays in it, and 150,25 had been there.
+    expect([goal().totalSaved, goalHeadline(goal())]).toEqual([549.8, { saved: 700.05, target: 700.05, pct: 100 }]);
+    expectMonth(at(1, NOV), [0, 549.8, 0, -549.8]);
+    expectMonth(at(1), [0, 150.25, 150.25, 0]);
+    expect(money()).toEqual({ none: -549.8, revolut: -150.25, aside: 0, free: -700.05 });
+    await reopen();
+    expect(everything()).toEqual(before);
+  });
+
+  it("back: 150,25 is free, his is not; deleted after, what he paid stays spent", async () => {
+    await end(back);
+    expect(money()).toEqual({ none: -549.8, aside: 0, free: -549.8 });
+    await deleteInvestmentGoal(U, "trip");
+    expect(records().map((r) => [r.id, r.amount])).toEqual([["covered", 549.8]]);
+  });
+});
+
+describe("filled in one month, ended in the next", () => {
+  // 1.000 of pay on 30/11, 400,40 of it set aside that day.
+  beforeEach(() => {
+    goalDoc({ targetAmount: 400.4 });
+    tx("pay", 1000, at(30, NOV), "eurobank", { type: "income", categoryId: "salary" });
+    move("d1", 400.4, at(30, NOV), "eurobank");
+  });
+  const flows = () => monthlyFlows(records(), at(1, NOV), at(31)).map((f) => [f.key, f.income, f.expenses, f.goals, f.fromGoals, f.net, f.kept]);
+
+  it("spent on 1/12: December's spending, and it costs December nothing", async () => {
+    await end({ how: "spent", date: at(1), amount: 400.4, accountId: "eurobank", categoryId: "travel" });
+    expect(flows()).toEqual([
+      ["2026-11", 1000, 0, 400.4, 0, 1000, 599.6],
+      ["2026-12", 0, 400.4, 0, 400.4, 0, 0],
+    ]);
+    expectMonth(at(1, NOV), [1000, 0, 0, 1000]);
+    expectMonth(at(1), [0, 400.4, 400.4, 0]);
+    expect([limit(at(1, NOV)), limit(at(1))]).toEqual([0, 0]);
+    // The category's chart: 0 in November, 400,40 in December.
+    const trend = categoryTrend(records(), monthlyFlows(records(), at(1, NOV), at(31)));
+    expect(trend.rows.map((r) => r.totals)).toEqual([{ travel: 0 }, { travel: 400.4 }]);
+    // December alone, three ways: 400,40 out of the goal, 400,40 spent.
+    const december = records().filter((r) => (r.date as Date) >= at(1));
+    expect([cents(calculateMoneyLeft(december)), spendingWaterfall(december).at(-1)!.balance]).toEqual([0, 0]);
+    expect(money()).toEqual({ eurobank: 599.6, aside: 0, free: 599.6 });
+  });
+
+  it("back on 1/12: neither in nor out in December, and no saving either", async () => {
+    await end({ how: "back", date: at(1) });
+    expect(flows()[1]).toEqual(["2026-12", 0, 0, 0, 0, 0, 0]);
+    expectMonth(at(1), [0, 0, 0, 0]);
+    expect(money()).toEqual({ eurobank: 1000, aside: 0, free: 1000 });
+  });
+
+  it("written in November, said so in December: November's spending, paid by the goal", async () => {
+    tx("hotel", 350.15, at(30, NOV), "eurobank");
+    await end({ how: "written", date: at(1), expenses: [one("hotel")] });
+    // Net 1.000 − 350,15 + 350,15; December has nothing in, out or from a goal.
+    expectMonth(at(1, NOV), [1000, 350.15, 350.15, 1000]);
+    expectMonth(at(1), [0, 0, 0, 0]);
+    expect(limit(at(1, NOV))).toBe(0);
+    // 1.000 − 350,15 = 649,85; the 50,25 left over is part of it.
+    expect(money()).toEqual({ eurobank: 649.85, aside: 0, free: 649.85 });
+    // Over the two months what is left is that same 649,85.
+    expect([cents(calculateMoneyLeft(records())), spendingWaterfall(records()).at(-1)!.balance]).toEqual([649.85, 649.85]);
+  });
+});
+
+describe("the planner and the goals' tiles", () => {
+  it("a goal called done early asks for nothing more; opened again it asks for the rest", async () => {
+    // 700,05 of 1.000,05 by the end of February: 300 left, over December, January and February.
+    seedTrip();
+    goalDoc({ targetAmount: 1000.05, deadline: at(28, 1, 2027) });
+    const asked = () => {
+      const plan = buildPlan({ bills: [], goals: [goal()], openingBalance: 5000, horizon: 3, now: new Date() });
+      return cents(plan.events.filter((e) => e.kind === "goal").reduce((s, e) => s + Math.abs(e.amount), 0));
+    };
+    const tiles = () => goalsSummary([goal()]);
+    expect([asked(), tiles().saved, tiles().remaining, tiles().monthly]).toEqual([300, 700.05, 300, 100]);
+    await end(spent(650.4));
+    expect([asked(), tiles().saved, tiles().remaining, tiles().monthly, tiles().completed]).toEqual([0, 0, 0, 0, 1]);
+    expect(goalHeadline(goal()).saved).toBe(700.05);
+    await reopen();
+    expect([asked(), tiles().saved, tiles().remaining, tiles().monthly]).toEqual([300, 700.05, 300, 100]);
+  });
+});
+
+describe("the banks were read before the goal was ended", () => {
+  const accounts: MoneyAccount[] = [
+    { id: "eurobank", name: "Eurobank", kind: "bank", main: true } as MoneyAccount,
+    { id: "revolut", name: "Revolut", kind: "bank" } as MoneyAccount,
+  ];
+  /** On 15/12 the two banks held 3.000 and 500. */
+  const banksNow = () => projectedTotal(readCheckIns([{ id: "r", at: at(15).toISOString(), amounts: { eurobank: 3000, revolut: 500 } }], accounts, records())[0], records());
+
+  it("the banks are expected to be down by what left them since: 317,07, not what Athanasia held", async () => {
+    seedTrip();
+    expect(banksNow()).toBe(3500);
+    await end(spent(650.4));
+    expect(banksNow()).toBe(3182.93);
+    await reopen();
+    expect(banksNow()).toBe(3500);
+    await end(back);
+    // She gives 333,33 back.
+    expect(banksNow()).toBe(3833.33);
+  });
+});

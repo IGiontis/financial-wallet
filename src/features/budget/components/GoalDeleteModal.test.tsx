@@ -3,12 +3,11 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "../../../i18n";
 import { GoalDeleteModal } from "./GoalDeleteModal";
-import type { ClosingRecord } from "../goalHolding";
 import type { InvestmentGoalWithStats, Transaction } from "../../../shared/types/IndexTypes";
 import { expectNoErrors } from "../../../test/noEarlyErrors";
 
-// Deleting a goal with money in it: what became of the money, then a check —
-// card by card — then delete. The owner's case: 500 of the trip handed to
+// Deleting a goal with money in it: a check, card by card, then delete. What
+// its money was spent on is said on the goal itself (GoalEndModal), not here. The owner's case: 500 of the trip handed to
 // Athanasia from Eurobank, 200 kept in his own bank (Revolut).
 
 // What someone paid of a goal is read from its loans (`useGoalLoans`); none of these goals has any open.
@@ -16,17 +15,6 @@ const debtList = vi.hoisted(() => ({ data: [] as unknown[], loading: false }));
 vi.mock("../useGoalLoans", () => ({ useGoalLoans: () => ({ debts: debtList.data, loading: debtList.loading }) }));
 vi.mock("../../../shared/hooks/useOfflineGuard", () => ({ useOfflineGuard: () => ({ locked: false, reason: "" }) }));
 vi.mock("../../../shared/hooks/useCurrencyConverter", () => ({ useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}` }) }));
-// The picker stands in as one card; its own error (item 97a) shows when the form says the step was tried.
-vi.mock("../../accounts/AccountPicker", () => ({
-  default: ({ onChoose, invalid }: { onChoose: (id: string) => void; invalid?: boolean }) => (
-    <>
-      <button type="button" onClick={() => onChoose("revolut")}>
-        Revolut
-      </button>
-      {invalid && <p>card required</p>}
-    </>
-  ),
-}));
 const store = vi.hoisted(() => ({ transactions: [] as unknown[] }));
 vi.mock("../../accounts/useMoneyAccounts", () => {
   const accounts = [
@@ -37,11 +25,6 @@ vi.mock("../../accounts/useMoneyAccounts", () => {
   const latest = { at: new Date(2026, 9, 14), checkIn: { id: "c", at: new Date(2026, 9, 14).toISOString(), amounts: { eurobank: 2000, revolut: 900 } } };
   return { useMoneyAccounts: () => ({ accounts, latest, transactions: store.transactions }) };
 });
-vi.mock("../../transactions/hooks/useTransactions", () => ({
-  useCategories: () => ({ data: [{ id: "other", name: "Other Expense", type: "expense", icon: "🧾", isDefault: true, userId: null }, { id: "travel", name: "Travel", type: "expense", icon: "✈️", isDefault: true, userId: null }] }),
-  useCreateCategoryScope: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
-}));
-
 const day = new Date(2026, 9, 15, 10);
 const mirror = (id: string, amount: number, accountId: string, heldBy?: string) =>
   ({ id, userId: "u", type: "investment", amount, categoryId: "", description: "Trip", date: day, createdAt: day, updatedAt: day, isInvestmentTransaction: true, isGoalTransaction: true, goalId: "trip", goalName: "Trip", contributionType: "deposit", accountId, heldBy }) as Transaction;
@@ -71,28 +54,13 @@ describe("deleting a goal", () => {
     expect(onConfirm).toHaveBeenCalledWith({});
   });
 
-  it("with money in it, says who holds what and waits for an answer", async () => {
-    render(<GoalDeleteModal goal={goal(700)} isDeleting={false} onConfirm={vi.fn()} onClose={() => {}} />);
-    // Item 97b: nothing red before an answer was asked for — nor once «spent» opens its card question.
-    expectNoErrors(screen.getByRole("dialog"));
-    expect(screen.getByText(/€500.00 held by Athanasia/)).toHaveTextContent("€200.00 in your bank");
-    expect(screen.getAllByRole("radio").map((r) => r.getAttribute("aria-checked"))).toEqual(["false", "false"]);
-    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
-    await next();
-    expect(screen.getByText("Choose what became of the money")).toBeInTheDocument();
-    // A new answer opens fresh: its own card question is not wrong yet.
-    await userEvent.click(screen.getByRole("radio", { name: /money was spent/ }));
-    expect(screen.queryByText("Choose what became of the money")).toBeNull();
-    expect(screen.queryByText("card required")).toBeNull();
-  });
-
-  it("given up on: Athanasia gives back 500 into Eurobank, the 200 is freed — then delete", async () => {
+  it("Athanasia gives back 500 into Eurobank, the 200 is freed — then delete", async () => {
     const onConfirm = vi.fn();
     render(<GoalDeleteModal goal={goal(700)} isDeleting={false} onConfirm={onConfirm} onClose={() => {}} />);
-    await userEvent.click(screen.getByRole("radio", { name: /not doing it/ }));
-    await next();
-    expect(onConfirm).not.toHaveBeenCalled();
-
+    // Nothing to answer: the check is what opens, and it points a goal whose money was spent to its own question.
+    expectNoErrors(screen.getByRole("dialog"));
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.getByText(/Did you spend it\?/)).toHaveTextContent("What became of the money?");
     expect(check()).toHaveTextContent("Athanasia gives back€500.00");
     // Eurobank went down 500 when it was handed over (2.000 → 1.500); it comes back.
     expect(check()).toHaveTextContent("€1500.00 → €2000.00");
@@ -102,102 +70,27 @@ describe("deleting a goal", () => {
     expect(onConfirm).toHaveBeenCalledWith({});
   });
 
-  it("done: Eurobank does not go down again; only Revolut's 200 leaves — then the closing records", async () => {
-    const onConfirm = vi.fn();
-    render(<GoalDeleteModal goal={goal(700)} isDeleting={false} onConfirm={onConfirm} onClose={() => {}} />);
-    await userEvent.click(screen.getByRole("radio", { name: /money was spent/ }));
-    await next();
-    // A card is asked for the bank's part only.
-    expect(screen.getByText("card required")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Revolut" }));
-    await next();
-
-    expect(check()).toHaveTextContent("Athanasia already had it");
-    expect(check()).toHaveTextContent("€900.00 → €700.00");
-    expect(check()).toHaveTextContent("stays €2200.00");
-
-    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete & record the expense" }));
-    const { close } = onConfirm.mock.calls[0][0];
-    const expenses = close.filter((r: ClosingRecord) => r.data.type === "expense");
-    expect(expenses.map((e: ClosingRecord) => [e.data.amount, e.data.accountId])).toEqual([
-      [500, "eurobank"],
-      [200, "revolut"],
-    ]);
-    // Each names the goal, and the withdrawal that paid it names it.
-    for (const e of expenses as ClosingRecord[]) {
-      expect(e.data.fromGoalAmount).toBe(e.data.amount);
-      expect(close.filter((r: ClosingRecord) => r.data.paidExpenseId === e.id).map((r: ClosingRecord) => r.data.amount)).toEqual([e.data.amount]);
-    }
-  });
-});
-
-// R84: closed as done, its expenses are filed under what the goal was for — their amounts and cards as before.
-describe("the category of a goal closed as done", () => {
-  const closed = async (categoryId?: string, pick?: RegExp) => {
-    const onConfirm = vi.fn();
-    const { unmount } = render(<GoalDeleteModal goal={{ ...goal(700), categoryId }} isDeleting={false} onConfirm={onConfirm} onClose={() => {}} />);
-    await userEvent.click(screen.getByRole("radio", { name: /money was spent/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Revolut" }));
-    if (pick) {
-      await userEvent.click(screen.getByRole("button", { name: "Change category" }));
-      await userEvent.click(screen.getByRole("option", { name: pick }));
-    }
-    await next();
-    const said = screen.getByRole("button", { name: /^Category/ }).textContent;
-    const review = check().textContent;
-    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete & record the expense" }));
-    unmount();
-    const records = onConfirm.mock.calls[0][0].close as ClosingRecord[];
-    return { said, review, expenses: records.filter((r) => r.data.type === "expense").map(({ data }) => [data.amount, data.accountId, data.categoryId]), all: records.map(({ data }) => [data.type, data.amount, data.accountId]) };
-  };
-
-  it("goes where the goal says, and moves no figure", async () => {
-    const forTravel = await closed("travel");
-    const never = await closed();
-    expect(forTravel.said).toBe("CategoryTravel");
-    expect(never.said).toBe("CategoryOther Expense");
-    // By hand: Athanasia's 500 from Eurobank and his own 200 from Revolut, 700 in all.
-    expect(forTravel.expenses).toEqual([[500, "eurobank", "travel"], [200, "revolut", "travel"]]);
-    expect(never.expenses).toEqual([[500, "eurobank", "other"], [200, "revolut", "other"]]);
-    expect(forTravel.all).toEqual(never.all);
-    expect(forTravel.review).toBe(never.review);
-  });
-
-  it("put aside, or its category deleted: «Other Expense»; another one picked wins", async () => {
-    for (const gone of ["aside", "deleted"]) expect((await closed(gone)).expenses.map((e) => e[2])).toEqual(["other", "other"]);
-    expect((await closed("travel", /Other Expense/)).expenses.map((e) => e[2])).toEqual(["other", "other"]);
+  it("ended already: its money is out of it, so it only asks — and says the expenses stay", async () => {
+    store.transactions = [];
+    const ended = { how: "spent", on: "2026-10-20", saved: 700, spent: 700, contributionIds: [], transactionIds: [] } as const;
+    render(<GoalDeleteModal goal={{ ...goal(0), ended: { ...ended, contributionIds: [], transactionIds: [] } }} isDeleting={false} onConfirm={vi.fn()} onClose={() => {}} />);
+    expect(screen.getByText(/The expenses it paid stay in your transactions/)).toBeInTheDocument();
+    expect(screen.queryByText(/Did you spend it/)).toBeNull();
   });
 });
 
 // 200 of his own in Revolut, 550 paid by Nikos: the 550 was never set aside, so
-// giving the goal up frees the 200 and no more, and closing it spends the 200.
+// deleting the goal frees the 200 and no more.
 describe("deleting a goal someone else paid part of", () => {
   const covered = () => ({ ...goal(750), totalCovered: 550, covered: [{ person: "Nikos", amount: 550, debtIds: ["d1"] }] }) as unknown as InvestmentGoalWithStats;
   beforeEach(() => {
     store.transactions = [mirror("m2", 200, "revolut")];
   });
 
-  it("given up on: only his own 200 comes back to spendable", async () => {
+  it("only his own 200 comes back to spendable", () => {
     render(<GoalDeleteModal goal={covered()} isDeleting={false} onConfirm={vi.fn()} onClose={() => {}} />);
-    // The choice says the 200, not the 750.
-    expect(screen.getByRole("radio", { name: /not doing it/ })).toHaveTextContent("€200.00");
-    await userEvent.click(screen.getByRole("radio", { name: /not doing it/ }));
-    await next();
     // 2.900 in the banks, 200 of it set aside: 2.700 → 2.900 — the banks' whole total, as it must be once nothing is set aside.
     expect(check()).toHaveTextContent("€2700.00 → €2900.00");
-  });
-
-  it("done: the 200 leaves Revolut, and that is the only expense", async () => {
-    const onConfirm = vi.fn();
-    render(<GoalDeleteModal goal={covered()} isDeleting={false} onConfirm={onConfirm} onClose={() => {}} />);
-    await userEvent.click(screen.getByRole("radio", { name: /money was spent/ }));
-    await next();
-    await userEvent.click(screen.getByRole("button", { name: "Revolut" }));
-    await next();
-    expect(check()).toHaveTextContent("€900.00 → €700.00");
-    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete & record the expense" }));
-    const { close } = onConfirm.mock.calls[0][0];
-    expect(close.filter((r: ClosingRecord) => r.data.type === "expense").map((e: ClosingRecord) => e.data.amount)).toEqual([200]);
   });
 });
 
@@ -214,8 +107,6 @@ describe("deleting a goal someone else paid for", () => {
   it("asks what became of Keki's 180, and nothing of money of his own he never put in", () => {
     render(<GoalDeleteModal goal={covered} isDeleting={false} onConfirm={vi.fn()} onClose={() => {}} />);
     expect(screen.getByText("What became of the €180.00 Keki paid?")).toBeInTheDocument();
-    // The old question about his own money, at 0,00 €, is gone.
-    expect(screen.queryByText(/What became of the €180.00 of the goal/)).toBeNull();
     expect(screen.getAllByRole("radio")).toHaveLength(2);
   });
 
@@ -230,7 +121,6 @@ describe("deleting a goal someone else paid for", () => {
     expect(check()).toHaveTextContent("Expense €180.00erased");
     // No money of his own: nothing was asked of it, and spendable does not move.
     expect(check()).not.toHaveTextContent("Spendable");
-    expect(screen.queryByText("Choice")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
     expect(onConfirm).toHaveBeenCalledWith({ erase: [{ debtId: "d1", expenseId: "e1" }], erasedNames: ["Keki"] });
   });
@@ -253,8 +143,7 @@ describe("deleting a goal someone else paid for", () => {
     render(<GoalDeleteModal goal={covered} isDeleting={false} onConfirm={onConfirm} onClose={() => {}} />);
     // Still reading: no question, no way past it.
     expect(screen.queryByRole("radio")).toBeNull();
-    expect(screen.getByRole("button", { name: /Next/ })).toBeDisabled();
-    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Delete" })).toBeDisabled();
     expect(onConfirm).not.toHaveBeenCalled();
   });
 });
@@ -310,8 +199,8 @@ describe("deleting a goal with several loans", () => {
     // Giorgos: 150 − 50 = 100 left; not asked — erasing it would erase a repayment that moved a card.
     expect(screen.queryByText(/Giorgos paid\?/)).toBeNull();
     expect(screen.getByText(/Giorgos paid €150.00 and you've already paid back €50.00: the debt \(€100.00 left\)/)).toBeInTheDocument();
-    // Three loans × two answers + his own money's two.
-    expect(screen.getAllByRole("radio")).toHaveLength(8);
+    // Three loans × two answers.
+    expect(screen.getAllByRole("radio")).toHaveLength(6);
     expect(screen.getAllByRole("radio").every((r) => r.getAttribute("aria-checked") === "false")).toBe(true);
   });
 
@@ -325,7 +214,6 @@ describe("deleting a goal with several loans", () => {
     await next();
     expect(screen.getAllByText("Choose what became of the money").length).toBeGreaterThan(0);
     await answer("What became of the €250.00 Maria paid?", /I owe nothing/);
-    await userEvent.click(screen.getByRole("radio", { name: /not doing it/ }));
     await next();
 
     const review = check();

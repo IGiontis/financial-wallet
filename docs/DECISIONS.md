@@ -69,25 +69,29 @@ this file disagree, ask him — one of them is a bug.
   repaid can't be erased from the goal delete (it would change a card for money that really
   left it): the dialog says so — delete the repayments in Debts first (confirmed by him
   2026-11-13).
-- **[goal:done] A goal that fills asks what becomes of the money** (2026-12-24; the figures are built, the dialog is R78 Β). His «Α»: a dialog by
+- **[goal:done] A goal that fills asks what becomes of the money** (2026-12-24, built 2026-12-25; R78 Α + Β). His «Α»: a dialog by
   itself right after the goal fills; «όχι ακόμα» leaves a button on its card. Spent = ONE row in Transactions, marked as paid
   from the goal, counted in spending and its category, never in income («τρόπος 1»). The goal stays under «Ολοκληρωμένοι»
-  instead of being deleted. Not worded as a purchase: it may be a trip or anything else («μπορεί να μην είναι αγορά … θέλω
+  instead of being deleted, can be opened again, and Delete only deletes. Not worded as a purchase: it may be a trip or anything else («μπορεί να μην είναι αγορά … θέλω
   μια ολοκληρωμένη λύση»). Rejected: Β the question on the card only, Γ a page with the goal's story, «τρόπος 2» goal
   purchases kept out of spending.
 - **[goal:spend-slowly] Collected and spent are two different things** (2026-12-24, his trip of 700: 200 to hotels, 500 left to eat there;
   built in R78 Γ): a full goal stays completed while its money is spent bit by bit, each payment one ordinary expense marked as
   from the goal, the card showing spent and left. «Τελείωσε» gives the account: less, exactly or more than was collected. What goes
   over the goal comes off the card as an ordinary expense and still shows in the trip's account; for what is left over it asks:
-  available again, or to another goal.
+  available again, or to another goal. His «Β» of the drawings (2026-12-25): the usual card with collected · spent · left; and for money
+  that goes elsewhere (R78 Δ) one list of every place it can go.
 - **Goal parts with ranges** (2026-10-27): target = Σ «έως»; a deposit fills each «από» in
   order, then up to each «έως»; 👁 on the card. Single-amount goals are not migrated.
 - **Bills with custom intervals** (2026-08-03): `frequency` × `intervalCount` from `anchorDate`;
   period keys unchanged for interval 1.
 - **Answered ahead of the work** (owner, 2026-12-24, each picked of two or three; built with its ROADMAP number):
-  - **[debt:pay-many]** one payment over many debts closes the smallest first (R79).
-  - **[salary:weekend]** a salary due on a weekend may be expected the Friday before: a choice made as the income is recorded, because some are
-    paid on weekends too (2026-12-25); an income already saved stays as it is until he changes it (R29).
+  - **[debt:pay-many]** one payment over many debts closes the smallest first (R79); in steps with a review (his «Β» of three, 2026-12-25).
+  - **[bill:prepay]** (R95, 2026-12-25) a bill can be paid for many periods at once — a year of rent, or chosen months or years, next to each other or not: ready
+    lengths plus boxes to tap (his «Β» of three; rejected: Α from–to, Γ plus and minus). One expense, counted whole in the month it was paid (rejected: spread over the
+    months). If the price rises midway, the paid months stay paid. Not for bills in instalments.
+  - **[salary:weekend]** (built 2026-12-25, R29) an income whose day falls on a weekend may be expected the Friday before: a choice on the income
+    form, because some are paid on weekends too. It counts in the month its own day is in. An income already saved stays as it is until he changes it.
   - **[date:format]** one form everywhere, «6 Σεπ 2026» / «6 Sep 2026» (R27).
   - **[goal:delete-deposit]** one deposit can be deleted, from the goal's history, asked first; its amount is not edited (R43).
   - **[goal:on-track]** one line on a goal with a deadline: ahead or behind, and by how much — no chart (R23).
@@ -409,7 +413,7 @@ this file disagree, ask him — one of them is a bug.
   on «Μόνο κάποιους μήνες» (set on the draft, so it is what is saved).
   *Left unpicked:* «Πέρασαν λεφτά από κάρτα;» (`MoneyMovedPicker`: new debt, repayment, repayment
   correction — «Ναι» moves money through a card); goal delete «Του τα χρωστάω / σβήσ' τα» (erases
-  records) and «what became of the money» (spent writes an expense from a card); «Είναι ο κύριος
+  records); a full goal's «Το έχεις γράψει ήδη στα έξοδα;» («Όχι» writes an expense from a card); «Είναι ο κύριος
   λογαριασμός;» on a new card (Ναι moves every record without a card onto it — money between cards);
   «Είναι ο μισθός;» while another income is the salary (Ναι takes the role from it); planner
   «Έρχονται ή φεύγουν;» (a kind, not a yes/no answer); goal deposit/withdrawal «use» (moves money).

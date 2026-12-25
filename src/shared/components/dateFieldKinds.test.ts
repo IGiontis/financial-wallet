@@ -33,6 +33,7 @@ const KINDS: Record<string, { happened: number; planned: number }> = {
   "features/transactions/components/EditTransactionModal.tsx": { happened: 1, planned: 0 }, // edit, incl. «Ήρθε» corrections
   "features/transactions/components/TransferWizard.tsx": { happened: 1, planned: 0 },
   "features/budget/ContributionWizard.tsx": { happened: 1, planned: 0 }, // deposit, withdrawal, «πλήρωσε για μένα», spent
+  "features/budget/components/GoalEndModal.tsx": { happened: 1, planned: 0 }, // what a full goal's money was spent on
   "features/bills/MarkPaidModal.tsx": { happened: 1, planned: 0 }, // «Πληρώθηκε»
   "features/bills/ClearBillModal.tsx": { happened: 1, planned: 0 }, // the day a final bill was paid
   "features/bills/BillDetailModal.tsx": { happened: 1, planned: 0 }, // a payment's correction

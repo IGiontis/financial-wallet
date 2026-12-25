@@ -28,6 +28,8 @@ export interface IncomeDraft {
   day: string;
   /** Yearly: "0"–"11". */
   month: string;
+  /** On a weekend, expected the Friday before. Not asked of a weekly income. Undefined until the form starts a new one on yes. */
+  fridayBefore?: boolean;
   /** "YYYY-MM", or "YYYY-MM-DD" for a weekly income. */
   start: string;
   accountId: string;
@@ -88,6 +90,7 @@ export function incomeToDraft(income: Income, toDisplay: (base: number) => numbe
     every: String(income.every ?? 1),
     day: income.day === undefined ? "" : String(income.day),
     month: income.month === undefined ? String(now.getMonth()) : String(income.month),
+    fridayBefore: !!income.fridayBefore,
     start: income.start,
     accountId: income.accountId ?? "",
     hasPause: !!income.pause,
@@ -181,6 +184,7 @@ export function draftToIncome(draft: IncomeDraft, toBase: (display: number) => n
     every: num(draft.every),
     day: num(draft.day),
     month: draft.frequency === "yearly" ? num(draft.month) : undefined,
+    fridayBefore: !!draft.fridayBefore,
     start,
     end: draft.hasEnd ? draft.end : undefined,
     pause: !draft.hasPause
