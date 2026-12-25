@@ -24,7 +24,7 @@ interface CategoryPickerProps {
    * Beside the filter: a «+» that makes a category on the spot, or (`"link"`)
    * only a small way to where categories are managed — the owner's rule for
    * the new income / expense flows: a category is not made halfway through
-   * writing down money. `"tile"`: the «+» as the grid's last square, «Νέα».
+   * writing down money. `"tile"`: the «+» as the first square of all the categories, «Νέα».
    */
   manage?: "create" | "link" | "tile";
   /**
@@ -127,22 +127,22 @@ export default function CategoryPicker({ categories, value, type, onChange, inva
                   {other && tile("other", other.icon, other.label, other.selected, other.onChoose)}
                 </div>
               </div>
-              {rest.length > 0 && (
+              {(rest.length > 0 || manage === "tile") && (
                 <div role="group" aria-labelledby={`all-${type}`}>
                   <p className={styles.divider} id={`all-${type}`}>
                     {t("categories.allAZ")}
                   </p>
                   <div className={styles.grid}>
-                    {rest.map(card)}
                     {manage === "tile" && create(true)}
+                    {rest.map(card)}
                   </div>
                 </div>
               )}
             </>
           ) : (
             <div className={styles.grid}>
-              {[...top, ...rest].map(card)}
               {manage === "tile" && create(true)}
+              {[...top, ...rest].map(card)}
             </div>
           )}
         </div>

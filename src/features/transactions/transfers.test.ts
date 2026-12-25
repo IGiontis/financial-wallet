@@ -49,6 +49,8 @@ describe("a transfer", () => {
     const other = { id: "x", type: "expense", amount: 5 } as Transaction;
     expect(transferOf([other, ...halves], "t1")).toEqual({ out: halves[0], in: halves[1] });
     expect(oneRowPerMove([other, ...halves]).map((tx) => tx.id)).toEqual(["x", "xfer_t1_out"]);
+    // Among the records of the account it reached, the half that is there.
+    expect(oneRowPerMove([other, halves[1]]).map((tx) => tx.id)).toEqual(["x", "xfer_t1_in"]);
   });
 
   it("is refused between an account and itself, without both ends, or without an amount", () => {

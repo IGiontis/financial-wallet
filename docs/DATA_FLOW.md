@@ -292,7 +292,7 @@ Lock kinds: `goal`, `debt`, `business` = fully locked; `transfer` = edited/delet
 - Delete: `deleteTransfer` deletes both in one batch + `noteDeleted` (`firestore.ts:884`). If
   one half is already gone the batch is refused; `TransactionPage.tsx:494` deletes an orphan
   half alone with `deleteTransaction`.
-- List shows one row per transfer (`oneRowPerMove`).
+- List shows one row per transfer (`oneRowPerMove`): the half it left by; among one card's records, that card's own half.
 - Tests: `features/transactions/transfers.test.ts`, `firebase/firestore.test.ts` ("deleting
   what is left of a transfer"), `linkedRecords.test.ts`.
 

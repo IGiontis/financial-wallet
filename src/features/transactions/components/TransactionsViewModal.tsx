@@ -24,6 +24,7 @@ import { investmentKeys } from "../../budget/useInvestments";
 import { fuelFacts } from "../fuelFacts";
 import { isFullyLocked, recordLock } from "../linkedRecords";
 import { repaymentParts, yearWithName } from "../recordFacts";
+import { transferOf } from "../transfers";
 import type { LockState } from "../hooks/useRecordLocks";
 import { LockNote } from "./LockNote";
 import { TransactionReviewBody, type Fact, type Tied } from "./TransactionReviewBody";
@@ -60,23 +61,26 @@ export default function TransactionViewModal({ transaction: tx, records = NO_REC
   const isInvestment = !!tx.isInvestmentTransaction && !isGoal;
   const withdrawal = tx.contributionType === "withdrawal";
   const loan = isDebtTransfer(tx);
+  const transfer = !!tx.transferId;
   // Money out of a goal is not money in: no sign, no green.
   const freed = isGoalWithdrawal(tx);
   const comesIn = isGoal || isInvestment ? withdrawal : tx.type === "income";
 
-  const tone: Tone | undefined = isGoal ? "goal" : isInvestment ? "invest" : loan ? undefined : comesIn ? "income" : "expense";
+  const tone: Tone | undefined = isGoal ? "goal" : isInvestment ? "invest" : loan || transfer ? undefined : comesIn ? "income" : "expense";
   const title = isGoal
     ? t(withdrawal ? "transactions.view.goalOut" : "transactions.view.goalIn")
     : isInvestment
       ? t(withdrawal ? "transactions.view.investOut" : "transactions.view.investIn")
       : loan
         ? t("transactions.loanMove")
-        : t(comesIn ? "transactions.income" : "transactions.expense");
+        : transfer
+          ? t("transactions.transfer.title")
+          : t(comesIn ? "transactions.income" : "transactions.expense");
 
   const category = findCategory(categories, tx.categoryId);
   const icon = isGoal ? "🎯" : isInvestment ? "📈" : (category?.icon ?? "");
-  // A goal's, an investment's and a loan's category only says again what the title does.
-  const meta = isGoal || isInvestment || loan ? undefined : categoryLabel(category?.name, t);
+  // A goal's, an investment's, a loan's and a transfer's category only says again what the title does.
+  const meta = isGoal || isInvestment || loan || transfer ? undefined : categoryLabel(category?.name, t);
 
   const lockState: LockState = lock ?? { lock: recordLock(tx, new Map(), cache?.getQueryData<DebtWithStatus[]>(debtKeys.all(uid))), pending: false };
   const noEdit = isFullyLocked(lockState.lock) || lockState.pending;
@@ -100,8 +104,12 @@ export default function TransactionViewModal({ transaction: tx, records = NO_REC
 
   // Its card, or the main account when none was named — which is where every figure in the app counts it.
   const main = mainAccount(accounts);
-  const account = accounts.find((a) => a.id === tx.accountId)?.name ?? (main && t("transactions.view.mainCard", { name: main.name }));
-  if (account) {
+  const cardOf = (record: Transaction) => accounts.find((a) => a.id === record.accountId)?.name ?? (main && t("transactions.view.mainCard", { name: main.name }));
+  const account = cardOf(tx);
+  const pair = transfer ? transferOf([...records], tx.transferId!) : undefined;
+  if (account && pair?.out && pair.in) {
+    facts.push({ label: t("transactions.transfer.stepFrom"), value: cardOf(pair.out)! }, { label: t("transactions.transfer.stepTo"), value: cardOf(pair.in)! });
+  } else if (account) {
     // A goal's money kept in your own bank never left it; handed to someone (`heldBy`), it did.
     if (isGoal && tx.heldBy) facts.push(withdrawal ? { label: t("transactions.view.returnedInto"), value: `${tx.heldBy} → ${account}` } : { label: t("transactions.view.givenFrom"), value: `${account} → ${tx.heldBy}` });
     else facts.push({ label: t(isGoal ? "goalWizard.rowHeldIn" : comesIn ? "transactions.view.into" : "transactions.view.outOf"), value: account });

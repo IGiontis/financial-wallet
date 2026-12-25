@@ -52,10 +52,15 @@ export default function AccountSheet({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  // Money a goal spent is one row, its expense, by what the pair did to this card (`realDelta`).
-  const paidBy = new Map<string, number>();
-  for (const tx of movements) if (tx.paidExpenseId) paidBy.set(tx.paidExpenseId, (paidBy.get(tx.paidExpenseId) ?? 0) + realDelta(tx));
-  const signed = (tx: Transaction) => Math.round((realDelta(tx) + (paidBy.get(tx.id) ?? 0)) * 100) / 100;
+  // A pair is one row (`oneRowPerMove`), by what both did to this card (`realDelta`): money a goal spent, and a transfer
+  // with both ends here, the other card deleted.
+  const outOf = new Map(movements.filter((tx) => tx.transferPart === "out").map((tx) => [tx.transferId, tx.id]));
+  const withRow = new Map<string, number>();
+  for (const tx of movements) {
+    const row = tx.paidExpenseId ?? (tx.transferPart === "in" ? outOf.get(tx.transferId) : undefined);
+    if (row) withRow.set(row, (withRow.get(row) ?? 0) + realDelta(tx));
+  }
+  const signed = (tx: Transaction) => Math.round((realDelta(tx) + (withRow.get(tx.id) ?? 0)) * 100) / 100;
   const sorted = oneRowPerMove(movements).sort((a, b) => firestoreToDate(b.date).getTime() - firestoreToDate(a.date).getTime() || firestoreToDate(b.createdAt).getTime() - firestoreToDate(a.createdAt).getTime());
   const shown = sorted.slice(0, SHOWN);
   const since = readAt ? sorted.filter((tx) => isAfterReading(tx, readAt)) : [];
@@ -118,7 +123,7 @@ export default function AccountSheet({
                   </span>
                   <span className="fw-semibold text-nowrap" style={{ fontVariantNumeric: "tabular-nums", color: signed(tx) > 0 ? "var(--color-income-text)" : undefined }}>
                     {signed(tx) > 0 ? "+" : signed(tx) < 0 ? "−" : ""}
-                    {formatCurrency(Math.abs(tx.amount))}
+                    {formatCurrency(Math.abs(signed(tx) || tx.amount))}
                   </span>
                 </div>
               </div>

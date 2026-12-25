@@ -51,14 +51,15 @@ export function transferOf(transactions: Transaction[], transferId: string): { o
 
 /**
  * The transactions as the list shows them, each thing that happened once: a
- * transfer by its "out" half, and money a goal spent by its expense. A goal's
- * withdrawal whose expense is gone is a row of its own again.
+ * transfer by its "out" half, and money a goal spent by its expense. The other
+ * one of either pair is a row of its own where the first is not in the list: a
+ * withdrawal whose expense is gone, a transfer on the card it reached.
  */
 export function oneRowPerMove(transactions: Transaction[]): Transaction[] {
   const wanted = new Set(transactions.map((tx) => tx.paidExpenseId).filter(Boolean));
-  if (wanted.size === 0) return transactions.filter((tx) => tx.transferPart !== "in");
   const paid = new Set(transactions.filter((tx) => wanted.has(tx.id)).map((tx) => tx.id));
-  return transactions.filter((tx) => tx.transferPart !== "in" && !(tx.paidExpenseId && paid.has(tx.paidExpenseId)));
+  const left = new Set(transactions.filter((tx) => tx.transferPart === "out").map((tx) => tx.transferId));
+  return transactions.filter((tx) => !(tx.transferPart === "in" && left.has(tx.transferId)) && !(tx.paidExpenseId && paid.has(tx.paidExpenseId)));
 }
 
 export type TransferProblem = "sameAccount" | "noAccount" | "amount";

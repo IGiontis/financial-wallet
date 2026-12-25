@@ -96,6 +96,29 @@ describe("what moved the card since it was read", () => {
     expect(figure("2 records since")).toBe("−€80.00");
   });
 
+  it("a transfer it received is a row, with its plus", () => {
+    open([tx("Eurobank → Alpha", 100, new Date(2027, 0, 2), { type: "income", transferId: "x", transferPart: "in" })], { holds: 1100 });
+    expect(lines()).toEqual(["Eurobank → Alpha2 Jan+€100.00", MARK]);
+    // 1.100 − 1.000.
+    expect(figure("1 record since")).toBe("+€100.00");
+  });
+
+  it("both ends of a transfer on it, the other card deleted: one row that moved nothing", () => {
+    const pair = { transferId: "x", accountId: undefined };
+    open([tx("Alpha → Old", 100, new Date(2027, 0, 2), { ...pair, transferPart: "out" }), tx("Alpha → Old", 100, new Date(2027, 0, 2), { ...pair, type: "income", transferPart: "in" })]);
+    expect(lines()).toEqual(["Alpha → Old2 Jan€100.00", MARK]);
+    expect(figure("1 record since")).toBe("€0.00");
+  });
+
+  it("an expense partly paid from Maria's hands says what left this card", () => {
+    const day = new Date(2027, 0, 5);
+    const hotel = tx("Hotel", 100, day, { fromGoalId: "g", fromGoalAmount: 80 });
+    open([hotel, tx("Trip", 80, day, { isGoalTransaction: true, contributionType: "withdrawal", paidExpenseId: hotel.id, heldBy: "Maria" })], { holds: 980 });
+    // 100 − 80, and 1.000 − 980.
+    expect(lines()).toEqual(["Hotel5 Jan−€20.00", MARK]);
+    expect(figure("1 record since")).toBe("−€20.00");
+  });
+
   it("amounts that cancel leave a plain zero", () => {
     // 0,1 + 0,2 − 0,3 is a hair above nothing to a computer.
     open([tx("a", 0.1, new Date(2027, 0, 2), { type: "income" }), tx("b", 0.2, new Date(2027, 0, 2), { type: "income" }), tx("c", 0.3, new Date(2027, 0, 2))]);

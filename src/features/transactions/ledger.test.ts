@@ -144,6 +144,17 @@ describe("narrowing it", () => {
     expect(buildLedger(RECORDS, { ...OCT, query: "καφ" }).out).toBe(3.5);
   });
 
+  it("a transfer to each of its two cards: minus on the one it left, plus on the one it reached, once on all", () => {
+    const pair = { amount: 200, description: "Revolut → Cash", transferId: "y", date: at(5, 0), createdAt: at(5, 10) };
+    const halves = [tx({ ...pair, transferPart: "out", accountId: "rev" }), tx({ ...pair, type: "income", transferPart: "in", accountId: "cash" })];
+    const of = (account?: string) => buildLedger(halves, { ...OCT, account, accountOf: (t) => t.accountId }).days.flatMap((d) => d.rows.map((r) => r.sign * r.amount));
+    expect(of("rev")).toEqual([-200]);
+    expect(of("cash")).toEqual([200]);
+    expect(of()).toEqual([-200]);
+    const cash = buildLedger(halves, { ...OCT, account: "cash", accountOf: (t) => t.accountId });
+    expect([cash.in, cash.out, cash.net]).toEqual([0, 0, 0]);
+  });
+
   it("to one category — its rows, and the out they add up to", () => {
     const food = buildLedger(RECORDS, { ...OCT, categories: ["food"] });
     const rows = food.days.flatMap((d) => d.rows);

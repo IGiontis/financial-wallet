@@ -125,8 +125,11 @@ export function buildLedger(transactions: Transaction[], options: LedgerOptions)
   const end = endOfDay(to);
   const search = searchQuery(query);
 
+  // Of a transfer, one card has its own half.
+  const listed = account === undefined ? transactions : transactions.filter((tx) => !tx.transferPart || options.accountOf?.(tx) === account);
+
   const rows: LedgerRow[] = [];
-  for (const tx of oneRowPerMove(transactions)) {
+  for (const tx of oneRowPerMove(listed)) {
     const date = firestoreToDate(tx.date);
     if (date < start || date > end) continue;
     if (account !== undefined && options.accountOf?.(tx) !== account) continue;

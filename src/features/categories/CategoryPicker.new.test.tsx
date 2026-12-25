@@ -96,6 +96,8 @@ describe.each(["create", "tile"] as const)("a new category made from the form (%
     open({ manage });
     await userEvent.click(newOne());
     await userEvent.type(screen.getByPlaceholderText("e.g. Car instalments"), "travel");
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Create" }));
+    expect(api.createCategories).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("button", { name: /^Use: .*Travel/ }));
     expect(chosen).toHaveBeenCalledExactlyOnceWith("travel", CATS[3]);
     expect(api.createCategories).not.toHaveBeenCalled();
@@ -113,13 +115,14 @@ describe.each(["create", "tile"] as const)("a new category made from the form (%
 describe("the picker as a goal asks it", () => {
   const asked: Props = { manage: "tile", frequent: ["travel"], topTitle: "Usual ones for goals", other: OTHER };
 
-  it("the usual ones under their own heading with the other answer beside them, then the rest and «New»", () => {
+  it("the usual ones under their own heading with the other answer beside them, then «New» and the rest", () => {
     open(asked);
     const usual = screen.getByRole("group", { name: "Usual ones for goals" });
     expect(names(usual)).toEqual(["Travel", "🛟Just put aside"]);
     const all = screen.getByRole("group", { name: "All · A–Z" });
     expect(names(all)).toEqual(["Fuel", "Rent"]);
     expect(within(all).getByRole("button", { name: "New category" })).toHaveTextContent("New");
+    expect(all.querySelector("button")).toBe(newOne());
     expect(screen.getAllByRole("button", { name: "New category" })).toHaveLength(1);
     expect(screen.queryByText("Frequent")).toBeNull();
   });
@@ -137,13 +140,18 @@ describe("the picker as a goal asks it", () => {
     expect(names(screen.getByRole("group", { name: "Usual ones for goals" }))).toEqual(["🛟Just put aside"]);
   });
 
-  it("searching: only what matches, one list, «New» still at its end — a tap picks it", async () => {
+  it("every category a usual one: «New» is still there, under «All»", () => {
+    open({ ...asked, frequent: ["fuel", "rent", "travel"] });
+    expect(within(screen.getByRole("group", { name: "All · A–Z" })).getByRole("button")).toBe(newOne());
+  });
+
+  it("searching: only what matches, one list, «New» first there too — a tap picks it", async () => {
     open(asked);
     await userEvent.type(screen.getByRole("searchbox"), "r");
     expect(screen.queryByRole("group")).toBeNull();
     // Travel, a usual one, goes before Rent.
     expect(names(screen.getByRole("listbox"))).toEqual(["Travel", "Rent"]);
-    expect(newOne()).toBeInTheDocument();
+    expect(screen.getByRole("listbox").querySelector("button")).toBe(newOne());
     await userEvent.click(screen.getByRole("option", { name: /Rent/ }));
     expect(chosen).toHaveBeenCalledWith("rent", CATS[1]);
   });

@@ -344,6 +344,30 @@ describe("what the record is tied to", () => {
     expect(screen.getByRole("link", { name: /^Debt: Maria/ })).toHaveAttribute("href", "/debts");
   });
 
+  it("a transfer, from either half: neither in nor out, and from which card to which", () => {
+    const pair = { description: "ATM", transferId: "x", categoryId: "__transfer__" };
+    const out = row({ ...pair, id: "out", transferPart: "out", accountId: "rev" });
+    const inn = row({ ...pair, id: "in", type: "income", transferPart: "in", accountId: "eb" });
+    for (const half of [out, inn]) {
+      const { unmount } = render(
+        <MemoryRouter>
+          <TransactionViewModal transaction={half} records={[out, inn]} categories={FOOD} formatCurrency={format} onClose={() => {}} />
+        </MemoryRouter>,
+      );
+      expect(screen.getByRole("heading", { name: "Transfer" })).toBeInTheDocument();
+      expect(head()).not.toMatch(/tone-head/);
+      expect(box("From")).toHaveTextContent("Revolut");
+      expect(box("To")).toHaveTextContent("Eurobank");
+      expect(screen.queryByText(/Came out of|Went into/)).toBeNull();
+      unmount();
+    }
+  });
+
+  it("a transfer whose other half is lost says the card it has", () => {
+    sheet(row({ transferId: "x", transferPart: "out", accountId: "rev" }));
+    expect(box("Came out of")).toHaveTextContent("Revolut");
+  });
+
   it("a plain record is tied to nothing", () => {
     sheet(row());
     expect(screen.queryByRole("link")).toBeNull();
