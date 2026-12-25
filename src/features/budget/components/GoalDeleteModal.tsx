@@ -201,6 +201,15 @@ export function GoalDeleteModal({ goal, isDeleting, onConfirm, onClose }: { goal
               <Trans i18nKey="investments.deleteConfirm" components={{ name }} />
             </p>
             <p style={{ fontSize: "var(--fs-text)", color: "var(--color-text-secondary)", marginTop: 8, marginBottom: 0 }}>{t(goal.ended?.how === "spent" ? "goalDelete.endedWarning" : "investments.deleteWarning")}</p>
+            {/* Money someone held paid an expense on another card: without the goal's records the two cards part again. */}
+            {Object.keys(undo).length > 0 && (
+              <div className={`${wizard.reviewRows} mt-3`} role="group" aria-label={t("goalDelete.cardsChange")}>
+                <div>
+                  <span>{t("goalDelete.cardsChange")}</span>
+                </div>
+                {Object.entries(undo).map(([id, delta]) => cardRow(id, delta))}
+              </div>
+            )}
           </>
         )}
 

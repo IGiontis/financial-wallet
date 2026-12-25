@@ -325,8 +325,11 @@ Lock kinds: `goal`, `debt`, `business` = fully locked; `transfer` = edited/delet
   ordinary cost of the card; under → a withdrawal that paid nothing (available again). A few writes, no reads.
 - **Open it again**: `reopenInvestmentGoal`, online only — reads the goal's records by query, deletes those `ended` names,
   unties the expenses it tied, removes `ended`; one log write.
-- **Known:** an expense already written, paid by one card for money someone was handed from another: the total is right, the
-  two cards are each off by it until corrected.
+- **Expenses already written:** each withdrawal is dated on the expense's own day (the day the goal held that much, if later —
+  `dayItHad`), so the month and any bank reading since stay right; `inReading` when the last reading, that same day, holds the expense. What
+  someone held left one card and the expense may be on another: the form asks whose money paid (`byCard`). Theirs → the withdrawal goes on
+  the expense's card; the user's card → it comes back on the card it left, on the closing day. The expense itself is never edited.
+- **Known:** deleting such a goal takes those records with it, and the two cards part again; the delete dialog says so, card by card (`undoByAccount`).
 - Locked: the mirror (`goal`), changed only from the goal.
 - Tests: `features/budget/useInvestments.test.tsx`, `firebase/firestore.test.ts`
   (deleteInvestmentGoal, deleteContribution, «a withdrawal and the expense it paid»), `goalSpending.test.ts` (one month on

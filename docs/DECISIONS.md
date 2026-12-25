@@ -75,6 +75,8 @@ this file disagree, ask him — one of them is a bug.
   instead of being deleted, can be opened again, and Delete only deletes. Not worded as a purchase: it may be a trip or anything else («μπορεί να μην είναι αγορά … θέλω
   μια ολοκληρωμένη λύση»). Rejected: Β the question on the card only, Γ a page with the goal's story, «τρόπος 2» goal
   purchases kept out of spending.
+  **«Το έχω γράψει ήδη»** (2026-12-25, his «Β» of both questions): money someone held, and an expense on another card → it asks whose money
+  paid it, unanswered at first (it moves money between cards); the goal pays on the day of the expense, not the day it is closed.
 - **[goal:spend-slowly] Collected and spent are two different things** (2026-12-24, his trip of 700: 200 to hotels, 500 left to eat there;
   built in R78 Γ): a full goal stays completed while its money is spent bit by bit, each payment one ordinary expense marked as
   from the goal, the card showing spent and left. «Τελείωσε» gives the account: less, exactly or more than was collected. What goes

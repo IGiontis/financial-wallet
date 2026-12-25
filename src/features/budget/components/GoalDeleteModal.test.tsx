@@ -76,6 +76,22 @@ describe("deleting a goal", () => {
     render(<GoalDeleteModal goal={{ ...goal(0), ended: { ...ended, contributionIds: [], transactionIds: [] } }} isDeleting={false} onConfirm={vi.fn()} onClose={() => {}} />);
     expect(screen.getByText(/The expenses it paid stay in your transactions/)).toBeInTheDocument();
     expect(screen.queryByText(/Did you spend it/)).toBeNull();
+    expect(screen.queryByRole("group", { name: /Cards change/ })).toBeNull();
+  });
+
+  it("ended with money someone held on an expense of another card: says what each card becomes", async () => {
+    const out = { contributionType: "withdrawal" } as const;
+    store.transactions = [
+      mirror("m1", 500, "eurobank", "Athanasia"),
+      { ...mirror("w1", 500, "revolut", "Athanasia"), ...out },
+      { ...mirror("hotel", 500, "revolut"), type: "expense", isInvestmentTransaction: false, isGoalTransaction: false, goalId: undefined, contributionType: undefined },
+    ];
+    const ended = { how: "spent" as const, on: "2026-10-20", saved: 500, spent: 500, contributionIds: [], transactionIds: [] };
+    render(<GoalDeleteModal goal={{ ...goal(0), ended }} isDeleting={false} onConfirm={vi.fn()} onClose={() => {}} />);
+    // Now 2.000 − 500 and 900; the hotel is Revolut's alone once the goal's records are gone.
+    const cards = screen.getByRole("group", { name: /Cards change/ });
+    expect(cards).toHaveTextContent("€1500.00 → €2000.00");
+    expect(cards).toHaveTextContent("€900.00 → €400.00");
   });
 });
 

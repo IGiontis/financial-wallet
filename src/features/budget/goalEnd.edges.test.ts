@@ -76,6 +76,7 @@ vi.mock("../../shared/hooks/useAuth", () => ({ useAuth: () => ({ currentUser: { 
 import { deleteContribution, deleteInvestmentGoal, deleteTransaction, endInvestmentGoal, reopenInvestmentGoal, updateTransaction } from "../../firebase/firestore";
 import type { InvestmentContribution, InvestmentGoal, InvestmentGoalWithStats, Transaction } from "../../shared/types/IndexTypes";
 import { currentBalance } from "../../shared/utils/balance";
+import { startOfDay } from "../../shared/utils/dates";
 import { goalHeldTotal, projectedTotal, readCheckIns, realDelta, type MoneyAccount } from "../accounts/accountsUtils";
 import { categoryTrend, monthlyFlows, spendingWaterfall } from "../analytics/analyticsUtils";
 import { calculateMetrics, calculateMoneyLeft } from "../overview/overviewUtils";
@@ -211,7 +212,7 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 /** Each ending of the trip, with what it leaves behind, by hand. */
-const ENDINGS: { name: string; answer: () => GoalEndAnswer; cards: ReturnType<typeof money>; month: [number, number, number, number]; limit: number }[] = [
+const ENDINGS: { name: string; answer: () => GoalEndAnswer; cards: ReturnType<typeof money>; month: [number, number, number, number]; limit: number; deleted?: { undo: Record<string, number>; cards: ReturnType<typeof money> } }[] = [
   {
     // 650,40: Athanasia's 333,33 cancels on Eurobank, 317,07 leaves Revolut; 366,72 − 317,07 = 49,65 is free.
     // Revolut −410,49 − 317,07 = −727,56. Free 769,36 + 49,65 = 819,01. Out 530,59 + 650,40 = 1.180,99.
@@ -222,16 +223,19 @@ const ENDINGS: { name: string; answer: () => GoalEndAnswer; cards: ReturnType<ty
     limit: 530.59,
   },
   {
-    // The two expenses, 530,59, are the goal's: 333,33 is given back into Eurobank (1.879,90), Revolut stays.
-    // Free 769,36 + 700,05 = 1.469,41. The month's own spending is nothing: net 2.000.
+    // The two expenses, 530,59, are the goal's. Athanasia paid the flights, 120,10, and 213,23 of the hotel:
+    // Eurobank lost her 333,33 and nothing else, 2.000 − 333,33 = 1.666,67; Revolut the rest of the hotel,
+    // 410,49 − 213,23 = 197,26. Free 1.666,67 − 197,26 = 1.469,41. The month's own spending is nothing: net 2.000.
     name: "written",
     answer: () => written("flights", "hotel"),
-    cards: { eurobank: 1879.9, revolut: -410.49, aside: 0, free: 1469.41 },
+    cards: { eurobank: 1666.67, revolut: -197.26, aside: 0, free: 1469.41 },
+    // Without the goal's records the hotel is all Revolut's again, and her money never left Eurobank.
+    deleted: { undo: { eurobank: 213.23, revolut: -213.23 }, cards: { eurobank: 1879.9, revolut: -410.49, aside: 0, free: 1469.41 } },
     month: [2000, 530.59, 530.59, 2000],
     limit: 0,
   },
   {
-    // Nothing spent: the cards as with «written», the month as it was.
+    // Nothing spent: 333,33 is given back into Eurobank, 1.879,90; the month as it was.
     name: "back",
     answer: () => back,
     cards: { eurobank: 1879.9, revolut: -410.49, aside: 0, free: 1469.41 },
@@ -240,7 +244,7 @@ const ENDINGS: { name: string; answer: () => GoalEndAnswer; cards: ReturnType<ty
   },
 ];
 
-describe.each(ENDINGS)("the trip ended: $name", ({ answer, cards, month, limit: charged }) => {
+describe.each(ENDINGS)("the trip ended: $name", ({ answer, cards, month, limit: charged, deleted = { undo: {}, cards } }) => {
   beforeEach(() => seedTrip());
 
   it("counts once on every screen, and opened again leaves not one record or cent changed", async () => {
@@ -264,16 +268,16 @@ describe.each(ENDINGS)("the trip ended: $name", ({ answer, cards, month, limit: 
     expect([goal().totalSaved, goal().status, limit()]).toEqual([700.05, "completed", 530.59]);
   });
 
-  it("deleted after: the expenses stay whole, every card stays, and nobody but you paid", async () => {
+  it("deleted after: the expenses stay whole, a card changes only as the dialog says, and nobody but you paid", async () => {
     await end(answer());
     const expenses = records().filter((r) => r.type === "expense").map((r) => [r.id, r.amount, r.accountId]);
     // What the dialog says the delete does to each card.
-    expect(Object.values(undoByAccount("trip", records())).filter((change) => change !== 0)).toEqual([]);
+    expect(Object.fromEntries(Object.entries(undoByAccount("trip", records())).filter(([, change]) => change !== 0))).toEqual(deleted.undo);
     await deleteInvestmentGoal(U, "trip");
     expect(records().filter((r) => r.type === "expense").map((r) => [r.id, r.amount, r.accountId])).toEqual(expenses);
     expect(records().filter((r) => r.goalId || r.fromGoalId || r.fromGoalAmount)).toEqual([]);
     expect([fs.table("investmentGoals").size, fs.table("investmentContributions").size]).toEqual([0, 0]);
-    expect(money()).toEqual(cards);
+    expect(money()).toEqual(deleted.cards);
     // Out as before; none of it from a goal: net 2.000 less what went out.
     expectMonth(at(1), [2000, month[1], 0, cents(2000 - month[1])]);
   });
@@ -492,12 +496,39 @@ describe("the hotel written on another card than the one the money was handed fr
     tx("hotel", 500, at(5), "revolut");
   });
 
-  it("the total is right; each card is off by the 500 her money paid of it", async () => {
+  it("she paid it: Eurobank is down by it, Revolut by nothing", async () => {
     // Until it is ended the same 500 is counted twice.
     expect(money()).toEqual({ eurobank: -500, revolut: -500, aside: 0, free: -1000 });
+    const before = everything();
     await end(written("hotel"));
-    expect(money()).toEqual({ revolut: -500, aside: 0, free: -500 });
+    expect(money()).toEqual({ eurobank: -500, aside: 0, free: -500 });
     expectMonth(at(1), [0, 500, 500, 0]);
+    expect(one("hotel").accountId).toBe("revolut");
+    await reopen();
+    expect(everything()).toEqual(before);
+  });
+
+  it("Revolut paid it: her 500 comes back into Eurobank, on the day this is said", async () => {
+    const { transactions } = await end({ how: "written", date: at(20), expenses: [one("hotel")], byCard: ["hotel"] });
+    expect(money()).toEqual({ revolut: -500, aside: 0, free: -500 });
+    expect(transactions.map((r) => [r.data.accountId, r.data.date])).toEqual([["eurobank", at(20)]]);
+  });
+
+  it("dearer than what she held: Revolut paid the rest", async () => {
+    tx("hotel", 740.55, at(5), "revolut");
+    await end(written("hotel"));
+    // 740,55 − 500 = 240,55.
+    expect(money()).toEqual({ eurobank: -500, revolut: -240.55, aside: 0, free: -740.55 });
+    expectMonth(at(1), [0, 740.55, 500, -240.55]);
+  });
+
+  it("two expenses, one hers and one the card's: hers takes the money she held", async () => {
+    tx("hotel", 300.3, at(5), "revolut");
+    tx("dinner", 199.7, at(6), "revolut");
+    await end({ how: "written", date: at(20), expenses: [one("dinner"), one("hotel")], byCard: ["dinner"] });
+    // She paid 300,30 and gives 199,70 back: Eurobank −500 + 199,70 = −300,30; Revolut the dinner.
+    expect(money()).toEqual({ eurobank: -300.3, revolut: -199.7, aside: 0, free: -500 });
+    expect([one("hotel").fromGoalAmount, one("dinner").fromGoalAmount]).toEqual([300.3, 199.7]);
   });
 });
 
@@ -569,7 +600,10 @@ describe("filled in one month, ended in the next", () => {
   it("written in November, said so in December: November's spending, paid by the goal", async () => {
     tx("hotel", 350.15, at(30, NOV), "eurobank");
     await end({ how: "written", date: at(1), expenses: [one("hotel")] });
-    // Net 1.000 − 350,15 + 350,15; December has nothing in, out or from a goal.
+    // Net 1.000 − 350,15 + 350,15; December has nothing in, out or from a goal: the 350,15 left it in November.
+    // Left at the end of November: 1.000 − 350,15 − the 50,25 still in the goal = 599,60; December frees the 50,25.
+    const left = (from: Date, to: Date) => cents(calculateMoneyLeft(records().filter((r) => (r.date as Date) >= from && (r.date as Date) < to)));
+    expect([left(at(1, NOV), at(1)), left(at(1), at(1, 0, 2027))]).toEqual([599.6, 50.25]);
     expectMonth(at(1, NOV), [1000, 350.15, 350.15, 1000]);
     expectMonth(at(1), [0, 0, 0, 0]);
     expect(limit(at(1, NOV))).toBe(0);
@@ -617,5 +651,57 @@ describe("the banks were read before the goal was ended", () => {
     await end(back);
     // She gives 333,33 back.
     expect(banksNow()).toBe(3833.33);
+  });
+
+  // 500 of Eurobank handed over on 2/12 and the hotel written on Eurobank too: read on 15/12, the bank had lost it once.
+  const handed = (hotelDay = at(5), more: Partial<Transaction> = {}) => {
+    goalDoc({ targetAmount: 500 });
+    move("d1", 500, at(2), "eurobank", { heldBy: "Athanasia" });
+    tx("hotel", 500, hotelDay, "eurobank", more);
+  };
+  const endRead = async (answer: GoalEndAnswer) => endInvestmentGoal(U, "trip", goalEndRecords(goal(), records(), answer, WORDS, () => `end-${++made}`, at(15)));
+
+  it("an expense already written, before the reading: the reading holds it all, and stays", async () => {
+    handed();
+    await endRead(written("hotel"));
+    expect(banksNow()).toBe(3500);
+  });
+
+  it("written on the reading's own day, before it: the same", async () => {
+    handed(at(15), { createdAt: new Date(2026, DEC, 14, 23) });
+    await endRead(written("hotel"));
+    expect(banksNow()).toBe(3500);
+  });
+
+  it("written on the reading's own day, after it: neither is in the reading, and they cancel", async () => {
+    handed(at(15), { createdAt: new Date(2026, DEC, 15, 18) });
+    expect(banksNow()).toBe(3000);
+    await endRead(written("hotel"));
+    expect(banksNow()).toBe(3500);
+  });
+});
+
+describe("an expense older than the money", () => {
+  it("the goal pays it the day it had enough, and never holds less than nothing", async () => {
+    // 300 on 2/12, 200,10 on 10/12; the hotel, 400,05, was paid on 5/12.
+    goalDoc({ targetAmount: 500.1 });
+    move("d1", 300, at(2), "revolut");
+    move("d2", 200.1, at(10), "revolut");
+    tx("hotel", 400.05, at(5), "revolut");
+    const { transactions } = await end(written("hotel"));
+    expect(transactions.map((r) => [r.data.amount, startOfDay(r.data.date)])).toEqual([
+      [400.05, at(10)],
+      [100.05, at(20)],
+    ]);
+    const heldOn = (d: number) => goalHeldTotal(records().filter((r) => (r.date as Date) <= at(d)));
+    expect([2, 5, 10, 20].map(heldOn)).toEqual([300, 300, 100.05, 0]);
+  });
+
+  it("an expense dated ahead: the money leaves today, not on a day to come", async () => {
+    goalDoc({ targetAmount: 500 });
+    move("d1", 500, at(2), "revolut");
+    tx("hotel", 500, at(28), "revolut");
+    const { transactions } = await end(written("hotel"));
+    expect(transactions.map((r) => r.data.date)).toEqual([at(20)]);
   });
 });

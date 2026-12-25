@@ -149,15 +149,40 @@ describe("«I spent it»", () => {
     expect(saved().records.ties.map((tie) => [tie.id, tie.fromGoalAmount]).sort()).toEqual([["Flights", 250], ["Hotel", 400]]);
   });
 
-  it("already recorded, with money someone held: says that card gets it back, never that no card changes", async () => {
+  it("already recorded on another card than the holder's: asks whose money paid it, says what each card does, and will not save unanswered", async () => {
     store.transactions = [...store.transactions, paid("Hotel", 700)];
     open();
     await press(/I spent it/);
     await yesNo(/^Yes/);
     await userEvent.click(screen.getByRole("checkbox", { name: /Hotel/ }));
+    const asks = screen.getByRole("radiogroup", { name: /“Hotel”, €700\.00: was it paid with the money Athanasia held/ });
     const says = screen.getByRole("status");
-    expect(says).toHaveTextContent("The €500.00 that Athanasia held goes back on Eurobank");
     expect(says).not.toHaveTextContent("No card changes");
+    expect(says).not.toHaveTextContent("Athanasia");
+    await save();
+    expect(sent.end).not.toHaveBeenCalled();
+    expect(screen.getByText("Pick Yes or No")).toBeInTheDocument();
+
+    await userEvent.click(within(asks).getByRole("radio", { name: "No, from Revolut" }));
+    expect(says).toHaveTextContent("The €500.00 that Athanasia held goes back on Eurobank.");
+    await userEvent.click(within(asks).getByRole("radio", { name: "Yes" }));
+    expect(says).toHaveTextContent("The €500.00 that Athanasia held is not counted a second time on Revolut.");
+    expect(says).not.toHaveTextContent("Eurobank");
+    await save();
+    // Her 500 is made good on Revolut, where the hotel is; Revolut's own 200 was set aside.
+    expect(saved().records.transactions.map((r) => [r.data.heldBy, r.data.accountId, r.data.amount])).toEqual([["Athanasia", "revolut", 500], [undefined, "revolut", 200]]);
+  });
+
+  it("already recorded on the holder's own card: nothing more to ask", async () => {
+    store.transactions = [...store.transactions, { ...paid("Hotel", 700), accountId: "eurobank" }];
+    open();
+    await press(/I spent it/);
+    await yesNo(/^Yes/);
+    await userEvent.click(screen.getByRole("checkbox", { name: /Hotel/ }));
+    expect(screen.queryByRole("radiogroup", { name: /Athanasia held/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("is not counted a second time on Eurobank");
+    await save();
+    expect(sent.end).toHaveBeenCalledTimes(1);
   });
 });
 

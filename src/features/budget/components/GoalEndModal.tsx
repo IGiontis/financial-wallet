@@ -54,7 +54,7 @@ export function GoalEndModal({ goal, onClose }: { goal: InvestmentGoalWithStats;
   const lang = i18n.resolvedLanguage ?? "en";
   const { format, convert, convertToBase, baseCurrency, displayCurrency } = useCurrencyConverter();
   const toBase = (n: number) => (baseCurrency === displayCurrency ? n : convertToBase(n));
-  const { accounts, transactions, isLoading } = useMoneyAccounts();
+  const { accounts, latest, transactions, isLoading } = useMoneyAccounts();
   const { data: categories = [] } = useCategories();
   const lockOf = useRecordLocks(true);
   const endGoal = useEndGoal();
@@ -63,6 +63,8 @@ export function GoalEndModal({ goal, onClose }: { goal: InvestmentGoalWithStats;
   const [view, setView] = useState<View>("ask");
   const [written, setWritten] = useState<boolean>();
   const [picked, setPicked] = useState<string[]>([]);
+  /** Per expense on another card than a holder's: did the money they held pay it? */
+  const [byHolder, setByHolder] = useState<Record<string, boolean>>({});
   const [query, setQuery] = useState("");
   const [all, setAll] = useState(false);
   const [account, setAccount] = useState("");
@@ -76,13 +78,17 @@ export function GoalEndModal({ goal, onClose }: { goal: InvestmentGoalWithStats;
   const held = round2(own - holding.inBanks);
   const category = pickedCategory || goalSpendCategoryId(goal, categories);
   const from = chosenAccount(accounts, account);
-  const cardName = (id: string | undefined) => (accounts.find((a) => a.id === id) ?? mainAccount(accounts))?.name ?? t("accounts.noCard");
+  const cardOf = (id: string | undefined) => accounts.find((a) => a.id === id) ?? mainAccount(accounts);
+  const cardName = (id: string | undefined) => cardOf(id)?.name ?? t("accounts.noCard");
 
   // ── Spent: written now, or already ──
   const typed = parseFloat(price);
   const paidNow = Number.isFinite(typed) ? round2(toBase(typed)) : 0;
   const expenses = useMemo(() => payableExpenses(transactions, (tx) => !!lockOf(tx).lock), [transactions, lockOf]);
   const chosen = expenses.filter((tx) => picked.includes(tx.id));
+  // On the holder's own card it comes to the same either way; on another, only the user knows.
+  const asked = chosen.filter((tx) => holding.holders.some((h) => cardOf(h.accountId)?.id !== cardOf(tx.accountId)?.id));
+  const answered = asked.every((tx) => byHolder[tx.id] !== undefined);
   const total = written ? round2(chosen.reduce((sum, tx) => sum + Math.abs(tx.amount), 0)) : paidNow;
   const over = round2(total - own);
   // What someone held left its card already: a card is asked only for the rest.
@@ -93,14 +99,35 @@ export function GoalEndModal({ goal, onClose }: { goal: InvestmentGoalWithStats;
   const spend = useSpendCheck(asksCard ? from : undefined, fromCard, { day: when });
   const priceError = !Number.isFinite(typed) || typed <= 0 ? t("goalEnd.writePrice") : typed > 10_000_000 ? t("validation.amountTooLarge") : undefined;
   const canSave =
-    written === undefined ? false : written ? chosen.length > 0 : !!when && !dayError && !priceError && !!category && !spend.blocked && !(asksCard && accountMissing(accounts, account));
+    written === undefined ? false : written ? chosen.length > 0 && answered : !!when && !dayError && !priceError && !!category && !spend.blocked && !(asksCard && accountMissing(accounts, account));
 
   const found = expenses.filter((tx) => picked.includes(tx.id) || matchesQuery([tx.description, tx.notes ?? ""], query));
   const shown = all ? found : found.slice(0, SHOWN);
 
-  const save = (answer: GoalEndAnswer) => {
+  const today = () => parseISODay(toISODay(new Date()))!;
+  const asWritten = (): GoalEndAnswer => ({ how: "written", date: today(), expenses: chosen, byCard: asked.filter((tx) => byHolder[tx.id] === false).map((tx) => tx.id) });
+  const recordsFor = (answer: GoalEndAnswer) => {
     const words = { spent: t("goalEnd.noteSpent"), back: t("goalEnd.noteBack"), fromGoal: t("goalWizard.fromGoal", { name: goal.name }) };
-    const records = goalEndRecords(goal, transactions, answer, words, () => newDocId("transactions"));
+    return goalEndRecords(goal, transactions, answer, words, () => newDocId("transactions"), latest?.at);
+  };
+
+  /** What someone held, card by card: what paid an expense there, and what comes back to the card it left. */
+  const heldLines = () => {
+    const answer = asWritten();
+    if (answer.how !== "written" || chosen.length === 0 || !answered || held <= 0.005) return [];
+    const lines = new Map<string, { key: "heldPaid" | "heldCounted"; who: string; card: string; amount: number }>();
+    for (const { data } of recordsFor(answer).transactions) {
+      if (!data.heldBy) continue;
+      const key = data.paidExpenseId && !answer.byCard?.includes(data.paidExpenseId) ? "heldPaid" : "heldCounted";
+      const card = cardName(data.accountId);
+      const at = [key, data.heldBy, card].join("|");
+      lines.set(at, { key, who: data.heldBy, card, amount: round2((lines.get(at)?.amount ?? 0) + data.amount) });
+    }
+    return [...lines.values()];
+  };
+
+  const save = (answer: GoalEndAnswer) => {
+    const records = recordsFor(answer);
     void saveWithoutWaiting(endGoal, { goalId: goal.id, records }, () => toast.error(t("goalEnd.failed")), [["investmentGoals", goal.id]]);
     toast.success(
       answer.how === "back" ? t("goalEnd.doneBack", { amount: format(own) }) : answer.how === "written" ? t("goalEnd.doneWritten", { name: goal.name }) : t("goalEnd.doneSpent", { amount: format(records.ended.spent), name: goal.name }),
@@ -109,11 +136,10 @@ export function GoalEndModal({ goal, onClose }: { goal: InvestmentGoalWithStats;
     onClose();
   };
 
-  const today = () => parseISODay(toISODay(new Date()))!;
   const submit = () => {
     if (view === "back") return save({ how: "back", date: today() });
     if (!canSave) return setTried(true);
-    save(written ? { how: "written", date: today(), expenses: chosen } : { how: "spent", date: when!, amount: paidNow, accountId: from || undefined, categoryId: category });
+    save(written ? asWritten() : { how: "spent", date: when!, amount: paidNow, accountId: from || undefined, categoryId: category });
   };
 
   const back = () => {
@@ -224,6 +250,21 @@ export function GoalEndModal({ goal, onClose }: { goal: InvestmentGoalWithStats;
               </div>
             )}
 
+            {written === true &&
+              asked.map((tx) => (
+                <div key={tx.id}>
+                  <YesNoChoice
+                    question={t("goalEnd.askHolder", { name: tx.description || "—", amount: format(Math.abs(tx.amount)), who: holding.holders.map((h) => h.name).join(", ") })}
+                    required
+                    value={byHolder[tx.id]}
+                    onChange={(yes) => setByHolder({ ...byHolder, [tx.id]: yes })}
+                    noLabel={t("goalEnd.noByCard", { card: cardName(tx.accountId) })}
+                    className="mb-0"
+                  />
+                  {missing(byHolder[tx.id] === undefined, t("goalEnd.pickYesNo"))}
+                </div>
+              ))}
+
             {written === false && (
               <>
                 {asksCard && (
@@ -268,7 +309,7 @@ export function GoalEndModal({ goal, onClose }: { goal: InvestmentGoalWithStats;
               <div className={styles.note} role="status">
                 {written ? t(held > 0.005 ? "goalEnd.paidByGoalHeld" : "goalEnd.paidByGoal", { amount: format(Math.min(total, own)) }) : fromCard > 0.005 ? t("goalEnd.leaves", { amount: format(fromCard), card: cardName(from) }) : t("goalEnd.leavesNothing")}
                 {held > 0.005 && !written && fromCard > 0.005 && ` ${t("goalEnd.heldPart", { amount: format(Math.min(held, total)) })}`}
-                {written && holding.holders.map((h) => ` ${t("goalEnd.heldCounted", { who: h.name, amount: format(h.amount), card: cardName(h.accountId) })}`)}
+                {written && heldLines().map(({ key, who, amount, card }) => ` ${t(`goalEnd.${key}`, { who, amount: format(amount), card })}`)}
                 {over < -0.005 && ` ${t("goalEnd.under", { amount: format(-over) })}`}
                 {over > 0.005 && ` ${t("goalEnd.over", { amount: format(over) })}`}
               </div>

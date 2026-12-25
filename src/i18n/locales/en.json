@@ -3315,7 +3315,8 @@
     "doneKept": "Debts kept: {{who}}",
     "repaidMeanwhile": "Not deleted: one of the debts now has a repayment. Choose again what became of it.",
     "spentInstead": "Did you spend it? Don't delete the goal: press “What became of the money?” on it, so the expense is recorded.",
-    "endedWarning": "The goal and its history are deleted for good. The expenses it paid stay in your transactions."
+    "endedWarning": "The goal and its history are deleted for good. The expenses it paid stay in your transactions.",
+    "cardsChange": "Cards change: someone held money of this goal"
   },
   "goalEnd": {
     "title": "What became of the money?",
@@ -3349,7 +3350,10 @@
     "heldPart": "Another {{amount}} had already left.",
     "paidByGoal": "The goal paid {{amount}}. No card changes: the expense is already there.",
     "paidByGoalHeld": "The goal paid {{amount}}. The expense is already there, no other is recorded.",
-    "heldCounted": "The {{amount}} that {{who}} held goes back on {{card}}, so it is not counted twice.",
+    "askHolder": "“{{name}}”, {{amount}}: was it paid with the money {{who}} held?",
+    "noByCard": "No, from {{card}}",
+    "heldPaid": "The {{amount}} that {{who}} held is not counted a second time on {{card}}.",
+    "heldCounted": "The {{amount}} that {{who}} held goes back on {{card}}.",
     "under": "The {{amount}} left over goes back to available.",
     "over": "The {{amount}} above the goal comes out of available.",
     "backBank": "{{amount}} is in your bank and becomes available again.",
