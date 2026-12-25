@@ -4,7 +4,7 @@ import { isAfterReading } from "../../shared/utils/balance";
 import { useTranslation } from "react-i18next";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { useMoneyAccounts } from "./useMoneyAccounts";
-import { accountOf, chosenAccount, expectedByAccount, mainAccount, realDelta } from "./accountsUtils";
+import { accountOf, chosenAccount, expectedByAccount, mainAccount, realDelta, storedCardName } from "./accountsUtils";
 import { accountFinishes } from "./accountTones";
 import { BankCard } from "./BankCard";
 import { dateFormat } from "../../shared/utils/dates";
@@ -48,10 +48,21 @@ export default function ReviewCard({
   const holds = useMemo(() => expectedByAccount(accounts, latest, transactions), [accounts, latest, transactions]);
   if (accounts.length === 0) return null;
 
-  // What the form will write: the place chosen, or the only one there is (item 97a).
-  const account = accounts.find((a) => a.id === chosenAccount(accounts, accountId));
+  // What the form will write: the place chosen, or the only one there is (item 97a), or the deleted card an edit keeps.
+  const written = chosenAccount(accounts, accountId, editing?.original.accountId);
+  const account = accounts.find((a) => a.id === written);
   const main = mainAccount(accounts);
   const label = t(income ? "accounts.reviewIntoLabel" : "accounts.reviewFromLabel");
+
+  if (!account && written) {
+    return (
+      <div className="small mt-3">
+        <div className="text-body-secondary">{label}</div>
+        <div className="fw-semibold">{storedCardName(written, accounts, t)}</div>
+        <div className="text-body-secondary">{t("accounts.deletedCardStill")}</div>
+      </div>
+    );
+  }
 
   // Nothing chosen — the form will not save until it is; said here so the check never reads as complete.
   if (!account) {

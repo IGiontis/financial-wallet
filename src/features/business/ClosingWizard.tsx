@@ -27,7 +27,7 @@ import { SpendNote } from "../accounts/SpendNote";
 import { useSpendCheck } from "../accounts/useSpendCheck";
 import ReviewCard from "../accounts/ReviewCard";
 import { useAccountList } from "../accounts/useMoneyAccounts";
-import { accountMissing, chosenAccount, mainAccount } from "../accounts/accountsUtils";
+import { accountMissing, chosenAccount, mainAccount, storedCardName } from "../accounts/accountsUtils";
 import type { Business, BusinessEntry, BusinessExpense, BusinessIncome, BusinessLine } from "../../shared/types/IndexTypes";
 import { LINES_MAX as CLOSING_LINES_MAX } from "./businessKeys";
 import { closingFigures, personalMove, personalRecord } from "./businessSummary";
@@ -134,7 +134,8 @@ export default function ClosingWizard({
     return typed;
   });
   const [oneOffs, setOneOffs] = useState<OneOff[]>(() => (entry?.expenses ?? []).filter((l) => !l.lineId).map((l, i) => ({ key: i, name: l.name ?? "", amount: shown(l.amount), note: l.note })));
-  const [account, setAccount] = useState(editing ? (linked?.accountId ?? entry.accountId ?? "") : "");
+  const storedAccount = editing ? (linked?.accountId ?? entry.accountId) : undefined;
+  const [account, setAccount] = useState(storedAccount ?? "");
 
   // ── What has been typed, checked ──
   const business = businessOf(businesses, businessId);
@@ -160,20 +161,20 @@ export default function ClosingWizard({
   const expensesOk = expenseFieldsOk && anyAmount && !tooMany;
   const figures = closingFigures({ incomes, expenses });
   const move = personalMove(figures.profit);
-  const written = accounts.length > 0 ? chosenAccount(accounts, account) : undefined;
+  const written = accounts.length > 0 ? chosenAccount(accounts, account, storedAccount) : undefined;
   // A closing that ends in a LOSS takes that money out of the card (rule 22);
   // a profit puts money on it and takes nothing.
-  const spend = useSpendCheck(move?.type === "expense" ? chosenAccount(accounts, account) : undefined, move?.amount ?? 0, {
+  const spend = useSpendCheck(move?.type === "expense" ? written : undefined, move?.amount ?? 0, {
     day: when,
     replaces: linked?.type === "expense" ? linked : undefined,
   });
-  const accountGap = !!move && accountMissing(accounts, account);
+  const accountGap = !!move && accountMissing(accounts, account, storedAccount);
   const dayOk = !!when && !dateError && !!business;
   const ready = dayOk && incomesOk && expensesOk && !accountGap;
   // Asked before the amounts, the card is needed whenever there is one to pick —
   // unless the amounts are already in (going back, or a correction) and the day
   // came to zero: then nothing moves and nothing is asked.
-  const accountStepOk = !accountGap && (!!move || anyAmount || accounts.length === 0 || !accountMissing(accounts, account));
+  const accountStepOk = !accountGap && (!!move || anyAmount || accounts.length === 0 || !accountMissing(accounts, account, storedAccount));
 
   const index = STEPS.indexOf(step);
   const goTo = (target: Step) => {
@@ -215,8 +216,8 @@ export default function ClosingWizard({
 
   // ── The check ──
   const placeName = (id: string | undefined) => {
-    const named = accounts.find((a) => a.id === id);
-    if (named) return named.name;
+    const named = storedCardName(id, accounts, t);
+    if (named) return named;
     if (accounts.length > 0) return t("accounts.notChosen");
     return mainAccount(accounts)?.name ?? t("business.mainAccount");
   };
@@ -239,7 +240,7 @@ export default function ClosingWizard({
         turnover: signed(before.turnover, format, "+"),
         expenses: signed(before.expenses, format, "−"),
         profit: signed(before.profit, format),
-        money: moveText(beforeMove, placeName(linked?.accountId ?? entry!.accountId)),
+        money: moveText(beforeMove, placeName(storedAccount)),
         notes: entry!.notes?.trim() || "—",
       }
     : undefined;
@@ -252,7 +253,7 @@ export default function ClosingWizard({
     expenses: e.expenses.map((l) => ({ lineId: l.lineId, name: l.name, amount: l.amount })),
   });
   const { unchanged: nothingChanged } = useFormChanged(
-    editing ? { businessId: entry.businessId, date: toISODay(entry.date), notes: entry.notes, ...linesOf(entry), account: beforeMove ? (linked?.accountId ?? entry.accountId) : undefined } : undefined,
+    editing ? { businessId: entry.businessId, date: toISODay(entry.date), notes: entry.notes, ...linesOf(entry), account: beforeMove ? storedAccount : undefined } : undefined,
     { businessId, date, notes, ...linesOf({ incomes, expenses }), account: move ? written : undefined },
   );
   const wasMark = (field: keyof typeof now) => (was && was[field] !== now[field] ? <s className={styles.was}>{was[field]} →</s> : null);
@@ -484,7 +485,7 @@ export default function ClosingWizard({
                     {t(move.type === "income" ? "business.profitGoesInto" : "business.lossComesFrom", { amount: format(move.amount) })}
                     <RequiredMark />
                   </p>
-                  <AccountPicker value={account} onChoose={setAccount} income={move.type === "income"} invalid={tried("account")} />
+                  <AccountPicker value={account} onChoose={setAccount} income={move.type === "income"} invalid={tried("account")} replaces={linked} />
                   {accounts.length === 0 && <div className={wiz.wizNote}>{t("business.noAccounts")}</div>}
                 </>
               ) : (

@@ -43,6 +43,13 @@ describe("a correction, weighed for what the balance will lose", () => {
     expect(check("eb", 300, 13, old(13)).blocked).toBe(false);
   });
 
+  it("moved from a card deleted since, the whole amount leaves the new one: it never took any of it", () => {
+    expect(check("eb", 300, 13, old(13, "gone")).blocked).toBe(false);
+    expect(after("eb", 300, 13, old(13, "gone"))).toBe(0);
+    expect(check("eb", 301, 13, old(13, "gone"))).toMatchObject({ blocked: true, holds: 300, short: 1 });
+    expect(after("eb", 301, 13, old(13, "gone"))).toBe(-1);
+  });
+
   it("a day the reading counted takes nothing, whatever the amount", () => {
     expect(check("eb", 5000, 10, old(10, "eb")).blocked).toBe(false);
     expect(after("eb", 5000, 10, old(10, "eb"))).toBe(300);

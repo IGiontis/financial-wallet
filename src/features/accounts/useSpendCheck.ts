@@ -3,7 +3,7 @@ import type { Transaction } from "../../shared/types/IndexTypes";
 import { isAfterReading } from "../../shared/utils/balance";
 import { firestoreToDate } from "../../shared/utils/dates";
 import { useMoneyAccounts } from "./useMoneyAccounts";
-import { mainAccount, spendCheck, type BalanceWay, type SpendVerdict } from "./accountsUtils";
+import { accountOf, mainAccount, spendCheck, type BalanceWay, type SpendVerdict } from "./accountsUtils";
 
 /** The record a correction replaces: what it took, from where, and when. */
 export interface ReplacedRecord {
@@ -58,9 +58,8 @@ export function useSpendCheck(
   const inReading = replaces?.inReading;
   return useMemo(() => {
     const written = { createdAt: writtenAt === undefined ? undefined : new Date(writtenAt), inReading };
-    const placeOf = (id: string | undefined) => (accounts.some((a) => a.id === id) ? id : mainAccount(accounts)?.id);
     // Only what the balance still carries can be given back: a record the reading counted is in the figure read.
-    const carried = latest && oldDay !== undefined && placeOf(oldAccount) === accountId && isAfterReading({ ...written, date: new Date(oldDay) } as Transaction, latest.at);
+    const carried = latest && oldDay !== undefined && accountOf({ accountId: oldAccount }, accounts, mainAccount(accounts)) === accountId && isAfterReading({ ...written, date: new Date(oldDay) } as Transaction, latest.at);
     const givenBack = already || (carried ? oldAmount : 0);
     const when = dayAt === undefined ? undefined : { ...written, date: new Date(dayAt) };
     const verdict = spendCheck(accounts, latest, transactions, accountId, amount, givenBack, when);

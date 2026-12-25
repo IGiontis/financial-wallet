@@ -24,13 +24,16 @@ const CATEGORIES = [
 ] as Category[];
 const RECORDS = [tx("Groceries", "expense", "food", 50, 3), tx("Odd job", "income", "other-in", 120, 5), tx("Gift", "expense", "other-out", 30, 7)];
 
+// The cards there are, and other records than those above, where a test needs them.
+const cards = vi.hoisted(() => ({ list: [] as unknown[], records: undefined as unknown[] | undefined }));
+
 // The section's tabs in the header have their own test (`SectionTabs.test.tsx`).
 vi.mock("../../layout/SectionTabs", () => ({ SectionTabs: () => null }));
 vi.mock("../hooks/useTransactions", () => ({
-  useTransactions: () => ({ data: RECORDS, isLoading: false }),
+  useTransactions: () => ({ data: cards.records ?? RECORDS, isLoading: false }),
   useCategories: () => ({ data: CATEGORIES }),
 }));
-vi.mock("../../accounts/useMoneyAccounts", () => ({ useAccountList: () => [] }));
+vi.mock("../../accounts/useMoneyAccounts", () => ({ useAccountList: () => cards.list }));
 vi.mock("../../../shared/hooks/useCurrencyConverter", () => ({ useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}` }) }));
 vi.mock("../components/TransactionsViewModal", () => ({ default: () => null }));
 // The search's names, in both languages, without the user document: one business, «Pharmacy».
@@ -48,6 +51,10 @@ beforeAll(async () => {
   await i18n.changeLanguage("en");
 });
 afterAll(() => vi.useRealTimers());
+afterEach(() => {
+  cards.list = [];
+  cards.records = undefined;
+});
 
 describe("the ledger page", () => {
   it("opens, and a name that is both an income and an expense category shows both", async () => {
@@ -62,6 +69,28 @@ describe("the ledger page", () => {
     expect(screen.getByText("Odd job")).toBeInTheDocument();
     expect(screen.getByText("Gift")).toBeInTheDocument();
     expect(screen.queryByText("Groceries")).toBeNull();
+  });
+
+  it("a deleted card's record is listed and counted, under no other card's name or filter", async () => {
+    cards.list = [
+      { id: "eb", name: "Eurobank", kind: "bank", main: true },
+      { id: "rev", name: "Revolut", kind: "bank" },
+    ];
+    cards.records = [{ ...RECORDS[0], accountId: "gone" }, RECORDS[2]];
+    render(
+      <MemoryRouter>
+        <LedgerPage />
+      </MemoryRouter>,
+    );
+    const row = (name: string) => screen.getByText(name).closest("button")!;
+    expect(row("Groceries")).not.toHaveTextContent("Eurobank");
+    // The one that names no card still counts on the main one.
+    expect(row("Gift")).toHaveTextContent("Eurobank");
+    // 50 + 30, the deleted card's 50 in it: the tile, and «Where it went».
+    expect(screen.getAllByText("€80.00")).toHaveLength(2);
+    await pickFrom(screen.getByLabelText("Card"), /Eurobank/);
+    expect(screen.queryByText("Groceries")).toBeNull();
+    expect(screen.getByText("Gift")).toBeInTheDocument();
   });
 
   it("a line of «Where it went» opens the records behind it, with its total", async () => {

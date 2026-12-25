@@ -1,6 +1,7 @@
+import type { TFunction } from "i18next";
 import type { Transaction } from "../../shared/types/IndexTypes";
 import { MONEY_MARKS } from "../../shared/utils/currency";
-import { balanceDelta, isAfterReading, readingTimeKey, recordReadingKey, type OpeningBalance } from "../../shared/utils/balance";
+import { balanceDelta, goalInBank, isAfterReading, ofDeletedCard, readingTimeKey, recordReadingKey, type OpeningBalance } from "../../shared/utils/balance";
 import { firestoreToDate, startOfDay } from "../../shared/utils/dates";
 
 // Banks and cash: the money that is really there, read off the banks now and
@@ -86,7 +87,7 @@ const DAY = 24 * 60 * 60 * 1000;
  * when it is returned.
  */
 export function goalHeldDelta(tx: Transaction): number {
-  if (!tx.isGoalTransaction || tx.heldBy) return 0;
+  if (!goalInBank(tx)) return 0;
   return tx.contributionType === "withdrawal" ? -tx.amount : tx.amount;
 }
 
@@ -198,6 +199,8 @@ export interface CheckInReading {
   at: Date;
   /** Real total across the accounts at that moment. */
   total: number;
+  /** The accounts there are now: a record of any other moves nothing (`ofDeletedCard`). */
+  cards: ReadonlySet<string>;
   /** Accounts that first appear in this reading. */
   added: string[];
   /**
@@ -224,10 +227,14 @@ export interface CheckInReading {
  * An account seen for the first time joins without a difference: its money was
  * already yours, just not listed. Counting it as found money would report a
  * windfall every time an account was added.
+ *
+ * A deleted account is out on both sides: its balances (`checkInTotal`) and its
+ * records, so neither can show up as a difference.
  */
 export function readCheckIns(checkIns: BalanceCheckIn[], accounts: MoneyAccount[], transactions: Transaction[]): CheckInReading[] {
   const ids = new Set(accounts.map((a) => a.id));
   const sorted = sortedCheckIns(checkIns);
+  const moving = transactions.some((tx) => ofDeletedCard(tx, ids)) ? transactions.filter((tx) => !ofDeletedCard(tx, ids)) : transactions;
 
   return sorted.map((checkIn, index) => {
     const at = checkInDate(checkIn);
@@ -239,10 +246,8 @@ export function readCheckIns(checkIns: BalanceCheckIn[], accounts: MoneyAccount[
       // terms as the reading: spendable money plus what sat in goals. Every
       // record before it, from nothing — there is no other starting figure
       // (the Settings «Αρχικό υπόλοιπο» is gone; the readings replaced it).
-      const counted = transactions.filter((tx) => !isAfterReading(tx, at));
-      const cash = counted.reduce((sum, tx) => sum + balanceDelta(tx), 0);
-      const appSaid = round2(cash + goalHeldAt(transactions, at));
-      return { checkIn, at, total, added: present, appSaid };
+      const appSaid = round2(moving.filter((tx) => !isAfterReading(tx, at)).reduce((sum, tx) => sum + realDelta(tx), 0));
+      return { checkIn, at, total, cards: ids, added: present, appSaid };
     }
 
     const previous = sorted[index - 1];
@@ -251,10 +256,10 @@ export function readCheckIns(checkIns: BalanceCheckIn[], accounts: MoneyAccount[
     // Only accounts in both readings carry an expectation from the earlier one.
     const carried = present.filter((id) => id in previous.amounts).reduce((sum, id) => sum + (previous.amounts[id] ?? 0), 0);
     const joined = added.reduce((sum, id) => sum + (checkIn.amounts[id] ?? 0), 0);
-    const moved = movedBetween(transactions, previousAt, at);
+    const moved = movedBetween(moving, previousAt, at);
     const expected = round2(carried + joined + moved);
 
-    return { checkIn, at, total, added, expected, unlogged: round2(total - expected) };
+    return { checkIn, at, total, cards: ids, added, expected, unlogged: round2(total - expected) };
   });
 }
 
@@ -268,7 +273,7 @@ export function readCheckIns(checkIns: BalanceCheckIn[], accounts: MoneyAccount[
  * «Αρχικό υπόλοιπο», which once stood in front of them, is no longer read).
  */
 export function balanceAnchors(readings: CheckInReading[], transactions: Transaction[]): OpeningBalance[] {
-  return readings.map((r) => ({ amount: round2(r.total - goalHeldAt(transactions, r.at)), date: r.at, at: r.at }));
+  return readings.map((r) => ({ amount: round2(r.total - goalHeldAt(transactions, r.at)), date: r.at, at: r.at, cards: r.cards }));
 }
 
 /** The anchor in force at `when`: the latest one taken before it. */
@@ -283,9 +288,9 @@ export function anchorAt(anchors: OpeningBalance[], when: Date): OpeningBalance 
   return found;
 }
 
-/** The real total now: the last reading plus every record since. */
+/** The real total now: the last reading plus every record since — Σ `expectedByAccount`. */
 export function projectedTotal(latest: CheckInReading, transactions: Transaction[]): number {
-  return round2(latest.total + transactions.filter((tx) => isAfterReading(tx, latest.at)).reduce((sum, tx) => sum + realDelta(tx), 0));
+  return round2(latest.total + transactions.filter((tx) => isAfterReading(tx, latest.at) && !ofDeletedCard(tx, latest.cards)).reduce((sum, tx) => sum + realDelta(tx), 0));
 }
 
 /** The account records are assumed to land in: the one marked, else the first bank, else the first. */
@@ -298,30 +303,40 @@ export function mainAccount(accounts: MoneyAccount[]): MoneyAccount | undefined 
  * exists; with exactly one place, that one — there is nothing to choose;
  * otherwise "" — nothing chosen yet, and the form asks for it.
  *
+ * `stored`: on a correction, the card the record already names. Deleted since,
+ * it stays until another is chosen — putting the record on a living card would
+ * change that card's balance.
+ *
  * Only for what is being written now. A stored record that names nothing still
  * counts on the main account (`accountOf`): no migration, the totals stand.
  */
-export function chosenAccount(accounts: readonly MoneyAccount[], value: string | undefined): string {
-  if (value && accounts.some((a) => a.id === value)) return value;
+export function chosenAccount(accounts: readonly MoneyAccount[], value: string | undefined, stored?: string): string {
+  if (value && (value === stored || accounts.some((a) => a.id === value))) return value;
   return accounts.length === 1 ? accounts[0].id : "";
 }
 
 /** A form must still ask where the money went: there are places to choose from and none is chosen. */
-export const accountMissing = (accounts: readonly MoneyAccount[], value: string | undefined): boolean => accounts.length > 0 && !chosenAccount(accounts, value);
+export const accountMissing = (accounts: readonly MoneyAccount[], value: string | undefined, stored?: string): boolean => accounts.length > 0 && !chosenAccount(accounts, value, stored);
 
-/** The account a record belongs to: the one it names, if that still exists, else the main one. */
-export function accountOf(tx: Transaction, accounts: MoneyAccount[], main: MoneyAccount | undefined): string | undefined {
-  return tx.accountId && accounts.some((a) => a.id === tx.accountId) ? tx.accountId : main?.id;
+/** The account a record moves: the one it names, or the main one when it names none. A deleted one's moves none. */
+export function accountOf(tx: Pick<Transaction, "accountId">, accounts: MoneyAccount[], main: MoneyAccount | undefined): string | undefined {
+  if (!tx.accountId) return main?.id;
+  return accounts.some((a) => a.id === tx.accountId) ? tx.accountId : undefined;
+}
+
+/** What to call the card a stored record names: its name, or that it was deleted. Undefined when it names none (or there are no cards). */
+export function storedCardName(accountId: string | undefined, accounts: readonly MoneyAccount[], t: TFunction): string | undefined {
+  if (!accountId || accounts.length === 0) return undefined;
+  return accounts.find((a) => a.id === accountId)?.name ?? t("accounts.deletedCard");
 }
 
 /**
  * What each account should show now — the figures a new reading starts from.
  *
  * Each record since the last reading goes against the account it names; one
- * that names none — or names an account since deleted — against the main one.
- * Accounts nothing touched keep what they were read at. Their sum is the
- * projected total whichever way the records are spread, so saving the reading
- * unchanged still finds nothing missing.
+ * that names none against the main one, one of an account since deleted against
+ * none. Accounts nothing touched keep what they were read at. Their sum is the
+ * projected total, so saving the reading unchanged still finds nothing missing.
  */
 export function expectedByAccount(accounts: MoneyAccount[], latest: CheckInReading | undefined, transactions: Transaction[]): Record<string, number> {
   const result: Record<string, number> = {};
@@ -337,7 +352,8 @@ export function expectedByAccount(accounts: MoneyAccount[], latest: CheckInReadi
 /**
  * Goal money set aside in each account now — the per-account form of
  * `goalHeldTotal`: each goal record on the account it names, one that names
- * none (or a deleted one) on the main account, as the balances count it.
+ * none on the main account. So is one of a deleted account: the goal still has
+ * that money, and it has to be somewhere for `freeByAccount` to set it aside.
  */
 export function goalHeldByAccount(accounts: MoneyAccount[], transactions: Transaction[]): Record<string, number> {
   const main = mainAccount(accounts);
@@ -345,7 +361,7 @@ export function goalHeldByAccount(accounts: MoneyAccount[], transactions: Transa
   for (const tx of transactions) {
     const delta = goalHeldDelta(tx);
     if (delta === 0) continue;
-    const id = accountOf(tx, accounts, main);
+    const id = accountOf(tx, accounts, main) ?? main?.id;
     if (id) result[id] = (result[id] ?? 0) + delta;
   }
   for (const id of Object.keys(result)) result[id] = round2(result[id]);
@@ -409,14 +425,23 @@ export function spendCheck(
   const holds = round2((expectedByAccount(accounts, latest, transactions)[account.id] ?? 0) + (Number.isFinite(already) ? already : 0));
   // Half a cent of slack, as everywhere else money is compared.
   if (amount <= holds + 0.005) return { kind: "ok" };
-  if (account.kind === "bank" && account.belowZero === true) {
-    const limit = Number.isFinite(account.belowZeroLimit) && account.belowZeroLimit! > 0 ? round2(account.belowZeroLimit!) : undefined;
-    const goesTo = round2(holds - amount);
-    if (limit === undefined || amount <= holds + limit + 0.005) return { kind: "below", holds, goesTo, ...(limit !== undefined ? { limit } : {}) };
-    return { kind: "refuse", on: "limit", holds, short: round2(amount - holds - limit), limit };
+  const below = roomBelowZero(account);
+  if (below > 0) {
+    const limit = Number.isFinite(below) ? { limit: below } : {};
+    if (amount <= holds + below + 0.005) return { kind: "below", holds, goesTo: round2(holds - amount), ...limit };
+    return { kind: "refuse", on: "limit", holds, short: round2(amount - holds - below), ...limit };
   }
   return { kind: "refuse", on: account.kind === "cash" ? "cash" : "bank", holds, short: round2(amount - holds) };
 }
+
+/** How far below zero an account may go: not at all, down to its limit, or as far as it takes. */
+function roomBelowZero(account: MoneyAccount): number {
+  if (account.kind !== "bank" || account.belowZero !== true) return 0;
+  return Number.isFinite(account.belowZeroLimit) && account.belowZeroLimit! > 0 ? round2(account.belowZeroLimit!) : Infinity;
+}
+
+/** Whether any money can leave an account that holds this much. One whose balance is not known can. */
+export const canPay = (account: MoneyAccount, holds: number | undefined): boolean => holds === undefined || holds + roomBelowZero(account) > 0.005;
 
 /** The way from a refused amount to its account's balance (`SpendRefusal`). */
 export interface BalanceWay {
@@ -473,7 +498,7 @@ export interface PendingRecord {
   tx: Transaction;
   /** What it does to the account: plus for money in, minus for money out. */
   delta: number;
-  /** It names no card (or one since deleted), so it was put on the main account. */
+  /** It names no card, so it was put on the main account. */
   assumed: boolean;
 }
 
@@ -494,9 +519,8 @@ export function pendingByAccount(accounts: MoneyAccount[], latest: CheckInReadin
     if (!isAfterReading(tx, latest.at)) continue;
     const delta = realDelta(tx);
     if (delta === 0) continue;
-    const id = accountOf(tx, accounts, main)!;
-    const assumed = !tx.accountId || !accounts.some((a) => a.id === tx.accountId);
-    (result[id] ??= []).push({ tx, delta, assumed });
+    const id = accountOf(tx, accounts, main);
+    if (id) (result[id] ??= []).push({ tx, delta, assumed: !tx.accountId });
   }
   for (const records of Object.values(result)) records.sort((a, b) => firestoreToDate(b.tx.date).getTime() - firestoreToDate(a.tx.date).getTime());
   return result;
@@ -512,7 +536,7 @@ export function pendingByAccount(accounts: MoneyAccount[], latest: CheckInReadin
  * against and the new one put into its account, if that reading counts the
  * new one too. Readings taken before the record are what the bank said
  * before it existed and stay as they are, as does an account a reading never
- * held. Returns the same array when nothing changes.
+ * held, and a deleted card's side of the edit. Returns the same array when nothing changes.
  */
 export function adjustCheckInsForEdit(checkIns: BalanceCheckIn[], accounts: MoneyAccount[], original: Transaction, changed: Transaction): BalanceCheckIn[] {
   const main = mainAccount(accounts);

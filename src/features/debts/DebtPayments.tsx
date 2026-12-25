@@ -94,10 +94,10 @@ function PaymentPanel({
   const valid = amountValid && parseISODay(date) !== null && !dateError;
   // «Ναι» needs its card (item 97a) — an older repayment that names none is asked for one.
   const places = useAccountList();
-  const cardMissing = account !== undefined && accountMissing(places, account);
+  const cardMissing = account !== undefined && accountMissing(places, account, stored?.accountId);
   const [tried, setTried] = useState(false);
   // Only money I pay leaves a card, and only the difference is asked of it (rule 22).
-  const spend = useSpendCheck(income || account === undefined ? undefined : chosenAccount(places, account), value, { day: parseISODay(date), replaces: stored });
+  const spend = useSpendCheck(income || account === undefined ? undefined : chosenAccount(places, account, stored?.accountId), value, { day: parseISODay(date), replaces: stored });
 
   return (
     <div className={styles.paymentPanel}>
@@ -105,7 +105,7 @@ function PaymentPanel({
           reached, as on any transaction — it moves that card. Or none: settled
           without money changing hands. The picker asks that as its own question. */}
       <div className={styles.paymentAccount}>
-        <MoneyMovedPicker value={account} onChange={onAccount} income={income} invalid={tried} />
+        <MoneyMovedPicker value={account} onChange={onAccount} income={income} invalid={tried} replaces={stored} />
       </div>
       {/* Two fields to a row: at 375px a third squeezes the amount out of sight. */}
       <div className={styles.paymentFields}>
@@ -212,9 +212,9 @@ export function DebtPayments({ debt, formatCurrency, locale }: { debt: DebtWithS
     const when = parseISODay(panelDate);
     if (!Number.isFinite(value) || value <= 0 || !when) return;
     if (happenedDayError(panelDate, new Date(), toISODay(panel.date))) return;
-    if (panelAccount !== undefined && accountMissing(accounts, panelAccount)) return;
+    if (panelAccount !== undefined && accountMissing(accounts, panelAccount, panel.accountId)) return;
     // As written: the card chosen, or the only place there is. With no places at all, as before.
-    const written = panelAccount === undefined || accounts.length === 0 ? panelAccount : chosenAccount(accounts, panelAccount);
+    const written = panelAccount === undefined || accounts.length === 0 ? panelAccount : chosenAccount(accounts, panelAccount, panel.accountId);
     // `null` when switched off, so the card it had is taken off rather than kept.
     // Never waits for the server (`saveWithoutWaiting`): corrected on screen at
     // once, the panel closes with the toast; a refusal puts it back and

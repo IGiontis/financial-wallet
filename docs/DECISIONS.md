@@ -36,6 +36,17 @@ this file disagree, ask him — one of them is a bug.
   *Why:* he forgets to log things; a per-account ledger breaks more the more must be logged.
   *Don't:* rebuild as a ledger; if per-account tracking is wanted, grow into "optional account
   on transactions".
+- **[account:deleted] The records of a deleted card change no other card** (owner, 2026-12-25: «να μην πειράζουν καμία
+  άλλη κάρτα»). They stay in the lists and the statistics as they are; no balance, total, reading or spend check counts
+  them. Of a transfer, the living card's half still counts. A record that names no card keeps counting on the main one.
+  Corrected, such a record keeps its deleted card unless another is chosen. On screen it says «Κάρτα που διαγράφηκε», never
+  the main card's name. Goal money that was kept in it: he is asked where it is now, goal by goal (his «Β» of the drawings, 2026-12-25:
+  «έτσι μπορούμε ξεχωριστά να τα κάνουμε και πιο σωστά»; R99, not built yet); until then it is held out of the main card.
+- **[account:empty] A card or cash with nothing to give is grey where money leaves** (owner, 2026-12-25: «όταν κάποια κάρτα ή τα
+  μετρητά είναι 0,00 να είναι disabled και γκρι»). Open all the same: a card that «can go below 0» and is not at its limit, one whose
+  balance was never read, the card a corrected record was paid from. For a forgotten older payment (his «Α»), a line under the cards
+  opens the grey ones; the amount still refuses a day the last update has not counted. A goal deposit goes by the free money. Money
+  coming in: every one is open.
 - **Goal money stays in the banks; investment money leaves them.** Goal money can be handed to
   a person (`heldBy`): it leaves the card, is not spending. Never pre-select a card where money
   leaves one.

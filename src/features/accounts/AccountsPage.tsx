@@ -12,7 +12,7 @@ import { PageWaiting } from "../../shared/components/PageWaiting";
 import { usePageLoad } from "../../shared/hooks/usePageLoad";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { useOfflineGuard } from "../../shared/hooks/useOfflineGuard";
-import { currentBalance, isAfterReading } from "../../shared/utils/balance";
+import { currentBalance, isAfterReading, ofDeletedCard } from "../../shared/utils/balance";
 import { useMoneyAccounts } from "./useMoneyAccounts";
 import EditReadingModal from "./EditReadingModal";
 import {
@@ -125,8 +125,8 @@ export function AccountsPage() {
   const projected = latest ? projectedTotal(latest, transactions) : 0;
   const inGoals = goalHeldTotal(transactions);
   const available = currentBalance(transactions, anchors.at(-1));
-  // A transfer is one thing that happened, not the two halves it is written as.
-  const since = latest ? oneRowPerMove(transactions).filter((tx) => isAfterReading(tx, latest.at)).length : 0;
+  // The records in the figure above. A transfer is one thing that happened, not the two halves it is written as.
+  const since = latest ? oneRowPerMove(transactions.filter((tx) => isAfterReading(tx, latest.at) && !ofDeletedCard(tx, latest.cards))).length : 0;
   const age = daysSince(latest);
   const main = mainAccount(accounts);
 

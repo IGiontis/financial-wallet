@@ -129,3 +129,16 @@ describe("its fields", () => {
     expect(store.payees.mock.calls.length > 0).toBe(asked > 0);
   });
 });
+
+describe("money someone holds that left a card since deleted", () => {
+  it("is not the main card's: an expense there asks who paid it, and the card says it was deleted", () => {
+    store.transactions = [mirror("m1", 500, "gone", "Athanasia"), mirror("m2", 200, "revolut"), paid("Ferry", 80, "eurobank")];
+    const hook = mount(false);
+    act(() => {
+      hook.current.setWritten(true);
+      hook.current.setPicked(["Ferry"]);
+    });
+    expect(hook.current.asked.map((tx) => tx.id)).toEqual(["Ferry"]);
+    expect([hook.current.cardName("gone"), hook.current.cardName(undefined), hook.current.cardName("revolut")]).toEqual(["Deleted card", "Eurobank", "Revolut"]);
+  });
+});

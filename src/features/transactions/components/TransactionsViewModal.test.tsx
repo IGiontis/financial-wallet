@@ -51,6 +51,12 @@ describe("the record's sheet", () => {
     expect(box("Went into")).toHaveTextContent("Eurobank (main)");
   });
 
+  it("a card deleted since is said so: the main one never had this money", () => {
+    render(<TransactionViewModal transaction={row({ accountId: "gone" })} categories={[]} formatCurrency={format} onClose={() => {}} />);
+    expect(box("Came out of")).toHaveTextContent(/^Deleted card$/);
+    expect(screen.queryByText(/Eurobank/)).toBeNull();
+  });
+
   it("shows the time it was recorded — with its day when that was another one", () => {
     const at = new Date(2026, 9, 13, 16, 33);
     const { unmount } = render(<TransactionViewModal transaction={row({ date: new Date(2026, 9, 13), createdAt: at })} categories={[]} formatCurrency={format} onClose={() => {}} />);

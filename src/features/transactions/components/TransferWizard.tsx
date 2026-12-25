@@ -12,9 +12,11 @@ import { parseISODay, toISODay, happenedDayError, formatRecordDay } from "../../
 import { saveWithoutWaiting } from "../../../shared/utils/saveWithoutWaiting";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
 import { useMoneyAccounts } from "../../accounts/useMoneyAccounts";
-import { expectedByAccount } from "../../accounts/accountsUtils";
+import { expectedByAccount, storedCardName } from "../../accounts/accountsUtils";
 import { accountFinishes } from "../../accounts/accountTones";
 import { BankCard } from "../../accounts/BankCard";
+import { EmptyCardsLine } from "../../accounts/EmptyCardsLine";
+import { useEmptyCards } from "../../accounts/useEmptyCards";
 import cardStyles from "../../accounts/css/BankCard.module.css";
 import { WizardSteps } from "./WizardSteps";
 import { useSaveTransfer } from "../hooks/useTransfers";
@@ -36,6 +38,8 @@ export interface TransferDraft {
   to: string;
   amount: number;
   date: Date;
+  /** What the lists call it: a card deleted since keeps its name there. */
+  label: string;
   note?: string;
   /** When the pair was first written — kept on a correction. */
   createdAt?: Date;
@@ -98,8 +102,11 @@ export default function TransferWizard({
   const day = parseISODay(date);
   // Money that moved: today or earlier — a corrected transfer may keep the day it had.
   const dateError = happenedDayError(date, new Date(), initial ? toISODay(initial.date) : undefined);
-  const fromAccount = accounts.find((a) => a.id === from);
-  const toAccount = accounts.find((a) => a.id === to);
+  // A correction keeps a card deleted since, until another is chosen: only the other side's balance moves.
+  const gone = (id: string) => !!initial && !!id && !accounts.some((a) => a.id === id);
+  const fromName = storedCardName(from, accounts, t);
+  const toName = storedCardName(to, accounts, t);
+  const empty = useEmptyCards({ leaves: step === "from", chosen: from, replaces: initial && { accountId: initial.from }, holds });
   const problem = transferProblem({ from, to, amount: value });
   const index = STEPS.indexOf(step);
   // «No change, no Save»: a correction that moves nothing writes nothing.
@@ -123,14 +130,14 @@ export default function TransferWizard({
   const submit = () => {
     if (unchanged) return;
     // Anything missing sends the reader to the step that asks for it, saying what (R45).
-    if (problem || !day || dateError || !fromAccount || !toAccount) return goTo("review");
+    if (problem || !day || dateError || !fromName || !toName) return goTo("review");
     const records = transferRecords({
       id: initial?.id ?? newDocId("transactions"),
       from,
       to,
       amount: value,
       date: day,
-      label: `${fromAccount.name} → ${toAccount.name}`,
+      label: initial && from === initial.from && to === initial.to && (gone(from) || gone(to)) ? initial.label : `${fromName} → ${toName}`,
       note: note.trim() || undefined,
     });
     void saveWithoutWaiting(save, { records, createdAt: initial?.createdAt, storedDate: initial?.date }, () => toast.error(t("transactions.transfer.failed")));
@@ -142,6 +149,8 @@ export default function TransferWizard({
   };
 
   const chooser = (selected: string, onPick: (id: string) => void, exclude?: string) => (
+    <>
+    {gone(selected) && <p className="small text-body-secondary mb-2">{t("accounts.keepsDeleted")}</p>}
     <div className={cardStyles.grid}>
       {accounts
         .filter((account) => account.id !== exclude)
@@ -154,10 +163,13 @@ export default function TransferWizard({
             amount={holds[account.id] !== undefined ? formatCurrency(holds[account.id]) : undefined}
             selected={selected === account.id}
             onClick={() => onPick(account.id)}
+            disabled={empty.shut(account.id)}
             label={holds[account.id] !== undefined ? `${account.name}, ${formatCurrency(holds[account.id])}` : account.name}
           />
         ))}
     </div>
+    <EmptyCardsLine empty={empty} />
+    </>
   );
 
   const before = (id: string) => holds[id];
@@ -168,8 +180,8 @@ export default function TransferWizard({
   };
 
   const rows: { step: Step; label: string; value: ReactNode }[] = [
-    { step: "from", label: t("transactions.transfer.stepFrom"), value: fromAccount ? <>{fromAccount.name}{moveText(from, -1) && <small className="d-block text-body-secondary fw-normal">{moveText(from, -1)}</small>}</> : "—" },
-    { step: "to", label: t("transactions.transfer.stepTo"), value: toAccount ? <>{toAccount.name}{moveText(to, 1) && <small className="d-block text-body-secondary fw-normal">{moveText(to, 1)}</small>}</> : "—" },
+    { step: "from", label: t("transactions.transfer.stepFrom"), value: fromName ? <>{fromName}{moveText(from, -1) && <small className="d-block text-body-secondary fw-normal">{moveText(from, -1)}</small>}</> : "—" },
+    { step: "to", label: t("transactions.transfer.stepTo"), value: toName ? <>{toName}{moveText(to, 1) && <small className="d-block text-body-secondary fw-normal">{moveText(to, 1)}</small>}</> : "—" },
     { step: "amount", label: t("common.amount"), value: Number.isFinite(value) ? formatCurrency(round2(value)) : "—" },
     { step: "amount", label: t("common.date"), value: day ? formatRecordDay(day, lang) : "—" },
     ...(note.trim() ? [{ step: "amount" as Step, label: t("transactions.transfer.note"), value: note.trim() }] : []),
@@ -196,7 +208,7 @@ export default function TransferWizard({
     </Modal>
   );
 
-  if (accounts.length < 2) {
+  if (accounts.length < (initial && (gone(initial.from) || gone(initial.to)) ? 1 : 2)) {
     return frame(
       <>
         <ModalBody>

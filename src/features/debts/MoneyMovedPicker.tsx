@@ -4,6 +4,7 @@ import AccountPicker from "../accounts/AccountPicker";
 import { useAccountList } from "../accounts/useMoneyAccounts";
 import { YesNoChoice } from "../../shared/components/YesNoChoice";
 import { RequiredMark } from "../../shared/components/RequiredMark";
+import type { Transaction } from "../../shared/types/IndexTypes";
 
 /**
  * Did money actually change hands — and if so, through which card?
@@ -36,6 +37,7 @@ export function MoneyMovedPicker({
   toGoal,
   hideQuestion = false,
   invalid = false,
+  replaces,
 }: {
   value: string | undefined | null;
   onChange: (next: string | undefined) => void;
@@ -46,6 +48,8 @@ export function MoneyMovedPicker({
   hideQuestion?: boolean;
   /** The step was left unanswered, or on «Ναι» without a card: say so. */
   invalid?: boolean;
+  /** A correction: the record as it stands (`AccountPicker`). */
+  replaces?: Pick<Transaction, "accountId">;
 }) {
   const { t } = useTranslation();
   const answered = value !== null;
@@ -74,7 +78,7 @@ export function MoneyMovedPicker({
           <RequiredMark />
         </p>
       )}
-      <AccountPicker value={value ?? ""} onChoose={onChange} income={income} invalid={invalid && moved} />
+      <AccountPicker value={value ?? ""} onChoose={onChange} income={income} invalid={invalid && moved} replaces={replaces} />
     </YesNoChoice>
   );
   return answered || !invalid ? choice : (

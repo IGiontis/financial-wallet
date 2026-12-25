@@ -70,6 +70,15 @@ describe("deleting a goal", () => {
     expect(onConfirm).toHaveBeenCalledWith({});
   });
 
+  it("money that was on a card since deleted comes back to no other card", () => {
+    store.transactions = [mirror("m1", 500, "gone", "Athanasia"), mirror("m2", 200, "revolut")];
+    render(<GoalDeleteModal goal={goal(700)} isDeleting={false} onConfirm={() => {}} onClose={() => {}} />);
+    expect(check()).toHaveTextContent("Deleted cardunchanged");
+    // The 500 never came off Eurobank, so it does not go up.
+    expect(check()).not.toHaveTextContent("€2000.00 →");
+    expect(check()).not.toHaveTextContent("Eurobank");
+  });
+
   it("ended already: its money is out of it, so it only asks — and says the expenses stay", async () => {
     store.transactions = [];
     const ended = { how: "spent", on: "2026-10-20", saved: 700, spent: 700, contributionIds: [], transactionIds: [] } as const;

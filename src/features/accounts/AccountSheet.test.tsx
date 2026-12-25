@@ -103,13 +103,6 @@ describe("what moved the card since it was read", () => {
     expect(figure("1 record since")).toBe("+€100.00");
   });
 
-  it("both ends of a transfer on it, the other card deleted: one row that moved nothing", () => {
-    const pair = { transferId: "x", accountId: undefined };
-    open([tx("Alpha → Old", 100, new Date(2027, 0, 2), { ...pair, transferPart: "out" }), tx("Alpha → Old", 100, new Date(2027, 0, 2), { ...pair, type: "income", transferPart: "in" })]);
-    expect(lines()).toEqual(["Alpha → Old2 Jan€100.00", MARK]);
-    expect(figure("1 record since")).toBe("€0.00");
-  });
-
   it("an expense partly paid from Maria's hands says what left this card", () => {
     const day = new Date(2027, 0, 5);
     const hotel = tx("Hotel", 100, day, { fromGoalId: "g", fromGoalAmount: 80 });

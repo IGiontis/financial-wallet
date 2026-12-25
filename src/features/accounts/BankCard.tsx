@@ -22,6 +22,7 @@ export function BankCard({
   selected,
   compact,
   onClick,
+  disabled,
   label,
   className = "",
   children,
@@ -36,6 +37,8 @@ export function BankCard({
   /** Name and balance only, no chip: smaller still, for a row of several. */
   compact?: boolean;
   onClick?: () => void;
+  /** Grey, and not to be pressed: nothing can leave it (`useEmptyCards`). */
+  disabled?: boolean;
   /** For a screen reader, when the card is a button. */
   label?: string;
   /** Laid over the card — a delete button in edit mode. */
@@ -60,8 +63,8 @@ export function BankCard({
   );
   return (
     <Tag
-      {...(onClick ? { type: "button" as const, onClick, "aria-pressed": selected, "aria-label": label } : {})}
-      className={`${styles.card} ${kind === "cash" ? styles.cash : ""} ${selected ? styles.selected : ""} ${compact ? styles.compact : ""} ${className}`}
+      {...(onClick ? { type: "button" as const, onClick, disabled, "aria-pressed": selected, "aria-label": label } : {})}
+      className={`${styles.card} ${disabled ? styles.shut : ""} ${kind === "cash" ? styles.cash : ""} ${selected ? styles.selected : ""} ${compact ? styles.compact : ""} ${className}`}
       style={kind === "cash" ? undefined : { ["--card" as string]: CARD_FINISH[finish].background }}
     >
       {kind === "cash" ? (

@@ -8,7 +8,7 @@ import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter
 import { dateFormat } from "../../../shared/utils/dates";
 import { round2 } from "../../../shared/utils/rounding";
 import { useMoneyAccounts } from "../../accounts/useMoneyAccounts";
-import { expectedByAccount, goalHeldTotal, mainAccount } from "../../accounts/accountsUtils";
+import { accountOf, expectedByAccount, goalHeldTotal, mainAccount, storedCardName } from "../../accounts/accountsUtils";
 import { goalHolding, ownSaved, undoByAccount } from "../goalHolding";
 import wizard from "../../transactions/components/css/TransactionWizard.module.css";
 import { SkeletonRows } from "../../../shared/components/Skeletons";
@@ -97,11 +97,7 @@ export function GoalDeleteModal({ goal, isDeleting, onConfirm, onClose }: { goal
 
   // ── Card by card ──
   const main = mainAccount(accounts);
-  const nameOf = (id: string | undefined) => {
-    const named = accounts.find((a) => a.id === id);
-    return named ? named.name : main ? t("bills.pay.mainCard", { name: main.name }) : t("accounts.noCard");
-  };
-  const idOf = (id: string | undefined) => (accounts.some((a) => a.id === id) ? (id as string) : (main?.id ?? ""));
+  const nameOf = (id: string) => storedCardName(id, accounts, t) ?? (main ? t("bills.pay.mainCard", { name: main.name }) : t("accounts.noCard"));
   const total = round2(Object.values(holds).reduce((sum, n) => sum + n, 0));
   const spendable = round2(total - goalHeldTotal(transactions));
 
@@ -120,7 +116,8 @@ export function GoalDeleteModal({ goal, isDeleting, onConfirm, onClose }: { goal
   );
 
   const cardRow = (id: string, delta: number, note?: string) => {
-    const now = holds[idOf(id)];
+    // A deleted card has no balance to change.
+    const now = holds[accountOf({ accountId: id }, accounts, main) ?? ""];
     return (
       <div key={`${id}:${note ?? ""}`}>
         <span>

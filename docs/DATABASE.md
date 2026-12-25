@@ -64,7 +64,7 @@ reasons are in `docs/DECISIONS.md`.
 - One money record: an expense, income or investment move.
 - Fields: `amount` number (positive), `type` `"income" | "expense" | "investment"`,
   `categoryId`, `date`, `description` (the payee), `notes?`, `accountId?` (Banks & cash card;
-  absent = main account), `metadata?` (fuel), `inReading?`.
+  absent = main account; a card since deleted = on none), `metadata?` (fuel), `inReading?`.
 - Link fields (each makes it half of a linked set — see DATA_FLOW "Linked money"):
   - `billId` → bills (expense from paying a bill; payment names it back via `transactionId`)
   - `incomeId`, `incomeDue` "YYYY-MM-DD" → an income definition on the user doc («Ήρθε»)

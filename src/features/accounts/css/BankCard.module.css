@@ -72,6 +72,15 @@ button.card:hover {
   transform: translateY(-1px);
 }
 
+/* Nothing can leave it: no colour of its own, and no lift. */
+button.shut,
+button.shut:hover {
+  cursor: not-allowed;
+  filter: grayscale(1);
+  opacity: 0.5;
+  transform: none;
+}
+
 /* Reduced motion: the card does not lift; its sheen stays. */
 @media (prefers-reduced-motion: reduce) {
   button.card:hover {

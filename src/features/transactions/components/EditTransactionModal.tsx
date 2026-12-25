@@ -149,8 +149,10 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
   const afterCategory: Step = withCards ? "account" : "details";
   // The card is required (item 97a): an older record that names none is asked
   // for one here, and the error shows only once Next was pressed without it.
+  // One whose card was deleted keeps it, unless another is chosen.
   const { tried, mark: markTried, reset: resetTried } = useStepTried<Step>();
-  const cardMissing = (value: string) => withCards && accountMissing(accounts, value);
+  const cardMissing = (value: string) => withCards && accountMissing(accounts, value, transaction.accountId);
+  const cardFor = (value: string) => chosenAccount(accounts, value, transaction.accountId);
 
   const initialIsFuelCategory = categories.find((c) => c.id === transaction.categoryId)?.name === "Fuel";
   const [isFuelCategory, setIsFuelCategory] = useState(initialIsFuelCategory);
@@ -185,7 +187,7 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
         return;
       }
       // The card as it will be written: chosen, or the only place there is.
-      const accountId = withCards ? chosenAccount(accounts, values.accountId) : values.accountId;
+      const accountId = withCards ? cardFor(values.accountId) : values.accountId;
       try {
         const amountInBase = baseCurrency === displayCurrency ? (values.amount as number) : convertToBase(values.amount as number);
         const metadata: FuelMetadata | undefined = values.showFuelDetails
@@ -246,9 +248,9 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
   // Can the card carry the CHANGE? What this expense already takes from the
   // card it is still on is given back before the new amount is weighed; moved
   // to another card, the whole amount leaves that one (rule 22).
-  const onSameAccount = (transaction.accountId ?? "") === chosenAccount(accounts, formik.values.accountId);
+  const onSameAccount = (transaction.accountId ?? "") === cardFor(formik.values.accountId);
   const spend = useSpendCheck(
-    formik.values.type === "expense" ? chosenAccount(accounts, formik.values.accountId) : undefined,
+    formik.values.type === "expense" ? cardFor(formik.values.accountId) : undefined,
     baseCurrency === displayCurrency ? Number(formik.values.amount) : convertToBase(Number(formik.values.amount)),
     { already: transaction.type === "expense" && onSameAccount ? transaction.amount : 0 },
   );
@@ -375,6 +377,7 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
             <AccountPicker
               value={formik.values.accountId}
               income={formik.values.type === "income"}
+              replaces={transaction}
               invalid={tried("account")}
               onChoose={(id) => {
                 formik.setFieldValue("accountId", id);
@@ -546,7 +549,7 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
                             ...transaction,
                             amount: baseCurrency === displayCurrency ? Number(formik.values.amount) : convertToBase(Number(formik.values.amount)),
                             date: dayToDate(formik.values.date),
-                            accountId: chosenAccount(accounts, formik.values.accountId) || undefined,
+                            accountId: cardFor(formik.values.accountId) || undefined,
                           },
                         }
                   }

@@ -109,7 +109,13 @@ describe("a closing, to read", () => {
     expect(rows("In your own money")[0]).toContain("Eurobank");
   });
 
-  it("a card no longer there reads as the main account", () => {
+  it("a card deleted since is said so, not called the main account", () => {
+    held.accounts = [{ id: "cash", name: "Wallet", kind: "cash" }];
+    view(PROFIT);
+    expect(rows("In your own money")[0]).toBe("Into your money | +€448.10 · Deleted card");
+  });
+
+  it("with no cards at all it reads as the main account", () => {
     held.accounts = [];
     view(PROFIT);
     expect(rows("In your own money")[0]).toContain("Main account");

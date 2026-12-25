@@ -159,7 +159,7 @@ type TransactionLike = { id: string; type: string; amount: number; accountId?: s
 
 /** What deleting an OPEN debt takes off one card or cash: its records there, summed as they read in Συναλλαγές. */
 export interface ErasedOnAccount {
-  /** The account the records count on (`accountOf`); undefined when the user has no accounts at all. */
+  /** The account the records count on (`accountOf`); undefined for a deleted one's, and when the user has none at all. */
   accountId: string | undefined;
   /** What those records had put ON that account (≥ 0). */
   cameIn: number;

@@ -485,6 +485,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
       to: pair.in?.accountId ?? "",
       amount: tx.amount,
       date: firestoreToDate(tx.date),
+      label: tx.description,
       note: tx.notes,
       createdAt: firestoreToDate(tx.createdAt),
     };

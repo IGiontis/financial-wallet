@@ -292,7 +292,7 @@ describe("what the buttons do", () => {
     await press("Edit");
     await press("Delete Cash");
     const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveTextContent("Delete Cash?");
+    expect(dialog).toHaveTextContent("Delete Cash? It is removed from every balance update. Its transactions stay in your lists and statistics, and change no other card.");
     expect(page.accounts()).toHaveLength(2);
     await press("Delete", dialog);
     expect(page.accounts()).toEqual([ACCOUNTS[0]]);
@@ -300,6 +300,21 @@ describe("what the buttons do", () => {
       { ...FIRST, amounts: { alpha: 900 } },
       { ...SECOND, amounts: { alpha: 1000 } },
     ]);
+    // Alpha stays where it was, 1.000 − 25,90 − 100: neither the 100 that reached Cash nor its coffee come to it.
+    expect(card("Alpha")).toHaveTextContent("€874.10");
+    expect(total()).toBe("€874.10");
+    // 450 of it in the goal.
+    expect(line(/Of which set aside/)).toBe("−€450.00");
+    expect(screen.getByText("€424.10")).toBeInTheDocument();
+    // Supermarket, the transfer's own half, the goal — not the coffee.
+    expect(screen.getByText("From the update on Wed 30 Dec, plus 3 records since")).toBeInTheDocument();
+    // 900 + 162,40 expected on Alpha, 1.000 read.
+    expect(history()[0]).toContain("€62.40");
+    expect(900 + 162.4 - 1000).toBeCloseTo(62.4, 10);
+
+    await userEvent.click(card("Alpha"));
+    expect(line("3 records since")).toBe("−€125.90");
+    expect(within(screen.getByRole("dialog")).queryByText("Coffee")).toBeNull();
   });
 
   it("the card old records count on is deleted: another takes its place", async () => {
@@ -308,6 +323,9 @@ describe("what the buttons do", () => {
     await press("Delete Alpha");
     await press("Delete", screen.getByRole("dialog"));
     expect(page.accounts()).toEqual([{ ...ACCOUNTS[1], main: true }]);
+    // Cash keeps its own 80 + 100 − 3,50: nothing of Alpha's comes to it.
+    expect(card("Cash")).toHaveTextContent("€176.50");
+    expect(total()).toBe("€176.50");
   });
 
   it("offline, nothing can be deleted or undone", async () => {

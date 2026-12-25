@@ -31,8 +31,21 @@ export interface OpeningBalance {
    * a record counts only if it was written afterwards.
    */
   at?: Date;
+  /** The cards that reading was of: a record of one deleted since moves nothing here (`ofDeletedCard`). */
+  cards?: ReadonlySet<string>;
 }
 
+/**
+ * The record names a card that is no longer there. The money went with the
+ * card, so it counts on no other; one that names no card is not this. With no
+ * cards at all there is none to keep it off, and nothing is left out.
+ */
+export function ofDeletedCard(tx: Pick<Transaction, "accountId">, cards: ReadonlySet<string> | undefined): boolean {
+  return !!tx.accountId && !!cards?.size && !cards.has(tx.accountId);
+}
+
+/** Money into or out of a savings goal that sits in your own bank — not handed to someone to keep (`heldBy`). */
+export const goalInBank = (tx: Transaction): boolean => !!tx.isGoalTransaction && !tx.heldBy;
 
 /**
  * True when a record is newer than a reading of the real balances taken at
@@ -93,7 +106,7 @@ export function readingTimeKey(at: Date): [day: number, time: number] {
  */
 export function affectsBalance(tx: Transaction, opening: OpeningBalance | undefined): boolean {
   if (!opening) return true; // no opening figure — every record is all we know
-  if (opening.at) return isAfterReading(tx, opening.at);
+  if (opening.at) return isAfterReading(tx, opening.at) && (goalInBank(tx) || !ofDeletedCard(tx, opening.cards));
   return startOfDay(firestoreToDate(tx.date)) >= startOfDay(firestoreToDate(opening.date));
 }
 

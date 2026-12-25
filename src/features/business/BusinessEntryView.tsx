@@ -11,6 +11,7 @@ import { BUSINESS_CATEGORY_ID, VIRTUAL_CATEGORIES, categoryLabel } from "../../s
 import { firestoreToDate, formatRecordDay } from "../../shared/utils/dates";
 import { useTransactions } from "../transactions/hooks/useTransactions";
 import { useAccountList } from "../accounts/useMoneyAccounts";
+import { storedCardName } from "../accounts/accountsUtils";
 import type { Business, BusinessEntry } from "../../shared/types/IndexTypes";
 import { closingFigures, personalMove } from "./businessSummary";
 import { businessOf, expenseName, lineName, profitTone, signed } from "./businessFormat";
@@ -27,7 +28,7 @@ function usePersonalSide(entry: BusinessEntry) {
   const category = VIRTUAL_CATEGORIES[BUSINESS_CATEGORY_ID];
   return {
     move: personalMove(closingFigures(entry).profit),
-    place: accounts.find((a) => a.id === accountId)?.name ?? t("business.mainAccount"),
+    place: storedCardName(accountId, accounts, t) ?? t("business.mainAccount"),
     category: `${category.icon} ${categoryLabel(category.name, t)}`,
     description: record?.description,
   };

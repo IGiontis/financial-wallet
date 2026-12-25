@@ -73,7 +73,7 @@ describe("a transfer, step by step", () => {
   it("a correction: No change, no Save — 200 as 200.00 is no change, 250 is, and back to 200 is none again", async () => {
     render(
       <MemoryRouter>
-        <TransferWizard initial={{ id: "T0", from: "rev", to: "cash", amount: 200, date: new Date(2026, 9, 12, 15, 30), note: "ATM" }} onClose={() => {}} />
+        <TransferWizard initial={{ id: "T0", from: "rev", to: "cash", amount: 200, date: new Date(2026, 9, 12, 15, 30), label: "Revolut → Cash", note: "ATM" }} onClose={() => {}} />
       </MemoryRouter>,
     );
     const dialog = screen.getByRole("dialog");

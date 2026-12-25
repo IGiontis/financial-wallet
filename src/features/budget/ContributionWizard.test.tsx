@@ -210,6 +210,15 @@ describe("taking money out of a goal Athanasia holds 500 of", () => {
     );
   });
 
+  it("handed to her from a card since deleted: says so, never the main card", async () => {
+    holdings.transactions = [{ ...HANDED, accountId: "gone" }];
+    render(<ContributionWizard goal={TRIP_FUNDED} kind="withdrawal" isGoal onClose={() => {}} onSubmit={vi.fn()} />);
+    const dialog = screen.getByRole("dialog");
+    await answer(dialog, /spent it on the goal/);
+    expect(dialog).toHaveTextContent("Deleted card");
+    expect(dialog).not.toHaveTextContent("Eurobank");
+  });
+
   it("will not take from her more than she holds", async () => {
     render(<ContributionWizard goal={TRIP_FUNDED} kind="withdrawal" isGoal onClose={() => {}} onSubmit={vi.fn()} />);
     const dialog = screen.getByRole("dialog");

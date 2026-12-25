@@ -4,7 +4,7 @@ import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter
 import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 import { happenedDayError, parseISODay, toISODay } from "../../../shared/utils/dates";
 import { round2 } from "../../../shared/utils/rounding";
-import { accountMissing, chosenAccount, mainAccount } from "../../accounts/accountsUtils";
+import { accountMissing, accountOf, chosenAccount, mainAccount, storedCardName } from "../../accounts/accountsUtils";
 import { useMoneyAccounts } from "../../accounts/useMoneyAccounts";
 import { useSpendCheck } from "../../accounts/useSpendCheck";
 import { useRecordLocks } from "../../transactions/hooks/useRecordLocks";
@@ -48,15 +48,15 @@ export function useGoalSpent(goal: InvestmentGoalWithStats, { goesOn = false }: 
   const held = round2(own - holding.inBanks);
   const category = pickedCategory || goalSpendCategoryId(goal, categories);
   const from = chosenAccount(accounts, account);
-  const cardOf = (id: string | undefined) => accounts.find((a) => a.id === id) ?? mainAccount(accounts);
-  const cardName = (id: string | undefined) => cardOf(id)?.name ?? t("accounts.noCard");
+  const cardOf = (id: string | undefined) => accountOf({ accountId: id }, accounts, mainAccount(accounts));
+  const cardName = (id: string | undefined) => storedCardName(id, accounts, t) ?? mainAccount(accounts)?.name ?? t("accounts.noCard");
 
   const typed = parseFloat(price);
   const paidNow = Number.isFinite(typed) ? round2(toBase(typed)) : 0;
   const expenses = useMemo(() => payableExpenses(transactions, (tx) => !!lockOf(tx).lock), [transactions, lockOf]);
   const chosen = expenses.filter((tx) => picked.includes(tx.id));
   // Closing, an expense on the holder's own card comes to the same either way. A goal that goes on must know who still holds what.
-  const asked = chosen.filter((tx) => holding.holders.some((h) => goesOn || cardOf(h.accountId)?.id !== cardOf(tx.accountId)?.id));
+  const asked = chosen.filter((tx) => holding.holders.some((h) => goesOn || cardOf(h.accountId) !== cardOf(tx.accountId)));
   const answered = asked.every((tx) => byHolder[tx.id] !== undefined);
   const total = written ? round2(chosen.reduce((sum, tx) => sum + Math.abs(tx.amount), 0)) : paidNow;
 

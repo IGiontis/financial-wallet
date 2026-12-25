@@ -36,7 +36,7 @@ import { useCategories } from "../transactions/hooks/useTransactions";
 import { categoryLabel } from "../../shared/utils/categories";
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
 import { useAccountList } from "../accounts/useMoneyAccounts";
-import { accountMissing, chosenAccount, mainAccount } from "../accounts/accountsUtils";
+import { accountMissing, chosenAccount, mainAccount, storedCardName } from "../accounts/accountsUtils";
 import { RequiredMark } from "../../shared/components/RequiredMark";
 import { MoneyInput } from "../../shared/components/MoneyInput";
 import { SelectField } from "../../shared/components/SelectField";
@@ -199,9 +199,9 @@ export default function AddDebtModal({
   const covered = useCoveredLink(debt);
   const linked = isLive(covered.link);
   // «Ναι» needs its card; a covered debt's money step is not asked (no card moved).
-  const moneyMissing = !linked && (account === null || (account !== undefined && accountMissing(accounts, account)) || goalMissing);
+  const moneyMissing = !linked && (account === null || (account !== undefined && accountMissing(accounts, account, debt?.accountId)) || goalMissing);
   // As written: the card chosen, or the only place there is. With no places at all, as before.
-  const writtenAccount = account === null ? undefined : account === undefined || accounts.length === 0 || linked ? account : chosenAccount(accounts, account);
+  const writtenAccount = account === null ? undefined : account === undefined || accounts.length === 0 || linked ? account : chosenAccount(accounts, account, debt?.accountId);
 
   const value = parseFloat(amount);
   const termValue = parseInt(term, 10);
@@ -220,10 +220,11 @@ export default function AddDebtModal({
   const personOk = person.trim() !== "";
   const amountOk = Number.isFinite(value) && value > 0;
   const when = parseISODay(date);
+  const lent = debt?.direction === "owed_to_me" && debt.accountId !== undefined ? debt : undefined;
   // Money I LEND leaves my card; money I borrow arrives on it (rule 22).
   const spend = useSpendCheck(direction === "owed_to_me" ? (typeof writtenAccount === "string" ? writtenAccount : undefined) : undefined, value, {
     day: when,
-    replaces: debt?.direction === "owed_to_me" && debt.accountId !== undefined ? debt : undefined,
+    replaces: lent,
   });
   // The day the debt began happened: today or earlier, whether or not money
   // moved (the safer reading of the owner's rule, 2026-11-14). An edit may keep
@@ -374,8 +375,8 @@ export default function AddDebtModal({
   const cardName = (() => {
     if (account === undefined) return t("debts.noMoney");
     if (account === null) return "—";
-    const named = accounts.find((a) => a.id === writtenAccount);
-    if (named) return named.name;
+    const named = storedCardName(writtenAccount, accounts, t);
+    if (named) return named;
     if (accounts.length > 0 && !linked) return t("accounts.notChosen");
     const main = mainAccount(accounts);
     return main ? t("debts.wizard.mainCard", { name: main.name }) : t("accounts.noCard");
@@ -656,6 +657,7 @@ export default function AddDebtModal({
                     setAccount(next);
                   }}
                   income={borrowed}
+                  replaces={lent}
                   invalid={moneyTried}
                   hideQuestion
                   toGoal={

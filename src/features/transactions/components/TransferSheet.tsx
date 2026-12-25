@@ -7,6 +7,7 @@ import { useOfflineGuard } from "../../../shared/hooks/useOfflineGuard";
 import { firestoreToDate, formatRecordDay } from "../../../shared/utils/dates";
 import type { Transaction } from "../../../shared/types/IndexTypes";
 import { useAccountList } from "../../accounts/useMoneyAccounts";
+import { storedCardName } from "../../accounts/accountsUtils";
 import styles from "./css/TransactionWizard.module.css";
 
 /**
@@ -37,7 +38,7 @@ export default function TransferSheet({
   const { t, i18n } = useTranslation();
   const accounts = useAccountList();
   const deleteGuard = useOfflineGuard("delete");
-  const name = (id?: string) => accounts.find((a) => a.id === id)?.name ?? "—";
+  const name = (id?: string) => storedCardName(id, accounts, t) ?? "—";
 
   return (
     <Modal isOpen toggle={onClose} centered>

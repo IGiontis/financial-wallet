@@ -16,7 +16,7 @@ import { categoryLabel } from "../../shared/utils/categories";
 import AccountPicker from "../accounts/AccountPicker";
 import { useMoneyAccounts } from "../accounts/useMoneyAccounts";
 import { isAfterReading } from "../../shared/utils/balance";
-import { chosenAccount, expectedByAccount, freeByAccount, mainAccount, type BalanceWay } from "../accounts/accountsUtils";
+import { accountOf, chosenAccount, expectedByAccount, freeByAccount, mainAccount, storedCardName, type BalanceWay } from "../accounts/accountsUtils";
 import { SpendRefusal } from "../accounts/SpendRefusal";
 import { WizardSteps } from "../transactions/components/WizardSteps";
 import { SpendCategory } from "./components/SpendCategory";
@@ -222,11 +222,9 @@ export default function ContributionWizard({
   /** This deposit completes a goal to reach once: the one milestone here (confetti). */
   const reachesTarget = deposit && isDeadlineGoal && !!goal.targetAmount && remaining > 0.005 && totalInBase >= remaining - 0.005;
   const gainPart = takingAll && totalInBase > balance + 0.005 ? round2(totalInBase - balance) : 0;
-  const named = accounts.find((a) => a.id === cardAccount);
   const main = mainAccount(accounts);
-  const cardName = named ? named.name : main ? t("bills.pay.mainCard", { name: main.name }) : t("accounts.noCard");
-  const card = named ?? main;
-  const cardNow = card ? holds[card.id] : undefined;
+  const cardName = storedCardName(cardAccount, accounts, t) ?? (main ? t("bills.pay.mainCard", { name: main.name }) : t("accounts.noCard"));
+  const cardNow = holds[accountOf({ accountId: cardAccount }, accounts, main) ?? ""];
   const cardDelta = leavesCard ? -totalInBase : entersCard ? totalInBase : 0;
   const cardAfter = cardNow === undefined || cardDelta === 0 ? undefined : round2(cardNow + cardDelta);
   const heldBy = mode === "given" ? person.trim() : mode === "returned" || mode === "theySpent" ? holder?.name : undefined;
@@ -528,6 +526,7 @@ export default function ContributionWizard({
                     value={account}
                     onChoose={setAccount}
                     income={entersCard}
+                    leaves={checksFree || (leavesCard && !alreadyCounted)}
                     invalid={cardMustBeChosen && tried}
                     free={checksFree ? { amounts: freeMoney, need: totalInBase } : undefined}
                   />

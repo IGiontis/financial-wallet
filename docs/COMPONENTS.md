@@ -192,7 +192,9 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   data layer's net (`useOnceMutation`'s `unchangedWhen`).
 - `src/shared/components/UnchangedHint.tsx` — `UnchangedHint` (`show`, `className`): «Δεν άλλαξε τίποτα» / "Nothing
   has changed" beside a disabled Save (`common.nothingChanged`). Inline row editors put it under the row (`d-block`).
-- `src/features/accounts/AccountPicker.tsx` — the "which card / cash" step (required, nothing preselected).
+- `src/features/accounts/AccountPicker.tsx` — the "which card / cash" step (required, nothing preselected; a corrected record of a deleted card keeps it, and says so). A stored record's card in words, deleted ones included: `storedCardName` (`accountsUtils.ts`).
+- `src/features/accounts/useEmptyCards.ts` + `EmptyCardsLine.tsx` — which places are grey where money leaves, and the line under them (inside
+  `AccountPicker` already; the transfer's own cards use them directly). `replaces`: the corrected record; `BankCard disabled` is the look.
 - `src/features/accounts/useSpendCheck.ts` + `SpendNote.tsx` — «can the account give it?» under every amount that takes money out
   (rule 22): `useSpendCheck(accountId, amountInBase, { day, replaces })` → `blocked` for Next/Save, `<SpendNote check onLeave>` for the words (`onLeave` closes the dialog).
 - `src/features/accounts/SpendRefusal.tsx` — the red box of a refused amount: its words (children), «Πήγαινε στην κάρτα ›» and the question before
@@ -444,7 +446,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   behind the figure, adding up to it — `LedgerCategoryModal` (ledger), `BusinessListSheet` (business).
 - `src/shared/utils/moneyModel.ts` — what counts as in/out: `isSpending`, `isEarning`, `isTransfer`,
   `isMoneyMove`, `goalPaid` / `sumGoalPaid` (what a goal paid of an expense: net = in − out + it)… Every total. `src/shared/utils/balance.ts` — current balance from a reading
-  (`currentBalance`, `affectsBalance`); `src/shared/hooks/useOpeningBalance.ts` supplies the opening figure.
+  (`currentBalance`, `affectsBalance`; `ofDeletedCard`: a deleted card's record counts in none); `src/shared/hooks/useOpeningBalance.ts` supplies the opening figure.
   Banks & cash figures (Banks page, Overview money card, «Περιουσία» → «Από τι αποτελείται») all come from
   `features/accounts/accountsUtils.ts`: `projectedTotal` (banks & cash now), `expectedByAccount` (each card),
   `goalHeldTotal` (goal money inside them); the Overview lines are `positionParts` (`overview/overviewTabs.ts`).

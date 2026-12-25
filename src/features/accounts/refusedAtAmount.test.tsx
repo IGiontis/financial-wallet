@@ -208,8 +208,25 @@ describe("correcting money that already left", () => {
     expect(onEditPayment).toHaveBeenCalledWith(payment, expect.objectContaining({ amount: 300 }));
   });
 
+  it("a bill paid from a card since deleted: corrected freely, since no card there is pays the difference", async () => {
+    const payment = { id: "p1", billId: "power", userId: "u", paidDate: PAID, amount: 80, periodKey: "2026-10", periodStart: new Date(2026, 9, 1), periodEnd: new Date(2026, 9, 31), transactionId: "cost", createdAt: PAID } as BillPayment;
+    const bill = { id: "power", userId: "u", name: "Power", amount: 80, categoryId: "c", dueDate: 20, frequency: "monthly", isActive: true, createdAt: new Date(2026, 9, 1), updatedAt: new Date(2026, 9, 1) } as Bill;
+    card.holds = 50;
+    card.records = [{ id: "cost", type: "expense", amount: 80, accountId: "gone", date: PAID, createdAt: PAID } as unknown as Transaction];
+    const onEditPayment = vi.fn();
+    const none = () => {};
+    render(
+      <BillDetailModal bill={computeBillStatus(bill, [payment], new Date(2026, 9, 14))} categoryLabel="Power" formatCurrency={(n) => `€${n.toFixed(2)}`} isBusy={false}
+        onClose={none} onMarkPaid={none} onUndoPayment={none} onEditPayment={onEditPayment} onDeletePayment={none} onPayPeriod={none} onSettleOverdue={none} onEdit={none} onDelete={none} onToggle={none} />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+    await typeAmount("85");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(onEditPayment).toHaveBeenCalledWith(payment, expect.objectContaining({ amount: 85 }));
+  });
+
   it("a transfer's correction past what the card has is refused, with the same way to the card", async () => {
-    render(<TransferWizard initial={{ id: "T0", from: "eb", to: "rev", amount: 200, date: PAID, createdAt: PAID }} onClose={() => {}} />);
+    render(<TransferWizard initial={{ id: "T0", from: "eb", to: "rev", amount: 200, date: PAID, label: "Eurobank → Revolut", createdAt: PAID }} onClose={() => {}} />);
     await userEvent.click(screen.getByRole("button", { name: /^3/ }));
     await typeAmount("301");
     expect(screen.getByRole("alert")).toHaveTextContent("The card shows €300.00 — €1.00 short.");
@@ -219,7 +236,7 @@ describe("correcting money that already left", () => {
   });
 
   it("a transfer: a new note on 200 is not refused because only 100 is left", async () => {
-    render(<TransferWizard initial={{ id: "T0", from: "eb", to: "rev", amount: 200, date: PAID, createdAt: PAID }} onClose={() => {}} />);
+    render(<TransferWizard initial={{ id: "T0", from: "eb", to: "rev", amount: 200, date: PAID, label: "Eurobank → Revolut", createdAt: PAID }} onClose={() => {}} />);
     await userEvent.click(screen.getByRole("button", { name: /^3/ }));
     await userEvent.type(screen.getByLabelText(/^Note/), "rent");
     await next();

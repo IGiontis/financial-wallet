@@ -52,13 +52,10 @@ export default function AccountSheet({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  // A pair is one row (`oneRowPerMove`), by what both did to this card (`realDelta`): money a goal spent, and a transfer
-  // with both ends here, the other card deleted.
-  const outOf = new Map(movements.filter((tx) => tx.transferPart === "out").map((tx) => [tx.transferId, tx.id]));
+  // Money a goal spent is one row with its expense (`oneRowPerMove`), by what both did to this card (`realDelta`).
   const withRow = new Map<string, number>();
   for (const tx of movements) {
-    const row = tx.paidExpenseId ?? (tx.transferPart === "in" ? outOf.get(tx.transferId) : undefined);
-    if (row) withRow.set(row, (withRow.get(row) ?? 0) + realDelta(tx));
+    if (tx.paidExpenseId) withRow.set(tx.paidExpenseId, (withRow.get(tx.paidExpenseId) ?? 0) + realDelta(tx));
   }
   const signed = (tx: Transaction) => Math.round((realDelta(tx) + (withRow.get(tx.id) ?? 0)) * 100) / 100;
   const sorted = oneRowPerMove(movements).sort((a, b) => firestoreToDate(b.date).getTime() - firestoreToDate(a.date).getTime() || firestoreToDate(b.createdAt).getTime() - firestoreToDate(a.createdAt).getTime());

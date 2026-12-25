@@ -153,6 +153,14 @@ describe("deleting an open debt", () => {
     expect(within(screen.getByRole("alert")).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["No card: came in +€500.00 · 1 record"]);
   });
 
+  it("money of a deleted card has its own line, apart from the main card's", async () => {
+    held.transactions = [cash("debt_d1", "income", 500, "gone"), cash("debtpay_p1", "expense", 120, undefined)];
+    open({}, [pay("p1", 120)]);
+    await toDelete();
+    // Only the 120 come back to Revolut.
+    expect(within(screen.getByRole("alert")).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Revolut: went out −€120.00 · 1 record", "Deleted card: came in +€500.00 · 1 record"]);
+  });
+
   it("waits until the records are here, rather than say there are none", async () => {
     held.transactions = undefined;
     open();

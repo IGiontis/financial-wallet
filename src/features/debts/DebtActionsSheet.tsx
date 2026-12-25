@@ -85,7 +85,8 @@ export function DebtActionsSheet({
           deletingLink.link?.expense?.id ? [deletingLink.link.expense.id] : [],
         )
       : [];
-  const accountName = (id: string | undefined) => accounts.find((a) => a.id === id)?.name ?? t("debts.deleteErasesNoCard");
+  // No card on a line: a deleted one's records, or the user has none at all.
+  const accountName = (id: string | undefined) => accounts.find((a) => a.id === id)?.name ?? t(accounts.length > 0 ? "accounts.deletedCard" : "debts.deleteErasesNoCard");
 
   /** Back to the menu — never while the delete is answering. */
   const toMenu = () => {

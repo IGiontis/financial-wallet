@@ -20,7 +20,7 @@ import { UnchangedHint } from "../../shared/components/UnchangedHint";
 import { asNumber, sameValues } from "../../shared/utils/sameValues";
 import { SpendNote } from "../accounts/SpendNote";
 import { useMoneyAccounts } from "../accounts/useMoneyAccounts";
-import { mainAccount } from "../accounts/accountsUtils";
+import { accountOf, mainAccount } from "../accounts/accountsUtils";
 import { useSpendCheck } from "../accounts/useSpendCheck";
 
 interface BillDetailModalProps {
@@ -124,7 +124,7 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
   // The expense it wrote names the card, and only the difference is asked of it (rule 22). Settled without one, no card moves.
   const { accounts, transactions } = useMoneyAccounts();
   const expense = editedPayment?.transactionId ? transactions.find((tx) => tx.id === editedPayment.transactionId) : undefined;
-  const cardOf = expense && (accounts.find((a) => a.id === expense.accountId) ?? mainAccount(accounts))?.id;
+  const cardOf = expense && accountOf(expense, accounts, mainAccount(accounts));
   const spend = useSpendCheck(cardOf, Number(editing?.amount), { day: editing ? parseISODay(editing.date) : undefined, replaces: expense });
 
   const saveEdit = (payment: BillPayment) => {

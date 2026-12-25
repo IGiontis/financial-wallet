@@ -16,7 +16,7 @@ import { goalPaid, isDebtTransfer, isGoalWithdrawal } from "../../../shared/util
 import type { Tone } from "../../../shared/utils/tone";
 import { intlLocale } from "../../../i18n";
 import { useAccountList } from "../../accounts/useMoneyAccounts";
-import { mainAccount } from "../../accounts/accountsUtils";
+import { mainAccount, storedCardName } from "../../accounts/accountsUtils";
 import { billKeys } from "../../bills/billCache";
 import { isSavingsGoal } from "../../budget/goalKinds";
 import { debtKeys } from "../../debts/useDebts";
@@ -102,9 +102,9 @@ export default function TransactionViewModal({ transaction: tx, records = NO_REC
     );
   }
 
-  // Its card, or the main account when none was named — which is where every figure in the app counts it.
+  // Its card (said deleted when it is), or the main account when none was named — where every figure counts it.
   const main = mainAccount(accounts);
-  const cardOf = (record: Transaction) => accounts.find((a) => a.id === record.accountId)?.name ?? (main && t("transactions.view.mainCard", { name: main.name }));
+  const cardOf = (record: Transaction) => storedCardName(record.accountId, accounts, t) ?? (main && t("transactions.view.mainCard", { name: main.name }));
   const account = cardOf(tx);
   const pair = transfer ? transferOf([...records], tx.transferId!) : undefined;
   if (account && pair?.out && pair.in) {

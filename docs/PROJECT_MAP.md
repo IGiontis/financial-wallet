@@ -100,7 +100,7 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 - Page `AccountsPage.tsx`; pieces `BankCard`, `CushionCard`, `ReviewCard`, `CheckInModal`, `AccountModal`, `GapRecordSheet`, `AccountPicker` (used by forms elsewhere).
 - Hooks `useMoneyAccounts.ts` (accounts + check-ins on the user doc), `useGapRecords.ts` (writes the "unlogged gap" as transactions via `saveGapRecords`).
 - Firebase `firestore.ts`; data: user doc, `transactions`.
-- Logic `accountsUtils.ts`, `cushion.ts`, `gapRecords.ts`; tests `accountsUtils.test.ts`, `gapRecords.test.ts`, `adjustCheckIns.test.ts`.
+- Logic `accountsUtils.ts`, `cushion.ts`, `gapRecords.ts`; tests `accountsUtils.test.ts`, `gapRecords.test.ts`, `adjustCheckIns.test.ts`, `deletedCard.test.ts` / `deletedCard.forms.test.tsx`.
 
 ### `analytics` — «Αναλύσεις», where the money goes
 - Page `pages/AnalyticsPage.tsx`; charts in `components/` (Recharts; `MoneyFlowSankey` + `EChart`/`echartsSetup.ts` for ECharts).

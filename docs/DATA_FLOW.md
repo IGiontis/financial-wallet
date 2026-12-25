@@ -442,6 +442,20 @@ Lock kinds: `goal`, `debt`, `business` = fully locked; `transfer` = edited/delet
   Before the first reading: one line, the records' sum. The series' running month counts every record, a
   future-dated one too, as `currentBalance` does (`netWorthSeries`). Tests: `overviewTabs.position.test.ts`.
 
+### Records of a deleted card
+- Deleting a card (`AccountsPage`) writes the user doc only: the card leaves `money-accounts` and every check-in
+  (`withoutAccount`). Its transactions, debts and closings keep the `accountId`; nothing is migrated.
+- One test, `ofDeletedCard` (`shared/utils/balance.ts`): names a card that is not among the ones there are. `accountOf` gives
+  no account for it (`""` / absent is still the main one). Each reading carries the cards there are (`CheckInReading.cards`)
+  and hands them to its anchor (`OpeningBalance.cards`), so `projectedTotal`, `currentBalance`, `netWorthSeries`, the gaps and
+  `expectedByAccount` leave out the same records and Σ cards = total = to spend + in goals.
+- **Exception, goal money kept in the deleted card** (`goalInBank`): the goal still has it, so it stays in `goalHeldTotal`,
+  is held out of «to spend», and counts on the main card's goal money (`goalHeldByAccount`, `freeByAccount`).
+- With no cards left at all, nothing is left out: the balance is what every record adds up to.
+- Edits: `chosenAccount` / `accountMissing` take the stored card and keep it when it is deleted; `adjustCheckInsForEdit` then
+  touches no reading. Its name anywhere: `storedCardName`.
+- Tests: `features/accounts/deletedCard.test.ts` (figures), `deletedCard.forms.test.tsx` (corrections).
+
 ### Bill payments
 - Docs: `billPayments` (`transactionId`) + `transactions` expense (`billId`), one batch
   (`markBillPaid`, `firestore.ts:608`; hook `useMarkBillPaid`, `useBills.ts:163`).

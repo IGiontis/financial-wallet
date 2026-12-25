@@ -19,12 +19,14 @@ import {
   readCheckIns,
   realDelta,
   recordsSinceByAccount,
+  storedCardName,
   spendCheck,
   unloggedBetween,
   withoutAccount,
   type BalanceCheckIn,
   type MoneyAccount,
 } from "./accountsUtils";
+import i18n from "../../i18n";
 import { currentBalance, isAfterReading, readingTimeKey, recordReadingKey } from "../../shared/utils/balance";
 import { netWorthSeries } from "../analytics/netWorthUtils";
 import type { Transaction } from "../../shared/types/IndexTypes";
@@ -218,26 +220,26 @@ describe("records that name their account", () => {
     tx(62.4, 24), // names none: the main account
     tx(45, 25, { accountId: "rev" }),
     tx(13, 26, { accountId: "cash" }),
-    tx(20, 27, { accountId: "gone" }), // an account since deleted: back to the main one
+    tx(20, 27, { accountId: "gone" }), // an account since deleted: on none
     tx(100, 27, { type: "income", accountId: "rev" }),
   ];
 
   it("comes off the account it names, and the rest off the main one", () => {
     const expected = expectedByAccount(accounts, readings[0], rows);
-    // Eurobank 1,950 − 62.40 − 20; Revolut 180 − 45 + 100; cash 120 − 13.
-    expect(expected).toEqual({ eb: 1867.6, rev: 235, cash: 107 });
+    // Eurobank 1,950 − 62.40; Revolut 180 − 45 + 100; cash 120 − 13.
+    expect(expected).toEqual({ eb: 1887.6, rev: 235, cash: 107 });
   });
 
   it("still adds up to the projected total, however the records are spread", () => {
     const expected = expectedByAccount(accounts, readings[0], rows);
     const sum = Object.values(expected).reduce((a, b) => a + b, 0);
     expect(sum).toBeCloseTo(projectedTotal(readings[0], rows), 2);
-    // Second route: 2,250 − 62.40 − 45 − 13 − 20 + 100.
-    expect(sum).toBeCloseTo(2209.6, 2);
+    // Second route: 2,250 − 62.40 − 45 − 13 + 100.
+    expect(sum).toBeCloseTo(2229.6, 2);
   });
 
   it("counts each account's records since the reading", () => {
-    expect(recordsSinceByAccount(accounts, readings[0], rows)).toEqual({ eb: 2, rev: 2, cash: 1 });
+    expect(recordsSinceByAccount(accounts, readings[0], rows)).toEqual({ eb: 1, rev: 2, cash: 1 });
   });
 
   it("lists, under each account, exactly what its prefilled figure added — newest first, the guessed ones marked", () => {
@@ -250,7 +252,6 @@ describe("records that name their account", () => {
       expect(Math.round(((c1.amounts[account.id] ?? 0) + listed) * 100) / 100).toBe(expected[account.id]);
     }
     expect(pending.eb.map((r) => [r.delta, r.assumed])).toEqual([
-      [-20, true], // a deleted card: put on the main account
       [-62.4, true], // no card: put on the main account
     ]);
     expect(pending.rev.map((r) => [r.delta, r.assumed])).toEqual([
@@ -500,6 +501,19 @@ describe("putting a reading's difference to rest", () => {
 
 // ── Item 97a: forms must name the card; stored records keep counting as before ──
 
+describe("storedCardName — what a stored record's card is called", () => {
+  const t = i18n.getFixedT("en");
+
+  it("its name, that it was deleted, or nothing when it names none", () => {
+    expect(storedCardName("rev", accounts, t)).toBe("Revolut");
+    expect(storedCardName("gone", accounts, t)).toBe("Deleted card");
+    expect(storedCardName("", accounts, t)).toBeUndefined();
+    expect(storedCardName(undefined, accounts, t)).toBeUndefined();
+    // No cards (or not loaded yet): nothing is called deleted.
+    expect(storedCardName("gone", [], t)).toBeUndefined();
+  });
+});
+
 describe("chosenAccount — what a form writes (item 97a)", () => {
   it("is the place chosen while it exists, the only place when there is one, and nothing otherwise", () => {
     expect(chosenAccount(accounts, "rev")).toBe("rev");
@@ -512,6 +526,16 @@ describe("chosenAccount — what a form writes (item 97a)", () => {
     expect(chosenAccount([accounts[2]], "gone")).toBe("cash");
     // No places at all: nothing to name.
     expect(chosenAccount([], "")).toBe("");
+  });
+
+  it("a correction keeps the deleted card its record names, until another is chosen", () => {
+    expect(chosenAccount(accounts, "gone", "gone")).toBe("gone");
+    // Not even the only place there is takes it over.
+    expect(chosenAccount([accounts[2]], "gone", "gone")).toBe("gone");
+    expect(accountMissing(accounts, "gone", "gone")).toBe(false);
+    expect(chosenAccount(accounts, "rev", "gone")).toBe("rev");
+    // A record that names none is still asked for one.
+    expect(accountMissing(accounts, "", "")).toBe(true);
   });
 
   it("asks only where there is something to choose and nothing is chosen", () => {
