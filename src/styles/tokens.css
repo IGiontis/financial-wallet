@@ -47,7 +47,8 @@
      brand-text, link      the brand as lettering; links
      brand-soft            a tint for a chosen or highlighted thing (on-brand-soft)
      hero-dark/-light, on-hero  a page's one hero card (HeroCard): dark to light, and what is
-                           lettered on it
+                           lettered on it; hero-income-*, hero-expense-* the same for money owed to
+                           you and by you, one pair for every colourway
      neutral-soft          the resting state of a tab or chip (on-neutral-soft)
      hover-wash, hover-edge  a clickable card or row under the pointer or the
                            keyboard: a calm brand wash and edge (`.hover-card`,
@@ -79,6 +80,10 @@
 
 :root[data-bs-theme="light"],
 :root:not([data-bs-theme]) {
+  --hero-income-dark: #083222;
+  --hero-income-light: #0c4f35;
+  --hero-expense-dark: #5a100e;
+  --hero-expense-light: #8c1f1a;
   --income: #12855a;
   --income-text: #12855a;
   --expense: #c4302b;
@@ -141,6 +146,10 @@
 }
 
 :root[data-bs-theme="dark"] {
+  --hero-income-dark: #06281b;
+  --hero-income-light: #0c4a32;
+  --hero-expense-dark: #4a0d0b;
+  --hero-expense-light: #7a1a16;
   --income: #4ade80;
   --income-text: #4ade80;
   --expense: #ff7b72;

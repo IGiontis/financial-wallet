@@ -674,6 +674,8 @@ describe("several debts with one person (R77)", () => {
     const hero = theHero();
     expect(hero).toHaveTextContent("€300.00");
     expect(hero).toHaveTextContent("Owes you €90.00");
+    // What you owe is the figure, so its colour is the red one.
+    expect(hero.className).toMatch(/_expense_/);
   });
 
   it("each opens its own page, where its payments are", async () => {

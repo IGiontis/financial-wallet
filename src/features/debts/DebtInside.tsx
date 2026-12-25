@@ -136,6 +136,7 @@ export function DebtInside({ debt, formatCurrency, locale, named = false, classN
           </div>
         ) : (
           <HeroCard
+            tone={borrowed ? "expense" : "income"}
             label={
               <>
                 <span>{t(borrowed ? "debts.leftToGive" : "debts.leftToGet")}</span>

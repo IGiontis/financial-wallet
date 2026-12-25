@@ -204,6 +204,10 @@ export const PAIRS: Pair[] = [
   // The hero card's figures, on both ends of its gradient.
   { fg: "on-hero", bg: "hero-dark" },
   { fg: "on-hero", bg: "hero-light" },
+  { fg: "on-hero", bg: "hero-income-dark" },
+  { fg: "on-hero", bg: "hero-income-light" },
+  { fg: "on-hero", bg: "hero-expense-dark" },
+  { fg: "on-hero", bg: "hero-expense-light" },
   { fg: "on-neutral-soft", bg: "neutral-soft" },
   { fg: "on-neutral-soft", bg: "surface" },
   { fg: "on-neutral-soft", bg: "page" },
@@ -345,6 +349,7 @@ export const REQUIRED_ROLES = [
 /** Defined once per mode, shared by every colourway. */
 export const REQUIRED_MODE_ROLES = [
   ...TONES.flatMap((t) => [t, `${t}-text`]),
+  "hero-income-dark", "hero-income-light", "hero-expense-dark", "hero-expense-light",
   "success-solid", "success-solid-hover", "success-solid-active", "on-success-solid",
   "danger-solid", "danger-solid-hover", "danger-solid-active", "on-danger-solid",
   "warning-solid", "warning-solid-hover", "warning-solid-active", "on-warning-solid",
@@ -516,7 +521,7 @@ describe("the brand and the meanings", () => {
 describe("the «+» and the hero card's gradient", () => {
   it.each(COLOURWAYS.flatMap((cw) => MODES.map((m) => [cw, m] as const)))("%s / %s: the «+» runs dark to light too", (cw, mode) => {
     expect(luminance(resolve("fab-dark", cw, mode))).toBeLessThan(luminance(resolve("fab-light", cw, mode)));
-    expect(luminance(resolve("hero-dark", cw, mode))).toBeLessThan(luminance(resolve("hero-light", cw, mode)));
+    for (const hero of ["hero", "hero-income", "hero-expense"]) expect(luminance(resolve(`${hero}-dark`, cw, mode)), hero).toBeLessThan(luminance(resolve(`${hero}-light`, cw, mode)));
   });
 });
 

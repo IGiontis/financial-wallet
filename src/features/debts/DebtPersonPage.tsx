@@ -161,6 +161,7 @@ function PersonDebts({ person, loan, knownPeople }: { person: DebtPerson; loan?:
     <div className={tab === "open" ? styles.inside : undefined}>
       {tab === "open" && total && (
         <HeroCard
+          tone={total.direction === "owed_by_me" ? "expense" : "income"}
           label={t(total.direction === "owed_by_me" ? "debts.leftToGive" : "debts.leftToGet")}
           value={formatCurrency(total.progress.remaining)}
           percent={total.progress.started > 0 ? (total.progress.principal / total.progress.started) * 100 : 0}

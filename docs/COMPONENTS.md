@@ -65,7 +65,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 
 - `src/shared/components/HeroCard.tsx` (+ `src/shared/css/HeroCard.module.css`) — a page's ONE hero (the kit sheet): `label`,
   `value`, `percent` (a bar), a word at each end under it, on the colourway's gradient (`--hero-dark` → `--hero-light`,
-  `--on-hero` ≥ 8:1 on both). Never two on a page, no buttons on it. The inside of a debt.
+  `--on-hero` ≥ 8:1 on both), or with `tone` on the green / red one (`--hero-income-*`, `--hero-expense-*`). Never two on a page, no buttons on it. The inside of a debt.
 - `src/shared/components/MoneyTile.tsx` — one money figure as a tile (R64, owner's «Α»): `label`, `value`, `tone`
   (`income` → soft green wash + edge, `expense` → soft red, none → the card's white), `icon` (top right, in the tone's
   colour), `sub`. «Μπήκαν · Βγήκαν · Καθαρό» in the ledger and the transactions list. Styles: `src/shared/css/MoneyTile.module.css`.

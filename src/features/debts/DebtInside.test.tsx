@@ -171,6 +171,16 @@ describe("closed", () => {
   });
 });
 
+it.each([
+  ["owed_by_me", "expense"],
+  ["owed_to_me", "income"],
+] as const)("the hero of money %s wears the %s colour", (direction, tone) => {
+  open({ direction });
+  const hero = screen.getAllByText(/^Left to (pay|get) back$/)[0].closest("[class*=_hero_]")!;
+  expect(hero.className).toMatch(new RegExp(`_${tone}_`));
+  expect(hero.className).not.toMatch(tone === "income" ? /_expense_/ : /_income_/);
+});
+
 it("says what it is for on the hero only under a person's name", () => {
   open({}, [], true);
   expect(screen.getByText(/· Rent/)).toBeInTheDocument();

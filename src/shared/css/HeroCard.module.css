@@ -7,6 +7,14 @@
   color: var(--on-hero);
 }
 
+.income {
+  background: linear-gradient(135deg, var(--hero-income-dark), var(--hero-income-light));
+}
+
+.expense {
+  background: linear-gradient(135deg, var(--hero-expense-dark), var(--hero-expense-light));
+}
+
 .label {
   font-size: var(--fs-lead);
 }
