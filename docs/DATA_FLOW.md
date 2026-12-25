@@ -473,6 +473,16 @@ Lock kinds: `goal`, `debt`, `business` = fully locked; `transfer` = edited/delet
   `ClearBillModal`, offered from the bill sheet and from the pay form when 2+ months are owed;
   not for bills split into instalments (`clearablePeriods`). Tests: `bills/clearing.test.ts`,
   `bills/ClearBillModal.test.tsx`, `demo/demoSafety.test.ts` («a clearing bill, in memory»).
+- **Many periods paid at once** (`[bill:prepay]`): the same write and the same undo as a clearing (`markBillCleared` through
+  `useClearBill`), with `together: true` on every row — n periods = n + 1 documents, one batch, no read. The mark changes how
+  the rows are READ: a clearing leaves its other periods at 0, here every period counts its equal share of the
+  amount (`periodPaidAmount`; the cents left over on the latest one), in what is paid this period, the month's forecast, what is still owed
+  and `coverageForMonths`. Transactions, statistics, budgets and balances read the ONE expense, whole, on its day.
+  `paidRun` = how far the bill is paid without a gap (a pause is passed over): `paidThrough`, `paidAheadCount`, the next due
+  date. A covered period has no money of its own, so it is undone, corrected and opened through `mainPayment`. Form `MarkPaidModal` (its
+  step `PeriodPicks`; which periods and ready lengths: `payPeriods.ts`; their names: `billPeriodText.ts`), not for bills in
+  instalments. One period alone is an ordinary `markBillPaid`. Tests: `bills/prepay.test.ts`, `payPeriods.test.ts`,
+  `payAhead.test.tsx`, `BillsPage.prepaid.test.tsx`, `useBills.test.tsx`, `firebase/firestore.test.ts`.
 - Edit from Bills: `updateBillPayment` — payment + expense (only if `stillThere`) in one
   batch. Edit from Transactions: `updateTransaction` with a `BillPaymentLink` updates the
   payment's amount/paidDate in the same batch (`firestore.ts:168`).

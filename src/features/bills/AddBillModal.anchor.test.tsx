@@ -4,7 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import i18n from "../../i18n";
 import AddBillModal from "./AddBillModal";
-import { toStep } from "./billWizardTest";
+import { saveButton, toStep } from "./billWizardTest";
+import { pickFrom } from "../../test/selectField";
 import type { Bill, Category, CreateBillDTO } from "../../shared/types/IndexTypes";
 
 // "Starting from" — the month a bill that comes every few months starts
@@ -96,5 +97,31 @@ describe("the bill form's starting month", () => {
     await waitFor(() => expect(saved).toHaveLength(1));
     const anchor = saved[0].anchorDate as Date;
     expect([anchor.getFullYear(), anchor.getMonth(), anchor.getDate()]).toEqual([2026, 2, 1]);
+  });
+});
+
+describe("changing how often a bill paid ahead comes", () => {
+  const NEXT_YEAR = new Date().getFullYear() + 1;
+  const paidAhead = { ...water, intervalCount: 1, payments: [{ id: "p", billId: "w1", userId: "u1", periodKey: `${NEXT_YEAR}-04`, amount: 68, paidDate: new Date(), createdAt: new Date() }] } as Bill;
+  const WARNING = new RegExp(`paid it ahead, through Apr ${NEXT_YEAR}`);
+
+  it("warns, on the step and at the check, and still saves", async () => {
+    const saved = open(paidAhead);
+    await toStep(3);
+    expect(screen.queryByText(WARNING)).toBeNull();
+    await pickFrom(screen.getByLabelText("How often"), "2");
+    expect(await screen.findByText(WARNING)).toBeInTheDocument();
+    await toStep(5);
+    expect(screen.getByText(WARNING)).toBeInTheDocument();
+    await userEvent.click(saveButton()!);
+    await vi.waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0].intervalCount).toBe(2);
+  });
+
+  it("says nothing for a bill with nothing paid ahead", async () => {
+    open({ ...paidAhead, payments: [] } as Bill);
+    await toStep(3);
+    await pickFrom(screen.getByLabelText("How often"), "2");
+    expect(screen.queryByText(/paid it ahead/)).toBeNull();
   });
 });

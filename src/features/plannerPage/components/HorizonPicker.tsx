@@ -6,6 +6,7 @@ import { FiMoreHorizontal } from "react-icons/fi";
 
 import { asHorizon, MAX_HORIZON_MONTHS, MIN_HORIZON_MONTHS, PLANNER_HORIZONS, THIS_MONTH, type PlannerHorizon } from "../plannerUtils";
 import styles from "../css/PlannerPage.module.css";
+import pills from "../../../shared/css/LengthPills.module.css";
 import { FORM_MODAL } from "../../../shared/components/formModal";
 import { useFormChanged } from "../../../shared/hooks/useFormChanged";
 import { UnchangedHint } from "../../../shared/components/UnchangedHint";
@@ -74,13 +75,13 @@ export function HorizonPicker({ horizon, onChange, now = new Date(), locale }: H
 
   return (
     <>
-      <div className={styles.horizonRow} role="group" aria-label={t("planner.horizonLabel")}>
+      <div className={pills.row} role="group" aria-label={t("planner.horizonLabel")}>
         {offered.map((option) => (
           <button
             key={option}
             type="button"
             // The long ones only from a tablet up, unless one of them is the horizon in use.
-            className={`${styles.horizonPill} ${current === option ? styles.horizonOn : ""} ${PHONE_HORIZONS.includes(option) || current === option ? "" : "d-none d-md-inline-block"}`}
+            className={`${pills.pill} ${current === option ? pills.on : ""} ${PHONE_HORIZONS.includes(option) || current === option ? "" : "d-none d-md-inline-block"}`}
             aria-pressed={current === option}
             onClick={() => onChange(option)}
             title={option === THIS_MONTH ? t("planner.horizonThisMonth") : undefined}
@@ -90,7 +91,7 @@ export function HorizonPicker({ horizon, onChange, now = new Date(), locale }: H
           </button>
         ))}
 
-        <button type="button" className={styles.horizonPill} onClick={() => setAsking(true)} aria-label={t("planner.horizonCustom")} title={t("planner.horizonCustom")}>
+        <button type="button" className={pills.pill} onClick={() => setAsking(true)} aria-label={t("planner.horizonCustom")} title={t("planner.horizonCustom")}>
           <FiMoreHorizontal size={14} aria-hidden />
         </button>
       </div>

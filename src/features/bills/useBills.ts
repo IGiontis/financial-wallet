@@ -261,6 +261,7 @@ export function useMarkBillPaid() {
 // A clearing bill («εκκαθαριστικός», owner 2026-11-26): one final figure for
 // several unpaid periods, paid once from a card. See `markBillCleared` for how
 // it is kept; here, the same instant-on-screen write as any other payment.
+// Many periods paid at once (`[bill:prepay]`) are the same write, marked `together`.
 
 export interface ClearBillVars {
   bill: BillWithStatus;
@@ -271,6 +272,8 @@ export interface ClearBillVars {
   accountId?: string;
   /** "YYYY-MM" when it was a final bill: the bill stops from that month. */
   stopFrom?: string;
+  /** Many periods paid at once, not a clearing. */
+  together?: true;
 }
 
 const clearIds = new WeakMap<ClearBillVars, { paymentId: string; transactionId: string; covered: string[] }>();
@@ -283,12 +286,12 @@ export function useClearBill() {
     idsFor(clearIds, vars, () => ({ paymentId: newDocId("billPayments"), transactionId: newDocId("transactions"), covered: vars.periodKeys.slice(0, -1).map(() => newDocId("billPayments")) }));
 
   const rowsFor = (vars: ClearBillVars) => {
-    const { bill, periodKeys, amount, paidDate, accountId } = vars;
+    const { bill, periodKeys, amount, paidDate, accountId, together } = vars;
     const { paymentId, transactionId, covered } = idsOf(vars);
     const now = new Date();
     const last = periodKeys[periodKeys.length - 1];
-    const clearing = withoutUndefined({ id: paymentId, userId, billId: bill.id, periodKey: last, amount, paidDate, transactionId, covers: covered, createdAt: now }) as BillPayment;
-    const rows = periodKeys.slice(0, -1).map((periodKey, i) => ({ id: covered[i], userId, billId: bill.id, periodKey, amount: 0, paidDate, coveredBy: paymentId, createdAt: now }) as BillPayment);
+    const clearing = withoutUndefined({ id: paymentId, userId, billId: bill.id, periodKey: last, amount, paidDate, transactionId, covers: covered, together, createdAt: now }) as BillPayment;
+    const rows = periodKeys.slice(0, -1).map((periodKey, i) => withoutUndefined({ id: covered[i], userId, billId: bill.id, periodKey, amount: 0, paidDate, coveredBy: paymentId, together, createdAt: now }) as BillPayment);
     const expense = withoutUndefined({ id: transactionId, userId, amount, type: "expense", categoryId: bill.categoryId, date: paidDate, description: bill.name, billId: bill.id, accountId, createdAt: now, updatedAt: now }) as Transaction;
     return { payments: [clearing, ...rows], expense };
   };
@@ -311,6 +314,7 @@ export function useClearBill() {
         { paymentId, transactionId },
         vars.accountId,
         vars.stopFrom,
+        vars.together,
       );
     },
     onMutate: async (vars) => {
@@ -407,9 +411,9 @@ export function useUnmarkBillPaid() {
   const dropPayment = (paymentId: string) => editPayments(withoutPayment(paymentId));
   const dropExpense = (transactionId: string) => removeWhere<Transaction>((t) => t.id === transactionId);
 
-  return useOnceMutation<void, Error, { paymentId: string; transactionId?: string }, Rollback>({
+  return useOnceMutation<void, Error, { paymentId: string; transactionId?: string; covers?: string[] }, Rollback>({
     onceBy: (vars) => vars.paymentId,
-    mutationFn: ({ paymentId, transactionId }) => unmarkBillPaid(userId, { id: paymentId, transactionId }),
+    mutationFn: ({ paymentId, transactionId, covers }) => unmarkBillPaid(userId, { id: paymentId, transactionId, covers }),
 
     onMutate: async ({ paymentId, transactionId }) => ({
       bills: await editList(queryClient, billKeys.all(userId), dropPayment(paymentId)),

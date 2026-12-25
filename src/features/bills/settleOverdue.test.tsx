@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterAll } from "vitest";
-import { render, screen, renderHook, act, waitFor } from "@testing-library/react";
+import { render, screen, renderHook, act, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -109,22 +109,24 @@ afterAll(() => vi.useRealTimers());
 // ─── The payment form ────────────────────────────────────────────────────────
 
 describe("the payment wizard, on a bill with something overdue", () => {
-  // The card is the first step — with no cards here, Next passes it; the day
-  // and the period are the second, the amount the third.
+  // The card is the first step — with no cards here, Next passes it; the day is
+  // the second, the periods' boxes the third (a bill in instalments: a list, on
+  // the day's step), the amount after them.
   const openFor = async (bill: BillWithStatus) => {
     render(<MarkPaidModal bill={bill} isSaving={false} onClose={() => {}} onConfirm={() => {}} />);
     await userEvent.click(screen.getByRole("button", { name: /Next/ }));
+    if (bill.installmentTotal === 1) await userEvent.click(screen.getByRole("button", { name: /Next/ }));
   };
   const amount = () => Number((screen.getByPlaceholderText("0,00") as HTMLInputElement).value);
   const toAmount = () => userEvent.click(screen.getByRole("button", { name: /Next/ }));
-  /** The period the field shows, without what is said after it («— current»). */
-  const period = () => screen.getByRole("combobox").textContent!.split(" — ")[0];
+  /** The boxes lit, by name: «Jul 2026», and its state. */
+  const lit = () => within(screen.getByRole("group", { name: /Which months/ })).getAllByRole("button", { pressed: true }).map((box) => box.getAttribute("aria-label"));
 
   it("starts with July, the oldest overdue, at €60 — not October", async () => {
     await openFor(water());
 
     // Not "2026-10", the current period, which would leave July to September overdue.
-    expect(period()).toBe("July 2026");
+    expect(lit()).toEqual(["Jul 2026 late"]);
     // Second route: the oldest item of the late figure itself.
     expect(billOverdue(water(), NOW).items[0]).toMatchObject({ periodKey: "2026-07", amount: 60 });
     expect(screen.getByText(/oldest overdue first/i)).toBeInTheDocument();
@@ -142,7 +144,7 @@ describe("the payment wizard, on a bill with something overdue", () => {
     expect(4 * 60 - 60).toBe(180);
     // And the form moves on to August next time.
     await openFor(afterJuly);
-    expect(period()).toBe("August 2026");
+    expect(lit()).toEqual(["Aug 2026 late"]);
   });
 
   it("keeps today's choice when nothing is overdue", async () => {
@@ -151,7 +153,7 @@ describe("the payment wizard, on a bill with something overdue", () => {
     vi.setSystemTime(new Date(2026, 9, 5, 10, 0));
     await openFor(upToDate);
 
-    expect(period()).toBe("October 2026");
+    expect(lit()).toEqual(["Oct 2026"]);
     expect(screen.queryByText(/oldest overdue first/i)).not.toBeInTheDocument();
   });
 
@@ -164,11 +166,9 @@ describe("the payment wizard, on a bill with something overdue", () => {
     await openFor(bill);
     // At six periods back the form stopped at April 2026: December was owed and
     // could not be chosen.
-    expect(period()).toBe("December 2025");
-    await userEvent.click(screen.getByRole("combobox"));
-    expect(screen.getByRole("option", { name: /^December 2025/ })).toHaveAttribute("aria-selected", "true");
+    expect(lit()).toEqual(["Dec 2025 late"]);
     // The months already paid are shown, and cannot be picked.
-    expect(screen.getByRole("option", { name: /^November 2025/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Nov 2025 done" })).toBeDisabled();
   });
 
   it("starts a part-paid year on its late part, which it used to offer as already paid", async () => {
@@ -183,7 +183,7 @@ describe("the payment wizard, on a bill with something overdue", () => {
     // One part of three paid is not "paid": the period stays choosable.
     expect(getPeriodOptions(gym, gym.payments, new Date(2026, 10, 15)).find((o) => o.key === "2026")?.isPaid).toBe(false);
     await openFor(gym);
-    expect(period()).toBe("2026");
+    expect(screen.getByRole("combobox").textContent!.split(" — ")[0]).toBe("2026");
     await toAmount();
     expect(amount()).toBe(120);
     expect(screen.getByText(/2 of 3/)).toBeInTheDocument();
@@ -199,11 +199,14 @@ describe("paying a bill, step by step", () => {
 
   beforeEach(() => onConfirm.mockClear());
 
-  it("has no Save until the check, the fourth step, and asks about the card first — before the amount", async () => {
+  it("has no Save until the check, the last step, and asks about the card first — before the amount", async () => {
     open();
     expect(screen.queryByRole("button", { name: /Mark as paid|Confirm/i })).toBeNull();
     // The card step opens the wizard: the app's own picker, asking where the money came from.
     expect(screen.getByText(/Where did the money come from/)).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText("0,00")).toBeNull();
+    // The day, then the months, then how much.
+    await next();
     expect(screen.queryByPlaceholderText("0,00")).toBeNull();
     await next();
     expect(screen.queryByPlaceholderText("0,00")).toBeNull();
@@ -216,6 +219,7 @@ describe("paying a bill, step by step", () => {
 
   it("says at the check what it will do — the expense, and the period the bill will show as paid — then writes exactly that", async () => {
     open();
+    await next();
     await next();
     await next();
     await next();
@@ -232,11 +236,12 @@ describe("paying a bill, step by step", () => {
     expect(accountId).toBeUndefined();
   });
 
-  it("files the payment on the period picked from the list", async () => {
+  it("files the payment on the month tapped, once the one chosen for you is let go", async () => {
     open();
     await next();
-    await userEvent.click(screen.getByLabelText(/period/i));
-    await userEvent.click(screen.getByRole("option", { name: /^September 2026/ }));
+    await next();
+    await userEvent.click(screen.getByRole("button", { name: /^Jul 2026/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Sept 2026/ }));
     await next();
     await next();
     await userEvent.click(screen.getByRole("button", { name: "Mark as paid" }));

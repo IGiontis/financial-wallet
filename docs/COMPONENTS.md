@@ -40,6 +40,11 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   ends, the months between lit); `single` (one month), `lastMonth`, `hint`. The statement's period and a planner line's
   «one month every year». **`MonthPicks`** in the same file: the twelve months, each tap on or off (R76) — a planner
   line's «Κάποιους μήνες · κάθε χρόνο» and a bill's or an income's yearly pause. Styles `src/shared/css/MonthRunGrid.module.css`.
+- `src/features/bills/PeriodPicks.tsx` — boxes to tap for a bill's own periods (months of a year, years, weeks of a month), each
+  with its state (paid, late, paused), ready lengths above them, ‹ page › and «all of 2027»; `options` (`payablePeriods`), `chosen`,
+  `onChange`. Real dated periods, not «every January» — that is `MonthPicks`.
+- `src/shared/css/LengthPills.module.css` — a row of ready lengths («3 μήνες · 6 μήνες · 1 χρόνος»): `.row` > `.pill` (+ `.on`).
+  The planner's `HorizonPicker` and `PeriodPicks`.
 - `src/shared/utils/pageIcons.ts` — `PAGE_ICONS` (each section's icon, the ONE table the menu `Sidebar` draws from)
   and `pageIconFor(pathname)` (longest section the address is in). Used by `PageHeader`'s «+» and the floating
   «+»'s menu (`AddFab`). A new section gets its icon here, never one of its own in the menu.

@@ -1,0 +1,58 @@
+/* The boxes of a bill's periods — see PeriodPicks.tsx. The box itself is the shared month's (MonthRunGrid). */
+.lengths button {
+  min-height: 40px;
+  padding: 0 var(--space-3);
+}
+
+.years {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: var(--space-0);
+  line-height: 1.2;
+}
+
+/* The state under the name: an icon and its word, never the colour alone. */
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--fs-caption);
+  font-weight: 600;
+}
+
+/* Full strength although it cannot be tapped: that it is paid is what it says. */
+.paid:disabled {
+  border-color: transparent;
+  background: var(--income-wash-solid);
+  color: var(--income-text);
+  opacity: 1;
+  cursor: default;
+}
+
+.late {
+  border-color: var(--expense-edge);
+  color: var(--expense-text);
+}
+
+.note {
+  margin-top: var(--space-3);
+  padding: 10px var(--space-3);
+  border-radius: var(--radius-field);
+  background: var(--brand-soft);
+  color: var(--on-brand-soft);
+  font-size: var(--fs-small);
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+.noteEmpty {
+  background: var(--expense-wash-solid);
+  color: var(--expense-text);
+}

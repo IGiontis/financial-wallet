@@ -30,6 +30,13 @@ describe("the bill delete dialog", () => {
     expect(screen.getByText("Θα σβηστεί και 1 πληρωμή του. Το έξοδό της μένει στις Συναλλαγές.")).toBeTruthy();
   });
 
+  it("counts a payment for many periods once, not once per period", async () => {
+    await i18n.changeLanguage("en");
+    const year = payments(12).map((p, i) => (i === 0 ? p : { ...p, coveredBy: "p0" }));
+    render(<BillDeleteMessage bill={{ name: "Rent", payments: [...year, { id: "old", billId: "b1" } as BillPayment] }} />);
+    expect(screen.getByText("Its 2 payments will be deleted too. The expenses stay in Transactions.")).toBeTruthy();
+  });
+
   it("shows no payments line for a bill with none", async () => {
     await i18n.changeLanguage("el");
     const { container } = render(<BillDeleteMessage bill={{ name: "ΔΕΗ", payments: [] }} />);

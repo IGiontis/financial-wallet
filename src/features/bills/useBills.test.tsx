@@ -3,7 +3,7 @@ import { renderHook, act, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { getCurrentPeriodKey } from "./billsUtils";
-import { billKeys, useBills, useCreateBill, useDeleteBill, useMarkBillPaid, useUnmarkBillPaid, useUpdateBill, useUpdateBillPayment } from "./useBills";
+import { billKeys, useBills, useClearBill, useCreateBill, useDeleteBill, useMarkBillPaid, useUnmarkBillPaid, useUpdateBill, useUpdateBillPayment } from "./useBills";
 import { transactionKeys, useTransactions } from "../transactions/hooks/useTransactions";
 import type { Bill, BillPayment, BillWithStatus, Transaction } from "../../shared/types/IndexTypes";
 
@@ -22,6 +22,7 @@ const api = vi.hoisted(() => ({
   updateBill: vi.fn(),
   deleteBill: vi.fn(),
   markBillPaid: vi.fn(),
+  markBillCleared: vi.fn(),
   unmarkBillPaid: vi.fn(),
   updateBillPayment: vi.fn(),
   getTransactions: vi.fn(),
@@ -147,6 +148,59 @@ describe("useMarkBillPaid", () => {
 
     expect(bills()).toEqual(before.bills);
     expect(txs()).toEqual(before.txs);
+  });
+});
+
+describe("useClearBill, for many periods paid at once", () => {
+  const ids = () => {
+    let n = 0;
+    api.newDocId.mockImplementation((collection: string) => `${collection}-${++n}`);
+  };
+  const vars = () => ({ bill: bill("b1")!, periodKeys: [period, "2099-01", "2099-02"], amount: 240, paidDate: day(20), accountId: "revolut", together: true as const });
+
+  it("shows every period paid and the one expense before the write lands, and writes the same rows", async () => {
+    ids();
+    api.markBillCleared.mockResolvedValue({ paymentId: "billPayments-1", transactionId: "transactions-2" });
+    const { result } = await mountWith(useClearBill);
+    await act(() => result.current.mutation.mutateAsync(vars()));
+    await settle();
+
+    expectNoRefetch();
+    expect(bill("b1")?.isPaidThisPeriod).toBe(true);
+    expect(bill("b1")?.payments.map((p) => [p.id, p.periodKey, p.amount, p.coveredBy, p.together])).toEqual([
+      ["billPayments-1", "2099-02", 240, undefined, true],
+      ["billPayments-3", period, 0, "billPayments-1", true],
+      ["billPayments-4", "2099-01", 0, "billPayments-1", true],
+    ]);
+    // One expense, whole: 240 beside the gym's 30.
+    expect(txs()?.filter((t) => t.billId === "b1").map((t) => [t.amount, t.accountId])).toEqual([[240, "revolut"]]);
+    expect(api.markBillCleared).toHaveBeenCalledTimes(1);
+    const args = api.markBillCleared.mock.calls[0];
+    expect(args.slice(2, 4)).toEqual(["2099-02", [{ id: "billPayments-3", periodKey: period }, { id: "billPayments-4", periodKey: "2099-01" }]]);
+    expect(args.slice(5)).toEqual([240, { paymentId: "billPayments-1", transactionId: "transactions-2" }, "revolut", undefined, true]);
+  });
+
+  it("undone, frees them all and takes the expense, saying which rows go", async () => {
+    ids();
+    api.markBillCleared.mockResolvedValue({ paymentId: "billPayments-1", transactionId: "transactions-2" });
+    api.unmarkBillPaid.mockResolvedValue(undefined);
+    const { result } = await mountWith(() => ({ pay: useClearBill(), undo: useUnmarkBillPaid() }));
+    await act(() => result.current.mutation.pay.mutateAsync(vars()));
+    await act(() => result.current.mutation.undo.mutateAsync({ paymentId: "billPayments-1", transactionId: "transactions-2", covers: ["billPayments-3", "billPayments-4"] }));
+    await settle();
+
+    expect(bill("b1")).toMatchObject({ isPaidThisPeriod: false, payments: [] });
+    expect(txs()?.map((t) => t.id)).toEqual(["t-gym"]);
+    expect(api.unmarkBillPaid).toHaveBeenCalledWith("u1", { id: "billPayments-1", transactionId: "transactions-2", covers: ["billPayments-3", "billPayments-4"] });
+  });
+
+  it("rolls both lists back when the write fails", async () => {
+    api.markBillCleared.mockRejectedValue(new Error("permission-denied"));
+    const { result } = await mountWith(useClearBill);
+    const before = { bills: bills(), txs: txs() };
+    refetchesNeverAnswer();
+    await act(() => result.current.mutation.mutateAsync(vars()).catch(() => {}));
+    expect([bills(), txs()]).toEqual([before.bills, before.txs]);
   });
 });
 

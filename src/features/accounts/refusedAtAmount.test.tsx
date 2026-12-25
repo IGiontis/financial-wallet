@@ -152,6 +152,8 @@ describe("paying a bill", () => {
     const bill = { id: "b", userId: "u", name: "Power", amount: 50, categoryId: "c", frequency: "monthly", dueDay: 1, isActive: true, createdAt: new Date(2026, 0, 1) } as unknown as Bill;
     render(<MarkPaidModal bill={computeBillStatus(bill, [], new Date())} isSaving={false} onClose={() => {}} onConfirm={onConfirm} />);
     await toAmount();
+    // Past the months, which this form alone asks.
+    await next();
     await next();
     expect(screen.getByRole("dialog")).toHaveTextContent("€20.00");
     expect(amount()).toBeInTheDocument();

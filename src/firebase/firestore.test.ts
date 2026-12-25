@@ -8,7 +8,7 @@ import type { InvestmentContribution, InvestmentGoal, Transaction } from "../sha
 import { OWNED_COLLECTIONS } from "./ownedCollections";
 import { ACCOUNT_DELETING, endAccountDeletion } from "./deletionGate";
 import { createCategories, createUser, saveWorkspaceValue } from "./firestore";
-import { createContributionWithTransaction, createTransaction, deleteAllUserData,deleteBill, deleteContribution, deleteInvestmentGoal, deleteTransaction, deleteTransfer, markBillPaid, syncDebtCash, unmarkBillPaid, updateBillPayment, updateTransaction } from "./firestore";
+import { createContributionWithTransaction, createTransaction, deleteAllUserData,deleteBill, deleteContribution, deleteInvestmentGoal, deleteTransaction, deleteTransfer, markBillCleared, markBillPaid, syncDebtCash, unmarkBillPaid, updateBillPayment, updateTransaction } from "./firestore";
 import type { DebtCashRecord } from "../features/debts/debtCash";
 import { allDebtCashIds, debtCashRecords } from "../features/debts/debtCash";
 import { CoveredRepaidError, createCoveredFunding, deleteClosedDebts, deleteCoveredDebt, getDebtsByIds, type CoveredErase } from "./firestore";
@@ -924,6 +924,59 @@ describe("a bill payment whose expense is gone", () => {
       ["u1", "billPayments", ["p1"]],
       ["u1", "transactions", ["t-gone"]],
     ]);
+  });
+});
+
+// ─── Many periods paid at once ───────────────────────────────────────────────
+
+describe("a bill paid for many periods at once", () => {
+  const rent = { id: "b1", name: "Rent", categoryId: "home" };
+  const covered = [
+    { id: "p-jan", periodKey: "2027-01" },
+    { id: "p-feb", periodKey: "2027-02" },
+  ];
+  const pay = () => markBillCleared("u1", rent, "2027-03", covered, day(10), 1500, { paymentId: "pay", transactionId: "tx" }, "alpha", undefined, true);
+  const written = () => fs.batches[fs.batches.length - 1].map(([kind, r]) => `${kind} ${r.col}/${r.id}`).sort();
+  beforeEach(() => {
+    fs.rules.strictDeletes = true;
+  });
+
+  it("is one batch: one expense of the whole amount on the card and day given, and a row per period", async () => {
+    await pay();
+    expect(fs.batches).toHaveLength(1);
+    expect(ids("transactions")).toEqual(["tx"]);
+    expect(fs.table("transactions").get("tx")).toMatchObject({ amount: 1500, type: "expense", date: day(10), accountId: "alpha", billId: "b1", categoryId: "home" });
+    expect(fs.table("billPayments").get("pay")).toMatchObject({ periodKey: "2027-03", amount: 1500, transactionId: "tx", covers: ["p-jan", "p-feb"], together: true });
+    for (const c of covered) expect(fs.table("billPayments").get(c.id)).toMatchObject({ periodKey: c.periodKey, amount: 0, coveredBy: "pay", together: true });
+    // The other way: the rows hold the expense once — 0 + 0 + 1.500 — and one of them alone names it.
+    const rows = [...fs.table("billPayments").values()];
+    expect(rows.reduce((sum, p) => sum + (p.amount as number), 0)).toBe(1500);
+    expect(rows.filter((p) => p.transactionId)).toHaveLength(1);
+  });
+
+  it("a clearing carries no such mark", async () => {
+    await markBillCleared("u1", rent, "2027-03", covered, day(10), 1500, { paymentId: "pay", transactionId: "tx" });
+    for (const p of fs.table("billPayments").values()) expect(p).not.toHaveProperty("together");
+  });
+
+  it("corrected, only the payment and its expense are written", async () => {
+    await pay();
+    await updateBillPayment({ id: "pay", transactionId: "tx" }, { amount: 1400 });
+    expect(written()).toEqual(["update billPayments/pay", "update transactions/tx"]);
+  });
+
+  it("undone, everything goes — and a row another device already deleted is not named", async () => {
+    await pay();
+    fs.table("billPayments").delete("p-jan");
+    await unmarkBillPaid("u1", { id: "pay", transactionId: "tx", covers: ["p-jan", "p-feb"] });
+    expect(written()).toEqual(["delete billPayments/p-feb", "delete billPayments/pay", "delete transactions/tx"]);
+    expect([ids("billPayments"), ids("transactions")]).toEqual([[], []]);
+  });
+
+  it("its expense deleted from the Transactions, every period goes with it", async () => {
+    await pay();
+    await deleteTransaction("u1", "tx", { userId: "u1", paymentId: "pay" });
+    expect([ids("billPayments"), ids("transactions")]).toEqual([[], []]);
   });
 });
 

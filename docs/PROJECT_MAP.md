@@ -118,10 +118,10 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
   `bills-view` read once): «Λίστα» = a card per bill with its dates (`BillStrip`, `billStrip.ts`, density `useDensity("bills")`;
   «Κανονικό» adds a foot of two date blocks, `BillFootDay` — «Προηγούμενος» · «Επόμενος») ·
   «Ο μήνας» (`BillMonthTimeline`) · «Η χρονιά» (`BillYearAhead` + `BillYearCost`); `BillDetailModal` = «Προβολή»
-  with «Ενέργειες» as a step inside it (edit, pause, «τα έχω πληρώσει», undo, delete); `AddBillModal` (wizard), `MarkPaidModal`, `SettleOverdueModal`, `BillManage`, `BillMonthTimeline`, `BillYearAhead`, `BillYearGrid`, `BillAlertPopup` (mounted in `MainLayout`).
+  with «Ενέργειες» as a step inside it (edit, pause, «τα έχω πληρώσει», undo, delete); `AddBillModal` (wizard), `MarkPaidModal` (one period or many at once, boxes `PeriodPicks`), `SettleOverdueModal`, `BillManage`, `BillMonthTimeline`, `BillYearAhead`, `BillYearGrid`, `BillAlertPopup` (mounted in `MainLayout`).
 - Hooks `useBills.ts` (+ `billCache.ts` keys/patches), `useBillAlerts.ts`; `useBillsNeedingAttention` feeds the sidebar badge.
 - Firebase `firestore.ts`; collections `bills`, `billPayments`, `transactions`.
-- Logic `billsUtils.ts`, `monthTimeline.ts`, `yearCost.ts`, `billAlerts.ts`; tests `billsUtils.test.ts`, `useBills.test.tsx`, `billPause.test.ts`, `billInstalments.test.ts`, `billsBadge.test.tsx` (the menu's «Πληρωμές» badge), `billStrip.test.ts`, `billViews.test.ts`, `BillsPage.*.test.tsx`.
+- Logic `billsUtils.ts`, `payPeriods.ts` (what one payment can settle), `billPeriodText.ts` (periods in words), `monthTimeline.ts`, `yearCost.ts`, `billAlerts.ts`; tests `billsUtils.test.ts`, `useBills.test.tsx`, `billPause.test.ts`, `billInstalments.test.ts`, `prepay.test.ts`, `payAhead.test.tsx`, `billsBadge.test.tsx` (the menu's «Πληρωμές» badge), `billStrip.test.ts`, `billViews.test.ts`, `BillsPage.*.test.tsx`.
 
 ### `budget` — goals AND investments logic (despite the name)
 - Page `InvestmentsPage.tsx`; shared screen `components/GoalsWorkbench.tsx` (tabs: shared `PageTabs`, `useGoalTab.ts`), `GoalsOverview`, `GoalCard`/`InvestmentsShared`, `GoalStacks`, `GoalWizard`, `GoalDeleteModal`, `GoalEndModal` (what became of its money), `GoalExpenseModal` (one payment out of it), `GoalFilled` (opens it, in `MainLayout`).

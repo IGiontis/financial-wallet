@@ -103,9 +103,10 @@ this file disagree, ask him — one of them is a bug.
   period keys unchanged for interval 1.
 - **Answered ahead of the work** (owner, 2026-12-24, each picked of two or three; built with its ROADMAP number):
   - **[debt:pay-many]** one payment over many debts closes the smallest first (R79); in steps with a review (his «Β» of three, 2026-12-25).
-  - **[bill:prepay]** (R95, 2026-12-25) a bill can be paid for many periods at once — a year of rent, or chosen months or years, next to each other or not: ready
-    lengths plus boxes to tap (his «Β» of three; rejected: Α from–to, Γ plus and minus). One expense, counted whole in the month it was paid (rejected: spread over the
-    months). If the price rises midway, the paid months stay paid. Not for bills in instalments.
+  - **[bill:prepay]** (built 2026-12-25, R95) a bill can be paid for many periods at once — a year of rent, or chosen months or years, next to each other or
+    not: ready lengths plus boxes to tap (his «Β» of three; rejected: Α from–to, Γ plus and minus). One expense, counted whole in the month it was paid (rejected:
+    spread over the months); each period shows paid with its equal share. If the price rises midway, the paid months stay paid. Not for bills in instalments. Changing how often a bill paid
+    ahead comes is allowed, with a warning that those payments will not match (2026-12-25).
   - **[salary:weekend]** (built 2026-12-25, R29) an income whose day falls on a weekend may be expected the Friday before: a choice on the income
     form, because some are paid on weekends too. It counts in the month its own day is in. An income already saved stays as it is until he changes it.
   - **[date:format]** one form everywhere, «6 Σεπ 2026» / «6 Sep 2026» (R27).

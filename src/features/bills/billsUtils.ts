@@ -1,4 +1,4 @@
-import { addMonths, addWeeks, addYears, differenceInCalendarMonths, differenceInCalendarWeeks, getISOWeek, getISOWeekYear, startOfWeek } from "date-fns";
+import { addDays, addMonths, addWeeks, addYears, differenceInCalendarMonths, differenceInCalendarWeeks, getISOWeek, getISOWeekYear, startOfWeek } from "date-fns";
 import type { Bill, BillFrequency, BillPause, BillPayment, BillWithStatus } from "../../shared/types/IndexTypes";
 import { firestoreToDate, parseISOMonth, startOfDay, daysBetween, toISODay } from "../../shared/utils/dates";
 
@@ -554,14 +554,30 @@ export function perPeriodShare(p: Pick<BillPayment, "amount" | "covers">): numbe
   return Math.round((p.amount / periods) * 100) / 100;
 }
 
+/**
+ * What a payment is worth to the period it is filed under. Many periods paid at once keep the whole amount on one
+ * row and 0 on the others: here each has its equal share, the odd cents on the row that carries the amount, so the
+ * shares add up to it exactly. Any other payment, a clearing among them, is worth what it says.
+ */
+export function periodPaidAmount(p: BillPayment, payments: BillPayment[]): number {
+  if (!p.together) return p.amount;
+  const main = mainPayment(p, payments);
+  const count = 1 + (main.covers?.length ?? 0);
+  return installmentAmount({ installmentCount: count }, main.amount, p.coveredBy ? 0 : count - 1);
+}
+
+/** The payment that holds the money: the one a covered row points at, else the payment itself. */
+export function mainPayment(p: BillPayment, payments: BillPayment[]): BillPayment {
+  return (p.coveredBy && payments.find((other) => other.id === p.coveredBy)) || p;
+}
+
+const paidSum = (some: BillPayment[], all: BillPayment[]) => round2(some.reduce((sum, p) => sum + periodPaidAmount(p, all), 0));
+
 // ─── Paying ahead ───────────────────────────────────────────────────────────
 // Sometimes the money is there now and the bill isn't due for weeks — rent
 // settled while you still have the cash, a subscription cleared before a trip.
 // A payment therefore isn't tied to "whatever period today falls in": it names
 // the period it covers, and the user picks that period when they confirm.
-
-/** How far ahead a bill can be settled — enough for a year of monthly ones. */
-export const MAX_PERIODS_AHEAD = 12;
 
 export interface PeriodOption {
   /** The key a payment for this period is stored under. */
@@ -572,6 +588,8 @@ export interface PeriodOption {
   end: Date;
   dueDate?: Date;
   isPaid: boolean;
+  /** Not charged: the bill is in a pause then, or has not started (`isPausedOn`). */
+  isPaused: boolean;
   /** 0 = the period we're in now, 1 = the one after it, … */
   offset: number;
 }
@@ -599,35 +617,51 @@ export function getPeriodOptions(bill: Bill, payments: BillPayment[], now: Date 
     const offset = earliest + i;
     const start = shiftPeriodStart(bill, currentStart, offset);
     const nextStart = shiftPeriodStart(bill, start, 1);
-    const end = new Date(nextStart.getTime() - 86_400_000);
+    const end = addDays(nextStart, -1);
     const key = getPeriodKey(bill, start);
-    return { key, start, end, dueDate: getPeriodDueDate(bill, start), isPaid: paidKeys.has(key), offset };
+    const dueDate = getPeriodDueDate(bill, start);
+    return { key, start, end, dueDate, isPaid: paidKeys.has(key), isPaused: isPausedOn(bill, dueDate ?? start), offset };
   });
 }
 
 /**
- * Length of the unbroken run of settled periods starting at the current one.
- * 0 when this period is unpaid, 1 for the ordinary "paid up to date", 2+ once
- * the user has paid ahead. A gap stops the count: a covered March means
- * nothing while February is still outstanding.
+ * The unbroken run of settled periods starting at the current one: how many, and
+ * where the last of them starts. 0 when this period is unpaid, 1 for the ordinary
+ * "paid up to date", 2+ once the user has paid ahead. A gap stops the count: a
+ * covered March means nothing while February is still outstanding. A period in a
+ * pause is no gap — nothing is asked for it — and is not counted either.
  */
-export function coveredPeriodCount(bill: Bill, payments: BillPayment[], now: Date = new Date()): number {
+export function paidRun(bill: Bill, payments: BillPayment[], now: Date = new Date()): { count: number; lastStart?: Date } {
   // A period part-paid in instalments is not covered: money is still owed on
   // it, so the run of settled periods stops there.
   const mine = payments.filter((p) => p.billId === bill.id);
   const currentStart = getPeriodStart(bill, now);
+  // Keys of one bill sort by date; past the last one paid there is nothing to find, however long the pause.
+  const furthest = mine.reduce((last, p) => (p.periodKey > last ? p.periodKey : last), "");
 
-  let covered = 0;
-  while (covered <= MAX_PERIODS_AHEAD && isPeriodSettled(bill, mine, getPeriodKey(bill, shiftPeriodStart(bill, currentStart, covered)))) covered++;
-  return covered;
+  let count = 0;
+  let lastStart: Date | undefined;
+  for (let step = 0; ; step++) {
+    const start = shiftPeriodStart(bill, currentStart, step);
+    const key = getPeriodKey(bill, start);
+    if (key > furthest) break;
+    if (isPeriodSettled(bill, mine, key)) {
+      count++;
+      lastStart = start;
+    } else if (!isPausedOn(bill, getPeriodDueDate(bill, start) ?? start)) break;
+  }
+  return { count, lastStart };
 }
 
 // ─── Status ─────────────────────────────────────────────────────────────────
 
 function computeStatusInternal(bill: Bill, allPayments: BillPayment[], now: Date = new Date()): BillWithStatus {
-  const payments = allPayments
-    .filter((p) => p.billId === bill.id)
-    .sort((a, b) => firestoreToDate(b.paidDate).getTime() - firestoreToDate(a.paidDate).getTime());
+  const mine = allPayments.filter((p) => p.billId === bill.id);
+  // A covered row has no day of its own: it follows its payment, whose date alone is ever corrected. And it comes
+  // after it, so the newest row is the one with the money.
+  const payments = mine
+    .map((p) => (p.coveredBy ? { ...p, paidDate: mainPayment(p, mine).paidDate } : p))
+    .sort((a, b) => firestoreToDate(b.paidDate).getTime() - firestoreToDate(a.paidDate).getTime() || Number(!!a.coveredBy) - Number(!!b.coveredBy));
 
   const currentPeriodKey = getCurrentPeriodKey(bill, now);
   const periodPayments = payments.filter((p) => p.periodKey === currentPeriodKey);
@@ -650,8 +684,10 @@ function computeStatusInternal(bill: Bill, allPayments: BillPayment[], now: Date
   // Paying ahead: count the unbroken run of covered periods starting here, so
   // "next due" points past everything already settled rather than at a month
   // the user has a receipt for.
-  const covered = coveredPeriodCount(bill, payments, now);
-  const rolled = covered > 1 ? getPeriodDueDate(bill, shiftPeriodStart(bill, getPeriodStart(bill, now), covered)) : getNextDueDate(bill, now, isSettled);
+  const run = paidRun(bill, payments, now);
+  const ahead = run.count - (isSettled ? 1 : 0);
+  const afterRun = run.lastStart && shiftPeriodStart(bill, run.lastStart, 1);
+  const rolled = ahead > 0 && afterRun ? getPeriodDueDate(bill, afterRun) : getNextDueDate(bill, now, isSettled);
 
   // Part-paid: the date that matters is the next instalment's, not the next
   // period's — the money is owed this month, not next year.
@@ -660,13 +696,14 @@ function computeStatusInternal(bill: Bill, allPayments: BillPayment[], now: Date
     nextInstallmentIndex !== undefined && nextInstallmentIndex > 0 && periodDue ? installmentDueDates(bill, periodDue)[nextInstallmentIndex] : rolled;
 
   const periodTotal = bill.isVariableAmount ? forecastAmount : bill.amount;
-  const paidSoFar = periodPayments.reduce((sum, p) => sum + p.amount, 0);
+  const paidSoFar = paidSum(periodPayments, payments);
 
   return {
     ...bill,
     currentPeriodKey,
     isPaidThisPeriod: isSettled,
-    paidAheadCount: Math.max(0, covered - 1),
+    paidAheadCount: ahead,
+    paidThrough: ahead > 0 && afterRun ? addDays(afterRun, -1) : undefined,
     payment,
     payments,
     installmentTotal,
@@ -701,7 +738,8 @@ function computeStatusInternal(bill: Bill, allPayments: BillPayment[], now: Date
  */
 export function computeBillStatus(bill: Bill, allPayments: BillPayment[], now: Date = new Date()): BillWithStatus {
   const status = computeStatusInternal(bill, allPayments, now);
-  if (status.isPaidThisPeriod) return withPause(bill, status, now);
+  // Paid ahead with this period in a pause: the date is already the one after the paid ones.
+  if (status.isPaidThisPeriod || status.paidAheadCount > 0) return withPause(bill, status, now);
 
   const periodDue = getPeriodDueDate(bill, now);
   if (!periodDue) return withPause(bill, status, now);
@@ -956,7 +994,7 @@ export function amountDueNext(bill: BillWithStatus, now: Date = new Date()): num
 
 /** Everything paid against the current period — every instalment of it, not only the latest. */
 export function paidThisPeriod(bill: BillWithStatus): number {
-  return round2(bill.payments.filter((p) => p.periodKey === bill.currentPeriodKey).reduce((sum, p) => sum + p.amount, 0));
+  return paidSum(bill.payments.filter((p) => p.periodKey === bill.currentPeriodKey), bill.payments);
 }
 
 /**
@@ -1276,7 +1314,7 @@ export function monthForecast(bills: BillWithStatus[], now: Date = new Date(), m
           installmentIndex: index,
           // A settled occurrence is worth what was actually paid; an unpaid one
           // can only be the expectation.
-          amount: paid ? round2(paid.reduce((sum, p) => sum + p.amount, 0)) : installmentAmount(bill, total, index),
+          amount: paid ? paidSum(paid, bill.payments) : installmentAmount(bill, total, index),
           isPaid: paid !== undefined,
           isVariable: !!bill.isVariableAmount,
           // Newest first, so the day the part was finished.
@@ -1376,7 +1414,7 @@ function unpaidItems(bills: BillWithStatus[], now: Date, maxPeriodsBack: number,
         // odds leaves less to find on the others, and the late figure must not
         // ask for money already handed over — `amountDueNext` and
         // `outstandingAmount` stop at the same line.
-        let left = round2(Math.max(total - [...paidParts.values()].flat().reduce((sum, p) => sum + p.amount, 0), 0));
+        let left = round2(Math.max(total - paidSum([...paidParts.values()].flat(), bill.payments), 0));
 
         installmentDueDates(bill, due).forEach((date, index) => {
           if (paidParts.has(index)) return;
@@ -1759,12 +1797,12 @@ function billBorn(bill: BillWithStatus): Date {
  * Never just "since the bill was created": a subscription added this year may
  * well have been paid last October, and recording that is the whole reason the
  * calendar reaches backwards. Bounded at the far end so an old bill does not
- * unroll a decade of squares.
+ * unroll a decade of squares. Forward to next year, or to the last year paid ahead.
  */
 export function billCoverageYears(bill: BillWithStatus, now: Date = new Date(), maxBack = 3, minBack = 2): number[] {
   const born = firestoreToDate(bill.anchorDate ?? bill.createdAt).getFullYear();
   const first = Math.max(Math.min(born, now.getFullYear() - minBack), now.getFullYear() - maxBack);
-  const last = now.getFullYear() + 1;
+  const last = Math.max(now.getFullYear() + 1, ...bill.payments.map((p) => Number(p.periodKey.slice(0, 4))));
 
   return Array.from({ length: Math.max(last - first + 1, 1) }, (_, i) => first + i);
 }
@@ -1805,7 +1843,7 @@ export function coverageForMonths(bill: BillWithStatus, months: { year: number; 
   const paidKeys = new Set(bill.payments.map((p) => p.periodKey));
   const latest = (payments: BillPayment[]) =>
     payments.reduce<BillPayment | undefined>((last, p) => (!last || firestoreToDate(p.paidDate) >= firestoreToDate(last.paidDate) ? p : last), undefined);
-  const sum = (payments: BillPayment[]) => round2(payments.reduce((total, p) => total + p.amount, 0));
+  const sum = (payments: BillPayment[]) => paidSum(payments, bill.payments);
   // Measured against the deadline, not the due date: a bill inside its grace
   // window is late in no meaningful sense.
   const unpaidStatus = (due: Date, paused: boolean) =>

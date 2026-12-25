@@ -247,6 +247,20 @@ describe("a section's cards", () => {
   });
 });
 
+describe("a bill paid, with a later month paid since", () => {
+  it("is dated by its own payment, at its own amount", () => {
+    // October on the 1st for €450; November and December together today, for €900.
+    const ahead: BillPayment[] = [
+      { ...paid("rent", "2026-12", 900, 5), id: "pre", paidDate: NOW, covers: ["nov"], together: true },
+      { ...paid("rent", "2026-11", 0, 5), id: "nov", paidDate: NOW, coveredBy: "pre", together: true },
+    ];
+    const bill = make({ id: "rent", name: "Rent", amount: 450, dueDay: 3 }, [...rent.payments, ...ahead]);
+    const card = stripCard(bill, "settled", NOW);
+    expect(card.lines[0].date).toEqual(new Date(2026, 9, 1));
+    expect(card.amount).toBe(450);
+  });
+});
+
 describe("a line's status icon", () => {
   it("is ✓ for a payment made, ⚠ for one past its deadline, «!» for one due and still in time", () => {
     expect(stripCard(rent, "settled", NOW).lines.map(lineStatus)).toEqual(["paid"]);

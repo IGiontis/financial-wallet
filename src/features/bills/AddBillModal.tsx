@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { useFormik } from "formik";
 import * as Yup from "yup";
-import { Modal, ModalHeader, ModalBody, FormGroup, Label, Input, FormFeedback, FormText, Row, Col } from "reactstrap";
+import { Alert, Modal, ModalHeader, ModalBody, FormGroup, Label, Input, FormFeedback, FormText, Row, Col } from "reactstrap";
 import { ActionButton } from "../../shared/buttons";
-import type { Bill, BillFrequency, BillPause, CreateBillDTO, Category } from "../../shared/types/IndexTypes";
+import type { Bill, BillFrequency, BillPause, BillPayment, CreateBillDTO, Category } from "../../shared/types/IndexTypes";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { useTranslation } from "react-i18next";
 import { firestoreToDate, dateFormat, formatMonthName } from "../../shared/utils/dates";
 import { validationMessage } from "../../shared/utils/validationMessage";
 import { categoryLabel } from "../../shared/utils/categories";
-import { chargedShare, installmentIntervalOptions, monthlyEquivalent, yearlyPauseMonths } from "./billsUtils";
+import { chargedShare, getIntervalCount, installmentIntervalOptions, monthlyEquivalent, yearlyPauseMonths } from "./billsUtils";
+import { lastPaidAhead, paidThroughLabel } from "./billPeriodText";
 import { MonthPicks } from "../../shared/components/MonthRunGrid";
 import { DateField } from "../../shared/components/DateField";
 import { parseISOMonth } from "../../shared/utils/dates";
@@ -138,7 +139,7 @@ interface AddBillModalProps {
   isOpen: boolean;
   onClose: () => void;
   categories: Category[];
-  bill?: Bill | null; // present when editing
+  bill?: (Bill & { payments?: BillPayment[] }) | null; // present when editing
   onSubmit: (data: CreateBillDTO) => Promise<void>;
   /** On an edit: delete, far left in the footer (opens the page's own confirm). */
   onDelete?: () => void;
@@ -391,6 +392,10 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
 
   // ── The check: every answer, each row a way back to its step ──────────────
   const lang = i18n.resolvedLanguage ?? "en";
+  // Paid ahead, and now counted in other periods: the ones paid no longer match, so they are asked for again (`[bill:prepay]`).
+  const recounted = !!bill && (frequency !== bill.frequency || intervalCount !== getIntervalCount(bill) || (intervalCount > 1 && formik.values.anchorMonth !== formik.initialValues.anchorMonth));
+  const paidUntil = recounted ? lastPaidAhead(bill, bill.payments ?? []) : undefined;
+  const unfits = bill && paidUntil && t("bills.ahead.unfits", { until: paidThroughLabel(bill.frequency, paidUntil, lang) });
   const monthFmt = dateFormat("monthYearShort", lang);
   const monthText = (value: string) => {
     const month = parseISOMonth(value);
@@ -578,6 +583,11 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
                   invalid={!!(formik.touched.intervalCount && formik.errors.intervalCount)}
                 />
                 <FormText className="small">{t("bills.intervalHint")}</FormText>
+                {unfits && (
+                  <Alert color="warning" className="py-2 mt-2 mb-0 small">
+                    {unfits}
+                  </Alert>
+                )}
               </FormGroup>
 
               <Row className="g-3 mt-0">
@@ -879,6 +889,11 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
                 </button>
               ))}
             </div>
+          )}
+          {step === "review" && unfits && (
+            <Alert color="warning" className="py-2 mt-3 mb-0 small">
+              {unfits}
+            </Alert>
           )}
         </ModalBody>
 

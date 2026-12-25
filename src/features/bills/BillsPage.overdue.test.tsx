@@ -267,10 +267,11 @@ describe("paying the water from the bill's own dialog", () => {
 
     await userEvent.click(within(dialog).getByRole("button", { name: i18n.t("bills.payNow") }));
     const form = await screen.findByRole("dialog");
-    // The card comes first (none here, so Next passes it); the period second — not
-    // October, the current one, which is not even late yet; the amount third.
+    // The card comes first (none here, so Next passes it), then the day, then the
+    // months — not October, the current one, which is not even late yet; then the amount.
     await userEvent.click(within(form).getByRole("button", { name: /Next/ }));
-    expect(within(form).getByRole("combobox")).toHaveTextContent(/^July 2026/);
+    await userEvent.click(within(form).getByRole("button", { name: /Next/ }));
+    expect(within(within(form).getByRole("group", { name: /Which months/ })).getAllByRole("button", { pressed: true }).map((box) => box.getAttribute("aria-label"))).toEqual(["Jul 2026 late"]);
     await userEvent.click(within(form).getByRole("button", { name: /Next/ }));
     expect((within(form).getByPlaceholderText("0,00") as HTMLInputElement).value).toBe("60");
   });

@@ -671,6 +671,11 @@ export interface BillPayment {
    * the period settled, and is left out of averages (see `averagePaidAmount`).
    */
   coveredBy?: string;
+  /**
+   * Many periods paid at once (`[bill:prepay]`), not a clearing: kept the same way (`covers` / `coveredBy`), but
+   * every period counts its own share of the amount (`periodPaidAmount`). On the payment and on each covered row.
+   */
+  together?: boolean;
   createdAt: Date;
 }
 
@@ -683,6 +688,7 @@ export interface CreateBillPaymentDTO {
   transactionId?: string;
   covers?: string[];
   coveredBy?: string;
+  together?: boolean;
 }
 
 export interface BillWithStatus extends Bill {
@@ -698,6 +704,8 @@ export interface BillWithStatus extends Bill {
    * case; 1 when next month was settled early.
    */
   paidAheadCount: number;
+  /** Last day of the last period of that run — «Πληρωμένο ως Δεκ 2027». Only when something ahead is paid. */
+  paidThrough?: Date;
   payment?: BillPayment; // the payment record for the current period, if paid
   payments: BillPayment[]; // all payments for this bill, newest first (history)
   /** Instalments the period is split into. 1 for an ordinary bill. */

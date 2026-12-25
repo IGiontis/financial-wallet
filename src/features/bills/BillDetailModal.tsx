@@ -10,8 +10,9 @@ import { FiCheck, FiChevronLeft, FiEdit2, FiFastForward, FiFileText, FiMoreHoriz
 import type { BillPayment, BillWithStatus } from "../../shared/types/IndexTypes";
 import { firestoreToDate, parseISODay, toISODay, happenedDayError, dateFormat, formatDay } from "../../shared/utils/dates";
 import { DateField } from "../../shared/components/DateField";
-import { billOverdue, clearablePeriods, daysUntilDeadline, expectedAmount, getFrequencyLabel, getFrequencyToken, getIntervalCount, monthlyEquivalent, paidThisPeriod, sinkingFund, type MonthCell } from "./billsUtils";
+import { billOverdue, clearablePeriods, daysUntilDeadline, expectedAmount, getFrequencyLabel, getFrequencyToken, getIntervalCount, mainPayment, monthlyEquivalent, paidThisPeriod, sinkingFund, type MonthCell } from "./billsUtils";
 import { billStartText } from "./billStartText";
+import { forPeriods, paidThroughLabel, periodsLabel, settledSpans } from "./billPeriodText";
 import { BillYearGrid } from "./BillYearGrid";
 import styles from "./css/BillsPage.module.css";
 import { DeleteButton } from "../../shared/components/DeleteButton";
@@ -87,7 +88,8 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
 
   // Every payment, not a capped preview: this list is now where a mistyped
   // amount or a wrong date gets corrected, so the one you need has to be in it.
-  const history = [...bill.payments].sort((a, b) => firestoreToDate(b.paidDate).getTime() - firestoreToDate(a.paidDate).getTime());
+  // The months paid together are one payment, and one row: it names them all.
+  const history = bill.payments.filter((p) => !(p.together && p.coveredBy)).sort((a, b) => firestoreToDate(b.paidDate).getTime() - firestoreToDate(a.paidDate).getTime());
 
   // One row at a time is editable or confirming. Two half-finished corrections
   // open at once is a way to save the wrong one.
@@ -97,6 +99,11 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
   // find it: the grid says which one, the list is where it can be changed.
   const [focusedPayment, setFocusedPayment] = useState<string | null>(null);
 
+  const lang = i18n.resolvedLanguage ?? "en";
+  const periodsOf = (payment: BillPayment) => periodsLabel(bill.frequency, settledSpans(bill, payment, bill.payments), t, lang);
+  // This period may have been paid with others: then the money is on their one payment.
+  const paidWith = bill.payment && mainPayment(bill.payment, bill.payments);
+
   const startEdit = (payment: BillPayment) => {
     setConfirmingDelete(null);
     setEditing({ id: payment.id, amount: String(payment.amount), date: toISODay(firestoreToDate(payment.paidDate)) });
@@ -104,10 +111,12 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
 
   const openPaymentFor = (cell: MonthCell) => {
     if (!cell.payment) return;
+    // A month settled by a payment for many opens that payment: its own row holds no money.
+    const payment = mainPayment(cell.payment, bill.payments);
     setConfirmingDelete(null);
-    setFocusedPayment(cell.payment.id);
-    startEdit(cell.payment);
-    document.getElementById(`payment-${cell.payment.id}`)?.scrollIntoView({ block: "nearest" });
+    setFocusedPayment(payment.id);
+    startEdit(payment);
+    document.getElementById(`payment-${payment.id}`)?.scrollIntoView({ block: "nearest" });
   };
 
   // «No change, no Save»: the ✓ waits until the amount or the day really
@@ -139,6 +148,12 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
     });
     setEditing(null);
   };
+
+  const paidThrough = bill.paidThrough && (
+    <div className="fw-semibold mt-1" style={{ fontSize: "var(--fs-small)", color: "var(--color-income-text)" }}>
+      ✓ {t("bills.ahead.paidThrough", { until: paidThroughLabel(bill.frequency, bill.paidThrough, lang) })}
+    </div>
+  );
 
   return (
     // A step above the default: it opens over the lists of bills (active,
@@ -260,16 +275,14 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
               <div className="text-body-secondary" style={{ fontSize: "var(--fs-small)" }}>
                 {/* Every part of the period, not the last one: a gym year paid in
                     three was "paid €120". */}
-                {t("bills.amountPaid", { amount: formatCurrency(paidThisPeriod(bill)) })}
+                {t("bills.amountPaid", {
+                  amount: paidWith?.together && paidWith.covers ? `${formatCurrency(paidWith.amount)} ${forPeriods(bill, 1 + paidWith.covers.length, t)}` : formatCurrency(paidThisPeriod(bill)),
+                })}
                 {bill.nextDueDate && <> · {t("bills.nextDue", { date: dateFmt.format(bill.nextDueDate) })}</>}
               </div>
               {/* Paid beyond this period — say so, or the next due date looks
                   like an ordinary one rather than an already-covered gap. */}
-              {bill.paidAheadCount > 0 && (
-                <div className="fw-semibold mt-1" style={{ fontSize: "var(--fs-small)", color: "var(--color-income)" }}>
-                  ⏩ {t("bills.paidAheadNote", { count: bill.paidAheadCount })}
-                </div>
-              )}
+              {paidThrough}
             </>
           ) : (
             <>
@@ -280,6 +293,7 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
                 {bill.nextDueDate ? t("bills.dueOn", { date: dateFmt.format(bill.nextDueDate) }) : t("bills.noDueDateSet")}
                 {bill.lastPaidDate && <> · {t("bills.lastPaid", { date: dateFmt.format(bill.lastPaidDate) })}</>}
               </div>
+              {paidThrough}
             </>
           )}
         </div>
@@ -368,7 +382,9 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
                     {/* A payment with no expense behind it deletes nothing else —
                         say so, since the usual warning names an expense. */}
                     <span className={styles.paymentWarn}>
-                      {p.covers?.length
+                      {p.together
+                        ? t("bills.ahead.deleteConfirm", { periods: periodsOf(p) })
+                        : p.covers?.length
                         ? t("bills.clear.deleteConfirm", { count: p.covers.length })
                         : t(p.transactionId ? "bills.deletePaymentConfirm" : "bills.deletePaymentNoTxConfirm")}
                     </span>
@@ -404,7 +420,7 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
                     </Badge>
                   ) : p.covers?.length ? (
                     <Badge pill color="secondary-subtle" className="text-secondary-emphasis fw-normal" style={{ fontSize: "var(--fs-caption)" }}>
-                      {t("bills.clear.clearingFor", { count: 1 + p.covers.length })}
+                      {p.together ? `${forPeriods(bill, 1 + p.covers.length, t)}: ${periodsOf(p)}` : t("bills.clear.clearingFor", { count: 1 + p.covers.length })}
                     </Badge>
                   ) : (
                     !p.transactionId && (

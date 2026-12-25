@@ -49,9 +49,11 @@ import {
   isStoppedNow,
   restingNow,
   getIntervalCount,
+  mainPayment,
   monthlyEquivalent,
 } from "./billsUtils";
 import { billStartText } from "./billStartText";
+import { forPeriods, paidThroughLabel, periodsLabel, settledSpans } from "./billPeriodText";
 import BillSummary from "./BillSummary";
 import { categoryLabel } from "../../shared/utils/categories";
 import { firestoreToDate, dateFormat, formatMonthName, daysBetween } from "../../shared/utils/dates";
@@ -576,6 +578,8 @@ function deadlineFact(bill: BillWithStatus, t: TFunction, dateFmt: Intl.DateTime
 
   // With its year: a first payment months away, read as "30 Jun", looks like the June just gone.
   if (!bill.isPaidThisPeriod && startsLater(bill, now)) return { label: t("bills.labelNextDue"), value: bill.nextDueDate ? dateFormat("day", dateFmt.resolvedOptions().locale).format(bill.nextDueDate) : "—" };
+  // Paid ahead: the next one may be years away, so with its year.
+  if (bill.paidThrough) return { label: t("bills.labelNextDue"), value: bill.nextDueDate ? dateFormat("day", dateFmt.resolvedOptions().locale).format(bill.nextDueDate) : "—" };
   const pause = currentPause(bill);
   if (!bill.isPaidThisPeriod && pause?.state === "ended") return { label: t("bills.labelStopped"), value: dateFmt.format(pause.from) };
   if (!bill.isPaidThisPeriod && pause?.state === "paused") return { label: t("bills.labelResumes"), value: bill.nextDueDate ? dateFmt.format(bill.nextDueDate) : "—" };
@@ -783,6 +787,7 @@ function BillFootDay({
   approx,
   tone,
   note,
+  paidFor,
   locale,
   formatCurrency,
 }: {
@@ -795,6 +800,8 @@ function BillFootDay({
   tone: string;
   /** What stands in for the figure when there is no day. */
   note: string;
+  /** What the figure paid for, when that was many periods: «για 12 μήνες». */
+  paidFor?: string;
   locale: string;
   formatCurrency: (n: number) => string;
 }) {
@@ -807,6 +814,7 @@ function BillFootDay({
       <span className={styles.footText}>
         <span className={styles.footWord}>{word}</span>
         <span className={styles.footFigure}>{date && amount !== undefined ? `${approx ? "~" : ""}${formatCurrency(amount)}` : note}</span>
+        {date && paidFor && <span className={styles.footWord}>{paidFor}</span>}
       </span>
     </div>
   );
@@ -840,7 +848,11 @@ function BillStripCard({
   const locale = i18n.resolvedLanguage ?? "en";
   const { bill } = card;
   const dateFmt = dateFormat("dayShort", locale);
-  const lastPaid = bill.payments[0]?.amount;
+  const lastPayment = bill.payments[0];
+  const lastPaid = lastPayment?.amount;
+  const lastPaidFor = lastPayment?.together && lastPayment.covers ? forPeriods(bill, 1 + lastPayment.covers.length, t) : undefined;
+  // A year that is not this one is said: «25 Ιαν» alone reads as next month.
+  const nextYear = bill.nextDueDate && bill.paidThrough && bill.nextDueDate.getFullYear() !== now.getFullYear() ? ` · ${bill.nextDueDate.getFullYear()}` : "";
   const open = () => {
     if (!busy) onOpenDetails(bill);
   };
@@ -886,7 +898,7 @@ function BillStripCard({
             <StatusChip bill={bill} formatCurrency={formatCurrency} now={now} />
             <CadenceBadge bill={bill} />
             {variable && <BillSubtitle bill={bill} formatCurrency={formatCurrency} />}
-            {bill.paidAheadCount > 0 && <span className={styles.aheadChip}>⏩ {t("bills.paidAheadShort", { count: bill.paidAheadCount })}</span>}
+            {bill.paidThrough && <span className={styles.aheadChip}>✓ {t("bills.ahead.paidThrough", { until: paidThroughLabel(bill.frequency, bill.paidThrough, locale) })}</span>}
           </span>
           {/* The days on either side of today, as two small date blocks: the
               payment before this one and the one coming (owner, 2026-11-19).
@@ -901,11 +913,12 @@ function BillStripCard({
                 amount={lastPaid}
                 tone={styles.footDayPrev}
                 note={t("bills.neverPaid")}
+                paidFor={lastPaidFor}
                 locale={locale}
                 formatCurrency={formatCurrency}
               />
               <BillFootDay
-                word={t("bills.stripNext")}
+                word={`${t("bills.stripNext")}${nextYear}`}
                 date={bill.nextDueDate}
                 amount={expectedAmount(bill)}
                 approx={bill.isVariableAmount}
@@ -919,7 +932,7 @@ function BillStripCard({
           {density === "detailed" && (
             <div className={styles.stripMore}>
               <div className={styles.cardMetrics}>
-                <Metric label={t("bills.colLastPaid")} value={lastPaid !== undefined ? formatCurrency(lastPaid) : "—"} sub={bill.lastPaidDate ? dateFmt.format(bill.lastPaidDate) : t("bills.neverPaid")} />
+                <Metric label={t("bills.colLastPaid")} value={lastPaid !== undefined ? formatCurrency(lastPaid) : "—"} sub={bill.lastPaidDate ? [dateFmt.format(bill.lastPaidDate), lastPaidFor].filter(Boolean).join(", ") : t("bills.neverPaid")} />
                 <Metric
                   label={t("bills.colEachTime")}
                   value={`${bill.isVariableAmount ? "~" : ""}${formatCurrency(expectedAmount(bill))}`}
@@ -1286,9 +1299,13 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
   // answer. The cache has already been updated optimistically, so the screen is
   // correct the moment it closes; a write that then fails rolls itself back and
   // says so, which beats holding the whole page hostage to the network.
-  const handleConfirmPaid = (amountInBase: number, paidDate: Date, periodKey: string, installmentIndex?: number, accountId?: string) => {
+  const handleConfirmPaid = (amountInBase: number, paidDate: Date, periodKey: string, installmentIndex?: number, accountId?: string, periodKeys?: string[]) => {
     if (!payingBill) return;
-    void saveWithoutWaiting(markPaid, { bill: payingBill, paidDate, paidAmount: amountInBase, periodKey, installmentIndex, accountId }, () => toast.error(t("bills.markPaidFailed")), [["bills", payingBill.id]]);
+    const failed = () => toast.error(t("bills.markPaidFailed"));
+    const touched: [string, string][] = [["bills", payingBill.id]];
+    // Many periods at once: one payment, written with the rows it covers.
+    if (periodKeys) void saveWithoutWaiting(clearBill, { bill: payingBill, periodKeys, amount: amountInBase, paidDate, accountId, together: true }, failed, touched);
+    else void saveWithoutWaiting(markPaid, { bill: payingBill, paidDate, paidAmount: amountInBase, periodKey, installmentIndex, accountId }, failed, touched);
     celebrateSave({ kind: "new", collection: "bills", id: payingBill.id });
     setPayingBill(null);
   };
@@ -1311,7 +1328,8 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
     // Asked first: it takes the payment back and deletes the expense it wrote,
     // and one tap used to do both. The dialog says which, how much and when.
     setDetailBill(null);
-    setUndoTarget({ bill, payment: latest });
+    // Settled by a payment for many periods: that one is undone, never its covered row alone.
+    setUndoTarget({ bill, payment: mainPayment(latest, bill.payments) });
   };
 
   // Correcting a payment edits the expense it wrote rather than adding another:
@@ -1335,7 +1353,7 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
   };
 
   const handleDeletePayment = (payment: BillPayment) => {
-    void saveWithoutWaiting(unmarkPaid, { paymentId: payment.id, transactionId: payment.transactionId }, () => toast.error(t("bills.undoPaymentFailed")));
+    void saveWithoutWaiting(unmarkPaid, { paymentId: payment.id, transactionId: payment.transactionId, covers: payment.covers }, () => toast.error(t("bills.undoPaymentFailed")));
     toast.success(t(payment.transactionId ? "toasts.paymentUndoneWithExpense" : "toasts.paymentUndone"));
   };
 
@@ -1797,7 +1815,9 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
                 })}
               </p>
               <p className="mb-0 text-body-secondary" style={{ fontSize: "var(--fs-text)" }}>
-                {undoTarget.payment.transactionId ? t("bills.undoConfirmExpense") : t("bills.undoConfirmNoExpense")}
+                {undoTarget.payment.covers?.length
+                  ? t("bills.ahead.undoConfirm", { periods: periodsLabel(undoTarget.bill.frequency, settledSpans(undoTarget.bill, undoTarget.payment, undoTarget.bill.payments), t, i18n.resolvedLanguage ?? "en") })
+                  : undoTarget.payment.transactionId ? t("bills.undoConfirmExpense") : t("bills.undoConfirmNoExpense")}
               </p>
             </>
           )}

@@ -13,7 +13,6 @@ import {
   billsNeedingAttention,
   cashRunway,
   computeBillStatus,
-  coveredPeriodCount,
   daysUntilDeadline,
   daysUntilDue,
   expectedAmount,
@@ -37,6 +36,7 @@ import {
   periodTotals,
   monthlyEquivalent,
   paidAmountRange,
+  paidRun,
   sinkingFund,
   supportsMonthStrip,
   yearlyBreakdown,
@@ -1026,26 +1026,26 @@ describe("getPeriodOptions", () => {
 });
 
 
-describe("coveredPeriodCount", () => {
+describe("paidRun", () => {
   const now = new Date("2026-08-15");
 
   it("is zero while this period is unpaid, even with a later one settled", () => {
-    expect(coveredPeriodCount(makeBill(), [payment("2026-09", new Date("2026-08-20"))], now)).toBe(0);
+    expect(paidRun(makeBill(), [payment("2026-09", new Date("2026-08-20"))], now)).toEqual({ count: 0, lastStart: undefined });
   });
 
   it("counts the unbroken run of settled periods", () => {
     const payments = [payment("2026-08", new Date("2026-08-01")), payment("2026-09", new Date("2026-08-02"))];
-    expect(coveredPeriodCount(makeBill(), payments, now)).toBe(2);
+    expect(paidRun(makeBill(), payments, now)).toEqual({ count: 2, lastStart: new Date(2026, 8, 1) });
   });
 
   it("stops at a gap", () => {
     const payments = [payment("2026-08", new Date("2026-08-01")), payment("2026-10", new Date("2026-08-02"))];
-    expect(coveredPeriodCount(makeBill(), payments, now)).toBe(1);
+    expect(paidRun(makeBill(), payments, now)).toEqual({ count: 1, lastStart: new Date(2026, 7, 1) });
   });
 
   it("ignores payments belonging to another bill", () => {
     const other = { ...payment("2026-08", new Date("2026-08-01")), billId: "b2" };
-    expect(coveredPeriodCount(makeBill(), [other], now)).toBe(0);
+    expect(paidRun(makeBill(), [other], now).count).toBe(0);
   });
 });
 

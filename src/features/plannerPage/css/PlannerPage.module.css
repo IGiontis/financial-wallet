@@ -245,45 +245,6 @@
   font-weight: 600;
 }
 
-/* Pills rather than the segmented control: five small choices beside the
-   figure they change, where a full-width control would read as navigation. */
-.horizonRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  margin: 6px 0 8px;
-}
-
-.horizonPill {
-  min-width: 40px;
-  min-height: 32px;
-  padding: 0 10px;
-  border: 1px solid var(--segment-item-border);
-  border-radius: var(--radius-pill);
-  background: var(--segment-item);
-  color: var(--color-text-secondary);
-  font-size: var(--fs-small);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-/* Not the chosen one: `.horizonPill:hover` outweighs `.horizonOn`, and on a
-   desk the pointer rests on the pill it has just picked — its lettering went
-   to the body ink on the brand fill, near-black on blue (2026-11-04). */
-.horizonPill:hover:not(.horizonOn) {
-  color: var(--color-text-primary);
-}
-
-/* The selected one is carried by the chip, not by the lettering: tinting both
-   from the same hue put them 3.69:1 apart, a chip legible as a shape with a
-   label inside it that was not. */
-.horizonOn {
-  background: var(--color-segment-active);
-  color: var(--color-segment-active-text);
-  border-color: var(--color-segment-active-border);
-}
-
 /* The subtraction behind "you end with", quiet under the chart. */
 .ledger {
   margin-top: 12px;

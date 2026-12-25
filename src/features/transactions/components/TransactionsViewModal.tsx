@@ -18,6 +18,7 @@ import { intlLocale } from "../../../i18n";
 import { useAccountList } from "../../accounts/useMoneyAccounts";
 import { mainAccount, storedCardName } from "../../accounts/accountsUtils";
 import { billKeys } from "../../bills/billCache";
+import { periodCount, periodsLabel, settledSpans } from "../../bills/billPeriodText";
 import { isSavingsGoal } from "../../budget/goalKinds";
 import { debtKeys } from "../../debts/useDebts";
 import { investmentKeys } from "../../budget/useInvestments";
@@ -117,9 +118,11 @@ export default function TransactionViewModal({ transaction: tx, records = NO_REC
 
   /** The months a bill's payment is for — several when it was a clearing one. */
   const billMonths = () => {
-    const payments = bills?.flatMap((b) => b.payments) ?? [];
+    const bill = bills?.find((b) => b.payments.some((p) => p.transactionId === tx.id));
+    const payments = bill?.payments ?? [];
     const payment = payments.find((p) => p.transactionId === tx.id);
-    if (!payment) return undefined;
+    if (!bill || !payment) return undefined;
+    if (payment.together && payment.covers?.length) return `${periodCount(bill, 1 + payment.covers.length, t)}: ${periodsLabel(bill.frequency, settledSpans(bill, payment, payments), t, lang)}`;
     const monthOf = (key: string) => (/^\d{4}-\d{2}$/.test(key) ? formatMonthYearShort(new Date(`${key}-01T00:00:00`), lang) : undefined);
     if (!payment.covers?.length) {
       const month = monthOf(payment.periodKey);

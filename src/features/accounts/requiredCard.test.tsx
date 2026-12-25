@@ -183,7 +183,8 @@ describe("paying a bill", () => {
     expect(within(dialog).queryByRole("button", { name: "Mark as paid" })).toBeNull();
 
     await user.click(within(dialog).getByRole("button", { name: "Revolut" }));
-    // Then the day, then the amount.
+    // Then the day, the months, and then the amount.
+    await user.click(within(dialog).getByRole("button", { name: /Next/ }));
     await user.click(within(dialog).getByRole("button", { name: /Next/ }));
     await user.click(within(dialog).getByRole("button", { name: /Next/ }));
     expect(within(dialog).getByPlaceholderText("0,00")).toBeInTheDocument();

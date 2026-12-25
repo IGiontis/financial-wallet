@@ -987,6 +987,9 @@ export const markBillPaid = async (
  * `stopFrom` ("YYYY-MM"): the bill was a final one — it is stopped from that
  * month, in the same batch, as a pause with no return (`Bill.pause`), so its
  * history stays and nothing more is asked of it.
+ *
+ * `together`: not a clearing but many periods paid at once (`[bill:prepay]`) —
+ * the same rows, marked, so each period is read at its share of the amount.
  */
 export const markBillCleared = async (
   userId: string,
@@ -1000,6 +1003,7 @@ export const markBillCleared = async (
   ids: { paymentId: string; transactionId: string },
   accountId?: string,
   stopFrom?: string,
+  together?: true,
 ) => {
   refuseFutureDates([paidDate]);
   if (!(amount > 0)) throw new Error("markBillCleared: the amount must be above 0");
@@ -1011,11 +1015,11 @@ export const markBillCleared = async (
     updatedAt: serverTimestamp(),
   });
 
-  const clearing: CreateBillPaymentDTO = { billId: bill.id, periodKey, amount, paidDate, transactionId: ids.transactionId, covers: covered.map((c) => c.id) };
+  const clearing: CreateBillPaymentDTO = { billId: bill.id, periodKey, amount, paidDate, transactionId: ids.transactionId, covers: covered.map((c) => c.id), together };
   batch.set(doc(db, "billPayments", ids.paymentId), { ...clean({ ...clearing, userId }), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
 
   for (const c of covered) {
-    const row: CreateBillPaymentDTO = { billId: bill.id, periodKey: c.periodKey, amount: 0, paidDate, coveredBy: ids.paymentId };
+    const row: CreateBillPaymentDTO = { billId: bill.id, periodKey: c.periodKey, amount: 0, paidDate, coveredBy: ids.paymentId, together };
     batch.set(doc(db, "billPayments", c.id), { ...clean({ ...row, userId }), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
   }
 

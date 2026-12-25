@@ -142,6 +142,32 @@ describe("the expense of a final bill", () => {
     expect(screen.getByRole("link", { name: /Bill: EYDAP.*Closes 4 months: Jul 2026 – Oct 2026/ })).toHaveAttribute("href", "/bills");
   });
 
+  it("many periods paid at once: how many and which, the scattered ones apart, years as years", async () => {
+    const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
+    const { billKeys } = await import("../../bills/billCache");
+    const at = new Date(2026, 9, 15);
+    const box = (frequency: string, own: string, others: string[]) => {
+      const client = new QueryClient();
+      const payments = [
+        { id: "all", userId: "", billId: "rent", periodKey: own, amount: 96, paidDate: at, transactionId: "t", together: true, covers: others, createdAt: at },
+        ...others.map((key) => ({ id: key, userId: "", billId: "rent", periodKey: key, amount: 0, paidDate: at, coveredBy: "all", together: true, createdAt: at })),
+      ];
+      client.setQueryData(billKeys.all(""), [{ id: "rent", name: "Rent", frequency, createdAt: new Date(2026, 0, 1), payments }]);
+      const { unmount } = render(
+        <QueryClientProvider client={client}>
+          <MemoryRouter>
+            <TransactionViewModal transaction={row({ billId: "rent", amount: 96 })} categories={[]} formatCurrency={format} onClose={() => {}} />
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+      const said = screen.getByRole("link", { name: /Bill: Rent/ }).textContent;
+      unmount();
+      return said;
+    };
+    expect(box("monthly", "2027-05", ["2027-01", "2027-02"])).toContain("3 months: Jan 2027 – Feb 2027, May 2027");
+    expect(box("yearly", "2028", ["2027"])).toMatch(/2 years: 2027–2028/);
+  });
+
   it("an ordinary payment says its month; a deleted bill has nowhere to go", async () => {
     const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
     const { billKeys } = await import("../../bills/billCache");

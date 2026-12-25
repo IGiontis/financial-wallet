@@ -1,0 +1,34 @@
+/* Ready lengths of time as pills («3 μήνες», «1 χρόνος»): the planner's horizon and a bill paid many periods at once.
+   Not a segmented control: small choices beside what they change, not navigation. */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 6px 0 var(--space-2);
+}
+
+.pill {
+  min-width: 40px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--segment-item-border);
+  border-radius: var(--radius-pill);
+  background: var(--segment-item);
+  color: var(--color-text-secondary);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Not the chosen one: `.pill:hover` outweighs `.on`, and the pointer rests on the pill it has just picked. */
+.pill:hover:not(.on) {
+  color: var(--color-text-primary);
+}
+
+/* The chosen one is carried by the chip, not by tinted lettering. */
+.on {
+  background: var(--color-segment-active);
+  color: var(--color-segment-active-text);
+  border-color: var(--color-segment-active-border);
+}

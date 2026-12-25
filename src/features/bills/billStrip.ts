@@ -8,6 +8,7 @@ import {
   paidThisPeriod,
   startsLater,
 } from "./billsUtils";
+import { firestoreToDate } from "../../shared/utils/dates";
 
 /**
  * The bills list as one card per BILL (owner, 2026-11-17, `docs/DECISIONS.md`):
@@ -130,7 +131,8 @@ export function stripCard(
     const paid = paidThisPeriod(bill);
     return card(
       "paid",
-      bill.lastPaidDate ?? bill.nextDueDate,
+      // This period's own day: a later one paid since is not when this was.
+      (bill.payment ? firestoreToDate(bill.payment.paidDate) : bill.lastPaidDate) ?? bill.nextDueDate,
       paid > 0 ? paid : expectedAmount(bill),
       paid > 0 ? false : approx,
     );

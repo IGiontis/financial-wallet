@@ -12,7 +12,8 @@ import type { BillWithStatus } from "../../shared/types/IndexTypes";
  */
 export default function BillDeleteMessage({ bill }: { bill: Pick<BillWithStatus, "name" | "payments"> }) {
   const { t } = useTranslation();
-  const count = bill.payments.length;
+  // The payments made: a row covered by another one is not a payment of its own.
+  const count = bill.payments.filter((p) => !p.coveredBy).length;
   return (
     <>
       <p className="mb-0" style={{ fontSize: "var(--fs-lead)" }}>
