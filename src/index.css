@@ -294,6 +294,57 @@
   }
 }
 
+/* A window with steps (`useSteadyWindow`): its top stays put, and what it has grown to is its floor. Within the screen
+   always — turned on its side, a phone has less room than the window once took. */
+.modal-dialog[data-steady] {
+  --steady-top: calc(0.75rem + env(safe-area-inset-top, 0px));
+  align-items: flex-start;
+}
+
+.modal-dialog[data-steady] .modal-content {
+  --steady-room: calc(100dvh - var(--steady-top) - var(--bs-modal-margin) * 2);
+  margin-top: var(--steady-top);
+  min-height: min(var(--steady-h, 0px), var(--steady-room));
+}
+
+.modal-dialog-scrollable[data-steady] .modal-content {
+  max-height: var(--steady-room);
+}
+
+/* The room a small step leaves is above the buttons, never under them. */
+.modal-dialog[data-steady] .modal-content > form {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+/* No scrollbar flashing by while it grows. */
+.modal-dialog[data-steady][data-growing] .modal-content .modal-body {
+  overflow: hidden;
+}
+
+/* On a phone the window is what stops at the screen's edge, and its body takes the room left. */
+@media (max-width: 575.98px) {
+  .modal-dialog[data-steady] .modal-content {
+    max-height: var(--steady-room);
+  }
+
+  .modal-dialog[data-steady] .modal-content > form {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .modal-dialog[data-steady]:not(.modal-fullscreen):not(.modal-fullscreen-sm-down) .modal-body {
+    max-height: none;
+  }
+
+  .modal-dialog.modal-fullscreen-sm-down[data-steady] .modal-content {
+    max-height: none;
+    min-height: 100%;
+    margin-top: 0;
+  }
+}
+
 /* Bootstrap's dialog widths were drawn for 1024px screens and haven't moved
    since: a 500px default leaves a form floating in the middle of a 1440px
    display, with its fields squeezed into two thin columns while most of the

@@ -263,7 +263,11 @@ describe("a repayment", () => {
     expect(within(dialog).queryByRole("button", { name: "Eurobank" })).toBeNull();
     await user.click(within(dialog).getByRole("button", { name: /Next/ }));
     expect(within(dialog).getByText("Pick Yes or No")).toBeInTheDocument();
+    // A tap chooses: it stays chosen, on the same step.
+    const step = dialog.querySelector("[aria-current=step]")?.textContent;
     await user.click(within(dialog).getByRole("radio", { name: /^Yes,/ }));
+    expect(within(dialog).getByRole("radio", { name: /^Yes,/ })).toBeChecked();
+    expect(dialog.querySelector("[aria-current=step]")?.textContent).toBe(step);
     expect(within(dialog).getByRole("button", { name: "Eurobank" })).toHaveAttribute("aria-pressed", "false");
     expect(within(dialog).queryByText(OUT)).toBeNull();
     await user.click(within(dialog).getByRole("button", { name: /Next/ }));

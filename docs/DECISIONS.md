@@ -616,6 +616,10 @@ this file disagree, ask him — one of them is a bug.
   προχωράει μπροστά ή πίσω να γίνεται animation … όχι απευθείας»): a step passed is a soft dot with ✓, the current one
   the full dot with a halo; the line between two dots fills going forward and empties going back, and the dot it
   reaches turns only when the line gets there. Every wizard, through `WizardSteps`.
+- **[wizard:height] A form's window only grows** (owner, 2026-12-25, R104: «συνέχεια μεγαλώνει και μικραίνει ανάλογα το βήμα»; picked
+  «Α» of three, over one fixed height and over following each step): its title and steps stay where they opened, near the top of the
+  screen; the buttons go down smoothly when a step needs the room and never come back up while it is open. A small step after a big
+  one has some empty room: accepted with the choice. Every wizard, through `WizardSteps` (`useSteadyWindow`).
 - **[form:next-always] «Επόμενο» / «Αποθήκευση» always shown and pressable** (owner, 2026-11-30, «συμφωνώ μαζί
   σου» to my recommendation — he had asked whether Next should appear only when everything is right):
   pressed with something missing, the form marks the field red with a line saying what it needs. Hidden, the

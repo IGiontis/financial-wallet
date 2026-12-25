@@ -1,12 +1,14 @@
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { FiCheck } from "react-icons/fi";
+import { useSteadyWindow } from "../../../shared/components/steadyWindow";
 import styles from "./css/TransactionWizard.module.css";
 
 /**
  * The numbered step rail every wizard walks (`label` names a form's own steps). A passed step is ✓ and stays
  * clickable — going back to change the category is the correction people make; `open` lets an edit, where every
  * step is filled in, jump forward too. Moving fills or empties the line between the dots, and the dot it reaches
- * turns when the line gets there (the CSS times it).
+ * turns when the line gets there (the CSS times it). It also keeps the wizard's window steady (`useSteadyWindow`).
  */
 export function WizardSteps<Step extends string>({
   steps,
@@ -25,13 +27,15 @@ export function WizardSteps<Step extends string>({
   large?: boolean;
 }) {
   const { t } = useTranslation();
+  const rail = useRef<HTMLDivElement>(null);
+  useSteadyWindow(rail, current);
   const index = steps.indexOf(current);
   const nameOf = (step: Step) => (label ? label(step) : t(`transactions.wizard.${step}`));
   const many = steps.length > 3;
 
   // Every step shows its word at every width: the rail is there to show the whole path before starting.
   return (
-    <div className={`${styles.steps} ${large ? styles.stepsLarge : ""} ${many ? styles.stepsMany : ""}`} aria-label={t("transactions.wizard.stepOf", { current: index + 1, total: steps.length })}>
+    <div ref={rail} className={`${styles.steps} ${large ? styles.stepsLarge : ""} ${many ? styles.stepsMany : ""}`} aria-label={t("transactions.wizard.stepOf", { current: index + 1, total: steps.length })}>
       {steps.map((step, i) => (
         // An unreached step is inert rather than hidden, so the length of the path shows from the first screen.
         <button

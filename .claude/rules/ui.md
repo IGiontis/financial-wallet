@@ -114,7 +114,8 @@ every difference you can see.
     reader); never hide the words for a «Βήμα 2/5 · …» line. The reader must see the whole path
     before starting.
 18. **A dialog never takes the whole phone screen** (owner, 2026-11-24): no `fullscreen` on a
-    form dialog — it sits in the middle, `centered scrollable`, like every other one.
+    form dialog — `centered scrollable`, like every other one. **With steps it keeps its top and only grows** ([wizard:height];
+    `WizardSteps` does it): never a height or a position of a wizard's own.
 19. **A picker inside a dialog takes its height from the SCREEN**, not from a fixed number
     (owner, 2026-11-24): `max-height: min(52vh, …)` and it scrolls inside itself, so a phone
     shows several rows of categories/cards instead of two. Same for every future picker.

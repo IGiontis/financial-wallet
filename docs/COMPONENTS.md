@@ -154,6 +154,8 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   (500ms) after a dialog leaves the page, a press or click on anything that was already there is dropped, so the second
   click of a double-click on Delete/Save never opens the row now under the pointer (R12). A dialog that opens as
   another closes (view → its delete confirm) takes clicks at once. Nothing to add per dialog.
+- `src/shared/components/steadyWindow.ts` — `useSteadyWindow(rail, step)`: the window of a wizard keeps its top and only grows
+  ([wizard:height]); each step opens at its top. `WizardSteps` calls it — nothing to add per wizard. Styles: index.css, `[data-steady]`.
 - `src/features/transactions/components/WizardSteps.tsx` — the numbered step rail: `steps`, `current`,
   `onGo`, `label?`, `open?`, `large?`; also exports `TypeBadge`. Every add/record/edit wizard.
   Reference: `AddTransactionModal`, `AddDebtModal`, `ClosingWizard`. **Every step shows its word at
