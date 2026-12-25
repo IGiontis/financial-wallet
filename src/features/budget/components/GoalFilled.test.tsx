@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import { ASK_AFTER_MS, GoalFilled } from "./GoalFilled";
 import { announceSaved } from "../../../shared/feedback/saveFeedback";
+import { PUT_ASIDE } from "../goalCategory";
 import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 
 // The question opens by itself only for a goal a save on this device just filled.
@@ -59,6 +60,7 @@ describe("a goal just filled", () => {
     ["still not full", goal(650), true],
     ["filled by someone else's money alone", goal(700, { totalCovered: 700 }), true],
     ["a monthly one", goal(700, { targetPeriod: "monthly" }), true],
+    ["kept for a time of need", goal(700, { categoryId: PUT_ASIDE }), true],
     ["ended already", goal(700, { ended: { how: "back", on: "2026-12-01", saved: 700, spent: 0, contributionIds: [], transactionIds: [] } }), true],
   ])("not asked: %s", async (_why, next, savedHere) => {
     const now = start();

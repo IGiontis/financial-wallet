@@ -4,7 +4,7 @@ import { useAuth } from "../../../shared/hooks/useAuth";
 import { getDebtPayments, getDebts } from "../../../firebase/firestore";
 import { computeDebtStatus } from "../../debts/debtsUtils";
 import { debtKeys } from "../../debts/useDebts";
-import { investmentKeys } from "../../budget/useInvestments";
+import { investmentKeys } from "../../budget/investmentKeys";
 import { useTransactions } from "./useTransactions";
 import { coveredExpenseIndex, mayBeCovered, recordLock, type RecordLock } from "../linkedRecords";
 import type { DebtWithStatus, InvestmentGoal, Transaction } from "../../../shared/types/IndexTypes";
@@ -24,8 +24,9 @@ export interface LockState {
  * (`staleTime: Infinity`): a covered debt is only ever written from this
  * device's Debts or Goals screens, which update that list as they write. They
  * are read only when `fetch` asks — a record has been opened — and nothing has
- * loaded them yet. The goals' names, needed only for debts written before the
- * debt named its expense, come from the cache alone.
+ * loaded them yet. The goals — their names, for debts written before the
+ * debt named its expense, and whether one is still open — come from the cache
+ * alone.
  */
 export function useRecordLocks(fetch: boolean) {
   const { currentUser } = useAuth();
@@ -56,7 +57,7 @@ export function useRecordLocks(fetch: boolean) {
   const known = !!debts.data || debts.isError;
 
   return useCallback(
-    (tx: Transaction): LockState => ({ lock: recordLock(tx, covered, debts.data), pending: !known && mayBeCovered(tx) }),
-    [covered, debts.data, known],
+    (tx: Transaction): LockState => ({ lock: recordLock(tx, covered, debts.data, goalsData), pending: !known && mayBeCovered(tx) }),
+    [covered, debts.data, goalsData, known],
   );
 }

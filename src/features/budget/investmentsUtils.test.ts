@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { computeGoalStats, deadlinePace } from "./investmentsUtils";
 import { buildPlan, goalMonthlyNeed, goalMonthlyTarget } from "../plannerPage/plannerUtils";
 import { committedMonthly } from "../accounts/cushion";
+import { PUT_ASIDE } from "./goalCategory";
 import type { InvestmentGoal, InvestmentContribution } from "../../shared/types/IndexTypes";
 
 // ─── Test helpers ─────────────────────────────────────────────────────────────
@@ -76,6 +77,46 @@ describe("computeGoalStats — one-time targeted goal", () => {
     const stats = computeGoalStats(makeGoal({ targetAmount: 500 }), [deposit(800)]);
     expect(stats.remaining).toBe(0);
     expect(stats.status).toBe("completed");
+  });
+});
+
+describe("computeGoalStats — a goal spent from as it goes", () => {
+  const trip = makeGoal({ targetAmount: 1200, targetPeriod: "custom", deadline: new Date(2026, 11, 31), createdAt: new Date(2026, 6, 1) });
+  const put = [deposit(600.1, new Date(2026, 7, 5)), deposit(100, new Date(2026, 8, 2))];
+  const spent = (amount: number, id = "w") => ({ ...withdrawal(amount, new Date(2026, 8, 6)), id, paidExpenseId: "hotel" });
+
+  it("asks for the same as if nothing had been spent; only what is in it is less", () => {
+    const before = computeGoalStats(trip, put);
+    const after = computeGoalStats(trip, [...put, spent(200.05)]);
+    for (const figure of ["percentageReached", "remaining", "monthlyRequired", "monthsLeft", "currentPeriodSaved", "status"] as const) expect(after[figure]).toBe(before[figure]);
+    // 700,10 − 200,05
+    expect([after.totalSaved, after.spentSoFar, after.totalDeposited, before.spentSoFar]).toEqual([500.05, 200.05, 700.1, undefined]);
+    // 1.200 − 700,10: by hand, what is left to put in.
+    expect(after.remaining).toBe(499.9);
+    expect([goalMonthlyNeed(after), goalMonthlyTarget(after)]).toEqual([goalMonthlyNeed(before), goalMonthlyTarget(before)]);
+  });
+
+  it("money taken back for something else is not spent on it", () => {
+    const stats = computeGoalStats(trip, [...put, withdrawal(200.05, new Date(2026, 8, 6))]);
+    expect([stats.spentSoFar, stats.remaining]).toEqual([undefined, 699.95]);
+  });
+
+  it("full stays full however much of it goes, to the last cent", () => {
+    const full = [...put, deposit(499.9, new Date(2026, 8, 3))];
+    for (const amount of [0.01, 700, 1200]) expect(computeGoalStats(trip, [...full, spent(amount)])).toMatchObject({ status: "completed", percentageReached: 100, remaining: 0 });
+  });
+
+  it("closed: what closing wrote is not counted a second time", () => {
+    const ended = { how: "spent" as const, on: "2026-09-08", saved: 500.05, spent: 0, contributionIds: ["close"], transactionIds: [] };
+    const stats = computeGoalStats({ ...trip, ended }, [...put, spent(200.05), spent(500.05, "close")]);
+    expect([stats.totalSaved, stats.spentSoFar]).toEqual([0, 200.05]);
+    // 700,10 of 1.200 had been put together.
+    expect(stats.percentageReached).toBeCloseTo(58.342, 3);
+  });
+
+  it("kept for a time of need: what is taken is to be put back, whatever it paid", () => {
+    const stats = computeGoalStats({ ...trip, categoryId: PUT_ASIDE }, [...put, spent(200.05)]);
+    expect([stats.spentSoFar, stats.remaining]).toEqual([undefined, 699.95]);
   });
 });
 

@@ -101,6 +101,27 @@ describe("a goal's line in the list", () => {
   });
 });
 
+describe("a goal spent bit by bit, on its line", () => {
+  const show = (goal: Partial<InvestmentGoalWithStats>) => render(<GoalStacks groups={[group([{ ...laptop, targetPeriod: "custom", ...goal } as InvestmentGoalWithStats])]} storageKey="t" formatCurrency={fmt} {...actions()} />);
+
+  it("full: collected, what was spent and what is left", () => {
+    // 1.200 put together, 340,40 spent.
+    show({ totalSaved: 859.6, spentSoFar: 340.4, remaining: 0, percentageReached: 100, isCompleted: true, status: "completed" });
+    expect(screen.getByText("Collected ✓ · You spent €340.40 · €859.60 left")).toBeInTheDocument();
+    expect(screen.getByText("100%")).toBeInTheDocument();
+  });
+
+  it("not full yet: one more line for it", () => {
+    show({ totalSaved: 100, spentSoFar: 100 });
+    expect(screen.getByText("You spent €100.00 · €100.00 left")).toBeInTheDocument();
+  });
+
+  it("nothing spent: no such line", () => {
+    show({});
+    expect(screen.queryByText(/You spent/)).toBeNull();
+  });
+});
+
 // R84: what a goal is for, in the list.
 describe("what the goals are for", () => {
   const show = (over: Partial<GoalGroup>, goal = laptop) => {

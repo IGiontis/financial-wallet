@@ -151,6 +151,8 @@ export default function TransactionViewModal({ transaction: tx, records = NO_REC
       return { title: t("transactions.view.goal", { name: held.goal }), why, tone: "goal", ...goalLink(tx.fromGoalId) };
     }
     if (held?.kind === "goal") return { title: t(isGoal ? "transactions.view.onlyFromGoals" : "transactions.view.onlyFromInvestments"), tone: isGoal ? "goal" : undefined, ...goalLink(tx.goalId) };
+    // Spent on a goal whose money paid none of it.
+    if (tx.fromGoalId) return { title: t("transactions.view.goal", { name: tx.fromGoalName }), why: t("transactions.view.goalPaidNone"), tone: "goal", ...goalLink(tx.fromGoalId) };
     if (tx.billId) {
       const bill = bills?.find((b) => b.id === tx.billId);
       if (bills && !bill) return undefined;

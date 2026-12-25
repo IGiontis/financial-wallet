@@ -33,7 +33,7 @@ export function LockNote({ state, onLeave, deleting = false }: { state: LockStat
         </span>
         <span className="text-body-secondary">
           {!deleting && `${t("transactions.lockGoalPaidWhy")} `}
-          {t("transactions.lockGoalPaidDelete")}
+          {t(lock.goalOpen === undefined ? "transactions.lockGoalPaidDeleteEither" : lock.goalOpen ? "transactions.lockGoalPaidDeleteOpen" : "transactions.lockGoalPaidDelete")}
         </span>
       </div>
     );

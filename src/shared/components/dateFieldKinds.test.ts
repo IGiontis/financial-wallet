@@ -33,7 +33,7 @@ const KINDS: Record<string, { happened: number; planned: number }> = {
   "features/transactions/components/EditTransactionModal.tsx": { happened: 1, planned: 0 }, // edit, incl. «Ήρθε» corrections
   "features/transactions/components/TransferWizard.tsx": { happened: 1, planned: 0 },
   "features/budget/ContributionWizard.tsx": { happened: 1, planned: 0 }, // deposit, withdrawal, «πλήρωσε για μένα», spent
-  "features/budget/components/GoalEndModal.tsx": { happened: 1, planned: 0 }, // what a full goal's money was spent on
+  "features/budget/components/GoalSpentFields.tsx": { happened: 1, planned: 0 }, // what a goal's money was spent on: closing it, or one payment
   "features/bills/MarkPaidModal.tsx": { happened: 1, planned: 0 }, // «Πληρώθηκε»
   "features/bills/ClearBillModal.tsx": { happened: 1, planned: 0 }, // the day a final bill was paid
   "features/bills/BillDetailModal.tsx": { happened: 1, planned: 0 }, // a payment's correction
@@ -59,6 +59,9 @@ const KINDS: Record<string, { happened: number; planned: number }> = {
 /** Forms whose «happened» check is their own, same rule: the gap's `gapRecordProblem` («accounts.gap.noFuture»). */
 const OWN_CHECK = new Set(["features/accounts/GapRecordSheet.tsx"]);
 
+/** Fields whose answers are checked in the hook beside them. */
+const CHECKED_IN: Record<string, string> = { "features/budget/components/GoalSpentFields.tsx": "features/budget/components/useGoalSpent.ts" };
+
 const found = files(SRC)
   .map((path) => {
     const text = readFileSync(path, "utf8");
@@ -76,7 +79,8 @@ describe("every date field is sorted into happened / planned", () => {
 
   it("a form with a «happened» field also checks the value, not only the calendar", () => {
     for (const f of found.filter((x) => x.happened > 0 && !OWN_CHECK.has(x.path))) {
-      expect(/\b(happenedDayError|isFutureDay)\b/.test(f.text), `${f.path} checks a future day in its validation`).toBe(true);
+      const text = CHECKED_IN[f.path] ? readFileSync(join(SRC, CHECKED_IN[f.path]), "utf8") : f.text;
+      expect(/\b(happenedDayError|isFutureDay)\b/.test(text), `${f.path} checks a future day in its validation`).toBe(true);
     }
   });
 });

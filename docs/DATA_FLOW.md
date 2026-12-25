@@ -75,7 +75,7 @@ day on or after the start of the day after tomorrow (a day of slack: forms store
 UTC midnight, and a phone may cross a time zone; the forms themselves refuse tomorrow already):
 `createTransaction`, `updateTransaction` (only when the edit sends `date` — an unchanged day is
 left out), `saveTransfer`, `createContributionWithTransaction`, `createCoveredFunding`,
-`endInvestmentGoal`, `markBillPaid`, `updateBillPayment`, `markBillPeriodsSettled`, `createDebt`
+`writeGoalMoney`, `markBillPaid`, `updateBillPayment`, `markBillPeriodsSettled`, `createDebt`
 (its `dueDate` is a plan, not checked), `updateDebt` (`forgiven.date`), `editDebt` /
 `editCoveredDebt`, `createDebtPayment`, `updateDebtPayment`, `saveGapRecords`, `saveClosing`
 (`business.ts`). A whole-record correction (`saveTransfer`, `saveClosing`, `editDebt`,
@@ -305,9 +305,13 @@ Lock kinds: `goal`, `debt`, `business` = fully locked; `transfer` = edited/delet
   (`deleteContribution`, `firestore.ts:511`); exactly one match is deleted.
 - **Spent (a withdrawal that paid an expense):** the same batch also writes the expense, under an id made first; the mirror
   names it (`paidExpenseId`) and it names the goal (`fromGoalId/Name/Amount`). Lists show one row, the expense
-  (`oneRowPerMove`); the card moves once (the withdrawal +, the expense −, the goal's hold −). Expense deleted → the
-  withdrawal shows again, as money set free. Withdrawal or goal deleted → the expense stays, its goal fields taken off
-  (`lessFromGoal`: one read per expense, so a batch never updates one that is gone).
+  (`oneRowPerMove`); the card moves once (the withdrawal +, the expense −, the goal's hold −). Withdrawal or goal deleted →
+  the expense stays, its goal fields taken off (`lessFromGoal`, one read; a goal's are queried by `fromGoalId`).
+- **Delete an expense a goal paid** (DECISIONS `[goal:spend-slowly]`): `deleteTransaction` with `{ goalId }` reads the goal. Still open →
+  the withdrawals that paid it (`withdrawalsFor`: contributions and mirrors queried by `paidExpenseId`) go in the same batch, so the money
+  is back in the goal and with whoever held it. Closed or gone → they stay: money set free. An old pair is named by the hook
+  (`withdrawalId`, from `tieToWrite`) and its contribution found by its figures (`isMirrorOf`); a mirror with no contribution stays. 3 reads
+  and what they find. The list hides the withdrawal with the expense; the delete dialog says where the money goes (`LockNote`).
 - **Pairs written before those fields** are tied in `useTransactions`' read (`pairOldGoalSpends`,
   `features/budget/goalSpending.ts`): same amount, day and card, and the expense says the goal — by its note, or by its
   name when it has no note; an old close with part of the money on record (a smaller withdrawal) by the note alone. Marked
@@ -317,12 +321,19 @@ Lock kinds: `goal`, `debt`, `business` = fully locked; `transfer` = edited/delet
 - Delete goal: `deleteInvestmentGoal` — queries contributions and mirrors from the server,
   deletes them, goal LAST (`firestore.ts:397`), one log write. Loans someone paid that are
   owed no more go in the same write (`erase`, see «Goal paid by a friend» below).
-- **End a goal** (R78, «Τι έγιναν τα λεφτά;»): `endInvestmentGoal` writes what `goalEndRecords` (`features/budget/goalEnd.ts`)
+- **End a goal** (R78, «Τι έγιναν τα λεφτά;»): `writeGoalMoney` writes what `goalEndRecords` (`features/budget/goalEnd.ts`)
   worked out, in one batch: a withdrawal for every bit of the user's own money (what others hold first, then card by
   card, then what no record accounts for), each with its mirror; the new expenses, or the tie on ones already written;
   and `ended` on the goal. The goal stays, complete (`computeGoalStats`), its cards read `goalHeadline`. Money someone
   held left its card when handed over: its expense is written on that same card, where the two cancel. Over the goal → an
   ordinary cost of the card; under → a withdrawal that paid nothing (available again). A few writes, no reads.
+- **Spend it bit by bit** (R78 Γ, «+ Έξοδο»): `goalSpendRecords` → the same `writeGoalMoney`, without `ended`. A new expense is one record,
+  paid from the paying card's part of the goal first (or from what the one who paid holds, never past it); past what the goal has, the rest is
+  the card's own and `fromGoalAmount` says how much was the goal's — 0 still ties it to the goal, as an ordinary, unlocked expense.
+  What someone holds is touched only when they paid. What the goal paid stays in its progress: `spentSoFar` (`computeGoalStats`, from
+  `paidExpenseId`), `collected` = `totalSaved` + it; `ownSaved` is what is left. Not for repeating goals nor a cushion (`"aside"`), where
+  money taken is to be put back. What was spent, over the goal too: `goalSpent` (its expenses, whole).
+- **«Τελείωσε»**: `goalEndRecords` with `how: "done"` — frees what is left; `ended` lists only what the closing wrote (nothing, if all was spent).
 - **Open it again**: `reopenInvestmentGoal`, online only — reads the goal's records by query, deletes those `ended` names,
   unties the expenses it tied, removes `ended`; one log write.
 - **Expenses already written:** each withdrawal is dated on the expense's own day (the day the goal held that much, if later —
@@ -333,7 +344,7 @@ Lock kinds: `goal`, `debt`, `business` = fully locked; `transfer` = edited/delet
 - Locked: the mirror (`goal`), changed only from the goal.
 - Tests: `features/budget/useInvestments.test.tsx`, `firebase/firestore.test.ts`
   (deleteInvestmentGoal, deleteContribution, «a withdrawal and the expense it paid»), `goalSpending.test.ts` (one month on
-  every screen), `goalHolding.test.ts`, `goalEnd.test.ts` and `goalEnd.edges.test.ts` (ending and opening again), `ContributionWizard.test.tsx`.
+  every screen), `goalHolding.test.ts`, `goalEnd.test.ts` and `goalEnd.edges.test.ts` (ending, opening again, bit by bit, deleting an expense), `ContributionWizard.test.tsx`.
 
 ### Goal paid by a friend ("covered")
 - Docs, one batch (`createCoveredFunding`, `firestore.ts:484`): `investmentContributions`

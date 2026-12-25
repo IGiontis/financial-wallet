@@ -4,7 +4,6 @@
   "demo/guidedTour/waitForTarget.ts",
   "features/auth/PasswordResetStep.tsx",
   "features/auth/RegisterForm.tsx",
-  "features/budget/components/GoalDetailsModal.tsx",
   "features/budget/components/GoalWizard.tsx",
   "features/budget/components/GoalsOverview.tsx",
   "features/budget/components/useGoalFlash.ts",

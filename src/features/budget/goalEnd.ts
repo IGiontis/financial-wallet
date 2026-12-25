@@ -6,12 +6,13 @@ import { round2 } from "../../shared/utils/rounding";
 import { firestoreToDate, startOfDay, toISODay } from "../../shared/utils/dates";
 import { goalHolding } from "./goalHolding";
 
-// A goal that filled, and what became of its money (DECISIONS `[goal:done]`).
+// What becomes of a goal's money (DECISIONS `[goal:done]`, `[goal:spend-slowly]`).
 //
-// Everything of the user's own that is in the goal comes out, as withdrawals:
-// each either pays an expense — a new one, or ones already written — or is free
-// again. The goal stays, marked `ended` with the ids of what was written, so
-// that opening it again takes back exactly that. Nothing here is income.
+// It comes out as withdrawals: each either pays an expense — a new one, or ones
+// already written — or is free again. Spent bit by bit, the goal goes on with
+// the rest (`goalSpendRecords`). Closed, everything of the user's own comes out
+// and the goal stays, marked `ended` with the ids of what was written, so that
+// opening it again takes back exactly that. Nothing here is income.
 
 /** What the user answered. Amounts in the base currency. */
 export type GoalEndAnswer =
@@ -22,7 +23,16 @@ export type GoalEndAnswer =
    * holder gives the money back.
    */
   | { how: "written"; date: Date; expenses: Transaction[]; byCard?: string[] }
-  | { how: "back"; date: Date };
+  /** Nothing of it was spent, and nothing will be. */
+  | { how: "back"; date: Date }
+  /** Spent bit by bit until now: what is left is free again. */
+  | { how: "done"; date: Date };
+
+/** One expense, or some, out of a goal that goes on. */
+export type GoalSpendAnswer =
+  /** `holder`: who paid it, out of what they hold. Without one, the user, from `accountId`. */
+  | { how: "spent"; date: Date; amount: number; description: string; accountId?: string; holder?: string; categoryId: string }
+  | Extract<GoalEndAnswer, { how: "written" }>;
 
 /** Some of the goal's money, where it sits. */
 interface Pot {
@@ -86,25 +96,29 @@ function dayItHad(moves: { date: Date; amount: number }[], amount: number, asked
   return new Date(later.find(enough) ?? later[later.length - 1]);
 }
 
-export interface GoalEndRecords {
+export interface GoalMoneyRecords {
   contributions: { id: string; data: CreateInvestmentContributionDTO & { paidExpenseId?: string } }[];
   /** The withdrawals as Transactions keeps them, and the new expenses. */
   transactions: { id: string; data: CreateTransactionDTO }[];
   /** Expenses already written: what the goal paid of each. */
   ties: { id: string; fromGoalId: string; fromGoalName: string; fromGoalAmount: number }[];
+}
+
+export interface GoalEndRecords extends GoalMoneyRecords {
   ended: GoalEnd;
 }
 
-/** Everything the answer writes, under ids made here. */
-export function goalEndRecords(
-  goal: Pick<InvestmentGoalWithStats, "id" | "name" | "totalSaved" | "totalCovered">,
-  transactions: Transaction[],
-  answer: GoalEndAnswer,
-  words: { spent: string; back: string; fromGoal: string },
-  newId: () => string,
-  /** When the banks were last read. */
-  readAt?: Date,
-): GoalEndRecords {
+type GoalOf = Pick<InvestmentGoalWithStats, "id" | "name" | "totalSaved" | "totalCovered">;
+
+/** What the records say of themselves, in the user's language. */
+interface Words {
+  spent: string;
+  back: string;
+  fromGoal: string;
+}
+
+/** The goal's money ready to be taken out, pot by pot, and what was taken as the records to write. */
+function moneyOut(goal: GoalOf, transactions: Transaction[], words: Words, newId: () => string, readAt?: Date) {
   const own = transactions.filter((tx) => tx.isGoalTransaction && tx.goalId === goal.id);
   const pots = goalPots(goal, transactions).map((pot) => ({
     ...pot,
@@ -114,6 +128,8 @@ export function goalEndRecords(
   }));
   const heldPots = pots.filter((pot) => pot.heldBy);
   const keptPots = pots.filter((pot) => !pot.heldBy);
+  /** What is kept, the paying card's own part first. */
+  const keptFor = (accountId?: string) => [...keptPots].sort((a, b) => Number((b.accountId ?? "") === (accountId ?? "")) - Number((a.accountId ?? "") === (accountId ?? "")));
   const saved = round2(pots.reduce((sum, pot) => sum + pot.amount, 0));
   const pieces: Piece[] = [];
   /** Takes up to `amount` out of these pots; what it took, and how much of it the goal's records know of. */
@@ -134,46 +150,29 @@ export function goalEndRecords(
     return { left, recorded };
   };
 
-  const expenses: GoalEndRecords["transactions"] = [];
-  const ties: GoalEndRecords["ties"] = [];
-  let spent = 0;
+  const expenses: GoalMoneyRecords["transactions"] = [];
+  const ties: GoalMoneyRecords["ties"] = [];
 
-  if (answer.how === "spent") {
-    spent = round2(answer.amount);
-    const write = (amount: number, accountId: string | undefined, description: string, from: typeof pots) => {
-      if (amount <= 0.005) return;
-      const id = newId();
-      const paid = take(from, amount, { expenseId: id, date: answer.date }).recorded;
-      expenses.push({
-        id,
-        data: {
-          amount: round2(amount),
-          type: "expense",
-          categoryId: answer.categoryId,
-          date: answer.date,
-          description,
-          accountId,
-          ...(paid > 0.005 ? { notes: words.fromGoal, fromGoalId: goal.id, fromGoalName: goal.name, fromGoalAmount: paid } : {}),
-        },
-      });
-    };
-    let left = spent;
-    // What someone held left its card when it was handed over: its expense is written there, where the two cancel.
-    for (const pot of heldPots) {
-      const part = round2(Math.min(pot.amount, left));
-      left = round2(left - part);
-      write(part, pot.accountId, `${goal.name} · ${pot.heldBy}`, [pot]);
-    }
-    write(left, answer.accountId, goal.name, keptPots);
-  }
+  /** A new expense, paid out of these pots as far as they go. `named`: it says the goal even when they paid none of it. */
+  const write = (expense: { amount: number; accountId?: string; description: string; categoryId: string; date: Date }, from: typeof pots, named = false) => {
+    if (expense.amount <= 0.005) return;
+    const id = newId();
+    const paid = take(from, expense.amount, { expenseId: id, date: expense.date }).recorded;
+    const ofGoal = { fromGoalId: goal.id, fromGoalName: goal.name, fromGoalAmount: paid };
+    expenses.push({ id, data: { ...expense, amount: round2(expense.amount), type: "expense", ...(paid > 0.005 ? { notes: words.fromGoal, ...ofGoal } : named ? ofGoal : {}) } });
+  };
 
-  if (answer.how === "written") {
+  /**
+   * Expenses already there, paid as far as the goal goes. `goesOn`: the goal does, so what someone holds stays with them
+   * where the user's card paid, and an expense says the goal even when it paid none of it.
+   */
+  const payWritten = (answer: Extract<GoalEndAnswer, { how: "written" }>, goesOn = false) => {
     const paid = answer.expenses.map((expense) => ({ expense, left: round2(Math.abs(expense.amount)), recorded: 0 }));
-    const pay = (from: typeof pots, how: (expense: Transaction) => TakenFor | undefined) => {
+    const pay = (from: (accountId?: string) => typeof pots, how: (expense: Transaction) => TakenFor | undefined) => {
       for (const row of paid) {
         const taken = how(row.expense);
         if (!taken) continue;
-        const { left, recorded } = take(from, row.left, taken);
+        const { left, recorded } = take(from(row.expense.accountId), row.left, taken);
         row.left = left;
         row.recorded = round2(row.recorded + recorded);
       }
@@ -185,57 +184,109 @@ export function goalEndRecords(
       return { expenseId: expense.id, date, inReading: read || undefined };
     };
     // What someone held paid these: it left one card and the expense is on another, so the one it is on is made whole.
-    pay(heldPots, (expense) => (answer.byCard?.includes(expense.id) ? undefined : { ...asWritten(expense), on: { accountId: expense.accountId } }));
-    pay(keptPots, asWritten);
+    pay(() => heldPots, (expense) => (answer.byCard?.includes(expense.id) ? undefined : { ...asWritten(expense), on: { accountId: expense.accountId } }));
+    pay(keptFor, asWritten);
     // The user's own card paid: what is still held comes back to the card it left, now.
-    pay(heldPots, (expense) => ({ expenseId: expense.id, date: answer.date }));
+    if (!goesOn) pay(() => heldPots, (expense) => ({ expenseId: expense.id, date: answer.date }));
     for (const { expense, recorded } of paid) {
-      spent = round2(spent + Math.abs(expense.amount));
-      if (recorded > 0.005) ties.push({ id: expense.id, fromGoalId: goal.id, fromGoalName: goal.name, fromGoalAmount: recorded });
+      if (recorded > 0.005 || goesOn) ties.push({ id: expense.id, fromGoalId: goal.id, fromGoalName: goal.name, fromGoalAmount: recorded });
     }
+  };
+
+  const records = (): GoalMoneyRecords => {
+    const contributions: GoalMoneyRecords["contributions"] = [];
+    const mirrors: GoalMoneyRecords["transactions"] = [];
+    for (const { amount, accountId, heldBy, recorded, expenseId, date, inReading } of pieces) {
+      const notes = expenseId ? words.spent : words.back;
+      contributions.push({ id: newId(), data: { goalId: goal.id, amount, contributionType: "withdrawal", date, notes, accountId, heldBy, paidExpenseId: expenseId } });
+      if (!recorded) continue;
+      mirrors.push({
+        id: newId(),
+        data: { amount, type: "investment", categoryId: "", date, description: goal.name, notes, isInvestmentTransaction: true, isGoalTransaction: true, goalId: goal.id, goalName: goal.name, contributionType: "withdrawal", accountId, heldBy, paidExpenseId: expenseId, ...(inReading ? { inReading } : {}) },
+      });
+    }
+
+    return { contributions, transactions: [...mirrors, ...expenses], ties };
+  };
+
+  return { pots, heldPots, keptFor, saved, take, write, payWritten, records };
+}
+
+/** Everything closing the goal writes, under ids made here. */
+export function goalEndRecords(
+  goal: GoalOf,
+  transactions: Transaction[],
+  answer: GoalEndAnswer,
+  words: Words,
+  newId: () => string,
+  /** When the banks were last read. */
+  readAt?: Date,
+): GoalEndRecords {
+  const out = moneyOut(goal, transactions, words, newId, readAt);
+  let spent = 0;
+
+  if (answer.how === "spent") {
+    const { date, categoryId } = answer;
+    spent = round2(answer.amount);
+    let left = spent;
+    // What someone held left its card when it was handed over: its expense is written there, where the two cancel.
+    for (const pot of out.heldPots) {
+      const amount = round2(Math.min(pot.amount, left));
+      left = round2(left - amount);
+      out.write({ amount, accountId: pot.accountId, description: `${goal.name} · ${pot.heldBy}`, categoryId, date }, [pot]);
+    }
+    out.write({ amount: left, accountId: answer.accountId, description: goal.name, categoryId, date }, out.keptFor(answer.accountId));
   }
 
-  take(pots, saved, { date: answer.date });
-
-  const contributions: GoalEndRecords["contributions"] = [];
-  const mirrors: GoalEndRecords["transactions"] = [];
-  for (const { amount, accountId, heldBy, recorded, expenseId, date, inReading } of pieces) {
-    const notes = expenseId ? words.spent : words.back;
-    // An expense the goal's records paid nothing of does not say a goal paid it.
-    const paidExpenseId = recorded ? expenseId : undefined;
-    contributions.push({ id: newId(), data: { goalId: goal.id, amount, contributionType: "withdrawal", date, notes, accountId, heldBy, paidExpenseId } });
-    if (!recorded) continue;
-    mirrors.push({
-      id: newId(),
-      data: { amount, type: "investment", categoryId: "", date, description: goal.name, notes, isInvestmentTransaction: true, isGoalTransaction: true, goalId: goal.id, goalName: goal.name, contributionType: "withdrawal", accountId, heldBy, paidExpenseId, ...(inReading ? { inReading } : {}) },
-    });
+  if (answer.how === "written") {
+    spent = round2(answer.expenses.reduce((sum, tx) => sum + Math.abs(tx.amount), 0));
+    out.payWritten(answer);
   }
 
-  const written = [...mirrors, ...expenses];
+  out.take(out.pots, out.saved, { date: answer.date });
+
+  const records = out.records();
   return {
-    contributions,
-    transactions: written,
-    ties,
+    ...records,
     ended: {
       how: answer.how === "back" ? "back" : "spent",
       on: toISODay(answer.date),
-      saved,
+      saved: out.saved,
       spent,
-      contributionIds: contributions.map((c) => c.id),
-      transactionIds: written.map((r) => r.id),
+      contributionIds: records.contributions.map((c) => c.id),
+      transactionIds: records.transactions.map((r) => r.id),
       ...(answer.how === "written" ? { tiedIds: answer.expenses.map((tx) => tx.id) } : {}),
     },
   };
 }
 
 /**
- * What was spent, as its expenses stand now: one deleted since no longer
- * counts. The figure kept with the goal until Transactions are in.
+ * What a payment out of a goal that goes on writes. Past what the goal has, the
+ * rest is the card's own spending: the one expense says how much the goal paid.
  */
-export function spentNow(ended: GoalEnd, transactions: Transaction[] | undefined): number {
-  if (!transactions || ended.how === "back") return ended.spent;
-  const ids = new Set([...ended.transactionIds, ...(ended.tiedIds ?? [])]);
-  return round2(transactions.reduce((sum, tx) => (ids.has(tx.id) && isSpending(tx) ? sum + Math.abs(tx.amount) : sum), 0));
+export function goalSpendRecords(goal: GoalOf, transactions: Transaction[], answer: GoalSpendAnswer, words: Words, newId: () => string, readAt?: Date): GoalMoneyRecords {
+  const out = moneyOut(goal, transactions, words, newId, readAt);
+  if (answer.how === "written") out.payWritten(answer, true);
+  else {
+    const { amount, description, categoryId, date } = answer;
+    const held = answer.holder === undefined ? undefined : out.heldPots.filter((pot) => textKey(pot.heldBy ?? "") === textKey(answer.holder ?? ""));
+    // What someone held left its card when it was handed over: the expense is written there, where the two cancel.
+    const accountId = held ? held[0]?.accountId : answer.accountId;
+    out.write({ amount, accountId, description, categoryId, date }, held ?? out.keptFor(accountId), true);
+  }
+  return out.records();
+}
+
+/** Every expense that was the goal's, as they stand now: the ones that name it, and the ones closing it wrote or picked. */
+export function goalExpenses(goal: Pick<InvestmentGoalWithStats, "id" | "ended">, transactions: Transaction[]): Transaction[] {
+  const ids = new Set([...(goal.ended?.transactionIds ?? []), ...(goal.ended?.tiedIds ?? [])]);
+  return transactions.filter((tx) => (tx.fromGoalId === goal.id || ids.has(tx.id)) && isSpending(tx));
+}
+
+/** What was spent on the goal: its expenses, whole. Until Transactions are in, what its own records know. */
+export function goalSpent(goal: Pick<InvestmentGoalWithStats, "id" | "ended" | "spentSoFar">, transactions: Transaction[] | undefined): number {
+  if (!transactions) return round2((goal.ended?.spent ?? 0) + (goal.spentSoFar ?? 0));
+  return round2(goalExpenses(goal, transactions).reduce((sum, tx) => sum + Math.abs(tx.amount), 0));
 }
 
 /** The expenses a goal can be said to have paid already: plain ones, no other goal's, bill's or debt's — newest first. */

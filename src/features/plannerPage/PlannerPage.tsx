@@ -18,6 +18,7 @@ import { useMoneyAccounts } from "../accounts/useMoneyAccounts";
 import { goalHeldTotal, projectedTotal } from "../accounts/accountsUtils";
 import { currentBalance } from "../../shared/utils/balance";
 import { useInvestmentGoals } from "../budget/useInvestments";
+import { collected } from "../budget/goalHolding";
 import { useBills } from "../bills/useBills";
 import { useDebts } from "../debts/useDebts";
 import { plannableDebts, receivableDebts } from "../debts/debtsUtils";
@@ -531,7 +532,7 @@ export function PlannerPage() {
     // amount at all — only what is in it.
     const goal = row.source === "goal" ? goals.find((g) => g.id === row.id) : undefined;
     if (goal) {
-      const saved = goal.totalSaved ?? 0;
+      const saved = collected(goal);
       const amount = goal.goalType === "targeted" && goal.targetAmount ? goal.targetAmount : undefined;
       const every = goal.targetPeriod === "monthly" || goal.targetPeriod === "yearly" ? goal.targetPeriod : undefined;
       if (amount !== undefined) facts.push([t("planner.factGoalTarget"), every ? t(`planner.factGoalEvery_${every}`, { amount: formatCurrency(amount) }) : formatCurrency(amount)]);

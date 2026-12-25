@@ -56,3 +56,47 @@
   background: color-mix(in srgb, var(--color-text-primary) 4%, var(--surface));
   font-size: var(--fs-lead);
 }
+
+/* The account of a goal spent bit by bit. */
+.account {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+}
+
+.account > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.account dt {
+  font-weight: 400;
+  color: var(--color-text-secondary);
+}
+
+.account dd {
+  margin: 0;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.account .verdict {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border-tertiary);
+  font-size: var(--fs-body);
+}
+
+.account .verdict dt {
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.account .verdict dd {
+  color: var(--color-income-text);
+}
+
+.account .verdict[data-verdict="more"] dd {
+  color: var(--color-expense-text);
+}

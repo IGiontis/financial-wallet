@@ -71,7 +71,7 @@ import {
   deleteDebt,
   deleteCoveredDebt,
   deleteTransaction,
-  endInvestmentGoal,
+  writeGoalMoney,
   reopenInvestmentGoal,
   deleteAllUserData,
   createDebtPayment,
@@ -645,7 +645,7 @@ describe("cascading deletes leave nothing stale", () => {
     later(HOUR);
     const ended = { how: "spent" as const, on: "2026-12-01", saved: 30, spent: 30, contributionIds: ["c-end"], transactionIds: ["t-end", "t-exp"] };
     const date = new Date();
-    await endInvestmentGoal(U, "g2", {
+    await writeGoalMoney(U, "g2", {
       contributions: [{ id: "c-end", data: { goalId: "g2", amount: 30, contributionType: "withdrawal", date, paidExpenseId: "t-exp" } }],
       transactions: [
         { id: "t-end", data: { amount: 30, type: "investment", categoryId: "", date, goalId: "g2", contributionType: "withdrawal", paidExpenseId: "t-exp" } as never },

@@ -73,7 +73,7 @@ vi.mock("../../firebase/config", () => ({ db: {} }));
 vi.mock("../../firebase/syncList", () => ({ syncedList: async () => [], noteDeleted: async () => {}, noteDeletions: async () => {}, noteRecreated: async () => {}, noteReset: async () => {} }));
 vi.mock("../../shared/hooks/useAuth", () => ({ useAuth: () => ({ currentUser: { uid: "u1" } }) }));
 
-import { deleteContribution, deleteInvestmentGoal, deleteTransaction, endInvestmentGoal, reopenInvestmentGoal, updateTransaction } from "../../firebase/firestore";
+import { deleteContribution, deleteInvestmentGoal, deleteTransaction, writeGoalMoney, reopenInvestmentGoal, updateTransaction } from "../../firebase/firestore";
 import type { InvestmentContribution, InvestmentGoal, InvestmentGoalWithStats, Transaction } from "../../shared/types/IndexTypes";
 import { currentBalance } from "../../shared/utils/balance";
 import { startOfDay } from "../../shared/utils/dates";
@@ -84,17 +84,17 @@ import { lineMonthSpend } from "../plannerPage/lineSpending";
 import { buildPlan } from "../plannerPage/plannerUtils";
 import { buildStatement } from "../statement/statementUtils";
 import { computeFilterTotals } from "../transactions/filterTotals";
-import { transactionKeys } from "../transactions/hooks/useTransactions";
+import { transactionKeys, useDeleteTransaction } from "../transactions/hooks/useTransactions";
 import { buildLedger } from "../transactions/ledger";
 import { transactionMonth } from "../transactions/transactionMonth";
 import { oneRowPerMove } from "../transactions/transfers";
 import { goalHeadline } from "./components/goalDisplay";
 import { goalsSummary } from "./components/goalOverview";
-import { goalEndRecords, spentNow, type GoalEndAnswer } from "./goalEnd";
-import { undoByAccount } from "./goalHolding";
-import { pairOldGoalSpends } from "./goalSpending";
+import { goalEndRecords, goalExpenses, goalSpendRecords, goalSpent, type GoalEndAnswer, type GoalSpendAnswer } from "./goalEnd";
+import { collected, undoByAccount } from "./goalHolding";
+import { pairOldGoalSpends, tieToWrite } from "./goalSpending";
 import { computeGoalStats } from "./investmentsUtils";
-import { investmentKeys, useEndGoal, useReopenGoal } from "./useInvestments";
+import { investmentKeys, useGoalMoney, useReopenGoal } from "./useInvestments";
 
 const NOV = 10;
 const DEC = 11;
@@ -141,10 +141,28 @@ let made = 0;
 const answerRecords = (answer: GoalEndAnswer) => goalEndRecords(goal(), records(), answer, WORDS, () => `end-${++made}`);
 const end = async (answer: GoalEndAnswer) => {
   const written = answerRecords(answer);
-  await endInvestmentGoal(U, "trip", written);
+  await writeGoalMoney(U, "trip", written);
   return written;
 };
+/** One payment out of the goal, which goes on. */
+const spend = async (answer: GoalSpendAnswer) => {
+  const out = goalSpendRecords(goal(), records(), answer, WORDS, () => `pay-${++made}`);
+  await writeGoalMoney(U, "trip", out);
+  return out;
+};
 const reopen = () => reopenInvestmentGoal(U, "trip", goal().ended!);
+
+/** The three lists as the app holds them, filled from the server, beside what the server has. */
+function screenLists<T>(hook: () => T) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } } });
+  const lists = { investmentGoals: investmentKeys.goals(U), investmentContributions: investmentKeys.contributions(U), transactions: transactionKeys.all(U) };
+  for (const [col, key] of Object.entries(lists)) client.setQueryData(key, rowsOf(col));
+  const shown = (rows: (Data & { id: string })[]) => rows.map((row) => without(row, "updatedAt", "createdAt")).sort(byId);
+  const onScreen = () => Object.fromEntries(Object.entries(lists).map(([col, key]) => [col, shown(client.getQueryData<(Data & { id: string })[]>(key)!)]));
+  const onServer = () => Object.fromEntries(Object.entries(everything()).map(([col, rows]) => [col, shown(rows)]));
+  const wrapper = ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children);
+  return { client, onScreen, onServer, ...renderHook(hook, { wrapper }) };
+}
 
 // ─── What the screens say ────────────────────────────────────────────────────
 
@@ -283,22 +301,7 @@ describe.each(ENDINGS)("the trip ended: $name", ({ answer, cards, month, limit: 
   });
 
   it("the screens' lists hold what the server holds — at once, and after opening it again", async () => {
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } } });
-    const lists = { investmentGoals: investmentKeys.goals(U), investmentContributions: investmentKeys.contributions(U), transactions: transactionKeys.all(U) };
-    for (const [col, key] of Object.entries(lists)) client.setQueryData(key, rowsOf(col));
-    const onScreen = () =>
-      Object.fromEntries(
-        Object.entries(lists).map(([col, key]) => [
-          col,
-          client
-            .getQueryData<(Data & { id: string })[]>(key)!
-            .map((row) => without(row, "updatedAt", "createdAt"))
-            .sort(byId),
-        ]),
-      );
-    const onServer = () => Object.fromEntries(Object.entries(everything()).map(([col, rows]) => [col, rows.map((row) => without(row, "createdAt"))]));
-    const wrapper = ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children);
-    const { result } = renderHook(() => ({ end: useEndGoal(), reopen: useReopenGoal() }), { wrapper });
+    const { client, result, onScreen, onServer } = screenLists(() => ({ end: useGoalMoney(), reopen: useReopenGoal() }));
     const before = onServer();
     const ending = answerRecords(answer());
 
@@ -318,12 +321,12 @@ describe.each(ENDINGS)("the trip ended: $name", ({ answer, cards, month, limit: 
     expect(onServer()).not.toEqual(before);
     expect(optimistic).toEqual(onServer());
     expect(onScreen()).toEqual(onServer());
-    expect(money(client.getQueryData<Transaction[]>(lists.transactions))).toEqual(cards);
+    expect(money(client.getQueryData<Transaction[]>(transactionKeys.all(U)))).toEqual(cards);
 
     await act(() => result.current.reopen.mutateAsync({ goalId: "trip", ended: ending.ended }));
     expect(onServer()).toEqual(before);
     expect(onScreen()).toEqual(before);
-    expect(money(client.getQueryData<Transaction[]>(lists.transactions))).toEqual(BEFORE);
+    expect(money(client.getQueryData<Transaction[]>(transactionKeys.all(U)))).toEqual(BEFORE);
   });
 });
 
@@ -341,7 +344,7 @@ describe("opened again after something changed in between", () => {
     expectMonth(at(1), [2000, 863.92, 333.33, 1469.41]);
     // The withdrawal has no expense to stand behind: it is a row again.
     expect(oneRowPerMove(records()).filter((r) => r.paidExpenseId === mine.id).map((r) => r.amount)).toEqual([317.07]);
-    expect(spentNow(goal().ended!, records())).toBe(333.33);
+    expect(goalSpent(goal(), records())).toBe(333.33);
     await reopen();
     expect(everything()).toEqual(before);
   });
@@ -360,7 +363,7 @@ describe("opened again after something changed in between", () => {
     seedTrip();
     await end(written("flights", "hotel"));
     await deleteTransaction(U, "hotel");
-    expect(spentNow(goal().ended!, records())).toBe(120.1);
+    expect(goalSpent(goal(), records())).toBe(120.1);
     await reopen();
     // As before without the 410,49: Revolut 0, free 769,36 + 410,49 = 1.179,85.
     expect(money()).toEqual({ eurobank: 1546.57, aside: 366.72, free: 1179.85 });
@@ -374,7 +377,7 @@ describe("opened again after something changed in between", () => {
     await end(written("flights", "hotel"));
     await updateTransaction("hotel", { amount: 398.2 });
     // 120,10 + 398,20 = 518,30 spent; a goal never pays more of an expense than it is.
-    expect(spentNow(goal().ended!, records())).toBe(518.3);
+    expect(goalSpent(goal(), records())).toBe(518.3);
     expectMonth(at(1), [2000, 518.3, 518.3, 2000]);
     await reopen();
     // The hotel 12,29 cheaper: Revolut −398,20, free 769,36 + 12,29 = 781,65.
@@ -448,7 +451,7 @@ describe("money with no record in Transactions", () => {
     const { ended } = await end(written("flights", "hotel"));
     expect(money()).toEqual(UNRECORDED);
     expect(ended.spent).toBe(530.59);
-    expect(spentNow(ended, records())).toBe(530.59);
+    expect(goalSpent({ id: "trip", ended }, records())).toBe(530.59);
   });
 });
 
@@ -471,7 +474,7 @@ describe("several expenses already written, together more than the goal", () => 
     expect(money()).toEqual({ revolut: -199.99, eurobank: -250.5, aside: 0, free: -450.49 });
     // Two rows in the list, no withdrawal beside them.
     expect(oneRowPerMove(records()).filter((r) => r.contributionType !== "deposit").map((r) => r.id)).toEqual(["a", "b"]);
-    expect([ended.spent, spentNow(ended, records())]).toEqual([450.49, 450.49]);
+    expect([ended.spent, goalSpent({ id: "trip", ended }, records())]).toEqual([450.49, 450.49]);
     await reopen();
     expect(everything()).toEqual(before);
   });
@@ -483,7 +486,7 @@ describe("several expenses already written, together more than the goal", () => 
     const { ended } = await end(written("a", "b"));
     expectMonth(at(1), [0, 390, 300.05, -89.95]);
     expect(ended.spent).toBe(390);
-    expect(spentNow(ended, records())).toBe(390);
+    expect(goalSpent({ id: "trip", ended }, records())).toBe(390);
   });
 });
 
@@ -659,7 +662,7 @@ describe("the banks were read before the goal was ended", () => {
     move("d1", 500, at(2), "eurobank", { heldBy: "Athanasia" });
     tx("hotel", 500, hotelDay, "eurobank", more);
   };
-  const endRead = async (answer: GoalEndAnswer) => endInvestmentGoal(U, "trip", goalEndRecords(goal(), records(), answer, WORDS, () => `end-${++made}`, at(15)));
+  const endRead = async (answer: GoalEndAnswer) => writeGoalMoney(U, "trip", goalEndRecords(goal(), records(), answer, WORDS, () => `end-${++made}`, at(15)));
 
   it("an expense already written, before the reading: the reading holds it all, and stays", async () => {
     handed();
@@ -703,5 +706,207 @@ describe("an expense older than the money", () => {
     tx("hotel", 500, at(28), "revolut");
     const { transactions } = await end(written("hotel"));
     expect(transactions.map((r) => r.data.date)).toEqual([at(20)]);
+  });
+});
+
+// ─── Spent bit by bit ────────────────────────────────────────────────────────
+//
+// The same trip, 700,05 put together, paid for one expense at a time:
+//
+//   hostel 200,10, Revolut      kept 366,72 − 200,10 = 166,62.  Revolut −410,49 − 200,10 = −610,59. Free as before.
+//   museum 100, Athanasia       she holds 333,33 − 100 = 233,33. Eurobank had lost it already: no card moves.
+//   dinner 250, Revolut         only 166,62 is kept: 83,38 is the user's own. Revolut −860,59, nothing set aside,
+//                               free 769,36 − 83,38 = 685,98.
+//
+//   The goal paid 200,10 + 100 + 166,62 = 466,72 and has 700,05 − 466,72 = 233,33: hers.
+
+const pays = (description: string, amount: number, more: { accountId?: string; holder?: string } = { accountId: "revolut" }, on = at(21)): GoalSpendAnswer => ({ how: "spent", date: on, amount, description, categoryId: "travel", ...more });
+const hostel = pays("hostel", 200.1);
+const museum = pays("museum", 100, { holder: "Athanasia" });
+const dinner = pays("dinner", 250);
+const deleteExpense = (id: string) => deleteTransaction(U, id, undefined, { goalId: "trip", withdrawalId: tieToWrite(pairOldGoalSpends(records()), id)?.withdrawalId });
+const named = (description: string) => records().find((r) => r.type === "expense" && r.description === description)!;
+/** Out of what was put together: what is in the goal, what its records say was spent, and what is still in it. */
+const inGoal = () => ({ collected: collected(goal()), left: goal().totalSaved, spent: goalSpent(goal(), records()), status: goal().status });
+
+describe("the trip spent bit by bit", () => {
+  beforeEach(() => seedTrip());
+
+  it("each expense counts once on every screen, and what was put together never drops", async () => {
+    await spend(hostel);
+    expect(money()).toEqual({ eurobank: 1546.57, revolut: -610.59, aside: 166.62, free: 769.36 });
+    // Out 530,59 + 200,10 = 730,69, of it 200,10 the goal's: net 2.000 − 530,59.
+    expectMonth(at(1), [2000, 730.69, 200.1, 1469.41]);
+    expect(inGoal()).toEqual({ collected: 700.05, left: 499.95, spent: 200.1, status: "completed" });
+
+    await spend(museum);
+    expect(named("museum").accountId).toBe("eurobank");
+    expect(money()).toEqual({ eurobank: 1546.57, revolut: -610.59, aside: 166.62, free: 769.36 });
+    expectMonth(at(1), [2000, 830.69, 300.1, 1469.41]);
+    expect(inGoal()).toEqual({ collected: 700.05, left: 399.95, spent: 300.1, status: "completed" });
+
+    await spend(dinner);
+    expect(named("dinner")).toMatchObject({ amount: 250, fromGoalAmount: 166.62 });
+    expect(money()).toEqual({ eurobank: 1546.57, revolut: -860.59, aside: 0, free: 685.98 });
+    expectMonth(at(1), [2000, 1080.69, 466.72, 1386.03]);
+    // The dinner whole: 200,10 + 100 + 250.
+    expect(inGoal()).toEqual({ collected: 700.05, left: 233.33, spent: 550.1, status: "completed" });
+    // The user's own spending on the limit: the month's 530,59 and 83,38 of the dinner.
+    expect(limit()).toBe(613.97);
+    expect(goalHeadline(goal())).toMatchObject({ saved: 700.05, pct: 100 });
+  });
+
+  it("over: what is left is given back, less was spent than saved — and opened again nothing is lost", async () => {
+    for (const answer of [hostel, museum, dinner]) await spend(answer);
+    const before = everything();
+    const { ended } = await end({ how: "done", date: at(22) });
+    // 233,33 back into Eurobank, 1.779,90, and free: 685,98 + 233,33.
+    expect(money()).toEqual({ eurobank: 1779.9, revolut: -860.59, aside: 0, free: 919.31 });
+    expectMonth(at(1), [2000, 1080.69, 466.72, 1386.03]);
+    expect(ended).toMatchObject({ how: "spent", saved: 233.33, spent: 0 });
+    expect([goal().totalSaved, goalHeadline(goal()).saved, goalSpent(goal(), records())]).toEqual([0, 700.05, 550.1]);
+    await reopen();
+    expect(everything()).toEqual(before);
+  });
+
+  it("spent to the last cent: it closes with nothing to write, and opens again", async () => {
+    await spend(pays("hostel", 366.72));
+    await spend(pays("museum", 333.33, { holder: "Athanasia" }));
+    expect(money()).toEqual({ eurobank: 1546.57, revolut: -777.21, aside: 0, free: 769.36 });
+    expect(inGoal()).toEqual({ collected: 700.05, left: 0, spent: 700.05, status: "completed" });
+    const before = everything();
+    const { contributions, transactions, ended } = await end({ how: "done", date: at(22) });
+    expect([contributions, transactions, ended.saved]).toEqual([[], [], 0]);
+    expect(goalHeadline(goal())).toMatchObject({ saved: 700.05, pct: 100 });
+    await reopen();
+    expect(everything()).toEqual(before);
+  });
+
+  it("with nothing left in it, one more is all the user's, and is still the trip's", async () => {
+    await spend(pays("hostel", 366.72));
+    await spend(pays("museum", 333.33, { holder: "Athanasia" }));
+    await spend(pays("taxi", 12.4));
+    expect(named("taxi")).toMatchObject({ fromGoalId: "trip", fromGoalAmount: 0 });
+    expect(goalExpenses(goal(), records()).map((r) => r.description).sort()).toEqual(["hostel", "museum", "taxi"]);
+    expect([goal().totalSaved, goalSpent(goal(), records()), money().free]).toEqual([0, 712.45, 756.96]);
+    expectMonth(at(1), [2000, 1243.04, 700.05, 1457.01]);
+  });
+
+  it("expenses already written: whose money paid is what they still hold", async () => {
+    // Athanasia paid the flights: Eurobank lost her 333,33 already, so its 120,10 come back. She holds 213,23.
+    await spend({ how: "written", date: at(20), expenses: [one("flights")] });
+    expect(money()).toEqual({ eurobank: 1666.67, revolut: -410.49, aside: 366.72, free: 889.46 });
+    expect(goalSpendRecords(goal(), records(), pays("x", 500, { holder: "Athanasia" }), WORDS, () => "x").contributions[0].data.amount).toBe(213.23);
+    // Revolut paid the hotel, 410,49: the 366,72 it kept, and 43,77 the user's own. Hers is not touched.
+    await spend({ how: "written", date: at(20), expenses: [one("hotel")], byCard: ["hotel"] });
+    expect(one("hotel").fromGoalAmount).toBe(366.72);
+    expect(money()).toEqual({ eurobank: 1666.67, revolut: -410.49, aside: 0, free: 1256.18 });
+    expect(goal().totalSaved).toBe(213.23);
+  });
+
+  it("not full yet: how far it has come does not go back", async () => {
+    goalDoc({ targetAmount: 1000 });
+    await spend(hostel);
+    // 700,05 of 1.000 put together, 299,95 to go — not 499,95 of it.
+    expect([goal().percentageReached, goal().remaining, goal().status === "completed"]).toEqual([70.005, 299.95, false]);
+  });
+});
+
+describe("an expense the goal paid, deleted while the goal goes on", () => {
+  beforeEach(() => seedTrip());
+
+  it.each([
+    ["from a card", hostel],
+    ["by who held the money", museum],
+    ["more than the goal had on that card", pays("feast", 500)],
+  ])("a new one, paid %s: everything is as it was before it, to the cent", async (_, answer) => {
+    await spend(pays("ticket", 50.05));
+    const before = everything();
+    const cards = money();
+    await spend(answer);
+    expect(everything()).not.toEqual(before);
+    const { contributionIds, transactionIds } = await deleteExpense(named((answer as { description: string }).description).id);
+    expect([contributionIds.length, transactionIds.length]).toEqual([1, 1]);
+    expect(everything()).toEqual(before);
+    expect(money()).toEqual(cards);
+  });
+
+  it("one paid out of two hands: both parts go back, and the card has the whole expense again", async () => {
+    await spend({ how: "written", date: at(20), expenses: [one("hotel")] });
+    // Athanasia's 333,33 and 77,16 of Revolut's own.
+    expect([one("hotel").fromGoalAmount, goal().totalSaved]).toEqual([410.49, 289.56]);
+    const { contributionIds } = await deleteExpense("hotel");
+    expect(contributionIds).toHaveLength(2);
+    // As if the hotel had never been: Revolut −410,49 + 410,49.
+    expect(money()).toEqual({ eurobank: 1546.57, aside: 366.72, free: 1179.85 });
+    expect(inGoal()).toEqual({ collected: 700.05, left: 700.05, spent: 0, status: "completed" });
+    expectMonth(at(1), [2000, 120.1, 0, 1879.9]);
+  });
+
+  it("the goal closed since: the money is free, as before", async () => {
+    await spend(hostel);
+    await end({ how: "done", date: at(22) });
+    const contributions = rowsOf("investmentContributions").length;
+    const { free } = money();
+    expect(await deleteExpense(named("hostel").id)).toEqual({ contributionIds: [], transactionIds: [] });
+    expect(rowsOf("investmentContributions")).toHaveLength(contributions);
+    expect(money().free).toBe(cents(free + 200.1));
+    expect(goal().totalSaved).toBe(0);
+  });
+
+  it("the goal gone: only the expense is", async () => {
+    await spend(hostel);
+    const { id } = named("hostel");
+    await deleteInvestmentGoal(U, "trip");
+    await deleteTransaction(U, id, undefined, { goalId: "trip" });
+    expect(records().map((r) => r.id).sort()).toEqual(["flights", "hotel", "pay"]);
+  });
+
+  it.each([
+    ["tied only as it is read", undefined],
+    ["tied since by a change to its words", "ferry"],
+  ])("an old pair, %s: its withdrawal is found by its figures", async (_, paidExpenseId) => {
+    const before = { ...everything() };
+    const cards = money();
+    tx("ferry", 60.6, at(8), "revolut", { notes: WORDS.fromGoal, ...(paidExpenseId ? { fromGoalId: "trip", fromGoalName: "Trip", fromGoalAmount: 60.6 } : {}) });
+    move("w", 60.6, at(8), "revolut", { contributionType: "withdrawal", paidExpenseId });
+    // Before the two named each other, the contribution never named the expense.
+    contribute("c-w", 60.6, at(8), { contributionType: "withdrawal", accountId: "revolut", heldBy: undefined, paidExpenseId: undefined });
+    contribute("c-other", 60.6, at(9), { contributionType: "withdrawal", accountId: "revolut" });
+    expect(await deleteExpense("ferry")).toEqual({ contributionIds: ["c-w"], transactionIds: ["w"] });
+    fs.table("investmentContributions").delete("c-other");
+    expect(everything()).toEqual(before);
+    expect(money()).toEqual(cards);
+  });
+
+  it("a withdrawal whose contribution is not there stays: the goal would get nothing back by it", async () => {
+    await spend(hostel);
+    fs.table("investmentContributions").delete(rowsOf<InvestmentContribution>("investmentContributions").find((c) => c.paidExpenseId)!.id);
+    expect(await deleteExpense(named("hostel").id)).toEqual({ contributionIds: [], transactionIds: [] });
+    expect(records().filter((r) => r.contributionType === "withdrawal")).toHaveLength(1);
+  });
+
+  it("the lists on screen hold what the server holds, at once and after — and are put back when it is refused", async () => {
+    await spend(hostel);
+    const { client, result, onScreen, onServer } = screenLists(() => useDeleteTransaction());
+    const before = onServer();
+    const row = named("hostel");
+
+    fs.offline = true;
+    await act(() => result.current.mutateAsync(row).catch(() => undefined));
+    expect(onServer()).toEqual(before);
+    expect(onScreen()).toEqual(before);
+    fs.offline = false;
+
+    let hidden: string[] | undefined;
+    const stop = client.getMutationCache().subscribe((event) => {
+      if (event.mutation?.state.status === "pending" && event.mutation.state.context) hidden ??= onScreen().transactions.map((r) => r.id);
+    });
+    await act(() => result.current.mutateAsync({ ...row }));
+    stop();
+    expect(onServer()).not.toEqual(before);
+    expect(hidden).toEqual(onServer().transactions.map((r) => r.id));
+    expect(onScreen()).toEqual(onServer());
+    expect(money(client.getQueryData<Transaction[]>(transactionKeys.all(U)))).toEqual(BEFORE);
   });
 });

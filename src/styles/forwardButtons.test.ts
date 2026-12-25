@@ -47,8 +47,8 @@ const REASONS = [
   /^wait$/,
   // a goal that is full, said in the step above the button
   /^full$/,
-  // the step / mode the expression names, and the button's own `disabled` prop
-  /^(step|mode|disabled)$/,
+  // the step / mode / view the expression names, and the button's own `disabled` prop
+  /^(step|mode|view|disabled)$/,
 ];
 
 /**

@@ -1,15 +1,23 @@
 import { useTranslation } from "react-i18next";
 import { parseISODay } from "../../../shared/utils/dates";
 import { round2 } from "../../../shared/utils/rounding";
-import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
+import type { InvestmentGoalWithStats, Transaction } from "../../../shared/types/IndexTypes";
 import { useTransactions } from "../../transactions/hooks/useTransactions";
-import { spentNow } from "../goalEnd";
+import { PUT_ASIDE, PUT_ASIDE_ICON } from "../goalCategory";
+import { goalExpenses, goalSpent } from "../goalEnd";
 import { ownSaved } from "../goalHolding";
 import { isSavingsGoal } from "../goalKinds";
 import { formatDate, goalHeadline } from "./goalDisplay";
 
-/** Whether the goal can be asked what became of its money: a savings goal with some of the user's own in it. */
-export const hasMoneyToEnd = (goal: InvestmentGoalWithStats) => !goal.ended && isSavingsGoal(goal) && ownSaved(goal) > 0.005;
+/** Whether the goal can be asked what became of its money: a savings goal with some of the user's own in it, or already spent from. */
+export const hasMoneyToEnd = (goal: InvestmentGoalWithStats) => !goal.ended && isSavingsGoal(goal) && (ownSaved(goal) > 0.005 || (goal.spentSoFar ?? 0) > 0);
+
+/** Money kept for a time of need: it is never «done», and what is taken from it is put back. */
+export const isCushion = (goal: InvestmentGoalWithStats) => !goal.ended && isSavingsGoal(goal) && goal.categoryId === PUT_ASIDE;
+
+/** How many payments the goal has behind it: its expenses, and the ones someone else paid, one to a debt. */
+export const spentCount = (goal: InvestmentGoalWithStats, transactions: Transaction[]) =>
+  goalExpenses(goal, transactions).length + (goal.covered ?? []).reduce((n, c) => n + Math.max(c.debtIds.length, 1), 0);
 
 /** What an ended goal says about itself — its chip, its account, its closing day — the same on its card, its row and its sheet. */
 export function useGoalEnd(goal: InvestmentGoalWithStats, formatCurrency: (n: number) => string) {
@@ -20,7 +28,7 @@ export function useGoalEnd(goal: InvestmentGoalWithStats, formatCurrency: (n: nu
   if (!ended) return undefined;
   const back = ended.how === "back";
   // What someone else paid was spent the day they paid: in the account, as it is in what was put in.
-  const spent = round2(spentNow(ended, transactions) + (goal.totalCovered ?? 0));
+  const spent = round2(goalSpent(goal, transactions) + (goal.totalCovered ?? 0));
   const saved = formatCurrency(goalHeadline(goal).saved);
   return {
     back,
@@ -28,5 +36,48 @@ export function useGoalEnd(goal: InvestmentGoalWithStats, formatCurrency: (n: nu
     chip: back ? `↩ ${t("goalEnd.notDone")}` : `✓ ${t("goalEnd.done")}`,
     account: back ? t("goalEnd.accountBack", { saved, back: formatCurrency(ended.saved) }) : t("goalEnd.account", { saved, spent: formatCurrency(spent) }),
     closedOn: t("goalEnd.closedOn", { date: formatDate(parseISODay(ended.on) ?? undefined) }),
+  };
+}
+
+/**
+ * What a goal still open says about its spending, the same on its card, its row
+ * and its sheet: one that filled and is spent bit by bit (`full`), one spent
+ * from before it filled, or one kept for a time of need (`cushion`).
+ */
+export function useGoalSpending(goal: InvestmentGoalWithStats, formatCurrency: (n: number) => string) {
+  const { t } = useTranslation();
+  const { data: transactions } = useTransactions({ fetch: false });
+  if (goal.ended || !isSavingsGoal(goal)) return undefined;
+  const left = ownSaved(goal);
+
+  if (isCushion(goal)) {
+    // Refilled only if it had once been full.
+    const refills = !goal.isCompleted && goal.totalDeposited >= (goal.targetAmount ?? 0) - 0.005 && goal.totalWithdrawn > 0.005;
+    if (!goal.isCompleted && !refills) return undefined;
+    return {
+      cushion: true as const,
+      full: goal.isCompleted,
+      chip: goal.isCompleted ? `${PUT_ASIDE_ICON} ${t("goalEnd.cushionReady")}` : t("goalEnd.cushionRefills"),
+      title: goal.isCompleted ? t("goalEnd.cushionStays") : t("goalEnd.cushionMissing", { amount: formatCurrency(goal.remaining ?? 0) }),
+      detail: undefined,
+      line: undefined,
+      spent: 0,
+      left,
+    };
+  }
+
+  if (!hasMoneyToEnd(goal) || (!goal.isCompleted && !goal.spentSoFar)) return undefined;
+  const spent = round2(goalSpent(goal, transactions) + (goal.totalCovered ?? 0));
+  const count = transactions && spentCount(goal, transactions);
+  const line = t("goalEnd.spentLine", { spent: formatCurrency(spent), left: formatCurrency(left) });
+  return {
+    cushion: false as const,
+    full: goal.isCompleted,
+    chip: goal.isCompleted ? `${t("goalEnd.collected")} ✓` : undefined,
+    title: goal.isCompleted ? t("goalEnd.collectedAll") : line,
+    detail: !goal.isCompleted ? undefined : spent <= 0.005 ? t("goalEnd.nothingSpent") : count ? t("goalEnd.spentSoFar", { count }) : undefined,
+    line: goal.isCompleted && spent <= 0.005 ? undefined : line,
+    spent,
+    left,
   };
 }

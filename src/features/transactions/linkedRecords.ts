@@ -1,4 +1,5 @@
 import { coveredExpenses } from "../budget/coveredLink";
+import { goalPaid } from "../../shared/utils/moneyModel";
 import type { Debt, InvestmentGoal, Transaction } from "../../shared/types/IndexTypes";
 
 // A transaction that is one half of a linked set — written together with
@@ -19,7 +20,9 @@ import type { Debt, InvestmentGoal, Transaction } from "../../shared/types/Index
  *   — then the payee is one of them and stays too.
  * - `goalPaid`: an expense a goal paid. Its amount, date, card and type follow
  *   the goal's withdrawal; the payee, category and notes are its own, and it
- *   can be deleted — the money is then free again, not back in the goal.
+ *   can be deleted: the money is back in a goal still open (`goalOpen`; undefined
+ *   while the goals aren't in), and free again when the goal closed. An expense
+ *   that names a goal which paid none of it is an ordinary one.
  * - `business`: the profit (or loss) of a «Κλείσιμο ημέρας» on the «Δουλειά»
  *   page — changed and deleted from there, with its business half.
  */
@@ -28,7 +31,7 @@ export type RecordLock =
   | { kind: "transfer"; transferId: string }
   | { kind: "debt"; debtId: string; person?: string }
   | { kind: "covered"; debtId: string; person: string; payeeLocked: boolean }
-  | { kind: "goalPaid"; goal: string; payeeLocked: false }
+  | { kind: "goalPaid"; goal: string; goalOpen?: boolean; payeeLocked: false }
   | { kind: "business"; entryId: string };
 
 export interface CoveredExpense {
@@ -59,13 +62,13 @@ export function coveredExpenseIndex(debts: DebtLike[], transactions: Transaction
  */
 export const mayBeCovered = (tx: Transaction) => tx.type === "expense" && !tx.transferId && !tx.debtId && !tx.goalId && !tx.isGoalTransaction && !tx.isInvestmentTransaction && !tx.businessEntryId && !tx.fromGoalId;
 
-export function recordLock(tx: Transaction, covered: Map<string, CoveredExpense>, debts: Pick<Debt, "id" | "person">[] = []): RecordLock | undefined {
+export function recordLock(tx: Transaction, covered: Map<string, CoveredExpense>, debts: Pick<Debt, "id" | "person">[] = [], goals?: Pick<InvestmentGoal, "id" | "ended">[]): RecordLock | undefined {
   if (tx.isGoalTransaction || tx.isInvestmentTransaction) return { kind: "goal" };
   if (tx.transferId) return { kind: "transfer", transferId: tx.transferId };
   // A debt's money kept when the debt was deleted from «Αρχείο» is an ordinary record now.
   if (tx.debtId && !tx.debtKept) return { kind: "debt", debtId: tx.debtId, person: debts.find((d) => d.id === tx.debtId)?.person };
   if (tx.businessEntryId) return { kind: "business", entryId: tx.businessEntryId };
-  if (tx.fromGoalId) return { kind: "goalPaid", goal: tx.fromGoalName ?? "", payeeLocked: false };
+  if (goalPaid(tx) > 0) return { kind: "goalPaid", goal: tx.fromGoalName ?? "", goalOpen: goals && goals.some((g) => g.id === tx.fromGoalId && !g.ended), payeeLocked: false };
   const c = covered.get(tx.id);
   if (c) return { kind: "covered", debtId: c.debtId, person: c.person, payeeLocked: !c.named };
   return undefined;

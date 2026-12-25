@@ -81,8 +81,11 @@ this file disagree, ask him — one of them is a bug.
   built in R78 Γ): a full goal stays completed while its money is spent bit by bit, each payment one ordinary expense marked as
   from the goal, the card showing spent and left. «Τελείωσε» gives the account: less, exactly or more than was collected. What goes
   over the goal comes off the card as an ordinary expense and still shows in the trip's account; for what is left over it asks:
-  available again, or to another goal. His «Β» of the drawings (2026-12-25): the usual card with collected · spent · left; and for money
+  available again, or to another goal (the second comes with R78 Δ). His «Β» of the drawings (2026-12-25): the usual card with collected · spent · left; and for money
   that goes elsewhere (R78 Δ) one list of every place it can go.
+  **An expense deleted while the goal goes on** gives its money back to the goal; once the goal is closed it is available (his «Α», 2026-12-25).
+  Ticks on goal parts are not built with it: drawings first (his «Α», 2026-12-25). A goal «για ώρα ανάγκης» (`"aside"`) is a cushion:
+  never «done», what is taken is missing until it is put back, and it does not ask by itself.
 - **Goal parts with ranges** (2026-10-27): target = Σ «έως»; a deposit fills each «από» in
   order, then up to each «έως»; 👁 on the card. Single-amount goals are not migrated.
 - **Bills with custom intervals** (2026-08-03): `frequency` × `intervalCount` from `anchorDate`;

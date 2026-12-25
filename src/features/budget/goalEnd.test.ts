@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { goalEndRecords, goalPots, payableExpenses, spentNow, type GoalEndAnswer } from "./goalEnd";
+import { goalEndRecords, goalPots, payableExpenses, goalSpent, type GoalEndAnswer } from "./goalEnd";
 import { computeGoalStats } from "./investmentsUtils";
 import { goalHeadline } from "./components/goalDisplay";
 import { goalHeldTotal, realDelta } from "../accounts/accountsUtils";
@@ -170,14 +170,18 @@ describe("the goal afterwards", () => {
   const goal: InvestmentGoal = { id: "trip", userId: "u", name: "Trip", goalType: "targeted", targetAmount: 700, targetPeriod: "custom", deadline: new Date(2027, 5, 1), isActive: true, isCompleted: false, createdAt: day, updatedAt: day };
   const deposit = (id: string, amount: number): InvestmentContribution => ({ id, userId: "u", goalId: "trip", amount, contributionType: "deposit", date: day, createdAt: day, updatedAt: day });
 
-  it("stays complete at what it had come to, though its money has left; without the mark it would be empty", () => {
+  it("stays complete at what it had come to, though its money has left; without the mark it is a goal that paid it all and goes on", () => {
     const out = run({ how: "spent", date: end, amount: 700, accountId: "revolut", categoryId: "travel" });
     const moves = [deposit("a", 500), deposit("b", 200), ...out.contributions.map(({ id, data }) => ({ ...data, id, userId: "u", createdAt: end, updatedAt: end }) as InvestmentContribution)];
     const stats = computeGoalStats({ ...goal, ended: out.ended }, moves);
     expect([stats.status, stats.percentageReached, stats.remaining, stats.totalSaved]).toEqual(["completed", 100, 0, 0]);
     expect(stats.monthlyRequired).toBeUndefined();
     expect(goalHeadline(stats)).toEqual({ saved: 700, target: 700, pct: 100 });
-    expect(computeGoalStats(goal, moves).percentageReached).toBe(0);
+    const open = computeGoalStats(goal, moves);
+    expect([open.totalSaved, open.spentSoFar, open.percentageReached]).toEqual([0, 700, 100]);
+    // Freed, not spent: nothing of it was put to the goal's use.
+    const freed = run({ how: "back", date: end }).contributions.map(({ id, data }) => ({ ...data, id, userId: "u", createdAt: end, updatedAt: end }) as InvestmentContribution);
+    expect(computeGoalStats(goal, [...moves.slice(0, 2), ...freed]).percentageReached).toBe(0);
   });
 
   it("closed before it was full: done, but at the share it had come to, 700 of 1.000", () => {
@@ -190,11 +194,11 @@ describe("the goal afterwards", () => {
 
   it("what it spent follows its expenses: one corrected or deleted since is not told from memory", () => {
     const { ended, all } = run({ how: "spent", date: end, amount: 700, accountId: "revolut", categoryId: "travel" });
-    expect(spentNow(ended, undefined)).toBe(700);
-    expect(spentNow(ended, all)).toBe(700);
+    expect(goalSpent({ id: goal.id, ended }, undefined)).toBe(700);
+    expect(goalSpent({ id: goal.id, ended }, all)).toBe(700);
     const fixed = all.map((tx) => (tx.type === "expense" && tx.amount === 200 ? { ...tx, amount: 180.5 } : tx));
-    expect(spentNow(ended, fixed)).toBe(680.5);
-    expect(spentNow(ended, all.filter((tx) => !(tx.type === "expense" && tx.amount === 200)))).toBe(500);
+    expect(goalSpent({ id: goal.id, ended }, fixed)).toBe(680.5);
+    expect(goalSpent({ id: goal.id, ended }, all.filter((tx) => !(tx.type === "expense" && tx.amount === 200)))).toBe(500);
   });
 });
 

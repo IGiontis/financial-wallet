@@ -71,7 +71,7 @@ reasons are in `docs/DECISIONS.md`.
   - `goalId`, `goalName`, `isGoalTransaction`, `isInvestmentTransaction`, `contributionType`,
     `heldBy?` → mirror of an investmentContributions doc
   - `paidExpenseId?` (on a goal's withdrawal) → the expense it paid; that expense carries `fromGoalId`,
-    `fromGoalName`, `fromGoalAmount` (how much of it the goal paid, ≤ `amount`). Older pairs have neither:
+    `fromGoalName`, `fromGoalAmount` (how much of it the goal paid, ≤ `amount`; 0 = the goal's, paid by the user alone). Older pairs have neither:
     tied as they are read (`pairOldGoalSpends`)
   - `transferId`, `transferPart` `"out" | "in"` → the other half, ids `xfer_<id>_out/_in`
   - `debtId`, `debtPaymentId?`, `debtPart` `"loan" | "principal" | "interest"` → debt cash,
@@ -84,7 +84,7 @@ reasons are in `docs/DECISIONS.md`.
     — no `categories` document, never one of the user's.
 - Writers: `firestore.ts` (`createTransaction`, `updateTransaction`, `deleteTransaction`,
   `markBillPaid`, `createContributionWithTransaction`, `createCoveredFunding`,
-  `endInvestmentGoal`, `reopenInvestmentGoal`, `syncDebtCash`, `saveTransfer`, `deleteTransfer`, `saveGapRecords`,
+  `writeGoalMoney`, `reopenInvestmentGoal`, `syncDebtCash`, `saveTransfer`, `deleteTransfer`, `saveGapRecords`,
   `editCoveredDebt`, `deleteInvestmentGoal` with `erase` (a covered
   loan's expense and cash records)), `business.ts` (`saveClosing`, `deleteClosing`,
   `deleteBusinessRecords`),
@@ -120,12 +120,12 @@ reasons are in `docs/DECISIONS.md`.
 - Fields: `name`, `goalType` `"targeted" | "open_ended"`, `targetAmount?`, `targetPeriod?`,
   `deadline?`, `planFrom?` "YYYY-MM-DD", `parts?` `GoalPart[]` (`{id,label,min,max}`, target
   = Σ max), `isActive`, `isCompleted`, `completedAt?`, `icon?`, `color?`, `notes?`,
-  `categoryId?` (what it is for: an expense category's id, or `"aside"` = «Απλά στην άκρη»; absent = never asked, and on investments),
+  `categoryId?` (what it is for: an expense category's id, or `"aside"` = «Απλά στην άκρη», a cushion that refills; absent = never asked, and on investments),
   `ended?` `GoalEnd` (R78: what became of its money — `how` "spent" | "back", `on` "YYYY-MM-DD", `saved`, `spent`, and the ids its
   ending wrote or tied: `contributionIds`, `transactionIds`, `tiedIds?`; absent = still open).
 - Completion is derived on read; adding money writes no goal update.
 - Writers: `createInvestmentGoal`, `updateInvestmentGoal`, `deleteInvestmentGoal` (cascade),
-  `endInvestmentGoal`, `reopenInvestmentGoal`.
+  `writeGoalMoney`, `reopenInvestmentGoal`.
 - Read: `syncedList("investmentGoals")`; `useInvestmentGoals`
   (`src/features/budget/useInvestments.ts`), key `["investments", uid, "goals"]`.
 - Rules: goal `parts` a list ≤ 50.
@@ -134,7 +134,7 @@ reasons are in `docs/DECISIONS.md`.
 - One deposit or withdrawal against a goal.
 - Fields: `goalId`, `amount`, `contributionType` `"deposit" | "withdrawal"`, `date`, `notes?`,
   `accountId?`, `heldBy?` (handed to a person to keep), `coveredBy?` (a person paid it),
-  `debtId?` (the debt that came with `coveredBy`), `paidExpenseId?` (a withdrawal that was spent: the expense it paid).
+  `debtId?` (the debt that came with `coveredBy`), `paidExpenseId?` (a withdrawal that was spent: the expense it paid; what the goal's progress and a deleted expense go by).
 - No stored link to its mirror transaction: the mirror is found by `goalId` +
   `contributionType` + `amount` + same `date` ms + `isInvestmentTransaction`
   (`deleteContribution`, `firestore.ts:511`). A `coveredBy` contribution has no mirror.

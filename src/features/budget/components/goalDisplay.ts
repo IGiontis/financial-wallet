@@ -5,6 +5,7 @@ import type { InvestmentGoalWithStats, InvestmentGoalStatus } from "../../../sha
 import { differenceInCalendarDays, differenceInCalendarMonths } from "date-fns";
 import { firestoreToDate, firestoreToDateOrUndefined, dateFormat } from "../../../shared/utils/dates";
 import { round2 } from "../../../shared/utils/rounding";
+import { collected } from "../goalHolding";
 import i18n from "../../../i18n";
 
 export const toDate = firestoreToDateOrUndefined;
@@ -108,7 +109,7 @@ export function goalHeadline(goal: InvestmentGoalWithStats): GoalHeadline {
 
   if (!recurring) {
     // Ended, it reads what it had come to: the money itself has left it.
-    return { saved: round2((goal.totalSaved ?? 0) + (goal.ended?.saved ?? 0)), target, pct: Math.min(Math.max(goal.percentageReached ?? 0, 0), 100) };
+    return { saved: round2(collected(goal) + (goal.ended?.saved ?? 0)), target, pct: Math.min(Math.max(goal.percentageReached ?? 0, 0), 100) };
   }
 
   const saved = goal.currentPeriodSaved ?? 0;
@@ -138,12 +139,12 @@ export function monthsRunning(goal: Pick<InvestmentGoalWithStats, "createdAt">, 
 /**
  * What has actually gone in per month, on average.
  *
- * Net of withdrawals, because that is what is in the pot. Undefined when
+ * Net of what was taken back, not of what the goal paid. Undefined when
  * nothing has been saved at all — a pace of zero is a fact, but it is not a
  * rate, and the card has something different to say about it.
  */
-export function savingPace(goal: Pick<InvestmentGoalWithStats, "createdAt" | "totalSaved">, now: Date = new Date()): number | undefined {
-  const saved = goal.totalSaved ?? 0;
+export function savingPace(goal: Pick<InvestmentGoalWithStats, "createdAt" | "totalSaved" | "spentSoFar">, now: Date = new Date()): number | undefined {
+  const saved = collected(goal);
   if (saved <= 0) return undefined;
   return round2(saved / monthsRunning(goal, now));
 }

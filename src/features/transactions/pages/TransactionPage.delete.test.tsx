@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import i18n from "../../../i18n";
+import { investmentKeys } from "../../budget/investmentKeys";
 import { TransactionsPage } from "./TransactionPage";
 import type { Transaction } from "../../../shared/types/IndexTypes";
 
@@ -79,9 +80,10 @@ beforeEach(() => {
   mocks.transactions = [bread, power, holiday, etf];
 });
 
-const renderPage = () => {
+const renderPage = (goals?: object[]) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryData(["debts", "u1"], debts);
+  if (goals) client.setQueryData(investmentKeys.goals("u1"), goals);
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
@@ -226,5 +228,24 @@ describe("half of a linked set, on the Transactions screen", () => {
     expect(edit).toHaveAttribute("title", i18n.t("transactions.transfer.orphan"));
     // A whole pair is still corrected as one.
     expect(editButtonFor("To savings")).toBeEnabled();
+  });
+});
+
+describe("an expense a goal paid", () => {
+  const hotel = row("t-hotel", "Hotel", { amount: 200, fromGoalId: "g1", fromGoalName: "Trip", fromGoalAmount: 200 });
+  const goal = (ended?: object) => [{ id: "g1", name: "Trip", ended }];
+
+  it.each<[string, object[] | undefined, RegExp]>([
+    ["still open", goal(), /what the goal paid goes back to the goal/],
+    ["closed", goal({ how: "spent" }), /goes back to your spendable money, not to the goal/],
+    ["not known yet", undefined, /goes back to the goal if it is still open, otherwise to your spendable money/],
+  ])("the dialog says where its money goes, with the goal %s", async (_, goals, says) => {
+    mocks.transactions = [hotel];
+    renderPage(goals);
+    await userEvent.click(deleteButtonFor("Hotel"));
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveTextContent(says);
+    await userEvent.click(within(dialog).getByRole("button", { name: i18n.t("common.delete") }));
+    expect(mocks.deleteMutate).toHaveBeenCalledWith(expect.objectContaining({ id: "t-hotel", fromGoalId: "g1" }));
   });
 });

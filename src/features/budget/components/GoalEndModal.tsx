@@ -1,45 +1,29 @@
-import { lazy, Suspense, useMemo, useState } from "react";
-import { FormFeedback, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { lazy, Suspense, useState } from "react";
+import { Modal, ModalBody, ModalHeader } from "reactstrap";
 import { toast } from "react-toastify";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "../../../shared/buttons";
 import { ChoiceTiles } from "../../../shared/components/ChoiceTiles";
-import { DateField } from "../../../shared/components/DateField";
 import { DialogFooter } from "../../../shared/components/DialogFooter";
 import { FORM_MODAL, moneyToneHead } from "../../../shared/components/formModal";
-import { MoneyInput } from "../../../shared/components/MoneyInput";
-import { RequiredMark } from "../../../shared/components/RequiredMark";
-import { SearchInput } from "../../../shared/components/SearchInput";
 import { SkeletonRows } from "../../../shared/components/Skeletons";
-import { YesNoChoice } from "../../../shared/components/YesNoChoice";
 import { celebrateSave } from "../../../shared/feedback/saveFeedback";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
 import type { InvestmentGoalWithStats, UpdateInvestmentGoalDTO } from "../../../shared/types/IndexTypes";
-import { formatRecordDay, happenedDayError, parseISODay, toISODay } from "../../../shared/utils/dates";
 import { round2 } from "../../../shared/utils/rounding";
-import { matchesQuery } from "../../../shared/utils/search";
 import { saveWithoutWaiting } from "../../../shared/utils/saveWithoutWaiting";
-import AccountPicker from "../../accounts/AccountPicker";
-import { accountMissing, chosenAccount, mainAccount } from "../../accounts/accountsUtils";
-import { SpendNote } from "../../accounts/SpendNote";
-import { useMoneyAccounts } from "../../accounts/useMoneyAccounts";
-import { useSpendCheck } from "../../accounts/useSpendCheck";
-import { useRecordLocks } from "../../transactions/hooks/useRecordLocks";
-import { useCategories } from "../../transactions/hooks/useTransactions";
-import { goalSpendCategoryId } from "../goalCategory";
-import { goalEndRecords, payableExpenses, type GoalEndAnswer } from "../goalEnd";
-import { goalHolding, ownSaved } from "../goalHolding";
-import { useEndGoal, useUpdateGoal } from "../useInvestments";
-import { newDocId } from "../../../firebase/firestore";
-import { SpendCategory } from "./SpendCategory";
+import { PUT_ASIDE, PUT_ASIDE_ICON } from "../goalCategory";
+import { goalExpenses, type GoalEndRecords } from "../goalEnd";
+import { useGoalMoney, useUpdateGoal } from "../useInvestments";
+import { GoalAccount } from "./GoalAccount";
+import { GoalOfDialog } from "./GoalOfDialog";
+import { GoalSpentFields } from "./GoalSpentFields";
+import { useGoalSpent } from "./useGoalSpent";
 import styles from "./css/GoalEnd.module.css";
 
 const EditGoalModal = lazy(() => import("../EditGoalModal"));
 
-type View = "ask" | "spent" | "keep" | "back" | "raise";
-
-/** How many of the expenses already written show before «more». */
-const SHOWN = 8;
+type View = "ask" | "spent" | "keep" | "back" | "raise" | "account";
 
 /**
  * A goal that filled — or that its owner calls done — asks what becomes of the
@@ -47,103 +31,47 @@ const SHOWN = 8;
  * written), staying put, or available again. Only the user's own money: what
  * someone else paid was spent the day they paid.
  *
+ * Full and spent from already, it opens on the account of that instead — unless
+ * it has only just filled (`justFilled`).
+ *
  * Closing it, or «not yet», writes nothing: the card keeps a button for it.
  */
-export function GoalEndModal({ goal, onClose }: { goal: InvestmentGoalWithStats; onClose: () => void }) {
-  const { t, i18n } = useTranslation();
-  const lang = i18n.resolvedLanguage ?? "en";
-  const { format, convert, convertToBase, baseCurrency, displayCurrency } = useCurrencyConverter();
-  const toBase = (n: number) => (baseCurrency === displayCurrency ? n : convertToBase(n));
-  const { accounts, latest, transactions, isLoading } = useMoneyAccounts();
-  const { data: categories = [] } = useCategories();
-  const lockOf = useRecordLocks(true);
-  const endGoal = useEndGoal();
+export function GoalEndModal({ goal, justFilled = false, onClose }: { goal: InvestmentGoalWithStats; justFilled?: boolean; onClose: () => void }) {
+  const { t } = useTranslation();
+  const { format } = useCurrencyConverter();
+  const goalMoney = useGoalMoney();
   const updateGoal = useUpdateGoal();
+  const spent = useGoalSpent(goal);
+  const { own, holding, isLoading, transactions, cardName, spend } = spent;
+  const [opened, setView] = useState<View>();
+  const begun = (goal.spentSoFar ?? 0) > 0 || goalExpenses(goal, transactions).length > 0;
+  const view = opened ?? (begun && !justFilled && (goal.isCompleted || own <= 0.005) ? "account" : "ask");
 
-  const [view, setView] = useState<View>("ask");
-  const [written, setWritten] = useState<boolean>();
-  const [picked, setPicked] = useState<string[]>([]);
-  /** Per expense on another card than a holder's: did the money they held pay it? */
-  const [byHolder, setByHolder] = useState<Record<string, boolean>>({});
-  const [query, setQuery] = useState("");
-  const [all, setAll] = useState(false);
-  const [account, setAccount] = useState("");
-  const [day, setDay] = useState(() => toISODay(new Date()));
-  const [price, setPrice] = useState("");
-  const [pickedCategory, setPickedCategory] = useState("");
-  const [tried, setTried] = useState(false);
-
-  const own = ownSaved(goal);
-  const holding = useMemo(() => goalHolding(goal, transactions), [goal, transactions]);
-  const held = round2(own - holding.inBanks);
-  const category = pickedCategory || goalSpendCategoryId(goal, categories);
-  const from = chosenAccount(accounts, account);
-  const cardOf = (id: string | undefined) => accounts.find((a) => a.id === id) ?? mainAccount(accounts);
-  const cardName = (id: string | undefined) => cardOf(id)?.name ?? t("accounts.noCard");
-
-  // ── Spent: written now, or already ──
-  const typed = parseFloat(price);
-  const paidNow = Number.isFinite(typed) ? round2(toBase(typed)) : 0;
-  const expenses = useMemo(() => payableExpenses(transactions, (tx) => !!lockOf(tx).lock), [transactions, lockOf]);
-  const chosen = expenses.filter((tx) => picked.includes(tx.id));
-  // On the holder's own card it comes to the same either way; on another, only the user knows.
-  const asked = chosen.filter((tx) => holding.holders.some((h) => cardOf(h.accountId)?.id !== cardOf(tx.accountId)?.id));
-  const answered = asked.every((tx) => byHolder[tx.id] !== undefined);
-  const total = written ? round2(chosen.reduce((sum, tx) => sum + Math.abs(tx.amount), 0)) : paidNow;
-  const over = round2(total - own);
-  // What someone held left its card already: a card is asked only for the rest.
-  const fromCard = written === false ? round2(Math.max(paidNow - held, 0)) : 0;
-  const asksCard = written === false && accounts.length > 0 && (holding.inBanks > 0.005 || fromCard > 0.005);
-  const when = parseISODay(day);
-  const dayError = happenedDayError(day);
-  const spend = useSpendCheck(asksCard ? from : undefined, fromCard, { day: when });
-  const priceError = !Number.isFinite(typed) || typed <= 0 ? t("goalEnd.writePrice") : typed > 10_000_000 ? t("validation.amountTooLarge") : undefined;
-  const canSave =
-    written === undefined ? false : written ? chosen.length > 0 && answered : !!when && !dayError && !priceError && !!category && !spend.blocked && !(asksCard && accountMissing(accounts, account));
-
-  const found = expenses.filter((tx) => picked.includes(tx.id) || matchesQuery([tx.description, tx.notes ?? ""], query));
-  const shown = all ? found : found.slice(0, SHOWN);
-
-  const today = () => parseISODay(toISODay(new Date()))!;
-  const asWritten = (): GoalEndAnswer => ({ how: "written", date: today(), expenses: chosen, byCard: asked.filter((tx) => byHolder[tx.id] === false).map((tx) => tx.id) });
-  const recordsFor = (answer: GoalEndAnswer) => {
-    const words = { spent: t("goalEnd.noteSpent"), back: t("goalEnd.noteBack"), fromGoal: t("goalWizard.fromGoal", { name: goal.name }) };
-    return goalEndRecords(goal, transactions, answer, words, () => newDocId("transactions"), latest?.at);
-  };
-
-  /** What someone held, card by card: what paid an expense there, and what comes back to the card it left. */
-  const heldLines = () => {
-    const answer = asWritten();
-    if (answer.how !== "written" || chosen.length === 0 || !answered || held <= 0.005) return [];
-    const lines = new Map<string, { key: "heldPaid" | "heldCounted"; who: string; card: string; amount: number }>();
-    for (const { data } of recordsFor(answer).transactions) {
-      if (!data.heldBy) continue;
-      const key = data.paidExpenseId && !answer.byCard?.includes(data.paidExpenseId) ? "heldPaid" : "heldCounted";
-      const card = cardName(data.accountId);
-      const at = [key, data.heldBy, card].join("|");
-      lines.set(at, { key, who: data.heldBy, card, amount: round2((lines.get(at)?.amount ?? 0) + data.amount) });
-    }
-    return [...lines.values()];
-  };
-
-  const save = (answer: GoalEndAnswer) => {
-    const records = recordsFor(answer);
-    void saveWithoutWaiting(endGoal, { goalId: goal.id, records }, () => toast.error(t("goalEnd.failed")), [["investmentGoals", goal.id]]);
-    toast.success(
-      answer.how === "back" ? t("goalEnd.doneBack", { amount: format(own) }) : answer.how === "written" ? t("goalEnd.doneWritten", { name: goal.name }) : t("goalEnd.doneSpent", { amount: format(records.ended.spent), name: goal.name }),
-    );
+  const done = (said: string) => {
+    toast.success(said);
     celebrateSave({ kind: "edit", collection: "investmentGoals", id: goal.id });
     onClose();
   };
+  const save = (records: GoalEndRecords, said: string) => {
+    void saveWithoutWaiting(goalMoney, { goalId: goal.id, records }, () => toast.error(t("goalEnd.failed")), [["investmentGoals", goal.id]]);
+    done(said);
+  };
 
   const submit = () => {
-    if (view === "back") return save({ how: "back", date: today() });
-    if (!canSave) return setTried(true);
-    save(written ? asWritten() : { how: "spent", date: when!, amount: paidNow, accountId: from || undefined, categoryId: category });
+    if (view === "account") return save(spent.endWith({ how: "done", date: spent.today() }), t("goalEnd.doneAccount", { name: goal.name }));
+    if (view === "back") return save(spent.endWith({ how: "back", date: spent.today() }), t("goalEnd.doneBack", { amount: format(own) }));
+    if (!spent.canSave) return spent.setTried(true);
+    const records = spent.closeRecords();
+    save(records, spent.written ? t("goalEnd.doneWritten", { name: goal.name }) : t("goalEnd.doneSpent", { amount: format(records.ended.spent), name: goal.name }));
+  };
+
+  const keepAside = () => {
+    void saveWithoutWaiting(updateGoal, { goalId: goal.id, data: { categoryId: PUT_ASIDE } }, () => toast.error(t("goals.updateFailed")), [["investmentGoals", goal.id]]);
+    done(t("goalEnd.doneCushion", { name: goal.name }));
   };
 
   const back = () => {
-    setTried(false);
+    spent.setTried(false);
     setView("ask");
   };
 
@@ -162,31 +90,36 @@ export function GoalEndModal({ goal, onClose }: { goal: InvestmentGoalWithStats;
   }
 
   const full = goal.isCompleted;
-  const title = view === "spent" ? t("goalEnd.spent") : view === "keep" ? t("goalEnd.keep") : view === "back" ? t("goalEnd.back") : t(full ? "goalEnd.titleFull" : "goalEnd.title");
-  const missing = (show: boolean, words: string) => tried && show && <div className="invalid-feedback d-block">{words}</div>;
+  const writes = view === "spent" || view === "back" || view === "account";
+  const saved = format(round2(own + (goal.spentSoFar ?? 0)));
+  const titles = { ask: full ? "goalEnd.titleFull" : "goalEnd.title", spent: "goalEnd.spent", keep: "goalEnd.keep", back: "goalEnd.back", account: "goalEnd.accTitle" };
+  /** What of the goal is freed, and where it is. */
+  const freed = (
+    <>
+      {holding.inBanks > 0.005 && <p className="mb-1">{t("goalEnd.backBank", { amount: format(holding.inBanks) })}</p>}
+      {holding.holders.map((h) => (
+        <p key={h.name} className="mb-1">
+          {t("goalEnd.backHeld", { who: h.name, amount: format(h.amount), card: cardName(h.accountId) })}
+        </p>
+      ))}
+    </>
+  );
 
   return (
     <Modal {...FORM_MODAL} isOpen toggle={onClose} centered scrollable>
       <ModalHeader className={moneyToneHead("goal")} toggle={onClose}>
-        {title}
+        {t(titles[view])}
       </ModalHeader>
       <ModalBody>
-        <div className={styles.goal}>
-          <span className={styles.goalIcon} aria-hidden>
-            {goal.icon ?? "🎯"}
-          </span>
-          <span className={styles.goalWords}>
-            <strong>{goal.name}</strong>
-            <span>{goal.totalCovered ? t("goalEnd.savedCovered", { amount: format(own), covered: format(goal.totalCovered) }) : t("goalEnd.saved", { amount: format(own) })}</span>
-          </span>
-        </div>
+        <GoalOfDialog goal={goal}>{goal.totalCovered ? t("goalEnd.savedCovered", { amount: saved, covered: format(goal.totalCovered) }) : t("goalEnd.saved", { amount: saved })}</GoalOfDialog>
 
         {view === "ask" && (
           <>
             <p className={styles.ask}>{t("goalEnd.ask")}</p>
             <ChoiceTiles
               label={t("goalEnd.ask")}
-              onOpen={setView}
+              // Some of it was spent: giving the rest back is the end of it, account and all.
+              onOpen={(key: View) => setView(key === "back" && begun ? "account" : key)}
               choices={[
                 { key: "spent" as View, icon: "💳", title: t("goalEnd.spent"), hint: t("goalEnd.spentHint") },
                 ...(full ? [{ key: "keep" as View, icon: "⏳", title: t("goalEnd.keep"), hint: t("goalEnd.keepHint") }] : []),
@@ -199,141 +132,38 @@ export function GoalEndModal({ goal, onClose }: { goal: InvestmentGoalWithStats;
         {view === "keep" && (
           <ChoiceTiles
             label={t("goalEnd.keep")}
-            onOpen={(key: "later" | "raise") => (key === "later" ? onClose() : setView("raise"))}
+            onOpen={(key: "later" | "cushion" | "raise") => (key === "later" ? onClose() : key === "cushion" ? keepAside() : setView("raise"))}
             choices={[
               { key: "later", icon: "⏳", title: t("goalEnd.later"), hint: t("goalEnd.laterHint") },
+              ...(goal.categoryId === PUT_ASIDE ? [] : [{ key: "cushion" as const, icon: PUT_ASIDE_ICON, title: t("goalEnd.cushion"), hint: t("goalEnd.cushionHint") }]),
               { key: "raise", icon: "⬆️", title: t("goalEnd.raise"), hint: t("goalEnd.raiseHint") },
             ]}
           />
         )}
 
-        {(view === "spent" || view === "back") && isLoading && <SkeletonRows count={3} icon={false} />}
+        {writes && isLoading && <SkeletonRows count={3} icon={false} />}
 
-        {view === "spent" && !isLoading && (
-          <div className={styles.fields}>
-            <div>
-              <YesNoChoice
-                question={t("goalEnd.askWritten")}
-                required
-                value={written}
-                onChange={(yes) => {
-                  setWritten(yes);
-                  setTried(false);
-                }}
-                className="mb-0"
-              />
-              {missing(written === undefined, t("goalEnd.pickYesNo"))}
-            </div>
-
-            {written === true && (
-              <div>
-                <Label className="small fw-medium">
-                  {t("goalEnd.which")}
-                  <RequiredMark />
-                </Label>
-                {expenses.length > SHOWN && <SearchInput value={query} onChange={setQuery} placeholder={t("common.search")} block />}
-                <div className="mt-2">
-                  <ChoiceTiles
-                    label={t("goalEnd.which")}
-                    values={picked}
-                    onPick={(id) => setPicked(picked.includes(id) ? picked.filter((p) => p !== id) : [...picked, id])}
-                    choices={shown.map((tx) => ({ key: tx.id, title: tx.description || "—", hint: formatRecordDay(tx.date, lang), side: format(Math.abs(tx.amount)) }))}
-                  />
-                </div>
-                {found.length === 0 && <p className="small text-body-secondary mb-0">{t("goalEnd.noExpenses")}</p>}
-                {!all && found.length > SHOWN && (
-                  <button type="button" className="btn btn-link btn-sm px-0 mt-1" onClick={() => setAll(true)}>
-                    {t("goalEnd.more", { count: found.length - SHOWN })}
-                  </button>
-                )}
-                {missing(chosen.length === 0, t("goalEnd.pickOne"))}
-              </div>
-            )}
-
-            {written === true &&
-              asked.map((tx) => (
-                <div key={tx.id}>
-                  <YesNoChoice
-                    question={t("goalEnd.askHolder", { name: tx.description || "—", amount: format(Math.abs(tx.amount)), who: holding.holders.map((h) => h.name).join(", ") })}
-                    required
-                    value={byHolder[tx.id]}
-                    onChange={(yes) => setByHolder({ ...byHolder, [tx.id]: yes })}
-                    noLabel={t("goalEnd.noByCard", { card: cardName(tx.accountId) })}
-                    className="mb-0"
-                  />
-                  {missing(byHolder[tx.id] === undefined, t("goalEnd.pickYesNo"))}
-                </div>
-              ))}
-
-            {written === false && (
-              <>
-                {asksCard && (
-                  <div>
-                    <Label className="small fw-medium">
-                      {t("goalEnd.paidFrom")}
-                      <RequiredMark />
-                    </Label>
-                    <AccountPicker value={account} onChoose={setAccount} income={false} invalid={tried} />
-                  </div>
-                )}
-                <div className={styles.pair}>
-                  <div>
-                    <Label className="small fw-medium">
-                      {t("common.date")}
-                      <RequiredMark />
-                    </Label>
-                    <DateField happened value={day} onChange={setDay} placeholder={t("common.date")} invalid={tried && !!dayError} />
-                    {missing(!!dayError, dayError ? t(dayError) : "")}
-                  </div>
-                  <div>
-                    <Label for="goal-end-price" className="small fw-medium">
-                      {t("goalEnd.price")}
-                      <RequiredMark />
-                    </Label>
-                    <MoneyInput id="goal-end-price" required min={0} value={price} onChange={setPrice} invalid={tried && !!priceError}>
-                      <FormFeedback>{priceError}</FormFeedback>
-                    </MoneyInput>
-                  </div>
-                </div>
-                <div>
-                  <ActionButton type="button" size="sm" intent="secondary" onClick={() => setPrice(String(round2(convert(own))))}>
-                    {t("goalEnd.asMuch", { amount: format(own) })}
-                  </ActionButton>
-                  <SpendCategory value={category} onChange={setPickedCategory} categories={categories} transactions={transactions} />
-                </div>
-                <SpendNote check={spend} onLeave={onClose} />
-              </>
-            )}
-
-            {total > 0.005 && !spend.blocked && (written || !asksCard || from) && (
-              <div className={styles.note} role="status">
-                {written ? t(held > 0.005 ? "goalEnd.paidByGoalHeld" : "goalEnd.paidByGoal", { amount: format(Math.min(total, own)) }) : fromCard > 0.005 ? t("goalEnd.leaves", { amount: format(fromCard), card: cardName(from) }) : t("goalEnd.leavesNothing")}
-                {held > 0.005 && !written && fromCard > 0.005 && ` ${t("goalEnd.heldPart", { amount: format(Math.min(held, total)) })}`}
-                {written && heldLines().map(({ key, who, amount, card }) => ` ${t(`goalEnd.${key}`, { who, amount: format(amount), card })}`)}
-                {over < -0.005 && ` ${t("goalEnd.under", { amount: format(-over) })}`}
-                {over > 0.005 && ` ${t("goalEnd.over", { amount: format(over) })}`}
-              </div>
-            )}
-          </div>
-        )}
+        {view === "spent" && !isLoading && <GoalSpentFields spent={spent} onLeave={onClose} />}
 
         {view === "back" && !isLoading && (
           <div className={styles.note}>
-            {holding.inBanks > 0.005 && <p className="mb-1">{t("goalEnd.backBank", { amount: format(holding.inBanks) })}</p>}
-            {holding.holders.map((h) => (
-              <p key={h.name} className="mb-1">
-                {t("goalEnd.backHeld", { who: h.name, amount: format(h.amount), card: cardName(h.accountId) })}
-              </p>
-            ))}
+            {freed}
             <p className="mb-0">{t("goalEnd.backStays")}</p>
           </div>
+        )}
+
+        {view === "account" && !isLoading && (
+          <>
+            <GoalAccount goal={goal} transactions={transactions} />
+            {own > 0.005 && <div className={styles.note}>{freed}</div>}
+          </>
         )}
       </ModalBody>
       <DialogFooter
         back={
-          view === "ask" ? (
+          view === "ask" || view === "account" ? (
             <ActionButton intent="cancel" onClick={onClose}>
-              {t(full ? "goalEnd.notYet" : "common.cancel")}
+              {t(full || view === "account" ? "goalEnd.notYet" : "common.cancel")}
             </ActionButton>
           ) : (
             <ActionButton intent="back" onClick={back}>
@@ -342,9 +172,9 @@ export function GoalEndModal({ goal, onClose }: { goal: InvestmentGoalWithStats;
           )
         }
       >
-        {(view === "spent" || view === "back") && (
-          <ActionButton intent="save" onClick={submit} disabled={isLoading || spend.blocked}>
-            {t(view === "back" ? "goalEnd.confirmBack" : "common.save")}
+        {writes && (
+          <ActionButton intent="save" onClick={submit} disabled={isLoading || (view === "spent" && spend.blocked)}>
+            {t(view === "account" ? "goalEnd.close" : view === "back" ? "goalEnd.confirmBack" : "common.save")}
           </ActionButton>
         )}
       </DialogFooter>

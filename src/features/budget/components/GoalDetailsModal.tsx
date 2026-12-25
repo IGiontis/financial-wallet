@@ -11,7 +11,7 @@ import i18n from "../../../i18n";
 import { daysSinceContribution, formatDate, getGoalTypeLabel, getStatusConfig, goalHeadline, perWeek, projectedFinish, savingPace, toDate } from "./goalDisplay";
 import styles from "./css/GoalDetails.module.css";
 import { useGoalWhy } from "./useGoalWhy";
-import { hasMoneyToEnd, useGoalEnd } from "./useGoalEnd";
+import { hasMoneyToEnd, useGoalEnd, useGoalSpending } from "./useGoalEnd";
 import { CoveredMark } from "./CoveredMark";
 import { ownSaved } from "../goalHolding";
 import { wholePercent } from "../../../shared/utils/rounding";
@@ -214,12 +214,21 @@ function ProgressRing({ pct, accent }: { pct: number; accent: string }) {
  * and reads the goal it is handed — so after a deposit it already shows the
  * new figure when the wizard closes.
  */
-export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDeposit, onWithdraw, onDelete, onEdit, onTogglePause, onEnd, onReopen, onClose }: GoalCardProps & { onClose: () => void }) {
+export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDeposit, onWithdraw, onDelete, onEdit, onTogglePause, onEnd, onExpense, onReopen, onClose }: GoalCardProps & { onClose: () => void }) {
   const { t } = useTranslation();
   const summary = goalSummary(goal, formatCurrency);
   const why = useGoalWhy(goal.categoryId);
   const end = useGoalEnd(goal, formatCurrency);
+  const spending = useGoalSpending(goal, formatCurrency);
+  const spends = !!onExpense && !!spending?.full && !spending.cushion;
   const canEnd = !!onEnd && hasMoneyToEnd(goal);
+  const figures = spends
+    ? [
+        { label: t("goalEnd.boxSaved"), value: formatCurrency(summary.saved), tone: undefined },
+        { label: t("goalEnd.boxSpent"), value: formatCurrency(spending.spent), tone: undefined },
+        { label: t("goals.boxLeft"), value: formatCurrency(spending.left), tone: undefined },
+      ]
+    : summary.figures;
   // The sheet gives way: the question, or the confirmation, is a dialog of its own.
   const leaveTo = (go: (goal: InvestmentGoalWithStats) => void) => () => {
     onClose();
@@ -237,7 +246,7 @@ export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDep
       <ModalBody>
         <div className="d-flex align-items-center justify-content-between gap-2 mb-3">
           <span className="small text-body-secondary">{[why, end?.closedOn ?? summary.subtitle].filter(Boolean).join(" · ")}</span>
-          <StatusChip summary={end ? { ...summary, statusLabel: end.chip } : summary} />
+          <StatusChip summary={end || spending?.chip ? { ...summary, statusLabel: end?.chip ?? spending?.chip } : summary} />
         </div>
 
         <div className={styles.hero}>
@@ -251,7 +260,8 @@ export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDep
                     .join(" · ")
                 : t("investments.totalSaved")}
             </div>
-            {end && <div className={styles.heroNote}>{end.account}</div>}
+            {(end || spending) && <div className={styles.heroNote}>{end?.account ?? spending?.title}</div>}
+            {spending?.detail && <div className={styles.heroSub}>{spending.detail}</div>}
             {summary.note && (
               <div className={styles.heroNote} style={{ color: summary.note.tone }}>
                 {summary.note.text}
@@ -267,7 +277,7 @@ export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDep
         </div>
 
         {!end && <div className={styles.figures}>
-          {summary.figures.map((figure, index) => (
+          {figures.map((figure, index) => (
             <Fragment key={figure.label}>
               {index > 0 && <span className={styles.figureRule} />}
               <div className={styles.figure}>
@@ -282,6 +292,14 @@ export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDep
 
         {goal.notes && <p className={styles.notes}>{goal.notes}</p>}
 
+        {spending?.cushion && spending.full && spending.left > 0 && (
+          <div className={styles.mainActions}>
+            <ActionButton intent="secondary" onClick={() => onWithdraw(goal)}>
+              <FiMinus size={15} aria-hidden /> {t("goalEnd.tookMoney")}
+            </ActionButton>
+          </div>
+        )}
+
         {!summary.isDone && (
           <div className={styles.mainActions}>
             <ActionButton intent="add" onClick={() => onAddDeposit(goal)}>
@@ -291,16 +309,21 @@ export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDep
             {/* Only your own money comes back out: what someone else paid was spent the day they paid. */}
             {ownSaved(goal) > 0 && (
               <ActionButton intent="secondary" onClick={() => onWithdraw(goal)}>
-                <FiMinus size={15} aria-hidden /> {t("investments.withdraw")}
+                <FiMinus size={15} aria-hidden /> {t(spending?.cushion ? "goalEnd.tookMoney" : "investments.withdraw")}
               </ActionButton>
             )}
           </div>
         )}
 
-        {summary.isDone && canEnd && (
+        {summary.isDone && canEnd && !spending?.cushion && (
           <div className={styles.mainActions}>
-            <ActionButton intent="confirm" onClick={leaveTo(onEnd)}>
-              {t("goalEnd.title")}
+            {spends && (
+              <ActionButton intent="add" onClick={leaveTo(onExpense)}>
+                {t("goalEnd.addExpense")}
+              </ActionButton>
+            )}
+            <ActionButton intent={spends ? "secondary" : "confirm"} onClick={leaveTo(onEnd)}>
+              {t(spends ? "goalEnd.finished" : "goalEnd.title")}
             </ActionButton>
           </div>
         )}
@@ -320,7 +343,7 @@ export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDep
               <FiCornerUpLeft size={14} aria-hidden /> {t("goalEnd.reopen")}
             </ActionButton>
           )}
-          {!summary.isDone && canEnd && (
+          {(!summary.isDone || spending?.cushion) && canEnd && (
             <ActionButton intent="secondary" size="sm" onClick={leaveTo(onEnd)}>
               {t("goalEnd.title")}
             </ActionButton>

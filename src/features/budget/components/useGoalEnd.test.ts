@@ -2,7 +2,8 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
 import i18n from "../../../i18n";
 import type { GoalEnd, InvestmentGoalWithStats, Transaction } from "../../../shared/types/IndexTypes";
-import { hasMoneyToEnd, useGoalEnd } from "./useGoalEnd";
+import { PUT_ASIDE } from "../goalCategory";
+import { hasMoneyToEnd, isCushion, spentCount, useGoalEnd, useGoalSpending } from "./useGoalEnd";
 
 // What an ended goal says of itself. A trip of 1.200: 1.040 the user's own, 160 paid by Despina.
 
@@ -44,9 +45,48 @@ describe("whether a goal can be asked what became of its money", () => {
   const open = { ended: undefined, totalSaved: 1200, totalCovered: 160 };
   it.each([
     ["a goal with the user's own money in it", trip(open), true],
+    ["one that spent all of it", trip({ ...open, totalSaved: 160, spentSoFar: 1040 }), true],
     ["one already ended", trip(), false],
     ["an empty one", trip({ ...open, totalSaved: 0, totalCovered: 0 }), false],
     ["one only a friend paid into: nothing of the user's to spend", trip({ ...open, totalSaved: 160 }), false],
     ["a recurring investment", trip({ ...open, targetPeriod: "monthly" }), false],
   ])("%s", (_, goal, can) => expect(hasMoneyToEnd(goal)).toBe(can));
+});
+
+describe("what a goal still open says of its spending", () => {
+  const says = (goal: InvestmentGoalWithStats) => renderHook(() => useGoalSpending(goal, (n) => `€${n.toFixed(2)}`)).result.current;
+  // 1.040 the user's own and 160 of Despina's: 340,40 of the 1.040 spent, 699,60 left.
+  const going = (more: Partial<InvestmentGoalWithStats> = {}) => trip({ ended: undefined, totalSaved: 859.6, totalCovered: 160, spentSoFar: 340.4, covered: [{ person: "Despina", amount: 160, debtIds: ["d1", "d2"] }], ...more });
+  const mine = { ...expense("hotel", 400), fromGoalId: "trip", fromGoalAmount: 340.4 };
+
+  it("before Transactions are in: what its own records know, and no count", () => {
+    expect(says(going())).toMatchObject({ full: true, chip: "Collected ✓", detail: undefined, spent: 500.4, left: 699.6 });
+  });
+
+  it("then its expenses whole, with what someone else paid: 400 + 160, three payments", () => {
+    store.transactions = [mine, expense("other", 50)];
+    expect(says(going())).toMatchObject({ detail: "3 expenses so far", spent: 560, line: "You spent €560.00 · €699.60 left" });
+    expect(spentCount(going(), [mine])).toBe(3);
+  });
+
+  it("not full yet: one line, no chip of its own; with nothing spent, nothing", () => {
+    store.transactions = [mine];
+    const early = going({ isCompleted: false, covered: undefined, totalCovered: 0, totalSaved: 699.6 });
+    expect(says(early)).toMatchObject({ full: false, chip: undefined, title: "You spent €400.00 · €699.60 left", detail: undefined });
+    expect(says({ ...early, spentSoFar: undefined })).toBeUndefined();
+  });
+
+  it.each([
+    ["ended", trip()],
+    ["a recurring one", going({ targetPeriod: "monthly" })],
+    ["filled by a friend alone", going({ totalSaved: 160, spentSoFar: undefined })],
+  ])("nothing of %s", (_, goal) => expect(says(goal)).toBeUndefined());
+
+  it("kept for a time of need: ready, refilling after some was taken, ordinary until it first fills", () => {
+    const rainy = (more: Partial<InvestmentGoalWithStats>) => going({ categoryId: PUT_ASIDE, totalCovered: 0, covered: undefined, spentSoFar: undefined, totalDeposited: 1200, totalWithdrawn: 0, totalSaved: 1200, ...more });
+    expect(says(rainy({}))).toMatchObject({ cushion: true, full: true, chip: "🛟 Ready" });
+    expect(says(rainy({ isCompleted: false, totalWithdrawn: 200.5, totalSaved: 999.5, remaining: 200.5 }))).toMatchObject({ cushion: true, full: false, chip: "Refilling", title: "€200.50 missing to be full again" });
+    expect(says(rainy({ isCompleted: false, totalDeposited: 600, totalSaved: 600, remaining: 600 }))).toBeUndefined();
+    expect([isCushion(rainy({})), isCushion(rainy({ ended: ended() })), isCushion(going())]).toEqual([true, false, false]);
+  });
 });

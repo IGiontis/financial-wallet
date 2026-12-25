@@ -54,7 +54,7 @@ vi.mock("firebase/firestore", () => ({
 vi.mock("../../firebase/config", () => ({ db: {} }));
 vi.mock("../../firebase/syncList", () => ({ syncedList: async () => [], noteDeleted: async () => {}, noteDeletions: async () => {}, noteRecreated: async () => {}, noteReset: async () => {} }));
 
-import { createContributionWithTransaction, deleteContribution, deleteInvestmentGoal, deleteTransaction, endInvestmentGoal, reopenInvestmentGoal, updateTransaction } from "../../firebase/firestore";
+import { createContributionWithTransaction, deleteContribution, deleteInvestmentGoal, deleteTransaction, writeGoalMoney, reopenInvestmentGoal, updateTransaction } from "../../firebase/firestore";
 import type { InvestmentContribution, InvestmentGoalWithStats, Transaction } from "../../shared/types/IndexTypes";
 import { goalPaid } from "../../shared/utils/moneyModel";
 import { goalHeldTotal, realDelta } from "../accounts/accountsUtils";
@@ -252,7 +252,7 @@ describe("against the store", () => {
     let n = 0;
     const goalsBefore = fs.table("investmentGoals").size;
     const end = goalEndRecords(goal, records(), { how: "spent", date: at(20), amount: 999.99, accountId: "eb", categoryId: "tech" }, { spent: "s", back: "b", fromGoal: "n" }, () => `close-${++n}`);
-    await endInvestmentGoal("u1", "Laptop", end);
+    await writeGoalMoney("u1", "Laptop", end);
 
     // The goal stays, with its whole history: four deposits and what took them out.
     expect(fs.table("investmentGoals").size).toBe(goalsBefore);

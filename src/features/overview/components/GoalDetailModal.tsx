@@ -11,6 +11,7 @@ import { PageWaiting } from "../../../shared/components/PageWaiting";
 import { noAnswerYet, usePageLoad } from "../../../shared/hooks/usePageLoad";
 import { firestoreToDate, dateFormat } from "../../../shared/utils/dates";
 import { projectedFinish } from "../../budget/components/goalDisplay";
+import { collected } from "../../budget/goalHolding";
 import styles from "./css/GoalDetailModal.module.css";
 
 const isRecurringGoal = (g: Pick<InvestmentGoalWithStats, "targetPeriod">) => g.targetPeriod === "monthly" || g.targetPeriod === "yearly";
@@ -64,7 +65,7 @@ export default function GoalDetailModal({ goal, formatCurrency, onClose }: GoalD
     const deadline = firestoreToDate(goal.deadline);
     const now = new Date();
     const pct = Math.min(Math.max(goal.percentageReached ?? 0, 0), 100);
-    const remaining = goal.remaining ?? Math.max((goal.targetAmount ?? 0) - goal.totalSaved, 0);
+    const remaining = goal.remaining ?? Math.max((goal.targetAmount ?? 0) - collected(goal), 0);
 
     // The goal card's own projection, not a second one: this dialog counted
     // from next month and the card from this one, so the same goal read a
@@ -115,7 +116,7 @@ export default function GoalDetailModal({ goal, formatCurrency, onClose }: GoalD
             </div>
 
             <p className="mb-1" style={{ fontSize: "var(--fs-lead)" }}>
-              <strong>{formatCurrency(goal.totalSaved)}</strong>{" "}
+              <strong>{formatCurrency(collected(goal))}</strong>{" "}
               <span className="text-body-secondary">{t("overview.goalOfTarget", { target: formatCurrency(goal.targetAmount ?? 0) })}</span>
             </p>
             <p className="mb-3" style={{ fontSize: "var(--fs-text)", color: statusColor }}>

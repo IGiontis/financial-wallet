@@ -68,6 +68,9 @@ export function ownSaved(goal: Pick<InvestmentGoalWithStats, "totalSaved" | "tot
   return round2(Math.max(goal.totalSaved - (goal.totalCovered ?? 0), 0));
 }
 
+/** What was put together for the goal so far: what is in it, and what it has already paid. */
+export const collected = (goal: Pick<InvestmentGoalWithStats, "totalSaved" | "spentSoFar">): number => round2((goal.totalSaved ?? 0) + (goal.spentSoFar ?? 0));
+
 /**
  * What deleting the goal and all its records does to each card: every record
  * taken back, so money given away returns to the card it left. Account id →

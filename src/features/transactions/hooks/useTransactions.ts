@@ -18,10 +18,11 @@ import {
   newDocId,
   type BillPaymentLink,
 } from "../../../firebase/firestore";
-import type { Transaction, Category, CreateTransactionDTO, UpdateTransactionDTO, CreateCategoryDTO, UpdateCategoryDTO, BillWithStatus, TransactionType } from "../../../shared/types/IndexTypes";
+import type { Transaction, Category, CreateTransactionDTO, UpdateTransactionDTO, CreateCategoryDTO, UpdateCategoryDTO, BillWithStatus, InvestmentContribution, InvestmentGoal, TransactionType } from "../../../shared/types/IndexTypes";
 import { scopeTypes, type CategoryScope } from "../../../shared/utils/categoryNames";
 import { confirmList, editList, idsFor, mergeFields, removeWhere, restoreList, upsertById, withoutUndefined, type ListEdit, type ListSnapshot } from "../../../lib/listCache";
 import { pairOldGoalSpends, tieToWrite } from "../../budget/goalSpending";
+import { investmentKeys } from "../../budget/investmentKeys";
 import { billKeys, editPayments, paymentFor, paymentIdFor } from "../../bills/billCache";
 import { sameAsStored } from "../../../shared/utils/sameValues";
 
@@ -203,8 +204,11 @@ export function useUpdateTransaction() {
   });
 }
 
-/** What deleting needs to know about a row: its id, and whether a bill's payment goes with it. */
-export type DeletableTransaction = Pick<Transaction, "id" | "billId">;
+/** What deleting needs to know about a row: its id, and whether a bill's payment or a goal's withdrawal goes with it. */
+export type DeletableTransaction = Pick<Transaction, "id" | "billId" | "fromGoalId">;
+
+/** The withdrawal of an old pair, found before the row leaves the list, for the delete to name — see `idsFor`. */
+const oldWithdrawals = new WeakMap<DeletableTransaction, { id?: string }>();
 
 export function useDeleteTransaction() {
   const { currentUser } = useAuth();
@@ -212,22 +216,42 @@ export function useDeleteTransaction() {
   const userId = currentUser?.uid ?? "";
   const key = transactionKeys.all(userId);
 
-  return useOnceMutation<void, Error, DeletableTransaction, { transactions: ListSnapshot<Transaction> }>({
+  /** The withdrawals that paid it, off the list with it while the server answers; none once the goal is known to be closed. */
+  const paidIt = ({ id, fromGoalId }: DeletableTransaction) => {
+    const goal = fromGoalId ? queryClient.getQueryData<InvestmentGoal[]>(investmentKeys.goals(userId))?.find((g) => g.id === fromGoalId) : undefined;
+    return goal && !goal.ended ? (queryClient.getQueryData<Transaction[]>(key) ?? []).filter((tx) => tx.paidExpenseId === id).map((tx) => tx.id) : [];
+  };
+
+  return useOnceMutation<Awaited<ReturnType<typeof deleteTransaction>>, Error, DeletableTransaction, { transactions: ListSnapshot<Transaction>; hidden: string[] }>({
     // The payment is looked up in the bills list, which this mutation edits
     // only after the delete has gone through — so it is still there to find.
     onceBy: (tx) => tx.id,
-    mutationFn: ({ id, billId }) => {
+    mutationFn: (tx) => {
+      const { id, billId, fromGoalId } = tx;
       // A clearing's expense takes the months it settled with it (`markBillCleared`).
       const payment = billId ? paymentFor(queryClient, userId, id) : undefined;
-      return deleteTransaction(userId, id, billId ? { userId, paymentId: payment?.id, covers: payment?.covers } : undefined);
+      return deleteTransaction(
+        userId,
+        id,
+        billId ? { userId, paymentId: payment?.id, covers: payment?.covers } : undefined,
+        fromGoalId ? { goalId: fromGoalId, withdrawalId: oldWithdrawals.get(tx)?.id } : undefined,
+      );
     },
 
-    onMutate: async ({ id }) => ({ transactions: await editList(queryClient, key, removeWhere<Transaction>((row) => row.id === id)) }),
+    onMutate: async (tx) => {
+      idsFor(oldWithdrawals, tx, () => ({ id: tieToWrite(queryClient.getQueryData<Transaction[]>(key) ?? [], tx.id)?.withdrawalId }));
+      const hidden = paidIt(tx);
+      return { hidden, transactions: await editList(queryClient, key, removeWhere<Transaction>((row) => row.id === tx.id || hidden.includes(row.id))) };
+    },
 
     onError: (_err, _tx, context) => restoreList(queryClient, context?.transactions),
 
-    onSuccess: (_void, { id, billId }) => {
-      confirmList(queryClient, key, removeWhere<Transaction>((row) => row.id === id));
+    onSuccess: (back, { id, billId }, context) => {
+      const went = new Set([id, ...back.transactionIds]);
+      confirmList(queryClient, key, removeWhere<Transaction>((row) => went.has(row.id)));
+      if (back.contributionIds.length > 0) confirmList(queryClient, investmentKeys.contributions(userId), removeWhere<InvestmentContribution>((c) => back.contributionIds.includes(c.id)));
+      // The goal had been closed on another device: its withdrawal stays, so it is shown again.
+      if (context?.hidden.some((row) => !went.has(row))) void queryClient.invalidateQueries({ queryKey: key });
       // Deletes wait for a connection, so the bill turns unpaid with the
       // server's answer a moment after the row has gone.
       if (billId) {

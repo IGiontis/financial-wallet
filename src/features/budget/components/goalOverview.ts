@@ -1,5 +1,6 @@
 import { addMonths, startOfMonth, subMonths } from "date-fns";
 import { goalHeadline, toDate } from "./goalDisplay";
+import { collected } from "../goalHolding";
 import type { InvestmentContribution, InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 import { matchesQuery, searchQuery } from "../../../shared/utils/search";
 
@@ -77,7 +78,7 @@ export interface GoalsSummary {
 export function goalsSummary(goals: InvestmentGoalWithStats[]): GoalsSummary {
   const active = goals.filter((g) => g.isActive && !g.isCompleted);
   return {
-    saved: round2(active.reduce((sum, g) => sum + g.totalSaved, 0)),
+    saved: round2(active.reduce((sum, g) => sum + collected(g), 0)),
     remaining: round2(active.reduce((sum, g) => sum + (g.remaining ?? 0), 0)),
     active: active.length,
     onTrack: active.filter((g) => g.status === "on_track" || g.status === "ahead").length,

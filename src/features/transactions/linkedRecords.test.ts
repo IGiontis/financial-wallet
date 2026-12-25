@@ -50,6 +50,18 @@ describe("recordLock", () => {
     expect(recordLock(tx("x", { type: "income", businessEntryId: "b1" }), covered)).toEqual({ kind: "business", entryId: "b1" });
   });
 
+  it("an expense a goal paid: whether the goal still takes its money back, and unknown until the goals are in", () => {
+    const paid = tx("x", { fromGoalId: "g1", fromGoalName: "Ski trip", fromGoalAmount: 40 });
+    const lock = { kind: "goalPaid", goal: "Ski trip", payeeLocked: false };
+    const closed = { how: "spent" as const, on: "2026-10-20", saved: 0, spent: 40, contributionIds: [], transactionIds: [] };
+    expect(recordLock(paid, covered)).toEqual({ ...lock, goalOpen: undefined });
+    expect(recordLock(paid, covered, [], [{ id: "g1" }])).toEqual({ ...lock, goalOpen: true });
+    expect(recordLock(paid, covered, [], [{ id: "g1", ended: closed }])).toEqual({ ...lock, goalOpen: false });
+    expect(recordLock(paid, covered, [], [{ id: "g2" }])).toEqual({ ...lock, goalOpen: false });
+    // It names the goal, which paid none of it: the user's own, free to change.
+    expect(recordLock({ ...paid, fromGoalAmount: 0 }, covered, [], [{ id: "g1" }])).toBeUndefined();
+  });
+
   it("locks everything only for a goal's mirror and a loan's cash", () => {
     expect(isFullyLocked({ kind: "goal" })).toBe(true);
     expect(isFullyLocked({ kind: "debt", debtId: "d" })).toBe(true);

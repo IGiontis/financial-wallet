@@ -504,7 +504,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
   const deleteTransfer = (tx: Transaction, close: () => void) => {
     const pair = transferOf(transactions, tx.transferId!);
     const halves = [pair.out, pair.in, tx].filter((row): row is Transaction => !!row);
-    return answerOrLetGo(() => (pair.out && pair.in ? deleteTransferMutation.mutateAsync(tx.transferId!) : deleteMutation.mutateAsync(pair.out ?? pair.in ?? tx)), {
+    return answerOrLetGo((): Promise<unknown> => (pair.out && pair.in ? deleteTransferMutation.mutateAsync(tx.transferId!) : deleteMutation.mutateAsync(pair.out ?? pair.in ?? tx)), {
       records: halves.map((row) => ["transactions", row.id] as const),
       close,
       succeeded: () => toast.success(t("transactions.deleteSuccess")),

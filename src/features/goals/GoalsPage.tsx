@@ -30,6 +30,7 @@ import { useCategories } from "../transactions/hooks/useTransactions";
 import AddNewGoalModal from "../budget/AddNewGoalModal";
 import EditGoalModal from "../budget/EditGoalModal";
 import { GoalEndModal } from "../budget/components/GoalEndModal";
+import { GoalExpenseModal } from "../budget/components/GoalExpenseModal";
 import { ConfirmSheet } from "../incomes/components/ConfirmSheet";
 import { useOfflineGuard } from "../../shared/hooks/useOfflineGuard";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
@@ -74,6 +75,7 @@ export default function GoalsPage() {
   usePageAdd(t("goals.newGoal"), () => setShowNewGoal(true));
   const [deleteGoal, setDeleteGoal] = useState<InvestmentGoalWithStats | null>(null);
   const [endGoal, setEndGoal] = useState<InvestmentGoalWithStats | null>(null);
+  const [expenseGoal, setExpenseGoal] = useState<InvestmentGoalWithStats | null>(null);
   const [reopenGoal, setReopenGoal] = useState<InvestmentGoalWithStats | null>(null);
   const [editGoal, setEditGoal] = useState<InvestmentGoalWithStats | null>(null);
   const [whyGoal, setWhyGoal] = useState<InvestmentGoalWithStats | null>(null);
@@ -259,6 +261,7 @@ export default function GoalsPage() {
                   onEdit={setEditGoal}
                   onTogglePause={handleTogglePause}
                   onEnd={setEndGoal}
+                  onExpense={setExpenseGoal}
                   onReopen={setReopenGoal}
                   pausedView={status === "paused"}
                 />
@@ -281,6 +284,7 @@ export default function GoalsPage() {
             onEdit={setEditGoal}
             onTogglePause={handleTogglePause}
             onEnd={setEndGoal}
+            onExpense={setExpenseGoal}
             onReopen={setReopenGoal}
             onPickWhy={setWhyGoal}
           />
@@ -303,6 +307,7 @@ export default function GoalsPage() {
       {withdrawGoal && <ContributionWizard goal={withdrawGoal} kind="withdrawal" isGoal={true} onClose={() => setWithdrawGoal(null)} onSubmit={handleWithdraw} />}
       {editGoal && <EditGoalModal goal={editGoal} isOpen onClose={() => setEditGoal(null)} onSubmit={handleEditGoal} onDelete={() => { setDeleteGoal(editGoal); setEditGoal(null); }} />}
       {whyGoal && <GoalWhyModal goal={whyGoal} onClose={() => setWhyGoal(null)} onSubmit={handleEditGoal} />}
+      {expenseGoal && <GoalExpenseModal goal={expenseGoal} onClose={() => setExpenseGoal(null)} />}
       {endGoal && <GoalEndModal goal={endGoal} onClose={() => setEndGoal(null)} />}
       {reopenGoal?.ended && (
         <ConfirmSheet

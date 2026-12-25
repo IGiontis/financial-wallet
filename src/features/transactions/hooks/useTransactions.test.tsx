@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { computeBillStatus, getCurrentPeriodKey } from "../../bills/billsUtils";
 import { billKeys } from "../../bills/billCache";
 import type { Bill, BillPayment, BillWithStatus, Category, CreateTransactionDTO, Transaction } from "../../../shared/types/IndexTypes";
+import { investmentKeys } from "../../budget/investmentKeys";
 import { transactionKeys, useCreateTransaction, useUpdateTransaction, useDeleteTransaction, useTransactions, useCategories, useDeleteCategoryGroup } from "./useTransactions";
 
 // Saving a transaction without re-reading every transaction.
@@ -259,7 +260,7 @@ describe("useUpdateTransaction", () => {
 
 describe("useDeleteTransaction", () => {
   it("takes the row out without refetching", async () => {
-    api.deleteTransaction.mockResolvedValue(undefined);
+    api.deleteTransaction.mockResolvedValue({ contributionIds: [], transactionIds: [] });
     const { result } = await mountWith(useDeleteTransaction);
 
     await act(() => result.current.mutation.mutateAsync(coffee));
@@ -267,7 +268,7 @@ describe("useDeleteTransaction", () => {
 
     expect(api.getTransactions).toHaveBeenCalledTimes(1);
     expect(cached()?.map((t) => t.id)).toEqual(["t-fuel", "t-power"]);
-    expect(api.deleteTransaction).toHaveBeenCalledWith("u1", "t-coffee", undefined);
+    expect(api.deleteTransaction).toHaveBeenCalledWith("u1", "t-coffee", undefined, undefined);
   });
 
   it("puts the row back when the delete fails", async () => {
@@ -279,6 +280,64 @@ describe("useDeleteTransaction", () => {
     await act(() => result.current.mutation.mutateAsync(coffee).catch(() => {}));
 
     expect(cached()).toEqual(before);
+  });
+});
+
+describe("deleting an expense a goal paid", () => {
+  const hotel: Transaction = { ...coffee, id: "t-hotel", amount: 200, description: "Hotel", fromGoalId: "trip", fromGoalName: "Trip", fromGoalAmount: 200 };
+  const out: Transaction = { ...coffee, id: "t-out", amount: 200, description: "Trip", type: "investment", categoryId: "", isInvestmentTransaction: true, isGoalTransaction: true, goalId: "trip", goalName: "Trip", contributionType: "withdrawal", paidExpenseId: "t-hotel" };
+  const contributions = () => client.getQueryData<{ id: string }[]>(investmentKeys.contributions("u1"))?.map((c) => c.id);
+  const ids = () => cached()?.map((t) => t.id).sort();
+  const goals = (ended?: object) => client.setQueryData(investmentKeys.goals("u1"), [{ id: "trip", name: "Trip", ended }]);
+  const stored = (rows: Transaction[]) => api.getTransactions.mockImplementation(() => Promise.resolve([...server, ...rows]));
+  beforeEach(() => {
+    client.setQueryData(investmentKeys.contributions("u1"), [{ id: "c-in" }, { id: "c-out" }]);
+    goals();
+    stored([hotel, out]);
+  });
+
+  it("the withdrawal leaves the list with it at once, and the goal's records once the server has agreed", async () => {
+    const answer = deferred<{ contributionIds: string[]; transactionIds: string[] }>();
+    api.deleteTransaction.mockReturnValue(answer.promise);
+    const { result } = await mountWith(useDeleteTransaction);
+    act(() => result.current.mutation.mutate(hotel));
+    await waitFor(() => expect(ids()).toEqual(["t-coffee", "t-fuel", "t-power"]));
+    expect(contributions()).toEqual(["c-in", "c-out"]);
+    await act(async () => answer.resolve({ contributionIds: ["c-out"], transactionIds: ["t-out"] }));
+    await settle();
+    expect(contributions()).toEqual(["c-in"]);
+    expect(api.deleteTransaction).toHaveBeenCalledWith("u1", "t-hotel", undefined, { goalId: "trip", withdrawalId: undefined });
+    expect(api.getTransactions).toHaveBeenCalledTimes(1);
+  });
+
+  it("the goal closed: the withdrawal stays, its money is free", async () => {
+    goals({ how: "spent" });
+    api.deleteTransaction.mockResolvedValue({ contributionIds: [], transactionIds: [] });
+    const { result } = await mountWith(useDeleteTransaction);
+    await act(() => result.current.mutation.mutateAsync(hotel));
+    await settle();
+    expect(ids()).toEqual(["t-coffee", "t-fuel", "t-out", "t-power"]);
+    expect(contributions()).toEqual(["c-in", "c-out"]);
+    expect(api.getTransactions).toHaveBeenCalledTimes(1);
+  });
+
+  it("closed on another device, which this one does not know: the withdrawal is shown again", async () => {
+    api.deleteTransaction.mockImplementation(async () => (stored([out]), { contributionIds: [], transactionIds: [] }));
+    const { result } = await mountWith(useDeleteTransaction);
+    await act(() => result.current.mutation.mutateAsync(hotel));
+    await waitFor(() => expect(ids()).toEqual(["t-coffee", "t-fuel", "t-out", "t-power"]));
+  });
+
+  it("a pair tied only as it was read: names the withdrawal, which nothing stored does", async () => {
+    const plain = { ...hotel, fromGoalId: undefined, fromGoalName: undefined, fromGoalAmount: undefined, notes: "From the goal “Trip”" };
+    stored([plain, { ...out, paidExpenseId: undefined }]);
+    api.deleteTransaction.mockResolvedValue({ contributionIds: ["c-out"], transactionIds: ["t-out"] });
+    const { result } = await mountWith(useDeleteTransaction);
+    const row = cached()!.find((t) => t.id === "t-hotel")!;
+    expect(row).toMatchObject({ fromGoalId: "trip", tiedOnRead: true });
+    await act(() => result.current.mutation.mutateAsync(row));
+    expect(api.deleteTransaction).toHaveBeenCalledWith("u1", "t-hotel", undefined, { goalId: "trip", withdrawalId: "t-out" });
+    expect(ids()).toEqual(["t-coffee", "t-fuel", "t-power"]);
   });
 });
 
@@ -295,13 +354,13 @@ describe("a bill's expense", () => {
   });
 
   it("unpays the bill when the expense is deleted", async () => {
-    api.deleteTransaction.mockResolvedValue(undefined);
+    api.deleteTransaction.mockResolvedValue({ contributionIds: [], transactionIds: [] });
     const { result } = await mountWith(useDeleteTransaction);
 
     await act(() => result.current.mutation.mutateAsync(power));
 
     // The payment's id comes from the bills on screen, so no lookup read.
-    expect(api.deleteTransaction).toHaveBeenCalledWith("u1", "t-power", { userId: "u1", paymentId: "p1" });
+    expect(api.deleteTransaction).toHaveBeenCalledWith("u1", "t-power", { userId: "u1", paymentId: "p1" }, undefined);
     expect(bills()?.[0]).toMatchObject({ isPaidThisPeriod: false, payments: [] });
     expect(cached()?.map((t) => t.id)).toEqual(["t-coffee", "t-fuel"]);
   });

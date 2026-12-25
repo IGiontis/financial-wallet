@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import i18n from "../../../i18n";
 import { GoalEndModal } from "./GoalEndModal";
+import { PUT_ASIDE } from "../goalCategory";
 import type { GoalEndRecords } from "../goalEnd";
 import type { InvestmentGoalWithStats, Transaction } from "../../../shared/types/IndexTypes";
 import { expectNoErrors } from "../../../test/noEarlyErrors";
@@ -13,13 +14,14 @@ import { expectNoErrors } from "../../../test/noEarlyErrors";
 // `goalEnd.test.ts`; here, what is asked, what it says, and what is sent.
 
 const sent = vi.hoisted(() => ({ end: vi.fn() }));
+const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("../useInvestments", async (original) => ({
   ...(await original<typeof import("../useInvestments")>()),
-  useEndGoal: () => ({ mutateAsync: (vars: unknown) => (sent.end(vars), new Promise(() => {})), mutate: sent.end }),
+  useGoalMoney: () => ({ mutateAsync: (vars: unknown) => (sent.end(vars), new Promise(() => {})), mutate: sent.end }),
   useUpdateGoal: () => ({ mutateAsync: vi.fn(), mutate: vi.fn() }),
 }));
 vi.mock("../../../shared/utils/saveWithoutWaiting", () => ({ saveWithoutWaiting: async (_m: unknown, vars: unknown) => void sent.end(vars) }));
-vi.mock("react-toastify", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("react-toastify", () => ({ toast: toasts }));
 vi.mock("../EditGoalModal", () => ({ default: ({ startAt }: { startAt: string }) => <p>edit opens on {startAt}</p> }));
 vi.mock("../../../shared/hooks/useCurrencyConverter", () => ({
   useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}`, convert: (n: number) => n, convertToBase: (n: number) => n, baseCurrency: "EUR", displayCurrency: "EUR" }),
@@ -52,14 +54,15 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   sent.end.mockClear();
+  toasts.success.mockClear();
   store.transactions = [mirror("m1", 500, "eurobank", "Athanasia"), mirror("m2", 200, "revolut")];
 });
 
-function open(goal = trip()) {
+function open(goal = trip(), justFilled = false) {
   const onClose = vi.fn();
   render(
     <MemoryRouter>
-      <GoalEndModal goal={goal} onClose={onClose} />
+      <GoalEndModal goal={goal} justFilled={justFilled} onClose={onClose} />
     </MemoryRouter>,
   );
   return onClose;
@@ -204,5 +207,71 @@ describe("the other answers", () => {
     expect(await screen.findByText("edit opens on target")).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
     expect(sent.end).not.toHaveBeenCalled();
+  });
+});
+
+describe("a goal spent from already", () => {
+  // 200 of Revolut's went on a hotel of 230: 700 put together, 500 left, all with Athanasia.
+  const out = { ...mirror("w", 200, "revolut"), contributionType: "withdrawal", paidExpenseId: "Hotel" } as Transaction;
+  const hotel = { ...paid("Hotel", 230), fromGoalId: "trip", fromGoalName: "Trip", fromGoalAmount: 200 };
+  const begun = (more: Partial<InvestmentGoalWithStats> = {}) => trip({ totalSaved: 500, spentSoFar: 200, ...more });
+  beforeEach(() => {
+    store.transactions = [...store.transactions, out, hotel];
+  });
+
+  it("opens on its account, and closing it gives back what is left", async () => {
+    const onClose = open(begun());
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveTextContent("Is it over?");
+    // 700 − 230 = 470 less; 30 of the hotel were the card's. What comes back is the 500 she holds.
+    for (const words of ["You saved €700.00", "You spent, 1 expense€230.00", "You spent less€470.00", "The goal did not pay €30.00", "Athanasia gives €500.00 back to Eurobank."]) expect(dialog).toHaveTextContent(words);
+    expect(sent.end).not.toHaveBeenCalled();
+    await press("Close it");
+    const { records } = saved();
+    expect(records.ended).toMatchObject({ how: "spent", saved: 500, spent: 0 });
+    expect(records.transactions.map((r) => [r.data.type, r.data.amount, r.data.heldBy, r.data.accountId, r.data.paidExpenseId])).toEqual([["investment", 500, "Athanasia", "eurobank", undefined]]);
+    expect(toasts.success).toHaveBeenCalledWith("“Trip” is closed");
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("«Not yet» leaves it as it is", async () => {
+    const onClose = open(begun());
+    await press("Not yet");
+    expect([onClose.mock.calls.length, sent.end.mock.calls.length]).toEqual([1, 0]);
+  });
+
+  it("nothing left in it: no money to give back, and it still closes", async () => {
+    store.transactions = [mirror("m2", 200, "revolut"), out, hotel];
+    open(begun({ targetAmount: 200, totalSaved: 0 }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("You spent more€30.00");
+    expect(screen.getByRole("dialog")).not.toHaveTextContent(/becomes available again|gives/);
+    await press("Close it");
+    expect(saved().records).toMatchObject({ contributions: [], transactions: [], ended: { how: "spent", saved: 0 } });
+  });
+
+  it("just filled, or not full: asks first; giving the rest back goes by the account, as a trip that was made", async () => {
+    open(begun(), true);
+    expect(screen.getByText("What happens with the money?")).toBeInTheDocument();
+    await press(/Back to available/);
+    expect(screen.getByRole("dialog")).toHaveTextContent("You spent less€470.00");
+    await press("Close it");
+    expect(saved().records.ended.how).toBe("spent");
+  });
+});
+
+describe("«It's a safety cushion»", () => {
+  it("keeps the goal, for a time of need", async () => {
+    const onClose = open();
+    await press(/It stays put aside/);
+    await press(/It's a safety cushion/);
+    expect(sent.end).toHaveBeenCalledWith({ goalId: "trip", data: { categoryId: PUT_ASIDE } });
+    expect(toasts.success).toHaveBeenCalledWith("“Trip” stays for a time of need");
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("not offered to one that is a cushion already", async () => {
+    open(trip({ categoryId: PUT_ASIDE }));
+    await press(/It stays put aside/);
+    expect(screen.queryByRole("button", { name: /safety cushion/ })).toBeNull();
   });
 });

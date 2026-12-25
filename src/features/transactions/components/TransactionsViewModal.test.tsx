@@ -201,6 +201,13 @@ describe("nothing is said twice (R80)", () => {
     expect(screen.getByRole("link", { name: /Goal: Laptop.*It paid all of it/ })).toBeInTheDocument();
   });
 
+  it("an expense of a goal which paid none of it: tied to it, and changed freely", () => {
+    sheet(row({ description: "Taxi", amount: 12, fromGoalId: "g1", fromGoalName: "Laptop", fromGoalAmount: 0 }));
+    expect(screen.getByRole("link", { name: /Goal: Laptop.*You paid it, not the goal's money/ })).toHaveAttribute("href", "/goals");
+    expect(screen.getByRole("button", { name: /Edit/ })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Delete" })).toBeEnabled();
+  });
+
   it("money freed from a goal has no sign: it is not income", () => {
     sheet(row({ type: "income", amount: 400, description: "Laptop", isGoalTransaction: true, isInvestmentTransaction: true, contributionType: "withdrawal", goalId: "g1" }));
     expect(screen.getByRole("heading", { name: "Withdrawal from a goal" })).toBeInTheDocument();

@@ -24,7 +24,7 @@ import i18n from "../../../i18n";
 import { CoveredMark } from "./CoveredMark";
 import { ownSaved } from "../goalHolding";
 import { daysSinceContribution, formatDate, getGoalTypeLabel, getStatusConfig, goalHeadline, perWeek, projectedFinish, savingPace, toDate } from "./goalDisplay";
-import { hasMoneyToEnd, useGoalEnd } from "./useGoalEnd";
+import { hasMoneyToEnd, useGoalEnd, useGoalSpending } from "./useGoalEnd";
 import { GoalPartsSheet, PartStages } from "./GoalPartsSheet";
 import { fillParts } from "../goalParts";
 import { GoalDetailsModal } from "./GoalDetailsModal";
@@ -123,13 +123,14 @@ const FIGURE_DIVIDER = <div style={{ width: 1, background: "var(--color-border-t
 // drains as it shrinks, the whole is always full: the three read as one
 // sentence before a figure is read.
 
-type TileTone = "income" | "brand" | "invest";
+type TileTone = "income" | "brand" | "invest" | "goal";
 
 /** The tile's colour, and the readable lettering of it. */
 const TILE_TONE: Record<TileTone, CSSProperties> = {
   income: { "--tile": "var(--color-income)", "--tile-text": "var(--color-income-text)" } as CSSProperties,
   brand: { "--tile": "var(--bs-primary)", "--tile-text": "var(--brand-text)" } as CSSProperties,
   invest: { "--tile": "var(--color-invest)", "--tile-text": "var(--color-invest-text)" } as CSSProperties,
+  goal: { "--tile": "var(--color-goal)", "--tile-text": "var(--color-goal-text)" } as CSSProperties,
 };
 
 /**
@@ -156,6 +157,7 @@ interface MoneyTileProps {
 }
 
 const pct = (n: number) => Math.max(0, Math.min(n, 100));
+const shareOf = (part: number, whole: number) => (whole > 0 ? (part / whole) * 100 : 0);
 
 /** Up to five bubbles: where each rises, how big, and its turn (--i, spacing them out). */
 const BUBBLES = [
@@ -229,6 +231,8 @@ export interface GoalCardProps {
   onTogglePause: (goal: InvestmentGoalWithStats) => void;
   /** Asks what became of a savings goal's money (`GoalEndModal`). */
   onEnd?: (goal: InvestmentGoalWithStats) => void;
+  /** One payment out of a goal that filled (`GoalExpenseModal`). */
+  onExpense?: (goal: InvestmentGoalWithStats) => void;
   /** Opens an ended goal again. */
   onReopen?: (goal: InvestmentGoalWithStats) => void;
   formatCurrency: (n: number) => string;
@@ -241,7 +245,7 @@ export interface GoalCardProps {
   pausedView?: boolean;
 }
 
-export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDelete, onEdit, onTogglePause, onEnd, onReopen, formatCurrency, flashed, pausedView = false }: GoalCardProps) {
+export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDelete, onEdit, onTogglePause, onEnd, onExpense, onReopen, formatCurrency, flashed, pausedView = false }: GoalCardProps) {
   // Read once per render: the pace and the projection are measured against it,
   // and two different "now"s inside one card would report two different days.
   const now = new Date();
@@ -258,6 +262,9 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
   // only paused ones it is readable, its actions still cut to resume / view.
   const locked = isPaused && !pausedView;
   const end = useGoalEnd(goal, formatCurrency);
+  const spending = useGoalSpending(goal, formatCurrency);
+  /** Filled, and spent bit by bit from here on. */
+  const spends = !!onExpense && !!spending?.full && !spending.cushion;
   const canEnd = !!onEnd && hasMoneyToEnd(goal);
   const endEntry = canEnd ? [{ label: i18n.t("goalEnd.title"), onSelect: () => onEnd(goal) }] : [];
   const pausedMenu = [
@@ -341,6 +348,7 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
     }
 
     if (end) return { text: end.account };
+    if (spending?.full || spending?.cushion) return { text: spending.title };
     if (isEffectivelyCompleted) return undefined;
 
     if (projection) {
@@ -444,7 +452,7 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
   const fxOf = (forIn: boolean): TileFx | undefined => (tank.play === "in" ? (forIn ? "pour" : "drain") : tank.play === "out" ? (forIn ? "drain" : "rise") : undefined);
   const moneyTiles: MoneyTileProps[] | undefined = reachOnce
     ? [
-        { label: i18n.t("goals.boxIn"), value: formatCurrency(inIt), icon: FiDatabase, tone: "income", level: tank.levels.in, from: tank.from.in, fx: fxOf(true), playKey: tank.key, size },
+        { label: i18n.t(spends ? "goalEnd.boxSaved" : "goals.boxIn"), value: formatCurrency(inIt), icon: FiDatabase, tone: "income", level: tank.levels.in, from: tank.from.in, fx: fxOf(true), playKey: tank.key, size },
         end
           ? {
               // Ended: where it went, in the place of what is left.
@@ -454,6 +462,8 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
               tone: "brand",
               level: Math.min(((end.back ? (goal.ended?.saved ?? 0) : end.spent) / (goal.targetAmount || 1)) * 100, 100),
             }
+          : spends
+          ? { label: i18n.t("goalEnd.boxSpent"), value: formatCurrency(spending.spent), icon: FiCreditCard, tone: "goal", level: shareOf(spending.spent, inIt) }
           : {
           label: i18n.t("goals.boxLeft"),
           value: formatCurrency(Math.max(remaining, 0)),
@@ -465,8 +475,10 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
           playKey: tank.key,
           size,
         },
-        // The whole: full and still.
-        { label: i18n.t("goals.boxTarget"), value: formatCurrency(goal.targetAmount ?? 0), icon: FiTarget, tone: "invest", level: tank.levels.total },
+        // The whole: full and still. Spent from, what is left matters more.
+        spends
+          ? { label: i18n.t("goals.boxLeft"), value: formatCurrency(spending.left), icon: FiClock, tone: "brand", level: shareOf(spending.left, inIt) }
+          : { label: i18n.t("goals.boxTarget"), value: formatCurrency(goal.targetAmount ?? 0), icon: FiTarget, tone: "invest", level: tank.levels.total },
       ]
     : undefined;
   const askLines =
@@ -527,7 +539,7 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
             </span>
           ) : (
             /* The status chip on the card's surface, in the tone's readable ink. */
-            (end || st) && <span className={styles.bandChip}>{end?.chip ?? st?.label}</span>
+            (end || spending?.chip || st) && <span className={styles.bandChip}>{end?.chip ?? spending?.chip ?? st?.label}</span>
           )}
           <RowMenu
             label={goal.name}
@@ -543,7 +555,8 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
                 : [
                     { label: i18n.t("common.edit"), onSelect: () => onEdit(goal) },
                     { label: i18n.t("goals.pause"), onSelect: () => onTogglePause(goal), disabled: isEffectivelyCompleted },
-                    ...endEntry,
+                    // Spent bit by bit, its foot has the two buttons for that: the history comes here.
+                    ...(spends ? [{ label: i18n.t("goals.history"), onSelect: () => onViewHistory(goal) }] : endEntry),
                     MENU_DIVIDER,
                     { label: i18n.t("common.delete"), onSelect: () => onDelete(goal), danger: true },
                   ]
@@ -576,6 +589,7 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
               </>
             )}
             {note && <p style={{ margin: reachOnce ? 0 : "8px 0 0", fontSize: "var(--fs-text)", fontWeight: 600, color: note.tone ?? "var(--color-text-primary)" }}>{note.text}</p>}
+            {(spending?.detail || (!spending?.full && spending?.line)) && <p style={{ margin: note ? "2px 0 0" : 0, fontSize: "var(--fs-small)", color: "var(--color-text-secondary)", fontVariantNumeric: "tabular-nums" }}>{spending.detail ?? spending.line}</p>}
             {/* What someone else paid and is still owed to them: a line of words beside the ring, above the figures. */}
             <div style={{ marginTop: note ? 6 : 0 }}>
               <CoveredMark goal={goal} variant="text" />
@@ -647,19 +661,31 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
             {i18n.t("investments.addDeposit")}
           </ActionButton>
         )}
-        {!isPaused && ownSaved(goal) > 0 && !isEffectivelyCompleted && (
+        {!isPaused && ownSaved(goal) > 0 && (!isEffectivelyCompleted || spending?.cushion) && (
           <ActionButton size="sm" intent="secondary" style={{ flex: "1 1 auto", minWidth: 84 }} onClick={() => onWithdraw(goal)}>
-            {i18n.t("investments.withdraw")}
+            {i18n.t(spending?.cushion ? "goalEnd.tookMoney" : "investments.withdraw")}
           </ActionButton>
         )}
-        {isEffectivelyCompleted && canEnd && (
+        {spends && (
+          <ActionButton size="sm" intent="add" style={{ flex: "1 1 auto", minWidth: 96 }} onClick={() => onExpense(goal)}>
+            {i18n.t("goalEnd.addExpense")}
+          </ActionButton>
+        )}
+        {spends && canEnd && (
+          <ActionButton size="sm" intent="secondary" style={{ flex: "1 1 auto", minWidth: 96 }} onClick={() => onEnd(goal)}>
+            {i18n.t("goalEnd.finished")}
+          </ActionButton>
+        )}
+        {isEffectivelyCompleted && !spends && !spending?.cushion && canEnd && (
           <ActionButton size="sm" intent="confirm" style={{ flex: "1 1 auto", minWidth: 96 }} onClick={() => onEnd(goal)}>
             {i18n.t("goalEnd.title")}
           </ActionButton>
         )}
-        <ActionButton size="sm" intent="secondary" style={{ flex: "1 1 auto", minWidth: 78 }} onClick={() => onViewHistory(goal)}>
-          {i18n.t("goals.history")}
-        </ActionButton>
+        {!spends && (
+          <ActionButton size="sm" intent="secondary" style={{ flex: "1 1 auto", minWidth: 78 }} onClick={() => onViewHistory(goal)}>
+            {i18n.t("goals.history")}
+          </ActionButton>
+        )}
       </div>
       </div>
       {/* Paused, among running ones: a frosted veil over the whole card. It
@@ -686,6 +712,7 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
           onEdit={onEdit}
           onTogglePause={onTogglePause}
           onEnd={onEnd}
+          onExpense={onExpense}
           onReopen={onReopen}
           onClose={() => setDetailsOpen(false)}
         />

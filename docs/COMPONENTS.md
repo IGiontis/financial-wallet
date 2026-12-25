@@ -398,7 +398,10 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 - `src/features/budget/components/GoalDeleteModal.tsx` — goal delete: what goes with it, card by card, and what becomes of its loans;
   locked while `onConfirm`'s promise runs.
 - `src/features/budget/components/GoalEndModal.tsx` — «Τι γίνεται με τα λεφτά;» of a full (or finished) goal; `GoalFilled` (in `MainLayout`)
-  opens it right after a save fills one, the card, the row's sheet and the menu any time. What an ended goal says: `useGoalEnd`.
+  opens it right after a save fills one, the card, the row's sheet and the menu any time. What a goal says of itself, ended: `useGoalEnd`; spent from, or a cushion: `useGoalSpending` — the same on card, row and sheet.
+  Spent from and full, it opens on `GoalAccount` (collected, spent, less / exactly / more).
+- `src/features/budget/components/GoalExpenseModal.tsx` — «+ Έξοδο»: one payment out of a goal that goes on. Its questions are shared with the
+  dialog above: `useGoalSpent` (answers, checks, the records they make; `goesOn`) + `GoalSpentFields`; the goal at the top `GoalOfDialog`.
 - `src/features/budget/components/SpendCategory.tsx` — «Κατηγορία: … · Αλλαγή», the picker under it on a tap (goal spending).
 - `src/shared/hooks/useRunOnce.ts` — `const [run, running] = useRunOnce()`: a button's lock while its action runs.
   `run(action)` refuses a second call at once (a ref — a double-click lands before React draws `disabled`);

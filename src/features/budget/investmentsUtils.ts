@@ -2,6 +2,7 @@ import type { InvestmentGoal, InvestmentContribution, InvestmentGoalWithStats, I
 import { firestoreToDate as toDate } from "../../shared/utils/dates";
 import { cleanLine, textKey } from "../../shared/utils/cleanText";
 import { floorCents } from "../../shared/utils/rounding";
+import { PUT_ASIDE } from "./goalCategory";
 
 /**
  * Every contribution's date read once, as numbers the loops below can compare.
@@ -126,6 +127,12 @@ export function deadlinePace(remaining: number, deadline: Date, savedThisMonth =
   const perMonth = nearest * (monthsLeft - 1) > owed ? floorCents(owed / (monthsLeft - 1)) : nearest;
   const thisMonth = Math.min(Math.max(round2(owed - perMonth * (monthsLeft - 1)), 0), owed);
   return { monthsLeft, perMonth, thisMonth };
+}
+
+/** What the goal paid of expenses while it ran — not what closing it wrote, which `ended` keeps. */
+function spentBefore(goal: InvestmentGoal, contributions: InvestmentContribution[]): number {
+  const closing = new Set(goal.ended?.contributionIds);
+  return round2(contributions.reduce((sum, c) => (c.contributionType === "withdrawal" && c.paidExpenseId && !closing.has(c.id) ? sum + c.amount : sum), 0));
 }
 
 function goalStats(goal: InvestmentGoal, contributions: InvestmentContribution[]): InvestmentGoalWithStats {
@@ -297,9 +304,13 @@ function goalStats(goal: InvestmentGoal, contributions: InvestmentContribution[]
   }
 
   // ── One-time targeted goal ────────────────────────────────────────────────
+  // What it paid was collected all the same: spending from it takes nothing off how far it has come.
+  const spentSoFar = goal.categoryId === PUT_ASIDE ? 0 : spentBefore(goal, contributions);
+  const collected = round2(totalSaved + spentSoFar);
+  const spending = spentSoFar > 0 ? { spentSoFar } : undefined;
   // Same clamp: a goal can be drawn down below what went into it.
-  const percentageReached = targetAmount > 0 ? Math.min(Math.max((totalSaved / targetAmount) * 100, 0), 100) : 0;
-  const remaining = round2(Math.max(targetAmount - totalSaved, 0));
+  const percentageReached = targetAmount > 0 ? Math.min(Math.max((collected / targetAmount) * 100, 0), 100) : 0;
+  const remaining = round2(Math.max(targetAmount - collected, 0));
 
   const now = new Date();
   // What has gone in this month, net and never below nothing. The monthly
@@ -307,7 +318,8 @@ function goalStats(goal: InvestmentGoal, contributions: InvestmentContribution[]
   // the Planner needs this to know how much of this month's slice is still to
   // come. Display-only screens read it for recurring goals alone.
   const currentMonth = now.getFullYear() * 12 + now.getMonth();
-  const currentPeriodSaved = Math.max(netBy(dated, (row) => row.month).get(currentMonth) ?? 0, 0);
+  const counted = spentSoFar > 0 ? read(contributions.filter((c) => !c.paidExpenseId)) : dated;
+  const currentPeriodSaved = Math.max(netBy(counted, (row) => row.month).get(currentMonth) ?? 0, 0);
 
   let monthsLeft: number | undefined;
   let monthlyRequired: number | undefined;
@@ -315,8 +327,8 @@ function goalStats(goal: InvestmentGoal, contributions: InvestmentContribution[]
 
   // Ended: its money is out of it, and it stays as far as it had come — closed before it was full, it never reads 100%.
   if (goal.ended) {
-    const came = targetAmount > 0 ? Math.min(((totalSaved + goal.ended.saved) / targetAmount) * 100, 100) : 100;
-    return { ...goal, totalDeposited, totalWithdrawn, totalSaved, percentageReached: came, remaining: 0, currentPeriodSaved, status: "completed", contributionCount, withdrawalCount, lastContributionDate };
+    const came = targetAmount > 0 ? Math.min(((collected + goal.ended.saved) / targetAmount) * 100, 100) : 100;
+    return { ...goal, ...spending, totalDeposited, totalWithdrawn, totalSaved, percentageReached: came, remaining: 0, currentPeriodSaved, status: "completed", contributionCount, withdrawalCount, lastContributionDate };
   }
 
   if (goal.deadline) {
@@ -333,12 +345,12 @@ function goalStats(goal: InvestmentGoal, contributions: InvestmentContribution[]
 
   // Compared to the cent: 256.02 + 333.33 + 410.65 is a completed €1,000 goal,
   // whatever the float sum says.
-  if (totalSaved >= round2(targetAmount)) {
+  if (collected >= round2(targetAmount)) {
     status = "completed";
   } else if (monthlyRequired !== undefined) {
     const createdAt = toDate(goal.createdAt);
     const monthsSinceStart = Math.max(Math.ceil((now.getFullYear() - createdAt.getFullYear()) * 12 + (now.getMonth() - createdAt.getMonth())), 1);
-    const avgMonthly = round2(totalSaved / monthsSinceStart);
+    const avgMonthly = round2(collected / monthsSinceStart);
     if (avgMonthly > monthlyRequired) status = "ahead";
     else if (avgMonthly === monthlyRequired) status = "on_track";
     else status = "behind";
@@ -346,6 +358,7 @@ function goalStats(goal: InvestmentGoal, contributions: InvestmentContribution[]
 
   return {
     ...goal,
+    ...spending,
     totalDeposited,
     totalWithdrawn,
     totalSaved,

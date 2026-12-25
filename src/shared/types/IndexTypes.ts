@@ -495,6 +495,11 @@ export interface InvestmentGoalWithStats extends InvestmentGoal {
    */
   covered?: { person: string; amount: number; debtIds: string[] }[];
   totalCovered?: number;
+  /**
+   * What the goal has already paid of expenses, out of `totalSaved`. Absent when nothing, on a goal that repeats, and on
+   * one kept aside for a time of need: there, money taken is money to put back.
+   */
+  spentSoFar?: number;
 }
 
 // ============================================================================

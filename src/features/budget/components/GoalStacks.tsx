@@ -9,7 +9,7 @@ import type { GoalCardProps } from "./InvestmentsShared";
 import { usePendingRecords } from "../../../shared/hooks/usePendingRecords";
 import { GoalDetailsModal } from "./GoalDetailsModal";
 import { CoveredMark } from "./CoveredMark";
-import { useGoalEnd } from "./useGoalEnd";
+import { useGoalEnd, useGoalSpending } from "./useGoalEnd";
 import type { InvestmentGoalStatus, InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 import { wholePercent } from "../../../shared/utils/rounding";
 import { startOfDay } from "../../../shared/utils/dates";
@@ -52,6 +52,7 @@ const GoalRow = memo(function GoalRow(props: RowActions & { goal: InvestmentGoal
 
   const deadline = toDate(goal.deadline);
   const end = useGoalEnd(goal, formatCurrency);
+  const spending = useGoalSpending(goal, formatCurrency);
   // Midnight today, built rather than set: `setHours` would move `now` itself,
   // and everything read after it would be measured from a different moment.
   const startOfToday = startOfDay(now);
@@ -93,12 +94,15 @@ const GoalRow = memo(function GoalRow(props: RowActions & { goal: InvestmentGoal
         <div className={`${styles.meta} ${overdue ? styles.metaLate : ""}`}>
           {end
             ? `${end.chip} · ${end.closedOn}`
+            : spending?.full && spending.chip
+            ? `${spending.chip} · ${spending.line ?? spending.detail ?? spending.title}`
             : isRecurring
             ? t(goal.targetPeriod === "yearly" ? "goals.thisYearShort" : "goals.thisMonthShort")
             : deadline
               ? `${formatDate(deadline)} · ${relativeToNow(deadline, now)}`
               : (goal.notes ?? "")}
         </div>
+        {!spending?.full && spending && <div className={styles.meta}>{spending.line ?? spending.title}</div>}
         <CoveredMark goal={goal} compact />
         {onPickWhy && (
           <button
@@ -195,10 +199,10 @@ export function GoalStacks({ groups, storageKey, ...actions }: { groups: GoalGro
   // down and spread onto every row — so every row saw new props whatever the
   // page did about its handlers. Holding it steady is what makes the work the
   // page has done upstream reach the rows at all.
-  const { formatCurrency, onViewHistory, onAddDeposit, onWithdraw, onDelete, onEdit, onTogglePause, onEnd, onReopen, onPickWhy, flashed } = actions;
+  const { formatCurrency, onViewHistory, onAddDeposit, onWithdraw, onDelete, onEdit, onTogglePause, onEnd, onExpense, onReopen, onPickWhy, flashed } = actions;
   const steady = useMemo<RowActions>(
-    () => ({ formatCurrency, onViewHistory, onAddDeposit, onWithdraw, onDelete, onEdit, onTogglePause, onEnd, onReopen, onPickWhy, flashed }),
-    [formatCurrency, onViewHistory, onAddDeposit, onWithdraw, onDelete, onEdit, onTogglePause, onEnd, onReopen, onPickWhy, flashed],
+    () => ({ formatCurrency, onViewHistory, onAddDeposit, onWithdraw, onDelete, onEdit, onTogglePause, onEnd, onExpense, onReopen, onPickWhy, flashed }),
+    [formatCurrency, onViewHistory, onAddDeposit, onWithdraw, onDelete, onEdit, onTogglePause, onEnd, onExpense, onReopen, onPickWhy, flashed],
   );
 
   return (

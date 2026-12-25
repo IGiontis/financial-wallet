@@ -8,7 +8,7 @@ import { localDeletePrefix, localGet, localSet } from "../lib/localStore";
 import { requireConnection } from "../shared/utils/offlinePolicy";
 import { debtEdit } from "../features/debts/debtsUtils";
 import { withLessFromGoal, type GoalTie } from "../features/budget/goalSpending";
-import type { GoalEndRecords } from "../features/budget/goalEnd";
+import type { GoalEndRecords, GoalMoneyRecords } from "../features/budget/goalEnd";
 import { firestoreToDate, refuseFutureDates } from "../shared/utils/dates";
 import { cleanText, cleanTextFields } from "../shared/utils/cleanText";
 
@@ -269,26 +269,93 @@ export const updateTransaction = async (transactionId: string, data: UpdateTrans
   await batch.commit();
 };
 
-/** Deleting a bill's expense takes its payment with it, so the bill goes back to unpaid. */
-export const deleteTransaction = async (userId: string, transactionId: string, billPayment?: BillPaymentLink) => {
+/** The goal that paid an expense. */
+export interface PaidByGoal {
+  goalId: string;
+  /** The withdrawal of an old pair, tied only as it is read (`pairOldGoalSpends`): nothing stored names it. */
+  withdrawalId?: string;
+}
+
+/** Whether a mirrored record is the one this contribution was written with, by all it copied from it. */
+const isMirrorOf = (tx: Transaction, contribution: InvestmentContribution) =>
+  tx.isInvestmentTransaction === true &&
+  tx.contributionType === contribution.contributionType &&
+  tx.amount === contribution.amount &&
+  firestoreToDate(tx.date).getTime() === firestoreToDate(contribution.date).getTime();
+
+/**
+ * What a goal still open paid of an expense: its withdrawals, each with its
+ * record, for the money to go back in when the expense is deleted. None for a
+ * goal closed or deleted: that money stays available.
+ *
+ * All of it read from the server, so only documents that are there are named. A
+ * record whose contribution is not found stays, for the goal would not get its
+ * money back by it.
+ */
+const withdrawalsFor = async (userId: string, expenseId: string, { goalId, withdrawalId }: PaidByGoal) => {
+  const goal = await readIfThere("investmentGoals", goalId);
+  if (!goal || (goal.data() as InvestmentGoal).ended) return { contributionIds: [], transactionIds: [] };
+  const of = (name: string, field: string, value: string) => readAll(name, query(collection(db, name), where("userId", "==", userId), where(field, "==", value)));
+  const [linked, mirrors, old] = await Promise.all([
+    of("investmentContributions", "paidExpenseId", expenseId),
+    of("transactions", "paidExpenseId", expenseId),
+    withdrawalId ? readIfThere("transactions", withdrawalId) : undefined,
+  ]);
+  const records = [...mirrors.docs, ...(old && !mirrors.docs.some((d) => d.id === old.id) ? [old] : [])];
+  const contributionIds = linked.docs.map((d) => d.id);
+  const transactionIds: string[] = [];
+  // An old pair's contribution names no expense: found among the goal's by its figures.
+  const free = linked.docs.map((d) => ({ id: d.id, data: d.data() as InvestmentContribution }));
+  const unnamed: typeof free = [];
+  const claim = (from: typeof free, tx: Transaction) => {
+    const at = from.findIndex((c) => isMirrorOf(tx, c.data));
+    return at < 0 ? undefined : from.splice(at, 1)[0].id;
+  };
+  const loose = records.filter((d) => {
+    if (claim(free, d.data() as Transaction) === undefined) return true;
+    transactionIds.push(d.id);
+    return false;
+  });
+  if (loose.length > 0) {
+    const all = await of("investmentContributions", "goalId", goalId);
+    unnamed.push(...all.docs.map((d) => ({ id: d.id, data: d.data() as InvestmentContribution })).filter((c) => !c.data.paidExpenseId));
+  }
+  for (const d of loose) {
+    const id = claim(unnamed, d.data() as Transaction);
+    if (id === undefined) continue;
+    contributionIds.push(id);
+    transactionIds.push(d.id);
+  }
+  return { contributionIds, transactionIds };
+};
+
+/**
+ * Deletes a transaction with what goes with it: a bill's expense takes its
+ * payment, so the bill is unpaid again, and an expense a goal paid takes the
+ * withdrawals that paid it, so the money is back in the goal
+ * (`withdrawalsFor`). Returns those withdrawals.
+ */
+export const deleteTransaction = async (userId: string, transactionId: string, billPayment?: BillPaymentLink, paidBy?: PaidByGoal) => {
   // Not queued: see `offlinePolicy`. A deletion decided against an offline
   // copy of the account is the one write with nothing to undo it.
   requireConnection("delete");
-  if (!billPayment) {
+  const back = paidBy ? await withdrawalsFor(userId, transactionId, paidBy) : { contributionIds: [], transactionIds: [] };
+  if (!billPayment && back.contributionIds.length === 0) {
     await deleteDoc(doc(db, "transactions", transactionId));
     await noteDeleted(userId, "transactions", [transactionId]);
-    return;
+    return back;
   }
 
-  const paymentIds = await billPaymentIdsFor(billPayment, transactionId);
+  const paymentIds = billPayment ? await billPaymentIdsFor(billPayment, transactionId) : [];
   // A clearing's expense deleted from the ledger takes the months it settled
   // with it, or they would stay «paid» with no money behind them.
-  const covered = await coveredRowsFor(billPayment, paymentIds);
+  const covered = billPayment ? await coveredRowsFor(billPayment, paymentIds) : [];
+  const gone = { transactions: [transactionId, ...back.transactionIds], billPayments: [...paymentIds, ...covered], investmentContributions: back.contributionIds };
   const batch = writeBatch(db);
-  batch.delete(doc(db, "transactions", transactionId));
-  for (const id of [...paymentIds, ...covered]) batch.delete(doc(db, "billPayments", id));
+  for (const [name, ids] of Object.entries(gone)) for (const id of ids) batch.delete(doc(db, name, id));
   await batch.commit();
-  await noteDeletions(userId, { transactions: [transactionId], billPayments: [...paymentIds, ...covered] });
+  await noteDeletions(userId, gone);
+  return back;
 };
 
 // ─── CATEGORIES ───────────────────────────────────────────────────────────────
@@ -559,6 +626,9 @@ const commitDeleteGroups = async (groups: ReturnType<typeof doc>[][], updates: {
   await send();
 };
 
+/** An expense that is no goal's any more. */
+const NOT_FROM_GOAL = () => forUpdate({ fromGoalId: null, fromGoalName: null, fromGoalAmount: null });
+
 /**
  * Deletes a goal with everything recorded against it: its contributions, and
  * the transaction each one mirrored onto the Transactions screen.
@@ -581,16 +651,16 @@ export const deleteInvestmentGoal = async (userId: string, goalId: string, erase
   // copy of the account is the one write with nothing to undo it.
   requireConnection("delete");
   const ofGoal = (name: string) => query(collection(db, name), where("userId", "==", userId), where("goalId", "==", goalId));
-  const [contributions, mirrors, loans] = await Promise.all([getDocs(ofGoal("investmentContributions")), getDocs(ofGoal("transactions")), coveredErasure(userId, goalId, erase)]);
+  const [contributions, mirrors, paid, loans] = await Promise.all([
+    getDocs(ofGoal("investmentContributions")),
+    getDocs(ofGoal("transactions")),
+    getDocs(query(collection(db, "transactions"), where("userId", "==", userId), where("fromGoalId", "==", goalId))),
+    coveredErasure(userId, goalId, erase),
+  ]);
 
-  // What the goal had already paid stays spent, as spending no goal paid.
-  const taken = new Map<string, number>();
-  for (const d of mirrors.docs) {
-    const { paidExpenseId, amount } = d.data() as Transaction;
-    if (paidExpenseId) taken.set(paidExpenseId, (taken.get(paidExpenseId) ?? 0) + Math.abs(amount));
-  }
+  // What was spent on the goal stays spent, as spending no goal paid.
   const erased = new Set(loans.transactionIds);
-  const unpaid = (await Promise.all([...taken].filter(([id]) => !erased.has(id)).map(([id, amount]) => lessFromGoal(id, amount)))).filter((u) => u !== undefined);
+  const unpaid = paid.docs.filter((d) => !erased.has(d.id)).map((d) => ({ ref: d.ref, data: { ...NOT_FROM_GOAL(), updatedAt: serverTimestamp() } }));
 
   // The goal last: see `commitDeletes`. A goal with up to ~220 contributions
   // goes in one batch, all or nothing; each loan taken back goes whole, in one
@@ -603,18 +673,19 @@ export const deleteInvestmentGoal = async (userId: string, goalId: string, erase
 };
 
 /**
- * A goal that filled, and what became of its money (`goalEndRecords`): the
+ * What becomes of a goal's money (`goalSpendRecords`, `goalEndRecords`): the
  * withdrawals with their records, the new expenses, what the goal paid of ones
- * already written, and the goal marked as ended — one batch, all or none.
+ * already written and, when it closes, the goal marked as ended — one batch,
+ * all or none.
  */
-export const endInvestmentGoal = async (userId: string, goalId: string, { contributions, transactions, ties, ended }: GoalEndRecords) => {
+export const writeGoalMoney = async (userId: string, goalId: string, { contributions, transactions, ties, ended }: GoalMoneyRecords & Partial<GoalEndRecords>) => {
   refuseFutureDates([...contributions, ...transactions].map((r) => r.data.date));
   const stamp = () => ({ createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
   const batch = writeBatch(db);
   for (const { id, data } of contributions) batch.set(doc(db, "investmentContributions", id), { ...clean({ ...data, userId }), ...stamp() });
   for (const { id, data } of transactions) batch.set(doc(db, "transactions", id), { ...clean({ ...data, userId }), ...stamp() });
   for (const { id, ...fromGoal } of ties) batch.update(doc(db, "transactions", id), { ...fromGoal, updatedAt: serverTimestamp() });
-  batch.update(doc(db, "investmentGoals", goalId), { ended, updatedAt: serverTimestamp() });
+  if (ended) batch.update(doc(db, "investmentGoals", goalId), { ended, updatedAt: serverTimestamp() });
   await batch.commit();
 };
 
@@ -640,7 +711,7 @@ export const reopenInvestmentGoal = async (userId: string, goalId: string, ended
   const batch = writeBatch(db);
   for (const id of contributionIds) batch.delete(doc(db, "investmentContributions", id));
   for (const id of transactionIds) batch.delete(doc(db, "transactions", id));
-  for (const d of tied) batch.update(d.ref, { ...forUpdate({ fromGoalId: null, fromGoalName: null, fromGoalAmount: null }), updatedAt: serverTimestamp() });
+  for (const d of tied) batch.update(d.ref, { ...NOT_FROM_GOAL(), updatedAt: serverTimestamp() });
   batch.update(doc(db, "investmentGoals", goalId), { ...forUpdate({ ended: null }), updatedAt: serverTimestamp() });
   await batch.commit();
   await noteDeletions(userId, { investmentContributions: contributionIds, transactions: transactionIds });
@@ -767,16 +838,7 @@ export const deleteContribution = async (userId: string, contribution: Investmen
   // copy of the account is the one write with nothing to undo it.
   requireConnection("delete");
   const candidates = await getDocs(query(collection(db, "transactions"), where("userId", "==", userId), where("goalId", "==", contribution.goalId)));
-  const when = firestoreToDate(contribution.date).getTime();
-  const alike = candidates.docs.filter((d) => {
-    const tx = d.data() as Transaction;
-    return (
-      tx.isInvestmentTransaction === true &&
-      tx.contributionType === contribution.contributionType &&
-      tx.amount === contribution.amount &&
-      firestoreToDate(tx.date).getTime() === when
-    );
-  });
+  const alike = candidates.docs.filter((d) => isMirrorOf(d.data() as Transaction, contribution));
   const paid = (d: (typeof alike)[number]) => (d.data() as Transaction).paidExpenseId;
   const mirror = alike.find((d) => paid(d) === contribution.paidExpenseId) ?? alike.find((d) => !paid(d)) ?? alike[0];
 

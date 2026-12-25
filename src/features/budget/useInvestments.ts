@@ -7,7 +7,7 @@ import {
   createInvestmentGoal,
   updateInvestmentGoal,
   deleteInvestmentGoal,
-  endInvestmentGoal,
+  writeGoalMoney,
   reopenInvestmentGoal,
   getAllContributions,
   createContributionWithTransaction,
@@ -15,11 +15,13 @@ import {
   newDocId,
   type CoveredErase,
 } from "../../firebase/firestore";
+import { investmentKeys } from "./investmentKeys";
 import { computeGoalStats } from "./investmentsUtils";
 import { debtKeys } from "../debts/useDebts";
-import type { GoalEndRecords } from "./goalEnd";
+import type { GoalEndRecords, GoalMoneyRecords } from "./goalEnd";
 import { withLessFromGoal } from "./goalSpending";
 
+export { investmentKeys } from "./investmentKeys";
 /** Thrown when a loan to take back with its goal turned out to have repayments — see `coveredErasure`. */
 export { CoveredRepaidError } from "../../firebase/firestore";
 import type {
@@ -37,20 +39,6 @@ import type {
 import { insertTransaction, transactionKeys } from "../transactions/hooks/useTransactions";
 import { confirmList, editList, idsFor, mergeFields, removeWhere, restoreList, upsertById, withoutUndefined, type ListSnapshot } from "../../lib/listCache";
 import { sameAsStored } from "../../shared/utils/sameValues";
-
-// ─── Query keys ───────────────────────────────────────────────────────────────
-// Goals and contributions are two separate queries under a shared prefix. Each
-// is fetched once no matter how many components ask for it, and each is
-// refreshed on its own: a write that touches only goals should not re-read every
-// contribution the user has ever made. Invalidating the shared prefix did
-// exactly that — pausing one goal cost a full second read of the larger of the
-// two collections, for nothing.
-
-export const investmentKeys = {
-  all: (userId: string) => ["investments", userId] as const,
-  goals: (userId: string) => ["investments", userId, "goals"] as const,
-  contributions: (userId: string) => ["investments", userId, "contributions"] as const,
-};
 
 // ─── useAllContributions ──────────────────────────────────────────────────────
 // Every contribution the user has, in one query. Per-goal views filter this
@@ -237,27 +225,27 @@ function forgetDebts(queryClient: ReturnType<typeof useQueryClient>, userId: str
   confirmList(queryClient, debtKeys.all(userId), removeWhere<DebtWithStatus>((d) => gone.has(d.id)));
 }
 
-// ─── useEndGoal ───────────────────────────────────────────────────────────────
-// A goal that filled, and what became of its money — see `goalEndRecords`.
+// ─── useGoalMoney ─────────────────────────────────────────────────────────────
+// What becomes of a goal's money: a payment out of it (`goalSpendRecords`), or closing it (`goalEndRecords`).
 
-interface EndGoalVars {
+interface GoalMoneyVars {
   goalId: string;
-  records: GoalEndRecords;
+  records: GoalMoneyRecords & Partial<GoalEndRecords>;
 }
 
-export function useEndGoal() {
+export function useGoalMoney() {
   const { currentUser } = useAuth();
   const queryClient = useQueryClient();
   const userId = currentUser?.uid ?? "";
 
   /** The three lists as the write leaves them. */
-  const edits = ({ goalId, records }: EndGoalVars) => {
+  const edits = ({ goalId, records }: GoalMoneyVars) => {
     const stamp = { userId, createdAt: new Date(), updatedAt: new Date() };
     const contributions = records.contributions.map(({ id, data }) => ({ ...withoutUndefined(data), ...stamp, id }) as InvestmentContribution);
     const written = records.transactions.map(({ id, data }) => ({ ...withoutUndefined(data), ...stamp, id }) as Transaction);
     const ties = new Map(records.ties.map(({ id, ...fromGoal }) => [id, fromGoal]));
     return {
-      goals: (rows: InvestmentGoal[]) => rows.map((g) => (g.id === goalId ? { ...g, ended: records.ended } : g)),
+      goals: (rows: InvestmentGoal[]) => (records.ended ? rows.map((g) => (g.id === goalId ? { ...g, ended: records.ended } : g)) : rows),
       contributions: (rows: InvestmentContribution[]) => contributions.reduce((all, row) => upsertById(row)(all), rows),
       transactions: (rows: Transaction[]) =>
         written.reduce(
@@ -268,8 +256,9 @@ export function useEndGoal() {
   };
 
   return useOnceMutation({
-    onceBy: (vars: EndGoalVars) => vars.goalId,
-    mutationFn: ({ goalId, records }: EndGoalVars) => endInvestmentGoal(userId, goalId, records),
+    // A goal closes once; its payments are each their own.
+    onceBy: ({ goalId, records }: GoalMoneyVars) => (records.ended ? goalId : [goalId, ...records.transactions, ...records.ties].map((r) => (typeof r === "string" ? r : r.id)).join()),
+    mutationFn: ({ goalId, records }: GoalMoneyVars) => writeGoalMoney(userId, goalId, records),
     onMutate: async (vars) => {
       const edit = edits(vars);
       return {

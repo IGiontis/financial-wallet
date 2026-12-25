@@ -3,6 +3,7 @@ import { onSaved } from "../../../shared/feedback/saveFeedback";
 import { ownSaved } from "../goalHolding";
 import { isSavingsGoal } from "../goalKinds";
 import { useInvestmentGoals } from "../useInvestments";
+import { isCushion } from "./useGoalEnd";
 
 const GoalEndModal = lazy(() => import("./GoalEndModal"));
 
@@ -54,7 +55,7 @@ export function GoalFilled() {
     for (const goal of goals) {
       const before = complete.current.get(goal.id);
       complete.current.set(goal.id, goal.isCompleted);
-      if (before !== false || !goal.isCompleted || goal.ended || !isSavingsGoal(goal) || ownSaved(goal) <= 0.005) continue;
+      if (before !== false || !goal.isCompleted || goal.ended || !isSavingsGoal(goal) || isCushion(goal) || ownSaved(goal) <= 0.005) continue;
       filledAt.current.set(goal.id, Date.now());
       check(goal.id);
     }
@@ -75,7 +76,7 @@ export function GoalFilled() {
   if (!goal?.isCompleted || goal.ended) return null;
   return (
     <Suspense fallback={null}>
-      <GoalEndModal goal={goal} onClose={() => setAsking(undefined)} />
+      <GoalEndModal goal={goal} justFilled onClose={() => setAsking(undefined)} />
     </Suspense>
   );
 }

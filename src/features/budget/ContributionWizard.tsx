@@ -220,7 +220,7 @@ export default function ContributionWizard({
   // ── What it does, in figures ──
   const savedAfter = round2(balance + (deposit ? totalInBase : -totalInBase));
   /** This deposit completes a goal to reach once: the one milestone here (confetti). */
-  const reachesTarget = deposit && isDeadlineGoal && !!goal.targetAmount && balance < goal.targetAmount - 0.005 && savedAfter >= goal.targetAmount - 0.005;
+  const reachesTarget = deposit && isDeadlineGoal && !!goal.targetAmount && remaining > 0.005 && totalInBase >= remaining - 0.005;
   const gainPart = takingAll && totalInBase > balance + 0.005 ? round2(totalInBase - balance) : 0;
   const named = accounts.find((a) => a.id === cardAccount);
   const main = mainAccount(accounts);

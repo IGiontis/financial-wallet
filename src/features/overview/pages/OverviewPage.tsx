@@ -11,6 +11,7 @@ import { PageWaiting } from "../../../shared/components/PageWaiting";
 import { noAnswerYet, usePageLoad } from "../../../shared/hooks/usePageLoad";
 import { useTransactions } from "../../transactions/hooks/useTransactions";
 import { useInvestmentGoals } from "../../budget/useInvestments";
+import { collected } from "../../budget/goalHolding";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
 import { wholePercent } from "../../../shared/utils/rounding";
 import { firestoreToDate, dateFormat, endOfDay } from "../../../shared/utils/dates";
@@ -346,7 +347,7 @@ export const OverviewPage = () => {
                           <>
                             <Progress value={pct} color={progressColor} style={{ height: 4, borderRadius: "var(--radius-pill)", marginBottom: 5 }} />
                             <div className="d-flex justify-content-between text-body-secondary" style={{ fontSize: "var(--fs-caption)" }}>
-                              <span>{formatCurrency(goal.totalSaved)}</span>
+                              <span>{formatCurrency(collected(goal))}</span>
                               <span className="fw-medium">{wholePercent(pct)}%</span>
                             </div>
                           </>

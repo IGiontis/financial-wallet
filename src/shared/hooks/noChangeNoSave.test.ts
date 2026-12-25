@@ -53,6 +53,7 @@ const NEW_OR_ACTION_ONLY: Record<string, string> = {
   "features/budget/components/GoalWhyModal.tsx": "an answer to a goal that has none — always a change",
   "features/budget/ContributionWizard.tsx": "a new deposit / withdrawal",
   "features/budget/components/GoalEndModal.tsx": "what became of a goal's money: always writes something",
+  "features/budget/components/GoalExpenseModal.tsx": "a new payment out of a goal",
   "features/bills/MarkPaidModal.tsx": "a new payment",
   "features/bills/SettleOverdueModal.tsx": "new payments for ticked months",
   "features/bills/ClearBillModal.tsx": "a new final bill (clearing) for ticked months",
