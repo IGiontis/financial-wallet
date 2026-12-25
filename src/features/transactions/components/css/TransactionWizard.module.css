@@ -453,50 +453,6 @@
   text-align: left;
 }
 
-/* ── The check of a wizard: rows of label and value, each back to its step ── */
-
-/* Each row is a button back to its step: a control, so it sits on the inputs'
-   surface, never the inset (beige) ground. */
-.reviewRows {
-  border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-}
-
-.reviewRows > * {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  padding: 10px var(--space-3);
-  border: 0;
-  border-bottom: 1px solid var(--color-border-tertiary);
-  background: transparent;
-  color: inherit;
-  font-size: var(--fs-lead);
-  text-align: left;
-}
-
-.reviewRows > *:last-child {
-  border-bottom: 0;
-}
-
-.reviewRows > button:hover {
-  background: var(--color-surface);
-}
-
-.reviewRows span {
-  color: var(--color-text-secondary);
-  font-size: var(--fs-text);
-}
-
-.reviewRows strong {
-  text-align: right;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
 /* The third kind, under the two: a whole row, in neither side's colour. */
 .typeTransfer {
   grid-column: 1 / -1;

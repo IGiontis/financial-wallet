@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "../../i18n";
+import { checkChanges, checkRows, checkText } from "../../test/formCheck";
 import AddDebtModal from "./AddDebtModal";
 import { toISODay } from "../../shared/utils/dates";
 import type { Debt } from "../../shared/types/IndexTypes";
@@ -176,8 +177,10 @@ describe("the loan wizard's steps", () => {
     await next();
     await userEvent.click(no());
     await next();
-    await userEvent.click(screen.getByRole("button", { name: /^Who with/ }));
-    expect(current()).toMatch(/Who/);
+    expect(checkText()).toMatch(/Keki€100\.00They lent me/);
+    expect(checkText()).toMatch(/Without a description, a date to pay back, or interest\./);
+    await userEvent.click(screen.getByRole("button", { name: /^Eurobank\s*Where the money went in/ }));
+    expect(current()).toMatch(/Money/);
   });
 });
 
@@ -241,8 +244,7 @@ describe("what the wizard saves", () => {
     expect(receipt).toHaveTextContent(`Total€${total.toFixed(2)}`);
     expect(receipt).toHaveTextContent(`Monthly instalment€${instalment.toFixed(2)}`);
     // And the review lists the loan's figures.
-    expect(screen.getByRole("button", { name: /^Yearly interest\s*6%/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Paid over\s*60 months/ })).toBeInTheDocument();
+    expect(checkRows().find(([answer]) => /^6%/.test(answer))![0]).toBe("6% · 60 months");
 
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     const [data] = spies.create.mock.calls[0];
@@ -295,7 +297,7 @@ describe("what the wizard saves", () => {
     await userEvent.click(no());
     await next();
     expect(screen.getByRole("group", { name: "What you get back" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Where the money came out of\s*No money moved/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^No money moved/ })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(spies.create.mock.calls[0][0]).toMatchObject({ direction: "owed_to_me", amount: 40, accountId: undefined });
   });
@@ -330,7 +332,8 @@ describe("correcting a saved loan", () => {
     // Every step answered: the rail jumps straight to the review.
     await userEvent.click(screen.getByRole("button", { name: /Review/ }));
     expect(current()).toMatch(/Review/);
-    expect(screen.getByRole("button", { name: /^Where the money went in\s*Eurobank/ })).toBeInTheDocument();
+    expect(checkRows()).toContainEqual(["Eurobank", "Where the money went in"]);
+    expect(checkChanges()).toEqual([]);
     // An unchanged save would still write and bump `updatedAt` everywhere.
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -353,6 +356,7 @@ describe("correcting a saved loan", () => {
     await userEvent.clear(screen.getByLabelText(/^Amount/));
     await userEvent.type(screen.getByLabelText(/^Amount/), "119000");
     await userEvent.click(screen.getByRole("button", { name: /Review/ }));
+    expect(checkChanges()).toEqual([["Amount", "€120000.00", "€119000.00"]]);
     expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
 
     await userEvent.click(screen.getByRole("button", { name: /^3\s*Money/ }));

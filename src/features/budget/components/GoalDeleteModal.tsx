@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
 import { ActionButton } from "../../../shared/buttons";
 import { Trans, useTranslation } from "react-i18next";
@@ -10,7 +10,7 @@ import { round2 } from "../../../shared/utils/rounding";
 import { useMoneyAccounts } from "../../accounts/useMoneyAccounts";
 import { accountOf, expectedByAccount, goalHeldTotal, mainAccount, storedCardName } from "../../accounts/accountsUtils";
 import { goalHolding, ownSaved, undoByAccount } from "../goalHolding";
-import wizard from "../../transactions/components/css/TransactionWizard.module.css";
+import { CheckLines, FormCheck } from "../../../shared/components/FormCheck";
 import { SkeletonRows } from "../../../shared/components/Skeletons";
 import { goalLoans, type GoalLoan, type LoanAnswer } from "../goalLoans";
 import { useGoalLoans } from "../useGoalLoans";
@@ -115,19 +115,11 @@ export function GoalDeleteModal({ goal, isDeleting, onConfirm, onClose }: { goal
     </strong>
   );
 
-  const cardRow = (id: string, delta: number, note?: string) => {
+  const cardLines = Object.entries(undo).map(([id, delta]) => {
     // A deleted card has no balance to change.
     const now = holds[accountOf({ accountId: id }, accounts, main) ?? ""];
-    return (
-      <div key={`${id}:${note ?? ""}`}>
-        <span>
-          {nameOf(id)}
-          {note && <span className="d-block small text-body-secondary">{note}</span>}
-        </span>
-        <strong>{now === undefined || Math.abs(delta) < 0.005 ? t("goalWizard.cardUnchanged") : `${format(now)} → ${format(round2(now + delta))}`}</strong>
-      </div>
-    );
-  };
+    return { label: nameOf(id), value: now === undefined || Math.abs(delta) < 0.005 ? t("accounts.cardUnchanged") : `${format(now)} → ${format(round2(now + delta))}` };
+  });
 
   return (
     <Modal isOpen toggle={close} centered scrollable size={held ? undefined : "sm"} backdrop={working ? "static" : true} keyboard={!working}>
@@ -199,81 +191,41 @@ export function GoalDeleteModal({ goal, isDeleting, onConfirm, onClose }: { goal
             </p>
             <p style={{ fontSize: "var(--fs-text)", color: "var(--color-text-secondary)", marginTop: 8, marginBottom: 0 }}>{t(goal.ended?.how === "spent" ? "goalDelete.endedWarning" : "investments.deleteWarning")}</p>
             {/* Money someone held paid an expense on another card: without the goal's records the two cards part again. */}
-            {Object.keys(undo).length > 0 && (
-              <div className={`${wizard.reviewRows} mt-3`} role="group" aria-label={t("goalDelete.cardsChange")}>
-                <div>
-                  <span>{t("goalDelete.cardsChange")}</span>
-                </div>
-                {Object.entries(undo).map(([id, delta]) => cardRow(id, delta))}
+            {cardLines.length > 0 && (
+              <div className="mt-3">
+                <CheckLines title={t("goalDelete.cardsChange")} lines={cardLines} />
               </div>
             )}
           </>
         )}
 
         {!moneyLoading && stage === "review" && held && (
-          <>
-            <p className={wizard.prompt}>{t("goalDelete.reviewTitle")}</p>
-            <div className={wizard.reviewRows}>
-              <div>
-                <span>{t("goalDelete.rowGoal")}</span>
-                <strong>
-                  {goal.icon} {goal.name} · {format(goal.totalSaved)}
-                </strong>
-              </div>
-            </div>
-
-            <div className={`${wizard.reviewRows} mt-3`} role="group" aria-label={t("goalWizard.willHappen")}>
-              <div>
-                <span>{t("goalWizard.willHappen")}</span>
-              </div>
-              <div>
-                <span>{t("goalDelete.theGoal")}</span>
-                <strong>{t("goalDelete.goesAway")}</strong>
-              </div>
-              {/* Every loan, what becomes of it and of its expense — with the amounts. */}
-              {loans
-                .filter((l) => l.state !== "closed")
-                .map((l) => {
-                  const erase = answers[l.debtId] === "erase";
-                  return (
-                    <Fragment key={l.debtId}>
-                      <div>
-                        <span>{t("goalDelete.theDebtOf", { who: l.person, amount: format(l.state === "repaid" ? l.remaining : l.amount) })}</span>
-                        <strong>{t(erase ? "goalDelete.erased" : l.state === "repaid" ? "goalDelete.debtStaysLeft" : "goalDelete.debtStays")}</strong>
-                      </div>
-                      {l.expenseId && (
-                        <div>
-                          <span>{t("goalDelete.theExpense", { amount: format(l.amount) })}</span>
-                          <strong>{t(erase ? "goalDelete.erased" : "goalDelete.expenseStays")}</strong>
-                        </div>
-                      )}
-                    </Fragment>
-                  );
-                })}
-              {holding.holders.map((h) => (
-                <div key={h.name}>
-                  <span>{t("goalDelete.givesBack", { who: h.name })}</span>
-                  <strong>{format(h.amount)}</strong>
-                </div>
-              ))}
-              {Object.entries(undo).map(([id, delta]) => cardRow(id, delta))}
-              {inBanks && (
-                <div>
-                  <span>{t("goalDelete.theMoney", { amount: format(holding.inBanks) })}</span>
-                  <strong>{t("goalDelete.backToSpendable")}</strong>
-                </div>
-              )}
-              {ownHeld && (
-                <div>
-                  <span>{t("goalDelete.spendable")}</span>
-                  <strong>
-                    {format(spendable)} → {format(round2(spendable + own))}
-                  </strong>
-                </div>
-              )}
-            </div>
-            {ownHeld && !goal.ended && <p className="small text-body-secondary mt-3 mb-0">{t("goalDelete.spentInstead")}</p>}
-          </>
+          <FormCheck icon={goal.icon ?? "💰"} tint={goal.color} title={goal.name} figure={format(goal.totalSaved)} line={t("goalDelete.inIt")}>
+            <CheckLines
+              title={t("goalWizard.willHappen")}
+              lines={[
+                { label: t("goalDelete.theGoal"), value: t("goalDelete.goesAway") },
+                // Every loan, what becomes of it and of its expense — with the amounts.
+                ...loans
+                  .filter((l) => l.state !== "closed")
+                  .flatMap((l) => {
+                    const erase = answers[l.debtId] === "erase";
+                    return [
+                      {
+                        label: t("goalDelete.theDebtOf", { who: l.person, amount: format(l.state === "repaid" ? l.remaining : l.amount) }),
+                        value: t(erase ? "goalDelete.erased" : l.state === "repaid" ? "goalDelete.debtStaysLeft" : "goalDelete.debtStays"),
+                      },
+                      ...(l.expenseId ? [{ label: t("goalDelete.theExpense", { amount: format(l.amount) }), value: t(erase ? "goalDelete.erased" : "goalDelete.expenseStays") }] : []),
+                    ];
+                  }),
+                ...holding.holders.map((h) => ({ label: t("goalDelete.givesBack", { who: h.name }), value: format(h.amount) })),
+                ...cardLines,
+                ...(inBanks ? [{ label: t("goalDelete.theMoney", { amount: format(holding.inBanks) }), value: t("goalDelete.backToSpendable") }] : []),
+                ...(ownHeld ? [{ label: t("goalDelete.spendable"), value: `${format(spendable)} → ${format(round2(spendable + own))}` }] : []),
+              ]}
+            />
+            {ownHeld && !goal.ended && <p className="small text-body-secondary">{t("goalDelete.spentInstead")}</p>}
+          </FormCheck>
         )}
 
         {deleteGuard.locked && <p style={{ fontSize: "var(--fs-small)", color: "var(--color-text-secondary)", marginTop: 8, marginBottom: 0 }}>{deleteGuard.reason}</p>}

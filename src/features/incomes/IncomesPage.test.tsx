@@ -4,6 +4,7 @@ import { act, render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import i18n from "../../i18n";
+import { checkChanges, checkRows, checkText } from "../../test/formCheck";
 import type { Category, Transaction } from "../../shared/types/IndexTypes";
 import type { Income } from "./incomesUtils";
 import IncomesPage from "./IncomesPage";
@@ -423,12 +424,10 @@ describe("the form", () => {
     // One way forward at a time: no Save beside Next.
     expect(within(form).queryByRole("button", { name: "Αποθήκευση" })).toBeNull();
     await userEvent.click(within(form).getByRole("button", { name: /^5/ }));
-    expect(within(form).getByText("Έλεγχος: όλα όσα έβαλες")).toBeInTheDocument();
-    const answer = (label: string) => within(form.querySelector<HTMLElement>("[class*=wizCard]")!).getByText(label).nextElementSibling;
-    expect(answer("Όνομα")).toHaveTextContent("Επίδομα");
-    expect(answer("Ποσό")).toHaveTextContent(/70,00\s?€ · σταθερό/);
-    expect(answer("Κάθε πότε")).toHaveTextContent("κάθε μήνα στις 20");
-    expect(answer("Ο μισθός μου")).toHaveTextContent("Όχι");
+    expect(checkText()).toMatch(/Επίδομα70,00 €κάθε μήνα στις 20/);
+    expect(checkRows()[0][0]).toBe("Κάθε μήνα στις 20");
+    expect(checkText()).toContain("Το ίδιο ποσό κάθε φορά");
+    expect(checkText()).toMatch(/Χωρίς .*μισθού/);
     expect(within(form).queryByRole("button", { name: /Επόμενο/ })).toBeNull();
     // «No change, no Save»: opened and read back, nothing to save yet.
     expect(within(form).getByRole("button", { name: "Αποθήκευση" })).toBeDisabled();
@@ -439,6 +438,7 @@ describe("the form", () => {
     await userEvent.clear(amount);
     await userEvent.type(amount, "75");
     await userEvent.click(within(form).getByRole("button", { name: /^5/ }));
+    expect(checkChanges()).toEqual([["Ποσό", "70,00 €", "75,00 €"]]);
     await userEvent.click(within(form).getByRole("button", { name: "Αποθήκευση" }));
     await waitFor(() => expect(api.saveWorkspaceValue).toHaveBeenCalledWith("u1", "incomes", expect.arrayContaining([expect.objectContaining({ id: "allow", amount: 75, day: 20 })])), { timeout: 2000 });
   });
@@ -463,7 +463,7 @@ describe("the form", () => {
 
     await userEvent.click(tile(/μισθός σου/, true));
     await userEvent.click(within(form).getByRole("button", { name: /^5/ }));
-    expect(within(form).getByText("Ο μισθός μου").nextElementSibling).toHaveTextContent("Ναι");
+    expect(checkChanges()).toEqual([["Ο μισθός μου", "Όχι", "Ναι"]]);
   });
 
   it("writes exactly what the one-page form wrote: an edit saves the income field by field, only the changed field moved", async () => {
@@ -576,8 +576,7 @@ describe("the form", () => {
     expect(within(form).getAllByText("Διάλεξε Ναι ή Όχι")).toHaveLength(1);
     for (const no of within(form).getAllByRole("radio", { name: /^Όχι/ }).filter(notTheEndsQuestion)) await userEvent.click(no);
     await userEvent.click(within(form).getByRole("button", { name: /Επόμενο/ }));
-    const answer = (label: string) => within(form.querySelector<HTMLElement>("[class*=wizCard]")!).getByText(label).nextElementSibling;
-    expect(answer("Κατηγορία")).toHaveTextContent("Ελεύθερος επαγγελματίας");
+    expect(checkRows()).toContainEqual([expect.stringContaining("Ελεύθερος επαγγελματίας"), "Κατηγορία"]);
     await userEvent.click(within(form).getByRole("button", { name: "Αποθήκευση" }));
     // Stored cleaned, under the category picked, with the kind that category means («work»).
     await waitFor(() => expect(api.saveWorkspaceValue).toHaveBeenCalledWith("u1", "incomes", expect.arrayContaining([expect.objectContaining({ name: "Ιδιαίτερα μαθήματα πιάνου", categoryId: "c-free", kind: "work", amount: 300, day: 5 })])), { timeout: 2000 });

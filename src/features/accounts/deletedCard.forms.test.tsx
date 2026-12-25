@@ -140,20 +140,20 @@ describe("a transfer", () => {
 
   it("opened, says the other end was deleted", () => {
     render(<TransferSheet out={halves[0]} inn={halves[1]} formatCurrency={(n) => `€${n.toFixed(2)}`} onEdit={() => {}} onDelete={() => {}} onClose={() => {}} />);
-    expect(screen.getByRole("dialog")).toHaveTextContent("AlphaToDeleted card");
+    expect(screen.getByRole("dialog")).toHaveTextContent("Deleted cardTo");
   });
 
   it("100 made 120 moves Alpha by 20 more, and keeps the deleted card and its name", async () => {
     correct();
-    // Alpha without it 500; with it 400.
-    expect(screen.getByRole("dialog")).toHaveTextContent("€500.00 → €400.00");
-    expect(screen.getByRole("dialog")).toHaveTextContent("ToDeleted card");
+    // The 100 has already left: 500 − 100 = 400, and nothing moves until something changes.
+    expect(screen.getByRole("dialog")).toHaveTextContent("From · €400.00");
+    expect(screen.getByRole("dialog")).toHaveTextContent("Alpha → Deleted card");
     await press(/^2/);
     expect(screen.getByText(KEEPS)).toBeInTheDocument();
     await press(/^3/);
     await type(screen.getByLabelText("Amount"), "120");
     await press(/Next/);
-    expect(screen.getByRole("dialog")).toHaveTextContent("€500.00 → €380.00");
+    expect(screen.getByRole("dialog")).toHaveTextContent("€400.00 → €380.00");
     await press(i18n.t("transactions.confirmAndSave"));
     const { records } = saved.transfer.mock.calls[0][0] as { records: TransferRecord[] };
     expect(records.map((r) => [r.accountId, r.amount, r.description])).toEqual([
@@ -199,7 +199,7 @@ describe("a closing of the shop", () => {
     const entry = { id: "e", userId: "u", businessId: "shop", date: DAY, incomes: [{ lineId: "till", amount: 300 }], expenses: [{ lineId: "stock", amount: 120 }], linkedTransactionId: "t9", accountId: "cash", createdAt: DAY, updatedAt: DAY } as BusinessEntry;
     render(<ClosingWizard entry={entry} businesses={[shop]} onClose={() => {}} />);
     expect(screen.getByRole("dialog")).toHaveTextContent("+€180.00 · Deleted card");
-    await press(/^Till/);
+    await press(/^\d?\s*Income/);
     await type(screen.getByLabelText("Till"), "310");
     while (!screen.queryByRole("button", { name: /^Save/ })) await press(/^Next/);
     // 310 − 120.

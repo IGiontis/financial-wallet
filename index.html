@@ -4,6 +4,30 @@
     <meta charset="UTF-8" />
     <!-- The cascade layers' order, before any stylesheet is linked (src/index.css, «Cascade layers»). -->
     <style>@layer app-important, app-base, bootstrap, theme;</style>
+    <!-- The app's own file did not load (a stored copy mixed from two builds): nothing of the app runs, so this drops that copy and loads the page once more. -->
+    <script>
+      addEventListener(
+        "error",
+        (event) => {
+          const file = event.target;
+          if (file?.tagName !== "SCRIPT" || file.type !== "module" || !navigator.onLine) return;
+          try {
+            const key = "myfiwallet:dead-start";
+            if (Date.now() - Number(sessionStorage.getItem(key)) < 30000) return;
+            sessionStorage.setItem(key, String(Date.now()));
+          } catch {
+            return;
+          }
+          Promise.all([
+            navigator.serviceWorker?.getRegistrations().then((all) => Promise.all(all.map((one) => one.unregister()))),
+            window.caches?.keys().then((names) => Promise.all(names.filter((name) => name.includes("precache")).map((name) => caches.delete(name)))),
+          ])
+            .catch(() => {})
+            .then(() => location.reload());
+        },
+        true,
+      );
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 

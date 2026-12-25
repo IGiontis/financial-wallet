@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeAll } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "../../i18n";
+import { checkChanges, checkRows, checkText } from "../../test/formCheck";
 import AccountModal from "./AccountModal";
 import type { MoneyAccount } from "./accountsUtils";
 import { markedLabels } from "../../test/requiredMarks";
@@ -41,7 +42,7 @@ describe("adding an account", () => {
     await next();
     expect(current()).toMatch(/Review/);
     // The review shows the figure that will be saved, not the characters typed.
-    expect(screen.getByRole("button", { name: /^Holds nows*€1500.50$/ })).toBeInTheDocument();
+    expect(checkText()).toContain("Revolut€1500.50Holds now");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(onSave).toHaveBeenCalledWith({ name: "Revolut", kind: "bank", amount: 1500.5, color: "purple", belowZero: false });
   });
@@ -95,7 +96,7 @@ describe("adding an account", () => {
     await userEvent.click(screen.getByRole("radio", { name: /^Yes/ }));
     await userEvent.type(screen.getByLabelText("Limit below 0"), "1.500");
     await next();
-    expect(screen.getByRole("button", { name: /Below 0\s*Yes, down to −€1500.00/ })).toBeInTheDocument();
+    expect(checkRows().map(([answer]) => answer)).toContain("Can go below 0, down to −€1500.00");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(onSave).toHaveBeenCalledWith({ name: "Visa", kind: "bank", amount: 0, color: "blue", belowZero: true, belowZeroLimit: 1500 });
   });
@@ -113,7 +114,7 @@ describe("adding an account", () => {
     expect(screen.getByText("Type an amount above 0, or leave it empty.")).toBeInTheDocument();
     await userEvent.clear(screen.getByLabelText("Limit below 0"));
     await next();
-    expect(screen.getByRole("button", { name: /Below 0\s*Yes, no limit/ })).toBeInTheDocument();
+    expect(checkRows().map(([answer]) => answer)).toContain("Can go below 0, no limit");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(onSave).toHaveBeenCalledWith({ name: "Visa", kind: "bank", amount: 0, color: "blue", belowZero: true });
   });
@@ -134,6 +135,9 @@ describe("editing an account", () => {
     await userEvent.click(screen.getByRole("button", { name: /What/ }));
     await userEvent.type(screen.getByLabelText("Name"), " Pro");
     await userEvent.click(screen.getByRole("button", { name: /Review/ }));
+    expect(checkChanges()).toEqual([["Name", "Eurobank", "Eurobank Pro"]]);
+    // «No» is an answer that matters: the card never goes below zero.
+    expect(checkRows().map(([answer]) => answer)).toContain("Never goes below 0");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(onSave).toHaveBeenCalledWith({ name: "Eurobank Pro", kind: "bank", amount: undefined, color: "teal", belowZero: false });
   });
@@ -161,6 +165,7 @@ describe("editing an account", () => {
     await userEvent.click(screen.getByRole("button", { name: /purple/i }));
     await userEvent.click(screen.getByRole("button", { name: /Review/ }));
     expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+    expect(checkChanges()).toEqual([[expect.any(String), expect.stringMatching(/teal/i), expect.stringMatching(/purple/i)]]);
     expect(screen.queryByText("Nothing has changed")).toBeNull();
 
     await userEvent.click(screen.getByRole("button", { name: /Details/ }));

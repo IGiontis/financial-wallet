@@ -3,6 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { pickFrom } from "../../test/selectField";
 import i18n from "../../i18n";
+import { checkChanges, checkText } from "../../test/formCheck";
 import AddNewGoalModal from "./AddNewGoalModal";
 import EditGoalModal from "./EditGoalModal";
 import type { InvestmentGoalWithStats } from "../../shared/types/IndexTypes";
@@ -66,8 +67,10 @@ describe("a new goal (Goals page)", () => {
     expect(current()).toMatch(/Review/);
     expect(screen.getByRole("button", { name: /Confirm/ })).toBeInTheDocument();
     // A row jumps back to its step.
-    await userEvent.click(screen.getByRole("button", { name: /^Target\s*€700\.00/ }));
-    expect(current()).toMatch(/Amount/);
+    expect(checkText()).toContain("Trip");
+    expect(checkText()).toContain("€700.00");
+    await userEvent.click(screen.getByRole("button", { name: /^✈️ Travel\s*What for/ }));
+    expect(current()).toMatch(/What for/);
   });
 
   it("saves the same goal the one-page form saved", async () => {
@@ -242,6 +245,7 @@ describe("editing a goal", () => {
     await userEvent.click(screen.getByRole("button", { name: /^4\s*Look/ }));
     await userEvent.type(screen.getByLabelText("Notes"), "!");
     await userEvent.click(screen.getByRole("button", { name: /^5\s*Review/ }));
+    expect(checkChanges()).toEqual([["Notes", expect.any(String), expect.stringMatching(/!$/)]]);
     expect(screen.getByRole("button", { name: /Confirm/ })).toBeEnabled();
     expect(screen.queryByText("Nothing has changed")).toBeNull();
 

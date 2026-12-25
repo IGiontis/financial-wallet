@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   accountMissing,
+  cardMoveLine,
   chosenAccount,
+  countedByReading,
   freeByAccount,
   goalHeldByAccount,
   goalHeldTotal,
@@ -784,5 +786,33 @@ describe("a payment of a day the last reading has already counted (R82)", () => 
     const cashWith = (day: number) => expectedByAccount(accounts, latest, [...logged, tx(500, day, { accountId: "cash", createdDay: 30 })]).cash;
     expect(cashWith(20)).toBe(120);
     expect(cashWith(22)).toBe(120 - 500);
+  });
+});
+
+describe("a card before → after, on a form's check (R102)", () => {
+  const latest = readCheckIns([c2], accounts, logged).at(-1)!;
+  const euro = (n: number) => `€${n.toFixed(2)}`;
+  const line = (day: Date, delta: number) => {
+    const now = expectedByAccount(accounts, latest, logged).eb;
+    return cardMoveLine(now, countedByReading(day, latest) ? now : now + delta, euro, i18n.t);
+  };
+
+  // The figure promised is the one the card shows once the record is really there — found the other way round, by adding it.
+  it.each([20, 27, 28, 29, 30])("paid on 2026-09-%i: it promises what the card then shows", (day) => {
+    const record = { ...tx(100, day), createdAt: undefined as unknown as Date, accountId: "eb" };
+    const before = expectedByAccount(accounts, latest, logged).eb;
+    const after = expectedByAccount(accounts, latest, [...logged, record]).eb;
+    expect(line(record.date, -100).value).toBe(before === after ? i18n.t("accounts.cardUnchanged") : `${euro(before)} → ${euro(after)}`);
+    expect(before === after).toBe(day < 28);
+  });
+
+  it("says why it stays, only when it stays", () => {
+    expect(line(new Date(2026, 8, 20), -100)).toEqual({ value: i18n.t("accounts.cardUnchanged"), sub: i18n.t("accounts.cardCounted") });
+    expect(line(new Date(2026, 8, 30), 50)).toEqual({ value: "€1842.30 → €1892.30" });
+  });
+
+  it("no day yet, or no reading: nothing has been counted", () => {
+    expect(countedByReading(undefined, latest)).toBe(false);
+    expect(countedByReading(new Date(2020, 0, 1), undefined)).toBe(false);
   });
 });

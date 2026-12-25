@@ -15,10 +15,12 @@ import { SelectField } from "../../shared/components/SelectField";
 import { SpendNote } from "../accounts/SpendNote";
 import { useSpendCheck } from "../accounts/useSpendCheck";
 import { useMoneyAccounts } from "../accounts/useMoneyAccounts";
-import { accountMissing, chosenAccount, expectedByAccount, mainAccount } from "../accounts/accountsUtils";
+import { accountMissing, cardMoveLine, chosenAccount, countedByReading, expectedByAccount, mainAccount } from "../accounts/accountsUtils";
 import { useStepTried } from "../../shared/hooks/useStepTried";
 import { WizardSteps } from "../transactions/components/WizardSteps";
 import wiz from "../../shared/css/Wizard.module.css";
+import { CheckLines, FormCheck, type CheckRow } from "../../shared/components/FormCheck";
+import { useCategories } from "../transactions/hooks/useTransactions";
 import wizard from "../transactions/components/css/TransactionWizard.module.css";
 import { billOverdue, clearablePeriods, getInstallmentCount, getIntervalCount, getPeriodOptions, installmentAmount, MAX_ARREARS_LOOKBACK, paidInstallments } from "./billsUtils";
 import { periodCount, periodLabel, periodsLabel, spanOfKey } from "./billPeriodText";
@@ -100,6 +102,7 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
   // Fetched: the Bills page loads no transactions of its own, and without
   // them each card's figure before and after is wrong.
   const { accounts, latest, transactions, isLoading: moneyLoading } = useMoneyAccounts();
+  const { data: categories = [] } = useCategories();
   const holds = useMemo(() => expectedByAccount(accounts, latest, transactions), [accounts, latest, transactions]);
 
   const installmentTotal = getInstallmentCount(bill);
@@ -230,7 +233,7 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
   const cardName = named ? named.name : main ? t("bills.pay.mainCard", { name: main.name }) : t("accounts.noCard");
   const effective = named ?? main;
   const cardNow = effective ? holds[effective.id] : undefined;
-  const cardAfter = cardNow !== undefined ? cents(cardNow - typedInBase) : undefined;
+  const cardLine = cardNow !== undefined ? cardMoveLine(cardNow, countedByReading(chosenDate, latest) ? cardNow : cardNow - typedInBase, format, t) : undefined;
 
   const index = steps.indexOf(step);
 
@@ -274,16 +277,11 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
       ? undefined
       : t(lessOrMore > 0 ? "bills.ahead.less" : "bills.ahead.more", { by: show(Math.abs(lessOrMore)), full: show(fullPrice), each: show(typedAmount / count), per: t(`bills.ahead.per_${getIntervalCount(bill) > 1 ? "periods" : bill.frequency}`) });
 
-  const rows: { step: Step; label: string; value: string; sub: string }[] = [
-    { step: "card", label: t("bills.pay.rowCard"), value: cardName, sub: t("bills.clear.rowCardSub") },
-    { step: "when", label: t("common.date"), value: chosenDate ? formatRecordDay(chosenDate, lang) : "—", sub: t("bills.clear.rowDateSub") },
-    { step: many ? "periods" : "when", label: count > 1 ? stepName("periods") : t("bills.pay.rowPeriod"), value: chosenPeriodLabel, sub: count > 1 ? periodCount(bill, count, t) : t("bills.ahead.rowPeriodSub") },
-    {
-      step: "amount",
-      label: t("bills.pay.rowAmount"),
-      value: show(typedAmount) + (installmentTotal > 1 ? ` · ${t("bills.pay.partOf", { index: installmentIndex + 1, count: installmentTotal })}` : ""),
-      sub: count > 1 ? (amountNote ?? priced) : t("bills.ahead.rowAmountSub"),
-    },
+  const partOf = installmentTotal > 1 ? t("bills.pay.partOf", { index: installmentIndex + 1, count: installmentTotal }) : undefined;
+  const rows: CheckRow<Step>[] = [
+    { step: many ? "periods" : "when", title: chosenPeriodLabel, sub: count > 1 ? periodCount(bill, count, t) : t("bills.ahead.rowPeriodSub") },
+    { step: "card", title: cardName, sub: t("bills.clear.rowCardSub") },
+    { step: "when", title: chosenDate ? formatRecordDay(chosenDate, lang) : "—", sub: t("bills.clear.rowDateSub") },
   ];
 
   const periodNotes = (
@@ -336,10 +334,12 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
       >
         <ModalBody>
           <WizardSteps steps={steps} current={step} onGo={(s) => void goTo(s)} label={stepName} large />
-          <p className={wizard.prompt}>
-            {question}
-            {(step === "card" || step === "periods") && <RequiredMark />}
-          </p>
+          {step !== "review" && (
+            <p className={wizard.prompt}>
+              {question}
+              {(step === "card" || step === "periods") && <RequiredMark />}
+            </p>
+          )}
 
           {step === "amount" && (
             <>
@@ -464,55 +464,30 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
           {step === "card" && <AccountPicker value={account} onChoose={setAccount} income={false} invalid={tried("card")} />}
 
           {step === "review" && (
-            <>
-              <div className={wiz.wizCard}>
-                {rows.map((row) => (
-                  <button key={row.label} type="button" className={wiz.wizRow} onClick={() => void goTo(row.step)}>
-                    <span className={wiz.wizLabel}>{row.label}</span>
-                    <span className={wiz.wizValue}>
-                      {row.value}
-                      <span className={wiz.wizSub}>{row.sub}</span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-
+            <FormCheck
+              icon={categories.find((c) => c.id === bill.categoryId)?.icon ?? "🧾"}
+              title={bill.name}
+              figure={show(typedAmount)}
+              line={count > 1 ? (amountNote ?? priced) : [t("bills.ahead.rowAmountSub"), partOf].filter(Boolean).join(" · ")}
+              rows={rows}
+              onGo={(target) => void goTo(target)}
+            >
               {/* What will happen, so nothing is a surprise after Save. */}
-              <div className={`${wizard.reviewRows} mt-3`} role="group" aria-label={t("bills.pay.willHappen")}>
-                <div>
-                  <span>{t("bills.pay.willHappen")}</span>
-                </div>
-                <div>
-                  <span>{t("bills.pay.willExpense")}</span>
-                  <strong>
-                    −{show(typedAmount)} · {cardName}
-                    {count > 1 && chosenDate && <span className={wiz.wizSub}>{t("bills.ahead.oneExpense", { date: formatDay(chosenDate, lang) })}</span>}
-                  </strong>
-                </div>
-                {!moneyLoading && cardNow !== undefined && cardAfter !== undefined && (
-                  <div>
-                    <span>{t("bills.pay.willCard")}</span>
-                    <strong>
-                      {format(cardNow)} → {format(cardAfter)}
-                    </strong>
-                  </div>
-                )}
-                <div>
-                  <span>{t("bills.pay.willBill")}</span>
-                  <strong>{t("bills.pay.paidFor", { period: chosenPeriodLabel })}</strong>
-                </div>
-                {nextPeriod && (
-                  <div>
-                    <span>{t("bills.ahead.next")}</span>
-                    <strong>
-                      {nameOf([nextPeriod.key])}
-                      <span className={wiz.wizSub}>{t("bills.ahead.nextSub")}</span>
-                    </strong>
-                  </div>
-                )}
-              </div>
-              {count > 1 && chosenDate && <p className={`${wiz.wizNote} mt-3 mb-0`}>{t("bills.ahead.wholeNow", { month: formatMonthOf(chosenDate, lang) })}</p>}
-            </>
+              <CheckLines
+                title={t("bills.pay.willHappen")}
+                lines={[
+                  {
+                    label: t("bills.pay.willExpense"),
+                    value: `−${show(typedAmount)} · ${cardName}`,
+                    sub: count > 1 && chosenDate ? t("bills.ahead.oneExpense", { date: formatDay(chosenDate, lang) }) : undefined,
+                  },
+                  ...(!moneyLoading && cardLine ? [{ label: t("bills.pay.willCard"), ...cardLine }] : []),
+                  { label: t("bills.pay.willBill"), value: t("bills.pay.paidFor", { period: chosenPeriodLabel }) },
+                  ...(nextPeriod ? [{ label: t("bills.ahead.next"), value: nameOf([nextPeriod.key]), sub: t("bills.ahead.nextSub") }] : []),
+                ]}
+              />
+              {count > 1 && chosenDate && <p className={wiz.wizNote}>{t("bills.ahead.wholeNow", { month: formatMonthOf(chosenDate, lang) })}</p>}
+            </FormCheck>
           )}
         </ModalBody>
 

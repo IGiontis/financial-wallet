@@ -118,7 +118,7 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
   `bills-view` read once): «Λίστα» = a card per bill with its dates (`BillStrip`, `billStrip.ts`, density `useDensity("bills")`;
   «Κανονικό» adds a foot of two date blocks, `BillFootDay` — «Προηγούμενος» · «Επόμενος») ·
   «Ο μήνας» (`BillMonthTimeline`) · «Η χρονιά» (`BillYearAhead` + `BillYearCost`); `BillDetailModal` = the bill
-  with its actions as rows (undo, «τα έχω πληρώσει», edit, pause, delete) and «Πληρωμή» in the foot; `AddBillModal` (wizard), `MarkPaidModal` (one period or many at once, boxes `PeriodPicks`), `SettleOverdueModal`, `BillManage`, `BillMonthTimeline`, `BillYearAhead`, `BillYearGrid`, `BillAlertPopup` (mounted in `MainLayout`).
+  with its actions as rows (undo, «τα έχω πληρώσει», edit, pause, delete) and «Πληρωμή» in the foot; `AddBillModal` (wizard: its values `billForm.ts`, its check `BillCheck`), `MarkPaidModal` (one period or many at once, boxes `PeriodPicks`), `SettleOverdueModal`, `BillManage`, `BillMonthTimeline`, `BillYearAhead`, `BillYearGrid`, `BillAlertPopup` (mounted in `MainLayout`).
 - Hooks `useBills.ts` (+ `billCache.ts` keys/patches), `useBillAlerts.ts`; `useBillsNeedingAttention` feeds the sidebar badge.
 - Firebase `firestore.ts`; collections `bills`, `billPayments`, `transactions`.
 - Logic `billsUtils.ts`, `payPeriods.ts` (what one payment can settle), `billPeriodText.ts` (periods in words), `monthTimeline.ts`, `yearCost.ts`, `billAlerts.ts`; tests `billsUtils.test.ts`, `useBills.test.tsx`, `billPause.test.ts`, `billInstalments.test.ts`, `prepay.test.ts`, `payAhead.test.tsx`, `billsBadge.test.tsx` (the menu's «Πληρωμές» badge), `billStrip.test.ts`, `billViews.test.ts`, `BillsPage.*.test.tsx`.
@@ -126,7 +126,7 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 ### `budget` — goals AND investments logic (despite the name)
 - Page `InvestmentsPage.tsx`; shared screen `components/GoalsWorkbench.tsx` (tabs: shared `PageTabs`, `useGoalTab.ts`), `GoalsOverview`, `GoalCard`/`InvestmentsShared`, `GoalStacks`, `GoalWizard`, `GoalDeleteModal`, `GoalEndModal` (what became of its money), `GoalExpenseModal` (one payment out of it), `GoalFilled` (opens it, in `MainLayout`).
 - What a goal is for (R84): `goalCategory.ts` (the category, where its spending is filed, the usual ones), `components/GoalWhyStep` (the question), `GoalWhyModal` (it alone, for an older goal), `useGoalWhy.ts` (the answer in words).
-- Forms `AddNewGoalModal.tsx`, `EditGoalModal.tsx`, `ContributionWizard.tsx`; parts `goalParts.ts`, `components/GoalPartsEditor.tsx`.
+- Forms `AddNewGoalModal.tsx`, `EditGoalModal.tsx` (their check: `components/GoalCheck`), `ContributionWizard.tsx`; parts `goalParts.ts`, `components/GoalPartsEditor.tsx`.
 - Money a goal spent `goalSpending.ts` (the withdrawal and its expense), `goalHolding.ts` (who holds what), `goalEnd.ts` (spending from a goal, ending it), `goalPlacing.ts` (its money when the card that kept it is deleted), `investmentKeys.ts` (the query keys).
 - Hooks `useInvestments.ts`, `useCoveredLink.ts`, `useCoveredFunding.ts` (goal paid by a friend → debt).
 - Firebase `firestore.ts`; collections `investmentGoals`, `investmentContributions`, `transactions`, `debts`.
@@ -166,7 +166,7 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 - `ErrorBoundary.tsx` (route `errorElement`), `NotFoundPage.tsx` (`*`, and `/business` when off).
 
 ### `incomes` — «Έσοδα», expected incomes and their arrival
-- Page `IncomesPage.tsx` (four routes = four views, the header's tabs via `SectionTabs`); «Σύνοψη» = `components/IncomeSummary` (R57), the other figure cards only on «Όλα»; `components/IncomeFormModal`, `IncomeManage`, `IncomeMonthsAhead`, `ArrivedSheet`, `ConfirmSheet`.
+- Page `IncomesPage.tsx` (four routes = four views, the header's tabs via `SectionTabs`); «Σύνοψη» = `components/IncomeSummary` (R57), the other figure cards only on «Όλα»; `components/IncomeFormModal` (its check `IncomeCheck`), `IncomeManage`, `IncomeMonthsAhead`, `ArrivedSheet`, `ConfirmSheet`.
 - Hooks `useIncomes.ts` (`useIncomesNeedingAttention` feeds the sidebar badge), `useSalaryIncome.ts`, `useIncomesMigration.ts`.
 - Data: income list on the user doc; an arrival is a `transactions` record.
 - Logic `incomesUtils.ts`, `incomeMigration.ts`, `detectSalary.ts`; tests `incomesUtils.test.ts`, `IncomesPage.test.tsx`, `incomeMigration.test.ts`.

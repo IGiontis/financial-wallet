@@ -4,11 +4,10 @@ import { useTranslation } from "react-i18next";
 import { DateField } from "../../../shared/components/DateField";
 import { ViewSwitch } from "../../../shared/components/ViewSwitch";
 import { validationMessage } from "../../../shared/utils/validationMessage";
-import { PRESET_COLORS, PRESET_ICONS, type GoalFieldValues, type GoalReviewRow, type GoalStep } from "./goalWizardSteps";
+import { PRESET_COLORS, PRESET_ICONS, type GoalFieldValues } from "./goalWizardSteps";
 import { GoalPartsEditor } from "./GoalPartsEditor";
 import { PlanFromField } from "./PlanFromField";
 import type { useGoalPartsField } from "./useGoalPartsField";
-import wiz from "../../../shared/css/Wizard.module.css";
 import { RequiredMark } from "../../../shared/components/RequiredMark";
 import { MoneyInput } from "../../../shared/components/MoneyInput";
 import { SelectField } from "../../../shared/components/SelectField";
@@ -239,34 +238,6 @@ export function GoalLookStep({ form, notesPlaceholder, storedIcon, children }: {
         <FormFeedback>{msg(form.errors.notes, t)}</FormFeedback>
         <FormText style={{ fontSize: "var(--fs-caption)" }}>{values.notes.length} / 300</FormText>
       </FormGroup>
-      {children}
-    </>
-  );
-}
-
-/** The review: the goal as a small card, then every answer — each row back to its step. */
-export function GoalReview({ values, kindLabel, rows, onGo, children }: { values: GoalFieldValues; kindLabel: string; rows: GoalReviewRow[]; onGo: (step: GoalStep) => void; children?: ReactNode }) {
-  return (
-    <>
-      <div className="d-flex align-items-center gap-3 mb-3 p-3" style={{ border: `2px solid ${values.color || PRESET_COLORS[0]}`, borderRadius: "var(--radius-card)" }}>
-        <span style={{ fontSize: 32 }} aria-hidden>
-          {values.icon || "💰"}
-        </span>
-        <div className="flex-fill" style={{ minWidth: 0 }}>
-          <p className="fw-semibold mb-0" style={{ overflowWrap: "anywhere" }}>
-            {values.name}
-          </p>
-          <p className="small text-body-secondary mb-0">{kindLabel}</p>
-        </div>
-      </div>
-      <div className={wiz.wizCard}>
-        {rows.map((row) => (
-          <button key={row.label} type="button" className={wiz.wizRow} onClick={() => onGo(row.step)}>
-            <span className={wiz.wizLabel}>{row.label}</span>
-            <span className={wiz.wizValue}>{row.value}</span>
-          </button>
-        ))}
-      </div>
       {children}
     </>
   );

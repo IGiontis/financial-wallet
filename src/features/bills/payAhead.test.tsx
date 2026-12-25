@@ -11,10 +11,11 @@ import type { Bill, BillPayment, BillWithStatus } from "../../shared/types/Index
 // Paying a bill for many periods at once (`[bill:prepay]`, option «Β»): the boxes, the ready lengths, the amount that
 // follows them, and what is handed over to be saved.
 
-const wallet = vi.hoisted(() => ({ accounts: [{ id: "alpha", name: "Alpha Bank", kind: "bank", main: true }], holds: 8240 }));
+const wallet = vi.hoisted(() => ({ accounts: [{ id: "alpha", name: "Alpha Bank", kind: "bank", main: true }], holds: 8240, readOn: 24 }));
+vi.mock("../transactions/hooks/useTransactions", () => ({ useCategories: () => ({ data: [] }) }));
 vi.mock("../accounts/useMoneyAccounts", () => ({
   useAccountList: () => wallet.accounts,
-  useMoneyAccounts: () => ({ accounts: wallet.accounts, latest: { checkIn: { at: "2026-12-24T10:00:00.000Z", amounts: { alpha: wallet.holds } }, at: new Date(2026, 11, 24) }, transactions: [], checkIns: [], setCheckIns: vi.fn(), readings: [], isLoading: false }),
+  useMoneyAccounts: () => ({ accounts: wallet.accounts, latest: { checkIn: { at: "2026-12-24T10:00:00.000Z", amounts: { alpha: wallet.holds } }, at: new Date(2026, 11, wallet.readOn) }, transactions: [], checkIns: [], setCheckIns: vi.fn(), readings: [], isLoading: false }),
 }));
 vi.mock("../../shared/hooks/useCurrencyConverter", () => ({
   useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}`, convert: (n: number) => n, convertToBase: (n: number) => n, baseCurrency: "EUR", displayCurrency: "EUR", symbol: "€" }),
@@ -29,6 +30,7 @@ beforeAll(async () => {
 beforeEach(() => {
   vi.setSystemTime(NOW);
   wallet.holds = 8240;
+  wallet.readOn = 24;
 });
 afterAll(() => vi.useRealTimers());
 
@@ -53,6 +55,16 @@ const open = async (bill: BillWithStatus = rent()) => {
 };
 
 describe("a year of rent at once", () => {
+  it("a day the last reading has counted: the card stays, and it says why", async () => {
+    wallet.readOn = 26;
+    await open();
+    await next();
+    await next();
+    const check = screen.getByRole("group", { name: "What will happen" });
+    expect(check).toHaveTextContent("unchangedThe last balance you entered already includes it");
+    expect(check.textContent).not.toContain("→");
+  });
+
   it("one tap on «1 year»: twelve months, €6,000, one payment on the last of them", async () => {
     const onConfirm = await open();
     expect(lit()).toEqual(["Jan 2027"]);

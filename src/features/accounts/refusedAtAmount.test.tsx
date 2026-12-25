@@ -44,6 +44,7 @@ vi.mock("../../shared/hooks/useCurrencyConverter", () => ({
   useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}`, convert: (n: number) => n, convertToBase: (n: number) => n, baseCurrency: "EUR", displayCurrency: "EUR" }),
 }));
 const repay = vi.hoisted(() => vi.fn());
+vi.mock("../transactions/hooks/useTransactions", () => ({ useCategories: () => ({ data: [] }) }));
 vi.mock("../debts/useDebts", () => ({
   useRecordRepayment: () => ({ mutateAsync: async (vars: unknown) => void repay(vars) }),
   useUpdateRepayment: () => ({ mutateAsync: async (vars: unknown) => void repay(vars) }),

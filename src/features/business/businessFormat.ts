@@ -8,11 +8,14 @@ export function signed(amount: number, format: (n: number) => string, sign: "+" 
   return `${s}${format(Math.abs(amount))}`;
 }
 
-/** The colour class a profit takes: green for a profit, red for a loss, none at zero. */
-export const profitTone = (profit: number, styles: Readonly<Record<string, string>>) => {
+/** Which way a profit goes: a profit is income, a loss is expense, zero is neither. */
+export const profitSide = (profit: number): "income" | "expense" | undefined => {
   const cents = Math.round(profit * 100);
-  return cents > 0 ? styles.positive : cents < 0 ? styles.negative : "";
+  return cents > 0 ? "income" : cents < 0 ? "expense" : undefined;
 };
+
+/** The colour class a profit takes: green for a profit, red for a loss, none at zero. */
+export const profitTone = (profit: number, styles: Readonly<Record<string, string>>) => ({ income: styles.positive, expense: styles.negative, none: "" })[profitSide(profit) ?? "none"];
 
 /** A business by id. */
 export const businessOf = (businesses: readonly Business[], id: string | undefined): Business | undefined => businesses.find((b) => b.id === id);

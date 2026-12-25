@@ -7,9 +7,9 @@
  * references to files that no longer exist anywhere. It runs perfectly until
  * the reader opens a screen it has not opened yet, and then the import fails.
  *
- * On Netlify it fails in the least helpful way available: the missing file is
- * caught by the SPA rewrite and comes back as index.html with a 200, so the
- * browser reports a module that is not a module rather than a 404.
+ * Netlify answers a missing file with a 404 (`public/_redirects`). When the app's
+ * own first file is the one that fails, no code here runs: the script in
+ * `index.html` takes over.
  *
  * The version prompt keeps this from happening in the ordinary case. This is
  * the net underneath it — for the deploy that lands between one tap and the

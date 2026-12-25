@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "../../i18n";
+import { checkChanges, checkLines, checkRows, checkText } from "../../test/formCheck";
 import ClosingWizard from "./ClosingWizard";
-import type { Business } from "../../shared/types/IndexTypes";
+import type { Business, BusinessEntry } from "../../shared/types/IndexTypes";
 
 // «Κλείσιμο ημέρας», WHERE before HOW MUCH (owner, 2026-11-12): the card the
 // day's money goes to — or comes out of — is asked before the lines' amounts.
@@ -77,19 +78,45 @@ describe("closing a day: the card before the amounts", () => {
     await next();
     expect(current()).toMatch(/Check/);
 
-    // The first card of the check: business, day, and where — before any figure.
-    const rows = screen.getAllByRole("button").map((b) => b.textContent ?? "");
-    const where = rows.findIndex((r) => /^Where\s*Revolut/.test(r));
-    const till = rows.findIndex((r) => /^Till/.test(r));
-    expect(where).toBeGreaterThan(-1);
-    expect(where).toBeLessThan(till);
+    // By hand: 300 in − 120 out = 180 profit.
+    expect(checkText()).toMatch(/^.+Shop\+€180\.00Profit · /);
+    expect(checkRows()[1]).toEqual(["Revolut", "Into your money"]);
+    expect(checkLines(screen.getByRole("group", { name: "Income lines" }))).toEqual([["Till", "+€300.00"], ["Turnover", "+€300.00"]]);
+    expect(checkLines(screen.getByRole("group", { name: "Expense lines" }))).toEqual([["Stock", "−€120.00"], ["Expenses", "−€120.00"]]);
+    expect(checkLines(screen.getByRole("group", { name: "In your own money" }))[0]).toEqual(["Into your money", "+€180.00 · Revolut"]);
+    // Where before any figure's lines, as the steps ask them.
+    expect(screen.getByRole("button", { name: /^Revolut/ }).compareDocumentPosition(screen.getByRole("group", { name: "Income lines" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     await userEvent.click(screen.getByRole("button", { name: /^Save/ }));
     const [vars] = spies.save.mock.calls[0];
-    // By hand: 300 in − 120 out = 180 profit, into Revolut.
     expect(vars.closing).toMatchObject({ businessId: "shop", accountId: "rev" });
     expect(vars.closing.incomes).toEqual([{ lineId: "till", amount: 300 }]);
     expect(vars.closing.expenses).toEqual([{ lineId: "stock", amount: 120 }]);
-    expect(300 - 120).toBe(180);
+  });
+
+  it("a correction lists what changes: the line, and every figure that moves with it", async () => {
+    const entry = {
+      id: "e1", userId: "u", businessId: "shop", date: new Date(2026, 10, 30), accountId: "rev", linkedTransactionId: "t1",
+      incomes: [{ lineId: "till", amount: 300 }], expenses: [{ lineId: "stock", amount: 120 }, { name: "Repair", amount: 30 }],
+      createdAt: new Date(2026, 10, 30), updatedAt: new Date(2026, 10, 30),
+    } as unknown as BusinessEntry;
+    render(<ClosingWizard businesses={[SHOP]} entry={entry} onClose={() => {}} />);
+    expect(current()).toMatch(/Check/);
+    expect(checkChanges()).toEqual([]);
+    expect(screen.getByRole("button", { name: /^Save/ })).toBeDisabled();
+
+    await userEvent.click(within(screen.getByRole("group", { name: "Expense lines" })).getByRole("button", { name: /Change/ }));
+    expect(current()).toMatch(/Expenses/);
+    await userEvent.clear(screen.getByLabelText("Stock"));
+    await userEvent.type(screen.getByLabelText("Stock"), "350");
+    await userEvent.click(screen.getByRole("button", { name: /^\d?\s*Check/ }));
+    // 300 − 120 − 30 = 150 profit; 300 − 350 − 30 = −80, a loss.
+    expect(checkChanges()).toEqual([
+      ["Stock", "−€120.00", "−€350.00"],
+      ["Expenses", "−€150.00", "−€380.00"],
+      ["Loss", "+€150.00", "−€80.00"],
+      ["Out of your money", "+€150.00 · Revolut", "−€80.00 · Revolut"],
+    ]);
+    expect(screen.getByRole("button", { name: /^Save/ })).toBeEnabled();
   });
 });

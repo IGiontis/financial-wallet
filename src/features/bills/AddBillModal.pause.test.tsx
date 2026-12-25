@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import i18n from "../../i18n";
+import { checkChanges, checkRows, checkText } from "../../test/formCheck";
 import AddBillModal from "./AddBillModal";
 import { currentStep, fillNew, next, save, saveButton, tile, toStep } from "./billWizardTest";
 import { offered, pickFrom } from "../../test/selectField";
@@ -265,9 +266,11 @@ describe("the bill wizard's steps", () => {
     open(edessa({ from: "2026-11", to: "2027-03", yearly: true }));
     await toStep(5);
     const check = screen.getByRole("dialog");
-    const rows = [...check.querySelectorAll("button[class*=wizRow]")].map((row) => row.firstElementChild!.textContent);
-    expect(rows).toEqual(["Name", "Active", "Amount", "Category", "Repeats", "Due", "Starts in (optional)", "Can be paid late", "This bill stops for a while", "Notes"]);
-    await userEvent.click([...check.querySelectorAll("button[class*=wizRow]")][3]);
+    expect(checkText()).toContain("⚡Edessa electricity€60.00every month, on the 5");
+    expect(checkRows().map(([answer]) => answer)).toEqual(["Every month, on the 5", "Fixed amount", "This bill stops for a while"]);
+    expect(checkText()).toContain("Without instalments, late payment, or notes.");
+    expect(checkChanges()).toEqual([]);
+    await userEvent.click(within(check).getByRole("button", { name: /^Fixed amount/ }));
     expect(currentStep()).toMatch(/^2/);
   });
 

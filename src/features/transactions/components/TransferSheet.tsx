@@ -9,7 +9,8 @@ import { firestoreToDate, formatRecordDay } from "../../../shared/utils/dates";
 import type { Transaction } from "../../../shared/types/IndexTypes";
 import { useAccountList } from "../../accounts/useMoneyAccounts";
 import { storedCardName } from "../../accounts/accountsUtils";
-import styles from "./css/TransactionWizard.module.css";
+import { FormCheck } from "../../../shared/components/FormCheck";
+import { TRANSFER_CATEGORY_ID, VIRTUAL_CATEGORIES } from "../../../shared/utils/categories";
 
 /**
  * A transfer opened from the list: from, to, how much, when — and the two
@@ -45,31 +46,20 @@ export default function TransferSheet({
     <Modal isOpen toggle={onClose} centered>
       <ModalHeader toggle={onClose}>{t("transactions.transfer.title")}</ModalHeader>
       <ModalBody>
-        <div className={styles.reviewRows}>
-          <div>
-            <span>{t("transactions.transfer.stepFrom")}</span>
-            <strong>{name(out.accountId)}</strong>
-          </div>
-          <div>
-            <span>{t("transactions.transfer.stepTo")}</span>
-            <strong>{name(inn?.accountId)}</strong>
-          </div>
-          <div>
-            <span>{t("common.amount")}</span>
-            <strong>{formatCurrency(out.amount)}</strong>
-          </div>
-          <div>
-            <span>{t("common.date")}</span>
-            <strong>{formatRecordDay(firestoreToDate(out.date), i18n.resolvedLanguage ?? "en")}</strong>
-          </div>
-          {out.notes && (
-            <div>
-              <span>{t("transactions.transfer.note")}</span>
-              <strong>{out.notes}</strong>
-            </div>
-          )}
-        </div>
-        <p className="small text-body-secondary mt-3 mb-0">{t("transactions.transfer.neither")}</p>
+        <FormCheck
+          icon={VIRTUAL_CATEGORIES[TRANSFER_CATEGORY_ID].icon}
+          title={`${name(out.accountId)} → ${name(inn?.accountId)}`}
+          figure={formatCurrency(out.amount)}
+          line={t("transactions.transfer.title")}
+          rows={[
+            { step: "from", title: name(out.accountId), sub: t("transactions.transfer.stepFrom") },
+            { step: "to", title: name(inn?.accountId), sub: t("transactions.transfer.stepTo") },
+            { step: "date", title: formatRecordDay(firestoreToDate(out.date), i18n.resolvedLanguage ?? "en"), sub: t("common.date") },
+            ...(out.notes ? [{ step: "date", title: out.notes, sub: t("common.notes") }] : []),
+          ]}
+        >
+          <p className="small text-body-secondary mb-0">{t("transactions.transfer.neither")}</p>
+        </FormCheck>
         {editBlocked && <p className="small text-body-secondary mt-2 mb-0">{editBlocked}</p>}
       </ModalBody>
       {/* The delete takes whichever halves are there. */}

@@ -1,4 +1,3 @@
-import { Fragment } from "react";
 import { Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
 import { ActionButton } from "../../shared/buttons";
 import { DialogFooter } from "../../shared/components/DialogFooter";
@@ -14,9 +13,8 @@ import { useAccountList } from "../accounts/useMoneyAccounts";
 import { storedCardName } from "../accounts/accountsUtils";
 import type { Business, BusinessEntry } from "../../shared/types/IndexTypes";
 import { closingFigures, personalMove } from "./businessSummary";
-import { businessOf, expenseName, lineName, profitTone, signed } from "./businessFormat";
-import styles from "./css/Business.module.css";
-import wiz from "../../shared/css/Wizard.module.css";
+import { businessOf, expenseName, lineName, profitSide, signed } from "./businessFormat";
+import { CheckLines } from "../../shared/components/FormCheck";
 
 /** A closing's personal record, as it is named in a view or a question: what it did, where, and as what. */
 function usePersonalSide(entry: BusinessEntry) {
@@ -61,54 +59,52 @@ export function BusinessEntryView({
   const business = businessOf(businesses, entry.businessId);
   const f = closingFigures(entry);
   const gone = t("business.lineGone");
-  const stat = (label: string, value: string, className = "") => (
-    <div className={wiz.wizStatic}>
-      <span className={wiz.wizLabel}>{label}</span>
-      <span className={`${wiz.wizValue} ${className}`}>{value}</span>
-    </div>
-  );
-
   return (
     <Modal isOpen toggle={onClose} centered scrollable>
       <ModalHeader toggle={onClose}>
         {business?.name ?? t("business.unknownBusiness")} · {formatRecordDay(firestoreToDate(entry.date), lang)}
       </ModalHeader>
       <ModalBody>
-        <div className={wiz.wizCard} role="group" aria-label={t("business.incomeLines")}>
-          <div className={styles.sideHead}>{t("business.incomeLines")}</div>
-          {(entry.incomes ?? []).map((line, i) => (
-            <Fragment key={`${line.lineId}-${i}`}>{stat(lineName(business, line.lineId, gone), signed(line.amount, formatCurrency, "+"))}</Fragment>
-          ))}
-          {stat(t("business.turnover"), signed(f.turnover, formatCurrency, "+"), styles.total)}
-        </div>
-        <div className={`${wiz.wizCard} mt-3`} role="group" aria-label={t("business.expenseLines")}>
-          <div className={styles.sideHead}>{t("business.expenseLines")}</div>
-          {(entry.expenses ?? []).map((line, i) => (
-            <Fragment key={`${line.lineId ?? line.name}-${i}`}>
-              {stat([expenseName(business, line, gone), line.lineId ? "" : t("business.oneOffTag"), line.note].filter(Boolean).join(" · "), signed(line.amount, formatCurrency, "−"))}
-            </Fragment>
-          ))}
-          {stat(t("business.expenses"), signed(f.expenses, formatCurrency, "−"), styles.total)}
-        </div>
-        <div className={`${wiz.wizCard} mt-3`}>
-          {stat(t(Math.round(f.profit * 100) < 0 ? "business.loss" : "business.profit"), signed(f.profit, formatCurrency), `${styles.total} ${profitTone(f.profit, styles)}`)}
-          {entry.notes && stat(t("common.notes"), entry.notes)}
-        </div>
-        <div className={`${wiz.wizCard} mt-3`} role="group" aria-label={t("business.sidePersonal")}>
-          <div className={styles.sideHead}>{t("business.sidePersonal")}</div>
-          {personal.move ? (
-            <>
-              {stat(
-                t(personal.move.type === "income" ? "business.moneyIn" : "business.moneyOut"),
-                `${signed(personal.move.amount, formatCurrency, personal.move.type === "income" ? "+" : "−")} · ${personal.place}`,
-                personal.move.type === "income" ? styles.positive : styles.negative,
-              )}
-              {stat(t("common.category"), personal.category)}
-              {personal.description && stat(t("business.recordName"), personal.description)}
-            </>
-          ) : (
-            stat(t("business.moneyIn"), t("business.nothingMoves"))
-          )}
+        <div className="d-grid gap-3">
+          <CheckLines
+            title={t("business.incomeLines")}
+            lines={[
+              ...(entry.incomes ?? []).map((line) => ({ label: lineName(business, line.lineId, gone), value: signed(line.amount, formatCurrency, "+") })),
+              { label: t("business.turnover"), value: signed(f.turnover, formatCurrency, "+"), total: true },
+            ]}
+          />
+          <CheckLines
+            title={t("business.expenseLines")}
+            lines={[
+              ...(entry.expenses ?? []).map((line) => ({
+                label: [expenseName(business, line, gone), line.lineId ? "" : t("business.oneOffTag"), line.note].filter(Boolean).join(" · "),
+                value: signed(line.amount, formatCurrency, "−"),
+              })),
+              { label: t("business.expenses"), value: signed(f.expenses, formatCurrency, "−"), total: true },
+            ]}
+          />
+          <CheckLines
+            lines={[
+              { label: t(profitSide(f.profit) === "expense" ? "business.loss" : "business.profit"), value: signed(f.profit, formatCurrency), total: true, tone: profitSide(f.profit) },
+              ...(entry.notes ? [{ label: t("common.notes"), value: entry.notes }] : []),
+            ]}
+          />
+          <CheckLines
+            title={t("business.sidePersonal")}
+            lines={
+              personal.move
+                ? [
+                    {
+                      label: t(personal.move.type === "income" ? "business.moneyIn" : "business.moneyOut"),
+                      value: `${signed(personal.move.amount, formatCurrency, personal.move.type === "income" ? "+" : "−")} · ${personal.place}`,
+                      tone: personal.move.type,
+                    },
+                    { label: t("common.category"), value: personal.category },
+                    ...(personal.description ? [{ label: t("business.recordName"), value: personal.description }] : []),
+                  ]
+                : [{ label: t("business.moneyIn"), value: t("business.nothingMoves") }]
+            }
+          />
         </div>
       </ModalBody>
       <DialogFooter remove={<DeleteButton opensConfirm onClick={onDelete} disabled={deleteGuard.locked} title={deleteGuard.reason} />}>

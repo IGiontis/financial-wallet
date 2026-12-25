@@ -34,9 +34,9 @@ import { YesNoChoice } from "../../shared/components/YesNoChoice";
 import { WizardSteps } from "../transactions/components/WizardSteps";
 import segmented from "../../shared/css/Segmented.module.css";
 import { GoalWhyStep } from "./components/GoalWhyStep";
-import { useGoalWhy } from "./components/useGoalWhy";
-import { GoalLookStep, GoalReview, GoalTargetStep } from "./components/GoalWizard";
-import { GOAL_STEP_FIELDS, GOAL_STEP_LABEL, goalReviewRows, type GoalStep } from "./components/goalWizardSteps";
+import { GoalCheck } from "./components/GoalCheck";
+import { GoalLookStep, GoalTargetStep } from "./components/GoalWizard";
+import { GOAL_STEP_FIELDS, GOAL_STEP_LABEL, type GoalStep } from "./components/goalWizardSteps";
 import { iconProblem } from "../../shared/utils/iconText";
 import { typedBlur } from "../../shared/utils/typedBlur";
 import { useAuth } from "../../shared/hooks/useAuth";
@@ -236,18 +236,6 @@ export default function AddNewGoalModal({ isOpen, onClose, onSubmit, defaultGoal
   };
 
   const kindLabel = t(isTargeted ? (isGoalsPage ? "goals.kindTargeted" : "goals.kindRecurring") : "goals.kindTracking");
-  const why = useGoalWhy(formik.values.categoryId);
-  const rows = goalReviewRows({
-    values: formik.values,
-    why,
-    kindLabel,
-    isTargeted,
-    withDeadline: isGoalsPage,
-    parts: partsField.usingParts ? partsField.parts : undefined,
-    formatCurrency,
-    t,
-    extra: [{ step: "look", label: t("goals.statusLabel"), value: formik.values.isActive ? t("goals.statusActive") : t("common.paused") }],
-  });
   const kinds = [
     { value: "targeted" as InvestmentGoalType, title: t("investments.typeRecurringTitle"), desc: t("investments.typeRecurringDesc") },
     { value: "open_ended" as InvestmentGoalType, title: t("investments.tracking"), desc: t("investments.typeTrackingDesc") },
@@ -267,9 +255,11 @@ export default function AddNewGoalModal({ isOpen, onClose, onSubmit, defaultGoal
       >
         <ModalBody>
           <WizardSteps steps={steps} current={step} onGo={(s) => void goTo(s)} label={(s) => t(GOAL_STEP_LABEL[s])} large />
-          <div className="fw-semibold mb-3" style={{ fontSize: "var(--fs-lead)" }}>
-            {t(`goals.wizard.title_${step}`)}
-          </div>
+          {step !== "review" && (
+            <div className="fw-semibold mb-3" style={{ fontSize: "var(--fs-lead)" }}>
+              {t(`goals.wizard.title_${step}`)}
+            </div>
+          )}
 
           {step === "why" && (
             <GoalWhyStep
@@ -349,13 +339,21 @@ export default function AddNewGoalModal({ isOpen, onClose, onSubmit, defaultGoal
           )}
 
           {step === "review" && (
-            <GoalReview values={formik.values} kindLabel={kindLabel} rows={rows} onGo={(s) => void goTo(s)}>
-              {formik.values.isActive === false && (
-                <div className="small mt-3 p-2" style={{ background: "var(--bs-warning-bg-subtle)", border: "1px solid var(--bs-warning-border-subtle)", borderRadius: "var(--radius-tile)" }}>
-                  <Trans i18nKey="goals.createdPausedNote" components={{ strong: <strong /> }} />
-                </div>
-              )}
-            </GoalReview>
+            <GoalCheck
+              values={{ ...formik.values, parts: partsField.usingParts ? partsField.parts : undefined }}
+              kindLabel={kindLabel}
+              isTargeted={isTargeted}
+              isGoal={isGoalsPage}
+              paused={formik.values.isActive === false}
+              warning={
+                formik.values.isActive === false && (
+                  <div className="small p-2" style={{ background: "var(--bs-warning-bg-subtle)", border: "1px solid var(--bs-warning-border-subtle)", borderRadius: "var(--radius-tile)" }}>
+                    <Trans i18nKey="goals.createdPausedNote" components={{ strong: <strong /> }} />
+                  </div>
+                )
+              }
+              onGo={(s) => void goTo(s)}
+            />
           )}
         </ModalBody>
 

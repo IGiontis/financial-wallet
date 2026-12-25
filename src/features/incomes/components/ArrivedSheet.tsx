@@ -11,11 +11,12 @@ import { parseISODay, toISODay, toISOMonth, happenedDayError } from "../../../sh
 import { categoryLabel } from "../../../shared/utils/categories";
 import { isPausedOn } from "../../bills/billsUtils";
 import { accountMissing, chosenAccount, type MoneyAccount } from "../../accounts/accountsUtils";
-import { bankAnswerDate, isOnReadingDay, isSettled, ownDay, type ArrivalInput, type ExpectedAmount, type Income, type IncomeStatus } from "../incomesUtils";
+import { bankAnswerDate, incomeIcon, isOnReadingDay, isSettled, ownDay, type ArrivalInput, type ExpectedAmount, type Income, type IncomeStatus } from "../incomesUtils";
 import type { IncomeFormats } from "../incomeText";
 import { CashIcon } from "../../accounts/CashIcon";
 import segmented from "../../../shared/css/Segmented.module.css";
 import styles from "../css/IncomesPage.module.css";
+import { FormCheck } from "../../../shared/components/FormCheck";
 import { FORM_MODAL, moneyToneHead } from "../../../shared/components/formModal";
 import { DialogFooter } from "../../../shared/components/DialogFooter";
 import { RequiredMark } from "../../../shared/components/RequiredMark";
@@ -154,35 +155,33 @@ export default function ArrivedSheet({ income, status, options, expected, readin
       >
         {reviewing && day ? (
           <ModalBody>
-            <div className="fw-semibold mb-2" style={{ fontSize: "var(--fs-lead)" }}>
-              {t("incomes.arrived.reviewTitle")}
-            </div>
-            <div className={styles.readCard}>
-              {[
-                ...(accounts.length > 0 ? [{ label: t("incomes.arrived.where"), value: accounts.find((a) => a.id === place)?.name ?? t("incomes.card.noAccount") }] : []),
-                { label: t("incomes.arrived.amount"), value: display },
-                { label: t("incomes.arrived.when"), value: f.weekdayDate.format(day) },
+            <FormCheck
+              icon={incomeIcon(income, category ? [category] : [])}
+              title={income.name}
+              figure={display}
+              line={t("incomes.arrived.amount")}
+              rows={[
+                ...(accounts.length > 0 ? [{ step: "fields", title: accounts.find((a) => a.id === place)?.name ?? t("incomes.card.noAccount"), sub: t("incomes.arrived.where") }] : []),
+                { step: "fields", title: f.weekdayDate.format(day), sub: t("incomes.arrived.when") },
                 {
-                  label: income.frequency === "monthly" ? t("incomes.arrived.forMonth") : t("incomes.arrived.forTime"),
-                  value: income.frequency === "monthly" ? `${f.monthName(ownDay(chosen))} ${ownDay(chosen).getFullYear()}` : f.dayMonth.format(chosen.date),
+                  step: "fields",
+                  title: income.frequency === "monthly" ? `${f.monthName(ownDay(chosen))} ${ownDay(chosen).getFullYear()}` : f.dayMonth.format(chosen.date),
+                  sub: income.frequency === "monthly" ? t("incomes.arrived.forMonth") : t("incomes.arrived.forTime"),
                 },
-                { label: t("common.category"), value: category ? categoryLabel(category.name, t) : t("incomes.arrived.noCategory") },
-              ].map((row) => (
-                <div key={row.label} className={styles.readRow}>
-                  <span className={styles.readLabel}>{row.label}</span>
-                  <span className={styles.readValue}>{row.value}</span>
-                </div>
-              ))}
-            </div>
-            {/* A figure other than the usual is the one worth a second look. */}
-            {Math.abs(convert(chosen.expected) - typed) >= 0.01 && (
-              <p className="mb-0 mt-2" style={{ fontSize: "var(--fs-text)", color: "var(--color-goal-text)" }}>
-                {t("incomes.arrived.differs", { amount: format(chosen.expected) })}
+                { step: "fields", title: category ? categoryLabel(category.name, t) : t("incomes.arrived.noCategory"), sub: t("common.category") },
+              ]}
+              onGo={() => setReviewing(false)}
+              // A figure other than the usual is the one worth a second look.
+              warning={
+                Math.abs(convert(chosen.expected) - typed) >= 0.01 && (
+                  <p style={{ fontSize: "var(--fs-text)", color: "var(--color-goal-text)" }}>{t("incomes.arrived.differs", { amount: format(chosen.expected) })}</p>
+                )
+              }
+            >
+              <p className="text-body-secondary" style={{ fontSize: "var(--fs-small)" }}>
+                {t("incomes.arrived.reviewNote")}
               </p>
-            )}
-            <p className="text-body-secondary mb-0 mt-2" style={{ fontSize: "var(--fs-small)" }}>
-              {t("incomes.arrived.reviewNote")}
-            </p>
+            </FormCheck>
           </ModalBody>
         ) : (
         <ModalBody>

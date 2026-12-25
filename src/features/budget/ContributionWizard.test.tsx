@@ -22,7 +22,7 @@ const TWO_CARDS = [
   { id: "eurobank", name: "Eurobank", kind: "bank", main: true },
   { id: "revolut", name: "Revolut", kind: "bank" },
 ];
-const reading = (amounts: Record<string, number>) => ({ at: new Date(2026, 9, 14), checkIn: { id: "c", at: new Date(2026, 9, 14).toISOString(), amounts } });
+const reading = (amounts: Record<string, number>, at = new Date(2026, 9, 14)) => ({ at, checkIn: { id: "c", at: at.toISOString(), amounts } });
 const holdings = vi.hoisted(() => ({ transactions: [] as unknown[], accounts: [] as unknown[], latest: undefined as unknown }));
 vi.mock("../accounts/useMoneyAccounts", () => ({
   useMoneyAccounts: () => ({ accounts: holdings.accounts, latest: holdings.latest, transactions: holdings.transactions }),
@@ -145,6 +145,21 @@ describe("putting money into a goal", () => {
     expect(check(dialog)).toHaveTextContent("Athanasia holds€500.00");
     await userEvent.click(within(dialog).getByRole("button", { name: "Add deposit" }));
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ amount: 500, contributionType: "deposit", accountId: "eurobank", heldBy: "Athanasia" }));
+  });
+
+  it("given on a day the last reading has counted: Eurobank stays, and it says why", async () => {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    holdings.latest = reading({ eurobank: 1500, revolut: 900 }, tomorrow);
+    render(<ContributionWizard goal={TRIP} kind="deposit" isGoal onClose={() => {}} onSubmit={vi.fn()} />);
+    const dialog = screen.getByRole("dialog");
+    await answer(dialog, /gave it to someone/);
+    await userEvent.click(within(dialog).getByRole("button", { name: /^Eurobank/ }));
+    await userEvent.type(within(dialog).getByLabelText("Person"), "Athanasia");
+    await amountThenCheck(dialog, "500");
+    expect(check(dialog)).toHaveTextContent("unchangedThe last balance you entered already includes it");
+    expect(check(dialog)).not.toHaveTextContent("€1500.00 →");
+    expect(check(dialog)).toHaveTextContent("Athanasia holds€500.00");
   });
 
   it("will not take more than a deadline goal still needs", async () => {

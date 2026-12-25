@@ -11,13 +11,15 @@ import type { Bill, BillPayment } from "../../shared/types/IndexTypes";
 // him), the day and «does the bill carry on?», and the check — and what it
 // hands over to be saved.
 
-const places = vi.hoisted(() => ({ accounts: [{ id: "eb", name: "Eurobank", kind: "bank", main: true }, { id: "cash", name: "Μετρητά", kind: "cash" }] }));
+const places = vi.hoisted(() => ({ accounts: [{ id: "eb", name: "Eurobank", kind: "bank", main: true }, { id: "cash", name: "Μετρητά", kind: "cash" }], latest: undefined as unknown, rate: 1 }));
+vi.mock("../transactions/hooks/useTransactions", () => ({ useCategories: () => ({ data: [] }) }));
 vi.mock("../accounts/useMoneyAccounts", () => ({
   useAccountList: () => places.accounts,
-  useMoneyAccounts: () => ({ accounts: places.accounts, latest: undefined, transactions: [], checkIns: [], setCheckIns: vi.fn(), readings: [], isLoading: false }),
+  useMoneyAccounts: () => ({ accounts: places.accounts, latest: places.latest, transactions: [], checkIns: [], setCheckIns: vi.fn(), readings: [], isLoading: false }),
 }));
 vi.mock("../../shared/hooks/useCurrencyConverter", () => ({
-  useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}`, convert: (n: number) => n, convertToBase: (n: number) => n, baseCurrency: "EUR", displayCurrency: "EUR", symbol: "€" }),
+  // Kept in euro, shown in dollars when `rate` is not 1.
+  useCurrencyConverter: () => ({ format: (n: number) => `€${(n * places.rate).toFixed(2)}`, convert: (n: number) => n * places.rate, convertToBase: (n: number) => n / places.rate, baseCurrency: "EUR", displayCurrency: places.rate === 1 ? "EUR" : "USD", symbol: "€" }),
 }));
 // The calendar is a picker; a plain box stands in for it.
 vi.mock("../../shared/components/DateField", () => ({
@@ -28,7 +30,11 @@ beforeAll(async () => {
   window.matchMedia ??= ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as unknown as typeof window.matchMedia;
   await i18n.changeLanguage("en");
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  places.latest = undefined;
+  places.rate = 1;
+});
 
 const water = { id: "water", userId: "u1", name: "Water", amount: 30, isVariableAmount: true, categoryId: "c1", frequency: "monthly", dueDay: 10, isActive: true, anchorDate: new Date(2025, 9, 5), createdAt: new Date(2025, 9, 5), updatedAt: new Date(2025, 9, 5) } as Bill;
 const paid = (key: string): BillPayment => {
@@ -69,6 +75,39 @@ describe("a final bill", () => {
     await next();
     await userEvent.click(screen.getByRole("button", { name: "Save final bill" }));
     expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ periodKeys: ["2026-07", "2026-08", "2026-09", "2026-10"], amount: 96, accountId: "eb", stopFrom: undefined }));
+  });
+
+  /** Eurobank read at 500 on 15 October; the paper's 96 paid on the day given. */
+  const cardAfter = async (day: string) => {
+    places.latest = { at: new Date(2026, 9, 15), checkIn: { id: "c", at: new Date(2026, 9, 15).toISOString(), amounts: { eb: 500, cash: 0 } } };
+    open();
+    await next();
+    await userEvent.click(screen.getByRole("button", { name: /Eurobank/ }));
+    await next();
+    await userEvent.clear(screen.getByLabelText("Date"));
+    await userEvent.type(screen.getByLabelText("Date"), day);
+    await next();
+    await userEvent.type(screen.getByLabelText(/Final amount/), "96");
+    await next();
+    return screen.getByRole("group", { name: "What will happen" });
+  };
+
+  it("the card before and after, for a day after the last reading", async () => {
+    expect(await cardAfter("2026-10-18")).toHaveTextContent("€500.00 → €404.00");
+  });
+
+  it("paid before the last reading: the card stays, and it says why", async () => {
+    const check = await cardAfter("2026-10-10");
+    expect(check).toHaveTextContent("unchangedThe last balance you entered already includes it");
+    expect(check.textContent).not.toContain("→");
+  });
+
+  it("typed in another currency: shown as typed, and taken off the card at its worth", async () => {
+    places.rate = 2;
+    const check = await cardAfter("2026-10-18");
+    // 96 typed is 48 kept: 500 − 48 = 452, and both shown doubled.
+    expect(check).toHaveTextContent("−€96.00");
+    expect(check).toHaveTextContent("€1000.00 → €904.00");
   });
 
   it("stops the bill from TODAY's month when it was the last one — not from its next period", async () => {

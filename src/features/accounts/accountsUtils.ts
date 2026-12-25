@@ -442,6 +442,15 @@ function roomBelowZero(account: MoneyAccount): number {
   return Number.isFinite(account.belowZeroLimit) && account.belowZeroLimit! > 0 ? round2(account.belowZeroLimit!) : Infinity;
 }
 
+/** Whether the last reading already holds a record of that day written now: then it moves no card. No day yet, or no reading: it does not. */
+export const countedByReading = (day: Date | null | undefined, latest: Pick<CheckInReading, "at"> | undefined): boolean => !!day && !!latest && !isAfterReading({ date: day } as Transaction, latest.at);
+
+/** What a card will show once a form is saved, for its check: before → after, or that it stays and why (`CheckLines`). */
+export function cardMoveLine(now: number, after: number, format: (n: number) => string, t: TFunction): { value: string; sub?: string } {
+  if (Math.abs(after - now) >= 0.005) return { value: `${format(now)} → ${format(round2(after))}` };
+  return { value: t("accounts.cardUnchanged"), sub: t("accounts.cardCounted") };
+}
+
 /** Whether any money can leave an account that holds this much. One whose balance is not known can. */
 export const canPay = (account: MoneyAccount, holds: number | undefined): boolean => holds === undefined || holds + roomBelowZero(account) > 0.005;
 

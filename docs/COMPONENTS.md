@@ -162,10 +162,17 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   button's own name and its `title` keep it whole. **A step passed is a soft dot with ✓**, where you are is the full
   one with a halo, and the line from dot to dot fills as you go and empties as you go back; the dot it reaches turns
   when the line gets there (R60, `--step-travel` in `TransactionWizard.module.css`).
-- `src/shared/css/Wizard.module.css` — the review step: `.wizCard` / `.wizRow` (a row that jumps back to its
-  step) / `.wizLabel` / `.wizValue` / `.wizNote` / `.wizStatic` / **`.wizSub`** (the short line UNDER a figure
-  that stands on its own, rule 15c — the rows already carry their label beside the figure; reference:
-  `TransactionReviewBody`'s amount). Not a new review table.
+- `src/shared/components/FormCheck.tsx` (+ `src/shared/css/FormCheck.module.css`) — **«Έλεγχος», the last step of every form** ([form:check]): the form
+  hands data, never markup. `icon, tint?, title, meta?, figure?, line?` (what the figure is, rule 15c) on top; `changes?` = «Τι αλλάζει»,
+  edit only, from `changedAnswers(stored, current, answers)` (`src/shared/utils/changedAnswers.ts`, by the comparison of `useFormChanged`,
+  so the list and Save agree); `warning?`; `rows` (`{ step, title, sub? }`, a tap goes back to its step via `onGo`; no `onGo` = only read back);
+  `without?` = what was left empty, as it reads after «Χωρίς» (`check.no.notes`); children = `CheckLines` (`title?, lines, onGo?`: sums that add
+  up, «Τι θα γίνει») and notes. **An answer that matters even as «Όχι»** (not active, no money moved) is a row, never part of the sentence.
+  Per form: `BillCheck`, `IncomeCheck`, `GoalCheck`; the rest call it themselves. In tests: `src/test/formCheck.ts`.
+  Not here: a change of name (`PayeeNameModal`, `CategoryMergeModal`: one old → new line), the transactions (below).
+- `src/shared/components/RecordTop.tsx` (+ `src/shared/css/RecordTop.module.css`) — icon in a soft square, name, `meta`, main figure and its line: the top of `FormCheck` (`large`)
+  and of `TransactionReviewBody`.
+- `src/shared/css/Wizard.module.css` `.wizNote` — a quiet note inside a form.
 - `src/features/transactions/components/TransactionReviewBody.tsx` — one transaction read back: icon, name, `meta` (the
   category), signed `amount` on top; `tied` (`Tied`: `title`, `why`, `to` + `state`, `tone`) = the coloured line to its bill, debt or
   goal; `facts` / `fuel` (`Fact[]`) = the boxes; `notes`; `foot`. Never a box for what the top says. Used by the details
@@ -202,6 +209,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   `AccountPicker` already; the transfer's own cards use them directly). `replaces`: the corrected record; `BankCard disabled` is the look.
 - `src/features/accounts/useSpendCheck.ts` + `SpendNote.tsx` — «can the account give it?» under every amount that takes money out
   (rule 22): `useSpendCheck(accountId, amountInBase, { day, replaces })` → `blocked` for Next/Save, `<SpendNote check onLeave>` for the words (`onLeave` closes the dialog).
+- `cardMoveLine` + `countedByReading` (`accountsUtils.ts`) — a card before → after on a form's check, or «δεν αλλάζει» and why where the last reading holds it already.
 - `src/features/accounts/SpendRefusal.tsx` — the red box of a refused amount: its words (children), «Πήγαινε στην κάρτα ›» and the question before
   it leaves (`SpendNote` draws it; the goal wizard passes its own `way`). Opens `/accounts` with the update on that account (`useArrivedId`).
 - `src/features/accounts/BankCard.tsx` — one account drawn: a bank card, or a leather wallet for cash (`kind`); `compact` for a row of
@@ -672,37 +680,34 @@ Places that do not use the shared piece today. Do not copy them; fix one when yo
 5. **Copied number helpers** — `src/features/overview/components/CashFlowChart.tsx:157` has its own
    `compactNumber` (use `chartTheme.compactNumber`); `const round2 = …` is re-declared in 43 files
    (e.g. `src/features/accounts/accountsUtils.ts:65`, `src/features/analytics/analyticsUtils.ts:14`) — no shared helper yet.
-6. **Copied wizard review CSS** — `src/features/plannerPage/css/PlannerPage.module.css:955` re-declares
-   `.wizCard/.wizRow/.wizLabel/.wizValue` (used at `src/features/plannerPage/components/EntryEditor.tsx:460`);
-   use `src/shared/css/Wizard.module.css`.
-7. **Two overview-tile looks** — `src/features/overview/components/OverviewTabs.tsx:371` (`OverviewTile`,
+6. **Two overview-tile looks** — `src/features/overview/components/OverviewTabs.tsx:371` (`OverviewTile`,
     `TileGrid`, own classes) vs `GoalsOverview`'s `OverviewTile`; `src/features/business/BusinessPage.tsx`
     (`MonthTiles`) rebuilds the Goals tile markup from `GoalsWorkbench.module.css`. No shared `Tile` component yet.
-8. **Month ‹ › steppers hand-rolled** — `MonthCalendar.tsx:104` is the reference; the shared `MonthNav` (Business,
+7. **Month ‹ › steppers hand-rolled** — `MonthCalendar.tsx:104` is the reference; the shared `MonthNav` (Business,
     Budgets) is the one to use for a page; copies still at `src/features/transactions/pages/LedgerPage.tsx:207`,
     `src/features/plannerPage/components/PlannerTiles.tsx:174` (+ a month `<select>` at :179),
     `src/features/incomes/components/IncomeCalendar.tsx:135`,
     `src/features/transactions/components/TransactionCalendar.tsx:376`,
     `src/features/analytics/components/CategoryTrendCard.tsx:93`, `src/features/analytics/components/IncomesBillsCard.tsx:49`,
     `src/features/plannerPage/components/LineSpendSheet.tsx:87`, `src/features/calendar/components/MoneyTimeline.tsx:168`.
-9. **reactstrap Dropdown** — `src/features/plannerPage/components/PlannerPaydayCard.tsx:97`
+8. **reactstrap Dropdown** — `src/features/plannerPage/components/PlannerPaydayCard.tsx:97`
     (`UncontrolledDropdown`); `RowMenu.tsx` explains why Popper misplaces menus in this app.
-10. **Switches inside forms** (rule: YES/NO tiles) — `src/features/accounts/ReviewCard.tsx:101` («adjust
+9. **Switches inside forms** (rule: YES/NO tiles) — `src/features/accounts/ReviewCard.tsx:101` («adjust
     reading» switch on a wizard's review step). Settings toggles (`BillAlertSetting.tsx:131`) and
     `TwoWayCard.tsx:157` are page controls, not forms.
-11. **Weekday as `<select>`** — `src/features/bills/AddBillModal.tsx:617` and
+10. **Weekday as `<select>`** — `src/features/bills/AddBillModal.tsx:617` and
     `src/features/incomes/components/IncomeFormModal.tsx:314`: no shared weekday picker (the day-of-month one is
     `DayPicker`); a candidate for `Segmented`.
-12. **Inline px/hard values** — `src/features/categories/FuelDetailsPanel.tsx` (`padding: "8px 12px"`) instead of
+11. **Inline px/hard values** — `src/features/categories/FuelDetailsPanel.tsx` (`padding: "8px 12px"`) instead of
     `--space-*`.
-13. **Dead / damaged** — `src/features/overview/components/MetricCard.tsx` is imported nowhere (and formats
+12. **Dead / damaged** — `src/features/overview/components/MetricCard.tsx` is imported nowhere (and formats
     with `toLocaleString`, `:13`); `src/features/overview/pages/css/OverviewPage.module.css:1` and other
     comment rules in it are mojibake.
-14. **Footers still laid out by hand** (`ModalFooter` instead of `DialogFooter`) — the questions («Ακύρωση» + the red one:
+13. **Footers still laid out by hand** (`ModalFooter` instead of `DialogFooter`) — the questions («Ακύρωση» + the red one:
     `BillsPage`, `InvestmentsShared` `DeleteConfirmModal`, `TransactionPage`, `ConfirmSheet`, `GoalDeleteModal`,
     `CategoryMergeModal`, `BusinessesTab`, `CategoryManager`, `PayeesTab`, the Settings sheets), and `CheckInModal`,
     `EditReadingModal` (two-row by design), `CustomRangeModal`, `HorizonPicker`, `PlanRowSheet`, `WelcomeTour`. None breaks
     rule 15b; move them to `DialogFooter` when you touch them.
-15. **An underline strip as a filter** — `src/features/budget/components/InvestmentsShared.tsx:745`
+14. **An underline strip as a filter** — `src/features/budget/components/InvestmentsShared.tsx:745`
     (`HistoryTabBar`, «Όλες · Καταθέσεις · Αναλήψεις» in a goal's history dialog): inline-styled underline
     buttons, no tab roles. A one-of-many filter, so `Segmented.module.css` (or `ViewSwitch`), not `PageTabs`.

@@ -22,3 +22,6 @@ export function localeUpperCase(text: string, language: string | undefined): str
     // way the result does not depend on the engine's Greek rules.
     .toUpperCase();
 }
+
+/** The first letter as a capital, its accent kept (a lone Greek capital has one: «Έως»): a phrase that opens a line. */
+export const sentenceCase = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);

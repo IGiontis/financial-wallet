@@ -32,7 +32,7 @@ vi.mock("../../shared/hooks/useCurrencyConverter", () => ({
   useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}`, convert: (n: number) => n, convertToBase: (n: number) => n, baseCurrency: "EUR", displayCurrency: "EUR" }),
 }));
 vi.mock("../transactions/hooks/usePayees", () => ({ usePayees: () => ({ payees: ["Lidl"] }) }));
-vi.mock("../transactions/hooks/useTransactions", () => ({ useTransactions: () => ({ data: [] }) }));
+vi.mock("../transactions/hooks/useTransactions", () => ({ useTransactions: () => ({ data: [] }), useCategories: () => ({ data: [] }) }));
 const groceries = { id: "food", name: "Groceries", icon: "🛒", type: "expense", isDefault: true, userId: null } as unknown as Category;
 vi.mock("../categories/CategoryPicker", () => ({
   default: ({ onChange }: { onChange: (id: string, c: Category) => void }) => (

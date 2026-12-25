@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeAll } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "../../../i18n";
+import { checkChanges, checkText } from "../../../test/formCheck";
 import EntryEditor, { type EntryDraft } from "./EntryEditor";
 import type { Category } from "../../../shared/types/IndexTypes";
 import { markedLabels } from "../../../test/requiredMarks";
@@ -88,7 +89,7 @@ describe("an expense line", () => {
     await next();
 
     expect(within(review()).getByText("Every month")).toBeInTheDocument();
-    expect(within(review()).getByText("€300.00 a month")).toBeInTheDocument();
+    expect(checkText()).toContain("Food€300.00Amount each month");
     await save();
 
     expect(onSave).toHaveBeenCalledTimes(1);
@@ -224,6 +225,7 @@ describe("an expense line", () => {
     await userEvent.clear(amount);
     await userEvent.type(amount, "250");
     await next();
+    expect(checkChanges()).toEqual([["Amount each month", "€200.00", "€250.00"]]);
     await save();
 
     expect(onSave.mock.calls[0][0]).toMatchObject({ id: "ski", amount: "250", from: "2026-12", to: "2027-04", yearly: true });
@@ -586,7 +588,7 @@ describe("a line's categories, on their own step", () => {
     await userEvent.click(screen.getByRole("checkbox", { name: /Supermarket/ }));
     await next();
     // The check names them, and Save stores them.
-    expect(screen.getByRole("button", { name: /Categories.*Supermarket/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Supermarket\s*Categories/ })).toBeInTheDocument();
     await save();
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ label: "Groceries", amount: "320", categoryIds: ["super"] }), "line");
   });
@@ -596,7 +598,7 @@ describe("a line's categories, on their own step", () => {
     await next();
     await next();
     await next();
-    expect(screen.getByRole("button", { name: /Categories.*None — a plain amount, not a limit/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^None — a plain amount, not a limit/ })).toBeInTheDocument();
     await save();
     expect(onSave.mock.calls[0][0].categoryIds).toBeUndefined();
   });

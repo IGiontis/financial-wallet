@@ -3,13 +3,13 @@ import { useFormik } from "formik";
 import * as Yup from "yup";
 import { Alert, Modal, ModalHeader, ModalBody, FormGroup, Label, Input, FormFeedback, FormText, Row, Col } from "reactstrap";
 import { ActionButton } from "../../shared/buttons";
-import type { Bill, BillFrequency, BillPause, BillPayment, CreateBillDTO, Category } from "../../shared/types/IndexTypes";
+import type { Bill, BillFrequency, BillPayment, CreateBillDTO, Category } from "../../shared/types/IndexTypes";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { useTranslation } from "react-i18next";
 import { firestoreToDate, dateFormat, formatMonthName } from "../../shared/utils/dates";
 import { validationMessage } from "../../shared/utils/validationMessage";
 import { categoryLabel } from "../../shared/utils/categories";
-import { chargedShare, getIntervalCount, installmentIntervalOptions, monthlyEquivalent, yearlyPauseMonths } from "./billsUtils";
+import { chargedShare, getIntervalCount, monthlyEquivalent, yearlyPauseMonths } from "./billsUtils";
 import { lastPaidAhead, paidThroughLabel } from "./billPeriodText";
 import { MonthPicks } from "../../shared/components/MonthRunGrid";
 import { DateField } from "../../shared/components/DateField";
@@ -20,7 +20,6 @@ import { YesNoChoice } from "../../shared/components/YesNoChoice";
 import { WizardSteps } from "../transactions/components/WizardSteps";
 import { EveryPicker } from "../../shared/components/EveryPicker";
 import { DayPicker } from "../../shared/components/DayPicker";
-import wiz from "../../shared/css/Wizard.module.css";
 import { useAuth } from "../../shared/hooks/useAuth";
 import { useCachedList } from "../../shared/hooks/useCachedList";
 import { matchNameIn } from "../../shared/utils/nameMatch";
@@ -32,15 +31,9 @@ import { SelectField } from "../../shared/components/SelectField";
 import { useFormChanged } from "../../shared/hooks/useFormChanged";
 import { UnchangedHint } from "../../shared/components/UnchangedHint";
 import { sameValues } from "../../shared/utils/sameValues";
+import { BillCheck } from "./BillCheck";
+import { BILL_STEPS, billComparable, draftBill, instalmentsOf, pauseFromValues, toMonthInput, type BillFormValues } from "./billForm";
 
-const FREQUENCIES: { value: BillFrequency; labelKey: string }[] = [
-  { value: "weekly", labelKey: "bills.weekly" },
-  { value: "monthly", labelKey: "bills.monthly" },
-  { value: "yearly", labelKey: "bills.yearly" },
-];
-
-/** What the bill is, what it costs, when it falls, its exceptions — then the check. */
-const BILL_STEPS = ["what", "amount", "when", "extras", "review"] as const;
 type Step = (typeof BILL_STEPS)[number];
 
 /** Weekday and month names in the active locale. */
@@ -51,41 +44,6 @@ function useDateNames(locale: string) {
   return { weekdays, months };
 }
 
-interface BillFormValues {
-  name: string;
-  amount: number | "";
-  /**
-   * The four yes / no questions (variable amount, payment window, pause,
-   * active): undefined until answered — a new bill starts on «Ναι» for all four
-   * (owner, 2026-11-12: a yes / no starts on «Ναι»); an edit shows what is stored.
-   */
-  isVariableAmount: boolean | undefined;
-  categoryId: string;
-  frequency: BillFrequency;
-  intervalCount: number | "";
-  installmentCount: number | "";
-  installmentIntervalMonths: number | "";
-  anchorMonth: string; // "YYYY-MM" — start of the first cycle
-  /** "YYYY-MM", or "" — the first month it is charged. See `Bill.startsOn`. */
-  startsOn: string;
-  dueDay: number | "";
-  dueMonth: number | "";
-  hasGrace: boolean | undefined;
-  graceDays: number | "";
-  /** The bill stops for a while — see `BillPause`. */
-  hasPause: boolean | undefined;
-  /** Comes back after a stretch, or does not come back. */
-  pauseKind: "stretch" | "forever";
-  pauseFrom: string; // "YYYY-MM"
-  pauseTo: string; // "YYYY-MM"
-  pauseYearly: boolean;
-  /** Yearly: the months off, picked one by one; null until the grid is touched, so a stored run is kept as it is. */
-  pauseMonths: number[] | null;
-  notes: string;
-  /** Off: kept in the list, counted nowhere. */
-  isActive: boolean | undefined;
-}
-
 /** The fields each step asks, for stopping a jump at the first step with something wrong. */
 const STEP_FIELDS: Record<Step, (keyof BillFormValues)[]> = {
   what: ["name", "isActive"],
@@ -94,45 +52,6 @@ const STEP_FIELDS: Record<Step, (keyof BillFormValues)[]> = {
   extras: ["hasGrace", "graceDays", "hasPause", "pauseFrom", "pauseTo", "pauseMonths", "notes"],
   review: [],
 };
-
-const toMonthInput = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-
-/**
- * The pause the form currently describes, or undefined when it does not
- * describe a whole one yet. Built with no undefined keys, since Firestore
- * refuses those even inside a nested object.
- */
-function pauseFromValues(values: Pick<BillFormValues, "hasPause" | "pauseKind" | "pauseFrom" | "pauseTo" | "pauseYearly" | "pauseMonths">): BillPause | undefined {
-  if (!values.hasPause || !parseISOMonth(values.pauseFrom)) return undefined;
-  if (values.pauseKind === "forever") return { from: values.pauseFrom };
-  if (values.pauseYearly && values.pauseMonths) return values.pauseMonths.length > 0 ? { from: values.pauseFrom, yearly: true, months: values.pauseMonths } : undefined;
-  if (!parseISOMonth(values.pauseTo)) return undefined;
-  return values.pauseYearly ? { from: values.pauseFrom, to: values.pauseTo, yearly: true } : { from: values.pauseFrom, to: values.pauseTo };
-}
-
-/**
- * What an edit would save, for «No change, no Save» (`useFormChanged`): an
- * answer a «no» hides does not count (a pause typed and then switched off
- * again is no change), and a window of 0 days is no window.
- */
-const billComparable = (v: BillFormValues) => ({
-  name: v.name,
-  amount: v.amount,
-  isVariableAmount: v.isVariableAmount,
-  categoryId: v.categoryId,
-  frequency: v.frequency,
-  intervalCount: v.intervalCount,
-  installmentCount: v.installmentCount,
-  installmentIntervalMonths: v.installmentIntervalMonths,
-  anchorMonth: v.anchorMonth,
-  startsOn: v.startsOn,
-  dueDay: v.dueDay,
-  dueMonth: v.frequency === "yearly" ? v.dueMonth : "",
-  graceDays: v.hasGrace && v.graceDays !== "" ? Number(v.graceDays) : 0,
-  pause: pauseFromValues(v) ?? null,
-  notes: v.notes,
-  isActive: v.isActive,
-});
 
 interface AddBillModalProps {
   isOpen: boolean;
@@ -243,14 +162,7 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
         const typed = values.amount as number;
         const amountInBase = baseCurrency === displayCurrency ? typed : convertToBase(typed);
         const interval = Math.max(1, Number(values.intervalCount) || 1);
-        // A plain monthly bill has no room to spread instalments over, so the
-        // field is hidden there and must not leak a stale value into the save.
-        const installments = canSplit ? Math.max(1, Number(values.installmentCount) || 1) : 1;
-        // Clamped to a spacing the period can actually hold: three instalments
-        // every six months would put the last one inside the following year.
-        const spacingChoices = installmentIntervalOptions({ frequency: values.frequency, intervalCount: interval, installmentCount: installments });
-        const rawSpacing = Number(values.installmentIntervalMonths) || 1;
-        const spacing = installments > 1 && spacingChoices.includes(rawSpacing) ? rawSpacing : 1;
+        const { count: installments, spacing } = instalmentsOf(values);
 
         // A cleared month input yields NaN, which would become an Invalid Date
         // and be rejected by Firestore — fall back to the current month.
@@ -344,14 +256,7 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
   const yesNoError = (key: "isActive" | "isVariableAmount" | "hasGrace" | "hasPause") =>
     formik.touched[key] && formik.errors[key] ? <div className="invalid-feedback d-block">{validationMessage(formik.errors[key], t)}</div> : null;
   const intervalCount = Math.max(1, Number(formik.values.intervalCount) || 1);
-  // Instalments only make sense when a period is long enough to spread them
-  // across: a yearly bill, or a cycle of several months. Offering them on a
-  // monthly bill would just be a second, worse way of saying "monthly".
-  const canSplit = formik.values.frequency === "yearly" || (formik.values.frequency === "monthly" && intervalCount > 1);
-  const installmentCount = Math.max(1, Number(formik.values.installmentCount) || 1);
-  const spacingOptions = installmentIntervalOptions({ frequency: formik.values.frequency, intervalCount, installmentCount });
-  const spacing = spacingOptions.includes(Number(formik.values.installmentIntervalMonths)) ? Number(formik.values.installmentIntervalMonths) : 1;
-  const intervalUnitKey = frequency === "weekly" ? "bills.intervalWeeks" : frequency === "yearly" ? "bills.intervalYears" : "bills.intervalMonths";
+  const { canSplit, count: installmentCount, spacings: spacingOptions, spacing } = instalmentsOf(formik.values);
 
   // What the pause will do, in words, before it is saved. Worked out with the
   // same functions the list uses afterwards, so the promise and the result are
@@ -370,82 +275,16 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
     const typed = Number(formik.values.amount);
     if (!Number.isFinite(typed) || typed <= 0) return t("bills.pausePreviewYearlyNoAmount");
     const amountInBase = baseCurrency === displayCurrency ? typed : convertToBase(typed);
-    const [year, month] = formik.values.anchorMonth.split("-").map(Number);
-    const draft = {
-      amount: amountInBase,
-      frequency,
-      intervalCount,
-      dueDay: formik.values.dueDay === "" ? undefined : Number(formik.values.dueDay),
-      dueMonth: formik.values.dueMonth === "" ? undefined : Number(formik.values.dueMonth),
-      anchorDate: Number.isFinite(year) && Number.isFinite(month) ? new Date(year, month - 1, 1) : new Date(),
-      createdAt: new Date(),
-      pause: draftPause,
-    } as Bill;
+    const draft = draftBill(formik.values, amountInBase);
     const full = monthlyEquivalent(draft);
     return t("bills.pausePreviewYearly", { average: formatCurrency(full * chargedShare(draft)), full: formatCurrency(full) });
   })();
 
-  // ── The check: every answer, each row a way back to its step ──────────────
   const lang = i18n.resolvedLanguage ?? "en";
   // Paid ahead, and now counted in other periods: the ones paid no longer match, so they are asked for again (`[bill:prepay]`).
   const recounted = !!bill && (frequency !== bill.frequency || intervalCount !== getIntervalCount(bill) || (intervalCount > 1 && formik.values.anchorMonth !== formik.initialValues.anchorMonth));
   const paidUntil = recounted ? lastPaidAhead(bill, bill.payments ?? []) : undefined;
   const unfits = bill && paidUntil && t("bills.ahead.unfits", { until: paidThroughLabel(bill.frequency, paidUntil, lang) });
-  const monthFmt = dateFormat("monthYearShort", lang);
-  const monthText = (value: string) => {
-    const month = parseISOMonth(value);
-    return month ? monthFmt.format(month) : "—";
-  };
-  const typedAmount = Number(formik.values.amount);
-  const amountText = Number.isFinite(typedAmount) && typedAmount > 0 ? formatCurrency(baseCurrency === displayCurrency ? typedAmount : convertToBase(typedAmount)) : "—";
-  const categoryName = (() => {
-    const c = expenseCategories.find((x) => x.id === formik.values.categoryId);
-    return c ? `${c.icon ?? ""} ${categoryLabel(c.name, t)}`.trim() : "—";
-  })();
-  const dueText = (() => {
-    const { dueDay, dueMonth } = formik.values;
-    if (dueDay === "") return "—";
-    if (frequency === "weekly") return weekdays[Number(dueDay)] ?? "—";
-    if (frequency === "yearly") return dueMonth === "" ? t("bills.wizard.dueDay", { day: dueDay }) : `${dueDay} ${months[Number(dueMonth)]}`;
-    return t("bills.wizard.dueDay", { day: dueDay });
-  })();
-  const pauseText = (() => {
-    if (!formik.values.hasPause) return t("common.no");
-    if (formik.values.pauseKind === "forever") return t("bills.wizard.pauseForever", { from: monthText(formik.values.pauseFrom) });
-    if (formik.values.pauseYearly) {
-      const short = dateFormat("monthShort", lang);
-      const names = yearlyPauseMonths({ from: formik.values.pauseFrom, to: formik.values.pauseTo, months: formik.values.pauseMonths ?? undefined }).map((m) => short.format(new Date(2026, m, 1)));
-      return `${names.join(", ") || "—"} · ${t("bills.wizard.everyYear")}`;
-    }
-    return `${monthText(formik.values.pauseFrom)} – ${monthText(formik.values.pauseTo)}`;
-  })();
-  const reviewRows: { step: Step; label: string; value: string }[] = [
-    { step: "what", label: t("common.name"), value: formik.values.name.trim() || "—" },
-    { step: "what", label: t("bills.activeSwitch"), value: t(formik.values.isActive ? "common.yes" : "common.no") },
-    { step: "amount", label: t("common.amount"), value: `${formik.values.isVariableAmount ? "≈ " : ""}${amountText} · ${t(formik.values.isVariableAmount ? "bills.wizard.variable" : "bills.wizard.fixed")}` },
-    { step: "amount", label: t("common.category"), value: categoryName },
-    {
-      step: "when",
-      label: t("bills.repeats"),
-      value: intervalCount > 1 ? `${t(FREQUENCIES.find((x) => x.value === frequency)!.labelKey)} · ${t("bills.wizard.every", { count: intervalCount, unit: t(intervalUnitKey, { count: intervalCount }) })}` : t(FREQUENCIES.find((x) => x.value === frequency)!.labelKey),
-    },
-    ...(intervalCount > 1 ? [{ step: "when" as Step, label: t("bills.startingFrom"), value: monthText(formik.values.anchorMonth) }] : []),
-    { step: "when", label: t("bills.wizard.due"), value: dueText },
-    { step: "when", label: t("bills.startsOn"), value: formik.values.startsOn ? monthText(formik.values.startsOn) : "—" },
-    ...(canSplit
-      ? [
-          {
-            step: "when" as Step,
-            label: t("bills.installments"),
-            value: installmentCount > 1 ? t("bills.wizard.installments", { count: installmentCount, months: spacing }) : t("bills.wizard.oneGo"),
-          },
-        ]
-      : []),
-    { step: "extras", label: t("bills.hasGrace"), value: formik.values.hasGrace && formik.values.graceDays !== "" ? t("bills.wizard.graceDays", { count: Number(formik.values.graceDays) }) : t("common.no") },
-    { step: "extras", label: t("bills.hasPause"), value: pauseText },
-    { step: "extras", label: t("common.notes"), value: formik.values.notes.trim() || "—" },
-  ];
-
   return (
     <Modal {...FORM_MODAL} isOpen={isOpen} toggle={handleClose} centered scrollable>
       {/* A bill is money going out: the red tone rides on the HEADER (rule 15a),
@@ -463,9 +302,11 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
       >
         <ModalBody>
           <WizardSteps steps={BILL_STEPS} current={step} onGo={(target) => void goTo(target)} label={(s) => t(`bills.wizard.step_${s}`)} open={isEdit} large />
-          <div className="fw-semibold mb-3" style={{ fontSize: "var(--fs-lead)" }}>
-            {t(`bills.wizard.title_${step}`)}
-          </div>
+          {step !== "review" && (
+            <div className="fw-semibold mb-3" style={{ fontSize: "var(--fs-lead)" }}>
+              {t(`bills.wizard.title_${step}`)}
+            </div>
+          )}
 
           {step === "what" && (
             <>
@@ -876,19 +717,20 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
           )}
 
           {step === "review" && (
-            <div className={wiz.wizCard}>
-              {reviewRows.map((row) => (
-                <button key={row.label} type="button" className={wiz.wizRow} onClick={() => void goTo(row.step)}>
-                  <span className={wiz.wizLabel}>{row.label}</span>
-                  <span className={wiz.wizValue}>{row.value}</span>
-                </button>
-              ))}
-            </div>
-          )}
-          {step === "review" && unfits && (
-            <Alert color="warning" className="py-2 mt-3 mb-0 small">
-              {unfits}
-            </Alert>
+            <BillCheck
+              stored={isEdit ? formik.initialValues : undefined}
+              values={formik.values}
+              category={(id) => expenseCategories.find((c) => c.id === id)}
+              toBase={baseCurrency === displayCurrency ? (typed) => typed : convertToBase}
+              warning={
+                unfits && (
+                  <Alert color="warning" className="py-2 small">
+                    {unfits}
+                  </Alert>
+                )
+              }
+              onGo={(target) => void goTo(target)}
+            />
           )}
         </ModalBody>
 

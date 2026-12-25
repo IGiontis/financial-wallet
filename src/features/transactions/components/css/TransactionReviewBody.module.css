@@ -1,85 +1,14 @@
 /* One transaction read back: the details sheet and the wizards' review step. */
 
 .body {
-  --tone: var(--text);
-  --tone-ground: var(--color-background-secondary);
   display: grid;
   gap: var(--space-3);
-}
-
-.body[data-tone="expense"] {
-  --tone: var(--expense-text);
-  --tone-ground: var(--expense-chip);
-}
-
-.body[data-tone="income"] {
-  --tone: var(--income-text);
-  --tone-ground: var(--income-chip);
-}
-
-.body[data-tone="goal"] {
-  --tone: var(--goal-text);
-  --tone-ground: var(--goal-chip);
-}
-
-.body[data-tone="invest"] {
-  --tone: var(--invest-text);
-  --tone-ground: var(--invest-chip);
 }
 
 .subtitle {
   margin: 0;
   color: var(--text-2);
   font-size: var(--fs-text);
-}
-
-/* The figure goes under the name when both do not fit on one line. */
-.top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-}
-
-.icon {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-icon);
-  background: var(--tone-ground);
-  font-size: var(--fs-title);
-}
-
-.what {
-  flex: 1 1 130px;
-  min-width: 0;
-}
-
-.name {
-  font-size: var(--fs-body);
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-
-.meta {
-  color: var(--text-2);
-  font-size: var(--fs-text);
-}
-
-.much {
-  margin-left: auto;
-  text-align: right;
-}
-
-.amount {
-  color: var(--tone);
-  font-size: var(--fs-figure);
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  white-space: nowrap;
 }
 
 .facts {

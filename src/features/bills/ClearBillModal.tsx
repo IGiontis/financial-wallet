@@ -16,9 +16,10 @@ import AccountPicker from "../accounts/AccountPicker";
 import { SpendNote } from "../accounts/SpendNote";
 import { useSpendCheck } from "../accounts/useSpendCheck";
 import { useMoneyAccounts } from "../accounts/useMoneyAccounts";
-import { accountMissing, chosenAccount, expectedByAccount, mainAccount } from "../accounts/accountsUtils";
+import { accountMissing, cardMoveLine, chosenAccount, countedByReading, expectedByAccount, mainAccount } from "../accounts/accountsUtils";
 import { WizardSteps } from "../transactions/components/WizardSteps";
-import wiz from "../../shared/css/Wizard.module.css";
+import { CheckLines, FormCheck, type CheckRow } from "../../shared/components/FormCheck";
+import { useCategories } from "../transactions/hooks/useTransactions";
 import wizard from "../transactions/components/css/TransactionWizard.module.css";
 import { clearablePeriods } from "./billsUtils";
 
@@ -54,6 +55,7 @@ export default function ClearBillModal({ bill, onClose, onConfirm }: ClearBillMo
   const lang = i18n.resolvedLanguage ?? "en";
   const { format, convertToBase, baseCurrency, displayCurrency } = useCurrencyConverter();
   const { accounts, latest, transactions, isLoading: moneyLoading } = useMoneyAccounts();
+  const { data: categories = [] } = useCategories();
   const holds = useMemo(() => expectedByAccount(accounts, latest, transactions), [accounts, latest, transactions]);
 
   const periods = useMemo(() => clearablePeriods(bill), [bill]);
@@ -81,8 +83,9 @@ export default function ClearBillModal({ bill, onClose, onConfirm }: ClearBillMo
   // this clearing closes keep their payments, and the history stays.
   const stopMonth = useMemo(() => monthKey(new Date()), []);
 
+  const typedInBase = !amountOk ? 0 : baseCurrency === displayCurrency ? typed : convertToBase(typed);
   // Paid from the card picked a step back (rule 22): no account below zero.
-  const spend = useSpendCheck(picked || mainAccount(accounts)?.id, amountOk ? (baseCurrency === displayCurrency ? typed : convertToBase(typed)) : 0, { day: parseISODay(date) });
+  const spend = useSpendCheck(picked || mainAccount(accounts)?.id, typedInBase, { day: parseISODay(date) });
 
   const monthFmt = dateFormat("monthYear", lang);
   const monthsText = chosen.map((p) => monthFmt.format(p.date)).join(", ");
@@ -111,14 +114,14 @@ export default function ClearBillModal({ bill, onClose, onConfirm }: ClearBillMo
   const cardName = named ? named.name : main ? t("bills.pay.mainCard", { name: main.name }) : t("accounts.noCard");
   const effective = named ?? main;
   const cardNow = effective ? holds[effective.id] : undefined;
-  const cardAfter = cardNow !== undefined && amountOk ? Math.round((cardNow - typed) * 100) / 100 : undefined;
   const chosenDate = parseISODay(date);
+  const cardLine = cardNow !== undefined && amountOk ? cardMoveLine(cardNow, countedByReading(chosenDate, latest) ? cardNow : cardNow - typedInBase, format, t) : undefined;
 
   const save = () => {
     if (!STEPS.slice(0, -1).every(done)) return;
     onConfirm({
       periodKeys: chosen.map((p) => p.periodKey),
-      amount: baseCurrency === displayCurrency ? typed : convertToBase(typed),
+      amount: typedInBase,
       paidDate: dayToDate(date),
       accountId: picked || undefined,
       stopFrom: continues === false ? stopMonth : undefined,
@@ -133,17 +136,11 @@ export default function ClearBillModal({ bill, onClose, onConfirm }: ClearBillMo
       return next;
     });
 
-  const rows: { step: Step; label: string; value: string; sub: string }[] = [
-    { step: "months", label: t("bills.clear.rowMonths"), value: monthsText, sub: t("bills.clear.rowMonthsSub", { count: chosen.length }) },
-    { step: "card", label: t("bills.pay.rowCard"), value: cardName, sub: t("bills.clear.rowCardSub") },
-    { step: "amount", label: t("bills.clear.amountLabel"), value: format(amountOk ? typed : 0), sub: t("bills.clear.rowAmountSub", { estimate: format(estimate) }) },
-    { step: "when", label: t("common.date"), value: chosenDate ? formatRecordDay(chosenDate, lang) : "—", sub: t("bills.clear.rowDateSub") },
-    {
-      step: "when",
-      label: t("bills.clear.continues"),
-      value: continues === false ? t("bills.clear.valueStops") : t("common.yes"),
-      sub: continues === false ? t("bills.clear.rowStopsSub") : t("bills.clear.rowContinuesSub"),
-    },
+  const rows: CheckRow<Step>[] = [
+    { step: "months", title: monthsText, sub: t("bills.clear.rowMonthsSub", { count: chosen.length }) },
+    { step: "card", title: cardName, sub: t("bills.clear.rowCardSub") },
+    { step: "when", title: chosenDate ? formatRecordDay(chosenDate, lang) : "—", sub: t("bills.clear.rowDateSub") },
+    { step: "when", title: t(continues === false ? "bills.clear.valueStops" : "bills.clear.valueContinues"), sub: t(continues === false ? "bills.clear.rowStopsSub" : "bills.clear.rowContinuesSub") },
   ];
 
   return (
@@ -162,10 +159,12 @@ export default function ClearBillModal({ bill, onClose, onConfirm }: ClearBillMo
       >
         <ModalBody>
           <WizardSteps steps={STEPS} current={step} onGo={goTo} label={(s) => t(`bills.clear.step_${s}`)} />
-          <p className={wizard.prompt}>
-            {t(`bills.clear.ask_${step}`)}
-            {step !== "review" && <RequiredMark />}
-          </p>
+          {step !== "review" && (
+            <p className={wizard.prompt}>
+              {t(`bills.clear.ask_${step}`)}
+              <RequiredMark />
+            </p>
+          )}
 
           {step === "months" && (
             <>
@@ -227,48 +226,24 @@ export default function ClearBillModal({ bill, onClose, onConfirm }: ClearBillMo
           )}
 
           {step === "review" && (
-            <>
-              <div className={wiz.wizCard}>
-                {rows.map((row) => (
-                  <button key={row.label} type="button" className={wiz.wizRow} onClick={() => goTo(row.step)}>
-                    <span className={wiz.wizLabel}>{row.label}</span>
-                    <span className={wiz.wizValue}>
-                      {row.value}
-                      <span className={wiz.wizSub}>{row.sub}</span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-              <div className={`${wizard.reviewRows} mt-3`} role="group" aria-label={t("bills.pay.willHappen")}>
-                <div>
-                  <span>{t("bills.pay.willHappen")}</span>
-                </div>
-                <div>
-                  <span>{t("bills.pay.willExpense")}</span>
-                  <strong>
-                    −{format(amountOk ? typed : 0)} · {cardName}
-                  </strong>
-                </div>
-                {!moneyLoading && cardNow !== undefined && cardAfter !== undefined && (
-                  <div>
-                    <span>{t("bills.pay.willCard")}</span>
-                    <strong>
-                      {format(cardNow)} → {format(cardAfter)}
-                    </strong>
-                  </div>
-                )}
-                <div>
-                  <span>{t("bills.clear.willMonths")}</span>
-                  <strong>{monthsText}</strong>
-                </div>
-                {continues === false && (
-                  <div>
-                    <span>{t("bills.clear.willStop")}</span>
-                    <strong>{t("bills.clear.willStopWhen")}</strong>
-                  </div>
-                )}
-              </div>
-            </>
+            <FormCheck
+              icon={categories.find((c) => c.id === bill.categoryId)?.icon ?? "🧾"}
+              title={bill.name}
+              figure={format(typedInBase)}
+              line={t("bills.clear.rowAmountSub", { estimate: format(estimate) })}
+              rows={rows}
+              onGo={goTo}
+            >
+              <CheckLines
+                title={t("bills.pay.willHappen")}
+                lines={[
+                  { label: t("bills.pay.willExpense"), value: `−${format(typedInBase)} · ${cardName}` },
+                  ...(!moneyLoading && cardLine ? [{ label: t("bills.pay.willCard"), ...cardLine }] : []),
+                  { label: t("bills.clear.willMonths"), value: monthsText },
+                  ...(continues === false ? [{ label: t("bills.clear.willStop"), value: t("bills.clear.willStopWhen") }] : []),
+                ]}
+              />
+            </FormCheck>
           )}
         </ModalBody>
 

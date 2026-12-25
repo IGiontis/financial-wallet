@@ -5,9 +5,10 @@ import { useTranslation } from "react-i18next";
 import segmented from "../../shared/css/Segmented.module.css";
 import { parseAmount, type MoneyAccount, type MoneyAccountKind } from "./accountsUtils";
 import { BankCard } from "./BankCard";
-import { CARD_COLORS, CARD_FINISH, type CardColor } from "./accountTones";
+import { ACCOUNT_ICON, CARD_COLORS, CARD_FINISH, type CardColor } from "./accountTones";
 import styles from "./css/AccountsPage.module.css";
-import wiz from "../../shared/css/Wizard.module.css";
+import { FormCheck, type CheckRow } from "../../shared/components/FormCheck";
+import { changedAnswers, type Answer } from "../../shared/utils/changedAnswers";
 import { FORM_MODAL } from "../../shared/components/formModal";
 import { DialogFooter } from "../../shared/components/DialogFooter";
 import { YesNoChoice } from "../../shared/components/YesNoChoice";
@@ -36,6 +37,9 @@ export interface AccountDraft {
   /** A bank's card finish. */
   color?: CardColor;
 }
+
+/** What an edit compares and shows on the check. */
+type Shown = Omit<AccountDraft, "belowZeroLimit" | "amount"> & { limit?: number };
 
 const STEPS = ["what", "details", "review"] as const;
 type Step = (typeof STEPS)[number];
@@ -100,10 +104,13 @@ export default function AccountModal({
   // «No change, no Save»: an edit with nothing changed writes nothing — Save
   // waits for a change (`useFormChanged`; a finish only counts on a bank card).
   const openedColor = defaultColor && defaultColor !== "cash" ? defaultColor : "blue";
-  const { unchanged } = useFormChanged(
-    account ? { name: account.name, kind: account.kind, color: account.kind === "bank" ? openedColor : undefined, belowZero: account.kind === "bank" ? account.belowZero : undefined, limit: account.kind === "bank" && account.belowZero ? account.belowZeroLimit : undefined } : undefined,
-    { name, kind, color: kind === "bank" ? color : undefined, belowZero: kind === "bank" ? belowZero : undefined, limit: storedLimit },
-  );
+  const stored: Shown | undefined = account && {
+    name: account.name,
+    kind: account.kind,
+    ...(account.kind === "bank" && { color: openedColor, belowZero: account.belowZero, limit: account.belowZero ? account.belowZeroLimit : undefined }),
+  };
+  const current: Shown = { name, kind, ...(kind === "bank" && { color, belowZero, limit: storedLimit }) };
+  const { unchanged } = useFormChanged(stored, current);
 
   // Forward only past what is filled in; back is always free.
   const goTo = (target: Step) => {
@@ -135,13 +142,31 @@ export default function AccountModal({
   };
 
   const shownName = name.trim() || (kind === "bank" ? t("accounts.namePlaceholderBank") : t("accounts.kindCash"));
-  const rows: { step: Step; label: string; value: string }[] = [
-    { step: "what", label: t("accounts.kind"), value: kind === "bank" ? t("accounts.kindBank") : t("accounts.kindCash") },
-    { step: "what", label: t("accounts.name"), value: name.trim() || "—" },
-    ...(kind === "bank" ? [{ step: "details" as Step, label: t("accounts.cardColor"), value: t(`accounts.color.${color}`) }] : []),
-    ...(!account ? [{ step: "details" as Step, label: t("accounts.holdsNow"), value: value !== undefined ? formatCurrency(value) : "—" }] : []),
+  const kindText = (a: Shown) => t(a.kind === "bank" ? "accounts.kindBank" : "accounts.kindCash");
+  const belowZeroText = (a: Shown) =>
+    a.belowZero === undefined ? "" : !a.belowZero ? t("common.no") : a.limit !== undefined ? t("accounts.belowZeroYesLimit", { limit: formatCurrency(a.limit) }) : t("accounts.belowZeroYesNoLimit");
+  const answers: Answer<Shown>[] = [
+    { label: t("accounts.name"), of: (a) => a.name, say: (a) => a.name.trim() },
+    { label: t("accounts.kind"), of: (a) => a.kind, say: kindText },
+    // Between bank and cash, the kind says it all.
+    ...(kind === "bank" && account?.kind === "bank"
+      ? [
+          { label: t("accounts.cardColor"), of: (a: Shown) => a.color, say: (a: Shown) => t(`accounts.color.${a.color}`) },
+          { label: t("accounts.belowZeroRow"), of: (a: Shown) => [a.belowZero ?? null, a.limit ?? null], say: belowZeroText },
+        ]
+      : []),
+  ];
+  const rows: CheckRow<Step>[] = [
+    { step: "what", title: kindText(current), sub: t("accounts.kind") },
+    // What it may do below zero decides what is refused later: said whatever the answer.
     ...(kind === "bank"
-      ? [{ step: "details" as Step, label: t("accounts.belowZeroRow"), value: belowZero === undefined ? "—" : !belowZero ? t("common.no") : storedLimit !== undefined ? t("accounts.belowZeroYesLimit", { limit: formatCurrency(storedLimit) }) : t("accounts.belowZeroYesNoLimit") }]
+      ? [
+          {
+            step: "details" as const,
+            title: !belowZero ? t("accounts.check.neverBelow") : storedLimit !== undefined ? t("accounts.check.belowTo", { limit: formatCurrency(storedLimit) }) : t("accounts.check.belowFree"),
+            sub: `${t("accounts.cardColor")}: ${t(`accounts.color.${color}`)}`,
+          },
+        ]
       : []),
   ];
 
@@ -255,19 +280,16 @@ export default function AccountModal({
           )}
 
           {step === "review" && (
-            <>
-              <div style={{ width: 150 }} className="mb-3">
-                <BankCard name={shownName} kind={kind} finish={kind === "cash" ? "cash" : color} amount={value !== undefined ? String(value) : undefined} />
-              </div>
-              <div className={wiz.wizCard}>
-                {rows.map((row) => (
-                  <button key={row.label} type="button" className={wiz.wizRow} onClick={() => goTo(row.step)}>
-                    <span className={wiz.wizLabel}>{row.label}</span>
-                    <span className={wiz.wizValue}>{row.value}</span>
-                  </button>
-                ))}
-              </div>
-            </>
+            <FormCheck
+              icon={ACCOUNT_ICON[kind]}
+              tint={CARD_FINISH[kind === "cash" ? "cash" : color].tone}
+              title={name.trim()}
+              figure={!account && value !== undefined ? formatCurrency(value) : undefined}
+              line={account ? undefined : t("accounts.holdsNow")}
+              changes={changedAnswers(stored, current, answers)}
+              rows={rows}
+              onGo={goTo}
+            />
           )}
 
         </ModalBody>

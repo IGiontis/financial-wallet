@@ -781,21 +781,6 @@ button.payRow[aria-expanded="true"] {
   background: var(--color-surface);
 }
 
-/* The check's rows go back to the step that asked them. */
-
-.wizEffectHead {
-  padding: var(--space-2) var(--space-3) 0;
-  color: var(--color-text-secondary);
-  font-size: var(--fs-small);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.wizDone {
-  color: var(--color-income-text);
-}
-
 /* A payment's row: where the money went, and the user's note on it. */
 .payHow {
   display: inline-flex;

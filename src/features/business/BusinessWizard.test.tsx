@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "../../i18n";
+import { checkChanges, checkRows } from "../../test/formCheck";
 import BusinessWizard from "./BusinessWizard";
 import type { Business } from "../../shared/types/IndexTypes";
 
@@ -124,6 +125,8 @@ describe("changing a business", () => {
     await userEvent.clear(screen.getByRole("textbox", { name: "Income line 1" }));
     await userEvent.type(screen.getByRole("textbox", { name: "Income line 1" }), "Register");
     await userEvent.click(screen.getByRole("button", { name: /^\d?\s*Check/ }));
+    expect(checkChanges()).toEqual([["Income lines", "Till", "Register"]]);
+    expect(checkRows()[0]).toEqual([expect.stringMatching(/^Register/), "Income lines"]);
     expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
 
     await userEvent.click(screen.getByRole("button", { name: /^\d?\s*Income/ }));

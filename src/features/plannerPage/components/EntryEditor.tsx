@@ -16,6 +16,8 @@ import CategoryMultiPicker from "../../categories/CategoryMultiPicker";
 import styles from "../css/PlannerPage.module.css";
 import { FORM_MODAL, moneyToneHead } from "../../../shared/components/formModal";
 import { DialogFooter } from "../../../shared/components/DialogFooter";
+import { FormCheck, type CheckRow } from "../../../shared/components/FormCheck";
+import { changedAnswers, type Answer } from "../../../shared/utils/changedAnswers";
 import { YesNoChoice } from "../../../shared/components/YesNoChoice";
 import { EveryPicker } from "../../../shared/components/EveryPicker";
 import { SelectField } from "../../../shared/components/SelectField";
@@ -305,13 +307,30 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
   const nextText = next.length > 0 ? t("planner.preview_next", { dates: next.map((d) => (dated ? formatRecordDay(d, lang) : monthText(monthKey(d), lang))).join(", ") }) : undefined;
 
   const amountLabel = t(cadence === "once" ? "planner.lineAmount" : cadence === "yearly" ? "planner.amount_yearly" : dated ? "planner.amount_each" : "planner.amount_monthly");
+
   const perMonth = !dated && (cadence === "monthly" || cadence === "season");
 
-  const rows: { step: Step; label: string; value: string }[] = [
-    { step: "1", label: t("planner.wizard_when"), value: whenText },
-    { step: "2", label: t("planner.lineName"), value: cleanLine(value.label) },
-    { step: "2", label: amountLabel, value: perMonth ? t("planner.perMonthShort", { amount: money }) : money },
-    ...(asksCategories ? [{ step: "cats" as Step, label: t("planner.lineCategoriesShort"), value: linkedNames.length > 0 ? linkedNames.join(", ") : t("planner.lineCategoriesNone") }] : []),
+  const rows: CheckRow<Step>[] = [
+    { step: "1", title: whenText, sub: t("planner.wizard_when") },
+    // Without categories it is not a limit: said, never left out.
+    ...(asksCategories ? [{ step: "cats" as const, title: linkedNames.length > 0 ? linkedNames.join(", ") : t("planner.lineCategoriesNone"), sub: t("planner.lineCategoriesShort") }] : []),
+  ];
+  // As it was opened, in the same words: nothing has been touched on the first render.
+  const [whenOpened] = useState(whenText);
+  const answered = (d: EntryDraft, when: string) => ({ ...comparable(d), when });
+  const answers: Answer<ReturnType<typeof answered>>[] = [
+    { label: t("planner.wizard_when"), of: ({ date, every, until, from, to, yearly, months }) => ({ date, every, until, from, to, yearly, months }), say: (v) => v.when },
+    { label: t("planner.lineName"), of: (v) => v.label, say: (v) => v.label },
+    { label: amountLabel, of: (v) => v.amount, say: (v) => formatCurrency(v.amount ?? 0) },
+    {
+      label: t("planner.lineCategoriesShort"),
+      of: (v) => v.categoryIds,
+      say: (v) =>
+        expenseCategories
+          .filter((c) => v.categoryIds.includes(asSet([c.id])[0]))
+          .map((c) => categoryLabel(c.name, t))
+          .join(", ") || t("planner.lineCategoriesNone"),
+    },
   ];
 
   const sentence = preview ? (
@@ -350,11 +369,13 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
       >
         <ModalBody>
           <WizardSteps steps={steps} current={step} onGo={goTo} label={(s) => t(s === "kind" ? "planner.kind_stepShort" : s === "cats" ? "planner.lineCategoriesShort" : `planner.cadence_stepShort${s}`)} open={edit} large />
-          <div className="fw-semibold mb-3" style={{ fontSize: "var(--fs-lead)" }} aria-hidden={step === "kind" ? true : undefined}>
-            {step === "kind" ? t("planner.kind_question") : step === "cats" ? t("planner.cadence_lineCats") : t(`planner.cadence_${dated ? "oneoff" : "line"}${step}`)}
-            {/* The kind is one question, asked in the title; its tiles' group says it is required. */}
-            {step === "kind" && <RequiredMark />}
-          </div>
+          {step !== "3" && (
+            <div className="fw-semibold mb-3" style={{ fontSize: "var(--fs-lead)" }} aria-hidden={step === "kind" ? true : undefined}>
+              {step === "kind" ? t("planner.kind_question") : step === "cats" ? t("planner.cadence_lineCats") : t(`planner.cadence_${dated ? "oneoff" : "line"}${step}`)}
+              {/* The kind is one question, asked in the title; its tiles' group says it is required. */}
+              {step === "kind" && <RequiredMark />}
+            </div>
+          )}
 
           {/* Money in or money out — the planner's two kinds — as two tiles; the
               question is the step's title. Asked only of a new figure from «+». */}
@@ -567,17 +588,17 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
           )}
 
           {step === "3" && (
-            <>
-              <div className={styles.wizCard}>
-                {rows.map((row) => (
-                  <button key={row.label} type="button" className={styles.wizRow} onClick={() => goTo(row.step)}>
-                    <span className={styles.wizLabel}>{row.label}</span>
-                    <span className={styles.wizValue}>{row.value}</span>
-                  </button>
-                ))}
-              </div>
-              {sentence && <div className="mt-3">{sentence}</div>}
-            </>
+            <FormCheck
+              icon={expenseCategories.find((c) => linked.has(c.id))?.icon || (dated ? "💰" : "🧾")}
+              title={cleanLine(value.label)}
+              figure={money}
+              line={amountLabel}
+              changes={changedAnswers(opened && answered(opened, whenOpened), answered(stored, whenText), answers)}
+              rows={rows}
+              onGo={goTo}
+            >
+              {sentence}
+            </FormCheck>
           )}
 
           {/* The record opens on this step, and has no window of its own to be deleted from. */}

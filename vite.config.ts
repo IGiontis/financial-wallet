@@ -16,8 +16,7 @@ export default defineConfig({
        * precache that tab was running out of. The already-loaded code is fine;
        * the next lazy route it reaches for is not. That chunk's hashed name
        * belongs to the previous build, so it is gone from the cache, gone from
-       * the server — a deploy only serves its own files — and the SPA rewrite
-       * hands back index.html with a 200. A module script cannot be HTML, so
+       * the server — a deploy only serves its own files — so
        * the import throws and the screen dies. Closing the app and reopening it
        * was the only way out, which is exactly what it felt like.
        *

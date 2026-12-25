@@ -1,0 +1,167 @@
+.check {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.check > * {
+  min-width: 0;
+  margin: 0;
+}
+
+.changes {
+  padding: var(--space-3) 14px;
+  border: 1px solid var(--brand);
+  border-radius: var(--radius-tile);
+  background: var(--brand-soft);
+  color: var(--on-brand-soft);
+  font-size: var(--fs-lead);
+}
+
+.changes ul {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Side by side where both fit; otherwise the change goes under its name, so a figure never breaks. */
+.changes li,
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+}
+
+.changes li > span,
+.line > span {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.changes s {
+  font-weight: 400;
+}
+
+.move,
+.value {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Controls inside a form rest on the inputs' own ground. */
+.rows {
+  overflow: hidden;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-tile);
+  background: var(--surface);
+}
+
+.rows > :not(:first-child) {
+  border-top: 1px solid var(--border-soft);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 54px;
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.press {
+  composes: hover-row from global;
+}
+
+.words {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.words strong {
+  display: block;
+  font-size: var(--fs-lead);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.sub {
+  display: block;
+  color: var(--text-2);
+  font-size: var(--fs-text);
+  font-weight: 400;
+  line-height: 1.4;
+  white-space: pre-line;
+}
+
+.go {
+  flex-shrink: 0;
+  color: var(--text-2);
+  font-size: var(--fs-text);
+  white-space: nowrap;
+}
+
+.quiet {
+  color: var(--text-2);
+  font-size: var(--fs-text);
+  line-height: 1.45;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 40px;
+  padding: 0 14px;
+  color: var(--text-2);
+  font-size: var(--fs-text);
+  font-weight: 600;
+}
+
+.headGo {
+  flex-shrink: 0;
+  min-height: 48px;
+  margin-right: -14px;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  font-weight: 400;
+}
+
+.line {
+  padding: 10px 14px;
+  font-size: var(--fs-lead);
+}
+
+.line > span:first-child {
+  color: var(--text-2);
+  font-size: var(--fs-text);
+}
+
+.value {
+  font-weight: 600;
+}
+
+.total .value {
+  font-weight: 700;
+}
+
+.line[data-tone="income"] .value {
+  color: var(--income-text);
+}
+
+.line[data-tone="expense"] .value {
+  color: var(--expense-text);
+}

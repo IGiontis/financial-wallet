@@ -571,10 +571,12 @@ this file disagree, ask him — one of them is a bug.
   colour; name, category and amount on top, the day the first box («την ημερομηνία σε κουτάκι, ώστε να έχει χώρο για κάτι άλλο»); one coloured line to what it is tied to (a bill with the months it
   closes, a debt, a goal with how much it paid), which opens it; boxes only for the rest; «Το γέμισμα» for fuel; notes; at the foot
   what the same name adds up to that year («βάλε και τη γραμμή»), when there is more than one. The wizards' review step is the same piece.
-- **Every figure that stands alone on a review step says what it is** (2026-11-19, rule 15c): a short quiet
-  line under it (`Wizard.module.css` `.wizSub`). The review ROWS already carry their label beside the
-  figure, so they satisfy it as they are; this is for a figure on its own — the big amount at the head of
-  the transaction review, the sum drawn on a card.
+- **[form:check] «Έλεγχος», the last step of every form, says the important first** (owner, 2026-12-25: «ο έλεγχος για όλα όσα έβαλες θα
+  μπορούσε να είναι πιο ωραίο εμφανισιακά»; picked Α of three): the record and its main figure on top, with a short line saying what the
+  figure is (rule 15c, 2026-11-19); on an edit «Τι αλλάζει», only what differs from what is stored; then a few grouped rows, a tap goes back to
+  the step; what was left empty is one sentence («Χωρίς δόσεις, παύση ή σημειώσεις.»). An answer that matters even as «Όχι» (not active, «Δεν
+  κινήθηκαν χρήματα», not a limit) stays a row; sums, «Τι θα γίνει» and warnings stay. Not picked: Β, the whole check as one sentence; Γ,
+  the answers in boxes. The transactions keep their own ([transactions:details]), under the same top. `FormCheck`.
 - **Bills «Κανονικό» (2026-11-19, he confirmed the mockup):** header as now; middle = the unpaid periods (or the current one when paid) with their day blocks, as now; FOOTER = two boxes side by side, each with a day block — «Προηγούμενος» (date the last bill was paid + amount, green block) and «Επόμενος» (next due date + amount, dashed empty block). «Απλό» has no footer; «Αναλυτικό» adds the three figures and the 6-month strip below. Coloured dots: a general idea for elsewhere.
 - **Goals by year** (2026-11-19): a goal's year comes from its deadline (chip «Στόχος 2028», no new field; an optional year only for goals without a deadline); Goals page gets a year filter; the PLANNER groups goals under their year (sub-groups 2026 · 2027 · 2028 …).
 - **Debt form (2026-11-19):** the goal link is a yes/no «Πήγε σε στόχο;» — only «Ναι» reveals the goal picker (not the «πλήρωσε για μένα» picker shown up front); nothing pre-picked because it links money. «Με τόκο;» ALWAYS starts on «Απλό χρέος» (no interest) — the one exception to «starts on Ναι» for a debt. (Decided 2026-11-19, but the code still started on «Ναι» until 2026-11-26, when he found it again.) Opened from a person's page, the new debt's PERSON is locked to that page; only which way it goes is asked.

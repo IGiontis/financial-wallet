@@ -16,7 +16,7 @@ import { categoryLabel } from "../../shared/utils/categories";
 import AccountPicker from "../accounts/AccountPicker";
 import { useMoneyAccounts } from "../accounts/useMoneyAccounts";
 import { isAfterReading } from "../../shared/utils/balance";
-import { accountOf, chosenAccount, expectedByAccount, freeByAccount, mainAccount, storedCardName, type BalanceWay } from "../accounts/accountsUtils";
+import { accountOf, cardMoveLine, chosenAccount, countedByReading, expectedByAccount, freeByAccount, mainAccount, storedCardName, type BalanceWay } from "../accounts/accountsUtils";
 import { SpendRefusal } from "../accounts/SpendRefusal";
 import { WizardSteps } from "../transactions/components/WizardSteps";
 import { SpendCategory } from "./components/SpendCategory";
@@ -32,6 +32,7 @@ import { useStepTried } from "../../shared/hooks/useStepTried";
 import { celebrateSave } from "../../shared/feedback/saveFeedback";
 import { RequiredMark } from "../../shared/components/RequiredMark";
 import { MoneyInput } from "../../shared/components/MoneyInput";
+import { CheckLines, FormCheck, type CheckRow } from "../../shared/components/FormCheck";
 
 // "use" first on a goal: where the money goes, or what became of it, decides
 // everything after — which card moves, who holds it, whether an expense is written.
@@ -178,7 +179,7 @@ export default function ContributionWizard({
   // free money is what it holds less what goals already keep in it. A card whose
   // balance is unknown (no reading yet) is never refused on a guess, and money
   // that left on a day the last reading has already counted takes nothing more.
-  const alreadyCounted = leavesCard && !!when && !!latest && !isAfterReading({ date: when } as Transaction, latest.at);
+  const alreadyCounted = leavesCard && countedByReading(when, latest);
   const checksFree = deposit && (!isGoal || mode === "kept" || mode === "given") && !alreadyCounted;
   const cardFree = checksFree && pickedAccount ? freeMoney[pickedAccount] : undefined;
   const overFree = !!cardFree && totalInBase > cardFree.free + 0.005;
@@ -226,8 +227,10 @@ export default function ContributionWizard({
   const cardName = storedCardName(cardAccount, accounts, t) ?? (main ? t("bills.pay.mainCard", { name: main.name }) : t("accounts.noCard"));
   const cardNow = holds[accountOf({ accountId: cardAccount }, accounts, main) ?? ""];
   const cardDelta = leavesCard ? -totalInBase : entersCard ? totalInBase : 0;
-  const cardAfter = cardNow === undefined || cardDelta === 0 ? undefined : round2(cardNow + cardDelta);
+  const cardLine = cardNow === undefined || cardDelta === 0 ? { value: t(mode === "theySpent" ? "goalWizard.cardAlreadyLeft" : "accounts.cardUnchanged") } : cardMoveLine(cardNow, countedByReading(when, latest) ? cardNow : cardNow + cardDelta, format, t);
   const heldBy = mode === "given" ? person.trim() : mode === "returned" || mode === "theySpent" ? holder?.name : undefined;
+  /** What that person holds of the goal once this is saved. */
+  const heldAfter = round2(mode === "given" ? (holding.holders.find((h) => h.name.toLowerCase() === heldBy?.toLowerCase())?.amount ?? 0) + totalInBase : (holder?.amount ?? 0) - totalInBase);
 
   const save = async () => {
     // Anything missing sends the reader to the step that asks for it, saying what (R45).
@@ -323,21 +326,14 @@ export default function ContributionWizard({
       ];
   const chosenKey = mode === null ? null : mode === "returned" || mode === "theySpent" ? `${mode}:${holderName}` : mode;
 
-  const rows: { step: Step; label: string; value: string }[] = [
-    ...(isGoal && mode ? [{ step: "use" as Step, label: t("goalWizard.rowWhat"), value: choices.find((c) => c.key === chosenKey)?.title ?? "" }] : []),
-    ...(mode === "given" ? [{ step: "card" as Step, label: t("goalWizard.rowGivenTo"), value: person.trim() }] : []),
-    ...(mode === "spent" ? [{ step: "card" as Step, label: t("goalWizard.rowSpentOn"), value: `${person.trim()} · ${categoryName}` }] : []),
-    ...(mode === "theySpent" ? [{ step: "card" as Step, label: t("common.category"), value: categoryName }] : []),
-    ...(isCovered
-      ? [
-          { step: "card" as Step, label: t("goalWizard.rowCoveredBy"), value: person.trim() },
-          { step: "card" as Step, label: t("common.category"), value: categoryName },
-        ]
-      : [{ step: "card" as Step, label: t(cardRowKey()), value: cardName }]),
-    // The card (or who) before the amount, as the steps ask them.
-    { step: "when", label: t("common.date"), value: when ? formatRecordDay(when, lang) : "—" },
-    ...(notes.trim() ? [{ step: "when" as Step, label: t("common.notes"), value: notes.trim() }] : []),
-    { step: "amount", label: t("common.amount"), value: format(totalInBase) },
+  const rows: CheckRow<Step>[] = [
+    ...(isGoal && mode ? [{ step: "use" as const, title: choices.find((c) => c.key === chosenKey)?.title ?? "", sub: t(deposit ? "goalWizard.step_use_in" : "goalWizard.step_use") }] : []),
+    ...(mode === "given" ? [{ step: "card" as const, title: person.trim(), sub: t("goalWizard.rowGivenTo") }] : []),
+    ...(mode === "spent" ? [{ step: "card" as const, title: `${person.trim()} · ${categoryName}`, sub: t("goalWizard.rowSpentOn") }] : []),
+    ...(isCovered ? [{ step: "card" as const, title: person.trim(), sub: t("goalWizard.rowCoveredBy") }] : []),
+    ...(isCovered || mode === "theySpent" ? [{ step: "card" as const, title: categoryName, sub: t("common.category") }] : []),
+    ...(isCovered ? [] : [{ step: "card" as const, title: cardName, sub: t(cardRowKey()) }]),
+    { step: "when", title: when ? formatRecordDay(when, lang) : "—", sub: notes.trim() || t("common.date") },
   ];
 
   function cardRowKey() {
@@ -389,11 +385,13 @@ export default function ContributionWizard({
       >
         <ModalBody>
           <WizardSteps steps={STEPS} current={step} onGo={goTo} label={(s) => (s === "card" && isCovered ? t("goalWizard.step_who") : t(`goalWizard.step_${s}${s === "use" && deposit ? "_in" : ""}`))} />
-          <p className={wizard.prompt}>
-            {ask(step)}
-            {/* The use, and the card when one has to be chosen, are asked; the steps with fields mark their fields. */}
-            {(step === "use" || (step === "card" && cardMustBeChosen)) && <RequiredMark />}
-          </p>
+          {step !== "review" && (
+            <p className={wizard.prompt}>
+              {ask(step)}
+              {/* The use, and the card when one has to be chosen, are asked; the steps with fields mark their fields. */}
+              {(step === "use" || (step === "card" && cardMustBeChosen)) && <RequiredMark />}
+            </p>
+          )}
 
           {moneyLoading && <SkeletonRows count={3} icon={false} />}
 
@@ -561,79 +559,41 @@ export default function ContributionWizard({
           )}
 
           {step === "review" && (
-            <>
-              <div className={wizard.reviewRows}>
-                {rows.map((row) => (
-                  <button key={row.label} type="button" onClick={() => goTo(row.step)}>
-                    <span>{row.label}</span>
-                    <strong>{row.value}</strong>
-                  </button>
-                ))}
-              </div>
-
-              <div className={`${wizard.reviewRows} mt-3`} role="group" aria-label={t("goalWizard.willHappen")}>
-                <div>
-                  <span>{t("goalWizard.willHappen")}</span>
-                </div>
-                <div>
-                  <span>{t(isGoal ? "goalWizard.theGoal" : "goalWizard.theInvestment")}</span>
-                  <strong>
-                    {format(balance)} → {format(Math.max(savedAfter, 0))}
-                  </strong>
-                </div>
-                {capped && (
-                  <div>
-                    <span>{t("goalWizard.stillNeeded")}</span>
-                    <strong>{format(Math.max(round2(remaining - totalInBase), 0))}</strong>
-                  </div>
-                )}
-                {heldBy && (
-                  <div>
-                    <span>{t("goalWizard.holds", { who: heldBy })}</span>
-                    <strong>{format(Math.max(round2((mode === "given" ? (holding.holders.find((h) => h.name.toLowerCase() === heldBy.toLowerCase())?.amount ?? 0) + totalInBase : (holder?.amount ?? 0) - totalInBase)), 0))}</strong>
-                  </div>
-                )}
-                {gainPart > 0 && (
-                  <div>
-                    <span>{t("goalWizard.gain")}</span>
-                    <strong style={{ color: "var(--color-income)" }}>+{format(gainPart)}</strong>
-                  </div>
-                )}
-                {isCovered ? (
-                  <>
-                    <div>
-                      <span>{t("goalWizard.coveredCards")}</span>
-                      <strong>{t("goalWizard.cardUnchanged")}</strong>
-                    </div>
-                    <div>
-                      <span>{t("goalWizard.andExpense")}</span>
-                      <strong>
-                        −{format(totalInBase)} · {categoryName}
-                      </strong>
-                    </div>
-                    <div>
-                      <span>{t("goalWizard.coveredDebt", { who: person.trim() })}</span>
-                      <strong style={{ color: "var(--color-expense-text)" }}>{format(totalInBase)}</strong>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div>
-                      <span>{cardName}</span>
-                      <strong>{cardAfter === undefined || cardNow === undefined ? t(mode === "theySpent" ? "goalWizard.cardAlreadyLeft" : "goalWizard.cardUnchanged") : `${format(cardNow)} → ${format(cardAfter)}`}</strong>
-                    </div>
-                    <div>
-                      <span>{t("goalWizard.inTransactions")}</span>
-                      <strong>
-                        {writesExpense
-                          ? t("goalWizard.recordPaid", { amount: format(totalInBase), on: mode === "spent" ? person.trim() : categoryName })
-                          : t(deposit ? "goalWizard.recordIn" : "goalWizard.recordOut", { amount: format(totalInBase) })}
-                      </strong>
-                    </div>
-                  </>
-                )}
-              </div>
-            </>
+            <FormCheck
+              icon={goal.icon ?? "💰"}
+              tint={goal.color}
+              title={goal.name}
+              figure={format(totalInBase)}
+              line={t(`goalWizard.check.${deposit ? "in" : "out"}_${isGoal ? "goal" : "investment"}`)}
+              rows={rows}
+              onGo={goTo}
+              without={notes.trim() ? [] : [t("check.no.notes")]}
+            >
+              <CheckLines
+                title={t("goalWizard.willHappen")}
+                lines={[
+                  { label: t(isGoal ? "goalWizard.theGoal" : "goalWizard.theInvestment"), value: `${format(balance)} → ${format(Math.max(savedAfter, 0))}` },
+                  ...(capped ? [{ label: t("goalWizard.stillNeeded"), value: format(Math.max(round2(remaining - totalInBase), 0)) }] : []),
+                  ...(heldBy ? [{ label: t("goalWizard.holds", { who: heldBy }), value: format(Math.max(heldAfter, 0)) }] : []),
+                  ...(gainPart > 0 ? [{ label: t("goalWizard.gain"), value: `+${format(gainPart)}`, tone: "income" as const }] : []),
+                  ...(isCovered
+                    ? [
+                        { label: t("goalWizard.coveredCards"), value: t("accounts.cardUnchanged") },
+                        { label: t("goalWizard.andExpense"), value: `−${format(totalInBase)} · ${categoryName}` },
+                        { label: t("goalWizard.coveredDebt", { who: person.trim() }), value: format(totalInBase), tone: "expense" as const },
+                      ]
+                    : [
+                        { label: cardName, ...cardLine },
+                        {
+                          label: t("goalWizard.inTransactions"),
+                          value: writesExpense
+                            ? t("goalWizard.recordPaid", { amount: format(totalInBase), on: mode === "spent" ? person.trim() : categoryName })
+                            : t(deposit ? "goalWizard.recordIn" : "goalWizard.recordOut", { amount: format(totalInBase) }),
+                        },
+                      ]),
+                ]}
+              />
+            </FormCheck>
           )}
         </ModalBody>
 

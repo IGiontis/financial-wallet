@@ -15,9 +15,9 @@ import { FORM_MODAL } from "../../shared/components/formModal";
 import { DialogFooter } from "../../shared/components/DialogFooter";
 import { WizardSteps } from "../transactions/components/WizardSteps";
 import { GoalWhyStep } from "./components/GoalWhyStep";
-import { useGoalWhy } from "./components/useGoalWhy";
-import { GoalLookStep, GoalReview, GoalTargetStep } from "./components/GoalWizard";
-import { GOAL_STEP_FIELDS, GOAL_STEP_LABEL, goalReviewRows, type GoalStep } from "./components/goalWizardSteps";
+import { GoalCheck } from "./components/GoalCheck";
+import { GoalLookStep, GoalTargetStep } from "./components/GoalWizard";
+import { GOAL_STEP_FIELDS, GOAL_STEP_LABEL, type GoalStep } from "./components/goalWizardSteps";
 import { iconProblem } from "../../shared/utils/iconText";
 import { useAuth } from "../../shared/hooks/useAuth";
 import { useCachedList } from "../../shared/hooks/useCachedList";
@@ -202,17 +202,6 @@ export default function EditGoalModal({ goal, isOpen, onClose, onSubmit, startAt
   };
 
   const kindLabel = isTargeted ? t("goals.kindTargeted") : t("goals.kindOpenEndedGoal");
-  const why = useGoalWhy(formik.values.categoryId);
-  const rows = goalReviewRows({
-    values: formik.values,
-    why: isGoalsPageGoal ? (why ?? "—") : undefined,
-    kindLabel,
-    isTargeted,
-    withDeadline: isGoalsPageGoal,
-    parts: partsField.usingParts ? partsField.parts : undefined,
-    formatCurrency,
-    t,
-  });
 
   return (
     <Modal {...FORM_MODAL} isOpen={isOpen} toggle={handleClose} centered size="lg" scrollable>
@@ -230,9 +219,11 @@ export default function EditGoalModal({ goal, isOpen, onClose, onSubmit, startAt
       >
         <ModalBody>
           <WizardSteps steps={steps} current={step} onGo={(s) => void goTo(s)} label={(s) => t(GOAL_STEP_LABEL[s])} open large />
-          <div className="fw-semibold mb-3" style={{ fontSize: "var(--fs-lead)" }}>
-            {t(`goals.wizard.title_${step}`)}
-          </div>
+          {step !== "review" && (
+            <div className="fw-semibold mb-3" style={{ fontSize: "var(--fs-lead)" }}>
+              {t(`goals.wizard.title_${step}`)}
+            </div>
+          )}
 
           {step === "why" && <GoalWhyStep value={formik.values.categoryId} onChange={(id) => void formik.setFieldValue("categoryId", id)} />}
 
@@ -256,7 +247,16 @@ export default function EditGoalModal({ goal, isOpen, onClose, onSubmit, startAt
 
           {step === "look" && <GoalLookStep form={formik} notesPlaceholder={t("goals.notesPlaceholderEdit")} storedIcon={goal.icon} />}
 
-          {step === "review" && <GoalReview values={formik.values} kindLabel={kindLabel} rows={rows} onGo={(s) => void goTo(s)} />}
+          {step === "review" && (
+            <GoalCheck
+              stored={{ ...formik.initialValues, parts: goal.parts }}
+              values={{ ...formik.values, parts: partsField.usingParts ? partsField.parts : undefined }}
+              kindLabel={kindLabel}
+              isTargeted={isTargeted}
+              isGoal={isGoalsPageGoal}
+              onGo={(s) => void goTo(s)}
+            />
+          )}
         </ModalBody>
 
         <DialogFooter

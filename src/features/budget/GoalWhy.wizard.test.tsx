@@ -3,6 +3,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEventBase from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import i18n from "../../i18n";
+import { checkChanges } from "../../test/formCheck";
 import AddNewGoalModal from "./AddNewGoalModal";
 import EditGoalModal from "./EditGoalModal";
 import { investmentKeys } from "./useInvestments";
@@ -108,11 +109,11 @@ describe("a new goal is asked first what it is for", () => {
     await userEvent.click(option(/Travel/));
     await nextTo(/Name/);
     await finish();
-    await press(/^What for\s*✈️ Travel/);
+    await press(/^✈️ Travel\s*What for/);
     await onStep(/What for/);
     await userEvent.click(option(/Games/));
     await nextTo(/Name/, /Amount/, /Look/, /Review/);
-    expect(screen.getByRole("button", { name: /^What for\s*🎮 Games/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^🎮 Games\s*What for/ })).toBeInTheDocument();
     await press(/Confirm/);
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     expect(onSubmit.mock.calls[0][0]).toMatchObject({ name: "Sifnos", categoryId: "games", targetAmount: 700 });
@@ -124,7 +125,7 @@ describe("a new goal is asked first what it is for", () => {
     expect(screen.getByText("Money you save without knowing yet what for.")).toBeInTheDocument();
     await nextTo(/Name/);
     await finish();
-    expect(screen.getByRole("button", { name: /^What for\s*🛟 Just put aside/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^🛟 Just put aside\s*What for/ })).toBeInTheDocument();
     await press(/Confirm/);
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     expect(onSubmit.mock.calls[0][0]).toMatchObject({ categoryId: "aside", targetAmount: 700 });
@@ -204,13 +205,14 @@ describe("editing what a goal is for", () => {
     expect(step()).toMatch(/What for/);
     await nextTo(/Name/);
     await toReview();
-    expect(screen.getByRole("button", { name: /^What for\s*—/ })).toBeInTheDocument();
+    expect(screen.getByText(/^Without a category/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Confirm/ })).toBeDisabled();
 
     await press(/^2\s*Name/);
     await onStep(/Name/);
     await userEvent.type(screen.getByLabelText(/^Goal name/), " 2027");
     await toReview();
+    expect(checkChanges()).toEqual([[expect.any(String), "Sifnos", "Sifnos 2027"]]);
     await press(/Confirm/);
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     expect(onSubmit.mock.calls[0]).toEqual(["g9", expect.objectContaining({ name: "Sifnos 2027", targetAmount: 700 })]);
@@ -223,10 +225,11 @@ describe("editing what a goal is for", () => {
     await userEvent.click(option(/Travel/));
     await toReview();
     expect(screen.getByRole("button", { name: /Confirm/ })).toBeDisabled();
-    await press(/^What for\s*✈️ Travel/);
+    await press(/^✈️ Travel\s*What for/);
     await onStep(/What for/);
     await userEvent.click(option(/Just put aside/));
     await toReview();
+    expect(checkChanges()).toEqual([["What for", "✈️ Travel", expect.stringMatching(/Just put aside/)]]);
     await press(/Confirm/);
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     const [, data] = onSubmit.mock.calls[0];
@@ -235,11 +238,11 @@ describe("editing what a goal is for", () => {
     expect(data.deadline).toBeUndefined();
   });
 
-  it("its category deleted since: nothing chosen, «—» in the review, and no change of its own", async () => {
+  it("its category deleted since: nothing chosen, said as left empty in the review, and no change of its own", async () => {
     open({ categoryId: "gone" });
     expect(screen.queryByRole("option", { selected: true })).toBeNull();
     await toReview();
-    expect(screen.getByRole("button", { name: /^What for\s*—/ })).toBeInTheDocument();
+    expect(screen.getByText(/^Without a category/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Confirm/ })).toBeDisabled();
   });
 

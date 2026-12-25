@@ -1,4 +1,4 @@
-import { Fragment, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { FormGroup, Input, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
 import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
@@ -13,8 +13,11 @@ import { celebrateSave } from "../../shared/feedback/saveFeedback";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { useStepTried } from "../../shared/hooks/useStepTried";
 import { categoryLabel, VIRTUAL_CATEGORIES, BUSINESS_CATEGORY_ID } from "../../shared/utils/categories";
+import { CheckLines, FormCheck, type CheckLine } from "../../shared/components/FormCheck";
+import { changedAnswers, type Answer } from "../../shared/utils/changedAnswers";
 import { cleanLine } from "../../shared/utils/cleanText";
-import { firestoreToDate, parseISODay, toISODay, happenedDayError, formatRecordDay } from "../../shared/utils/dates";
+import { sentenceCase } from "../../shared/utils/upperCase";
+import { dayToDate, firestoreToDate, parseISODay, toISODay, happenedDayError, formatRecordDay } from "../../shared/utils/dates";
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
 import { WizardSteps } from "../transactions/components/WizardSteps";
 import { SavedCheck } from "../transactions/components/SavedCheck";
@@ -29,7 +32,7 @@ import { accountMissing, chosenAccount, mainAccount, storedCardName } from "../a
 import type { Business, BusinessEntry, BusinessExpense, BusinessIncome, BusinessLine } from "../../shared/types/IndexTypes";
 import { LINES_MAX as CLOSING_LINES_MAX } from "./businessKeys";
 import { closingFigures, personalMove, personalRecord } from "./businessSummary";
-import { businessOf, expenseName, lineName, profitTone, signed } from "./businessFormat";
+import { businessOf, expenseName, lineName, profitSide, profitTone, signed } from "./businessFormat";
 import { useSaveClosing } from "./useBusiness";
 import styles from "./css/Business.module.css";
 import tiles from "../../shared/components/css/YesNoChoice.module.css";
@@ -46,7 +49,7 @@ import { UnchangedHint } from "../../shared/components/UnchangedHint";
 // is more than one, and comes chosen when the page shows one.
 //
 // A correction opens on the check, every step a tap away, and the check says
-// what changes: before → after.
+// what changes (`FormCheck`).
 
 // WHERE before HOW MUCH (owner, 2026-11-12): the card the day's money goes to
 // (or comes from) is asked before the lines' amounts.
@@ -109,7 +112,7 @@ export default function ClosingWizard({
   const { tried, mark } = useStepTried<Step>();
   const ids = { date: useId(), notes: useId(), field: useId() };
   // On the page, what was just saved — shown until «Νέο κλείσιμο» starts another.
-  const [saved, setSaved] = useState<Record<"business" | "date" | "turnover" | "expenses" | "profit" | "money", string> & { tone: string; loss: boolean; profitTone: string } | null>(null);
+  const [saved, setSaved] = useState<CheckLine[] | null>(null);
   // Run once: a second tap on Save while the first is still on screen does nothing.
   const submitted = useRef(false);
 
@@ -206,7 +209,15 @@ export default function ClosingWizard({
     );
     celebrateSave({ kind: editing ? "edit" : "new", collection: "businessEntries", id: editing ? entry.id : undefined });
     toast.success(t("business.saved", { day: formatRecordDay(when, lang), name: business.name }));
-    if (asPage) setSaved({ business: now.business, date: now.date, turnover: now.turnover, expenses: now.expenses, profit: now.profit, money: now.money, loss: Math.round(figures.profit * 100) < 0, profitTone: profitTone(figures.profit, styles), tone: move ? (move.type === "income" ? styles.positive : styles.negative) : "" });
+    if (asPage)
+      setSaved([
+        { label: t("business.business"), value: business.name },
+        { label: t("common.date"), value: formatRecordDay(when, lang) },
+        { label: t("business.turnover"), value: signed(figures.turnover, format, "+"), total: true },
+        { label: t("business.expenses"), value: signed(figures.expenses, format, "−"), total: true },
+        { label: profitName(figures.profit), value: signed(figures.profit, format), total: true, tone: profitSide(figures.profit) },
+        { label: moneyName(move), value: moveText(move, placeName(written)), tone: move?.type },
+      ]);
     else onClose();
   };
 
@@ -218,47 +229,50 @@ export default function ClosingWizard({
     return mainAccount(accounts)?.name ?? t("business.mainAccount");
   };
   const moveText = (m: ReturnType<typeof personalMove>, place: string) => (m ? `${signed(m.amount, format, m.type === "income" ? "+" : "−")} · ${place}` : t("business.nothingMoves"));
-  const before = editing ? closingFigures(entry) : undefined;
-  const beforeMove = before ? personalMove(before.profit) : null;
-  const now = {
-    date: when ? formatRecordDay(when, lang) : "—",
-    business: business?.name ?? "—",
-    turnover: signed(figures.turnover, format, "+"),
-    expenses: signed(figures.expenses, format, "−"),
-    profit: signed(figures.profit, format),
-    money: moveText(move, placeName(written)),
-    notes: notes.trim() || "—",
-  };
-  const was = before
-    ? {
-        date: formatRecordDay(firestoreToDate(entry!.date), lang),
-        business: businessOf(businesses, entry!.businessId)?.name ?? "—",
-        turnover: signed(before.turnover, format, "+"),
-        expenses: signed(before.expenses, format, "−"),
-        profit: signed(before.profit, format),
-        money: moveText(beforeMove, placeName(storedAccount)),
-        notes: entry!.notes?.trim() || "—",
-      }
-    : undefined;
-  // «No change, no Save»: the closing as it would be saved against the one
-  // opened — the same facts the before → after rows show, so «nothing changed»
-  // is «no row marked» (`useFormChanged`: amounts as numbers, the day as a day,
-  // notes trimmed; the card only counts when money moves).
-  const linesOf = (e: { incomes: BusinessIncome[]; expenses: BusinessExpense[] }) => ({
-    incomes: e.incomes.map((l) => ({ lineId: l.lineId, amount: l.amount })),
-    expenses: e.expenses.map((l) => ({ lineId: l.lineId, name: l.name, amount: l.amount })),
+  const moneyName = (m: ReturnType<typeof personalMove>) => t(m?.type === "expense" ? "business.moneyOut" : "business.moneyIn");
+  const profitName = (profit: number) => t(profitSide(profit) === "expense" ? "business.loss" : "business.profit");
+  // «No change, no Save»: the closing as it would be saved against the one opened (`useFormChanged`: amounts as numbers,
+  // the day as a day, notes trimmed; the card only counts when money moves).
+  const answersOf = (v: { businessId: string; date: string; notes?: string; incomes: BusinessIncome[]; expenses: BusinessExpense[] }, place: string | undefined) => ({
+    businessId: v.businessId,
+    date: v.date,
+    notes: v.notes,
+    incomes: v.incomes.map((l) => ({ lineId: l.lineId, amount: l.amount })),
+    expenses: v.expenses.map((l) => ({ lineId: l.lineId, name: l.name, amount: l.amount })),
+    account: personalMove(closingFigures(v).profit) ? place : undefined,
   });
-  const { unchanged: nothingChanged } = useFormChanged(
-    editing ? { businessId: entry.businessId, date: toISODay(entry.date), notes: entry.notes, ...linesOf(entry), account: beforeMove ? storedAccount : undefined } : undefined,
-    { businessId, date, notes, ...linesOf({ incomes, expenses }), account: move ? written : undefined },
-  );
-  const wasMark = (field: keyof typeof now) => (was && was[field] !== now[field] ? <s className={styles.was}>{was[field]} →</s> : null);
-  const row = (target: Step, label: string, value: ReactNode, className = "") => (
-    <button type="button" className={wiz.wizRow} onClick={() => goTo(target)}>
-      <span className={wiz.wizLabel}>{label}</span>
-      <span className={`${wiz.wizValue} ${className}`}>{value}</span>
-    </button>
-  );
+  type Answers = ReturnType<typeof answersOf>;
+  const stored = editing ? answersOf({ ...entry, date: toISODay(entry.date) }, storedAccount) : undefined;
+  const current = answersOf({ businessId, date, notes, incomes, expenses }, written);
+  const { unchanged: nothingChanged } = useFormChanged(stored, current);
+
+  const paidIn = (lines: { lineId?: string; amount: number }[], id: string) => lines.filter((l) => l.lineId === id).reduce((sum, l) => sum + l.amount, 0);
+  const answers: Answer<Answers>[] = [
+    { label: t("business.business"), of: (v) => v.businessId, say: (v) => businessOf(businesses, v.businessId)?.name ?? "" },
+    { label: t("common.date"), of: (v) => v.date, say: (v) => formatRecordDay(dayToDate(v.date), lang) },
+    // Another business has lines of its own: only the sums compare.
+    ...(stored?.businessId === businessId
+      ? [
+          ...incomeLines.map((l) => ({ label: l.name, of: (v: Answers) => paidIn(v.incomes, l.id), say: (v: Answers) => signed(paidIn(v.incomes, l.id), format, "+") })),
+          ...expenseLines.map((l) => ({ label: l.name, of: (v: Answers) => paidIn(v.expenses, l.id), say: (v: Answers) => signed(paidIn(v.expenses, l.id), format, "−") })),
+          {
+            label: sentenceCase(t("business.oneOffTag")),
+            of: (v: Answers) => v.expenses.filter((l) => !l.lineId),
+            say: (v: Answers) =>
+              v.expenses
+                .filter((l) => !l.lineId)
+                .map((l) => `${l.name} ${signed(l.amount, format, "−")}`)
+                .join(" · "),
+          },
+        ]
+      : []),
+    { label: t("business.turnover"), of: (v) => closingFigures(v).turnover, say: (v) => signed(closingFigures(v).turnover, format, "+") },
+    { label: t("business.expenses"), of: (v) => closingFigures(v).expenses, say: (v) => signed(closingFigures(v).expenses, format, "−") },
+    { label: profitName(figures.profit), of: (v) => closingFigures(v).profit, say: (v) => signed(closingFigures(v).profit, format) },
+    { label: moneyName(move), of: (v) => [closingFigures(v).profit, v.account ?? null], say: (v) => moveText(personalMove(closingFigures(v).profit), placeName(v.account)) },
+    { label: t("common.notes"), of: (v) => v.notes, say: (v) => v.notes ?? "" },
+  ];
+  const day = when ? formatRecordDay(when, lang) : "—";
   const businessCategory = VIRTUAL_CATEGORIES[BUSINESS_CATEGORY_ID];
 
   /** One money field per line: its name over it, empty with a placeholder, empty = 0. */
@@ -289,7 +303,7 @@ export default function ClosingWizard({
   );
 
   const stepLabel = (s: Step) => (s === "day" ? t(single ? "business.step_day" : "business.step_businessDay") : t(`business.step_${s}`));
-  const ask = step === "account" && !anyAmount ? t("business.ask_accountFirst") : step === "account" && move?.type === "expense" ? t("business.ask_accountLoss") : step === "account" && !move ? t("business.ask_accountZero") : step === "day" ? t(single ? "business.ask_day" : "business.ask_businessDay") : t(`business.ask_${step}`);
+  const ask = step === "review" ? "" : step === "account" && !anyAmount ? t("business.ask_accountFirst") : step === "account" && move?.type === "expense" ? t("business.ask_accountLoss") : step === "account" && !move ? t("business.ask_accountZero") : step === "day" ? t(single ? "business.ask_day" : "business.ask_businessDay") : t(`business.ask_${step}`);
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -299,12 +313,6 @@ export default function ClosingWizard({
 
   // ── Saved, on the page: a tick, one line, and what went in ──
   if (asPage && saved) {
-    const savedRow = (label: string, value: string, className = "") => (
-      <div className={wiz.wizStatic}>
-        <span className={wiz.wizLabel}>{label}</span>
-        <span className={`${wiz.wizValue} ${className}`}>{value}</span>
-      </div>
-    );
     return (
       <div className={page.page}>
         <div className={page.pageBody}>
@@ -313,15 +321,7 @@ export default function ClosingWizard({
             <h2 className={page.savedTitle}>{t("business.closingSavedTitle")}</h2>
             <p className={page.savedSub}>{t("business.closingSavedSub")}</p>
             <div className={page.savedDetails}>
-              <p style={{ fontSize: "var(--fs-text)", color: "var(--color-text-secondary)", marginBottom: "1rem" }}>{t("business.closingSavedDetails")}</p>
-              <div className={wiz.wizCard}>
-                {savedRow(t("business.business"), saved.business)}
-                {savedRow(t("common.date"), saved.date)}
-                {savedRow(t("business.turnover"), saved.turnover, styles.total)}
-                {savedRow(t("business.expenses"), saved.expenses, styles.total)}
-                {savedRow(t(saved.loss ? "business.loss" : "business.profit"), saved.profit, `${styles.total} ${saved.profitTone}`)}
-                {savedRow(t(saved.tone === styles.negative ? "business.moneyOut" : "business.moneyIn"), saved.money, saved.tone)}
-              </div>
+              <CheckLines title={t("business.closingSavedDetails")} lines={saved} />
             </div>
           </div>
         </div>
@@ -352,9 +352,11 @@ export default function ClosingWizard({
   const content = (
     <>
           <WizardSteps steps={STEPS} current={step} onGo={goTo} open={editing} label={stepLabel} />
-          <div className="fw-semibold mb-3" style={{ fontSize: "var(--fs-lead)" }}>
-            {ask}
-          </div>
+          {ask && (
+            <div className="fw-semibold mb-3" style={{ fontSize: "var(--fs-lead)" }}>
+              {ask}
+            </div>
+          )}
 
           {step === "day" && (
             <>
@@ -491,43 +493,54 @@ export default function ClosingWizard({
           )}
 
           {step === "review" && (
-            <>
-              <div className={wiz.wizCard}>
-                {row("day", t("business.business"), <>{wasMark("business")}{now.business}</>)}
-                {row("day", t("common.date"), <>{wasMark("date")}{now.date}</>)}
-                {/* The card before the amounts, as the steps ask them. */}
-                {move && accounts.length > 0 && row("account", t("business.step_account"), placeName(written))}
-              </div>
-              <div className={`${wiz.wizCard} mt-3`} role="group" aria-label={t("business.incomeLines")}>
-                <div className={styles.sideHead}>{t("business.incomeLines")}</div>
-                {incomes.map((l) => (
-                  <Fragment key={l.lineId}>{row("incomes", lineName(business, l.lineId, t("business.lineGone")), signed(l.amount, format, "+"))}</Fragment>
-                ))}
-                {row("incomes", t("business.turnover"), <>{wasMark("turnover")}{now.turnover}</>, styles.total)}
-              </div>
-              <div className={`${wiz.wizCard} mt-3`} role="group" aria-label={t("business.expenseLines")}>
-                <div className={styles.sideHead}>{t("business.expenseLines")}</div>
-                {expenses.map((l, i) => (
-                  <Fragment key={l.lineId ?? `once-${i}`}>{row("expenses", `${expenseName(business, l, t("business.lineGone"))}${l.lineId ? "" : ` · ${t("business.oneOffTag")}`}`, signed(l.amount, format, "−"))}</Fragment>
-                ))}
-                {row("expenses", t("business.expenses"), <>{wasMark("expenses")}{now.expenses}</>, styles.total)}
-              </div>
-              <div className={`${wiz.wizCard} mt-3`}>
-                {row("expenses", t(Math.round(figures.profit * 100) < 0 ? "business.loss" : "business.profit"), <>{wasMark("profit")}{now.profit}</>, `${styles.total} ${profitTone(figures.profit, styles)}`)}
-                {row("day", t("common.notes"), <>{wasMark("notes")}{now.notes}</>)}
-              </div>
-
+            <FormCheck
+              icon={businessCategory.icon}
+              title={business?.name ?? "—"}
+              figure={signed(figures.profit, format)}
+              line={`${profitName(figures.profit)} · ${day}`}
+              tone={profitSide(figures.profit)}
+              changes={changedAnswers(stored, current, answers)}
+              rows={[
+                { step: "day", title: day, sub: notes.trim() || t("common.date") },
+                ...(move && accounts.length > 0 ? [{ step: "account" as const, title: placeName(written), sub: moneyName(move) }] : []),
+              ]}
+              onGo={goTo}
+              without={notes.trim() ? [] : [t("check.no.notes")]}
+            >
+              <CheckLines
+                title={t("business.incomeLines")}
+                onGo={() => goTo("incomes")}
+                lines={[
+                  ...incomes.map((l) => ({ label: lineName(business, l.lineId, t("business.lineGone")), value: signed(l.amount, format, "+") })),
+                  { label: t("business.turnover"), value: signed(figures.turnover, format, "+"), total: true },
+                ]}
+              />
+              <CheckLines
+                title={t("business.expenseLines")}
+                onGo={() => goTo("expenses")}
+                lines={[
+                  ...expenses.map((l) => ({ label: `${expenseName(business, l, t("business.lineGone"))}${l.lineId ? "" : ` · ${t("business.oneOffTag")}`}`, value: signed(l.amount, format, "−") })),
+                  { label: t("business.expenses"), value: signed(figures.expenses, format, "−"), total: true },
+                ]}
+              />
               {/* What reaches the owner's own money. */}
-              <div className={`${wiz.wizCard} mt-3`} role="group" aria-label={t("business.sidePersonal")}>
-                <div className={styles.sideHead}>{t("business.sidePersonal")}</div>
-                {row("account", t(move?.type === "expense" ? "business.moneyOut" : "business.moneyIn"), <>{wasMark("money")}{now.money}</>, move ? (move.type === "income" ? styles.positive : styles.negative) : "")}
-                {move && row("account", t("common.category"), `${businessCategory.icon} ${categoryLabel(businessCategory.name, t)}`)}
-                {move && row("account", t("business.recordName"), describe(move.type))}
-              </div>
+              <CheckLines
+                title={t("business.sidePersonal")}
+                onGo={() => goTo("account")}
+                lines={[
+                  { label: moneyName(move), value: moveText(move, placeName(written)), tone: move?.type },
+                  ...(move
+                    ? [
+                        { label: t("common.category"), value: `${businessCategory.icon} ${categoryLabel(businessCategory.name, t)}` },
+                        { label: t("business.recordName"), value: describe(move.type) },
+                      ]
+                    : []),
+                ]}
+              />
               {move && written && !editing && <ReviewCard accountId={written} income={move.type === "income"} delta={move.type === "income" ? move.amount : -move.amount} />}
               {/* «Nothing changed» is said once, by Save (`UnchangedHint`). */}
-              <div className={`${wiz.wizNote} mt-3`}>{t("business.onlyProfitNote")}</div>
-            </>
+              <div className={wiz.wizNote}>{t("business.onlyProfitNote")}</div>
+            </FormCheck>
           )}
     </>
   );

@@ -1,1 +1,3 @@
+# A file of an older build is gone: say so. The page in its place would be stored as that file by the service worker.
+/assets/*    /index.html   404
 /*    /index.html   200

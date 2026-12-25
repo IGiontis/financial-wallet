@@ -125,9 +125,8 @@ describe("a new loan whose money went to a goal", () => {
     expect(screen.getByLabelText("Expense category")).toHaveTextContent(/^None chosen — it goes to «Other/);
     await moneyToReview();
     // The fallback is applied at save and shown in the review.
-    expect(screen.getByRole("button", { name: /^Expense categorys*Other/ })).toBeInTheDocument();
     // The review names the goal and the category before anything is written.
-    expect(screen.getByRole("button", { name: /It went to a goal.*Ski/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Ski\s*It went to a goal · .*Other/ })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(spies.create).not.toHaveBeenCalled();
@@ -167,7 +166,7 @@ describe("a new loan whose money went to a goal", () => {
     expect(screen.getByLabelText("Expense category")).toHaveTextContent(`None chosen — it goes to «${fallback}»`);
     if (picked) await pick("Expense category", new RegExp(`${picked}$`));
     await moneyToReview();
-    expect(screen.getByRole("button", { name: /^Expense category/ })).toHaveTextContent(picked ?? fallback);
+    expect(screen.getByRole("button", { name: /It went to a goal/ })).toHaveTextContent(picked ?? fallback);
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     const [vars] = spies.covered.mock.calls[0];
     expect(vars).toEqual(

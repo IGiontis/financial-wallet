@@ -17,6 +17,8 @@ import { previewRepayment } from "./debtsUtils";
 import { useRecordRepayment } from "./useDebts";
 import styles from "./css/DebtsPage.module.css";
 import wiz from "../../shared/css/Wizard.module.css";
+import { CheckLines, FormCheck, type CheckRow } from "../../shared/components/FormCheck";
+import { DEBT_CATEGORY_ID, VIRTUAL_CATEGORIES } from "../../shared/utils/categories";
 import { FORM_MODAL, moneyToneHead } from "../../shared/components/formModal";
 import { DialogFooter } from "../../shared/components/DialogFooter";
 import { RequiredMark } from "../../shared/components/RequiredMark";
@@ -137,11 +139,11 @@ export default function RepaymentWizard({
 
   const left = (n: number) => (n > 0 ? t("debts.wizard.remains", { amount: formatCurrency(n) }) : t("debts.wizard.cleared"));
 
-  const rows: { step: Step; label: string; value: string }[] = [
-    { step: "card", label: t(borrowed ? "debts.paidFrom" : "debts.paidInto"), value: cardName },
-    ...(notes.trim() ? [{ step: "card" as Step, label: t("debts.note"), value: `«${notes.trim()}»` }] : []),
-    { step: "when", label: t("debts.when"), value: when ? formatRecordDay(when, i18n.resolvedLanguage ?? "en") : "—" },
-    { step: "amount", label: t("common.amount"), value: formatCurrency(amountOk ? value : 0) },
+  const rows: CheckRow<Step>[] = [
+    // Settled with no money moved: said, never left out.
+    { step: "card", title: cardName, sub: typeof account === "string" ? t(borrowed ? "debts.paidFrom" : "debts.paidInto") : undefined },
+    ...(notes.trim() ? [{ step: "card" as const, title: `«${notes.trim()}»`, sub: t("debts.note") }] : []),
+    { step: "when", title: when ? formatRecordDay(when, i18n.resolvedLanguage ?? "en") : "—", sub: t("debts.when") },
   ];
 
   return (
@@ -160,11 +162,13 @@ export default function RepaymentWizard({
       >
         <ModalBody>
           <WizardSteps steps={STEPS} current={step} onGo={goTo} label={(s) => t(`debts.wizard.stepShort${TEXT_KEY[s]}`)} large />
-          <div className="fw-semibold mb-3" style={{ fontSize: "var(--fs-lead)" }}>
-            {t(`debts.wizard.${borrowed ? "out" : "in"}${TEXT_KEY[step]}`)}
-            {/* The first three steps are one asked question each — the card, the day, the amount — with the field's own label hidden. */}
-            {step !== "review" && <RequiredMark />}
-          </div>
+          {/* One asked question each — the card, the day, the amount — with the field's own label hidden. */}
+          {step !== "review" && (
+            <div className="fw-semibold mb-3" style={{ fontSize: "var(--fs-lead)" }}>
+              {t(`debts.wizard.${borrowed ? "out" : "in"}${TEXT_KEY[step]}`)}
+              <RequiredMark />
+            </div>
+          )}
 
           {step === "amount" && (
             <FormGroup>
@@ -219,43 +223,33 @@ export default function RepaymentWizard({
           )}
 
           {step === "review" && (
-            <>
-              <div className={wiz.wizCard}>
-                {rows.map((row) => (
-                  <button key={row.label} type="button" className={wiz.wizRow} onClick={() => goTo(row.step)}>
-                    <span className={wiz.wizLabel}>{row.label}</span>
-                    <span className={wiz.wizValue}>{row.value}</span>
-                  </button>
-                ))}
-              </div>
-
+            <FormCheck
+              icon={VIRTUAL_CATEGORIES[DEBT_CATEGORY_ID].icon}
+              title={debt.person}
+              meta={debt.label}
+              figure={formatCurrency(amountOk ? value : 0)}
+              line={t(borrowed ? "debts.wizard.titleOut" : "debts.wizard.titleIn")}
+              rows={rows}
+              onGo={goTo}
+              without={notes.trim() ? [] : [t("check.no.notes")]}
+            >
               {preview && (
-                <div className={`${wiz.wizCard} mt-3`} role="group" aria-label={t("debts.wizard.effect")}>
-                  <div className={styles.wizEffectHead}>{t("debts.wizard.effect")}</div>
-                  {preview.interest > 0 && (
-                    <>
-                      <div className={wiz.wizStatic}>
-                        <span className={wiz.wizLabel}>{t("debts.wizard.toInterest")}</span>
-                        <span className={wiz.wizValue}>{formatCurrency(preview.interest)}</span>
-                      </div>
-                      <div className={wiz.wizStatic}>
-                        <span className={wiz.wizLabel}>{t("debts.wizard.toDebt")}</span>
-                        <span className={wiz.wizValue}>{formatCurrency(preview.principal)}</span>
-                      </div>
-                    </>
-                  )}
-                  <div className={wiz.wizStatic}>
-                    <span className={wiz.wizLabel}>{t("debts.wizard.before")}</span>
-                    <span className={wiz.wizValue}>{formatCurrency(preview.remainingBefore)}</span>
-                  </div>
-                  <div className={wiz.wizStatic}>
-                    <span className={wiz.wizLabel}>{t("debts.wizard.after")}</span>
-                    <span className={`${wiz.wizValue} ${preview.settles ? styles.wizDone : ""}`}>{left(preview.remainingAfter)}</span>
-                  </div>
-                </div>
+                <CheckLines
+                  title={t("debts.wizard.effect")}
+                  lines={[
+                    ...(preview.interest > 0
+                      ? [
+                          { label: t("debts.wizard.toInterest"), value: formatCurrency(preview.interest) },
+                          { label: t("debts.wizard.toDebt"), value: formatCurrency(preview.principal) },
+                        ]
+                      : []),
+                    { label: t("debts.wizard.before"), value: formatCurrency(preview.remainingBefore) },
+                    { label: t("debts.wizard.after"), value: left(preview.remainingAfter), tone: preview.settles ? "income" : undefined },
+                  ]}
+                />
               )}
-              {preview?.overpays && <div className={`${wiz.wizNote} mt-2`}>{t("debts.wizard.overpays")}</div>}
-            </>
+              {preview?.overpays && <div className={wiz.wizNote}>{t("debts.wizard.overpays")}</div>}
+            </FormCheck>
           )}
         </ModalBody>
 

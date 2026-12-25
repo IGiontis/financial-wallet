@@ -1,4 +1,4 @@
-import { Fragment, useId, useMemo, useState, type ReactNode } from "react";
+import { useId, useMemo, useState } from "react";
 import { FormFeedback, FormGroup, Input, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
 import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
@@ -11,6 +11,9 @@ import { RequiredMark } from "../../shared/components/RequiredMark";
 import { celebrateSave } from "../../shared/feedback/saveFeedback";
 import { useOfflineGuard } from "../../shared/hooks/useOfflineGuard";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
+import { FormCheck, type CheckRow } from "../../shared/components/FormCheck";
+import { BUSINESS_CATEGORY_ID, VIRTUAL_CATEGORIES } from "../../shared/utils/categories";
+import { changedAnswers, type CheckChange } from "../../shared/utils/changedAnswers";
 import { cleanLine } from "../../shared/utils/cleanText";
 import { matchName, matchNameIn } from "../../shared/utils/nameMatch";
 import { WizardSteps } from "../transactions/components/WizardSteps";
@@ -172,39 +175,26 @@ export default function BusinessWizard({ business, entries, entriesLoaded, onClo
   };
 
   // ── The check ──
-  const row = (target: Step, label: string, value: ReactNode, className = "") => (
-    <button type="button" className={wiz.wizRow} onClick={() => goTo(target)}>
-      <span className={wiz.wizLabel}>{label}</span>
-      <span className={`${wiz.wizValue} ${className}`}>{value}</span>
-    </button>
-  );
-  const linesReview = (kind: "incomes" | "expenses", rows: Row[]) => {
-    const stored = (kind === "incomes" ? business?.incomeLines : business?.expenseLines) ?? [];
-    const filled = filledLines(rows);
-    const gone = kind === "incomes" ? goneIncomes : goneExpenses;
-    const title = t(kind === "incomes" ? "business.incomeLines" : "business.expenseLines");
-    return (
-      <div className={`${wiz.wizCard} mt-3`} role="group" aria-label={title}>
-        <div className={styles.sideHead}>{title}</div>
-        {filled.length === 0 && row(kind, "—", t("business.noExpenseLines"))}
-        {filled.map((line, i) => {
-          const before = stored.find((l) => l.id === line.id);
-          const label = before && before.name !== line.name ? (
-            <>
-              <s className={styles.was}>{before.name} →</s>
-              {line.name}
-            </>
-          ) : (
-            line.name
-          );
-          return <Fragment key={line.id ?? `new-${i}`}>{row(kind, t("business.lineN", { n: i + 1 }), <>{label}{!before && editing ? ` · ${t("business.newTag")}` : ""}</>)}</Fragment>;
-        })}
-        {gone.map(({ line }) => (
-          <Fragment key={line.id}>{row(kind, t("business.lineRemovedLabel"), <s className="text-body-secondary">{line.name}</s>)}</Fragment>
-        ))}
-      </div>
-    );
+  const sideTitle = { incomes: t("business.incomeLines"), expenses: t("business.expenseLines") };
+  const rows: CheckRow<Step>[] = (["incomes", "expenses"] as const).flatMap((side) => {
+    const names = filledLines(side === "incomes" ? incomes : expenses).map((line) => line.name);
+    return names.length > 0 ? [{ step: side, title: names.join(", "), sub: sideTitle[side] }] : [];
+  });
+  const lineChanges = (side: "incomes" | "expenses"): CheckChange[] => {
+    const stored = (side === "incomes" ? business?.incomeLines : business?.expenseLines) ?? [];
+    const label = sideTitle[side];
+    return [
+      ...filledLines(side === "incomes" ? incomes : expenses).flatMap((line) => {
+        const before = stored.find((l) => l.id === line.id);
+        if (!before) return [{ label, to: `${line.name} · ${t("business.newTag")}` }];
+        return before.name === line.name ? [] : [{ label, from: before.name, to: line.name }];
+      }),
+      ...(side === "incomes" ? goneIncomes : goneExpenses).map(({ line }) => ({ label, from: line.name, to: t("business.lineRemovedLabel") })),
+    ];
   };
+  const said: CheckChange[] = business ? [...changedAnswers(business.name, typed, [{ label: t("common.name"), of: (v) => v, say: (v) => v }]), ...lineChanges("incomes"), ...lineChanges("expenses")] : [];
+  // A line taken off and put back goes last: that alone is saved too.
+  const changes = editing && changed && said.length === 0 ? [{ label: t("business.lineOrder"), to: t("check.changed") }] : said;
   const goneUsed = [...goneIncomes, ...goneExpenses].filter((g) => g.uses > 0);
 
   return (
@@ -220,11 +210,15 @@ export default function BusinessWizard({ business, entries, entriesLoaded, onClo
       >
         <ModalBody>
           <WizardSteps steps={STEPS} current={step} onGo={goTo} open={editing} label={(s) => t(`business.bstep_${s}`)} />
-          <div className="fw-semibold mb-1" style={{ fontSize: "var(--fs-lead)" }}>
-            {t(`business.bask_${step}`)}
-            {step === "incomes" && <RequiredMark />}
-          </div>
-          <p className="small text-body-secondary mb-3">{t(`business.bhint_${step}`, { amount: format(0, displayCurrency) })}</p>
+          {step !== "review" && (
+            <>
+              <div className="fw-semibold mb-1" style={{ fontSize: "var(--fs-lead)" }}>
+                {t(`business.bask_${step}`)}
+                {step === "incomes" && <RequiredMark />}
+              </div>
+              <p className="small text-body-secondary mb-3">{t(`business.bhint_${step}`, { amount: format(0, displayCurrency) })}</p>
+            </>
+          )}
 
           {step === "name" && (
             <FormGroup className="mb-0">
@@ -251,35 +245,28 @@ export default function BusinessWizard({ business, entries, entriesLoaded, onClo
           {step === "expenses" && lineList("expenses", expenses, setExpenses)}
 
           {step === "review" && (
-            <>
-              <div className={wiz.wizCard}>
-                {row(
-                  "name",
-                  t("common.name"),
-                  business && business.name !== typed ? (
-                    <>
-                      <s className={styles.was}>{business.name} →</s>
-                      {typed}
-                    </>
-                  ) : (
-                    typed || "—"
-                  ),
-                )}
-              </div>
-              {linesReview("incomes", incomes)}
-              {linesReview("expenses", expenses)}
-              {goneUsed.length > 0 && (
-                <div className={`${wiz.wizNote} mt-3`}>
-                  {goneUsed.map(({ line, uses: n }) => (
-                    <p key={line.id} className="mb-1">
-                      {t("business.lineGoesUsed", { name: line.name, count: n })}
-                    </p>
-                  ))}
-                </div>
-              )}
-              {business && typed !== business.name && <div className={`${wiz.wizNote} mt-3`}>{t("business.renameKeepsRecords", { name: business.name })}</div>}
-              <div className={`${wiz.wizNote} mt-3`}>{changed ? t("business.businessReviewNote") : t("business.nothingChanged")}</div>
-            </>
+            <FormCheck
+              icon={VIRTUAL_CATEGORIES[BUSINESS_CATEGORY_ID].icon}
+              title={typed}
+              changes={changes}
+              warning={
+                goneUsed.length > 0 && (
+                  <div className={wiz.wizNote}>
+                    {goneUsed.map(({ line, uses: n }) => (
+                      <p key={line.id} className="mb-1">
+                        {t("business.lineGoesUsed", { name: line.name, count: n })}
+                      </p>
+                    ))}
+                  </div>
+                )
+              }
+              rows={rows}
+              onGo={goTo}
+              without={filledLines(expenses).length === 0 ? [t("business.noExpenses")] : []}
+            >
+              {business && typed !== business.name && <div className={wiz.wizNote}>{t("business.renameKeepsRecords", { name: business.name })}</div>}
+              {changed && <div className={wiz.wizNote}>{t("business.businessReviewNote")}</div>}
+            </FormCheck>
           )}
         </ModalBody>
 

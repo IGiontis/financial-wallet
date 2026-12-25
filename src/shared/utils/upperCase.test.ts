@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { localeUpperCase } from "./upperCase";
+import { localeUpperCase, sentenceCase } from "./upperCase";
 
 describe("localeUpperCase", () => {
   it("drops the Greek accent in capitals", () => {
@@ -40,5 +40,14 @@ describe("localeUpperCase", () => {
   it("upper-cases English plainly", () => {
     expect(localeUpperCase("Date", "en")).toBe("DATE");
     expect(localeUpperCase("Actions", undefined)).toBe("ACTIONS");
+  });
+});
+
+describe("sentenceCase", () => {
+  it("raises the first letter alone, accent and all", () => {
+    expect(sentenceCase("κάθε 2 μήνες, στις 3")).toBe("Κάθε 2 μήνες, στις 3");
+    expect(sentenceCase("έως 3 Μαρ")).toBe("Έως 3 Μαρ");
+    expect(sentenceCase("every Aug")).toBe("Every Aug");
+    expect(sentenceCase("")).toBe("");
   });
 });

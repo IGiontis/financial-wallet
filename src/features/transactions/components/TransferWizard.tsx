@@ -12,7 +12,7 @@ import { parseISODay, toISODay, happenedDayError, formatRecordDay } from "../../
 import { saveWithoutWaiting } from "../../../shared/utils/saveWithoutWaiting";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
 import { useMoneyAccounts } from "../../accounts/useMoneyAccounts";
-import { expectedByAccount, storedCardName } from "../../accounts/accountsUtils";
+import { cardMoveLine, expectedByAccount, storedCardName } from "../../accounts/accountsUtils";
 import { accountFinishes } from "../../accounts/accountTones";
 import { BankCard } from "../../accounts/BankCard";
 import { EmptyCardsLine } from "../../accounts/EmptyCardsLine";
@@ -20,9 +20,13 @@ import { useEmptyCards } from "../../accounts/useEmptyCards";
 import cardStyles from "../../accounts/css/BankCard.module.css";
 import { WizardSteps } from "./WizardSteps";
 import { useSaveTransfer } from "../hooks/useTransfers";
+import type { Transaction } from "../../../shared/types/IndexTypes";
 import { transferProblem, transferRecords } from "../transfers";
 import { newDocId } from "../../../firebase/firestore";
 import styles from "./css/TransactionWizard.module.css";
+import { FormCheck, type CheckRow } from "../../../shared/components/FormCheck";
+import { changedAnswers, type Answer } from "../../../shared/utils/changedAnswers";
+import { TRANSFER_CATEGORY_ID, VIRTUAL_CATEGORIES } from "../../../shared/utils/categories";
 import { FORM_MODAL } from "../../../shared/components/formModal";
 import { DialogFooter } from "../../../shared/components/DialogFooter";
 import { RequiredMark } from "../../../shared/components/RequiredMark";
@@ -47,6 +51,15 @@ export interface TransferDraft {
 
 const STEPS = ["from", "to", "amount", "review"] as const;
 type Step = (typeof STEPS)[number];
+
+/** What the steps ask, as it is compared and said. */
+interface Typed {
+  from: string;
+  to: string;
+  amount?: number;
+  date: string;
+  note?: string;
+}
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -87,6 +100,7 @@ export default function TransferWizard({
       ),
     [accounts, latest, transactions, initial],
   );
+  const shows = useMemo(() => expectedByAccount(accounts, latest, transactions), [accounts, latest, transactions]);
   const finishes = useMemo(() => accountFinishes(accounts), [accounts]);
   const edit = !!initial;
 
@@ -110,10 +124,9 @@ export default function TransferWizard({
   const problem = transferProblem({ from, to, amount: value });
   const index = STEPS.indexOf(step);
   // «No change, no Save»: a correction that moves nothing writes nothing.
-  const { unchanged } = useFormChanged(
-    initial ? { from: initial.from, to: initial.to, amount: initial.amount, date: toISODay(initial.date), note: initial.note } : undefined,
-    { from, to, amount: asNumber(amount), date, note },
-  );
+  const opened: Typed | undefined = initial && { from: initial.from, to: initial.to, amount: initial.amount, date: toISODay(initial.date), note: initial.note };
+  const typed: Typed = { from, to, amount: asNumber(amount), date, note };
+  const { unchanged } = useFormChanged(opened, typed);
 
   const goTo = (target: Step) => {
     const at = STEPS.indexOf(target);
@@ -172,19 +185,35 @@ export default function TransferWizard({
     </>
   );
 
-  const before = (id: string) => holds[id];
-  const moveText = (id: string, sign: 1 | -1) => {
-    const now = before(id);
-    if (now === undefined) return undefined;
-    return `${formatCurrency(now)} → ${formatCurrency(round2(now + sign * (Number.isFinite(value) ? value : 0)))}`;
+  /** Before: what the card shows today, a corrected transfer included. After: with the pair as it is about to be stored. */
+  const moveText = (id: string) => {
+    const now = shows[id];
+    if (now === undefined || problem || !day) return undefined;
+    if (unchanged) return formatCurrency(now);
+    const pair = transferRecords({ id: initial?.id ?? "", from, to, amount: value, date: day, label: "" }).map((half) => ({ ...half, createdAt: initial?.createdAt }) as Transaction);
+    const after = expectedByAccount(accounts, latest, [...transactions.filter((tx) => !initial || tx.transferId !== initial.id), ...pair])[id];
+    const { value: moved, sub } = cardMoveLine(now, after, formatCurrency, t);
+    return sub ? `${moved}\n${sub}` : moved;
   };
 
-  const rows: { step: Step; label: string; value: ReactNode }[] = [
-    { step: "from", label: t("transactions.transfer.stepFrom"), value: fromName ? <>{fromName}{moveText(from, -1) && <small className="d-block text-body-secondary fw-normal">{moveText(from, -1)}</small>}</> : "—" },
-    { step: "to", label: t("transactions.transfer.stepTo"), value: toName ? <>{toName}{moveText(to, 1) && <small className="d-block text-body-secondary fw-normal">{moveText(to, 1)}</small>}</> : "—" },
-    { step: "amount", label: t("common.amount"), value: Number.isFinite(value) ? formatCurrency(round2(value)) : "—" },
-    { step: "amount", label: t("common.date"), value: day ? formatRecordDay(day, lang) : "—" },
-    ...(note.trim() ? [{ step: "amount" as Step, label: t("transactions.transfer.note"), value: note.trim() }] : []),
+  const dayText = (iso: string) => {
+    const at = parseISODay(iso);
+    return at ? formatRecordDay(at, lang) : "—";
+  };
+  const side = (key: "stepFrom" | "stepTo", id: string) => [t(`transactions.transfer.${key}`), moveText(id)].filter(Boolean).join(" · ");
+  const rows: CheckRow<Step>[] = [
+    { step: "from", title: fromName ?? "—", sub: side("stepFrom", from) },
+    { step: "to", title: toName ?? "—", sub: side("stepTo", to) },
+    { step: "amount", title: dayText(date), sub: t("common.date") },
+    ...(note.trim() ? [{ step: "amount" as const, title: note.trim(), sub: t("common.notes") }] : []),
+  ];
+  const cardAnswer = (key: "from" | "to", label: string): Answer<Typed> => ({ label, of: (v) => v[key], say: (v) => storedCardName(v[key], accounts, t) ?? "" });
+  const answers: Answer<Typed>[] = [
+    cardAnswer("from", t("transactions.transfer.stepFrom")),
+    cardAnswer("to", t("transactions.transfer.stepTo")),
+    { label: t("common.amount"), of: (v) => v.amount, say: (v) => formatCurrency(round2(v.amount ?? 0)) },
+    { label: t("common.date"), of: (v) => v.date, say: (v) => dayText(v.date) },
+    { label: t("common.notes"), of: (v) => v.note, say: (v) => v.note ?? "" },
   ];
 
   // Moving money out of an account cannot take it below zero either (rule 22):
@@ -224,10 +253,12 @@ export default function TransferWizard({
     >
       <ModalBody>
         <WizardSteps steps={STEPS} current={step} onGo={goTo} label={(s) => t(`transactions.transfer.step${s[0].toUpperCase()}${s.slice(1)}`)} open={edit} />
-        <p className={styles.prompt}>
-          {t(`transactions.transfer.ask${step[0].toUpperCase()}${step.slice(1)}`)}
-          {(step === "from" || step === "to") && <RequiredMark />}
-        </p>
+        {step !== "review" && (
+          <p className={styles.prompt}>
+            {t(`transactions.transfer.ask${step[0].toUpperCase()}${step.slice(1)}`)}
+            {(step === "from" || step === "to") && <RequiredMark />}
+          </p>
+        )}
 
         {step === "from" &&
           chooser(from, (id) => {
@@ -276,18 +307,19 @@ export default function TransferWizard({
         )}
 
         {step === "review" && (
-          <>
-            <div className={styles.reviewRows}>
-              {rows.map((row) => (
-                <button key={row.label} type="button" onClick={() => goTo(row.step)}>
-                  <span>{row.label}</span>
-                  <strong>{row.value}</strong>
-                </button>
-              ))}
-            </div>
-            <p className="small text-body-secondary mt-3 mb-0">{t("transactions.transfer.neither")}</p>
-            <SpendNote check={spend} onLeave={onClose} />
-          </>
+          <FormCheck
+            icon={VIRTUAL_CATEGORIES[TRANSFER_CATEGORY_ID].icon}
+            title={`${fromName ?? "—"} → ${toName ?? "—"}`}
+            figure={Number.isFinite(value) ? formatCurrency(round2(value)) : "—"}
+            line={t("transactions.transfer.title")}
+            changes={changedAnswers(opened, typed, answers)}
+            warning={<SpendNote check={spend} onLeave={onClose} />}
+            rows={rows}
+            onGo={goTo}
+            without={note.trim() ? [] : [t("check.no.notes")]}
+          >
+            <p className="small text-body-secondary mb-0">{t("transactions.transfer.neither")}</p>
+          </FormCheck>
         )}
       </ModalBody>
 

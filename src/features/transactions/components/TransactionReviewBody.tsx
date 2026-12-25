@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { FiChevronRight } from "react-icons/fi";
 import type { Tone } from "../../../shared/utils/tone";
-import wiz from "../../../shared/css/Wizard.module.css";
+import { RecordTop } from "../../../shared/components/RecordTop";
 import styles from "./css/TransactionReviewBody.module.css";
 
 export interface Fact {
@@ -87,22 +87,10 @@ export function TransactionReviewBody({ icon, name, meta, amount, amountNote, to
   const boxes = notes ? [...facts, { label: t("common.notes"), value: notes, wide: true }] : facts;
 
   return (
-    <div className={styles.body} data-tone={tone}>
+    <div className={styles.body}>
       {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
       {lead}
-      <div className={styles.top}>
-        <span className={styles.icon} aria-hidden>
-          {icon}
-        </span>
-        <div className={styles.what}>
-          <div className={styles.name}>{name}</div>
-          {meta && <div className={styles.meta}>{meta}</div>}
-        </div>
-        <div className={styles.much}>
-          <span className={styles.amount}>{amount}</span>
-          {amountNote && <span className={wiz.wizSub}>{amountNote}</span>}
-        </div>
-      </div>
+      <RecordTop icon={icon} name={name} meta={meta} figure={amount} line={amountNote} tone={tone} />
       {tied && <TiedLine tied={tied} onLeave={onLeave} />}
       {boxes.length > 0 && <Facts facts={boxes} />}
       {fuel.length > 0 && (

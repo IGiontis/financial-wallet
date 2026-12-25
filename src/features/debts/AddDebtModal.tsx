@@ -32,7 +32,9 @@ import { coveredEdit, isLive } from "../budget/coveredLink";
 import { useCoveredLink } from "../budget/useCoveredLink";
 import { CoveredWaiting } from "./CoveredWaiting";
 import { useCategories } from "../transactions/hooks/useTransactions";
-import { categoryLabel } from "../../shared/utils/categories";
+import { CheckLines, FormCheck, type CheckRow } from "../../shared/components/FormCheck";
+import { changedAnswers, type Answer } from "../../shared/utils/changedAnswers";
+import { DEBT_CATEGORY_ID, VIRTUAL_CATEGORIES, categoryLabel } from "../../shared/utils/categories";
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
 import { useAccountList } from "../accounts/useMoneyAccounts";
 import { accountMissing, chosenAccount, mainAccount, storedCardName } from "../accounts/accountsUtils";
@@ -64,8 +66,8 @@ const STEP_LABEL: Record<Step, string> = {
 
 /**
  * Recording a loan, as numbered steps: who, whether money moved (and through
- * which card) and how much, whether it is a loan with interest, when — then a review listing every
- * answer and the receipt of what gets paid back. Save is only on the review.
+ * which card) and how much, whether it is a loan with interest, when — then the check (`FormCheck`)
+ * and the receipt of what gets paid back. Save is only on the review.
  *
  * Direction is a pair of buttons rather than a sign on the amount: "which way
  * did the money go" is the one thing that must never be ambiguous, and a minus
@@ -364,15 +366,17 @@ export default function AddDebtModal({
   // ── The review ──────────────────────────────────────────────────────────
   const borrowed = direction === "owed_by_me";
   const due = parseISODay(dueDate);
-  const cardName = (() => {
-    if (account === undefined) return t("debts.noMoney");
-    if (account === null) return "—";
-    const named = storedCardName(writtenAccount, accounts, t);
+  /** Where the money went or came from, for an answer as `typedNow` keeps it. */
+  const moneyName = (answer: string) => {
+    if (answer === "no") return t("debts.noMoney");
+    if (answer === "unanswered") return "—";
+    const id = answer.slice("card:".length);
+    const named = storedCardName(accounts.length === 0 || linked ? id : chosenAccount(accounts, id, debt?.accountId), accounts, t);
     if (named) return named;
     if (accounts.length > 0 && !linked) return t("accounts.notChosen");
     const main = mainAccount(accounts);
     return main ? t("debts.wizard.mainCard", { name: main.name }) : t("accounts.noCard");
-  })();
+  };
   const otherName = (() => {
     const c = expenseCategories.find((x) => x.id === goalDefaultCategory);
     return c ? categoryLabel(c.name, t) : "—";
@@ -381,35 +385,54 @@ export default function AddDebtModal({
     const c = expenseCategories.find((x) => x.id === (goalCategory || goalDefaultCategory));
     return c ? `${c.icon ?? ""} ${categoryLabel(c.name, t)}`.trim() : "—";
   })();
-  const rows: { step: Step; label: string; value: string }[] = [
-    { step: "who", label: t("debts.direction"), value: t(borrowed ? "debts.iBorrowed" : "debts.iLent") },
-    { step: "who", label: t("debts.person"), value: person.trim() || "—" },
-    { step: "who", label: t("debts.what"), value: label.trim() || forGoal?.name || "—" },
-    { step: "dates", label: t("debts.when"), value: when ? formatRecordDay(when, lang) : "—" },
-    { step: "dates", label: t("debts.dueDate"), value: due ? formatRecordDay(due, lang) : "—" },
-    // The card before the amount, as the money step asks them.
-    ...(linked ? [] : [{ step: "money" as Step, label: t(borrowed ? "debts.loanInto" : "debts.loanFrom"), value: cardName }]),
-    ...(forGoal
+  const dayName = (day: string) => {
+    const at = parseISODay(day);
+    return at ? formatRecordDay(at, lang) : "";
+  };
+  const months = (n: number | undefined) => (n ? t("debts.addWizard.months", { count: n }) : "");
+  const rateParts = (b: number, m: number) => t("debts.rateParts", { base: pct.format(b), margin: pct.format(m) });
+  const moneyLabel = t(borrowed ? "debts.loanInto" : "debts.loanFrom");
+  const answers: Answer<typeof typedNow>[] = [
+    { label: t("debts.direction"), of: (v) => v.direction, say: (v) => t(v.direction === "owed_by_me" ? "debts.iBorrowed" : "debts.iLent") },
+    { label: t("debts.person"), of: (v) => v.person, say: (v) => v.person },
+    { label: t("debts.what"), of: (v) => v.label, say: (v) => v.label },
+    { label: t("debts.when"), of: (v) => v.date, say: (v) => dayName(v.date) },
+    { label: t("debts.dueDate"), of: (v) => v.dueDate, say: (v) => dayName(v.dueDate) },
+    { label: moneyLabel, of: (v) => v.account, say: (v) => moneyName(v.account) },
+    { label: t("common.amount"), of: (v) => v.amount, say: (v) => formatCurrency(v.amount ?? 0) },
+    { label: t("debts.addWizard.stepInterest"), of: (v) => v.withInterest, say: (v) => t(v.withInterest ? "debts.addWizard.interestYes" : "debts.addWizard.plain") },
+    // The loan's own figures: only while it is one.
+    ...(loanAnswers
       ? [
-          { step: "money" as Step, label: t("debts.toGoal"), value: `${forGoal.icon ?? "🎯"} ${forGoal.name}` },
-          { step: "money" as Step, label: t("debts.toGoalCategory"), value: goalCategoryName },
-        ]
-      : []),
-    { step: "money", label: t("common.amount"), value: formatCurrency(amountOk ? value : 0) },
-    { step: "interest", label: t("debts.addWizard.stepInterest"), value: isLoanEntry ? t("debts.addWizard.interestYes") : t("debts.addWizard.plain") },
-    ...(isLoanEntry
-      ? [
-          { step: "interest" as Step, label: t("debts.addWizard.rateType"), value: t(floating ? "debts.rateFloating" : "debts.rateFixed") },
+          { label: t("debts.addWizard.rateType"), of: (v: typeof typedNow) => v.rateType, say: (v: typeof typedNow) => (v.rateType ? t(v.rateType === "floating" ? "debts.rateFloating" : "debts.rateFixed") : "") },
           {
-            step: "interest" as Step,
             label: t("debts.interestRate"),
-            value: floating ? `${t("debts.rateParts", { base: pct.format(num(base)), margin: pct.format(num(margin)) })} = ${pct.format(allInRate)}%` : `${pct.format(allInRate)}%`,
+            of: (v: typeof typedNow) => [v.rate ?? null, v.base ?? null, v.margin ?? null],
+            say: (v: typeof typedNow) => (v.rateType === "floating" ? rateParts(v.base ?? 0, v.margin ?? 0) : v.rateType ? `${pct.format(v.rate ?? 0)}%` : ""),
           },
-          { step: "interest" as Step, label: t("debts.termMonths"), value: t("debts.addWizard.months", { count: termValue }) },
-          { step: "interest" as Step, label: t("debts.interestFree"), value: freeValue > 0 ? t("debts.addWizard.months", { count: freeValue }) : "—" },
+          { label: t("debts.termMonths"), of: (v: typeof typedNow) => v.term, say: (v: typeof typedNow) => months(v.term) },
+          { label: t("debts.interestFree"), of: (v: typeof typedNow) => v.free, say: (v: typeof typedNow) => months(v.free) },
         ]
       : []),
   ];
+  const what = label.trim() || forGoal?.name || "";
+  const rows: CheckRow<Step>[] = [
+    ...(what ? [{ step: "who" as const, title: what, sub: t("debts.what") }] : []),
+    { step: "dates", title: when ? formatRecordDay(when, lang) : "—", sub: due ? `${t("debts.dueDate")} ${formatRecordDay(due, lang)}` : t("debts.when") },
+    // A debt with no money moved says so: it is not a missing answer.
+    ...(linked ? [] : [{ step: "money" as const, title: moneyName(typedNow.account), sub: typeof account === "string" ? moneyLabel : undefined }]),
+    ...(forGoal ? [{ step: "money" as const, title: `${forGoal.icon ?? "🎯"} ${forGoal.name}`, sub: `${t("debts.toGoal")} · ${goalCategoryName}` }] : []),
+    ...(isLoanEntry
+      ? [
+          {
+            step: "interest" as const,
+            title: `${pct.format(allInRate)}% · ${months(termValue)}`,
+            sub: [t(floating ? "debts.rateFloating" : "debts.rateFixed"), floating && rateParts(num(base), num(margin)), freeValue > 0 && `${t("debts.interestFree")}: ${months(freeValue)}`].filter(Boolean).join(" · "),
+          },
+        ]
+      : []),
+  ];
+  const without = [!what && t("debts.no.what"), !due && t("debts.no.due"), !isLoanEntry && t("debts.no.interest"), isLoanEntry && freeValue === 0 && t("debts.no.free")].filter((part) => part !== false);
   // The receipt adds up to the cent: the total is the instalments, rounded once,
   // and the interest is what is left of it after the loan itself.
   const receiptTotal = isLoanEntry && amountOk ? cents(instalment * termValue) : amountOk ? value : 0;
@@ -420,7 +443,7 @@ export default function AddDebtModal({
     if (step === "interest") return t("debts.addWizard.titleInterest");
     if (step === "dates") return t("debts.addWizard.titleDates");
     if (step === "money") return t(borrowed ? "debts.moneyMovedIn" : "debts.moneyMovedOut");
-    return t("debts.addWizard.titleReview");
+    return "";
   })();
 
   const content = (
@@ -444,11 +467,13 @@ export default function AddDebtModal({
           <WizardSteps steps={DEBT_STEPS} current={step} onGo={goTo} label={(s) => t(STEP_LABEL[s])} open={!!debt} large />
           {!covered.ready && <CoveredWaiting />}
           {/* The interest step asks its question in the tiles' own label. */}
-          <div className="fw-semibold mb-3" style={{ fontSize: "var(--fs-lead)" }} aria-hidden={step === "interest" || step === "money" ? true : undefined}>
-            {title}
-            {/* These two steps are one question each, asked in the title; the tiles' group says it is required. */}
-            {(step === "interest" || (step === "money" && !linked)) && <RequiredMark />}
-          </div>
+          {title && (
+            <div className="fw-semibold mb-3" style={{ fontSize: "var(--fs-lead)" }} aria-hidden={step === "interest" || step === "money" ? true : undefined}>
+              {title}
+              {/* These two steps are one question each, asked in the title; the tiles' group says it is required. */}
+              {(step === "interest" || (step === "money" && !linked)) && <RequiredMark />}
+            </div>
+          )}
 
           {step === "who" && (
             <>
@@ -722,44 +747,28 @@ export default function AddDebtModal({
           )}
 
           {step === "review" && (
-            <>
-              <div className={wiz.wizCard}>
-                {rows.map((row) => (
-                  <button key={row.label} type="button" className={wiz.wizRow} onClick={() => goTo(row.step)}>
-                    <span className={wiz.wizLabel}>{row.label}</span>
-                    <span className={wiz.wizValue}>{row.value}</span>
-                  </button>
-                ))}
-              </div>
-
-              {/* The receipt: the loan, the interest on it, and the total —
-                  which is exactly the instalments, so the lines add up. */}
-              <div className={`${wiz.wizCard} mt-3`} role="group" aria-label={t(borrowed ? "debts.addWizard.receiptOut" : "debts.addWizard.receiptIn")}>
-                <div className={styles.wizEffectHead}>{t(borrowed ? "debts.addWizard.receiptOut" : "debts.addWizard.receiptIn")}</div>
-                <div className={wiz.wizStatic}>
-                  <span className={wiz.wizLabel}>{t("debts.addWizard.principal")}</span>
-                  <span className={wiz.wizValue}>{formatCurrency(amountOk ? value : 0)}</span>
-                </div>
-                <div className={wiz.wizStatic}>
-                  <span className={wiz.wizLabel}>{t("debts.addWizard.interestTotal")}</span>
-                  <span className={wiz.wizValue}>{formatCurrency(receiptInterest)}</span>
-                </div>
-                <div className={wiz.wizStatic}>
-                  <span className={`${wiz.wizLabel} fw-semibold`}>{t("debts.addWizard.total")}</span>
-                  <span className={`${wiz.wizValue} fw-bold`}>{formatCurrency(receiptTotal)}</span>
-                </div>
-                {isLoanEntry && amountOk && (
-                  <div className={wiz.wizStatic}>
-                    <span className={wiz.wizLabel}>{t("debts.addWizard.instalment")}</span>
-                    <span className={wiz.wizValue}>
-                      {formatCurrency(instalment)}
-                      {floating && ` · ${t("debts.atTodaysRate")}`}
-                    </span>
-                  </div>
-                )}
-              </div>
-              {withInterest && !isLoanEntry && <div className={`${wiz.wizNote} mt-2`}>{t("debts.addWizard.noTermNote")}</div>}
-            </>
+            <FormCheck
+              icon={VIRTUAL_CATEGORIES[DEBT_CATEGORY_ID].icon}
+              title={person.trim() || "—"}
+              figure={formatCurrency(amountOk ? value : 0)}
+              line={t(borrowed ? "debts.iBorrowed" : "debts.iLent")}
+              changes={changedAnswers(debt && opened, typedNow, answers)}
+              rows={rows}
+              onGo={goTo}
+              without={without}
+            >
+              {/* The total is exactly the instalments, so the lines add up. */}
+              <CheckLines
+                title={t(borrowed ? "debts.addWizard.receiptOut" : "debts.addWizard.receiptIn")}
+                lines={[
+                  { label: t("debts.addWizard.principal"), value: formatCurrency(amountOk ? value : 0) },
+                  { label: t("debts.addWizard.interestTotal"), value: formatCurrency(receiptInterest) },
+                  { label: t("debts.addWizard.total"), value: formatCurrency(receiptTotal), total: true },
+                  ...(isLoanEntry && amountOk ? [{ label: t("debts.addWizard.instalment"), value: formatCurrency(instalment), sub: floating ? t("debts.atTodaysRate") : undefined }] : []),
+                ]}
+              />
+              {withInterest && !isLoanEntry && <div className={wiz.wizNote}>{t("debts.addWizard.noTermNote")}</div>}
+            </FormCheck>
           )}
         </ModalBody>
 

@@ -6,13 +6,13 @@ import type { Category } from "../../../shared/types/IndexTypes";
 import { DateField } from "../../../shared/components/DateField";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
 import { validationMessage } from "../../../shared/utils/validationMessage";
-import { categoryLabel } from "../../../shared/utils/categories";
 import { parseISODay, parseISOMonth, toISODay, toISOMonth, formatMonthName } from "../../../shared/utils/dates";
 import type { MoneyAccount } from "../../accounts/accountsUtils";
 import { incomeIcon, incomeOccurrences, incomeYear, kindForCategory, suggestIncomeCategory, type Income } from "../incomesUtils";
+import { IncomeCheck } from "./IncomeCheck";
 import CategoryPicker from "../../categories/CategoryPicker";
 import { draftToIncome, validateAll, validateDraft, type DraftErrors, type DraftStep, type IncomeDraft } from "../incomeForm";
-import { scheduleText, weekdayName, type IncomeFormats } from "../incomeText";
+import { weekdayName, type IncomeFormats } from "../incomeText";
 import { CashIcon } from "../../accounts/CashIcon";
 import segmented from "../../../shared/css/Segmented.module.css";
 import { WizardSteps } from "../../transactions/components/WizardSteps";
@@ -21,7 +21,6 @@ import { DialogFooter } from "../../../shared/components/DialogFooter";
 import { YesNoChoice } from "../../../shared/components/YesNoChoice";
 import { EveryPicker } from "../../../shared/components/EveryPicker";
 import { DayPicker } from "../../../shared/components/DayPicker";
-import wiz from "../../../shared/css/Wizard.module.css";
 import { useCachedWorkspaceList } from "../../../shared/hooks/useCachedList";
 import { matchNameIn } from "../../../shared/utils/nameMatch";
 import { NameCheck } from "../../../shared/components/NameCheck";
@@ -164,7 +163,9 @@ export default function IncomeFormModal({ draft: initial, isEdit, startStep, cat
   // «No change, no Save»: the income as it would be saved, against the one the
   // sheet opened with — so an answer a «no» hides, or a name with a stray
   // space, is no change (`useFormChanged`).
-  const { unchanged } = useFormChanged(isEdit ? draftToIncome(initial, toBase) : undefined, draftToIncome(named, toBase));
+  const stored = isEdit ? draftToIncome(initial, toBase) : undefined;
+  const current = draftToIncome(named, toBase);
+  const { unchanged } = useFormChanged(stored, current);
 
   const save = () => {
     if (unchanged) return;
@@ -181,46 +182,10 @@ export default function IncomeFormModal({ draft: initial, isEdit, startStep, cat
   };
 
   const months = useMemo(() => Array.from({ length: 12 }, (_, m) => formatMonthName(new Date(2020, m, 1), f.lang)), [f.lang]);
-  const stepTitle = t({ what: "incomes.form.step1", amount: "incomes.form.stepAmount", when: "incomes.form.step2", where: "incomes.form.step3", review: "incomes.form.step4" }[view]);
+  const stepTitle = view !== "review" && t({ what: "incomes.form.step1", amount: "incomes.form.stepAmount", when: "incomes.form.step2", where: "incomes.form.step3" }[view]);
 
-
-  // Every answer of the three steps, said back in words — each row a way back
-  // to the step that asked it.
-  const savedAs = view === "review" ? draftToIncome(named, toBase) : undefined;
-  const categoryName = (() => {
-    return category ? `${category.icon ? `${category.icon} ` : ""}${categoryLabel(category.name, t)}` : "—";
-  })();
   // A yearly pause's months: as picked, or — until the grid is touched — the run stored before it.
   const pausePicks = draft.pauseMonths ?? yearlyPauseMonths({ from: draft.pauseFrom, to: draft.pauseTo });
-  const monthLabel = (value: string) => {
-    const month = parseISOMonth(value);
-    return month ? f.monthYearShort.format(month) : value;
-  };
-  const startLabel = (() => {
-    const date = draft.frequency === "weekly" ? parseISODay(draft.start) : parseISOMonth(draft.start);
-    return date ? (draft.frequency === "weekly" ? f.dayMonth.format(date) : f.monthYearShort.format(date)) : "—";
-  })();
-  const reviewRows: { step: View; label: string; value: string }[] = [
-    { step: "what", label: t("common.category"), value: categoryName },
-    { step: "what", label: t("common.name"), value: named.name.trim() },
-    // The account before the amount, as the step asks them.
-    { step: "amount", label: t("incomes.card.where"), value: accounts.find((a) => a.id === draft.accountId)?.name ?? t("incomes.card.noAccount") },
-    { step: "amount", label: t("common.amount"), value: `${draft.variable ? "≈ " : ""}${format(toBase(Number(draft.amount) || 0))} · ${draft.variable ? t("incomes.form.reviewVariable") : t("incomes.form.reviewFixed")}` },
-    { step: "when", label: t("incomes.card.howOften"), value: savedAs ? scheduleText(savedAs, t, f) : "—" },
-    { step: "when", label: t("incomes.form.reviewFrom"), value: startLabel },
-    ...(nextDates.length > 0 ? [{ step: "when" as View, label: t("incomes.form.reviewNext"), value: nextDates.map((o) => f.dayMonth.format(o.date)).join(" · ") }] : []),
-    {
-      step: "where",
-      label: t("incomes.card.pause"),
-      value: !draft.hasPause
-        ? t("incomes.form.reviewNoPause")
-        : draft.pauseYearly
-          ? `${pausePicks.map((month) => f.monthShort.format(new Date(2026, month, 1))).join(", ") || "—"} · ${t("incomes.form.reviewYearly")}`
-          : `${monthLabel(draft.pauseFrom)} – ${draft.pauseTo ? monthLabel(draft.pauseTo) : t("incomes.form.pauseForever")}`,
-    },
-    { step: "where", label: t("incomes.form.reviewEnds"), value: draft.hasEnd && draft.end ? monthLabel(draft.end) : t("incomes.form.reviewNoEnd") },
-    { step: "where", label: t("incomes.form.reviewSalary"), value: draft.isSalary ? t("incomes.form.reviewSalaryYes") : t("incomes.form.reviewSalaryNo") },
-  ];
 
   return (
     <Modal {...FORM_MODAL} isOpen toggle={onClose} centered scrollable>
@@ -248,18 +213,13 @@ export default function IncomeFormModal({ draft: initial, isEdit, startStep, cat
             open={isEdit}
             large
           />
-          <div className="fw-semibold mb-3" style={{ fontSize: "var(--fs-lead)" }}>
-            {stepTitle}
-          </div>
-          {view === "review" && (
-            <div className={wiz.wizCard}>
-              {reviewRows.map((row) => (
-                <button key={row.label} type="button" className={wiz.wizRow} onClick={() => goTo(row.step)}>
-                  <span className={wiz.wizLabel}>{row.label}</span>
-                  <span className={wiz.wizValue}>{row.value}</span>
-                </button>
-              ))}
+          {stepTitle && (
+            <div className="fw-semibold mb-3" style={{ fontSize: "var(--fs-lead)" }}>
+              {stepTitle}
             </div>
+          )}
+          {view === "review" && current && (
+            <IncomeCheck stored={stored} income={current} category={category} categories={categories} accounts={accounts} nextDates={nextDates.map((o) => o.date)} f={f} onGo={goTo} />
           )}
 
           {view === "what" && (

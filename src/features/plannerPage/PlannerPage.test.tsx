@@ -423,7 +423,7 @@ describe("the incomes, from «Έσοδα»", () => {
 
     // The check says it back, and that it is not the usual figure.
     sheet = screen.getByRole("dialog");
-    expect(within(sheet).getByText("Check before it goes into Transactions")).toBeInTheDocument();
+    expect(within(sheet).getByText(/^It is written as income in Transactions/)).toBeInTheDocument();
     expect(within(sheet).getByText(/Not the usual €400\.00/)).toBeInTheDocument();
     await userEvent.click(within(sheet).getByRole("button", { name: /€380\.00/ }));
     expect(data.created).toEqual([expect.objectContaining({ amount: 380, type: "income", incomeId: "rent-in", incomeDue: "2026-10-05" })]);

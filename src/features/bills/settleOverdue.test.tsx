@@ -90,6 +90,7 @@ const api = vi.hoisted(() => ({
 vi.mock("../../firebase/firestore", () => api);
 vi.mock("../../shared/hooks/useAuth", () => ({ useAuth: () => ({ currentUser: { uid: "u1" } }) }));
 // The wizard offers the cards; there are none here, which is what the picker shows when there are none.
+vi.mock("../transactions/hooks/useTransactions", async (actual) => ({ ...(await actual<object>()), useCategories: () => ({ data: [] }) }));
 vi.mock("../accounts/useMoneyAccounts", () => ({ useMoneyAccounts: () => ({ accounts: [], latest: undefined, transactions: [] }) }));
 vi.mock("../../shared/hooks/useCurrencyConverter", () => ({
   useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}`, convert: (n: number) => n, convertToBase: (n: number) => n, baseCurrency: "EUR", displayCurrency: "EUR" }),
