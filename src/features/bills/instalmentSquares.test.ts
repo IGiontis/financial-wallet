@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { billCoverage, billOverdue, computeBillStatus, installmentAmount, installmentIntervalOptions, monthForecast, paidThisPeriod } from "./billsUtils";
 import type { Bill, BillPayment } from "../../shared/types/IndexTypes";
 
-// The squares of a bill's year calendar: what each instalment says was paid or is asked, its state, and the payment it
-// opens. Figures by hand, then against the late list and the month forecast, which walk the instalments on their own.
+// The squares of a bill's year calendar: what each instalment says, its state, and the payment it opens. Figures by hand,
+// then against the late list and the month forecast, which walk the instalments on their own.
 
 const makeBill = (over: Partial<Bill>): Bill =>
   ({

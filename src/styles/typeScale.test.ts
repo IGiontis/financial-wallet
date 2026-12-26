@@ -2,12 +2,8 @@ import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
-// One type scale for the whole app — «scale B», picked by the owner on
-// 2026-10-26: eight steps in shape.css (`--fs-caption` 11 … `--fs-display` 24
-// px at a 16px root), each a multiple of Bootstrap's body size, so one value
-// moves them all. Every font size in CSS is one of them (or a `--stat-*` size,
-// which aliases them), and every inline `fontSize` in TS/TSX is a
-// `"var(--fs-…)"` string. A px size is kept only where it has to stay put, and
+// One type scale: every font size in CSS is one of the eight steps in shape.css (or a `--stat-*` size, which aliases them),
+// and every inline `fontSize` in TS/TSX is a `"var(--fs-…)"` string. A px size is kept only where it has to stay put, and
 // each one is named below with why.
 
 const ROOT = join(__dirname, "..", "..");
@@ -156,7 +152,7 @@ describe("type scale", () => {
       }
     }
     expect(offenders, "use a --fs-* token (src/styles/shape.css)").toEqual([]);
-    // An exception nobody needs any more is taken off the list.
+    // An exception nobody needs is taken off the list.
     expect(Object.keys(CSS_ALLOWED).filter((k) => !used.has(k))).toEqual([]);
   });
 

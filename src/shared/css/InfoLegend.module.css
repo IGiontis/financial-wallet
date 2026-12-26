@@ -1,10 +1,7 @@
 /* The ⓘ beside a calendar or chart, and the key it opens — see InfoLegend.tsx. */
 
-/* Round, in the colourway's brand (blue in blue, gold in gold), so it reads as
-   a button: a brand outline round the brand's soft fill, the mark in the
-   pair contrast.test.ts holds at 8:1 (on-brand-soft on brand-soft). Pressed or
-   hovered it fills with the brand itself. 32px drawn, with the target grown to
-   44px around it so a thumb finds it. */
+/* The mark is in the pair contrast.test.ts holds at 8:1 (on-brand-soft on brand-soft). 32px drawn, with the target grown
+   to 44px around it so a thumb finds it. */
 .button {
   position: relative;
   display: inline-grid;

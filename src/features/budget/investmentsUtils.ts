@@ -6,14 +6,8 @@ import { PUT_ASIDE } from "./goalCategory";
 import { isSavingsGoal } from "./goalKinds";
 
 /**
- * Every contribution's date read once, as numbers the loops below can compare.
- *
- * The carryover walks used to re-filter the whole list for every month since the
- * goal was created, calling `toDate` twice inside each predicate — a three-year
- * monthly goal with forty contributions built something like five thousand seven
- * hundred `Date` objects every time the stats were computed, which is on every
- * fetch and every remount. A month becomes one integer here (`year × 12 +
- * month`), so the walks read a map instead of scanning.
+ * Every contribution's date read once, a month as one integer (`year × 12 + month`), so the carryover walks read a map
+ * instead of scanning the list and parsing dates for every past month.
  */
 interface DatedContribution {
   month: number;
@@ -51,9 +45,9 @@ function netBy(dated: DatedContribution[], key: (row: DatedContribution) => numb
 }
 
 /**
- * What an investment made, by month: what came out of it beyond what was in it, which leaves it empty and never below.
- * Settled at the end of each day once something has gone in; before that at the end of the month, so a withdrawal typed
- * days ahead of the deposit it came out of is no gain. `netWorthSeries` settles it the same way.
+ * What an investment made, by month: what came out beyond what was in it, which leaves it empty and never below. Settled at
+ * the end of each day once something has gone in; before that at the end of the month, so a withdrawal typed days ahead of
+ * its deposit is no gain. `netWorthSeries` settles it the same way.
  */
 function gainsBy(dated: DatedContribution[]): Map<number, number> {
   const gains = new Map<number, number>();
@@ -95,39 +89,9 @@ export interface DeadlinePace {
 }
 
 /**
- * How a goal with a deadline is paid for, month by month — the one rule the
- * Goals page, the Planner and the Allocation page all read.
- *
- * They used to disagree. The Goals page divided what was left by the months
- * *between* now and the deadline; the Planner and Allocation divided it by one
- * more, because the plan charges this month as well. €900 due in two months
- * was €450 a month on one screen and €300 on the other two.
- *
- * The rule, month by month rather than by day:
- *
- *   • The months counted are this one and every one up to and including the
- *     deadline's own. This month still gets a slice — a plan that never asks
- *     for anything this month is one that is always about to start — and a
- *     deadline on the 4th still has that month's pay to draw on. €900 due in
- *     November, seen in September: three slices of €300.
- *   • The slices are levelled from the start of this month, so money already
- *     put in this month counts towards this month's slice instead of shrinking
- *     it. Without that the figure fell every time a deposit landed — €200 a
- *     month became €166.67 the moment September's €200 went in, and the plan
- *     asked for a second slice the same month — then jumped back on the 1st.
- *     It is the same shape as a recurring goal: a monthly target, and what is
- *     still needed of it after this period's deposits. Money taken out this
- *     month is not demanded back in one go; it is spread like the rest.
- *   • A month that has already had more than its slice lowers the later ones
- *     rather than being charged again: they share what is actually left.
- *   • Deadline this month, or already gone: everything still owed, now. There
- *     is no later month to spread it over, and an overdue goal is not settled
- *     by being ignored.
- *
- * `thisMonth` plus `perMonth` for each later month adds up to what is left, to
- * the cent: this month's slice takes the rounding, since it is the one being
- * paid now. (After this month has been overpaid there is no slice left to take
- * it, and the later months can each be a fraction of a cent off.)
+ * The one rule for a goal with a deadline (Goals, the Planner): a slice for this month and each up to the deadline's own; due
+ * now or overdue, all of it now. Levelled from the start of the month: this month's deposits count towards its slice, extra
+ * lowers the later ones, money taken out is spread. This month takes the rounding, so the slices add up to what is left.
  */
 export function deadlinePace(remaining: number, deadline: Date, savedThisMonth = 0, now: Date = new Date()): DeadlinePace {
   const monthsAhead = (deadline.getFullYear() - now.getFullYear()) * 12 + (deadline.getMonth() - now.getMonth());
@@ -146,9 +110,8 @@ export function deadlinePace(remaining: number, deadline: Date, savedThisMonth =
   // it, and the months after it share what is left.
   if (already >= level) return { monthsLeft, perMonth: round2(owed / (monthsLeft - 1)), thisMonth: 0 };
 
-  // Rounded to the nearest cent, unless rounding up would promise the later
-  // months more than is left — €0.05 over seven months is not six slices of a
-  // cent — in which case they take the cent below and this month the rest.
+  // To the nearest cent, unless that would promise the later months more than is left — €0.05 over seven months is not six
+  // slices of a cent: then they take the cent below and this month the rest.
   const nearest = round2(level);
   const perMonth = nearest * (monthsLeft - 1) > owed ? floorCents(owed / (monthsLeft - 1)) : nearest;
   const thisMonth = Math.min(Math.max(round2(owed - perMonth * (monthsLeft - 1)), 0), owed);
@@ -169,9 +132,7 @@ function goalStats(goal: InvestmentGoal, contributions: InvestmentContribution[]
   let totalWithdrawn = 0;
   let contributionCount = 0;
   let withdrawalCount = 0;
-  // The newest, found by walking once. Sorting the whole list to read element
-  // zero is the same answer for more work, and the sort parsed every date twice
-  // per comparison.
+  // The newest, found by walking once: sorting would parse every date twice per comparison.
   let newest: number | undefined;
 
   for (const row of dated) {
@@ -235,14 +196,8 @@ function goalStats(goal: InvestmentGoal, contributions: InvestmentContribution[]
     // after credit/arrears are applied). NOT used for status.
     const totalDue = round2(Math.max(targetAmount - credit, 0) + arrears);
 
-    // ── Unified balance ───────────────────────────────────────────────────
-    // Combines all past carryover + this period's net + this period's target.
-    // Positive = ahead of schedule, zero = exactly on track, negative = behind.
-    //
-    // Example: credit=200, net=0, target=200 → totalBalance=0 → "on_track"
-    //   (credit consumed by this month's target; not ahead, just current)
-    // Example: credit=400, net=0, target=200 → totalBalance=200 → "ahead"
-    //   (one month of credit remains after covering this month)
+    // All past carryover + this period's net − this period's target: positive is ahead, zero on track, negative behind.
+    // Target 200, nothing in yet: a credit of 200 gives 0, "on_track"; a credit of 400 gives 200, "ahead".
     const totalBalance = round2(accumulatedBalance + currentPeriodNet - targetAmount);
 
     const remaining = totalBalance < 0 ? Math.abs(totalBalance) : 0;
@@ -259,9 +214,8 @@ function goalStats(goal: InvestmentGoal, contributions: InvestmentContribution[]
       totalDeposited,
       totalWithdrawn,
       totalSaved,
-      // Clamped at both ends. A month with more taken out than put in gives a
-      // negative share, and two of the three progress bars hand it straight to a
-      // width: -78% read as an empty bar on one screen and a full one on another.
+      // Clamped at both ends: a month with more taken out than put in gives a negative share, and progress bars hand it straight
+      // to a width.
       percentageReached: totalDue > 0 ? Math.min(Math.max((currentPeriodNet / totalDue) * 100, 0), 100) : status !== "behind" ? 100 : 0,
       remaining,
       monthlyRequired: targetAmount,
@@ -317,9 +271,7 @@ function goalStats(goal: InvestmentGoal, contributions: InvestmentContribution[]
       totalDeposited,
       totalWithdrawn,
       totalSaved,
-      // Clamped at both ends. A month with more taken out than put in gives a
-      // negative share, and two of the three progress bars hand it straight to a
-      // width: -78% read as an empty bar on one screen and a full one on another.
+      // Clamped at both ends, as in the monthly walk above.
       percentageReached: totalDue > 0 ? Math.min(Math.max((currentPeriodNet / totalDue) * 100, 0), 100) : status !== "behind" ? 100 : 0,
       remaining,
       yearlyRequired: targetAmount,
@@ -345,10 +297,8 @@ function goalStats(goal: InvestmentGoal, contributions: InvestmentContribution[]
   const remaining = round2(Math.max(targetAmount - collected, 0));
 
   const now = new Date();
-  // What has gone in this month, net and never below nothing. The monthly
-  // slice is levelled from the start of the month — see `deadlinePace` — so
-  // the Planner needs this to know how much of this month's slice is still to
-  // come. Display-only screens read it for recurring goals alone.
+  // What has gone in this month, net and never below nothing: the slice is levelled from the start of the month
+  // (`deadlinePace`), so the Planner needs it to know how much of it is still to come.
   const currentMonth = now.getFullYear() * 12 + now.getMonth();
   const counted = spentSoFar > 0 ? read(contributions.filter((c) => !c.paidExpenseId)) : dated;
   const currentPeriodSaved = Math.max(netBy(counted, (row) => row.month).get(currentMonth) ?? 0, 0);
@@ -364,9 +314,7 @@ function goalStats(goal: InvestmentGoal, contributions: InvestmentContribution[]
   }
 
   if (goal.deadline) {
-    // The same slices the Planner charges and the Allocation page sets aside.
-    // A deadline this month or already gone asks for everything left, now,
-    // rather than for nothing.
+    // The same slices the Planner charges. A deadline this month or already gone asks for everything left, now.
     const pace = deadlinePace(remaining, toDate(goal.deadline), currentPeriodSaved, now);
     monthsLeft = pace.monthsLeft;
     monthlyRequired = pace.perMonth;
@@ -408,11 +356,8 @@ function goalStats(goal: InvestmentGoal, contributions: InvestmentContribution[]
 }
 
 /**
- * A goal's figures, with what other people paid toward it kept apart.
- *
- * What someone covered counts in `totalSaved` like any deposit — the goal is
- * funded — but it is not set aside in your bank and nobody holds it for you, so
- * it is listed on its own for what has to ask where the money is (`goalHolding`).
+ * A goal's figures. What someone covered counts in `totalSaved` like any deposit, but it is not set aside in your bank and
+ * nobody holds it for you, so it is also listed on its own for what asks where the money is (`goalHolding`).
  */
 export function computeGoalStats(goal: InvestmentGoal, contributions: InvestmentContribution[]): InvestmentGoalWithStats {
   const stats = goalStats(goal, contributions);

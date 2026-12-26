@@ -6,9 +6,8 @@ import i18n from "../../i18n";
 import { NewClosingPage } from "./NewClosingPage";
 import type { Business } from "../../shared/types/IndexTypes";
 
-// R13: «Νέο κλείσιμο» with no business yet. Its «Νέα δουλειά» opened the list
-// of businesses with nothing open; now the business's wizard opens on the page
-// itself, and once a business exists the closing wizard is what the page shows.
+// «Νέο κλείσιμο» with no business yet: the business's wizard opens on the page itself, and once a business exists the closing
+// wizard is what the page shows.
 
 const store = vi.hoisted(() => ({ businesses: [] as Business[] }));
 

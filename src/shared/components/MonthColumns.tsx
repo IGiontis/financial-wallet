@@ -11,17 +11,15 @@ export interface MonthColumn {
   title: string;
 }
 
-/** The highest and the lowest month, each in a meaning's colour and with its word (R74). */
+/** The highest and the lowest month, each in a meaning's colour and with its word. */
 export interface MonthMarks {
   high: { tone: "income" | "expense"; word: string };
   low: { tone: "income" | "expense"; word: string };
 }
 
 /**
- * A run of months as slim columns over a money scale: the shape of the year at
- * a glance, no figure on any column — a tap opens the month. This month is the
- * full brand, the rest a lighter step of it. `MonthBars` is the one that prints
- * every figure; this one stands where the page only sums up.
+ * A run of months as slim columns over a money scale, with no figure on any column (`MonthBars` prints them): a tap opens
+ * the month. This month is the full brand, the rest a lighter step of it.
  */
 export function MonthColumns({ months, formatCurrency, label, onOpen, marks }: { months: MonthColumn[]; formatCurrency: (n: number) => string; label: string; onOpen: (offset: number) => void; marks?: MonthMarks }) {
   const { i18n } = useTranslation();

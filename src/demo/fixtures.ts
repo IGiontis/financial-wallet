@@ -19,46 +19,9 @@ import { closingLineIds, personalRecord } from "../features/business/businessSum
 import { DEMO_EMAIL, DEMO_UID } from "./demoUser";
 import { round2 } from "../shared/utils/rounding";
 
-// ─── The demo's account ──────────────────────────────────────────────────────
-//
-// One invented person's money — no one's real names, cards or plans — a year
-// of it (Statistics sets the last six months against the six before, and with
-// only six there was nothing before: «+488% σε σχέση με πριν»), with every date counted back from `now` so it always looks
-// like this week's. Everything is built the
-// way the app itself writes it — a bill's payment through the same period keys,
-// a salary through the same «Ήρθε» record, a loan's money through
-// `debtCashRecords`, a transfer through `transferRecords` — so each screen finds
-// what it would find on a real account, and nothing heals or migrates on open.
-//
-// What each screen should show, whatever day it is:
-//
-// - Bills: the home internet a few days late, the phone due within the week,
-//   the rest paid or not yet due; electricity varies from month to month.
-// - Incomes: a salary on the 30th and a studio's rent on the 5th, every one
-//   that has come recorded as come; besides them two freelance jobs and a
-//   refund.
-// - Banks & cash: a bank, a card wallet, a savings account holding the goals'
-//   money, and cash; two readings, the latest a few days old and 9,50 short —
-//   a coffee that was never written down.
-// - Goals: a trip to Sifnos built from parts, part of it paid by a friend who
-//   is now owed for it; an emergency fund, two years from its date.
-//   Investments: an index fund bought monthly.
-// - Debts: a car loan with interest, paid monthly; a friend who owes 300 back
-//   in a fortnight; the friend who paid a share of the trip's rooms.
-// - Transactions: groceries, coffee at 3,50 often enough to be a «usual» with
-//   its amount, fuel with its litres, eating out, transfers between accounts.
-// - Planner: four monthly lines, three of them limits on categories, and a tax
-//   refund expected next month.
-// - Δουλειά: switched on, with two businesses she made herself — a pharmacy
-//   (the till and the EOPYY prescriptions in; stock, rent, the employee, tax +
-//   EFKA out) open Monday to Saturday, and a stall at the street market on
-//   Wednesdays and Saturdays (sales in; produce, the stall permit, fuel out) —
-//   the last three weeks closed day by day. Each day's profit lands in the main
-//   bank as an income filed under «Δουλειά», and the days that close at a loss
-//   (the rent, the tax, a rained-off market) take it out as an expense.
-//
-// The figures are fixed per calendar day, not drawn afresh: the same day always
-// shows the same coffee and the same supermarket bill.
+// One invented person's money: a year of it, since Statistics compares six months with the six before, every date
+// counted back from `now`. Built the way the app itself writes it, so nothing heals or migrates on open. Figures are
+// fixed per calendar day, not random; fixtures.test.ts holds what each screen must show.
 
 export type DemoLanguage = "el" | "en";
 
@@ -105,7 +68,7 @@ export const DEMO_IDS = {
   },
 } as const;
 
-/** The Planner's mark that the old Allocation page's buckets have been moved into it — see `allocationMigration`. */
+/** The Planner's mark that the buckets of an older page have been moved into it — see `allocationMigration`. */
 export const ALLOCATION_MOVED_KEY = "allocation-moved-to-planner";
 
 /** What the latest reading found missing: a coffee and a croissant nobody wrote down. */
@@ -280,9 +243,8 @@ export function demoData(lang: DemoLanguage, now: Date = new Date()): DemoData {
   const incomes: Income[] = [
     { id: ids.incomes.salary, name: w.salary, kind: "salary", amount: 1720, frequency: "monthly", day: 30, start: toISODay(subMonths(start, 30)).slice(0, 7), accountId: ids.accounts.main, categoryId: cat("Salary", "income"), isSalary: true },
     { id: ids.incomes.rent, name: w.rentIncome, kind: "rent", amount: 350, frequency: "monthly", day: 5, start: toISODay(subMonths(start, 14)).slice(0, 7), accountId: ids.accounts.main, categoryId: "cat-rental" },
-    // Let from the 1st, three months on: shows «Ξεκινά …», and has not come yet,
-    // so it moves nothing in the months the demo covers — nor before the next
-    // payday, whatever day today is.
+    // Let from the 1st, three months on: shows «Ξεκινά …» and moves nothing in the months the demo covers, nor before
+    // the next payday.
     { id: ids.incomes.storage, name: w.storageIncome, kind: "rent", amount: 120, frequency: "monthly", day: 1, start: toISODay(addMonths(startOfMonth(today), 3)).slice(0, 7), accountId: ids.accounts.main, categoryId: "cat-rental" },
   ];
   for (const income of incomes) {
@@ -300,9 +262,8 @@ export function demoData(lang: DemoLanguage, now: Date = new Date()): DemoData {
     return july < addMonths(now, 4) ? new Date(now.getFullYear() + 1, 6, 10) : july;
   })();
   const goalCreated = (monthsBack: number) => subMonths(start, monthsBack);
-  // The trip began to be saved for seven months ago: with a year of records it
-  // would otherwise be full (13 × 80 € and the friend's 160 € make 1.200 €), and
-  // the goal shown off is one on its way.
+  // Saved for since seven months ago only: over the full year it would already be full
+  // (13 × 80 € and the friend's 160 € make 1.200 €).
   const tripFrom = startOfMonth(subMonths(now, 6));
   const investmentGoals: InvestmentGoal[] = [
     {
@@ -346,9 +307,8 @@ export function demoData(lang: DemoLanguage, now: Date = new Date()): DemoData {
 
   const investmentContributions: InvestmentContribution[] = [];
   /**
-   * A deposit and the record that mirrors it, as `useAddContribution` writes
-   * them. Into a savings goal the money stays in the bank it is kept in; into
-   * the fund it leaves for the broker.
+   * A deposit and the record that mirrors it, as `useAddContribution` writes them. Into a savings goal the money stays
+   * in its bank; into the fund it leaves for the broker.
    */
   const contribute = (goalId: string, amount: number, date: Date, accountId: string) => {
     if (!happened(date)) return;
@@ -513,10 +473,8 @@ export function demoData(lang: DemoLanguage, now: Date = new Date()): DemoData {
   const lentOn = at(addDays(today, -40), 19);
   debts.push({ id: ids.debts.friend, userId, person: w.friend, direction: "owed_to_me", label: w.friendLoan, amount: 300, date: lentOn, dueDate: addDays(today, 12), accountId: "", createdAt: lentOn, updatedAt: lentOn });
 
-  // A friend paid part of the rooms for the trip: the goal's deposit, the debt to her and
-  // the expense, as «Κάποιος πλήρωσε για μένα» writes them. Not «the ferry»: a goal's parts
-  // fill in order (every «από» first, see `fillParts`), so a payment is never shown on one
-  // part — her 160 is inside the money that brings the ferry and the rooms to their «από».
+  // A friend paid part of the trip's rooms: the goal's deposit, the debt to her and the expense, as «Κάποιος πλήρωσε για
+  // μένα» writes them. Never shown on one part: parts fill in order (`fillParts`), so her 160 is inside the whole.
   const coveredOn = at(addDays(today, -18), 14);
   const covered = coveredFundingVars({ goal: { id: ids.goals.trip, name: w.trip }, who: w.coveredBy, amount: 160, date: coveredOn, categoryId: cat("Travel"), notes: w.roomsShare, expenseNotes: w.roomsShare });
   const coveredExpense = record({ ...covered.expense, id: "demo-covered-expense" } as Transaction);
@@ -528,13 +486,8 @@ export function demoData(lang: DemoLanguage, now: Date = new Date()): DemoData {
     for (const { id, createdAt, ...cash } of debtCashRecords(computeDebtStatus(debt, debtPayments, now), now).records) record({ ...cash, id, createdAt });
   }
 
-  // ── The businesses («Δουλειά») ──
-  // Two businesses she made herself, and their last three weeks closed day by
-  // day at nine in the evening: the pharmacy Monday to Saturday, the market
-  // stall on Wednesdays and Saturdays. Each closing writes the day's profit (or
-  // loss) into the main bank as the app does (`personalRecord`) — one record
-  // under «Δουλειά», each naming the other — before the readings, so the banks
-  // count it.
+  // Two businesses, their last three weeks closed day by day. Each closing writes the day's profit or loss into the main
+  // bank as the app does (`personalRecord`), each record naming the other; before the readings, so the banks count it.
   const bl = ids.businesses.lines;
   const line = (id: string, name: string) => ({ id, name });
   const businesses: Business[] = [
@@ -615,9 +568,7 @@ export function demoData(lang: DemoLanguage, now: Date = new Date()): DemoData {
     );
   }
 
-  // ── Readings of the banks ──
-  // What each account held when the records begin. The savings account holds
-  // the goals' money and a little of its own; the rest is spendable.
+  // What each account held when the records begin. The savings account holds the goals' money and a little of its own.
   const opening: Record<string, number> = { [ids.accounts.main]: 1640, [ids.accounts.card]: 120, [ids.accounts.cash]: 85, [ids.accounts.savings]: round2(heldAtStart + 300) };
   const main = mainAccount(accounts);
   const inWindow = transactions.filter((tx) => tx.date >= start);
@@ -631,9 +582,8 @@ export function demoData(lang: DemoLanguage, now: Date = new Date()): DemoData {
     }
     return amounts;
   };
-  // The first reading the morning the records begin: every month the demo
-  // covers is counted from a reading, as a real account's are — there is no
-  // other starting figure (the Settings «Αρχικό υπόλοιπο» is gone).
+  // The first reading, the morning the records begin: every month is counted from a reading; there is no other
+  // starting figure.
   const firstAt = at(start, 7);
   const latestAt = at(addDays(today, -3), 21, 30);
   const latest = balancesAt(latestAt);
@@ -652,11 +602,8 @@ export function demoData(lang: DemoLanguage, now: Date = new Date()): DemoData {
   ];
   const oneOffs: OneOff[] = [{ id: "oneoff-tax", label: w.taxRefund, amount: 240, date: toISODay(dayOf(addMonths(today, 1), 20)) }];
 
-  // Each income's next one already answered «όχι ακόμα». The latest reading is
-  // three days old, so in the last days before the 30th the app would ask
-  // whether the salary had come early — and leave it out of «Βγαίνεις ως τον
-  // μισθό» until answered, which on a first look reads as a wrong figure. The
-  // same answer the question itself stores (`answerUnconfirmed`, "waiting").
+  // Each income's next one already answered «όχι ακόμα», as `answerUnconfirmed` stores it ("waiting"). Otherwise, just
+  // before the 30th, the app would ask whether the salary came early and leave it out of «Βγαίνεις ως τον μισθό».
   const occurrences: Record<string, OccurrenceOverride> = {};
   for (const income of incomes) {
     const next = incomeOccurrences(income, today, addMonths(today, 2)).find((o) => startOfDay(o.date) >= today);
@@ -683,13 +630,9 @@ export function demoData(lang: DemoLanguage, now: Date = new Date()): DemoData {
       [PLANNER_KEYS.lines]: lines,
       [PLANNER_KEYS.oneOffs]: oneOffs,
       [PLANNER_KEYS.occurrences]: occurrences,
-      // Made after the Allocation page was folded into the Planner, so there is
-      // nothing to move. Without the mark the Planner moves nothing and writes
-      // it on its first open — and an account written to is no longer made
-      // again in the other language when the visitor switches (`demoSession`).
-      // `ALLOCATION_KEYS.moved`, written out: the module that holds it brings
-      // the data layer and Firebase with it, which must load after the demo is
-      // decided (a test holds the two to the same word).
+      // Without the mark the Planner writes it on its first open, and an account written to is no longer made again when the
+      // visitor switches language (`demoSession`). `ALLOCATION_KEYS.moved` is written out because its module brings Firebase
+      // with it, which must load after the demo is decided; a test holds the two to the same word.
       [ALLOCATION_MOVED_KEY]: true,
       // The welcome carousel is for a new account, not for a look around.
       [TOUR_SEEN_KEY]: true,
@@ -706,10 +649,8 @@ export function demoData(lang: DemoLanguage, now: Date = new Date()): DemoData {
 }
 
 /**
- * The account as Firestore holds it: collection → id → fields. The id is the
- * document's name, not one of its fields — except on the user, whose document
- * has always carried its own. Fields left undefined are dropped, as the data
- * layer's `clean()` drops them before every write.
+ * The account as Firestore holds it: collection → id → fields. The id is not one of the fields, except on the user,
+ * whose document carries its own. Undefined fields are dropped, as the data layer's `clean()` does.
  */
 export function demoCollections(data: DemoData): Record<string, Record<string, Record<string, unknown>>> {
   const clean = (fields: object) => Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined));

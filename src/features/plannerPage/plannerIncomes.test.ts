@@ -9,14 +9,11 @@ import { incomeOccurrenceKey, type Income } from "../incomes/incomesUtils";
 import { monthlyIncome, monthlySalary, undatedIncome } from "../../test/incomes";
 import type { Transaction } from "../../shared/types/IndexTypes";
 
-// The plan's money in comes from «Έσοδα» now. Every figure here is worked out
-// by hand first — each time listed and added up — and the plan has to land on
-// it; then the same money is checked a second way (the walk, the rows, the
-// Overview's own answer, the balance the plan starts from).
+// The plan's money in comes from «Έσοδα». Every figure is worked out by hand first, then checked a second way (the walk,
+// the rows, the Overview's own answer, the balance the plan starts from).
 //
-// The owner's case: Wednesday 30 September 2026. Salary 1.450 on the 30th, the
-// rent he collects 400 on the 5th, an allowance of 70 on the 20th. Three
-// months from today run to 31 December.
+// Wednesday 30 September 2026. Salary 1.450 on the 30th, a rent collected of 400 on the 5th, an allowance of 70 on the
+// 20th. Three months from today run to 31 December.
 
 const NOW = new Date(2026, 8, 30, 10);
 const SALARY = monthlySalary(1450, 30);
@@ -162,9 +159,8 @@ describe("the incomes, checked against what came", () => {
   });
 
   it("takes no untagged record for the salary or for a one-off, however close in day and size", () => {
-    // The salary landed on the 28th, typed by hand without «Ήρθε»; a one-off of
-    // the same size was due on the 29th. Neither is settled by it: money in is
-    // settled by the owner saying it came, never guessed from a record.
+    // The salary landed on the 28th, typed by hand without «Ήρθε»; a one-off of the same size was due on the 29th. Neither
+    // is settled by it: money in is never guessed from a record.
     const bonus: OneOff = { id: "bonus", label: "Bonus", amount: 1450, date: "2026-09-29" };
     const p = plan({ oneOffs: [bonus], actuals: actuals({ transactions: [SEPTEMBER[0], SEPTEMBER[1], plainIncome(1450, day(9, 28))] }) });
     expect(p.occurrences.find((o) => o.key === incomeOccurrenceKey("salary", "2026-09-30"))?.status).toBe("due");

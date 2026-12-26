@@ -6,12 +6,8 @@ import { billsStillInside } from "./lineSpending";
 import { planMonths } from "./payCycles";
 import type { BillWithStatus, Transaction } from "../../shared/types/IndexTypes";
 
-// R59 (owner, 2026-12-14): «όριο 300 € για ρούχα· ξοδεύω λιγότερα → το γράφημα να
-// ανεβαίνει, περισσότερα → να κατεβαίνει» and «το ~€/μέρα να ανεβαίνει την επόμενη
-// μέρα αν δεν ξόδεψα, να κατεβαίνει αν ξόδεψα πιο πολλά — ποτέ αρνητικό».
-//
-// Each figure is checked against a sum done here from the records alone, with
-// nothing borrowed from the plan.
+// Spending under a limit lifts the line and the «~€/day» (never negative); spending over it lowers them. Each figure is
+// checked against a sum done here from the records alone, with nothing borrowed from the plan.
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const LIMIT = 300;
@@ -97,8 +93,8 @@ describe("«~€/μέρα» of a limit, day after day", () => {
   });
 });
 
-// The owner's «Α» (R59, 2026-12-14): a bill in a limit's category is paid out of the limit,
-// before it is paid as after. Until then a limit of 200 with a 60 € bill in it cost 260 a month.
+// A bill in a limit's category is paid out of the limit, before it is paid as after: a limit of 200 with a 60 € bill
+// in it costs 200 a month, not 260.
 describe("a bill inside a limit's categories is paid out of the limit", () => {
   const home: BudgetLine = { id: "home", label: "Σπίτι", amount: 200, kind: "expense", categoryIds: ["home"] };
   const NOW = nov(10);

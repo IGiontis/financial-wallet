@@ -20,17 +20,8 @@ const MONTHS_BACK = 24;
 const PAGE = 8;
 
 /**
- * A line with categories, opened: what its month has taken against its limit,
- * category by category, and the ways to change it or delete it.
- *
- * Read before it is edited — the question that sends someone to a limit is
- * usually "where did it go", and the editor answers nothing. Months step back
- * from this one — or from the month picked on «Μήνας», which it opens on; a
- * month to come has spent nothing yet, and says how much of the limit it has.
- *
- * Each category starts closed — its name and its figure, the answer to "where
- * did it go" at a glance — and opens on the records behind that figure, a few
- * at a time.
+ * A line with categories, opened: what its month has taken against its limit, category by category, each opening on
+ * its records. It opens on the month picked; a month to come has spent nothing yet and says how much it has.
  */
 export function LineSpendSheet({
   line,

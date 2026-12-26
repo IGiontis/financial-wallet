@@ -14,21 +14,9 @@ const FALLBACK = { width: 320, height: 190 };
 const short = (value: number) => compactNumber(value).replace(/\.0(?=[kM])/, "");
 
 /**
- * The running balance to the end of the window, read by dragging a finger
- * along it.
- *
- * A crosshair follows the finger: the amount is pinned to the right-hand scale
- * and the date to the bottom one, and the day's figures are printed above the
- * chart by the card, where the finger cannot cover them. It snaps to the nearest
- * point, so ten years of monthly points need no more precision than a month of
- * daily ones.
- *
- * Hand-drawn SVG rather than a chart library: one line, a few labels and a
- * handful of dots, and recharts would be the heaviest thing on the page.
- *
- * Drawn at the size it is actually given, measured, rather than stretched from
- * a fixed box. Stretching was fine while it was only lines, but squeezes any
- * lettering out of shape, and this now carries amounts and dates.
+ * The running balance to the end of the window, read by dragging along it; the crosshair snaps to the nearest point.
+ * Hand-drawn SVG, as recharts would be the heaviest thing on the page, and drawn at its measured size: a stretched
+ * box squeezes the lettering out of shape.
  */
 function BalanceLineBase({
   points,
@@ -57,9 +45,7 @@ function BalanceLineBase({
   const boxRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState(FALLBACK);
   const dragging = useRef(false);
-  // A mouse that clicked: the day stays where it was put, as a finger's does,
-  // so the pointer can go off to read the figures without dragging the
-  // crosshair with it. Hovering only previews until then; Escape lets go.
+  // A clicked mouse pins the day, so the pointer can go off to read the figures. Hovering only previews; Escape lets go.
   const pinned = useRef(false);
 
   useLayoutEffect(() => {
@@ -219,9 +205,7 @@ function BalanceLineBase({
           pick(event);
         }}
         onPointerMove={(event) => {
-          // A finger has to be down, or brushing past the chart while scrolling
-          // would move the selection. A mouse previews by hovering — until it
-          // clicks, which pins the day; dragging with the button held still moves it.
+          // A finger has to be down, or scrolling past would move the selection. A mouse previews by hovering until a click pins it.
           if (dragging.current || (event.pointerType === "mouse" && !pinned.current)) pick(event);
         }}
         onPointerUp={() => (dragging.current = false)}
@@ -234,9 +218,7 @@ function BalanceLineBase({
           </linearGradient>
         </defs>
 
-        {/* Round amounts across, labelled on the right where a thumb holding
-            the phone does not sit over them. Zero is drawn heavier: it is the
-            line the whole page is about. */}
+        {/* Labelled on the right, where a thumb holding the phone does not cover them. */}
         {scale.ticks.map((tick) => (
           <g key={`tick-${tick}`}>
             <line
@@ -303,11 +285,5 @@ function BalanceLineBase({
   );
 }
 
-/**
- * Skipped while nothing it draws has changed.
- *
- * Typing in the opening balance re-renders the page on every character, and
- * this is the most expensive thing on it — a few hundred SVG nodes that are
- * identical until the projection itself moves.
- */
+/** Memoised: typing the opening balance re-renders the page on every character, and this is a few hundred SVG nodes. */
 export const BalanceLine = memo(BalanceLineBase);

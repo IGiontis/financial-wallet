@@ -10,14 +10,8 @@ const ICON: Record<ThemePreference, IconType> = { light: FiSun, dark: FiMoon, sy
 const LABEL: Record<ThemePreference, string> = { light: "nav.themeLight", dark: "nav.themeDark", system: "nav.themeAuto" };
 
 /**
- * Light · Dark · Auto, as the app's own segmented control.
- *
- * Toggle buttons (`aria-pressed`) rather than a radio group: three buttons you
- * can Tab through and press is what this looks like, and a radio group would
- * promise arrow-key behaviour that a row of buttons does not have.
- *
- * `iconsOnly` is for the sidebar's foot, where three words do not fit beside
- * the language; the name is still there for a screen reader and a tooltip.
+ * Light · Dark · Auto. Toggle buttons (`aria-pressed`) rather than a radio group, which would promise arrow keys this row
+ * does not have. With `iconsOnly` the name is still there for a screen reader and a tooltip.
  */
 export function ThemeSwitch({ iconsOnly = false, className = "" }: { iconsOnly?: boolean; className?: string }) {
   const { t } = useTranslation();
@@ -48,10 +42,7 @@ export function ThemeSwitch({ iconsOnly = false, className = "" }: { iconsOnly?:
   );
 }
 
-/**
- * One button that steps Light → Dark → Auto, for a rail too narrow for three.
- * It shows the theme you are on and says which one a press moves to.
- */
+/** One button that steps Light → Dark → Auto. It shows the theme you are on and says which one a press moves to. */
 export function ThemeCycleButton({ className = "" }: { className?: string }) {
   const { t } = useTranslation();
   const { preference, setPreference } = useTheme();

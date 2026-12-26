@@ -3,9 +3,8 @@ import { collection, getDocs, query, resetMemoryFirestore, where } from "../../d
 import { saveGapRecords } from "../../firebase/firestore";
 import { gapWrites, type GapRecord } from "./gapRecords";
 
-// The public demo writes to its in-memory Firestore through the same data
-// layer. A gap's records — an expense, a loan and its money, a transfer —
-// must land there whole, in one batch, as the real one would write them.
+// The demo writes through the same data layer: a gap's records (an expense, a loan and its money, a transfer) must land
+// whole in its in-memory Firestore, in one batch.
 
 vi.mock("../../demo/demoMode", async (importOriginal) => ({ ...(await importOriginal<object>()), isDemo: () => true }));
 vi.mock("../../firebase/config", () => ({ db: {} }));

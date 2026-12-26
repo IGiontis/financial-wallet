@@ -80,10 +80,8 @@ describe("currentBalance", () => {
   });
 });
 
-// ─── Firestore Timestamps ────────────────────────────────────────────────────
-// `Transaction.date` is typed as a Date, but the read casts the raw document
-// straight through, so at runtime it is a Timestamp. Passing one to a bare
-// `getFullYear()` threw and took the whole balance card down with it.
+// `Transaction.date` is typed as a Date, but the read casts the raw document, so at runtime it is a Timestamp: a bare
+// `getFullYear()` on one throws.
 
 /** Mimics the Firestore Timestamp shape: a wrapper with `toDate()`. */
 const timestamp = (iso: string) => ({ toDate: () => new Date(iso), seconds: Math.floor(new Date(iso).getTime() / 1000) });
@@ -114,10 +112,8 @@ describe("balance with Firestore Timestamps", () => {
   });
 });
 
-// ─── No red "-0,00 €" ────────────────────────────────────────────────────────
-// Amounts that cancel to the cent do not cancel in floating point: 0.3 in and
-// 0.1 + 0.2 out leaves -0.0000000000000000278, which the card printed in red
-// as an overdraft of nothing.
+// Amounts that cancel to the cent do not cancel in floating point: 0.3 in and 0.1 + 0.2 out leaves -0.0000000000000000278,
+// which must not print as a red "-0,00 €".
 
 describe("currentBalance to the cent", () => {
   const income = (amount: number) => tx({ type: "income", amount });
@@ -154,11 +150,8 @@ describe("currentBalance to the cent", () => {
   });
 });
 
-// «Ήταν ήδη στην τράπεζα;» — «Ναι» on the reading's own day.
-//
-// The record is written after the reading, so the time on it would count the
-// salary again on top of a reading that already holds it. `inReading` puts it
-// before the reading, which is what the answer said.
+// «Ήταν ήδη στην τράπεζα;» — «Ναι» on the reading's own day. The record is written after the reading, so its time alone would
+// count the salary again on top of a reading that already holds it.
 describe("a record marked inReading", () => {
   const at = new Date(2026, 8, 28, 19, 0);
   const salary = (over: Partial<Transaction> = {}) =>

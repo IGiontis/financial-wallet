@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-// Every list of choices is `SelectField` (R68): the browser's own looks and works differently on every device.
+// Every list of choices is `SelectField`: the browser's own looks and works differently on every device.
 
 const SRC = join(__dirname, "..", "..");
 const files = readdirSync(SRC, { recursive: true, encoding: "utf8" })

@@ -3,18 +3,9 @@ import { ensureGoogleProfile } from "./googleProfile";
 import { queryClient } from "../../lib/queryClient";
 import { exchangeRateKeys } from "../../shared/hooks/useCurrencyConverter";
 
-// ─── What a new sign-in still has to write ───────────────────────────────────
-//
-// Signing in is Firebase Auth; a new account also needs its profile document —
-// the names typed into the sign-up form, or the ones Google gave. On the sign-in
-// pages that is written straight after (`completeSignUp`). From the demo's
-// dialog it cannot be: that page has no Firestore behind it (see
-// `demo/demoSignIn`). So the step is noted here, the page loads again as the
-// real app, and the session gate finishes it (`finishPendingSignUp`).
-//
-// Both ways check first and write only a profile that is missing: `createUser`
-// replaces the whole document, and a step run twice — a reload at the wrong
-// moment — must never empty an account that already has one.
+// A new account also needs its profile document. The sign-in pages write it straight after (`completeSignUp`); the demo's
+// dialog has no Firestore behind it, so the step is noted here and the real app finishes it (`finishPendingSignUp`). Both
+// write only a missing profile: `createUser` replaces the whole document, and a step run twice must not empty an account.
 
 export type PendingSignUp =
   /** Google: a profile from the name it gave, if there is none yet. */
@@ -64,10 +55,8 @@ const forgetPendingSignUp = () => {
 };
 
 /**
- * For the session gate, once someone is signed in: finishes a step noted for
- * them, then has the profile read again so every screen shows the names.
- * A step left for another account is dropped. One that fails (offline) stays,
- * for the next start. Returns whether anything was finished.
+ * For the session gate: finishes a step noted for this account, then has the profile read again. A step left for another
+ * account is dropped; one that fails (offline) stays for the next start. Returns whether anything was finished.
  */
 export async function finishPendingSignUp(uid: string): Promise<boolean> {
   const step = readPendingSignUp();
@@ -86,11 +75,9 @@ export async function finishPendingSignUp(uid: string): Promise<boolean> {
 export const PENDING_RETRY_MS = 8000;
 
 /**
- * `finishPendingSignUp`, and if it fails — offline, a refusal — once more:
- * when the connection comes back, or after `PENDING_RETRY_MS`, whichever is
- * first. Without its profile document the account cannot save a setting, so a
- * second failure is said (`onGiveUp`) rather than swallowed; the step is still
- * kept, and the next start tries again. Returns the cancel, for an unmount.
+ * `finishPendingSignUp`, tried once more on failure: when the connection comes back or after `PENDING_RETRY_MS`. Without a
+ * profile the account cannot save a setting, so a second failure is said (`onGiveUp`); the step is kept for the next start.
+ * Returns the cancel, for an unmount.
  */
 export function finishPendingSignUpWithRetry(uid: string, onGiveUp: () => void): () => void {
   let cancelled = false;

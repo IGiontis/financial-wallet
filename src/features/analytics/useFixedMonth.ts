@@ -8,11 +8,8 @@ import type { OccurrenceOverride } from "../plannerPage/plannerActuals";
 import { incomesVsBills } from "./incomesVsBills";
 
 /**
- * The FIXED part of this month, for a marker on the Statistics charts: what
- * the Incomes page says comes in and what the Bills page says goes out — the
- * very figures of «Έσοδα και πάγια» for this month (`incomesVsBills`), so the
- * marker and that chart can't disagree. The same lists that card holds: no read.
- * Zero for a side with nothing on its page.
+ * The fixed part of this month, for a marker on the Statistics charts: the figures of `incomesVsBills`, so the marker
+ * and that card can't disagree. No read; zero for a side with nothing on its page.
  */
 export function useFixedMonth(transactions: Transaction[], now: Date): { income: number; bills: number } {
   const { incomes } = useIncomeList();

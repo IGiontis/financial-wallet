@@ -1,19 +1,6 @@
-// ─── Keeping a list on the device in step with the server ────────────────────
-//
-// The rules of the sync in `firebase/syncList.ts`, apart from Firestore, so
-// they can be tested on their own.
-//
-// A list is read whole once per device. After that only what changed is asked
-// for: documents whose `updatedAt` is newer than the newest one already held
-// (the cursor). A deletion leaves no document behind to be found that way, so
-// every delete is also written to a short log on the user's own document,
-// which is read anyway; the log is applied on top of the changes.
-//
-// The whole list is read again when the copy on the device cannot be trusted
-// to be complete: there is none, it was made by an older version of this
-// code, it is older than the log keeps deletions for, the data was reset on
-// another device, or a week has passed — a weekly whole read heals anything a
-// failed log write or an old version of the app left out of step.
+// The rules of the sync in `firebase/syncList.ts`, apart from Firestore. A list is read whole once per device, then only
+// documents whose `updatedAt` is newer than the cursor; deletions come from a log on the user's own document. A weekly
+// whole read heals what a failed log write or an old version of the app left out of step.
 
 export const SYNC_VERSION = 1;
 /** How long a deletion stays in the log on the user's document. */
@@ -23,9 +10,8 @@ export const FULL_SYNC_EVERY_MS = 7 * 24 * 60 * 60 * 1000;
 /** Changes are asked for from a little before the cursor; the overlap is read twice and merged by id. */
 export const CURSOR_OVERLAP_MS = 60 * 1000;
 /**
- * A deletion is stamped by the deleting device's clock, a document's
- * `updatedAt` by the server's. A document changed later than its deletion by
- * more than this was written again under the same id, and stays.
+ * A deletion is stamped by the device's clock, `updatedAt` by the server's. A document changed later than its deletion
+ * by more than this was written again under the same id, and stays.
  */
 export const CLOCK_SKEW_MS = 2 * 60 * 1000;
 
@@ -66,10 +52,7 @@ export function newestUpdate<T>(rows: T[], updatedMs: (row: T) => number): numbe
   return newest;
 }
 
-/**
- * The list held on the device, brought up to date: changed documents replace
- * or join it, and logged deletions for this collection leave it.
- */
+/** Changed documents replace or join the device's list; logged deletions for this collection leave it. */
 export function mergeChanges<T extends { id: string }>(rows: T[], changed: T[], deletes: DeleteEntry[], collection: string, updatedMs: (row: T) => number): T[] {
   const byId = new Map(rows.map((row) => [row.id, row]));
   for (const row of changed) byId.set(row.id, row);
@@ -82,10 +65,8 @@ export function mergeChanges<T extends { id: string }>(rows: T[], changed: T[], 
 }
 
 /**
- * The log as stored on the user document: one field per deleted document,
- * named `collection__id`, holding when. One field per document rather than a
- * list, so writing a document again under the same id can take its deletion
- * back out (see `noteRecreated`).
+ * The log on the user document: one field per deleted document, `collection__id`, holding when. Fields rather than a
+ * list, so writing the same id again can take its deletion back out (`noteRecreated`).
  */
 export type DeleteLog = Record<string, number>;
 

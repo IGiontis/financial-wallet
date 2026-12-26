@@ -4,9 +4,7 @@ import type { Income } from "./incomesUtils";
 import { useSalaryIncome } from "./useSalaryIncome";
 import { monthlyIncome, monthlySalary } from "../../test/incomes";
 
-// The salary the Bills page («τι αφήνουν τα πάγια», pay day on the month) and
-// the Allocation page set against a month's costs — from «Έσοδα» now, not the
-// old Planner field.
+// The salary the Bills page («τι αφήνουν τα πάγια», pay day on the month) sets against a month's costs, from «Έσοδα».
 
 const list = vi.hoisted(() => ({ incomes: [] as Income[] }));
 vi.mock("./useIncomes", () => ({ useIncomeList: () => ({ incomes: list.incomes, isLoading: false }) }));

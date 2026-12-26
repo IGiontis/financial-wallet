@@ -1,9 +1,5 @@
-/* A bank account drawn as the card in your wallet, small and plain: real card
-   proportions (85.6 × 54 mm, 1.586:1), a chip, the bank's name and what it
-   holds — and no card number, which would only invite comparing it with the
-   real one. The finish comes from `--card`, set per account.
-
-   Cash is not a card, and does not look like one: it is a wallet. */
+/* A bank account drawn as a real card (85.6 × 54 mm, 1.586:1), with no card number, which would only invite comparing it
+   with the real one. The finish comes from `--card`, set per account. Cash is a wallet, not a card. */
 
 .card {
   position: relative;
@@ -23,23 +19,15 @@
   box-shadow:
     0 4px 12px color-mix(in srgb, var(--shadow-ink) 16%, transparent),
     inset 0 1px 0 color-mix(in srgb, var(--card-ink) 22%, transparent),
-    /* A rim of its own. In the dark mode the black finish measures 1,19:1
-       against the page — no fill can tell those two apart, and making the
-       finish lighter only walks it through the page's own brightness. So the
-       edge does it: the ink at a third, which reads as a card's bevel on a
-       bright finish and as the only outline on the dark one. */
+    /* A rim of its own: in the dark mode the black finish measures 1,19:1 against the page, and no fill can tell the two
+       apart. The ink at a third reads as a card's bevel on a bright finish and as the outline on the dark one. */
       inset 0 0 0 1px color-mix(in srgb, var(--card-ink) 34%, transparent);
   transition: transform 0.15s ease;
 }
 
-/* The ground the words sit on (owner, 2026-11-24, option Γ over muting the
-   finishes). A finish is bright at its light end — the gold runs to #eab308 —
-   and near-white lettering cannot hold 4,5:1 there. So the face fades into the
-   dark at the top and the bottom, where the name, the balance and the note
-   are, and keeps its colour through the middle, the way the print on a real
-   card sits over a shaded band. Measured per finish in `cardContrast.test.ts`.
-   Not for cash or «no card»: neither is a coloured face, and both draw their
-   own ::before. */
+/* The ground the words sit on: near-white lettering cannot hold 4,5:1 on a finish's light end (gold runs to #eab308), so
+   the face darkens at the top and the bottom, where the words are (`cardContrast.test.ts`). Not for cash or «no card»,
+   which have no coloured face and draw their own ::before. */
 .card:not(.cash):not(.none)::before {
   content: "";
   position: absolute;
@@ -166,9 +154,8 @@ button.card:focus-visible {
 }
 
 /* ── Cash: a wallet with notes in it ─────────────────────────────────────── */
-/* Brown leather with a flap and a clasped strap, two notes standing straight
-   out of its top. Same cell as a card, so the grid stays even. Colours: the
-   `--wallet-*` tokens, the same in both modes. */
+/* A leather wallet with a flap, a clasped strap and two notes. Same cell as a card, so the grid stays even; colours are
+   the `--wallet-*` tokens, the same in both modes. */
 
 .cash {
   padding: 0;

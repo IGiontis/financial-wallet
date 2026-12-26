@@ -24,9 +24,8 @@ export interface PasswordResetStepProps {
 }
 
 /**
- * «Ξέχασα τον κωδικό»: the email, then Firebase sends a link for a new password.
- * What it says afterwards is the same whether or not there is such an account,
- * and always reminds a Google user that they have no password to reset.
+ * «Ξέχασα τον κωδικό»: the email, then Firebase sends the link. What it says afterwards is the same whether or not there is
+ * such an account, and always reminds a Google user that they have no password to reset.
  */
 export function PasswordResetStep({ actions, initialEmail, onBack, showHeading = true }: PasswordResetStepProps) {
   const { t } = useTranslation();

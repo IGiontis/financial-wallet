@@ -21,12 +21,8 @@ export interface CalendarProps {
 }
 
 /**
- * One end of the From/To range, above the grid.
- *
- * Wraps the shared field so these two behave like every other date in the app —
- * same calendar, same Greek months, same theme — instead of falling through to
- * whatever the OS draws. The range still gets set by clicking the grid below;
- * this is for jumping somewhere far away without paging there month by month.
+ * One end of the From/To range, above the grid: the shared field, for jumping somewhere far away without paging month by month.
+ * The range is also set by clicking the grid below.
  */
 function RangeDateField({ label, date, onChange, min, max }: { label: string; date: Date | null; onChange: (d: Date | null) => void; min?: Date; max?: Date }) {
   const { t } = useTranslation();
@@ -70,9 +66,8 @@ function CalendarGrid({
   const [viewMonth, setViewMonth] = useState(today.getMonth());
   const [calView, setCalView] = useState<CalView>("days");
 
-  // Locale-aware month/weekday names — built from Intl instead of a hardcoded
-  // English array, so the calendar actually follows the app language. The
-  // header names the month itself, so Greek needs "Μάρτιος", not "Μαρτίου".
+  // From Intl, so the calendar follows the app language. The header names the month itself, so Greek needs "Μάρτιος", not
+  // "Μαρτίου".
   const monthNames = useMemo(() => Array.from({ length: 12 }, (_, m) => formatMonthName(new Date(2020, m, 1), lang)), [lang]);
   const monthShort = useMemo(() => {
     const fmt = dateFormat("monthShort", lang);
@@ -333,21 +328,14 @@ export function TransactionCalendar(props: {
 }
 
 /**
- * The phone's date filter: a month you step through, the usual spans one tap
- * away, and any other From–To in a sheet.
- *
- * It was two narrow boxes, "From 01 Jan 2026" and "To 07 Oct 2026", each
- * wrapped onto three lines, and a calendar of days behind them — so looking
- * at September meant opening the calendar and tapping two days. Now ‹ › steps
- * a whole month at a time, the chips set this month, last month, three
- * months, the year or everything, and "From–To…" opens the calendar with its
- * two date fields for anything else.
+ * The phone's date filter: a month you step through with ‹ ›, the usual spans one tap away, and any other From–To in a sheet with
+ * the calendar.
  */
 export function MobileCalendar(props: CalendarProps & { onRangeChange: (range: DateRange) => void }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
   const [expanded, setExpanded] = useState(false);
-  // The app's one day (`useToday`): the chips and the month ‹ › move on at midnight (R67).
+  // The app's one day (`useToday`): the chips and the month ‹ › move on at midnight.
   const now = useToday();
   const range: DateRange = { from: props.fromDate, to: props.toDate };
   const chosen = matchPreset(range, now);
@@ -355,9 +343,8 @@ export function MobileCalendar(props: CalendarProps & { onRangeChange: (range: D
   const back = stepMonth(range, -1, now);
   const forward = stepMonth(range, 1, now);
 
-  // What the filter shows, said once: a month by its name, any other span by its
-  // ends — each end kept whole, so a narrow phone puts the second on its own line
-  // instead of cutting it («1 Ιαν 2026 – 7 Δ…», R10).
+  // A month by its name, any other span by its ends — each kept whole, so a narrow phone puts the second on its own line instead of
+  // cutting it.
   const summary = month ? (
     formatMonthYear(new Date(month.year, month.month, 1), lang)
   ) : range.from || range.to ? (
@@ -415,10 +402,7 @@ export function MobileCalendar(props: CalendarProps & { onRangeChange: (range: D
           </button>
         </div>
 
-        {/* A sheet rather than an inline panel: the mobile screen is a fixed-
-            height column, so expanding in place stole the room from the list
-            below until it had none left — opening the calendar hid the very
-            rows it exists to filter. */}
+        {/* A sheet, not an inline panel: the mobile screen is a fixed-height column, and expanding in place would hide the rows it filters. */}
         <Modal isOpen={expanded} toggle={() => setExpanded(false)} centered scrollable>
           <ModalHeader toggle={() => setExpanded(false)}>{t("transactions.pickDates")}</ModalHeader>
           <ModalBody>

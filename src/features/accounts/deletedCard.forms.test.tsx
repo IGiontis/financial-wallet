@@ -14,9 +14,8 @@ import { transferRecords, type TransferRecord } from "../transactions/transfers"
 import { expectedByAccount, readCheckIns, type BalanceCheckIn, type MoneyAccount } from "./accountsUtils";
 import type { Business, BusinessEntry, Category, Debt, DebtPayment, Transaction, UpdateTransactionDTO } from "../../shared/types/IndexTypes";
 
-// An old record whose card was deleted, corrected: it keeps that card unless
-// another is chosen, so no living card's balance moves (R96). Alpha was read
-// at 500 on 12 October; «cash» is the card that is gone.
+// An old record whose card was deleted, corrected: it keeps that card unless another is chosen, so no living card's
+// balance moves. Alpha was read at 500 on 12 October; «cash» is the card that is gone.
 
 const ALPHA: MoneyAccount = { id: "alpha", name: "Alpha", kind: "bank", main: true };
 const REV: MoneyAccount = { id: "rev", name: "Revolut", kind: "bank" };

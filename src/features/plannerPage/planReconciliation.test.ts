@@ -3,14 +3,8 @@ import { buildPlan, planPeriods, type BudgetLine, type OneOff, type PlannerHoriz
 import { monthlySalary, SALARY_ID, undatedIncome } from "../../test/incomes";
 import type { BillWithStatus, DebtWithStatus, InvestmentGoalWithStats } from "../../shared/types/IndexTypes";
 
-// The planner lists every figure on the left and draws one line on the right.
-// These two are computed by different code — the rows from each source's own
-// arithmetic, the line from a day-by-day walk — and the page shows them side by
-// side as if they were one answer. If they ever stop agreeing, one of them is
-// lying and nothing on the screen says which.
-//
-// Every test here recomputes something the plan already reports, by a route the
-// plan does not take.
+// The rows (each source's own arithmetic) and the line (a day-by-day walk) are computed by different code and shown as
+// one answer. Every test here recomputes something the plan reports by a route the plan does not take.
 
 const now = new Date(2026, 8, 8); // 8 Sep 2026
 const round = (n: number) => Math.round(n * 100) / 100;
@@ -96,9 +90,7 @@ const horizons: PlannerHorizon[] = [1, 3, 6, 12, 24, 36];
 
 describe("the list on the left and the line on the right", () => {
   it("ends where the opening balance plus the net says it ends", () => {
-    // The rows are summed by source; the balance is walked day by day, with
-    // budget lines accrued in daily slices and everything else landing on a
-    // date. Nothing forces the two to agree — this does.
+    // The rows are summed by source, the balance walked day by day: nothing else forces the two to agree.
     for (const horizon of horizons) {
       const plan = buildPlan({ ...everything, horizon });
 
@@ -187,11 +179,7 @@ describe("the list on the left and the line on the right", () => {
 
 describe("the bars and the line are drawn from the same plan", () => {
   it("totals the bars back to what the plan says arrives and leaves", () => {
-    // Not to the events: the budget lines accrue by the day and land on no
-    // date at all, so a chart built from events alone drew no outgoing bar for
-    // them. A plan whose costs are all budget lines — three trips a year and a
-    // ski season — showed pay coming in, nothing going out, and a balance
-    // falling for no visible reason.
+    // Not to the events: the budget lines land on no date, so bars built from events alone would miss them.
     for (const horizon of horizons) {
       const plan = buildPlan({ ...everything, horizon });
       const periods = planPeriods(plan);
@@ -246,9 +234,7 @@ describe("the bars and the line are drawn from the same plan", () => {
   });
 
   it("hands every event to exactly one point", () => {
-    // The points carry the events for the stretch they close, and the page
-    // lists them when one is tapped. An event counted twice would be read as
-    // two payments; one dropped would be a payment nobody sees.
+    // The points carry the events of the stretch they close, listed on a tap: twice would read as two payments, dropped as none.
     for (const horizon of horizons) {
       const plan = buildPlan({ ...everything, horizon });
       const carried = plan.points.flatMap((p) => p.events);

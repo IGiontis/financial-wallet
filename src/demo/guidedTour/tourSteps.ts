@@ -1,15 +1,6 @@
-// ─── The guided tour, step by step ───────────────────────────────────────────
-//
-// What the demo's «▶ Ξενάγηση» shows, in the order it shows it: a page, one
-// thing on it, and two lines about what that thing is for. Plain data, so a
-// test can hold every step against the router, the translations and the pages
-// without loading the tour's library.
-//
-// Each target is a `data-tour` mark on a real element of a real page (or the
-// shell's own `data-demo` marks). Only the page and the top bar: on a phone
-// the sidebar is a drawer, closed, and nothing in it can be pointed at.
-//
-// The words are `guidedTour.steps.<id>.title` and `.body`, in both languages.
+// Plain data, so a test can hold every step against the router, the translations and the pages without the tour's
+// library. Targets are `data-tour` marks on the page (or the shell's `data-demo`), never in the sidebar: on a phone it
+// is a closed drawer. The words are `guidedTour.steps.<id>.title` and `.body`.
 
 export type TourSide = "top" | "right" | "bottom" | "left";
 
@@ -21,12 +12,8 @@ export interface TourStep {
   /** What it points at. */
   target: string;
   /**
-   * A control to press first, when the target is behind one: the Overview
-   * opens on whichever of its tabs was last chosen, and the tour's three steps
-   * there are on «Σύνοψη»; the Calendar, Goals and Investments open on the view
-   * last chosen (remembered on the device, so a refresh keeps it), and the
-   * grid and the cards are in one of two. Pressed only when it is not already
-   * the one chosen.
+   * A control to press first, unless already chosen, when the target is behind one: the Overview, Calendar, Goals and
+   * Investments open on the view last chosen, and the target is in only one of them.
    */
   activate?: string;
   /** Where the popover goes, when there is room; the library picks otherwise. */

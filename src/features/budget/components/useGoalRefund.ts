@@ -13,8 +13,8 @@ import { useAllContributions } from "../useInvestments";
 export type RefundChoice = "none" | "all" | "some";
 
 /**
- * «Σου τα επέστρεψαν;» of what a goal that did not happen had already paid: the
- * answers of `GoalRefundFields`, whether they are enough, and what they write.
+ * «Σου τα επέστρεψαν;» of what a goal that did not happen had already paid: the answers of `GoalRefundFields`, whether
+ * they are enough, and what they write.
  */
 export function useGoalRefund(goal: InvestmentGoalWithStats) {
   const { t } = useTranslation();

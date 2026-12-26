@@ -18,21 +18,8 @@ import {
 import { FiMoreVertical } from "react-icons/fi";
 import styles from "../css/RowMenu.module.css";
 
-// The ⋮ menu on a row, and why it is not reactstrap's.
-//
-// reactstrap positions its dropdowns with Popper through react-popper. In this
-// app Popper never wrote an offset: the menu came out at the top-left corner of
-// the page with `position: absolute; left: 0; top: 0` and nothing else — with
-// the modifiers, without them, portalled or in place. That was masked for a long
-// time by a stylesheet rule that pinned the menu under its toggle with
-// `!important`, which worked on a card and then cut the menu in half the first
-// time one appeared inside a container with `overflow: hidden`.
-//
-// This positions with Floating UI instead, which was already installed. The menu
-// is rendered on the body, so no ancestor can clip it; `flip` turns it upwards
-// near the bottom of the screen, `shift` pulls it back from the right edge, and
-// `size` caps its height to the room actually available. Keyboard and dismissal
-// behaviour come from the same library rather than being hand-rolled.
+// The ⋮ menu on a row. Not reactstrap's: through react-popper its menu gets no offset in this app and lands at the page's
+// top-left corner. Floating UI places it, on the body so that no ancestor's `overflow: hidden` can cut it.
 
 export interface RowMenuItem {
   label: string;
@@ -66,7 +53,7 @@ export function RowMenu({
   header?: ReactNode;
   /** The trigger's own content. The three dots when nothing is given. */
   children?: ReactNode;
-  /** The whole menu shut — the account menu before the account's data has come (R51). */
+  /** The whole menu shut — the account menu before the account's data has come. */
   disabled?: boolean;
   /** Why, on the trigger, when it is shut. */
   title?: string;
@@ -74,9 +61,8 @@ export function RowMenu({
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
-  // Named `anchor` rather than `refs`: these are Floating UI setters, not React
-  // refs, and a variable called `refs` trips the hooks lint rule that guards
-  // against reading `ref.current` while rendering.
+  // Named `anchor`, not `refs`: these are Floating UI setters, and a variable called `refs` trips the hooks lint rule against
+  // reading `ref.current` while rendering.
   const { refs: anchor, floatingStyles, context } = useFloating({
     open,
     onOpenChange: setOpen,

@@ -413,7 +413,7 @@
   transform: none;
 }
 
-/* Reduced motion: the dot no longer stretches, it only changes colour. */
+/* Reduced motion: the dot only changes colour, it does not stretch. */
 @media (prefers-reduced-motion: reduce) {
   .dot {
     transition: background-color 0.2s ease;

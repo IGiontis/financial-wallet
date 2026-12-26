@@ -1,8 +1,5 @@
 import { round2 } from "../utils/rounding";
-/**
- * The shape of a run of numbers, at the size of a line of text — no axes, no labels: the figure beside it is
- * the number, this only says which way it has been going. Hand-drawn: a few points don't need the chart library.
- */
+/** The shape of a run of numbers at the size of a line of text. Hand-drawn: a few points don't need the chart library. */
 export function Sparkline({
   values,
   tone,

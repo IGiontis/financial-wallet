@@ -5,9 +5,8 @@ import i18n from "../../i18n";
 import EditReadingModal from "./EditReadingModal";
 import type { MoneyAccount } from "./accountsUtils";
 
-// R45: correcting a bank reading. Save is always pressable — pressed with a
-// box emptied it writes nothing, and that box turns red and says what it
-// needs. Nothing changed is the one grey, with its hint.
+// Save is always pressable: with a box emptied it writes nothing, and that box turns red and says what it needs. Only
+// with nothing changed is it grey, with its hint.
 
 const accounts = [
   { id: "alpha", name: "Alpha", kind: "bank" },

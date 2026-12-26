@@ -83,21 +83,15 @@ const PERIODS: { value: TimePeriod; labelKey: string }[] = [
 ];
 
 /**
- * Four ways into the same money, one tab each: what wants doing today, whether
- * the month works, where you stand overall, and a door into every page.
- *
- * Tabs rather than one long page because each answers a different first
- * question, and a newcomer faced with all four at once is exactly the "too much
- * at once" this page was redesigned to stop. The open one is in the address
- * (`?tab=`), and the last one chosen is remembered per device, so whoever
- * prefers "Position" lands on it.
+ * One tab per first question about the same money, so a newcomer does not face them all at once. The open one is in the
+ * address (`?tab=`), and the last one chosen is remembered per device.
  */
 type OverviewTab = "all" | "today" | "month" | "flow" | "position";
 const TABS: { id: OverviewTab; labelKey: string; icon: IconType }[] = [
   { id: "all", labelKey: "overview.tabAll", icon: FiPieChart },
   { id: "today", labelKey: "overview.tabToday", icon: FiBell },
   { id: "month", labelKey: "overview.tabMonth", icon: FiCalendar },
-  // The period dashboard the page used to be: any range, its figures and the cash-flow chart.
+  // Any range, its figures and the cash-flow chart.
   { id: "flow", labelKey: "overview.tabFlow", icon: FiActivity },
   { id: "position", labelKey: "overview.tabPosition", icon: FiTrendingUp },
 ];
@@ -113,9 +107,8 @@ export const OverviewPage = () => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const locale = i18n.resolvedLanguage ?? "en";
-  // One clock reading, so nothing memoised on it recomputes each render — the
-  // app's shared day (`useToday`): the list of what is due counts the bills on
-  // the day the menu's badge does, and moves to a new day with it.
+  // The app's shared day (`useToday`): nothing memoised on it recomputes each render, and what is due is counted on the same
+  // day as the menu's badge.
   const now = useToday();
   // In the address (`?tab=`) like every page's tabs; a first visit opens on
   // everything at a glance, after that on the last tab chosen on this device.
@@ -145,17 +138,15 @@ export const OverviewPage = () => {
   const debtsQuery = useDebts();
   const { data: bills = [] } = billsQuery;
   const { data: debts = [] } = debtsQuery;
-  // The page waits for the records only: a tile counted from a list that has
-  // not come yet shows a bar, not a «0,00 €» or an «all clear» (R14).
+  // A tile counted from a list that has not come yet shows a bar, not a «0,00 €» or an «all clear».
   const billsPending = noAnswerYet(billsQuery);
   const debtsPending = noAnswerYet(debtsQuery);
   const goalsPending = noAnswerYet(goalsQuery);
   // What is still open each way — the same figures the Debts page heads with.
   const openDebts = useMemo(() => debtTotals(debtsByPerson(debts)), [debts]);
   const { opening, anchors, source: openingSource, missing: openingMissing } = useOpeningBalance();
-  // The page waits for the records and for what the balance is counted from —
-  // the skeleton for a few seconds at most, then the page (`usePageLoad`).
-  // Without the banks' reading the balance would be a different, wrong figure.
+  // The page waits for the records and for what the balance is counted from, the skeleton for a few seconds at most
+  // (`usePageLoad`). Without the banks' reading the balance would be a different, wrong figure.
   const load = usePageLoad(noAnswerYet(transactionsQuery) || openingMissing);
   const { accounts, readings, latest: lastReading } = useMoneyAccounts();
   // The incomes on «Έσοδα»: the ones late or waiting for the bank question go
@@ -176,9 +167,8 @@ export const OverviewPage = () => {
     return flow ? { label: t("overview.heroThisMonth"), income: flow.income, expenses: flow.expenses, fromGoals: flow.fromGoals } : undefined;
   }, [transactions, now, t]);
 
-  // ── Will it last until pay day ── the Planner's own walk, from the money above.
-  // The reading's time too: pay that came early and only shows in it must not
-  // be counted again, and is asked about instead.
+  // The Planner's own walk, from the money above. With the reading's time too: pay that came early and only shows in the
+  // reading must not be counted again, and is asked about instead.
   const { outlook, late: lateOccurrences, unconfirmed } = usePaydayOutlook(now, balance, lastReading?.at);
 
 
@@ -196,8 +186,7 @@ export const OverviewPage = () => {
   const { data: categories = [] } = useCategories();
   const spending = useMemo(() => {
     const { total, parts } = spendingByCategory(monthTransactions);
-    // Two records whose categories no longer exist both read «Χωρίς κατηγορία»:
-    // one line for them, with their amounts added — never the same label twice.
+    // Records whose categories no longer exist all read «Χωρίς κατηγορία»: one line for them, their amounts added.
     const merged = new Map<string, number>();
     for (const part of parts) {
       const category = findCategory(categories, part.categoryId);
@@ -376,9 +365,7 @@ export const OverviewPage = () => {
       ? { to: "/bills/pay", label: t("nav.bills"), value: t("overview.tileLate", { count: late.bills.length }), sub: formatCurrency(late.total), tone: "var(--color-expense-text)", rows: billsRows, pending: billsPending }
       : { to: "/bills", label: t("nav.bills"), value: t("overview.allClearShort"), sub: t("overview.tileNothingLate"), tone: "var(--color-income-text)", rows: billsRows, pending: billsPending },
     { to: "/transactions", label: t("nav.transactions"), value: formatCurrency(thisMonth.totalExpenses), sub: t("overview.soFarThisMonth") },
-    // Only with a debt still open: an empty "0,00 € you owe" was a tile about nothing.
-    // Both sides and what they come to — the net is what you would be left
-    // with if everything were settled today.
+    // Only with a debt still open. The net is what you would be left with if everything were settled today.
     ...(openDebts.owedByMe > 0 || openDebts.owedToMe > 0
       ? [
           {
@@ -415,9 +402,7 @@ export const OverviewPage = () => {
     />
   );
 
-  // A failed read is tried again on its own (`installQueryAutoRetry`): no
-  // message, nothing for the user to do. It used to keep the skeleton for as
-  // long as it failed — for ever, on a read that never got through.
+  // A failed read is tried again on its own (`installQueryAutoRetry`): no message, nothing for the user to do.
   if (load === "waiting") {
     return (
       <PageShell>
@@ -426,8 +411,7 @@ export const OverviewPage = () => {
       </PageShell>
     );
   }
-  // Loading, the page keeps its own frame — the header, the tabs, the open tab's panels — with
-  // bars where the figures will be (R52); it used to swap all of it for a generic outline.
+  // Loading, the page keeps its own frame (the header, the tabs, the open tab's panels), with bars where the figures will be.
   const loading = load === "loading";
 
 
@@ -446,10 +430,8 @@ export const OverviewPage = () => {
 
       {liveSelectedGoal && <GoalDetailModal goal={liveSelectedGoal} formatCurrency={formatCurrency} onClose={() => setSelectedGoal(null)} />}
 
-      {/* The shared header card: the page's name and the day — a date is what a
-          home screen is opened to learn, a sentence about what the app does is
-          not — and, inside the same card, which view is the first thing chosen.
-          Labelled and full width, so on a phone each tab is a real target. */}
+      {/* The page's name and the day, and in the same card which view is chosen: labelled and full width, so on a phone each tab
+         is a real target. */}
       <PageHeader
         title={t("overview.title")}
         subtitle={
@@ -471,10 +453,8 @@ export const OverviewPage = () => {
         />
       </PageHeader>
 
-      {/* Each tab its own: nothing is shown on two of them. "All" is the
-          answer and the way out to every page; "Today" what needs doing and
-          what moved today; "The month" its in and out, where it went and its
-          bills in order; "Position" what you are worth and your goals. */}
+      {/* Nothing is shown on two tabs. "All" is the answer and the way to every page; "Today" what needs doing and what moved;
+         "The month" its in and out and its bills in order; "Position" what you are worth and your goals. */}
       {tab === "all" && (
         <div className={styles.allStack} {...panelProps("all")}>
           <div>
@@ -553,11 +533,7 @@ export const OverviewPage = () => {
         </div>
       </div>
 
-      {/* ── The month, as unequal tiles ──
-          Six identical cards gave the balance, the month's income and the money
-          left over the same weight, so the page stressed nothing. The figure
-          that answers "am I all right" now takes four times the area of the
-          ones that qualify it, and the rest fall in behind it. */}
+      {/* Unequal tiles: the figure that answers "am I all right" takes four times the area of the ones that qualify it. */}
       <div className={styles.bento} style={{ opacity: isPending ? 0.5 : 1, transition: "opacity 0.2s" }}>
 
         <Card className="mb-0">

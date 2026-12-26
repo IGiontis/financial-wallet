@@ -11,12 +11,8 @@ import segmented from "../../../shared/css/Segmented.module.css";
 import styles from "../../../shared/css/ChoiceSwitch.module.css";
 
 /**
- * «Σελίδα Δουλειά: Ναι / Όχι» — with the account, so it holds on every device.
- * The same two-button switch as «Κινούμενα εφέ», but a change reaches the user
- * document, so it is said and confirmed first (before → after, and what it
- * does). Off by default; switched off, the page and its menu entry go and the
- * records stay, ready for when it is switched on again. Switching it on makes
- * nothing: the businesses and their lines are the user's to make, on the page.
+ * «Σελίδα Δουλειά: Ναι / Όχι», with the account, off by default. A change reaches the user document, so it is confirmed
+ * first. Switched off, the page and its menu entry go and the records stay; switching it on makes nothing.
  */
 export function BusinessSetting() {
   const { t } = useTranslation();

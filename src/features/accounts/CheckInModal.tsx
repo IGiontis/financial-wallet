@@ -18,22 +18,9 @@ import { MoneyInput } from "../../shared/components/MoneyInput";
 import { round2 } from "../../shared/utils/rounding";
 
 /**
- * Reading the banks: one box per account, each already holding what the app
- * expects to be there.
- *
- * Prefilled because most weeks most accounts are right, and typing a figure
- * that is already correct is the kind of chore that ends a habit. Only the ones
- * that differ need touching; each shows its own difference as it is typed, and
- * the total one sits at the foot of the sheet, beside the button that saves it.
- *
- * Where a figure differs, the row offers to write down what the difference
- * was while the person is here — see `GapRecordSheet`. Doing so moves what the
- * app expected by the same amount, so the difference closes by itself; leaving
- * it alone keeps it a difference.
- *
- * Under each account, the records its prefilled figure already counts — see
- * `pendingByAccount`. A record with no card is counted on the main account and
- * says so; when the bank's figure will not match, that line is usually why.
+ * Reading the banks: one box per account, prefilled with what the app expects, so only the ones that differ need
+ * touching. A difference can be written down on the spot (`GapRecordSheet`) and closes by itself; under each account are
+ * the records its figure already counts (`pendingByAccount`), usually why the bank's figure will not match.
  */
 export default function CheckInModal({
   accounts,
@@ -87,8 +74,7 @@ export default function CheckInModal({
   const dayFmt = dateFormat("dayShort", i18n.resolvedLanguage ?? "en");
   const toneOf = (n: number) => (n < 0 ? "var(--color-expense-text)" : n > 0 ? "var(--color-income-text)" : undefined);
 
-  // Save is always pressable (R45): pressed with a figure missing, it refuses
-  // and the empty box turns red and says what it needs.
+  // Save is always pressable: with a figure missing it refuses, and the empty box turns red and says what it needs.
   const [tried, setTried] = useState(false);
   const save = () => {
     if (!valid) {

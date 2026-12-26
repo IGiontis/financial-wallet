@@ -1,7 +1,5 @@
-/* Segmented control — a one-of-many choice inside a page or a form: period pickers, filters, a two-way
-   question. One grey group (`--choice-*`, theme.css), squarer than the header's round tabs; the chosen
-   option a soft tint of the page's group colour with an edge in it (R65, owner's «Γ»). The corners come
-   from shape.css (`--radius-choice*`), concentric. */
+/* Segmented control: a one-of-many choice inside a page or a form. Squarer than the header's round tabs; the chosen option
+   a soft tint of the page's group colour. The corners (`--radius-choice*`, shape.css) are concentric. */
 
 .group {
   composes: slides from "./ChoiceSlide.module.css";
@@ -86,12 +84,8 @@
 }
 
 /* ── A two-way choice ──────────────────────────────────────────────────────── */
-/* The period pickers hold five or six chips and scroll; a question with exactly
-   two answers is a different thing. Each side takes half the row so the choice
-   reads as a pair, and the selected one is filled in the colour that side means
-   everywhere else in the app — red for money owed, green for money coming back.
-   A tint rather than a solid fill, because white on either token fails contrast
-   in one theme or the other. */
+/* A question with exactly two answers: each side half the row, the chosen one in the colour that side means — red for money
+   owed, green for money coming back. A tint, because white on either token fails contrast in one theme or the other. */
 
 .even {
   flex-wrap: nowrap;
@@ -105,10 +99,8 @@
   padding-inline: var(--space-2);
 }
 
-/* The fill and the border carry the colour; the label does not.
-   Red text on a red fill measured 4.07:1 in dark mode — the two reds are too
-   close together to read one against the other. The ordinary text colour on the
-   same fill is 10:1, and the side being chosen is no less obvious for it. */
+/* The fill and the border carry the colour, not the label: red text on a red fill is 4.07:1 in dark mode, the ordinary text
+   colour on it 10:1. */
 .item.owe.active {
   background: var(--expense-wash-strong-solid);
   border-color: var(--expense-edge-strong);

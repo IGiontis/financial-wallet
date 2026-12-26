@@ -5,11 +5,8 @@ import styles from "../css/NavStylePicker.module.css";
 const NAME: Record<NavStyle, string> = { blue: "settings.colourwayBlue", gold: "settings.colourwayGold" };
 
 /**
- * A thumbnail of the app in one colourway: the shell's frame (sidebar, top bar,
- * footer) in its gradient with the current row lit, and the page with a card
- * and a button on it. Drawn inside `.nav-style-<name>`, which carries that
- * colourway's tokens (styles/tokens.css), so each shows its own colours
- * whichever one the app is wearing, in the light or dark mode on screen.
+ * A thumbnail of the app in one colourway, drawn inside `.nav-style-<name>`, which carries that colourway's tokens
+ * (styles/tokens.css): each shows its own colours whichever one the app is wearing, in the light or dark mode on screen.
  */
 function Preview({ colourway }: { colourway: NavStyle }) {
   return (
@@ -41,11 +38,9 @@ function Preview({ colourway }: { colourway: NavStyle }) {
 }
 
 /**
- * «Μπλε εμπιστοσύνης» · «Μαύρο & χρυσό», each with a small picture of
- * itself, applied the moment it is pressed. The colours change and nothing
- * else: the layout, the buttons and the spacing are the same in all three.
- * Toggle buttons (`aria-pressed`), like the theme switch beside it: three
- * things you Tab through and press, not a radio group promising arrow keys.
+ * The colourways, each with a small picture of itself, applied the moment it is pressed; only the colours change. Toggle
+ * buttons (`aria-pressed`), like the theme switch: things you Tab through and press, not a radio group promising arrow
+ * keys.
  */
 export function NavStylePicker() {
   const { t } = useTranslation();

@@ -3,20 +3,9 @@ import { nameKey } from "../../shared/utils/nameMatch";
 import type { Business, BusinessEntry } from "../../shared/types/IndexTypes";
 import { toCents } from "../../shared/utils/rounding";
 
-// ─── «Κατάσταση δουλειάς» (owner's «Α», 2026-12-11) ──────────────────────────
-//
-// The business's side of the statement: the closings of a period — of one
-// business, or of all of them — laid out as the personal statement is:
-//
-//   Τζίρος   turnover = Σ the closings' incomes
-//   Έξοδα    expenses = Σ the closings' expenses (lines and one-off «άλλο έξοδο»)
-//   Κέρδος   profit   = turnover − expenses   (negative: a loss)
-//
-// then the incomes by income line, the expenses by expense line (one-offs
-// grouped by their name within their business, as «Πού πήγαν τα έξοδα» does),
-// and the months. Every line is summed in whole cents and the totals are the
-// sums of the lines, so a total is by construction the sum of the rows above
-// it. The period runs from `from` to `to`, both inclusive.
+// The business statement: a period's closings (`from`–`to`, both inclusive) of one business or all.
+//   turnover = Σ incomes · expenses = Σ expenses (lines and one-offs) · profit = turnover − expenses
+// Lines are summed in whole cents and totals are the sums of the lines. One-offs are grouped by name within their business.
 
 type Closing = Pick<BusinessEntry, "businessId" | "date" | "incomes" | "expenses">;
 
@@ -62,10 +51,7 @@ export interface BusinessStatementNames {
   unknownBusiness: string;
 }
 
-/**
- * The period's statement of the closings of `businessId`, or of every business
- * when it is absent («Όλες»). `businesses` names the lines and the businesses.
- */
+/** The statement of the closings of `businessId`, or of every business when absent. `businesses` names the lines and the businesses. */
 export function buildBusinessStatement(entries: readonly Closing[], businesses: readonly Business[], from: Date, to: Date, businessId: string | undefined, names: BusinessStatementNames): BusinessStatement {
   const scoped = entries.filter((e) => {
     if (businessId && e.businessId !== businessId) return false;

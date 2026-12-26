@@ -3,11 +3,7 @@ import type { IconType } from "react-icons";
 import styles from "../css/MoneyTile.module.css";
 import { RollingFigure } from "../motion/RollingFigure";
 
-/**
- * One money figure as a tile (R64, owner's «Α»): what came in on a soft green, what went out on a soft
- * red — the wash, an edge and a small icon in the meaning's colour; a figure with no side stays on the
- * card's white. «Μπήκαν · Βγήκαν · Καθαρό» look the same wherever they are.
- */
+/** One money figure as a tile: in on a soft green, out on a soft red; a figure with no side stays on the card's white. */
 export function MoneyTile({ label, value, tone, icon: Icon, sub }: { label: string; value: ReactNode; tone?: "income" | "expense"; icon?: IconType; sub?: ReactNode }) {
   return (
     <div className={`${styles.tile} ${tone ? styles[tone] : ""} ${Icon ? styles.iconed : ""}`}>

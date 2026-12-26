@@ -37,15 +37,11 @@ const ReactQueryDevtools = import.meta.env.DEV
   ? lazy(() => import("@tanstack/react-query-devtools").then((m) => ({ default: m.ReactQueryDevtools })))
   : null;
 
-// ─── Offline banner ─────────────────────────────────────────────────────────
-// Non-blocking: the app stays usable (cached data, PWA) while we show a slim
-// bar. This replaces the old full-screen block that broke the offline promise.
+// Never blocks: with no connection the app stays usable from cached data.
 function OfflineBanner() {
   const { t, i18n } = useTranslation();
-  // Rates cannot be fetched with no connection. Where the display currency is
-  // the base one that changes nothing; where it is not, every figure on screen
-  // depends on numbers this device saved earlier — which the reader is entitled
-  // to know before planning against them.
+  // Rates cannot be fetched offline: when the display currency is not the base one, every figure on screen
+  // depends on rates this device saved earlier, and the reader must be told.
   const { baseCurrency, displayCurrency, ratesAsOf, ratesMissing } = useCurrencyConverter();
   const converting = baseCurrency !== displayCurrency;
   const rateNote = !converting
@@ -92,9 +88,8 @@ function CategorySeeder() {
   return null;
 }
 
-// ─── Applies the language saved on the user's account ───────────────────────
-// Keeps the choice consistent across devices; localStorage still wins for the
-// very first paint, so there's no flash of the wrong language.
+// Applies the language saved on the user's account, so it is the same on every device; localStorage still
+// decides the very first paint, so the wrong language never flashes.
 function LanguageSync() {
   const { currentUser } = useAuth();
   const { i18n } = useTranslation();

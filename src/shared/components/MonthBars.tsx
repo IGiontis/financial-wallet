@@ -17,11 +17,8 @@ export interface MonthBar {
 export type MonthBarTone = "income" | "expense" | "goal" | "invest";
 
 /**
- * A run of months, each as long as its figure: rows on a phone, columns from
- * `sm` up. Shared by «Πάγια» (what each month asks) and «Έσοδα» (what each
- * month brings), so the two read as one chart. The month that stands out at
- * each end is drawn in its tone; what they mean — dear or easy, rich or thin —
- * is the caller's to say.
+ * A run of months, each as long as its figure: rows on a phone, columns from `sm` up. The highest and lowest month are drawn
+ * in the caller's tones; what they mean — dear or easy, rich or thin — is the caller's to say.
  */
 export function MonthBars({
   months,

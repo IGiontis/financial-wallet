@@ -8,8 +8,7 @@ import { LedgerPage } from "./LedgerPage";
 import { TransactionsPage } from "./TransactionPage";
 import type { Transaction } from "../../../shared/types/IndexTypes";
 
-// A record opened from the list and from the ledger: its details count every record of its name this year (R80), not
-// only the ones on screen.
+// A record's details count every record of its name this year, not only the ones on screen — from the list and from the ledger.
 
 const NOW = new Date(2026, 11, 24, 12);
 const mocks = vi.hoisted(() => ({ transactions: [] as Transaction[] }));

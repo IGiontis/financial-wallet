@@ -12,9 +12,8 @@ import styles from "../css/IncomesPage.module.css";
 import { startOfDay } from "../../../shared/utils/dates";
 import { round2 } from "../../../shared/utils/rounding";
 
-// Option 1, «Λίστα σαν τα Πάγια»: the Bills page the other way round.
-// «Περιμένεις» first — what is late sits at the top with its button — then
-// «Ήρθαν», each with the day it came, then whatever is not this month's.
+// «Περιμένεις» first, what is late at the top with its button; then «Ήρθαν», each with the day it came; then whatever is
+// not this month's.
 
 export interface IncomeListActions {
   onOpen: (income: Income) => void;
@@ -58,9 +57,8 @@ const SECTIONS: { key: RowSection; title: string; tone: string }[] = [
 const sum = (list: number[]) => round2(list.reduce((a, b) => a + b, 0));
 
 /**
- * The ⋮ on a row: everything that can be done to the income without opening
- * its card first, delete last and in red — as on a goal. What is said about
- * one time lives here too, since the card is for reading.
+ * The ⋮ on a row: everything that can be done to the income without opening its card, which is for reading; delete last and
+ * in red.
  */
 function lineMenu(income: Income, t: TFunction, actions: IncomeListActions, options: { arrive?: () => void; thisTime?: IncomeStatus } = {}): RowMenuEntry[] {
   const archived = !isActiveIncome(income);

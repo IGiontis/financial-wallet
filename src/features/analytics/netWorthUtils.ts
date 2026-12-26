@@ -4,29 +4,9 @@ import { affectsBalance, balanceDelta, type OpeningBalance } from "../../shared/
 import { isLoan, loanState } from "../debts/debtsUtils";
 import { round2 } from "../../shared/utils/rounding";
 
-// What you are worth, month by month.
-//
-// Every other chart on this page measures a PERIOD — what came in and went out
-// between two dates. This measures a POSITION, and the app had none: analytics
-// never touched debts, investments or goals at all, so a page about money said
-// nothing about how much of it there was.
-//
-// The sum is the ordinary one:
-//
-//     cash + money set aside + what people owe you − what you owe
-//
-// Money moved into a goal leaves the cash figure and arrives in the set-aside
-// one, so saving changes where your money is and not how much of it there is —
-// which is correct, and is the reason the two are counted separately rather
-// than netted.
-//
-// The one thing to know about the debt half: repayments are their own records,
-// not spending, so a repayment lowers what you owe without lowering your cash.
-// If a loan instalment is only ever entered as a repayment and never as an
-// expense, this line will climb on the day it is paid. That is not an error in
-// the sum — it means the cash figure is already too high, everywhere in the app.
-// Drawing the parts separately is what lets that be seen rather than hidden
-// inside one total.
+// What you are worth at each month end: a position, not a period.
+// Repayments are their own records, not spending: an instalment entered only as a repayment lowers the debt without
+// lowering the cash, so the line climbs. The cash is then too high everywhere; see `repaymentsOutsideCash`.
 
 export interface NetWorthPoint {
   /** "2026-09". */
@@ -46,10 +26,8 @@ export interface NetWorthPoint {
   /** Still owed to other people. Positive. */
   owedByMe: number;
   /**
-   * cash + owedToMe − owedByMe: what you could lay your hands on, net of what you
-   * owe. Not what is in goals or investments — a goal's money is promised to it
-   * (and often already spent on it), and an investment may be locked; both are
-   * reported beside the total (`inGoals`, `inInvestments`), never in it.
+   * cash + owedToMe − owedByMe. Money in goals (promised) and investments (may be locked) is reported beside it
+   * (`inGoals`, `inInvestments`), never in it.
    */
   net: number;
 }
@@ -63,27 +41,13 @@ const savedDelta = (tx: Transaction): number => {
   return tx.contributionType === "withdrawal" ? -tx.amount : tx.amount;
 };
 
-/**
- * Which pot a contribution belongs to. Records from before contributions
- * carried their goal share one pot, which is as much as can be said of them.
- */
+/** Which pot a contribution belongs to. Old records without a goal id share one pot. */
 const holdingOf = (tx: Transaction): string => tx.goalId ?? "";
 
 /**
- * What is still open on one debt as of a date — the same figure the debts
- * screen shows for it.
- *
- * Between people that is the sum handed over less the sum repaid, floored at
- * zero because an overpayment settles a debt rather than reversing it.
- *
- * A loan is not that. Part of every instalment is the bank's interest, so
- * "borrowed less repaid" falls faster than the debt does: €10,000 at 7% over
- * five years, a year of €198.01 instalments in, is €8,291 still owed and not
- * the €7,624 the subtraction gives — net worth was flattered by the whole of
- * the interest paid so far. So a loan is read through `loanState`, which is
- * what `computeDebtStatus` gives the debts screen: the balance amortised from
- * the repayments made before the month closed, with interest accrued to
- * `accruedTo` — the month's end, or today for the month still running.
+ * What is still open on one debt as of a date, as the debts screen shows it. Between people: lent less repaid, floored
+ * at zero. A loan goes through `loanState` instead, as part of every instalment is interest: €10,000 at 7% over five
+ * years, after a year of €198.01, is €8,291 owed, not €7,624. Interest accrues to `accruedTo`.
  */
 function outstandingAt(debt: DebtWithStatus, at: Date, accruedTo: Date = at): number {
   if (firestoreToDate(debt.date) >= at) return 0;
@@ -98,26 +62,13 @@ function outstandingAt(debt: DebtWithStatus, at: Date, accruedTo: Date = at): nu
 }
 
 /**
- * The position at the end of each month between `from` and `to`.
- *
- * A position is cumulative, so every record ever entered counts toward it, not
- * just the ones inside the window — the window only decides which months are
- * drawn.
- *
- * When an opening balance exists the series cannot start before it: earlier
- * months have no cash figure to report, only the opening one repeated, which
- * would draw a flat run that never happened. Those months are left out rather
- * than invented.
+ * The position at the end of each month between `from` and `to`. Every record ever entered counts; the window only
+ * decides which months are drawn. Months before the opening balance have no cash figure and are left out.
  */
 export function netWorthSeries(
   transactions: Transaction[],
   debts: DebtWithStatus[],
-  /**
-   * Where the cash is counted from. A list when the banks have been read more
-   * than once: each month is counted from the latest reading before it closes,
-   * so a month after a reading shows the truth, not a sum drifted from an older
-   * starting point.
-   */
+  /** Where the cash is counted from: with several bank readings, each month counts from the latest one before it closes. */
   openings: OpeningBalance | OpeningBalance[] | undefined,
   from: Date,
   to: Date,
@@ -149,18 +100,9 @@ export function netWorthSeries(
     return found;
   };
 
-  // What each goal or investment holds, carried from one month end to the next.
-  //
-  // A holding is never worth less than nothing. Taking €1,200 out of an
-  // investment that €1,000 went into is €200 of gain, not a pot at -€200 — the
-  // withdrawal form allows exactly that — and the whole €1,200 has already
-  // arrived in the cash below. Summed as it stood, the -€200 cancelled the gain
-  // and the net worth never moved. So each pot is floored at zero at every
-  // month end, including the months before the window, and the floor is
-  // carried: the gain was realised, and what goes in afterwards starts from an
-  // empty pot. An investment something has gone into settles at the end of
-  // each day, as its own card does (`computeGoalStats`); everything else at the
-  // end of the month, so records of one month typed in the wrong order agree.
+  // What each goal or investment holds, carried month to month and floored at zero: €1,200 out of an investment of
+  // €1,000 is €200 of gain, already in the cash, not a pot at -€200. An investment something went into settles daily, as
+  // its card does (`computeGoalStats`); the rest monthly, so records typed out of order within a month agree.
   const holdings = new Map<string, number>();
   // Which pots are goals, so the two can be told apart on screen: a goal's
   // records carry `isGoalTransaction`, an investment's only the investment flag.
@@ -176,15 +118,10 @@ export function netWorthSeries(
 
   return months.map((start) => {
     const closes = endOfMonth(start);
-    // A loan's interest in a month still running is accrued only to the
-    // window's end — today, on both screens that draw this — not to a month end
-    // that has not come, so the last point owes what the debts screen says.
+    // In a month still running, a loan's interest accrues only to the window's end (today), as on the debts screen.
     const accruedTo = closes > to ? to : closes;
-    // The month still running is "now", and now counts every record entered —
-    // one dated next week too — exactly as the balance card (`currentBalance`)
-    // and the Banks page (`projectedTotal`) count it. Cut at the month's end
-    // instead, a payment typed in ahead for the 2nd of next month left the
-    // position €X above the money card on the same screen.
+    // The month still running counts every record entered, even one dated next month, as the balance card
+    // (`currentBalance`) and the Banks page (`projectedTotal`) do.
     const running = closes > to;
 
     while (cursorIndex < sorted.length && (running || firestoreToDate(sorted[cursorIndex].date) < closes)) {
@@ -217,9 +154,7 @@ export function netWorthSeries(
     }
     const saved = inGoals + inInvestments;
 
-    // Counted afresh each month from whichever starting point applies, rather
-    // than carried forward: a reading replaces the running sum, it does not add
-    // to it.
+    // Counted afresh each month from the reading that applies: a reading replaces the running sum, it does not add to it.
     const anchor = inForce(closes);
     let cash = anchor?.amount ?? 0;
     for (let i = 0; i < cursorIndex; i++) {
@@ -250,15 +185,8 @@ export function netWorthSeries(
 }
 
 /**
- * How many loan repayments have no matching spending beside them.
- *
- * The number that says whether the line above can be trusted. A repayment is
- * counted as matched when an expense of the same amount was entered within
- * three days of it; if most repayments go unmatched, the cash figure is not
- * being reduced when the money leaves, and the position is overstated.
- *
- * Three days because a standing order lands when the bank feels like it, and
- * people enter things at the weekend.
+ * Loan repayments with and without a matching expense: same amount, within three days (banks and people run late).
+ * Mostly unmatched means the cash is not reduced when the money leaves, so the position is overstated.
  */
 export function repaymentsOutsideCash(debts: DebtWithStatus[], transactions: Transaction[]): { matched: number; unmatched: number } {
   const spending = transactions

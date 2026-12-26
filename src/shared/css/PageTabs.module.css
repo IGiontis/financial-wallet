@@ -1,9 +1,7 @@
-/* The page's tabs (PageTabs.tsx; DECISIONS [header:tabs]): a rounded track, a dark pill in the group's
-   colour (`--pill`) that slides to the chosen tab. One row: icons drop first (`data-words="only"`), then
-   it scrolls sideways — never wraps, never cuts a word. */
+/* The page's tabs (PageTabs.tsx; DECISIONS [header:tabs]): a pill in the group's colour (`--pill`) that slides to the
+   chosen tab. One row: icons drop first (`data-words="only"`), then it scrolls sideways — never wraps, never cuts a word. */
 
-/* A header's add beside the tabs (`AddRound`, R73 «Γ»): round, filled with the group's colour — a shape no
-   tab has. As tall as the track. */
+/* A header's add beside the tabs (`AddRound`): round, a shape no tab has, and as tall as the track. */
 .addRound {
   display: inline-grid;
   flex: none;

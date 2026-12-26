@@ -8,24 +8,9 @@ import { detectSalary, type SalaryPattern } from "./detectSalary";
 import { isPlainIncome } from "../../shared/utils/moneyModel";
 import { round2 } from "../../shared/utils/rounding";
 
-// The regular money in: the salary, a rent you collect, an allowance, a
-// pension, a steady second job.
-//
-// The mirror of the Bills page. Where a bill has «Πληρώθηκε», an income has
-// «Ήρθε», and the record it writes is an ordinary income transaction carrying
-// `incomeId` and `incomeDue` — the way a bill's payment carries `billId`. There
-// is no separate collection of receipts: the transaction *is* the receipt, so
-// deleting it takes the «Ήρθε» back with it, everywhere, without anything to
-// keep in step.
-//
-// The list itself sits on the user document under `workspace.incomes`, beside
-// the Banks & cash accounts and the planner's own state. It is four to ten
-// objects of a few hundred bytes that are fetched with the user anyway: no
-// extra read, no new collection, no security rule to add in the console.
-//
-// Everything that decides "has it come?" lives here and is pure, so that the
-// Planner and the Overview can ask the same questions in phase 2 and cannot
-// reach a different answer from this page.
+// The regular money in, the mirror of the Bills page. «Ήρθε» writes an ordinary income transaction carrying `incomeId` and
+// `incomeDue`: the transaction is the receipt, so deleting it takes the «Ήρθε» back. The list sits on the user document
+// (`workspace.incomes`): no extra read, no collection. Everything that decides "has it come?" lives here and is pure.
 
 // ─── The shape ───────────────────────────────────────────────────────────────
 
@@ -56,8 +41,8 @@ export interface Income {
   name: string;
   kind: IncomeKind;
   /**
-   * In base currency. For a variable income this is the estimate the plan uses
-   * until three arrivals exist — after that the mean of the last three wins.
+   * In base currency. For a variable income the estimate the plan uses until three arrivals exist; then the mean of the last
+   * three wins.
    */
   amount: number;
   /** The figure differs every time, so «Ήρθε» asks for it. */
@@ -66,10 +51,8 @@ export interface Income {
   /** Every N weeks / months / years, counted from `start`. 1 when absent. */
   every?: number;
   /**
-   * Monthly and yearly: the day of the month, 1–31, where a day the month does
-   * not have means its last day. Weekly: the weekday, 0 = Sunday … 6 = Saturday.
-   * Absent only on what was carried over from the Planner's budget lines, which
-   * never had one — see `IncomeOccurrence.undated`.
+   * Monthly and yearly: the day of the month, 1–31, where a day the month does not have means its last. Weekly: the weekday,
+   * 0 = Sunday. Absent only on what was carried over from the Planner's budget lines (`IncomeOccurrence.undated`).
    */
   day?: number;
   /** Yearly only: the month, 0–11. */
@@ -77,8 +60,8 @@ export interface Income {
   /** Monthly and yearly: a day that falls on a weekend is expected the Friday before. Absent: on the day itself. */
   fridayBefore?: boolean;
   /**
-   * The first time, "YYYY-MM" (or "YYYY-MM-DD" for a weekly one, which needs a
-   * day to count its weeks from). "Every N" is counted from here.
+   * The first time, "YYYY-MM" (or "YYYY-MM-DD" for a weekly one, which counts its weeks from a day). "Every N" is counted
+   * from here.
    */
   start: string;
   /** The last month it comes, "YYYY-MM", inclusive. Absent: it does not stop. */
@@ -116,7 +99,7 @@ function cleanPause(raw: unknown): BillPause | undefined {
   const { from, to, yearly, months } = raw as BillPause;
   if (!isMonthKey(from)) return undefined;
   if (to !== undefined && !isMonthKey(to)) return undefined;
-  // Months picked one by one (R76): whole calendar months, each once, in order.
+  // Months picked one by one: whole calendar months, each once, in order.
   const picked = yearly && Array.isArray(months) ? [...new Set(months.filter((m) => Number.isInteger(m) && m >= 0 && m <= 11))].sort((a, b) => a - b) : [];
   if (picked.length > 0) return { from, yearly: true, months: picked };
   return withoutUndefined({ from, to, yearly: yearly && to ? true : undefined });
@@ -128,15 +111,9 @@ const intIn = (value: unknown, min: number, max: number): number | undefined => 
 };
 
 /**
- * One stored income, checked before it is trusted, or undefined when it is
- * beyond use.
- *
- * Nobody types the document by hand, but an older version of the page or a
- * half-finished write can leave anything there, and one malformed entry must
- * cost that entry — not the page. Fields that are merely odd are repaired
- * (an unknown kind becomes "other", a day out of range is dropped); only what
- * the dates cannot be worked out without — the id, the amount, how often, and
- * when it began — throws the entry away.
+ * One stored income, checked before it is trusted, or undefined when it is beyond use: one malformed entry must cost that
+ * entry, not the page. Odd fields are repaired; only what the dates cannot be worked out without (the id, the amount, how
+ * often, when it began) throws the entry away.
  */
 export function cleanIncome(raw: unknown): Income | undefined {
   if (!raw || typeof raw !== "object") return undefined;
@@ -185,11 +162,8 @@ export function cleanIncomes(stored: unknown): Income[] {
 }
 
 /**
- * The list with one income added or replaced.
- *
- * «Αυτό είναι ο μισθός μου» belongs to one income only — the Overview counts
- * "to pay day" from it, and two pay days is no answer — so saving one that has
- * it takes it off every other.
+ * The list with one income added or replaced. «Αυτό είναι ο μισθός μου» belongs to one income only (the Overview counts "to
+ * pay day" from it), so saving one that has it takes it off every other.
  */
 export function upsertIncome(list: Income[], income: Income): Income[] {
   const clean = cleanIncome(income);
@@ -217,8 +191,7 @@ export interface IncomeOccurrence {
   /** The income's own figure — see `expectedAmount` for what to plan with. */
   amount: number;
   /**
-   * Carried over from the Planner without a day. Expected somewhere in its month,
-   * never late, and the page asks for a day so it can tell when it is.
+   * Carried over from the Planner without a day: expected somewhere in its month, never late, and the page asks for a day.
    */
   undated?: boolean;
 }
@@ -248,17 +221,9 @@ export function incomeEnd(income: Pick<Income, "end">): Date | undefined {
 const MAX_STEPS = 5000;
 
 /**
- * Every time this income is expected between two days, both included, in order.
- *
- * Stepped from the start's period index rather than by adding a period to the
- * one before, so a salary on the 31st does not walk itself back to the 28th the
- * first time it crosses February and stay there. "Every N" counts from the
- * start; a paused month is skipped, the same months the Bills page pauses
- * (`isPausedOn`); nothing comes before the start or after the end.
- *
- * With `fridayBefore` the window is asked of the day it is expected, while the
- * start, the end, the pause and the month it is for stay with its own day: a
- * salary of Sunday 1 November is on Friday 30 October, and is November's.
+ * Every time this income is expected between two days, both included. Stepped from the start's period index, so a salary on
+ * the 31st does not slip to the 28th after February. With `fridayBefore` the window is asked of the expected day; the
+ * start, end, pause and month stay with its own: Sunday 1 November's pay, on Friday 30 October, is November's.
  */
 export function incomeOccurrences(income: Income, from: Date, to: Date): IncomeOccurrence[] {
   const first = incomeStart(income);
@@ -342,10 +307,8 @@ export function nextIncomeOccurrence(income: Income, from: Date): IncomeOccurren
 }
 
 /**
- * The first time it comes, while that is still ahead — rent from 1 March, set
- * up in November. Until then it is not running, and every view of it says when
- * it starts rather than looking like an income already coming in. Undefined
- * once the first time has come (or for one with no start at all).
+ * The first time it comes, while that is still ahead: until then it is not running. Undefined once it has come, or with no
+ * start at all.
  */
 export function incomeStartsLater(income: Income, now: Date): Date | undefined {
   const start = incomeStart(income);
@@ -400,11 +363,8 @@ export function incomeArrivals(income: Pick<Income, "id">, transactions: Transac
 }
 
 /**
- * One time that came, and what undoing it takes. Settled either by its own
- * records — undone by deleting them — or by a word with no record behind it
- * («ήρθε», said from the Planner) — undone by taking the word back. Both kinds
- * have to be undoable: only the first used to be, so a time marked by the
- * second could not be taken back from anywhere.
+ * One time that came, and what undoing it takes: its own records are deleted, or, when only a word settled it («ήρθε», said
+ * from the Planner), the word is taken back.
  */
 export interface ArrivalUndo {
   /** The occurrence's key, where a word about it is kept; absent for records older than the times on hand. */
@@ -419,8 +379,7 @@ export interface ArrivalUndo {
 }
 
 /**
- * Every time of this income that came, newest first: the settled times on
- * hand, then any older «Ήρθε» records beyond them.
+ * Every time of this income that came, newest first: the settled times on hand, then any older «Ήρθε» records beyond them.
  */
 export function undoableArrivals(income: Pick<Income, "id">, statuses: IncomeStatus[], transactions: Transaction[]): ArrivalUndo[] {
   const fromStatuses: ArrivalUndo[] = statuses
@@ -443,14 +402,9 @@ export interface ExpectedAmount {
 }
 
 /**
- * What one occurrence is expected to bring.
- *
- * A fixed income brings its figure. A variable one brings the estimate typed
- * for it until it has come three times, and from then on the mean of the last
- * three — counted from «Ήρθε» records only, which are the ones the user wrote
- * the real figure into. An untagged record merely found near the day is not
- * taken as one: for a variable income it is matched by category alone, and an
- * unrelated payment in the same category must not move the forecast.
+ * What one occurrence is expected to bring. A variable income brings its estimate until it has come three times, then the
+ * mean of the last three, counted from «Ήρθε» records only: an unrelated payment in the same category must not move the
+ * forecast.
  */
 export function expectedAmount(income: Income, transactions: Transaction[]): ExpectedAmount {
   if (!income.variable) return { amount: income.amount, estimated: false, recent: [] };
@@ -467,11 +421,8 @@ export function salaryIncome(incomes: Income[]): Income | undefined {
 }
 
 /**
- * When an income comes in the month `date` falls in, and what it brings —
- * the first time, for a month laid out day by day (the Bills page's and the
- * Overview's month). Undefined when it does not come that month, or has no
- * day to put it on. The month's pay that a weekend brought into the month
- * before is there from the 1st.
+ * When an income comes in the month `date` falls in, and what it brings, the first time. Undefined when it does not come
+ * that month, or has no day to put it on. A month's pay that a weekend brought into the month before is there from the 1st.
  */
 export function incomeInMonth(income: Income, transactions: Transaction[], date: Date): { amount: number; dayOfMonth: number } | undefined {
   const first = occurrencesForMonths(income, date, date)[0];
@@ -483,14 +434,8 @@ export function incomeInMonth(income: Income, transactions: Transaction[], date:
 const WEEKS_PER_MONTH = 52 / 12;
 
 /**
- * What one income brings in an average month, at its own rate: a monthly
- * income its figure, «every 2 months» half of it, a weekly one 52 ⁄ 12 of it,
- * a yearly one a twelfth.
- *
- * For the screens that set one month's pay against one month's costs — the
- * Bills page's «τι αφήνουν τα πάγια» and the Allocation page — which used to
- * read the Planner's salary field and now read the salary from here. Pauses
- * are not spread into it: a month's rate, not a year's average.
+ * What one income brings in an average month, at its own rate: every 2 months, half its figure; weekly, 52 ⁄ 12 of it;
+ * yearly, a twelfth. Pauses are not spread into it: a month's rate, not a year's average.
  */
 export function monthlyEquivalent(income: Income, transactions: Transaction[]): number {
   const each = expectedAmount(income, transactions).amount;
@@ -564,24 +509,9 @@ export interface IncomeContext {
 const closeTo = (amount: number, expected: number) => Math.abs(amount - expected) <= Math.abs(expected) * AMOUNT_TOLERANCE + 0.005;
 
 /**
- * The function every occurrence is put through, in date order.
- *
- * It answers, in this order — the order the design documents:
- *
- *   1. A record with this `incomeId` for this time: arrived.
- *   2. What the user said about this time: not coming, came, another day,
- *      another amount, or "wait".
- *   3. The bank question, when nothing was recorded but the last reading was
- *      taken on or after the earliest day it could have come (10 days early).
- *      Until it is answered it counts nowhere.
- *   4. Its day has passed: late, for 25 days; after that, missed.
- *   5. Otherwise due within 10 days (when «Ήρθε» appears), or upcoming.
- *
- * An income comes in through «Ήρθε» on this page and nowhere else. An income
- * record typed on the Transactions screen is never taken for one: it used to
- * be matched by day and amount ("found"), and a coupon's payout, a win or a
- * refund close in size to an income quietly settled it. Matching by guess has
- * no place beside a figure the owner can write down himself.
+ * The function every occurrence is put through, in date order. First match wins: its own «Ήρθε» record; what the user said
+ * about this time; the bank question (it counts nowhere until answered); late for 25 days, then missed; due within 10 days,
+ * or upcoming. An untagged income record is never matched: a win or a refund close in size would settle it.
  */
 export function createIncomeResolver(incomes: Income[], ctx: IncomeContext) {
   const today = startOfDay(ctx.now ?? new Date());
@@ -602,10 +532,8 @@ export function createIncomeResolver(incomes: Income[], ctx: IncomeContext) {
   const usedTagged = new Set<string>();
 
   /**
-   * The «Ήρθε» records for this time. Its own day first; failing that, for a
-   * monthly or yearly income, any record for the same month — so changing the
-   * day of a salary from the 30th to the 28th does not orphan September's
-   * record, which was written against the 30th.
+   * The «Ήρθε» records for this time. Its own day first; failing that, for a monthly or yearly income, any record for the
+   * same month, so moving a salary from the 30th to the 28th does not orphan September's record.
    */
   const recordsFor = (occurrence: IncomeOccurrence, income: Income | undefined): Transaction[] => {
     const mine = (tagged.get(occurrence.incomeId) ?? []).filter((tx) => !usedTagged.has(tx.id));
@@ -661,15 +589,9 @@ export function createIncomeResolver(incomes: Income[], ctx: IncomeContext) {
 
     const past = differenceInCalendarDays(today, expectedDate);
 
-    // 3. The bank question. Asked only while nothing has been said about this
-    // time — "not yet" is itself an answer ("waiting") and is not asked again.
-    //
-    // Only of the salary, which is the pay that comes early: September's came
-    // on the 28th for the 1st, sat in a bank reading unrecorded, and was
-    // counted twice. Every other income is taken on its own day — asked on the
-    // 16th whether the 24th's had come already, the owner rightly found the
-    // question absurd, and the 600 typed for today was left out as 0,00 €. If
-    // one does come early, «Ήρθε» says so.
+    // 3. The bank question. Asked only while nothing has been said about this time; "not yet" is itself an answer. Only of the
+    // salary, which is the pay that comes early: it can sit in a bank reading unrecorded and be counted twice. Every other
+    // income is taken on its own day.
     if (!override && income?.isSalary && lastReading && expected > 0 && past <= LOOKBACK_DAYS && lastReading >= addDays(expectedDate, -EARLY_DAYS)) {
       return { ...base, state: "ask", canArrive: true };
     }
@@ -692,9 +614,8 @@ export function incomeStatus(occurrence: IncomeOccurrence, income: Income, ctx: 
 }
 
 /**
- * Every occurrence of every active income between two days, resolved together
- * in date order — so an untagged record goes to the earliest occurrence that
- * can claim it, whichever income that is.
+ * Every occurrence of every active income between two days, resolved together in date order, so no record settles two of
+ * them.
  */
 export function resolveIncomes(incomes: Income[], ctx: IncomeContext, from: Date, to: Date): IncomeStatus[] {
   const active = incomes.filter(isActiveIncome);
@@ -747,12 +668,9 @@ export interface MonthSummary {
 }
 
 /**
- * The month the bar answers about: «ήρθαν 1.920 € από 2.240 €».
- *
- * Arrivals count in the month they are *for* — October's salary paid on 28
- * September is October's — and at the amount that actually came. What has not
- * come is counted at what it is expected to bring. So the three parts always
- * add up to the total, which is what lets the page write the sum out.
+ * The month the bar answers about. Arrivals count in the month they are for (October's salary paid on 28 September is
+ * October's), at the amount that came; what has not come, at what it is expected to bring. So the parts always add up to
+ * the total.
  */
 export function monthSummary(statuses: IncomeStatus[], month: string): MonthSummary {
   const items = statuses.filter((s) => s.forMonth === month && s.state !== "skipped").sort((a, b) => a.date.getTime() - b.date.getTime());
@@ -824,13 +742,9 @@ export interface IncomeRow {
 }
 
 /**
- * The list as the Bills page has it, the other way round: «Περιμένεις» for
- * what is open, «Ήρθαν» for what came this month, and the rest — paused, or
- * simply not this month — quietly underneath.
- *
- * Open means late or asked about, whichever month it was for, or still to come
- * this month. Next month's, even inside its ten days, stays with this month's
- * arrival as «επόμενο …»: the list is about this month.
+ * The list: «Περιμένεις» for what is open, «Ήρθαν» for what came this month, and the rest underneath. Open means late or
+ * asked about, whichever month it was for, or still to come this month; next month's stays with this month's arrival as
+ * «επόμενο …».
  */
 export function incomeRows(incomes: Income[], statuses: IncomeStatus[], now: Date): IncomeRow[] {
   const today = startOfDay(now);
@@ -868,11 +782,8 @@ export interface IncomeYear {
 }
 
 /**
- * The twelve months from this one: what each income brings across them.
- *
- * Counted in real occurrences, so a pause costs exactly the months it covers
- * — the tutoring off July and August brings 10 × 320, not 12 — and a weekly
- * income its 52 or 53 rather than "4 a month".
+ * The twelve months from this one: what each income brings, counted in real occurrences. A pause costs exactly the months
+ * it covers, and a weekly income brings its 52 or 53, not "4 a month".
  */
 export function incomeYear(incomes: Income[], transactions: Transaction[], now: Date, months = 12): IncomeYear {
   const from = startOfMonth(now);
@@ -924,11 +835,8 @@ export function incomeMonthItems(incomes: Income[], transactions: Transaction[],
 }
 
 /**
- * The same twelve months as `incomeYear`, one by one: what each brings. Counted
- * the same way — each income's expected figure times its occurrences in the
- * month — so the twelve add up to the year's total to the cent, and a paused
- * month or a yearly bonus shows where it falls rather than spread thin. Each is
- * the sum of its `incomeMonthItems`, the list its bar opens.
+ * The same twelve months as `incomeYear`, one by one and counted the same way, so the twelve add up to the year's total to
+ * the cent. Each is the sum of its `incomeMonthItems`, the list its bar opens.
  */
 export function incomeMonthsAhead(incomes: Income[], transactions: Transaction[], now: Date, months = 12): IncomeMonthAhead[] {
   return Array.from({ length: months }, (_, i) => {
@@ -950,11 +858,8 @@ export interface HistoryChip {
 }
 
 /**
- * «Πότε ήρθε, τους τελευταίους 6 μήνες» — or, for a variable income, how much.
- *
- * A monthly income gets one chip per calendar month, so a pause shows as a
- * gap rather than vanishing. Weekly and yearly ones do not fit six months —
- * four chips a month, or one chip in six — so they get their last six times.
+ * When it came over the last 6 months, or, for a variable income, how much. A monthly income gets one chip per calendar
+ * month, so a pause shows as a gap; weekly and yearly ones do not fit six months, so they get their last six times.
  */
 export function incomeHistory(income: Income, statuses: IncomeStatus[], now: Date, count = 6): HistoryChip[] {
   const today = startOfDay(now);
@@ -990,11 +895,7 @@ export interface ArrivalInput {
   inReading?: boolean;
 }
 
-/**
- * The transaction «Ήρθε» writes: an ordinary income, plus the two fields that
- * tie it to this income and this time. Nothing else about it is special, so it
- * shows, edits and deletes in Transactions like any other.
- */
+/** The transaction «Ήρθε» writes: an ordinary income, plus the two fields that tie it to this income and this time. */
 export function arrivalTransaction(income: Pick<Income, "id" | "name">, occurrence: Pick<IncomeOccurrence, "due">, input: ArrivalInput): CreateTransactionDTO {
   return withoutUndefined<CreateTransactionDTO>({
     amount: round2(input.amount),
@@ -1010,9 +911,8 @@ export function arrivalTransaction(income: Pick<Income, "id" | "name">, occurren
 }
 
 /**
- * The latest day «Ναι, ήταν μέσα» may be dated: the reading's own. The record
- * goes in before the reading, so the money the banks showed is not counted
- * twice and the «χωρίς εγγραφή» gap shrinks by it instead.
+ * The latest day «Ναι, ήταν μέσα» may be dated: the reading's own. The record goes in before the reading, so the money the
+ * banks showed is not counted twice and the «χωρίς εγγραφή» gap shrinks by it instead.
  */
 export function bankAnswerDate(status: Pick<IncomeStatus, "expectedDate">, readingAt: Date): Date {
   const readingDay = startOfDay(readingAt);
@@ -1045,12 +945,8 @@ const KIND_NAMES: Record<IncomeKind, string[]> = {
 };
 
 /**
- * The income category to suggest for a kind.
- *
- * A category the user made for it comes first — someone with "Ενοίκια" means
- * that for the rent they collect — then the seeded one that fits, then "Other
- * Income". A rent or a pension has no seeded income category of its own (the
- * seeded "Rent" is an expense), which is why those two fall through.
+ * The income category to suggest for a kind: one the user made for it first, then the seeded one that fits, then "Other
+ * Income". A rent or a pension has no seeded income category (the seeded "Rent" is an expense), so those two fall through.
  */
 export function suggestIncomeCategory(kind: IncomeKind, categories: Category[]): Category | undefined {
   const income = categories.filter((c) => c.type === "income");
@@ -1062,10 +958,8 @@ export function suggestIncomeCategory(kind: IncomeKind, categories: Category[]):
 }
 
 /**
- * The kind an income is stored with, read off its category — the reverse of
- * `suggestIncomeCategory`. The form no longer asks the kind (it and the
- * category were one question, asked twice); `kind` is still written so every
- * reader of it keeps working. A category that is none of the kinds' is «other».
+ * The kind an income is stored with, read off its category (the form does not ask it); the reverse of
+ * `suggestIncomeCategory`. A category that is none of the kinds' is «other».
  */
 export function kindForCategory(category: Pick<Category, "name"> | undefined): IncomeKind {
   if (!category) return "other";
@@ -1080,8 +974,8 @@ export function kindForCategory(category: Pick<Category, "name"> | undefined): I
 }
 
 /**
- * The icon an income is shown with: its category's. Only an old record whose
- * category has no icon (or is gone) falls back to the icon of its stored kind.
+ * The icon an income is shown with: its category's; one whose category has no icon, or is gone, falls back to its stored
+ * kind's.
  */
 export function incomeIcon(income: Pick<Income, "kind" | "categoryId">, categories: readonly Category[]): string {
   const category = income.categoryId ? categories.find((c) => c.id === income.categoryId) : undefined;
@@ -1101,12 +995,8 @@ export interface SalarySuggestion {
 export const salarySignature = (pattern: Pick<SalaryPattern, "amount" | "dayOfMonth">) => `${pattern.amount}@${pattern.dayOfMonth}`;
 
 /**
- * «Από τις συναλλαγές σου: μισθός 1.450 € γύρω στις 30, 5 μήνες στη σειρά.»
- *
- * The Planner's own `detectSalary`, over the records nobody has tagged yet — a
- * record already written by «Ήρθε» belongs to an income that exists. Only ever
- * a suggestion: nothing is saved until the user says yes, and a «Όχι» is
- * remembered for that amount and day so the same question is not put again.
+ * The salary the records suggest: `detectSalary` over the records nobody has tagged, since one written by «Ήρθε» belongs to
+ * an income that exists. Nothing is saved until the user says yes; a «Όχι» is remembered for that amount and day.
  */
 export function salarySuggestion(transactions: Transaction[], now: Date, declined: readonly string[] = []): SalarySuggestion | undefined {
   const untagged = transactions.filter((tx) => !tx.incomeId);
@@ -1116,7 +1006,7 @@ export function salarySuggestion(transactions: Transaction[], now: Date, decline
   if (declined.includes(signature)) return undefined;
 
   const earliest = startOfMonth(subMonths(now, 4));
-  // To the end of today, as `detectSalary` counts (R67).
+  // To the end of today, as `detectSalary` counts.
   const latest = endOfDay(now);
   let since: Date | undefined;
   for (const tx of untagged) {

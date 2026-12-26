@@ -2,11 +2,8 @@ import type { IconType } from "react-icons";
 import { FiBriefcase, FiCalendar, FiCreditCard, FiDollarSign, FiFolder, FiGrid, FiHome, FiPieChart, FiRepeat, FiShoppingBag, FiShoppingCart, FiTarget, FiTrendingUp, FiUsers } from "react-icons/fi";
 
 /**
- * Each section's icon, in ONE place: the menu draws it beside the section's
- * name (`Sidebar`), and the square «+» in a page's header wears it with a small
- * «+» at its corner (`AddButton`, R18 — owner's «Α», 2026-12-08), as does the
- * page's own line in the floating «+»'s menu (`AddFab`). The two can never
- * show a page by different pictures.
+ * Each section's icon, in ONE place: the menu (`Sidebar`), the square «+» of a page's header (`AddButton`) and the floating
+ * «+»'s menu (`AddFab`) all draw it from here.
  */
 export const PAGE_ICONS = {
   "/": FiHome,
@@ -29,12 +26,7 @@ export const PAGE_ICONS = {
 /** The four groups of the menu (`Sidebar`), each with its colour (`--nav-group-*` in the menu, `--add-group-*` on a page). */
 export type NavGroup = "standing" | "daily" | "plan" | "holdings";
 
-/**
- * Which menu group each section sits in — the menu's order and grouping, in
- * the one place the page's «+» (header and floating) reads its colour from
- * (owner's «Β», 2026-12-10). The menu (`Sidebar`) draws the same groups;
- * MainLayout.test.tsx holds the two together.
- */
+/** Which menu group each section sits in, where the «+» reads its colour from. `Sidebar` draws the same groups; MainLayout.test.tsx holds the two together. */
 export const PAGE_GROUPS = {
   "/": "standing",
   "/analytics": "standing",
@@ -55,11 +47,7 @@ export const PAGE_GROUPS = {
 
 type Section = keyof typeof PAGE_ICONS;
 
-/**
- * The section an address is in — the longest entry it starts with:
- * «/debts/person/…» is Debts', «/names/payees» the payees' own, any
- * «/business/…» the business's. Undefined where none fits.
- */
+/** The section an address is in, the longest entry it starts with: «/debts/person/…» is Debts'. Undefined where none fits. */
 function sectionFor(pathname: string): Section | undefined {
   let best: Section | undefined;
   for (const path of Object.keys(PAGE_ICONS) as Section[]) {

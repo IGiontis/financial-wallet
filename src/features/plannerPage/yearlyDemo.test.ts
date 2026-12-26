@@ -5,17 +5,9 @@ import type { BillWithStatus, InvestmentGoalWithStats } from "../../shared/types
 import { monthlySalary } from "../../test/incomes";
 
 /**
- * A demonstration, in figures, that a yearly cost is charged once a year.
- *
- * Run it and read the tables:
- *
- *     npx vitest run yearlyDemo --reporter=verbose
- *
- * The doubt this answers is a fair one: a trip entered once, as a season of a
- * single month repeating every year, has to turn into three separate charges on
- * a three-year view — and nothing on the screen proves that it did. Every
- * figure below is checked twice: once against the plan's own row, and once
- * against a count worked out here from the number of windows the season opens.
+ * In figures: a trip entered once, as a one-month season repeating every year, is charged once a year. Each figure is
+ * checked against the plan's own row and against a count of the season's windows made here.
+ * Tables: npx vitest run yearlyDemo --reporter=verbose
  */
 
 const TODAY = new Date(2026, 8, 9); // 9 September 2026
@@ -105,9 +97,7 @@ describe("a demonstration: three trips a year, over three years", () => {
   });
 
   it("costs exactly one more of everything for each year added", () => {
-    // The property behind the figures above: a yearly line's cost has to be
-    // linear in the number of years, or it is being missed or double-counted
-    // somewhere in the middle.
+    // A yearly line's cost has to be linear in the number of years, or it is missed or double-counted somewhere.
     const yearly = ["ski", "trip-aug", "trip-dec", "trip-apr"];
     const [one, two, three] = [12, 24, 36].map((horizon) => buildPlan({ ...base, horizon }));
 
@@ -118,9 +108,7 @@ describe("a demonstration: three trips a year, over three years", () => {
   });
 
   it("shows the trips on the chart, not only in the list", () => {
-    // The bug this demo was written to find: every cost here is a budget line,
-    // and the bars were built from dated events alone — so the chart drew the
-    // pay arriving, nothing leaving, and a balance sliding away underneath.
+    // Every cost here is a budget line, which is never a dated event: the bars must still show it leaving.
     for (const horizon of [12, 24, 36]) {
       const plan = buildPlan({ ...base, horizon });
       const periods = planPeriods(plan);
@@ -142,9 +130,7 @@ describe("a demonstration: three trips a year, over three years", () => {
       return period ? round(period.outgoing) : undefined;
     };
 
-    // Above eighteen months the periods are quarters, so the comparison is
-    // quarter against quarter: Q4 2026 holds the December trip, Q1 2027 holds
-    // no trip at all.
+    // Above eighteen months the periods are quarters: Q4 2026 holds the December trip, Q1 2027 no trip at all.
     expect(round(monthCost(withTrips, 2026, 9)! - monthCost(without, 2026, 9)!)).toBe(1200);
     expect(monthCost(withTrips, 2027, 0)).toBe(monthCost(without, 2027, 0));
     // Q2 2027 holds the April one, Q3 2027 the August one.

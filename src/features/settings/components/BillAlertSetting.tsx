@@ -25,19 +25,9 @@ interface Draft {
 }
 
 /**
- * The popup of bills to pay: on or off; how far ahead it looks, a day to six
- * months — one reach for every bill, or each bill its own, one way or the
- * other and never both; and which bills it names. With the account, so it
- * holds on every device.
- *
- * Changes are a draft until «Αποθήκευση», which first lists them to be
- * confirmed; «Επαναφορά» puts the draft back as it was saved. Under the switch,
- * what «Μην μου ξαναδείξεις» has hidden, with a way to show it again — the
- * switch stays on, since those payments are all it hid.
- *
- * The bills are the query the menu's badge already holds: no reads of its own.
- * Saving writes the user document once per setting changed. The popup links
- * here (`#bill-alerts`), and the page comes down to it.
+ * The popup of bills to pay: on or off, how far ahead it looks (one reach for every bill, or each its own, never both), and
+ * which bills it names. Kept with the account. Changes are a draft until «Αποθήκευση». No reads of its own: the bills are
+ * the badge's query. The popup links here (`#bill-alerts`).
  */
 export default function BillAlertSetting() {
   const { t } = useTranslation();
@@ -58,8 +48,8 @@ export default function BillAlertSetting() {
   const edit = (patch: Partial<Draft>) => setEdits((current) => ({ ...current, ...patch }));
   const [confirming, setConfirming] = useState(false);
 
-  // The payments put away that the popup would name today, as it is saved.
-  // The app's one day (`useToday`), the one the popup counts from (R67).
+  // The payments put away that the popup would name today, as it is saved, on the app's one day (`useToday`), the one the
+  // popup counts from.
   const now = useToday();
   const { alerts, seen, setSeen } = useBillAlerts(now);
   const hidden = alerts.filter((alert) => seen.includes(alert.key));

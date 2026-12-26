@@ -71,22 +71,9 @@ import { useWayBack } from "../../shared/hooks/useWayBack";
 
 
 /**
- * A forward budget: what arrives, what leaves, over the next one to twelve
- * months — and whether the first covers the second.
- *
- * Nothing here is inferred from what has already been spent. Bills and goals
- * come from the app because they are commitments already made; the money in is
- * the incomes the user typed on «Έσοδα», each on its own days; everything else
- * is the user's own estimate of the months ahead, and every row can be switched
- * off to ask "and if I dropped this?".
- *
- * The page is arranged around two questions, each with a card that names its
- * answer. First the Overview's own: do you make it to pay day — the same card,
- * the same figure, worked out from the same plan. Then the whole period: what
- * you end with, whether the balance ever goes under on the way, and the chart
- * of what each pay leaves behind. Under those, month by month and the levers —
- * folded, so a phone is not handed forty rows before it is handed the answers,
- * and with a strip that keeps both answers in sight while you change them.
+ * A forward budget: what arrives and what leaves over the months ahead. Nothing is inferred from past spending: bills
+ * and goals are commitments, money in is what the user typed on «Έσοδα», the rest is their own estimate, and every row
+ * can be switched off.
  */
 export function PlannerPage() {
   const { t, i18n } = useTranslation();
@@ -95,13 +82,10 @@ export function PlannerPage() {
   const transactionsQuery = useTransactions();
   const { data: transactions = [] } = transactionsQuery;
   const { data: categories = [] } = useCategories();
-  // The old Allocation page's buckets, moved into «Τα δικά μου» once.
+  // The removed Allocation page's buckets, moved into the Planner's lines once.
   useAllocationMigration();
-  // The plan starts from the money you have — the Overview's figure, counted
-  // the same way: from the banks once they have been read, otherwise from the
-  // records. It used to start from a typed figure until the banks were read,
-  // so before then the two pages answered "until pay day" from two different
-  // amounts. A figure of one's own is still there, as a "what if".
+  // The plan starts from the Overview's own figure: from the banks once they have been read, otherwise from the records.
+  // A typed figure is only a "what if".
   const { opening: balanceFrom, source: balanceSource, missing: openingMissing } = useOpeningBalance();
   const available = useMemo(() => currentBalance(transactions, balanceFrom), [transactions, balanceFrom]);
   // When the banks were last read: pay that came early and is only in that
@@ -119,14 +103,11 @@ export function PlannerPage() {
   const { data: allDebts = [] } = debtsQuery;
   const { format: formatCurrency, baseCurrency } = useCurrencyConverter();
 
-  // The app's one day, as on the Overview: it moves at midnight, or when the app comes
-  // back on a later day — left open overnight, the plan started from yesterday (R59).
+  // The app's one day, as on the Overview: it moves at midnight, or when the app comes back on a later day.
   const now = useToday();
 
-  // Everything below is read back from localStorage, where a value written by an
-  // older version of this page can still be sitting. None of these are trusted
-  // on their type alone — one stale horizon name was enough to take the whole
-  // page down with an invalid date.
+  // Stored values may come from an older version of this page, so none is trusted on its type: one bad horizon gives an
+  // invalid date and takes the page down.
   const [storedHorizon, setHorizon] = useWorkspaceSetting<PlannerHorizon>(PLANNER_KEYS.horizon, 1);
   const [openingInput, setOpeningInput] = useWorkspaceSetting(PLANNER_KEYS.opening, "");
   const [storedLines, setLines] = useWorkspaceSetting<BudgetLine[]>(PLANNER_KEYS.lines, []);
@@ -149,25 +130,19 @@ export function PlannerPage() {
   const [pane, setPane] = useLocalStorage<"numbers" | "months">("planner-pane", "months");
 
   const horizon = asHorizon(storedHorizon);
-  // Memoised because it feeds the plan: a fresh object each render would
-  // rebuild the whole projection on every keystroke anywhere on the page. The
-  // checks themselves are shared with the Overview — see `plannerInputs`.
+  // Memoised because it feeds the plan: a fresh object each render would rebuild the projection on every keystroke.
   const allLines = useMemo(() => cleanLines(storedLines), [storedLines]);
-  // Costs only. An income line an older Planner stored stays in storage, as
-  // it was, but became an income on «Έσοδα» and is neither shown nor planned
-  // here — see `migratePlannerIncomes`.
+  // Costs only. An income line an older Planner stored stays in storage but is neither shown nor planned here: it became
+  // an income on «Έσοδα» (`migratePlannerIncomes`).
   const lines = useMemo(() => allLines.filter((l) => l.kind !== "income"), [allLines]);
   const oneOffs = useMemo(() => cleanOneOffs(storedOneOffs), [storedOneOffs]);
   // The line or one-off just added or edited lights once its editor has gone.
   const planFlash = useSavedFlash("plannerLines", useMemo(() => [...lines.map((l) => l.id), ...oneOffs.map((o) => o.id)], [lines, oneOffs]));
   const skipped = useMemo(() => cleanSkipped(storedSkipped), [storedSkipped]);
 
-  // One dialog for every figure the user owns, rather than an inline editor
-  // permanently unrolled under each row.
   // `mode` absent: a new figure from «+», whose first step asks money in or out.
   const [editor, setEditor] = useState<{ mode?: EntryMode; draft: EntryDraft } | null>(null);
-  // The planner's figures are saved as one list each: while they have not come,
-  // a figure added would write over the ones already there — so no add until then.
+  // Saved as one list each: until they have come, adding a figure would write over the ones already there.
   const plannerMissing = useWorkspaceMissing(PLANNER_KEYS.lines, PLANNER_KEYS.oneOffs);
   const addEntry = () => {
     if (!plannerMissing) setEditor({ draft: { label: "", amount: "" } });
@@ -177,9 +152,7 @@ export function PlannerPage() {
 
   const skipIds = useMemo(() => new Set(skipped), [skipped]);
 
-  // The money in: every income on «Έσοδα», the salary among them — the list
-  // the Overview and the Bills page read too, so no two
-  // screens plan with different pay. Changed there, never here.
+  // Every income on «Έσοδα», the salary among them: the list the Overview and the Bills page read too. Changed there, never here.
   const { incomes, missing: incomesMissing } = useIncomeList();
   // The skeleton for a few seconds at most, then the page — see `usePageLoad`.
   // Every list the plan is counted from: a plan without one of them is not the plan.
@@ -195,11 +168,7 @@ export function PlannerPage() {
   const debts = useMemo(() => plannableDebts(allDebts), [allDebts]);
   const owedToMe = useMemo(() => receivableDebts(allDebts), [allDebts]);
 
-  // The one thing that is *typed* here is held back a moment before the
-  // projection is rebuilt. Every other input — a switch, a horizon pill — is a
-  // single discrete change, but a text box fires per character, and rebuilding
-  // three years of plan on each one cost about 150ms a keystroke. The field
-  // itself stays immediate; only the answer waits for you to finish.
+  // The one typed input, so it fires per character: held back, as rebuilding years of plan costs about 150ms a keystroke.
   const plannedOpening = useDebounce(openingInput, 250);
 
   const overrides = useMemo(() => cleanOverrides(storedOverrides), [storedOverrides]);
@@ -229,12 +198,8 @@ export function PlannerPage() {
   }, [view, viewMonth, now, inputs, openingBalance]);
   // A line with categories opens on what it has taken; its editor is one tap in.
   const [viewLine, setViewLine] = useState<string | null>(null);
-  // "Until pay day" is read off a plan exactly like the Overview's: the same
-  // inputs, the same two months. Not off the one above, whose points thin out
-  // to a week apart from four months on — and a weekly line has no point on
-  // the eve of pay day, so a year's view would have answered from the wrong
-  // evening. A day's balance does not depend on how far ahead a plan looks,
-  // so the two agree on every day they share.
+  // The Overview's inputs and horizon, not the plan above: past four months its points are a week apart, and the eve of
+  // pay day usually has none. A day's balance does not depend on how far ahead a plan looks, so the two agree.
   const cardPlan = useMemo(() => buildPlan({ ...inputs, openingBalance, horizon: PAYDAY_HORIZON }), [inputs, openingBalance]);
   const outlook = useMemo(() => paydayOutlook(cardPlan, now), [cardPlan, now]);
   // With a figure of your own, what the Overview says from the money you have.
@@ -244,9 +209,8 @@ export function PlannerPage() {
   );
   const months = useMemo(() => planMonths(plan), [plan]);
 
-  // The list behind the card's figure: the first stretch of the card's plan,
-  // which ends on the eve of pay day — or, with the pay held on today, nothing
-  // comes between, and the list is the money now and the pay.
+  // The list behind the card's figure: the card plan's first stretch, to the eve of pay day. With the pay held on today,
+  // nothing comes between, and the list is the money now and the pay.
   const cardSteps = useMemo((): PaydaySteps => {
     const [first, second] = payCycles(cardPlan);
     if (first.pay > 0) return { steps: [{ kind: "carried", amount: outlook.start, date: first.start }], days: 1, close: { date: first.start, amount: outlook.left }, nextPay: first.payEvents[0] };
@@ -266,9 +230,7 @@ export function PlannerPage() {
   };
   const answer = (o: ResolvedOccurrence, arrived: boolean) => saveOverride(o.key, answerUnconfirmed(o, arrived, now));
 
-  // The strip over the page while the first card is out of sight. Watched by
-  // the card's own element, which only exists once the data has loaded — hence
-  // a ref that is state, so the watch starts when the card does.
+  // Shows the strip while the first card is out of sight. A ref that is state, as the card exists only once data has loaded.
   const [cardElement, setCardElement] = useState<HTMLDivElement | null>(null);
   const [cardOutOfSight, setCardOutOfSight] = useState(false);
   useEffect(() => {
@@ -282,11 +244,8 @@ export function PlannerPage() {
 
   const dateFmt = useMemo(() => dateFormat("dayShort", lang), [lang]);
 
-  // Two decimals would read as noise; one says "not quite a whole month". The
-  // plural is chosen from the same rounded figure that is printed, so 1.03
-  // months reads "1 month" rather than "1 months".
-  // What «Τα ποσά σου» and a row's sheet speak for: the window, or on «Μήνας» that month alone —
-  // its rows, its events, its share of a month.
+  // What «Τα ποσά σου» and a row's sheet speak for: the window, or on «Μήνας» that month alone. The months are printed to
+  // one decimal, and the plural is chosen from that same rounded figure.
   const shownRows = monthData?.rows ?? plan.rows;
   const shownEvents = useMemo(
     () => (monthData ? monthData.view.events.filter((e) => e.date >= monthData.slice.start && e.date <= monthData.slice.end) : plan.events),
@@ -297,10 +256,7 @@ export function PlannerPage() {
   const monthsShown = Math.round(shownMonths * 10) / 10;
   const monthsLabel = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(monthsShown);
 
-  // Which section a budget line belongs to is its kind, not the sign of its
-  // figure. Reading the sign meant a line sitting at zero matched neither
-  // list — so clearing the box to type a new number made the whole row
-  // disappear mid-keystroke, exactly as if it had been deleted.
+  // A line's section is its `kind`, not the sign of its figure: at zero, while it is retyped, it would match neither list.
   const rowsOf = (match: (row: PlanRow) => boolean) => shownRows.filter(match);
   const incomeRows = rowsOf((r) => r.source === "income");
   const billRows = rowsOf((r) => r.source === "bill");
@@ -311,17 +267,13 @@ export function PlannerPage() {
   const oneOffRows = rowsOf((r) => r.source === "oneoff");
   // Soonest first, so the next thing to happen is the first thing read.
   const startOfToday = useMemo(() => startOfDay(now), [now]);
-  // Ordered by the day each one next lands on rather than by the day it was
-  // first entered: a coupon that started paying two years ago belongs beside
-  // the other pay still to come, not above everything as the oldest date.
+  // Ordered by the day each one next lands on, not the day it was first entered.
   const oneOffsByDate = useMemo(
     () => [...oneOffs].sort((a, b) => ((nextOneOffDate(a, startOfToday) ?? oneOffDate(a.date))?.getTime() ?? 0) - ((nextOneOffDate(b, startOfToday) ?? oneOffDate(b.date))?.getTime() ?? 0)),
     [oneOffs, startOfToday],
   );
 
-  // Written from the sanitised copies rather than through a functional update,
-  // so a malformed stored value is replaced by a clean one instead of being
-  // spread back into the next write.
+  // Written from the sanitised copies, not a functional update, so a malformed stored value is not spread into the next write.
   const toggleRow = (id: string) => setSkipped(skipped.includes(id) ? skipped.filter((s) => s !== id) : [...skipped, id]);
 
   const openLineEditor = (line: BudgetLine) =>
@@ -357,8 +309,7 @@ export function PlannerPage() {
       toast.success(t(draft.id ? "toasts.plannerLineUpdated" : "toasts.plannerLineAdded", { name: entry.label }));
     } else {
       const entry = lineFromDraft(draft, t("planner.lineFallbackName"));
-      // Through the whole stored list, so the old income lines kept there are
-      // written back as they were.
+      // Through the whole stored list, so the old income lines kept there are written back as they are.
       setLines(draft.id ? allLines.map((l) => (l.id === draft.id ? entry : l)) : [...allLines, entry]);
       celebrateSave({ kind: draft.id ? "edit" : "new", collection: "plannerLines", id: entry.id });
       toast.success(t(draft.id ? "toasts.plannerLineUpdated" : "toasts.plannerLineAdded", { name: entry.label }));
@@ -382,9 +333,7 @@ export function PlannerPage() {
     toastDeleted(t("toasts.plannerLineDeleted", { name: label || t("planner.lineFallbackName") }));
   };
 
-  // A failed read is tried again on its own (`installQueryAutoRetry`): no
-  // message, nothing for the user to do. It used to keep the skeleton for as
-  // long as it failed — for ever, on a read that never got through.
+  // A failed read is tried again on its own (`installQueryAutoRetry`): no message, nothing for the user to do.
   if (load === "waiting") {
     return (
       <PageShell>
@@ -412,8 +361,7 @@ export function PlannerPage() {
   }
   if (load === "loading") {
     return (
-      // The page's own header and its two panes — on a phone the switch between them and only the
-      // one it names, side by side from a laptop up — as bars (R52).
+      // Loading: the page's own header and its two panes as bars, on a phone only the one the switch names.
       <PageShell>
         <PageHeader title={t("planner.title")} subtitle={dateFormat("dayMonthWeekday", lang).format(now)} addLabel={t("planner.addAmount")} onAdd={addEntry} addDisabled />
         <Row className="g-3" aria-busy>
@@ -453,21 +401,12 @@ export function PlannerPage() {
     );
   }
 
-  /**
-   * One row: what it is, what it costs, and whether it is in the plan.
-   *
-   * The switch sits at the right and the amount is plain. A tick down the left
-   * edge made the column read as a form, and colouring every amount in a list
-   * of costs said nothing the heading had not already said.
-   */
   /** "Dec — Apr · every year", for a line that only runs part of the year (`lineWhenLabel`, shared with Budgets). */
   const seasonLabel = (line: BudgetLine | undefined) => lineWhenLabel(line, t, lang);
 
 
-  // ── «Τα ποσά σου» ──────────────────────────────────────────────────────────
-  // Every row of the plan, as the ledger shows it. A row the app keeps (a
-  // bill, a goal, an instalment) opens its details; a line of your own opens
-  // its editor; an income opens its card, since it is changed on «Έσοδα».
+  // Every row of the plan, as the ledger shows it. A bill, a goal or an instalment opens its details; a line of your own
+  // its editor; an income its card, since it is changed on «Έσοδα».
   /** "210 από 250 €", or how far over. */
   const limitOf = (spent: number, of: number) => ({
     spent,
@@ -489,9 +428,7 @@ export function PlannerPage() {
 
   const ledgerIn: LedgerItem[] = [
     ...incomeRows.map((row) => ledgerItem(row, undefined, () => setOpenIncome(row.id), t("incomes.list.openCard", { name: row.label }))),
-    // Extra pay with a date, listed from what is stored rather than from what
-    // the window caught: one outside the months shown is still here, marked,
-    // instead of vanishing as if it had not been saved.
+    // Listed from what is stored, not from what the window caught: one outside the months shown is still here, marked.
     ...oneOffsByDate.map((source): LedgerItem => {
       const cadence = repeatMonths(source.every);
       const edit = () => setEditor({ mode: "oneoff", draft: { id: source.id, label: source.label, amount: String(source.amount), date: source.date, every: cadence, until: source.until } });
@@ -525,17 +462,12 @@ export function PlannerPage() {
     }),
   ];
 
-  /** What a row is made of, for its sheet: the words the list no longer carries. */
+  /** What a row is made of, for its sheet. */
   const rowFacts = (row: PlanRow): RowFact[] => {
     const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${formatCurrency(Math.abs(n))}`;
     const facts: RowFact[] = [[t("planner.factTotal", { months: monthsLabel }), row.enabled ? signed(row.total) : t("planner.offRow")]];
-    // A goal, first: what it was set at, what is in it already, and what that
-    // leaves — the same «saved» the Goals page shows, from the same stats.
-    //
-    // Only a one-time goal has an amount to reach. On a monthly or yearly one
-    // `targetAmount` is the amount *each* month or year, so it is said as such
-    // and nothing is "left": the goal never runs out. An open-ended one has no
-    // amount at all — only what is in it.
+    // A goal's figures come from the Goals page's own stats. Only a one-time goal has an amount to reach: on a monthly or
+    // yearly one `targetAmount` is each period's, so nothing is "left", and an open-ended one has no amount at all.
     const goal = row.source === "goal" ? goals.find((g) => g.id === row.id) : undefined;
     if (goal) {
       const saved = collected(goal);
@@ -548,9 +480,7 @@ export function PlannerPage() {
     if (row.each !== undefined) facts.push([t("planner.factEach"), formatCurrency(row.each)]);
     else if (row.perMonth !== undefined) facts.push([t("planner.factPerMonth"), formatCurrency(Math.abs(row.perMonth))]);
     if (row.occurrences !== undefined) facts.push([t("planner.factTimes"), String(row.occurrences)]);
-    // What it averages a month over the window — how heavy it is, whatever its
-    // rhythm. Only over two months or more: over the rest of this month alone,
-    // 85 € of power divided by half a month read as 163 € a month.
+    // The monthly average, only over two months or more: half a month would turn 85 € of power into 163 € a month.
     if (row.enabled && row.total !== 0 && shownMonths >= 2) facts.push([t("planner.factAverage"), formatCurrency(Math.abs(row.total) / shownMonths)]);
     // A goal meant to start later says from when: the reason nothing is asked before it.
     const planStart = goal ? goalPlanStart(goal, startOfToday) : undefined;
@@ -606,7 +536,7 @@ export function PlannerPage() {
       {/* The day, as on the Overview: a date is what a page about the weeks
           ahead is opened to learn. */}
       {/* The «+» adds the planner's own figure: its first step asks money in
-          or money out (item 97c). The floating «+» opens the same (`usePageAdd`). */}
+          or money out. The floating «+» opens the same (`usePageAdd`). */}
       <PageHeader
         title={t("planner.title")}
         subtitle={dateFormat("dayMonthWeekday", lang).format(now)}
@@ -636,12 +566,8 @@ export function PlannerPage() {
             monthData={monthData}
           />
 
-          {/* Stacked on a phone, the levers sat below the whole timeline, so
-              changing a number meant scrolling past every month to reach it.
-              These two switch between them instead. There is deliberately no
-              third "both" tab: on a phone that is the scroll this replaced, and
-              on a laptop both panes are already side by side, which is why the
-              switch itself is gone from lg up. */}
+          {/* On a phone the two panes switch, or the figures would sit below the whole timeline. No "both" tab, for that reason;
+             from lg up they stand side by side and the switch is gone. */}
           <div className="d-lg-none mb-3">
             <ViewSwitch
               block
@@ -688,9 +614,7 @@ export function PlannerPage() {
               onAddOut={() => setEditor({ mode: "line", draft: { label: "", amount: "" } })}
               inFooter={
                 activeIncomes.length === 0 ? (
-                  // No incomes, no money in: said, with where to add it — and
-                  // the salary the records suggest, as a suggestion only. The
-                  // plan is never built on a guess.
+                  // No incomes, no money in: the salary the records suggest is a suggestion only, the plan is never built on a guess.
                   <div className={`${styles.rowLine} flex-column align-items-start py-2`}>
                     <span className={styles.rowTitle}>{t("planner.noIncomes")}</span>
                     {suggestion && <span className={styles.rowHint}>{t("planner.foundSalary", { amount: formatCurrency(suggestion.pattern.amount), day: suggestion.pattern.dayOfMonth })}</span>}

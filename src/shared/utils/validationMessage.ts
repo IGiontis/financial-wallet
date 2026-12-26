@@ -1,13 +1,8 @@
 import type { TFunction } from "i18next";
 
 /**
- * Yup schemas are built outside React, so they can't call `t()` themselves.
- * Instead they store an i18n **key** as the message, optionally with a count
- * suffix for pluralised keys — `"validation.maxChars|40"`. This resolves one at
- * render time, inside a component that does have `t`.
- *
- * Anything that isn't a `validation.*` key is passed through untouched, which
- * covers messages a schema interpolates itself (e.g. a formatted currency cap).
+ * Yup schemas are built outside React and cannot call `t()`, so they store an i18n key as the message, with an optional count
+ * (`"validation.maxChars|40"`), resolved here. Anything that is not a `validation.*` key passes through untouched.
  */
 export function validationMessage(message: unknown, t: TFunction): string | undefined {
   if (typeof message !== "string") return undefined;

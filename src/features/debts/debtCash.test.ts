@@ -5,9 +5,8 @@ import { balanceDelta } from "../../shared/utils/balance";
 import { computeDebtStatus, loanSplits } from "./debtsUtils";
 import { DEBT_INTEREST_CATEGORY_ID, debtCashDrift, debtCashIds, debtCashRecords } from "./debtCash";
 
-// The money a debt moves through a card. Borrowing 1.000 into Revolut puts
-// 1.000 on Revolut and earns nothing; paying 100 back takes 100 off it and
-// spends nothing; a loan's interest is the one part that is a cost.
+// The money a debt moves through a card. Borrowing 1.000 into Revolut puts 1.000 on Revolut and earns nothing; paying 100 back
+// takes 100 off it and spends nothing; a loan's interest is the one part that is a cost.
 
 const JAN = new Date(2026, 0, 10);
 const debt = (over: Partial<Debt> = {}): Debt =>
@@ -101,10 +100,8 @@ describe("a loan with interest", () => {
   });
 });
 
-// ─── Putting drifted money right ─────────────────────────────────────────────
-//
-// Each debt write is two writes; a lost signal between them leaves the money
-// wrong until something writes it again. `debtCashDrift` is that something.
+// Each debt write is two writes; a lost signal between them leaves the money wrong until something writes it again.
+// `debtCashDrift` is that something.
 
 describe("money that drifted from its debt", () => {
   const NOW = new Date(2026, 9, 7);

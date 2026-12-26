@@ -60,9 +60,8 @@ describe("parts as they are typed", () => {
   });
 });
 
-// The demo's trip to Sifnos (item 43): ferry 120–160, rooms 600–760, food
-// 200–280. Seven months of 80 and the friend's 160 for the ferry make 720 —
-// and the ferry shows 120/160, because the rule fills by order, not by who paid.
+// The demo's trip to Sifnos: ferry 120–160, rooms 600–760, food 200–280. Seven months of 80 and the friend's 160 for the
+// ferry make 720 — and the ferry shows 120/160, because the rule fills by order, not by who paid.
 describe("the demo trip", () => {
   const TRIP: GoalPart[] = [
     { id: "part-ferry", label: "Ferry", min: 120, max: 160 },

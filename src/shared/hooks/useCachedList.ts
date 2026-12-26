@@ -4,12 +4,8 @@ import { useAuth } from "./useAuth";
 import { workspaceKeys } from "./useWorkspaceSetting";
 
 /**
- * What the app already holds under `queryKey`, without ever fetching it: for a
- * form that checks a typed name against the names there (`matchName`). The
- * screen that opened the form has loaded the list; if not, there is nothing to
- * compare with, and nothing is read to find out — zero reads, always. Follows
- * the cache as it changes. Outside a query provider (a form rendered on its
- * own) there is simply nothing held.
+ * What the app already holds under `queryKey`, never fetching it: zero reads, always. For a form that checks a typed name
+ * against the names there (`matchName`). Follows the cache as it changes; outside a query provider nothing is held.
  */
 export function useCachedData<T>(queryKey: QueryKey): T | undefined {
   const client = useContext(QueryClientContext);

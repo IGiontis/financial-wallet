@@ -5,23 +5,14 @@ import type { DebtDirection, DebtPerson, DebtWithStatus } from "../../shared/typ
 import { round2 } from "../../shared/utils/rounding";
 
 /**
- * The Debts overview «Ζυγαριά» (owner, 2026-11-16): the two sides of the
- * scale, one row per person on each side they are open on.
- *
- * Nothing is counted anew here. A row's figure is the person's own open total
- * in that direction (`debtsByPerson`), and the side totals are `debtTotals` —
- * the very figures the old «Χρωστάς / Σου χρωστούν» tiles showed — so the page
- * and the Overview can never disagree. Settled, forgiven and cancelled debts
- * are on no side: they are the archive.
+ * The Debts overview «Ζυγαριά»: one row per person on each side they are open on. Nothing is counted anew: a row is the person's
+ * open total in that direction (`debtsByPerson`), a side is `debtTotals`, so the page and the Overview cannot disagree. Settled,
+ * forgiven and cancelled debts are on no side.
  */
 /**
- * A person's key in the address — never their name (owner, 2026-11-17: page
- * views go to analytics, and addresses sit in history and in shared links;
- * `lib/analytics.ts` promises the paths hold no one's data). A short stable
- * hash of the name's compare key (`textKey`: case, accents, spaces folded),
- * made on the device and found again only by matching this user's own debts:
- * the same name always gives the same key, and the key gives nothing back.
- * cyrb53 (53 bits) in base 36, the first 10 characters.
+ * A person's key in the address, never their name: addresses go to analytics (`lib/analytics.ts`), history and shared links. A
+ * stable hash of the name's compare key (`textKey`), found again only by matching this user's own debts. cyrb53 (53 bits) in
+ * base 36, the first 10 characters.
  */
 export function personKey(person: string): string {
   const text = textKey(person);
@@ -58,7 +49,7 @@ export interface SideRow {
   count: number;
   /** The one open debt's own name, when there is only one and it has one («Στεγαστικό»). */
   label?: string;
-  /** How much of those debts is gone, 0–100, as the old list's bar: principal repaid over what started them. */
+  /** How much of those debts is gone, 0–100: principal repaid over what started them. */
   cleared: number;
   /** The open debt to put in front when the row is opened: the newest one on this side. */
   debtId: string;
@@ -105,10 +96,7 @@ export function debtSides(people: DebtPerson[]): DebtSides {
   return { owe: side("owed_by_me"), owed: side("owed_to_me"), totals: debtTotals(people) };
 }
 
-/**
- * How the balance bar divides: the red share is what you owe out of everything
- * open both ways. Nothing open either way draws no share at all (an empty track).
- */
+/** The red share is what you owe out of everything open both ways. Nothing open either way draws no share (an empty track). */
 export function balanceShares(totals: Pick<DebtTotals, "owedByMe" | "owedToMe">): { owe: number; owed: number } {
   const whole = totals.owedByMe + totals.owedToMe;
   if (whole <= 0) return { owe: 0, owed: 0 };
@@ -123,10 +111,7 @@ export function closedOn(debt: DebtWithStatus): Date {
   return firestoreToDate(debt.date);
 }
 
-/**
- * «Αρχείο»: every settled, forgiven or cancelled debt, the latest closed first.
- * Nothing is deleted and nothing read — it is the list the device already holds.
- */
+/** «Αρχείο»: every settled, forgiven or cancelled debt, the latest closed first. No read. */
 export function archivedDebts(debts: DebtWithStatus[]): DebtWithStatus[] {
   return debts.filter((d) => d.isSettled).sort((a, b) => closedOn(b).getTime() - closedOn(a).getTime() || a.person.localeCompare(b.person));
 }
@@ -144,9 +129,8 @@ export interface ClosedDeletePlan {
 }
 
 /**
- * From what the device holds — no read. The money counted is every record a
- * debt wrote (`debtId`) that is not already kept; the server's own count is
- * what `deleteClosedDebts` acts on.
+ * From what the device holds — no read: every record a debt wrote (`debtId`) that is not already kept. What is deleted is the
+ * server's own count (`deleteClosedDebts`).
  */
 export function closedDeletePlan(debts: DebtWithStatus[], transactions: { debtId?: string; debtKept?: boolean }[]): ClosedDeletePlan {
   const ids = new Set(debts.map((d) => d.id));

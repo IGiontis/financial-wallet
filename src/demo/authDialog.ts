@@ -1,11 +1,7 @@
 import { useSyncExternalStore } from "react";
 
-// ─── Which sign-in dialog is open over the demo ──────────────────────────────
-//
-// «Σύνδεση», «Δημιουργία λογαριασμού», the note in Settings and the tour's last
-// step all open the same dialog, from different corners of the app (one of
-// them not even React: the tour's popover). So the state lives here, outside
-// any component, and the dialog's one host reads it.
+// Which sign-in dialog is open over the demo. Kept outside any component because it is opened from all over the
+// app, once from outside React (the tour's popover); the dialog's one host reads it.
 
 export type AuthDialogMode = "login" | "register";
 

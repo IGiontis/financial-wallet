@@ -6,32 +6,15 @@ import { coveredExpenses } from "../budget/coveredLink";
 
 type CoveredDebt = Parameters<typeof coveredExpenses>[0][number];
 
-// ─── Payees: what they are and where they live ───────────────────────────────
-//
-// A payee is not a document. It is the text in a transaction's `description`
-// (the form's «Δικαιούχος» field), matched by `nameKey` — case, accents and
-// spacing aside. The user document also keeps `savedPayees`, the short list
-// the picker offers; a name typed in the form and never saved is a payee all
-// the same, so the page lists both: every saved name, and every name records
-// carry, each with how many records carry it.
-//
-// Records whose description the app writes itself, or takes from a record they
-// are linked to, are not payees: a transfer's two halves, a loan's cash, a
-// goal's or an investment's money, a bill's payment (named after the bill), an
-// income's arrival (named after the income), and the expense a friend's
-// covered debt paid for, and the profit or loss of a «Κλείσιμο ημέρας» (named
-// by the «Δουλειά» page). They are left out of the list, the counts and every
-// rename — so a bill or an income keeps matching its own records, and the
-// covered-debt refund, which finds an old debt's expense by its description
-// (`coveredExpenses`), still finds it.
+// A payee is not a document: it is the text in a transaction's `description`, matched by `nameKey`, plus the user
+// document's `savedPayees`. Records whose description the app writes or takes from a linked record (transfers, loans,
+// goals, bills, incomes, «Δουλειά») are not payees: left out of every rename, so they keep matching their own.
 
 type PayeeRecord = Pick<Transaction, "id" | "description" | "date" | "debtId" | "debtPart" | "transferId" | "refundId" | "isGoalTransaction" | "isInvestmentTransaction" | "billId" | "incomeId" | "businessEntryId">;
 
 /**
- * Records tied to another one only from the other side: a bill payment's
- * expense (`transactionId` on the payment, for expenses older than `billId`),
- * and a covered debt's expense (`coveredExpenseId`, or matched the way the
- * refund matches an older debt). Worked out from lists the app already holds.
+ * Records tied to another one only from the other side: a bill payment's expense (`transactionId`, for expenses older than
+ * `billId`), and a covered debt's expense (`coveredExpenseId`, or matched the way the refund matches an older debt).
  */
 export function linkedRecordIds(
   bills: readonly { payments?: readonly { transactionId?: string }[] }[],
@@ -93,10 +76,8 @@ export function payeeRows(saved: readonly string[], transactions: readonly Payee
 }
 
 /**
- * The records a rename of `from` to `to` writes: each one carrying `from` (by
- * key), except those already spelled exactly `to` — nothing would change. The
- * count the confirmation states is this list's length, and so is the number
- * of documents written.
+ * The records a rename of `from` to `to` writes: each one carrying `from` (by key), except those already spelled exactly
+ * `to`. The confirmation states this list's length, which is the number of documents written.
  */
 export function payeeRenameIds(transactions: readonly PayeeRecord[], from: string, to: string, linked: ReadonlySet<string> = NONE): string[] {
   const fromKey = nameKey(from);
@@ -106,9 +87,8 @@ export function payeeRenameIds(transactions: readonly PayeeRecord[], from: strin
 }
 
 /**
- * The saved list after `from` becomes `to`: `from` goes, and `to` takes its
- * place unless it is there already (a merge). A name never saved stays
- * unsaved. Returns the same array when nothing changes, so no write is made.
+ * The saved list after `from` becomes `to`, which may be there already (a merge). A name never saved stays unsaved. The
+ * same array when nothing changes, so no write is made.
  */
 export function savedAfterRename(saved: readonly string[], from: string, to: string): string[] {
   const fromKey = nameKey(from);

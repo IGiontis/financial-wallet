@@ -5,13 +5,8 @@ import { oneRowPerMove } from "./transfers";
 import { matchesQuery, searchQuery, type SearchQuery } from "../../shared/utils/search";
 import { round2 } from "../../shared/utils/rounding";
 
-// «Βιβλίο κινήσεων»: every record of a stretch, dense and read-only, by day,
-// with what came in and went out and where that leaves the stretch so far.
-//
-// What counts as in and out is the money model's (`isEarning`, `isSpending`),
-// so the totals here are the totals everywhere. Money that only changed
-// pockets — a transfer, a loan's money, money into or out of a goal — is listed,
-// signed by the way it moved, and counted in neither.
+// «Βιβλίο κινήσεων». In and out are the money model's (`isEarning`, `isSpending`), as everywhere. Money that only changed pockets —
+// a transfer, a loan's money, money into or out of a goal — is listed, signed by the way it moved, and counted in neither.
 
 /** The three kinds of record: money in, money out, and money that only changed pockets. */
 export type LedgerSide = "in" | "out" | "moves";
@@ -71,27 +66,15 @@ export interface LedgerOptions {
   /** Inclusive, to the end of its day. */
   to: Date;
   now?: Date;
-  /**
-   * Which kinds of record to keep — any of them; absent, or all three, is
-   * everything. A record is kept when it is of a kind that is on, so the
-   * totals are those of what is listed: with the moves and the income on, out
-   * is nothing.
-   */
+  /** Which kinds of record to keep; absent, or all three, is everything. The totals are those of what is listed. */
   kinds?: readonly LedgerSide[];
   /** The account a record belongs to (see `accountOf`); with `account`, only that one's. */
   accountOf?: (tx: Transaction) => string | undefined;
   account?: string;
-  /**
-   * Only the records of these categories — several ids when one name is both
-   * an income and an expense category, which the reader picks as one.
-   */
+  /** Only these categories — several ids when one name is both an income and an expense category, picked as one. */
   categories?: readonly string[];
   query?: string;
-  /**
-   * Whether a record is found by `query` — the shared search (`matchesSearch`:
-   * its category's name, a business's name, «Κέρδος»…). Absent, the
-   * description alone, as typed.
-   */
+  /** Whether a record is found by `query` — the shared search (`matchesSearch`). Absent, the description alone, as typed. */
   matches?: (tx: Transaction, query: SearchQuery) => boolean;
 }
 

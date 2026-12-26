@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Money a goal spent, at its edges: parts, cents, a year's end, the order things
-// are deleted in, and old pairs that look alike. Every figure is worked by hand
-// beside it. The deletes run against a small in-memory Firestore.
+// Money a goal spent, at its edges: parts, cents, a year's end, the order things are deleted in, old pairs that look
+// alike. Every figure is worked by hand. The deletes run against a small in-memory Firestore.
 
 type Data = Record<string, unknown>;
 type Ref = { col: string; id: string };
@@ -352,8 +351,8 @@ describe("old pairs that look alike", () => {
   });
 
   it("a goal closed when only part of it had records: that part is the goal's", () => {
-    // The old close of 800, 300 of it on record: a withdrawal of 300 and an expense of 800, one
-    // day, one card, the goal's own note. Closed today it says 300 from the goal: −800 + 300.
+    // An old close of 800, 300 of it on record: a withdrawal of 300 and an expense of 800, one day, one card, the goal's own
+    // note. It says 300 from the goal: −800 + 300.
     const closed = [goalTx("o", 300, at(10), "withdrawal"), tx("e", 800, at(10), { description: "Laptop", notes: note("Laptop") })];
     let n = 0;
     const today = goalEndRecords({ id: "Laptop", name: "Laptop", totalSaved: 800 } as InvestmentGoalWithStats, [goalTx("d", 300, at(1), "deposit")], { how: "spent", date: at(10), amount: 800, accountId: "eb", categoryId: "food" }, { spent: "s", back: "b", fromGoal: note("Laptop") }, () => `n${++n}`);

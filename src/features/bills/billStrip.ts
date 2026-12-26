@@ -11,14 +11,8 @@ import {
 import { firestoreToDate } from "../../shared/utils/dates";
 
 /**
- * The bills list as one card per BILL (owner, 2026-11-17, `docs/DECISIONS.md`):
- * the card's head is the bill's name and its figure; inside, one line per date,
- * each led by its day — every unpaid period of a late bill on a line of its
- * own, so none hides behind another.
- *
- * Figures only as the list already showed them: what a late bill asks for today,
- * what a paid one paid this period, what any other leaves each time. Nothing new
- * is counted — a late card's lines add up to its figure.
+ * The bills list as one card per bill: its name and figure in the head, one line per date inside, every unpaid period of a
+ * late bill on its own. Nothing new is counted: a late card's lines add up to its figure.
  */
 
 /** The list's groups, as `BillsPage` builds them. */
@@ -68,13 +62,9 @@ const owedKey = (periodKey: string, index?: number) =>
   `${periodKey}#${index ?? 0}`;
 
 /**
- * One bill's card: its lines and its figure.
- *
- * - late: every payment it asks for now (oldest first), and their sum — the late tile's figure;
- * - paid this period: the day it was last paid, at what this period's payments came to
- *   (a period covered by a payment made ahead has none of its own: its usual figure);
- * - not begun: the day it starts; stopped for good: the month it stopped; paused: the month it comes back;
- * - anything else: its next due day, at what it leaves each time.
+ * One bill's card. Late: every payment it asks for now, oldest first, and their sum (the late tile's figure). Paid: the day
+ * it was last paid, at what this period's payments came to (its usual figure when covered by one made ahead). Not begun,
+ * stopped, paused: the day or month that says so. Anything else: its next due day, at what it leaves each time.
  */
 export function stripCard(
   bill: BillWithStatus,

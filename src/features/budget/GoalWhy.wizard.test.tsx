@@ -11,7 +11,7 @@ import { transactionKeys } from "../transactions/hooks/useTransactions";
 import { expectNoErrors } from "../../test/noEarlyErrors";
 import type { Category, InvestmentGoalWithStats } from "../../shared/types/IndexTypes";
 
-// «What is it for?», the goal wizard's first question (R84) — over the real category lists, only the server stands in.
+// «What is it for?», the goal wizard's first question — over the real category lists, only the server stands in.
 
 const api = vi.hoisted(() => ({ id: 0, createCategories: vi.fn(async () => ({})) }));
 vi.mock("../../firebase/firestore", () => ({ createCategories: api.createCategories, newDocId: () => `new-${++api.id}` }));

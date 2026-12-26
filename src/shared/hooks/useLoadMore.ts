@@ -1,16 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 
 /**
- * A long list drawn a page at a time, the next page on its way as the end
- * comes into view.
- *
- * The rows are all in memory already — the records are read once and kept —
- * so what this saves is the drawing: a year of the ledger is a few thousand
- * rows, and drawing every one of them at once is what made the page heavy
- * on a phone. A sentinel just below the last row asks for the next page a
- * screen before it is reached, so scrolling never meets the end.
- *
- * `resetKey` starts it over: a new filter is a new list, read from its top.
+ * A long list drawn a page at a time. The rows are all in memory: what this saves is the drawing. A sentinel below the last
+ * row asks for the next page a screen before it is reached. `resetKey` starts it over: a new filter is a new list.
  */
 export function useLoadMore(total: number, page: number, resetKey: unknown) {
   const [limit, setLimit] = useState(page);

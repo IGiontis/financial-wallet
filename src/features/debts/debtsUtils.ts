@@ -5,12 +5,8 @@ import type { DebtForgiveness, CreateDebtDTO, Debt, DebtPayment, DebtPerson, Deb
 import { textKey } from "../../shared/utils/cleanText";
 import { round2 } from "../../shared/utils/rounding";
 
-// What is still open, per loan and per person.
-//
-// Direction is stored, never derived from a sign. "+100" six months from now is
-// unreadable — it could as easily mean "they lent me" as "I paid it back" — so
-// every figure here is a positive amount travelling in a named direction, and
-// the screen says the direction in words.
+// What is still open, per loan and per person. Direction is stored, never derived from a sign: every figure here is a positive
+// amount travelling in a named direction.
 
 /** Pairs each debt with its repayments and works out what is left. */
 export function computeDebtStatus(debt: Debt, allPayments: DebtPayment[], now: Date = new Date()): DebtWithStatus {
@@ -19,15 +15,12 @@ export function computeDebtStatus(debt: Debt, allPayments: DebtPayment[], now: D
     .sort((a, b) => firestoreToDate(b.date).getTime() - firestoreToDate(a.date).getTime());
 
   const paid = round2(payments.reduce((sum, p) => sum + Math.abs(p.amount), 0));
-  // Clamped at zero: paying back more than was borrowed settles the loan, it
-  // does not turn it into a debt the other way. If that happens it is a new
-  // loan in the other direction, which is a thing the user can actually say.
+  // Clamped at zero: paying back more than was borrowed settles the loan, it does not turn it into a debt the other way. That
+  // would be a new loan in the other direction, for the user to record.
   const handedBack = round2(Math.max(debt.amount - paid, 0));
 
-  // A loan owes more than it was lent. "Borrowed less repaid" is exactly right
-  // between two people and wrong the moment interest is charged: it would have
-  // this figure fall faster than the debt actually does, and stop at zero
-  // several payments before the lender does.
+  // "Borrowed less repaid" is right between two people and wrong once interest is charged: it falls faster than the debt does, and
+  // reaches zero several payments before the lender does.
   const state = isLoan(debt) ? loanState({ ...debt, payments, paid, remaining: handedBack, isSettled: false }, now) : undefined;
   const owed = state ? state.balance : handedBack;
   // Forgiven: settled, with nothing owed — what was let go is kept on the debt
@@ -57,11 +50,8 @@ export function forgiveness(debt: Pick<DebtWithStatus, "remaining">, date: Date,
 }
 
 /**
- * Everything grouped by the person it is with.
- *
- * People are matched case-insensitively on a trimmed name, so "Νίκος" and
- * "νίκος " are one person rather than two rows that never add up. The name that
- * shows is the one from the most recent loan — the user's latest spelling.
+ * Everything grouped by the person it is with. "Νίκος" and "νίκος " are one person; the name that shows is the one from the
+ * most recent loan — the user's latest spelling.
  */
 export function debtsByPerson(debts: DebtWithStatus[]): DebtPerson[] {
   const groups = new Map<string, DebtWithStatus[]>();
@@ -101,13 +91,7 @@ export function debtTotals(people: DebtPerson[]): DebtTotals {
   return { owedByMe, owedToMe, net: round2(owedToMe - owedByMe) };
 }
 
-/**
- * The debts the Planner should charge: what you owe and have not yet repaid.
- *
- * Only that direction. Money owed *to* you is not income until it arrives, and
- * a plan that spent it in advance would be the same mistake as counting a sale
- * you have not made.
- */
+/** The debts the Planner should charge: what you owe and have not repaid. Money owed *to* you is not income until it arrives. */
 export function plannableDebts(debts: DebtWithStatus[]): DebtWithStatus[] {
   return debts.filter((d) => d.direction === "owed_by_me" && !d.isSettled);
 }
@@ -118,12 +102,8 @@ export function receivableDebts(debts: DebtWithStatus[]): DebtWithStatus[] {
 }
 
 /**
- * The order to throw spare money at, dearest first.
- *
- * Only what is owed, and only what is charged for: a debt with no rate has no
- * interest to save, so paying it early buys relief rather than money. The
- * ordering is the whole point — the biggest balance is very often not the
- * expensive one, and a list sorted by size sends the money to the wrong place.
+ * The order to throw spare money at, dearest first — the biggest balance is often not the expensive one. Only what is owed and
+ * charged for: a debt with no rate has no interest to save.
  */
 export function payoffOrder(debts: DebtWithStatus[]): DebtWithStatus[] {
   return plannableDebts(debts)
@@ -133,24 +113,13 @@ export function payoffOrder(debts: DebtWithStatus[]): DebtWithStatus[] {
     .sort((a, b) => currentRate(b) - currentRate(a) || a.remaining - b.remaining || a.id.localeCompare(b.id));
 }
 
-// ─── Loans ───────────────────────────────────────────────────────────────────
-//
-// A loan is a debt whose balance grows. Everything above treats what is owed as
-// "handed over, less handed back", which is exactly right between two people
-// and quietly wrong once a bank is involved: on €10,000 at 7% over five years
-// that arithmetic hides €1,881 of interest, reports the monthly cost as €167
-// when the bank takes €198, and after a year says the balance is €645 lower
-// than it is. Early payments are mostly interest; the principal barely moves.
-//
-// A debt with no rate behaves exactly as it always did — every function here
-// returns undefined for one, and nothing downstream changes.
+// A loan is a debt whose balance grows: "handed over, less handed back" is right between two people and wrong with a bank. Early
+// payments are mostly interest — €10,000 at 7% over five years carries €1,881 of it. Every function here returns undefined for a
+// debt that is not a loan.
 
 /**
- * Is this repaid on a schedule, rather than whenever there is money?
- *
- * The term is what decides it, not the rate. Twelve άτοκες δόσεις carry no
- * interest at all and are still a loan in every way that matters here: a fixed
- * payment, a known end, and a plan that has to make room for it every month.
+ * Is this repaid on a schedule? The term decides it, not the rate: twelve άτοκες δόσεις carry no interest and are still a loan —
+ * a fixed payment, a known end, and a plan that has to make room for it every month.
  */
 export const isLoan = (debt: Pick<Debt, "termMonths">): boolean => (debt.termMonths ?? 0) > 0;
 
@@ -158,26 +127,15 @@ export const isLoan = (debt: Pick<Debt, "termMonths">): boolean => (debt.termMon
 export const isFloating = (debt: Pick<Debt, "rateType">): boolean => debt.rateType === "floating";
 
 /**
- * The all-in annual rate in force today — index plus margin on a floating loan,
- * the agreed rate on a fixed one.
- *
- * Everything below is computed from this one number, and on a floating loan it
- * is a photograph rather than a fact: it is what the bank charges this month.
- * Reading the two parts here rather than the stored `interestRate` means the
- * screen can never show a payment worked out from a stale index while the parts
- * beside it say something else.
+ * The all-in annual rate in force today — index plus margin on a floating loan, the agreed rate on a fixed one. Read from the two
+ * parts, not the stored `interestRate`, so a payment never comes from a stale index while the parts beside it say otherwise.
  */
 export function currentRate(debt: Pick<Debt, "rateType" | "interestRate" | "baseRate" | "margin">): number {
   if (!isFloating(debt)) return debt.interestRate ?? 0;
   return round2(Math.max((debt.baseRate ?? 0) + (debt.margin ?? 0), 0));
 }
 
-/**
- * The level payment that clears a loan over its term — the annuity formula.
- *
- * At 0% it is simply the principal split evenly, which is the limit of the
- * formula and would otherwise divide by zero.
- */
+/** The level payment that clears a loan over its term — the annuity formula. At 0% it is the principal split evenly. */
 function exactInstalment(principal: number, annualRatePct: number, termMonths: number, interestFreeMonths = 0): number {
   if (!(principal > 0) || !(termMonths > 0)) return 0;
 
@@ -186,11 +144,8 @@ function exactInstalment(principal: number, annualRatePct: number, termMonths: n
   // Nothing is ever charged: the payment is simply the debt split evenly.
   if (monthly <= 0 || free >= termMonths) return principal / termMonths;
 
-  // The level payment that covers an interest-free opening and then amortises
-  // whatever is left over the months that do charge. After `free` payments the
-  // balance is `principal − free·P`, and that has to be the amount the annuity
-  // clears over the remaining term — so P·(1 + free·k) = principal·k, where k is
-  // the annuity factor for the paying months.
+  // Covers an interest-free opening, then amortises what is left. After `free` payments the balance is `principal − free·P`, which
+  // the annuity must clear over the remaining term — so P·(1 + free·k) = principal·k, k the annuity factor of the paying months.
   const paying = termMonths - free;
   const growth = Math.pow(1 + monthly, paying);
   const factor = (monthly * growth) / (growth - 1);
@@ -223,17 +178,9 @@ export interface LoanPaymentSplit {
 }
 
 /**
- * Where a loan stands, from its actual repayments rather than its schedule.
- *
- * Interest accrues on the balance day by day — actual days over 365, the
- * convention consumer loans are usually quoted on — and each payment is applied
- * to the interest accrued since the last one, then to the principal. Reading
- * the real payments rather than the schedule means a missed month makes the
- * balance go up, and an overpayment shortens the loan, both of which are true
- * and neither of which a schedule would show.
- *
- * One walk answers both questions asked of it — where the loan stands, and how
- * each payment divided — so the two can never tell different stories.
+ * Where a loan stands, from its actual repayments, not its schedule: a missed month raises the balance, an overpayment shortens
+ * the loan. Interest accrues by the day (actual days over 365); a payment covers the interest accrued, then the principal. The
+ * state and how each payment divided come from this one walk, so they cannot disagree.
  */
 function walkLoan(debt: DebtWithStatus, asOf: Date): { state: LoanState; splits: Map<string, LoanPaymentSplit> } | undefined {
   if (!isLoan(debt)) return undefined;
@@ -273,10 +220,8 @@ function walkLoan(debt: DebtWithStatus, asOf: Date): { state: LoanState; splits:
     principalPaid += Math.min(amount, Math.max(balance, 0));
     balance = Math.max(balance - amount, 0);
 
-    // Rounded so the two parts tie to the payment rather than each on its own:
-    // a row reading 28,76 + 156,51 under a payment of 185,26 is the first thing
-    // a careful reader adds up. A payment smaller than the interest it met is
-    // all interest, and the shortfall stays on the debt.
+    // Rounded so the two parts tie to the payment rather than each on its own. A payment smaller than the interest it met is all
+    // interest, and the shortfall stays on the debt.
     const interest = round2(Math.min(accrued, amount));
     splits.set(payment.id, { interest, principal: round2(amount - interest), balance: round2(balance) });
   }
@@ -299,9 +244,8 @@ export function loanState(debt: DebtWithStatus, asOf: Date = new Date()): LoanSt
 }
 
 /**
- * Each repayment on a loan, divided into interest and the part that came off
- * the debt, keyed by payment. Undefined for money between people, where there
- * is no interest to divide out.
+ * Each repayment on a loan, divided into interest and the part that came off the debt, keyed by payment. Undefined for money
+ * between people, where there is no interest to divide out.
  */
 export function loanSplits(debt: DebtWithStatus, asOf: Date = new Date()): Map<string, LoanPaymentSplit> | undefined {
   return walkLoan(debt, asOf)?.splits;
@@ -321,11 +265,7 @@ export interface DebtProgress {
   remaining: number;
 }
 
-/**
- * Built from the same payment-by-payment split as the rest of the sheet, so
- * the "paid off" here is the sum of the "off the debt" figures under each
- * payment, not a second estimate that could drift from them.
- */
+/** From the same payment-by-payment split, so "paid off" is the sum of the "off the debt" figures under each payment. */
 export function debtProgress(debt: DebtWithStatus, asOf: Date = new Date()): DebtProgress {
   const splits = loanSplits(debt, asOf);
   if (!splits) {
@@ -345,8 +285,8 @@ export function debtProgress(debt: DebtWithStatus, asOf: Date = new Date()): Deb
 export const debtName = (debt: Pick<DebtWithStatus, "label" | "direction">, t: TFunction): string => debt.label || t(debt.direction === "owed_by_me" ? "debts.iBorrowed" : "debts.iLent");
 
 /**
- * How much of the debt is gone, 0–100 — not how much was handed over: on a bank loan those differ by the interest, six
- * payments of 198 on a 10.000 loan being 12% handed over and 8% repaid.
+ * How much of the debt is gone, 0–100 — not how much was handed over: on a bank loan those differ by the interest (six payments
+ * of 198 on a 10.000 loan are 12% handed over and 8% repaid).
  */
 export function clearedPercent(debt: DebtWithStatus, asOf: Date = new Date()): number {
   if (debt.amount <= 0) return 0;
@@ -362,20 +302,9 @@ export interface ReceiptLine {
 }
 
 /**
- * A loan as a sum that lands on what is still owed: what started it, less what
- * was handed back, plus the interest charged so far, plus anything handed back
- * beyond the whole, less what was let go. The lines add up to `remaining` to
- * the cent — the sheet prints them as a receipt, and a receipt that does not
- * add up is worse than none.
- *
- * On a bank loan the interest line is what the balance says was charged: the
- * interest inside the payments, and what has run on since the last one and is
- * not paid yet. A loan with nothing paid still owes more than it lent, and
- * «8.000 − 0 = 8.729,42» is the receipt that does not add up. Between people
- * there is none. Handing back more than the whole leaves its own line on
- * either kind — on a paid-off bank loan, what is left once its principal and
- * interest are taken out of what was handed over, so the extra is not read as
- * interest.
+ * A receipt whose lines add up to `remaining` to the cent: what started the loan, less what was handed back, plus the interest
+ * charged so far (inside the payments and run on since, unpaid), plus anything handed back beyond the whole, less what was let
+ * go. That excess has its own line, on a bank loan too, so it is not read as interest.
  */
 export function loanReceipt(debt: DebtWithStatus, progress: DebtProgress = debtProgress(debt)): ReceiptLine[] {
   const forgiven = debt.forgiven?.amount ?? 0;
@@ -396,10 +325,8 @@ export function loanReceipt(debt: DebtWithStatus, progress: DebtProgress = debtP
 }
 
 /**
- * Every loan with one person added up, one total per direction — "the bank lent
- * me" and "I lent them" are never netted into a single figure, because that
- * would hide both. Settled loans count: "how much have I borrowed from them in
- * all" includes the ones already paid off.
+ * Every loan with one person added up, one total per direction, never netted: that would hide both. Settled loans count: "how
+ * much have I borrowed from them in all" includes the ones already paid off.
  */
 export function personProgress(debts: DebtWithStatus[], asOf: Date = new Date()): { direction: DebtWithStatus["direction"]; count: number; progress: DebtProgress }[] {
   const byDirection = new Map<DebtWithStatus["direction"], { count: number; progress: DebtProgress }>();
@@ -441,32 +368,22 @@ export interface Payoff {
   schedule: ScheduleRow[];
 }
 
-/**
- * What is left to pay, month by month, at a given monthly payment.
- *
- * `extra` is the overpayment being considered — the question a borrower
- * actually asks. Every euro above the interest goes straight at the principal,
- * so a small regular addition takes months off the end and compounds into a
- * saving far larger than itself.
- */
+/** What is left to pay, month by month. `extra` is an overpayment on top of the instalment, all of it off the principal. */
 export function loanPayoff(debt: DebtWithStatus, extra = 0, asOf: Date = new Date()): Payoff | undefined {
   const state = loanState(debt, asOf);
   if (!state || state.balance <= 0) return undefined;
 
   const monthly = currentRate(debt) / 100 / 12;
-  // The exact annuity payment, not the rounded one on screen. Two tenths of a
-  // cent a month short is enough to leave a balance after the final payment and
-  // grow the schedule a sixty-first row for twelve cents.
+  // The exact annuity payment, not the rounded one on screen: two tenths of a cent a month short is enough to leave a balance
+  // after the final payment and grow the schedule a sixty-first row.
   const payment = exactInstalment(debt.amount, currentRate(debt), debt.termMonths ?? 0, debt.interestFreeMonths ?? 0) + Math.max(extra, 0);
   // How many of the free months are still ahead. Past them the rate applies to
   // whatever is left, which is the whole point of the offer running out.
   const chargesFrom = addMonths(firestoreToDate(debt.date), Math.max(debt.interestFreeMonths ?? 0, 0));
   const freeLeft = Math.max(differenceInCalendarMonths(chargesFrom, asOf), 0);
 
-  // The walk keeps full precision and only the reported figures are rounded.
-  // Rounding the balance every month left a few cents outstanding after the
-  // final payment, and the schedule grew a sixty-first row for them — which is
-  // not what a bank does, and not what the borrower would ever see.
+  // The walk keeps full precision and only the reported figures are rounded: rounding the balance every month would leave a few
+  // cents after the final payment, and a sixty-first row for them.
   let balance = state.balance;
   let interestToCome = 0;
   const schedule: ScheduleRow[] = [];
@@ -484,10 +401,7 @@ export function loanPayoff(debt: DebtWithStatus, extra = 0, asOf: Date = new Dat
 
     balance -= principal;
     interestToCome += interest;
-    // The three figures on a row are rounded so that they tie: the principal is
-    // what is left of the rounded payment after the rounded interest, rather
-    // than a third independent rounding. Otherwise a reader adding up the
-    // columns of their own schedule finds it eleven cents out.
+    // Rounded so that a row ties: the principal is the rounded payment less the rounded interest, not a third independent rounding.
     const shownPayment = round2(due);
     const shownInterest = round2(interest);
     schedule.push({
@@ -500,10 +414,8 @@ export function loanPayoff(debt: DebtWithStatus, extra = 0, asOf: Date = new Dat
     });
   }
 
-  // The last payment carries the rounding, which is what a lender does too:
-  // sixty rows each rounded to the cent leave the principal column eleven cents
-  // short of the debt, and a schedule whose column does not add up to the loan
-  // is the first thing a careful reader checks.
+  // The last payment carries the rounding, as a lender's does: sixty rows each rounded to the cent would leave the principal column
+  // eleven cents short of the debt.
   const last = schedule[schedule.length - 1];
   if (last) {
     const drift = round2(state.balance - schedule.reduce((sum, row) => sum + row.principal, 0));
@@ -540,21 +452,9 @@ export function payoffSaving(debt: DebtWithStatus, extra: number, asOf: Date = n
   };
 }
 
-// ─── When the rate moves ─────────────────────────────────────────────────────
-//
-// Most mortgages here are not fixed at all: the rate is an index — Euribor, or
-// the ECB's own — plus a margin the bank sets once, and it is re-read every one,
-// three or six months. Everything above is worked out from the rate in force
-// today, which makes the instalment, the end date and the interest still to come
-// true of today and of no other day.
-//
-// A floating loan is repriced rather than restarted: the bank keeps the end date
-// and changes the payment, recalculating it on what is still owed over the
-// months that are left. So the question worth answering is not what the loan
-// would have cost at some other rate — it was never at that rate — but what the
-// payment becomes if the index moves from here. That is the stress test the
-// ESIS disclosure puts in front of every borrower once, at signing, and that
-// nobody ever recomputes afterwards.
+// When the rate moves. An index (Euribor, the ECB's) plus a fixed margin, re-read every one, three or six months. The bank keeps
+// the end date and recalculates the payment on what is still owed over the months left — so the question is what the payment
+// becomes if the index moves from here, not what the loan would have cost at another rate.
 
 export interface RateOutlook {
   /** The all-in annual rate being tested. */
@@ -591,11 +491,8 @@ function repriceRemaining(debt: DebtWithStatus, ratePct: number, asOf: Date): Re
 }
 
 /**
- * What a move of `deltaPoints` in the rate would do to this loan, from today.
- *
- * Points, not percent: a loan at 3.5% with the index up one point is at 4.5%,
- * not 3.535%. A negative delta is a cut, and the rate is floored at zero because
- * a bank does not pay you to borrow.
+ * What a move of `deltaPoints` in the rate would do to this loan, from today. Points, not percent: 3.5% up one point is 4.5%, not
+ * 3.535%. A negative delta is a cut; the rate is floored at zero.
  */
 export function rateOutlook(debt: DebtWithStatus, deltaPoints: number, asOf: Date = new Date()): RateOutlook | undefined {
   const today = currentRate(debt);
@@ -605,12 +502,8 @@ export function rateOutlook(debt: DebtWithStatus, deltaPoints: number, asOf: Dat
   const then = repriceRemaining(debt, shifted, asOf);
   if (!now || !then) return undefined;
 
-  // Every difference here is the difference between two figures the reader can
-  // see, rather than a more exact one worked out behind them. The payment goes
-  // up by what the two payments differ by; the interest goes up by what the two
-  // totals differ by. Taking the delta from the unrounded payment instead is a
-  // cent nearer the truth and a cent away from the column beside it, and a
-  // reader who subtracts what is on screen must not get a different answer.
+  // Differences between the rounded figures on screen, not more exact ones behind them: a reader who subtracts what is on screen
+  // must not get a different answer.
   const interestNow = round2(now.instalment * now.months - now.balance);
   const interestThen = round2(then.instalment * then.months - then.balance);
 
@@ -626,12 +519,7 @@ export function rateOutlook(debt: DebtWithStatus, deltaPoints: number, asOf: Dat
 
 // ─── Correcting a loan ───────────────────────────────────────────────────────
 
-/**
- * The optional fields the loan form owns — and so the ones an edit may remove.
- *
- * `notes` is deliberately not here: the form has no field for it, so an edit
- * has no business deciding it should be gone.
- */
+/** The optional fields the loan form owns, so the ones an edit may remove. Not `notes`: the form has no field for it. */
 // `accountId` among them: switching "money moved" off on a saved debt has to
 // take the card off it, or its transaction is written again on the next sync.
 export const DEBT_FORM_OPTIONAL_FIELDS = ["label", "dueDate", "interestRate", "termMonths", "interestFreeMonths", "rateType", "baseRate", "margin", "rateReviewedAt", "accountId"] as const;
@@ -639,14 +527,8 @@ export const DEBT_FORM_OPTIONAL_FIELDS = ["label", "dueDate", "interestRate", "t
 type DebtFormOptionalField = (typeof DEBT_FORM_OPTIONAL_FIELDS)[number];
 
 /**
- * What saving the loan form over an existing loan writes, and what it removes.
- *
- * The ordinary update drops anything undefined, which for an edit is the wrong
- * answer: switch the interest off on a loan entered with 7% and the 7% would
- * quietly stay on the document, and every figure worked out from it — the
- * instalment, the interest, the finish date — would carry on as if it were
- * still a loan. An edit is the form's whole answer, so a field the form now
- * leaves empty is one to clear, not one to keep.
+ * What saving the loan form over an existing loan writes, and what it removes. A field the form leaves empty is one to clear:
+ * the ordinary update drops undefined, so interest switched off would stay on the document and in every figure.
  */
 export function debtEdit(next: CreateDebtDTO): { set: Partial<CreateDebtDTO>; clear: DebtFormOptionalField[] } {
   const set = Object.fromEntries(Object.entries(next).filter(([, value]) => value !== undefined)) as Partial<CreateDebtDTO>;
@@ -671,9 +553,8 @@ export interface RepaymentPreview {
 }
 
 /**
- * Plays a repayment into a debt without saving it, the way the debt will read
- * once it is saved: the same `computeDebtStatus` and the same loan walk, so the
- * check before saving and the card after it cannot disagree.
+ * A repayment played into a debt without saving it, through the same `computeDebtStatus` and loan walk, so the check before
+ * saving and the card after it cannot disagree.
  */
 export function previewRepayment(debt: DebtWithStatus, amount: number, date: Date, now: Date = new Date()): RepaymentPreview {
   const id = "__draft__";

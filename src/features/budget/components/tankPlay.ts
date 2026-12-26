@@ -4,19 +4,9 @@ import { onSaved } from "../../../shared/feedback/saveFeedback";
 import { prefersReducedMotion } from "../../../shared/motion/reducedMotion";
 
 /**
- * The goal card's three tanks as CONNECTED vessels (item 95): «Έβαλες» fills
- * while «Μένουν» drains by the same amount, «Σύνολο» stays full and still.
- *
- * A deposit or a withdrawal is made in a dialog, over the card. Played there it
- * would be over before anyone saw it, so the card keeps showing the old levels
- * while a dialog is open, and once the save has said so
- * (`celebrateSave({ collection: "investmentContributions", id: goalId })`) and
- * the dialog has faded out, it plays old → new — once per save, scrolling the
- * tanks into view first if they are off screen. A level that changes for any
- * other reason (an edit, a sync) just eases to its new height, no stream, no
- * bubbles.
- *
- * All in the page: no reads, no writes.
+ * The goal card's tanks as connected vessels: «Έβαλες» fills while «Μένουν» drains by the same amount. A deposit's dialog
+ * covers the card, so the old levels stay until the save has said so (`celebrateSave`, "investmentContributions" with the
+ * goal's id) and the dialog is gone; then it plays, once per save. Any other change just eases to its new height.
  */
 
 /** How full each tank is, 0–100, and the amount in the goal it was worked out from. */
@@ -61,9 +51,7 @@ export interface PourSize {
 const FULL_POUR_SHARE = 0.5;
 
 /**
- * The play scaled to the money moved (the owner, 2026-11-11): a big amount a
- * thick, long pour and more bubbles, a small one a thin, short trickle.
- * `share` is the amount over the target. The square root lets a small deposit
+ * The play scaled to the money moved; `share` is the amount over the target. The square root lets a small deposit
  * still be seen: 1% of the target is a fifth of the way from the least to the most.
  */
 export function pourSize(share: number): PourSize {
@@ -116,9 +104,8 @@ export interface TankEnv {
 }
 
 /**
- * The tanks' state, outside React: the levels on screen, the levels the goal
- * has now, and whether a save is waiting to be played. React reads it through
- * `useSyncExternalStore` (`useTankPlay` below).
+ * The tanks' state, outside React: the levels on screen, the goal's levels now, and whether a save waits to be played.
+ * React reads it through `useSyncExternalStore` (`useTankPlay` below).
  */
 export function tankController(initial: TankLevels, env: TankEnv) {
   let target = initial;
@@ -228,10 +215,7 @@ const BROWSER: TankEnv = {
   },
 };
 
-/**
- * The card's tanks: what to draw, and when to play a save. `anchor` is the
- * row of tiles, scrolled into view for a play.
- */
+/** What to draw, and when to play a save. `anchor` is the row of tiles, scrolled into view for a play. */
 export function useTankPlay(goalId: string, target: TankLevels, anchor: RefObject<HTMLElement | null>, env?: TankEnv): TankSnapshot {
   const [ctl] = useState(() => tankController(target, env ?? BROWSER));
   useEffect(() => ctl.setAnchor(() => anchor.current), [ctl, anchor]);

@@ -23,9 +23,8 @@ import { useRunOnce } from "../../../shared/hooks/useRunOnce";
 /** What becomes of the loans of a goal that is deleted. */
 export interface GoalEnding {
   /**
-   * Loans someone took on for the goal that are owed no more — cancelled and
-   * refunded to them, or typed by mistake: taken back with the goal, as if they
-   * never happened (`CoveredErase`). Loans not named here stay in «Χρέη».
+   * Loans owed no more — cancelled and refunded to them, or typed by mistake: taken back with the goal, as if they
+   * never happened. Loans not named here stay in «Χρέη».
    */
   erase?: CoveredErase[];
   /** Who those loans were with, and who is still owed — for the toast. */
@@ -40,19 +39,9 @@ export interface GoalEnding {
 const names = (loans: GoalLoan[]) => [...new Set(loans.map((l) => l.person))];
 
 /**
- * Deleting a savings goal: what goes with it is shown card by card, and only
- * then is it deleted. Every record of it is taken back — whoever was holding
- * some of its money gives it back to the card it came from, what sat in your
- * bank is free again. Money that was spent is said on the goal itself
- * (`GoalEndModal`), not here.
- *
- * And for each loan someone took on to pay part of it (`goalLoans`, found by
- * their stored links): still owed — the debt and its expense stay — or owed no
- * more — the debt, its expense, its deposit and its cash records go with the
- * goal. A loan already partly paid back is not asked: it stays, and says so.
- *
- * What a goal still open had already paid is asked about too: given back, all or
- * some, or lost (`GoalRefundFields`). Nothing is chosen for you.
+ * Deleting a savings goal, shown card by card first: every record of it is taken back, so held money returns to the card
+ * it came from. Each unpaid loan for it (`goalLoans`) is asked about: still owed, or gone with the goal; one partly paid
+ * back stays. So is what the goal had already paid (`GoalRefundFields`). Nothing is chosen for the user.
  */
 export function GoalDeleteModal({ goal, isDeleting, onConfirm, onClose }: { goal: InvestmentGoalWithStats; isDeleting: boolean; onConfirm: (ending: GoalEnding) => void | Promise<unknown>; onClose: () => void }) {
   const { t, i18n } = useTranslation();

@@ -1,10 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { isLockedOffline, requireConnection, OfflineActionError } from "./offlinePolicy";
 
-// The line between what waits for a connection and what gets queued.
-//
-// The point of writing these down is that the rule is a judgement, not an
-// accident: an expense entered on a train is worth keeping, a deletion decided
+// What waits for a connection and what gets queued: an expense entered on a train is worth keeping, a deletion decided
 // against an hours-old copy of the account is not.
 
 describe("isLockedOffline", () => {

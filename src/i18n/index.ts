@@ -28,11 +28,8 @@ export function intlLocale(language: string | undefined): string {
   return INTL_LOCALES[code];
 }
 
-// ─── <html lang> ──────────────────────────────────────────────────────────────
-// index.html ships with one fixed `lang`. Screen readers pick their voice from
-// it, and CSS `text-transform: uppercase` only drops Greek accents when the
-// document says it is Greek — so it follows the UI language from the first
-// render on. Registered before `init` so the initial language counts too.
+// Follows the UI language from the first render: screen readers pick their voice from `lang`, and CSS `text-transform:
+// uppercase` only drops Greek accents when it says Greek. Registered before `init` so the initial language counts too.
 
 const syncDocumentLanguage = () => {
   if (typeof document !== "undefined" && i18n.resolvedLanguage) document.documentElement.lang = i18n.resolvedLanguage;

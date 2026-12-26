@@ -24,11 +24,7 @@ function TwoWayTooltip({ active, payload, running, formatCurrency }: { active?: 
   );
 }
 
-/**
- * Two lines for one category: what came in under it and what went out, per
- * period or added up from the start. Added up, the gap between them is the
- * whole story — a betting habit reads as two lines drifting apart.
- */
+/** Two lines for one category: what came in under it and what went out, per period or added up from the start. */
 export default function TwoWayChart({ data, running, formatCurrency }: { data: TwoWayPoint[]; running: boolean; formatCurrency: (n: number) => string; compact?: boolean }) {
   const inKey = running ? "cumIn" : "in";
   const outKey = running ? "cumOut" : "out";

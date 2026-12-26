@@ -2,12 +2,8 @@ import { useTranslation } from "react-i18next";
 import { usePendingLocation } from "./usePendingNav";
 
 /**
- * A thin bar along the top of the screen while a tapped page is on its way.
- *
- * The old page stays put until the new one can be drawn (see
- * `usePendingLocation`); without this, a slow page looked like a tap that had
- * not been heard. It fades in only after a moment (MainLayout.css), so a page
- * that opens at once never blinks it.
+ * A thin bar along the top while a tapped page is on its way: the old page stays until then (`usePendingLocation`), and
+ * the tap must not look unheard. Fades in after a moment (MainLayout.css), so a fast page never blinks it.
  */
 export function NavPendingBar() {
   const { t } = useTranslation();

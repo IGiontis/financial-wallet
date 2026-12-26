@@ -14,9 +14,7 @@ interface ChartCardProps {
   wide?: boolean;
   /** Taller chart box — for the two long time series that need the vertical room. */
   tall?: boolean;
-  /** Taller still. For a plot holding many lines at once: with a dozen
-   *  categories a few euros apart, height is the only thing that separates
-   *  them, and at `tall` they arrive as one thick band. */
+  /** Taller still, for a plot of many lines: only height separates categories a few euros apart. */
   xtall?: boolean;
   /** Let the content set its own height, for cards that draw rows not plots. */
   auto?: boolean;
@@ -30,39 +28,15 @@ interface ChartCardProps {
   footer?: ReactNode;
   /** Sits between the title and the chart box — a picker that changes what is drawn. Shown even when the card is empty, so the choice can be changed back. */
   toolbar?: ReactNode;
-  /**
-   * A fuller view the sheet shows in place of the card's drawing. With it the
-   * card keeps to a glance; the eye in its corner opens the figures. Only the
-   * eye: a tap on the drawing itself is a tap on the chart.
-   */
+  /** A fuller view the sheet shows in place of the card's drawing. Only the eye opens it: a tap on the drawing belongs to the chart. */
   details?: { content: ReactNode; hint?: string };
   children: ReactNode;
 }
 
 /**
- * Card shell for every chart on the page.
- *
- * The chart itself is only mounted once the card is near the viewport. Nine
- * recharts instances laying themselves out at once is a visible stall on a
- * phone, and most of them are below the fold anyway — the reserved height means
- * scrolling stays stable either way.
- *
- * Until then the box holds a skeleton of its own size, so a chart arrives into
- * the space it was always going to take rather than into a blank card (the
- * «charts are slow» the owner saw was mostly that: an empty box, then each
- * chart animating itself in over a second and a half — the animations are off
- * now too). The mount itself is a transition, so a burst of cards scrolling in
- * together lays out one after another without holding up the scroll, each
- * keeping its skeleton until its own drawing is ready.
- *
- * `auto` cards are lists, not plots: cheap, and of a height only they know, so
- * they render straight away — a skeleton would only be a jump when they land.
- *
- * Every card also opens full-screen. That started as one exception for the
- * Sankey and became the rule: a grid cell is the wrong size for all of these on
- * a phone, and the same drawing given the whole screen is the cheapest fix
- * there is. The modal renders the very same `children`, so a card never has to
- * describe itself twice.
+ * Card shell for every chart on the page. The chart mounts only near the viewport, as a transition, behind a
+ * skeleton of its own size: laying out every chart at once stalls a phone. `auto` cards are lists of a height only
+ * they know, so they render straight away. The full-screen sheet shows the same `children` unless `details` is given.
  */
 export function ChartCard({ title, hint, value, valueTone = "neutral", wide, tall, xtall, auto, height, empty, zoomable = true, footer, toolbar, details, children }: ChartCardProps) {
   const { t } = useTranslation();
@@ -101,11 +75,7 @@ export function ChartCard({ title, hint, value, valueTone = "neutral", wide, tal
           <h3 className={styles.cardTitle}>{title}</h3>
           {hint && <p className={styles.cardHint}>{hint}</p>}
         </div>
-        {/* The figure and the button travel together on the right. Loose in the
-            header they were two of three items sharing out the free space, so on
-            a wide card the figure drifted into the middle and read as belonging
-            to nothing. The rule between them is what says they are a pair
-            rather than one run-on label. */}
+        {/* Together on the right: loose in the header, the figure drifts to the middle of a wide card. */}
         {(value !== undefined || canZoom) && (
           <div className={styles.cardMeta}>
             {value !== undefined && (
@@ -114,9 +84,7 @@ export function ChartCard({ title, hint, value, valueTone = "neutral", wide, tal
               </div>
             )}
             {value !== undefined && canZoom && <span className={styles.cardDivide} aria-hidden />}
-            {/* A button rather than making the whole card clickable: several
-                cards already answer taps inside the plot, and a card that
-                swallowed them would take the tap meant for a bar. */}
+            {/* A button, not a clickable card: several cards already answer taps inside the plot. */}
             {canZoom && <ZoomButton onClick={() => setZoomed(true)} label={openable ? t("analytics.openDetails", { title }) : undefined} />}
           </div>
         )}

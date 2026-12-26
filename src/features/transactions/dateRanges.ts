@@ -1,7 +1,6 @@
 import { startOfDay, sameDay } from "../../shared/utils/dates";
-// The quick ranges the phone's date filter offers, and the month it steps
-// through. Pure, so the filter's buttons and their tests share one meaning of
-// "this month" or "three months".
+// The quick ranges of the phone's date filter, and the month it steps through. Pure, so the buttons and their tests share one
+// meaning of "this month" or "three months".
 
 export type RangePreset = "thisMonth" | "lastMonth" | "threeMonths" | "thisYear" | "all";
 
@@ -12,10 +11,7 @@ export interface DateRange {
 
 const lastOfMonth = (year: number, month: number) => new Date(year, month + 1, 0);
 
-/**
- * A whole calendar month — but never past today: "October" read on the 7th is
- * the 1st to the 7th, which is what there is to see.
- */
+/** A whole calendar month — but never past today: "October" read on the 7th is the 1st to the 7th. */
 export function monthRange(year: number, month: number, now: Date): DateRange {
   const from = new Date(year, month, 1);
   const end = lastOfMonth(from.getFullYear(), from.getMonth());
@@ -58,9 +54,8 @@ export function rangeMonth(range: DateRange, now: Date): { year: number; month: 
 }
 
 /**
- * The month one step from the range: from a month, the one before or after;
- * from any other span, the month its end falls in, then on from there. Never
- * into the future past this month.
+ * The month one step from the range: from a month, the one before or after; from any other span, the month its end falls in, then on
+ * from there. Never into the future past this month.
  */
 export function stepMonth(range: DateRange, direction: -1 | 1, now: Date): DateRange | undefined {
   const current = rangeMonth(range, now);
@@ -71,12 +66,8 @@ export function stepMonth(range: DateRange, direction: -1 | 1, now: Date): DateR
 }
 
 /**
- * A tap on a day in the calendar. The first tap starts a range on that day;
- * the second ends it there — in either order, so tapping the 20th and then
- * the 3rd is the 3rd to the 20th. Tapping one day twice is that day alone.
- *
- * `anchor` is the day of a first tap still waiting for its second; the
- * returned one is what to wait on next.
+ * A tap on a day in the calendar: the first starts a range, the second ends it, in either order; one day twice is that day alone.
+ * `anchor` is the day of a first tap still waiting for its second; the returned one is what to wait on next.
  */
 export function tapDay(anchor: Date | null, day: Date): { range: DateRange; anchor: Date | null } {
   if (!anchor) return { range: { from: day, to: day }, anchor: day };

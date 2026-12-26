@@ -20,12 +20,9 @@ export const BILL_ALERTS_SEEN_KEY = "bill-alerts-seen";
 export const BILL_ALERTS_SETTINGS = "/settings/preferences#bill-alerts";
 
 /**
- * The bills popup as its saved settings make it: the payments it names today
- * (`billAlerts`, with each bill's reach) and the ones put away — one reading
- * for the popup and for the settings that say what it has hidden.
- *
- * No reads of its own: the bills are the query the menu's badge holds, and
- * the settings sit on the user document already read at start-up.
+ * The bills popup as its saved settings make it: the payments it names today and the ones put away, one reading for the
+ * popup and the settings. No reads of its own: the bills are the badge's query, the settings sit on the user document read
+ * at start-up.
  */
 export function useBillAlerts(now: Date) {
   const { data: bills } = useBills();

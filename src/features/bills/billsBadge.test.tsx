@@ -7,15 +7,8 @@ import { useBills, useBillsNeedingAttention, useMarkBillPaid } from "./useBills"
 import { useToday } from "../../shared/hooks/useToday";
 import type { Bill, BillWithStatus } from "../../shared/types/IndexTypes";
 
-// The number on the menu and the number on the «Πληρωμές» tab.
-//
-// The owner paid one of two bills and the tab said 1 while the menu still said
-// 2. Both counted with `billsNeedingAttention` on the same cached bills — but
-// each on its own clock: the page on the moment it opened, the menu on the
-// moment the bills last changed. A phone keeps the app open overnight, so the
-// page counted yesterday and the menu today, and a bill that came within the
-// week overnight was on one and not the other. Now both read the app's one day
-// (`useToday`). Every count below is also worked out by hand.
+// The number on the menu and the number on the «Πληρωμές» tab must be the same: both count with `billsNeedingAttention` on
+// the app's one day (`useToday`), also after a night with the app left open. Every count below is worked out by hand too.
 
 const api = vi.hoisted(() => ({
   getBills: vi.fn(),

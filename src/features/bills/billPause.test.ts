@@ -14,14 +14,9 @@ import {
 import { billOccurrences, buildPlan } from "../plannerPage/plannerUtils";
 import type { Bill, BillPause, BillPayment } from "../../shared/types/IndexTypes";
 
-// A bill that is not charged for a while.
-//
-// The case that started it: electricity at the holiday house in Edessa, cut off
-// every winter, and a flat that was left for good. The worth of the feature is
-// that every screen agrees about which months are owed — the list, the badge,
-// next month's forecast, the arrears, the calendar, the monthly figure the
-// allocation page adds up and the planner. So these walk the same pause through
-// each of them, and check the money a second way wherever there is money.
+// A bill that is not charged for a while. Every screen must agree about which months are owed (the list, the badge, next
+// month's forecast, the arrears, the calendar, the monthly figure, the planner), so these walk one pause through each and
+// check the money a second way.
 
 const makeBill = (overrides: Partial<Bill> = {}): Bill =>
   ({
@@ -43,10 +38,8 @@ const paid = (periodKey: string, paidDate: Date, amount = 60): BillPayment =>
   ({ id: Math.random().toString(), userId: "u1", billId: "b1", periodKey, amount, paidDate, createdAt: paidDate }) as BillPayment;
 
 /**
- * Every month paid from the bill's start, January 2025, through `month` of
- * `year` — a bill kept up to date until then. Without it the bill is behind on
- * every month since it was added, and a test about the pause would be reading
- * that debt instead.
+ * Every month paid from the bill's start, January 2025, through `month` of `year`: otherwise a test about the pause would
+ * be reading the debt of the months before it.
  */
 const paidThrough = (year: number, month: number): BillPayment[] => {
   const payments: BillPayment[] = [];
@@ -333,7 +326,6 @@ describe("currentPause — what the list says", () => {
   });
 });
 
-// ── R76: months picked one by one ────────────────────────────────────────────
 describe("a yearly pause of months picked one by one", () => {
   // Off in January, April, November and December, from November 2026 on.
   const pause: BillPause = { from: "2026-11", yearly: true, months: [0, 3, 10, 11] };

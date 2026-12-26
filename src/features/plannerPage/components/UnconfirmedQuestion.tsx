@@ -8,21 +8,9 @@ import type { ResolvedOccurrence } from "../plannerActuals";
 import styles from "../css/UnconfirmedQuestion.module.css";
 
 /**
- * "Your salary of 30 Sep wasn't found in your transactions — has it come
- * already?", and its two answers.
- *
- * Asked about money in that has no record yet but may already sit in the last
- * bank reading (see `mayBeInReading` in plannerActuals). Until it is answered
- * the plan leaves it out rather than count it a second time, so the question
- * has to be where the figures are read. Wherever it is asked, the answer is
- * recorded through `answerUnconfirmed`, so no two places can store it
- * differently.
- *
- * Two shapes. In a list it is one more row of that list. On the Planner it
- * sits inside the first card, between the money you have and the answer,
- * because it is a question about what that money holds — so there it is a
- * block of its own, with the warning sign, "it came" as the main answer, and
- * a line saying what the plan does in the meantime.
+ * Asks about money in that has no record but may already sit in the last bank reading (`mayBeInReading`). Until
+ * answered the plan leaves it out, rather than count it twice. Stored through `answerUnconfirmed`.
+ * `row` is one more row of a list, `block` stands on its own and says what the plan does in the meantime.
  */
 export function UnconfirmedQuestion({
   occurrence,

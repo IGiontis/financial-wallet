@@ -24,14 +24,7 @@ type Mode = "months" | "years";
 /** Enough lines to compare; past this the chart is a tangle and the table says it better. */
 const MAX_PICKED = 8;
 
-/**
- * «Πώς πήγε μια κατηγορία»: one or more categories, month by month over up to a
- * year — or, for longer than that, year by year from 2024.
- *
- * Its own stretch, not the page's range: the question is "how did groceries go
- * January to March", which the 1/3/6/12-month picker at the top cannot ask.
- * Worked out from the transactions already on hand (`categoryTrend`).
- */
+/** One or more categories, month by month or year by year, over a stretch of its own rather than the page's range. */
 export function CategoryTrendCard({ transactions, categories, now, nameFor, formatCurrency, noData }: { transactions: Transaction[]; categories: Category[]; now: Date; nameFor: (id: string) => string; formatCurrency: (n: number) => string; noData: string }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";

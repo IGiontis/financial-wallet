@@ -143,8 +143,7 @@ describe("buildStatement", () => {
   });
 });
 
-// R17 (owner's «Α», 2026-12-08): a run of months inside one year, kept in the
-// address as months only.
+// A run of months inside one year, kept in the address as months only.
 describe("a run of months", () => {
   it("Ιαν – Απρ 2026 runs from 1 January to the last moment of 30 April", () => {
     const { from, to } = monthsRange(2026, 0, 3);

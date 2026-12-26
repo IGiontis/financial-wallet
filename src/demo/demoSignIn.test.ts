@@ -2,9 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { isKnownDevice, hadSession } from "../lib/sessionHint";
 import { startsInDemo } from "./demoMode";
 
-// Into the real app from the demo's dialog: the device is remembered as signed
-// in — which is what makes the next page load the app instead of the demo —
-// what is left to write is noted, and the page loads again.
+// The device is remembered as signed in, which is what makes the next page load open the app instead of the demo.
 
 vi.mock("../firebase/config", () => ({ authForDemoSignIn: vi.fn(() => ({})) }));
 vi.mock("firebase/auth", () => ({
@@ -33,7 +31,6 @@ describe("enterRealApp", () => {
     expect(replace).toHaveBeenCalledWith("/");
     expect(hadSession()).toBe(true);
     expect(isKnownDevice()).toBe(true);
-    // The rule the next page load applies: not the demo any more.
     expect(startsInDemo("/", isKnownDevice())).toBe(false);
     expect(JSON.parse(localStorage.getItem("auth:pending-sign-up")!)).toMatchObject({ kind: "profile", uid: "u1" });
   });

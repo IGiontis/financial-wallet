@@ -28,7 +28,7 @@ const DRAWER_QUERY = "(max-width: 991.98px)";
 
 export function MainLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  // The top bar's place for the page's title (R72): the page's header draws into it.
+  // The top bar's place for the page's title: the page's header draws into it.
   const [titleSlot, setTitleSlot] = useState<HTMLDivElement | null>(null);
   const [isCollapsed, setIsCollapsed] = useLocalStorage(
     "sidebar-collapsed",
@@ -36,17 +36,14 @@ export function MainLayout() {
   );
   const isDrawer = useNarrowScreen(DRAWER_QUERY);
 
-  // Signed in (or the demo): every page's code, fetched while the browser is
-  // idle, so the first tap on a page does not wait for its download. Code only
-  // — no Firestore read (lib/prefetchPages.ts). Not in tests, which would load
-  // every page module for nothing.
+  // Every page's code, fetched while the browser is idle, so the first tap on a page does not wait for its download. Code
+  // only, no Firestore read (lib/prefetchPages.ts). Not in tests, which would load every page module for nothing.
   useEffect(() => {
     if (import.meta.env.MODE !== "test") startPagePrefetch();
   }, []);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
-  // Each page opens at its top. The page scrolls inside `.page-content`, not
-  // the window, so the browser's own reset on navigation never reaches it and
-  // the next page used to open at the height the last one was left at.
+  // Each page opens at its top. The page scrolls inside `.page-content`, not the window, so the browser's own reset on
+  // navigation never reaches it.
   const pageRef = useRef<HTMLElement>(null);
   const { pathname } = useLocation();
   // The shell in the colour of the page's menu group, spreading from the tap on a change (useShellGroup.ts):
@@ -56,10 +53,8 @@ export function MainLayout() {
     if (pageRef.current) pageRef.current.scrollTop = 0;
   }, [pathname]);
 
-  // The page comes in from a little above, fading up, each time it changes —
-  // played on the same element rather than remounting it, so nothing on the
-  // page loses its state for the sake of the motion. Under reduced motion it
-  // only fades (pageEnter.ts).
+  // The page's arrival, played on the same element rather than by remounting it, so nothing on the page loses its state
+  // (pageEnter.ts).
   const outletRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = outletRef.current;
@@ -67,18 +62,15 @@ export function MainLayout() {
     el.animate(pageEnterFrames(prefersReducedMotion()), { duration: PAGE_ENTER_MS, easing: "cubic-bezier(0.2, 0.7, 0.3, 1)" });
   }, [pathname]);
 
-  // Open only means something where the bar is a drawer. Left to the raw flag,
-  // a drawer opened on a phone-width window and then widened past `lg` would
-  // keep the page inert behind a bar that no longer covers it.
+  // Open only means something where the bar is a drawer: a drawer opened on a phone-width window and then widened past `lg`
+  // would otherwise keep the page inert.
   const drawerOpen = isSidebarOpen && isDrawer;
 
   const toggleSidebar = () => setIsSidebarOpen((prev) => !prev);
   const toggleCollapse = () => setIsCollapsed((prev) => !prev);
 
-  // Dismissed (✕, Esc, the backdrop) the focus goes back to ☰, where the reader
-  // was; left through a link it stays with the page that link opened. Not
-  // straight away: until the drawer has closed, ☰ is inside the inert page and
-  // cannot take focus — so it is asked for here and given once it has.
+  // Dismissed (✕, Esc, the backdrop) the focus goes back to ☰; left through a link it stays with the page. Asked for here
+  // and given once the drawer has closed: until then ☰ is inside the inert page and cannot take focus.
   const returnFocus = useRef(false);
   const closeSidebar = (dismissed: boolean) => {
     returnFocus.current = dismissed && drawerOpen;
@@ -103,9 +95,8 @@ export function MainLayout() {
   }, [drawerOpen]);
 
   return (
-    // Add "sidebar-collapsed" class to the root so CSS can respond to it. The
-    // colourway itself is `data-nav-style` on <html>, set by ThemeProvider.
-    // Nothing that acts on the account's data opens before that data has come (R51).
+    // The "sidebar-collapsed" class is what the CSS responds to. DataReadyProvider: nothing that acts on the account's data
+    // opens before that data has come.
     <DataReadyProvider>
     <PageAddProvider>
       <div className={`main-layout ${isCollapsed ? "sidebar-collapsed" : ""}`}>

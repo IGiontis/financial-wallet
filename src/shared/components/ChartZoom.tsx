@@ -5,17 +5,8 @@ import { FiEye } from "react-icons/fi";
 import styles from "../css/ChartZoom.module.css";
 
 /**
- * "See it bigger", for any chart on any screen.
- *
- * A card in a two-column grid is the wrong size for most of these drawings and
- * far too small for all of them on a phone — labels collide, ribbons overlap,
- * and a row of forty bars becomes a texture. Rather than shrinking the charts
- * until they fit, every card offers the same escape: the identical drawing,
- * given the whole screen.
- *
- * Button and sheet are separate exports because the button belongs in a card
- * header the caller lays out and the sheet belongs at the end of the tree; the
- * caller owns the one boolean between them.
+ * "See it bigger", for any chart: the identical drawing, given the whole screen. Button and sheet are separate exports
+ * because the button sits in the caller's card header and the sheet at the end of the tree; the caller owns the boolean.
  */
 export function ZoomButton({ onClick, label, className }: { onClick: () => void; label?: string; className?: string }) {
   const { t } = useTranslation();
@@ -43,10 +34,7 @@ interface ZoomModalProps {
 
 export function ZoomModal({ open, onClose, title, hint, footer, fit, children }: ZoomModalProps) {
   return (
-    // A dialog over the page rather than a screen instead of it. Full-screen
-    // read as having navigated somewhere: nothing of the page was left to say
-    // you were still on it, and closing felt like going back rather than
-    // putting something down.
+    // Over the page, not a full screen: closing should feel like putting something down, not like navigating back.
     <Modal isOpen={open} toggle={onClose} size="xl" centered scrollable>
       <ModalHeader toggle={onClose}>
         {title}

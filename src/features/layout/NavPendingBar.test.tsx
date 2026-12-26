@@ -6,9 +6,8 @@ import "../../i18n";
 import { NavPendingBar } from "./NavPendingBar";
 import { useShownPathname } from "./usePendingNav";
 
-// A page whose code is still on its way — the slow first visit the bar is for.
-// The router runs the navigation in a transition, so React keeps the old page
-// on screen until this resolves.
+// A page whose code is still on its way. The router navigates in a transition, so React keeps the old page on screen
+// until this resolves.
 function slowPage() {
   let arrive!: () => void;
   const ready = new Promise<{ default: () => React.JSX.Element }>((resolve) => {
@@ -50,9 +49,7 @@ function setup() {
   return { router, arrive: slow.arrive };
 }
 
-// Outside `act`: act flushes a transition to the end and commits the fallback,
-// which is not what a browser does — there the old page stays. With React's own
-// scheduler the test sees what the reader sees.
+// Outside `act`, which would flush the transition and commit the fallback; in a browser the old page stays.
 const actFlag = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
 let wasAct: boolean | undefined;
 beforeAll(() => {
@@ -74,7 +71,7 @@ describe("NavPendingBar", () => {
     const { router, arrive } = setup();
 
     void router.navigate("/slow");
-    // The tap is answered at once, while the old page is still on screen (the transition).
+    // The tap is answered at once, while the old page is still on screen.
     expect(await screen.findByRole("progressbar", { name: "Opening the page…" })).toBeTruthy();
     expect(screen.getByText("old page")).toBeTruthy();
     expect(screen.queryByText("loader")).toBeNull();

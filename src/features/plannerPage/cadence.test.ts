@@ -3,11 +3,8 @@ import { cadenceOf, cadenceProblem, CADENCES, draftFor, lineOf, monthsOfYear, ne
 import { buildPlan, lineRanges, MAX_HORIZON_MONTHS, MAX_REPEAT_MONTHS, oneOffDates, repeatMonths, type OneOff } from "./plannerUtils";
 import type { EntryDraft } from "./components/EntryEditor";
 
-// The cadence is only a way of asking: what is stored is the same fields as
-// before. So the two directions must agree — every stored shape opens on one
-// cadence and saves back unchanged — and what a cadence saves must cost in the
-// plan what its sentence says, checked through `buildPlan` rather than through
-// the editor's own arithmetic.
+// Every stored shape must open on one cadence and save back unchanged, and what a cadence saves must cost in the plan
+// what its sentence says: checked through `buildPlan`, not the editor's own arithmetic.
 
 const NOW = new Date(2026, 10, 2, 10);
 const round2 = (n: number) => Math.round(n * 100) / 100;

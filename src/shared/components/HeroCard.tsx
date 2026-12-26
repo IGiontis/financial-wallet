@@ -3,9 +3,8 @@ import styles from "../css/HeroCard.module.css";
 import { RollingFigure } from "../motion/RollingFigure";
 
 /**
- * A page's one hero (the kit sheet, 2026-12-20): the figure the page is about, big, on the colourway's gradient, with
- * how far along it is and a word at each end under the bar. Never two on a page, and never a button on it.
- * `tone`: money owed to you in green, by you in red — the label says which, never the colour alone.
+ * A page's one hero: the figure the page is about, with how far along it is and a word at each end under the bar. Never two
+ * on a page, and never a button on it. `tone`: owed to you green, by you red — the label says which, never the colour alone.
  */
 export function HeroCard({ label, value, percent, start, end, tone }: { label: ReactNode; value: ReactNode; /** 0–100; absent, no bar. */ percent?: number; start?: ReactNode; end?: ReactNode; tone?: "income" | "expense" }) {
   return (

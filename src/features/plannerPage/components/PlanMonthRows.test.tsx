@@ -5,10 +5,8 @@ import PlanMonthRows from "./PlanMonthRows";
 import { monthRows } from "../monthRows";
 import type { PlanPeriod } from "../plannerUtils";
 
-// The months as rows that hand on to each other. What matters is the chain:
-// the first starts from what you have today, each starts where the last one
-// ended, and in − out is exactly how far a row moves — checked here by adding
-// it up again, not by reading the rows back.
+// The chain: the first month starts from what you have today, each starts where the last one ended, and in − out is
+// exactly how far a row moves, checked by adding it up again.
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const fmt = (n: number) => `€${n.toFixed(2)}`;

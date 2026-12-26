@@ -36,9 +36,7 @@
   flex: 1 1 100%;
 }
 
-/* A phone (desktop and tablet as they were): the month ‹ › on a row of its
-   own, the name centred between the two arrows, which sit at the row's ends;
-   under it «Μήνας» and «Έτος» share one full row, half each. */
+/* A phone: the month ‹ › on a row of its own, the name centred between the arrows; under it «Μήνας» and «Έτος», half each. */
 @media (max-width: 767.98px) {
   .period {
     flex: 1 1 100%;

@@ -2,10 +2,8 @@ import { describe, it, expect, vi } from "vitest";
 import { Suspense, type ComponentType } from "react";
 import { render, screen } from "@testing-library/react";
 
-// The router's lazy pages must load through the SAME functions as the idle
-// prefetch (pageChunks), or a prefetched chunk would be fetched twice. Every
-// loader in the map is swapped for a spy; each page the router renders has to
-// call the one for its chunk.
+// The router must load its pages through the SAME functions as the idle prefetch (pageChunks), or a chunk would be fetched
+// twice. Every loader is swapped for a spy; each page rendered has to call its own.
 const loaded: string[] = [];
 vi.mock("./pageChunks", async () => {
   const actual = await vi.importActual<typeof import("./pageChunks")>("./pageChunks");

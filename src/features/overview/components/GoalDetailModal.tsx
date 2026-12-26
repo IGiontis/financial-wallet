@@ -40,11 +40,8 @@ interface GoalDetailModalProps {
 export default function GoalDetailModal({ goal, formatCurrency, onClose }: GoalDetailModalProps) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  // Gated on the deposits having come, because the empty state below is a
-  // confident claim: "nothing has gone in yet" is a wrong answer to show while
-  // the answer is still being fetched — or after a read that failed — and it
-  // is the one the reader believes. The skeleton for a few seconds at most
-  // (`usePageLoad`), then a quiet line until they come.
+  // The empty state is a confident claim, so it waits for the deposits: never while they are being fetched or after a read
+  // that failed. The skeleton for a few seconds at most (`usePageLoad`), then a quiet line until they come.
   const contributionsQuery = useContributions(goal.id);
   const { data: contributions = [] } = contributionsQuery;
   const load = usePageLoad(noAnswerYet(contributionsQuery));
@@ -68,9 +65,7 @@ export default function GoalDetailModal({ goal, formatCurrency, onClose }: GoalD
     const pct = Math.min(Math.max(goal.percentageReached ?? 0, 0), 100);
     const remaining = goal.remaining ?? Math.max((goal.targetAmount ?? 0) - collected(goal), 0);
 
-    // The goal card's own projection, not a second one: this dialog counted
-    // from next month and the card from this one, so the same goal read a
-    // month later here than on the Goals page.
+    // The goal card's own projection, not a second one, so the two cannot name different months.
     const projection = projectedFinish(goal, now);
 
     return { created, deadline, pct, projectedDate: projection?.date, late: !!projection?.monthsLate, remaining };

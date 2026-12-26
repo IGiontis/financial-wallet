@@ -9,7 +9,7 @@ import { TransactionReviewBody } from "./TransactionReviewBody";
 import { pickFrom } from "../../../test/selectField";
 import type { Category, CreateTransactionDTO, Transaction } from "../../../shared/types/IndexTypes";
 
-// The last step of the new and the edit wizard: the answers read back, each once (R80), the figure with its word (15c).
+// The last step of the new and the edit wizard: the answers read back, each once, the figure with its word.
 
 const page = vi.hoisted(() => ({ category: "food" }));
 const CATEGORIES = [

@@ -6,11 +6,8 @@ import i18n from "../../../i18n";
 import { GoalCard } from "./InvestmentsShared";
 import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 
-// A paused goal (item 66, as corrected): among running cards it sits under a
-// frosted veil and NOTHING on it can be used — no deposit, withdraw or edit —
-// only «Resume» (and a «⋯» with history / delete) on the veil itself. Listed
-// with only paused ones, the veil goes so the cards can be read; a grey band
-// with a «Paused» chip says it, and the actions stay cut to resume / view.
+// A paused goal: among running cards, under a veil where only «Resume» and a «⋯» (history, delete) can be used.
+// Listed with only paused ones there is no veil: a grey band with a «Paused» chip, the actions still cut to resume / view.
 
 vi.mock("../../debts/useDebts", () => ({ useDebts: () => ({ data: [] }) }));
 vi.mock("../../../shared/hooks/useOfflineGuard", () => ({ useOfflineGuard: () => ({ locked: false, reason: "" }) }));

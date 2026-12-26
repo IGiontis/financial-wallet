@@ -2,16 +2,9 @@ import { useContext, useSyncExternalStore } from "react";
 import { matchPath, useLocation, UNSAFE_DataRouterContext, type Location } from "react-router-dom";
 
 /**
- * Where a tap is taking the reader, while the page there is still on its way.
- *
- * React Router renders a navigation inside a transition: until the new page
- * can be drawn — its code downloaded, its first render done — React keeps the
- * old page on screen, and `useLocation()` still names the old address. The
- * router itself has moved on at once, though, so its own state is read here
- * outside the transition (`useSyncExternalStore` updates are never deferred)
- * and compared with what is on screen. Different, and a page is pending.
- *
- * Returns the address being opened, or null when the screen has caught up.
+ * The address being opened while its page is still on its way, or null. The router navigates inside a transition, so
+ * `useLocation()` still names the old page; its own state has moved on at once and is read here outside the transition
+ * (`useSyncExternalStore` updates are never deferred). Different, and a page is pending.
  */
 export function usePendingLocation(): Location | null {
   const shown = useLocation();
@@ -27,10 +20,7 @@ function noSubscribe() {
   return () => {};
 }
 
-/**
- * The path the menu should mark as the current one: the one being opened as
- * soon as it is tapped, so the tap answers before the page arrives.
- */
+/** The path the menu should mark as current: the one being opened, as soon as it is tapped. */
 export function useShownPathname(): string {
   const { pathname } = useLocation();
   return usePendingLocation()?.pathname ?? pathname;

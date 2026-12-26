@@ -8,10 +8,8 @@ import { ThemeProvider } from "../../context/ThemeContext";
 import { MainLayout } from "./MainLayout";
 import { pageGroupFor } from "../../shared/utils/pageIcons";
 
-// The shell's navigation in each of the three colourways. A colourway is CSS
-// only — the stylesheets are not loaded here — so what these check is the part
-// it must not change: the same links in the same groups and order, the same
-// badge, the same drawer behaviour, whichever one is chosen.
+// A colourway is CSS only (the stylesheets are not loaded here), so these check what it must not change: the same links in
+// the same groups and order, the same badge, the same drawer behaviour.
 
 const state = vi.hoisted(() => ({ billsDue: 0, incomesWaiting: 0, narrow: false, business: false }));
 
@@ -60,13 +58,8 @@ const navLinks = () =>
     .filter((link) => link.getAttribute("aria-label") !== HOME);
 const menuButton = () => screen.getByRole("button", { name: /^Menu/ });
 
-// Every destination the sidebar shows as a link, in its order, with
-// Transactions folded: it is a button over its two pages, which show when it
-// opens (see "an item with pages under it").
-// «Συναλλαγές», «Δικαιούχοι & κατηγορίες», «Έσοδα», «Πάγια» and «Ημερολόγιο»
-// open into their pages, so they are not links themselves.
-// Transactions, Income, Bills and Calendar are plain entries now (owner, 2026-12-04): their pages
-// are the page header's tabs (`SectionTabs`).
+// Every destination the sidebar shows as a link, in its order. A section's pages are the page header's tabs
+// (`SectionTabs`), not links here.
 const ALL_PATHS = ["/", "/analytics", "/transactions", "/names/payees", "/names/categories", "/incomes", "/bills", "/planner", "/budgets", "/calendar", "/goals", "/accounts", "/investments", "/debts", "/settings"];
 
 const original = window.matchMedia;
@@ -139,16 +132,15 @@ describe.each(["blue", "gold"] as const)("colourway %s", (style) => {
         .getAllByRole("link")
         .map((link) => link.getAttribute("href"));
     expect(group("Where you stand")).toEqual(["/", "/analytics"]);
-    // One entry per section: its pages are the header's tabs, not entries under it.
-    // Payees and categories: an entry each (owner, 2026-12-09: «2 ξεχωριστά paths, όχι με dropdown»).
+    // One entry per section: its pages are the header's tabs. Payees and categories are an entry each.
     expect(group("Day to day")).toEqual(["/transactions", "/names/payees", "/names/categories", "/incomes", "/bills"]);
-    // Nothing here opens into pages any more (only «Δουλειά», when switched on).
+    // Nothing here opens into pages (only «Δουλειά» does, when switched on).
     const daily = within(within(sidebar()).getByRole("list", { name: "Day to day" }));
     expect(daily.queryAllByRole("button")).toEqual([]);
     expect(group("Plan")).toEqual(["/planner", "/budgets", "/calendar", "/goals"]);
     expect(group("What you own & owe")).toEqual(["/accounts", "/investments", "/debts"]);
 
-    // The page's «+» takes its colour from the same groups (`PAGE_GROUPS`, owner's «Β», 2026-12-10).
+    // The page's «+» takes its colour from the same groups (`PAGE_GROUPS`).
     const keys = { "Where you stand": "standing", "Day to day": "daily", Plan: "plan", "What you own & owe": "holdings" } as const;
     for (const [name, key] of Object.entries(keys)) {
       expect(group(name).map((href) => [href, pageGroupFor(href ?? "")])).toEqual(group(name).map((href) => [href, key]));
@@ -327,8 +319,7 @@ describe("the drawer on a phone", () => {
 });
 
 describe("an item with pages under it", () => {
-  // «Δουλειά» (switched on) is the one that opens into pages in the menu; «Δικαιούχοι
-  // & κατηγορίες» did too until it became two entries (2026-12-09).
+  // «Δουλειά» (switched on) is the one entry that opens into pages in the menu.
   beforeEach(() => {
     state.business = true;
   });

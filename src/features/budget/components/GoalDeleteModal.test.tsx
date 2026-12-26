@@ -6,9 +6,8 @@ import { GoalDeleteModal } from "./GoalDeleteModal";
 import type { InvestmentGoalWithStats, Transaction } from "../../../shared/types/IndexTypes";
 import { expectNoErrors } from "../../../test/noEarlyErrors";
 
-// Deleting a goal with money in it: a check, card by card, then delete. What
-// its money was spent on is said on the goal itself (GoalEndModal), not here. The owner's case: 500 of the trip handed to
-// Athanasia from Eurobank, 200 kept in his own bank (Revolut).
+// Deleting a goal with money in it: a check, card by card, then delete. What its money was spent on is said on the goal
+// (GoalEndModal), not here. The case: 500 of the trip handed to Athanasia from Eurobank, 200 kept in Revolut.
 
 // What someone paid of a goal is read from its loans (`useGoalLoans`); none of these goals has any open.
 const debtList = vi.hoisted(() => ({ data: [] as unknown[], loading: false }));
@@ -186,10 +185,9 @@ describe("deleting a goal someone else paid for", () => {
   });
 });
 
-// He asked for 2+ loans on one goal (2026-11-12). The trip, 1.000 €: 200 of his
-// own in Revolut; Nikos paid 300 (1 Nov) and again 100 (5 Nov, typed twice by
-// mistake); Maria paid 250 (refunded by the hotel); Giorgos paid 150 and has had
-// 50 back already. 200 + 300 + 100 + 250 + 150 = 1.000.
+// Several loans on one goal. The trip, 1.000 €: 200 of his own in Revolut; Nikos paid 300 (1 Nov) and again 100 (5 Nov,
+// typed twice by mistake); Maria paid 250 (refunded by the hotel); Giorgos paid 150 and has had 50 back already.
+// 200 + 300 + 100 + 250 + 150 = 1.000.
 describe("deleting a goal with several loans", () => {
   const on = (d: number) => new Date(2026, 10, d, 10);
   const loan = (id: string, person: string, amount: number, d: number, paid = 0) => ({
@@ -280,10 +278,8 @@ describe("deleting a goal with several loans", () => {
   });
 });
 
-// The owner's report (2026-11-12): «delete goal» pressed again while the first
-// delete was still running → an error, although the goal was gone. The second
-// press sent a second batch naming what the first had deleted, and the live
-// rules refused it (firestore.test.ts, "run twice").
+// «Delete» pressed again while the first delete runs would send a second batch naming what the first has deleted,
+// and the live rules refuse it (firestore.test.ts, "run twice").
 describe("while the delete runs", () => {
   it("runs once however fast it is pressed, says it is working, and cannot be closed", async () => {
     store.transactions = [];

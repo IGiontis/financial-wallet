@@ -1,9 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { asNumber, asSet, sameAsStored, sameValues } from "./sameValues";
 
-// «No change, no Save» (the owner, 2026-11-16: edit forms let him press Save
-// with nothing changed). Two values are the same when they MEAN the same —
-// each case below is one a form really produces.
+// Two values are the same when they MEAN the same: each case below is one a form really produces.
 
 describe("sameValues — text", () => {
   it("a trailing or leading space, or two spaces inside, is no change", () => {

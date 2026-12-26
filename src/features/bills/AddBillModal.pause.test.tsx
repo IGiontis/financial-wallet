@@ -9,12 +9,8 @@ import { currentStep, fillNew, next, save, saveButton, tile, toStep } from "./bi
 import { offered, pickFrom } from "../../test/selectField";
 import type { Bill, BillPause, Category, CreateBillDTO } from "../../shared/types/IndexTypes";
 
-// The bill form's "this bill stops" section, end to end.
-//
-// What matters is what gets saved, because the save is where a pause can go
-// quietly wrong: switched off on an edit it has to be removed rather than left
-// behind, and a pause that does not come back must not carry a stray end month.
-// The preview is checked too — it is a promise about money made before saving.
+// What gets saved is where a pause can go quietly wrong: switched off on an edit it has to be removed, and a pause that
+// does not come back must not carry a stray end month. The preview is checked too, being a promise made before saving.
 
 vi.mock("../../firebase/firestore", () => ({ getUser: vi.fn(() => Promise.resolve(null)) }));
 // No rates: the converter then hands amounts back unchanged, which keeps every
@@ -162,7 +158,7 @@ describe("the bill form's pause", () => {
     await fillNew("Water", "18", "Electricity");
     await next();
     await next();
-    // A new bill's question starts on «Ναι» (owner, 2026-11-12): «Όχι» is picked here.
+    // A new bill's question starts on «Ναι»: «Όχι» is picked here.
     expect(await tile(/stop for a while/i, true)).toBeChecked();
     expect(await tile(/stop for a while/i, false)).not.toBeChecked();
     await userEvent.click(await tile(/stop for a while/i, false));
@@ -203,7 +199,7 @@ describe("the bill form's yes / no questions", () => {
     await next();
     await next();
     expect(currentStep()).toMatch(/^4/);
-    // «Ναι» from the start (owner, 2026-11-12): the days are there; «Όχι» takes them away.
+    // «Ναι» from the start: the days are there; «Όχι» takes them away.
     expect(document.querySelector('[name="graceDays"]')).not.toBeNull();
     await userEvent.click(await tile(/paid late/i, false));
     expect(document.querySelector('[name="graceDays"]')).toBeNull();

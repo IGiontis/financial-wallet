@@ -20,17 +20,7 @@ export interface RowDate {
 /** Dates shown before "and N more": a year of a monthly bill would be a page of its own. */
 const DATES_SHOWN = 8;
 
-/**
- * What a row in "your figures" is made of: what it adds up to over the window,
- * the figures behind that in boxes of their own, and every day it lands on.
- *
- * The facts used to be a two-column table, each label at the far left and its
- * value at the far right of a wide dialog, so the eye crossed the whole width
- * for every line. Boxes put each label on top of its own figure.
- *
- * The one thing that can be changed here is whether the row counts — the same
- * eye as on the list.
- */
+/** What a row in "your figures" is made of over the window, and every day it lands on. Only whether it counts can be changed here. */
 export function PlanRowSheet({
   row,
   facts,

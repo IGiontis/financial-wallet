@@ -115,10 +115,7 @@ describe("goalMonthlyNeed", () => {
   });
 
   it("spreads a targeted goal across the contributions left, this month included", () => {
-    // This expected 300 — the remainder over the *gap* of three months. But the
-    // plan charges this month too, so it made four payments of 300 for a goal
-    // of 900. Divided by the payments actually scheduled, the slices add up to
-    // the goal instead of to a third more than it.
+    // The plan charges this month too, so 900 is four payments of 225, not three of 300.
     expect(goalMonthlyNeed(goal({ remaining: 900, deadline: new Date(2026, 10, 14) }), now)).toBe(225);
   });
 
@@ -166,9 +163,7 @@ describe("buildPlan", () => {
   });
 
   it("pro-rates a monthly budget line over the part of the month that is left", () => {
-    // 18 days left of August out of 31 — charging a whole month of food for
-    // them would answer a question nobody asked. One month from 14 Aug also
-    // holds all of September.
+    // 18 days left of August out of 31, and all of September: one month from 14 Aug holds both.
     const plan = buildPlan({ ...base, horizon: 1, lines: [{ id: "l1", label: "Food", amount: 310, kind: "expense" }] });
 
     expect(plan.monthsCovered).toBeCloseTo(18 / 31 + 1, 2);
@@ -222,9 +217,7 @@ describe("buildPlan", () => {
   });
 
   it("still lists a bill that has nothing due in the window", () => {
-    // Dropping it made the plan look as though it had forgotten the bill. It
-    // costs nothing here, and says which of the two reasons that is.
-    // Seen on the 1st, one month is August alone — the month it is paid for.
+    // A paid bill keeps its row, at zero, saying why. Seen on the 1st, one month is August alone, the month it is paid for.
     const first = new Date(2026, 7, 1);
     const paid = bill({
       id: "b1",
@@ -279,9 +272,7 @@ describe("buildPlan", () => {
   });
 
   it("separates a timing problem from a shortfall, and names the day", () => {
-    // The bill lands before the salary does. Over the month it is covered; on
-    // 18 Aug it is not — and telling the user they "will run short" when the
-    // line comes back above zero would be the wrong answer.
+    // The bill lands before the salary: over the month it is covered, on 18 Aug it is not. Tight, not short.
     const plan = buildPlan({ ...base, horizon: 1, openingBalance: 0, bills: [bill({ name: "Ρεύμα", amount: 300, dueDay: 18 })] });
 
     expect(plan.verdict).toBe("tight");
@@ -414,10 +405,7 @@ describe("repeatLabel", () => {
   });
 });
 
-// ─── The verdict, read off the running balance ─────────────────────────────
-// It used to be read off `net` — the window's income less its outgoings, with
-// the money already in hand left out. On 30 September the owner had about
-// €1,200 in the banks and was shown "393 €" with a verdict that ignored them.
+// Read off the running balance, not `net`, which leaves out the money already in hand.
 
 describe("the verdict reads the running balance, money in hand included", () => {
   // Wednesday 1 October 2026: one month is October alone. Rent 1,000 on the
@@ -436,7 +424,7 @@ describe("the verdict reads the running balance, money in hand included", () => 
     const plan = run(0);
 
     expect(plan.net).toBe(393);
-    expect(plan.surplus).toBe(393); // kept, for a labelled line — no longer the verdict's figure
+    expect(plan.surplus).toBe(393); // for a labelled line, not the verdict
     expect(plan.verdict).toBe("tight");
     expect(plan.breaksOn).toEqual(new Date(2026, 9, 5)); // −1,000 after the rent
     expect(plan.breakingEvent?.label).toBe("Rent");
@@ -457,7 +445,7 @@ describe("the verdict reads the running balance, money in hand included", () => 
   });
 
   it("calls a month that costs more than it brings ok when the money in hand carries it", () => {
-    // The old verdict said "short" here, from net alone: −107.
+    // Net alone would say "short": −107.
     const plan = run(1407, 1300);
     expect(plan.net).toBe(-107);
     expect(plan.shortfall).toBe(107);
@@ -493,9 +481,8 @@ describe("the verdict reads the running balance, money in hand included", () => 
   });
 
   it("does not call a balance under zero that only a rounding error put there", () => {
-    // 70 a month spread over September's thirty days, from 70 in hand: the walk
-    // adds 70/30 thirty times and lands at −0.0000000000000187 on the 30th —
-    // 0,00 € on screen. Compared unrounded, that "went under".
+    // 70 a month over September's thirty days, from 70 in hand: the walk lands at −0.0000000000000187 on the 30th, 0,00 €
+    // on screen, which must not count as going under.
     const plan = buildPlan({ bills: [], goals: [], lines: [{ id: "l", label: "Food", amount: 70, kind: "expense", from: "2026-09", to: "2026-09" }], openingBalance: 70, horizon: 1, now: new Date(2026, 8, 1) });
     expect(plan.verdict).toBe("ok");
     expect(plan.breaksOn).toBeUndefined();

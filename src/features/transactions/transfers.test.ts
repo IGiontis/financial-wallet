@@ -4,10 +4,8 @@ import { expectedByAccount, readCheckIns, type MoneyAccount } from "../accounts/
 import { isEarning, isMoneyMove, isSpending } from "../../shared/utils/moneyModel";
 import type { Transaction } from "../../shared/types/IndexTypes";
 
-// A transfer moves money between your own accounts and nothing else. What is
-// pinned here is exactly that, checked from the accounts' side: the account it
-// left goes down, the one it reached goes up by the same, the total does not
-// move, and no report counts either half as income or spending.
+// Checked from the accounts' side: the account it left goes down, the one it reached goes up by the same, the total does not move,
+// and no report counts either half as income or spending.
 
 const accounts: MoneyAccount[] = [
   { id: "eb", name: "Eurobank", kind: "bank", main: true },

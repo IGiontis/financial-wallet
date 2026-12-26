@@ -4,12 +4,8 @@ import type { DebtWithStatus } from "../../shared/types/IndexTypes";
 
 const debt = (remaining: number, over: Partial<DebtWithStatus> = {}): DebtWithStatus => ({ direction: "owed_by_me", isSettled: false, remaining, ...over }) as DebtWithStatus;
 
-// ─── Which loan first ────────────────────────────────────────────────────────
-//
-// The one figure on the allocation page that tells the reader what to do with
-// money rather than reporting what they did with it, so the ordering is checked
-// against the case that makes it worth having: the dearest debt is not the
-// biggest one, and a list sorted by size would send the money to the wrong loan.
+// Checked against the case that makes the order worth having: the dearest debt is not the biggest one, and a list sorted by size
+// would send the money to the wrong loan.
 
 describe("payoffOrder", () => {
   const owed = (over: Partial<DebtWithStatus> = {}): DebtWithStatus => debt(over.remaining ?? 1000, { person: "Τράπεζα", amount: 1000, ...over });

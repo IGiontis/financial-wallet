@@ -6,11 +6,8 @@ import type { TFunction } from "i18next";
 type Money = (n: number) => string;
 
 /**
- * Where "the money you have" comes from, in one line: the subtraction itself
- * when there is one to show, rather than a sentence about it.
- *
- * Shared because the Planner prints the same figure under the same name, and a
- * second wording of where it came from would make it look like a second figure.
+ * Where "the money you have" comes from: the subtraction itself when there is one. Shared with the Planner, which prints
+ * the same figure: a second wording would make it look like a second figure.
  */
 export function moneyOrigin(
   t: TFunction,

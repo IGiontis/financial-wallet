@@ -18,11 +18,9 @@ describe("a goal's loans, found by their links", () => {
     ]);
   });
 
-  // The owner's report (2026-11-12): the goal deleted the moment after Keki's
-  // payment was recorded. Its deposit (with `debtId: d1`) was on screen at once;
-  // the debts list did not hold d1 yet. Read from that list alone, nothing is
-  // asked — and the debt stayed. Why the dialog reads the missing ids from the
-  // server (`useGoalLoans`) rather than trusting the list.
+  // A goal deleted the moment after Keki's payment was recorded: its deposit (with `debtId: d1`) is on screen at once, the
+  // debts list does not hold d1 yet. From that list alone nothing would be asked and the debt would stay — why
+  // `useGoalLoans` reads the missing ids from the server.
   it("reproduces the report: the debts list without the new debt asks nothing", () => {
     expect(linkedDebtIds(GOAL)).toEqual(["d1"]);
     expect(goalLoans(GOAL, [], [tx("e1")])).toEqual([]);

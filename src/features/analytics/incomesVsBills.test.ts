@@ -10,10 +10,7 @@ import type { Bill, BillPayment, Transaction } from "../../shared/types/IndexTyp
 // bonus of 800 in December, and three bills: a monthly 60 paid every month up
 // to September, water every 2 months from January (45, paid in Jan, Mar, May,
 // Jul, Sep) and a yearly insurance of 420 in June, paid.
-//
-// Every expected figure is worked out by hand in the comments; then a second
-// route checks it: payments and records summed straight off the lists, the
-// pages' own month functions, the year against its months.
+// Expected figures are worked out by hand, then checked by a second route.
 
 const NOW = new Date(2026, 9, 15);
 const day = (m: number, d = 1) => new Date(2026, m, d);

@@ -18,12 +18,8 @@ export interface BusinessSheetRow {
 }
 
 /**
- * A list of closings behind a figure of the overview — the month's days, or
- * where an expense line's amount came from — to read, not to change: each row
- * opens the closing's own view (`BusinessEntryView`), which stays over the list.
- * The rows are the «Μέρες» tab's; the sum at the foot is the calendar day
- * sheet's, and it is the figure that was tapped. A view: it closes on the
- * backdrop, as the ledger's category list does.
+ * The closings behind a figure of the overview, to read: each row opens the closing's own view, which stays over the list.
+ * The sum at the foot is the figure that was tapped.
  */
 export function BusinessListSheet({
   title,

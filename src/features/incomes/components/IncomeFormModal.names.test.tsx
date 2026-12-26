@@ -7,9 +7,8 @@ import { draftToIncome, emptyDraft } from "../incomeForm";
 import { makeFormats } from "../incomeText";
 import { markedLabels } from "../../../test/requiredMarks";
 
-// An income's name against the incomes the page already holds on the user
-// document (`matchName`, nothing read): the same name blocks Next, a similar
-// one is only pointed out, and an edit keeps its own name.
+// An income's name against the incomes on the user document (`matchName`, nothing read): the same name blocks Next, a
+// similar one is only pointed out, and an edit keeps its own name.
 
 const held = vi.hoisted(() => ({ incomes: [] as unknown[] }));
 vi.mock("../../../shared/hooks/useCachedList", () => ({ useCachedWorkspaceList: () => held.incomes }));
@@ -70,8 +69,8 @@ describe("the income wizard's required fields", () => {
     await userEvent.type(screen.getByLabelText(/^Name/), "Tutoring");
     await next();
 
-    // «Does it change?» starts on «Ναι» (owner, 2026-11-12): the field is the estimate until «No».
-    // The currency is the field's end cell (`MoneyInput`), never a «(EUR)» in the label.
+    // «Does it change?» starts on «Ναι»: the field is the estimate until «No». The currency is the field's end cell
+    // (`MoneyInput`), never a «(EUR)» in the label.
     expect(markedLabels(dialog)).toEqual(["Estimated amount", "Does the amount change every time?"]);
     expect(screen.getByLabelText(/^Estimated amount/)).toHaveAttribute("aria-required", "true");
     expect(screen.getByLabelText(/^Estimated amount/).nextElementSibling).toHaveTextContent("€");
@@ -86,8 +85,8 @@ describe("the income wizard's required fields", () => {
     await userEvent.click(screen.getByRole("option", { name: "Day 1 of the month" }));
     await next();
 
-    // The end is a choice that always has one. «A break?» starts on «Ναι» (owner, 2026-11-12):
-    // a break needs its first month; every year, also which months.
+    // The end is a choice that always has one. «A break?» starts on «Ναι»: it needs its first month; every year, also which
+    // months.
     expect(markedLabels(dialog)).toEqual(["Does it take a break some months?", "From", "Is it your salary?"]);
     const [pause] = screen.getAllByRole("radiogroup").filter((g) => g.getAttribute("aria-required") === "true");
     await userEvent.click(within(pause).getByRole("radio", { name: /^No/ }));
@@ -95,7 +94,7 @@ describe("the income wizard's required fields", () => {
     await userEvent.click(within(pause).getByRole("radio", { name: /^Yes/ }));
     expect(markedLabels(dialog)).toEqual(["Does it take a break some months?", "From", "Is it your salary?"]);
     await userEvent.click(screen.getByLabelText(/every year/i));
-    // Every year: the months off, picked on the grid, are required instead of an end (R76).
+    // Every year: the months off, picked on the grid, are required instead of an end.
     expect(markedLabels(dialog)).toEqual(["Does it take a break some months?", "From", "Which months doesn't it come?", "Is it your salary?"]);
     // No other income is the salary here, so «Is it your salary?» starts on «Ναι» too.
     expect(within(screen.getByRole("radiogroup", { name: /your salary/i })).getByRole("radio", { name: /^Yes/ })).toHaveAttribute("aria-checked", "true");

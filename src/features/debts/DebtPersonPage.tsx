@@ -37,12 +37,9 @@ const TABS_BASE = "debt-person";
 type Sheet = { kind: "repay"; debtId: string; amount: number } | { kind: "actions"; debtId: string } | { kind: "payMany" } | { kind: "add" } | null;
 
 /**
- * One person — or one debt — on a page of its own. `/debts/person/:key` is everything with a person (`key` = an
- * opaque hash of the name), under «Ενεργά · Εξοφλημένα» (`?tab=`); `/debts/loan/:id` one debt, with no tabs.
- *
- * One debt in sight is shown whole (`DebtInside`); several are a hero with their total and a `DebtCard` each, which
- * opens the debt's own page. The page opens one dialog at a time and nothing on top of it. No read of its own: the
- * debts list the device already holds (`useDebts`).
+ * `/debts/person/:key` is everything with a person (`key` = an opaque hash of the name), under «Ενεργά · Εξοφλημένα» (`?tab=`);
+ * `/debts/loan/:id` one debt, with no tabs. One debt in sight is shown whole (`DebtInside`), several as a `DebtCard` each. One
+ * dialog at a time, nothing on top of it. No read of its own (`useDebts`).
  */
 export function DebtPersonPage() {
   const { t } = useTranslation();
@@ -54,8 +51,8 @@ export function DebtPersonPage() {
   const loan = id ? debts.find((d) => d.id === id) : undefined;
   const person = id ? (loan ? people.find((p) => p.debts.some((d) => d.id === loan.id)) : undefined) : people.find((p) => personKey(p.person) === key);
 
-  // Loading: the page's own header — «Χρέη ›», the way back, its two tabs for a person (not
-  // for one loan) — then the hero and the payments, as bars (R52).
+  // Loading: the page's own header — «Χρέη ›», its two tabs for a person (not for one loan) — then the hero and the payments, as
+  // bars.
   if (load === "loading") {
     return (
       <PageShell>

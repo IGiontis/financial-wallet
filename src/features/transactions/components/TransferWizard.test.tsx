@@ -6,10 +6,8 @@ import i18n from "../../../i18n";
 import { checkChanges, checkRows, checkText } from "../../../test/formCheck";
 import TransferWizard from "./TransferWizard";
 
-// The transfer wizard: from, to, how much, then the check — the only place
-// Save is. What is pinned is what it writes: one pair, out of the account
-// chosen first and into the second, for the amount typed, and nothing at all
-// before the check.
+// What is pinned is what it writes: one pair, out of the account chosen first and into the second, for the amount typed, and
+// nothing at all before the check.
 
 const saved = vi.hoisted(() => ({ calls: [] as unknown[], transactions: [] as unknown[] }));
 vi.mock("../hooks/useTransfers", () => ({

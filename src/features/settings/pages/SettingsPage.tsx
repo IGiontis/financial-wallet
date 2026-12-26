@@ -82,9 +82,8 @@ const getErrorKey = (code: string): string => {
 };
 
 /**
- * The account deletion's message. Where it stopped decides what is true now:
- * before the data (nothing changed), during it (the account is still there,
- * deleting again carries on), or after it (only the sign-in is left).
+ * The account deletion's message. Where it stopped decides what is true now: before the data (nothing changed), during it
+ * (the account is still there, deleting again carries on), or after it (only the sign-in is left).
  */
 const deleteErrorKey = (err: unknown): string => {
   if (err instanceof OfflineActionError) return "common.offlineDelete";
@@ -158,13 +157,9 @@ export function SettingsPage() {
   const [runDelete, deleteLoading] = useRunOnce();
   const [deleteError, setDeleteError] = useState("");
 
-  // The user document, read afresh on opening as it always was — through the
-  // shared query now (`exchangeRateKeys.user`), so a failed read is retried on
-  // its own (`installQueryAutoRetry`) instead of leaving the forms blank, and
-  // one that never answers holds the skeleton only for a few seconds
-  // (`usePageLoad`): then Profile and Preferences say so quietly, past the
-  // skeleton's time they take a copy already on the device, and the other
-  // tabs, which need none of it, are there.
+  // The user document, read afresh on opening through the shared query (`exchangeRateKeys.user`), so a failed read is retried
+  // (`installQueryAutoRetry`). One that never answers holds the skeleton for a few seconds only (`usePageLoad`): then Profile
+  // and Preferences say so and take a copy already on the device; the other tabs need none of it.
   const uid = currentUser?.uid ?? "";
   const userQuery = useQuery({ queryKey: exchangeRateKeys.user(uid), queryFn: () => getUser(uid), enabled: !!uid, staleTime: 0 });
   const userLoad = usePageLoad(loadingUser);
@@ -208,10 +203,8 @@ export function SettingsPage() {
           city: values.city.trim() ? values.city : null,
           country: values.country.trim() ? values.country : null,
         };
-        // Write straight into the cache so the Topbar updates without a refresh.
-        // No invalidate afterwards — that would discard this and re-read the
-        // document we just wrote. An edit never waits for the server
-        // (`.claude/rules/ui.md`): said at once; a refusal puts it back and says so.
+        // Written straight into the cache, so the Topbar updates; no invalidate afterwards, which would re-read the document we
+        // just wrote. An edit never waits for the server: a refusal puts it back and says so.
         const key = exchangeRateKeys.user(currentUser!.uid);
         const before = queryClient.getQueryData<User | null>(key);
         queryClient.setQueryData(key, (old: User | null) => mergeFields((old ?? {}) as User, data));
@@ -316,17 +309,15 @@ export function SettingsPage() {
   // account itself. None of it is sensible to queue against a copy.
   const settingsGuard = useOfflineGuard("settings");
   const deleteGuard = useOfflineGuard("delete");
-  // Not before the account's data has come (R51).
+  // Not before the account's data has come.
   const dataReady = useDataReady();
   // «No change, no Save» (`useFormChanged`): compared with what is stored, by
   // meaning — a name with a trailing space, or age "30" against 30, is no change.
   const { unchanged: profileUnchanged } = useFormChanged(profileStored(userData), profileForm.values);
   const { unchanged: prefsUnchanged } = useFormChanged(prefsStored(userData, i18n.resolvedLanguage), prefsForm.values);
 
-  // Who it is first (password, or Google's window), then the data, then the
-  // sign-in, then this device forgets it and loads again on the sign-in form —
-  // see `accountDeletion`. What the message says depends on where it stopped.
-  // Done, the page loads again on the sign-in form — that is its answer.
+  // Who it is first (password, or Google's window), then the data, then the sign-in, then this device forgets it and loads
+  // again on the sign-in form (see `accountDeletion`). What the message says depends on where it stopped.
   const handleDeleteAccount = () =>
     runDelete(async () => {
       setDeleteError("");
@@ -335,9 +326,8 @@ export function SettingsPage() {
       } catch (err) {
         const key = deleteErrorKey(err);
         setDeleteError(key);
-        // Stopped with only the sign-in left, the device has signed out and this
-        // page is on its way to the sign-in form: the dialog goes with it, the
-        // toast stays until read. Anywhere else: said beside the button, and as a toast.
+        // Stopped with only the sign-in left, the device has signed out and this page is on its way to the sign-in form: the dialog
+        // goes with it, the toast stays until read. Anywhere else: said beside the button, and as a toast.
         if (err instanceof AccountDeletionError && err.stage === "sign-in") toast.error(t(key), { autoClose: false });
         else toast.error(t(key));
       }
@@ -387,8 +377,8 @@ export function SettingsPage() {
     return (
       <PageShell>
         {header}
-        {/* The open tab's own shape (R52): the profile one wide section with its picture, the
-            preferences two side by side, the others their sections one under the other. */}
+        {/* The open tab's own shape: the profile one wide section with its picture, the preferences two side by side, the others
+           one under the other. */}
         <div {...panelProps} aria-busy="true">
           {tab === "preferences" ? (
             <Row className="g-3">
@@ -430,10 +420,8 @@ export function SettingsPage() {
 
   const initials = getInitials(userData?.firstName ?? currentUser?.displayName?.split(" ")[0] ?? "", userData?.lastName ?? currentUser?.displayName?.split(" ")[1] ?? "");
 
-  // The same cards as before, each in the tab it belongs to — nothing in them
-  // saves any differently. Two columns on a wide screen where two cards stand
-  // on their own; Data stays one column, because its order is the point: the
-  // statement sits right above "start over".
+  // Two columns on a wide screen where two cards stand on their own; Data stays one column, because its order is the point:
+  // the statement sits right above "start over".
   return (
     <PageShell>
       {header}
@@ -730,9 +718,7 @@ export function SettingsPage() {
             </Section>
 
             {/* ── Statement ───────────────────────────────────────────────────────── */}
-            {/* Deliberately just above "start over": the last thing anyone should
-                meet before a button that clears their records is the one that gets a
-                copy of them out first. */}
+            {/* Deliberately just above "start over": a copy of the records comes before the button that clears them. */}
             <Section title={t("statement.sectionTitle")} subtitle={t("statement.sectionSubtitle")}>
               <StatementSection />
             </Section>
@@ -744,9 +730,8 @@ export function SettingsPage() {
           </>
         )}
 
-        {/* The demo's account is a stand-in with no Firebase behind it: its
-            email, password, signing out and deleting it would only be refused
-            (see `firebase/auth`). One card says so and leads to a real one. */}
+        {/* The demo's account has no Firebase behind it: its email, password, signing out and deleting would only be refused
+           (`firebase/auth`). One card says so and leads to a real one. */}
         {tab === "account" && isDemo() && <DemoAccountNote />}
 
         {tab === "account" && !isDemo() && (

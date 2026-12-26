@@ -39,18 +39,9 @@ interface Draft {
 }
 
 /**
- * «Ξέρεις πού πήγαν;», asked in the middle of reading the banks.
- *
- * An account reads differently from what the app expected: money that left,
- * or arrived, without being written down. The owner lists what he remembers of
- * it, one record after another — an expense, an income, money lent or
- * borrowed, a debt paid back, money moved to or from another of his accounts —
- * each with its own day, while a counter says how much is still unexplained.
- * A check lists them all, and Save writes them together (`gapWrites`,
- * `saveGapRecords`). What is left over stays the reading's «χωρίς εγγραφή».
- *
- * Bill payments and goal deposits are not offered: each is written by its own
- * screen together with what it settles, and is recorded there.
+ * «Ξέρεις πού πήγαν;», while reading the banks: the records of a difference, one after another, saved together
+ * (`gapWrites`, `saveGapRecords`). Bill payments and goal deposits are not offered: each is written by its own screen
+ * together with what it settles.
  */
 export default function GapRecordSheet({
   accountId,
@@ -169,9 +160,8 @@ export default function GapRecordSheet({
     return [t(`accounts.gap.kind_${r.kind}`), what, r.description].filter(Boolean).join(" · ");
   };
 
-  // Runs once and never waits for the server (`saveWithoutWaiting`): the
-  // records are on screen at once and the sheet closes with the toast; a
-  // refusal later puts them back and says so.
+  // Never waits for the server (`saveWithoutWaiting`): the sheet closes at once; a refusal later puts the records back
+  // and says so.
   const [run, running] = useRunOnce();
   const working = running;
   const close = () => {
@@ -266,7 +256,7 @@ export default function GapRecordSheet({
                 ))}
               </div>
 
-              {/* WHERE before HOW MUCH (owner, 2026-11-12): the other account of a move, then the amount. */}
+              {/* WHERE before HOW MUCH: the other account of a move, then the amount. */}
               {(draft.kind === "transferOut" || draft.kind === "transferIn") && (
                 <FormGroup className="mt-3">
                   <Label for="gap-other" className="small fw-medium">

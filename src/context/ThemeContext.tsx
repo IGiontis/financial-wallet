@@ -16,11 +16,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [preference, setPreference] = useLocalStorage<ThemePreference>("theme-preference", "system");
   const [systemTheme, setSystemTheme] = useState<ResolvedTheme>(getSystemTheme);
 
-  // The colourway lives beside the theme for the same reason the theme does:
-  // it is how this screen looks, not something about the money, so it stays on
-  // the device and costs no read or write. The key is the one the old menu
-  // styles used; their letters (a, b, c) and anything else unrecognised read as
-  // the default blue (toNavStyle), so nobody is left with no palette.
+  // How this screen looks, like the theme, so it stays on the device and costs no read or write.
+  // Anything unrecognised reads as the default blue (`toNavStyle`).
   const [storedNavStyle, setNavStyle] = useLocalStorage<NavStyle>("nav-style", "blue");
   const navStyle: NavStyle = toNavStyle(storedNavStyle);
 
@@ -34,17 +31,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const theme: ResolvedTheme = preference === "system" ? systemTheme : preference;
 
-  // Drive Bootstrap 5.3's native colour mode + the browser UI colour
-  // The colourway on <html>, next to `data-bs-theme`, so one selector can ask
-  // for both — every palette has a light and a dark mode — and so it also
-  // reaches what is portalled out of the shell, like the rail's tooltips.
-  //
-  // The whole screen turns at once (R53): the page, the menu and some buttons
-  // fade their colours at their own speeds, and a switch made them roll over
-  // the screen in pieces while the browser repainted all of it for every frame
-  // of every fade — it felt like a second's lag. For the switch only, no fade
-  // runs (`.theme-switching`, theme.css): the new colours are worked out once,
-  // then the fades of hover and press are given back.
+  // The colourway sits on <html> beside `data-bs-theme`, so one selector can ask for both and it reaches what is
+  // portalled out of the shell. No colour fade runs during the switch (`.theme-switching`, theme.css): the fades
+  // have different speeds, and the screen would turn in pieces.
   useEffect(() => {
     const root = document.documentElement;
     const changing = root.getAttribute("data-bs-theme") !== theme || root.getAttribute("data-nav-style") !== navStyle;

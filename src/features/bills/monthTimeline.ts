@@ -3,16 +3,8 @@ import type { BillWithStatus } from "../../shared/types/IndexTypes";
 import { startOfDay } from "../../shared/utils/dates";
 import { round2 } from "../../shared/utils/rounding";
 
-// The month as it actually happens, in order.
-//
-// The page could say what a month costs and which months are dear. Neither says
-// *when* inside the month the money goes — and for anyone paid once a month that
-// is the question that decides whether a month is comfortable or not. Rent on
-// the 1st and pay on the 28th is a very different month from the same figures
-// the other way round, and no total can tell them apart.
-//
-// Nothing is estimated here: bills carry their own dates, and the pay day comes
-// from the same figure the planner uses, so the two screens cannot disagree.
+// The month in the order it happens: when inside it the money goes, which no total can tell. Nothing is estimated here:
+// bills carry their own dates, and the pay day comes from the figure the planner uses.
 
 export interface TimelineEvent {
   key: string;
@@ -44,18 +36,11 @@ export interface MonthTimeline {
   incoming: number;
   /** When the money arrives, if it does. */
   firstIncome?: Date;
-  /**
-   * What leaves before that day — the figure the whole view exists for, since it
-   * is what has to be covered out of last month's money. Zero when nothing is
-   * known to arrive.
-   */
+  /** What leaves before that day: what has to be covered out of last month's money. Zero when nothing is known to arrive. */
   beforeIncome: number;
   /**
-   * Where today sits among the events, as the index to draw a marker before.
-   *
-   * Absent when the month on screen is not the one we are in, and — deliberately
-   * — when something already falls due today: the day is marked by its own row,
-   * and a second mark beside it would be two things pointing at one date.
+   * Where today sits among the events, as the index to draw a marker before. Absent when the month is not the one we are in,
+   * and when something already falls due today, since its own row marks the day.
    */
   todayAt?: number;
 }

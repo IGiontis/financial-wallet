@@ -63,7 +63,7 @@ import { RollingFigure } from "../../shared/motion/RollingFigure";
 const HISTORY_SHOWN = 6;
 
 /** Only one account can be the one new records land in. */
-/** What a bank card carries of the form: its finish and whether it can go below zero (R16). Cash carries none. */
+/** What a bank card carries of the form: its finish and whether it can go below zero. Cash carries none. */
 const bankFields = (draft: AccountDraft): Partial<MoneyAccount> =>
   draft.kind === "bank" ? { ...(draft.color ? { color: draft.color } : {}), belowZero: !!draft.belowZero, ...(draft.belowZero && draft.belowZeroLimit !== undefined ? { belowZeroLimit: draft.belowZeroLimit } : {}) } : {};
 /** The same fields taken off, so an edit that drops them (to cash, a limit cleared) leaves none behind. */
@@ -76,15 +76,8 @@ const withoutBankFields = (account: MoneyAccount): MoneyAccount => {
 };
 
 /**
- * Banks & cash: what is really there, read off the banks now and then.
- *
- * The rest of the app works out a balance from what was written down; this is
- * where it is checked against the truth, and where the difference — money that
- * went without a record — is found and shown rather than silently absorbed.
- * See `accountsUtils` for the arithmetic.
- *
- * One column on a phone, with the update button held under the thumb; two on a
- * wide screen, the money on the left and what the readings found on the right.
+ * Banks & cash: what is really there, read off the banks now and then. The balance worked out from the records is
+ * checked against it here, and the difference is shown, never silently absorbed (`accountsUtils`).
  */
 export function AccountsPage() {
   const { t, i18n } = useTranslation();
@@ -113,9 +106,8 @@ export function AccountsPage() {
     leavesDone();
   };
   const [editing, setEditing] = useState<MoneyAccount | "new" | null>(null);
-  // The floating «+» adds a card or a cash wallet here.
-  // Not before the account's list has come: the accounts are saved as one list,
-  // so one added to a list not yet read would write over the cards already there.
+  // Not before the accounts have come: they are saved as one list, so one added to a list not yet read would write over
+  // the cards already there.
   usePageAdd(t("accounts.addTitle"), () => load === "ready" && setEditing("new"));
   const [managing, setManaging] = useState(false);
   const [deleting, setDeleting] = useState<MoneyAccount | null>(null);
@@ -147,8 +139,7 @@ export function AccountsPage() {
   const age = daysSince(latest);
   const main = mainAccount(accounts);
 
-  // Loading: the page's own header and its two columns, bars where the figures and the cards
-  // will be (R52) — the total and the wallet on the left, the update and the history on the right.
+  // The page's own header and two columns, with bars where the figures and the cards will be.
   if (load === "loading") {
     return (
       <PageShell>
@@ -194,9 +185,8 @@ export function AccountsPage() {
       </PageShell>
     );
   }
-  // Still nothing after the skeleton's time: the frame and a quiet line — never the first-time
-  // setup, which would claim there are no accounts and, saved, write over them.
-  // The «+» shows but waits for the list for the same reason.
+  // Still nothing after the skeleton's time: a quiet line, never the first-time setup, which would claim there are no
+  // accounts and, saved, write over them. The «+» waits for the list for the same reason.
   if (load === "waiting") {
     return (
       <PageShell>
@@ -212,8 +202,7 @@ export function AccountsPage() {
     if (editing === "new") {
       const id = newId();
       const first = accounts.length === 0;
-      // The very first account is still marked as the one uncarded records count
-      // on (`mainAccount`) — no longer asked (R16); later ones are not.
+      // The very first account is marked as the one uncarded records count on (`mainAccount`); later ones are not.
       setAccounts([...accounts, { id, name: draft.name, kind: draft.kind, main: first, ...bankFields(draft) }]);
       // Joins with the others at what they are expected to hold, so adding an
       // account never shows up as money found or lost.
@@ -221,7 +210,7 @@ export function AccountsPage() {
       celebrateSave({ kind: "new", collection: "accounts", id });
       toast.success(t("toasts.accountCreated", { name: draft.name }));
     } else if (editing) {
-      // `main` is left as it is stored: still read for old records, no longer changed here.
+      // `main` stays as stored: it is still read for old records.
       setAccounts(accounts.map((a) => (a.id === editing.id ? { ...withoutBankFields(a), name: draft.name, kind: draft.kind, ...bankFields(draft) } : a)));
       celebrateSave({ kind: "edit", collection: "accounts", id: editing.id });
       toast.success(t("toasts.accountUpdated", { name: draft.name }));
@@ -304,9 +293,7 @@ export function AccountsPage() {
     );
   }
 
-  // Money moved between two accounts is written here, beside reading them:
-  // 200 out of Revolut as cash, and both accounts already say so at the next
-  // update — no correcting either by hand.
+  // Money moved between two accounts is written here, beside reading them, so neither has to be corrected by hand.
   const updateButton = (
     <div className="d-flex gap-2">
       <ActionButton intent="confirm" className="flex-grow-1 fw-semibold" onClick={() => setReading(true)}>
@@ -344,9 +331,7 @@ export function AccountsPage() {
                 </div>
               )}
 
-              {/* What sits in goals is in these banks too, but it is not money
-                  to spend — so the figure the rest of the app calls "money you
-                  have" is this one less that. */}
+              {/* Goals' money is in these banks too but is not to spend: what the rest of the app calls "money you have" is less it. */}
               {inGoals !== 0 && (
                 <dl className={styles.sum}>
                   <div>
@@ -424,9 +409,7 @@ export function AccountsPage() {
         </Col>
 
         <Col lg={5}>
-          {/* In the page, on every screen, at the size of every other button.
-              Docked to the foot of a phone it stayed over the page as it
-              scrolled and ran under the corner bubble. */}
+          {/* In the page on every screen: docked to the foot of a phone it would cover the page as it scrolls. */}
           <div className="mb-3">{updateButton}</div>
 
           <LatestFinding
@@ -638,9 +621,8 @@ function LatestFinding({
   if (latest.unlogged === 0) return box("success", FiCheckCircle, t("accounts.findingClean", { date }));
   // Said once; once accepted, quiet until the difference itself changes.
   if (gapAccepted(latest)) return null;
-  // Two ways out, which mean different things: the figures were typed wrong
-  // (correct them, and nothing was missing), or the money really went (keep
-  // it, and it stays in the month as spent without a record).
+  // Two ways out that mean different things: the figures were typed wrong (correct them, nothing was missing), or the
+  // money really went (keep it, and the month counts it as spent without a record).
   const actions = (
     <span className="d-flex flex-wrap gap-2 mt-2">
       <ActionButton intent="accent" size="sm" onClick={onFix}>
@@ -663,10 +645,7 @@ interface SetupRow {
   amount: string;
 }
 
-/**
- * The first visit: every account at once, so the first reading is a whole
- * picture and can be held up against what the app had been saying.
- */
+/** The first visit: every account at once, so the first reading is a whole picture to hold against what the app had said. */
 function Setup({ baseCurrency, onSave }: { baseCurrency: string; onSave: (rows: { name: string; kind: MoneyAccountKind; amount: number }[]) => void }) {
   const { t } = useTranslation();
   const [rows, setRows] = useState<SetupRow[]>([

@@ -50,16 +50,7 @@ interface PlannerTilesProps {
 }
 
 
-/**
- * The Planner at a glance: four figures and the line between them.
- *
- * What you have, what is left on the eve of pay day, the lowest the balance
- * goes, and what you end with — each a tile, whose eye opens the full working
- * behind it. The sentences that used to sit around these figures (where the
- * money comes from, how the bar splits, what the months add without what you
- * have) are all still there, one tap in, as are the questions about pay that
- * may already have arrived: here they are one line saying how many.
- */
+/** The Planner at a glance: four figures and the line between them. A tile's eye opens the working behind it. */
 export function PlannerTiles({ plan, outlook, horizon, onHorizon, scenario, questions, onOpen, now, formatCurrency, locale, cardRef, view, onView, month, onMonth, months, monthData }: PlannerTilesProps) {
   const { t } = useTranslation();
   // The eye on the line: every day something lands, and what is left after it.
@@ -78,10 +69,7 @@ export function PlannerTiles({ plan, outlook, horizon, onHorizon, scenario, ques
   const red = (n: number) => (n < 0 ? "var(--color-expense-text)" : undefined);
   const VerdictIcon = plan.verdict === "short" ? FiAlertTriangle : plan.verdict === "tight" ? FiClock : FiCheckCircle;
 
-  // Each sheet behind exactly one tile, the one it is named for: the pay-day
-  // working behind «pay day», the whole period behind «you end with». The
-  // other two are figures to read — what you have is the sheet's first line,
-  // the lowest point its verdict — so two eyes no longer open the same sheet.
+  // Each sheet is behind exactly one tile: the pay-day working behind «pay day», the whole period behind «you end with».
   const tiles: { key: string; label: string; value: string; color?: string; sub: string; sheet?: PlannerSheet; scenario?: boolean; icon?: ReactNode; iconColor?: string }[] = [
     {
       key: "now",
@@ -120,10 +108,7 @@ export function PlannerTiles({ plan, outlook, horizon, onHorizon, scenario, ques
     },
   ];
 
-  // «Μήνας»: what the month starts with, what comes and goes, what it ends
-  // with — the month list's own figures. This month starts from today.
-  // «Μπαίνουν» and «Βγαίνουν» each open their own list (`MonthFlowSheet`);
-  // the start and the end are figures to read.
+  // «Μήνας»: the month list's own figures; this month starts from today. Only «Μπαίνουν» and «Βγαίνουν» open a list.
   const isMonth = view === "month" && !!monthData;
   const [flow, setFlow] = useState<"in" | "out" | null>(null);
   const monthTiles: { key: string; label: string; value: string; color?: string; flow?: "in" | "out" }[] = monthData

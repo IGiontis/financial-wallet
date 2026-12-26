@@ -1,12 +1,8 @@
-/* Date field — the trigger. The calendar itself is themed globally in
-   index.css, because react-datepicker renders it into a portal outside this
-   component's CSS-module scope. */
+/* Only the trigger: react-datepicker renders the calendar into a portal, outside this module's scope, so index.css
+   themes it. */
 
-/* The button is also Bootstrap's `.form-control` (`display: block`). One class
-   is enough: Bootstrap sits in a cascade layer under every app rule (index.css,
-   «Cascade layers»), so this wins whichever order the build links the files in.
-   It used to be doubled, when the build linked this chunk before Bootstrap and
-   the icon fell against the date (items 81, 88). */
+/* Also Bootstrap's `.form-control` (`display: block`). One class is enough to win, whatever order the build links the
+   files in: Bootstrap sits in a cascade layer (index.css). */
 .control {
   display: flex;
   align-items: center;

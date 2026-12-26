@@ -3,11 +3,7 @@ import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { analyticsConfigured, applyConsent, onConsentChange, readConsent, setConsent } from "../../lib/analytics";
 
-/**
- * The one question about cookies: may Google Analytics count this visit?
- * Asked once, at the foot of the screen, until it is answered; "no" on the
- * left and "yes" on the right, equally easy, as the rules ask.
- */
+/** May Google Analytics count this visit? Asked until answered; "no" and "yes" must be equally easy, as the rules ask. */
 export function CookieBanner() {
   const { t } = useTranslation();
   const [answered, setAnswered] = useState(() => !!readConsent());

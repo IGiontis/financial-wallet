@@ -24,14 +24,7 @@ function WeekdayTooltip({ active, payload, formatCurrency }: { active?: boolean;
   );
 }
 
-/**
- * The calendar next to it shows *when* money went out; this collapses the same
- * numbers onto the seven weekdays to answer *which day* — the pattern is
- * usually obvious here and invisible in a wall of squares.
- *
- * No Y axis: the exact euros belong in the tooltip, and dropping the axis buys
- * the seven bars the width they need in half a card.
- */
+/** Spending per weekday. No Y axis: the euros are in the tooltip, and the seven bars need the width in half a card. */
 export default function WeekdayChart({ totals, formatCurrency, locale }: { totals: number[]; formatCurrency: (n: number) => string; locale: string }) {
   const data = useMemo<Point[]>(() => {
     const names = weekdayNames(locale);

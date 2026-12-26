@@ -10,12 +10,9 @@ import type { Bill, Debt, Transaction } from "../../../shared/types/IndexTypes";
 import { readCheckIns, type CheckInReading } from "../../accounts/accountsUtils";
 import { monthlyIncome, monthlySalary } from "../../../test/incomes";
 
-// The overview's four tabs, on the real page.
-//
-// Each tab restates figures other pages own, so each is checked against a
-// second route: the balance less the bills before pay day, worked by hand; the
-// position against what was put in; the month's two figures against the
-// transactions themselves.
+// The overview's tabs, on the real page. Each restates figures other pages own, so each is checked against a second route:
+// the balance less the bills before pay day, by hand; the position against what was put in; the month's two figures
+// against the transactions themselves.
 
 const NOW = new Date(2026, 8, 26, 12); // 26 September
 
@@ -31,9 +28,8 @@ vi.mock("../../transactions/hooks/useTransactions", () => ({
 }));
 vi.mock("../../budget/useInvestments", () => ({ useInvestmentGoals: () => ({ data: [], isLoading: false }) }));
 vi.mock("../../bills/useBills", () => ({ useBills: () => ({ data: data.bills }), useMarkBillPaid: () => ({ mutate: vi.fn() }) }));
-// The account's saved figures: none of the planner's — only the salary on
-// «Έσοδα», 1,700 on the 28th. What the page writes back is kept, so a test can
-// see that it wrote nothing.
+// The account's saved figures: only the salary on «Έσοδα», 1,700 on the 28th. What the page writes back is kept, so a test
+// can see that it wrote nothing.
 const saved = vi.hoisted(() => new Map<string, unknown>());
 const stored = vi.hoisted(() => ({ incomes: [] as unknown[] }));
 vi.mock("../../../shared/hooks/useWorkspaceSetting", () => ({
@@ -308,9 +304,8 @@ describe("the overview", () => {
   });
 
   it("shows pay the last bank reading may already hold, and points to «Έσοδα» to answer", async () => {
-    // Pay is due on the 28th (the salary on «Έσοδα» above) and is not written down.
-    // The banks were read on the 20th — on or after the 18th, the earliest it
-    // could have come — so it may already be in the money the plan starts from.
+    // Pay is due on the 28th and is not written down. The banks were read on the 20th, on or after the 18th (the earliest it
+    // could have come), so it may already be in the money the plan starts from.
     const accounts = [{ id: "eb", name: "Eurobank", kind: "bank" as const, main: true }];
     data.readings = readCheckIns([{ id: "a", at: new Date(2026, 8, 20, 20).toISOString(), amounts: { eb: 1800 } }], accounts, data.transactions) as CheckInReading[];
     data.accounts = accounts;
@@ -373,9 +368,8 @@ describe("the overview", () => {
   });
 });
 
-// R14: the page waits for the records, not for every list a tile is counted
-// from. A tile whose list has not come yet showed «All clear» or a figure
-// counted without it; now it shows a bar until it can say something true.
+// The page waits for the records, not for every list a tile is counted from: a tile whose list has not come yet shows a bar
+// until it can say something true.
 describe("the tiles while their lists are still coming", () => {
   it("bills not here yet: the Bills tile claims nothing — no «All clear», no figure", () => {
     data.bills = undefined as unknown as unknown[];
@@ -398,7 +392,7 @@ describe("the tiles while their lists are still coming", () => {
     expect(spent).toHaveTextContent("€309.45");
   });
 
-  // R49: «To do» is made from the bills and the debts — never «all clear» before they have come.
+  // «To do» is made from the bills and the debts: never «all clear» before they have come.
   it("To do, with the bills and debts not here yet: a bar, not «all clear»", async () => {
     data.bills = undefined as unknown as unknown[];
     data.debts = undefined as unknown as unknown[];

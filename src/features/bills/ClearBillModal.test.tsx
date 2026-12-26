@@ -6,10 +6,8 @@ import ClearBillModal from "./ClearBillModal";
 import { computeBillStatus } from "./billsUtils";
 import type { Bill, BillPayment } from "../../shared/types/IndexTypes";
 
-// «Ήρθε εκκαθαριστικό» (owner, 2026-11-26), walked as he would: the months it
-// closes (all ticked), the card, the figure on the paper (never filled in for
-// him), the day and «does the bill carry on?», and the check — and what it
-// hands over to be saved.
+// «Ήρθε εκκαθαριστικό», walked through: the months it closes (all ticked), the card, the figure on the paper (never filled
+// in), the day and «does the bill carry on?», the check, and what it hands over to be saved.
 
 const places = vi.hoisted(() => ({ accounts: [{ id: "eb", name: "Eurobank", kind: "bank", main: true }, { id: "cash", name: "Μετρητά", kind: "cash" }], latest: undefined as unknown, rate: 1 }));
 vi.mock("../transactions/hooks/useTransactions", () => ({ useCategories: () => ({ data: [] }) }));

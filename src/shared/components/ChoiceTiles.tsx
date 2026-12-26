@@ -15,12 +15,9 @@ export interface ChoiceTile<K extends string> {
 }
 
 /**
- * Answers one under the other, each a tile with its icon, its name and a line of what it means.
- *
- * Three ways, by what a tap does: `onOpen` goes to the next question at once (no answer is marked); `value` + `onPick`
- * marks ONE; `values` + `onPick` marks any number, each with its tick.
- *
- * `compact`: small ones side by side, for answers that are only a name, asked several times in one dialog.
+ * Answers one under the other, each a tile with its icon, its name and a line of what it means. `onOpen` goes to the next
+ * question at once (nothing is marked); `value` + `onPick` marks ONE; `values` + `onPick` marks any number.
+ * `compact`: small ones side by side, for answers that are only a name.
  */
 export function ChoiceTiles<K extends string>({
   label,

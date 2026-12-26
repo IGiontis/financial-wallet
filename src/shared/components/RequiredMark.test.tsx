@@ -7,10 +7,8 @@ import { RequiredMark } from "./RequiredMark";
 import { YesNoChoice } from "./YesNoChoice";
 import { markedLabels } from "../../test/requiredMarks";
 
-// One star for every required field, in every form (the owner, 2026-11-12:
-// «μερικά πεδία στις φόρμες που είναι υποχρεωτικά δεν έχουν την ένδειξη (*)»).
-// The forms' own tests check which fields carry it; this one checks the star
-// itself, the YES/NO question's, and that no label still types its own.
+// The forms' own tests check which fields carry the star; this one checks the star itself, the YES/NO question's, and that
+// no label still types its own.
 
 beforeAll(async () => {
   await i18n.changeLanguage("en");

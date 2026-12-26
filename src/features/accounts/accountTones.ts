@@ -2,9 +2,8 @@ import type { MoneyAccount } from "./accountsUtils";
 
 export const ACCOUNT_ICON = { bank: "🏦", cash: "👛" } as const;
 
-// A bank account looks like the card in your wallet: one of six finishes, the
-// one closest to the real thing. Cash is never a card — it is a banknote, always
-// green, so the two are never confused at a glance.
+// A bank account wears one of six finishes, the closest to the real card. Cash is a banknote, always green, so the two
+// are never confused.
 
 export const CARD_COLORS = ["blue", "purple", "black", "teal", "red", "gold"] as const;
 export type CardColor = (typeof CARD_COLORS)[number];

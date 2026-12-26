@@ -4,9 +4,8 @@ import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-quer
 import i18n from "../i18n";
 import { AUTO_RETRY_DELAYS, installQueryAutoRetry } from "./queryAutoRetry";
 
-// A failed load is tried again on its own — 5, 15 and 45 seconds on, then 2, 5
-// and 10 minutes — then it waits for a reconnect. Silently: the user is never
-// shown a "didn't load" message or asked to try again.
+// A failed load is tried again at 5, 15 and 45 seconds, then 2, 5 and 10 minutes, then waits for a reconnect. Silently: the
+// user is never shown a "didn't load" message or asked to try again.
 
 let client: QueryClient;
 let uninstall: () => void;

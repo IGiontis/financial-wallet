@@ -7,12 +7,8 @@ import styles from "./css/Statement.module.css";
 import { MonthRunGrid } from "../../shared/components/MonthRunGrid";
 
 /**
- * The statement's period (R17, owner's «Α», 2026-12-08): the year with ‹ ›, and
- * its twelve months in a grid — the first tap starts a run, the second ends it
- * and the months between light up, as a range of days does on the
- * transactions' calendar. «Όλη η χρονιά» takes all twelve. Months still to come
- * this year cannot be tapped: a statement is of what happened (the whole year
- * still includes them, empty).
+ * The statement's period: a year and its twelve months, where the first tap starts a run and the second ends it. Months
+ * still to come cannot be tapped, though the whole year includes them, empty.
  */
 export function MonthRangePicker({ period, years, now, onChange }: { period: StatementPeriod; years: readonly number[]; now: Date; onChange: (next: StatementPeriod) => void }) {
   const { t, i18n } = useTranslation();

@@ -2,10 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// The shell in the page's menu-group colour (owner's «Γ», 2026-12-10). By day the shell takes the
-// dark mode's roles whole on itself (`.app-shell`, the light colourway blocks), its colour
-// included — so a group rule on <html> alone was undone on the very pieces it was for, and in the
-// light theme the menu stayed navy. Each group must set its colour on `.app-shell` as well.
+// By day the shell takes the dark mode's roles whole on itself (`.app-shell`, the light colourway blocks), its colour
+// included, so a group rule on <html> alone is undone there: each group must set its colour on `.app-shell` as well.
 const TOKENS = readFileSync(join(__dirname, "tokens.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
 describe("the shell's group colours", () => {

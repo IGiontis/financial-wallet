@@ -2,18 +2,11 @@ import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
-// No pure white and no pure black, anywhere in the app — the owner's rule: a
-// #ffffff card glares and a #000000 shadow reads as a hole. Near-white and
-// near-black (tokens.css) do the same jobs without either.
-//
-// The places checked: the whole app, since phase 2 cleaned every folder.
+// No pure white and no pure black anywhere in the app: a #ffffff card glares and a #000000 shadow reads as a hole.
+// Near-white and near-black (tokens.css) do the same jobs.
 const SCANNED = ["src"];
 
-/**
- * Words that only look like a colour. A card's finish is saved by name, and
- * "black" is one of them (accountTones.ts draws it in near-black); renaming the
- * key would orphan what is already stored.
- */
+/** Words that only look like a colour: a card's finish is saved by name, "black" among them, and renaming the key would orphan what is stored. */
 const ALLOWED = new Set(["src/features/accounts/accountsUtils.ts: \"black\"", "src/features/accounts/accountTones.ts: \"black\""]);
 
 const ROOT = join(__dirname, "..", "..");

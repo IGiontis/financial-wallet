@@ -17,11 +17,7 @@ import { round2 } from "../../shared/utils/rounding";
 
 const SHOWN = 25;
 
-/**
- * One card, opened: what it holds, what it held at the last reading, and the
- * records made with it — newest first, with the reading marked where it falls,
- * so what has moved it since is plain to see.
- */
+/** One card, opened: what it holds, what it held at the last reading, and its records, with the reading marked where it falls. */
 export default function AccountSheet({
   account,
   finish,

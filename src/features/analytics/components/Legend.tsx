@@ -1,10 +1,6 @@
 import styles from "./css/Analytics.module.css";
 
-/**
- * Key for a chart's series. Written by hand rather than using recharts' own
- * `<Legend>` so it sits outside the fixed-height chart box — inside it, the
- * legend would eat the plot area instead of adding to the card.
- */
+/** Key for a chart's series. Not recharts' own `<Legend>`: inside the fixed-height chart box it would eat the plot area. */
 export function Legend({ items }: { items: { color: string; label: string }[] }) {
   return (
     <div className={styles.legend}>

@@ -26,13 +26,8 @@ const SCOPE_ITEMS: { key: keyof ResetScope; labelKey: string; hintKey: string }[
 const CONFIRM_WORD = "RESET";
 
 /**
- * Starting over without starting again.
- *
- * Separate from deleting the account, and deliberately so: losing the thread of
- * what you've entered is a normal thing to do, and the fix for it shouldn't
- * cost you your login, your preferences, or the categories you built up. The
- * profile and the default categories are never in scope here, and the user's
- * own categories are opt-in rather than swept along.
+ * Starting over without losing the login, the profile or the default categories, which are never in scope here. The user's
+ * own categories are opt-in.
  */
 export default function ResetDataSection() {
   const { t } = useTranslation();
@@ -64,18 +59,16 @@ export default function ResetDataSection() {
     setDeleted(null);
   };
 
-  // Online only: waits for the answer, 7 s at most (`answerOrLetGo`). On time,
-  // the dialog shows what went; past 7 s it lets go with «Συνεχίζει…» and the
-  // answer comes as a toast.
+  // Online only: waits for the answer, 7 s at most (`answerOrLetGo`). On time, the dialog shows what went; past that it lets
+  // go with «Συνεχίζει…» and the answer comes as a toast.
   const run = () =>
     runOnce(() => {
       if (!currentUser || !anySelected || !confirmed) return;
       setError("");
       return answerOrLetGo(() => resetUserData(currentUser.uid, scope), {
         succeeded: (count) => {
-          // Everything on screen was built from what just went — drop the whole
-          // cache rather than trying to name each affected key. Not waited for:
-          // the reads behind it are the server's to answer.
+          // Everything on screen was built from what just went, so the whole cache is dropped. Not waited for: the reads behind it
+          // are the server's to answer.
           void queryClient.invalidateQueries();
           setDeleted(count);
           setConfirmText("");
@@ -99,7 +92,7 @@ export default function ResetDataSection() {
       <p className="text-body-secondary" style={{ fontSize: "var(--fs-text)" }}>
         {t("settings.resetBody")}
       </p>
-      {/* Not before the account's data has come (R51): it would be emptying what is not here yet. */}
+      {/* Not before the account's data has come: it would be emptying what is not here yet. */}
       <ActionButton intent="warning" onClick={() => setOpen(true)} disabled={!ready} title={ready ? undefined : t("common.loadingData")}>
         {t("settings.resetAction")}
       </ActionButton>

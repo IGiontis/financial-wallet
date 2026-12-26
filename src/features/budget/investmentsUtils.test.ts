@@ -27,8 +27,7 @@ const deposit = (amount: number, date = new Date()): InvestmentContribution =>
 const withdrawal = (amount: number, date = new Date()): InvestmentContribution =>
   ({ id: Math.random().toString(), userId: "u1", goalId: "g1", amount, contributionType: "withdrawal", date, createdAt: date, updatedAt: date }) as InvestmentContribution;
 
-// Every figure here is measured against "now", so the clock is pinned: these
-// tests used to pass or fail depending on the day they happened to run.
+// Every figure here is measured against "now", so the clock is pinned.
 const TODAY = new Date(2026, 8, 8); // 8 September 2026
 
 beforeEach(() => {
@@ -200,10 +199,8 @@ describe("computeGoalStats — recurring monthly goal", () => {
   });
 });
 
-// ─── Carryover ────────────────────────────────────────────────────────────────
-// The engine underneath every recurring goal: what each past period owed, what
-// it paid, and what that leaves owing now. None of it was covered, and it is
-// the part that decides whether the app tells you that you are behind.
+// Carryover, under every recurring goal: what each past period owed, what it paid, and what that leaves owing now. It
+// decides whether the app says you are behind.
 
 describe("computeGoalStats — a monthly goal remembers every past month", () => {
   // Created 1 June 2026, "today" is 8 September 2026: June, July and August are
@@ -328,7 +325,7 @@ describe("computeGoalStats — a targeted goal with a deadline", () => {
 
   it("asks for everything left, now, once the deadline is here or gone", () => {
     // Not for nothing: an overdue goal is not settled by being ignored, and the
-    // Planner and Allocation page already charge the whole remainder this month.
+    // Planner already charges the whole remainder this month.
     const thisMonth = computeGoalStats(targeted({ deadline: new Date(2026, 8, 30) }), [deposit(300)]);
     const past = computeGoalStats(targeted({ deadline: new Date(2026, 1, 1) }), [deposit(300)]);
 
@@ -350,10 +347,7 @@ describe("computeGoalStats — a targeted goal with a deadline", () => {
   });
 });
 
-// ─── The same figure, reached another way ────────────────────────────────────
-// Each of these recomputes something the function already returns, by a route
-// the function does not take. A single test only proves the code agrees with
-// itself.
+// Each of these recomputes something the function already returns, by a route the function does not take.
 
 describe("computeGoalStats — figures that must agree with each other", () => {
   const scenarios = () => {
@@ -488,9 +482,8 @@ describe("computeGoalStats — a recurring goal with no target set", () => {
 
 describe("computeGoalStats — a targeted goal keeping exactly the pace", () => {
   it("calls it on track when the average saved matches the rate needed, to the cent", () => {
-    // Created 1 July, today 8 September: two months of saving. 300 saved of
-    // 1,200 leaves 900 over the six months September to February — 150 a
-    // month needed against 150 a month achieved.
+    // Created 1 July, today 8 September: two months of saving. 300 saved of 1,200 leaves 900 over the six months September to
+    // February — 150 a month needed against 150 a month achieved.
     const goal = makeGoal({ targetAmount: 1200, createdAt: new Date(2026, 6, 1), deadline: new Date(2027, 1, 15) });
     const stats = computeGoalStats(goal, [deposit(300, new Date(2026, 7, 10))]);
 
@@ -499,10 +492,8 @@ describe("computeGoalStats — a targeted goal keeping exactly the pace", () => 
   });
 });
 
-// ─── Money compared to the cent ─────────────────────────────────────────────
-// A float sum of cents does not land on the cents: 256.02 + 333.33 + 410.65 is
-// 999.9999999999999 in one order and 1000 in another. A status must not depend
-// on the order the deposits happened to be added in.
+// A float sum of cents does not land on the cents: 256.02 + 333.33 + 410.65 is 999.9999999999999 in one order and 1000 in
+// another. A status must not depend on the order the deposits happened to be added in.
 
 const orders = <T,>(items: T[]): T[][] => (items.length <= 1 ? [items] : items.flatMap((item, i) => orders([...items.slice(0, i), ...items.slice(i + 1)]).map((rest) => [item, ...rest])));
 
@@ -576,11 +567,6 @@ describe("computeGoalStats — money compared to the cent", () => {
   });
 });
 
-// ─── One monthly figure for a goal with a deadline ──────────────────────────
-// The Goals page divided what was left by the months *between* now and the
-// deadline; the Planner and Allocation by one more. €900 due in two months was
-// €450 a month on one screen and €300 on the other two.
-
 describe("deadlinePace — the rule every screen uses", () => {
   const SEP_29 = new Date(2026, 8, 29);
 
@@ -607,8 +593,7 @@ describe("deadlinePace — the rule every screen uses", () => {
     const at = new Date(2026, 8, 8);
 
     expect(deadlinePace(1200, feb, 0, at)).toEqual({ monthsLeft: 6, perMonth: 200, thisMonth: 200 });
-    // September's 200 in: the figure stays 200, and this month asks for nothing
-    // more — it used to drop to 166.67 and ask for a second slice.
+    // September's 200 in: the figure stays 200, and this month asks for nothing more.
     expect(deadlinePace(1000, feb, 200, at)).toEqual({ monthsLeft: 6, perMonth: 200, thisMonth: 0 });
     // Part of it in: the rest of this month's slice is still wanted.
     expect(deadlinePace(1150, feb, 50, at)).toEqual({ monthsLeft: 6, perMonth: 200, thisMonth: 150 });

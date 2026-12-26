@@ -1,10 +1,3 @@
-/* Planner — the two answer cards, the pay-cycle chart, month by month and the
-   levers. Bootstrap covers the page chrome and the cards themselves;
-   everything here is a genuine gap.
-
-   Nothing here is smaller than 11px, and only the chart's axis goes that
-   small. Hints sat at 10.5 once, which is where a hint stops being quiet and
-   starts being unread — and no amount of contrast fixes a size problem. */
 
 /* ── Shared ───────────────────────────────────────────────────────────────── */
 
@@ -51,9 +44,8 @@
   white-space: nowrap;
 }
 
-/* A figure of your own is a scenario, and looks like one: a dashed frame in
-   the colour the page keeps for "not real money", which nothing else here
-   uses. The doubled class outranks Bootstrap's `.card` without !important. */
+/* A scenario: a dashed frame in the colour kept for "not real money". The doubled class outranks Bootstrap's `.card`
+   without !important. */
 .scenarioCard.scenarioCard {
   border: 1.5px dashed var(--color-invest);
 }
@@ -286,10 +278,8 @@
 }
 
 /* ── The pay-cycle chart ──────────────────────────────────────────────────── */
-/* One row per pay. Laid out so the bars, the grid behind them and the axis
-   under them share one horizontal frame: the track starts after `--lead` and
-   stops before `--tail`, which are nothing on a full row and the date and
-   figure columns on a compact one. */
+/* One row per pay. Bars, grid and axis share one horizontal frame: the track starts after `--lead` and stops before
+   `--tail`, zero on a full row, the date and figure columns on a compact one. */
 
 .cycles {
   --lead: 0px;
@@ -336,9 +326,7 @@
   border-left-color: var(--color-border-primary);
 }
 
-/* A button styled back into a row, pulled 6px past each edge by the padding
-   it adds back — so the hit area is wider than the drawing and the drawing
-   still lines up with the grid. */
+/* A button styled back into a row, pulled 6px past each edge by its padding: a wider hit area, still in line with the grid. */
 .cycleRow {
   position: relative;
   display: block;
@@ -528,9 +516,7 @@
 }
 
 /* ── The strip over the page ──────────────────────────────────────────────── */
-/* Zero height and sticky, with the strip hung off it: it stays at the top of
-   the scrolling page without taking a line of the page for itself, so
-   nothing under it moves when it appears. */
+/* Zero height and sticky, with the strip hung off it: nothing under it moves when it appears. */
 
 .stripDock {
   position: sticky;
@@ -896,9 +882,6 @@
 }
 
 /* ── Rows ─────────────────────────────────────────────────────────────────── */
-/* What it is, what it costs, and a switch for whether it is in the plan. The
-   switch is on the right and the tick went away: a checkbox says "pick from a
-   list", this is "in or out of the plan". */
 
 .rowLine {
   display: flex;
@@ -973,10 +956,8 @@
   color: var(--color-text-secondary);
 }
 
-/* Bootstrap's own switch, but not its layout: `.form-check` pads 1.5em on the
-   left and pulls the input back into it, which here put the switch on top of
-   the amount. Doubling the class beats Bootstrap's two-class selector without
-   an `!important`. */
+/* Undoes `.form-check`'s 1.5em padding, which puts the switch on top of the amount. The doubled class beats
+   Bootstrap's two-class selector without !important. */
 .rowSwitch {
   flex-shrink: 0;
   margin: 0;
@@ -1238,9 +1219,7 @@
   text-align: center;
 }
 
-/* Too narrow for three figures side by side («+15.160,00 €» is ~95px): one to a
-   line, the word on the left and the figure on the right, never shrunk and never
-   spilling past the card. */
+/* Too narrow for three figures side by side («+15.160,00 €» is ~95px): one to a line, never shrunk or spilling. */
 @container (max-width: 21rem) {
   .scaleFigures {
     grid-template-columns: minmax(0, 1fr);
@@ -1435,10 +1414,6 @@ span.scaleOpen {
   white-space: nowrap;
 }
 
-/* In the dark theme the track and the chosen side were the card's own dark, a
-   shade apart: nothing said they were buttons. Lighter washes of white instead,
-   the chosen one clearly lit, the other still readable as a button. */
-
 /* ── «Από πού βγαίνει το υπόλοιπο», a month to a row ──────────────────────── */
 
 .flowRows {
@@ -1596,10 +1571,7 @@ span.scaleOpen {
   white-space: nowrap;
 }
 
-/* From a laptop up, a day is a box, and the boxes wrap: across a 1,200px
-   dialog each line ran from its name at the far left to its figure at the far
-   right, and the eye crossed the whole screen to read one payment. The
-   opening figure keeps a row of its own above them. */
+/* From a laptop up a day is a box, and the boxes wrap: in a 1,200px dialog a line puts its name and figure too far apart. */
 @media (min-width: 992px) {
   .dayList {
     display: grid;
@@ -1814,9 +1786,7 @@ a.scaleToggle {
   margin-top: 10px;
 }
 
-/* A box of its own width, whatever is in it: the figure sizes itself to the
-   box (`cqw`) up to a ceiling, so 12 € and 12.345,67 € sit in the same place
-   and the long one gets smaller instead of pushing its neighbour. */
+/* A box of fixed width: the figure sizes itself to it (`cqw`) up to a ceiling, so a long one shrinks and pushes nothing. */
 .flowAmount {
   container-type: inline-size;
   display: flex;
@@ -1870,9 +1840,7 @@ a.scaleToggle {
 }
 
 /* ── From a laptop up: boxes, not lines ───────────────────────────────────── */
-/* A row is a name and a figure — little to say, and across the width of a
-   screen the eye has to travel from one end to the other to join them. Small
-   boxes that wrap keep each name over its own figure. */
+/* Across a wide screen a row's name and figure are too far apart to join by eye: small boxes that wrap instead. */
 
 @media (min-width: 992px) {
   .scaleCards {

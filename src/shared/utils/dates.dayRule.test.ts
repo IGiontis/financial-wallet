@@ -2,14 +2,9 @@ import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
 import { dayToDate, firestoreToDate, happenedDayError, parseISODay, refuseFutureDates, toISODay } from "./dates";
 import { sameValues } from "./sameValues";
 
-// The app's one rule for "a day" (dates.ts): a picked day is saved as local
-// midnight (`dayToDate`), a stored date is read as its local calendar day
-// (`toISODay`). Run on Greek time, where the old `toISOString()` read a record
-// at local midnight as the day before.
-//
-// Greece: UTC+2 in winter, UTC+3 in summer. Clocks go forward at 03:00 on the
-// last Sunday of March (29 Mar 2026) and back at 04:00 on the last Sunday of
-// October (25 Oct 2026).
+// The app's one rule for "a day" (dates.ts), run on Greek time, where `toISOString()` reads local midnight as the day before.
+// Greece: UTC+2 in winter, UTC+3 in summer. Clocks go forward at 03:00 on the last Sunday of March (29 Mar 2026) and back
+// at 04:00 on the last Sunday of October (25 Oct 2026).
 
 beforeAll(() => {
   vi.stubEnv("TZ", "Europe/Athens");

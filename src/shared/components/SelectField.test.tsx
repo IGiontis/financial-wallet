@@ -6,8 +6,8 @@ import { FormFeedback, Label, Modal, ModalBody } from "reactstrap";
 import i18n from "../../i18n";
 import { SelectField, type SelectOption } from "./SelectField";
 
-// The app's one select (R68): opens a list, finds by the shared search (accents and Greeklish never matter),
-// picks with a click or the keyboard, and says nothing when nothing matches.
+// Finds by the shared search (accents and Greeklish never matter), picks with a click or the keyboard, and says so when
+// nothing matches.
 
 const CARDS: SelectOption[] = [
   { value: "alpha", label: "Alpha Bank", hint: "5.992,86 €", group: "Κάρτες" },

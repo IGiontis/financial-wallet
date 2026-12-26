@@ -39,16 +39,9 @@
   color: var(--color-text-secondary);
 }
 
-/* Its money: three tiles, each a small tank of its own colour (--tile) that is
-   --level full: «έβαλες» fills from the bottom as money goes in, «μένουν»
-   drains as it is put in, the whole stays full. Icon and figure float on it.
-
-   The two are CONNECTED vessels (item 95): a deposit or a withdrawal plays as
-   one move once its dialog has gone (tankPlay.ts) — the levels ease from old
-   to new together, money poured into «έβαλες» from the top with a small splash
-   and two or three bubbles, a drain at the foot of the one that goes down.
-   Everything drawn here is the liquid, its paler foam, or the tile's surface,
-   so the lettering keeps ≥ 8:1 over all of it (goalBand.test.ts). */
+/* Three tiles, each a tank of its own colour (--tile), --level full. «Έβαλες» and «Μένουν» are connected vessels: a
+   save plays as one move, once its dialog has gone (tankPlay.ts). All that is drawn here is the liquid, its paler foam
+   or the tile's surface, so the lettering keeps ≥ 8:1 over all of it (goalBand.test.ts). */
 .tiles {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -83,17 +76,15 @@
   --tank-strength: var(--tone-tank-brand);
 }
 
-/* In the dark a bright colour glares: the liquid is held to what the body ink
-   still reads on at 8:1 (--tone-tank, index.css), the rim barely there, the
-   icon the pale lettering tint of the colour. */
+/* In the dark a bright colour glares: the liquid is held to what the body ink still reads on at 8:1
+   (--tone-tank, index.css). */
 :global([data-bs-theme="dark"]) .tile {
   --tile-rim: color-mix(in srgb, var(--tile) var(--tone-wash-strong), transparent);
   --tile-icon: var(--tile-text);
 }
 
-/* The liquid: rises and falls over --motion-tank, easing out. On a deposit both
-   tanks wait a moment for the stream to reach the surface — together. Its
-   level is steady: nothing but a save moves it. */
+/* The liquid eases over --motion-tank. On a deposit both tanks wait, together, for the stream to reach the surface.
+   Nothing but a save moves the level. */
 .liquid {
   position: absolute;
   inset: auto 0 0;
@@ -107,22 +98,9 @@
   transition-delay: 120ms;
 }
 
-/* Its surface: a wave that FLOWS to the left without end (the owner,
-   2026-11-11) — two rows of rounded crests and troughs, each a little wider
-   than the tank and slid left by exactly one of its own wavelengths, so the
-   loop has no seam. The rows differ in wavelength, height and speed, so where
-   they cross the surface changes shape slowly; both are the liquid's own
-   colour, so nothing brightens, darkens or blinks — only the shape travels.
-   The troughs touch the level; the crests rise a few px above it.
-
-   Each row is a crest (an ellipse filling the first half of a wavelength) and
-   a trough (the lower half of the strip, filled but for an ellipse cut out
-   of its second half): together the rounded S of a wave.
-
-   It plays under reduced motion too — the one named exception there
-   (reducedMotion.test.ts): small, slow and sideways, it is not the kind of
-   motion that setting is for. Settings → «Κινούμενα εφέ: Όχι» stops it
-   (--loop-play, index.css). */
+/* The surface: two rows of waves, each slid left by exactly one of its own wavelengths, so the loop has no seam. A row is
+   a crest (an ellipse in the first half) and a trough (an ellipse cut out of the second). It plays under reduced motion too —
+   the one named exception (reducedMotion.test.ts); Settings → «Κινούμενα εφέ: Όχι» stops it (--loop-play, index.css). */
 .liquid::before,
 .liquid::after {
   --wave: 32px;
@@ -157,17 +135,14 @@
   display: none;
 }
 
-/* ── A save playing ──────────────────────────────────────────────────────────
-   Only while one plays (data-fx on the tile, PLAY_MS in tankPlay.ts), never
-   at rest. */
+/* A save playing: only while data-fx is on the tile (PLAY_MS in tankPlay.ts), never at rest. */
 .fx {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 
-/* The stream: falls from the top of the tank to where the surface was, then
-   its tail follows it in. As thick and as long as the amount is big
+/* The stream falls to where the surface was, then its tail follows it in. Its size is the amount's
    (--pour-w 2–10px, --pour-ms 300–900ms; pourSize in tankPlay.ts). */
 .stream {
   position: absolute;
@@ -210,9 +185,8 @@
   animation-name: global(tank-splash-right);
 }
 
-/* Bubbles (1–5, more for a bigger amount): as tall as the tank's liquid, so
-   -100% carries one from the floor to the surface, where it is gone. Where,
-   how big and in what turn: --x, --d, --i — the first as the stream lands. */
+/* A bubble's box is as tall as the tank's liquid, so -100% carries it from the floor to the surface.
+   Where, how big and in what turn: --x, --d, --i. */
 .bubble {
   position: absolute;
   inset: 0;
@@ -246,16 +220,13 @@
   animation: global(tank-drain) calc(var(--pour-ms, 520ms) + 240ms) var(--ease-standard) both;
 }
 
-/* Reduced motion's play: no stream, splash, bubbles or sway. The band between
-   the old level and the new one fades instead — the surface's colour fading
-   off what is new (up), the liquid's fading off what has gone (down). */
+/* Reduced motion's play: the band between the old level and the new one fades instead — the surface's colour off what
+   is new (up), the liquid's off what has gone (down). */
 .fade {
   display: none;
 }
 
-/* Reduced motion: the level does not slide and a save brings no stream,
-   splash, bubbles or drain — only the one-off fade above. The surface keeps
-   flowing (see «Its surface»); nothing pulses or blinks. */
+/* Reduced motion: the level does not slide and a save brings only the one-off fade above. The surface keeps flowing. */
 @media (prefers-reduced-motion: reduce) {
   .liquid {
     transition: none;
@@ -336,12 +307,9 @@
   white-space: nowrap;
 }
 
-/* ── The header band ─────────────────────────────────────────────────────────
-   A deep, saturated step of the card's tone (--band, set on the card): the
-   tone mixed into the band ink at --tone-band (index.css), lettered in
-   --on-band. Strengths live on the tone scale, never here or in the TSX;
-   goalBand.test.ts holds the lettering at ≥ 8:1 for every tone, colourway and
-   mode. A recurring goal's band is the brand, which takes --tone-band-brand. */
+/* The header band: the card's tone mixed into the band ink at --tone-band (a recurring goal's: --tone-band-brand),
+   lettered in --on-band. Strengths live on the tone scale (index.css), never here or in the TSX; goalBand.test.ts holds
+   the lettering at ≥ 8:1. */
 .band {
   --band-strength: var(--tone-band);
   display: flex;
@@ -415,11 +383,8 @@
   color: var(--on-band);
 }
 
-/* ── Paused: a frosted veil over the whole card ─────────────────────────────
-   The card stays faintly readable underneath, so it can still be told apart,
-   but nothing on it can be used: the veil takes every tap, and the card under
-   it is inert. «Συνέχιση» on the veil is all it offers. Without
-   backdrop-filter the veil is simply thicker. */
+/* Paused: a frosted veil that takes every tap (the card under it is inert) and offers only «Συνέχιση».
+   Without backdrop-filter it is simply thicker. */
 .pausedVeil {
   position: absolute;
   inset: 0;

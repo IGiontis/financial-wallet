@@ -2,9 +2,8 @@
    other part of the form is still Reactstrap. */
 
 /* ── Progress ─────────────────────────────────────────────────────────────── */
-/* Every step's word, at every width; a step passed is ✓ and stays clickable. A move forward or back is never a
-   jump (owner's «Β», R60): the line between two dots fills or empties, and the dot it reaches turns only when the
-   line gets there. */
+/* Every step's word, at every width; a step passed is ✓ and stays clickable. The line between two dots fills or empties, and the
+   dot it reaches turns only when the line gets there. */
 
 .steps {
   --dot: 26px;
@@ -236,10 +235,8 @@
 }
 
 /* Only the arrow takes the tone. A whole card in red reads as an error. */
-/* The two boxes carry their own colour before either is chosen — a light red
-   and a light green — so the choice can be read at a glance rather than after
-   it has been made. Choosing one deepens the tint and hardens its border;
-   nothing here is loud enough to look picked on its own. */
+/* The two boxes carry their own colour before either is chosen, too light to look picked. Choosing one deepens the tint and hardens
+   its border. */
 .typeExpense {
   background: var(--expense-wash-solid);
   border-color: var(--expense-edge);
@@ -277,9 +274,7 @@
 }
 
 /* ── A wizard as a page (`/business/new`, «Νέο κλείσιμο») ─────────────────
-   As tall as its step: the page scrolls, not a box inside it. Back and Next
-   ride along the bottom of the screen while it does, so a long step never
-   sends them out of reach. */
+   As tall as its step: the page scrolls, not a box inside it. Back and Next ride along the bottom of the screen, always in reach. */
 
 .page {
   display: flex;
@@ -301,17 +296,15 @@
   justify-content: flex-end;
   gap: 0.5rem;
   margin-top: 0.75rem;
-  /* Stuck to the screen's bottom edge, the bar takes the iPhone's
-     home-indicator zone into itself (0 elsewhere): its own colour runs to the
-     edge, the buttons stay above the indicator, and no page shows beneath. */
+  /* The bar takes the iPhone's home-indicator zone into itself (0 elsewhere): its colour runs to the edge, the buttons stay above
+     the indicator, and no page shows beneath. */
   padding: var(--space-3) 0 calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--color-border-tertiary);
   background: var(--color-surface);
 }
 
-/* A phone: the bar runs from one edge of the screen to the other, over the
-   two gutters around it (the page's and the form's, `--bs-gutter-x` × ½ each),
-   so the list scrolling behind it never shows at its sides either. */
+/* A phone: the bar runs from edge to edge, over the two gutters around it (the page's and the form's, `--bs-gutter-x` × ½ each), so
+   the list scrolling behind it never shows at its sides. */
 @media (max-width: 767.98px) {
   .pageFooter {
     margin-inline: calc(var(--bs-gutter-x, 1.5rem) * -1);
@@ -416,10 +409,8 @@
   animation-delay: 0.78s;
 }
 
-/* Reduced motion: nothing pops, rises or flies out. The badge and the lines
-   fade in place, one after another as before; the circle and the tick still
-   draw themselves (a line appearing, not a thing moving); the ring glows and
-   fades where it is instead of spreading; the sparks stay home. */
+/* Reduced motion: nothing pops, rises or flies out. The badge and the lines fade in place, the circle and the tick still draw
+   themselves, the ring glows where it is, the sparks stay home. */
 @media (prefers-reduced-motion: reduce) {
   .savedBurst,
   .savedPanel > :not(.savedBurst) {

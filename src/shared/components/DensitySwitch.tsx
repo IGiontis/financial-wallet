@@ -9,15 +9,8 @@ const LABEL: Record<Density, string> = {
 };
 
 /**
- * «Απλό · Κανονικό · Αναλυτικό» — how much each row of a list says. The same
- * rows, more or less of each: so it is the in-page view switch (`ViewSwitch`),
- * with these three words on every page that has it. Keep the choice with
- * `useDensity(pageKey)`:
- *
- *   const [density, setDensity] = useDensity("bills");
- *   <DensitySwitch value={density} onChange={setDensity} />
- *
- * Reference: `features/debts/DebtPersonPage.tsx`.
+ * «Απλό · Κανονικό · Αναλυτικό»: how much each row of a list says — `ViewSwitch` with these three words. Keep the choice
+ * with `useDensity(pageKey)`. Reference: `features/debts/DebtPersonPage.tsx`.
  */
 export function DensitySwitch({ value, onChange, className }: { value: Density; onChange: (next: Density) => void; className?: string }) {
   const { t } = useTranslation();

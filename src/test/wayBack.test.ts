@@ -2,15 +2,14 @@ import { describe, expect, it } from "vitest";
 import ts from "typescript";
 import { readdirSync, readFileSync } from "node:fs";
 
-// [window:back]: a window that closes itself to open another hands over the way back (`useWayBack`), so that «Ακύρωση»
-// in the second brings the first back. What gives it away: one handler of a window that empties one state (`setView(null)`)
-// and fills another (`setDeleting(record)`).
+// [window:back]: a window that closes itself to open another hands over the way back (`useWayBack`), so «Ακύρωση» in the second
+// brings the first back. What gives it away: one handler that empties one state (`setView(null)`) and fills another.
 
 const files = (readdirSync("src", { recursive: true }) as string[]).map((f) => `src/${f.replaceAll("\\", "/")}`).filter((f) => /\.tsx$/.test(f) && !/\.test\.tsx$|^src\/(test|demo)\//.test(f));
 
 /**
- * Handlers `onX={…}` that swap one window's state for another's and never say the way back. Not a window's «go on to…»: a
- * plain button of the page, its own «‹ Πίσω», work done (save), a list filtered to a name (`onShow`).
+ * Handlers `onX={…}` that swap one window's state for another's without the way back. Not a «go on to…»: a plain button of the
+ * page, its own «‹ Πίσω», work done (save), a list filtered to a name (`onShow`).
  */
 export function swaps(text: string): string[] {
   const source = ts.createSourceFile("x.tsx", text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);

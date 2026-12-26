@@ -50,10 +50,9 @@ interface Props {
 }
 
 /**
- * Adding a payee, renaming one everywhere, or merging one into another — one
- * small wizard: the name, then a review that states how many records change.
- * A rename to a name that is already there is refused and offered as a merge;
- * a similar one («Doro» for «Δώρο») is only suggested. See `matchName`.
+ * Adding a payee, renaming one everywhere, or merging one into another: the name, then a review that states how many
+ * records change. A rename to a name already there is refused and offered as a merge; a similar one is only suggested
+ * (`matchName`).
  */
 export function PayeeNameModal({ mode, row, into, rows, transactions, linked, saved, locked, lockReason, onClose, onAdd, onRename, onShow }: Props) {
   const { t } = useTranslation();

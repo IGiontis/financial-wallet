@@ -3,10 +3,8 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { OWNED_COLLECTIONS, USERS_COLLECTION } from "../firebase/ownedCollections";
 
-// The project's map (docs/) is what every new session and agent reads instead of
-// re-exploring the code. A map that misses a piece is how a second, drifted copy
-// of it gets built — so a new shared piece, collection or page fails the tests
-// until it is written into the map, in the same change.
+// Whoever works here reads the map (docs/) instead of re-exploring the code, so a new shared piece, collection or page fails
+// the tests until it is in the map, in the same change.
 
 const ROOT = join(__dirname, "..", "..");
 const doc = (name: string) => readFileSync(join(ROOT, "docs", name), "utf8");

@@ -1,12 +1,6 @@
-/* Analytics page — card grid, chart shells and the CSS-only heatmap.
-   Bootstrap covers the page chrome; everything here is a genuine gap:
-   a two-track grid with full-width spans, and a calendar heatmap. */
 
 /* ── Grid ─────────────────────────────────────────────────────────────────── */
-/* One column on phones, two from tablet up. Two is deliberate rather than
-   three: on a 1440px screen a third-width card leaves a 12-month axis with
-   unreadable ticks, and every chart here is a time series or needs breathing
-   room. Cards marked .wide take the full row. */
+/* Two columns at most, not three: a third-width card leaves a 12-month axis with unreadable ticks. */
 
 .grid {
   display: grid;
@@ -26,9 +20,7 @@
 
 /* ── Section heading ──────────────────────────────────────────────────────── */
 
-/* A group of cards: clearly bigger than the card titles under it (13.5px) and
-   led by an icon in the brand's soft tint, so each group catches the eye as
-   the page scrolls by. */
+/* Clearly bigger than the titles of the cards it groups. */
 .sectionTitle {
   display: flex;
   align-items: center;
@@ -92,10 +84,7 @@
   min-width: 0;
 }
 
-/* A card's title reads as a title (.claude/rules/ui.md 12, owner 2026-11-19):
-   the app's card-title size — the one a card many to a grid wears
-   (`--stat-card-title-size`, as GoalCard's name) — not a small bold line. It
-   stays a step under `.sectionTitle` above it, which groups these cards. */
+/* The app's card-title size (`--stat-card-title-size`), a step under the `.sectionTitle` that groups the cards. */
 .cardTitle {
   margin: 0;
   color: var(--color-text-primary);
@@ -135,19 +124,14 @@
   white-space: nowrap;
 }
 
-/* Chart height lives here rather than on each ResponsiveContainer, so it can
-   shrink on a phone — recharts only takes a fixed number, which a media query
-   can't reach. Every chart is handed height="100%" and fills this box. */
+/* Chart height lives here, not on ResponsiveContainer, which takes a fixed number no media query can reach.
+   Every chart is handed height="100%" and fills this box. */
 .chartArea {
   position: relative;
   min-width: 0;
   height: 190px;
-  /* Nothing escapes a card. The height here is a promise the grid relies on,
-     but the content is not always a plot that stretches to fill it — a list of
-     twelve categories is however tall twelve rows are, and with no rule here
-     it simply drew straight out of the bottom of the card and over whatever
-     was beneath. Clipped horizontally so a stray label cannot widen the grid;
-     recharts keeps its tooltips inside the plot, so nothing useful is cut. */
+  /* The height is fixed but the content may be a list taller than it: without this it draws over the card below.
+     Clipped sideways so a stray label cannot widen the grid; recharts keeps its tooltips inside the plot. */
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -385,9 +369,7 @@
 }
 
 /* ── Heatmap ──────────────────────────────────────────────────────────────── */
-/* A year is 52 columns wide, which no phone can show at a legible cell size —
-   so the grid scrolls sideways inside the card while the weekday labels stay
-   pinned to the left edge. */
+/* A year is 52 columns, too wide for a phone: the grid scrolls sideways while the weekday labels stay pinned left. */
 
 .heatWrap {
   display: flex;

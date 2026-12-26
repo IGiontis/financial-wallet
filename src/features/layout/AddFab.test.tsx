@@ -8,10 +8,8 @@ import { PageAddProvider } from "../../shared/components/PageAddProvider";
 import { AddFab } from "./AddFab";
 import { DataReadyContext } from "../../shared/hooks/useDataReady";
 
-// What the «+» opens: on a page with its own add, a menu that asks
-// «What do you want to add?» — the page's new, then a new transaction (R47,
-// owner's «Α», 2026-12-08); the ordinary transaction form everywhere else. The forms themselves are tested where they
-// live; here they only say they were opened.
+// On a page with its own add, the «+» opens a menu: the page's new, then a new transaction; the ordinary transaction
+// form everywhere else. The forms are tested where they live; here they only say they were opened.
 
 vi.mock("../transactions/components/AddTransactionModal", () => ({
   default: ({ onPickTransfer }: { onPickTransfer: () => void }) => (
@@ -105,7 +103,7 @@ describe("the «+»", () => {
     expect(screen.getByRole("dialog", { name: "transaction form" })).toBeInTheDocument();
   });
 
-  // R51 (owner, 2026-12-08): before the account's data has come, nothing to press.
+  // Before the account's data has come there is nothing to press.
   it("before the data has come it cannot be pressed, and says why; the app icon's shortcut waits too", async () => {
     render(
       <MemoryRouter initialEntries={["/?quick=expense"]}>

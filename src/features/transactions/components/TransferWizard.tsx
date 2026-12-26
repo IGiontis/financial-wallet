@@ -65,16 +65,8 @@ interface Typed {
 }
 
 /**
- * Moving money between two of your own accounts — 200 out of Revolut as cash,
- * 500 from Eurobank to Ethniki — in four steps: from, to, how much and when,
- * and the check, the only place Save is.
- *
- * It writes no income and no expense: the money changes account and the total
- * stays where it was (see `transfers.ts`). The check says so, and shows each
- * account before and after, from the same figures the next bank update starts
- * from.
- *
- * A dialog: the new-transaction dialog offers it as its third kind.
+ * Moving money between two of your own accounts, in four steps; Save only on the check. No income and no expense: the total stays
+ * where it was (`transfers.ts`). The check shows each account before and after, from the figures the next bank update starts from.
  */
 export default function TransferWizard({
   initial,
@@ -143,7 +135,7 @@ export default function TransferWizard({
 
   const submit = () => {
     if (unchanged) return;
-    // Anything missing sends the reader to the step that asks for it, saying what (R45).
+    // Anything missing sends the reader to the step that asks for it.
     if (problem || !day || dateError || !fromName || !toName) return goTo("review");
     const records = transferRecords({
       id: initial?.id ?? newDocId("transactions"),

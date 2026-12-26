@@ -3,10 +3,8 @@ import { asReach, billAlerts, DEFAULT_REACH, hasUnseenAlert, reachDays, reachFor
 import { billOverdue, computeBillStatus } from "./billsUtils";
 import type { Bill, BillPayment } from "../../shared/types/IndexTypes";
 
-// The popup on arrival: what is late, and what falls due in the next five days.
-// 28 October: electricity (the 10th) unpaid, so late; water due the 30th; the
-// internet paid for October, next on the 20th of November, too far off to
-// mention; Netflix paid.
+// 28 October: electricity (the 10th) unpaid, so late; water due the 30th; the internet paid for October, next on the 20th
+// of November, too far off to mention; Netflix paid.
 
 const NOW = new Date(2026, 9, 28, 10);
 

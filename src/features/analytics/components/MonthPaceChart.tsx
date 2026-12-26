@@ -24,14 +24,7 @@ function PaceTooltip({ active, payload, label, formatCurrency }: { active?: bool
   );
 }
 
-/**
- * Both months as running totals on the same day-of-month axis, so "am I ahead
- * of last month?" is answered by which line is on top right now — not by
- * comparing two finished totals when it's already too late to act.
- *
- * This month's line simply stops at today; it isn't carried flat to the end of
- * the month, which would read as a spending freeze.
- */
+/** Both months as running totals on one day-of-month axis. This month's line stops at today: carried flat it would read as a spending freeze. */
 export default function MonthPaceChart({ data, formatCurrency, compact }: { data: PacePoint[]; formatCurrency: (n: number) => string; compact?: boolean }) {
   return (
     <ResponsiveContainer width="100%" height="100%" debounce={200}>

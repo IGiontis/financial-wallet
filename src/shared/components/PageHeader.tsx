@@ -14,11 +14,7 @@ export interface PageHeaderProps {
   title: ReactNode;
   /** One line under it, saying what the page is for. */
   subtitle?: ReactNode;
-  /**
-   * The «+»'s words (aria/title) — the same ones the page gives `usePageAdd`,
-   * so the floating «+» says the same thing. Given together with `onAdd`, the
-   * square «+» shows at the band's left.
-   */
+  /** The «+»'s words (aria/title), the same ones the page gives `usePageAdd`. The «+» shows only when `onAdd` is given too. */
   addLabel?: string;
   onAdd?: () => void;
   /** The «+» greyed out — offline, or nothing more can be added. */
@@ -29,48 +25,31 @@ export interface PageHeaderProps {
   backTo?: string;
   /** Other words for it, when «Πίσω» is not what it does. */
   backLabel?: string;
-  /**
-   * The page's ONE row of tabs or selectors — `PageTabs`, a `ViewSwitch`, a
-   * `DensitySwitch`, a `GoalPickMenu` — at the band's foot, under the title.
-   * `PageTabs` in here draws itself as the band's base (underlines on its
-   * bottom edge); the others keep their own look.
-   */
+  /** The page's ONE row of tabs or selectors: `PageTabs`, a `ViewSwitch`, a `DensitySwitch`, a `GoalPickMenu`. */
   children?: ReactNode;
   className?: string;
 }
 
 /**
- * THE header of every page: one BAND on the page's surface, edge to edge and
- * flush against the top bar, holding the «+», the title, its one line, the
- * actions — and, at its foot, the page's one row of tabs or selectors.
- *
- * The owner picked the band on 2026-11-24 («option Β») over the soft card it
- * was from 2026-11-19 («option Α»): «να πιάνει από άκρη σε άκρη, κολλημένο με
- * το από πάνω». No radius, no shadow, no gap above it; the band's bottom edge
- * is its base, and the page's tabs sit on that edge as underlines
- * (`PageTabs`, through the band's context). Every page's top reads the same,
- * and a page's own header markup is a bug.
- *
- * Phone-first: the «+» keeps its 44px square and never shrinks, the title
- * takes the rest of the row and wraps (never truncates), and the actions drop
- * to a line of their own before anything is squeezed. At 320px nothing spills
- * out of the band.
+ * THE header of every page: one band, edge to edge and flush against the top bar, with the title, its one line, the
+ * actions, the «+» and the page's one row of tabs. A page's own header markup is a bug. The «+» never shrinks and the
+ * title wraps, never truncates.
  */
-/** The square «+» wearing the icon of the section it is in (R18) and its menu group's colour (owner's «Β», 2026-12-10): found from the address, as the menu finds it. */
+/** The square «+», with the icon and the colour of the section it is in, found from the address as the menu finds them. */
 function PageAddButton({ label, onClick, disabled, small }: { label: string; onClick: () => void; disabled?: boolean; small?: boolean }) {
-  // Shut until the account's data has come (R51): nothing to add to yet.
+  // Shut until the account's data has come: nothing to add to yet.
   const ready = useDataReady();
   const props = { label, onClick, disabled: disabled || !ready, small };
   return useInRouterContext() ? <RoutedAddButton {...props} /> : <AddButton {...props} />;
 }
 
-/** The slim band's add (R73, owner's «Γ»): a round «+» after the tabs. */
+/** The slim band's add: a round «+» after the tabs. */
 function PageAddRound({ label, onClick, disabled }: { label: string; onClick: () => void; disabled?: boolean }) {
   const ready = useDataReady();
   return <AddRound label={label} onClick={onClick} disabled={disabled || !ready} className={styles.slimAdd} />;
 }
 
-/** The page's icon, still — what the band is about, beside its description (R73). */
+/** The page's icon, beside its description. */
 function PageIcon() {
   const { pathname } = useLocation();
   const Icon = pageIconFor(pathname);
@@ -98,9 +77,8 @@ export function PageHeader({ title, subtitle, addLabel, onAdd, addDisabled, acti
     </Link>
   ) : null;
 
-  // Signed in (R73): the title is in the top bar, and the band is a slim one — the page's icon and its
-  // short description left; right, the tabs and the page's add (a round «+»). On a phone only the tabs
-  // (the floating «+» adds); a page without them has no band there.
+  // Signed in, the title is in the top bar and the band is slim: icon and description left, tabs and add right. On a phone
+  // only the tabs (the floating «+» adds); a page without them has no band there.
   if (inBar) {
     const add = onAdd && addLabel ? <PageAddRound label={addLabel} onClick={onAdd} disabled={addDisabled} /> : null;
     const end = add || children || actions || back;

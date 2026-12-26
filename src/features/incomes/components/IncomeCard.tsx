@@ -14,14 +14,8 @@ import { ActionList, ActionRow } from "../../../shared/components/ActionList";
 import { DeleteButton } from "../../../shared/components/DeleteButton";
 import { DialogFooter } from "../../../shared/components/DialogFooter";
 
-// Option 4, «Κάρτα ανά έσοδο»: what an income is, to read. How often it comes,
-// how much, where the money lands and when next; then six months of it in
-// colour, and the «Ήρθε» records. Nothing in the body is a control — changing
-// the income is «Επεξεργασία», and what is said about one time lives on the
-// row's ⋮ («Αυτή τη φορά…»).
-//
-// With a time to mark, «Ήρθε» has the foot to itself and the rest are rows, as
-// on a bill; with none, delete left and the edit right.
+// What an income is, to read: nothing in the body is a control. Changing it is «Επεξεργασία», and what is said about one
+// time lives on the row's ⋮ («Αυτή τη φορά…»). With a time to mark, «Ήρθε» has the foot to itself.
 
 export interface IncomeCardProps {
   income: Income;
@@ -121,10 +115,8 @@ export default function IncomeCard({ income, statuses, expected, arrivals, accou
   const archived = income.active === false;
 
   const focus = row?.focus;
-  // The time «Ήρθε» records: this one while it is open, else the next one —
-  // always there, so a salary paid early can be marked the day it lands. The
-  // sheet it opens asks for the day and the figure and shows them before
-  // anything is written.
+  // The time «Ήρθε» records: this one while it is open, else the next one, always there, so a salary paid early can be marked
+  // the day it lands.
   const open = archived ? undefined : focus && !isSettled(focus) && focus.state !== "skipped" ? focus : row?.next && !isSettled(row.next) ? row.next : undefined;
   const upcoming = focus && !isSettled(focus) && focus.state !== "skipped" && focus.state !== "missed" ? focus : row?.next;
   // Not running yet: the header says when it starts, not «σε 119 μέρες» as if it were the next of many.

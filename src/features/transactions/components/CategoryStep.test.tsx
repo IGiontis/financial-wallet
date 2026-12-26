@@ -5,9 +5,7 @@ import i18n from "../../../i18n";
 import CategoryPicker from "../../categories/CategoryPicker";
 import type { Category } from "../../../shared/types/IndexTypes";
 
-// The owner's rule for the transaction wizards: a category is not made halfway
-// through writing down money. The category step offers only a small way to
-// where categories are managed.
+// A category is not made halfway through writing down money: the step offers only a small way to where categories are managed.
 
 const cats = [{ id: "food", name: "Groceries", icon: "🛒", type: "expense", isDefault: true, userId: null }] as unknown as Category[];
 

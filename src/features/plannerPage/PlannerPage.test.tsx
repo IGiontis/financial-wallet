@@ -14,19 +14,12 @@ import type { CheckInReading } from "../accounts/accountsUtils";
 import type { Bill, InvestmentGoalWithStats, Transaction } from "../../shared/types/IndexTypes";
 import { dateFormat, type DateLook } from "../../shared/utils/dates";
 
-// Whole pages, many clicks each: alone they take a second or two, but under a
-// full parallel run the 5 s default was missed now and then. Room, not a fix
-// for slowness — a test that genuinely hangs still fails.
+// Whole pages with many clicks can miss the 5 s default under a full parallel run.
 vi.setConfig({ testTimeout: 20_000 });
 
-// The Planner page on the mockup's case: Wednesday 30 September 2026, 1,000 in
-// hand (banks 1,200 read the evening before), pay of 1,450 on the 30th that
-// came early on the 25th, bills of 515 a month on the 1st, 5th, 8th and 10th,
-// a goal of 100 on the 1st and 300 a month of one's own.
-//
-// Each figure on screen is checked against a second route: the Overview's own
-// computation of the same answer, the mockup's hand-worked figures, or the
-// list on screen added up again here.
+// Wednesday 30 September 2026, 1,000 in hand (banks 1,200 read the evening before), pay of 1,450 on the 30th that
+// came early on the 25th, bills of 515 a month on the 1st, 5th, 8th and 10th, a goal of 100 on the 1st and 300 a month
+// of one's own. Each figure on screen is checked against a second route.
 
 const NOW = new Date(2026, 8, 30, 12);
 const JAN = new Date(2026, 0, 1);
@@ -194,7 +187,7 @@ describe("the pay-day sheet", () => {
     expect(screen.getByText(`Left €94.35 · ≈€3.14/day`)).toBeInTheDocument();
     const dayDate = en("weekdayDay");
     expect(screen.getByText(`left on ${dayDate.format(new Date(2026, 9, 29))}, before pay on ${dayDate.format(new Date(2026, 9, 30))}`)).toBeInTheDocument();
-    // The old unlabelled headline and the second "a day" are gone.
+    // The per-day figure is said once.
     expect(screen.queryByText(/a day spare/)).toBeNull();
   });
 
@@ -442,7 +435,7 @@ describe("the incomes, from «Έσοδα»", () => {
     expect(screen.getByRole("switch", { name: "Salary: take it out of the plan" })).toHaveAttribute("aria-checked", "true");
     expect(3 * 1450).toBe(4350);
     expect(screen.getByRole("link", { name: "Change on Income ›" })).toHaveAttribute("href", "/incomes/record");
-    // Nothing to type here any more: no salary dialog, no income lines.
+    // Money in is typed on «Έσοδα», not here.
     expect(screen.queryByRole("button", { name: "Add monthly income" })).toBeNull();
     // 1.000 + 3 × 1.450 + 3 × 400 − 2.755.
     await openPeriod();

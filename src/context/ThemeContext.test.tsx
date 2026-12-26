@@ -118,10 +118,8 @@ describe("the theme", () => {
 // and applied to the whole app the moment it is pressed.
 const navStyle = () => document.documentElement.getAttribute("data-nav-style");
 
-// R53 (owner, 2026-12-10: «αργεί ~1 δευτερόλεπτο»): the page, the menu and some buttons fade their colours
-// (120–200ms each, at different speeds), so a switch of theme rolled over the screen in pieces and the
-// browser repainted all of it for every frame of every fade. The switch itself now turns everything at
-// once: no fade runs while the theme or the colourway changes; afterwards they work as before.
+// Elements fade their colours at different speeds, so a switch would roll over the screen in pieces:
+// no fade runs while the theme or the colourway changes, and they work as before afterwards.
 describe("switching the theme or the colourway", () => {
   it("turns the whole screen at once: no colour fades while the attribute changes, and they come back after", async () => {
     fakeColourScheme(false);
@@ -224,9 +222,7 @@ describe("the colourway", () => {
     }
   });
 
-  // The key once held the three old menu styles, and for a few days each the
-  // dropped colourways «Μπεζ» ("sand") and «Γραφίτης» ("graphite"); whoever
-  // chose one of them, and anything else unrecognised, lands on the default.
+  // Values earlier versions stored, or anything unrecognised, land on the default.
   it.each(["a", "b", "c", "sand", "graphite", "glass", 42, null])("reads a stored %j as Trust blue", (stored) => {
     fakeColourScheme(false);
     localStorage.setItem("nav-style", JSON.stringify(stored));

@@ -8,8 +8,7 @@ import { computeDebtStatus } from "./debtsUtils";
 import { SKELETON_MAX_MS } from "../../shared/hooks/usePageLoad";
 import type { Debt } from "../../shared/types/IndexTypes";
 
-// The owner's report: a page kept its loading skeleton for ever. The Debts page
-// against a real TanStack query whose read the test answers — or never answers.
+// The page against a real TanStack query whose read the test answers — or never answers: its skeleton must not stay for ever.
 
 const read = vi.hoisted(() => ({ fn: (): Promise<unknown[]> => Promise.resolve([]) }));
 
@@ -65,7 +64,7 @@ describe("the Debts page while its list loads", () => {
     read.fn = () => new Promise(() => {});
     const { container } = renderPage();
     expect(skeletonShown(container)).toBe(true);
-    // The page keeps its own header while it loads (R52): only the body is bars.
+    // The page keeps its own header while it loads: only the body is bars.
     expect(header()).toBeInTheDocument();
 
     await advance(SKELETON_MAX_MS);
@@ -95,7 +94,7 @@ describe("the Debts page while its list loads", () => {
     read.fn = () => Promise.reject(new Error("unavailable"));
     const { container } = renderPage();
     await advance(10);
-    // TanStack's `isLoading` is false here; the old page drew its empty state now.
+    // TanStack's `isLoading` is false here, though nothing has arrived.
     expect(skeletonShown(container)).toBe(true);
     await advance(SKELETON_MAX_MS);
     expect(screen.getByRole("status")).toHaveTextContent("Your records will appear here");

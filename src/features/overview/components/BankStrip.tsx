@@ -5,13 +5,8 @@ import { STALE_AFTER_DAYS, type CheckInReading } from "../../accounts/accountsUt
 import styles from "../pages/css/OverviewPage.module.css";
 
 /**
- * How fresh the banks reading behind the figure is, and what it found — on the
- * Overview, where the figure is.
- *
- * Reading the banks is the habit that keeps every figure in the app honest, so
- * its age and its finding sit right under the money it corrects. Taking a new
- * reading happens on the Banks & cash page: the Overview is for looking at what
- * has been entered, so the whole strip is the way there rather than a button.
+ * How fresh the bank reading behind the figure is, and what it found. A new reading is taken on the Banks & cash page, so
+ * the whole strip is the way there rather than a button.
  */
 export default function BankStrip({
   inCard = false,

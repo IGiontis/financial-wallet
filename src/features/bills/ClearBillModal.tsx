@@ -31,25 +31,16 @@ interface ClearBillModalProps {
   bill: BillWithStatus;
   onClose: () => void;
   /**
-   * Amount in BASE currency; `periodKeys` oldest first (the clearing is filed
-   * under the last); `stopFrom` "YYYY-MM" when it was a final bill.
+   * Amount in base currency; `periodKeys` oldest first (the clearing is filed under the last); `stopFrom` "YYYY-MM" for a
+   * final bill.
    */
   onConfirm: (vars: { periodKeys: string[]; amount: number; paidDate: Date; accountId?: string; stopFrom?: string }) => void;
 }
 
 /**
- * «Ήρθε εκκαθαριστικό» (owner, 2026-11-26): a bill left to pile up — water, say,
- * three months — and then ONE final figure for all of it, paid once from a card.
- *
- * The months it closes come first, all ticked (the usual case is «all of
- * them»), then the card, then the figure on the paper — never filled in for
- * you: the reckoned total is shown beside it as a guide, and it is the one
- * thing the paper always differs on. Then when it was paid, and whether the
- * bill carries on: a final bill for a flat you have left stops the bill from
- * next month, kept in the history.
- *
- * Kept as he chose: one payment with the whole figure on the latest month and
- * one expense; the other months marked «covered» at 0 (`markBillCleared`).
+ * «Ήρθε εκκαθαριστικό»: several unpaid periods of a bill closed by one final figure, paid once from a card. The figure is
+ * never filled in: the reckoned total beside it is only a guide, and the paper always differs. Kept as one payment on the
+ * latest month and one expense, the other months «covered» at 0 (`markBillCleared`).
  */
 export default function ClearBillModal({ bill, onClose, onConfirm }: ClearBillModalProps) {
   const { t, i18n } = useTranslation();
@@ -77,11 +68,8 @@ export default function ClearBillModal({ bill, onClose, onConfirm }: ClearBillMo
   // «Συνεχίζεται;» starts on «Ναι»: stopping a bill is the rarer answer, and it moves no money.
   const [continues, setContinues] = useState<boolean | undefined>(true);
 
-  // Stopping: from TODAY's month (owner, 2026-11-26 — «πληρώνω σήμερα όλους τους
-  // προηγούμενους, άρα σταματάει από σήμερα»). It used to be the bill's NEXT
-  // period, which for water billed every two months read «from January» on
-  // 26 November. From this month on nothing is asked of it again; the months
-  // this clearing closes keep their payments, and the history stays.
+  // Stopping counts from today's month, not from the bill's next period: from this month on nothing is asked of it again. The
+  // months this clearing closes keep their payments, and the history stays.
   const stopMonth = useMemo(() => monthKey(new Date()), []);
 
   const typedInBase = !amountOk ? 0 : baseCurrency === displayCurrency ? typed : convertToBase(typed);

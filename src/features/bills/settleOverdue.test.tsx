@@ -10,17 +10,9 @@ import { billKeys, useBills, useSettleOverdue, useUnmarkBillPaid } from "./useBi
 import { transactionKeys, useTransactions } from "../transactions/hooks/useTransactions";
 import type { Bill, BillPayment, BillWithStatus, Transaction } from "../../shared/types/IndexTypes";
 
-// The two ways out of "overdue".
-//
-// Paying through the form now starts with the oldest overdue period, at what it
-// is owed for — water four months behind used to open on October's €60 and
-// leave July to September where they were. And "I've paid these" marks months
-// the bank already paid as settled, writing payments and no transaction, so
-// the balance does not lose the money a second time.
-//
-// Every figure is checked a second way: by hand from the bill's price, against
-// the late total and the arrears walk, and — for "no transaction" — against
-// what was actually sent to the database and what the transactions hold.
+// The two ways out of "overdue". The form starts with the oldest overdue period, at what it is owed for; "I've paid these"
+// marks months the bank already paid and writes no transaction, so the balance does not lose the money twice. Checked by
+// hand, against the late total and the arrears walk, and against what was sent to the database.
 
 const NOW = new Date(2026, 9, 11, 10, 0); // 11 October 2026, after the 10th
 
@@ -110,9 +102,8 @@ afterAll(() => vi.useRealTimers());
 // ─── The payment form ────────────────────────────────────────────────────────
 
 describe("the payment wizard, on a bill with something overdue", () => {
-  // The card is the first step — with no cards here, Next passes it; the day is
-  // the second, the periods' boxes the third (a bill in instalments: a list, on
-  // the day's step), the amount after them.
+  // The card is the first step (with no cards here, Next passes it), the day the second, the periods' boxes the third (for a
+  // bill in instalments a list, on the day's step), then the amount.
   const openFor = async (bill: BillWithStatus) => {
     render(<MarkPaidModal bill={bill} isSaving={false} onClose={() => {}} onConfirm={() => {}} />);
     await userEvent.click(screen.getByRole("button", { name: /Next/ }));

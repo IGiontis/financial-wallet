@@ -74,9 +74,7 @@ describe("counts in the Planner's words", () => {
   });
 });
 
-// ─── The "tight" line ───────────────────────────────────────────────────────
-// What the owner saw: «πέφτεις 489,15 € κάτω στις 1 Οκτ» — the deepest figure
-// beside the first day under, when 1 October was −69.68 and −489.15 the 29th.
+// The deepest figure must not be paired with the first day under: 1 October is −69.68, and −489.15 is the 29th.
 
 describe("the line under a tight verdict", () => {
   // 30 Sep 2026, 100 in hand. September's card and insurance are paid; October's
@@ -136,13 +134,13 @@ describe("the line under a tight verdict", () => {
     const oct29 = dateFmt.el.format(new Date(2026, 9, 29));
     // The mockup's wording: «Κάτω από το μηδέν από την Πέμ 1 Οκτ, στο «Ενοίκιο» · πιο χαμηλά −489,15 € την Πέμ 29 Οκτ».
     expect(greek).toBe(`Κάτω από το μηδέν από την ${oct1}, στο «Card» · πιο χαμηλά −489,15 € την ${oct29}`);
-    // The figure the owner saw paired with the wrong day can no longer be printed.
+    // The deepest figure is never printed with the first day under zero.
     expect(greek).not.toContain(`489,15 € κάτω στις ${oct1}`);
     expect(render(tEn, dateFmt.en)).toBe(`Below zero from ${dateFmt.en.format(new Date(2026, 9, 1))}, at “Card” · lowest −489,15 € on ${dateFmt.en.format(new Date(2026, 9, 29))}`);
   });
 
   it("says the same two facts for a plan that ends under zero", () => {
-    // Short is no longer told by the window's dates: it went under on a day, at something.
+    // Short is told by the day it goes under and at what, not by the window's dates.
     const short = { ...plan, verdict: "short" as const };
     expect(heroSubline(short).key).toBe("planner.dipsOnBill");
   });

@@ -5,9 +5,8 @@ import i18n from "../../i18n";
 import { CookieBanner } from "./CookieBanner";
 import { readConsent, reopenConsent } from "../../lib/analytics";
 
-// The cookie question: asked until answered, "no" kept as firmly as "yes",
-// and asked again from the footer. Analytics itself is not loaded here —
-// `applyConsent` is what would import it.
+// Asked until answered, "no" kept as firmly as "yes", and asked again from the footer. Analytics itself is not loaded
+// here: `applyConsent` is what would import it.
 
 const applied = vi.hoisted(() => [] as unknown[]);
 vi.mock("../../firebase/config", () => ({ firebaseApp: {} }));

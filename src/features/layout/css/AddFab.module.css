@@ -13,11 +13,8 @@
   height: var(--fab-size);
   border: 0;
   border-radius: var(--radius-round);
-  /* Its own fill (tokens.css, fab-*), not the brand's: in daylight the brand's
-     blue was the footer's own navy, and the button melted into the strip it
-     floats over. Lit from the top-left corner like the shell; a ring of the
-     page colour gives it an edge wherever it sits — over the dark footer, over
-     a card, over the page. */
+  /* Its own fill (tokens.css, fab-*), not the brand's, which melts into the footer it floats over; a ring of the page
+     colour gives it an edge wherever it sits. */
   background-color: var(--fab-dark);
   background-image: linear-gradient(135deg, var(--fab-dark), var(--fab-light));
   color: var(--on-fab);
@@ -32,12 +29,8 @@
   transform: scale(1.06);
 }
 
-/* The focus ring is drawn between two rings of the page colour, not as an
-   outline out on whatever lies behind: scrolled to the end, the button sits on
-   the footer's light corner, where the daylight focus blue measured under 3:1.
-   Hemmed in by the page colour it stands 3:1 off its neighbours everywhere
-   (contrast.test.ts, «the floating «+»»). The transparent outline is for
-   forced-colours mode, which drops box-shadows and paints outlines. */
+/* The focus ring sits between two rings of the page colour, so it stands 3:1 off its neighbours whatever lies behind
+   (contrast.test.ts). The transparent outline is for forced-colours mode, which drops box-shadows. */
 .fab:focus-visible {
   outline: 2px solid transparent;
   outline-offset: 6px;
@@ -63,12 +56,8 @@
   height: 1.5rem;
 }
 
-/* ── «Τι θες να προσθέσεις;» (R47, owner's «Α», 2026-12-08) ─────────────────
-   On a page with an add of its own, the «+» opens a small menu over itself:
-   the page's new, then a new transaction. A light veil behind it takes the tap
-   that closes it. Same surface, edge and shadow as every menu (theme.css,
-   Dropdowns); it rises into place like a dialog, and only fades under reduced
-   motion (--rise is 0 there, shape.css). */
+/* The «+»'s menu on a page with an add of its own; the light veil behind it takes the tap that closes it. It rises like a
+   dialog and only fades under reduced motion (--rise is 0 there, shape.css). */
 .veil {
   position: fixed;
   inset: 0;
@@ -134,11 +123,8 @@
   color: var(--text-2);
 }
 
-/* On a page in one of the menu's groups, the «+» is filled with that group's
-   colour (owner's «Β», 2026-12-10): solid, not the header's soft tint, because
-   it floats over the page and must stand out of it. `--g` is the group's
-   `--add-group-*` (tokens.css); the icon is `--on-brand`, ≥ 4.5:1 on every one
-   (contrast.test.ts). The page's own line in the menu wears the colour too. */
+/* On a page in a menu group the «+» wears that group's colour: solid, not the header's soft tint, because it floats over
+   the page. `--g` is the group's `--add-group-*` (tokens.css), ≥ 4.5:1 with the `--on-brand` icon (contrast.test.ts). */
 .fab.grouped {
   background-color: var(--g);
   background-image: none;

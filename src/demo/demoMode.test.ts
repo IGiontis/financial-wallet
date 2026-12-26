@@ -2,10 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { enterDemo, exitDemo, isDemo, leaveDemo, startsInDemo, watchForSignIn } from "./demoMode";
 import { hadSession, isKnownDevice, KNOWN_DEVICE_KEY, rememberKnownDevice, rememberSession, rememberSignedOut } from "../lib/sessionHint";
 
-// When a page opens as the demo: a device nobody has signed in on — or whose
-// last user signed out on purpose (see `firebase/signOutToDemo.test.ts`) —
-// anywhere but the sign-in, sign-up and legal pages. A session that merely
-// ended (expired, say) lands on the sign-in form — so the hint that says so
+// A session that merely ended (expired, say) lands on the sign-in form, not the demo, so the hint that says so
 // outlives the session, where the session hint does not.
 
 beforeEach(() => localStorage.clear());

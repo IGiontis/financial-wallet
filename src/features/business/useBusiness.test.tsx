@@ -12,12 +12,9 @@ import type { BusinessEntry, BusinessEntryInput, Transaction } from "../../share
 import { monthSummary, personalRecord } from "./businessSummary";
 import { businessKeys, newBusinessId, newLineId, useBusinesses, useBusinessEntries, useDeleteBusiness, useDeleteClosing, useSaveClosing, type ClosingSave } from "./useBusiness";
 
-// A day's closing and its profit in the owner's own money are one thing: saved,
-// corrected and deleted together, on the screen and on the server. The hooks
-// run over the real data layer and an in-memory server that refuses, as the
-// live rules do, a batch that names a missing document. Every profit is worked
-// out by hand, and a month is read twice: from its closings and from the
-// personal records they wrote.
+// A day's closing and its profit in the owner's own money are one thing: saved, corrected and deleted together. The hooks run
+// over the real data layer and an in-memory server that refuses, as the live rules do, a batch naming a missing document.
+// Every profit is worked out by hand, and a month is read twice: from its closings and from the personal records they wrote.
 
 const server = vi.hoisted(() => ({
   /** Every write that reached the server, as the documents it named; the user document's log aside. */

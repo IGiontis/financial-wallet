@@ -21,9 +21,8 @@ import { transferRecords } from "../transactions/transfers";
 import { netWorthSeries } from "../analytics/netWorthUtils";
 import type { Transaction } from "../../shared/types/IndexTypes";
 
-// A card is deleted: its records stay in the lists and the statistics, and
-// change no other card (R96). Alpha 500 and Cash 100, read on New Year's Eve
-// at 18:00; everything after it is dated in the new year unless it says so.
+// A deleted card's records stay in the lists and the statistics, and change no other card. Alpha 500 and Cash 100, read
+// on New Year's Eve at 18:00; everything after is dated in the new year unless it says so.
 
 const ALPHA: MoneyAccount = { id: "alpha", name: "Alpha", kind: "bank", main: true };
 const CASH: MoneyAccount = { id: "cash", name: "Cash", kind: "cash" };

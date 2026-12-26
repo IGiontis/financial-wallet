@@ -62,9 +62,7 @@ import { StepSlide } from "../../../shared/motion/StepSlide";
 
 const PAGE_SIZE = 15;
 
-// ─── Tinted chips ─────────────────────────────────────────────────────────────
-// Built from the semantic tokens rather than fixed pastels, so the fill and text
-// both track the active theme (light pastel on white, muted glow on dark).
+// Tinted chips, from the semantic tokens so the fill and the text both follow the theme.
 
 const tinted = (token: string, strength = 16): React.CSSProperties => ({
   background: `color-mix(in srgb, var(${token}) ${strength}%, transparent)`,
@@ -80,15 +78,9 @@ function getGoalBadgeStyle(contributionType: string | undefined): React.CSSPrope
   return { fontSize: "var(--fs-caption)", border: "none", ...toneChip("goal", contributionType === "withdrawal") };
 }
 
-/**
- * A row's amount, as a chip: the wash and the lettering are the theme's — on
- * the dark theme a faint tint of the colour, on the light one no wash, the
- * money in deep green and the money out plain ink (`--figure-chip-*`).
- */
+/** A row's amount, as a chip: the wash and the lettering are the theme's (`--figure-chip-*`). */
 function getAmountChipStyle(tx: Transaction): React.CSSProperties {
-  // The tone's own 1px edge drawn inside (an inset shadow, as `toneChip`
-  // does), so the chip keeps its size; the lettering stays the figure's exact
-  // shade (`--figure-chip-*`), the owner's red and green.
+  // The tone's 1px edge is an inset shadow (as `toneChip`'s), so the chip keeps its size; the lettering stays the figure's exact shade.
   const chip = (accent: string, text: string, edge: string): React.CSSProperties => ({
     background: `color-mix(in srgb, var(${accent}) var(--figure-chip-wash), transparent)`,
     color: `var(${text})`,
@@ -101,9 +93,7 @@ function getAmountChipStyle(tx: Transaction): React.CSSProperties {
   return tx.type === "income" ? chip("--color-income", "--figure-chip-income", "--income-edge") : chip("--color-expense", "--figure-chip-expense", "--expense-edge");
 }
 
-// ─── Filter summary ───────────────────────────────────────────────────────────
-// Answers "how much have I spent on Food this period?" for whatever filter is
-// currently applied, by `filterTotals.ts` — the rule the calendar tab shares.
+// The totals of whatever filter is applied, by `filterTotals.ts` — the rule the calendar tab shares.
 
 function FilterSummary({ transactions, formatCurrency }: { transactions: Transaction[]; formatCurrency: (n: number) => string }) {
   const { t } = useTranslation();
@@ -225,19 +215,8 @@ const isMoneyIn = (tx: Transaction) => (tx.isGoalTransaction || tx.isInvestmentT
 const onlyMoved = (tx: Transaction) => isMoneyMove(tx) || isGoalWithdrawal(tx);
 
 /**
- * One record on the phone, and one record inside a day of «Ημερολόγιο
- * συναλλαγών»: its icon, name and category, and its amount — a card to tap,
- * which opens it with its Edit and Delete. Two buttons on every row took a
- * third of its width from the name and made a list of fifteen a column of
- * thirty buttons.
- *
- * **Borrowed money reads as neither earned nor spent** (owner, 2026-11-24): a
- * loan that came into a card, and the repayment that leaves it, show no sign
- * and the body's own ink — never the green that made a 100 borrowed look
- * earned — with «δανεικά» beside the name. The day's foot then says what of
- * the day was the reader's own and what the loan's
- * (`TransactionsCalendarTab`). A repayment's interest is not one of these: it
- * is a real cost and stays red.
+ * One record as a card to tap, on the phone and inside a day of the calendar. Borrowed money reads as neither earned nor spent: no
+ * sign, the body's own ink and «δανεικά» beside the name. A repayment's interest is a real cost and stays red.
  */
 function TransactionCard({ tx, categories, formatCurrency, onView, flash = "" }: { tx: Transaction; categories: Category[]; formatCurrency: (n: number) => string; /** Absent: the card only shows. */ onView?: () => void; flash?: string }) {
   const { t } = useTranslation();
@@ -316,10 +295,7 @@ function MobileSummary({ transactions, formatCurrency }: { transactions: Transac
   );
 }
 
-/**
- * The page's records under the day they happened, newest first, each day with
- * what it came to — so "what did Saturday cost" is a heading, not a sum.
- */
+/** The page's records under the day they happened, newest first, each day with what it came to. */
 function DayGroups({ transactions, categories, formatCurrency, onView, flashClass }: { transactions: Transaction[]; categories: Category[]; formatCurrency: (n: number) => string; onView: (tx: Transaction) => void; flashClass: (id: string) => string }) {
   const { i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
@@ -412,10 +388,8 @@ function Pagination({
 type TransactionsTab = "list" | "calendar";
 
 /**
- * The Transactions pages: the list (`/transactions`, under «Συναλλαγές» in the
- * menu) or the same records as a month's calendar (`/calendar/transactions`,
- * under «Ημερολόγιο» since 2026-11-19) — each its own page, sharing the
- * records, the read-only view and the editor.
+ * The Transactions pages: the list (`/transactions`) or the same records as a month's calendar (`/calendar/transactions`) — sharing
+ * the records, the read-only view and the editor.
  */
 export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } = {}) {
   const { t, i18n } = useTranslation();
@@ -437,9 +411,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
   // A transfer being written or corrected: "new" from the wizard's third kind, or the pair's figures.
   const [transferEdit, setTransferEdit] = useState<TransferDraft | "new" | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
-  // A new page of records starts at the top of the page, not where the last
-  // one was left: "Next" at the foot of fifteen cards used to open the next
-  // fifteen at their foot. The page scrolls in the layout's `.page-content`.
+  // A new page of records starts at the top, not where the last one was left. The page scrolls in the layout's `.page-content`.
   const firstPage = useRef(true);
   useEffect(() => {
     if (firstPage.current) {
@@ -501,18 +473,14 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
       inReading: tx.inReading,
     };
   };
-  // A pair with a half missing — one deleted alone before transfer rows were
-  // locked, or lost — is an orphan: it can't be corrected as a pair, and it
-  // is deleted as the one record it is. Naming the missing half in the
-  // pair's batch would have the rules refuse the whole batch, for good.
+  // A pair with a half missing is an orphan: it can't be corrected as a pair, and is deleted as the one record it is. Naming the
+  // missing half would have the rules refuse the whole batch, for good.
   const isOrphanTransfer = (tx: Transaction) => {
     const pair = transferOf(transactions, tx.transferId!);
     return !(pair.out && pair.in);
   };
-  // Deletes are online only: they wait for the server's answer and say it
-  // honestly — 7 s at most (`answerOrLetGo`), then the dialog lets go, the row
-  // stays disabled and the toast comes with the answer. A second press of the
-  // same delete is never a second batch (`useOnceMutation`).
+  // Deletes are online only: the dialog waits for the answer 7 s at most (`answerOrLetGo`), then lets go, the row stays disabled and the
+  // toast comes with the answer. A second press of the same delete is never a second batch (`useOnceMutation`).
   const deleteTransfer = (tx: Transaction, close: () => void) => {
     const pair = transferOf(transactions, tx.transferId!);
     const halves = [pair.out, pair.in, tx].filter((row): row is Transaction => !!row);
@@ -539,9 +507,8 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
     });
   };
 
-  // These only move the filter — resetting to page 1 is handled centrally below.
-  // The first tap on a day starts a range, the second ends it — see `tapDay`.
-  // Held here so a range set any other way forgets a half-picked one.
+  // These only move the filter; the page is reset centrally below. The first tap on a day starts a range, the second ends it
+  // (`tapDay`). Held here so a range set any other way forgets a half-picked one.
   const [dayAnchor, setDayAnchor] = useState<Date | null>(null);
   const handleDaySelect = useCallback(
     (date: Date) => {
@@ -601,11 +568,8 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
         else if (toMid !== null) matchDate = txMid <= toMid;
         return matchSearch && matchCat && matchDate;
       })
-      // Newest day first, and within a day newest first by when it was written
-      // down. The day, not the date's full time: a record's date is a day, and
-      // the hours some carry are noise — a form that stored UTC midnight (03:00
-      // here), an import's evening — which used to decide the order within the
-      // day and left it looking random.
+      // Newest day first, and within a day newest first by when it was written down. By the day, not the date's full time: the hours some
+      // records carry are noise (UTC midnight, an import's evening) and would make the order within a day look random.
       .sort((a, b) => {
         const d = startOfDay(b.date).getTime() - startOfDay(a.date).getTime();
         if (d !== 0) return d;
@@ -614,11 +578,8 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
       .map(({ tx }) => tx);
   }, [transactionsWithDates, debouncedSearch, selectedCategory, fromDate, toDate, categories, categoryChoiceList, searchNames]);
 
-  // Whenever the active filter changes, jump back to page 1. Adjusting state
-  // during render (rather than in an effect) avoids the extra render pass React
-  // would otherwise have to throw away — see react.dev "You Might Not Need an
-  // Effect". This is the single place that resets the page, so the individual
-  // filter handlers don't have to remember to.
+  // Whenever the filter changes, back to page 1 — the only place that resets it. State adjusted during render, not in an effect, to
+  // avoid an extra render pass (react.dev, "You Might Not Need an Effect").
   const filterSignature = `${debouncedSearch}|${selectedCategory}|${fromDate?.getTime() ?? ""}|${toDate?.getTime() ?? ""}`;
   const [lastFilterSignature, setLastFilterSignature] = useState(filterSignature);
   if (filterSignature !== lastFilterSignature) {
@@ -661,9 +622,8 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
     for (const tx of pagedTransactions) {
       const day = startOfDay(firestoreToDate(tx.date)).getTime();
       const cat = resolveCategory(tx, categories);
-      // Borrowed money is neither earned nor spent here either: no sign, and
-      // «δανεικά» where the category would be — the same as in a day of the
-      // calendar, and as the page's own totals already count it.
+      // Borrowed money is neither earned nor spent here either: no sign, and «δανεικά» where the category would be — as the page's own
+      // totals count it.
       const loanMove = isDebtTransfer(tx);
       const leaf: TreeLeaf = {
         id: tx.id,
@@ -708,23 +668,18 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
     setToDate(range.to);
   }, []);
 
-  // The calendar used to be a tab of this page, kept in the address as
-  // `?tab=calendar`; an old link or bookmark lands on its own page under
-  // «Ημερολόγιο» now (owner, 2026-11-19).
+  // An old link or bookmark to the calendar as a tab (`?tab=calendar`) lands on the calendar's own page.
   if (view === "list" && searchParams.get("tab") === "calendar") return <Navigate to="/calendar/transactions" replace />;
 
   return (
     <PageShell>
-      {/* The shared header card, the same on the list and on the calendar — this
-          page had no header of its own at all (COMPONENTS «Known drift» 2): the
-          «+» sat beside the search field, with nothing saying what the page was. */}
       <PageHeader
         title={t(tab === "calendar" ? "nav.transactionsCalendar" : "transactions.title")}
         subtitle={t(tab === "calendar" ? "transactions.calendarSubtitle" : "transactions.subtitle")}
         addLabel={t("transactions.addTransaction")}
         onAdd={() => setShowAddModal(true)}
       >
-        {/* The section's pages are the header's tabs (owner, 2026-12-04). */}
+        {/* The section's pages are the header's tabs. */}
         <SectionTabs section={tab === "calendar" ? "calendar" : "transactions"} />
       </PageHeader>
       {tab === "calendar" ? (
@@ -771,10 +726,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
           <Col lg={8}>
             <Card className="border-0 shadow-sm mb-3">
               <CardBody className="py-2">
-                {/* Flex rather than a 12-column grid: fixed column widths crushed
-                    the two buttons into each other. The actions size to their own
-                    content and never shrink; the fields wrap to a second line when
-                    the row runs out of room. */}
+                {/* Flex, not a 12-column grid, whose fixed widths crush the two buttons: they never shrink, and the fields wrap to a second line. */}
                 <div className="d-flex flex-wrap align-items-center gap-2">
                   <div style={{ flex: "0 1 20rem", minWidth: 0 }}>
                     <SearchInput value={searchQuery} onChange={setSearchQuery} placeholder={t("transactions.searchPlaceholder")} size="sm" />

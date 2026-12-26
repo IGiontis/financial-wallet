@@ -361,10 +361,7 @@
 }
 
 /* ── What is in a slice ───────────────────────────────────────────────────── */
-/* "Other" is the one slice whose name says nothing, and it is the one people
-   open. The strip names the categories folded into it before the rows start,
-   and every row carries its own category besides — a list of payees with no
-   categories is only half an answer to "what is this". */
+/* "Other" is the one slice whose name says nothing: the strip names the categories folded into it, and every row carries its own. */
 
 .sliceBreakdown {
   display: flex;
@@ -433,9 +430,8 @@
 }
 
 /* ── Full-screen ─────────────────────────────────────────────────────────── */
-/* Both panels are drawn by the same markup in the card and in the sheet, so the
-   only difference between them is here: the fixed pixel sizes that suit a grid
-   cell give way to a share of the screen that was the reason for opening it. */
+/* Both panels are the same markup in the card and in the sheet; in the sheet the fixed pixel sizes give way to a share of the
+   screen. */
 
 .zoomed .donutBox,
 .zoomed .donut {

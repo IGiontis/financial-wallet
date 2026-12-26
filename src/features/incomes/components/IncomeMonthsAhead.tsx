@@ -11,13 +11,8 @@ import styles from "../css/IncomesPage.module.css";
 import { round2 } from "../../../shared/utils/rounding";
 
 /**
- * «Οι επόμενοι 12 μήνες»: what each month brings, as the «Πάγια» page shows
- * what each month asks — the same bars. The months with the most are green,
- * the ones with the least amber, and both are named under the chart, every
- * tied month with them; on a flat year (a salary and nothing else) there is no
- * such month and nothing is said. See `monthExtremes`.
- *
- * A bar opens its month: every income expected in it, as «Πάγια» opens its bills.
+ * What each month brings. The months with the most are green, the ones with the least amber, and both are named under the
+ * chart, every tied month with them; on a flat year nothing is said (`monthExtremes`). A bar opens its month.
  */
 export function IncomeMonthsAhead({
   months,

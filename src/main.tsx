@@ -9,8 +9,7 @@ import { installStaleChunkRecovery } from "./lib/staleChunk";
 import { isDemo } from "./demo/demoMode";
 import { queryClient } from "./lib/queryClient";
 
-// Before anything renders: a route imported after a deploy can no longer be
-// fetched, and this turns that dead end into a reload onto the new build.
+// Before anything renders: a route imported after a deploy can no longer be fetched, and this reloads onto the new build.
 installStaleChunkRecovery();
 
 const render = () =>

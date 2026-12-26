@@ -7,22 +7,16 @@ const VIEW_W = 300;
 const VIEW_H = 80;
 
 /**
- * The money day by day until pay day, as a line: where it is today, the day it
- * is lowest, and the pay landing at the end. Beside «Βγαίνεις ως τον μισθό» it
- * shows how — a slow drain, or a single bill that takes it to the floor.
- *
- * The line is drawn stretched to the card's width; the marks and their words
- * are laid over it in the page's own type, so they never stretch with it.
- * Under three days there is no shape to draw, and nothing is.
+ * The money day by day until pay day, as a line: today, the lowest day, and the pay landing. The line is stretched to the
+ * card's width; marks and words are laid over it so they never stretch. Under three days nothing is drawn.
  */
 export function PaydayPath({ path, formatCurrency, dayDate }: { path: PaydayOutlook["path"]; formatCurrency: (n: number) => string; dayDate: DateFormat }) {
   const { t } = useTranslation();
   if (path.length < 3) return null;
 
   const balances = path.map((p) => p.balance);
-  // From the lowest day to the highest, so a dip shows: held to zero, 8.600 € a
-  // bill of 51 € took off drew a flat line. Zero comes into view only when the
-  // money goes under it — and then its dashed line with it.
+  // From the lowest day to the highest, so a dip shows: held to zero, a 51 € bill off 8.600 € draws a flat line. Zero comes
+  // into view, with its dashed line, only when the money goes under it.
   const high = Math.max(...balances);
   const low0 = Math.min(...balances);
   const pad = (high - low0) * 0.15 || Math.max(Math.abs(high) * 0.05, 1);

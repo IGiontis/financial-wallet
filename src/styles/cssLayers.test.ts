@@ -2,13 +2,9 @@ import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
-// Bootstrap lives in a cascade layer under every rule the app writes (index.css,
-// «Cascade layers»). Without it the production build — which links the CSS of
-// shared chunks BEFORE the sheet holding Bootstrap — lets Bootstrap beat
-// one-class module rules (item 88: the date field's icon fell against the date).
-// These checks fail the moment Bootstrap is imported unlayered again, the
-// order of the layers changes, or an app `!important` is written outside the
-// layer where it can still beat Bootstrap's own `!important` utilities.
+// Bootstrap lives in a cascade layer under every rule the app writes (index.css). Without it the production build, which
+// links shared chunks' CSS BEFORE the sheet holding Bootstrap, lets Bootstrap beat one-class module rules. This fails when
+// Bootstrap is unlayered, the layers' order changes, or an app `!important` is written outside the layer where it can win.
 
 const SRC = join(__dirname, "..");
 const ROOT = join(SRC, "..");

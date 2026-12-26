@@ -1,7 +1,5 @@
-/* The calendar fills the page: a month of days, each split in two — what comes
-   in above, what goes out below — with no card around it. The height is the
-   screen's, so the grid's rows share what is left after the header, and the
-   same markup that is a desk's month is a phone's. */
+/* The calendar fills the page, with no card around it: the height is the screen's, so the grid's rows share what is left
+   after the header. */
 
 .page {
   display: flex;
@@ -78,10 +76,7 @@
   display: block;
 }
 
-/* A day: lit in the colour of what is on it, with an outline of the same
-   colour, and nothing inside but the number of the day and the figure. The
-   colours are every calendar's — DayTone.module.css, through `dayTone` — and
-   this is only the day's shape. */
+/* A day's shape only: the colours are every calendar's (DayTone.module.css, through `dayTone`). */
 .day {
   position: relative;
   display: flex;
@@ -281,9 +276,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Money the day moved that is not its own — the loan that came in or went out
-   on it (owner, 2026-11-24). Under the day's own total, in the quiet ink: no
-   sign, no green, nothing to read as earned or spent. */
+/* Money the day moved that is not its own: a loan that came in or went out. No sign and no green: nothing earned or
+   spent. */
 .sheetAside {
   margin: 4px 0 0;
   font-size: var(--fs-text);
@@ -292,9 +286,8 @@
 }
 
 /* ── A phone: square days, as on the Incomes calendar ──────────────────────── */
-/* Sharing the screen's height, a phone's seven narrow columns stretched into
-   tall slivers. There the days are squares and the month as tall as it needs;
-   only a desk's grid fills the screen. */
+/* On a phone the days are squares and the month as tall as it needs: sharing the screen's height stretches seven narrow
+   columns into slivers. Only a desk's grid fills the screen. */
 @media (max-width: 575.98px) {
   .page {
     height: auto;
@@ -394,9 +387,8 @@
 }
 
 /* ── The figure as a chip ──────────────────────────────────────────────────── */
-/* On a solid ground of its own, above everything in the cell: the green lines
-   of a struck-through day stop at its edge instead of running through the
-   digits, and the figure reads the same on every colour a day can be. */
+/* On a solid ground of its own, above everything in the cell, so the lines of a struck-through day stop at its edge
+   instead of running through the digits. */
 .net {
   position: relative;
   z-index: 1;

@@ -1,13 +1,3 @@
-// features/goals/GoalsPage.tsx
-// ─────────────────────────────────────────────────────────────────────────────
-// Targeted savings goals (specific amount + custom deadline).
-// Tabs: Overview · Cards · List, each list with its own search and status menu.
-//
-// File location: src/features/goals/GoalsPage.tsx
-//
-// All logic files (hooks, modals, shared components) live in features/budget/
-// and are imported via "../budget/..."
-// ─────────────────────────────────────────────────────────────────────────────
 
 import { useCallback, useMemo, useState } from "react";
 import { useGoalFlash } from "../budget/components/useGoalFlash";
@@ -54,9 +44,7 @@ import { usePendingRecords } from "../../shared/hooks/usePendingRecords";
 import { toastDeleted } from "../../shared/feedback/toastDeleted";
 import { useWayBack } from "../../shared/hooks/useWayBack";
 
-// ─── Scope ────────────────────────────────────────────────────────────────────
-// A goal "belongs" to GoalsPage if it is targeted AND not recurring.
-// Recurring targeted goals (monthly/yearly) live in InvestmentsPage instead.
+// Recurring targeted goals (monthly/yearly) live in InvestmentsPage, not here.
 
 /** A targeted goal has a deadline, so every dimension here means something. */
 const GOAL_GROUPINGS: GoalGroupBy[] = ["category", "deadline", "progress", "status"];
@@ -132,18 +120,13 @@ export default function GoalsPage() {
   const handleEditGoal = (goalId: string, data: UpdateInvestmentGoalDTO): Promise<void> =>
     saveWithoutWaiting(updateGoalMutation, { goalId, data }, () => toast.error(t("goals.updateFailed")), [["investmentGoals", goalId]]);
 
-  // The goal and every record of it go, so money handed to someone comes back
-  // to the card it left. Loans someone took on for it that are owed no more go
-  // in the same write (`ending.erase`, see `CoveredErase`); the rest stay in «Χρέη».
+  // The goal and every record of it go, so money handed to someone comes back to the card it left. Loans taken on for
+  // it that are owed no more go in the same write (`ending.erase`, see `CoveredErase`); the rest stay in «Χρέη».
   const queryClient = useQueryClient();
   const { currentUser } = useAuth();
 
-  // Online only: waits for the answer and reports it honestly — 7 s at most
-  // (`answerOrLetGo`). The dialog stays up and locked meanwhile
-  // (`GoalDeleteModal`), closes on success with the toast, and on a failure
-  // stays with nothing removed. Past 7 s it lets go, the goal stays disabled
-  // wherever it shows, and the toast comes when the answer does. A second
-  // press is never a second delete — `useOnceMutation`.
+  // Online only: the dialog stays locked until the answer, 7 s at most (`answerOrLetGo`), then lets go with the goal
+  // disabled wherever it shows and the toast to come. A failure removes nothing. `useOnceMutation` stops a second delete.
   const handleDeleteGoal = (ending: GoalEnding) => {
     if (!deleteGoal) return;
     const goal = deleteGoal;
@@ -195,11 +178,8 @@ export default function GoalsPage() {
     });
   };
 
-  // Stable, because it is handed to every row on the screen: a new function each
-  // render is a new prop for every card, and nothing downstream can be memoised
-  // past it.
-  // An edit: on screen and said at once, never waiting for the server; a
-  // refusal puts it back and says so (`saveWithoutWaiting`).
+  // Stable: it is a prop of every row, and a new function each render would defeat their memo.
+  // An edit is on screen at once, never waiting for the server; a refusal puts it back (`saveWithoutWaiting`).
   const handleTogglePause = useCallback(
     (goal: InvestmentGoalWithStats) => {
       toast.success(t(goal.isActive ? "toasts.goalPaused" : "toasts.goalResumed", { name: goal.name }));
@@ -349,11 +329,7 @@ export default function GoalsPage() {
         />
       )}
       {deleteGoal && <GoalDeleteModal goal={deleteGoal} isDeleting={pending.busy("investmentGoals", deleteGoal.id)} onConfirm={handleDeleteGoal} onClose={() => { setDeleteGoal(null); way.back(); }} />}
-      {/*
-        defaultGoalType="targeted":
-          - Hides the goal type selector (always targeted)
-          - Shows only the deadline picker (no monthly/yearly period options)
-      */}
+      {/* "targeted": no goal type selector, and only the deadline picker. */}
       <AddNewGoalModal isOpen={showNewGoal} onClose={() => setShowNewGoal(false)} onSubmit={handleCreateGoal} defaultGoalType="targeted" />
     </PageShell>
   );

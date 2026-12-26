@@ -8,9 +8,8 @@ import { monthlySalary } from "../../../test/incomes";
 import type { CalendarSources } from "../calendarDays";
 import type { BillWithStatus } from "../../../shared/types/IndexTypes";
 
-// The tree on «Ημερολόγιο», «Έσοδα» and «Πάγια»: Monday 26 October 2026, the
-// salary of 1.450 on the 30th, the phone bill of 25 on the 28th and the rent
-// of 400 on 1 November.
+// Monday 26 October 2026: the salary of 1.450 on the 30th, the phone bill of 25 on the 28th and the rent of 400 on 1
+// November.
 
 const NOW = new Date(2026, 9, 26, 12);
 const bill = (name: string, amount: number, dueDay: number) =>

@@ -1,11 +1,7 @@
 import type { TFunction } from "i18next";
 
-// Default categories are seeded once with fixed English names (see
-// firebase/seedCategories.ts) and that raw name is used as an identity value
-// throughout the app — filter comparisons, <option value>, Firestore queries.
-// We never touch the stored name; this only maps it to a translation key for
-// display. A category with no entry here is one the user typed themselves,
-// so it falls back to their own text unchanged.
+// The seeded English name (firebase/seedCategories.ts) is an identity value throughout the app and never changes; this maps
+// it to a translation key for display. A name with no entry is the user's own, shown as typed.
 export const CATEGORY_KEYS: Record<string, string> = {
   Groceries: "groceries",
   Shopping: "shopping",
@@ -56,17 +52,12 @@ export const DEBT_CATEGORY_ID = "__debt__";
 export const DEBT_INTEREST_CATEGORY_ID = "__debt_interest__";
 /** Both halves of a move between your own accounts. */
 export const TRANSFER_CATEGORY_ID = "__transfer__";
-/**
- * A business closing's profit (an income) or loss (an expense) in the owner's
- * own money: «Δουλειά», with a shop. No category of the user's and no
- * `categories` document — the owner chose not to file it under one of his.
- */
+/** A business closing's profit or loss in the user's own money, «Δουλειά»: no category of the user's and no `categories` document. */
 export const BUSINESS_CATEGORY_ID = "__business__";
 
 /**
- * Categories with no document behind them: the ones a debt's records, a
- * transfer's halves and a business closing's profit or loss are written under. Looked up like any other, so every list of categories names
- * them rather than calling them "uncategorised".
+ * Categories with no document behind them (a debt's records, a transfer's halves, a business closing), so lists of categories
+ * name them rather than calling them "uncategorised".
  */
 export const VIRTUAL_CATEGORIES: Record<string, { id: string; name: string; icon: string }> = {
   [DEBT_CATEGORY_ID]: { id: DEBT_CATEGORY_ID, name: "Loans", icon: "🤝" },

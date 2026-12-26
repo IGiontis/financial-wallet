@@ -12,14 +12,9 @@ import { dayKey } from "../../calendar/components/dayKey";
 import styles from "../css/IncomesPage.module.css";
 import { StepSlide } from "../../../shared/motion/StepSlide";
 
-// Option 2, «Ημερολόγιο του μήνα»: each income a mark on its day — green where
-// it came, an outline where it was expected but came on another day, amber
-// where it is late. Early and late are seen at a glance: the 25th green, the
-// 30th outlined. A tap on a day says what happened that day; a tap on an empty
-// one starts a new income on it.
-//
-// At 375px a cell is about 48px: figures fit, names do not, which is why the
-// month's list follows the grid and the names join the marks on a desktop.
+// Each income a mark on its day: green where it came, an outline where it was expected but came on another, amber where it
+// is late. At 375px a cell is about 48px: figures fit, names do not, so the month's list follows the grid. A tap on an
+// empty day starts a new income.
 
 export interface CalendarActions {
   onOpen: (income: Income) => void;
@@ -38,12 +33,8 @@ interface Mark {
 
 const MARK_CLASS: Record<MarkKind, string> = { arrived: styles.markArrived, expected: styles.markExpected, late: styles.markLate, ask: styles.markAsk, due: styles.markDue };
 
-// The whole day is lit in the colours every calendar in the app uses
-// (`dayTone`, the «Ημερολόγιο» page's): green while the money is to come, pale
-// green and struck through once it came, the amber dot where it is late or
-// waits for an answer, and a dashed green edge on an income's own day when it
-// came on another. A day with several things on it is painted by what most
-// needs you.
+// The calendars' shared colours (`dayTone`). A dashed green edge marks an income's own day when it came on another. A day
+// with several things on it is painted by what most needs attention.
 function dayLook(marks: Mark[]): DayToneInput {
   if (marks.length === 0) return {};
   const waiting = marks.some((m) => m.kind === "late" || m.kind === "ask" || m.kind === "due");

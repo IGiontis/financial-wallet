@@ -5,11 +5,9 @@ import { motionEffectsOn } from "../hooks/useMotionEffects";
 export const GROW_MS = 240;
 
 /**
- * A window with steps stays where it is from the first step to the last ([wizard:height]): its top is fixed, its foot
- * goes down when a step needs the room and never comes back up while it is open. `WizardSteps` calls it, so every
- * wizard has it, and `SteadyScreens` a window without a rail; a wizard laid out on a page has no window and is left alone.
- *
- * The height it has reached is `--steady-h`, a floor the CSS (index.css, `[data-steady]`) keeps within the screen.
+ * A window with steps stays where it is ([wizard:height]): its top is fixed, its foot goes down when a step needs the room
+ * and never comes back up while it is open. The height reached is `--steady-h`, a floor the CSS (index.css,
+ * `[data-steady]`) keeps within the screen. A wizard laid out on a page has no window and is left alone.
  */
 export function useSteadyWindow(rail: RefObject<HTMLElement | null>, step: string) {
   useLayoutEffect(() => {

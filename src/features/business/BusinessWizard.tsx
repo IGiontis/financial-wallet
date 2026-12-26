@@ -28,14 +28,9 @@ import wiz from "../../shared/css/Wizard.module.css";
 import { useFormChanged } from "../../shared/hooks/useFormChanged";
 import { UnchangedHint } from "../../shared/components/UnchangedHint";
 
-// «Νέα δουλειά» / its correction: the name, its income lines (at least one —
-// the first row has no ✕, so a business always keeps a line to write a day's
-// takings in, 0 € included), its expense lines (none is fine), and the check —
-// Save only there. All of it
-// typed by the user, nothing offered ready-made. A rename of the business or of
-// a line reaches every closing without touching one (they name lines by id).
-// A line that closings use, taken off, says how many and what happens to them
-// before the save. Stored on the user document: one write, no read.
+// «Νέα δουλειά» / its correction. The first income row has no ✕: a business always keeps a line to write a day's takings in,
+// 0 € included. Closings name lines by id, so a rename touches none; taking off a line they use says how many before the save.
+// Stored on the user document: one write, no read.
 
 const STEPS = ["name", "incomes", "expenses", "review"] as const;
 type Step = (typeof STEPS)[number];
@@ -76,9 +71,7 @@ export default function BusinessWizard({ business, entries, entriesLoaded, onClo
   const goneExpenses = business ? removedLines(business.expenseLines, expenses, uses) : [];
 
   const built = buildBusiness(business, { id, name, incomes, expenses }, uses, entriesLoaded, newLineId);
-  // «No change, no Save»: the business as it would be stored, against the one
-  // opened — by meaning, not by text (`useFormChanged`; JSON text differed on
-  // the order of a line's fields alone).
+  // «No change, no Save»: the business as it would be stored, against the one opened — by meaning, not by text.
   const { unchanged } = useFormChanged(business, built);
   const changed = !unchanged;
   const ready = nameOk && incomesOk && expensesOk;

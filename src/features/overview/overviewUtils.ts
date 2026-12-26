@@ -71,10 +71,8 @@ export const getDateRange = (period: TimePeriod, custom?: CustomRange, now: Date
 export const filterTransactions = (transactions: Transaction[], range: DateRange) =>
   transactions.filter((tx) => isWithinInterval(firestoreToDate(tx.date), { start: range.start, end: range.end }));
 
-// ─── Transaction classification ───────────────────────────────────────────────
-// Investment/goal contributions are mirrored as transactions, so plain income
-// and expense totals must exclude them to avoid double counting. The rules are
-// the money model's.
+// Investment and goal contributions are mirrored as transactions, so plain income and expense totals must exclude them to
+// avoid double counting.
 
 const signedContribution = (tx: Transaction) => (tx.contributionType === "deposit" ? tx.amount : -tx.amount);
 
@@ -172,22 +170,15 @@ export const calculateMetrics = (transactions: Transaction[]): DashboardMetrics 
   return { totalIncome, plainIncome, totalExpenses, fromGoals, netIncome, savingsRate };
 };
 
-/**
- * NET amount tied up in non-goal investments this period (deposits − withdrawals).
- * Goes negative when you take out more than you put in, so totalling across
- * months shows how much is actually invested.
- */
+/** NET amount tied up in non-goal investments this period (deposits − withdrawals); negative when more came out than went in. */
 export const sumInvestments = (transactions: Transaction[]) => transactions.filter(isInvestmentContribution).reduce((s, tx) => s + signedContribution(tx), 0);
 
 /** NET amount tied up in targeted goals this period (deposits − withdrawals). */
 export const sumGoalSavings = (transactions: Transaction[]) => transactions.filter(isGoalContribution).reduce((s, tx) => s + signedContribution(tx), 0);
 
 /**
- * Spendable money left over.
- *
- * Uses PLAIN income (not the headline figure) together with NET investment and
- * goal flows. A withdrawal already lifts this by showing up as a negative net
- * flow, so including it in income here would count it twice.
+ * Spendable money left over: PLAIN income (not the headline figure) with NET investment and goal flows. A withdrawal is
+ * already a negative net flow, so counting it as income here would count it twice.
  */
 export const calculateMoneyLeft = (transactions: Transaction[]): number => {
   const { plainIncome, totalExpenses } = calculateMetrics(transactions);

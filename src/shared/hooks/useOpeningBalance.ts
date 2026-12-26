@@ -2,12 +2,8 @@ import { useMoneyAccounts } from "../../features/accounts/useMoneyAccounts";
 import type { OpeningBalance } from "../utils/balance";
 
 /**
- * Where the balance is counted from.
- *
- * The latest reading of the banks when there is one; otherwise the figure typed
- * in Settings; otherwise nothing, and the balance is the net of every record.
- * `anchors` is the whole history of them, oldest first, for the charts that
- * draw a balance month by month.
+ * Where the balance is counted from: the latest reading of the banks, or nothing, and then the balance is the net of every
+ * record. `anchors`: every reading, oldest first, for the charts that draw a balance month by month.
  */
 export function useOpeningBalance(): {
   opening: OpeningBalance | undefined;

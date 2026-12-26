@@ -1,24 +1,9 @@
 import { textKey } from "./cleanText";
 import { greeklishKey } from "./nameMatch";
 
-// ─── The app's one search rule ───────────────────────────────────────────────
-//
-// Every search box finds a record the same way (owner, 2026-11-30: «όλα τα
-// search μας να είναι ίδια»): what is typed is found inside a name
-//
-//   • ignoring case, accents (τόνοι, διαλυτικά), final ς and extra spaces —
-//     «καφε» finds «Καφές Λόφος» (`textKey`);
-//   • or written the other alphabet's way — «kafes» or «kafe» finds «Καφές»,
-//     «σελ» finds «Shell» (`greeklishKey`, the sound key the duplicate-name
-//     check already uses).
-//
-// The sound route is for crossing alphabets ONLY — a Latin query on a name
-// with Greek in it, or a Greek query on one with Latin. Within one alphabet
-// the letters decide: «shell» must not find «Shelter» because both sound
-// "sel…". And it needs two letters: one letter, or a figure such as «8»
-// (which is θ in the sound key), would find nearly everything.
-//
-// Everything runs on lists already loaded: no read is made to search.
+// The app's one search rule, on lists already loaded (no read): inside a name, ignoring case, accents, final ς and extra
+// spaces (`textKey`), or in the other alphabet («kafes» finds «Καφές», `greeklishKey`). The sound route is for crossing
+// alphabets ONLY («shell» must not find «Shelter») and needs two letters: one, or «8» (θ), would find nearly everything.
 
 /** Sound keys of names already seen — a long list is searched on every keystroke. */
 const SOUNDS = new Map<string, string>();
@@ -60,10 +45,7 @@ export function searchQuery(query: string): SearchQuery {
 /** Whether `name` is written (at least partly) in an alphabet the query is not. */
 const otherAlphabet = (name: string, q: SearchQuery): boolean => (q.latin && GREEK.test(name)) || (q.greek && LATIN.test(name));
 
-/**
- * Whether `query` is found in any of `names` — every record when it is blank.
- * Pass a `SearchQuery` when filtering a long list, so the query is folded once.
- */
+/** Whether `query` is found in any of `names`; a blank one finds all. Pass a `SearchQuery` for a long list, so the query is folded once. */
 export function matchesQuery(names: string | readonly (string | undefined | null)[], query: string | SearchQuery): boolean {
   const q = typeof query === "string" ? searchQuery(query) : query;
   if (q.blank) return true;

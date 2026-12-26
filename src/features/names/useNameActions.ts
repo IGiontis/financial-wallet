@@ -16,10 +16,8 @@ import type { Bill, Category, InvestmentGoal, Transaction, User } from "../../sh
 import type { CategoryMergePlan } from "./categoryMerge";
 
 /**
- * A payee renamed on every record that carries it, or merged into another.
- * `ids` and `saved` are worked out on screen (`payeeRenameIds`,
- * `savedAfterRename`) and stated in the confirmation; this writes exactly
- * those, then puts the same change in the lists the app holds, so no read
+ * A payee renamed on every record that carries it, or merged into another. `ids` and `saved` are worked out on screen and
+ * stated in the confirmation; this writes exactly those, then puts the same change in the lists the app holds, so no read
  * follows.
  */
 export function useRenamePayee() {
@@ -41,9 +39,8 @@ export function useRenamePayee() {
 }
 
 /**
- * One category merged into another. The incomes and Planner lines on the user
- * document move first, through their own settings (which keep the device copy
- * in step); then the transactions, bills and goals, and the dropped categories last.
+ * One category merged into another. The incomes and Planner lines on the user document move first, through their own
+ * settings (which keep the device copy in step); then the transactions, bills and goals, and the dropped categories last.
  */
 export function useMergeCategories() {
   const { currentUser } = useAuth();

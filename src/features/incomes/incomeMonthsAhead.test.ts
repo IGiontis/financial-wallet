@@ -4,9 +4,8 @@ import { monthExtremes } from "../../shared/utils/monthExtremes";
 import { monthlyIncome, monthlySalary } from "../../test/incomes";
 import type { Transaction } from "../../shared/types/IndexTypes";
 
-// «Οι επόμενοι 12 μήνες» on «Έσοδα»: what each month brings. Read on 26
-// October 2026: the salary of 1.450 on the 30th, lessons of 320 off over July
-// and August every year, and a bonus of 600 every December.
+// Read on 26 October 2026: the salary of 1.450 on the 30th, lessons of 320 off over July and August every year, and a bonus
+// of 600 every December.
 
 const NOW = new Date(2026, 9, 26, 12);
 const SALARY = monthlySalary(1450, 30);

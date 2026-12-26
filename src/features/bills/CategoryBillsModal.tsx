@@ -30,15 +30,8 @@ interface CategoryBillsModalProps {
 }
 
 /**
- * A set of bills, opened out — one bar of the yearly projection, every active
- * bill, or the late ones.
- *
- * The projection answers "how much of the year goes on subscriptions"; the
- * obvious next question is "which subscriptions", and that was previously
- * answerable only by scrolling the whole list and adding up by eye. The same
- * goes for a count of late bills: the number is the headline, the names are
- * what you act on. The list is the same shape each time, so it is one
- * component; what the rows say about each bill is what changes.
+ * A set of bills, opened out: one bar of the yearly projection, every active bill, or the late ones. The caller says what
+ * each row tells.
  */
 export default function CategoryBillsModal({ label, icon, bills, yearlyAmount = 0, formatCurrency, onClose, onOpenBill, summary, describeRow }: CategoryBillsModalProps) {
   const { t } = useTranslation();
@@ -54,9 +47,8 @@ export default function CategoryBillsModal({ label, icon, bills, yearlyAmount = 
       return {
         meta: t(frequency.key, { count: frequency.count }),
         amount: `${approx}${formatCurrency(each)}`,
-        // What one bill really costs: monthly, its charge; less often, the
-        // month's share of one charge — the same words as its card. Never the
-        // year's average with its months off in it (owner, 2026-12-07, R09).
+        // What one bill really costs: monthly, its charge; less often, the month's share of one charge, as on its card. Never the
+        // year's average with its months off in it.
         sub:
           bill.frequency === "monthly" && getIntervalCount(bill) === 1
             ? `${approx}${formatCurrency(each)} ${t("bills.perMonthShort")}`

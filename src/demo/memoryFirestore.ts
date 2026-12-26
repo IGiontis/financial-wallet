@@ -1,38 +1,6 @@
-// ─── Firestore, in memory ────────────────────────────────────────────────────
-//
-// What the demo talks to instead of the server: the same calls the data layer
-// makes — `doc`, `getDocs`, `writeBatch`, `where` — answered from a map that
-// lives as long as the page. `firebase/firestoreApi` sends each call here when
-// the page is the demo, so `firebase/firestore.ts` runs unchanged on top of it.
-//
-// Only what the app uses is here, and it behaves as Firestore does where the
-// app can tell the difference:
-//
-// - Writes land at once and their promises resolve, as a write to the local
-//   cache does; the screens' optimistic edits are then confirmed exactly as
-//   they are against the server.
-// - An update of a document that is not there fails, and a batch is all or
-//   nothing.
-// - `updateDoc` reads dotted keys as paths into nested maps (`workspace.key`),
-//   takes a `FieldPath` with pairs of arguments after it, and `deleteField()`
-//   removes the field; `serverTimestamp()` becomes the time of the write.
-// - Dates are stored as `Date`s, which every reader takes (`firestoreToDate`),
-//   and anything with `toDate()` — a Firestore `Timestamp` — is turned into one.
-// - What goes in and what comes out are copies, so a screen editing a row it
-//   was handed cannot change the store behind the data layer's back.
-//
-// Not here, because nothing calls it: `orderBy`, `limit`, `onSnapshot`,
-// transactions, collection groups, `set` with merge.
-//
-// Where it is knowingly more forgiving than production, so the demo is no place
-// to reproduce a bug of that kind:
-//
-// - Deleting a document that is not there succeeds, as Firestore itself does —
-//   but the security rules refuse it in production, and one refused delete
-//   fails its whole batch (see `syncDebtCash`). Nothing here enforces rules.
-// - `in` with an empty list simply matches nothing, where Firestore refuses the
-//   query; and query answers come back in the order documents were stored, not
-//   by document id.
+// The Firestore calls the data layer makes, answered from memory (`firebase/firestoreApi` sends them here in the demo); what
+// nothing calls is left out. More forgiving than production: no rules, so deleting a missing document succeeds (there it is
+// refused with its whole batch, see `syncDebtCash`); `in` with an empty list matches nothing; answers are not ordered by id.
 
 type Data = Record<string, unknown>;
 
@@ -91,10 +59,7 @@ export function collection(_parent: unknown, ...segments: string[]): MemoryColle
   return new MemoryCollectionReference(path);
 }
 
-/**
- * `doc(db, "users", uid)`, `doc(collectionRef, id)`, or `doc(collectionRef)`
- * for a new document under a fresh id — which is how `newDocId` makes one.
- */
+/** `doc(db, "users", uid)`, `doc(collectionRef, id)`, or `doc(collectionRef)` for a fresh id, which is how `newDocId` makes one. */
 export function doc(parent: unknown, ...segments: string[]): MemoryDocumentReference {
   if (parent instanceof MemoryCollectionReference) {
     const id = segments.length === 0 ? autoId() : joinPath(segments);
@@ -186,10 +151,7 @@ function writeDocument(ref: MemoryDocumentReference, data: Data | undefined) {
   else table(collectionPath).set(id, data);
 }
 
-/**
- * Empties the store and fills it again: collection name → id → fields. The
- * fields go through the same conversion as a write.
- */
+/** Empties the store and fills it again: collection name → id → fields, converted as a write's would be. */
 export function resetMemoryFirestore(seed: Record<string, Record<string, Data>> = {}) {
   store.clear();
   touched = false;
@@ -199,10 +161,7 @@ export function resetMemoryFirestore(seed: Record<string, Record<string, Data>> 
   }
 }
 
-/**
- * Whether a write has gone through since the store was filled: the visitor has
- * made the account their own, and filling it again would throw that away.
- */
+/** Whether a write has gone through since the store was filled: filling it again would throw away the visitor's own. */
 export const memoryTouched = () => touched;
 
 /** A copy of one collection's documents, by id — for tests and checks. */
@@ -220,10 +179,7 @@ const pathOf = (field: unknown): string[] => {
   throw firestoreError("invalid-argument", `Invalid field path: ${String(field)}`);
 };
 
-/**
- * The changes an update describes. `{ "workspace.key": v }`, or a field and a
- * value followed by more pairs — `updateDoc(ref, new FieldPath(...), v, ...)`.
- */
+/** The changes an update describes: `{ "workspace.key": v }`, or `FieldPath, value` pairs. */
 function changesOf(dataOrField: unknown, rest: unknown[]): FieldChange[] {
   if (dataOrField instanceof MemoryFieldPath || typeof dataOrField === "string") {
     const pairs: FieldChange[] = [[pathOf(dataOrField), rest[0]]];
@@ -267,11 +223,7 @@ function assertDocRef(ref: unknown): asserts ref is MemoryDocumentReference {
   if (!(ref instanceof MemoryDocumentReference)) throw firestoreError("invalid-argument", "Expected a document reference made by the demo's doc().");
 }
 
-/**
- * Applies writes all together or not at all: each is worked out against what
- * the ones before it left, and the store is only touched once every one of
- * them has gone through.
- */
+/** Applies writes all together or not at all: each is worked out on top of the ones before it, then the store is touched. */
 function commitWrites(writes: Write[]) {
   const now = new Date();
   const staged = new Map<string, { ref: MemoryDocumentReference; data: Data | undefined }>();

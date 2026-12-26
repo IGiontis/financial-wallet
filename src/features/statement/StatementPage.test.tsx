@@ -6,8 +6,7 @@ import i18n from "../../i18n";
 import { StatementPage } from "./StatementPage";
 import type { Business, BusinessEntry, Transaction } from "../../shared/types/IndexTypes";
 
-// R17 (owner's «Α», 2026-12-08): the statement is a page, its period a run of
-// months inside one year, kept in the address as months only.
+// The period is a run of months inside one year, kept in the address as months only.
 
 const NOW = new Date(2026, 11, 8, 12);
 let n = 0;
@@ -21,8 +20,8 @@ vi.mock("../transactions/hooks/useTransactions", () => ({
   useTransactions: () => ({ data: rows }),
   useCategories: () => ({ data: [{ id: "pay", name: "Salary", icon: "💼", type: "income" }, { id: "food", name: "Groceries", icon: "🛒", type: "expense" }] }),
 }));
-// The business side (owner's «Α», 2026-12-11). October: the pharmacy takes in 100 and pays 40;
-// November: the market takes in 50 and pays 5. Both: 150 in, 45 out, +105 over two days.
+// October: the pharmacy takes in 100 and pays 40; November: the market takes in 50 and pays 5.
+// Both: 150 in, 45 out, +105 over two days.
 const business = vi.hoisted(() => ({ access: "off" as "on" | "off" | "unknown" }));
 const BUSINESSES: Business[] = [
   { id: "b-ph", name: "Pharmacy", incomeLines: [{ id: "till", name: "Till" }], expenseLines: [{ id: "stock", name: "Stock" }] },
@@ -98,8 +97,7 @@ describe("the statement page", () => {
     vi.setSystemTime(NOW);
   });
 
-  // R67: the page reads the app's one day (`useToday`); left open overnight it
-  // kept the day it was opened on, and the new month stayed out of reach.
+  // The page reads the app's one day (`useToday`), so the new month comes within reach.
   it("left open overnight into April, April can be tapped", () => {
     vi.setSystemTime(new Date(2026, 2, 31, 23)); // 31 March, late
     open("/statement");

@@ -56,11 +56,7 @@ export interface EntryDraft {
 export type EntryMode = "line" | "oneoff";
 
 interface EntryEditorProps {
-  /**
-   * A rate per month (money out), or a single dated amount (extra pay, money
-   * in). Absent for a new figure from the page's «+»: the first step then asks
-   * «Μπαίνουν ή βγαίνουν;» (item 97c).
-   */
+  /** A rate per month (money out), or a dated amount (money in). Absent for a new figure from the page's «+»: the first step asks. */
   mode?: EntryMode;
   draft: EntryDraft;
   formatCurrency: (n: number) => string;
@@ -77,12 +73,7 @@ interface EntryEditorProps {
   now?: Date;
 }
 
-/**
- * «kind» is asked first only for a new figure whose kind is not known yet;
- * «cats» — a monthly line's categories, which make it a limit — is a step of
- * its own (owner, 2026-12-08: «οι κατηγορίες πρέπει να έχουν δικό τους chip»),
- * so «Τι» holds only the name and the amount.
- */
+/** «kind» only for a new figure whose kind is not known yet; «cats» only for money going out: the categories make the line a limit. */
 type Step = "kind" | "1" | "2" | "cats" | "3";
 
 /** "2026-12" as "Dec 2026", or undefined for anything else. */
@@ -93,21 +84,8 @@ function monthText(key: string | undefined, lang: string): string | undefined {
 
 
 /**
- * One dialog for writing every figure the user owns, in three steps: how often
- * it comes round, what it is and how much, and the check.
- *
- * How often comes first, as one choice in plain words — «Μία φορά», «Κάθε
- * μήνα», «Κάθε χρόνο», «Κάθε Ν μήνες», «Μόνο κάποιους μήνες» — followed by only
- * the fields that answer needs. It used to ask "all year or some months", then
- * "once or repeating", and the amount before any of it as «Ποσό ανά μήνα»,
- * which presumed monthly while the user may have meant once a year. The amount
- * now comes after, under a name that says what it is for that cadence, and the
- * whole figure is said back as a sentence with its next dates. The last step
- * is the only place Save is.
- *
- * What is stored has not changed — see `cadence.ts` — so an existing figure
- * opens on the cadence it is. Opening one lets the rail jump, since everything
- * is filled in.
+ * One dialog for every figure the user owns: how often (then only the fields that answer needs), what and how much,
+ * and the check, the only place Save is. An existing figure opens on the cadence it is (`cadence.ts`), rail unlocked.
  */
 export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories = [], takenBy, onDelete, onSave, onClose, now }: EntryEditorProps) {
   const { t, i18n } = useTranslation();
@@ -124,11 +102,8 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
   const steps: readonly Step[] = [...(askKind ? (["kind"] as const) : []), "1", "2", ...(asksCategories ? (["cats"] as const) : []), "3"];
   const [step, setStep] = useState<Step>(steps[0]);
   /**
-   * Whether the kind is answered RIGHT NOW. Back on the kind step the question
-   * is being asked again, so it is unanswered again (owner, 2026-11-24): the
-   * header loses its colour, the title goes back to «Νέο ποσό» and neither tile
-   * is marked, until one is tapped. `chosenMode` itself is kept, so tapping the
-   * same tile again does not throw away the cadence or the dates already given.
+   * Whether the kind is answered right now: going back to the kind step unanswers it, until a tile is tapped.
+   * `chosenMode` is kept, so the same tile again does not throw away the cadence or the dates already given.
    */
   const [kindSaid, setKindSaid] = useState(!!givenMode);
   const { tried: triedOn, mark: markTried } = useStepTried<Step>();
@@ -161,8 +136,7 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
   // What would be stored, worked out once: the check, the sentence and Save all read it.
   const stored = useMemo(() => draftFor(mode, cadence, value), [mode, cadence, value]);
   const problem = cadenceProblem(mode, cadence, value);
-  // «Every year?» on «some months» starts on «Ναι» when «Only some months» is
-  // picked (owner, 2026-11-12; set on the draft, so it is what is saved) — a stored
+  // «Every year?» starts on «Ναι» when «Only some months» is picked (set on the draft, so it is what is saved); a stored
   // season being edited shows what it is (absent = «Όχι»).
   const seasonYearly = value.yearly ?? (edit && givenMode && cadenceOf(givenMode, draft) === "season" ? false : undefined);
   const yearlyMissing = !dated && cadence === "season" && seasonYearly === undefined;
@@ -178,9 +152,7 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
   };
   const goTo = (target: Step) => {
     const to = steps.indexOf(target);
-    // Forward only as far as what is filled in allows; back is always free.
-    // The kind counts as given only while it is marked (`kindSaid`): after a
-    // step back it must be tapped again, even if it is the same answer.
+    // Forward only as far as what is filled in allows; back is always free. After a step back the kind must be tapped again.
     if (askKind && to > 0 && !kindSaid) {
       markTried("kind");
       showStep("kind");
@@ -199,15 +171,14 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
     showStep(target);
   };
 
-  // «No change, no Save»: what would be stored, against the figure as it was
-  // opened — the amount as a number, the categories as a set, an unanswered
-  // «every year?» the same as «Όχι» (`useFormChanged`).
+  // «No change, no Save»: what would be stored against the figure as opened, the amount as a number, the categories as a
+  // set, an unanswered «every year?» the same as «Όχι» (`useFormChanged`).
   const [opened] = useState(() => (edit && givenMode ? draftFor(givenMode, cadenceOf(givenMode, draft), draft) : undefined));
   const comparable = (d: EntryDraft) => ({ ...d, label: cleanLine(d.label), amount: asNumber(d.amount), categoryIds: asSet(d.categoryIds), yearly: !!d.yearly });
   const { unchanged } = useFormChanged(opened, stored, comparable);
 
   const save = () => {
-    // Anything missing sends the reader to the step that asks for it, saying what (R45).
+    // Anything missing sends the reader to the step that asks for it, saying what.
     if (!valid || !chosenMode) return goTo("3");
     if (unchanged) return;
     const clean: EntryDraft = { ...stored, label: cleanLine(value.label) };
@@ -219,9 +190,8 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
   const shortMonth = useMemo(() => dateFormat("monthShort", lang), [lang]);
   const monthName = (month: number) => shortMonth.format(new Date(2000, month, 1));
 
-  // ── What comes back every year is asked in months, without a year (owner's «Α», 2026-12-09). Its months are
-  // picked one by one (R76) into `months`, `from` the year it starts in; the last year's end is `until`. A season
-  // stored as a run (`from`–`to`) shows its months picked and is kept as it is until they are changed.
+  // What comes back every year is asked in months, without a year: they go into `months`, `from` is the year it starts
+  // in, `until` the last year's end. A season stored as a run (`from`–`to`) is kept as it is until its months are changed.
   const pad = (month: number) => String(month + 1).padStart(2, "0");
   const keyOk = (ym?: string) => !!ym && /^\d{4}-\d{2}$/.test(ym);
   const monthOfKey = (ym?: string) => (keyOk(ym) ? Number(ym!.slice(5, 7)) - 1 : undefined);
@@ -349,12 +319,7 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
   const everyMonths = stored.every ?? EVERY_N_CHOICES[0];
   return (
     <Modal {...FORM_MODAL} isOpen toggle={onClose} centered scrollable>
-      {/* Which way the money goes, on the HEADER (rule 15a): «μπαίνουν» is a
-          one-off coming in (green), a line is money going out (red). It turns
-          the moment the tile is pressed — `kindSaid` — and is toned from the
-          start when the caller named the kind or an existing figure is being
-          edited. Nothing is toned while the question is unanswered, and going
-          BACK to the question unanswers it (owner, 2026-11-24). */}
+      {/* The header's tone says which way the money goes; none while the kind is unanswered (`kindSaid`). */}
       <ModalHeader className={moneyToneHead(!kindSaid ? undefined : chosenMode === "oneoff" ? "income" : chosenMode === "line" ? "expense" : undefined)} toggle={onClose}>
         {t(edit ? "planner.editEntry" : !kindSaid || !chosenMode ? "planner.addAmount" : dated ? "planner.addOneOff" : "planner.addEntry")}
       </ModalHeader>
@@ -410,7 +375,7 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
                     className={`btn text-start ${cadence === c ? "btn-primary" : "btn-outline-secondary"}`}
                     onClick={() => {
                       setCadence(c);
-                      // «Every year?» starts on «Ναι» (owner, 2026-11-12) — not on a stored season, which shows its own answer.
+                      // «Every year?» starts on «Ναι», but not on a stored season, which shows its own answer.
                       if (c === "season" && value.yearly === undefined && !(edit && givenMode && cadenceOf(givenMode, draft) === "season")) set({ yearly: true });
                     }}
                   >
@@ -445,8 +410,7 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
 
                 {!dated && cadence === "season" && (
                   <>
-                    {/* Asked FIRST (owner's «Α», 2026-12-09): the answer decides what the
-                        months are — twelve without a year, or two with one. */}
+                    {/* Asked first: the answer decides what the months are, twelve without a year or two with one. */}
                     <YesNoChoice className="mb-3" required question={t("planner.wizard_qEveryYear")} noLabel={t("planner.seasonOnlyOnce")} value={seasonYearly} onChange={(yes) => set({ yearly: yes })} />
                     {tried && yearlyMissing && <p className={styles.fieldError}>{t("validation.answerYesNo")}</p>}
                     {seasonYearly === true && (
@@ -569,13 +533,10 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
             </>
           )}
 
-          {/* What used to be the Allocation page's buckets: the line as a limit,
-              measured against what its categories actually spent. Optional —
-              none picked is a plain monthly amount. */}
+          {/* The line as a limit, measured against what its categories spent. Optional: none picked is a plain monthly amount. */}
           {step === "cats" && (
             <>
               <p className={styles.fieldHint}>{t("planner.lineCategoriesHint")}</p>
-              {/* The transaction form's category cards, several at once (owner, 2026-12-08, design Α). */}
               <CategoryMultiPicker
                 categories={expenseCategories}
                 selected={value.categoryIds ?? []}

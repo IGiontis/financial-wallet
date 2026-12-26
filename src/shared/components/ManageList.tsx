@@ -26,15 +26,7 @@ export interface ManageGroup {
   items: ManageItem[];
 }
 
-/**
- * «Διαχείριση»: what there is, and the two things done to it here — change one,
- * or delete it.
- *
- * No amounts and nothing to pay: the other pages are for the money. Each row
- * says only when it comes and whether it is off, so the whole set reads in one
- * look. The row itself opens the edit; the bin asks before deleting, as
- * everywhere else.
- */
+/** «Διαχείριση»: no amounts and nothing to pay — each row says when it comes and whether it is off, opens the edit, and can be deleted. */
 export function ManageList({
   groups,
   hint,

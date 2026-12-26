@@ -4,9 +4,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { usePayees } from "./usePayees";
 
-// The hand-kept payee list lives in one field of the user document: every edit
-// writes the whole list, so what matters is that no edit loses a name, and that
-// a refused one leaves the list exactly as it was.
+// The list lives in one field of the user document: every edit writes the whole list, so no edit may lose a name, and a refused
+// one leaves the list exactly as it was.
 
 const api = vi.hoisted(() => ({ getUser: vi.fn(), updateUser: vi.fn() }));
 vi.mock("../../../firebase/firestore", () => api);

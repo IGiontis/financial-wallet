@@ -6,11 +6,8 @@ import { computeDebtStatus } from "../debts/debtsUtils";
 import { isMoneyMove } from "../../shared/utils/moneyModel";
 import type { Debt, DebtWithStatus, Transaction } from "../../shared/types/IndexTypes";
 
-// −73 € on Eurobank at Tuesday's reading; he remembers 68 € of it. What is
-// checked here is not the sheet's own arithmetic but what the written records
-// do once they are among the transactions: the app's expectation moves by
-// what they add up to, the reading taken afterwards reports exactly the rest
-// as «χωρίς εγγραφή», and nothing is counted on top of that reading.
+// −73 € on Eurobank at Tuesday's reading; 68 € of it is remembered. The written records must move the app's expectation
+// by what they add up to, and the reading taken afterwards report exactly the rest as «χωρίς εγγραφή», counted once.
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const accounts: MoneyAccount[] = [

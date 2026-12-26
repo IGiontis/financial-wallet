@@ -7,9 +7,8 @@ import { FiClock, FiGrid, FiList } from "react-icons/fi";
 import { PageTabs, type PageTab, type PageTabLink } from "./PageTabs";
 import { pageTabIds } from "../utils/pageTabIds";
 
-// The one tab strip every page uses: as a tablist (state tabs) and as the
-// section's links (child routes, with a count). One look, so one markup: the
-// same box class on a button and on a link.
+// As a tablist (state tabs) and as the section's links (child routes, with a count): the same box class on a button and on
+// a link.
 
 type Tab = "a" | "b" | "c";
 const TABS = [
@@ -126,9 +125,8 @@ describe("PageTabs — link tabs", () => {
   });
 });
 
-// R61 (owner's «Α», 2026-12-14): one dark pill under the chosen tab, sliding from tab to tab; the words
-// always, the icons only where the whole row fits with them. jsdom lays nothing out, so the tabs are
-// given a place: equal parts of what the row needs, side by side.
+// One pill under the chosen tab, sliding from tab to tab; the words always, the icons only where the whole row fits with
+// them. jsdom lays nothing out, so the tabs are given a place: equal parts of what the row needs, side by side.
 describe("PageTabs — the pill", () => {
   /** How wide the row is, and how much it needs — with the icons, and with the words alone. */
   function layOut({ room, withIcons, wordsOnly }: { room: number; withIcons: number; wordsOnly: number }) {

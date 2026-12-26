@@ -3,9 +3,8 @@ import { archivedDebts, balanceShares, closedDeletePlan, closedOn, debtSides, lo
 import { computeDebtStatus, debtTotals, debtsByPerson } from "./debtsUtils";
 import type { Debt, DebtPayment } from "../../shared/types/IndexTypes";
 
-// The «Ζυγαριά» overview must show exactly what the old tiles showed: the side
-// totals ARE `debtTotals`, and the rows under each side add up to it. Every
-// figure below is worked out by hand from the records, not from the code.
+// The side totals ARE `debtTotals`, and the rows under each side add up to it. Every figure below is worked out by hand from the
+// records, not from the code.
 
 const day = (m: number, d: number) => new Date(2026, m, d);
 const debt = (id: string, person: string, direction: Debt["direction"], amount: number, date: Date, extra: Partial<Debt> = {}): Debt => ({

@@ -5,8 +5,7 @@ import i18n from "../../i18n";
 import { BusinessCalendar } from "./BusinessCalendar";
 import type { BusinessEntry } from "../../shared/types/IndexTypes";
 
-// The month's closings day by day: what each came to, and what the month
-// brought into and took out of the owner's own money.
+// The month's closings day by day: what each came to, and what the month brought into and took out of the owner's money.
 
 const screenIs = vi.hoisted(() => ({ phone: false }));
 vi.mock("../../shared/hooks/useNarrowScreen", () => ({ useNarrowScreen: () => screenIs.phone }));

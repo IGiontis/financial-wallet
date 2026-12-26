@@ -6,9 +6,8 @@ import styles from "./css/WelcomeSplash.module.css";
 import { dateFormat } from "../../shared/utils/dates";
 
 /**
- * Long enough to be read: its lines fade in one by one, 0.7s apart, the last
- * at about 3.3s — and that one stays readable for a second more. So
- * it stays at least this long even when the app is ready sooner.
+ * At least this long, even when the app is ready sooner: the last line fades in at about 3.3s and needs a second to be
+ * read.
  */
 export const WELCOME_MIN_MS = 4300;
 /** And never longer than this, ready or not: past it, the app's frame shows what is still loading. */
@@ -17,17 +16,9 @@ export const WELCOME_MAX_MS = 4700;
 const FADE_MS = 300;
 
 /**
- * The first screen of an app open, for someone signed in here: the whole
- * screen, «Καλώς ήρθες πίσω,» and their name in large type, today's date and
- * when they were last here, and a thin bar that says the app is on its way —
- * each coming in after the one before, so there is time to read it. Without a
- * name kept on this device, the greeting alone.
- *
- * It lies over the app rather than holding it back: the shell and the first
- * page draw underneath from the first frame. It goes once the app is `ready`
- * and `WELCOME_MIN_MS` have passed, and at `WELCOME_MAX_MS` whatever happens;
- * a tap or click anywhere, Esc or Enter, closes it at once. With reduced
- * motion the lines still fade in one by one, in place, without rising.
+ * The first screen of an app open, for someone signed in here; without a name kept on this device, the greeting alone. It
+ * lies over the app, which draws underneath from the first frame. It goes once `ready` and `WELCOME_MIN_MS` have passed, at
+ * `WELCOME_MAX_MS` whatever happens, or at a tap, Esc or Enter.
  */
 export function WelcomeSplash({ ready }: { ready: boolean }) {
   const { t, i18n } = useTranslation();

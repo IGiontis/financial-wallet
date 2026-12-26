@@ -53,9 +53,8 @@ describe("the dialogs' motion", () => {
 });
 
 describe("the dialogs' motion, with less motion asked for", () => {
-  // The owner's laptop asks for less motion, and he wants to see dialogs
-  // arrive: they still fade, in place (the rise is dropped in shape.css), so a
-  // closing one still waits out its fade.
+  // With less motion asked for, dialogs still fade in place (shape.css drops only the rise), so a closing one still waits
+  // out its fade.
   it("still waits out the fade before a closing dialog goes", async () => {
     window.matchMedia = ((query: string) => ({ matches: query.includes("reduce"), media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
     const { rerender } = render(

@@ -16,12 +16,8 @@ import styles from "./css/Analytics.module.css";
 import { dateFormat } from "../../../shared/utils/dates";
 
 /**
- * «Έσοδα και πάγια»: a year of the Incomes page against the Bills page, month
- * by month, with what each month leaves.
- *
- * Costs no read: the incomes and the words said about them live on the user
- * document, and the bills are the query the menu's badge keeps loaded on every
- * screen. The figures are the two pages' own (`incomesVsBills`).
+ * A year of the Incomes page against the Bills page, month by month, with the two pages' own figures
+ * (`incomesVsBills`). No read: incomes live on the user document, bills are the query the menu's badge keeps loaded.
  */
 export function IncomesBillsCard({ transactions, now, formatCurrency }: { transactions: Transaction[]; now: Date; formatCurrency: (n: number) => string }) {
   const { t, i18n } = useTranslation();

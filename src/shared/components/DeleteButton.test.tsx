@@ -73,8 +73,7 @@ describe("the delete button", () => {
     });
   });
 
-  // «An action waits for its answer» (.claude/rules/ui.md): the owner's
-  // second press on a delete that was still running.
+  // «An action waits for its answer» (.claude/rules/ui.md): a second press on a delete that is still running.
   describe("while the delete runs", () => {
     const pending = () => {
       let settle!: { resolve: () => void; reject: (e: unknown) => void };

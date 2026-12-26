@@ -6,10 +6,8 @@ import { router } from "./router";
 import { AddFab } from "../features/layout/AddFab";
 import { PageAddProvider } from "../shared/components/PageAddProvider";
 
-// «Νέα συναλλαγή» was a page of its own until 2026-12-15; now it is only the
-// dialog. A bookmark on the old address lands on the list with that dialog
-// open (owner's decision): the router's own entry, followed by the «+» that
-// reads `?quick=expense`.
+// A bookmark on the old address lands on the list with the add dialog open: the router's own entry, followed by the «+»
+// that reads `?quick=expense`.
 
 vi.mock("../features/transactions/components/AddTransactionModal", () => ({
   default: () => <div role="dialog" aria-label="transaction form" />,

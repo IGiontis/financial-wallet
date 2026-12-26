@@ -11,21 +11,9 @@ import { dateFormat } from "../../shared/utils/dates";
 import { round2 } from "../../shared/utils/rounding";
 
 /**
- * The card a transaction is about to be saved against, shown on the review
- * step as the card itself rather than its name in a sentence — the same small
- * card that was tapped two steps earlier, so the read-back is recognised at a
- * glance.
- *
- * With `delta`, it also says what the card will hold once this is saved. That
- * is the question behind choosing a card at all ("is there enough on it?"),
- * and answering it here spares the reader the subtraction.
- *
- * Editing (`editing`): the record is already in what the card holds, so the
- * figure after takes the old version out and puts the new one in — 100
- * changed to 80 gives the card 20 back, changed to 140 takes 40 more. When the
- * last bank reading already counted the record, the reading is corrected the
- * same way (`adjust`, see `adjustCheckInsForEdit`); switched off, the reading
- * stands as the bank's word and the card says so.
+ * The card a transaction is about to be saved against, on the review step, as the card itself. With `delta` it says what
+ * the card will hold after. Editing takes the old version out and puts the new one in; when the last reading already
+ * counted the record, the reading is corrected too (`adjust`, see `adjustCheckInsForEdit`), or stands and the card says so.
  */
 export default function ReviewCard({
   accountId,
@@ -49,7 +37,7 @@ export default function ReviewCard({
   const holds = useMemo(() => expectedByAccount(accounts, latest, transactions), [accounts, latest, transactions]);
   if (accounts.length === 0) return null;
 
-  // What the form will write: the place chosen, or the only one there is (item 97a), or the deleted card an edit keeps.
+  // What the form will write: the place chosen, or the only one there is, or the deleted card an edit keeps.
   const written = chosenAccount(accounts, accountId, editing?.original.accountId);
   const account = accounts.find((a) => a.id === written);
   const main = mainAccount(accounts);

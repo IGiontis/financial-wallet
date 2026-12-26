@@ -8,10 +8,8 @@ import { DebtsPage } from "./DebtsPage";
 import { computeDebtStatus } from "./debtsUtils";
 import type { Debt, DebtPayment } from "../../shared/types/IndexTypes";
 
-// «Ζυγαριά» (owner, 2026-11-16): the balance bar's three figures are the old
-// tiles' figures, worked out here by hand from the records; each side lists
-// only what is open; the closed ones are in «Αρχείο N», out of the overview,
-// not deleted; a row opens the person's sheet on that loan.
+// The balance bar's three figures, worked out by hand from the records; each side lists only what is open; the closed ones are in
+// «Αρχείο N», out of the overview, not deleted; a row opens the person's page on that loan.
 
 const day = (m: number, d: number) => new Date(2026, m, d);
 const debt = (id: string, person: string, direction: Debt["direction"], amount: number, date: Date, extra: Partial<Debt> = {}): Debt => ({

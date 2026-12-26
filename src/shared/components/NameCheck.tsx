@@ -4,14 +4,9 @@ import { useTranslation } from "react-i18next";
 import type { NameMatch } from "../utils/nameMatch";
 
 /**
- * What a typed name meets, said under the field: the same name is refused —
- * «Υπάρχει ήδη: Δώρο» — and a similar one only suggested — «Μήπως εννοείς
- * «Δώρο»;». Either way one tap takes the one already there (`onUse`). Nothing
- * when the name is new. See `matchName`.
- *
- * `label` is the existing one as the reader knows it (a built-in category in
- * their language); `useLabel` words the button when taking it means more than
- * picking it — merging, on the names page.
+ * What a typed name meets, said under the field: the same name is refused, a similar one only suggested; one tap takes the
+ * one already there (`onUse`). See `matchName`. `label` is the existing one as the reader knows it (a built-in category in
+ * their language); `useLabel` words the button when taking it means more than picking it (merging).
  */
 export function NameCheck({ match, label, onUse, useLabel }: { match: NameMatch<unknown>; label?: string; onUse?: () => void; useLabel?: string }) {
   const { t } = useTranslation();

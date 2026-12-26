@@ -5,7 +5,7 @@ export interface CheckChange {
   label: string;
   /** What is stored; "" = nothing was given. Absent: something added, that had no before. */
   from?: string;
-  /** "" = nothing given any more. */
+  /** "" = nothing given now. */
   to: string;
 }
 

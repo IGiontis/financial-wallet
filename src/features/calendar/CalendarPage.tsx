@@ -23,12 +23,8 @@ import { dayKey } from "./components/dayKey";
 import styles from "./css/CalendarPage.module.css";
 import { round2 } from "../../shared/utils/rounding";
 
-// The calendar: the month on one screen, each day showing what comes in above
-// and what goes out below. A tap on a day says what is on it.
-//
-// It fills the page rather than sitting in a card, and on a phone the same grid
-// fits: seven columns of about 48px, an amount in each half of a day and the
-// names left for the sheet a tap opens.
+// The month on one screen, each day lit in the colour of what is on it. It fills the page rather than sitting in a card;
+// the names are left for the sheet a tap opens.
 
 const KIND_PATH: Record<CalendarKind, string> = { bill: "/bills/pay", income: "/incomes/record", debt: "/debts", goal: "/goals" };
 
@@ -52,8 +48,7 @@ export default function CalendarPage() {
   const days = useMemo(() => groupByDay(items), [items]);
   const totals = useMemo(() => monthTotals(items), [items]);
 
-  // The header with the section's tabs, and the page's own view switch: the same in every state,
-  // so loading only greys what is under them (R52).
+  // The same in every state, so loading only greys what is under them.
   const header = (
     <PageHeader title={t("nav.calendarPlanned")} subtitle={t("calendar.scope")}>
       <SectionTabs section="calendar" />
@@ -100,9 +95,8 @@ export default function CalendarPage() {
 
   return (
     <PageShell className={styles.page}>
-      {/* The header's row is the section's two calendars (owner, 2026-12-04); how
-          this one is drawn — the month as a grid of days, or the same days as a
-          tree — is the page's own choice, below the header. */}
+      {/* The header's row is the section's two calendars; how this one is drawn (a grid of days, or a tree) is the page's own
+         choice, below the header. */}
       {header}
       {views}
 
@@ -157,10 +151,8 @@ export default function CalendarPage() {
 const netOf = (day: CalendarDay) => shownNet(day);
 
 /**
- * What is on a day, in the calendars' shared colour language (`dayTone`):
- * green for money in, red for money out, a diagonal when a day has both — and
- * each side pale once everything on it has happened, whatever the other side
- * is doing. All of it done is struck through; anything late carries the dot.
+ * What is on a day, in the calendars' colour language (`dayTone`). Each side goes pale once everything on it has happened,
+ * whatever the other side is doing; all of it done is struck through.
  */
 function daySides(day: CalendarDay) {
   return {
@@ -185,10 +177,8 @@ const calendarKey = (t: TFunction): LegendEntry[] => [
 const netOfItems = (items: CalendarItem[]) => round2(items.reduce((sum, i) => sum + (i.direction === "in" ? i.amount : -i.amount), 0));
 
 /**
- * A day's list, in two parts: what is still to pay or to come, and what has
- * already happened — the part that needs doing is never searched for among the
- * part that is done. Each part with what it nets to, and the day's whole below.
- * Under the month (phone) a row leads to its page; in the dialog it only shows.
+ * A day's list in two parts: still to pay or to come, and what has already happened, each with what it nets to. Under the
+ * month (phone) a row leads to its page; in the dialog it only shows.
  */
 function DayList({ day, formatCurrency, still }: { day: CalendarDay; formatCurrency: (n: number) => string; still: boolean }) {
   const { t } = useTranslation();

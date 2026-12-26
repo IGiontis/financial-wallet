@@ -14,10 +14,7 @@ import type { InvestmentGoalStatus, InvestmentGoalWithStats } from "../../../sha
 import { wholePercent } from "../../../shared/utils/rounding";
 import { startOfDay } from "../../../shared/utils/dates";
 
-// One line per goal, stacked under the horizon it belongs to.
-//
-// The same data as the cards and the same actions behind them — this is a
-// second reading of the list, not a second version of it.
+// One line per goal, stacked: the same data and the same actions as the cards.
 
 /** The status colours, as the tokens rather than Bootstrap's own. */
 const STATUS_TONE: Record<InvestmentGoalStatus, string> = {
@@ -43,9 +40,7 @@ const GoalRow = memo(function GoalRow(props: RowActions & { goal: InvestmentGoal
 
   // `||`, not `??`: a goal saved with an empty colour drew an empty bar.
   const accent = goal.color || "var(--color-invest)";
-  // The same two figures the card puts in its ring, from the same function —
-  // a row that measured a monthly goal against its lifetime total would read
-  // 1,200% beside a card reading 62%.
+  // The same function as the card's ring: against its lifetime total a monthly goal would read 1,200% beside a card's 62%.
   const { saved, target, pct } = goalHeadline(goal);
   // A delete or a closing still on its way: faded, nothing on it pressable.
   const { busy, pendingClass } = usePendingRecords();
@@ -87,10 +82,7 @@ const GoalRow = memo(function GoalRow(props: RowActions & { goal: InvestmentGoal
           {goal.status && <span className={styles.dot} style={{ background: STATUS_TONE[goal.status] }} title={status?.label} />}
           {goal.name}
         </div>
-        {/* Only what the heading above does not already say. On the goals
-            screen every row is a targeted goal and on the investments screen
-            the stack is named after the kind, so printing the type on every
-            line was a word of furniture per row. */}
+        {/* Only what the heading above does not already say, so not the kind of goal. */}
         <div className={`${styles.meta} ${overdue ? styles.metaLate : ""}`}>
           {end
             ? `${end.chip} · ${end.closedOn}`
@@ -136,9 +128,7 @@ const GoalRow = memo(function GoalRow(props: RowActions & { goal: InvestmentGoal
       </div>
 
       <div className={styles.menu}>
-        {/* The one action worth a button of its own; the rest are in the sheet
-            the row opens. Alone, it has room to be hit — beside the "⋯" the
-            two were a few pixels apart. */}
+        {/* The one action with a button of its own; the rest are in the sheet the row opens. */}
         {!isDone && (
           <button
             type="button"
@@ -178,9 +168,6 @@ function Stack({ group, actions, storageKey }: { group: GoalGroup; actions: RowA
           <span className={styles.count}>{group.goals.length}</span>
         </span>
 
-        {/* What the whole stack still needs, which is the figure a heading is
-            worth having: six goals due this quarter is a number of items, and
-            €4,200 between them is a decision. */}
         {group.remaining > 0 && (
           <span className={styles.headTotals}>
             {t("goals.stackLeft", { amount: actions.formatCurrency(group.remaining) })}
@@ -201,10 +188,7 @@ function Stack({ group, actions, storageKey }: { group: GoalGroup; actions: RowA
 }
 
 export function GoalStacks({ groups, storageKey, ...actions }: { groups: GoalGroup[]; storageKey: string } & RowActions) {
-  // The rest element is a fresh object on every render, and it is both passed
-  // down and spread onto every row — so every row saw new props whatever the
-  // page did about its handlers. Holding it steady is what makes the work the
-  // page has done upstream reach the rows at all.
+  // `actions` is a fresh object on every render: held steady, so the rows' memo can work.
   const { formatCurrency, onViewHistory, onAddDeposit, onWithdraw, onDelete, onEdit, onTogglePause, onEnd, onExpense, onReopen, onPickWhy, flashed } = actions;
   const steady = useMemo<RowActions>(
     () => ({ formatCurrency, onViewHistory, onAddDeposit, onWithdraw, onDelete, onEdit, onTogglePause, onEnd, onExpense, onReopen, onPickWhy, flashed }),

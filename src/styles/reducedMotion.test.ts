@@ -2,12 +2,8 @@ import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
-// Reduced motion drops MOVEMENT, not the effects (the owner, 2026-11-04/07):
-// his laptop asks for less motion — Windows' «Animation effects» off — and
-// whole animations used to switch off there, so the goal tiles, the dialogs'
-// fades and the menus were still on his phone and dead on his PC. Under
-// `prefers-reduced-motion: reduce` a rule may stop a thing travelling, growing
-// or turning; whatever it plays instead is a fade or a change of colour.
+// Reduced motion drops MOVEMENT, not the effects: under `prefers-reduced-motion: reduce` a rule may stop a thing travelling,
+// growing or turning; whatever it plays instead is a fade or a change of colour.
 
 const ROOT = join(__dirname, "..", "..");
 
@@ -79,13 +75,9 @@ describe("reduced motion", () => {
     expect(shape.some(({ body }) => /--rise:\s*0\b/.test(body))).toBe(true);
   });
 
-  // THE ONE NAMED EXCEPTION (the owner, 2026-11-11): the goal tanks' surface — a
-  // small, slow wave flowing sideways — keeps playing under reduce. His own
-  // Windows asks for reduced motion and the water has to move; this is gentle,
-  // non-vestibular motion. What follows reduce there is the big one-off play
-  // (stream, splash, bubbles, drain) and the level's slide. People who need
-  // stillness have Settings → «Κινούμενα εφέ: Όχι», which stops every endless
-  // animation (next test). CLAUDE.md, «Reduced motion drops movement…», says so.
+  // THE FIRST NAMED EXCEPTION: the goal tanks' small, slow wave keeps flowing under reduce; gentle, non-vestibular motion. The
+  // big one-off play (stream, splash, bubbles, drain) and the level's slide do follow reduce. Settings → «Κινούμενα εφέ: Όχι»
+  // stops every endless animation (next test).
   it("lets the goal tanks' wave flow under reduce — sideways only, never a blink — and nothing else of theirs", () => {
     const card = sources.find(({ path }) => path.endsWith("GoalCard.module.css"))!;
     const reduce = reduceBlocks.filter(({ path }) => path === card.path).map((b) => b.body).join("\n");
@@ -103,10 +95,8 @@ describe("reduced motion", () => {
     expect(reduce).toMatch(/\.stream,\s*\.fx\s*\{[^}]*display:\s*none/);
   });
 
-  // THE SECOND NAMED EXCEPTION (the owner, 2026-12-07, R11): the welcome
-  // screen's bar keeps sliding under reduce — on his PC it sat still and he
-  // read the app as stuck. Slower there, sideways only, and stopped like every
-  // loop by «Κινούμενα εφέ: Όχι».
+  // THE SECOND NAMED EXCEPTION: the welcome screen's bar keeps sliding under reduce, slower and sideways only, as a still one
+  // reads as a stuck app. «Κινούμενα εφέ: Όχι» stops it like every loop.
   it("lets the welcome bar slide under reduce — slower, sideways only", () => {
     const splash = sources.find(({ path }) => path.endsWith("WelcomeSplash.module.css"))!;
     const reduce = reduceBlocks.filter(({ path }) => path === splash.path).map((b) => b.body).join("\n");

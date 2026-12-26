@@ -9,24 +9,9 @@ import { coveredFundingKey } from "./useCoveredFunding";
 import type { DebtWithStatus, InvestmentGoalWithStats } from "../../shared/types/IndexTypes";
 
 /**
- * The debts a goal's delete has to ask about, complete — see `goalLoans`.
- *
- * The owner's report (2026-11-12): a goal deleted right after someone's payment
- * was recorded sometimes left the debt behind without asking. The dialog read
- * only the debts this device happened to hold: still loading, it read as no
- * debts at all; loaded before the new debt reached it, the person's deposit was
- * there (written on screen at once) but the debt was not. Either way nothing
- * was asked and the debt stayed.
- *
- * Now the debts list is waited for, and any debt the goal's deposits name
- * (`contribution.debtId`) that the list does not hold is read from the server
- * by its id — one read a debt plus one query of its repayments, only then. A
- * goal with no such debts costs nothing.
- *
- * And while a "someone paid it for me" save is still on its way, the goal's
- * delete waits for it: deleted between the save and the debt's money that
- * follows it (`useCoveredFunding` → `sync`), the money would be written for a
- * debt already gone.
+ * The debts a goal's delete has to ask about, complete (`goalLoans`): the list is waited for, and a debt its deposits name
+ * (`contribution.debtId`) that it lacks is read by id — a read plus one query of its repayments. A "someone paid it for me"
+ * save still on its way is waited for too, or its money would be written for a debt already gone.
  */
 export function useGoalLoans(goal: Pick<InvestmentGoalWithStats, "id" | "covered">): { debts: DebtWithStatus[]; loading: boolean } {
   const { currentUser } = useAuth();

@@ -27,11 +27,8 @@ import {
   useUpdateRepayment,
 } from "./useDebts";
 
-// What a debt's save, correction and delete leave behind — on the server and on
-// the screen. The hooks run over the real data layer and an in-memory server
-// that refuses, as the live rules do, a batch that names a missing document.
-// Every figure is worked out by hand here and then read twice: from the lists
-// the device holds and from the documents the server holds.
+// The hooks run over the real data layer and an in-memory server that refuses, as the live rules do, a batch that names a missing
+// document. Every figure is worked out by hand and read twice: from the lists the device holds and from the server's documents.
 
 const server = vi.hoisted(() => ({
   /** Every write that reached the server, as the documents it named; the user document's log aside. */

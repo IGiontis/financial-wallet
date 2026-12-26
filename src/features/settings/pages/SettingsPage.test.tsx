@@ -9,9 +9,7 @@ import { SettingsPage } from "./SettingsPage";
 import { enterDemo, exitDemo, leaveDemo } from "../../../demo/demoMode";
 import { openAuthDialog } from "../../../demo/authDialog";
 
-// Settings in four tabs, each at its own address — the same cards as before,
-// each where it belongs. What the cards do is theirs and tested with them; here,
-// which ones each tab shows and that the addresses lead to them.
+// Which cards each tab shows, and that the addresses lead to them. What the cards do is tested with them.
 
 vi.mock("../../../shared/hooks/useAuth", () => ({
   useAuth: () => ({ currentUser: { uid: "u1", email: "ilias@example.com", displayName: null, providerData: [{ providerId: "password" }] }, loading: false }),

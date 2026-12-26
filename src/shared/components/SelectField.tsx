@@ -51,9 +51,8 @@ const EDGE = 8;
 const ROOM = 240;
 
 /**
- * The app's one select (R68, the kit sheet approved 2026-12-20): a field that opens a list with a search in it — under
- * the field on a wider screen, as a sheet from the bottom on a phone. It is a menu, never a dialog, so it may open from
- * inside a dialog: Escape closes the list and not the dialog behind it. The search finds the way every search does (`matchesQuery`: accents, case and Greeklish never matter).
+ * The app's one select: a field that opens a searchable list, under the field on a wider screen, as a bottom sheet on a
+ * phone. A menu, never a dialog, so it may open inside one: Escape closes the list and not the dialog behind it.
  */
 export function SelectField<V extends string | number = string>({
   options,
@@ -271,9 +270,8 @@ export function SelectField<V extends string | number = string>({
     </>
   );
 
-  // Focus goes into the list: to its search, or to the chosen row. On a phone always to the row — the search would
-  // bring up the keyboard over the sheet before anybody asked for it. Once the list has its height, so the chosen row
-  // can be put in the middle of it.
+  // Focus goes to the list's search, or on a phone to the chosen row: the search would bring up the keyboard over the sheet.
+  // Once the list has its height, so the chosen row can be put in the middle of it.
   const placed = phone || place !== null;
   useEffect(() => {
     const panel = panelRef.current;

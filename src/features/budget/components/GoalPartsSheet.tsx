@@ -7,11 +7,7 @@ import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 import { GoalPartsPay } from "./GoalPartsPay";
 import styles from "./css/GoalParts.module.css";
 
-/**
- * A part's bar in two stages: solid up to its «από», lighter above it up to
- * what it holds, the track up to its «έως». Shared by the sheet's rows and the
- * card's thin bar, so the two always say the same thing.
- */
+/** A part's bar: solid up to its «από», lighter above it, the track up to its «έως». Shared by the sheet and the card. */
 export function PartStages({ min, max, filled }: { min: number; max: number; filled: number }) {
   const share = (n: number) => (max > 0 ? `${(Math.max(Math.min(n, max), 0) / max) * 100}%` : "0%");
   return (
@@ -26,11 +22,9 @@ const stateKey = ({ filled, reachedMin, full }: PartFill) =>
   full ? "goals.partStateFull" : reachedMin ? "goals.partStateMin" : filled > 0 ? "goals.partStateFilling" : "goals.partStateEmpty";
 
 /**
- * A goal's parts, opened from its card: a row each — its name and what it
- * holds of its «έως», its bar in two stages, its range and where it stands.
- * Full, or ended, what was paid of each instead; still filling, but with money
- * that can pay something already (`pays`), a switch between the two. A tap
- * outside closes it, unless a payment is being written.
+ * A goal's parts, opened from its card: how full each is, or — full or ended — what was paid of each. Still filling but
+ * with money that can already pay (`pays`), a switch between the two. A tap outside closes it, unless a payment is
+ * being written.
  */
 export function GoalPartsSheet({ goal, saved, pays = false, formatCurrency, onClose }: { goal: InvestmentGoalWithStats; saved: number; pays?: boolean; formatCurrency: (n: number) => string; onClose: () => void }) {
   const { t } = useTranslation();

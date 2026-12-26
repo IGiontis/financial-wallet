@@ -6,9 +6,8 @@ import { periodTotals, type MonthAhead, type MonthForecast } from "./billsUtils"
 import { round2 } from "../../shared/utils/rounding";
 
 /**
- * «Πάγια» → «Σύνοψη» (R57): what is left to pay this month, next month, a usual month, the year ahead.
- * The line under the bar is what is late — from any month, so a debt of last month is never out of
- * sight — or else the next bill of this month.
+ * «Πάγια» → «Σύνοψη»: what is left to pay this month, next month, a usual month, the year ahead. The line under the bar is
+ * what is late, from any month, or else the next bill of this month.
  */
 export default function BillSummary({
   thisMonth,
@@ -76,7 +75,7 @@ export default function BillSummary({
         months: ahead.map((month) => ({ start: month.start, total: month.total, title: `${formatMonthName(month.start, language)} — ${formatCurrency(month.total)}` })),
         formatCurrency,
         onOpen: onOpenMonth,
-        // Bills cost: the dearest month red, the cheapest green (R74).
+        // Bills cost: the dearest month red, the cheapest green.
         marks: { high: { tone: "expense", word: t("bills.summary.highest") }, low: { tone: "income", word: t("bills.summary.lowest") } },
       }}
     />

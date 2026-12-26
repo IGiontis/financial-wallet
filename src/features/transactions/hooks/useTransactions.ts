@@ -36,13 +36,8 @@ export const transactionKeys = {
 // ─── useTransactions ──────────────────────────────────────────────────────────
 
 /**
- * Every transaction of the signed-in user.
- *
- * `fetch: false` only listens: it returns what the cache already holds — or
- * `undefined` — and never asks Firestore itself. For the menu's badges, which
- * are on every screen: a screen that shows money has loaded the list anyway,
- * and one that does not (Settings, Debts) should not pay for the whole
- * collection just to light a number in the menu.
+ * Every transaction of the signed-in user. `fetch: false` only listens: it returns what the cache holds — or `undefined` — and never
+ * asks Firestore, so a screen without money (Settings, Debts) does not pay for the whole collection to light a menu badge.
  */
 export function useTransactions({ fetch = true }: { fetch?: boolean } = {}) {
   const { currentUser } = useAuth();
@@ -69,21 +64,14 @@ export function useCategories() {
   });
 }
 
-// ─── Writing ──────────────────────────────────────────────────────────────────
-// Every one of these used to `await queryClient.invalidateQueries(...)` inside
-// `onSuccess`, which kept the mutation pending until the *entire* transaction
-// list had been fetched back from Firestore. That became "correct the cache at
-// once, refetch behind it" — and now the refetch is gone too, because on the
-// free tier it was the expensive half of every save: see `listCache`. The row
-// is on screen before the network has finished, under the id it will keep, and
-// once the write lands the list is only marked stale, so the server's own copy
-// arrives with the next natural refresh.
+// No refetch after a save: on the free tier it is the expensive half (`listCache`). The row is on screen under the id it will keep;
+// once the write lands the list is only marked stale, and the server's copy arrives with the next natural refresh.
 
 const byNewestFirst = (rows: Transaction[]) => [...rows].sort((a, b) => firestoreToDate(b.date).getTime() - firestoreToDate(a.date).getTime());
 
 /**
- * Adds a row, or replaces the one with its id, keeping the list newest first.
- * Also used for the expenses and deposits other screens mirror into this list.
+ * Adds a row, or replaces the one with its id, keeping the list newest first. Also used for the expenses and deposits other screens
+ * mirror into this list.
  */
 export const insertTransaction =
   (row: Transaction): ListEdit<Transaction> =>
@@ -97,11 +85,8 @@ export const setTransactionFields =
     byNewestFirst(rows.map((row) => (row.id === transactionId ? { ...row, ...withoutUndefined(fields), updatedAt: new Date() } : row)));
 
 /**
- * What `updateTransaction` leaves in the document, applied to the cached row.
- *
- * It has to match the write exactly now that no refetch follows to correct it:
- * `metadata` left out of an edit is *removed* (the form sends it whenever there
- * is any), and `accountId: null` removes the account rather than storing null.
+ * What `updateTransaction` leaves in the document, applied to the cached row. It must match the write exactly, as no refetch
+ * corrects it: `metadata` left out of an edit is *removed*, and `accountId: null` removes the account rather than storing null.
  */
 export function applyTransactionUpdate(row: Transaction, data: UpdateTransactionDTO): Transaction {
   // undefined left as stored, `null` (a note or a card cleared) taken off — and
@@ -142,9 +127,8 @@ export function useCreateTransaction() {
     mutationFn: (data: CreateTransactionDTO) => createTransaction(userId, data, idFor(data)),
 
     onMutate: async (data) => {
-      // Shaped like the document the write produces. The timestamps are this
-      // device's clock until the server's copy arrives with the next refresh;
-      // every reader goes through `firestoreToDate`, which takes either.
+      // Shaped like the document the write produces. The timestamps are this device's clock until the server's copy arrives; every reader
+      // goes through `firestoreToDate`, which takes either.
       const now = new Date();
       const row = { ...withoutUndefined(data), id: idFor(data), userId, createdAt: now, updatedAt: now } as Transaction;
       return { row, transactions: await editList(queryClient, key, insertTransaction(row)) };
@@ -177,9 +161,8 @@ export function useUpdateTransaction() {
 
   return useOnceMutation<void, Error, { transactionId: string; data: UpdateTransactionDTO }, UpdateContext>({
     onceBy: sameCall,
-    // The row as stored already says all of it: nothing is written. Compared as
-    // `updateTransaction` writes it: an undefined field is not written (left as
-    // stored), but `metadata` always is — it is taken off when the edit has none.
+    // Nothing is written when the stored row already says all of it. Compared as `updateTransaction` writes it: an undefined field is
+    // left as stored, but `metadata` always is written — taken off when the edit has none.
     unchangedWhen: ({ transactionId, data }) =>
       sameAsStored(queryClient.getQueryData<Transaction[]>(key)?.find((r) => r.id === transactionId), { ...withoutUndefined(data), metadata: data.metadata }),
     mutationFn: ({ transactionId, data }) => updateTransaction(transactionId, data, billLinkFor(transactionId), tieToWrite(queryClient.getQueryData<Transaction[]>(key) ?? [], transactionId)),
@@ -262,11 +245,7 @@ export function useDeleteTransaction() {
   });
 }
 
-// ─── Category mutations ───────────────────────────────────────────────────────
-// The seeded categories cover the common cases and nothing else — there is no
-// "Δόσεις αυτοκινήτου" in a fixed list, and there never could be. These let the
-// user fill the gaps themselves. Only their own categories are touched; the
-// shared defaults carry `userId: null` and are never editable.
+// Only the user's own categories are touched; the shared defaults carry `userId: null` and are never editable.
 
 export function useCreateCategory() {
   const { currentUser } = useAuth();
@@ -293,14 +272,8 @@ export function useUpdateCategory() {
 }
 
 /**
- * Takes the deleted categories out of the cached list.
- *
- * Transactions and bills used to be re-read here as well, on the idea that the
- * rows referencing a category change with it. Nothing references a category
- * being deleted — the screen refuses while `countCategoryUsage` finds any — and
- * a row shows its category by looking it up in this list, not from a copy of
- * its own, so those two re-reads fetched every transaction and bill to change
- * nothing.
+ * Takes the deleted categories out of the cached list. Transactions and bills need no re-read: a category in use cannot be deleted
+ * (`countCategoryUsage`), and a row looks its category up in this list.
  */
 const dropCategories = (queryClient: QueryClient, userId: string, categoryIds: string[]) =>
   confirmList(queryClient, transactionKeys.categories(userId), removeWhere<Category>((c) => categoryIds.includes(c.id)));
@@ -340,10 +313,8 @@ export interface CreateCategoryScopeVars {
 const categoryIds = new WeakMap<CreateCategoryScopeVars, NewCategoryIds>();
 
 /**
- * Creates a category under one type or both at once, returning the new ids
- * keyed by type so an inline caller can select the half its form is recording.
- * On the list at once (optimistic), as every new record is — the dialog never
- * waits for the server (`saveWithoutWaiting`); put back if the write is refused.
+ * Creates a category under one type or both at once, returning the new ids keyed by type so an inline caller can select the half its
+ * form is recording. On the list at once (`saveWithoutWaiting`); put back if the write is refused.
  */
 export function useCreateCategoryScope() {
   const { currentUser } = useAuth();

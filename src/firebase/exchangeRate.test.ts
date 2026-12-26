@@ -33,11 +33,8 @@ describe("convertAmount", () => {
   });
 });
 
-// ─── Fetching ────────────────────────────────────────────────────────────────
-// One bad rate multiplies every figure on every screen, so what happens when
-// the call goes wrong matters as much as what happens when it works. The rule
-// is the same throughout: throw, and let the caller keep the last good rates,
-// rather than return something that looks like a rate and is not.
+// One bad rate multiplies every figure on every screen. The rule throughout: throw, and let the caller keep the last good
+// rates, rather than return something that looks like a rate and is not.
 
 describe("fetchExchangeRates", () => {
   const respondWith = (body: unknown, ok = true) =>
@@ -132,15 +129,8 @@ describe("conversions that must agree with each other", () => {
   });
 });
 
-// ─── Rates that survive the app closing ──────────────────────────────────────
-//
-// With no connection there used to be no rates at all, and `convert` answers
-// that by handing the amount straight back. Where the display currency differs
-// from the base one, that turns every figure on every screen into an
-// unconverted number with nothing on the page to say so. These pin down the
-// stored copy that stands in for a fetch — and, just as importantly, that it
-// refuses anything it cannot fully trust, because a wrong rate is worse than
-// none.
+// The stored copy that stands in for a fetch: without rates `convert` hands the amount straight back, unconverted. It must
+// also refuse anything it cannot fully trust, because a wrong rate is worse than none.
 
 const store = (initial?: string) => {
   let value = initial ?? null;

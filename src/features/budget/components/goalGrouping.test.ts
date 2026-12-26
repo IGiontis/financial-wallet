@@ -10,9 +10,8 @@ beforeAll(async () => {
   await i18n.changeLanguage("en");
 });
 
-// Which stack a goal lands in decides what gets read first, so the boundaries
-// are checked from both sides: the last day that is still "this month" and the
-// first that is not, and so on up the horizons.
+// Boundaries are checked from both sides: the last day that is still "this month" and the first that is not, and so on
+// up the horizons.
 
 const NOW = new Date(2026, 8, 9); // 9 September 2026
 
@@ -176,11 +175,8 @@ describe("relativeToNow", () => {
   });
 });
 
-// ─── The dimensions the reader can switch to ─────────────────────────────────
-//
-// The stack a goal lands in decides what gets read first, so each dimension is
-// checked for the two things that make it useful: everything lands somewhere,
-// once, and the order down the page is the order worth working through.
+// Each dimension is checked for two things: every goal lands somewhere, once, and the order down the page is the one
+// worth working through.
 
 describe("groupGoals — by progress", () => {
   const rows = [

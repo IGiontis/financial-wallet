@@ -8,11 +8,8 @@ import { toISODay } from "../../shared/utils/dates";
 import type { Debt } from "../../shared/types/IndexTypes";
 import { markedLabels } from "../../test/requiredMarks";
 
-// «Καταχώριση δανείου» as numbered steps with a review: the steps must keep the
-// form's rules (nothing past step 1 without a person and an amount), the yes /
-// no question must reveal the loan's figures only on «Yes», and what is saved
-// must be exactly what the one-page form saved — checked against figures worked
-// out by hand here, not by the code under test.
+// The steps must keep the form's rules (nothing past step 1 without a person and an amount), the yes / no question must reveal
+// the loan's figures only on «Yes», and what is saved is checked against figures worked out by hand, not by the code under test.
 
 const spies = vi.hoisted(() => ({ create: vi.fn(), edit: vi.fn() }));
 vi.mock("./useDebts", () => ({
@@ -23,7 +20,7 @@ vi.mock("../budget/useInvestments", () => ({ useInvestmentGoals: () => ({ data: 
 vi.mock("../transactions/hooks/useTransactions", () => ({ useCategories: () => ({ data: [] }) }));
 vi.mock("../budget/useCoveredFunding", () => ({ useCoveredFunding: () => ({ mutate: vi.fn() }) }));
 vi.mock("../budget/useCoveredLink", () => ({ useCoveredLink: () => ({ link: undefined, goalName: undefined, ready: true, failed: false, retry: () => {} }) }));
-// The picker stands in as one button for Revolut; its own error shows when the step was tried (item 97a).
+// The picker stands in as one button for Revolut; its own error shows when the step was tried.
 vi.mock("../accounts/AccountPicker", () => ({
   default: ({ onChoose, invalid }: { onChoose: (id: string) => void; invalid?: boolean }) => (
     <>
@@ -216,7 +213,7 @@ describe("what the wizard saves", () => {
       baseRate: undefined,
       margin: undefined,
       rateReviewedAt: undefined,
-      // The only place there is (Eurobank) is the answer — nothing to choose (item 97a).
+      // The only place there is (Eurobank) is the answer — nothing to choose.
       accountId: "eb",
     });
   });

@@ -5,12 +5,7 @@ import { useNarrowScreen } from "../../shared/hooks/useNarrowScreen";
 import { useGuidedTour } from "./useGuidedTour";
 import styles from "./css/GuidedTourButton.module.css";
 
-// ─── «▶ Ξενάγηση» ────────────────────────────────────────────────────────────
-//
-// The demo's tour of itself, from the top bar, beside the «DEMO» chip. Drawn
-// only in the demo, and only from a tablet up: on a phone the bar has no room
-// for it, and the tour is an item in the chip's menu instead (`DemoBadge`).
-// What starting it does is `useGuidedTour`'s.
+// Drawn only in the demo and from a tablet up: on a phone the tour is an item in the chip's menu (`DemoBadge`).
 
 export function GuidedTourButton() {
   const { t } = useTranslation();

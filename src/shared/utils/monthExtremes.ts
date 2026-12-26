@@ -1,12 +1,8 @@
 import type { MonthBar } from "../components/MonthBars";
 
 /**
- * The months with the most and the ones with the least — every month tied at
- * each end, since naming October alone when nine months bring the same is
- * wrong. Nothing at an end that most months share (it is the usual month, not
- * one that stands out), and nothing at all on a flat run. `threshold` asks for
- * more: the most at least that far above the average, the least that far below
- * it, so only a month that really stands out is named.
+ * The months with the most and with the least, every tie included. Nothing at an end that most months share (it is the usual
+ * month), and nothing at all on a flat run. `threshold`: how far above or below the average a month must be to be named.
  */
 export function monthExtremes<T extends MonthBar>(months: T[], threshold = 0): { highs: T[]; lows: T[] } {
   const total = months.reduce((sum, m) => sum + m.total, 0);

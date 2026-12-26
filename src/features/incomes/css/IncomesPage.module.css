@@ -1,9 +1,5 @@
-/* Incomes — mobile-first, and only what Bootstrap utilities cannot say. Every
-   colour is a token, so both themes come from index.css.
-
-   Amber is "what you are waiting for" here, the way red is "what you owe" on
-   the Bills page: a late income is not a debt, and painting it red would say
-   it was. */
+/* Amber is "what you are waiting for" here, the way red is "what you owe" on the Bills page: a late income is not a
+   debt. */
 
 /* ── The month card ───────────────────────────────────────────────────────── */
 
@@ -25,9 +21,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The bar, one piece per income: solid for what came, hatched for what is
-   missing, its own colour for what waits on the bank question — so it shows
-   *which* is missing, not only how much. */
+/* The bar, one piece per income: solid for what came, hatched for what is missing, its own colour for what waits on the
+   bank question. */
 .bar {
   display: flex;
   gap: 2px;
@@ -292,13 +287,8 @@
   margin-top: 2px;
 }
 
-/* Each kind of fact in its own colour, the same on every row, so the eye
-   finds "which bank" or "when" without reading. Every pair is a role pair
-   from the contrast contract (≥ 8:1 on both modes): when in the pending blue,
-   how often in the invest violet, a start date in the brand's soft tint, the
-   account, a changing amount and a pause on the neutral grounds — the account
-   outlined, the pause dashed, so the three greys still differ by shape. (They
-   were five hex colours mixed into the text, around 5:1.) */
+/* Each kind of fact in its own colour, the same on every row. Every pair is a role pair from the contrast contract (≥
+   8:1 on both modes); the account is outlined and the pause dashed, so the three neutral greys still differ by shape. */
 .tag {
   display: inline-flex;
   align-items: center;
@@ -544,9 +534,7 @@
   text-align: center;
 }
 
-/* What is on a day, as a chip on a plain ground above the day's colour — as
-   the «Ημερολόγιο» page draws its figure — so the lettering reads the same on
-   every colour a day can be. */
+/* What is on a day, as a chip on a plain ground above the day's colour, so the lettering reads the same on every colour. */
 .mark {
   display: block;
   padding: 0 var(--space-0);

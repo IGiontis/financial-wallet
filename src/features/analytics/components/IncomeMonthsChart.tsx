@@ -29,16 +29,7 @@ function IncomeTooltip({ active, payload, average, formatCurrency }: { active?: 
   );
 }
 
-/**
- * What arrived each month, against the average of the window's finished
- * months — the month under way is drawn, faint, but not counted in it.
- *
- * The question this answers is not how much you earn — the figure above the
- * chart says that — but whether you can count on it. A salaried month and a
- * freelance month can total the same across a year and want completely
- * different plans behind them, and the only thing that separates them is how
- * far the bars stray from the line.
- */
+/** What arrived each month against the average of the window's finished months; the month under way is drawn faint, not counted. */
 export default function IncomeMonthsChart({ data, average, fixed, formatCurrency, compact }: { data: IncomeMonth[]; average?: number; /** The month's stable income, from the Incomes page: a dashed green line. */ fixed?: number; formatCurrency: (n: number) => string; compact?: boolean }) {
   return (
     <ResponsiveContainer width="100%" height="100%" debounce={200}>

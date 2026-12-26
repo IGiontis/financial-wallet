@@ -3,22 +3,9 @@ import { isDemo } from "../demo/demoMode";
 import * as memory from "../demo/memoryFirestore";
 import { accountDeletingError, isDeletingAccount, refuseWhileDeleting } from "./deletionGate";
 
-// ─── Firestore, or the demo's copy of it ─────────────────────────────────────
-//
-// The data layer imports its Firestore calls from here rather than from the SDK.
-// Each one is the SDK's own outside the demo, and the in-memory store's inside
-// it (`demo/memoryFirestore`), chosen when it is called — so the demo is one
-// switch in one place, and not a branch in every function that reads or writes.
-//
-// Nothing of the SDK is touched until a call is made: the tests replace the
-// module with stand-ins that have only the functions they need, and a value read
-// here as the module loads would trip over the ones they leave out.
-//
-// The types are the SDK's throughout. In the demo they describe objects of the
-// in-memory store, which have the same shape where the app looks.
-//
-// The one exception to "chosen when called" is `Timestamp`, re-exported as the
-// module loads: a value class that is the same in both worlds (see below).
+// The data layer's Firestore calls: the SDK's own, or the demo's in-memory store (`demo/memoryFirestore`), chosen when called.
+// Nothing of the SDK is touched before a call: tests replace the module with stand-ins that lack the rest. The exception is
+// `Timestamp`, re-exported as the module loads: a value class that is the same in both.
 
 /** One call, sent where the page is. */
 function routed<F extends (...args: never[]) => unknown>(real: () => F, demo: unknown): F {
@@ -33,9 +20,8 @@ export const where = routed(() => sdk.where, memory.where);
 export const getDoc = routed(() => sdk.getDoc, memory.getDoc);
 export const getDocs = routed(() => sdk.getDocs, memory.getDocs);
 export const getCountFromServer = routed(() => sdk.getCountFromServer, memory.getCountFromServer);
-// The server's answer or an error, never the device's cache: what the account
-// deletion sweeps and checks has to be what is really there. The demo has only
-// the one store.
+// The server's answer or an error, never the device's cache: what the account deletion sweeps must be what is really there.
+// The demo has only the one store.
 export const getDocsFromServer = routed(() => sdk.getDocsFromServer, memory.getDocs);
 export const getDocFromServer = routed(() => sdk.getDocFromServer, memory.getDoc);
 
@@ -45,9 +31,8 @@ export const terminate = routed(() => sdk.terminate, nothingToWaitFor);
 export const clearIndexedDbPersistence = routed(() => sdk.clearIndexedDbPersistence, nothingToWaitFor);
 
 /**
- * A write that waits on the account-deletion gate (see `deletionGate`): while
- * an account is being deleted it is refused instead of sent. A rejected promise
- * rather than a throw, so a caller that fires and forgets still gets a promise.
+ * A write that is refused while an account is being deleted (`deletionGate`). A rejected promise rather than a throw, so a
+ * caller that fires and forgets still gets a promise.
  */
 function gated<F extends (...args: never[]) => Promise<unknown>>(write: F): F {
   return ((...args: Parameters<F>) => (isDeletingAccount() ? Promise.reject(accountDeletingError()) : write(...args))) as F;
@@ -79,10 +64,7 @@ export const writeBatch = ((...args: Parameters<typeof sdk.writeBatch>) => {
 export const serverTimestamp = routed(() => sdk.serverTimestamp, memory.serverTimestamp);
 export const deleteField = routed(() => sdk.deleteField, memory.deleteField);
 
-/**
- * `new FieldPath(...)`. A function that returns the object it builds is what
- * `new` hands back, so the one name serves both worlds.
- */
+/** `new FieldPath(...)`: what a function returns is what `new` hands back, so the one name serves both worlds. */
 export const FieldPath = function FieldPath(...fieldNames: string[]) {
   return isDemo() ? new memory.MemoryFieldPath(...fieldNames) : new sdk.FieldPath(...fieldNames);
 } as unknown as typeof sdk.FieldPath;

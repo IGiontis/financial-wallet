@@ -2,10 +2,8 @@ import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
-// The floating «+» opens the page's OWN add wherever the page has one (owner,
-// 2026-11-27, R02 — on Έσοδα it opened a new transaction, because the page
-// drew a «+» in its header and never told the floating one). A page that gives
-// its header an add must register the same add with `usePageAdd`.
+// The floating «+» opens the page's OWN add wherever it has one: a page that gives its header an add must register the same
+// add with `usePageAdd`.
 
 const SRC = join(__dirname, "..", "..");
 const files = (dir: string): string[] =>

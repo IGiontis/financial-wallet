@@ -5,10 +5,9 @@ import { useSteadyWindow } from "../../../shared/components/steadyWindow";
 import styles from "./css/TransactionWizard.module.css";
 
 /**
- * The numbered step rail every wizard walks (`label` names a form's own steps). A passed step is ✓ and stays
- * clickable — going back to change the category is the correction people make; `open` lets an edit, where every
- * step is filled in, jump forward too. Moving fills or empties the line between the dots, and the dot it reaches
- * turns when the line gets there (the CSS times it). It also keeps the wizard's window steady (`useSteadyWindow`).
+ * The numbered step rail every wizard walks (`label` names a form's own steps). A passed step stays clickable; `open` lets an edit,
+ * where every step is filled in, jump forward too. The CSS times the move between the dots. It also keeps the wizard's window
+ * steady (`useSteadyWindow`).
  */
 export function WizardSteps<Step extends string>({
   steps,
@@ -61,13 +60,7 @@ export function WizardSteps<Step extends string>({
   );
 }
 
-/**
- * Which way the money goes, said in one word.
- *
- * Carried through every step after the first: once the type stops being a
- * screen of its own it stops being on screen at all, and "which of these two
- * lists am I looking at" is not a question a category grid answers on its own.
- */
+/** Which way the money goes, in one word: carried through every step after the first, where the type is no longer on screen. */
 export function TypeBadge({ type }: { type: "income" | "expense" }) {
   const { t } = useTranslation();
   const token = type === "income" ? "income" : "expense";

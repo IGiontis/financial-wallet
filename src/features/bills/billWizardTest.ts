@@ -30,9 +30,7 @@ export async function next(): Promise<boolean> {
 export const saveButton = () => screen.queryByRole("button", { name: /save changes|add bill/i });
 
 /**
- * A new bill's yes / no questions start unanswered (no prefill, tiles
- * included): any still unanswered on the current step is answered «Όχι» —
- * what the form used to assume. A test that means «Ναι» picks it itself.
+ * Any yes / no question still unanswered on the current step is answered «Όχι». A test that means «Ναι» picks it itself.
  */
 export async function answerLeftWithNo() {
   const dialog = screen.queryByRole("dialog");
@@ -60,13 +58,12 @@ export async function save() {
 export const tile = async (question: RegExp, yes: boolean) => within(await screen.findByRole("radiogroup", { name: question })).getByRole("radio", { name: yes ? /^yes/i : /^no/i });
 
 /**
- * A new bill's first two steps filled in: a name and «active? Ναι», then an
- * amount, a category and «changes? Όχι» — the answers the form used to assume.
- * Leaves it on «Ποσό».
+ * A new bill's first two steps filled in: a name and «active? Ναι», then an amount, a category and «changes? Όχι». Leaves
+ * it on «Ποσό».
  */
 export async function fillNew(name: string, amount: string, category: string) {
   await userEvent.type(await screen.findByLabelText(/^name/i), name);
-  // «Is it active?» starts on «Ναι» (owner, 2026-11-12): clicking it again keeps it.
+  // «Is it active?» starts on «Ναι»: clicking it again keeps it.
   await userEvent.click(await tile(/is it active/i, true));
   await next();
   // «Does it change?» starts on «Ναι» too, which names the field «Estimated amount»: «Όχι» first.

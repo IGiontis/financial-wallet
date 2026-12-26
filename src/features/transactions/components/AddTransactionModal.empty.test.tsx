@@ -7,9 +7,8 @@ import AddTransactionModal from "./AddTransactionModal";
 import type { Category } from "../../../shared/types/IndexTypes";
 import { markedLabels } from "../../../test/requiredMarks";
 
-// The owner's rule: no prefilled text. A new record's fields start empty and
-// show only a placeholder; today's date and the side picked are the only
-// things already filled in.
+// No prefilled text: a new record's fields start empty and show only a placeholder; only today's date and the side picked are
+// filled in.
 
 vi.mock("../hooks/usePayees", () => ({ usePayees: () => ({ payees: ["Lidl"] }) }));
 vi.mock("../hooks/useTransactions", () => ({ useTransactions: () => ({ data: [] }) }));

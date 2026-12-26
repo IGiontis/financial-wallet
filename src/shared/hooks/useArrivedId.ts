@@ -2,9 +2,8 @@ import { useContext, useEffect, useState } from "react";
 import { UNSAFE_LocationContext, UNSAFE_NavigationContext } from "react-router-dom";
 
 /**
- * The record a link asked this page to open — `<Link to="/bills" state={{ bill: id }}>` — in the route's state, not the
- * address. Taken once: coming back to the page, or loading it again, opens nothing. The contexts, not the hooks, which
- * throw outside a router (a page's own tests).
+ * The record a link asked this page to open (`<Link to="/bills" state={{ bill: id }}>`), in the route's state. Taken once:
+ * coming back or loading again opens nothing. The contexts, not the hooks, which throw outside a router (a page's tests).
  */
 export function useArrivedId(kind: string): [id: string | undefined, done: () => void] {
   const location = (useContext(UNSAFE_LocationContext) as { location?: { pathname: string; search: string; state: unknown } } | null)?.location;

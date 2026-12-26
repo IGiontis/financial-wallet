@@ -9,18 +9,9 @@ import { MoneyBreakdown, type AccountFigure } from "./MoneyBreakdown";
 type Money = (n: number) => string;
 
 /**
- * The money there is now, and whether it lasts until pay day — one card, one
- * answer.
- *
- * The answer used to sit on a tab of its own, worked out by a simpler sum than
- * the Planner's, and the two disagreed one tap apart. Now it is the Planner's
- * own walk (see `paydayOutlook`), under the figure it starts from, with the bar
- * between them showing how the one becomes the other — so the second figure
- * never has to be taken on trust.
- *
- * The card itself is `PaydayCard`, which the Planner opens with too; what is
- * the Overview's own is around it: the way to add banks, the note about older
- * records, and the way on to the Planner.
+ * The money there is now, and whether it lasts until pay day, worked out by the Planner's own walk (`paydayOutlook`) in
+ * the card the Planner opens with too (`PaydayCard`). The Overview's own is around it: adding banks, the note about older
+ * records, the way to the Planner.
  */
 export default function OverviewHero({
   balance,

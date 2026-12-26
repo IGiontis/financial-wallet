@@ -2,11 +2,8 @@ import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
-// ONE place for date logic and date display: `shared/utils/dates.ts`. A full date
-// is «6 Σεπ 2026» / "6 Sep 2026" everywhere; a screen names the look it wants
-// (`formatDay`, `formatMonthYear`, `dateFormat("dayShort", lang)` …) and counts
-// days with the shared `startOfDay` / `sameDay` / `daysBetween`.
-//
+// ONE place for date logic and date display: `shared/utils/dates.ts`. A screen names the look it wants (`formatDay`,
+// `dateFormat("dayShort", lang)` …) and counts days with the shared `startOfDay` / `sameDay` / `daysBetween`.
 // Outside dates.ts (tests and the demo aside) none of these may appear.
 
 const SRC = join(__dirname, "..", "..");

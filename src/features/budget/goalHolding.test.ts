@@ -5,8 +5,7 @@ import { goalHeldTotal, readCheckIns, realDelta, type MoneyAccount } from "../ac
 import { isSpending } from "../../shared/utils/moneyModel";
 import type { InvestmentGoalWithStats, Transaction } from "../../shared/types/IndexTypes";
 
-// The owner's case: 500 from Eurobank handed to Athanasia for the trip, and
-// 200 more kept set aside in Revolut. Every figure checked against the cards a
+// The case: 500 from Eurobank handed to Athanasia for the trip, and 200 more kept in Revolut. Every figure is checked a
 // second way — the sum of what each record does to each card.
 
 const day = new Date(2026, 9, 15);
@@ -83,8 +82,7 @@ describe("deleting the goal — given up on", () => {
   });
 });
 
-// The owner's second case: a trip of 700, 150 of it his own, and the other 550
-// paid by Nikos for the hotel and the flights — no card of his moved.
+// A trip of 700, 150 of it his own, the other 550 paid by Nikos for the hotel and the flights — no card of his moved.
 describe("a part of a goal that someone else paid", () => {
   const own = mirror(150, "deposit", "revolut");
   const covered = { id: "cov", userId: "u", goalId: "trip", amount: 550, contributionType: "deposit" as const, date: day, coveredBy: "Nikos", debtId: "d1", createdAt: day, updatedAt: day };

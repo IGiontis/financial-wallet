@@ -6,13 +6,7 @@ import { currencySymbol } from "../../shared/utils/currency";
 import styles from "./css/BankCard.module.css";
 import { RollingFigure } from "../../shared/motion/RollingFigure";
 
-/**
- * One account, drawn small and plain: a card for a bank, a wallet for cash.
- *
- * The same drawing on the Banks & cash page and in the step of the transaction
- * form that asks where the money came from, so the card you pick is the card
- * you see your balance on.
- */
+/** One account, small and plain: a card for a bank, a wallet for cash. Drawn the same on Banks & cash and in the forms. */
 export function BankCard({
   name,
   kind,

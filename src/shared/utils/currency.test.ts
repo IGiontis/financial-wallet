@@ -33,11 +33,8 @@ describe("currencySymbol", () => {
   });
 });
 
-// ─── Convention: no «€» typed into the app ────────────────────────────────────
-// A user keeps his money in dollars, euros or pounds; a «€» written into a
-// screen or a string is wrong for two of the three. Figures go through
-// `useCurrencyConverter().format`, input suffixes through `currencySymbol`.
-// Allowed: comments, tests, the demo's invented data, and the helper itself.
+// No «€» typed into the app: a user may keep money in dollars or pounds. Figures go through `useCurrencyConverter().format`,
+// input suffixes through `currencySymbol`. Allowed: comments, tests, the demo's invented data, and the helper itself.
 
 const SRC = join(__dirname, "..", "..");
 const ALLOWED = new Set(["shared/utils/currency.ts"]);

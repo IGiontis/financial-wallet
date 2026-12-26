@@ -27,13 +27,8 @@ function IncomesBillsTooltip({ active, payload, formatCurrency }: { active?: boo
 }
 
 /**
- * Twelve months, each a pair of bars — what came in (green, left) and what the
- * bills took (red, right) — with the month's difference as a line over them.
- *
- * A month still to come is the plan, not the record, and it has to look it:
- * its bars are striped, the record's are solid (`monthSource` decides which
- * is which). Striped rather than only paler, so the difference survives a
- * screen in the sun and a reader who does not see colour.
+ * Twelve months, each a pair of bars (income green, bills red) with the difference as a line. A month still to come
+ * (`monthSource`) is striped rather than only paler, so it can be told apart without seeing colour.
  */
 export default function IncomesBillsChart({ data, formatCurrency, compact }: { data: IncomesBillsPoint[]; formatCurrency: (n: number) => string; compact?: boolean }) {
   // `useId` gives «:r1:», which an SVG url() reference does not survive.

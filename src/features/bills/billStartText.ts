@@ -5,9 +5,7 @@ import { startsLater } from "./billsUtils";
 import { dateFormat } from "../../shared/utils/dates";
 
 /**
- * «Ξεκινά 1 Δεκ 2026 · σε 1 μήνα» for a bill that starts in a later month —
- * its first due date with the year, and how far off that is — or nothing.
- * The same words on the card, the line, the tile and the bill's own dialog.
+ * «Ξεκινά 1 Δεκ 2026 · σε 1 μήνα» for a bill that starts in a later month, or nothing. The same words everywhere it shows.
  */
 export function billStartText(bill: BillWithStatus, now: Date, t: TFunction, locale: string): string | undefined {
   const month = startsLater(bill, now);

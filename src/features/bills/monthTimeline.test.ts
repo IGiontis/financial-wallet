@@ -3,12 +3,8 @@ import { monthTimeline } from "./monthTimeline";
 import { computeBillStatus } from "./billsUtils";
 import type { Bill, BillPayment } from "../../shared/types/IndexTypes";
 
-// The month in the order it happens.
-//
-// The figure the whole view is for is `beforeIncome`: what has to leave before
-// the pay lands, which is what last month's money has to cover. So these pin
-// down the ordering that produces it — including the awkward cases, a bill and
-// the pay on the same day, and a pay day that does not exist in February.
+// `beforeIncome` is what has to leave before the pay lands, so the ordering that produces it is pinned down here, with a
+// bill and the pay on the same day, and a pay day that does not exist in February.
 
 const bill = (id: string, name: string, amount: number, dueDay: number, payments: BillPayment[] = []) =>
   computeBillStatus(

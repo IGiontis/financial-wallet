@@ -12,9 +12,8 @@ export const EVERY_MAX: Record<EveryUnit, number> = { weekly: 3, monthly: 11, ye
 const UNIT_MONTHS: Record<EveryUnit, number> = { weekly: 12 / 52, monthly: 1, yearly: 12 };
 
 /**
- * The count in `next` closest to the same gap as `count` of `unit` — 24 months
- * are 2 years, 2 years 24 months when the list holds it — kept inside the
- * new unit's list (`min`–max), so 6 months turned to years is never 6 years.
+ * The count in `next` closest to the same gap as `count` of `unit` (24 months are 2 years), kept inside the new unit's
+ * `min`–max.
  */
 export function carryEvery(unit: EveryUnit, count: number, next: EveryUnit, min = 1, max = EVERY_MAX[next]): number {
   const gap = count * UNIT_MONTHS[unit];
@@ -22,11 +21,8 @@ export function carryEvery(unit: EveryUnit, count: number, next: EveryUnit, min 
 }
 
 /**
- * «Κάθε πότε»: a number and a unit, both picked from lists on one row, never
- * typed — every 1–3 weeks, 1–11 months or 1–10 years. A count saved before
- * these limits (every 18 months) stays on offer for the record that has it, so
- * opening an old record changes nothing. Changing the unit keeps the number
- * when the new unit holds it, else the largest it does.
+ * «Κάθε πότε»: a number and a unit, both picked from lists, never typed. A saved count outside the limits (every 18
+ * months) stays on offer for the record that has it, so opening an old record changes nothing.
  */
 export function EveryPicker({
   id,
@@ -49,10 +45,7 @@ export function EveryPicker({
   unit: EveryUnit;
   count: number;
   units?: readonly EveryUnit[];
-  /**
-   * The smallest count each unit offers, 1 when unset. The planner's «κάθε Ν»
-   * starts at 2: one month or one year is its own cadence there.
-   */
+  /** The smallest count each unit offers, 1 when unset. The planner starts at 2: one month or one year is its own cadence there. */
   min?: Partial<Record<EveryUnit, number>>;
   /** The largest, when a record can hold less than `EVERY_MAX` (the planner keeps at most 24 months). */
   max?: Partial<Record<EveryUnit, number>>;

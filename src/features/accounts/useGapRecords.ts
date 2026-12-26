@@ -9,12 +9,7 @@ import { insertTransaction, transactionKeys } from "../transactions/hooks/useTra
 import { debtKeys } from "../debts/useDebts";
 import type { GapWrites } from "./gapRecords";
 
-/**
- * The rows a gap's writes add to the transaction list, shaped as the documents
- * the batch produces — what the check-in's expectation is worked out from.
- * The clock is this device's until the server's copy arrives, as for any
- * record just written (see `useCreateTransaction`).
- */
+/** The rows a gap's writes add to the transaction list, shaped as the batch's documents, on this device's clock until the server's copy arrives. */
 export function gapTransactionRows(writes: GapWrites, userId: string, now: Date = new Date()): Transaction[] {
   return [
     ...writes.transactions.map(({ id, data }) => ({ ...withoutUndefined(data), id, userId, createdAt: now, updatedAt: now }) as Transaction),
@@ -23,10 +18,7 @@ export function gapTransactionRows(writes: GapWrites, userId: string, now: Date 
   ];
 }
 
-/**
- * The debts list with a gap's new debts and repayments in, worked out as the
- * debts query will once it reads them back (`computeDebtStatus`).
- */
+/** The debts list with a gap's new debts and repayments in, as the debts query will compute it (`computeDebtStatus`). */
 export function gapDebtRows(writes: GapWrites, userId: string, now: Date = new Date()): (rows: DebtWithStatus[]) => DebtWithStatus[] {
   const payments = writes.payments.map(({ id, data }) => ({ ...withoutUndefined(data), id, userId, createdAt: now, updatedAt: now }) as DebtPayment);
   const fresh = writes.debts.map(({ id, data }) => ({ ...withoutUndefined(data), id, userId, createdAt: now, updatedAt: now }) as Debt);
@@ -41,12 +33,9 @@ export function gapDebtRows(writes: GapWrites, userId: string, now: Date = new D
 }
 
 /**
- * Saves a gap's records, or one payment over many debts, in one batch. Never waited for (`saveWithoutWaiting`):
- * the records are put in the transaction list — and any debts and repayments
- * in the debts list — before the write leaves, so the sheet closes at once;
- * a refused write puts both back. Re-reading the list to learn what this
- * device has just written would cost every record again; the debts are
- * refreshed once the server has them.
+ * Saves a gap's records, or one payment over many debts, in one batch, without waiting (`saveWithoutWaiting`): the lists
+ * get the rows first and a refused write puts them back. The transaction list is not re-read, which would cost every
+ * record again; the debts are refreshed once the server has them.
  */
 export function useSaveGapRecords() {
   const { currentUser } = useAuth();

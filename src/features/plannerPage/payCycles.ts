@@ -2,22 +2,9 @@ import { addDays, differenceInCalendarDays } from "date-fns";
 import type { PlannerEvent, PlannerPlan } from "./plannerUtils";
 import { round2 } from "../../shared/utils/rounding";
 
-// The plan, cut where a person's money is actually cut: at pay day.
-//
-// A month is the calendar's unit, not the wallet's. Pay lands on the 30th and
-// the rent leaves on the 1st, so "October" holds the end of one pay packet and
-// the start of the next, and its closing balance is the best day of it — the
-// morning after the pay came in. The question the Planner answers first is
-// "is there anything left the evening before the next pay?", and that evening
-// only exists in a plan cut at the pay days.
-//
-// So these are the plan's own days, regrouped: nothing here is projected again.
-// Every figure is summed from the plan's events and the budget lines' daily
-// accrual — never read back off the running balance — so a test can hold each
-// one up against that balance and know the two were worked out apart.
-//
-// With no salary in the window there is no pay day to cut at, and the same
-// stretches fall back to calendar months.
+// The plan cut at pay days (at calendar months when no salary is in the window): a month closes on its best day, just
+// after the pay, and hides the evening before it. Figures are summed from the plan's events and the lines' daily
+// accrual, never read back off the running balance, so a test can hold one against the other.
 
 /** Rounded to the cent, and never −0, which would print as "−0,00 €". */
 const cents = (n: number) => round2(n) + 0;
@@ -52,10 +39,7 @@ export interface PlanSlice {
   /** Everything else arriving: one-offs, and the income lines — those also in `linesIn`. */
   incoming: number;
   linesIn: number;
-  /**
-   * The end of its last day: for a pay cycle the eve of the next pay, for a
-   * month its last day, and for the last of either the end of the window.
-   */
+  /** End of the last day: the eve of the next pay for a cycle, the last day of a month, or the end of the window. */
   close: number;
   /** The deepest end-of-day balance inside it, and the first day it is reached. */
   lowest: number;
@@ -180,13 +164,7 @@ function sliceAt(plan: Walk, starts: number[], kind: SliceKind): PlanSlice[] {
   return slices;
 }
 
-/**
- * The window cut at the first of each month.
- *
- * The first runs from today to the end of this month, the last from the 1st
- * of the window's final month to its end — every one a calendar month, so the
- * list of months closes on the same figures a bank statement would.
- */
+/** The window cut at the first of each month: the first slice runs from today, the last to the window's end. */
 export function planMonths(plan: Walk): PlanSlice[] {
   const starts = [0];
   for (let day = 1; day <= plan.days; day++) {
@@ -196,13 +174,8 @@ export function planMonths(plan: Walk): PlanSlice[] {
 }
 
 /**
- * The window cut at every pay day: today to the eve of the first pay, then
- * each pay to the eve of the next, and the last pay to the window's end.
- *
- * Pay day is wherever the plan has put the salary — a late one is held on
- * today, a moved one on its new day, one that came early is gone — so the
- * cycles always agree with the Overview's "until pay day". Without any salary
- * in the window there is nothing to cut at, and the months stand in.
+ * The window cut at every pay day, each slice to the eve of the next pay. Pay day is wherever the plan has put the
+ * salary (late, moved, or gone if it came early), as in the Overview's "until pay day". With no salary, the months.
  */
 export function payCycles(plan: Walk): PlanSlice[] {
   const paydays = new Set<number>();
@@ -231,14 +204,8 @@ export interface SliceStep {
 }
 
 /**
- * A slice as a list that adds up, to the cent, to its closing figure.
- *
- * The dated things are already whole cents. The budget lines are not — they
- * accrue a fraction of a month a day — so once each figure is rounded for the
- * screen, the rounded parts can miss the rounded whole by a cent. Printed as a
- * sum, that cent is the one thing anyone checking it will find. It is put on
- * the budget lines' row, the one figure that was a rounding to begin with, so
- * the list always lands on exactly the figure it explains.
+ * A slice as a list that adds up, to the cent, to its closing figure. The budget lines accrue fractions of a cent a
+ * day, so the cent lost in rounding is put on their row.
  */
 export function sliceSteps(slice: PlanSlice): SliceStep[] {
   const dated: SliceStep[] = [
@@ -260,11 +227,7 @@ export function sliceSteps(slice: PlanSlice): SliceStep[] {
   return steps;
 }
 
-/**
- * Where a slice's bar runs on a shared scale: from what is left (or the depth
- * under zero) to everything there was to spend, and the stretch the pay
- * covered.
- */
+/** Where a slice's bar runs: from what is left (or the depth under zero) to all there was to spend, and the stretch the pay covered. */
 export function sliceBar(slice: PlanSlice): { low: number; high: number; left: number; payFrom: number; payTo: number } {
   const out = slice.bills + slice.commitments + slice.lines;
   return {
@@ -276,13 +239,7 @@ export function sliceBar(slice: PlanSlice): { low: number; high: number; left: n
   };
 }
 
-/**
- * One scale for every row, and a handful of round amounts to mark on it.
- *
- * Steps of 1, 2, 2½ and 5 a power of ten, so the ticks read as amounts anyone
- * would say aloud — 0, 1.000, 2.000 or 0, 2.500, 5.000 — about three to a
- * chart. Zero is always on the scale: the bars are measured from it.
- */
+/** One scale for every row, with about three round ticks (1, 2, 2½ or 5 × a power of ten). Zero is always on it: the bars start there. */
 export function sliceScale(slices: PlanSlice[]): { min: number; max: number; ticks: number[] } {
   let min = 0;
   let max = 0;

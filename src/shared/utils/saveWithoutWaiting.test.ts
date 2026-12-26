@@ -18,9 +18,7 @@ beforeEach(() => resetPendingRecords());
 
 describe("saveWithoutWaiting", () => {
   it("resolves while the write is still in flight", async () => {
-    // The whole point. Firestore settles a write promise only on server
-    // acknowledgement, so awaiting one offline waits for ever — which is how a
-    // dialog on "Saving…" became "the app is frozen".
+    // Firestore settles a write promise only on server acknowledgement: awaiting one offline waits for ever.
     const { mutation, calls } = pendingMutation();
     const settled = vi.fn();
 

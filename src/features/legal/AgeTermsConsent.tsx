@@ -9,13 +9,7 @@ const links = {
   privacy: <Link to="/privacy" target="_blank" style={linkStyle} />,
 };
 
-/**
- * "I am 18 or over and accept the Terms and the Privacy Policy" — the box
- * signing up asks to be ticked, for the email form and Google alike.
- *
- * The two pages open in a new tab, so reading them does not lose what was
- * typed into the form.
- */
+/** The box signing up asks to be ticked, by email or Google alike. The two pages open in a new tab, so nothing typed is lost. */
 export function AgeTermsConsent({ checked, onChange, invalid }: { checked: boolean; onChange: (checked: boolean) => void; invalid: boolean }) {
   return (
     <FormGroup check className="mb-3">

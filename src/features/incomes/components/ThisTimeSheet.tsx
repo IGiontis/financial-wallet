@@ -19,10 +19,7 @@ import { currencySymbol } from "../../../shared/utils/currency";
 import { MoneyInput } from "../../../shared/components/MoneyInput";
 import { round2 } from "../../../shared/utils/rounding";
 
-// «Αυτή τη φορά…», from a row's ⋮: what can be said about one time only — it
-// comes on another day, with another amount, or not at all — as on the
-// Planner, whose store it writes to. Kept off the income's card, which is for
-// reading.
+// What can be said about one time only: another day, another amount, or not at all. Written to the Planner's own store.
 
 type Mode = "menu" | "date" | "amount";
 
@@ -59,8 +56,7 @@ export default function ThisTimeSheet({
   const { unchanged: sameDay } = useFormChanged(toISODay(status.expectedDate), dateValue);
   const { unchanged: sameAmount } = useFormChanged(Number(convert(status.expected).toFixed(2)), asNumber(amountValue));
 
-  // Save is always pressable (R45): pressed with the day or the amount missing,
-  // it refuses and the field says what it needs.
+  // Save is always pressable: with the day or the amount missing it refuses, and the field says what it needs.
   const [tried, setTried] = useState(false);
   const say = (value: OccurrenceOverride | undefined) => {
     onSay(status.key, value);

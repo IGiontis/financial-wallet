@@ -19,10 +19,9 @@ import { withPartDone } from "../goalParts";
 export const ME = "";
 
 /**
- * What a goal's money paid: the answers of `GoalSpentFields`, whether they are
- * enough, and the records they make. `goesOn`: one payment out of a goal that
- * keeps the rest; otherwise the goal closes with it. `part`: the one of its parts
- * the payment is for, `covered` the expenses someone else paid for the goal.
+ * What a goal's money paid: the answers of `GoalSpentFields`, whether they are enough, and the records they make.
+ * `goesOn`: one payment out of a goal that keeps the rest; otherwise the goal closes with it. `part`: the one of its
+ * parts it is for; `covered`: the expenses someone else paid for the goal.
  */
 export function useGoalSpent(goal: InvestmentGoalWithStats, { goesOn = false, part, covered }: { goesOn?: boolean; part?: GoalPart; covered?: string[] } = {}) {
   const { t } = useTranslation();

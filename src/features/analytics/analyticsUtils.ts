@@ -4,11 +4,8 @@ import { goalPaid, isEarning, isFromOtherGoal, isGoalContribution, isGoalWithdra
 import type { Transaction } from "../../shared/types/IndexTypes";
 import { round2 } from "../../shared/utils/rounding";
 
-// Everything the Analytics page draws is derived here, from transactions the
-// app has already fetched — the whole page costs zero extra Firestore reads.
-//
-// What counts as money in and money out lives in shared/utils/moneyModel, so
-// every screen that reports a total agrees by construction.
+// Derived from transactions already fetched: the Analytics page costs no extra Firestore reads.
+// What counts as money in and out lives in shared/utils/moneyModel.
 
 export { isSpending };
 
@@ -25,10 +22,7 @@ export type AnalyticsRange = "1m" | "3m" | "6m" | "12m" | "all";
 
 export const ANALYTICS_RANGES: readonly AnalyticsRange[] = ["1m", "3m", "6m", "12m", "all"] as const;
 
-/**
- * Inclusive lower bound for a range, snapped to a month start so charts always
- * show whole months. `null` means "everything on record".
- */
+/** Inclusive lower bound, snapped to a month start so charts show whole months. `null` means "everything on record". */
 export function rangeStart(range: AnalyticsRange, now: Date = new Date()): Date | null {
   if (range === "all") return null;
   const months = range === "1m" ? 1 : range === "3m" ? 3 : range === "6m" ? 6 : 12;
@@ -62,32 +56,21 @@ export interface MonthlyFlow {
   /** income − expenses + fromGoals: what you kept, whether it sits in cash or in a goal. */
   net: number;
   /**
-   * What was saved: `net` less what went into goals — the money invested and
-   * the money left in the bank. A goal's money is set aside to be spent on it,
-   * so it is not saving, and money a goal sets free was earned before: neither
-   * counts. See `savingsRate`.
+   * What was saved: `net` less what went into goals, so invested or left in the bank. A goal's money is set aside
+   * to be spent, and money a goal sets free was earned before: neither counts. See `savingsRate`.
    */
   kept: number;
 }
 
 /**
- * The share of income saved, as a percentage: invested or left in the bank,
- * but not set aside for a goal. `undefined` with no income — a rate of 0%
- * would be a claim that cannot be made.
- *
+ * Percentage of income saved (invested or left in the bank, not set aside for a goal); `undefined` with no income.
  * 2,000 in, 1,200 spent, 300 into a goal, 200 invested, 300 left: 25%.
  */
 export function savingsRate(income: number, kept: number): number | undefined {
   return income > 0 ? round2((kept / income) * 100) : undefined;
 }
 
-/**
- * Buckets transactions per calendar month across the whole window.
- *
- * The list is *dense*: a month with no activity still appears with zeroes.
- * Dropping it would splice two distant months together and make a quiet
- * stretch read as a straight line rather than as nothing happening.
- */
+/** Transactions per calendar month. Dense: a quiet month appears with zeroes, or two distant months would be joined up. */
 export function monthlyFlows(transactions: Transaction[], from: Date | null, to: Date = new Date()): MonthlyFlow[] {
   const rows = transactions.map((tx) => ({ tx, date: firestoreToDate(tx.date) }));
   const last = startOfMonth(to);
@@ -182,10 +165,7 @@ export function savingsRateSeries(flows: MonthlyFlow[]): SavingsPoint[] {
   }));
 }
 
-/**
- * Weighted by income rather than a mean of the monthly rates, so a month with
- * €50 of income can't swing the average as hard as a month with €2,000.
- */
+/** Weighted by income, not a mean of the monthly rates: a month with €50 of income can't swing it like one with €2,000. */
 export function averageSavingsRate(flows: MonthlyFlow[]): number | undefined {
   const income = flows.reduce((s, f) => s + f.income, 0);
   return savingsRate(income, flows.reduce((s, f) => s + f.kept, 0));
@@ -204,11 +184,7 @@ export interface CategoryTrend {
   otherCount: number;
 }
 
-/**
- * Ranks categories over the *whole* window before splitting per month, so a
- * band keeps the same colour and position in every column — otherwise the
- * stack would reshuffle itself month to month and be unreadable.
- */
+/** Ranks categories over the whole window before splitting per month, so a band keeps its colour and position in every column. */
 export function categoryTrend(transactions: Transaction[], flows: MonthlyFlow[], limit = 5): CategoryTrend {
   const spending = transactions.filter(isSpending);
 
@@ -403,16 +379,9 @@ export interface MoneyFlow {
 }
 
 /**
- * Every euro that came in, and where it ended up: sources → one hub → spending
- * categories, savings and whatever was left.
- *
- * Node ids are prefixed by side (`in:` / `out:`). A category used for both
- * income and spending would otherwise appear once, giving the diagram a cycle
- * — which a Sankey cannot lay out.
- *
- * When more went out than came in, the shortfall enters as its own source
- * rather than a negative "left over": the diagram has to balance, and "this
- * much came out of reserves" is the honest reading.
+ * Every euro that came in and where it ended up. Node ids are prefixed by side (`in:` / `out:`): a category used
+ * on both would make a cycle, which a Sankey cannot lay out. When more went out than came in, the shortfall
+ * enters as its own source, so the diagram balances.
  */
 export function moneyFlow(transactions: Transaction[], limit = 6): MoneyFlow | undefined {
   const incomeByCategory = new Map<string, number>();
@@ -484,11 +453,6 @@ export function moneyFlow(transactions: Transaction[], limit = 6): MoneyFlow | u
   return { nodes, links, total: round2(total), otherCount: foldedSpend.length };
 }
 
-// ─── What changed ────────────────────────────────────────────────────────────
-// The one question a spending chart is usually being asked. Everything else on
-// the page describes a state; this names a cause, which is what makes it worth
-// looking at twice.
-
 export interface CategoryDelta {
   categoryId: string;
   current: number;
@@ -498,27 +462,15 @@ export interface CategoryDelta {
 }
 
 /**
- * Every category's spend in `[from, to]` against the window of equal length
- * immediately before it.
- *
- * Comparing like-for-like windows rather than fixed months is what lets the one
- * function serve every range: three months against the previous three answers
- * the same question as this month against last.
- *
- * Sorted by the size of the change, not by the size of the category — a €40
- * habit that doubled is more worth knowing about than rent staying rent.
+ * Every category's spend in `[from, to]` against the window of equal length just before it, sorted by the size
+ * of the change, not of the category.
  */
 export function categoryDeltas(transactions: Transaction[], from: Date | null, to: Date = new Date()): CategoryDelta[] {
   // "All time" has nothing before it to compare against.
   if (!from) return [];
 
-  // Shifted by whole months, not by elapsed milliseconds: a range is a number
-  // of months, and sliding it back by its own duration in days would leave the
-  // earlier window straddling month boundaries and silently drop days.
-  //
-  // Both ends move, so a window that stops today is compared against the same
-  // stretch of the earlier months. Measuring twenty days against a full one
-  // would report every category as falling.
+  // Shifted by whole months, not elapsed days, which would straddle month boundaries and drop days. Both ends move,
+  // so a window that stops today is compared with the same stretch of the earlier months.
   const months = (to.getFullYear() * 12 + to.getMonth()) - (from.getFullYear() * 12 + from.getMonth()) + 1;
   const previousFrom = shiftMonths(from, -months);
   const previousTo = shiftMonths(to, -months);
@@ -541,9 +493,7 @@ export function categoryDeltas(transactions: Transaction[], from: Date | null, t
     .filter((row) => row.delta !== 0)
     .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
 
-  // Nothing at all in the earlier window is not "everything went up" — it is
-  // no comparison, and reporting each category's whole total as a rise would
-  // be the most misleading thing on the page.
+  // Nothing at all in the earlier window is no comparison, not "everything went up".
   return rows.every((row) => row.previous === 0) ? [] : rows;
 }
 
@@ -558,13 +508,7 @@ export interface CategorySeries {
   trend: number;
 }
 
-/**
- * A short series per category, for drawing side by side.
- *
- * A dozen tiny charts sharing an axis are read far faster than one chart with a
- * dozen overlapping lines, and far more honestly than a radar — which asks the
- * eye to compare the areas of irregular polygons, something it cannot do.
- */
+/** A short series per category, for drawing side by side. */
 export function categorySeries(transactions: Transaction[], flows: MonthlyFlow[], limit = 12, now: Date = new Date()): CategorySeries[] {
   const index = new Map(flows.map((flow, i) => [flow.key, i]));
   const byCategory = new Map<string, number[]>();
@@ -578,10 +522,7 @@ export function categorySeries(transactions: Transaction[], flows: MonthlyFlow[]
     byCategory.set(tx.categoryId, points);
   }
 
-  // The month in progress is only part spent, so comparing it against whole
-  // ones reports every category as collapsing. The line still draws it — the
-  // shape is honest — but the percentage is read off the last month that
-  // actually finished.
+  // The month in progress is only part spent: the line draws it, but the percentage is read off the last finished month.
   const currentKey = monthKey(now);
   const complete = flows.length > 0 && flows[flows.length - 1].key === currentKey ? flows.length - 1 : flows.length;
 
@@ -600,13 +541,7 @@ export function categorySeries(transactions: Transaction[], flows: MonthlyFlow[]
 
 // ─── Waterfall ───────────────────────────────────────────────────────────────
 
-/**
- * The two steps that are not categories.
- *
- * Exported because the page has to label them, and a bare "income" written on
- * both sides is exactly how they ended up being fed to the category lookup and
- * coming back as "Uncategorised".
- */
+/** The steps that are not categories: the page labels them itself, as the category lookup would say "Uncategorised". */
 export const WATERFALL_INCOME_ID = "income";
 export const WATERFALL_LEFTOVER_ID = "leftover";
 /** Money put into investments. Underscored like `OTHER_CATEGORY_ID`, so no category id can collide with it. */
@@ -622,10 +557,7 @@ export interface WaterfallStep {
   amount: number;
   /** Running total after this step. */
   balance: number;
-  /**
-   * "savings" is money moved into investments, "goals" money set aside for a
-   * goal: both leave the pot like a cost, and neither is spending.
-   */
+  /** "savings" is money moved into investments, "goals" money moved for goals: neither is spending. */
   kind: "income" | "expense" | "savings" | "goals" | "result";
 }
 
@@ -633,17 +565,8 @@ export interface WaterfallStep {
 export const stepTakes = (step: WaterfallStep) => step.kind === "expense" || ((step.kind === "savings" || step.kind === "goals") && step.amount < 0);
 
 /**
- * Income, then each large category taken off it in turn, then what was set
- * aside for goals, then what went into investments, then what survived.
- *
- * The same figures the Sankey carries, but on a shared baseline — so "which of
- * these is bigger" is answered by comparing two heights rather than the widths
- * of two curved ribbons.
- *
- * And the same definition of what survived as the Sankey's and the Overview's
- * money left: what came out of goals is a step of its own after the income, and
- * what was put into goals and investments comes off before the last bar. Both
- * halves gross (see moneyModel).
+ * Income, what came out of goals, each large category taken off, then goals, investments, and what is left: the
+ * same "left" as the Sankey's and the Overview's. Both halves of the goals' money are gross (see moneyModel).
  */
 export function spendingWaterfall(transactions: Transaction[], limit = 6): WaterfallStep[] {
   const deposits = transactions.filter((tx) => isTransfer(tx) && !isMoneyMove(tx) && tx.contributionType !== "withdrawal");
@@ -702,13 +625,7 @@ export interface CommittedMonth {
   share: number;
 }
 
-/**
- * How much of each month was already spoken for before it started.
- *
- * A total tells you what you spent; this tells you how much of it you could
- * have done anything about — which is the figure that decides whether the
- * answer to overspending is "cut back" or "renegotiate something".
- */
+/** How much of each month's spending was already decided before the month started. */
 export function committedSplit(transactions: Transaction[], flows: MonthlyFlow[]): CommittedMonth[] {
   const index = new Map(flows.map((flow, i) => [flow.key, i]));
   const rows = flows.map((flow) => ({ key: flow.key, start: flow.start, committed: 0, free: 0, share: 0 }));

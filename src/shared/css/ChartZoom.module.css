@@ -1,8 +1,5 @@
-/* The magnify affordance every chart card carries, and the sheet it opens.
-   Bootstrap has no equivalent of either: the button is a 32px hit target that
-   has to sit flush in a card header without pushing the title around, and the
-   sheet needs a flex column so a ResponsiveContainer inside it has a height to
-   measure. */
+/* The magnify button of a chart card and the sheet it opens. The sheet is a flex column so that a ResponsiveContainer
+   inside it has a height to measure. */
 
 .expand {
   display: flex;
@@ -24,15 +21,8 @@
   color: var(--color-text-primary);
 }
 
-/* The whole point of opening it is room, so the drawing gets the screen. The
-   minimum keeps a row-based chart from collapsing on a short phone in
-   landscape, where 60vh is barely 200px.
-
-   `height` as well as `min-height`, and not only for tidiness: a recharts
-   ResponsiveContainer asks for `height: 100%`, which resolves against the
-   parent's *definite* height. Inside a scrollable dialog `min-height` alone is
-   not definite, the container measured itself at zero, and the chart rendered
-   as an empty box. */
+/* The minimum keeps a row-based chart from collapsing on a phone in landscape. `height` as well as `min-height`: a
+   recharts ResponsiveContainer's `height: 100%` needs a *definite* parent height, or the chart is an empty box. */
 .zoomBody {
   flex: 1 1 auto;
   height: max(60vh, 320px);

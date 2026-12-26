@@ -18,9 +18,9 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 //   20th  a repayment: 60 off the debt and 4 of interest — the interest is a real cost
 // and October's rent, −500, which is not November's.
 //
-// In:  1.200 + 50                            = 1.250,00
+// In:  1.200                                 = 1.200,00
 // Out: 45,50 + 20 + 45,50 + 31,60 + 4        =   146,60
-// Net: 1.250 − 146,60                        = 1.103,40
+// Net: 1.200 − 146,60                        = 1.053,40
 //
 // Borrowed, counted apart and in neither of those: 200 + 100 + 100 in, 60 out.
 
@@ -40,10 +40,8 @@ const goalIn = tx("Holiday", 100, at(NOV, 10), { type: "investment", isInvestmen
 const goalOut = tx("Holiday", 50, at(NOV, 12), { type: "investment", isInvestmentTransaction: true, isGoalTransaction: true, goalId: "g1", contributionType: "withdrawal" });
 const etf = tx("ETF", 70, at(NOV, 12), { type: "investment", isInvestmentTransaction: true, goalId: "i1", contributionType: "deposit" });
 const rent = tx("Rent", 500, at(9, 28));
-// A debt's own cash records, as `debtCashRecords` writes them: the sum
-// borrowed (`loan`), the part of a repayment that came off the debt
-// (`principal`) — neither earned nor spent — and the interest, which is a
-// real cost.
+// A debt's own cash records, as `debtCashRecords` writes them: the sum borrowed (`loan`) and the part of a repayment that came off
+// the debt (`principal`) — neither earned nor spent — and the interest, a real cost.
 const lentToMe = tx("Kostas", 100, at(NOV, 18), { id: "debt_d2", type: "income", debtId: "d2", debtPart: "loan" });
 const lentAgain = tx("Kostas", 100, at(NOV, 19), { id: "debt_d3", type: "income", debtId: "d3", debtPart: "loan" });
 const shopping = tx("Super market", 45.5, at(NOV, 19, 10));
@@ -90,11 +88,8 @@ describe("transactionMonth", () => {
     expect(fifth.records.map((r) => r.id).sort()).toEqual([loan.id, "xfer_tr1_out"].sort());
   });
 
-  // ── Borrowed money, counted apart (owner, 2026-11-24) ─────────────────────
-  // What makes a record «δανεικά» is the debts feature's own cash marks
-  // (`debtId` with `debtPart` other than interest) — the same rule that keeps
-  // it out of `in`/`out`, so the day's own figure and the borrowed one can
-  // never overlap or double-count a cent.
+  // Borrowed money, counted apart: what makes a record «δανεικά» is the debt's cash marks (`debtId` with `debtPart` other than
+  // interest) — the same rule that keeps it out of `in`/`out`, so no cent is counted twice.
 
   it("a day whose only record is a loan: nothing of its own, 100 borrowed", () => {
     // By hand: 18 November holds one record, Kostas's 100 coming in.
@@ -106,9 +101,7 @@ describe("transactionMonth", () => {
     const day = days.get(19)!;
     // By hand: −45,50 − 31,60 = −77,10, and the 100 borrowed beside it, not in it.
     expect(day).toMatchObject({ in: 0, out: 77.1, net: -77.1, borrowedIn: 100, borrowedOut: 0 });
-    // A second, independent way: add the day's records up by the list's own
-    // rule, then add the borrowed ones up by the debts' rule. Neither route
-    // touches the figures above.
+    // A second, independent way: the day's records by the list's own rule, then the borrowed ones by the debts' rule.
     const byRule = day.records.reduce((sum, r) => sum + (totalsSide(r) === "in" ? r.amount : totalsSide(r) === "out" ? -Math.abs(r.amount) : 0), 0);
     expect(round2(byRule)).toBe(day.net);
     expect(round2(byRule)).toBe(-(shopping.amount + taxi.amount));

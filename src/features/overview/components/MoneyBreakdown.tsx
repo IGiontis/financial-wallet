@@ -12,14 +12,9 @@ export interface AccountFigure {
 const cents = (n: number) => Math.round(n * 100);
 
 /**
- * Where the money there is now sits, under the figure: each bank and the cash,
- * less what is held for goals — lines that add up to the figure above, to the
- * cent. Then the month so far, in and out.
- *
- * Shown only when the lines do add up. The figure is worked out from the
- * records and the banks from their last reading; they agree whenever the two
- * are in step, and when they are not, a list that came to a different sum than
- * the figure over it would be worse than no list.
+ * Where the money sits: each bank and the cash, less what is held for goals, adding up to the figure above to the cent.
+ * Shown only when the lines do add up: the figure comes from the records and the banks from their last reading, and the
+ * two can be out of step.
  */
 export function MoneyBreakdown({
   accounts,

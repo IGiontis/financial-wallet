@@ -4,16 +4,8 @@ import { join } from "node:path";
 import { CARD_FINISH } from "./accountTones";
 
 /**
- * What is written on a bank card has to be readable on every finish, in both
- * modes (owner, 2026-11-24 — in the dark mode the lettering was `--on-brand`,
- * which flips to a dark navy there, and the black card's name and balance
- * measured 1,1:1).
- *
- * The card is now lettered in `--card-ink`, the same in both modes, over a
- * face that fades into `--card-veil` at the top and the bottom — exactly where
- * the name, the balance and the note sit. This test reads all three straight
- * out of the stylesheets (never a copy of the numbers), blends each finish's
- * gradient stop with the veil that covers it, and measures the ink on it.
+ * What is written on a bank card must be readable on every finish, in both modes. Reads the ink, the finishes and the
+ * veil straight out of the stylesheets, blends each gradient stop with the veil over it, and measures the ink on it.
  *
  * Where each word sits on a 135° gradient:
  *   name   top-left      → the 0% stop,   under the TOP veil
@@ -78,9 +70,8 @@ describe("a bank card's lettering", () => {
   });
 
   it("never reads `--on-brand` on the card's face, which flips with the mode", () => {
-    // The whole bug: the card is not a brand-coloured surface, so it cannot
-    // borrow the brand's ink. (`.check`, the chosen-tick, IS a brand chip and
-    // keeps `--on-brand` — this looks at the face only.)
+    // The card is not a brand-coloured surface, so it cannot borrow the brand's ink. (`.check`, the chosen tick, IS a brand
+    // chip and keeps `--on-brand`; this looks at the face only.)
     const face = CSS.match(/\n\.card \{([\s\S]*?)\n\}/)?.[1];
     expect(face).toBeTruthy();
     expect(face).not.toMatch(/--on-brand/);
@@ -127,7 +118,7 @@ describe("a bank card's lettering", () => {
     const lightest = stops(CARD_FINISH.gold.background)[2];
     expect(contrast(ink, under(lightest, veil, 0.46))).toBeCloseTo(5.27, 1);
 
-    // And the bug this test exists for: the old ink on the same card.
+    // The brand's dark-mode ink (`--on-brand`) on the same card: what this test guards against.
     const oldDarkModeInk: RGB = [0x0b, 0x1f, 0x44];
     expect(contrast(oldDarkModeInk, hex("#0b0f14"))).toBeLessThan(1.3);
   });

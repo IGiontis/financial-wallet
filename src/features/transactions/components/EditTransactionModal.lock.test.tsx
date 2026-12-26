@@ -7,10 +7,8 @@ import EditTransactionModal from "./EditTransactionModal";
 import type { Transaction, UpdateTransactionDTO } from "../../../shared/types/IndexTypes";
 import type { LockState } from "../hooks/useRecordLocks";
 
-// The expense of a goal a friend paid is one of three records that say the
-// same thing (the goal's deposit, the debt, the expense). Edited here, its
-// money must not move: amount, date, card and type stay the debt's. The payee
-// and the notes are its own.
+// The expense of a goal a friend paid is one of three records that say the same thing (the goal's deposit, the debt, the
+// expense). Edited here, its amount, date, card and type stay the debt's; the payee and the notes are its own.
 
 vi.mock("../hooks/usePayees", () => ({ usePayees: () => ({ payees: ["Ski centre"] }) }));
 vi.mock("../hooks/useTransactions", () => ({ useTransactions: () => ({ data: [] }) }));
@@ -70,9 +68,8 @@ describe("editing a goal's covered expense", () => {
     expect(data.amount).toBe(550.37);
     expect(data.type).toBe("expense");
     expect(data.accountId).toBe("eb");
-    // The day is not sent at all: left out, the stored one stays exactly as it
-    // is — not rewritten from a form value (and a day dated after today before
-    // the «happened» rule is not refused for an edit that never touched it).
+    // The day is not sent at all: the stored one stays exactly as it is — and one in the future is not refused for an edit that
+    // never touched it.
     expect(data.date).toBeUndefined();
     expect(data.description).toBe("Ski trip");
     expect(data.notes).toBe("lift pass");

@@ -1,11 +1,6 @@
 /**
- * The three ways «Πάγια» lists its bills (owner, 2026-11-17 — seven became three):
- *
- *   list   «Λίστα»     a card per bill with its dates, with the density switch (`BillStrip`);
- *   month  «Ο μήνας»   this month's bills on a line, against the pay day (`BillMonthTimeline`);
- *   year   «Η χρονιά»  the twelve months ahead, and what each bill costs a year.
- *
- * «Χρονολόγιο» (the calendar's tree) was dropped: a remembered choice of it opens the list.
+ * The three ways «Πάγια» lists its bills: `list` a card per bill with its dates (`BillStrip`); `month` this month's bills
+ * on a line, against the pay day (`BillMonthTimeline`); `year` the twelve months ahead, and what each bill costs a year.
  */
 export type BillView = "list" | "month" | "year";
 
@@ -17,11 +12,8 @@ export function billViewFrom(stored: unknown): BillView {
 }
 
 /**
- * A choice kept under the old key (`bills-view`, seven views, up to
- * 2026-11-17), as the view that took it in: «Κάρτες», «Λίστα», «Κουτάκια» →
- * the list; the old «Ο μήνας» (`timeline`) → «Ο μήνας»; the tree
- * («Χρονολόγιο», dropped) → the list; «Μήνες» and «Ο χρόνος» → «Η χρονιά». A
- * new key, because `timeline` meant this month's line there.
+ * A choice kept under the older key (`bills-view`), as the view that took it in. The key differs because `timeline` meant
+ * this month's line there.
  */
 export function billViewFromOld(stored: unknown): BillView {
   switch (stored) {

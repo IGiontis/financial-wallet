@@ -27,29 +27,17 @@ interface DateFieldProps {
   small?: boolean;
   /** Lets the field be cleared back to "". Off by default: most are required. */
   clearable?: boolean;
-  /**
-   * Pick a month rather than a day, storing "yyyy-MM".
-   *
-   * For the things budgeted by the month — a season that runs December to
-   * April — where asking for a day would invite a precision nobody has.
-   */
+  /** Pick a month rather than a day, storing "yyyy-MM": for things budgeted by the month. */
   month?: boolean;
   /**
-   * The date of something that HAPPENED (a payment, a deposit, «Ήρθε», a
-   * closing): the days after today are greyed out, today from the shared
-   * `useToday`, so it moves on at midnight. The form still checks the value
-   * with `happenedDayError` (`shared/utils/dates.ts`) — a stored future
-   * day shows as it is and is refused only if changed. Planned dates (due days,
-   * deadlines, schedules) leave it off.
+   * The date of something that HAPPENED: the days after today are greyed out. The form still checks the value with
+   * `happenedDayError` (`shared/utils/dates.ts`): a stored future day shows as it is and is refused only if changed.
+   * Planned dates (due days, deadlines, schedules) leave it off.
    */
   happened?: boolean;
 }
 
-/**
- * The visible control. A button rather than an input: the calendar is the only
- * way to change the value, so a text cursor would promise editing that isn't
- * there.
- */
+/** A button rather than an input: the calendar is the only way to change the value, so a text cursor would promise editing. */
 const DateButton = forwardRef<HTMLButtonElement, { value?: string; onClick?: () => void; placeholder?: string; invalid?: boolean; disabled?: boolean; small?: boolean; id?: string }>(
   ({ value, onClick, placeholder, invalid, disabled, small, id }, ref) => (
     <button
@@ -68,19 +56,8 @@ const DateButton = forwardRef<HTMLButtonElement, { value?: string; onClick?: () 
 DateButton.displayName = "DateButton";
 
 /**
- * Every date field in the app.
- *
- * Replaces `<input type="date">`, which looks native and therefore behaves
- * differently everywhere: on a desktop browser the calendar only opens from a
- * small icon at the right-hand edge — a target you have to aim at, on a field
- * that otherwise looks clickable — and the text half accepts typing in whatever
- * order the OS locale decided. One component instead gives the same calendar,
- * the same Greek month names and the same dark theme on every screen, and the
- * whole field opens it.
- *
- * The value stays an ISO day string rather than a `Date`, so this drops into
- * the Formik forms that already store dates that way — no conversion at every
- * call site, and no timezone drift from round-tripping through `Date`.
+ * Every date field in the app, in place of `<input type="date">`, which behaves differently in every browser and OS.
+ * The value is an ISO day string, never a `Date`: that is how the forms store it, and it avoids timezone drift.
  */
 export function DateField({ value, onChange, onBlur, invalid, disabled, placeholder, minDate, maxDate, name, id, small, clearable, month, happened }: DateFieldProps) {
   const { i18n } = useTranslation();
@@ -100,10 +77,8 @@ export function DateField({ value, onChange, onBlur, invalid, disabled, placehol
       minDate={minDate}
       maxDate={latest}
       name={name}
-      // On the picker rather than only on the button underneath: react-datepicker
-      // clones the custom input and overwrites its `id` with its own, so an id
-      // set on the button alone disappeared and every `htmlFor` pointing at one
-      // of these fields dangled.
+      // On the picker, not only on the button: react-datepicker overwrites its custom input's `id` with its own, so every
+      // `htmlFor` pointing at the field would dangle.
       id={id}
       disabled={disabled}
       isClearable={clearable}
@@ -114,24 +89,16 @@ export function DateField({ value, onChange, onBlur, invalid, disabled, placehol
       // In month mode the grid *is* the twelve months, so the dropdowns would
       // duplicate it.
       showMonthYearPicker={month}
-      // Month and year as dropdowns. Without them the only way to a date is the
-      // arrows, one month per press — so "20 December 2027" from today is
-      // fifteen presses, and a birth year is a hundred and eighty. The header
-      // is the one place a date picker can be genuinely faster than typing.
+      // Month and year as dropdowns: with the arrows alone, one month a press, a birth year is a hundred and eighty presses.
       showMonthDropdown={!month}
       showYearDropdown={!month}
-      // Native selects: on a phone that is the OS wheel, and on a desktop a
-      // list you can type into. `yearDropdownItemNumber` and
-      // `scrollableYearDropdown` belong to the scroll mode and do nothing here.
+      // Native selects: the OS wheel on a phone, a list you can type into on a desktop. `yearDropdownItemNumber` and
+      // `scrollableYearDropdown` do nothing in this mode.
       dropdownMode="select"
       // Portalled so the calendar is never clipped by a modal body's overflow,
       // which is where most of these fields live.
       portalId="datepicker-portal"
-      // On a phone a calendar anchored to its field has nowhere to go: there is
-      // no room beside it and rarely enough below, so it was ending up at the
-      // bottom of the page, a long way from the field that opened it. Below the
-      // `sm` breakpoint it becomes a centred sheet instead — which is what
-      // `withPortal` is for.
+      // Below `sm` a calendar anchored to its field has no room and lands far from it: `withPortal` makes it a centred sheet.
       withPortal={narrow}
       popperPlacement="bottom-start"
       customInput={<DateButton placeholder={placeholder} invalid={invalid} small={small} id={id} />}
@@ -149,12 +116,8 @@ const CaptionButton = forwardRef<HTMLButtonElement, { onClick?: () => void; capt
 CaptionButton.displayName = "CaptionButton";
 
 /**
- * The same calendar as `DateField`, in month mode, opened from any button — for
- * a page whose title *is* the month ("October 2026") and should open the grid
- * of months, with the year to change beside it.
- *
- * It shares the portal, the locale and the narrow-screen sheet with `DateField`
- * on purpose: one calendar, whichever way it was opened.
+ * `DateField`'s calendar in month mode, opened from any button: for a page whose title *is* the month. Shares the portal,
+ * the locale and the narrow-screen sheet with it.
  */
 export function MonthPicker({
   value,

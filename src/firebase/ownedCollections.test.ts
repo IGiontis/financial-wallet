@@ -3,12 +3,9 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { OWNED_COLLECTIONS, USERS_COLLECTION } from "./ownedCollections";
 
-// Deleting an account removes the collections in OWNED_COLLECTIONS and nothing
-// else. A collection written anywhere in the app but missing from that list
-// would outlive every account deleted — with nobody left to see it. So this
-// reads the source for every collection name it uses and fails on any the list
-// does not have: add a collection, and this test sends you to the list (and to
-// the Console, whose rules a new collection needs before it works at all).
+// Deleting an account removes only the collections in OWNED_COLLECTIONS; one missing from it would outlive every account. So
+// this reads the source for every collection name and fails on any the list does not have. (A new collection also needs its
+// rules in the Console before it works at all.)
 
 const SRC = join(__dirname, "..");
 

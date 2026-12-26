@@ -5,32 +5,9 @@ import { lookbackStart, movedInto, type Actuals, type ResolvedOccurrence } from 
 import type { PlannerEvent, PlanRow } from "./plannerUtils";
 import { round2 } from "../../shared/utils/rounding";
 
-// The plan's money in, read from «Έσοδα».
-//
-// The Planner used to keep its own copy of what arrives — a salary field, with
-// a detected figure standing in when it was left empty, and income lines typed
-// as monthly rates — while the Incomes page kept another. Two lists of the same
-// money, and two answers to "has it come?". Now there is one list, the incomes,
-// and one answer: every time an income is expected is put through the same
-// resolver the Incomes page uses (`resolveIncomes`), from the same first day,
-// so the two screens cannot disagree about a single occurrence.
-//
-// What the resolver says, the plan does:
-//
-//   • arrived («Ήρθε», a record found for it, or «ήρθε» said) — already in the
-//     money the plan starts from, so not counted again;
-//   • not coming this time — not counted;
-//   • asked about («ήταν ήδη στην τράπεζα;») — left out until answered, the
-//     way the salary always was: under-counting for a day beats spending the
-//     same pay twice;
-//   • late — held on today, as the salary always was;
-//   • still to come — on its day, or the day said for this time, at its figure
-//     (a variable income: the mean of its last three «Ήρθε») or the amount said
-//     for this time.
-//
-// An income carried over from the old Planner's monthly lines has no day yet.
-// Its month's figure is spread over the days of the month, exactly as the line
-// it came from was, so moving it across changes no figure in the plan.
+// The plan's money in, read from «Έσοδα» through that page's own resolver (`resolveIncomes`). Arrived is already in the
+// starting money, and not coming or asked about is left out; late is held on today; the rest on its day (or the day
+// said), at its figure. An income with no day yet is spread over the days of its month.
 
 /** One undated time, spread over the days of its month inside the window — day offsets, both included. */
 export interface IncomeSpread {
@@ -65,11 +42,7 @@ export interface IncomePlanWindow {
 /** The salary first, then the rest as «Έσοδα» lists them. */
 const salaryFirst = (incomes: Income[]) => [...incomes.filter((i) => i.isSalary), ...incomes.filter((i) => !i.isSalary)];
 
-/**
- * The last day a time still matters on: its own day, or for an undated one the
- * end of its month — it is expected anywhere in it, and this month's is still
- * owed on the 30th although its "date" is the 1st.
- */
+/** The last day a time still matters on: its own, or for an undated one the end of its month, though its "date" is the 1st. */
 const lastDayOf = (occurrence: { date: Date; undated?: boolean }) => (occurrence.undated ? endOfMonth(occurrence.date) : occurrence.date);
 
 /** The times from today to the end, taken at their word — this month's undated one included. */
@@ -108,17 +81,9 @@ function toResolved(status: IncomeStatus, income: Income, plain: number, today: 
 }
 
 /**
- * Every active income as a row of the plan, and each time it is still owed as
- * what the walk adds — see the note at the top.
- *
- * With records to check against (`actuals`), each time from the look-back on
- * is resolved, and what the user said about it, kept under
- * `income:{id}:{YYYY-MM-DD}` in `planner-occurrences`, is honoured. Without
- * them every time from today is taken at its word, as the plan always did.
- *
- * Switched off in the Planner (`planner-skip` holds its id) an income adds
- * nothing and is asked nothing — but it is still resolved with the rest, so
- * what it found as its own is not handed to a one-off instead.
+ * Every active income as a row of the plan, with each time still owed. With `actuals`, times from the look-back on are
+ * resolved and overrides (`income:{id}:{YYYY-MM-DD}`) honoured; without, each is taken at its word. One switched off
+ * adds nothing but is still resolved, so what it found is not handed to a one-off.
  */
 export function planIncomes(incomes: Income[], { today, end, days, skipIds, now, actuals }: IncomePlanWindow): IncomePlan {
   const active = incomes.filter(isActiveIncome);

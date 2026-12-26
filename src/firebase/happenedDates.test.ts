@@ -6,14 +6,9 @@ import { transferRecords } from "../features/transactions/transfers";
 import { coveredFundingVars } from "../features/budget/coveredFunding";
 import type { CreateDebtDTO, CreateTransactionDTO } from "../shared/types/IndexTypes";
 
-// Things that HAPPENED are dated today or earlier (owner, 2026-11-14): the
-// money writers refuse a day after today BEFORE anything is written, with a
-// day of slack for time zones (`happenedLimit`: the start of the day after
-// tomorrow). PLANNED dates — a bill's anchor, a goal's deadline, a debt's due
-// date — are left alone.
-//
-// The data layer runs against the demo's in-memory store, so "nothing
-// written" below is what the store really holds afterwards.
+// Things that HAPPENED are dated today or earlier: the money writers refuse a later day BEFORE anything is written, with a
+// day of slack for time zones (`happenedLimit`). PLANNED dates (a bill's anchor, a goal's deadline, a debt's due date) are
+// left alone. Run on the demo's in-memory store, so "nothing written" is what it really holds.
 
 vi.mock("firebase/firestore", () => ({}));
 vi.mock("firebase/auth", () => ({ GoogleAuthProvider: class GoogleAuthProvider {} }));

@@ -1,7 +1,4 @@
-/* The welcome while the app opens (WelcomeSplash): the whole screen, large
-   type, its lines coming in one after another — logo, greeting, name, the
-   date line, the bar. In the page's own roles, so light and dark and each
-   colourway look after themselves. */
+/* The welcome while the app opens (WelcomeSplash). In the page's own colour roles, so each mode and colourway follows. */
 
 .splash {
   position: fixed;
@@ -142,12 +139,8 @@
   color: var(--color-text-secondary);
 }
 
-/* Reduced motion: the lines still come in one by one, fading in place — a
-   change of opacity is not motion, and the owner, whose laptop asks for less
-   motion, wants to see them arrive. Nothing rises. The bar is the second named
-   exception, beside the goal tanks' wave (owner, 2026-12-07, R11 — «η μπάρα δεν
-   κινείται στο PC»): it keeps sliding, slower; «Κινούμενα εφέ: Όχι» stops it.
-   Tapping still closes it. */
+/* Reduced motion: the lines fade in one by one in place (opacity is not motion). The bar is a deliberate exception, like
+   the goal tanks' wave: it keeps sliding, slower; «Κινούμενα εφέ: Όχι» stops it. */
 @media (prefers-reduced-motion: reduce) {
   .step1,
   .step2,

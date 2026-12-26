@@ -1,7 +1,3 @@
-// ============================================================================
-// SHARED TYPES - Used across multiple features
-// Financial Wallet Application
-// ============================================================================
 
 export interface User {
   id: string;
@@ -17,21 +13,11 @@ export interface User {
   currency: Currency;
   baseCurrency: Currency;
   locale: string;
-  // `openingBalance` / `openingBalanceDate` («Αρχικό υπόλοιπο» in Settings) may
-  // still sit on older documents. They are no longer read or written: the bank
-  // and cash readings are where the money is counted from. Left in place, not
-  // deleted — nothing reads them, and a delete would be a write per account.
+  // Older documents may still hold `openingBalance` / `openingBalanceDate`: nothing reads them, and deleting them would be a
+  // write per account.
   /**
-   * The planner's own state, kept with the account
-   * rather than with the browser.
-   *
-   * Both screens wrote to `localStorage`, which is per device and per browser: a
-   * plan typed on a phone never reached the desktop, and clearing site data
-   * threw it away. It is a small object — a salary, a handful of lines, some
-   * one-offs — so it sits on the user document rather than in a collection of
-   * its own, and needs no security rule that does not already exist. Genuinely
-   * per-device preferences (which view a screen was left on, which stacks were
-   * collapsed) stay in `localStorage`, where they belong.
+   * The planner's own state. On the user document because it is small, is read with it anyway and needs no security rule of its
+   * own. Per-device preferences (which view a screen was left on) stay in `localStorage`.
    */
   workspace?: Record<string, unknown>;
   /** Payee list the user maintains for quick pick when adding a transaction. */
@@ -56,10 +42,7 @@ export interface CreateUserDTO {
   savedPayees?: string[];
 }
 
-/**
- * An update DTO's fields: undefined = not touched, `null` = cleared by the
- * user (the field is deleted — `forUpdate` in firebase/firestore.ts).
- */
+/** An update DTO's fields: undefined = not touched, `null` = cleared by the user (`forUpdate` in firebase/firestore.ts deletes the field). */
 export interface UpdateUserDTO {
   username?: string;
   firstName?: string;
@@ -76,10 +59,6 @@ export interface UpdateUserDTO {
   workspace?: Record<string, unknown>;
 }
 
-// ============================================================================
-// TRANSACTION TYPES
-// ============================================================================
-
 export interface Transaction {
   id: string;
   userId: string;
@@ -94,63 +73,47 @@ export interface Transaction {
   metadata?: FuelMetadata;
   recurringTransactionId?: string;
   billId?: string; // set when this expense was logged by paying a recurring bill
-  /**
-   * Set when this income was logged with «Ήρθε» on the Incomes page — the
-   * mirror of `billId`. The record is the proof that the income came, so
-   * deleting it takes the «Ήρθε» back everywhere with it.
-   */
+  /** Logged with «Ήρθε» on the Incomes page, the mirror of `billId`: the record is the proof, so deleting it takes the «Ήρθε» back everywhere. */
   incomeId?: string;
   /**
-   * The day that income was expected, "YYYY-MM-DD". Ties the record to one
-   * occurrence (`income:{id}:{incomeDue}`), so an October salary paid on 28
-   * September counts for October, and nothing has to guess which time it was.
+   * The day that income was expected, "YYYY-MM-DD". Ties the record to one occurrence (`income:{id}:{incomeDue}`): an October
+   * salary paid on 28 September counts for October.
    */
   incomeDue?: string;
   /**
-   * Already inside the bank reading taken on its own day. Only ever set when
-   * answering «Ήταν ήδη στην τράπεζα;» with a date equal to the reading's: the
-   * record is written after the reading, so without this it would be counted
-   * on top of a balance that already holds it. See `isAfterReading`.
+   * Already inside the bank reading taken on its own day («Ήταν ήδη στην τράπεζα;»). The record is written after the reading,
+   * so without this it would be counted on top of a balance that already holds it. See `isAfterReading`.
    */
   inReading?: boolean;
   /** Which of the Banks & cash accounts it came out of or went into. Optional — see `AccountPicker`. */
   accountId?: string;
   /**
-   * Written by a loan, not typed: the money a debt moved through a card. Set
-   * with `debtPart`, and kept in step with the debt by `syncDebtCash` — it is
-   * changed and deleted on «Χρέη & δάνεια», never here.
+   * Written by a loan, not typed: the money a debt moved through a card. Kept in step with the debt by `syncDebtCash`; changed
+   * and deleted on «Χρέη & δάνεια», never here.
    */
   debtId?: string;
   /** The repayment it is part of, for "principal" and "interest". */
   debtPaymentId?: string;
   /**
-   * "loan": the money borrowed or lent; "principal": the part of a repayment
-   * that came off the debt — both a transfer, not income or spending.
-   * "interest": what a repayment paid for the loan, which is spending (or, on
-   * money lent, income). See `isDebtTransfer`.
+   * "loan": the money borrowed or lent; "principal": the part of a repayment that came off the debt — both a transfer, not
+   * income or spending. "interest": what was paid for the loan, which is spending (on money lent, income). See `isDebtTransfer`.
    */
   debtPart?: DebtCashPart;
   /**
-   * Its debt was deleted from «Αρχείο» and the money kept (owner, 2026-11-17):
-   * an ordinary record now — not locked to a debt (`recordLock`), never
-   * rewritten or removed by the debt sync (`debtCashDrift`) — and still counted
-   * as a debt's money (`debtId`, `debtPart` stay), so nothing it added up to moves.
+   * Its debt was deleted and the money kept: not locked to a debt (`recordLock`), never rewritten or removed by the debt sync
+   * (`debtCashDrift`), and still counted as a debt's money (`debtId`, `debtPart` stay), so no total moves.
    */
   debtKept?: boolean;
   /**
-   * One half of a move between two of your own accounts — 200 from Revolut to
-   * cash. Written in pairs under one id: the "out" half an expense on the
-   * account it left, the "in" half an income on the account it reached. The
-   * pair changes where the money is and nothing else, so neither half is
-   * income or spending — see `isMoneyMove`. Changed and deleted as a pair.
+   * One half of a move between two of your own accounts: the "out" half an expense on the one it left, the "in" half an income
+   * on the one it reached, both under one id. Neither is income or spending (`isMoneyMove`). Changed and deleted as a pair.
    */
   transferId?: string;
   transferPart?: "out" | "in";
   /**
-   * Money paid for a goal that did not happen, and given back (`goalRefund.ts`):
-   * "out" on the day it was paid, "in" on the day it came back. It changes what
-   * the card held in between and nothing else — see `isMoneyMove`; no list shows it
-   * but the card's own. The goal's records of the same money carry it too.
+   * Money paid for a goal that did not happen, and given back (`goalRefund.ts`): "out" the day it was paid, "in" the day it
+   * came back. It changes only what the card held in between (`isMoneyMove`), and only the card's own list shows it. The
+   * goal's records of the same money carry it too.
    */
   refundId?: string;
   refundPart?: "out" | "in";
@@ -162,22 +125,15 @@ export interface Transaction {
   goalName?: string;
   contributionType?: "deposit" | "withdrawal";
   /**
-   * A goal's money handed to someone to keep — the friend booking the trip.
-   * It has left your banks (the card it left goes down) but is still the
-   * goal's, not spent. Absent: the goal's money sits in your own bank, set
-   * aside. See `goalHeldDelta`.
+   * A goal's money handed to someone to keep: gone from your banks (its card goes down) but still the goal's, not spent.
+   * Absent: it sits in your own bank, set aside. See `goalHeldDelta`.
    */
   heldBy?: string;
-  /**
-   * On a goal's withdrawal that was spent: the expense it paid. The two are
-   * one thing that happened, and the lists show the expense alone
-   * (`oneRowPerMove`). Absent: the money is free again.
-   */
+  /** On a goal's withdrawal that was spent: the expense it paid; the lists show the expense alone (`oneRowPerMove`). Absent: the money is free again. */
   paidExpenseId?: string;
   /**
-   * On an expense a goal paid: which goal (its name kept for after it is
-   * deleted) and how much of the amount — see `goalPaid`. The goal's
-   * withdrawal names this expense back through `paidExpenseId`.
+   * On an expense a goal paid: which goal (its name kept for after it is deleted) and how much of the amount (`goalPaid`). The
+   * goal's withdrawal names this expense back through `paidExpenseId`.
    */
   fromGoalId?: string;
   fromGoalName?: string;
@@ -187,12 +143,9 @@ export interface Transaction {
   /** On this device only, never stored: the four fields above were worked out as the record was read (`pairOldGoalSpends`). */
   tiedOnRead?: true;
   /**
-   * Written by a «Κλείσιμο ημέρας» on the «Δουλειά» page: the day's profit
-   * coming into a card or cash (an income), or its loss covered from one (an
-   * expense). The closing (`BusinessEntry`) names this record back through
-   * `linkedTransactionId`; the two are written, changed and deleted together,
-   * from the «Δουλειά» page only. Filed under no category of the user's: its
-   * `categoryId` is `BUSINESS_CATEGORY_ID`, shown as «Δουλειά».
+   * Written by a «Κλείσιμο ημέρας»: the day's profit coming into a card (an income), or its loss covered from one (an
+   * expense). The closing (`BusinessEntry`) names it back through `linkedTransactionId`; the two are written, changed and
+   * deleted together, from the «Δουλειά» page only. Its `categoryId` is `BUSINESS_CATEGORY_ID`.
    */
   businessEntryId?: string;
   /** The business that closing belongs to — how deleting a business finds its records. */
@@ -262,10 +215,6 @@ export interface TransactionFilters {
   searchQuery?: string;
 }
 
-// ============================================================================
-// CATEGORY TYPES
-// ============================================================================
-
 export interface Category {
   id: string;
   name: string;
@@ -291,10 +240,6 @@ export interface UpdateCategoryDTO {
   icon?: string | null;
   color?: string | null;
 }
-
-// ============================================================================
-// RECURRING TRANSACTION TYPES
-// ============================================================================
 
 export interface RecurringTransaction {
   id: string;
@@ -340,15 +285,7 @@ export interface UpdateRecurringTransactionDTO {
   isVariableAmount?: boolean;
 }
 
-// ============================================================================
-// INVESTMENT TYPES
-// ============================================================================
-
-/**
- * One part of a goal — «Σπίτι 150–200» of a ski trip — when the goal is built
- * from what each thing roughly costs instead of one figure. The goal's target
- * is the parts' `max` added up; see `goalParts`.
- */
+/** One part of a goal («Σπίτι 150–200» of a ski trip). The goal's target is the parts' `max` added up; see `goalParts`. */
 export interface GoalPart {
   id: string;
   label: string;
@@ -372,10 +309,8 @@ export interface InvestmentGoal {
   targetPeriod?: TargetPeriod;
   deadline?: Date;
   /**
-   * "YYYY-MM-DD": the day the owner means to start putting money in. Read by
-   * the Planner only — it asks nothing of the goal before that month, and
-   * spreads what is left from then to the deadline. Money can still go in
-   * earlier; it simply is not planned for.
+   * "YYYY-MM-DD": the day the user means to start putting money in. Read by the Planner only: it asks nothing of the goal
+   * before that month, and spreads what is left from then to the deadline.
    */
   planFrom?: string;
   /** What the target is made of, in the order they fill. Absent: one figure. */
@@ -485,17 +420,15 @@ export interface CreateInvestmentContributionDTO {
   date: Date;
   notes?: string;
   /**
-   * The card: for a savings goal, the bank the money is kept in (its balance
-   * does not change); for an investment, the one it left or came back into.
-   * Absent for the main account, as on any transaction.
+   * For a savings goal, the bank the money is kept in (its balance does not change); for an investment, the one it left or
+   * came back into. Absent for the main account, as on any transaction.
    */
   accountId?: string;
   /** Handed to this person to keep for the goal — see `Transaction.heldBy`. */
   heldBy?: string;
   /**
-   * This person paid it for you: the contribution counts toward the goal, but no
-   * money of yours moved and it has no mirror in Transactions — the expense and
-   * the debt were written beside it (see `createCoveredFunding`).
+   * This person paid it for you: it counts toward the goal, but no money of yours moved and it has no mirror in Transactions.
+   * The expense and the debt are written beside it (`createCoveredFunding`).
    */
   coveredBy?: string;
   /** The debt to `coveredBy` that came with it. */
@@ -529,34 +462,19 @@ export interface InvestmentGoalWithStats extends InvestmentGoal {
   missedMonths?: number; // number of past periods where contribution < target
   periodSurplus?: number; // how much over target was paid in the current period
   periodCredit?: number;
-  /**
-   * What other people paid toward it, by person: part of `totalSaved` but never
-   * in your bank, nor held by anyone — see `goalHolding`. Absent when nobody did.
-   */
+  /** What other people paid toward it: part of `totalSaved` but never in your bank, nor held by anyone (`goalHolding`). Absent when nobody did. */
   covered?: { person: string; amount: number; debtIds: string[] }[];
   totalCovered?: number;
   /**
-   * What the goal has already paid of expenses, out of `totalSaved`. Absent when nothing, on a goal that repeats, and on
-   * one kept aside for a time of need: there, money taken is money to put back.
+   * What the goal has already paid of expenses, out of `totalSaved`. Absent when nothing, on a goal that repeats, and on one
+   * kept aside for a time of need: there, money taken is money to put back.
    */
   spentSoFar?: number;
 }
 
-// ============================================================================
-// BILL TYPES  (recurring / monthly bills the user checks off when paid)
-// ============================================================================
-
 export type BillFrequency = "weekly" | "monthly" | "yearly";
 
-/**
- * A stretch when a bill is not charged: the holiday house over the winter, the
- * flat that was left behind.
- *
- * Months, in the planner's own "YYYY-MM" shape, because that is the grain these
- * decisions are made at — electricity is cut for the winter, not from the 14th.
- * The three cases are one idea with two dials: whether it comes back (`to`), and
- * whether it comes back every year (`yearly`).
- */
+/** A stretch of months when a bill is not charged. It may come back (`to`), and may come back every year (`yearly`). */
 export interface BillPause {
   /** First month not charged, "YYYY-MM". */
   from: string;
@@ -565,8 +483,8 @@ export interface BillPause {
   /** Off over the same months every year, beginning with `from`. Needs `to` or `months`. */
   yearly?: boolean;
   /**
-   * Yearly only: the months off, 0–11, picked one by one (R76) — Jan, Apr and Nov need not touch. When present it
-   * is the pause's months and `to` is not read; a pause stored before it keeps its `from`–`to`.
+   * Yearly only: the months off, 0–11, picked one by one; they need not touch. When present, `to` is not read; a pause stored
+   * without it keeps its `from`–`to`.
    */
   months?: number[];
 }
@@ -575,50 +493,26 @@ export interface Bill {
   id: string;
   userId: string;
   name: string;
-  /**
-   * Stored in base currency. For a variable bill (see `isVariableAmount`) this
-   * is an *estimate* used for forecasting — the real figure is captured on each
-   * payment.
-   */
+  /** In base currency. For a variable bill (`isVariableAmount`) an *estimate* for forecasting; the real figure is on each payment. */
   amount: number;
   /** Electricity, water… — the charge differs every period, so ask when paying. */
   isVariableAmount?: boolean;
   categoryId: string; // expense category this is logged under when paid
   frequency: BillFrequency;
-  /**
-   * Repeat every N periods of `frequency`. 1 = every month/week/year (default),
-   * 2 = every 2 months, 3 = quarterly, 4 = every 4 months, etc.
-   * Periods are anchored to `anchorDate` (or `createdAt` for older bills).
-   */
+  /** Repeat every N periods of `frequency`, 1 by default (monthly with 3 = quarterly). Anchored to `anchorDate`, or `createdAt` for older bills. */
   intervalCount?: number;
   /** Start of the very first period — anchors every later period bucket. */
   anchorDate?: Date;
   dueDay?: number; // monthly/yearly: day of month (1–31); weekly: weekday (0=Sun … 6=Sat)
   dueMonth?: number; // yearly only: month (0–11)
-  /**
-   * Days after `dueDay` the bill can still be paid without consequence.
-   *
-   * Electricity is issued and then payable for another ~25 days; a subscription
-   * has none — miss the day and it stops. 0 or undefined means a hard deadline,
-   * which is what makes the two cases plannable rather than identical.
-   */
+  /** Days after `dueDay` the bill can still be paid without consequence. 0 or undefined means a hard deadline. */
   graceDays?: number;
   /**
-   * Split each period's total into this many payments, one a month from the
-   * due date. 1 or undefined means the whole thing at once.
-   *
-   * `amount` stays the total for the period — a gym year is €360 whether or not
-   * it is taken in three — so forecasts and history keep meaning the same
-   * thing, and only what you hand over on the day is divided.
+   * Split each period's total into this many payments. 1 or undefined means the whole thing at once. `amount` stays the total
+   * for the period; only what is handed over on the day is divided.
    */
   installmentCount?: number;
-  /**
-   * Months between instalments. 1 = monthly, 3 = quarterly, 6 = twice a year.
-   *
-   * Monthly is the common arrangement but far from the only one — insurance is
-   * routinely taken every three or six months — so the spacing is stored rather
-   * than assumed.
-   */
+  /** Months between instalments: 1 = monthly, 3 = quarterly, 6 = twice a year. */
   installmentIntervalMonths?: number;
   notes?: string;
   icon?: string;
@@ -626,11 +520,7 @@ export interface Bill {
   isActive: boolean;
   /** When it is not charged. See `BillPause`. */
   pause?: BillPause;
-  /**
-   * "YYYY-MM": the first month it is charged. Nothing before it is owed — a tax
-   * added in October that starts next year is not "unpaid for this year".
-   * Absent: charged from when it was added, as before. See `isPausedOn`.
-   */
+  /** "YYYY-MM": the first month it is charged; nothing before it is owed. Absent: charged from when it was added. See `isPausedOn`. */
   startsOn?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -673,7 +563,7 @@ export interface UpdateBillDTO {
   installmentIntervalMonths?: number;
   anchorDate?: Date;
   dueDay?: number;
-  /** `null` clears it (the bill is no longer yearly). */
+  /** `null` clears it: the bill is not yearly. */
   dueMonth?: number | null;
   graceDays?: number;
   /** `null` clears it. */
@@ -698,22 +588,19 @@ export interface BillPayment {
   paidDate: Date;
   transactionId?: string; // the mirrored expense transaction
   /**
-   * A CLEARING bill («εκκαθαριστικός», owner 2026-11-26): this payment settled
-   * several periods with one figure — water left for three months, then one
-   * final bill. It carries the whole amount and the one expense; these are the
-   * ids of the other periods' rows it settled, each with `coveredBy` set and
-   * an amount of 0. Deleting this payment takes them with it.
+   * A CLEARING bill («εκκαθαριστικός»): this payment settled several periods with one figure. It carries the whole amount and
+   * the one expense; these are the ids of the other periods' rows, each with `coveredBy` set and an amount of 0. Deleting this
+   * payment takes them with it.
    */
   covers?: string[];
   /**
-   * Settled by a clearing bill — the id of that payment. Such a row has
-   * amount 0 and no expense: the money left once, in the clearing. It keeps
-   * the period settled, and is left out of averages (see `averagePaidAmount`).
+   * Settled by a clearing bill: the id of that payment. Amount 0 and no expense, as the money left once, in the clearing. It
+   * keeps the period settled and is left out of averages (`averagePaidAmount`).
    */
   coveredBy?: string;
   /**
-   * Many periods paid at once (`[bill:prepay]`), not a clearing: kept the same way (`covers` / `coveredBy`), but
-   * every period counts its own share of the amount (`periodPaidAmount`). On the payment and on each covered row.
+   * Many periods paid at once (`[bill:prepay]`), not a clearing: kept the same way (`covers` / `coveredBy`), but every period
+   * counts its own share of the amount (`periodPaidAmount`). On the payment and on each covered row.
    */
   together?: boolean;
   createdAt: Date;
@@ -738,11 +625,7 @@ export interface BillWithStatus extends Bill {
   paidAmountRange?: { min: number; max: number };
   currentPeriodKey: string;
   isPaidThisPeriod: boolean;
-  /**
-   * How many *future* periods are already covered, on top of the current one —
-   * the count of consecutive paid periods after this one. 0 for the ordinary
-   * case; 1 when next month was settled early.
-   */
+  /** How many consecutive *future* periods are already paid, after the current one. */
   paidAheadCount: number;
   /** Last day of the last period of that run — «Πληρωμένο ως Δεκ 2027». Only when something ahead is paid. */
   paidThrough?: Date;
@@ -776,10 +659,6 @@ export interface FuelMetadata {
   place?: string;
 }
 
-// ============================================================================
-// ENUMS & LITERAL TYPES
-// ============================================================================
-
 export type TransactionType = "income" | "expense" | "investment";
 
 export type RecurrenceFrequency = "daily" | "weekly" | "monthly" | "yearly";
@@ -793,10 +672,6 @@ export type TargetPeriod = "monthly" | "yearly" | "custom";
 export type ContributionType = "deposit" | "withdrawal";
 
 export type InvestmentGoalStatus = "on_track" | "behind" | "ahead" | "completed";
-
-// ============================================================================
-// UTILITY TYPES
-// ============================================================================
 
 export interface DateRange {
   startDate: Date;
@@ -856,43 +731,25 @@ export interface InvestmentSummary {
 }
 
 
-// ── Debts ────────────────────────────────────────────────────────────────────
-// Money lent and borrowed between people, kept apart from transactions on
-// purpose: borrowed money is not income and repaying it is not spending, and
-// letting either into the totals would wreck every average on the Analytics
-// screen. The Planner reads what you owe, because that genuinely has to be
-// found from somewhere.
+// Money lent and borrowed between people, kept apart from transactions: borrowed money is not income and repaying it is not
+// spending, and either would wreck the averages. The Planner reads what you owe, because it has to be found from somewhere.
 
 /** Which way the money went. Never inferred from a sign — see `debtsUtils`. */
 export type DebtDirection = "owed_by_me" | "owed_to_me";
 
 /**
- * Whether the rate can move under the borrower.
- *
- * Absent means fixed, which is what every loan recorded before this existed was
- * taken to be. A floating loan follows an index — Euribor, or the ECB's own
- * rate — plus a margin the bank sets once and keeps for the life of the loan.
- * The margin is the fixed part; the index is re-read every one, three or six
- * months, and every figure derived from it is true of today and of no other day.
+ * Whether the rate can move. Absent means fixed. A floating loan follows an index (Euribor, the ECB's rate) plus a margin
+ * fixed for its life; the index is re-read every one, three or six months, so figures derived from it are true only today.
  */
 export type DebtRateType = "fixed" | "floating";
 
-/**
- * A debt let go of: what was still owed, forgiven on a day, and why. The debt
- * stays, with its history — "there was a loan, 300 of it was paid, the rest was
- * let go" — rather than being deleted as if it never happened. No money moves:
- * nothing was paid and nothing received.
- */
+/** What was still owed, let go of on a day, and why. The debt stays, with its history. No money moves: nothing was paid or received. */
 export interface DebtForgiveness {
   date: Date;
   /** What was still owed when it was forgiven. */
   amount: number;
   note?: string;
-  /**
-   * Not forgiven but called off: what it paid for was cancelled and the money
-   * went back to the one who lent it — the hotel refunded the friend who paid
-   * it. Settled the same way; said «Ακυρώθηκε», not «Χαρίστηκε».
-   */
+  /** Called off, not forgiven: what it paid for was cancelled and the money went back to the lender. Settled the same way; said «Ακυρώθηκε». */
   refund?: boolean;
 }
 
@@ -911,51 +768,33 @@ export interface Debt {
   /** When it is meant to come back. Most loans between friends have none. */
   dueDate?: Date;
   /**
-   * Annual interest, as a percentage. Absent on money lent between people,
-   * which is the case this register was built for.
-   *
-   * Its presence is what makes a debt a loan: with a rate the balance grows
-   * between payments, the monthly cost is the bank's instalment rather than the
-   * balance divided by the months left, and the total repaid is more than the
-   * amount borrowed.
+   * Annual interest, as a percentage; its presence is what makes a debt a loan. With a rate the balance grows between
+   * payments and the monthly cost is the bank's instalment, not the balance divided by the months left.
    */
   interestRate?: number;
   /** How many monthly payments the loan runs for. Meaningless without a rate. */
   termMonths?: number;
   /**
-   * Months at the start that carry no interest at all.
-   *
-   * "Άτοκες δόσεις" — the shop's twelve payments, a card's opening offer — and
-   * the rate applies only to what is still owed once they run out. Covering the
-   * whole term makes it genuinely interest-free; covering part of it lowers the
-   * payment, because less of the loan is ever charged for.
+   * Months at the start that carry no interest («άτοκες δόσεις»): the rate applies only to what is still owed once they run
+   * out. Covering the whole term makes it interest-free.
    */
   interestFreeMonths?: number;
   /** Fixed for the whole term, or an index that moves. Absent means fixed. */
   rateType?: DebtRateType;
-  /**
-   * The index a floating loan follows, as last recorded, and the bank's spread
-   * over it. `interestRate` stays the all-in rate the two add up to, so that
-   * anything reading only that keeps working; these two say where it came from
-   * and let the index be updated on its own when it moves.
-   */
+  /** The index a floating loan follows, as last recorded, and the bank's spread over it. `interestRate` stays the all-in rate the two add up to. */
   baseRate?: number;
   margin?: number;
   /** When the index was last entered. A floating rate read a year ago is a guess. */
   rateReviewedAt?: Date;
   notes?: string;
   /**
-   * Where the money went or came from — a card, cash, or "" for no particular
-   * one (the main account). Its presence is what makes a debt move money: one
-   * saved before this existed has none, and moves nothing, as it always did.
+   * Where the money went or came from: a card, cash, or "" for no particular one (the main account). Its presence is what
+   * makes a debt move money; an older one without it moves nothing.
    */
   accountId?: string;
   /** The goal this debt paid for a part of, if it did — see `InvestmentContribution.coveredBy`. */
   forGoalId?: string;
-  /**
-   * The expense written with this debt when someone paid part of a goal (see
-   * `createCoveredFunding`) — so calling it off can take that expense back.
-   */
+  /** The expense written with this debt when someone paid part of a goal (`createCoveredFunding`), so calling it off can take it back. */
   coveredExpenseId?: string;
   /** Let go of — see `DebtForgiveness`. Nothing is owed from its date on. */
   forgiven?: DebtForgiveness;
@@ -1067,30 +906,15 @@ export interface DebtPerson {
   debts: DebtWithStatus[];
 }
 
-// ============================================================================
-// BUSINESS («Δουλειά») TYPES
-// ============================================================================
-
-/**
- * One line of a business: an income line («Ταμείο», «Συνταγές ΕΟΠΥΥ») or an
- * expense line («Εμπορεύματα», «Ενοίκιο»). Closings name it by `id`, so a
- * rename reaches every closing with no write to any of them.
- */
+/** An income line («Ταμείο») or an expense line («Εμπορεύματα») of a business. Closings name it by `id`, so a rename writes to none of them. */
 export interface BusinessLine {
   id: string;
   name: string;
-  /**
-   * Taken off the business while closings still name it: no longer offered
-   * in a new closing, but kept so those closings still say what it was.
-   */
+  /** Taken off the business while closings still name it: not offered in a new closing, but kept so those still say what it was. */
   removed?: boolean;
 }
 
-/**
- * A business of the user's («Φαρμακείο», «Λαϊκή»), made by them from zero —
- * no presets. Kept on the user document (workspace key `businesses`), so
- * reading or renaming one costs nothing per closing.
- */
+/** A business of the user's, on the user document (workspace key `businesses`), so reading or renaming one costs nothing per closing. */
 export interface Business {
   id: string;
   name: string;
@@ -1104,10 +928,7 @@ export interface BusinessIncome {
   amount: number;
 }
 
-/**
- * One expense of a day's closing: an expense line of the business (`lineId`),
- * or a one-off «άλλο έξοδο» with its own `name` and no line.
- */
+/** One expense of a day's closing: an expense line of the business (`lineId`), or a one-off «άλλο έξοδο» with its own `name`. */
 export interface BusinessExpense {
   lineId?: string;
   name?: string;
@@ -1117,11 +938,8 @@ export interface BusinessExpense {
 }
 
 /**
- * One «κλείσιμο ημέρας» (collection `businessEntries`) of one business: what
- * each income line took in and what each expense line paid out. Profit =
- * Σ incomes − Σ expenses. The day's profit (or loss) goes into the owner's own
- * money as ONE linked personal transaction (`linkedTransactionId` ↔
- * `Transaction.businessEntryId`), written, changed and deleted with the
+ * One «κλείσιμο ημέρας» (collection `businessEntries`). Profit = Σ incomes − Σ expenses, and it reaches the user's own money
+ * as ONE linked transaction (`linkedTransactionId` ↔ `Transaction.businessEntryId`), written, changed and deleted with the
  * closing. Nothing else of the business reaches the personal totals.
  */
 export interface BusinessEntry {

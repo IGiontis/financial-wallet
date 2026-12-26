@@ -119,10 +119,8 @@
 }
 
 /* ── Filter chips (Segmented) ───────────────────────────────────────────── */
-/* The Segmented chips. Phones: three equal thirds that must fit 320px — a label
-   wraps inside its chip rather than run past it or scroll the row. Wide
-   screens: as wide as the chips need, never a page-wide bar that reads like
-   the page tabs above it. */
+/* The Segmented chips. Phones: three equal thirds that must fit 320px, a label wrapping inside its chip. Wide screens:
+   as wide as the chips need, never a page-wide bar that reads like the page tabs above it. */
 @media (max-width: 767.98px) {
   .chips .chip {
     flex: 1 1 0;
@@ -217,8 +215,7 @@
   overflow-wrap: break-word;
 }
 
-/* The name and its count, with the ⋮ at the card's top-right — where every
-   other row in the app keeps it (owner, 2026-11-19). */
+/* The name and its count, with the ⋮ at the card's top-right, where every other row keeps it. */
 .cardTop {
   display: flex;
   align-items: flex-start;

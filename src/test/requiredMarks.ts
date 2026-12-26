@@ -7,10 +7,8 @@ const clean = (text: string) =>
     .trim();
 
 /**
- * What each star on screen marks: the text of the label, question or prompt it
- * sits in, without the star — in the order they appear. A test compares it with
- * the fields its form's validation requires, so an unmarked required field and
- * a marked optional one both fail it.
+ * The labels marked with a star, without the star, in the order they appear. A test compares them with the fields its form's
+ * validation requires, so an unmarked required field and a marked optional one both fail.
  */
 export function markedLabels(root: ParentNode = document.body): string[] {
   return [...root.querySelectorAll(".required-mark")].map((mark) => clean(mark.parentElement?.textContent ?? ""));

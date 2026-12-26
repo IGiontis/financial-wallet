@@ -7,14 +7,7 @@ import { BalanceScrub } from "./BalanceScrub";
 import styles from "../css/PlannerPage.module.css";
 import { dateFormat } from "../../../shared/utils/dates";
 
-/**
- * The eye on the balance line: the same line, and under it every day that
- * something lands — what, how much, and what is left at the end of the day.
- *
- * As on «Στατιστικά», what opens is the working rather than the drawing made
- * bigger. The line answers "where does it dip"; this answers "and why, and on
- * which day", without dragging a finger along it day by day.
- */
+/** The balance line, and under it every day something lands: what, how much, and what is left at the end of the day. */
 export function BalanceSheet({ plan, onClose, formatCurrency, locale }: { plan: PlannerPlan; onClose: () => void; formatCurrency: (n: number) => string; locale: string }) {
   const { t } = useTranslation();
   const days = useMemo(() => planDays(plan), [plan]);

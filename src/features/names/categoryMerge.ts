@@ -1,19 +1,9 @@
 import type { TransactionType } from "../../shared/types/IndexTypes";
 import type { CategoryUsage } from "../categories/categoryUsage";
 
-// ─── Merging one category into another ───────────────────────────────────────
-//
-// Two categories that are one («Kafes» and «Καφές»): every record filed under
-// the one that goes is moved to the one that stays, then the one that goes is
-// deleted. The same kinds of record the delete guard counts
-// (`categoryUsage`) — transactions, bills, incomes, Planner lines, goals — so after a
-// merge nothing points at the deleted category, and the guard would have let
-// it go.
-//
-// A category is one document per side: a «both» is two. Each document that
-// goes is matched to the one of the SAME side that stays, so an expense is
-// never refiled as income. When the one that stays lacks a side the other has,
-// there is nowhere to move those records and the merge is not offered.
+// Every record filed under the category that goes (the kinds `categoryUsage` counts) moves to the one that stays, then the
+// one that goes is deleted. A «both» is two documents, one per side: each is matched to the same side, so an expense is
+// never refiled as income, and if the one that stays lacks a side, no merge is offered.
 
 export interface MergeMember {
   id: string;
@@ -22,9 +12,8 @@ export interface MergeMember {
 }
 
 /**
- * dropped id → kept id, side by side. Null when it cannot be done: the one
- * that goes is a built-in category (shared, never deleted), the two are one,
- * or the one that stays lacks a side the other has.
+ * dropped id → kept id, side by side. Null when it cannot be done: the one that goes is built-in, the two are one, or the
+ * one that stays lacks a side the other has.
  */
 export function mergeTargets(drop: readonly MergeMember[], keep: readonly MergeMember[]): Record<string, string> | null {
   if (drop.length === 0 || keep.length === 0 || drop.some((d) => d.isDefault)) return null;

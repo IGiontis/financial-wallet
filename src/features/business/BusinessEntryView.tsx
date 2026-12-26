@@ -32,11 +32,7 @@ function usePersonalSide(entry: BusinessEntry) {
   };
 }
 
-/**
- * A closing, to read: its business, every income and expense line, the
- * profit, and what it did to the owner's own money. Changing it is a step from
- * here («Επεξεργασία»).
- */
+/** A closing, to read: its lines, the profit, and what it did to the owner's own money. Changing it is a step from here. */
 export function BusinessEntryView({
   entry,
   businesses,
@@ -117,10 +113,7 @@ export function BusinessEntryView({
   );
 }
 
-/**
- * «Διαγραφή;» for a closing — and, plainly, that its record in the owner's
- * own money goes with it: how much, which card.
- */
+/** «Διαγραφή;» for a closing — and that its record in the owner's own money goes with it: how much, which card. */
 export function BusinessDeleteModal({ entry, businessName, formatCurrency, busy, onConfirm, onClose }: { entry: BusinessEntry; businessName: string; formatCurrency: (n: number) => string; busy: boolean; onConfirm: () => void | Promise<unknown>; onClose: () => void }) {
   const { t, i18n } = useTranslation();
   const deleteGuard = useOfflineGuard("delete");

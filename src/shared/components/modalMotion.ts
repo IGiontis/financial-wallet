@@ -1,40 +1,23 @@
 import { Modal } from "reactstrap";
 
-/**
- * How long a dialog takes to fade in or out: `--motion-modal` in
- * styles/shape.css. The two have to agree — this is how long Reactstrap keeps
- * a closing dialog in the page, and so how much of the fade-out is seen.
- */
+/** How long Reactstrap keeps a closing dialog in the page. Must agree with `--motion-modal` in styles/shape.css, the fade's own length. */
 export const MODAL_MS = 220;
 
 /** A frame's grace on the way out, so the last step of the fade is drawn before the dialog goes. */
 const EXIT_MS = MODAL_MS + 20;
 
 /**
- * Makes the browser settle the styles of what has just been put in the page.
- * A transition only runs from a style the browser has worked out: without
- * this, a dialog given `.show` in the same tick it was mounted would appear at
- * once, with no fade at all.
+ * Makes the browser settle the styles of what has just been put in the page: a transition runs only from a settled style,
+ * so a dialog given `.show` in the tick it was mounted would appear with no fade.
  */
 const settle = () => {
   if (typeof document !== "undefined") void document.body.offsetHeight;
 };
 
 /**
- * Every Reactstrap dialog in the app, the same way in and out (styles/theme.css,
- * «Every dialog and sheet…»).
- *
- * Reactstrap adds `.show` — the class the fade runs on — only once its timer
- * for the opening has run out: 300ms of a dialog in the page but invisible,
- * then the fade. The opening timer goes to nothing, so the fade starts as the
- * dialog arrives (`settle` first, so there is a starting point to fade from),
- * and the closing one to the fade's own length, so the dialog stays until it
- * has faded. The backdrop follows the same two timings.
- *
- * Set on Reactstrap's defaults rather than on each dialog, because there are
- * dozens of them and every one should move alike; a dialog that passes its own
- * `modalTransition` still can. Called once, from App.tsx, before anything
- * renders.
+ * Reactstrap adds `.show`, which the fade runs on, only after a 300ms opening timer: a dialog in the page but invisible. The
+ * opening timer goes to nothing and the closing one to the fade's length. Set on Reactstrap's defaults, so every dialog
+ * moves alike. Called once, from App.tsx, before anything renders.
  */
 export function installModalMotion() {
   const defaults = (Modal as unknown as { defaultProps: Record<string, unknown> }).defaultProps;

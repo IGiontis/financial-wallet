@@ -8,9 +8,8 @@ import type { GoalMoneyRecords } from "../goalEnd";
 import type { InvestmentGoalWithStats, Transaction } from "../../../shared/types/IndexTypes";
 import { expectNoErrors } from "../../../test/noEarlyErrors";
 
-// «+ Expense» on a goal that filled. The trip of 700: 500 handed to Athanasia
-// from Eurobank, 200 kept in Revolut. The money itself is `goalEnd.edges.test.ts`;
-// here, what is asked, what it says it will do, and what is sent.
+// «+ Expense» on a goal that filled. The trip of 700: 500 handed to Athanasia from Eurobank, 200 kept in Revolut.
+// The money itself is `goalEnd.edges.test.ts`; here, what is asked, what it says it will do, and what is sent.
 
 const sent = vi.hoisted(() => ({ write: vi.fn(), toast: vi.fn() }));
 vi.mock("../useInvestments", async (original) => ({ ...(await original<typeof import("../useInvestments")>()), useGoalMoney: () => ({}) }));

@@ -34,16 +34,8 @@ import { SelectField } from "../../../shared/components/SelectField";
 import { useFormChanged } from "../../../shared/hooks/useFormChanged";
 import { UnchangedHint } from "../../../shared/components/UnchangedHint";
 
-// One sheet for a new income and for changing one, a topic a step, in the
-// order of the Bills wizard — what it is → how much, and its category → how
-// often, which day, from when → where it lands, «ο μισθός μου», a break, an
-// end — then the check.
-//
-// The steps are the Transactions wizard's rail: numbered circles, back and
-// forward. The fourth is the check — everything typed, row by row, each row a
-// way back to its step — and it is the only place «Αποθήκευση» is: one button
-// forward at a time, never Save beside Next. A change can jump along the rail,
-// since everything is filled in already.
+// One sheet for a new income and for changing one: a topic a step, then the check, which is the only place «Αποθήκευση» is.
+// An edit can jump along the rail, since everything is filled in already.
 
 export interface IncomeFormModalProps {
   draft: IncomeDraft;
@@ -52,7 +44,7 @@ export interface IncomeFormModalProps {
   startStep?: DraftStep;
   categories: Category[];
   accounts: MoneyAccount[];
-  /** The ids of the income categories picked most lately, first in the picker (`frequentCategoryIds`, R46). */
+  /** The ids of the income categories picked most lately, first in the picker (`frequentCategoryIds`). */
   frequentCategories?: readonly string[];
   /** The income that has «ο μισθός μου» now, if another one does. */
   salaryName?: string;
@@ -66,7 +58,7 @@ export interface IncomeFormModalProps {
 const STEPS = ["what", "amount", "when", "where", "review"] as const;
 type View = (typeof STEPS)[number];
 
-/** Where a caller's «open on step N» of the old three lands. */
+/** Where a caller's «open on step N» lands: the draft is checked in three parts, asked in four steps. */
 const FROM_DRAFT_STEP: Record<DraftStep, View> = { 1: "what", 2: "when", 3: "where" };
 
 /** What each asking step checks, out of the draft's three checks. */
@@ -92,8 +84,8 @@ export default function IncomeFormModal({ draft: initial, isEdit, startStep, cat
   // An old income saved before it had a category is shown under the one its kind suggested;
   // its edit starts there too, rather than on an empty question it had already answered.
   const [shownCategory] = useState(() => (isEdit && !initial.categoryId ? (suggestIncomeCategory(initial.kind, categories)?.id ?? "") : ""));
-  // A new income's yes / no answers start on «Ναι» (owner, 2026-11-12) — except «Είναι ο μισθός;»
-  // while another income is the salary: «Ναι» would take that role from it, so it is asked.
+  // A new income's yes / no answers start on «Ναι», except «Είναι ο μισθός;» while another income is the salary: «Ναι» would
+  // take that role from it, so it is asked.
   const [draft, setDraft] = useState<IncomeDraft>(() => {
     const shown = shownCategory ? { ...initial, categoryId: shownCategory } : initial;
     if (isEdit) return shown;
@@ -112,11 +104,9 @@ export default function IncomeFormModal({ draft: initial, isEdit, startStep, cat
   const nameMatch = matchNameIn(draft.name, otherNames);
   const [nameTouched, setNameTouched] = useState(false);
 
-  // The draft as far as it goes, for the two previews — the next three dates,
-  // and what a pause leaves of the year.
-  // The name is the user's own and must be typed: nothing is filled in for an
-  // empty one. The kind is no longer asked — it is read off the category, and
-  // still stored, so whatever reads it keeps working (`kindForCategory`).
+  // The draft as far as it goes, for the two previews: the next three dates, and what a pause leaves of the year. An empty
+  // name is not filled in. The kind is not asked: it is read off the category (`kindForCategory`), and still stored for
+  // whatever reads it.
   const category = categories.find((c) => c.id === draft.categoryId && c.type === "income");
   // Left on the category it was shown under, an old income is saved as it was — no
   // category written in, its own kind kept; a category picked by hand is stored with its kind.
@@ -160,9 +150,8 @@ export default function IncomeFormModal({ draft: initial, isEdit, startStep, cat
     setView(target);
   };
 
-  // «No change, no Save»: the income as it would be saved, against the one the
-  // sheet opened with — so an answer a «no» hides, or a name with a stray
-  // space, is no change (`useFormChanged`).
+  // «No change, no Save»: the income as it would be saved against the one the sheet opened with, so an answer a «no» hides,
+  // or a stray space in the name, is no change (`useFormChanged`).
   const stored = isEdit ? draftToIncome(initial, toBase) : undefined;
   const current = draftToIncome(named, toBase);
   const { unchanged } = useFormChanged(stored, current);
@@ -247,7 +236,7 @@ export default function IncomeFormModal({ draft: initial, isEdit, startStep, cat
 
           {view === "amount" && (
             <>
-              {/* WHERE before HOW MUCH (owner, 2026-11-12): the account it lands in, then the amount. */}
+              {/* Where before how much: the account it lands in, then the amount. */}
               {accounts.length > 0 && (
                 <FormGroup>
                   <Label className="small fw-medium d-block">{t("incomes.form.where")}</Label>
@@ -403,7 +392,7 @@ export default function IncomeFormModal({ draft: initial, isEdit, startStep, cat
                         <Label for="income-pause-to" className="small">
                           {t("incomes.form.pauseTo")}
                         </Label>
-                        {/* Never a month before the pause starts (2026-12-09). */}
+                        {/* Never a month before the pause starts. */}
                         <DateField id="income-pause-to" month clearable minDate={parseISOMonth(draft.pauseFrom) ?? undefined} value={draft.pauseTo} onChange={(v) => set("pauseTo", v)} invalid={!!errors.pauseTo} placeholder={t("incomes.form.pauseForever")} />
                       </FormGroup>
                     )}
@@ -434,8 +423,7 @@ export default function IncomeFormModal({ draft: initial, isEdit, startStep, cat
               </YesNoChoice>
               {errors.hasPause && <div className="invalid-feedback d-block mb-3">{error("hasPause")}</div>}
 
-              {/* «Ναι» left, «Όχι» right, as every yes/no in the app (R03) — it was the
-                  one hand-made pair that put «Όχι» first. */}
+              {/* «Ναι» left, «Όχι» right, as every yes / no in the app. */}
               <YesNoChoice
                 question={t("incomes.form.ends")}
                 value={draft.hasEnd}
@@ -443,7 +431,7 @@ export default function IncomeFormModal({ draft: initial, isEdit, startStep, cat
                 yesLabel={t("incomes.form.endsOn")}
                 noLabel={t("incomes.form.endsNever")}
               >
-                {/* Never before it starts (2026-12-09). */}
+                {/* Never before it starts. */}
                 <DateField month minDate={(draft.frequency === "weekly" ? parseISODay(draft.start) : parseISOMonth(draft.start)) ?? undefined} value={draft.end} onChange={(v) => set("end", v)} invalid={!!errors.end} placeholder={toISOMonth(now)} />
                 {errors.end && <div className="invalid-feedback d-block">{error("end")}</div>}
               </YesNoChoice>

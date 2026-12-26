@@ -2,9 +2,8 @@ import { describe, it, expect } from "vitest";
 import { buildLedger, ledgerCourse, LEDGER_SIDES } from "./ledger";
 import type { Transaction } from "../../shared/types/IndexTypes";
 
-// October 2026, read on the 14th. Every figure worked out by hand first, then
-// a second way: the running net's last value against the net, the days
-// against the totals.
+// October 2026, read on the 14th. Every figure worked out by hand first, then a second way: the running net's last value against
+// the net, the days against the totals.
 
 const at = (day: number, h: number, m = 0, month = 9) => new Date(2026, month, day, h, m);
 let n = 0;

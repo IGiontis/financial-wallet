@@ -7,10 +7,8 @@ import { monthlySalary, undatedIncome } from "../../test/incomes";
 import { computeBillStatus } from "../bills/billsUtils";
 import type { Bill, Transaction } from "../../shared/types/IndexTypes";
 
-// «Μήνας» on the Planner's card: one calendar month, any up to the farthest a
-// plan reaches. Each figure is checked a second way — against the plan's own
-// day-by-day walk, and against the same month read out of a longer plan — so
-// the month shown is the month the list closes, whatever window it came from.
+// One calendar month, any up to the farthest a plan reaches. Each figure is checked a second way: against the plan's
+// day-by-day walk, and against the same month read out of a longer plan.
 
 const NOW = new Date(2026, 9, 23, 12);
 const JAN = new Date(2026, 0, 1);
@@ -170,11 +168,8 @@ describe("cents shared out so a list adds up", () => {
   });
 });
 
-// «Μπαίνουν» / «Βγαίνουν» tapped: the list behind each figure. Σ list = figure
-// to the cent, and each list is checked a second way — the dated ones against
-// the plan's own events counted by date, the lines against their monthly
-// amount worked out by hand, the two sides against what the month's balance
-// moved by.
+// Σ list = figure to the cent, and each list is checked a second way: the dated ones against the plan's own events, the
+// lines against their monthly amount by hand, the two sides against what the month's balance moved by.
 describe("the month's in and out, one by one", () => {
   const sum = (items: { amount: number }[]) => cents(items.reduce((total, item) => total + item.amount, 0));
 
@@ -232,9 +227,8 @@ describe("the month's in and out, one by one", () => {
   });
 });
 
-// The list must land on the tile even when no line is there to take the
-// stray cent: dated amounts converted from another currency carry fractions
-// of a cent, and the figure the tile shows was rounded once, as a whole.
+// The list must land on the tile even with no line to take the stray cent: amounts converted from another currency
+// carry fractions of a cent, and the tile's figure is rounded once, as a whole.
 describe("the month's list with fractions and no lines", () => {
   const D = (day: number) => new Date(2026, 10, day);
   const event = (label: string, amount: number, day: number) => ({ kind: amount > 0 ? "income" : "bill", label, amount, date: D(day), billId: amount < 0 ? label : undefined, oneOffId: amount > 0 ? label : undefined }) as never;

@@ -10,14 +10,8 @@ import i18n from "../../../i18n";
 
 export const toDate = firestoreToDateOrUndefined;
 
-// Not components, so these read the app language straight off the shared i18n
-// instance rather than the useTranslation() hook — dates here were hardcoded to
-// en-US before, which is why they stayed English whatever the app was set to.
-//
-// Built once per language and kept. An `Intl` constructor is among the most
-// expensive things that can go in a list render, and these are called once per
-// row: twenty goals meant forty formatters a render. `useCurrencyConverter`
-// learned the same lesson — see the note on its `formatter` memo.
+// Not components, so the language comes from the shared i18n instance, not `useTranslation()`. Formatters are built once
+// per language and kept: an `Intl` constructor is expensive, and these are called once per row.
 const relativeFormatters = new Map<string, Intl.RelativeTimeFormat>();
 
 function dateFormatter(): DateFormat {
@@ -40,14 +34,7 @@ export const toGo = (goal: Pick<InvestmentGoalWithStats, "remaining" | "spentSoF
 
 export const formatDate = (date?: Date) => (date ? dateFormatter().format(date) : "—");
 
-/**
- * "in 3 months", "12 days ago" — the same date said the way it is thought about.
- *
- * A deadline of 15 Dec 2026 is a fact the reader has to do arithmetic on. Both
- * are shown, because the date is what they wrote down and the distance is what
- * they wanted to know. Days up to a month, then months, then years: nobody says
- * "in 340 days".
- */
+/** "in 3 months", "12 days ago". Days up to a month, then months, then years: nobody says "in 340 days". */
 export function relativeToNow(date: Date, now: Date = new Date()): string {
   const fmt = relativeFormatter();
 
@@ -100,12 +87,8 @@ export interface GoalHeadline {
 }
 
 /**
- * The pair of figures a goal is read by, whichever view is drawing it.
- *
- * A recurring goal is measured against this period and not against its life:
- * €4,800 put away over a year, against a €400 month, is not twelve hundred per
- * cent of anything. Credit carried in from an overpayment lowers what is due,
- * arrears raise it — the same obligation the card's bar is drawn from.
+ * The pair of figures a goal is read by, whichever view draws it. A recurring goal is measured against this period, not
+ * its life; credit from an overpayment lowers what is due, arrears raise it — as on the card's bar.
  */
 export function goalHeadline(goal: InvestmentGoalWithStats): GoalHeadline {
   const target = goal.targetAmount ?? 0;
@@ -121,31 +104,20 @@ export function goalHeadline(goal: InvestmentGoalWithStats): GoalHeadline {
   return { saved, target: due, pct: due > 0 ? Math.min((saved / due) * 100, 100) : goal.status !== "behind" ? 100 : 0 };
 }
 
-// ─── Pace, and where it lands ────────────────────────────────────────────────
-// A goal card can say what has been saved and what the target is, and still not
-// answer the only question worth asking: am I going to make it? That takes the
-// rate money has actually been going in at, and where that rate arrives.
+// The rate money has actually been going in at, and where that rate arrives.
 
-/** Weeks in an average month — the same 30.44-day month the allocation page uses. */
+/** Weeks in an average month — of 30.44 days. */
 export const WEEKS_PER_MONTH = 30.44 / 7;
 
-/**
- * Months the goal has been running, counted the way the status is.
- *
- * Never less than one: a goal created this month has had one month to save in,
- * and dividing by zero would make every new goal's pace infinite.
- */
+/** Months the goal has been running, never less than one: dividing by zero would make a new goal's pace infinite. */
 export function monthsRunning(goal: Pick<InvestmentGoalWithStats, "createdAt">, now: Date = new Date()): number {
   const created = firestoreToDate(goal.createdAt);
   return Math.max((now.getFullYear() - created.getFullYear()) * 12 + (now.getMonth() - created.getMonth()), 1);
 }
 
 /**
- * What has actually gone in per month, on average.
- *
- * Net of what was taken back, not of what the goal paid. Undefined when
- * nothing has been saved at all — a pace of zero is a fact, but it is not a
- * rate, and the card has something different to say about it.
+ * What has gone in per month, on average: net of what was taken back, not of what the goal paid.
+ * Undefined when nothing has been saved: a pace of zero is not a rate.
  */
 export function savingPace(goal: Pick<InvestmentGoalWithStats, "createdAt" | "totalSaved" | "spentSoFar">, now: Date = new Date()): number | undefined {
   const saved = collected(goal);
@@ -163,18 +135,9 @@ export interface Projection {
 }
 
 /**
- * When the goal lands at the rate it is actually being saved at.
- *
- * The deadline says when it is wanted; this says when it arrives — and the gap
- * between the two is the thing to act on. Undefined when there is nothing to
- * project: no target, nothing left to save, or nothing saved yet to set a pace.
- *
- * Counted the way the monthly figure is (`deadlinePace`): this month is a month
- * to save in, and is taken to reach the pace — less whatever already went in
- * this month — before each later month adds a full one. Counting from next
- * month instead put every projection a month later than the figure beside it,
- * so a goal saved at exactly the monthly figure it was asked for read "on
- * track" and "a month past the deadline" on the same card.
+ * When the goal lands at the rate it is being saved at; undefined with no target, nothing left to save or no pace yet.
+ * Counted as `deadlinePace` counts: this month reaches the pace too, less what already went in, before each later month
+ * adds a full one — from next month instead, a goal exactly on its monthly figure would read a month late.
  */
 export function projectedFinish(goal: InvestmentGoalWithStats, now: Date = new Date()): Projection | undefined {
   if (goal.goalType === "open_ended" || goal.targetPeriod === "monthly" || goal.targetPeriod === "yearly") return undefined;

@@ -7,21 +7,16 @@ import { firestoreToDate, startOfDay, toISODay } from "../../shared/utils/dates"
 import { goalHolding } from "./goalHolding";
 import type { GoalRefund } from "./goalRefund";
 
-// What becomes of a goal's money (DECISIONS `[goal:done]`, `[goal:spend-slowly]`).
-//
-// It comes out as withdrawals: each either pays an expense — a new one, or ones
-// already written — or is free again. Spent bit by bit, the goal goes on with
-// the rest (`goalSpendRecords`). Closed, everything of the user's own comes out
-// and the goal stays, marked `ended` with the ids of what was written, so that
-// opening it again takes back exactly that. Nothing here is income.
+// What becomes of a goal's money (DECISIONS `[goal:done]`, `[goal:spend-slowly]`): withdrawals, each paying an expense or
+// free again — none of it income. Spent bit by bit, the goal goes on with the rest (`goalSpendRecords`). Closed, it stays,
+// marked `ended` with the ids of what was written, so opening it again takes back exactly that.
 
 /** What the user answered. Amounts in the base currency. */
 export type GoalEndAnswer =
   | { how: "spent"; date: Date; amount: number; accountId?: string; categoryId: string }
   /**
-   * Spending they had already written: these expenses, whole. What someone held
-   * paid them, except the ones in `byCard` (ids): their own card did, and the
-   * holder gives the money back.
+   * Spending already written: these expenses, whole. What someone held paid them, except those in `byCard` (ids): their own
+   * card did, and the holder gives the money back.
    */
   | { how: "written"; date: Date; expenses: Transaction[]; byCard?: string[] }
   /** Nothing of it was spent, and nothing will be. */
@@ -63,8 +58,8 @@ type TakenFor = Pick<Piece, "expenseId" | "date" | "inReading" | "notes"> & { on
 const dayOf = (date: Date) => startOfDay(firestoreToDate(date)).getTime();
 
 /**
- * The user's own money in the goal: what others hold first (it has left the
- * cards already), then what each card keeps, then what no record accounts for.
+ * The user's own money in the goal: what others hold first (it has left the cards already), then what each card keeps,
+ * then what no record accounts for.
  */
 export function goalPots(goal: Pick<InvestmentGoalWithStats, "id" | "totalSaved" | "totalCovered">, transactions: Transaction[]): Pot[] {
   const { holders, inBanks, inBanksRecorded } = goalHolding(goal, transactions);
@@ -89,9 +84,8 @@ export function goalPots(goal: Pick<InvestmentGoalWithStats, "id" | "totalSaved"
 }
 
 /**
- * The day `amount` can leave a pot: the one asked for or, where the pot did not
- * hold that much yet, the day it came to. Earlier, the goal would hold less
- * than nothing in between.
+ * The day `amount` can leave a pot: the one asked for or, where the pot did not hold that much yet, the day it did.
+ * Earlier, the goal would hold less than nothing in between.
  */
 function dayItHad(moves: { date: Date; amount: number }[], amount: number, asked: Date): Date {
   const days = [...new Set(moves.map((m) => dayOf(m.date)))].sort((a, b) => a - b);
@@ -198,8 +192,8 @@ export function moneyOut(goal: GoalOf, transactions: Transaction[], words: Words
   };
 
   /**
-   * Expenses already there, paid as far as the goal goes. `goesOn`: the goal does, so what someone holds stays with them
-   * where the user's card paid, and an expense says the goal even when it paid none of it.
+   * Expenses already there, paid as far as the goal goes. `goesOn`: what someone holds stays with them where the user's card
+   * paid, and an expense names the goal even when it paid none of it.
    */
   const payWritten = (answer: Extract<GoalEndAnswer, { how: "written" }>, goesOn = false) => {
     const paid = answer.expenses.map((expense) => ({ expense, left: round2(Math.abs(expense.amount)), recorded: 0 }));
@@ -293,8 +287,8 @@ export function goalEndRecords(
 }
 
 /**
- * What a payment out of a goal that goes on writes. Past what the goal has, the
- * rest is the card's own spending: the one expense says how much the goal paid.
+ * What a payment out of a goal that goes on writes. Past what the goal has, the rest is the card's own spending: the one
+ * expense says how much the goal paid.
  */
 export function goalSpendRecords(goal: GoalOf, transactions: Transaction[], answer: GoalSpendAnswer, words: Words, newId: () => string, readAt?: Date): GoalMoneyRecords {
   const out = moneyOut(goal, transactions, words, newId, readAt);

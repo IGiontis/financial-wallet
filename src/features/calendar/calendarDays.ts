@@ -7,14 +7,8 @@ import { firestoreToDate, parseISODay } from "../../shared/utils/dates";
 import type { BillWithStatus, DebtWithStatus, InvestmentGoalWithStats } from "../../shared/types/IndexTypes";
 import { round2 } from "../../shared/utils/rounding";
 
-// The calendar's days: what comes in and what goes out on each, from the same
-// sources the rest of the app reads — bills, incomes, loan instalments, goals —
-// so a day here and the same thing on its own page cannot disagree.
-//
-// Nothing is estimated that those pages do not already estimate. The one new
-// piece is the arrangement by day, and the one new rule is that a figure is
-// "done" when the money has moved (a bill paid, an income that came, an
-// instalment that was paid) and "todo" when it is still on its way.
+// The calendar's days, from the same sources the rest of the app reads, so a day here and the same thing on its own page
+// cannot disagree. "done" means the money has moved; "todo" that it is still on its way.
 
 export type CalendarKind = "bill" | "income" | "debt" | "goal";
 
@@ -66,14 +60,8 @@ export const monthOffsetFrom = (now: Date, month: Date) => (month.getFullYear() 
 const inMonth = (date: Date, month: Date) => date >= startOfMonth(month) && date <= endOfMonth(month);
 
 /**
- * The instalments and the goals' deposits still to come, as the plan counts
- * them — worked out once for the whole year ahead rather than for each month
- * paged to.
- *
- * Two plans, one for each, because the plan reports both as the same kind of
- * event and nothing on an event says which it is. Neither holds a bill or an
- * income: those are read from their own pages' sources, where what has
- * already happened is also known.
+ * The instalments and the goals' deposits still to come, as the plan counts them, worked out once for the year ahead. Two
+ * plans, because the plan reports both as the same kind of event. Bills and incomes are read from their own pages' sources.
  */
 export function calendarPlans(input: {
   goals: InvestmentGoalWithStats[];
@@ -100,10 +88,7 @@ export interface CalendarSources {
   oneOffs: OneOff[];
   /** What was said about one time — moved, another amount, came, not coming — as the planner reads it. */
   overrides?: Actuals["overrides"];
-  /**
-   * Every debt. The payments of the ones the user owes are listed — the settled
-   * ones' too: paying the last of a debt does not unpay the days it was paid on.
-   */
+  /** Every debt, the settled ones too: paying the last of a debt does not unpay the days it was paid on. */
   debts: DebtWithStatus[];
   goalEvents: PlannerEvent[];
   debtEvents: PlannerEvent[];
@@ -118,8 +103,8 @@ function firstBillPeriod(bill: BillWithStatus, date: Date, now: Date): boolean {
 }
 
 /**
- * An extra income's times that fall in `month`, where the planner puts them: on its own day, on the day it was
- * moved to — into this month or out of it — or on the day it came; one not coming is nowhere.
+ * An extra income's times that fall in `month`, where the planner puts them: its own day, the day it was moved to (into
+ * this month or out of it), or the day it came. One not coming is nowhere.
  */
 function extraIncomeTimes(oneOff: OneOff, month: Date, overrides: Actuals["overrides"], today: Date): Pick<CalendarItem, "date" | "amount" | "state">[] {
   const own = new Map(oneOffDates(oneOff, startOfMonth(month), endOfMonth(month)).map((date) => [startOfDay(date).getTime(), startOfDay(date)]));
@@ -172,7 +157,7 @@ export function calendarItems(month: Date, sources: CalendarSources): CalendarIt
       direction: "in",
       label: sources.incomeName(status.incomeId),
       amount: status.expected,
-      // Late, or waiting for the owner to say whether it came — either way it needs them.
+      // Late, or waiting to be told whether it came.
       state: status.state === "late" || status.state === "ask" ? "late" : "todo",
       approximate: status.approximate,
       first: sources.incomeStarts?.get(status.incomeId) === startOfDay(status.expectedDate).getTime() || undefined,
@@ -208,11 +193,7 @@ export function calendarItems(month: Date, sources: CalendarSources): CalendarIt
   return items.sort((a, b) => a.date.getTime() - b.date.getTime() || a.direction.localeCompare(b.direction) || a.label.localeCompare(b.label));
 }
 
-/**
- * Every item from `from` to `to`, both days included, across as many months as
- * the stretch touches — a week that runs into the next month takes both. The
- * same items the calendar shows on those days, earliest first.
- */
+/** Every item from `from` to `to`, both days included, across as many months as the stretch touches, earliest first. */
 export function calendarItemsBetween(from: Date, to: Date, sources: CalendarSources): CalendarItem[] {
   const first = startOfDay(from);
   const last = startOfDay(to);
@@ -256,11 +237,8 @@ export function monthTotals(items: CalendarItem[]) {
 }
 
 /**
- * The figure a day shows: what is still to happen on it, in less out — so it
- * goes down as things are paid — and, once everything on it has happened, the
- * whole day again (by then drawn pale and struck through, so the two cannot be
- * mistaken for each other). Bills of 50 and 120: 170, then 50 once the 120 is
- * paid, then 170 again once the 50 is.
+ * The figure a day shows: what is still to happen on it, in less out; once everything has happened, the whole day again
+ * (drawn pale and struck through). Bills of 50 and 120: 170, then 50 once the 120 is paid, then 170 again once the 50 is.
  */
 export function shownNet(day: Pick<CalendarDay, "items">): number {
   const pending = day.items.filter((item) => item.state !== "done");

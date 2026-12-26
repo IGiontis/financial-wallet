@@ -5,20 +5,9 @@ import { savePendingSignUp, type PendingSignUp } from "../features/auth/pendingS
 import type { AuthActions } from "../features/auth/authActions";
 import { sendResetLink } from "../features/auth/passwordReset";
 
-// ─── Signing in from the demo ────────────────────────────────────────────────
-//
-// «Σύνδεση» and «Δημιουργία λογαριασμού» open the real forms in a dialog over
-// the demo (see `DemoAuthDialog`), rather than sending the visitor away to
-// /login first. The forms are the same; what they call is not. The app's own
-// sign-in functions refuse in the demo, on purpose — nothing the demo does may
-// reach Firebase by accident. These reach it on purpose, through an Auth that
-// is started only when one of them is called (`authForDemoSignIn`).
-//
-// Once signed in, nothing more happens on this page. The profile a new account
-// needs is noted on the device (`savePendingSignUp`) and written by the real
-// app; the page loads again, as the real app — the demo's in-memory store, its
-// stand-in user and its query cache all stay behind with the old page, so not
-// one figure of the made-up account can follow anyone into their own.
+// The app's own sign-in functions refuse in the demo, so nothing reaches Firebase by accident. These reach it on
+// purpose, through an Auth started only when one is called (`authForDemoSignIn`). A new account's profile is noted
+// on the device (`savePendingSignUp`) and written by the real app once the page has loaded again.
 
 const googleProvider = new GoogleAuthProvider();
 
@@ -31,10 +20,8 @@ export const demoAuthActions: AuthActions = {
 };
 
 /**
- * Into the real app, signed in: what is left to write is noted, the device
- * remembered as one someone signs in on — which is what makes the next page
- * load the app rather than the demo — and the page loads again at "/". It
- * replaces the demo in the history, so Back does not bring it out of the cache.
+ * Into the real app: notes what is left to write, marks the device as known (so the next load is not the demo) and
+ * loads "/". Replaces the demo in the history, so Back does not bring it out of the cache.
  */
 export function enterRealApp(pending?: PendingSignUp) {
   if (pending) savePendingSignUp(pending);

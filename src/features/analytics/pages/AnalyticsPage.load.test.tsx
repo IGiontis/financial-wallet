@@ -6,11 +6,8 @@ import { AnalyticsPage } from "./AnalyticsPage";
 import { SKELETON_MAX_MS } from "../../../shared/hooks/usePageLoad";
 import { AUTO_RETRY_DELAYS, installQueryAutoRetry } from "../../../lib/queryAutoRetry";
 
-// The endless skeleton as it was: the Statistics page (like the Overview and the
-// Planner) checked `isLoading || isError`, so a read that kept failing — and is
-// retried for minutes by `queryAutoRetry` — kept the skeleton for ever. Now the
-// skeleton for `SKELETON_MAX_MS`, then the page's frame with a quiet line, and
-// the page itself once a retry gets through.
+// A read that keeps failing is retried for minutes (`queryAutoRetry`): the skeleton stays for `SKELETON_MAX_MS`, then
+// the page's frame with a quiet line, and the page itself once a retry gets through.
 
 const read = vi.hoisted(() => ({ fn: (): Promise<unknown[]> => Promise.resolve([]) }));
 
@@ -57,7 +54,7 @@ describe("the Statistics page when its records will not load", () => {
 
     await advance(10);
     expect(container.querySelector(".react-loading-skeleton")).not.toBeNull();
-    // The page keeps its own header while it loads (R52): only the body is bars.
+    // The page keeps its own header while it loads: only the body is bars.
     expect(screen.getByRole("heading", { name: i18n.t("analytics.title") })).toBeInTheDocument();
 
     await advance(SKELETON_MAX_MS);
@@ -67,8 +64,7 @@ describe("the Statistics page when its records will not load", () => {
     expect(screen.queryByText(i18n.t("analytics.nothingYet"))).toBeNull();
     expect(container.textContent).not.toMatch(ERROR_WORDS);
 
-    // The retries go on silently (5 s, then 15 s): the third read answers — an
-    // account with no records, so its invitation, and no quiet line any more.
+    // The retries go on silently (5 s, then 15 s): the third read answers, with an account that has no records.
     await advance(AUTO_RETRY_DELAYS[0] + AUTO_RETRY_DELAYS[1]);
     expect(calls).toBe(3);
     expect(screen.queryByText(WAITING)).toBeNull();

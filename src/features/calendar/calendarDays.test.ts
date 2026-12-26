@@ -5,7 +5,7 @@ import { resolveIncomes } from "../incomes/incomesUtils";
 import { monthlyIncome, monthlySalary } from "../../test/incomes";
 import type { BillWithStatus, DebtWithStatus, InvestmentGoalWithStats } from "../../shared/types/IndexTypes";
 
-// 16 October 2026: the owner's day when the 600 he typed for today showed 0,00 €.
+// 16 October 2026: a 600 typed for today must show on the day, not 0,00 €.
 const NOW = new Date(2026, 9, 16, 12);
 const OCT = new Date(2026, 9, 1);
 

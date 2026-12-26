@@ -49,10 +49,8 @@ interface Dialog {
 }
 
 /**
- * «Δικαιούχοι»: every payee — the saved ones the picker offers and every name
- * the records carry — with how many records carry it. Renaming one renames it
- * on all of them; two that are one can be merged. Counted from the lists the
- * app already holds: nothing is read to show this tab.
+ * Every payee, the saved ones and every name the records carry, with how many records carry it. Counted from the lists the
+ * app already holds: nothing is read to show it.
  */
 export function PayeesTab() {
   const { t } = useTranslation();
@@ -67,9 +65,8 @@ export function PayeesTab() {
   const [deleting, setDeleting] = useState<PayeeRow | null>(null);
 
   const records = useMemo(() => transactions.data ?? [], [transactions.data]);
-  // Records named after what they are linked to — a bill, an income, a friend's
-  // covered debt — are not payees (`carriesPayee`). Both lists are the cached,
-  // delta-synced ones every money screen already holds.
+  // Records named after what they are linked to (a bill, an income, a friend's covered debt) are not payees (`carriesPayee`).
+  // Both lists are the cached, delta-synced ones.
   const bills = useBills();
   const debts = useDebts();
   const linked = useMemo(() => linkedRecordIds(bills.data ?? [], debts.data ?? [], records), [bills.data, debts.data, records]);
@@ -95,13 +92,11 @@ export function PayeesTab() {
   // Nothing to check a new name against until the list has come.
   usePageAdd(t("names.payeeAdd"), () => isReady && openAdd());
 
-  // `isSuccess` turned false on a failed read and kept the skeleton for ever;
-  // now a few seconds at most, then the page (`usePageLoad`). A list that has
-  // come before and failed to refresh is shown as it was.
+  // The skeleton for a few seconds at most, then the page, even after a failed read (`usePageLoad`). A list that has come
+  // before and failed to refresh is shown as it was.
   const load = usePageLoad(!isReady || noAnswerYet(transactions, bills, debts));
 
-  // A new name never waits for the server: on the list at once (`usePayees`
-  // shows it before the write), the dialog closes with the toast; a refusal
+  // A new name never waits for the server: on the list at once (`usePayees`), the dialog closes with the toast; a refusal
   // later takes it off and says so.
   const onAdd = (name: string) => {
     add(name).catch(() => toast.error(t("names.saveFailed")));
@@ -111,9 +106,8 @@ export function PayeesTab() {
     return Promise.resolve();
   };
 
-  // Renaming on every record is online only: it waits for the answer, 7 s at
-  // most (`answerOrLetGo`) — then the dialog lets go, the name and its records
-  // stay disabled, and the toast comes with the answer.
+  // Renaming on every record is online only: it waits 7 s at most (`answerOrLetGo`), then the dialog lets go, the name and
+  // its records stay disabled, and the toast comes with the answer.
   const onRename = (vars: PayeeRenameVars) => {
     const merging = dialog?.mode === "merge";
     const from = dialog && "row" in dialog ? dialog.row : undefined;
@@ -154,7 +148,7 @@ export function PayeesTab() {
     <>
       <p className={styles.intro}>{t("names.payeesIntro")}</p>
 
-      {/* The «+» is the header's, as on every page (NamesPage, 2026-12-09); the search has the row. */}
+      {/* The «+» is the header's, as on every page (NamesPage); the search has the row. */}
       <div className={styles.toolbar}>
         <SearchInput value={query} onChange={setQuery} placeholder={t("names.payeeSearch")} ariaLabel={t("names.payeeSearch")} />
       </div>
@@ -208,10 +202,8 @@ export function PayeesTab() {
             <RowsShift by={`${filter}|${query}`}>
               <ul className={styles.grid} aria-label={t("names.pagePayees")}>
                 {shown.slice(0, limit).map((row) => (
-                  // The ⋮ at the card's TOP-right (owner, 2026-11-19), where every
-                  // other row keeps it; the name beside it takes the rest of the
-                  // width (a long one wraps at its spaces, even two to a row at
-                  // 320px) with the count under it, and «στις προτάσεις» at the foot.
+                  // The ⋮ at the card's top-right, where every other row keeps it; the name beside it takes the rest of the
+                  // width and wraps at its spaces, even two to a row at 320px.
                   <li key={row.key} className={`${styles.card} ${flashClass(row.key)}`}>
                     <span className={styles.cardTop}>
                       <span className={styles.cardBody}>

@@ -6,17 +6,7 @@ import styles from "../css/PlannerPage.module.css";
 import { dateFormat } from "../../../shared/utils/dates";
 import { round2 } from "../../../shared/utils/rounding";
 
-/**
- * «Από πού βγαίνει το υπόλοιπο», one month to a row.
- *
- * It was a chart: bars for in and out on one scale, the balance as a line on a
- * second one, the two zeros matched by stretching an axis. The figures were
- * right and nobody could read them — the line sat above the bars on numbers
- * like 733 and −367, and started at the end of the first month rather than at
- * today. Here each month says it in words a person would use: where it starts
- * and ends, what came in and went out as two bars on one shared length, and
- * what it left.
- */
+/** One month to a row: where it starts and ends, what came in and went out as two bars on one shared length, and what it left. */
 export function PlanMonthRows({ periods, opening, formatCurrency, locale }: { periods: PlanPeriod[]; opening: number; formatCurrency: (n: number) => string; locale: string }) {
   const { t } = useTranslation();
   const monthFmt = useMemo(() => dateFormat("monthYear", locale), [locale]);
@@ -45,9 +35,7 @@ export function PlanMonthRows({ periods, opening, formatCurrency, locale }: { pe
                 {formatCurrency(row.from)} → <strong style={{ color: row.to < 0 ? "var(--color-expense-text)" : undefined }}>{formatCurrency(row.to)}</strong>
               </span>
             </div>
-            {/* The month in two figures, in the middle of its card: money in on
-                one side, money out on the other, each in a box of the same width
-                whatever the digits, and shrunk to fit it rather than spilling out. */}
+            {/* Two boxes of the same width whatever the digits; the figures shrink to fit rather than spill out. */}
             <div className={styles.flowAmounts}>
               <span className={`${styles.flowAmount} ${styles.flowAmountIn}`}>
                 <span>{signed(row.income)}</span>

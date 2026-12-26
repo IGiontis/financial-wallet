@@ -3,9 +3,8 @@ import { formatMonthName, dateFormat, type DateFormat } from "../../shared/utils
 import { differenceInCalendarDays, differenceInCalendarMonths } from "date-fns";
 import { EARLY_LABEL_DAYS, everyOf, incomeEndsOn, incomeStartsLater, type Income, type IncomeStatus } from "./incomesUtils";
 
-// The words the page puts on an income and on one of its times. Kept out of
-// the components so the list, the calendar and the card say "late 2 days" the
-// same way, and so the formats are built once per language rather than per row.
+// Kept out of the components so the list, the calendar and the card say "late 2 days" the same way, and the formats are
+// built once per language.
 
 export interface IncomeFormats {
   /** The locale every date here is written in — day first, in English too. */
@@ -26,11 +25,7 @@ export interface IncomeFormats {
   monthYearShort: DateFormat;
 }
 
-/**
- * Day before month, always. The app writes dates as dd/mm/yyyy and its date
- * fields as "10 Οκτ 2026"; plain "en" would print "Oct 10" and "9/25", so
- * English takes the British order.
- */
+/** Day before month, always: plain "en" would print "Oct 10" and "9/25", so English takes the British order. */
 export const dayFirstLocale = (lang: string) => (lang.toLowerCase().startsWith("en") ? "en-GB" : lang);
 
 export function makeFormats(language: string): IncomeFormats {
@@ -81,9 +76,8 @@ export function shortSchedule(income: Income, t: TFunction, f: IncomeFormats): s
 export type StatusTone = "paid" | "late" | "ask" | "due" | "muted";
 
 /**
- * One time's state as a tag: «✓ 25/9 · 5 μέρες νωρίς», «αργεί 2 μέρες», «σε 3 μέρες · Δευ 28/9».
- * A day either side is on time — an allowance due on a Sunday that lands on the
- * Monday is not "late" — so early and late both speak from two days.
+ * One time's state as a tag: «✓ 25/9 · 5 μέρες νωρίς», «αργεί 2 μέρες», «σε 3 μέρες · Δευ 28/9». A day either side is on
+ * time, so early and late both speak from two days.
  */
 export function statusTag(status: IncomeStatus, t: TFunction, f: IncomeFormats): { text: string; tone: StatusTone } {
   switch (status.state) {
@@ -111,9 +105,8 @@ export function statusTag(status: IncomeStatus, t: TFunction, f: IncomeFormats):
 }
 
 /**
- * How far off a first time is, in the unit a person would say: «σε 12 μέρες»
- * inside a month, «σε 4 μήνες» beyond it. The same words for an income and a
- * bill, which is why it takes the namespace.
+ * How far off a first time is: «σε 12 μέρες» inside a month, «σε 4 μήνες» beyond it. Shared by incomes and bills, hence the
+ * namespace.
  */
 export function timeUntil(date: Date, now: Date, t: TFunction, ns: "incomes" | "bills"): string {
   const days = differenceInCalendarDays(date, now);
@@ -122,8 +115,7 @@ export function timeUntil(date: Date, now: Date, t: TFunction, ns: "incomes" | "
 }
 
 /**
- * «Ξεκινά 1 Μαρ 2027 · σε 4 μήνες» for an income not running yet, or nothing.
- * Its year always: a first time months away, read as "1 Mar", looks like the
+ * «Ξεκινά 1 Μαρ 2027 · σε 4 μήνες» for an income not running yet, or nothing. Always with its year: "1 Mar" reads as the
  * one just gone.
  */
 export function incomeStartText(income: Income, now: Date, t: TFunction, f: IncomeFormats): string | undefined {

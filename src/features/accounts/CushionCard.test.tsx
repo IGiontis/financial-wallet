@@ -4,9 +4,7 @@ import i18n from "../../i18n";
 import { CushionCard } from "./CushionCard";
 import type { DebtWithStatus } from "../../shared/types/IndexTypes";
 
-// R67: the cushion reads the app's one day (`useToday`). Left open overnight it
-// spread a debt over the months counted from the day it was opened; now the
-// months left move on with the calendar.
+// The cushion reads the app's one day (`useToday`): left open overnight, the months left move on with the calendar.
 
 // 600 still owed, due in February 2027, no bills.
 const DEBT = { id: "d1", userId: "u", direction: "owed_by_me", isSettled: false, amount: 600, remaining: 600, paid: 0, payments: [], dueDate: new Date(2027, 1, 15) } as unknown as DebtWithStatus;

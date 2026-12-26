@@ -4,8 +4,8 @@ import segmented from "../../../shared/css/Segmented.module.css";
 import styles from "../../../shared/css/ChoiceSwitch.module.css";
 
 /**
- * «Κινούμενα εφέ: Ναι / Όχι» — on this device, applied as it is pressed, like
- * the theme beside it. Toggle buttons (`aria-pressed`), the theme switch's look.
+ * «Κινούμενα εφέ: Ναι / Όχι», on this device, applied as it is pressed. Toggle buttons (`aria-pressed`), like the theme
+ * switch beside it.
  */
 export function MotionEffectsSetting() {
   const { t } = useTranslation();

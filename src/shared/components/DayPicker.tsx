@@ -7,16 +7,9 @@ import styles from "./css/DayPicker.module.css";
 const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
 
 /**
- * The day of the month, picked from a small calendar-like grid instead of a
- * 31-row dropdown: 7 columns, 1–31, the chosen day in the brand colour.
- *
- * The stored value is the same number the dropdown stored — there is no
- * separate «last day» value in the model; 31 already falls on the last day of
- * a shorter month (see `billsUtils`), and its label says so.
- *
- * Keyboard: the button opens the grid on the chosen day (or 1); arrows move a
- * day / a week, Home / End go to 1 / 31, Enter or Space pick, Escape closes
- * and gives focus back to the button. Screen readers hear a listbox of days.
+ * The day of the month, picked from a 7-column grid of 1–31. There is no separate «last day» value: 31 already falls on
+ * the last day of a shorter month (`billsUtils`), and its label says so.
+ * Keyboard: arrows move a day / a week, Home / End go to 1 / 31, Enter or Space pick, Escape closes back to the button.
  */
 export function DayPicker({
   id,

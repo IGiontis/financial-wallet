@@ -1,14 +1,6 @@
 /**
- * Asking whether there is a new version, at the moments it could have appeared.
- *
- * The browser checks for a new worker on its own schedule, and for an installed
- * app that schedule is roughly "when the page is loaded". A phone keeps the app
- * suspended in the background for days without ever loading it again, which is
- * why a new version used to show up only after force-quitting and reopening.
- *
- * So: ask on a timer while the app is open, ask when it comes back to the
- * foreground, and ask when the connection returns. Never ask while hidden or
- * offline — there is nothing to find, and each ask is a request.
+ * The browser checks for a new worker roughly when the page is loaded, but a phone keeps an installed app suspended for
+ * days. So ask on a timer, on return to the foreground and on reconnect; never while hidden or offline.
  */
 
 export interface UpdateCheckOptions {

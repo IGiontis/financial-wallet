@@ -1,13 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { scheduleUpdateChecks } from "./updateChecks";
 
-// When the app asks whether there is a new version.
-//
-// The point of all of this is an installed app that sits suspended on a phone
-// for days: it is never loaded again, so it never asks, so a published version
-// only arrived after a force quit. What is pinned down here is that it asks at
-// the moments a new version could have appeared — and that it does not ask when
-// there is nothing to find, because every ask is a request.
+// An installed app sits suspended on a phone for days and is never loaded again, so it has to ask at the moments a new
+// version could have appeared — and not when there is nothing to find, because every ask is a request.
 
 describe("scheduleUpdateChecks", () => {
   let clock = 0;
@@ -91,9 +86,8 @@ describe("scheduleUpdateChecks", () => {
   });
 
   it("does not ask twice for one switch away and back", () => {
-    // Registering already asked, and a visibilitychange fires on the way out as
-    // well as on the way in. Without the gap, tabbing back and forth is a
-    // request every time.
+    // Registering already asked, and a visibilitychange fires on the way out as well as in: without the gap, tabbing back and
+    // forth is a request every time.
     const check = vi.fn();
     const stop = scheduleUpdateChecks(check, options({ minGapMs: 60_000 }));
 

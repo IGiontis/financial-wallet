@@ -11,24 +11,9 @@ import { closingLineIds } from "../features/business/businessSummary";
 import { LINES_MAX } from "../features/business/businessKeys";
 import type { BusinessEntry, BusinessEntryInput, BusinessExpense, BusinessIncome, CreateTransactionDTO } from "../shared/types/IndexTypes";
 
-// ─── «Δουλειά»: a day's closing ──────────────────────────────────────────────
-//
-// One flat collection, `businessEntries`, every document carrying `userId`, as
-// every other list: read whole once per device and then only what changed
-// (`syncedList`), and only once the page is opened. The businesses themselves
-// (names and lines) are on the user document, not here.
-//
-// A closing and the day's profit in the owner's own money are written as one:
-// the closing here, a personal income (or, for a loss, an expense) in
-// `transactions`, each naming the other, in ONE batch. The personal record is
-// filed under no category of the user's (`BUSINESS_CATEGORY_ID`, «Δουλειά»),
-// so no `categories` document is ever written from here. Changed and deleted
-// together too.
-//
-// Production rules refuse to update or delete a document that is not there and
-// fail the whole batch with it: the personal record is read first
-// (`stillThere`) before a batch names it, and deleting a business deletes only
-// what the server answers is there.
+// `businessEntries` is read whole once per device, then only what changed (`syncedList`), once the page is opened. A closing and its
+// personal record (each naming the other) are written, changed and deleted in ONE batch, under `BUSINESS_CATEGORY_ID`. Production
+// rules refuse to update or delete a missing document, with the whole batch, so existence is read first (`stillThere`).
 
 /** The most incomes and expenses one closing keeps — the rules' limit. */
 const CLOSING_LINES_MAX = LINES_MAX;
@@ -47,7 +32,7 @@ export const getBusinessEntries = (userId: string) => syncedList<BusinessEntry>(
 export interface ClosingWrite {
   entryId: string;
   closing: BusinessEntryInput;
-  /** The day's profit or loss in the owner's own money; `null` when it came to 0. */
+  /** The day's profit or loss as a personal record; `null` when it came to 0. */
   personal: { id: string; data: CreateTransactionDTO } | null;
   /** A correction: the closing exists, and this was its personal record; `storedDate` its day as stored. */
   editing?: { previousTransactionId?: string; storedDate?: Date };
@@ -57,17 +42,13 @@ export interface ClosingWrite {
 const recordFields = (data: CreateTransactionDTO, entryId: string, businessId: string) => cleanDocument({ ...data, categoryId: BUSINESS_CATEGORY_ID, businessEntryId: entryId, businessId });
 
 /**
- * Saves a closing — new, or corrected — with its personal record, in ONE batch.
- *
- * Corrected: the personal record is read first. There, it is updated in place
- * (its type flips when a profit became a loss, its business and description
- * follow the closing); gone — removed elsewhere — it is written again under its
- * id and its deletion taken out of the sync's log; no longer wanted (the day
- * came to 0), it is deleted, only if it is there.
+ * Saves a closing, new or corrected, with its personal record in ONE batch. Corrected, the record is read first: there, it
+ * is updated in place (its type flips when a profit became a loss); removed elsewhere, it is written again under its id and
+ * its deletion taken out of the sync's log; no longer wanted (the day came to 0), it is deleted, only if it is there.
  */
 export async function saveClosing(userId: string, w: ClosingWrite) {
   if (w.closing.incomes.length > CLOSING_LINES_MAX || w.closing.expenses.length > CLOSING_LINES_MAX) throw new Error("A closing keeps at most 30 incomes and 30 expenses");
-  // A day that was closed: never after today (owner, 2026-11-14). A correction may keep its day.
+  // A closed day is never after today. A correction may keep its day.
   refuseFutureDates([w.closing.date, w.personal?.data.date], { stored: w.editing?.storedDate });
   const previous = w.editing?.previousTransactionId;
   const there = previous ? await stillThere("transactions", previous) : false;
@@ -118,10 +99,8 @@ export async function saveClosing(userId: string, w: ClosingWrite) {
 }
 
 /**
- * Deleting a closing takes its personal record with it, in one batch — when
- * that is still there (read first: deleting a missing document fails the whole
- * batch in production). Both lists' deletions go to the log in ONE write.
- * Returns whether the personal record went too.
+ * Deletes a closing and, when still there, its personal record, in one batch (read first: deleting a missing document fails
+ * the whole batch in production). Both go to the sync's log in ONE write. Returns whether the record went too.
  */
 export async function deleteClosing(userId: string, entryId: string, transactionId: string | undefined) {
   requireConnection("delete");
@@ -135,17 +114,9 @@ export async function deleteClosing(userId: string, entryId: string, transaction
 }
 
 /**
- * Deleting a business: every closing of it and every personal record of their
- * profits and losses, as the SERVER has them now — two equality queries
- * (`userId` + `businessId`, automatic indexes), so a batch never names a
- * document already gone. Each closing goes in the same batch as its record
- * (pairs never split), ≤ 450 writes a batch; the deletions go to the sync's
- * log in one write, also when a later batch fails (what was deleted is said).
- * The business's own definition, on the user document, is the caller's to
- * remove LAST, once this has resolved.
- *
- * Costs: one read per closing and per record (an empty answer is one read),
- * one delete each, one log write.
+ * Deletes a business's closings and their personal records, as the SERVER has them now, so a batch never names a document already
+ * gone. Pairs are never split; the log is written once, also when a later batch fails. The caller removes the business itself, on
+ * the user document, LAST. Costs one read and one delete per document, and one log write.
  */
 export async function deleteBusinessRecords(userId: string, businessId: string) {
   requireConnection("delete");

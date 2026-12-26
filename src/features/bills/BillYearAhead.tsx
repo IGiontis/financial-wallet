@@ -8,20 +8,8 @@ import styles from "./css/BillsPage.module.css";
 import { round2 } from "../../shared/utils/rounding";
 
 /**
- * The twelve months ahead, each as long as it is expensive.
- *
- * The page could already say what a month costs on average and what next month
- * costs. Neither says which months are the hard ones — and that is most of what
- * there is to plan around: the insurance and the road tax land in the same
- * December, and a holiday house switches itself off for the winter. An average
- * spread evenly over twelve months hides both by construction.
- *
- * One list of twelve, laid out two ways. On a phone each month is a full-width
- * row — name, bar, figure — which is the shape that survives a 375px screen
- * without cramming a label into 24px. From `sm` up the same twelve become
- * columns, which reads faster when there is room for it. The bar's length comes
- * from a custom property so the two layouts differ only in whether it is the
- * width or the height that grows; there is no second markup to keep in step.
+ * The twelve months ahead, each as long as it is expensive. One markup, two layouts: full-width rows on a phone, columns
+ * from `sm` up. The bar's length comes from a custom property, so only its axis differs.
  */
 export default function BillYearAhead({
   months,
@@ -41,9 +29,8 @@ export default function BillYearAhead({
   const longName = useMemo(() => (date: Date) => formatMonthName(date, locale), [locale]);
 
   const total = months.reduce((sum, month) => sum + month.total, 0);
-  // The dear months and the easy ones — every tied month at each end, as on
-  // «Έσοδα» — only where they stand a quarter off the average: on a flat year
-  // every month is the heaviest, and saying so is noise.
+  // The dear months and the easy ones, every tied month at each end, only where they stand a quarter off the average: on a
+  // flat year every month is the heaviest, and saying so is noise.
   const { highs: notable, lows: easy } = monthExtremes(months, 0.25);
   const names = (list: MonthAhead[]) => new Intl.ListFormat(locale, { type: "conjunction" }).format(list.map((m) => longName(m.start)));
 

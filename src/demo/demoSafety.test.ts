@@ -5,11 +5,8 @@ import { seedDemo } from "./demoSession";
 import { DEMO_IDS } from "./fixtures";
 import { DEMO_UID } from "./demoUser";
 
-// The promise the demo makes the owner: a visitor costs nothing. Every
-// Firebase SDK function — Firestore, Auth, App Check — is replaced by one that
-// counts and refuses; the data layer is then put through what a visitor does,
-// and none of them may have been called. What it wrote must be in the
-// in-memory store instead.
+// A demo visitor costs nothing: every Firebase SDK function is replaced by one that counts and refuses, and none may
+// be called by what a visitor does. What it wrote must be in the in-memory store instead.
 
 const sdk = vi.hoisted(() => {
   const calls: string[] = [];
@@ -230,10 +227,8 @@ describe("the demo never reaches Firebase", () => {
   });
 });
 
-// A clearing bill («εκκαθαριστικός», owner 2026-11-26): one final figure for
-// several unpaid months, kept as ONE payment with the whole amount on the
-// latest month and the expense, plus a 0-row per other month marked
-// `coveredBy` it. Put through the same in-memory store a visitor uses.
+// A clearing bill («εκκαθαριστικός»): one final figure for several unpaid months, kept as ONE payment with the whole
+// amount on the latest month and the expense, plus a 0-row per other month marked `coveredBy` it.
 describe("a clearing bill, in memory", () => {
   const clear = async (stopFrom?: string) => {
     const bill = (await data.getBills(uid)).find((b) => b.id === DEMO_IDS.lateBill)!;

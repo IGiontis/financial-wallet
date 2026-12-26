@@ -1,10 +1,4 @@
-// features/budget/InvestmentsPage.tsx
-// ─────────────────────────────────────────────────────────────────────────────
-// Recurring + open-ended tracking goals.
-// Tabs: Overview · Cards · List, each list with its own search and status menu.
-//
-// File location: src/features/budget/InvestmentsPage.tsx
-// ─────────────────────────────────────────────────────────────────────────────
+// Recurring and open-ended (tracking) investments.
 
 import { useCallback, useMemo, useState } from "react";
 import { useGoalFlash } from "./components/useGoalFlash";
@@ -116,10 +110,8 @@ export default function InvestmentsPage() {
     });
   };
 
-  // Stable, because it is handed to every row on the screen: a new function each
-  // render is a new prop for every card, and nothing downstream can be memoised
-  // past it.
-  // An edit: on screen and said at once, never waiting for the server (`saveWithoutWaiting`).
+  // Stable, because it is handed to every row: a new function each render would undo their memo.
+  // On screen and said at once, never waiting for the server (`saveWithoutWaiting`).
   const handleTogglePause = useCallback(
     (goal: InvestmentGoalWithStats) => {
       toast.success(t(goal.isActive ? "toasts.goalPaused" : "toasts.goalResumed", { name: goal.name }));

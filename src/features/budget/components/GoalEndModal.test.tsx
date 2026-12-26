@@ -9,8 +9,7 @@ import type { GoalEndRecords } from "../goalEnd";
 import type { InvestmentGoalWithStats, Transaction } from "../../../shared/types/IndexTypes";
 import { expectNoErrors } from "../../../test/noEarlyErrors";
 
-// «Ο στόχος γέμισε — τι γίνεται με τα λεφτά;». The trip of 700: 500 handed to
-// Athanasia from Eurobank, 200 kept in Revolut. The figures themselves are
+// The trip of 700: 500 handed to Athanasia from Eurobank, 200 kept in Revolut. The figures themselves are
 // `goalEnd.test.ts`; here, what is asked, what it says, and what is sent.
 
 const sent = vi.hoisted(() => ({ end: vi.fn() }));

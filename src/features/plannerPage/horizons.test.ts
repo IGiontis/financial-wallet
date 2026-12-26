@@ -50,10 +50,8 @@ const round = (n: number) => Math.round(n * 100) / 100;
 const endOfDayOn = (year: number, month: number, day: number) => new Date(year, month, day, 23, 59, 59, 999);
 
 /**
- * The same rule worked out a second way, without `addMonths` or `endOfMonth`:
- * from the 1st, N months is N calendar months; from any other day it is the
- * rest of this month and N whole months after it. `new Date(y, m + k + 1, 0)`
- * is the last day of month m + k, rolling the year over on its own.
+ * The same rule without `addMonths` or `endOfMonth`: from the 1st, N months is N calendar months; from any other day,
+ * the rest of this month and N whole months. `new Date(y, m + k + 1, 0)` is the last day of month m + k.
  */
 const expectedEnd = (today: Date, months: number) => {
   const ahead = today.getDate() === 1 ? months - 1 : months;
@@ -66,8 +64,7 @@ describe("horizonEnd", () => {
     // 14 Aug: +1 month −1 day is 13 Sep; +3 is 13 Nov; +6 is 13 Feb 2027.
     expect(horizonEnd(1, now)).toEqual(endOfDayOn(2026, 8, 30));
     expect(horizonEnd(3, now)).toEqual(endOfDayOn(2026, 10, 30));
-    // Six months from mid-August closes on February's last day, not January's:
-    // the old rule counted the rest of August as one of the six.
+    // Six months from mid-August close on February's last day, not January's: the rest of August is not one of the six.
     expect(horizonEnd(6, now)).toEqual(endOfDayOn(2027, 1, 28));
     for (const months of [1, 3, 6, 12, 36]) expect(horizonEnd(months, now)).toEqual(expectedEnd(now, months));
   });
@@ -136,9 +133,7 @@ describe("horizonEnd", () => {
   });
 
   it("survives a horizon left behind by an older version", () => {
-    // The horizon is persisted, so browsers still hand back "payday" and
-    // "month" from a set that no longer exists. Unguarded that reached
-    // addMonths as NaN and every date on the page became invalid.
+    // The horizon is persisted, so browsers still hand back "payday" and "month": unguarded, `addMonths` gets NaN.
     for (const stale of ["payday", "month", "", null, undefined, NaN]) {
       expect(asHorizon(stale)).toBe(1);
       expect(Number.isNaN(horizonEnd(stale as never, now).getTime())).toBe(false);
@@ -397,10 +392,8 @@ describe("the user's own budget lines", () => {
   const food = (over: Partial<BudgetLine> = {}): BudgetLine => ({ id: "l1", label: "Φαγητό", amount: 200, kind: "expense", ...over });
 
   it("keeps a row for a line whose amount is momentarily zero", () => {
-    // The state every line passes through while its figure is being retyped.
-    // The page groups by `kind`, so the row has to keep saying which side it is
-    // on even when the sign of its total says nothing — grouping by sign made
-    // it vanish from both lists mid-keystroke and read as deleted.
+    // Every line passes through zero while its figure is retyped: the row must say its side by `kind`, as a total of zero
+    // has no sign to group by.
     const row = buildPlan({ ...base, horizon: 1, lines: [food({ amount: 0 })] }).rows.find((r) => r.source === "line");
 
     expect(row).toMatchObject({ id: "l1", kind: "expense", total: 0 });
@@ -570,10 +563,7 @@ describe("how finely the line is sampled", () => {
   });
 
   it("draws every three-month window a day at a time, whatever day it starts on", () => {
-    // Since the rest of this month comes on top of the three, the window is up
-    // to 121 days (2 July to 31 October). At the old threshold of 92 days a
-    // three-month plan from mid-month drew weekly points and its readout
-    // jumped a week at a time.
+    // The rest of this month comes on top of the three, so the window is up to 121 days (2 July to 31 October).
     let longest = 0;
     for (let d = new Date(2026, 0, 1); d < new Date(2030, 0, 1); d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
       const days = differenceInCalendarDays(horizonEnd(3, d), d);
@@ -646,9 +636,7 @@ describe("planPeriods", () => {
   const base = { bills: [] as BillWithStatus[], goals: [] as InvestmentGoalWithStats[], incomes, now };
 
   it("splits each month into what arrived and what left", () => {
-    // Netted into one line, a month where the same pay met twice the outgoings
-    // looks exactly like a month with no pay — which is the whole reason the
-    // expanded chart draws the two sides apart.
+    // Netted into one line, a month where the pay met twice the outgoings would look like a month with no pay.
     const plan = buildPlan({ ...base, horizon: 3, bills: [bill({ name: "Rent", amount: 500, dueDay: 5 })] });
     const periods = planPeriods(plan);
 
@@ -777,10 +765,8 @@ describe("naming an income event", () => {
   const base = { bills: [] as BillWithStatus[], goals: [] as InvestmentGoalWithStats[], incomes, now };
 
   it("marks the salary's times as pay, leaving every other income its own name", () => {
-    // Matching on `kind === "income"` relabelled a fourteenth salary, a room
-    // rent and every other named line as "Salary" on the chart and timeline.
-    // The salary now carries its own name from «Έσοδα», and `pay` says which
-    // events are pay day.
+    // The salary carries its own name from «Έσοδα», and `pay` says which events are pay day: `kind === "income"` would
+    // call every income "Salary".
     const plan = buildPlan({ ...base, horizon: 12, oneOffs: [{ id: "o1", label: "Δώρο Χριστουγέννων", amount: 1400, date: "2026-12-20" }] });
     const income = plan.events.filter((e) => e.kind === "income");
 
@@ -867,9 +853,7 @@ describe("the same date reads the same however far ahead you look", () => {
   const input = { bills: tight, goals: [] as InvestmentGoalWithStats[], lines, incomes, openingBalance: 900, now };
 
   it("gives a date the same balance at every horizon", () => {
-    // A day can only be affected by what happened before it, so looking
-    // further ahead must not change it. Each horizon's own ending balance is
-    // computed with no knowledge of later months; the long plan must agree.
+    // Looking further ahead must not change a day: each horizon's own ending balance must match the long plan.
     const long = buildPlan({ ...input, horizon: 36 });
     const byDate = new Map(long.points.map((p) => [p.date.toDateString(), p.balance]));
 
@@ -901,10 +885,7 @@ describe("the same date reads the same however far ahead you look", () => {
   });
 
   it("keeps a month's dip on the line even when sampling by month", () => {
-    // The dip is the whole reason the page exists. Sampling kept the last day
-    // of each month, which with pay on the 25th is the best day of it — so a
-    // March that spent a fortnight under zero drew as a comfortable line as
-    // soon as the horizon passed eighteen months.
+    // Sampling by the last day of each month, with pay on the 25th, would keep its best day and hide a fortnight under zero.
     const march = (horizon: number) => buildPlan({ ...input, horizon }).points.filter((p) => p.date.getMonth() === 2 && p.date.getFullYear() === 2027);
 
     expect(march(12).some((p) => p.balance < 0)).toBe(true);
@@ -913,9 +894,7 @@ describe("the same date reads the same however far ahead you look", () => {
   });
 
   it("closes a month on its last day, not on whichever sample came last", () => {
-    // At weekly sampling the closing balance was read off the last Sunday —
-    // up to six days early, and on the wrong side of payday. The same February
-    // then read as overdrawn on a one-year view and healthy on a two-year one.
+    // Read off the last weekly sample instead, the closing balance would be up to six days early, on the wrong side of payday.
     const weekly = buildPlan({ ...input, horizon: 12 });
     const monthly = buildPlan({ ...input, horizon: 24 });
     const february = (plan: typeof weekly) => planPeriods(plan).find((p) => p.key === "2027-02");
@@ -979,8 +958,7 @@ describe("a loan in the plan is a monthly instalment, not a lump", () => {
   });
 
   it("does not drop five years of debt into a single day", () => {
-    // The old behaviour: the whole balance charged on the due date, which made
-    // every month before it look comfortable and that one month impossible.
+    // The balance is spread over its instalments, not charged whole on the due date.
     const plan = buildPlan({ ...base, horizon: 12, debts: [carLoan()] });
     const biggest = Math.max(...plan.events.filter((e) => e.amount < 0).map((e) => Math.abs(e.amount)));
 
@@ -1013,10 +991,7 @@ describe("a loan in the plan is a monthly instalment, not a lump", () => {
   });
 });
 
-// ─── A loan's last instalment ────────────────────────────────────────────────
-// The walk used to stop after as many *months* as the balance had payments
-// left, counted from this one. When this month's instalment was already paid,
-// the last one fell off the end of the plan.
+// When this month's instalment is already paid, the last one must not fall off the end of the plan.
 
 describe("a loan whose instalment this month is already paid", () => {
   // Twelve interest-free instalments of €100 on the 5th, from February. Eight
@@ -1118,9 +1093,7 @@ describe("a loan whose instalment this month is already paid", () => {
   });
 });
 
-// ─── A bill due at the end of the month ─────────────────────────────────────
-// Stepping a date a month at a time keeps the first month's clamp: a bill due
-// on the 31st seen from September sat on the 30th for good.
+// Stepping a date a month at a time keeps the first month's clamp: due on the 31st, seen from September, it would stay on the 30th.
 
 describe("billOccurrences for a bill due on the 29th to the 31st", () => {
   const eom = (dueDay: number, over: Partial<BillWithStatus> = {}) => bill({ id: "eom", name: "Κάρτα", dueDay, ...over });

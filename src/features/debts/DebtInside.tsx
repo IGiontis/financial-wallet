@@ -100,9 +100,8 @@ function Receipt({ debt, formatCurrency, locale }: { debt: DebtWithStatus; forma
 }
 
 /**
- * One debt, whole (R77): what is left on the page's hero with the one thing to do right under it, a bank loan's
- * instalment, instalments left and rate, how the amount comes out, its payments, and what paying more would do.
- * On a wide screen the money on the left, its history on the right. A closed one says how it closed instead.
+ * One debt, whole: what is left and the one thing to do about it, a bank loan's instalment and rate, how the amount comes out,
+ * its payments, and what paying more would do. A closed one says how it closed instead.
  */
 export function DebtInside({ debt, formatCurrency, locale, named = false, className = "", ...actions }: { debt: DebtWithStatus; formatCurrency: (n: number) => string; locale: string; /** Under a person's name: what the debt is for, said on the hero. */ named?: boolean; /** The saved flash / pending mark of the record (`useSavedFlash`). */ className?: string } & DebtActions) {
   const { t } = useTranslation();

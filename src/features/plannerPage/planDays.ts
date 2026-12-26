@@ -7,11 +7,7 @@ export interface PlanDay {
   date: Date;
   /** What lands that day, biggest first. */
   events: PlannerEvent[];
-  /**
-   * The budget lines' money since the day listed before this one, this day
-   * included, signed. They run a little every day and land on no date, so a
-   * list of dated things alone would not add up to the balance beside it.
-   */
+  /** The budget lines' money since the day listed before, this day included, signed: without it the list would not add up to the balance. */
   lines: number;
   /** What is left at the end of the day — the chart's own figure for it. */
   balance: number;
@@ -20,20 +16,9 @@ export interface PlanDay {
 }
 
 /**
- * The plan as a list of days: every day something lands, with the balance at
- * its end.
- *
- * Read straight off the walk the chart is drawn from, a day at a time whatever
- * the chart is sampled at, so a day here and the same day under a finger on
- * the line never disagree. The budget lines in between are carried on the
- * next day listed; whatever they add after the last dated thing is a final
- * day of its own, on the plan's last day, so the list always ends on the
- * figure the plan ends on.
- *
- * The lowest day is listed too, even when nothing lands on it: the lines
- * alone can drain the balance to its low between two bills, and the tile
- * above names that day — a list without it had nothing to point to. (Unless
- * the low is simply where it starts, which the list opens with anyway.)
+ * Every day something lands, with the balance at its end, read off the walk the chart is drawn from. What the lines
+ * add after the last dated thing is a final day of its own, so the list ends on the plan's figure. The lowest day is
+ * listed too, even when nothing lands on it, as the tile above names it.
  */
 export function planDays(plan: Pick<PlannerPlan, "start" | "days" | "events" | "daily" | "lowestOn" | "openingBalance">): PlanDay[] {
   const lowestOffset = differenceInCalendarDays(plan.lowestOn, plan.start);
@@ -62,9 +47,7 @@ export function planDays(plan: Pick<PlannerPlan, "start" | "days" | "events" | "
     days.push({
       date: addDays(plan.start, offset),
       events: [...(events ?? [])].sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount)),
-      // What takes the last printed figure to this one, rather than the lines
-      // rounded on their own: those drift a cent from the balances either
-      // side, and a reader subtracting one row from the next lands a cent out.
+      // From the last printed figure to this one: rounded on their own, the lines drift a cent from the balances around them.
       lines: round2(balance - printed - dated),
       balance,
       ...(lowest ? { lowest: true } : {}),

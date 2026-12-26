@@ -60,16 +60,8 @@ import { usePageAdd } from "../../shared/hooks/usePageAdd";
 import { toastDeleted } from "../../shared/feedback/toastDeleted";
 import { useWayBack } from "../../shared/hooks/useWayBack";
 
-// «Έσοδα»: the one place the regular money in lives — salary, a rent you
-// collect, an allowance, a pension, a steady second job. The Planner and the
-// Overview are to read it from here (phase 2) rather than keep copies.
-//
-// Option 1 of the design, «Λίστα σαν τα Πάγια», as the base: the month on
-// top, then «Περιμένεις» and «Ήρθαν». The month card carries option 3's bar,
-// split per income; a second tab shows option 2's calendar of the month; and
-// tapping an income opens option 4's card with its six-month history. «Η
-// χρονιά» sits beside the list on a desktop and is the third tab on a phone,
-// as on the Bills page.
+// «Έσοδα»: the one place the regular money in lives; the Planner and the Overview read it from here rather than keep
+// copies. «Η χρονιά» sits beside the list on a desktop and is a tab on a phone, as on the Bills page.
 
 type IncomesView = "list" | "calendar" | "timeline" | "year";
 
@@ -81,9 +73,7 @@ interface FormState {
   key: number;
 }
 
-/**
- * What waits for a yes.
- */
+/** What waits for a yes. */
 type Confirming = { kind: "delete"; income: Income } | { kind: "undo"; income: Income; arrival: ArrivalUndo };
 
 interface ArrivingState {
@@ -94,11 +84,9 @@ interface ArrivingState {
 }
 
 /**
- * The three pages of «Έσοδα», as «Πάγια» has them.
- *
- *   overview — to read: three answers, no more (`IncomeSummary`, R57). The «+» adds an income here too.
- *   record   — to act: every income with «Ήρθε», as a list or a calendar.
- *   all      — every figure and the list, together.
+ * The pages of «Έσοδα», as «Πάγια» has them: `overview` to read, three answers and no more (`IncomeSummary`); `record`
+ * every income with «Ήρθε», as a list or a calendar; `manage` every income by name; `all` every figure and the list
+ * together.
  */
 export type IncomesPageView = "overview" | "record" | "manage" | "all";
 
@@ -121,9 +109,7 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
   const deleteGuard = useOfflineGuard("delete");
   const [declined, decline] = useDeclinedSalaries();
 
-  // Below the desktop breakpoint the year is a tab rather than a column, so it
-  // is never mounted twice. Per device: how you like to read is not a fact
-  // about your money.
+  // Below the desktop breakpoint the year is a tab, not a column, so it is never mounted twice. The view is kept per device.
   const compact = useNarrowScreen("(max-width: 991.98px)");
   const [storedView, setView] = useLocalStorage<IncomesView>("incomes-view", "list");
   // The year is a tab only on «Όλα» on a phone: «Εισπράξεις» has no year.
@@ -143,7 +129,7 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
   const nextSummary = useMemo(() => monthSummary(statuses, toISOMonth(nextMonthDate)), [statuses, nextMonthDate]);
   const rows = useMemo(() => incomeRows(incomes, statuses, now), [incomes, statuses, now]);
   const year = useMemo(() => incomeYear(incomes, transactions, now), [incomes, transactions, now]);
-  // The income categories picked most lately, first in the form's picker (R46).
+  // The income categories picked most lately, first in the form's picker.
   const frequentIncome = useMemo(() => frequentCategoryIds(transactions, "income", now), [transactions, now]);
   const monthsAhead = useMemo(() => incomeMonthsAhead(incomes, transactions, now), [incomes, transactions, now]);
   const bounds = useMemo(() => incomeWindow(now), [now]);
@@ -163,9 +149,8 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
   };
 
   const openNew = (preset: Partial<IncomeDraft> = {}) => {
-    // Nothing written in: no name and no category — the form asks both, and the
-    // kind is read off the category at save. Only the salary found in the
-    // records comes with its category (the salary one), as it comes with its amount.
+    // Nothing written in: no name and no category; the kind is read off the category at save. Only the salary found in the
+    // records comes with its category, as it comes with its amount.
     const salaryCategory = preset.kind === "salary" ? suggestIncomeCategory("salary", categories)?.id : undefined;
     setCardId(null);
     setForm({
@@ -176,8 +161,8 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
       key: Date.now(),
     });
   };
-  // The floating «+» opens a new income here, as the header's «+» does — and,
-  // like it, not before the list has loaded (R02; the list lives on the user doc).
+  // The floating «+» opens a new income here, as the header's «+» does, and not before the list has loaded (it lives on the
+  // user document).
   usePageAdd(t("incomes.new"), () => !listMissing && openNew());
 
   const openEdit = (income: Income, step?: DraftStep) => {
@@ -259,18 +244,15 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
       {/* The shared header card; the add on every view, «Σύνοψη» too. */}
       {/* Greyed out until the list has come: the incomes are saved as one list, and one
           added to a list not yet read would write over those already there. */}
-      {/* No link tabs: «Σύνοψη · … · Όλα» are the sidebar's children — one row of tabs or
-          selectors per page, and the views below get the room (owner, 2026-11-17), so this
-          card holds the title alone; the list's view switch stays with the list. */}
       <PageHeader title={t("incomes.title")} subtitle={t("incomes.subtitle")} addLabel={t("incomes.new")} onAdd={() => openNew()} addDisabled={listMissing}>
-        {/* The section's pages are the header's tabs (owner, 2026-12-04); the views stay below. */}
+        {/* The section's pages are the header's tabs; the views stay below. */}
         <SectionTabs section="incomes" />
       </PageHeader>
 
       {load === "waiting" ? (
         <PageWaiting />
       ) : load === "loading" ? (
-        // By what this page shows: the figures and the side column only on «Όλα» (R52).
+        // By what this page shows: the figures and the side column only on «Όλα».
         <Row className={`g-3 g-lg-4 ${showFigures ? "" : "justify-content-center"}`} aria-busy>
           <Col xs={12} lg={showFigures ? 7 : 12} xl={showFigures ? 8 : 9}>
             {page === "overview" && <SkeletonSummary />}

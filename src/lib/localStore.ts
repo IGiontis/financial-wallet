@@ -1,18 +1,8 @@
 import { isDemo } from "../demo/demoMode";
 
-// ─── A small key-value store on the device ───────────────────────────────────
-//
-// IndexedDB, not localStorage: a few thousand records is a few hundred
-// kilobytes, which localStorage would hold but parse on the main thread at
-// every start, and its 5 MB is shared with everything else the app keeps.
-//
-// Every call settles, never throws. Where there is no IndexedDB (a private
-// window in some browsers, the test environment) reads come back empty and
-// writes do nothing, and whatever relies on this simply reads from the server
-// as it always did.
-//
-// In the demo nothing is kept at all, the same way: its account is made up and
-// lives in memory, and a refresh is meant to start it over (see `demo/demoMode`).
+// IndexedDB, not localStorage, which would parse a few thousand records on the main thread at every start and shares 5 MB
+// with everything else. Every call settles, never throws: with no IndexedDB (a private window, the tests) reads come back
+// empty and writes do nothing, so callers read from the server. The demo keeps nothing: a refresh starts it over.
 
 const DB_NAME = "myfiwallet-local";
 const STORE = "kv";

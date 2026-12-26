@@ -4,24 +4,9 @@ import { isGoalContribution, isInvestmentContribution, isMoneyMove } from "../..
 import type { Category, Transaction } from "../../shared/types/IndexTypes";
 import { round2 } from "../../shared/utils/rounding";
 
-// One category, both ways: what came in and what went out under it, over time.
-//
-// The case it is for is the one where money goes both ways under one name —
-// betting above all: stakes out, wins back in. But the app files every category
-// under one side only: «Sports Betting» is an expense category, and a win is an
-// income written under some income category — «Other Income», say — with the
-// bookmaker's name on it. So the other side is found two ways, and the card
-// says which:
-//
-//   1. A category of the other side with the same name — one made by hand,
-//      «Στοίχημα» once as an expense and once as an income.
-//   2. Records of the other side carrying a name used under this category:
-//      stakes paid to «Stoiximan», a win from «Stoiximan». Shown by name, with
-//      how many, and switched off with one tap when it is not wanted.
-//
-// What counts is what the rest of the page counts: no transfers, loans,
-// goals or investments — money that moved between pockets did not come in or
-// go out.
+// One category, both ways (betting: stakes out, wins in). A category has one side only, so the other is found by a
+// same-named category of the other side, or by its records carrying a name used under this one (can be switched off).
+// No transfers, loans, goals or investments, as on the rest of the page.
 
 /** "Stoiximan ", "stoiximan" and "ΣΤΟΊΧΗΜΑ" alike: trimmed, one space, no case, no accents. */
 export const sameName = (s: string | undefined | null) =>
@@ -97,10 +82,7 @@ export interface TwoWayOptions {
   linkNames?: boolean;
 }
 
-/**
- * The records of a category, both ways — the category's own, its same-named
- * twin's, and (with `linkNames`) the other side's carrying one of its names.
- */
+/** The records of a category, both ways: its own, its same-named twin's, and (with `linkNames`) the other side's carrying one of its names. */
 function topicRecords(transactions: Transaction[], categories: CategoryLike[], categoryId: string, linkNames: boolean) {
   const category = categories.find((c) => c.id === categoryId);
   const own = new Set([categoryId, ...(category ? siblingsOf(category, categories) : [])]);
@@ -142,18 +124,11 @@ const keyOf = (d: Date, byWeek: boolean) => {
   return `${s.getFullYear()}-${String(s.getMonth() + 1).padStart(2, "0")}-${String(s.getDate()).padStart(2, "0")}`;
 };
 
-/**
- * One category over the window, both ways, per month (or week).
- *
- * Dense, as every series on the page: a month with nothing in it is a month of
- * zeroes, not a gap that joins two distant months into one line.
- */
+/** One category over the window, both ways, per month (or week). Dense: a month with nothing in it is zeroes, not a gap. */
 export function twoWay(transactions: Transaction[], categories: CategoryLike[], categoryId: string, options: TwoWayOptions): TwoWay {
   const { from, now, byWeek = false, linkNames = true } = options;
   const topic = topicRecords(transactions, categories, categoryId, linkNames);
-  // Up to the end of today, not to the time `now` was read: the page's day is
-  // the app's one reading (`useToday`), taken at the day's first look — a
-  // record written later today is still today's (R67).
+  // Up to the end of today: `now` is the day's first reading, and a record written later today is still today's.
   const end = endOfDay(now);
   const rows = topic.records
     .map((tx) => ({ tx, date: firestoreToDate(tx.date), side: sideOf(tx)!, amount: Math.abs(tx.amount) }))
@@ -229,10 +204,8 @@ export interface TwoWayOption {
 }
 
 /**
- * What the picker offers: every category with a record, the ones with money
- * both ways first, then by how much is in each. Over all of history, not the
- * window, so a choice does not vanish from the list on a narrower range.
- * A twin is offered once, as the side with more records.
+ * What the picker offers: every category with a record, those with money both ways first, then by amount. Over all of
+ * history, so a choice does not vanish on a narrower range. A twin is offered once, as the side with more records.
  */
 export function twoWayOptions(transactions: Transaction[], categories: CategoryLike[]): TwoWayOption[] {
   const options: TwoWayOption[] = [];

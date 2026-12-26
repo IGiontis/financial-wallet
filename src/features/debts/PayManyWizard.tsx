@@ -34,8 +34,8 @@ const ALL_STEPS = ["card", "amount", "split", "review"] as const;
 type Step = (typeof ALL_STEPS)[number];
 
 /**
- * One payment over several debts to the same person or bank: from where, how much and when, where it goes — smallest
- * debt first, a tap leaves one out — and the check. Saved as an ordinary repayment on each debt, all in one batch.
+ * One payment over several debts to the same person or bank, smallest debt first; a tap leaves one out. Saved as an ordinary
+ * repayment on each debt, all in one batch.
  */
 export default function PayManyWizard({
   person,

@@ -6,9 +6,8 @@ import i18n from "../../../i18n";
 import EditTransactionModal from "./EditTransactionModal";
 import type { Transaction, UpdateTransactionDTO } from "../../../shared/types/IndexTypes";
 
-// «No change, no Save» (the owner, 2026-11-16: he opened edit forms and could
-// press Save with nothing changed). A transaction opened and read back offers
-// nothing to save; a real change does; changing it back offers nothing again.
+// «No change, no Save»: a transaction opened and read back offers nothing to save; a real change does; changing it back offers
+// nothing again.
 
 vi.mock("../hooks/usePayees", () => ({ usePayees: () => ({ payees: ["Coffee Island"] }) }));
 vi.mock("../hooks/useTransactions", () => ({ useTransactions: () => ({ data: [] }) }));

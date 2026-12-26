@@ -1,12 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import { isStaleChunkError, reloadForNewVersion, installStaleChunkRecovery, RELOAD_KEY, RELOAD_GUARD_MS } from "./staleChunk";
 
-// Surviving a deploy that lands while the app is open.
-//
-// The two things worth pinning down: that the failure is recognised in the
-// words each browser actually uses for it, and that the reload it triggers can
-// happen once and not twice — a page that reloads itself on every error is a
-// worse failure than the one it was trying to fix.
+// Two things to pin down: the failure is recognised in the words each browser uses for it, and the reload it triggers
+// happens once — a page that reloads itself on every error is worse than the failure.
 
 const storage = (initial: Record<string, string> = {}) => {
   const map = new Map(Object.entries(initial));

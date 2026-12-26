@@ -3,8 +3,7 @@ import { computeGoalStats } from "../investmentsUtils";
 import { countByStatus, filterGoals, goalsSummary, investmentRunning, investmentsSummary, isRecurringGoal, monthlyMoves, nearestToDone, type GoalStatusOption } from "./goalOverview";
 import type { InvestmentContribution, InvestmentGoal, InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 
-// The «Επισκόπηση» figures, each built from real contributions through the
-// same `computeGoalStats` the screen uses, and each checked against the raw
+// Each figure is built from real contributions through the screen's own `computeGoalStats` and checked against the raw
 // contributions a second way — never against the function's own arithmetic.
 
 const TODAY = new Date(2026, 10, 2, 12); // 2 November 2026

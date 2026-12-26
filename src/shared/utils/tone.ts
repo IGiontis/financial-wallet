@@ -4,11 +4,8 @@ import type { CSSProperties } from "react";
 export type Tone = "income" | "expense" | "goal" | "invest" | "pending";
 
 /**
- * A chip in a meaning's colour: its own chip ground (`--{tone}-chip`, the tone
- * mixed into the card surface at a strength you can see — index.css, «Chips»),
- * a 1px edge in the tone drawn inside it (an inset shadow, so no chip changes
- * size), and the text-safe shade of the colour on it. `strong` for the one
- * chosen or meant to stand out: the stronger ground and edge.
+ * A chip in a meaning's colour: its own ground (`--{tone}-chip`, index.css «Chips»), a 1px edge drawn as an inset shadow, so
+ * no chip changes size, and the text-safe shade on it. `strong` for the one chosen or meant to stand out.
  */
 export const toneChip = (tone: Tone, strong = false): CSSProperties => ({
   background: `var(--${tone}-chip${strong ? "-strong" : ""})`,

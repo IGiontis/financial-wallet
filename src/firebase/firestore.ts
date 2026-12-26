@@ -46,15 +46,9 @@ import type {
 import type { DebtCashRecord } from "../features/debts/debtCash";
 import { transferIds, type TransferRecord } from "../features/transactions/transfers";
 
-// ─── Helper ───────────────────────────────────────────────────────────────────
-// Firestore rejects undefined values — strip them before every write. User text
-// (names, descriptions, notes …) is cleaned on the way: see `cleanTextFields`.
+// Firestore rejects undefined values: strip them before every write. User text is cleaned on the way (`cleanTextFields`).
 
-/**
- * A value with every `undefined` taken out at any depth — Firestore refuses one
- * anywhere in a document, nested maps and lists included. Dates, Timestamps and
- * sentinels are left as they are.
- */
+/** Every `undefined` taken out at any depth: Firestore refuses one anywhere in a document. Dates, Timestamps and sentinels stay. */
 export function withoutUndefinedDeep<T>(value: T): T {
   if (Array.isArray(value)) return value.filter((item) => item !== undefined).map((item) => withoutUndefinedDeep(item)) as T;
   if (!isPlainObject(value)) return value;
@@ -62,14 +56,10 @@ export function withoutUndefinedDeep<T>(value: T): T {
 }
 
 /**
- * The fields of an UPDATE as written — the one rule for clearing a field
- * (docs/DATA_FLOW.md «Clearing a field»):
- *   • `undefined` — the form did not touch it: left out, the stored value stays;
- *   • `null` — the user cleared it: `deleteField()`, the stored value goes;
- *   • anything else is written, user text cleaned, no `undefined` inside.
- * Guessing «cleared» from `undefined` is what kept a deleted note on the
- * server and brought it back on the next sync. The cache patch applies the
- * same rule (`mergeFields` in `lib/listCache.ts`), so screen and server agree.
+ * The fields of an UPDATE as written (docs/DATA_FLOW.md «Clearing a field»):
+ *   • `undefined` — the form did not touch it: the stored value stays;
+ *   • `null` — the user cleared it: `deleteField()`.
+ * The cache patch applies the same rule (`mergeFields` in `lib/listCache.ts`), so screen and server agree.
  */
 export const forUpdate = (obj: object): Record<string, unknown> =>
   cleanTextFields(Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined).map(([k, v]) => [k, v === null ? deleteField() : withoutUndefinedDeep(v)])));
@@ -84,12 +74,8 @@ const readAll = async (label: string, q: Query) => {
 };
 
 /**
- * A fresh document id, made on this device with no round trip.
- *
- * Creating under an id chosen up front — rather than `addDoc`, which picks one
- * as it writes — means the row put on screen the moment Save is pressed already
- * carries the id it will keep. The cache can then be corrected in place instead
- * of re-reading the whole collection to learn what the id turned out to be.
+ * A fresh document id, made on this device with no round trip. Unlike with `addDoc`, the row put on screen at Save already
+ * carries the id it will keep, so the cache is corrected in place instead of re-reading the collection.
  */
 export const newDocId = (collectionName: string) => doc(collection(db, collectionName)).id;
 
@@ -97,12 +83,8 @@ export const newDocId = (collectionName: string) => doc(collection(db, collectio
 const DELETE_CHUNK = 450;
 
 /**
- * Deletes in batches, in the order given.
- *
- * Anything up to the chunk size goes in one atomic batch. Beyond it, callers
- * put the document that makes the rest visible — the goal, say — last, so a
- * failure part-way leaves it on screen to be deleted again rather than leaving
- * its remains behind with nothing pointing at them.
+ * Deletes in batches, in the order given; up to the chunk size it is one atomic batch. Beyond it, callers put the document
+ * that makes the rest visible (the goal, say) last, so a failure part-way leaves it on screen to be deleted again.
  */
 const commitDeletes = async (refs: ReturnType<typeof doc>[]) => {
   for (let i = 0; i < refs.length; i += DELETE_CHUNK) {
@@ -142,17 +124,12 @@ export const updateUser = async (uid: string, data: UpdateUserDTO) => {
 };
 
 /**
- * One key of the workspace, written on its own.
- *
- * A dotted path rather than a whole `workspace` object: two screens write to it,
- * and sending the object would mean whichever wrote last erased whatever the
- * other had changed in between. Firestore merges a dotted field in place.
+ * One key of the workspace, by a dotted path: Firestore merges it in place. Sending the whole `workspace` object would erase
+ * whatever another screen had changed in between.
  */
 export const saveWorkspaceValue = async (uid: string, key: string, value: unknown) => {
-  // The whole value replaces the stored one, so a field the screen took off an
-  // entry (a cash account's colour, a line's end month) is gone from the server
-  // too. A nested `undefined` is how a screen says «none» here, and Firestore
-  // would refuse the whole write for it — it is left out instead.
+  // The whole value replaces the stored one, so a field the screen took off an entry goes from the server too. A nested
+  // `undefined` is how a screen says «none», and Firestore would refuse the whole write for it: left out instead.
   await updateDoc(doc(db, "users", uid), { [`workspace.${key}`]: cleanTextFields(withoutUndefinedDeep(value)) ?? deleteField(), updatedAt: serverTimestamp() });
 };
 
@@ -171,19 +148,14 @@ export const createTransaction = async (userId: string, data: CreateTransactionD
 };
 
 /**
- * Every transaction of the user. Read whole once per device, then only what
- * changed since — see `syncedList`. Every delete below says so through
- * `noteDeleted`, or other devices would go on showing the record.
+ * Every transaction of the user: read whole once per device, then only what changed (`syncedList`). Every delete below says
+ * so through `noteDeleted`, or other devices would go on showing the record.
  */
 export const getTransactions = (userId: string) => syncedList<Transaction>("transactions", userId);
 
 /**
- * The payment record behind an expense logged by paying a bill (`billId` set).
- *
- * The two are one fact written twice — the Bills screen reads the payment, the
- * balance reads the expense — so changing one alone makes them disagree: the
- * bill stays "paid" for an expense that is gone, or shows €110 paid while the
- * balance took €95.
+ * The payment behind an expense logged by paying a bill (`billId` set). One fact written twice: the Bills screen reads the
+ * payment, the balance reads the expense, so changing one alone makes them disagree.
  */
 export interface BillPaymentLink {
   userId: string;
@@ -194,9 +166,8 @@ export interface BillPaymentLink {
 }
 
 const billPaymentIdsFor = async ({ userId, paymentId }: BillPaymentLink, transactionId: string): Promise<string[]> => {
-  // The id comes from this device's copy; another device may have deleted that
-  // payment since, and naming a missing document fails the whole batch in
-  // production. One read to make sure is cheaper than a write that never lands.
+  // Another device may have deleted that payment since, and naming a missing document fails the whole batch in production: one
+  // read to make sure.
   if (paymentId) return (await stillThere("billPayments", paymentId)) ? [paymentId] : [];
   const snap = await getDocs(query(collection(db, "billPayments"), where("userId", "==", userId), where("transactionId", "==", transactionId)));
   return snap.docs.map((d) => d.id);
@@ -210,9 +181,8 @@ const coveredStillThere = async (ids: string[] | undefined): Promise<string[]> =
 };
 
 /**
- * The rows a clearing settled, for the payments about to be deleted with its
- * expense — taken from the device's copy when it has one, else read off the
- * payments themselves. Only those still there (`coveredStillThere`).
+ * The rows a clearing settled, for the payments deleted with its expense: from the device's copy when it has one, else read
+ * off the payments. Only those still there (`coveredStillThere`).
  */
 const coveredRowsFor = async (link: BillPaymentLink, paymentIds: string[]): Promise<string[]> => {
   if (link.covers) return coveredStillThere(link.covers);
@@ -229,9 +199,8 @@ const coveredRowsFor = async (link: BillPaymentLink, paymentIds: string[]): Prom
 export const updateTransaction = async (transactionId: string, data: UpdateTransactionDTO, billPayment?: BillPaymentLink, tie?: GoalTie) => {
   // A new day must be today or earlier; a day left as it is is not sent (undefined).
   refuseFutureDates([data.date]);
-  // `forUpdate`: undefined leaves a field as stored, `null` (a note or a card
-  // cleared) takes it off. The fuel details are the one exception: the form
-  // always speaks for them, so none (undefined) takes them off too.
+  // `forUpdate`: undefined leaves a field as stored, `null` takes it off. Except the fuel details: the form always speaks for
+  // them, so undefined takes them off too.
   const firestoreData = {
     ...forUpdate(data),
     metadata: data.metadata == null ? deleteField() : withoutUndefinedDeep(data.metadata),
@@ -248,10 +217,8 @@ export const updateTransaction = async (transactionId: string, data: UpdateTrans
     return;
   }
 
-  // The mirror image of `updateBillPayment`: correcting a bill's expense from
-  // the Transactions screen corrects the payment with it, in the same batch.
-  // The payment keeps only the amount and the day; its period is untouched,
-  // exactly as when the day is changed from the Bills screen.
+  // The mirror image of `updateBillPayment`: correcting a bill's expense corrects its payment in the same batch. Only the amount
+  // and the day; its period is untouched.
   const paymentChanges = cleanDocument({ amount: data.amount, paidDate: data.date });
   if (!billPayment || Object.keys(paymentChanges).length === 0) {
     await updateDoc(doc(db, "transactions", transactionId), firestoreData);
@@ -273,13 +240,9 @@ export interface PaidByGoal {
 }
 
 /**
- * What a goal still open paid of an expense: its withdrawals, each with its
- * record, for the money to go back in when the expense is deleted. None for a
- * goal closed or deleted: that money stays available.
- *
- * All of it read from the server, so only documents that are there are named. A
- * record whose contribution is not found stays, for the goal would not get its
- * money back by it.
+ * What a goal still open paid of an expense: its withdrawals, each with its record, to go back in when the expense is
+ * deleted; none for a goal closed or deleted. Read from the server, so only documents that are there are named. A record
+ * whose contribution is not found stays: the goal would not get its money back by it.
  */
 const withdrawalsFor = async (userId: string, expenseId: string, { goalId, withdrawalId }: PaidByGoal) => {
   const goal = await readIfThere("investmentGoals", goalId);
@@ -319,10 +282,8 @@ const withdrawalsFor = async (userId: string, expenseId: string, { goalId, withd
 };
 
 /**
- * Deletes a transaction with what goes with it: a bill's expense takes its
- * payment, so the bill is unpaid again, and an expense a goal paid takes the
- * withdrawals that paid it, so the money is back in the goal
- * (`withdrawalsFor`). Returns those withdrawals.
+ * Deletes a transaction with what goes with it: a bill's expense takes its payment (the bill is unpaid again), an expense a
+ * goal paid takes the withdrawals that paid it (`withdrawalsFor`), which it returns.
  */
 export const deleteTransaction = async (userId: string, transactionId: string, billPayment?: BillPaymentLink, paidBy?: PaidByGoal) => {
   // Not queued: see `offlinePolicy`. A deletion decided against an offline
@@ -355,11 +316,7 @@ export const deleteTransaction = async (userId: string, transactionId: string, b
 /** How long the shared default categories are kept on the device before being read again. */
 const DEFAULT_CATEGORIES_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
 
-/**
- * The seeded categories every user shares. They change only when the seed
- * does, yet were read — thirty-odd documents — every time anyone opened the
- * app; now once a week per device.
- */
+/** The seeded categories every user shares, read (thirty-odd documents) once a week per device: they change only with the seed. */
 const getDefaultCategories = async (): Promise<Category[]> => {
   const kept = await localGet<{ at: number; rows: Category[] }>("ref:categories-default");
   if (kept && Array.isArray(kept.rows) && kept.rows.length > 0 && Date.now() - kept.at < DEFAULT_CATEGORIES_KEEP_MS) return kept.rows;
@@ -373,10 +330,8 @@ const getDefaultCategories = async (): Promise<Category[]> => {
 };
 
 /**
- * The shared defaults (kept on the device for a week, above) and the user's own
- * categories, which are read whole once per device and then only what changed
- * — see `syncedList`. The own list is the one with `userId` set; the defaults
- * carry none, so the two never overlap.
+ * The shared defaults and the user's own categories (`syncedList`). The own ones have `userId` set and the defaults carry
+ * none, so the two never overlap.
  */
 export const getCategories = async (userId: string) => {
   const [userCats, defaultCats] = await Promise.all([syncedList<Category>("categories", userId), getDefaultCategories()]);
@@ -400,18 +355,8 @@ export const createCategory = async (userId: string, data: CreateCategoryDTO) =>
 };
 
 /**
- * Creates one category per type in a single batch.
- *
- * Some things genuinely are both: betting is money out most weeks and money in
- * occasionally, and so are taxes and side work. The seeded list already handles
- * that with two documents sharing a name — one per type — because a transaction
- * form only ever offers the categories matching what it is recording, and a
- * single "both" document would have to be filtered in by every one of those
- * screens.
- *
- * Batched so the pair cannot half-exist: a second write failing on its own
- * would leave an "income and expense" category that only works one way, with
- * nothing on screen to explain why.
+ * Creates one category per type in a single batch, so a pair cannot half-exist. A category that is both income and expense
+ * is two documents sharing a name, as in the seeded list: a form only offers the categories of the type it records.
  */
 export const createCategories = async (userId: string, data: Omit<CreateCategoryDTO, "type">, types: TransactionType[], ids: Partial<Record<TransactionType, string>> = {}): Promise<Record<string, string>> => {
   const batch = writeBatch(db);
@@ -470,13 +415,8 @@ export const deleteCategory = async (userId: string, categoryId: string) => {
 };
 
 /**
- * How many records point at a category. Deleting one still in use would leave
- * those rows showing a blank category with no way to find them again, so the
- * UI blocks on this count rather than cascading the delete.
- *
- * Counted on the server rather than by downloading the rows: a count bills one
- * read per thousand matches, where fetching them bills one read each — a few
- * hundred for a busy category, to learn a single number.
+ * How many records point at a category; the UI refuses to delete one still in use, which would leave rows with a blank
+ * category. Counted on the server: a count bills one read per thousand matches, not one each.
  */
 export const countCategoryUsage = async (userId: string, categoryId: string): Promise<number> => {
   const [txCount, billCount] = await Promise.all([
@@ -513,22 +453,16 @@ export const updateInvestmentGoal = async (goalId: string, data: UpdateInvestmen
 };
 
 /**
- * A loan someone took on to pay part of a goal, taken back with the goal as if
- * it never happened — the owner's «Δεν του χρωστάω τίποτα — σβήσ' τα»: the debt,
- * the expense written beside it (`expenseId`: the one the debt names, or for a
- * debt older than that link, the one the device matched by its figures) and the
- * debt's own cash records. Its deposit goes with the goal's other contributions.
+ * A loan taken on to pay part of a goal, erased with the goal as if it never happened: the debt, the expense beside it
+ * (`expenseId`: the one the debt names, or for a debt older than that link the one matched by its figures) and the debt's
+ * cash records. Its deposit goes with the goal's other contributions.
  */
 export interface CoveredErase {
   debtId: string;
   expenseId?: string;
 }
 
-/**
- * A loan to take back that has repayments on the server: deleting them would
- * move a card's balance, so the whole delete is refused and nothing is written
- * — the dialog offers the answer only for a loan with none.
- */
+/** A loan to erase that has repayments on the server: deleting them would move a card's balance, so nothing is written. */
 export class CoveredRepaidError extends Error {
   readonly debtId: string;
   constructor(debtId: string) {
@@ -539,18 +473,9 @@ export class CoveredRepaidError extends Error {
 }
 
 /**
- * What taking these loans back deletes, read from the server so that only
- * documents that are there are named — production refuses a delete of a missing
- * one and fails the whole batch with it. Per loan: the debt (read by id), its
- * repayments and its cash records (`debt_<id>` …, everything carrying its
- * `debtId` — equality on `userId` + `debtId`, automatic indexes), and the
- * expense (read by id). Four reads a loan, and only for loans taken back.
- *
- * A loan already gone (deleted from «Χρέη» meanwhile) is not named, nor is its
- * expense unless that is still there. A loan of another goal, or one that turns
- * out to have repayments, stops everything before anything is written.
- *
- * One group per loan, so a loan's records always go in the same batch.
+ * What erasing these loans deletes, one group per loan, read from the server (four reads each) so only documents that are there are
+ * named: production refuses a delete of a missing one, with its whole batch. A loan already gone is not named; one of another goal,
+ * or with repayments, stops everything before any write.
  */
 const coveredErasure = async (userId: string, goalId: string, erase: CoveredErase[]) => {
   const groups: ReturnType<typeof doc>[][] = [];
@@ -591,10 +516,8 @@ const coveredErasure = async (userId: string, goalId: string, erase: CoveredEras
 };
 
 /**
- * As `commitDeletes`, for records that must go together: each group whole in
- * one batch, never split across two. A group joins the current batch while it
- * fits under the chunk size, and opens the next one otherwise. `updates` go
- * with the first batch, and so does what is `added`.
+ * As `commitDeletes`, for records that must go together: each group whole in one batch, joining the current one while it
+ * fits under the chunk size. `updates` and `added` go with the first batch.
  */
 const commitDeleteGroups = async (groups: ReturnType<typeof doc>[][], updates: { ref: ReturnType<typeof doc>; data: Record<string, unknown> }[] = [], added: Write[] = []) => {
   let pending: ReturnType<typeof doc>[] = [];
@@ -622,27 +545,13 @@ const refundWrites = (userId: string, refund: GoalRefund): Write[] => [
   ...refund.contributionChanges.map(({ id, data }): Write => (batch) => batch.update(doc(db, "investmentContributions", id), { ...forUpdate(data), updatedAt: serverTimestamp() })),
 ];
 
-/** An expense that is no goal's any more. */
+/** An expense that is no longer any goal's. */
 const NOT_FROM_GOAL = () => forUpdate({ fromGoalId: null, fromGoalName: null, fromGoalAmount: null, goalPartId: null });
 
 /**
- * Deletes a goal with everything recorded against it: its contributions, and
- * the transaction each one mirrored onto the Transactions screen.
- *
- * Deleting the goal document alone left the money behind. Its mirrored deposits
- * kept counting as "in goals" on Banks & cash, and kept the Overview balance and
- * the Planner's opening figure low by the same amount — for good, since the only
- * screen that could remove them was the goal that no longer existed.
- *
- * The mirrors are found by `goalId`, which nothing but a contribution's mirror
- * ever carries (see `createContributionWithTransaction`), so every transaction
- * holding this goal's id belongs to it. Both lookups are equality filters on
- * `userId` plus one field, which Firestore answers from its automatic
- * single-field indexes — the same shape as `countCategoryUsage`.
- *
- * `refund`: what was given back of what it had paid (`refundRecords`).
- *
- * Returns what went, so the caller can take the same rows out of its cache.
+ * Deletes a goal with its contributions and the transaction each one mirrored: a mirror left behind would count as "in goals" for
+ * good, with no screen to remove it. Only a contribution's mirror carries `goalId`. `refund`: what was given back of what it had
+ * paid (`refundRecords`). Returns what went, so the caller can take the same rows out of its cache.
  */
 export const deleteInvestmentGoal = async (userId: string, goalId: string, erase: CoveredErase[] = [], refund?: GoalRefund) => {
   // Not queued: see `offlinePolicy`. A deletion decided against an offline
@@ -670,9 +579,8 @@ export const deleteInvestmentGoal = async (userId: string, goalId: string, erase
   const repayments = (await Promise.all(named.map((id) => readIfThere("debtPayments", id)))).filter((d) => d !== undefined);
   const unpaid = [...loosened, ...repayments].map((d) => ({ ref: d.ref, data: { ...NOT_FROM_GOAL(), updatedAt: serverTimestamp() } }));
 
-  // The goal last: see `commitDeletes`. A goal with up to ~220 contributions
-  // goes in one batch, all or nothing; each loan taken back goes whole, in one
-  // batch with the rest of its records (`commitDeleteGroups`).
+  // The goal last (`commitDeletes`). Up to ~220 contributions go in one batch, all or nothing; each erased loan goes whole in
+  // one batch (`commitDeleteGroups`).
   await commitDeleteGroups([...loans.groups, ...mirrors.docs.map((d) => [d.ref]), ...contributions.docs.map((d) => [d.ref]), [doc(db, "investmentGoals", goalId)]], unpaid, refund && refundWrites(userId, refund));
   const transactionIds = [...mirrors.docs.map((d) => d.id), ...loans.transactionIds];
   await noteDeletions(userId, { transactions: transactionIds, investmentContributions: contributions.docs.map((d) => d.id), investmentGoals: [goalId], debts: loans.debtIds });
@@ -681,11 +589,9 @@ export const deleteInvestmentGoal = async (userId: string, goalId: string, erase
 };
 
 /**
- * What becomes of a goal's money (`goalSpendRecords`, `goalEndRecords`): the
- * withdrawals with their records, the new expenses, what the goal paid of ones
- * already written and, when it closes, the goal marked as ended — with the
- * repayment or the bill's payment its money made (`goalElsewhereRecords`), or what
- * was given back of what it had paid (`refundRecords`). One batch, all or none.
+ * What becomes of a goal's money (`goalSpendRecords`, `goalEndRecords`), in one batch, all or none: the withdrawals with
+ * their records, the new expenses, what the goal paid of existing ones, its end when it closes, the repayment or bill payment
+ * its money made (`goalElsewhereRecords`), and what was given back (`refundRecords`).
  */
 export const writeGoalMoney = async (userId: string, goalId: string, { contributions, transactions, ties, parts, ended, refund, debtPayments = [], billPayments = [] }: GoalMoneyRecords & Partial<GoalEndRecords>) => {
   refuseFutureDates([...(refund?.rows ?? []).filter((r) => r.data.refundPart === "in").map((r) => r.data.date), ...[...contributions, ...transactions, ...debtPayments].map((r) => r.data.date), ...billPayments.map((r) => r.data.paidDate)]);
@@ -702,12 +608,9 @@ export const writeGoalMoney = async (userId: string, goalId: string, { contribut
 };
 
 /**
- * A goal ended by mistake, open again: what its ending wrote is deleted, the
- * expenses it was tied to are nobody's but the user's, and the money is back in
- * the goal. Where the money had gone elsewhere, the repayment, the bill's
- * payment or the deposit goes too. Only records that are there are named — found
- * by the goal, with equality filters, or by their own id — for the rules refuse
- * a batch that deletes a missing one.
+ * Opens an ended goal again: what its ending wrote is deleted (a repayment, bill payment or deposit elsewhere too), its
+ * expenses are ordinary ones and the money is back in the goal. Only records that are there are named: the rules refuse a
+ * batch that deletes a missing one.
  */
 export const reopenInvestmentGoal = async (userId: string, goalId: string, ended: GoalEnd) => {
   requireConnection("delete");
@@ -741,11 +644,9 @@ export const reopenInvestmentGoal = async (userId: string, goalId: string, ended
 };
 
 /**
- * Goal money kept in a card about to be deleted, put where the user says it is
- * (`placeGoals`). Worked out from the goals' records as the server has them, so
- * only documents that are there are named, and a second try writes nothing twice.
- * One batch; past its limit the contributions go first and running it again
- * finishes the rest. The card itself is deleted by the caller, after this.
+ * Goal money kept in a card about to be deleted, put where the user says it is (`placeGoals`). Worked out from the server's
+ * records, so only documents that are there are named and a second try writes nothing twice. One batch; past its limit the
+ * contributions go first, and running it again finishes the rest. The caller deletes the card after this.
  */
 export const placeGoalMoney = async (userId: string, goalIds: string[], place: (records: PlacingRecords) => PlacedGoals): Promise<PlacedGoals> => {
   requireConnection("delete");
@@ -779,9 +680,8 @@ export const placeGoalMoney = async (userId: string, goalIds: string[], place: (
 
 // ─── INVESTMENT CONTRIBUTIONS ─────────────────────────────────────────────────
 
-// Fetches every contribution for a user in a single query, so goal stats can be
-// computed without an N+1 fan-out (one read per goal).
-// Read whole once per device, then only what changed — see `syncedList`.
+// Every contribution of a user in one list, so goal stats need no read per goal. Read whole once per device, then only what
+// changed (`syncedList`).
 export const getAllContributions = (userId: string) => syncedList<InvestmentContribution>("investmentContributions", userId);
 
 // Atomically writes a contribution AND its mirrored transaction in one batch.
@@ -822,18 +722,9 @@ export const createContributionWithTransaction = async (
 };
 
 /**
- * Someone paid part of a goal for you: the contribution, the debt to them and
- * the expense, in one batch — all three or none.
- *
- * The contribution has no mirror in Transactions on purpose: no money of yours
- * moved, so there is nothing for a card to read. The expense is the cost of
- * what was bought, dated the day they paid; the debt is what you now owe them,
- * and its own money (the loan, written as a record on the card) is written by
- * `syncDebtCash` straight after — where a failure is mended by `useHealDebtCash`
- * the next time the Debts page opens, like every other debt's.
- *
- * Under ids chosen up front, so saving again after a lost answer writes the
- * same three documents rather than three more.
+ * Someone paid part of a goal for you: the contribution, the debt and the expense (dated the day they paid), in one batch. The
+ * contribution has no mirror: no money of yours moved. `syncDebtCash` writes the debt's cash record straight after, and
+ * `useHealDebtCash` mends a failure there. Ids are chosen up front, so saving again writes the same three documents.
  */
 export const createCoveredFunding = async (
   userId: string,
@@ -851,9 +742,8 @@ export const createCoveredFunding = async (
 };
 
 /**
- * A document, or undefined when it is gone — naming a missing one in a batch
- * would fail all of it. The live rules answer a read of a missing document with
- * «permission-denied»; any other failure is thrown.
+ * A document, or undefined when it is gone: naming a missing one in a batch would fail all of it. The live rules answer a
+ * read of a missing document with «permission-denied»; any other failure is thrown.
  */
 const readIfThere = async (name: string, id: string) => {
   const snap = await getDoc(doc(db, name, id)).catch((err: { code?: string }) => {
@@ -864,9 +754,8 @@ const readIfThere = async (name: string, id: string) => {
 };
 
 /**
- * The change that takes `amount` off what a goal paid of an expense; at nothing
- * left the expense is an ordinary one. Undefined when the expense is gone. A
- * failed read stops the delete: the expense would go on saying a goal paid it.
+ * The change that takes `amount` off what a goal paid of an expense; at nothing left it is an ordinary one. Undefined when
+ * the expense is gone. A failed read stops the delete, or the expense would go on saying a goal paid it.
  */
 const lessFromGoal = async (expenseId: string | undefined, amount: number) => {
   if (!expenseId) return undefined;
@@ -877,13 +766,9 @@ const lessFromGoal = async (expenseId: string | undefined, amount: number) => {
 };
 
 /**
- * Deletes one contribution and the transaction that mirrors it (`mirrorOf`).
- *
- * A withdrawal that paid an expense takes its share off that expense too: it
- * stays, as spending no goal paid (`lessFromGoal`).
- *
- * Returns the mirror's id, or `null` when there was none (contributions from
- * before mirroring existed never had one), and the expense it changed.
+ * Deletes one contribution and the transaction that mirrors it (`mirrorOf`); a withdrawal that paid an expense takes its
+ * share off that expense, which stays (`lessFromGoal`). Returns the mirror's id, or `null` when there was none (older
+ * contributions never had one), and the expense it changed.
  */
 export const deleteContribution = async (userId: string, contribution: InvestmentContribution): Promise<{ transactionId: string | null; expenseId?: string }> => {
   // Not queued: see `offlinePolicy`. A deletion decided against an offline
@@ -921,9 +806,7 @@ export const createBill = async (userId: string, data: CreateBillDTO, id: string
 };
 
 export const updateBill = async (billId: string, data: UpdateBillDTO) => {
-  // Undefined is right for fields the edit did not touch and wrong for a pause
-  // switched off or a note cleared: leaving it out would leave the old one in
-  // place. `null` is the edit saying so, and becomes a delete (`forUpdate`).
+  // Undefined is a field the edit did not touch; `null` (a pause switched off, a note cleared) becomes a delete (`forUpdate`).
   // An empty `startsOn` is no month at all: taken off too.
   await updateDoc(doc(db, "bills", billId), {
     ...forUpdate({ ...data, startsOn: data.startsOn === "" ? null : data.startsOn }),
@@ -932,23 +815,9 @@ export const updateBill = async (billId: string, data: UpdateBillDTO) => {
 };
 
 /**
- * Deletes a bill with every payment recorded against it.
- *
- * Deleting the bill document alone left its payments behind for good: nothing
- * shows a payment without its bill, so no screen could ever remove them. The
- * expenses those payments wrote STAY — they are money that really left, and
- * the balance, the month's spending and the Transactions screen keep counting
- * them as before. They keep their `billId`, which every reader treats as "this
- * was a fixed cost" and nothing follows to a bill (see `useTransactions`: with
- * no payment to find, editing or deleting one touches the expense alone).
- *
- * The payments come from the server, not from this device's copy: one query
- * finds exactly the ones that are there now, so the batch never names one
- * another device already deleted (the rules refuse that and the whole batch
- * with it), and finds any this device has not synced yet. Equality on `userId`
- * plus one field, as `deleteInvestmentGoal`.
- *
- * Returns the payments that went.
+ * Deletes a bill with its payments, which no screen could show or remove without it, and returns them. The expenses they wrote
+ * STAY, with their `billId`: money that really left. The payments are read from the server: the batch must not name one another
+ * device already deleted (the rules would refuse it whole), nor miss one not synced yet.
  */
 export const deleteBill = async (userId: string, billId: string) => {
   // Not queued: see `offlinePolicy`. A deletion decided against an offline
@@ -965,9 +834,8 @@ export const deleteBill = async (userId: string, billId: string) => {
 // ─── BILL PAYMENTS ────────────────────────────────────────────────────────────
 
 /**
- * Read whole once per device, then only what changed — see `syncedList`.
- * Payments written before they carried `updatedAt` came with that first whole
- * read; every write since stamps it, so an old one corrected later is found.
+ * Read whole once per device, then only what changed (`syncedList`). Payments from before `updatedAt` came with that first
+ * whole read; every write since stamps it, so an old one corrected later is found.
  */
 export const getBillPayments = (userId: string) => syncedList<BillPayment>("billPayments", userId);
 
@@ -1001,25 +869,10 @@ export const markBillPaid = async (
 };
 
 /**
- * A CLEARING bill («εκκαθαριστικός», owner 2026-11-26): several unpaid periods
- * settled by ONE final figure and ONE payment from a card — water left for
- * three months, then a single bill for what it all came to.
- *
- * His choice of how it is kept: the whole amount lives on ONE payment, on the
- * latest of the periods, with the one expense; every other period gets a row
- * of its own at 0 marked `coveredBy` it, so each reads as settled and nothing
- * is counted twice. That keeps one expense ↔ one payment, so correcting or
- * deleting the expense from the Transactions screen stays as safe as it is for
- * any bill (spreading the figure over the months would have made every such
- * edit re-split it). The clearing lists the rows it covers in `covers`, which
- * is how deleting it takes them along.
- *
- * `stopFrom` ("YYYY-MM"): the bill was a final one — it is stopped from that
- * month, in the same batch, as a pause with no return (`Bill.pause`), so its
- * history stays and nothing more is asked of it.
- *
- * `together`: not a clearing but many periods paid at once (`[bill:prepay]`) —
- * the same rows, marked, so each period is read at its share of the amount.
+ * A CLEARING bill («εκκαθαριστικός»): several unpaid periods settled by ONE figure. The whole amount is ONE payment on the latest
+ * period, with one expense; every other period gets a row at 0 marked `coveredBy` it, listed in `covers`, so deleting it takes them.
+ * `stopFrom` ("YYYY-MM"): a final bill, stopped from that month in the same batch, as a pause with no return (`Bill.pause`).
+ * `together`: not a clearing but many periods paid at once (`[bill:prepay]`), each read at its share of the amount.
  */
 export const markBillCleared = async (
   userId: string,
@@ -1061,12 +914,8 @@ export const markBillCleared = async (
 
 // Undoes a payment: removes both the payment record and its expense transaction.
 /**
- * Corrects an existing payment — the amount, the date, or both.
- *
- * The mirrored expense is edited in the same batch rather than replaced. Paying
- * €95 when the estimate said €110 is one payment recorded wrongly, not a second
- * payment: writing a new transaction would double the month's spending and
- * leave the original sitting there as a phantom expense.
+ * Corrects an existing payment: the amount, the date, or both. The mirrored expense is edited in the same batch, not
+ * replaced: a new transaction would double the month's spending.
  */
 export const updateBillPayment = async (payment: { id: string; transactionId?: string }, changes: { amount?: number; paidDate?: Date }) => {
   refuseFutureDates([changes.paidDate]);
@@ -1088,18 +937,9 @@ export const updateBillPayment = async (payment: { id: string; transactionId?: s
 };
 
 /**
- * Marks periods paid that were paid outside the app, writing the payments and
- * nothing else — no transaction.
- *
- * The case: water three months behind on the screen, though the bank paid
- * every one of them. Recording them through `markBillPaid` would write three
- * expenses for money already gone from the account the balance is read from,
- * and push that balance down a second time. A payment with no `transactionId`
- * is the honest record: the period is settled, and nothing left today.
- *
- * One batch, so the months are marked together or not at all; and only online
- * — see `offlinePolicy` — since the list was judged against the screen. Ids
- * come from the caller, who has already shown the rows under them.
+ * Marks periods paid that were paid outside the app: payments only, no transaction, since the money had already left the
+ * account the balance is read from. One batch, and only online (`offlinePolicy`): the list was judged against the screen.
+ * Ids come from the caller, who has already shown the rows under them.
  */
 export const markBillPeriodsSettled = async (
   userId: string,
@@ -1117,13 +957,10 @@ export const markBillPeriodsSettled = async (
 };
 
 export const unmarkBillPaid = async (userId: string, payment: { id: string; transactionId?: string; covers?: string[] }) => {
-  // The expense may be gone already — deleted from the ledger before deleting it
-  // took its payment with it. Naming it anyway, the rules refuse the delete and
-  // the whole batch with it: the payment came back with an error toast.
+  // The expense may be gone already: naming it, the rules refuse the delete and the whole batch with it.
   const expenseId = payment.transactionId && (await stillThere("transactions", payment.transactionId)) ? payment.transactionId : undefined;
-  // A clearing takes the periods it settled with it — the same check, row by
-  // row, since another device may have deleted one already (`markBillCleared`).
-  // Not told which: one read of the payment says, before it goes.
+  // A clearing takes the periods it settled with it, checked row by row, since another device may have deleted one
+  // (`markBillCleared`). Not told which: one read of the payment says, before it goes.
   const covers = payment.covers ?? (await getDoc(doc(db, "billPayments", payment.id)).then((snap) => (snap.exists() ? (snap.data().covers as string[] | undefined) : undefined)));
   const covered = await coveredStillThere(covers);
   const batch = writeBatch(db);
@@ -1135,9 +972,8 @@ export const unmarkBillPaid = async (userId: string, payment: { id: string; tran
 };
 
 /**
- * Whether a document a batch is about to delete or update is still there; one
- * read, for the rare write that names a record another one points at. Unsure
- * (offline, no cached copy) counts as there: the write is then what it was.
+ * Whether a document a batch is about to delete or update is still there; one read. Unsure (offline, no cached copy) counts
+ * as there.
  */
 export const stillThere = async (collectionName: string, id: string) => {
   try {
@@ -1149,10 +985,8 @@ export const stillThere = async (collectionName: string, id: string) => {
   }
 };
 
-// ─── DEBTS ────────────────────────────────────────────────────────────────────
-// Deliberately their own collection rather than transactions with a flag:
-// borrowed money is not income, and everything that reads transactions would
-// otherwise have to learn to exclude it.
+// Their own collection rather than transactions with a flag: borrowed money is not income, and everything that reads
+// transactions would otherwise have to exclude it.
 
 /** Read whole once per device, then only what changed — see `syncedList`. */
 export const getDebts = (userId: string) => syncedList<Debt>("debts", userId);
@@ -1161,11 +995,8 @@ export const getDebts = (userId: string) => syncedList<Debt>("debts", userId);
 export const getDebtPayments = (userId: string) => syncedList<DebtPayment>("debtPayments", userId);
 
 /**
- * These debts and their repayments, read from the server by id — for a goal's
- * loans this device's list does not hold yet (a goal deleted the moment after
- * someone's payment was recorded, before the debts list caught up). Per debt:
- * one read, plus one query of its repayments (`userId` + `debtId`, automatic
- * indexes). A debt that is not there is simply not returned.
+ * These debts and their repayments, read from the server by id: for a goal's loans this device's list does not hold yet. Per
+ * debt one read plus one query (`userId` + `debtId`, automatic indexes). A debt that is not there is not returned.
  */
 export const getDebtsByIds = async (userId: string, debtIds: string[]): Promise<{ debts: Debt[]; payments: DebtPayment[] }> => {
   const found = await Promise.all(
@@ -1202,10 +1033,7 @@ export const updateDebt = async (debtId: string, data: UpdateDebtDTO) => {
   });
 };
 
-/**
- * Saving the loan form over an existing loan. Unlike `updateDebt`, fields the
- * form now leaves empty are removed rather than kept — see `debtEdit`.
- */
+/** Saves the loan form over an existing loan. Unlike `updateDebt`, fields the form leaves empty are removed (`debtEdit`). */
 export const editDebt = async (debtId: string, next: CreateDebtDTO, storedDate?: Date) => {
   // The day it began: today or earlier — or the day it already had, kept.
   refuseFutureDates([next.date], { stored: storedDate });
@@ -1242,28 +1070,15 @@ export interface ClosedDebtsDeleted {
   keptTransactionIds: string[];
   /** Goal deposits a friend paid (`coveredBy`), kept and unlinked from the debt (`debtId` taken off). */
   unlinkedContributionIds: string[];
-  /** Asked for but no longer on the server (deleted on another device meanwhile): nothing named. */
+  /** Asked for but no longer on the server: nothing named. */
   skipped: string[];
 }
 
 /**
- * «Αρχείο» → delete (owner, 2026-11-17: «keeps transactions — no choice»). The
- * closed debts and their repayment records go; the money they moved stays in
- * Συναλλαγές exactly as it is — same amounts, cards, days, still counted as a
- * debt's money (`debtId` kept, `isDebtTransfer`) — so no card's balance and no
- * month's figure moves. It is only let go of: `debtKept: true`, so it is no
- * longer locked to a debt (`recordLock`) and the debt sync never rewrites or
- * removes it (`debtCashDrift`). A goal deposit a friend paid stays with the
- * goal, unlinked (`debtId` taken off), and the goal's expense stays as it is.
- *
- * Read from the server first, so that only documents that are there are named
- * (production refuses an update or a delete of a missing one, and fails the
- * whole batch): per debt the debt (1 read), its repayments, its money and its
- * goal deposit (`userId` + `debtId` each, automatic indexes) — about four reads
- * a debt. A debt already gone is skipped. Each debt's writes go together in one
- * batch (≤ `DELETE_CHUNK` a batch, a debt too big for one alone sends its own,
- * the debt itself last); one deletion log write for all. Every document is
- * still one write — a batch only saves round trips.
+ * «Αρχείο» → delete: the closed debts and their repayments go; the money they moved stays in Συναλλαγές, so no balance or month
+ * moves. `debtKept: true` unlocks it (`recordLock`) and keeps the debt sync away (`debtCashDrift`); a friend's goal deposit stays,
+ * unlinked. Read from the server first (about four reads a debt), so only documents that are there are named. Each debt's writes
+ * share a batch; one too big sends its own, the debt itself last.
  */
 export const deleteClosedDebts = async (userId: string, debtIds: string[]): Promise<ClosedDebtsDeleted> => {
   // Not queued: see `offlinePolicy`, as `deleteDebt`.
@@ -1364,24 +1179,17 @@ export const deleteDebtPayment = async (userId: string, paymentId: string) => {
 };
 
 /**
- * Makes the transactions a debt writes match what it should write — see
- * `debtCashRecords`. Fixed ids, so this is writes only: the wanted ones set
- * again whole, and of the rest, the ones that exist deleted.
- *
- * Only those: the security rules refuse to delete a document that is not
- * there (no owner to check), and one refused delete fails the whole batch. A
- * repayment with no interest has no interest record, so deleting every
- * possible id rejected every such save — the debt saved, its money never
- * written.
+ * Makes the transactions a debt writes match what it should write (`debtCashRecords`). Fixed ids, so writes only: the wanted
+ * ones set again whole, and of the rest only the ones that exist deleted, since the rules refuse to delete a missing document
+ * and one refused delete fails the whole batch.
  */
 export const syncDebtCash = async (
   userId: string,
   records: DebtCashRecord[],
   remove: string[],
   /**
-   * Of `remove`, the ones that actually exist — the only ones deleted, and the
-   * only ones worth telling other devices about. Most of `remove` is ids that
-   * were never written (a repayment with no interest has no interest record).
+   * Of `remove`, the ones that actually exist: the only ones deleted and told to other devices. Most of `remove` was never
+   * written (a repayment with no interest has no interest record).
    */
   existed: string[] = remove,
 ) => {
@@ -1402,12 +1210,8 @@ export const syncDebtCash = async (
 // Money moved between two of your own accounts — see `features/transactions/transfers`.
 
 /**
- * Writes both halves of a transfer in one batch. A corrected transfer writes
- * the same two documents again under their fixed ids, keeping when the pair
- * was first written.
- *
- * Money that moved: a day after today is refused (`refuseFutureDates`); a
- * correction may keep the day it had (`storedDate`).
+ * Writes both halves of a transfer in one batch; a corrected one writes the same two documents again under their fixed ids.
+ * A day after today is refused (`refuseFutureDates`); a correction may keep the day it had (`storedDate`).
  */
 export const saveTransfer = async (userId: string, records: TransferRecord[], createdAt?: Date, storedDate?: Date) => {
   refuseFutureDates(records.map((r) => r.date), { stored: storedDate });
@@ -1430,10 +1234,8 @@ export const deleteTransfer = async (userId: string, transferId: string) => {
   await noteDeleted(userId, "transactions", [ids.out, ids.in]);
 };
 
-// ─── DATA RESET ───────────────────────────────────────────────────────────────
-// Starting over without losing the account. Deliberately narrower than
-// `deleteAllUserData`: the profile and the user's own categories survive, so a
-// fresh start doesn't also mean rebuilding the setup that made the app usable.
+// Starting over without losing the account. Narrower than `deleteAllUserData` on purpose: the profile and the user's own
+// categories survive.
 
 export interface ResetScope {
   transactions?: boolean;
@@ -1455,11 +1257,7 @@ const RESET_COLLECTIONS: Record<keyof ResetScope, string[]> = {
   categories: ["categories"],
 };
 
-/**
- * Deletes the chosen collections for one user and returns how many documents
- * went. Nothing selected deletes nothing — an empty scope is a no-op rather
- * than a silent "everything".
- */
+/** Deletes the chosen collections for one user and returns how many documents went. An empty scope deletes nothing. */
 export const resetUserData = async (userId: string, scope: ResetScope): Promise<number> => {
   // Not queued: see `offlinePolicy`. A deletion decided against an offline
   // copy of the account is the one write with nothing to undo it.
@@ -1489,11 +1287,8 @@ export const resetUserData = async (userId: string, scope: ResetScope): Promise<
   return refs.length;
 };
 
-// ─── ACCOUNT DELETION ─────────────────────────────────────────────────────────
-// Removes every document belonging to a user before their auth account is
-// deleted, so no orphaned personal data is left behind (matches the UI promise
-// and privacy expectations). Runs while the user is still authenticated; the
-// whole flow, sign-in check first, is `accountDeletion.deleteMyAccount`.
+// Removes every document of a user before their sign-in is deleted, while they are still authenticated. The whole flow is
+// `accountDeletion.deleteMyAccount`.
 
 /** What a deletion removed: the first sweep, what later sweeps still found, and whether there was a profile. */
 export interface AccountWipe {
@@ -1513,9 +1308,8 @@ const ownedOnServer = async (userId: string) =>
   (
     await Promise.all(
       OWNED_COLLECTIONS.map(async (name) => {
-        // A collection whose rules the owner has not pasted in the console yet
-        // refuses every read — and nobody could have written there either, so
-        // it holds nothing of the user's. Any other error still stops the deletion.
+        // A collection whose rules are not in the console yet refuses every read, and nobody could have written there either: it
+        // holds nothing of the user's. Any other error still stops the deletion.
         const snap = await getDocsFromServer(query(collection(db, name), where("userId", "==", userId))).catch((err: unknown) => {
           if ((err as { code?: string })?.code === "permission-denied") return null;
           throw err;
@@ -1528,35 +1322,12 @@ const ownedOnServer = async (userId: string) =>
   ).flat();
 
 /**
- * Deletes everything of the user's in Firestore, the profile last.
+ * Deletes everything of the user's in Firestore: closes the write gate (`deletionGate`; the caller opens it again on failure), lets
+ * queued writes land, and sweeps until a sweep finds nothing. Read from the server: a cached copy could name a document already gone,
+ * and the rules would refuse the whole batch. The profile goes last, so an account whose deletion failed can be deleted again.
  *
- * Closes the write gate first (see `deletionGate`; the caller opens it again if
- * this fails), so nothing in the still-running app can put a document back
- * between the sweep and the end. Writes this device queued earlier are given
- * the chance to land before it — they would otherwise reach the server after
- * the sweep.
- *
- * Then sweeps again until a sweep finds nothing: anything that arrived in the
- * meantime — another device's queued write, a save already on its way — is
- * caught and counted as a leftover. Reads come from the server, never from the
- * device's cache, which could still hold a document deleted elsewhere: named in
- * a batch, that missing document would make the rules refuse the whole batch.
- *
- * The profile is part of every sweep but goes only once the collections are
- * empty, on its own, and only if it is there (the rules refuse deleting a
- * document that is not): with it the account is still whole enough to delete
- * again if anything before it fails. The sweep after it checks the profile
- * too, so one written back in the meantime is caught.
- *
- * What no sweep can close: the gate is per tab. Another tab or the installed
- * app, still open on the same account, can write after the last sweep — even
- * after the sign-in is deleted, for as long as its token lasts (up to an hour).
- * Without Cloud Functions there is nothing on the server to sweep after it.
- *
- * Costs, for an account with N documents: N + 1 reads for the first sweep,
- * 10 for the one that deletes the profile, 10 for the one that finds nothing
- * (an empty query is billed as one read) — N + 21; N + 1 deletes, in batches
- * of 450.
+ * The gate is per tab: another tab or the installed app can still write for as long as its token lasts (up to an hour). Costs, with
+ * N documents: N + 1 reads, then two sweeps of 11 (an empty query is billed as one read); N + 1 deletes.
  */
 export const deleteAllUserData = async (userId: string): Promise<AccountWipe> => {
   // Not queued: see `offlinePolicy`. A deletion decided against an offline
@@ -1598,14 +1369,9 @@ export const deleteAllUserData = async (userId: string): Promise<AccountWipe> =>
 // See `features/accounts/gapRecords`.
 
 /**
- * Writes every record listed for one account's difference, or every repayment
- * of one payment over many debts (`payManyWrites`), in one batch: all of them
- * or none, so neither is ever left by half. Each is
- * the document its own form would write — expenses and incomes, both halves of
- * a transfer, a debt or repayment with the money it moved (written here rather
- * than by the debt's later sync, so nothing is left for a second write to
- * finish). Sets only: nothing here is deleted, so the rules have nothing to
- * refuse.
+ * Writes every record of one account's difference, or every repayment of one payment over many debts (`payManyWrites`), in
+ * one batch, all or none. Each is the document its own form would write; a debt's money is written here, not by its later
+ * sync. Sets only, so the rules have nothing to refuse.
  */
 export const saveGapRecords = async (
   userId: string,
@@ -1641,15 +1407,9 @@ export const saveGapRecords = async (
 // ─── A DEBT THAT PAID PART OF A GOAL ──────────────────────────────────────────
 
 /**
- * Saving the loan form over a debt someone took on to pay part of a goal: the
- * debt, the goal's deposit and the expense, in one batch — see `coveredEdit`
- * for what each is given. Edited apart, the goal kept the old amount and the
- * expense spent money the debt no longer said was borrowed.
- *
- * The deposit and the expense are each read first, and left out unless they
- * are there: updating a missing document fails the whole batch, and the debt's
- * own correction with it. Two reads, only for this kind of debt, only when
- * there is something of theirs to change. Returns which of the two were written.
+ * Saves the loan form over a debt that paid part of a goal: the debt, the goal's deposit and the expense in one batch
+ * (`coveredEdit`), so the three never disagree. The deposit and the expense are read first and left out unless they are
+ * there: updating a missing document fails the whole batch. Returns which of the two were written.
  */
 export const editCoveredDebt = async (
   debtId: string,
@@ -1681,12 +1441,9 @@ export const editCoveredDebt = async (
 };
 
 /**
- * Deleting a debt someone took on to pay part of a goal: with it and its
- * repayments go the goal's deposit and the expense — the three said one thing,
- * and left alone the goal would count money nobody paid, and the expense spend
- * it from the main account once the loan's record beside it is gone. Each of
- * the two only if it is there (read first): deleting a missing document fails
- * the whole batch. Returns which of them went.
+ * Deletes a debt that paid part of a goal, with its repayments, the goal's deposit and the expense: left alone, the goal would
+ * count money nobody paid. The last two only if they are there (read first): deleting a missing document fails the whole
+ * batch. Returns which of them went.
  */
 export const deleteCoveredDebt = async (userId: string, debtId: string, paymentIds: string[], covered: { contributionId?: string; expenseId?: string }) => {
   // Not queued: see `offlinePolicy`, as `deleteDebt`.

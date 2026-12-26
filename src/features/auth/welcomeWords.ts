@@ -1,17 +1,7 @@
 import { daysBetween, formatRelativeDays, formatDayShort, formatDay } from "../../shared/utils/dates";
-// ─── The words of the welcome ────────────────────────────────────────────────
-//
-// «Καλώς ήρθες πίσω, Ηλία» — in Greek a name said to someone takes the
-// vocative, and «…πίσω, Ηλίας» reads as a form letter. Only the common
-// masculine endings change, and only where the rule is regular:
-//
-//   -ας → -α     Ηλίας → Ηλία, Λουκάς → Λουκά
-//   -ης → -η     Γιάννης → Γιάννη, Θανάσης → Θανάση
-//   -ος → -ο     stressed on the last but one: Νίκος → Νίκο, Γιώργος → Γιώργο
-//   -ος → -ε     stressed earlier: Αλέξανδρος → Αλέξανδρε, Θεόδωρος → Θεόδωρε
-//
-// Everything else — women's names, names in Latin letters, an -ος whose stress
-// cannot be read — is said as it was typed, which is never wrong-looking.
+// In Greek a name said to someone takes the vocative. Only the regular masculine endings change: -ας → -α, -ης → -η, -ος →
+// -ο when stressed on the last but one (Νίκος → Νίκο), -ε when stressed earlier (Αλέξανδρος → Αλέξανδρε). Anything else
+// (women's names, Latin letters, an -ος whose stress cannot be read) is said as it was typed.
 
 const VOWELS = "αεηιουωάέήίόύώϊϋΐΰ";
 const STRESSED = "άέήίόύώΐΰ";
@@ -54,8 +44,8 @@ export function greekVocative(name: string): string {
 }
 
 /**
- * «σήμερα», «χθες», «πριν από 3 ημέρες» — or, a week and more back, the date.
- * Counted in calendar days, so last night at 23:50 is «χθες» at 00:10.
+ * «σήμερα», «χθες», «πριν από 3 ημέρες», or the date from a week back. In calendar days: 23:50 last night is «χθες» at
+ * 00:10.
  */
 export function lastOpenWords(previous: Date, now: Date, lang: string): string {
   const days = daysBetween(previous, now);

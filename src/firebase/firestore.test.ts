@@ -21,14 +21,8 @@ import { act, renderHook } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { investmentKeys, useDeleteGoal } from "../features/budget/useInvestments";
 
-// The data layer against a small in-memory Firestore.
-//
-// What these pin down is what gets *deleted together*: a goal with its
-// contributions and their mirrored transactions, a bill's expense with its
-// payment, an account with every collection that holds the user's data. Each
-// of those used to leave something behind, and what it left behind kept
-// counting — money "in goals" for a goal that no longer existed, a bill still
-// "paid" by an expense that was gone.
+// What these pin down is what gets *deleted together*: a goal with its contributions and their mirrored transactions, a
+// bill's expense with its payment, an account with every collection of the user's. Whatever is left behind keeps counting.
 
 type Data = Record<string, unknown>;
 interface Ref {
@@ -42,8 +36,7 @@ const fs = vi.hoisted(() => {
   const store = new Map<string, Map<string, Data>>();
   const batches: Op[][] = [];
   let auto = 0;
-  // As the security rules do: a delete of a document that is not there has no
-  // owner to check, is refused, and fails the whole batch with it.
+  // As the security rules do: deleting a missing document is refused, and fails the whole batch with it.
   const rules = { strictDeletes: false, deniedCollections: new Set<string>() };
   const serverReads: string[] = [];
   const hooks: { afterServerRead?: (col: string) => void; pendingWrites?: () => void } = {};
@@ -210,10 +203,7 @@ function seedGoals() {
   put("transactions", "t-coffee", { userId: "u1", amount: 3, type: "expense", categoryId: "food", date: day(5), description: "Coffee" });
 }
 
-/**
- * The balance invariant: what Banks & cash counts as "in goals" is exactly
- * what the remaining Goals-page goals say they hold.
- */
+/** The balance invariant: what Banks & cash counts as "in goals" is exactly what the remaining goals say they hold. */
 function heldVsSaved() {
   const userTx = rows<Transaction>("transactions").filter((t) => t.userId === "u1");
   const contributions = rows<InvestmentContribution>("investmentContributions").filter((c) => c.userId === "u1");
@@ -290,11 +280,8 @@ describe("deleteInvestmentGoal", () => {
     expect(ids("investmentGoals")).toEqual(["gA", "gB", "gC"]);
   });
 
-  // The owner's report (2026-11-12): «delete goal» pressed again while the
-  // first delete was still running → an error, although the goal was gone.
-  // A second run names the goal the first one already deleted; the live rules
-  // refuse a delete of a missing document and fail the whole batch. Why the
-  // screen must never start it twice — `useOnceMutation`, `DeleteButton`.
+  // A second run names the goal the first one already deleted; the live rules refuse a delete of a missing document and fail
+  // the whole batch. Why the screen must never start it twice (`useOnceMutation`, `DeleteButton`).
   describe("run twice (a second press while the first is running)", () => {
     it("the second run is refused although the first deleted everything", async () => {
       seedGoals();
@@ -753,9 +740,8 @@ describe("deleteAllUserData", () => {
   });
 
   it("still deletes the account when the rules refuse a collection the owner has not opened yet", async () => {
-    // A new collection is dead until its block is pasted in the console. Nobody
-    // could have written there, so the refused read means "nothing of yours" —
-    // it must not sink the whole deletion.
+    // A new collection is dead until its rules are pasted in the console. Nobody could have written there, so the refused read
+    // means "nothing of yours" and must not sink the whole deletion.
     fill();
     fs.table("businessEntries").clear();
     fs.rules.deniedCollections.add("businessEntries");
@@ -1011,11 +997,8 @@ describe("syncDebtCash", () => {
   });
 });
 
-// ─── A transfer with a half missing ──────────────────────────────────────────
-// Before transfer rows were locked, one half could be deleted alone from the
-// table, so production can hold an orphan. The Transactions page deletes the
-// pair through `deleteTransfer` only when both halves are there, and an orphan
-// through the single-record delete — this pins down why.
+// Production can hold an orphan half of a transfer. The Transactions page deletes the pair through `deleteTransfer` only when
+// both halves are there, and an orphan through the single-record delete.
 
 describe("deleting what is left of a transfer", () => {
   beforeEach(() => {
@@ -1045,17 +1028,11 @@ describe("deleting what is left of a transfer", () => {
   });
 });
 
-// ─── A goal someone paid for, deleted with its loans ─────────────────────────
-// The owner's report (2026-11-12): a goal deleted right after someone's payment
-// was recorded sometimes left the debt in «Χρέη & δάνεια». Now each loan is
-// answered: still owed (stays) or owed no more (erased with the goal, as if it
-// never happened). He asked for 2+ loans on one goal to be tested per
-// combination. Every case runs under the live rules' strict deletes: a batch
-// that names a missing document fails whole.
+// A goal someone paid for, deleted with its loans, each answered: still owed (stays) or owed no more (erased with the goal).
+// Every case runs under the live rules' strict deletes: a batch that names a missing document fails whole.
 //
-// The trip (June 2026). Eurobank (main) 1.000 and Revolut 500, read on the 1st
-// at noon. His own 200 set aside in Revolut on the 2nd. Then, as the app writes
-// them (`createCoveredFunding` + the debt's cash, `debtCashRecords`):
+// The trip (June 2026). Eurobank (main) 1.000 and Revolut 500, read on the 1st at noon. 200 of the user's own set aside in
+// Revolut on the 2nd. Then, as the app writes them (`createCoveredFunding` + the debt's cash, `debtCashRecords`):
 //   n1  Nikos    300  on the 3rd   — answered «still owed»
 //   m1  Maria    250  on the 4th   — refunded by the hotel: «owed no more»
 //   n2  Nikos    100  on the 5th   — typed twice by mistake: «owed no more»
@@ -1325,8 +1302,6 @@ describe("a goal someone paid for, deleted with its loans (2+ loans)", () => {
   });
 });
 
-// ─── «Αρχείο» → delete closed debts, their money kept (owner, 2026-11-17) ─────
-
 describe("deleteClosedDebts — the debts go, their money stays", () => {
   /** Each card's balance from the records on the server: income in, expense out ("" = the main account). */
   const balances = () => {
@@ -1489,7 +1464,7 @@ describe("a withdrawal and the expense it paid", () => {
     expect(result).toEqual({ transactionId: "t-out", expenseId: "e-laptop" });
     expect(ids("transactions")).toEqual(["e-laptop"]);
     expect(calculateMetrics([expense()!]).netIncome).toBe(-1000);
-    // Nor for one of the goal's parts any more.
+    // Nor for one of the goal's parts.
     expect(expense()!.goalPartId ?? null).toBeNull();
   });
 

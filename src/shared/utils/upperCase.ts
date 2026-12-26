@@ -1,14 +1,7 @@
 /**
- * Upper-cases UI text the way the given language writes capitals.
- *
- * Greek drops the accent in capitals — «Ημερομηνία» is «ΗΜΕΡΟΜΗΝΙΑ», never
- * «ΗΜΕΡΟΜΗΝΊΑ». `toUpperCase()` keeps the tonos, and whether
- * `toLocaleUpperCase("el")` removes it depends on the browser, so it is taken
- * off here first. Dropping it from a vowel in front of ι or υ would turn the
- * pair into a diphthong (Μάιος → ΜΑΙΟΣ), so that ι/υ takes a dialytika
- * instead (ΜΑΪΟΣ), as Greek typesetting does.
- *
- * Every other language goes through `toLocaleUpperCase` unchanged.
+ * Greek drops the accent in capitals («ΗΜΕΡΟΜΗΝΙΑ»). `toUpperCase()` keeps it, and `toLocaleUpperCase("el")` depends on the
+ * browser, so it is taken off here first. Dropping it from a vowel before ι or υ would make the pair a diphthong, so that ι/υ
+ * takes a dialytika (Μάιος → ΜΑΪΟΣ).
  */
 export function localeUpperCase(text: string, language: string | undefined): string {
   if (!language?.startsWith("el")) return text.toLocaleUpperCase(language);

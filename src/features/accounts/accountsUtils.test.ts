@@ -132,7 +132,7 @@ describe("readCheckIns", () => {
   it("tells the first reading what the app had been saying: every record before it, from nothing", () => {
     const before = [tx(1500, 5, { type: "income" }), tx(1000, 10)];
     const [first] = readCheckIns([c1], accounts, before);
-    // 1,500 − 1,000 = 500 said; 2,250 read. No Settings figure is added any more.
+    // 1,500 − 1,000 = 500 said; 2,250 read.
     expect(first.appSaid).toBe(500);
     // The other way: the balance the app shows with no reading at all, the same records.
     expect(first.appSaid).toBe(currentBalance(before, undefined));
@@ -264,10 +264,8 @@ describe("records that name their account", () => {
 });
 
 describe("a win recorded with no card, that landed in Revolut", () => {
-  // What happened on 11 October: +400 from Stoiximan, recorded with no card,
-  // so counted on the main bank. The banks were read with the 400 left out of
-  // Revolut's box — the box offered Revolut's old figure — and the reading
-  // reported 400 spent without a record.
+  // +400 from Stoiximan recorded with no card counts on the main bank, but it landed in Revolut and that box was left at
+  // its old figure: the reading reports 400 spent without a record.
   const win = tx(400, 23, { type: "income", description: "Stoiximan" });
   const read = (rev: number) => readCheckIns([c1, reading("c2", "2026-09-23T20:00:00", { eb: 1950, rev, cash: 120 })], accounts, [win])[1];
 
@@ -349,15 +347,9 @@ describe("parseAmount", () => {
   });
 });
 
-// ─── The sorted timeline against walking every record ───────────────────────
-//
-// The readings are worked out from the records sorted once, with running
-// totals, rather than by checking every record against every reading. The two
-// must agree to the cent on everything — so the long way is written out here,
-// straight from `isAfterReading`, and both are run on the same messy data:
-// records on a reading's own day typed before, after and at the very same
-// millisecond, backfilled ones, unstamped ones, unreadable dates, Firestore-
-// style timestamps, goals and investments both ways.
+// The readings use the records sorted once, with running totals. They must agree to the cent with the long way, written
+// out here from `isAfterReading`, on messy data: records on a reading's own day (before, after, the same millisecond),
+// backfilled, unstamped, unreadable dates, Firestore-style timestamps, goals and investments both ways.
 
 describe("readings from the sorted timeline", () => {
   // A small seeded generator, so a failure can be run again exactly.
@@ -550,9 +542,8 @@ describe("chosenAccount — what a form writes (item 97a)", () => {
 });
 
 describe("old records that name no card: the totals do not move (item 97a)", () => {
-  // Read on the 21st (Eurobank 1,950 · Revolut 180 · cash 120 = 2,250). Since
-  // then, written before cards were required, none naming a card: an expense,
-  // an income, and 100 put into a goal and kept in the bank.
+  // Read on the 21st (Eurobank 1,950 · Revolut 180 · cash 120 = 2,250). Since then, none naming a card: an expense, an
+  // income, and 100 put into a goal and kept in the bank.
   const goalIn = tx(100, 25, { type: "investment" as Transaction["type"], isInvestmentTransaction: true, isGoalTransaction: true, contributionType: "deposit", goalId: "g" });
   const old = [tx(62.4, 23), tx(300, 24, { type: "income" }), goalIn];
   const readings = readCheckIns([c1], accounts, old);
@@ -736,7 +727,7 @@ describe("editing a record that already took money (owner, 2026-11-24)", () => {
     expect(expectedByAccount(accounts, fresh[0], spent).cash).toBe(20);
     // Raising that record to 115 asks for 15 more, and 20 is there.
     expect(spendCheck(accounts, fresh[0], spent, "cash", 115, 100)).toEqual({ kind: "ok" });
-    // Without giving the old amount back it would read as 115 against 20 — the bug this prevents.
+    // Without giving the old amount back it would read as 115 against 20.
     expect(spendCheck(accounts, fresh[0], spent, "cash", 115)).toEqual({ kind: "refuse", on: "cash", holds: 20, short: 95 });
   });
 

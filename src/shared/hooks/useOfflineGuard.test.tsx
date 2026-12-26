@@ -3,11 +3,8 @@ import { act, render, screen } from "@testing-library/react";
 import "../../i18n";
 import { useOfflineGuard } from "./useOfflineGuard";
 
-// The rule as the reader meets it: a control that stops working, and says why.
-//
-// The policy itself is tested next to it; what is checked here is the wiring —
-// that losing the connection actually reaches the button, that it comes back,
-// and that the two kinds of action are not treated the same.
+// The policy is tested next to it; here is the wiring: losing the connection reaches the button, it comes back, and the two
+// kinds of action are not treated the same.
 
 function Panel() {
   const del = useOfflineGuard("delete");

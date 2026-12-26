@@ -1,33 +1,15 @@
 /**
- * Surviving a deploy that happened while the app was open.
- *
- * Every route in this app is a separate file with the build's hash in its name.
- * Publish a new build and those names change, and the server stops serving the
- * old ones — so a page that has been open since before the deploy is holding
- * references to files that no longer exist anywhere. It runs perfectly until
- * the reader opens a screen it has not opened yet, and then the import fails.
- *
- * Netlify answers a missing file with a 404 (`public/_redirects`). When the app's
- * own first file is the one that fails, no code here runs: the script in
- * `index.html` takes over.
- *
- * The version prompt keeps this from happening in the ordinary case. This is
- * the net underneath it — for the deploy that lands between one tap and the
- * next, and for the one transition where the old worker is still in charge.
- * The fix is always the same: load the page again and it comes back on the
- * current build.
+ * A deploy renames the hashed route files and the server stops serving the old ones, so a page open since before it
+ * fails on the next screen it imports: load the page again. Netlify answers a missing file with a 404
+ * (`public/_redirects`); when the app's own first file is the one that fails, the script in `index.html` takes over.
  */
 
 /** Marks that a reload has already been spent on this, so a genuine failure cannot loop. */
 export const RELOAD_KEY = "myfiwallet:stale-chunk-reload";
 
 /**
- * How long a reload counts as "just tried".
- *
- * Long enough to cover a load and a first navigation — if the page comes back
- * and fails again inside it, reloading is not the answer and the error should
- * be allowed to surface. A later deploy is minutes away at least, so this never
- * stands in the way of a real one.
+ * How long a reload counts as "just tried": long enough for a load and a first navigation. A second failure inside it
+ * means reloading is not the answer, and the error surfaces.
  */
 export const RELOAD_GUARD_MS = 30_000;
 
@@ -54,12 +36,7 @@ export interface ReloadDeps {
   reload: () => void;
 }
 
-/**
- * Reloads onto the current build — at most once per guard window.
- *
- * Returns whether it reloaded, so a caller can fall back to showing the error
- * when it refuses.
- */
+/** Reloads onto the current build, at most once per guard window. Returns whether it did, so a caller can show the error instead. */
 export function reloadForNewVersion({ storage, now, reload }: ReloadDeps): boolean {
   const at = now();
   let previous = 0;
@@ -82,12 +59,8 @@ export function reloadForNewVersion({ storage, now, reload }: ReloadDeps): boole
 }
 
 /**
- * Catches the failed import before it reaches the screen.
- *
- * Vite routes every dynamic import through a helper that dispatches
- * `vite:preloadError` — cancelable — before rethrowing, which is the one place
- * that sees both the missing chunk and the stylesheet that went with it.
- * Cancelling keeps the error out of the console on the way to the reload.
+ * Vite dispatches a cancelable `vite:preloadError` for every failed dynamic import, stylesheets included, before
+ * rethrowing. Cancelling keeps the error out of the console on the way to the reload.
  */
 export function installStaleChunkRecovery(deps: ReloadDeps = { storage: sessionStorage, now: Date.now, reload: () => window.location.reload() }): () => void {
   const onPreloadError = (event: Event) => {

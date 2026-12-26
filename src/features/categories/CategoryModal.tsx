@@ -30,27 +30,16 @@ interface CategoryModalProps {
   onClose: () => void;
   onSubmit: (values: { name: string; scope: CategoryScope; icon: string }) => void;
   /**
-   * «Χρήση αυτού»: the one already there is taken instead of a new one — the
-   * same name refused, or a similar one suggested («Kafes» for «Καφές»). Left
-   * out, the dialog only says so.
+   * «Χρήση αυτού»: the one already there is taken instead of a new one, the same name or a similar one. Left out, the dialog
+   * only says so.
    */
   onUseExisting?: (category: Category, label: string) => void;
 }
 
 /**
- * Creates or renames one of the user's own categories.
- *
- * The duplicate check runs as you type rather than on submit, because the
- * useful moment is before the effort: being told "that already exists, it's
- * called Rent" while typing "Ενοίκιο" is help, whereas the same message after
- * pressing Save is a rejection. It also matches across languages and accents —
- * see `findDuplicateCategory` for why a plain string comparison isn't enough.
- *
- * The scope is a three-way choice because plenty of categories genuinely work
- * both ways: betting, taxes, a loan, freelance work you sometimes refund.
- * Choosing "both" writes one document per type, which is how the seeded list
- * has always handled it. Editing, a one-sided category may still be widened to
- * «both», never turned to the other side — see `categoryScope`.
+ * Creates or renames one of the user's own categories. Duplicates are checked while typing, across languages and accents
+ * (`findDuplicateCategory`). «Both» writes one document per type; on an edit a one-sided category may be widened to «both»,
+ * never turned to the other side (`categoryScope`).
  */
 export default function CategoryModal({ existing, scope: initialScope, category, isSaving, onClose, onSubmit, onUseExisting }: CategoryModalProps) {
   const { t } = useTranslation();
@@ -112,7 +101,7 @@ export default function CategoryModal({ existing, scope: initialScope, category,
               aria-required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              // Only once something was typed: the dialog takes the focus as it opens (item 97b).
+              // Only once something was typed: the dialog takes the focus as it opens.
               onBlur={(e) => e.target.value.trim() !== "" && setTouched(true)}
               placeholder={t("categories.namePlaceholder")}
               invalid={touched && (!!error || !!duplicate)}
@@ -164,9 +153,7 @@ export default function CategoryModal({ existing, scope: initialScope, category,
           <FormGroup className="mb-0">
             <Label className="small fw-medium">{t("categories.icon")}</Label>
 
-            {/* The grid is a shortcut, not the vocabulary. Sixteen icons cannot
-                cover what people track, and the keyboard already has thousands —
-                so the field is the real control and the grid just fills it. */}
+            {/* The field is the real control and the grid of icons only fills it: a few icons cannot cover what people track. */}
             <div className="d-flex align-items-center gap-2 mb-2">
               <Input
                 value={icon}
@@ -219,7 +206,7 @@ export default function CategoryModal({ existing, scope: initialScope, category,
           }
         >
           <UnchangedHint show={unchanged} />
-          {/* Pressable with something missing (R45): the submit marks the fields, which say what they need. */}
+          {/* Pressable with something missing: the submit marks the fields, which say what they need. */}
           <ActionButton type="submit" intent="save" disabled={isSaving || unchanged}>
             {isSaving ? t("common.saving") : category ? t("common.save") : t("categories.create")}
           </ActionButton>

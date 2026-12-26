@@ -8,9 +8,8 @@ import styles from "./css/Names.module.css";
 const FIRST = 3;
 
 /**
- * «Πιθανά διπλά»: names in the list that look like one written two ways
- * (`similarPairs`), each with a «Συγχώνευση» that opens the merge's own
- * confirmation. Nothing is merged from here. Nothing at all when there are none.
+ * Names in the list that look like one written two ways (`similarPairs`), each with a «Συγχώνευση» that opens the merge's
+ * own confirmation. Nothing is merged from here.
  */
 export function SimilarPairs<T>({ pairs, render, keyOf, onMerge }: { pairs: readonly [T, T][]; render: (item: T) => ReactNode; keyOf: (item: T) => string; onMerge: (pair: [T, T]) => void }) {
   const { t } = useTranslation();

@@ -3,10 +3,8 @@ import { useWorkspaceMissing, useWorkspaceSetting } from "../../shared/hooks/use
 import { useTransactions } from "../transactions/hooks/useTransactions";
 import { ACCOUNTS_KEY, CHECK_INS_KEY, balanceAnchors, readCheckIns, type BalanceCheckIn, type MoneyAccount } from "./accountsUtils";
 
-// Stored with the planner's state on the user document rather than in a
-// collection of their own: a handful of accounts and a reading a week is a few
-// kilobytes a year, it costs no extra read — the document is fetched anyway —
-// and it needs no new security rule in the console before it works.
+// Stored on the user document, not in a collection of their own: a few kilobytes a year, no extra read (the document is
+// fetched anyway) and no new security rule.
 
 const isAccount = (a: unknown): a is MoneyAccount =>
   !!a && typeof (a as MoneyAccount).id === "string" && typeof (a as MoneyAccount).name === "string" && ((a as MoneyAccount).kind === "bank" || (a as MoneyAccount).kind === "cash");

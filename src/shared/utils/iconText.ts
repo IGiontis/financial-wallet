@@ -1,9 +1,6 @@
 /**
- * An icon field (a category's, a goal's) takes ONE icon: a single emoji or
- * pictograph as the eye sees it — 👍, 👨‍👩‍👧, 🇬🇷, ❤️ — not a word, a letter or two
- * emoji. Counted with `Intl.Segmenter` (a family or a flag is many code units
- * but one picture) and checked with `\p{Extended_Pictographic}` (flags are
- * two regional-indicator letters, accepted as one).
+ * An icon field takes ONE emoji as the eye sees it (👍, 👨‍👩‍👧, 🇬🇷, ❤️), not a word, a letter or two emoji. Counted with
+ * `Intl.Segmenter`, as a family or a flag is many code units; flags are two regional-indicator letters.
  */
 
 const PICTOGRAPH = /\p{Extended_Pictographic}/u;
@@ -24,10 +21,7 @@ export function isSingleIcon(value: string): boolean {
   return PICTOGRAPH.test(parts[0]) || FLAG.test(parts[0]);
 }
 
-/**
- * What an optional icon field holds: "" (none), or the problem to show.
- * Returns undefined when the value is fine.
- */
+/** The problem with an optional icon field's value, or undefined when it is fine (empty included). */
 export function iconProblem(value: string): "validation.iconOnlyOne" | undefined {
   const v = value.trim();
   if (!v) return undefined;

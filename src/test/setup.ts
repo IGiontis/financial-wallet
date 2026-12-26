@@ -1,4 +1,3 @@
-// Vitest global setup — extends `expect` with jest-dom matchers.
-// React Testing Library (v16) auto-registers DOM cleanup after each test
-// when Vitest globals are enabled, so no manual afterEach is required here.
+// jest-dom matchers for `expect`. React Testing Library cleans the DOM up after each test by itself, since Vitest's globals are
+// enabled.
 import "@testing-library/jest-dom/vitest";

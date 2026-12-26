@@ -7,8 +7,8 @@ import BillsPage from "./BillsPage";
 import { computeBillStatus } from "./billsUtils";
 import type { Bill, BillPayment, BillWithStatus } from "../../shared/types/IndexTypes";
 
-// A bill paid for many periods at once, as the page shows it: how far it is paid on the card, one row in the history,
-// and the one payment behind every month — corrected, undone or deleted whole, whichever month it is reached from.
+// A bill paid for many periods at once: how far it is paid on the card, one row in the history, and the one payment behind
+// every month, corrected, undone or deleted whole, whichever month it is reached from.
 
 const NOW = new Date(2026, 11, 25, 12);
 const PAID_ON = new Date(2026, 11, 25);

@@ -1,9 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { completeSignUp, finishPendingSignUp, savePendingSignUp, type PendingSignUp } from "./pendingSignUp";
 
-// A sign-up from the demo's dialog leaves its profile to the real app. Written
-// only where none exists: `createUser` replaces the whole document, and a step
-// run twice must never empty an account.
+// Written only where no profile exists: `createUser` replaces the whole document, and a step run twice must never empty an
+// account.
 
 const store = vi.hoisted(() => ({ createUser: vi.fn(async () => {}), getUser: vi.fn(async (): Promise<unknown> => null) }));
 vi.mock("../../firebase/firestore", () => store);

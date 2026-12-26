@@ -1,16 +1,5 @@
-/* «▶ Ξενάγηση», right after the «DEMO» chip at the start of the top bar.
-
-   The room beside the chip is what decides its shape. On a phone the bar
-   already carries ☰, light/dark, the flag and the account buttons, which
-   leaves 39px beside the chip at 320px and 41px at 375px; so below 600px it is
-   its icon alone, 32px square, its word kept for a screen reader and in its
-   hover title. From 600px there are hundreds of pixels to spare, and it says
-   «Ξενάγηση» beside the icon.
-
-   The brand colour as a tint, not a fill: «Εγγραφή» at the other end is the
-   bar's one filled button and the one it is asking for. Mixed from
-   `--bs-primary` and lettered in `--color-link`, so it follows each
-   navigation style's brand in light and dark alike. */
+/* «▶ Ξενάγηση», beside the «DEMO» chip. Below 600px there is no room for the word: the icon alone, 32px square, the word
+   kept for a screen reader and the hover title. A tint, not a fill: «Εγγραφή» is the bar's one filled button. */
 
 .button {
   position: relative;

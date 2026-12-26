@@ -12,19 +12,8 @@ const PROMPT_CLASS = "update-prompt";
 const otherDialogOpen = () => document.querySelector(`.modal.show:not(.${PROMPT_CLASS})`) !== null;
 
 /**
- * The one thing standing between a published build and the reader having it.
- *
- * Centred over a dimmed page with nothing to press but Refresh: a quiet bar at
- * the bottom was easy to leave for days, and every day on an old version is a
- * day that version can break when a screen reaches for a file the server has
- * already replaced.
- *
- * Blocking is only safe because of when it appears. This is an app people type
- * amounts into, and a reload throws away whatever was in the form — so while
- * another dialog is open the prompt waits, and appears the moment it closes.
- *
- * It has to be mounted unconditionally: the hook inside it is what registers
- * the service worker at all.
+ * Asks to reload onto a new version: centred, with nothing to press but Refresh. While another dialog is open it waits,
+ * as the reload would throw away what is in a form. Mount it unconditionally: its hook is what registers the service worker.
  */
 export function UpdatePrompt() {
   const { t } = useTranslation();

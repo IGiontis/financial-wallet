@@ -10,15 +10,11 @@ import type { Income } from "./incomesUtils";
 import IncomesPage from "./IncomesPage";
 import { draftToIncome, incomeToDraft } from "./incomeForm";
 
-// Whole pages, many clicks each: alone they take a second or two, but under a
-// full parallel run the 5 s default was missed now and then. Room, not a fix
-// for slowness — a test that genuinely hangs still fails.
+// Whole pages, many clicks each: under a full parallel run the 5 s default is missed now and then.
 vi.setConfig({ testTimeout: 20_000 });
 
-// The page against the real hooks, with only Firestore and the signed-in user
-// stood in for. What these pin down is what leaves the page: the transaction
-// «Ήρθε» writes, and the words it keeps — because that is what every other
-// screen will read back.
+// The page against the real hooks, with only Firestore and the signed-in user stood in for. What is pinned down is what
+// leaves the page: the transaction «Ήρθε» writes, and the words it keeps, since every other screen reads those back.
 
 const NOW = new Date(2026, 8, 30, 10, 0); // Wednesday 30 September 2026
 
@@ -136,7 +132,7 @@ describe("the Incomes page", () => {
 
   it("says which card each income lands on, already arrived or still waiting", async () => {
     renderPage();
-    // These two have arrived; the chip used to show only on the ones waiting.
+    // These two have arrived, and still show their account.
     const arrived = await screen.findByRole("region", { name: "Ήρθαν" });
     expect(within(arrived).getByText("Eurobank")).toBeInTheDocument();
     expect(within(arrived).getByText("Revolut")).toBeInTheDocument();
@@ -218,9 +214,8 @@ describe("the Incomes page", () => {
   });
 });
 
-// R67: the page reads the app's one day (`useToday`, through `useIncomes`).
-// Left open overnight it counted from the day it was opened; now the lessons,
-// due the 28th, are a day later the next morning.
+// The page reads the app's one day (`useToday`, through `useIncomes`): the lessons, due the 28th, are a day later the next
+// morning.
 describe("the page left open overnight", () => {
   it("counts the late lessons from the new day", async () => {
     vi.setSystemTime(new Date(2026, 8, 29, 22)); // 29 September, late evening
@@ -505,7 +500,7 @@ describe("the form", () => {
     await waitFor(() => expect(api.saveWorkspaceValue).toHaveBeenCalledWith("u1", "incomes", expect.anything()), { timeout: 2000 });
     const list = api.saveWorkspaceValue.mock.calls.find(([, key]) => key === "incomes")![2] as Income[];
     const allow = incomes.find((i) => i.id === "allow")!;
-    // The old form's save: its draft turned back into an income, the same function both use — with the one change.
+    // The edit's save: its draft turned back into an income, with the one change.
     const before = draftToIncome(incomeToDraft(allow, (n) => n, NOW), (n) => n)!;
     expect(list.find((i) => i.id === "allow")).toStrictEqual({ ...before, amount: 80 });
     expect(before).toMatchObject({ id: "allow", name: "Επίδομα", kind: "allowance", amount: 70, frequency: "monthly", day: 20, start: "2025-09" });
@@ -564,8 +559,7 @@ describe("the form", () => {
     // «Ιδιαίτερα μαθήματα» is already in the list: a second one is refused (item 86).
     await userEvent.type(name, "  Ιδιαίτερα   μαθήματα πιάνου ");
     await userEvent.click(within(form).getByRole("button", { name: /Επόμενο/ }));
-    // «Αλλάζει το ποσό;» starts on «Ναι» (owner, 2026-11-12), so the field is the estimate;
-    // «Όχι» makes it the amount. (The account it lands in is asked on this step too, above the amount.)
+    // «Αλλάζει το ποσό;» starts on «Ναι», so the field is the estimate; «Όχι» makes it the amount.
     const variable = within(form).getByRole("radiogroup", { name: new RegExp(i18n.t("incomes.form.qVariable").replace(/[?;]/g, "")) });
     expect(within(variable).getByRole("radio", { name: /^Ναι/ })).toHaveAttribute("aria-checked", "true");
     expect(within(form).getByLabelText(/^Εκτιμώμενο/)).toBeInTheDocument();
@@ -575,9 +569,8 @@ describe("the form", () => {
     await userEvent.click(form.querySelector<HTMLButtonElement>("#income-day")!);
     await userEvent.click(within(form).getByRole("option", { name: "5 του μήνα" }));
     await userEvent.click(within(form).getByRole("button", { name: /Επόμενο/ }));
-    // A break? starts on «Ναι» (owner, 2026-11-12). Your salary? «Μισθός» already is — «Ναι» would
-    // take that from it — so it is asked, neither answer chosen; Next says so.
-    // Every yes/no but «Σταματάει κάποτε;», which has its own answer (`YesNoChoice`, labelled by its question).
+    // «A break?» starts on «Ναι». «Your salary?» is asked with neither answer chosen, since «Μισθός» already is it; Next says
+    // so. Every yes/no but «Σταματάει κάποτε;», which has its own answer (`YesNoChoice`, labelled by its question).
     const notTheEndsQuestion = (r: HTMLElement) => {
       const id = r.closest("[role=radiogroup]")?.getAttribute("aria-labelledby");
       return !id || document.getElementById(id)?.textContent?.trim() !== i18n.t("incomes.form.ends");

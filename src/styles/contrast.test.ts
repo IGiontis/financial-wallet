@@ -3,14 +3,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { NAV_STYLES } from "../context/themeContextValue";
 
-// The contrast contract. Every piece of text in the app sits on one of the
-// grounds below, and every such pair is at least 8:1 (WCAG relative-luminance
-// contrast) in both colourways × both modes. The values are read straight
-// out of tokens.css, so a palette edited into breach fails here, not on a
-// user's screen.
-//
-// To add a pair, append a line to PAIRS. To add a role, add it to
-// REQUIRED_ROLES and to all six blocks in tokens.css.
+// The contrast contract: every pair of text and ground is at least 8:1 (WCAG) in both colourways × both modes, unless it
+// names its own `min` and why. The values are read straight out of tokens.css.
+// To add a pair, append a line to PAIRS. To add a role, add it to REQUIRED_ROLES and to every block in tokens.css.
 
 const STYLES_DIR = __dirname;
 const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
@@ -105,11 +100,7 @@ export const ratio = (a: RGBA, b: RGBA) => {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 };
 
-/**
- * A colour expression: a role (`surface`), a role over another (`shell-hover
- * over shell-mid`), or a meaning's wash over a ground (`income wash over
- * surface`, `income strong over page`).
- */
+/** A colour expression: a role (`surface`), a role over another (`shell-hover over shell-mid`), or a meaning's wash over a ground (`income wash over surface`). */
 function resolve(expr: string, cw: string, mode: Mode): RGBA {
   const v = vars(cw, mode);
   const toneWash = expr.match(/^(income|expense|goal|invest|pending) (wash|strong) over (.+)$/);
@@ -163,18 +154,14 @@ interface Pair {
 }
 
 /**
- * The owner's own red and green (2026-11-03): #C4302B and #12855A in daylight,
- * one of each everywhere — lettering, figures, chips. His choice over the 8:1
- * contract, held instead to WCAG AA (4.5:1) wherever the dark mode can reach
- * it; the daylight green is measured below AA on the warm grounds (see
- * OWNER_GREEN_MIN) and reported to him.
+ * The one red and the one green, #C4302B and #12855A in daylight: an exception to 8:1, held to WCAG AA (4.5:1) — except the
+ * daylight green, which measures below AA on the warm grounds (OWNER_GREEN_MIN).
  */
 const OWNER = "owner's chosen meaning colours, 2026-11-03, WCAG AA";
 const OWNER_MEANINGS = ["income", "expense"];
 /**
- * #12855A on the warm off-white ground cannot reach 4.5:1: 4.45 on a card
- * (#fdfbf7), 4.18 on the page (#f6f3ec), lower on its own wash. Held here at
- * what it measures, so it cannot slip further while he decides.
+ * #12855A cannot reach 4.5:1 on the warm off-white: 4.45 on a card (#fdfbf7), 4.18 on the page (#f6f3ec), lower on its own
+ * wash. Held at what it measures, so it cannot slip further.
  */
 const OWNER_GREEN_MIN = 3.8;
 
@@ -191,7 +178,7 @@ export const PAIRS: Pair[] = [
     { fg: "link", bg: g },
     { fg: "brand-text", bg: g },
   ]),
-  // A field's example text (R50, owner's «Α», 2026-12-08): plainly fainter than what is typed.
+  // A field's example text: plainly fainter than what is typed.
   ...["surface", "page-inset"].map((g) => ({ fg: "placeholder", bg: g, min: 4.5, why: "a field's example text, the owner's pick «Α» 2026-12-08: WCAG AA, so it never reads as typed" })),
   { fg: "link-hover", bg: "surface" },
   { fg: "link-hover", bg: "page" },
@@ -217,9 +204,8 @@ export const PAIRS: Pair[] = [
   { fg: "on-brand", bg: "brand-hover" },
   { fg: "on-brand", bg: "brand-active" },
 
-  // Meaning-coloured buttons and badges, resting, hovered, pressed.
-  // In daylight nothing is lettered on the solid green (theme.css draws it as a
-  // chip), so its pair is the dark mode's only; the red carries near-white.
+  // Meaning-coloured buttons and badges, resting, hovered, pressed. In daylight nothing is lettered on the solid green
+  // (theme.css draws it as a chip), so its pair is the dark mode's only; the red carries near-white.
   ...["", "-hover", "-active"].map((step) => ({ fg: "on-success-solid", bg: `success-solid${step}`, mode: "dark" as Mode })),
   ...["", "-hover", "-active"].map((step) => ({ fg: "on-danger-solid", bg: `danger-solid${step}`, min: 4.5, why: OWNER })),
   ...["", "-hover", "-active"].map((step) => ({ fg: "on-warning-solid", bg: `warning-solid${step}` })),
@@ -227,23 +213,19 @@ export const PAIRS: Pair[] = [
   { fg: "on-success-solid", bg: "toast-good" },
   { fg: "on-danger-solid", bg: "toast-bad", min: 4.5, why: OWNER },
 
-  // Lettering on a solid of the text colour: the tooltip, the offline bar,
-  // `.badge.bg-dark` and `.btn-dark` (page on text), `.badge.bg-secondary` and
-  // the dark button under the pointer (page on text-2).
+  // Lettering on a solid of the text colour: the tooltip, the offline bar, `.badge.bg-dark` and `.btn-dark` (page on text),
+  // `.badge.bg-secondary` and the dark button under the pointer (page on text-2).
   { fg: "page", bg: "text" },
   { fg: "page", bg: "text-2" },
 
-  // A neutral chip or tab at rest (text-2), under the pointer (text), and a
-  // disabled secondary button; the brand's own lettering on its tint
-  // (`.bg-primary-subtle` + `.text-primary-emphasis`, the update prompt's disc).
+  // A neutral chip or tab at rest (text-2), under the pointer (text), and a disabled secondary button; the brand's lettering
+  // on its tint (`.bg-primary-subtle` + `.text-primary-emphasis`).
   { fg: "text-2", bg: "neutral-soft" },
   { fg: "text", bg: "neutral-soft" },
   { fg: "brand-text", bg: "brand-soft" },
 
-  // The shell: sidebar, top bar, footer — one colour, checked raw and under the hover and
-  // current-item layers. Every page in a menu group wears the shell in that group's colour
-  // (owner's «Γ», «Ζωντανό», 2026-12-10): its lettering is held to AA there, as he chose a
-  // colour that shows over the 8:1 that left it all but black.
+  // The shell (sidebar, top bar, footer) is one colour, checked raw and under the hover and current-item layers. In a menu
+  // group's colour its lettering is held to AA: 8:1 would leave the colour all but black.
   ...["shell-mid", ...["standing", "daily", "plan", "holdings"].flatMap((g) => [`shell-${g}-day`, `shell-${g}-night`])].flatMap((end) => {
     const lettering = end === "shell-mid" ? {} : { min: 4.5, why: "the shell in a menu group's colour: AA, the owner's «Ζωντανό» (2026-12-10)" };
     return [
@@ -254,18 +236,18 @@ export const PAIRS: Pair[] = [
     { fg: "shell-on-current", bg: `shell-current over ${end}`, ...lettering },
     { fg: "shell-accent", bg: end, min: 3, why: "the mark beside the current item and its icon: a shape, not lettering" },
     { fg: "shell-focus", bg: end, min: 3, why: "a focus ring is a boundary: 3:1 is the WCAG floor for one" },
-    // The menu's group colours (owner's «Γ», 2026-12-09): marks and icons, never lettering.
+    // The menu's group colours: marks and icons, never lettering.
     ...["standing", "daily", "plan", "holdings"].map((group) => ({ fg: `nav-group-${group}`, bg: end, min: 3, why: "a group's marker, icon tile and current edge: shapes, not lettering" })),
     ];
   }),
-  // The menu's icon on its tile filled with the group's colour (owner's «Β», R58, 2026-12-14).
+  // The menu's icon on its tile filled with the group's colour.
   ...["standing", "daily", "plan", "holdings"].map((group) => ({ fg: "nav-on-group", bg: `nav-group-${group}` })),
   { fg: "shell-on-logo", bg: "shell-logo" },
   // The shell's «due» badge is the dark mode's one red, so it is held to AA.
   { fg: "shell-on-badge", bg: "shell-badge", min: 4.5, why: OWNER },
   { fg: "shell-on-badge-warn", bg: "shell-badge-warn" },
-  // The page's «+» in its menu group's colour (owner's «Β», 2026-12-10): in the header the colour
-  // is the icon and edge on the surface — a shape, 3:1; filled on the floating «+», its icon is AA.
+  // The page's «+» in its menu group's colour: in the header the colour is the icon and edge on the surface, a shape, 3:1;
+  // filled on the floating «+», its icon is AA.
   ...["standing", "daily", "plan", "holdings"].flatMap((group) => [
     { fg: `add-group-${group}`, bg: "surface", min: 3, why: "the header «+»'s icon and edge: a shape, not lettering" },
     { fg: "on-brand", bg: `add-group-${group}`, min: 4.5, why: "the floating «+»'s icon on its group fill: WCAG AA" },
@@ -278,9 +260,7 @@ export const PAIRS: Pair[] = [
     { fg: "border", bg: g, min: 3, why: "a component boundary, not lettering" },
     { fg: "focus", bg: g, min: 3, why: "a focus ring is a boundary: 3:1 is the WCAG floor for one" },
   ]),
-  // The chosen page tab's 2px underline on the header's band (rule 2, the band
-  // is `--surface`): a shape, not lettering — its word is `brand-text`, a pair
-  // above at 8:1.
+  // The brand as a shape or an edge on the surface, not lettering: brand lettering is `brand-text`, a pair above at 8:1.
   { fg: "brand", bg: "surface", min: 3, why: "the chosen tab's underline is a boundary: 3:1 is the WCAG floor for one" },
 
   // The meanings: their lettering on the ground, on their own wash, on the
@@ -304,9 +284,8 @@ export const PAIRS: Pair[] = [
     ]),
   ),
 
-  // Chips (item 81): a ground you can see, the lettering on it still held to
-  // the contract — the owner's red at AA, his green at its floor, the rest 8:1.
-  // `figure-chip` is a list's amount chip (Transactions), on the card.
+  // Chips: a ground you can see, the lettering on it still held to the contract — the red at AA, the green at its floor, the
+  // rest 8:1. `figure-chip` is a list's amount chip (Transactions), on the card.
   ...TONES.flatMap((tone) =>
     ["chip", "chip-strong", ...(tone === "pending" ? [] : ["figure-chip"])].flatMap((kind): Pair[] => {
       const bg = `${tone} ${kind}`;
@@ -320,17 +299,12 @@ export const PAIRS: Pair[] = [
     }),
   ),
 
-  // A money dialog's header band (rule 15a): the tone on the card surface,
-  // with the dialog's title and its ✕ in the ordinary body ink — never the
-  // tone's own lettering, which on its own band is what the rule undoes, and
-  // never the secondary ink, which no band in any colourway can carry at 8:1
-  // (7.52 at its very palest). A dialog header that wants a subtitle writes it
-  // in `text` at a lighter weight.
+  // A money dialog's header band: the tone on the card surface, with the title and its ✕ in the body ink — never the tone's
+  // own lettering, and never the secondary ink, which no band can carry at 8:1 (7.52 at its very palest).
   ...["income", "expense"].map((tone): Pair => ({ fg: "text", bg: `${tone} dialog head` })),
 
-  // Calendar days (Ημερολόγιο, the Transactions calendar, Πάγια's months): the
-  // day's number and figure are the body text, on a day still to come (the
-  // tone at --day-fill) and on one that happened (the tone's chip ground).
+  // Calendar days: the number and the figure are the body text, on a day still to come (the tone at --day-fill) and on one
+  // that happened (the tone's chip ground).
   ...["income", "expense"].flatMap((tone): Pair[] => [
     { fg: "text", bg: `${tone} day-fill` },
     { fg: "text", bg: `${tone} chip` },
@@ -427,17 +401,9 @@ describe("the contrast contract", () => {
   });
 });
 
-// ─── Telling the brand from the meanings ──────────────────────────────────────
-// A primary button, a brand chip or the shell's accent must never be mistaken
-// for a goal (amber), a warning (its button) or something pending (orange). In
-// the old gold colourway the brand was the goal's own amber at the same
-// lightness — ΔE00 7 in the dark — and orange and amber badges were lost in it.
-//
-// The measure is CIEDE2000 between the two fills. About 2 is the smallest
-// difference anyone sees side by side; around 10 two colours are plainly
-// different when compared; 20 is a different colour family at a glance, which
-// is what a badge read on its own, across a screen, needs. The blue colourway
-// clears 40 against all three.
+// A primary button, a brand chip or the shell's accent must never be mistaken for a goal (amber), a warning or something
+// pending (orange). CIEDE2000 between the two fills: 2 is the smallest difference anyone sees side by side, 10 is plainly
+// different when compared, 20 a different colour family at a glance, which a badge read on its own needs.
 
 const MIN_DELTA_E = 20;
 
@@ -518,9 +484,7 @@ describe("the brand and the meanings", () => {
   });
 });
 
-// ─── The «+» runs dark to light ───────────────────────────────────────────────
-// Every decorative gradient starts dark at the top left and ends light at the
-// bottom right, in every colourway and mode. (The shell is one colour now.)
+// Every decorative gradient starts dark at the top left and ends light at the bottom right, in every colourway and mode.
 
 describe("the «+» and the hero card's gradient", () => {
   it.each(COLOURWAYS.flatMap((cw) => MODES.map((m) => [cw, m] as const)))("%s / %s: the «+» runs dark to light too", (cw, mode) => {
@@ -529,12 +493,8 @@ describe("the «+» and the hero card's gradient", () => {
   });
 });
 
-// ─── The «+» stands apart ─────────────────────────────────────────────────────
-// It floats over the footer, over cards and over the page (AddFab). In daylight
-// blue it was once the footer's own navy and vanished into it (item 74). Its
-// edge is the fill, or the ring of page colour drawn around it: wherever it
-// sits, one of the two must stand 3:1 off what is under it — the WCAG floor
-// for a control's boundary.
+// The «+» floats over the footer, cards and the page (AddFab). Its edge is the fill, or the ring of page colour around it:
+// wherever it sits, one of the two must stand 3:1 off what is under it, the WCAG floor for a control's boundary.
 
 describe("the floating «+»", () => {
   // The footer: the colourway's shell, or a menu group's — its day colour by day, its night one at night.
@@ -550,9 +510,8 @@ describe("the floating «+»", () => {
     expect(GROUNDS.filter((g) => fill(cw, mode, g) < 3)).toEqual([]);
   });
 
-  // Its focus ring is drawn between two rings of the page colour (AddFab): the
-  // ring stands 3:1 off them, and on the footer the outer page ring — or, in
-  // the dark, the focus colour itself — stands 3:1 off every stop.
+  // Its focus ring is drawn between two rings of the page colour (AddFab): 3:1 off them, and on the footer the outer page ring
+  // — or, in the dark, the focus colour itself — stands 3:1 off every shell colour.
   it.each(COLOURWAYS.flatMap((cw) => MODES.map((m) => [cw, m] as const)))("%s / %s: its focus ring reads on the footer", (cw, mode) => {
     const focus = resolve("focus", cw, mode);
     const page = resolve("page", cw, mode);
@@ -562,11 +521,8 @@ describe("the floating «+»", () => {
   });
 });
 
-// ─── A chosen tab runs dark to light ──────────────────────────────────────────
-// theme.css paints the chosen tab and view switch with `--brand-gradient`,
-// three of the brand's own steps (each carries on-brand at 8:1, PAIRS above).
-// Which step is darker flips with the mode, so each mode's declaration is read
-// here and its stops must climb in lightness in every colourway.
+// theme.css paints a chosen option with `--brand-gradient`, three of the brand's own steps (each carries on-brand at 8:1,
+// PAIRS above). Which step is darker flips with the mode, so each mode's declaration is read and its stops must climb.
 
 describe("the chosen tab's gradient", () => {
   const THEME = strip(readFileSync(join(STYLES_DIR, "theme.css"), "utf8"));
@@ -588,12 +544,9 @@ describe("the chosen tab's gradient", () => {
   });
 });
 
-// ─── The shell is a dark island ───────────────────────────────────────────────
-// In both colourways the shell is dark in daylight too, and inside it the dark
-// mode's roles apply whole (tokens.css, the `.app-shell` selector on each dark
-// block). So the daylight shell must be the dark one value for value — or the
-// sidebar would change colour with the mode — and the dark roles that letter
-// a link, a chip or a button in the top bar must read on both of its ends.
+// The shell is a dark island: in daylight too the dark mode's roles apply inside it (tokens.css, `.app-shell` on each dark
+// block). So the daylight shell must be the dark one value for value, and the dark roles that letter a link, a chip or a
+// button in the top bar must read on it.
 
 const SHELL_ROLES = REQUIRED_ROLES.filter((r) => r.startsWith("shell-"));
 
@@ -605,9 +558,8 @@ describe("the shell island", () => {
   });
 
   it("letters everything in the shell with the shell's own roles", () => {
-    // theme.css points these at shell-text / shell-text-2 / shell-focus inside
-    // `.app-shell`; tokens.css's island selectors are in :where() so they do
-    // not outweigh it. Each is then a pair checked above (shell-text on both ends).
+    // theme.css points these at shell-text / shell-text-2 / shell-focus inside `.app-shell`; tokens.css's island selectors are in
+    // :where() so they do not outweigh it. Each is then a pair checked above.
     const THEME = strip(readFileSync(join(STYLES_DIR, "theme.css"), "utf8"));
     const remap = decls(THEME.match(/(?:^|\})\s*\.app-shell\s*\{([^{}]*)\}/)?.[1] ?? "");
     expect(remap).toMatchObject({ text: "var(--shell-text)", "text-2": "var(--shell-text-2)", link: "var(--shell-text)", "link-hover": "var(--shell-text)", "brand-text": "var(--shell-text)", focus: "var(--shell-focus)" });
@@ -617,7 +569,6 @@ describe("the shell island", () => {
   });
 });
 
-// ─── The owner's red and green ────────────────────────────────────────────────
 describe("one red and one green", () => {
   it("is exactly #C4302B and #12855A in daylight, for lettering and fill alike", () => {
     for (const cw of COLOURWAYS) {

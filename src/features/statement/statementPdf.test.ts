@@ -1,9 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { deliverPdf, pdfFromJpegs, wrapText } from "./statementPdf";
 
-// The file phones get. The drawing needs a real canvas (the browser check
-// covers it); the file around the pictures, and how it is handed over, are
-// checked here.
+// The drawing needs a real canvas; the file around the pictures, and how it is handed over, are checked here.
 
 const text = async (blob: Blob) => new TextDecoder("latin1").decode(new Uint8Array(await blob.arrayBuffer()));
 const fakeJpeg = (n: number) => ({ bytes: new Uint8Array([0xff, 0xd8, n, 0xff, 0xd9]), width: 100, height: 141 });

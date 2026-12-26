@@ -3,26 +3,14 @@ import { motionEffectsOn } from "../hooks/useMotionEffects";
 import { flightTo } from "./dialogFlight";
 
 /**
- * Rows that move instead of jumping (R55, owner's «Α», 2026-12-14): when a
- * record is added the rows under it are pushed down to make room; when one is
- * deleted it turns red and slides away to the left, and the rows under it
- * close the gap. The same on every list that lights its saves
- * (`useSavedFlash`), cards in a grid included — they move in both directions.
- *
- * FLIP: each row's place is noted at every change of the list; when the list
- * changes by a few records (never a filter, a sort to a new page, or the next
- * page of a long list), the rows that stay are drawn where they were and slide
- * to where they are now. A deleted row is gone from the page by the time the
- * list hears of it, so its likeness — taken the moment the delete was asked for
- * (`noteLeaving`) — stands in its place, under the dialog, until the dialog has
- * gone. With «Κινούμενα εφέ» off in Settings nothing moves: the rows simply change.
+ * Rows that move instead of jumping, on every list that lights its saves (`useSavedFlash`), cards in a grid included.
+ * FLIP: only when the list changes by a few records, never on a filter, a sort or the next page. A deleted row is gone
+ * before the list hears of it, so its likeness (`noteLeaving`) stands in its place until the dialog has gone.
  */
 
 /**
- * The class every row of a list carries so it can be found by its record
- * (`useSavedFlash` adds it). Anything a class cannot hold is written as its
- * code, never dropped: a payee's id is its name, and two Greek names of the
- * same length must not end up with one mark.
+ * The class a row carries so it can be found by its record. What a class cannot hold is written as its code, never dropped:
+ * a payee's id is its name, and two Greek names of the same length must not share one mark.
  */
 export const motionClass = (collection: string, id: string) => `mk-${collection}-${id}`.replace(/[^A-Za-z0-9-]/g, (c) => `_${c.charCodeAt(0).toString(36)}_`);
 
@@ -46,11 +34,7 @@ const SMALL = 3;
 const HIDE_MAX_MS = 1100;
 
 const EASE = "cubic-bezier(0.2, 0.7, 0.3, 1)";
-/**
- * Whether to play it: the app's own «Κινούμενα εφέ», not the system's «reduce motion» — a short
- * answer to the reader's own tap, under half a second, which the owner, whose Windows asks for
- * less motion, wants to see (2026-12-14, as for the shell's colour). Off in Settings, nothing moves.
- */
+/** Follows the app's own «Κινούμενα εφέ», not the system's «reduce motion»: a short answer to the reader's own tap. */
 const stillness = () => !motionEffectsOn();
 
 interface Place {
@@ -72,10 +56,8 @@ interface Leaving {
 const leavingRows = new Map<string, Leaving>();
 
 /**
- * Takes a likeness of the row of each record about to be deleted, where it is
- * now — called the moment the delete is asked for (`answerOrLetGo`), before the
- * row can go: a quick answer (the demo's at once) leaves no moment between.
- * Returns how to forget them: the delete failed, and the rows stay.
+ * Takes a likeness of the row of each record about to be deleted. Called the moment the delete is asked for
+ * (`answerOrLetGo`), before a quick answer can take the row. Returns how to forget them: the delete failed, the rows stay.
  */
 export function noteLeaving(records: readonly (readonly [string, string])[]): () => void {
   const keys: string[] = [];
@@ -119,11 +101,9 @@ function rowLikeness(el: HTMLElement): HTMLElement {
 }
 
 /**
- * Moves the rows of `collection`'s list as records come and go. `whenDialogsGone`
- * runs its callback once the dialog that acted (and its likeness) has gone — a
- * deleted row leaves only then, so it is seen leaving. Returns `reveal(id)`: a
- * new row stays hidden until the dialog has flown into it. `moves: false` for a
- * second light on rows another call already moves (a goal and its money).
+ * Moves the rows of `collection`'s list as records come and go. `whenDialogsGone` runs its callback once the dialog that
+ * acted has gone, so a deleted row is seen leaving. Returns `reveal(id)`: a new row stays hidden until the dialog has flown
+ * into it. `moves: false` for a second light on rows another call already moves (a goal and its money).
  */
 export function useListMotion(collection: string, ids: readonly string[], whenDialogsGone: (run: () => void) => () => void, moves: boolean = true) {
   const places = useRef<Map<string, Place>>(new Map());

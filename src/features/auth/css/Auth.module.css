@@ -10,9 +10,7 @@
   padding: var(--space-6) var(--space-4);
   padding-top: max(var(--space-6), env(safe-area-inset-top));
   padding-bottom: max(var(--space-6), env(safe-area-inset-bottom));
-  /* The page a shade deeper at its top left, easing into the page colour:
-     dark to light, corner to corner, in either mode (the shadow ink is the
-     dark one in both). */
+  /* Dark to light, corner to corner, in either mode: the shadow ink is the dark one in both. */
   background: linear-gradient(135deg, color-mix(in srgb, var(--shadow-ink) 7%, var(--color-background-primary)), var(--color-background-primary) 70%);
 }
 
@@ -55,10 +53,8 @@
 }
 
 /* Neutral third-party (Google) button */
-/* A plain surface button, its words in the text colour. Bootstrap's secondary
-   button underneath kept its white text, and on the light theme's white surface
-   «Συνέχεια με Google» could not be read. Set through the button's own
-   variables, so hover, press and disabled keep it too. */
+/* Bootstrap's secondary button keeps white text, unreadable on the light theme's white surface. Set through the button's
+   own variables, so hover, press and disabled keep it too. */
 .googleBtn {
   --bs-btn-color: var(--color-text-primary);
   --bs-btn-bg: var(--color-surface);
@@ -98,9 +94,8 @@
   color: var(--color-link);
 }
 
-/* «Αν υπάρχει λογαριασμός…» after a reset link is asked for. Neutral on purpose
-   (it never says whether the account exists): the body text on a quiet ground,
-   the brand only in the edge — Bootstrap's green alert fell short of 8:1. */
+/* After a reset link is asked for. Neutral on purpose: it never says whether the account exists. Body text on a quiet
+   ground, since Bootstrap's green alert falls short of 8:1. */
 .notice {
   background: var(--color-background-secondary);
   color: var(--color-text-primary);

@@ -18,13 +18,8 @@ import { toast } from "react-toastify";
 const NOTE_MAX = 200;
 
 /**
- * «Χαρίστηκε» — a debt let go of, rather than deleted.
- *
- * What is still owed is forgiven whole: the payments already made stay as they
- * were, and the rest is written on the debt with the day and, if given, why.
- * No card moves — nothing was paid and nothing received — and the debt stays in
- * the list with its history, closed. Taken back from the same sheet if it was a
- * mistake.
+ * «Χαρίστηκε» — a debt let go of, rather than deleted: what is still owed is forgiven whole, written on the debt with the day
+ * and, if given, why. No card moves, and the debt stays with its history, closed. Can be taken back from the same sheet.
  */
 export function ForgiveDebtModal({
   debt,
@@ -48,14 +43,12 @@ export function ForgiveDebtModal({
   const borrowed = debt.direction === "owed_by_me";
   const when = parseISODay(date);
   // Forgiven is something that happened: today or earlier.
-  // Save is always pressable (R45): pressed with no day, it refuses and the field asks for one.
+  // Save is always pressable: with no day, it refuses and the field asks for one.
   const [tried, setTried] = useState(false);
   const dateError = happenedDayError(date) ?? (tried && !when ? "validation.dateRequired" : undefined);
   const values = { amount: formatCurrency(debt.remaining), who: debt.person };
 
-  // Runs once and never waits for the server (`saveWithoutWaiting`): the debt
-  // reads as forgiven at once, the dialog closes with the toast; a refusal
-  // puts it back and `useUpdateDebt` says so.
+  // Runs once and never waits for the server (`saveWithoutWaiting`): a refusal puts the debt back and `useUpdateDebt` says so.
   const [run, running] = useRunOnce();
   const working = running;
   const close = () => {

@@ -18,12 +18,7 @@ export interface DetailsColumn<R> {
 
 const toneColor = (n: number | undefined) => (n === undefined || n === 0 ? undefined : n > 0 ? "var(--color-income)" : "var(--color-expense)");
 
-/**
- * The figures behind a chart, as columns: what every card's sheet ends on.
- *
- * The first column names the row and is its header. A foot row appears when
- * any column gives a `foot`, labelled by `footLabel`.
- */
+/** The figures behind a chart, as columns. The first column is the row's header; a foot row appears when any column gives a `foot`. */
 export function DetailsTable<R>({ rows, rowKey, columns, footLabel }: { rows: R[]; rowKey: (row: R) => string; columns: DetailsColumn<R>[]; footLabel?: string }) {
   const [head, ...rest] = columns;
   const align = (column: DetailsColumn<R>) => `${column.numeric ? "text-end" : ""} ${column.secondary ? "d-none d-sm-table-cell" : ""}`;
@@ -70,10 +65,7 @@ export function DetailsTable<R>({ rows, rowKey, columns, footLabel }: { rows: R[
   );
 }
 
-/**
- * The sheet behind a card: the chart at a size it can be read, the words the
- * card leaves out, and the figures as a table.
- */
+/** The sheet behind a card: the chart at a readable size, the words the card leaves out, and the figures as a table. */
 export function ChartDetails({ note, chart, legend, extra, tableTitle, table }: { note?: ReactNode; chart?: ReactNode; legend?: ReactNode; extra?: ReactNode; tableTitle?: string; table?: ReactNode }) {
   return (
     <div className="d-flex flex-column gap-3">

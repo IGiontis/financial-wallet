@@ -8,11 +8,8 @@ import type { DebtWithStatus } from "../../shared/types/IndexTypes";
 import { dateFormat } from "../../shared/utils/dates";
 
 /**
- * What a floating rate is, and what one point on the index does to a loan.
- *
- * Three short answers and then the arithmetic, because the arithmetic is the
- * part nobody guesses right: a point on the rate lands as about a tenth on the
- * payment, and the end date does not move at all.
+ * What a floating rate is, and what one point on the index does to a loan: about a tenth on the payment, and nothing to the end
+ * date.
  */
 function RateExplainer({
   debt,
@@ -40,8 +37,7 @@ function RateExplainer({
   const heavier = facts.now.instalment > 0 ? (facts.up.instalment - facts.now.instalment) / facts.now.instalment : 0;
 
   return (
-    // In place, under the dot that opened it — never a dialog over the form or
-    // the sheet it sits in (owner, 2026-11-16: no dialog on a dialog).
+    // In place, under the dot that opened it — never a dialog on a dialog.
     <div className={styles.rateHelpPanel} role="region" aria-label={t("debts.rateHelpTitle")}>
       <div className={styles.rateHelpPanelTitle}>{t("debts.rateHelpTitle")}</div>
 
@@ -64,9 +60,7 @@ function RateExplainer({
           </div>
         </div>
 
-        {/* The vocabulary before the arithmetic. Every line here names a box on
-            the form and says what goes in it, using the same numbers the example
-            below is worked out from. */}
+        {/* The vocabulary before the arithmetic: every line names a box on the form, with the numbers of the example below. */}
         <div className={styles.helpSection}>
           <div className={styles.helpHeading}>{t("debts.rateHelpFields")}</div>
           <dl className={styles.fields}>
@@ -159,13 +153,7 @@ function RateExplainer({
   );
 }
 
-/**
- * The dot that opens it — in place, below, and closes it again.
- *
- * Given a loan it explains that loan; given none — on the form, before anything
- * is typed — it explains an ordinary mortgage instead, so the answer is there at
- * the moment the question comes up rather than afterwards.
- */
+/** The dot that opens the explanation in place and closes it again. Given no loan — on the form — it explains an ordinary mortgage. */
 export function RateHelpButton({ debt, formatCurrency, locale }: { debt?: DebtWithStatus; formatCurrency: (n: number) => string; locale: string }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);

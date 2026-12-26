@@ -29,14 +29,8 @@ import { toastDeleted } from "../../shared/feedback/toastDeleted";
 type Step = "menu" | "edit" | "forgive" | "delete";
 
 /**
- * «Ενέργειες» for one debt — ONE dialog, its forms steps inside it (owner,
- * 2026-11-16: never a dialog on a dialog). The menu, a row each: change the debt
- * («Αλλαγή στοιχείων», the loan wizard), let it go («Χαρίστηκε…»), take that
- * back, delete it. Each form's Cancel / ‹ Πίσω comes back to the menu;
- * a save closes the sheet with its toast.
- *
- * Archive needs nothing here: a settled, forgiven or cancelled debt is in the
- * archive by itself (no stored flag, so no manual «Στο αρχείο»).
+ * «Ενέργειες» for one debt — ONE dialog, its forms steps inside it, never a dialog on a dialog. No «archive» action: a settled,
+ * forgiven or cancelled debt is in the archive by itself (no stored flag).
  */
 export function DebtActionsSheet({
   debt,
@@ -59,8 +53,7 @@ export function DebtActionsSheet({
   const [step, setStep] = useState<Step>("menu");
   const deleteGuard = useOfflineGuard("delete");
   const removeDebt = useDeleteDebt();
-  // A closed debt is the archive's: deleted, its money stays in Συναλλαγές
-  // (owner, 2026-11-17). An open one — typed by mistake — goes with its money, as before.
+  // A closed debt is the archive's: deleted, its money stays in Συναλλαγές. An open one — typed by mistake — goes with its money.
   const removeClosed = useDeleteClosedDebts();
   const transactionsQuery = useTransactions();
   const transactions = transactionsQuery.data ?? [];
@@ -74,9 +67,8 @@ export function DebtActionsSheet({
   // with it — said in the question, and only what is still there.
   const deletingLink = useCoveredLink(step === "delete" && !keeps ? debt : null);
   const name = debt.label || t(debt.direction === "owed_by_me" ? "debts.iBorrowed" : "debts.iLent");
-  // An OPEN debt goes with its money (owner, 2026-11-17): said first, in red,
-  // card by card (R05). Worked out from the list on the device — no read — so
-  // Delete waits until that list is there rather than say «nothing» by mistake.
+  // An OPEN debt goes with its money: said first, card by card. Worked out from the list on the device — no read — so Delete waits
+  // until that list is there rather than say «nothing» by mistake.
   const erased =
     step === "delete" && !keeps
       ? erasedByAccount(

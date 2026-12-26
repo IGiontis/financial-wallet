@@ -3,13 +3,8 @@ import { isSpending } from "../../shared/utils/moneyModel";
 import type { Transaction } from "../../shared/types/IndexTypes";
 import { round2 } from "../../shared/utils/rounding";
 
-// «Πώς πήγε μια κατηγορία»: the spending of the categories picked, month by
-// month over a stretch of up to a year, or year by year beyond that.
-//
-// From the transactions every screen already holds — no read of its own. What
-// counts as spending is the money model's (`isSpending`), so a category's month
-// here is the same figure as its line in the ledger: a transfer, a loan's money
-// or a goal deposit filed under «Σούπερ μάρκετ» is not groceries.
+// One category's spending month by month (up to a year) or year by year, from the transactions already on hand.
+// Spending is the money model's (`isSpending`): a transfer or a goal deposit filed under groceries is not groceries.
 
 /** The stretches a month view can take. A year is as far as months stay readable. */
 export const TREND_SPANS = [3, 6, 12] as const;
@@ -47,12 +42,7 @@ function tally(transactions: Transaction[], categoryIds: readonly string[], keyO
   };
 }
 
-/**
- * `span` months ending with the month `end` falls in, oldest first.
- *
- * Every month of the stretch is there, a month with nothing in it at 0 — a gap
- * in the axis would draw February's groceries straight on to April's.
- */
+/** `span` months ending with the month `end` falls in, oldest first; a month with nothing in it is there at 0. */
 export function monthlyTrend(transactions: Transaction[], categoryIds: readonly string[], end: Date, span: TrendSpan): TrendBucket[] {
   const starts = Array.from({ length: span }, (_, i) => new Date(end.getFullYear(), end.getMonth() - (span - 1) + i, 1));
   const read = tally(transactions, categoryIds, monthKey, new Set(starts.map(monthKey)));

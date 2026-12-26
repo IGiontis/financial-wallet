@@ -1,11 +1,5 @@
-// The two languages' flags, cut to a circle — on the top bar's language button
-// and the sign-in pages' «Ελληνικά | English». `size` as react-icons take it, so
-// either can stand where an icon goes.
-//
-// The flags' own colours, the one place outside the token layer that needs
-// fixed ones — a flag is a flag in every theme. Their white is a near-white and
-// the ring round them a near-black ink: the app uses neither pure white nor
-// pure black anywhere.
+// The two languages' flags, cut to a circle; `size` as react-icons take it. The one place outside the token layer with
+// fixed colours: a flag is a flag in every theme. Near-white and near-black, as the app uses neither pure one.
 const FLAG_WHITE = "#f8f9fa";
 const FLAG_RING = "rgba(11, 15, 20, 0.15)";
 

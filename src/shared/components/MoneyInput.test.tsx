@@ -5,9 +5,8 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { FormFeedback, Label } from "reactstrap";
 import { MoneyInput } from "./MoneyInput";
 
-// The one amount field (owner, 2026-11-26): the number, and at its END a grey
-// cell with the sign of the currency it is TYPED in — never «Ποσό (EUR)» in the
-// label (it broke onto two lines on a phone), never a cell a form makes itself.
+// The one amount field: the number, and at its END a grey cell with the sign of the currency it is TYPED in — never
+// «Ποσό (EUR)» in the label, never a cell a form makes itself.
 
 const money = vi.hoisted(() => ({ displayCurrency: "USD" }));
 vi.mock("../hooks/useCurrencyConverter", () => ({ useCurrencyConverter: () => ({ displayCurrency: money.displayCurrency, baseCurrency: "EUR" }) }));
@@ -69,7 +68,7 @@ describe("MoneyInput", () => {
     const input = screen.getByLabelText("Amount");
     fireEvent.change(input, { target: { value: "12.5" } });
     expect(onChange).toHaveBeenLastCalledWith("12.5");
-    // SOS 2026-11-30: an iPhone's Greek keypad types a comma.
+    // An iPhone's Greek keypad types a comma.
     fireEvent.change(input, { target: { value: "3,44" } });
     expect(onChange).toHaveBeenLastCalledWith("3.44");
     // (That «3,44» stays on screen as typed is `DecimalInput`'s own test.)

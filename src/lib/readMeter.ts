@@ -1,16 +1,7 @@
 import { isDemo } from "../demo/demoMode";
 
-// ─── Counting reads, while developing ────────────────────────────────────────
-//
-// Firestore bills every document a query returns from the server — and an
-// empty answer as one. Which screen or save costs what is not visible anywhere
-// in the app, and guessing at it is how the read budget was spent the first
-// time. In development every server answer is counted here by name; the totals
-// are on `window.__reads` and in the console.
-//
-// Answers served from the device's cache cost nothing and are not counted.
-// In a production build this does nothing, and in the demo, which reads
-// nothing from Firestore, neither.
+// In development, counts what every server answer costs, by name: `window.__reads` and the console. Firestore bills each
+// document returned, and an empty answer as one; answers from the device's cache are free and not counted.
 
 type Tally = Record<string, { queries: number; docs: number }>;
 

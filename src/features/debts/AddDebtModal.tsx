@@ -64,19 +64,8 @@ const STEP_LABEL: Record<Step, string> = {
 };
 
 /**
- * Recording a loan, as numbered steps: who, whether money moved (and through
- * which card) and how much, whether it is a loan with interest, when — then the check (`FormCheck`)
- * and the receipt of what gets paid back. Save is only on the review.
- *
- * Direction is a pair of buttons rather than a sign on the amount: "which way
- * did the money go" is the one thing that must never be ambiguous, and a minus
- * sign in a text field is exactly the kind of detail that is misread once and
- * then never noticed again.
- *
- * Given a `debt`, the same wizard corrects it instead (the rail is open, so any
- * step can be reached at once). Same fields, same rules, filled in from what
- * was saved — a second form for editing would be a second place for the two to
- * drift apart.
+ * Recording a loan, in steps; Save is only on the review. The direction is a pair of buttons, not a sign on the amount: a minus
+ * is misread once and never noticed again. Given a `debt`, the same wizard corrects it, with every step open.
  */
 export default function AddDebtModal({
   knownPeople,
@@ -113,19 +102,15 @@ export default function AddDebtModal({
   const [step, setStep] = useState<Step>("who");
   const [direction, setDirection] = useState<DebtDirection>(debt?.direction ?? "owed_by_me");
   const [person, setPerson] = useState(debt?.person ?? defaultPerson ?? "");
-  // Opened from a person's own page, the person is already said: it is shown
-  // and locked, so a new debt cannot land on someone else by a slip. Which way
-  // it goes is still asked (owner, 2026-11-26).
+  // Opened from a person's own page, the person is shown and locked, so a new debt cannot land on someone else by a slip. Which
+  // way it goes is still asked.
   const personLocked = !debt && !!defaultPerson;
   const [label, setLabel] = useState(debt?.label ?? "");
   const [amount, setAmount] = useState(asInput(debt?.amount));
   const [date, setDate] = useState(() => (debt ? toISODay(debt.date) : todayISO()));
   const [dueDate, setDueDate] = useState(() => (debt?.dueDate ? toISODay(debt.dueDate) : ""));
-  // A term is what made it a loan when it was saved (see below), so it is what
-  // answers the question for a saved debt.
-  // «Με τόκο;» starts on «Όχι» — a plain debt — on every new debt (owner,
-  // 2026-11-26, replacing the «Ναι» of 2026-11-12): most debts between people
-  // carry no interest, and a loan is the one that has to be said out loud.
+  // On a saved debt a term is what made it a loan, so it answers the question. A new one starts on «Όχι»: most debts between
+  // people carry no interest.
   const [withInterest, setWithInterest] = useState<boolean | undefined>(debt ? (debt.termMonths ?? 0) > 0 : false);
   const [rateType, setRateType] = useState<DebtRateType>(debt?.rateType ?? "fixed");
   const [rate, setRate] = useState(debt?.rateType === "floating" ? "" : asInput(debt?.interestRate));
@@ -135,19 +120,13 @@ export default function AddDebtModal({
   const [free, setFree] = useState(asInput(debt?.interestFreeMonths));
   const [touched, setTouched] = useState(false);
   const [askedInterest, setAskedInterest] = useState(false);
-  // Where the money went or came from. `null`: not answered yet — a new debt
-  // starts with neither tile chosen (no prefill, tiles included); an edit shows
-  // what is stored. `undefined` is «Όχι», a debt with no money handed over (or
-  // one saved before cards existed). A string is «Ναι»: a card must then be
-  // chosen (item 97a), and a saved "" (the main account, from before cards were
+  // `null`: not answered yet (a new debt starts with neither tile chosen). `undefined`: «Όχι», no money handed over, or saved
+  // before cards existed. A string: «Ναι», and a card must be chosen — a saved "" (the main account, from before cards were
   // required) asks again.
   const [account, setAccount] = useState<string | undefined | null>(debt ? debt.accountId : null);
   const [moneyTried, setMoneyTried] = useState(false);
-  // «No change, no Save»: a correction saved with nothing changed would still
-  // write (and bump `updatedAt` on every device), so it is not offered. What is
-  // typed, by meaning (`useFormChanged`): figures as numbers, names trimmed, and
-  // the loan's figures only when it is a loan (and the rate's parts only for
-  // its kind). The card answer keeps «not answered» / «Όχι» / «Ναι, κάρτα» apart.
+  // «No change, no Save»: saved unchanged, it would still write and bump `updatedAt` on every device. Compared by meaning
+  // (`useFormChanged`), the loan's figures only when it is a loan. The card answer keeps «not answered» / «Όχι» / «Ναι, κάρτα» apart.
   const loanAnswers = withInterest === true;
   const typedNow = {
     direction,
@@ -167,18 +146,16 @@ export default function AddDebtModal({
   };
   const [opened] = useState(typedNow);
   const { unchanged } = useFormChanged(debt ? opened : undefined, typedNow);
-  // Borrowed, with no money reaching a card, because it went to a goal — the
-  // friend who paid the ski hotel. Only on a new debt: it writes the goal's
-  // deposit and the expense with it, as «Το πλήρωσε κάποιος για μένα» does.
+  // Borrowed, with no money reaching a card, because it went to a goal. Only on a new debt: it writes the goal's deposit and the
+  // expense with it, as «Το πλήρωσε κάποιος για μένα» does.
   const { data: allGoals = [] } = useInvestmentGoals();
   const goals = allGoals.filter((g) => isSavingsGoal(g) && g.isActive && !g.isCompleted);
   const { data: categories = [] } = useCategories();
   const expenseCategories = categories.filter((c) => c.type === "expense");
   const [goalId, setGoalId] = useState("");
   const [goalCategory, setGoalCategory] = useState("");
-  // «Πήγε σε στόχο;» — asked only for a new debt, borrowed, with no card, while
-  // there is a goal to name. Neither answer starts picked: «Ναι» links money to a
-  // goal (owner, 2026-11-19), and only «Ναι» opens the goal picker.
+  // «Πήγε σε στόχο;» — asked only for a new debt, borrowed, with no card, while there is a goal to name. Neither answer starts
+  // picked: «Ναι» links money to a goal.
   const [toGoalAnswer, setToGoalAnswer] = useState<boolean | undefined>(undefined);
   const goalAsked = !debt && direction === "owed_by_me" && account === undefined && goals.length > 0;
   const coveredFunding = useCoveredFunding();
@@ -186,9 +163,8 @@ export default function AddDebtModal({
   // Until another is picked: what the goal is for, else «Άλλο έξοδο».
   const goalDefaultCategory = goalSpendCategoryId(forGoal, expenseCategories) || expenseCategories[0]?.id || "";
   const goalMissing = goalAsked && (toGoalAnswer === undefined || (toGoalAnswer && !forGoal));
-  // A saved debt that paid part of a goal: the goal's deposit and the expense
-  // follow what is saved here (see `coveredEdit`), and which way the money went
-  // and that no card moved stay as they are — they are what make it that debt.
+  // A saved debt that paid part of a goal: the goal's deposit and the expense follow what is saved here (`coveredEdit`). Which way
+  // the money went and that no card moved stay as they are — they are what make it that debt.
   const covered = useCoveredLink(debt);
   const linked = isLive(covered.link);
   // «Ναι» needs its card; a covered debt's money step is not asked (no card moved).
@@ -203,9 +179,8 @@ export default function AddDebtModal({
   // are still a fixed payment with a known end.
   const isLoanEntry = withInterest === true && Number.isFinite(termValue) && termValue > 0;
 
-  // A floating loan is quoted in two parts, and only the second one is the
-  // bank's for keeps. What every figure below is worked out from is their sum —
-  // which is true today and will be something else at the next reset.
+  // A floating loan is quoted in two parts, index and margin. Every figure below is worked out from their sum, which holds until
+  // the next reset.
   const floating = rateType === "floating";
   const num = (raw: string) => (Number.isFinite(parseFloat(raw)) ? parseFloat(raw) : 0);
   const allInRate = floating ? Math.max(num(base) + num(margin), 0) : Math.max(num(rate), 0);
@@ -219,9 +194,8 @@ export default function AddDebtModal({
     day: when,
     replaces: lent,
   });
-  // The day the debt began happened: today or earlier, whether or not money
-  // moved (the safer reading of the owner's rule, 2026-11-14). An edit may keep
-  // the day it had. The due date is a plan and may be later.
+  // The day the debt began has happened: today or earlier, whether or not money moved. An edit may keep the day it had. The due
+  // date is a plan and may be later.
   const dateError = happenedDayError(date, new Date(), debt ? toISODay(debt.date) : undefined);
 
   const index = DEBT_STEPS.indexOf(step);
@@ -296,11 +270,8 @@ export default function AddDebtModal({
       amount: value,
       date: when,
       dueDate: parseISODay(dueDate) ?? undefined,
-      // Only when both are there: a rate without a term cannot be amortised,
-      // and half a loan is worse than none. On a floating loan the stored rate
-      // is the sum of the two parts, so anything reading only that still gets
-      // the rate in force; the parts are kept beside it so the index can be
-      // updated on its own when it moves.
+      // Only when both are there: a rate without a term cannot be amortised. On a floating loan the stored rate is the sum of the two
+      // parts, so anything reading only that gets the rate in force; the parts are kept beside it so the index can be updated alone.
       interestRate: isLoanEntry && allInRate > 0 ? allInRate : undefined,
       termMonths: isLoanEntry ? termValue : undefined,
       interestFreeMonths: isLoanEntry && freeValue > 0 ? freeValue : undefined,
@@ -344,9 +315,8 @@ export default function AddDebtModal({
         toast.error(t("debts.coveredLocked"));
         return;
       }
-      // Never waits for the server (`saveWithoutWaiting`): the debt and its
-      // money are on screen at once, the dialog closes with the toast; a
-      // refusal puts them back and the hook says so (`debts.saveFailed`).
+      // Never waits for the server (`saveWithoutWaiting`): a refusal puts the debt and its money back and the hook says so
+      // (`debts.saveFailed`).
       void saveWithoutWaiting(edit, { debtId: debt.id, data, covered: plan.edit, storedDate: firestoreToDate(debt.date) }, undefined, [["debts", debt.id]]);
       celebrateSave({ kind: "edit", collection: "debts", id: debt.id });
       toast.success(t("toasts.debtUpdated", { name: data.person }));
@@ -505,10 +475,8 @@ export default function AddDebtModal({
                   {t("debts.person")}
                   <RequiredMark />
                 </Label>
-                {/* The same picker the payee field uses. It was a native
-                    `datalist`, which most phone keyboards ignore outright — so
-                    there were no suggestions at all, and a name spelled a shade
-                    differently started a second person with the debts split. */}
+                {/* The payee field's picker, not a native `datalist`: most phone keyboards ignore that, and a name spelled a shade differently
+                   would start a second person with the debts split. */}
                 <PayeeInput
                   required
                   disabled={personLocked}
@@ -532,9 +500,7 @@ export default function AddDebtModal({
             </>
           )}
 
-          {/* A loan, rather than money between two people. Two figures turn one
-              into the other, and the cost of it appears before anything is
-              saved — which is the moment it is worth knowing. */}
+          {/* The cost of the loan appears before anything is saved. */}
           {step === "interest" && (
             <YesNoChoice
               required
@@ -548,10 +514,7 @@ export default function AddDebtModal({
               noHint={t("debts.addWizard.interestNoHint")}
               className="mb-0"
             >
-              {/* Fixed or floating, before any figure is typed. Most mortgages
-                  here are floating — an index plus a margin, re-read every few
-                  months — and a loan recorded as fixed quietly promises a
-                  payment the bank never promised. */}
+              {/* Fixed or floating, before any figure is typed: a floating loan recorded as fixed would promise a payment the bank never did. */}
               <div className={`${segmented.group} ${segmented.even} mb-1`} role="group" aria-label={t("debts.addWizard.rateType")}>
                 <button type="button" className={`${segmented.item} ${!floating ? segmented.active : ""}`} aria-pressed={!floating} onClick={() => setRateType("fixed")}>
                   {t("debts.rateFixed")}
@@ -565,9 +528,7 @@ export default function AddDebtModal({
                 <RateHelpButton formatCurrency={formatCurrency} locale={lang} />
               </div>
 
-              {/* Two fields to a row, never three. At 375px a third one squeezes
-                  the number inputs to forty pixels and "300" cannot be read in
-                  the box it was typed into. */}
+              {/* Two fields to a row, never three: at 375px a third squeezes the number inputs until "300" cannot be read. */}
               {floating ? (
                 <>
                   <div className="d-flex gap-2">
@@ -657,10 +618,8 @@ export default function AddDebtModal({
             </>
           )}
 
-          {/* Borrowed: which card it came into. Lent: which card it left. It
-              moves that card, as a transaction would — and, being a loan, is
-              neither income nor spending. Kept in the tree on a covered debt,
-              hidden: which way and "no card" are what make that debt. */}
+          {/* The card it came into (borrowed) or left (lent): it moves that card, and is neither income nor spending. Kept in the tree on a
+             covered debt, hidden: which way and "no card" are what make that debt. */}
           {step === "money" && (
             <>
               {linked && <p className="small text-body-secondary">{t("debts.coveredEditHint", { goal: covered.goalName || debt?.label || "" })}</p>}

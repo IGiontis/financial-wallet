@@ -2,9 +2,8 @@ import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
-// Motion comes from one place (R21.3): every @keyframes is in motion.css, under one app-wide name. A stylesheet names
-// it as it is; a CSS module writes `global(name)`, because a bare name there becomes a local one that exists nowhere,
-// and the animation silently stops playing.
+// Every @keyframes is in motion.css, under one app-wide name. A CSS module must write `global(name)`: a bare name there
+// becomes a local one that exists nowhere, and the animation silently stops playing.
 
 const ROOT = join(__dirname, "..", "..", "..");
 const MOTION = "src/shared/motion/motion.css";

@@ -40,7 +40,7 @@ import segmented from "../../shared/css/Segmented.module.css";
 import { toastDeleted } from "../../shared/feedback/toastDeleted";
 import { RowsShift } from "../../shared/motion/RowsShift";
 
-/** The three columns, in the order the owner picked: the column IS the type (no badge). */
+/** The three columns, in order: the column is the type (no badge). */
 const COLUMNS: { scope: CategoryScope; label: string }[] = [
   { scope: "expense", label: "names.colExpense" },
   { scope: "income", label: "names.colIncome" },
@@ -54,11 +54,9 @@ const USAGE_KINDS: (keyof CategoryUsage)[] = ["transactions", "bills", "incomes"
 const PAGE = 40;
 
 /**
- * Everything that can point at a category, from what the app already holds:
- * nothing is read to ask. `ready` once each list has arrived — counting
- * against a list still on its way would let a category in use be deleted.
- * `stored` carries the incomes and Planner lines as stored, for a merge to
- * rewrite: every entry, untouched but for its category.
+ * Everything that can point at a category, from what the app already holds, with no read. `ready` once each list has
+ * arrived: counting against one still on its way would let a category in use be deleted. `stored` carries the incomes and
+ * Planner lines as stored, for a merge to rewrite.
  */
 function useUsageSources() {
   const transactions = useTransactions();
@@ -78,16 +76,9 @@ function useUsageSources() {
 }
 
 /**
- * «Κατηγορίες» on the «Δικαιούχοι & κατηγορίες» page (Settings links here):
- * every category, built-in and the user's own, with how many transactions each
- * carries. The user's own can be edited (a rename is one write — a record keeps
- * the category's id, not its name), merged into another, or deleted while
- * nothing uses them (item 28's guard).
- *
- * The built-in ones are shared documents, so they are listed to read and to
- * merge into, never edited. Listed by group rather than by document, so a
- * category that works both ways is one row, in the «Και τα δύο» column: three
- * columns by type (owner's option Β, 2026-11-16) — chips on a phone.
+ * Every category with how many transactions each carries. The user's own can be edited (one write: a record keeps the id,
+ * not the name), merged, or deleted while nothing uses them; the built-in ones are shared documents, listed to read and to
+ * merge into. Listed by group, so a category that works both ways is one row.
  */
 export default function CategoryManager() {
   const { t } = useTranslation();
@@ -152,10 +143,8 @@ export default function CategoryManager() {
   const usage = useMemo(() => (deleteTarget && usageReady ? categoryUsage(deleteTarget.members.map((m) => m.id), sources) : null), [deleteTarget, usageReady, sources]);
   const inUse = usage !== null && totalUsage(usage) > 0;
 
-  // The online-only ones (delete, merge) run once and wait for the server,
-  // 7 s at most (`answerOrLetGo`): the dialog is locked meanwhile, then lets
-  // go and the category stays disabled until the answer, which the toast says
-  // (`.claude/rules/ui.md`).
+  // Delete and merge are online only: the dialog is locked for 7 s at most, then lets go, and the category stays disabled
+  // until the answer, which the toast says (`answerOrLetGo`).
   const [runDelete, deleting] = useRunOnce();
   const confirmDelete = () =>
     runDelete(() => {
@@ -184,9 +173,8 @@ export default function CategoryManager() {
       failed: () => toast.error(t("names.saveFailed")),
     });
 
-  // A new category never waits for the server: it is on the list at once, the
-  // dialog closes with the toast, and a refusal later takes it off and says so
-  // (`saveWithoutWaiting`).
+  // Never waits for the server: on the list at once, the dialog closes with the toast, and a refusal later takes it off and
+  // says so.
   const [runCreate, creatingNow] = useRunOnce();
   const create = (values: { name: string; icon: string; scope: CategoryScope }) =>
     runCreate(() => {
@@ -206,14 +194,11 @@ export default function CategoryManager() {
   };
 
   /**
-   * Saves an edit. Widening to «both» is the existing documents updated first,
-   * then the missing half created under the new name — in that order, so a
-   * failure in between leaves a one-sided category with its new name rather
-   * than two halves that no longer match and list as two categories.
+   * Saves an edit. Widening to «both» updates the existing documents first, then creates the missing half: a failure in
+   * between leaves a one-sided category with its new name, not two halves that no longer match and list as two.
    */
-  // Never waits for the server either: both writes are queued in that order
-  // (Firestore sends a device's writes in the order made) and on screen at
-  // once; a refusal puts the list back and says so.
+  // Never waits for the server either: both writes are queued in that order (Firestore sends a device's writes in the order
+  // made), and a refusal puts the list back and says so.
   const [runEdit, savingEdit] = useRunOnce();
   const saveEdit = (group: CategoryGroup, values: { name: string; icon: string; scope: CategoryScope }) =>
     runEdit(() => {
@@ -233,8 +218,8 @@ export default function CategoryManager() {
     { label: t("common.delete"), icon: <FiTrash2 aria-hidden />, danger: true, onSelect: () => setDeleteTarget(group) },
   ];
 
-  // Loading: the intro and the search as they will be, then the three columns of rows (one on a
-  // phone, under the bar of kinds) — not four bare rows where three columns will stand (R52).
+  // Loading: the intro and the search as they will be, then the three columns of rows (one on a phone, under the bar of
+  // kinds).
   if (load === "loading")
     return (
       <div aria-busy>
@@ -268,7 +253,7 @@ export default function CategoryManager() {
     <>
       <p className={styles.intro}>{t("names.categoriesIntro")}</p>
 
-      {/* The «+» is the header's, as on every page (NamesPage, 2026-12-09); the search has the row. */}
+      {/* The «+» is the header's, as on every page (NamesPage); the search has the row. */}
       <div className={styles.toolbar}>
         <SearchInput value={query} onChange={setQuery} placeholder={t("names.categorySearch")} ariaLabel={t("names.categorySearch")} />
       </div>
@@ -380,9 +365,7 @@ export default function CategoryManager() {
           {usage === null ? (
             <Skeleton height={14} count={2} />
           ) : inUse ? (
-            /* Refused rather than cascaded (item 28): deleting would leave those
-               records with a category that no longer resolves. What should
-               happen to them instead is still the owner's open question. */
+            /* Refused rather than cascaded: deleting would leave those records with a category that no longer resolves. */
             <Alert color="warning" className="mb-0" style={{ fontSize: "var(--fs-text)" }} data-testid="category-in-use">
               <p className="mb-1">{t("categories.deleteUsedBy", { name: deleteTarget ? label(deleteTarget) : "" })}</p>
               <ul className="mb-2 ps-3">
@@ -418,9 +401,8 @@ export default function CategoryManager() {
 }
 
 /**
- * One type's column: its title with how many it holds (wide screens; on a
- * phone the chip says it), its own list, drawn a page at a time. `chosen`
- * only matters on a phone, where the other two are hidden.
+ * One type's column: its title with how many it holds, its own list, a page at a time. `chosen` only matters on a phone,
+ * where the others are hidden.
  */
 function CategoryColumn({ id, title, items, chosen, resetKey, children }: { id: string; title: string; items: CategoryGroup[]; chosen: boolean; resetKey: unknown; children: (group: CategoryGroup) => ReactNode }) {
   const { t } = useTranslation();

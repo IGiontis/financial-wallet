@@ -11,9 +11,7 @@ import { BackToDemoLink } from "./DemoChrome";
 import { enterDemo, exitDemo, leaveDemo } from "./demoMode";
 import { openAuthDialog } from "./authDialog";
 
-// The demo's marks on the shell: «DEMO» and the way to a real account in the
-// top bar instead of the account menu, and the link back from the sign-in
-// pages. Leaving is a full page load, so `leaveDemo` is watched, not run.
+// Leaving the demo is a full page load, so `leaveDemo` is watched, not run.
 
 vi.mock("./demoMode", async (original) => ({ ...(await original<typeof import("./demoMode")>()), leaveDemo: vi.fn() }));
 // The way in is a dialog over the demo now; which one is asked for is what matters here.

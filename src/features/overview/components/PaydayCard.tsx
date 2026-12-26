@@ -15,12 +15,8 @@ type Money = (n: number) => string;
 
 
 /**
- * The line beside "what is left": which evening it is, and why that one.
- *
- * The figure is the balance at the end of the day *before* pay day, so it is
- * dated that day and the pay day is named after it. It used to be dated the
- * pay day itself — "left on 30 Oct" — which is the one day on which it is not
- * what is left, the pay having landed.
+ * The line beside "what is left": which evening it is, and why that one. The figure is the balance at the end of the day
+ * *before* pay day, so it is dated that day, not the pay day, when the pay has landed.
  */
 function whenLeft(t: TFunction, outlook: PaydayOutlook, now: Date, locale: string): string {
   const dayDate = dateFormat("weekdayDay", locale);
@@ -34,12 +30,8 @@ function whenLeft(t: TFunction, outlook: PaydayOutlook, now: Date, locale: strin
 }
 
 /**
- * "Do you make it to pay day?" — the verdict, what is left, and the bar that
- * turns the one figure into the other.
- *
- * The figure is plain unless it is below zero: green was spent on a number that
- * is simply a number, and is kept for the one thing that is good news, "you
- * make it".
+ * "Do you make it to pay day?": the verdict, what is left, and the bar that turns the one figure into the other. The
+ * figure is plain unless below zero: green is kept for the good news, "you make it".
  */
 export function PaydayAnswer({ outlook, now, formatCurrency, locale }: { outlook: PaydayOutlook; now: Date; formatCurrency: Money; locale: string }) {
   const { t } = useTranslation();
@@ -103,15 +95,7 @@ export function PaydayAnswer({ outlook, now, formatCurrency, locale }: { outlook
   );
 }
 
-/**
- * Not making it, worked out as a receipt: what there is, what comes, what goes,
- * and what that leaves — the figure above, reached line by line.
- *
- * It used to be one sentence, «Θες 51.440 € κι έχεις 5.100 €», whose two
- * figures appeared nowhere else on the card — the 5.100 was the money now plus
- * what is still to come, beside a «3.200» that was only the first. Each part is
- * named now, and the last line is the figure above it.
- */
+/** Not making it, as a receipt: what there is, what comes, what goes, each named, and the last line is the figure above. */
 function ShortSum({ outlook, formatCurrency, dayDate }: { outlook: PaydayOutlook; formatCurrency: Money; dayDate: DateFormat }) {
   const { t } = useTranslation();
   type Row = { key: string; sign: "" | "+" | "−"; label: string; amount: number };
@@ -161,15 +145,8 @@ function ShortSum({ outlook, formatCurrency, dayDate }: { outlook: PaydayOutlook
 }
 
 /**
- * The money there is now, and whether it lasts until pay day — one card, one
- * answer, on the Overview and again at the top of the Planner.
- *
- * Both pages used to have a card of their own, and the two disagreed one tap
- * apart: different names for the same money, a "per day" worked out two ways.
- * This is the one card. Each page fills the slots around it — the Overview a
- * way to add banks and a link on, the Planner where the money comes from, the
- * question about unconfirmed pay and the list behind the figure — and the
- * answer in the middle is the same component reading the same `paydayOutlook`.
+ * The money there is now, and whether it lasts until pay day: one card on the Overview and the Planner, both reading the
+ * same `paydayOutlook`, so the two cannot disagree. Each page fills the slots around it.
  */
 export function PaydayCard({
   label,
@@ -209,19 +186,13 @@ export function PaydayCard({
   locale: string;
   className?: string;
   cardRef?: Ref<HTMLDivElement>;
-  /**
-   * Two cards side by side — the money, and whether it lasts — from `lg` up,
-   * one over the other below it. The Overview has the width for it; the
-   * Planner's sheet does not, and keeps the one card.
-   */
+  /** Two cards side by side from `lg` up, one over the other below it. The Planner's sheet has no width for it. */
   split?: boolean;
 }) {
   const money = (
     <>
       {top}
-      {/* The action shares the label's line, not the figure's: beside the
-          figure, "From my banks ▾" squeezed 1.000,00 € onto two lines on a
-          phone, and the line under it into a column. */}
+      {/* The action shares the label's line, not the figure's, which it would squeeze onto two lines on a phone. */}
       <div className={`stat-head ${styles.heroHead} d-flex flex-wrap justify-content-between align-items-center column-gap-3 row-gap-2`}>
         <p className={styles.heroLabel}>{label}</p>
         {action}

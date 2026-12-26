@@ -6,12 +6,9 @@ import { contributionMirror, type GoalMoneyRecords } from "./goalEnd";
 import { goalHolding } from "./goalHolding";
 import { tieToWrite, type GoalTie } from "./goalSpending";
 
-// Where a goal's money is, once the card that kept it is deleted (DECISIONS `[account:deleted]`).
-//
-// Money set aside never left its card, so naming another card on its records
-// moves no balance (`realDelta` is 0), only what is set aside and free there.
-// Money the user no longer has comes out of the goal with no expense, on the
-// deleted card, which no living card's figures count.
+// Where a goal's money is, once the card that kept it is deleted (DECISIONS `[account:deleted]`). Money set aside never left
+// its card, so naming another moves no balance (`realDelta` is 0), only what is set aside and free there. Money the user no
+// longer has leaves the goal with no expense, on the deleted card, which no living card's figures count.
 
 /** The answer «I don't have it», beside the ids of the cards. */
 export const GONE = "gone";
@@ -33,9 +30,8 @@ export interface PlacedGoals {
 }
 
 /**
- * What a goal keeps in a card, and which of its records say so. When the other
- * cards gave out more than they kept, what is left of the goal is all here, and
- * all its records with it.
+ * What a goal keeps in a card, and which of its records say so. When the other cards gave out more than they kept, what is
+ * left of the goal is all here, and all its records with it.
  */
 function keptIn(goalId: string, transactions: Transaction[], accounts: MoneyAccount[], accountId: string) {
   const main = mainAccount(accounts);

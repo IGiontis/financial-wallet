@@ -17,26 +17,16 @@ export type TimelineSide = "in" | "out" | "all";
 /** Days drawn at a time: a busy month is drawn as the reader gets to it. */
 const DAYS_PAGE = 21;
 
-/**
- * The days one month covers. One month, always (owner, 2026-11-24): the
- * timeline used to offer three, six or twelve months as well, which only made
- * a long scroll of days nobody reads to the end of — the month, stepped with
- * ‹ ›, is what the page is for.
- */
+/** The days one month covers. One month always: a longer stretch is a scroll nobody reads to the end of. */
 function stretch(anchor: Date): { from: Date; to: Date } {
   const from = startOfMonth(anchor);
   return { from, to: startOfDay(endOfMonth(from)) };
 }
 
 /**
- * What is coming and what came, as a tree (`MoneyTree`): money in to the left
- * of the trunk and out to the right, or one of them with the days taking turns.
- *
- * One month at a time — this one to begin with — stepped with ‹ ›. It is drawn
- * a few weeks at a time as it is scrolled (`useLoadMore`), so a busy month
- * costs no more to open than a quiet one. The items are the calendar's own
- * (`calendarItemsBetween`), so a leaf here and the same day on «Ημερολόγιο»
- * say the same.
+ * What is coming and what came, as a tree (`MoneyTree`), one month at a time and drawn a few weeks at a time as it is
+ * scrolled (`useLoadMore`). The items are the calendar's own (`calendarItemsBetween`), so a leaf and the same day on
+ * «Ημερολόγιο» agree.
  */
 export function MoneyTimeline({
   side,
@@ -105,13 +95,8 @@ export function MoneyTimeline({
   const { limit, hasMore, more, sentinel } = useLoadMore(days.length, DAYS_PAGE, `${from.getTime()}|${side}|${kinds?.join(",") ?? ""}`);
   const shown = days.slice(0, limit);
 
-  // A calendar item as a leaf, at one of three weights. What wants doing is
-  // what is late — and a payment due today, which has to go today all the same.
-  //
-  // The leaf is told the state as a kind and a word, not as drawn markup: the
-  // tree owns the marks, and on a phone it shows the mark alone (see
-  // `MoneyTree`). «!» for the day that has come, «⚠» for the day that has
-  // gone — the shapes differ, as rule 14 asks.
+  // What wants doing is what is late, and a payment due today. The state goes as a kind and a word, not as drawn markup: the
+  // tree owns the marks («!» for the day that has come, «⚠» for the day that has gone) and shows the mark alone on a phone.
   const toLeaf = (item: CalendarItem): TreeLeaf => {
     const daysAway = differenceInCalendarDays(item.date, today);
     const late = item.state === "late" || (item.state === "todo" && item.direction === "out" && daysAway <= 0);

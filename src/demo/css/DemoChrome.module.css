@@ -1,14 +1,5 @@
-/* The demo's marks on the shell: the «DEMO» chip at the start of the top bar,
-   the way out to a real account at its end, the sign-in dialog, the note in
-   Settings and the link back from the sign-in pages. Every colour is a role,
-   so light and dark (and each colourway) look after themselves.
-
-   The top bar is the tight part. From a tablet up it carries the chip, the
-   tour's button and both account buttons, the long «Δημιουργία λογαριασμού»
-   shortening to «Εγγραφή» below 768px. On a phone (below 576px, where
-   `useNarrowScreen` switches) the chip becomes a «DEMO ▾» menu holding the
-   tour and both ways in, and the end of the bar keeps only «Εγγραφή» — so
-   every control has its word, and the bar fits at 320px. */
+/* The demo's marks on the shell. On a phone (below 576px, where `useNarrowScreen` switches) the chip becomes a menu
+   holding the tour and both ways in, and only «Εγγραφή» stays at the end, so the bar fits at 320px. */
 
 /* ── The chip ─────────────────────────────────────────────────────────────── */
 
@@ -31,9 +22,7 @@
   padding: 0 var(--space-2);
   border-radius: var(--radius-pill);
   border: 1px solid var(--pending-edge-strong);
-  /* Opaque: it sits on the shell's gradient, which is dark in some colourways
-     whatever the mode; a see-through wash took the shell's colour and the
-     lettering went with it. */
+  /* Opaque: it sits on the shell, which is dark whatever the mode and would show through a see-through wash. */
   background: var(--pending-wash-strong-solid);
   color: var(--color-pending-text);
   font-size: var(--fs-caption);

@@ -1,6 +1,4 @@
-/* Timeline-to-deadline visual for a one-time targeted goal — a horizontal
-   track from the goal's start date to its deadline, with a marker sitting at
-   the current progress percentage. */
+/* A track from the goal's start date to its deadline, with a marker at the current progress percentage. */
 
 .timelineTrack {
   position: relative;

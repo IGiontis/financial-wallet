@@ -4,9 +4,8 @@ import { FiArrowRight, FiLock } from "react-icons/fi";
 import type { LockState } from "../hooks/useRecordLocks";
 
 /**
- * Says why a record that is half of a linked set can't be changed freely here,
- * with the way to where it is: «Αλλάζει από τα Δάνεια», opening the Debts page
- * on the person the debt is with. Nothing for a record that is free.
+ * Says why a record that is half of a linked set can't be changed freely here, with the way to where it is («Αλλάζει από τα
+ * Δάνεια»: the Debts page, on the person). Nothing for a record that is free.
  */
 export function LockNote({ state, onLeave, deleting = false }: { state: LockState | undefined; onLeave?: () => void; /** Under a delete question: only what the delete does. */ deleting?: boolean }) {
   const { t } = useTranslation();

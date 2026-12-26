@@ -1,36 +1,12 @@
-/* ============================================================================
-   MyFiWallet — shape: radius, spacing, shadow, layers, focus, shell sizes.
-
-   Colour lives in tokens.css; this file is everything else that makes the app
-   look the way it does. It is deliberately the ONLY place these numbers are
-   set, so a different feel is an edit here and nowhere else:
-
-     square corners       set --radius-scale to 0 (pills and circles stay)
-     tighter / airier     change the --pad-* tokens, or the --space-* scale
-     flatter / deeper     change the --shadow-a-* strengths
-
-   Components read the NAMED tokens (--radius-card, --pad-card-x …) rather than
-   the scale, so one kind of thing can change without the others; those in turn
-   point at the scale. theme.css feeds both into Bootstrap's own --bs-*
-   variables, so Reactstrap components follow without a line of CSS of their own.
-
-   Rem throughout: the interface scales with the reader's font size.
-   ============================================================================ */
+/* Radius, spacing, shadow, layers, focus, shell sizes: the ONLY place these numbers are set; colour lives in tokens.css.
+   Components read the NAMED tokens (--radius-card, --pad-card-x …), never the scale, and theme.css feeds both into Bootstrap's
+   --bs-* variables. Rem throughout: the interface scales with the reader's font size. */
 
 :root {
   /* ── Type scale ───────────────────────────────────────────────────────────── */
-  /* Every font size in the app is one of these eight steps («scale B», picked
-     2026-10-26), each a multiple of Bootstrap's body size (1rem), so changing
-     that one value, or the reader's base size, moves them all together. There
-     were over twenty px sizes (9.5, 10.5, 11.5, 12.5, 13.5…) and no two pages
-     agreed; each was snapped to the nearest step, ties toward `text`.
-     `text` is the app's running text; `body` is Bootstrap's own 1rem.
-     What has to stay put stays in px, on purpose, and typeScale.test.ts lists
-     each one: an icon or emoji in a fixed box, initials or a step number in a
-     fixed circle, a 16px input (under 16px iOS zooms on focus), a label under
-     10px in a fixed calendar/heatmap/chart cell, the sidebar's `.nav-badge`
-     pills, and chart libraries' own props (Recharts `tick`, ECharts), which
-     are drawn as canvas/SVG attributes that can't read a CSS variable. */
+  /* Every font size in the app is one of these eight steps, multiples of Bootstrap's body size, so they move together. `text` is
+     the app's running text; `body` is Bootstrap's own 1rem. What has to stay put stays in px, each one listed in
+     typeScale.test.ts (an icon in a fixed box, chart props, which can't read a CSS variable). */
   --fs-caption: calc(var(--bs-body-font-size) * 0.6875); /* 11px */
   --fs-small: calc(var(--bs-body-font-size) * 0.75); /* 12px */
   --fs-text: calc(var(--bs-body-font-size) * 0.8125); /* 13px */
@@ -41,10 +17,9 @@
   --fs-display: calc(var(--bs-body-font-size) * 1.5); /* 24px */
 
   /* ── Corners ──────────────────────────────────────────────────────────────── */
-  /* Every corner is the corner of a KIND of thing (approved on the kit sheet, R20, 2026-12-20): a page's CSS names
-     the kind, never a size, and radiusTokens.test.ts holds it to that. `--radius-scale` is the one dial: 0 is square,
-     1 as approved, 1.25 rounder — pills and circles stay what they are. Something sitting inside something rounded
-     takes the outer's corner less the room between: `calc(var(--radius-card) - <gap>)` (R70). */
+  /* Every corner is the corner of a KIND of thing: a page's CSS names the kind, never a size (radiusTokens.test.ts).
+     `--radius-scale` is the one dial: 0 is square, 1.25 rounder; pills and circles stay. Something inside something rounded takes
+     the outer's corner less the room between: `calc(var(--radius-card) - <gap>)`. */
   --radius-scale: 1;
   --radius-card: calc(1rem * var(--radius-scale)); /* cards, panels, sections, a list's frame */
   --radius-tile: calc(0.875rem * var(--radius-scale)); /* tiles: a figure, a choice, a small card in a grid */
@@ -63,7 +38,7 @@
   --radius-chip: var(--radius-pill);
   --radius-progress: var(--radius-pill);
   --radius-round: 50%;
-  /* A choice inside a page or form (R65): its grey group, the room round its options, and theirs — concentric. */
+  /* A choice inside a page or form: its grey group, the room round its options, and theirs — concentric. */
   --radius-choice: var(--radius-button);
   --pad-choice: 0.1875rem;
   --radius-choice-item: calc(var(--radius-choice) - var(--pad-choice));
@@ -74,8 +49,8 @@
   --radius-bs-xl: var(--radius-card);
   --radius-bs-xxl: calc(2rem * var(--radius-scale));
 
-  /* One height for every control in a row of filters (R63, owner 2026-12-15: «ίδιο ύψος τα search με τα
-     υπόλοιπα»): a search, a select, a choice group, the ‹ › of a period — Bootstrap's own field height. */
+  /* One height for every control in a row of filters (a search, a select, a choice group, the ‹ › of a period): Bootstrap's
+     own field height. */
   --control-h: 2.375rem;
 
 
@@ -107,10 +82,9 @@
   --pad-table-cell-sm: var(--space-1);
 
   /* ── Elevation ────────────────────────────────────────────────────────────── */
-  /* Four levels (R20): 0 flat (the page, list rows) · 1 a card at rest (--shadow-sm) · 2 raised: hover, menus
-     (--shadow-md) · 3 over the page: dialogs (--shadow-lg). By day a soft shadow AND the hairline border; in the dark
-     no shadow at rest — the surface itself is lighter — and shadows only for 2 and 3. The ink is the page's text
-     colour by day and a near-black at night, so a shadow on a blue page is blue-black, on a gold one charcoal. */
+  /* Four levels: 0 flat · 1 a card at rest (--shadow-sm) · 2 raised: hover, menus (--shadow-md) · 3 dialogs (--shadow-lg). By
+     day a soft shadow AND the hairline border; in the dark no shadow at rest, as the surface itself is lighter. The ink is the
+     page's text colour by day and a near-black at night. */
   --shadow-a-sm: 6%;
   --shadow-a-md: 10%;
   --shadow-a-lg: 16%;
@@ -121,9 +95,8 @@
   --shadow-lg: 0 18px 44px color-mix(in srgb, var(--shadow-ink, var(--text)) var(--shadow-a-lg), transparent);
 
   /* ── Layers ───────────────────────────────────────────────────────────────── */
-  /* Bootstrap's own scale (dropdown 1000, sticky 1020, modal 1055, tooltip 1080)
-     plus the app's: the drawer sits under dialogs, and a menu opened from inside
-     a dialog above it. */
+  /* Bootstrap's own scale (dropdown 1000, sticky 1020, modal 1055, tooltip 1080) plus the app's: the drawer sits under
+     dialogs, and a menu opened from inside a dialog above it. */
   --z-base: 1;
   --z-sticky: 1020;
   --z-overlay: 1040;
@@ -139,12 +112,8 @@
   --focus-offset: 2px;
 
   /* ── Motion ───────────────────────────────────────────────────────────────── */
-  /* One set of timings for everything that moves: a dialog arriving, a toast,
-     a pressed button, a row that has just been saved. The same under reduced
-     motion — there only the travel goes (`--rise` below, and each rule that
-     moves a thing drops its transform), so fades and colour changes still
-     ease in. The modal's duration is also MODAL_MS in
-     shared/components/modalMotion.ts. */
+  /* One set of timings for everything that moves, the same under reduced motion: there only the travel goes (`--rise` below).
+     The modal's duration is also MODAL_MS in shared/components/modalMotion.ts. */
   --motion-fast: 120ms;
   --motion-base: 200ms;
   --motion-modal: 220ms;
@@ -171,12 +140,8 @@
   --shadow-sm: none;
 }
 
-/* Less motion asked for: nothing travels. Everything else stays as it is — a
-   dialog or a toast fades in place, a hover's colour still eases, a saved
-   row's tint still fades — because a change of opacity or colour is not
-   motion, and the owner, whose laptop asks for less motion (Windows'
-   «Animation effects» off), wants to see them. The durations used to drop to
-   1ms here, which took every colour change and the menu's fade with them. */
+/* Less motion asked for: nothing travels. The durations stay as they are: a change of opacity or colour is not motion, so a
+   dialog still fades in place and a hover still eases. */
 @media (prefers-reduced-motion: reduce) {
   :root {
     --rise: 0;

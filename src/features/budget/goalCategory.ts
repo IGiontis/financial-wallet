@@ -1,9 +1,8 @@
 import type { Category, InvestmentGoal } from "../../shared/types/IndexTypes";
 import { sameName } from "../../shared/utils/nameMatch";
 
-// ─── «Για τι είναι;» ─────────────────────────────────────────────────────────
-// A goal carries one of the user's own expense categories: goals are grouped by
-// it, and what is spent from the goal is filed there.
+// «Για τι είναι;»: a goal carries one of the user's own expense categories. Goals are grouped by it, and what is spent
+// from the goal is filed there.
 
 /** Kept as the answer «Απλά στην άκρη»: asked, and for nothing in particular. A goal never asked has none. */
 export const PUT_ASIDE = "aside";

@@ -34,21 +34,17 @@ interface MarkPaidModalProps {
   bill: BillWithStatus;
   isSaving: boolean;
   /**
-   * A period already chosen from the year grid.
-   *
-   * Shown as a fact rather than a dropdown when set: the month was picked
-   * deliberately a moment ago, and re-offering a list of four around today
-   * would not even contain it for a payment being filed years back.
+   * A period already chosen from the year grid. Shown as a fact, not a dropdown: the list around today may not even contain
+   * it.
    */
   presetPeriodKey?: string;
   /** An instalment already chosen from the year grid. Otherwise the next one owed. */
   presetInstallmentIndex?: number;
   onClose: () => void;
   /**
-   * Amount is in base currency; `periodKey` names the period being covered;
-   * `accountId` is the card or cash it was paid from, absent for the main account.
-   * `periodKeys` only when the amount paid for more than one (`[bill:prepay]`):
-   * all of them, oldest first, `periodKey` the last.
+   * Amount in base currency; `periodKey` names the period covered; `accountId` is the card or cash, absent for the main
+   * account. `periodKeys` only when the amount paid for more than one (`[bill:prepay]`): all of them, oldest first,
+   * `periodKey` the last.
    */
   onConfirm: (amountInBase: number, paidDate: Date, periodKey: string, installmentIndex?: number, accountId?: string, periodKeys?: string[]) => void;
   /** Hands over to «Ήρθε εκκαθαριστικό» when several months are owed (`ClearBillModal`). Absent: not offered. */
@@ -59,10 +55,8 @@ interface MarkPaidModalProps {
 const PERIOD_CHOICES = 4;
 
 /**
- * How many periods back can still be filed against — for recording history,
- * and for paying what is overdue. As far as the late figure itself looks back:
- * at six, water unpaid since ten months ago was counted as owed and could not
- * be chosen here, so the one thing that clears it was out of reach.
+ * How many periods back can still be filed against: as far as the late figure looks back, or a counted debt could not be
+ * cleared.
  */
 const PERIOD_LOOKBACK = MAX_ARREARS_LOOKBACK;
 
@@ -75,32 +69,16 @@ type Step = (typeof STEPS_WITH_PERIODS)[number];
 const cents = (amount: number) => Number(amount.toFixed(2));
 
 /**
- * Paying a bill, step by step — from which card, when, for which periods, how
- * much, and the check — the only place Save is.
- *
- * A bill in instalments, or a month already pressed on the year grid, has no
- * step for the periods: there it is one, named on the «when» step.
- *
- * The check says what is about to happen before it does: the expense that
- * will be written and the card it comes off, with that card's figure before
- * and after, and the period the bill will show as paid. A toast says what was
- * done once it is.
- *
- * Why the period is a field rather than simply "today's": money is often there
- * well before a bill is, and paying October's rent in September shouldn't have
- * to wait for the calendar to turn over.
- *
- * This is also how variable bills work: electricity might be €50 one month and
- * €120 the next, so the stored amount is only an estimate and the real figure
- * is entered here.
+ * Paying a bill, step by step; the check is the only place Save is. A bill in instalments, or a month pressed on the year
+ * grid, has no step for the periods. The amount is typed here because a variable bill stores only an estimate, and the
+ * period is a choice because rent is often paid before the month turns.
  */
 export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetInstallmentIndex, onClose, onConfirm, onClearing }: MarkPaidModalProps) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
   const { format, convert, convertToBase, baseCurrency, displayCurrency } = useCurrencyConverter();
-  // The cards, and what each holds now — from what is already loaded, without a read of its own.
-  // Fetched: the Bills page loads no transactions of its own, and without
-  // them each card's figure before and after is wrong.
+  // The cards, and what each holds now. This fetches the transactions: the Bills page loads none of its own, and without them
+  // each card's figure before and after is wrong.
   const { accounts, latest, transactions, isLoading: moneyLoading } = useMoneyAccounts();
   const { data: categories = [] } = useCategories();
   const holds = useMemo(() => expectedByAccount(accounts, latest, transactions), [accounts, latest, transactions]);
@@ -142,8 +120,7 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
           .required("validation.amountRequired")
           .positive("validation.amountPositive")
           .max(1_000_000, "validation.amountTooLarge"),
-        // The day the money left: today or earlier (owner, 2026-11-14). Paying
-        // AHEAD is a later period, not a later day.
+        // The day the money left: today or earlier. Paying ahead is a later period, not a later day.
         date: Yup.string().required("validation.dateRequired").test("not-future", NOT_IN_FUTURE, (v) => !v || !isFutureDay(v)),
         periodKeys: Yup.array().min(1),
       }),
@@ -151,7 +128,7 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
   );
 
   const [step, setStep] = useState<Step>(STEPS[0]);
-  // The card or cash it was paid from — required (item 97a): nothing starts
+  // The card or cash it was paid from — required: nothing starts
   // chosen, except the one place when there is only one (`chosenAccount`).
   const [account, setAccount] = useState("");
   const picked = chosenAccount(accounts, account);
@@ -179,9 +156,7 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
   const show = (amount: number) => format(amount, displayCurrency);
   const typedAmount = Number(formik.values.amount) || 0;
   const typedInBase = baseCurrency === displayCurrency ? typedAmount : convertToBase(typedAmount);
-  // Paying a bill takes the money out of the card picked on the step before —
-  // the one it will really go against, which is the main account when the
-  // payment names none (rule 22).
+  // Checked against the card picked on the step before, or the main account when the payment names none.
   const spend = useSpendCheck(picked || mainAccount(accounts)?.id, typedInBase, { day: parseISODay(formik.values.date) });
 
   // ── The periods, and what they come to at the bill's price ──
@@ -199,9 +174,8 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
   const chosenPeriodLabel = nameOf(periodKeys);
   const nextPeriod = many ? nextToPay(boxes, periodKeys) : undefined;
 
-  // The trap this catches: a date from a past period filed against the current
-  // one. Paying *ahead* also has a date outside its period, which is normal and
-  // must not be flagged — so only a date landing in an earlier period counts.
+  // The trap: a date from a past period filed against the current one. Paying ahead also has a date outside its period, which
+  // is normal, so only a date landing in an earlier period counts.
   const chosenDate = parseISODay(formik.values.date);
   const periodForDate = chosenDate ? periods.find((p) => chosenDate >= p.start && chosenDate <= p.end) : undefined;
   const dateBelongsElsewhere = periodForDate && periodForDate.offset < 0 && !periodKeys.includes(periodForDate.key) && !(many && periodForDate.isPaid) ? periodForDate : undefined;
@@ -340,9 +314,8 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
               )}
 
               <FormGroup className="mb-0">
-                {/* The amount's label names the amount; the currency's sign sits at
-                    the END of the field (`MoneyInput`) — «Ποσό (EUR)» broke onto
-                    two lines on a phone (owner, 2026-11-26). */}
+                {/* The label names the amount only, the currency's sign sits at the end of the field (`MoneyInput`): «Ποσό (EUR)» breaks
+                   onto two lines on a phone. */}
                 <Label for="pay-amount" className="small fw-medium">
                   {t("common.amount")}
                   <RequiredMark />
@@ -429,9 +402,8 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
             </>
           )}
 
-          {/* Several months owed: perhaps one final bill came for all of them
-              (owner, 2026-11-26). Said on the first step, before anything is
-              typed, and it hands over to its own form. */}
+          {/* Several months owed: perhaps one final bill came for all of them. Said on the first step, before anything is typed,
+             and it hands over to its own form. */}
           {step === "card" && onClearing && !presetPeriodKey && clearableCount > 1 && (
             <Alert color="info" className="py-2 d-flex align-items-center justify-content-between gap-2 flex-wrap" style={{ fontSize: "var(--fs-small)" }}>
               <span>{t("bills.clear.payHint", { count: clearableCount })}</span>

@@ -49,9 +49,8 @@ import { insertTransaction, transactionKeys } from "../transactions/hooks/useTra
 import { confirmList, editList, idsFor, mergeFields, removeWhere, restoreList, upsertById, withoutUndefined, type ListSnapshot } from "../../lib/listCache";
 import { sameAsStored } from "../../shared/utils/sameValues";
 
-// ─── useAllContributions ──────────────────────────────────────────────────────
-// Every contribution the user has, in one query. Per-goal views filter this
-// list rather than issuing their own `where goalId ==` read.
+// Every contribution the user has, in one query. Per-goal views filter this list rather than issuing their own
+// `where goalId ==` read.
 
 /** `fetch: false` — only what a page has already loaded; see `useTransactions`. */
 export function useAllContributions({ fetch = true }: { fetch?: boolean } = {}) {
@@ -105,8 +104,7 @@ export function useInvestmentGoals({ fetch = true }: { fetch?: boolean } = {}) {
     isError: goalsQuery.isError || contributionsQuery.isError,
     isFetching: goalsQuery.isFetching || contributionsQuery.isFetching,
     /**
-     * Nothing to show yet: the goals or their deposits have never come (only
-     * failed, or not yet) — `data` is `[]` meanwhile, which is not «no goals».
+     * The goals or their deposits have never come — `data` is `[]` meanwhile, which is not «no goals».
      * For `usePageLoad` / `noAnswerYet`.
      */
     missing: goalsQuery.data === undefined || contributionsQuery.data === undefined,
@@ -135,12 +133,7 @@ interface CreateGoalVars {
 /** One id per save, shared by the goal put on screen and the write — see `idsFor`. */
 const goalIds = new WeakMap<CreateGoalVars, string>();
 
-/**
- * A new goal is on the page the moment it is saved, not after the server has
- * answered and the list been read again: on a slow phone that was two round
- * trips, the dialog long closed, and the goal nowhere until another tab was
- * opened and back.
- */
+/** On the page the moment it is saved, not after the server has answered and the list been read again. */
 export function useCreateGoal() {
   const { currentUser } = useAuth();
   const queryClient = useQueryClient();
@@ -170,10 +163,8 @@ export function useUpdateGoal() {
   const queryClient = useQueryClient();
   const userId = currentUser?.uid ?? "";
 
-  // On screen at once, as every edit is (`saveWithoutWaiting`): the dialog
-  // closes without waiting for the server, so the goal must already read as
-  // saved — and is put back if the write is refused. `null` takes a field off,
-  // as the write does (`updateInvestmentGoal`).
+  // On screen at once (`saveWithoutWaiting`), and put back if the write is refused. `null` takes a field off, as the write
+  // does (`updateInvestmentGoal`).
   const merge = (goalId: string, data: UpdateInvestmentGoalDTO) => (rows: InvestmentGoal[]) =>
     rows.map((row) => (row.id === goalId ? mergeFields(row, { ...data, updatedAt: new Date() }) : row));
 
@@ -192,11 +183,8 @@ export function useUpdateGoal() {
   });
 }
 
-// ─── useDeleteGoal ────────────────────────────────────────────────────────────
-// Takes the goal's contributions and their mirrored transactions with it — see
-// `deleteInvestmentGoal`. Deletes wait for a connection and the dialog waits
-// for the answer, so the lists are edited once the server has agreed. A goal
-// someone paid part of may take loans back with it (`erase`, see `CoveredErase`).
+// Takes the goal's contributions and their mirrored transactions with it (`deleteInvestmentGoal`), and any loans
+// taken back with it (`erase`, see `CoveredErase`). Online only: the lists are edited once the server has agreed.
 
 /** A goal's id, or its id with the loans taken back with it. */
 export type GoalDeleteVars = string | { goalId: string; erase?: CoveredErase[]; refund?: GoalRefund };
@@ -315,7 +303,6 @@ export function useGoalMoney() {
   });
 }
 
-// ─── usePlaceGoalMoney ────────────────────────────────────────────────────────
 // Where the goals' money is, once the card that kept it is deleted — `placeGoalMoney`.
 // Online only, like the delete it comes before: the lists are edited once the server has agreed.
 
@@ -363,10 +350,8 @@ export function usePlaceGoalMoney() {
   });
 }
 
-// ─── useReopenGoal ────────────────────────────────────────────────────────────
-// Takes the ending back — `reopenInvestmentGoal`, with the repayment, the bill's payment or
-// the deposit the money had gone to. It deletes, so it waits for the server, and the lists
-// are edited once it has agreed.
+// Takes the ending back — `reopenInvestmentGoal`, with the repayment, the bill's payment or the deposit the money had gone
+// to. It deletes, so it waits for the server, and the lists are edited once it has agreed.
 
 export function useReopenGoal() {
   const { currentUser } = useAuth();
@@ -397,9 +382,7 @@ export function useReopenGoal() {
   });
 }
 
-// ─── useAddContribution ───────────────────────────────────────────────────────
-// isGoalTransaction: true  → from GoalsPage  (targeted goal, yellow in UI)
-// isGoalTransaction: false → from InvestmentsPage (recurring/tracking, blue in UI)
+// `isGoalTransaction`: true for a savings goal's move, false for an investment's.
 
 export interface AddContributionVars {
   data: CreateInvestmentContributionDTO;
@@ -457,9 +440,8 @@ export function useAddContribution() {
     onceBy: sameCall,
     mutationFn: (vars: AddContributionVars) => createContributionWithTransaction(userId, vars.data, mirrorOf(vars, idsOf(vars)), idsOf(vars), paidExpenseOf(vars)),
 
-    // Every row on screen at once, under the ids they will keep. The goal
-    // document is not written here — completion is derived on read, in
-    // `useInvestmentGoals` — so there is nothing to change about the goals.
+    // Every row on screen at once, under the ids they will keep. The goal document is not written: completion is derived on
+    // read, in `useInvestmentGoals`.
     onMutate: async (vars) => {
       const ids = idsOf(vars);
       const { contributionId, transactionId, expenseId } = ids;
@@ -490,9 +472,7 @@ export function useAddContribution() {
   });
 }
 
-// ─── useDeleteContribution ────────────────────────────────────────────────────
-// Takes the contribution's mirrored transaction with it — see `deleteContribution`
-// for how that one is recognised.
+// Takes the contribution's mirrored transaction with it — see `deleteContribution` for how that one is recognised.
 
 export function useDeleteContribution() {
   const { currentUser } = useAuth();

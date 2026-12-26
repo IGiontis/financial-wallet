@@ -1,6 +1,3 @@
-/* The dashboard at the top of the Analytics page: four figure cards, then the
-   four month-by-month charts in the page's own chart cards. The figure cards
-   are the only new shell — the charts reuse ChartCard. */
 
 /* ── The four figures ─────────────────────────────────────────────────────── */
 /* Two by two on a phone, one row of four from a laptop up. */

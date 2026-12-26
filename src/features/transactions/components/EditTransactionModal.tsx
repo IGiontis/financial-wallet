@@ -58,26 +58,19 @@ interface EditTransactionFormValues {
   accountId: string;
 }
 
-// The stored date as the LOCAL calendar day it falls on — the day the list
-// shows. (`toISOString()` read it in UTC: a record at local midnight in Greece
-// opened on the day before.)
+// The stored date as the LOCAL calendar day it falls on, the day the list shows: `toISOString()` reads it in UTC, and a record at
+// local midnight in Greece would open on the day before.
 
 // ─── Steps ────────────────────────────────────────────────────────────────────
 
-// The same wizard as adding, one step shorter. There is no "which way does the
-// money go" screen here because there is no answer to give: an expense cannot
-// become an income by editing, so a first step would be a question with a
-// single legal answer. The type rides along as a badge instead.
+// The same wizard as adding, without the first step: an expense cannot become an income by editing. The type rides along as a
+// badge instead.
 const STEPS = ["category", "account", "details", "review"] as const;
 type Step = (typeof STEPS)[number];
 
 // ─── Validation ───────────────────────────────────────────────────────────────
 
-/**
- * `storedDate` is the record's own day: kept as it is, it is never refused —
- * even when it is in the future (written before the rule); only a day picked
- * here must be today or earlier (owner, 2026-11-14).
- */
+/** `storedDate` is the record's own day: kept, it is never refused, even in the future; one picked here must be today or earlier. */
 const validationSchemaFor = (storedDate: string) => Yup.object({
   amount: Yup.number().typeError("validation.amountNumber").required("validation.amountRequired").positive("validation.mustBeGreaterThanZero").max(10_000_000, "validation.amountTooLarge"),
   type: Yup.mixed<"income" | "expense">().oneOf(["income", "expense"]).required(),
@@ -116,9 +109,8 @@ interface EditTransactionModalProps {
   categories: Category[];
   onSubmit: (transactionId: string, data: UpdateTransactionDTO) => Promise<void>;
   /**
-   * Half of a linked set — see `useRecordLocks`. The expense of a goal a friend
-   * paid keeps its amount, date, card and type from the debt: only the payee
-   * (when the debt names the expense), the category and the notes change here.
+   * Half of a linked set — see `useRecordLocks`. The expense of a goal a friend paid keeps its amount, date, card and type from the
+   * debt: only the payee (when the debt names the expense), the category and the notes change here.
    */
   lock?: LockState;
 }
@@ -131,7 +123,7 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
   const { payees } = usePayees();
   // Already in the cache from the page behind the form — no extra read.
   const { data: history = [] } = useTransactions();
-  // The categories picked most lately go first in the picker (R46) — from the list already here.
+  // The categories picked most lately go first in the picker — from the list already here.
   const frequent = useMemo(() => ({ expense: frequentCategoryIds(history, "expense", new Date()), income: frequentCategoryIds(history, "income", new Date()) }), [history]);
   const { format, convert, convertToBase, baseCurrency, displayCurrency } = useCurrencyConverter();
   // An edit is read as a correction of the money too: 100 made 80 gives the
@@ -147,9 +139,8 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
   const withCards = accounts.length > 0 && !covered;
   const steps: readonly Step[] = useMemo(() => (withCards ? STEPS : STEPS.filter((s) => s !== "account")), [withCards]);
   const afterCategory: Step = withCards ? "account" : "details";
-  // The card is required (item 97a): an older record that names none is asked
-  // for one here, and the error shows only once Next was pressed without it.
-  // One whose card was deleted keeps it, unless another is chosen.
+  // The card is required: an older record that names none is asked for one, and the error shows only once Next was pressed without
+  // it. One whose card was deleted keeps it, unless another is chosen.
   const { tried, mark: markTried, reset: resetTried } = useStepTried<Step>();
   const cardMissing = (value: string) => withCards && accountMissing(accounts, value, transaction.accountId);
   const cardFor = (value: string) => chosenAccount(accounts, value, transaction.accountId);
@@ -214,17 +205,15 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
             }
           : {
               amount: amountInBase, type: values.type, categoryId: values.categoryId,
-              // Sent only when changed: a day kept as it is stays exactly as
-              // stored, and a record dated in the future before the rule can
-              // still be corrected in its other fields.
+              // Sent only when changed: a day kept stays exactly as stored, and a record dated in the future can still be corrected in its
+              // other fields.
               date: values.date === storedDate ? undefined : dayToDate(values.date), description: values.description,
               notes: values.notes.trim() ? values.notes : null, metadata,
               accountId: accountId || null,
             };
 
         await onSubmit(transaction.id, data);
-        // Once the record is saved: the readings that already counted it,
-        // corrected with it — unless switched off on the check step. A
+        // Once the record is saved: the readings that already counted it, corrected with it — unless switched off on the check step. A
         // covered expense's money didn't move, so there is nothing to correct.
         if (adjustReading && !covered) {
           const amount = baseCurrency === displayCurrency ? Number(values.amount) : convertToBase(Number(values.amount));
@@ -245,9 +234,8 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
     },
   });
 
-  // Can the card carry the CHANGE? What this expense already takes from the
-  // card it is still on is given back before the new amount is weighed; moved
-  // to another card, the whole amount leaves that one (rule 22).
+  // Can the card carry the CHANGE? What this expense already takes from the card it is still on is given back first; moved to
+  // another card, the whole amount leaves that one.
   const onSameAccount = (transaction.accountId ?? "") === cardFor(formik.values.accountId);
   const spend = useSpendCheck(
     formik.values.type === "expense" ? cardFor(formik.values.accountId) : undefined,
@@ -255,9 +243,8 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
     { already: transaction.type === "expense" && onSameAccount ? transaction.amount : 0 },
   );
 
-  // «No change, no Save»: compared with what the form opened with. With fuel
-  // details on, the amount is price × quantity (recomputed as the form opens),
-  // so those two are what count, not the rounded total.
+  // «No change, no Save»: compared with what the form opened with. With fuel details on, the amount is price × quantity (recomputed
+  // as the form opens), so those two are what count, not the rounded total.
   const comparable = (v: EditTransactionFormValues) => (v.showFuelDetails ? { ...v, amount: undefined } : v);
   const { unchanged } = useFormChanged(formik.initialValues, formik.values, comparable);
   const unchangedNow = (values: EditTransactionFormValues) => sameValues(comparable(formik.initialValues), comparable(values));
@@ -323,8 +310,7 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
 
   return (
     <Modal {...FORM_MODAL} isOpen={isOpen} toggle={handleClose} centered size="md">
-      {/* Which way the money goes, on the HEADER (rule 15a): it used to wash
-          the whole body, which is where the red and green figures are. */}
+      {/* Which way the money goes is said on the HEADER, not in the body, where the red and green figures are. */}
       <ModalHeader className={moneyToneHead(formik.values.type === "income" ? "income" : "expense")} toggle={handleClose}>
         {t("transactions.editTransaction")}
       </ModalHeader>
@@ -418,9 +404,7 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
                   >
                     <FormFeedback>{validationMessage(formik.errors.amount, t)}</FormFeedback>
                   </MoneyInput>
-                  {/* The card must carry the CHANGE, not the whole amount over
-                      again: what this record already takes from it is given
-                      back first (rule 22, `already`). */}
+                  {/* The card must carry the CHANGE, not the whole amount: what this record already takes from it is given back first (`already`). */}
                   <SpendNote check={spend} onLeave={handleClose} />
                 </FormGroup>
               </Col>

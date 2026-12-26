@@ -1,7 +1,5 @@
-/* The square «+» wearing its page's icon (R18, owner's «Α», 2026-12-08): the
-   section's picture, as in the menu, with a small «+» on its corner so it still
-   reads as «add». The badge is ringed in the button's own colour and sits on
-   the surface, so it stands off the brand fill in both modes. */
+/* The square «+» wearing its page's icon, with a small «+» on its corner. The badge is ringed in the button's own colour
+   and sits on the surface, so it stands off the brand fill in both modes. */
 .withIcon {
   position: relative;
   overflow: visible;
@@ -28,10 +26,8 @@
   stroke-width: 3;
 }
 
-/* In its menu group's colour (owner's «Β», 2026-12-10), the way the menu's icons
-   wear it: a soft tint of the colour on the surface, an edge and the icon in the
-   colour. `--g` is the group's `--add-group-*` (tokens.css), set by AddButton.
-   Unlayered, so it beats `.btn-primary` in @layer theme. */
+/* In its menu group's colour: `--g` is the group's `--add-group-*` (tokens.css), set by AddButton. Unlayered, so it beats
+   `.btn-primary` in @layer theme. */
 .grouped {
   --bs-btn-color: var(--g);
   --bs-btn-bg: color-mix(in srgb, var(--g) 14%, var(--surface));

@@ -1,12 +1,6 @@
-/* The strong summary panel beside a list — «Ετήσια προβολή» on «Πάγια», «Η
-   χρονιά» on «Έσοδα». One treatment, composed by both (`composes: panel from
-   …`), so the two cannot drift apart again: the brand and its own lettering
-   in light mode, the body pair turned over (text colour as ground, page colour
-   as lettering) in dark. Both pairs are in the contrast contract (≥ 8:1).
-
-   Everything inside takes its colour from the panel: a `.stat-head` in it
-   would otherwise keep its own colour — the panel's ground in dark mode, 1:1.
-   Quieter lines are smaller, never faded: opacity took them under 8:1. */
+/* The strong summary panel beside a list, composed by «Πάγια» and «Έσοδα»: the brand and its lettering in light mode, the
+   body pair turned over in dark (both ≥ 8:1). Everything inside takes the panel's colour — a `.stat-head` keeping its own
+   would be 1:1 in dark. Quieter lines are smaller, never faded: opacity takes them under 8:1. */
 
 .panel {
   border-radius: var(--radius-card);

@@ -11,12 +11,8 @@ import { demoAuthActions, enterRealApp } from "./demoSignIn";
 import styles from "./css/DemoChrome.module.css";
 
 /**
- * The real sign-in and sign-up forms, in a dialog over the demo — the visitor
- * stays where they were until they are in. Fetched the first time it opens.
- *
- * Signed in, the page loads again as the real app (`enterRealApp`); until the
- * new page has come, the dialog says it is on its way rather than showing a
- * form that has already done its work.
+ * The real sign-in and sign-up forms, in a dialog over the demo. Once signed in the page loads again as the real app
+ * (`enterRealApp`); until then the dialog says so instead of showing a form that has done its work.
  */
 export default function DemoAuthDialog({ mode }: { mode: AuthDialogMode }) {
   const { t } = useTranslation();

@@ -1,6 +1,5 @@
-/* The small switch between two or three views of the same rows — see ViewSwitch.tsx. Drawn as every
-   choice inside a page is (Segmented.module.css, R65): one grey group, sized to its words, the chosen one a
-   soft tint of the page's group colour with an edge in it. */
+/* The small switch between views of the same rows (ViewSwitch.tsx), drawn as every choice inside a page is
+   (Segmented.module.css). */
 
 .switch {
   composes: slides from "./ChoiceSlide.module.css";
@@ -85,9 +84,8 @@
   display: none;
 }
 
-/* A thumb's height on a phone; still only as wide as its words. Never an
-   option cut off: a strip wider than the screen scrolls sideways, and a page
-   with many views passes `stackOnPhone` so it fits to begin with. */
+/* A thumb's height on a phone, still only as wide as its words. A strip wider than the screen scrolls sideways; a page with
+   many views passes `stackOnPhone` so it fits. */
 @media (max-width: 575.98px) {
   .switch {
     overflow-x: auto;
@@ -107,9 +105,8 @@
     flex-shrink: 1;
   }
 
-  /* Several views: the row's width, each its icon above its name, in
-     --stack-columns equal columns (ViewSwitch.tsx) — one row up to four, two
-     even rows past that; a long name wraps inside its own cell. */
+  /* Several views: the row's width in --stack-columns equal columns (ViewSwitch.tsx), each its icon above its name; one row up
+     to four, two even rows past that. */
   .stack {
     display: grid;
     grid-template-columns: repeat(var(--stack-columns), minmax(0, 1fr));
@@ -134,9 +131,8 @@
   }
 }
 
-/* The narrowest phones: a switch whose options all have a `short` shows only
-   that — «Εβδομάδα | 2 εβδομάδες | Μήνας» no longer fit beside one another
-   under 360px and scrolled. Each name stays, hidden, for screen readers. */
+/* The narrowest phones: where every option has a `short`, only that shows, as the names do not fit side by side. Each name
+   stays, hidden, for screen readers. */
 @media (max-width: 359.98px) {
   .tiny .option {
     position: relative;

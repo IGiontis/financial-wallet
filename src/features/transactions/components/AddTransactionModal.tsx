@@ -55,13 +55,7 @@ interface TransactionFormValues {
 
 // ─── Steps ────────────────────────────────────────────────────────────────────
 
-// One question per screen. The old single-page form asked all of them at once,
-// which on a phone meant a scroll with the category grid in the middle of it —
-// and the type, the one answer that silently poisons every chart if it is
-// wrong, was a consequence of a tab somewhere in the middle rather than a
-// decision anyone made.
-//
-// Editing runs the same three that follow, minus this first one: an expense
+// One question per screen, the type first: wrong, it silently poisons every chart. Editing runs the ones that follow — an expense
 // cannot become an income by editing.
 const STEPS = ["type", "category", "account", "details", "review"] as const;
 type Step = (typeof STEPS)[number];
@@ -72,8 +66,7 @@ const validationSchema = Yup.object({
   amount: Yup.number().typeError("validation.amountNumber").required("validation.amountRequired").positive("validation.mustBeGreaterThanZero").max(10_000_000, "validation.amountTooLarge"),
   type: Yup.mixed<"income" | "expense">().oneOf(["income", "expense"]).required(),
   categoryId: Yup.string().required("validation.categoryRequired"),
-  // Something that happened: today or earlier (owner, 2026-11-14). Checked
-  // against the clock at the moment of checking, so a form left open past
+  // Something that happened: today or earlier. Checked against the clock at the moment of checking, so a form left open past
   // midnight still accepts the new day.
   date: Yup.string().required("validation.dateRequired").test("not-future", NOT_IN_FUTURE, (v) => !v || !isFutureDay(v)),
   description: Yup.string().required("validation.payeeRequired").max(30, "validation.maxChars|30"),
@@ -120,14 +113,14 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
   const { payees } = usePayees();
   // Already in the cache from the page behind the form — no extra read.
   const { data: history = [] } = useTransactions();
-  // The categories picked most lately go first in the picker (R46) — from the list already here.
+  // The categories picked most lately go first in the picker — from the list already here.
   const frequent = useMemo(() => ({ expense: frequentCategoryIds(history, "expense", new Date()), income: frequentCategoryIds(history, "income", new Date()) }), [history]);
   const { format, convertToBase, baseCurrency, displayCurrency } = useCurrencyConverter();
   // The card step is there only when there are cards on the Banks & cash page.
   const accounts = useAccountList();
   const steps: readonly Step[] = useMemo(() => (accounts.length > 0 ? STEPS : STEPS.filter((s) => s !== "account")), [accounts.length]);
   const afterCategory: Step = accounts.length > 0 ? "account" : "details";
-  // The card is required (item 97a); its error shows only once Next was pressed without one.
+  // The card is required; its error shows only once Next was pressed without one.
   const { tried, mark: markTried, reset: resetTried } = useStepTried<Step>();
 
   // Today on this device, read when the form opens — not once when the app loaded, and not in UTC, which before 02:00
@@ -199,7 +192,7 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
 
   const handleTypeChange = (next: "income" | "expense") => {
     formik.setFieldValue("type", next);
-    // The chosen category belongs to the old tab, so it cannot survive the switch.
+    // The chosen category belongs to the other type, so it cannot survive the switch.
     formik.setFieldValue("categoryId", "");
     formik.setFieldValue("showFuelDetails", false);
     formik.setFieldValue("fuelType", "");
@@ -225,9 +218,7 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
     }
   };
 
-  // Choosing is also moving on: on both of the first two steps the answer is a
-  // single tap, and asking for a second one on Next would double the taps for
-  // no decision. Back is one tap away, and the step bar goes back further.
+  // Choosing is also moving on: on both of the first two steps the answer is a single tap, and Next would double the taps.
   const chooseType = (next: "income" | "expense") => {
     if (next !== formik.values.type) handleTypeChange(next);
     setTypeChosen(true);
@@ -240,11 +231,8 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
   };
 
   /**
-   * Going back to step 1 asks the question again, so it is unanswered again
-   * (owner, 2026-11-24): the band loses its colour and no tile is marked until
-   * one is tapped. The VALUE is kept, so tapping the same kind again changes
-   * nothing and loses no category — only the answer's "said out loud" mark is
-   * cleared. Every step change goes through here for that reason.
+   * Going back to step 1 asks the question again: the band loses its colour and no tile is marked until one is tapped. The VALUE is
+   * kept, so tapping the same kind again loses no category. Every step change goes through here for that reason.
    */
   const goToStep = (next: Step) => {
     if (next === "type") setTypeChosen(false);
@@ -299,16 +287,8 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
 
   return (
     <Modal {...FORM_MODAL} isOpen={isOpen} toggle={handleClose} centered size="md">
-      {/* The header takes the colour of the answer to the one question that
-          changes everything else on this form (rule 15a — it used to be a wash
-          over the whole body, and the body is where the red and green figures
-          are). It turns THE MOMENT the kind tile is pressed (the owner:
-          «πρέπει να πάω στο επόμενο στάδιο για να αλλάξει το header»), which
-          is what `typeChosen` records: `type` starts as "expense" on its own,
-          so the dialog would otherwise open red before the reader had said
-          anything. The flag — not the step — also keeps the colour on while
-          the category is being picked and when step 1 is revisited, where the
-          tile is still the chosen one. It is cleared with the form. */}
+      {/* The header takes the colour of the kind the moment its tile is pressed. By `typeChosen`, not `type`: that starts as "expense" on
+         its own, so the dialog would open red before the reader had said anything. */}
       <ModalHeader className={moneyToneHead(typeChosen ? (formik.values.type === "income" ? "income" : "expense") : undefined)} toggle={handleClose}>
         {t("transactions.addTransaction")}
       </ModalHeader>
@@ -373,10 +353,8 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
               onChange={chooseCategory}
               invalid={!!(formik.touched.categoryId && formik.errors.categoryId)}
             />
-            {/* Gated on `touched` like the picker's own invalid state. Ungated,
-                clearing the category — which is exactly what going back a step
-                and switching type does — printed the error before the reader
-                had done anything wrong. */}
+            {/* Gated on `touched`: switching type clears the category, and ungated that would print the error before the reader had done anything
+               wrong. */}
             {formik.touched.categoryId && formik.errors.categoryId && <FormFeedback className="d-block">{validationMessage(formik.errors.categoryId, t)}</FormFeedback>}
           </div>
         )}
@@ -450,9 +428,7 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
               </Col>
             </Row>
 
-            {/* Can it come off the card at all? The card was chosen a step back
-                («WHERE before HOW MUCH»), so this is where the two meet —
-                rule 22: cash that is not there is refused, a bank card warned. */}
+            {/* The card was chosen a step back, so this is where the two meet: cash that is not there is refused, a bank card warned. */}
             <SpendNote check={spend} onLeave={handleClose} />
 
             {/* ── Payee ── */}

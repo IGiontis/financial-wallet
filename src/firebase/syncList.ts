@@ -4,15 +4,9 @@ import { localDeletePrefix, localGet, localSet } from "../lib/localStore";
 import { meterRead } from "../lib/readMeter";
 import { CURSOR_OVERLAP_MS, expiredLogKeys, logEntries, logKey, mergeChanges, needsFullSync, newestUpdate, SYNC_VERSION, type SyncState } from "../lib/deltaSync";
 
-// ─── A user's list, read once per device and then only what changed ──────────
-//
-// See `lib/deltaSync.ts` for the rules. This is the part that talks to
-// Firestore and to the store on the device.
-//
-// Asking for changes filters on `userId` and `updatedAt` together, which needs
-// a composite index per collection. Until the index exists Firestore refuses
-// the query; the list is then read whole, exactly as before this existed, and
-// the changes query is not tried again until the app is reloaded.
+// The rules are in `lib/deltaSync.ts`; this part talks to Firestore and the device's store. Asking for changes filters on
+// `userId` and `updatedAt`, which needs a composite index per collection: without it Firestore refuses the query, the list is
+// read whole, and the changes query is not tried again until the app is reloaded.
 
 const stateKey = (userId: string, name: string) => `sync:${userId}:${name}`;
 
@@ -26,10 +20,7 @@ const noIndex = new Set<string>();
 const LOG_FIELD = "syncDeletes";
 const RESET_FIELD = "syncResetAt";
 
-/**
- * The user's document, shared by the lists synced together at start-up so it
- * is read once for all of them rather than once each.
- */
+/** The user's document, shared by the lists synced together at start-up so it is read once for all of them. */
 let userRead: { userId: string; at: number; promise: Promise<DocumentSnapshot<DocumentData>> } | undefined;
 
 function readUser(userId: string, now: number) {
@@ -66,10 +57,8 @@ function updateFields(userId: string, pairs: [FieldPath, unknown][]) {
 }
 
 /**
- * Every document of `name` that belongs to the user, as of now.
- *
- * Whole the first time on a device; after that, the device's copy plus what
- * changed on the server since, which is usually nothing and costs one read.
+ * Every document of `name` that belongs to the user. Whole the first time on a device; after that, the device's copy plus what
+ * changed on the server since, usually nothing, which costs one read.
  */
 export async function syncedList<T extends { id: string }>(name: string, userId: string, now: number = Date.now()): Promise<T[]> {
   const toRow = (d: { id: string; data: () => DocumentData }) => ({ id: d.id, ...(plain(d.data()) as object) }) as T;
@@ -109,12 +98,9 @@ export async function syncedList<T extends { id: string }>(name: string, userId:
 
   const snap = await getDocs(query(collection(db, name), where("userId", "==", userId)));
   meterRead(`${name} (whole)`, snap.size, snap.metadata.fromCache);
-  // Nothing from the server and nothing in Firestore's own cache — offline, on a
-  // device that has never read this list. That is not «the list is empty», and
-  // shown as one it would be the false empty state the pages must never show
-  // (`.claude/rules/ui.md` rule 6). The device's copy speaks if there is one;
-  // otherwise the read fails, and is tried again on its own when the connection
-  // returns (`queryAutoRetry`) — the page says it is waiting, meanwhile (`usePageLoad`).
+  // Nothing from the server or Firestore's cache: offline, on a device that has never read this list. Not «the list is empty»
+  // (`.claude/rules/ui.md` rule 6). The device's copy speaks if there is one; otherwise the read fails and is tried again when
+  // the connection returns (`queryAutoRetry`), while the page says it is waiting (`usePageLoad`).
   if (snap.metadata.fromCache && snap.empty) {
     if (state) return state.rows;
     throw Object.assign(new Error(`[sync] ${name}: no answer yet — offline, and never read on this device.`), { code: NO_ANSWER_YET });
@@ -136,22 +122,14 @@ function pruneLog(userId: string, log: unknown, now: number) {
 }
 
 /**
- * After a delete has gone through: tells the user's other devices, through the
- * log, and takes the rows out of this device's copy at once.
- *
- * Best effort. If the log cannot be written — rules that do not allow the
- * field, say — the delete has still happened; other devices catch up at their
- * next whole read, within a week.
+ * After a delete has gone through: tells the user's other devices, through the log, and takes the rows out of this device's
+ * copy. Best effort: if the log cannot be written, other devices catch up at their next whole read, within a week.
  */
 export async function noteDeleted(userId: string, name: string, ids: string[]) {
   await noteDeletions(userId, { [name]: ids });
 }
 
-/**
- * `noteDeleted` for a delete that took documents of several lists at once — a
- * goal with its contributions, a debt with its repayments — in ONE write to the
- * user document rather than one per list.
- */
+/** `noteDeleted` for a delete that took documents of several lists, in ONE write to the user document. */
 export async function noteDeletions(userId: string, byList: Record<string, string[]>) {
   const lists = Object.entries(byList).filter(([, ids]) => ids.length > 0);
   if (!userId || lists.length === 0) return;
@@ -166,11 +144,7 @@ export async function noteDeletions(userId: string, byList: Record<string, strin
   ]);
 }
 
-/**
- * Documents written again under an id that was deleted before — the records a
- * debt writes have fixed ids — take their deletion back out of the log, so no
- * device drops them as deleted.
- */
+/** Documents written again under a deleted id (a debt's records have fixed ids) leave the log, so no device drops them. */
 export async function noteRecreated(userId: string, name: string, ids: string[]) {
   if (!userId || ids.length === 0) return;
   userRead = undefined;

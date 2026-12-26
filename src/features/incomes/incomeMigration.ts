@@ -5,43 +5,18 @@ import type { BudgetLine } from "../plannerPage/plannerUtils";
 import type { SalaryPattern } from "./detectSalary";
 import { cleanIncome, incomeOccurrenceKey, suggestIncomeCategory, type Income } from "./incomesUtils";
 
-// Moving the Planner's incomes into the Incomes page — once, in one write.
-//
-// Phase 1 only writes this; phase 2 calls it. It is pure so that what it does
-// to someone's plan can be read and tested before it ever runs on one:
-//
-//   • planner-salary — if the user typed it, it becomes «Μισθός», monthly, with
-//     «ο μισθός μου». If it was only what the app detected, nothing is made: the
-//     Incomes page offers the detected salary as a suggestion instead, and a
-//     guess never turns itself into a record.
-//   • planner-lines with kind "income" — one income each, under the same id, so
-//     the Planner's switch for it (`planner-skip`) keeps working. They never had
-//     a day, so they come over undated and the page asks for one. From/to become
-//     start/end; a season that comes back every year becomes a yearly pause over
-//     the months it is *not* in season.
-//   • planner-skip and planner-occurrences — whatever was said about `__salary__`
-//     is said again about the new salary (`salary:__salary__:2026-09-30` →
-//     `income:salary:2026-09-30`), so nothing the user decided is lost.
-//
-// The old keys are left exactly as they were, for one version, so going back to
-// the old Planner still finds its plan; nothing new reads them.
-//
-// Phase 2 runs it from `useIncomesMigration`, once per account: the first time
-// a screen that reads the incomes finds the account's copy has no `incomes`
-// at all but does have something the old Planner typed. When to run is decided
-// by `migrationStep` below, which is pure for the same reason.
+// Moving the Planner's incomes into the Incomes page: once per account, in one write. A typed salary becomes «Μισθός»; one
+// only detected stays a suggestion. Income lines keep their id, so the Planner's switches (`planner-skip`) still work. What
+// was said about `__salary__` moves to the new salary. The old keys are left as they were; nothing new reads them.
 
-/** The old Planner's salary row id. Restated so this file reads nothing from the page that dropped it. */
+/** The old Planner's salary row id. Restated so this file reads nothing from the Planner page. */
 const PLANNER_SALARY_ROW = "__salary__";
 
-/** Where the old Planner kept its salary field. Read by the migration alone; nothing writes it any more. */
+/** Where the old Planner kept its salary field. Read by the migration alone; nothing writes it. */
 export const PLANNER_SALARY_KEY = "planner-salary";
 
 /**
- * The salary's id once it is an income.
- *
- * Fixed rather than random, so the migration is the same whichever device runs
- * it first — two phones running it would otherwise each make a salary.
+ * The salary's id once it is an income. Fixed, not random, or two phones running the migration would each make a salary.
  */
 export const MIGRATED_SALARY_ID = "salary";
 
@@ -72,16 +47,15 @@ const salaryFields = (stored: unknown) => {
 const isIncomeLine = (l: unknown): l is BudgetLine =>
   !!l && typeof l === "object" && typeof (l as BudgetLine).id === "string" && (l as BudgetLine).kind === "income" && Number.isFinite((l as BudgetLine).amount);
 
-/** Something the old Planner holds that would come over: a salary with anything typed in it, or a line of income. */
+/** The old Planner holds something to bring over: a salary with anything typed in it, or a line of income. */
 export function hasPlannerIncomes(plannerSalary: unknown, plannerLines: unknown): boolean {
   const salary = salaryFields(plannerSalary);
   return salary.amount !== "" || salary.day !== "" || (Array.isArray(plannerLines) && plannerLines.some(isIncomeLine));
 }
 
 /**
- * A salary typed by half — an amount without a day, or a day without an
- * amount. The Planner filled the other half from the detected salary, so the
- * migration has to see the records before it can carry the same figure over.
+ * A salary typed by half (an amount without a day, or the other way round): the Planner filled the other half from the
+ * detected salary, so the migration has to see the records before it can carry the same figure over.
  */
 export function needsDetection(plannerSalary: unknown): boolean {
   const salary = salaryFields(plannerSalary);
@@ -89,7 +63,7 @@ export function needsDetection(plannerSalary: unknown): boolean {
 }
 
 export interface MigrationState {
-  /** The account's copy has arrived — until then the device's cache stands in, and it may be empty only because it is new. */
+  /** The account's copy has arrived; until then the device's cache stands in, and it may be empty only because it is new. */
   workspaceLoaded: boolean;
   /** `incomes` exists, on the account or waiting on this device to go up — even `[]`. */
   incomesExist: boolean;
@@ -99,16 +73,9 @@ export interface MigrationState {
 }
 
 /**
- * Whether to move the old Planner's incomes now.
- *
- *   • "idle" — nothing to do: the account's copy has not arrived (a new
- *     device's empty cache must not pass for an account without incomes), an
- *     `incomes` key already exists (the move has happened, or the user has
- *     started a list of their own — even an empty one), or the old Planner
- *     holds nothing to move.
- *   • "wait" — it will run, once the records are in: a half-typed salary is
- *     completed from the detected one, as the Planner did.
- *   • "run" — now.
+ * "idle": the account's copy has not arrived (a new device's empty cache must not pass for an account without incomes),
+ * `incomes` already exists, or there is nothing to move. "wait": it will run once the records are in, since a half-typed
+ * salary is completed from the detected one. "run": now.
  */
 export function migrationStep(state: MigrationState): "idle" | "wait" | "run" {
   if (!state.workspaceLoaded || state.incomesExist || !hasPlannerIncomes(state.plannerSalary, state.plannerLines)) return "idle";
@@ -155,9 +122,8 @@ function migrateLine(line: BudgetLine, options: MigrationOptions, month: string)
     categoryId: options.categories ? suggestIncomeCategory("other", options.categories)?.id : undefined,
   };
 
-  // A yearly season: in season from `from` to `to` every year, so off for the
-  // rest of each year — the months after `to` up to the month before `from`.
-  // The Planner reads a season with no end as a single month.
+  // In season from `from` to `to` every year, so off for the rest: the months after `to` up to the month before `from`. The
+  // Planner reads a season with no end as a single month.
   if (line.yearly && from) {
     const to = parseISOMonth(line.to ?? "") ?? from;
     const length = ((to.getMonth() - from.getMonth() + 12) % 12) + 1;
@@ -166,16 +132,14 @@ function migrateLine(line: BudgetLine, options: MigrationOptions, month: string)
     return cleanIncome({ ...base, start: toISOMonth(from), end: line.until, pause });
   }
 
-  // A plain line, or a season that happens once: from/to are start and end.
-  // A line with no start "has always been running", which for an income that
-  // begins being tracked today means from this month.
+  // A plain line, or a season that happens once. A line with no start has always been running: for an income tracked from
+  // today, from this month.
   return cleanIncome({ ...base, start: from ? toISOMonth(from) : month, end: line.to });
 }
 
 /**
- * The Planner's incomes as incomes, and what was said about the salary
- * re-keyed to it. Every argument is the raw stored value: nothing is trusted on
- * its type, and a malformed line costs that line.
+ * The Planner's incomes as incomes, and what was said about the salary re-keyed to it. Every argument is the raw stored
+ * value, trusted on nothing: a malformed line costs that line.
  */
 export function migratePlannerIncomes(plannerSalary: unknown, plannerLines: unknown, skip: unknown, occurrences: unknown, options: MigrationOptions = {}): MigrationResult {
   const month = toISOMonth(options.now ?? new Date());

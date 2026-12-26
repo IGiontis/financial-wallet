@@ -2,8 +2,7 @@ import { describe, it, expect } from "vitest";
 import { sameName, twoWay, twoWayOptions } from "./twoWay";
 import type { Category, Transaction } from "../../shared/types/IndexTypes";
 
-// One category both ways, on the case it was made for: stakes filed under
-// «Sports Betting», wins under «Other Income» with the bookmaker's name.
+// One category both ways: stakes filed under «Sports Betting», wins under «Other Income» with the bookmaker's name.
 // Every figure is worked out by hand first, then checked a second way.
 
 const cat = (id: string, name: string, type: "income" | "expense") => ({ id, name, type }) as Pick<Category, "id" | "name" | "type">;
@@ -124,9 +123,7 @@ describe("what the picker offers", () => {
   });
 });
 
-// R67: the Statistics page's `now` is the app's one reading of the day
-// (`useToday`), taken at its first look — 09:00 here. A stake written at 23:00
-// the same day is still today's, and is counted.
+// `now` is the app's one reading of the day (`useToday`), 09:00 here: a stake written at 23:00 is still today's.
 describe("a record written later today than the day's reading", () => {
   it("is counted: 09:00 reading, a stake of 5 at 23:00 the same day", () => {
     const reading = new Date(2026, 9, 13, 9);

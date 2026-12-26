@@ -7,9 +7,7 @@ import AddBillModal from "./AddBillModal";
 import { saveButton, tile, toStep } from "./billWizardTest";
 import type { Bill, Category, CreateBillDTO } from "../../shared/types/IndexTypes";
 
-// «No change, no Save» on a bill (the owner, 2026-11-16). An edit read back
-// with nothing changed offers no Save; a real change does; changing it back —
-// or switching a pause on and off again — offers none again.
+// «No change, no Save» on a bill: nothing changed, or changed back (a pause switched on and off again), offers no Save.
 
 vi.mock("../../firebase/firestore", () => ({ getUser: vi.fn(() => Promise.resolve(null)) }));
 vi.mock("../../firebase/exchangeRate", () => ({

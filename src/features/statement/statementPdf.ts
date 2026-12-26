@@ -1,19 +1,6 @@
-// ─── The statement as a PDF file, for phones ─────────────────────────────────
-//
-// On a computer the statement is printed — the browser's dialogue saves it as
-// a PDF with real, selectable text. Phones are where that fails: an installed
-// app on iOS ignores `window.print()`, and mobile browsers' print paths are
-// slow, hidden or missing. So there the statement is drawn into a file here,
-// and handed to the phone's share sheet (Files, Mail, print) or downloaded.
-//
-// Drawn on a canvas, page by page, and each page put into the PDF as a JPEG.
-// Not a PDF library: those draw text in their own fonts, and the standard PDF
-// fonts have no Greek — doing it properly means shipping a Greek typeface of a
-// few hundred kilobytes to every phone that asks. The canvas writes with the
-// fonts already on the device, exactly as the screen does. The cost is text
-// that is a picture (not selectable), which for a statement read, sent or
-// printed is a fair trade. This module is loaded only when the button is
-// pressed.
+// The statement as a PDF file, for phones, where printing fails (an installed app on iOS ignores `window.print()`).
+// Each page is drawn on a canvas and put in as a JPEG, so the text is not selectable: the standard PDF fonts have no
+// Greek, and a library would mean shipping a typeface. Loaded only when the button is pressed.
 
 export type PdfTone = "income" | "expense";
 
@@ -61,11 +48,7 @@ const SCALE = 2.5;
 const MARGIN = 45; // 16 mm, as the printed page has it
 const JPEG_QUALITY = 0.8;
 
-/**
- * The light mode's roles, whatever mode the screen is in: switched for the
- * length of one read and back, in the same task — no frame is painted in
- * between, so nothing on screen flickers.
- */
+/** The light mode's roles, whatever the screen is in: switched for one read and back in the same task, so no frame is painted between. */
 export function readPaperInk(root: HTMLElement = document.documentElement): PdfInk {
   const before = root.getAttribute("data-bs-theme");
   root.setAttribute("data-bs-theme", "light");
@@ -256,10 +239,7 @@ export function drawStatement(doc: PdfStatement, ink: PdfInk): HTMLCanvasElement
 
 const encoder = new TextEncoder();
 
-/**
- * A PDF with one full-page JPEG per page. The format needs nothing more: a
- * catalog, a page tree, and per page an image and the one line that draws it.
- */
+/** A PDF with one full-page JPEG per page: a catalog, a page tree, and per page an image and the line that draws it. */
 export function pdfFromJpegs(jpegs: { bytes: Uint8Array; width: number; height: number }[]): Blob {
   const parts: Uint8Array[] = [];
   const offsets: number[] = [];
@@ -330,11 +310,8 @@ export async function buildStatementPdf(doc: PdfStatement, ink: PdfInk = readPap
 }
 
 /**
- * Hands the file over: the share sheet where the device has one for files
- * (iOS, Android — Save to Files, Mail, Print), a download everywhere else.
- * Resolves "shared", "downloaded", or "cancelled" when the sheet was closed.
- * Throws a NotAllowedError when the share sheet wants a fresh tap — the
- * caller then offers a button for it.
+ * Hands the file to the share sheet where the device has one for files, else downloads it. "cancelled" when the sheet was
+ * closed. Throws a NotAllowedError when the sheet wants a fresh tap: the caller then offers a button for it.
  */
 export async function deliverPdf(blob: Blob, fileName: string, title: string): Promise<"shared" | "downloaded" | "cancelled"> {
   const file = typeof File !== "undefined" ? new File([blob], fileName, { type: "application/pdf" }) : undefined;

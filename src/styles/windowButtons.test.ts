@@ -4,8 +4,8 @@ import { join } from "node:path";
 import ts from "typescript";
 import el from "../i18n/locales/el.json";
 
-// R100 — a window's buttons do not all look alike (.claude/rules/ui.md, rule 15b): one filled button at most, delete with
-// its word and only where the record is shown, and no «Κλείσιμο» under a header that has its ×.
+// A window's buttons do not all look alike (.claude/rules/ui.md, rule 15b): one filled button at most, delete with its word
+// and only where the record is shown, and no «Κλείσιμο» under a header that has its ×.
 
 const SRC = join(__dirname, "..");
 const files = readdirSync(SRC, { recursive: true, encoding: "utf8" })

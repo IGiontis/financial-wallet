@@ -8,9 +8,8 @@ import { GoalDetailsModal } from "./GoalDetailsModal";
 import { PUT_ASIDE } from "../goalCategory";
 import type { InvestmentGoalWithStats, Transaction } from "../../../shared/types/IndexTypes";
 
-// A goal that filled and is spent bit by bit, one spent from before it filled,
-// and one kept for a time of need: on the card and on the sheet it opens.
-// The trip: 700 put together, a hotel of 200 paid, 500 still in it.
+// A goal that filled and is spent bit by bit, one spent from before it filled, and one kept for a time of need:
+// on the card and on its sheet. The trip: 700 put together, a hotel of 200 paid, 500 still in it.
 
 const store = vi.hoisted(() => ({ transactions: undefined as unknown[] | undefined }));
 vi.mock("../../debts/useDebts", () => ({ useDebts: () => ({ data: [] }) }));

@@ -7,13 +7,7 @@ import { LegalLinks } from "./LegalLinks";
 import styles from "./css/Legal.module.css";
 import { formatDay } from "../../shared/utils/dates";
 
-/**
- * The terms or the privacy policy, readable signed in or not.
- *
- * Outside the app's shell on purpose: these are linked from the sign-in and
- * sign-up pages, where there is no menu to show, and a page of prose reads
- * best as a single narrow column anyway.
- */
+/** The terms or the privacy policy. Outside the app's shell: linked from sign-in and sign-up, where there is no menu to show. */
 export default function LegalPage({ doc }: { doc: LegalDoc }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();

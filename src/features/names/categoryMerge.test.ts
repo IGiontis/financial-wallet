@@ -2,9 +2,8 @@ import { describe, it, expect } from "vitest";
 import { mergeTargets, movedCount, planCategoryMerge } from "./categoryMerge";
 import { categoryUsage, totalUsage } from "../categories/categoryUsage";
 
-// A merge moves money from one category to another. Every figure here is
-// checked a second way: the totals per category before and after, worked out
-// by hand, and the moved count against the delete guard's own count.
+// Every figure is checked a second way: the totals per category before and after, worked out by hand, and the moved count
+// against the delete guard's own count.
 
 const tx = (id: string, categoryId: string, amount: number) => ({ id, categoryId, amount });
 

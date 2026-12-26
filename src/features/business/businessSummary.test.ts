@@ -5,12 +5,9 @@ import { nameKey } from "../../shared/utils/nameMatch";
 import { BUSINESS_CATEGORY_ID } from "../../shared/utils/categories";
 import type { BusinessEntry, BusinessExpense, BusinessIncome } from "../../shared/types/IndexTypes";
 
-// The «Δουλειά» figures, checked hard: each by hand on a small month, then
-// every figure of every month a SECOND way, from the raw closings — the month
-// told by its "YYYY-MM" text rather than by the timestamps `inMonth` compares,
-// the profit as a signed walk over every line in cents (+each income, −each
-// expense), the expense bars added back up, and «Όλες» as the businesses added
-// together.
+// Each figure by hand on a small month, then every figure of every month a SECOND way, from the raw closings: the month by its
+// "YYYY-MM" text, the profit as a signed walk over every line in cents, the expense bars added back up, and «Όλες» as the
+// businesses added together.
 
 let n = 0;
 const inc = (lineId: string, amount: number): BusinessIncome => ({ lineId, amount });

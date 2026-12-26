@@ -278,9 +278,8 @@ describe("overview figures that must agree with each other", () => {
   });
 
   it("gets the same money left by simply walking the wallet", () => {
-    // The other route: start at nothing, add what came in, take out what was
-    // spent, take out every deposit and put back every withdrawal. No
-    // classification beyond what the transaction itself says.
+    // The other route: start at nothing, add what came in, take out what was spent and every deposit, put back every
+    // withdrawal, by nothing but what each transaction says.
     const walked = month.reduce((balance, t) => {
       if (t.contributionType === "deposit") return balance - t.amount;
       if (t.contributionType === "withdrawal") return balance + t.amount;
@@ -328,10 +327,8 @@ describe("overview figures that must agree with each other", () => {
   });
 
   it("keeps a goal transaction flagged as an investment one too", () => {
-    // `calculateMetrics` only treats a withdrawal as income when the
-    // investment flag is set, while `sumGoalSavings` goes by the goal flag
-    // alone. A goal transaction written without both would be counted twice in
-    // money left — everything that writes one sets both, and this says so.
+    // `calculateMetrics` treats a withdrawal as income only when the investment flag is set, while `sumGoalSavings` goes by the
+    // goal flag alone: a goal transaction without both would count twice in money left. Everything that writes one sets both.
     const goalRows = month.filter((t) => t.isGoalTransaction);
 
     expect(goalRows).not.toHaveLength(0);

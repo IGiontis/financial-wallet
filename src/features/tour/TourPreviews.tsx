@@ -4,10 +4,8 @@ import { FiAlertCircle, FiAlertTriangle, FiCheck, FiClock, FiDatabase, FiPlus, F
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import styles from "./css/WelcomeTour.module.css";
 
-// Small drawings of the app's pages for the welcome tour: the same colours and
-// shapes as the real thing, with made-up figures — nothing here reads or
-// writes anything. Drawn rather than photographed, so each follows the language
-// and the theme on screen, and none goes stale the way a screenshot would.
+// Small drawings of the app's pages with made-up figures; nothing here reads or writes. Drawn, not screenshots, so each
+// follows the language and the theme on screen.
 
 /** A line of a list: its mark, its name and note, its figure. */
 function Line({ icon, name, note, amount, tone }: { icon: ReactNode; name: string; note?: string; amount: string; tone?: "in" | "out" | "late" | "soon" }) {

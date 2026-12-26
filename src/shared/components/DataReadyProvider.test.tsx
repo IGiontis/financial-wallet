@@ -8,10 +8,8 @@ import { DataReadyContext, useDataReady } from "../hooks/useDataReady";
 import { PageHeader } from "./PageHeader";
 import { RowMenu } from "./RowMenu";
 
-// R51 (owner, 2026-12-08): before the account's data has come, nothing that
-// acts on it may be pressed — the floating «+», a page's «+», the account menu
-// with Settings and signing out. Signing out included: «δεν δείχνουμε καν τα
-// data του user».
+// Before the account's data has come, nothing that acts on it may be pressed: the floating «+», a page's «+», the
+// account menu with Settings and signing out.
 
 const reads = vi.hoisted(() => ({ transactions: undefined as unknown, categories: undefined as unknown, workspace: undefined as unknown }));
 vi.mock("../../features/transactions/hooks/useTransactions", () => ({

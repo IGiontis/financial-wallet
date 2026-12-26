@@ -2,9 +2,8 @@ import type { User } from "firebase/auth";
 import { loginWithEmail, loginWithGoogle, registerWithEmail, sendPasswordReset } from "../../firebase/auth";
 
 /**
- * The ways in that the sign-in and sign-up forms call. On their pages,
- * the app's own (`firebase/auth`); in the demo's dialog, ones that reach a
- * real account from a page that has none behind it (`demo/demoSignIn`).
+ * The ways in that the sign-in and sign-up forms call: on their pages the app's own (`firebase/auth`), in the demo's dialog
+ * ones that reach a real account from a page that has none behind it (`demo/demoSignIn`).
  */
 export interface AuthActions {
   loginWithEmail: (email: string, password: string) => Promise<User>;

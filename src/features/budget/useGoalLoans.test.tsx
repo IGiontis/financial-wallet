@@ -6,10 +6,8 @@ import { useGoalLoans } from "./useGoalLoans";
 import { coveredFundingKey } from "./useCoveredFunding";
 import type { Debt, DebtPayment, DebtWithStatus, InvestmentGoalWithStats } from "../../shared/types/IndexTypes";
 
-// The dialog's half of the fix for the owner's report (2026-11-12): a goal
-// deleted right after someone's payment was recorded sometimes kept the debt
-// without asking. The dialog must know every loan the goal links to before it
-// lets him delete — reading from the server only what the device lacks.
+// The dialog must know every loan the goal links to before it lets the user delete — reading from the server only what the
+// device lacks — or a goal deleted right after someone's payment was recorded would leave the debt without asking.
 
 const list = vi.hoisted(() => ({ state: { data: undefined as unknown, isSuccess: false, isError: false } }));
 vi.mock("../debts/useDebts", () => ({ useDebts: () => list.state }));

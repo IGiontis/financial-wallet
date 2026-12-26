@@ -1,11 +1,6 @@
-/* ============================================================================
-   Every @keyframes of the app, once each (motionInOnePlace.test.ts).
-
-   Loaded by index.css, outside any layer. A plain stylesheet names one as it
-   is; a CSS module writes `global(name)` — a bare name there is made local
-   and plays nothing. Durations and easings: --motion-* / --ease-* in
-   styles/shape.css.
-   ============================================================================ */
+/* Every @keyframes of the app, once each (motionInOnePlace.test.ts), outside any layer. A plain stylesheet names one as it
+   is; a CSS module writes `global(name)`, as a bare name there is made local and plays nothing.
+   Durations and easings: --motion-* / --ease-* in styles/shape.css. */
 
 /* ── Shared by more than one place ── */
 

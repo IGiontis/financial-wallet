@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import styles from "./ActionButton.module.css";
 
 /**
- * What a button DOES; the look follows from it, the same on every page (R21.2, the kit sheet approved 2026-12-20).
+ * What a button DOES; the look follows from it, the same on every page.
  * save · next · confirm · add — the brand, filled; accent — the brand, outlined; cancel · back · edit · secondary — outlined;
  * spend — outlined in the expense colour (money going out for good); quiet — a dashed outline, for what is only read;
  * danger — outlined red (a delete that asks first is `DeleteButton`); destroy — filled red, the «yes, delete» inside a

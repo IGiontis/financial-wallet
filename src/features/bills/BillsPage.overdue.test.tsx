@@ -7,14 +7,8 @@ import BillsPage from "./BillsPage";
 import { arrears, computeBillStatus, overdueBills } from "./billsUtils";
 import type { Bill, BillPayment, BillWithStatus } from "../../shared/types/IndexTypes";
 
-// The owner's water bill on the real page: €60 a month due on the 10th, paid
-// for nine months and then not for four. On 5 October three of those are late
-// and October is not due yet.
-//
-// Every screen used to judge the bill by October alone: a grey "unpaid" card,
-// nothing on the late tile, and July to September kept apart as «Χρωστούμενα»
-// in next month's breakdown. These read each screen's figure off the rendered
-// page and hold it to the others and to the functions underneath.
+// €60 a month due on the 10th, paid for nine months and then not for four. On 5 October three of those are late and October
+// is not due yet. Each screen's figure is read off the rendered page and held to the others and to the functions.
 
 const NOW = new Date(2026, 9, 5, 10, 0); // 5 October 2026
 

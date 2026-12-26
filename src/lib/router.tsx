@@ -80,11 +80,9 @@ export const router = createBrowserRouter([
                   </Suspense>
                 ),
               },
-              // «Νέα συναλλαγή» is a dialog now, not a page (owner, 2026-12-15): an old
-              // bookmark lands on the list with that dialog open (`ADD_PARAM`, AddFab).
+              // An old bookmark: lands on the list with the add dialog open (`ADD_PARAM`, AddFab).
               { path: "transactions/new", element: <Navigate to="/transactions?quick=expense" replace /> },
-              // The transactions calendar moved under «Ημερολόγιο» (owner,
-              // 2026-11-19); its old address still lands on it.
+              // An old address: the transactions calendar is under «Ημερολόγιο».
               { path: "transactions/calendar", element: <Navigate to="/calendar/transactions" replace /> },
               {
                 path: "transactions/ledger",
@@ -211,7 +209,7 @@ export const router = createBrowserRouter([
                 ),
               },
               {
-                // «Προϋπολογισμοί» (R30): the Planner's limits, a month at a time.
+                // The Planner's limits, a month at a time.
                 path: "budgets",
                 element: (
                   <Suspense fallback={<PageLoader />}>
@@ -220,7 +218,7 @@ export const router = createBrowserRouter([
                 ),
               },
               {
-                // «Κατάσταση λογαριασμού» (R17): a page of its own, «‹ Πίσω» to Settings › Data.
+                // «‹ Πίσω» goes to Settings › Data.
                 path: "statement",
                 element: (
                   <Suspense fallback={<PageLoader />}>
@@ -229,7 +227,7 @@ export const router = createBrowserRouter([
                 ),
               },
               {
-                // Its business side (owner's «Α», 2026-12-11): the tab «Δουλειά», for an account that has the page on.
+                // The statement's tab «Δουλειά», for an account that has the business page on.
                 path: "statement/business",
                 element: (
                   <Suspense fallback={<PageLoader />}>
@@ -246,9 +244,7 @@ export const router = createBrowserRouter([
                 ),
               },
               {
-                // «Ημερολόγιο συναλλαγών»: the records as a month's calendar —
-                // a page under «Ημερολόγιο» (owner, 2026-11-19), still the
-                // Transactions page in its calendar view, so the same chunk.
+                // The Transactions page in its calendar view, so the same chunk.
                 path: "calendar/transactions",
                 element: (
                   <Suspense fallback={<PageLoader />}>
@@ -267,9 +263,7 @@ export const router = createBrowserRouter([
                 ),
               },
               {
-                // One person's debts, a page of its own (owner, 2026-11-17) —
-                // `:key` is the name's compare key. Not in the menu: reached
-                // from the list's rows; the same chunk as «Χρέη».
+                // One person's debts: `:key` is the name's compare key. Not in the menu; the same chunk as «Χρέη».
                 path: "debts/person/:key",
                 element: (
                   <Suspense fallback={<PageLoader />}>
@@ -305,9 +299,7 @@ export const router = createBrowserRouter([
                 ),
               },
               {
-                // «Οι δουλειές μου»: the businesses themselves, a page of their own
-                // under «Δουλειά» (the same chunk). Old `/business?tab=businesses`
-                // links are sent here by the main page.
+                // The businesses themselves, the same chunk as «Δουλειά». Old `/business?tab=businesses` links are sent here by the main page.
                 path: "business/manage",
                 element: (
                   <Suspense fallback={<PageLoader />}>
@@ -325,11 +317,8 @@ export const router = createBrowserRouter([
                 ),
               },
               {
-                // One address per tab, so a link can open Settings exactly where it
-                // is needed — /settings/data for the statement, say. The page itself
-                // turns an unknown tab back into Profile. Being one route with a
-                // parameter, switching tabs keeps the same page mounted: a profile
-                // edit left unsaved is still there when you come back to it.
+                // One address per tab, so a link can open Settings where it is needed; the page turns an unknown tab into Profile. One route
+                // with a parameter keeps the page mounted across tabs, so an unsaved profile edit survives the switch.
                 path: "settings",
                 children: [
                   { index: true, element: <Navigate to="profile" replace /> },

@@ -7,9 +7,8 @@ import CalendarPage from "./CalendarPage";
 import type { CalendarItem } from "./calendarDays";
 import { formatDayMonthWeekday } from "../../shared/utils/dates";
 
-// The «Ημερολόγιο» page drawn through the shared month (MonthCalendar): a day
-// tapped on a phone stays open across a trip to the timeline and back; on a
-// wider screen the day opens in a dialog whose rows only show.
+// Drawn through the shared month (MonthCalendar): a day tapped on a phone stays open across a trip to the timeline and
+// back; on a wider screen the day opens in a dialog whose rows only show.
 
 const NOW = new Date(2026, 10, 20, 12);
 const rent: CalendarItem = { id: "rent", date: new Date(2026, 10, 3), kind: "bill", direction: "out", label: "Rent", amount: 500, state: "todo" };

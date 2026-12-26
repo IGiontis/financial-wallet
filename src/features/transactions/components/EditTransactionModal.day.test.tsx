@@ -8,11 +8,8 @@ import EditTransactionModal from "./EditTransactionModal";
 import { firestoreToDate, toISODay, formatWeekdayDayYear } from "../../../shared/utils/dates";
 import type { Transaction, UpdateTransactionDTO } from "../../../shared/types/IndexTypes";
 
-// The edit form opens on the day the list shows (2026-11-16 bug: it read the
-// stored date with `toISOString()`, so in Greece a record at local midnight —
-// a gap record, any `parseISODay` writer — opened on the day BEFORE). Run on
-// Greek time with a fixed clock: Mon 26 Oct 2026, 12:00, the day after the
-// clocks went back.
+// The edit form opens on the day the list shows: a record at local midnight in Greece read in UTC (`toISOString()`) is the day
+// BEFORE. Run on Greek time with a fixed clock: Mon 26 Oct 2026, 12:00, the day after the clocks went back.
 
 vi.mock("../hooks/usePayees", () => ({ usePayees: () => ({ payees: [] }) }));
 vi.mock("../hooks/useTransactions", () => ({ useTransactions: () => ({ data: [] }) }));

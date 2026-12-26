@@ -7,11 +7,9 @@ import type { Transaction } from "../../shared/types/IndexTypes";
 import { resetIncomesMigration, useIncomesMigration } from "./useIncomesMigration";
 import { useIncomeList } from "./useIncomes";
 
-// The one-time move of the old Planner's salary and income lines to «Έσοδα»,
-// against the real workspace hooks — only Firestore, the signed-in user and
-// the records are stood in for. What these pin down is what gets written, and
-// when: once, only after the account's own copy has arrived, never over an
-// incomes list that exists, and never twice.
+// The one-time move against the real workspace hooks; only Firestore, the signed-in user and the records are stood in for.
+// Pinned down is what gets written, and when: once, only after the account's own copy has arrived, never over an incomes
+// list that exists.
 
 const NOW = new Date(2026, 8, 30, 10); // Wednesday 30 September 2026
 
@@ -108,7 +106,7 @@ describe("moving the old Planner's incomes to «Έσοδα»", () => {
         "income:salary:2026-09-30": { state: "received", date: "2026-09-25", amount: 1450 },
       },
     ]);
-    // Kept for safety: nothing deletes or rewrites the old figures.
+    // Nothing deletes or rewrites the old figures.
     expect(saved("planner-salary")).toEqual([]);
     expect(saved("planner-lines")).toEqual([]);
     expect(result.current[0].pending).toBe(false);
@@ -130,8 +128,7 @@ describe("moving the old Planner's incomes to «Έσοδα»", () => {
   });
 
   it("does nothing before the account's copy has arrived, and nothing after when it holds incomes", async () => {
-    // This device: the old salary in its cache, no incomes — as on a phone
-    // that has not seen the account since the update.
+    // This device: the old salary in its cache, no incomes, as on a phone that has not seen the account since the move.
     localStorage.setItem("planner-salary", JSON.stringify({ amount: "1450", day: "30" }));
     let release!: () => void;
     api.gate = new Promise<void>((resolve) => (release = resolve));
@@ -162,7 +159,7 @@ describe("moving the old Planner's incomes to «Έσοδα»", () => {
   });
 
   it("waits for the records to complete a half-typed salary from the detected one, as the Planner did", async () => {
-    // A day typed, no amount: the old Planner planned with the detected 1.450.
+    // A day typed, no amount: completed from the detected 1.450.
     api.workspace = { "planner-salary": { amount: "", day: "28" } };
     api.transactionsFetched = false;
     const { result, rerender } = renderHook(() => useIncomesMigration(), { wrapper: wrapperFor(newClient()) });

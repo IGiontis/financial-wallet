@@ -53,12 +53,8 @@ interface NavChild {
 const isWithin = (pathname: string, path: string) => pathname === path || pathname.startsWith(`${path}/`);
 
 /**
- * The tooltip a collapsed rail shows beside an icon.
- *
- * Ours rather than the browser's `title`: that one waits a second or so, cannot
- * say "2 bills need paying" on a second line, and does not appear for the
- * keyboard at all. Pointing at the icon or tabbing to it opens it; leaving,
- * clicking or Esc closes it.
+ * The tooltip a collapsed rail shows beside an icon. Not the browser's `title`, which waits, cannot take a second line
+ * and does not appear for the keyboard. Pointing or tabbing opens it; leaving, clicking or Esc closes it.
  */
 function useRailTip(enabled: boolean) {
   const [open, setOpen] = useState(false);
@@ -132,8 +128,7 @@ function SidebarLink({ item, railTips, onNavigate, children }: { item: NavItemPr
   // that holds a callback ref as a ref, and every read of it as a read in render.
   const { open: tipOpen, close: closeTip, reference, setReference, handlers } = useRailTip(railTips);
   const Icon = item.icon;
-  // Marked the moment it is tapped, not once its page has arrived: a slow page
-  // otherwise left the old item lit, as if the tap had not been heard.
+  // Marked the moment it is tapped, not once its page has arrived, so a slow page does not look like an unheard tap.
   const current = linkMatches(item.path, useShownPathname(), item.path === "/");
   // Read out as part of the link's name rather than left as a bare number,
   // which a screen reader would announce as "Bills, 2".
@@ -152,9 +147,8 @@ function SidebarLink({ item, railTips, onNavigate, children }: { item: NavItemPr
           closeTip();
           onNavigate();
         }}
-        // `aria-current="page"` comes from NavLink itself; the class is only for the look.
-        // A function, not a string: given a string NavLink adds its own `active`
-        // from the page still on screen, which would light the old item too.
+        // `aria-current="page"` comes from NavLink itself; the class is only for the look. A function: given a string NavLink
+        // adds its own `active` from the page still on screen, which would light the old item too.
         className={() => `nav-link sidebar-link ${current ? "nav-link-current" : ""}`}
         aria-label={badgeLabel ? `${item.label} — ${badgeLabel}` : undefined}
       >
@@ -162,9 +156,8 @@ function SidebarLink({ item, railTips, onNavigate, children }: { item: NavItemPr
         <Icon className="nav-icon" aria-hidden />
         {/* Always in the document, only hidden by the collapsed rail's CSS —
             so a collapsed rail is still a list of named links. */}
-        {/* The count on the word's top-right corner, as on the sections and the page's
-            tabs; a second copy rides the icon on the collapsed rail, where the word is
-            hidden. Capped so a long-neglected list cannot widen the rail. */}
+        {/* The count on the word's top-right corner; a second copy rides the icon on the collapsed rail, where the word is hidden.
+           Capped so a long-neglected list cannot widen the rail. */}
         <span className="nav-label">
           {item.label}
           {!!item.badge && <WordBadge count={item.badge} tone={item.badgeTone} />}
@@ -190,15 +183,8 @@ function WordBadge({ count, tone }: { count: number; tone?: "danger" | "warning"
 }
 
 /**
- * An item with pages under it.
- *
- * With room for words it opens in place: the item is a button with a chevron,
- * the pages a short indented list under it. It opens by itself on one of its
- * own pages, so the current one is always in sight, and a tap folds it away.
- *
- * On the collapsed rail there is no room under the icon, so the icon opens the
- * pages beside it instead, in a small panel that closes on a choice, a click
- * elsewhere or Esc.
+ * An item with pages under it. With room for words it opens in place, by itself on one of its own pages. On the collapsed
+ * rail the icon opens the pages beside it, in a small panel that closes on a choice, a click elsewhere or Esc.
  */
 function SidebarGroupLink({ item, rail, onNavigate }: { item: NavItemProp & { children: NavChild[] }; rail: boolean; onNavigate: () => void }) {
   const { t } = useTranslation();
@@ -319,9 +305,7 @@ export function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse, isDesk
     if (isOpen) closeRef.current?.focus();
   }, [isOpen]);
 
-  // The fade at the foot of the list says "there is more below" — and only
-  // while there is. Observed rather than computed once: the list changes height
-  // when the rail collapses, and the window when a phone turns.
+  // Observed rather than computed once: the list changes height when the rail collapses, and the window when a phone turns.
   useEffect(() => {
     const nav = navRef.current;
     if (!nav || typeof ResizeObserver === "undefined") return;
@@ -336,10 +320,7 @@ export function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse, isDesk
     };
   }, []);
 
-  // Grouped by the question each screen answers, rather than by the order they
-  // happened to be built in. Ten equal entries in a column make the reader scan
-  // the whole list every time; four short groups let them jump to the part of
-  // their money they came for.
+  // Grouped by the question each screen answers, so the reader jumps to a part instead of scanning the whole list.
   const navGroups: { key: string; label: string; items: NavItemProp[] }[] = [
     {
       key: "standing",
@@ -357,12 +338,9 @@ export function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse, isDesk
           path: "/transactions",
           label: t("nav.transactions"),
           icon: PAGE_ICONS["/transactions"],
-          // ONE entry (owner, 2026-12-04): «Όλες · Βιβλίο κινήσεων» are
-          // the page header's tabs (`SectionTabs`), each still its own address.
+          // One entry per section: its pages are the page header's tabs (`SectionTabs`), each still its own address.
         },
-        // The names records are filed by: who was paid, and under what — an entry
-        // EACH (owner, 2026-12-09: «2 ξεχωριστά paths, όχι με dropdown»; they were
-        // one entry opening into the two since 2026-11-19).
+        // The names records are filed by: who was paid, and under what. An entry each.
         { path: "/names/payees", label: t("names.pagePayees"), icon: PAGE_ICONS["/names/payees"] },
         { path: "/names/categories", label: t("names.pageCategories"), icon: PAGE_ICONS["/names/categories"] },
         // Money in before money out. Amber rather than red: a late income is
@@ -374,16 +352,12 @@ export function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse, isDesk
           badge: incomesWaiting,
           badgeTone: "warning",
           badgeLabel: (count) => t("nav.incomesWaiting", { count }),
-          // ONE entry (owner, 2026-12-04): «Σύνοψη · Εισπράξεις · Διαχείριση · Όλα» are
-          // the page header's tabs (`IncomesPage`), each still its own address.
         },
         {
           path: "/bills",
           label: t("nav.bills"),
           icon: PAGE_ICONS["/bills"],
           badge: billsDue,
-          // ONE entry (owner, 2026-12-04): «Σύνοψη · Πληρωμές · Διαχείριση · Όλα» are
-          // the page header's tabs (`BillsPage`), each still its own address.
         },
         // The business's own money — only for an account that switched it on in Settings.
         // Three pages: the days and their figures, the businesses themselves, with a new closing first.
@@ -409,16 +383,13 @@ export function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse, isDesk
       label: t("nav.groupPlan"),
       items: [
         { path: "/planner", label: t("nav.planner"), icon: PAGE_ICONS["/planner"] },
-        // The Planner's limits, a month at a time (R30, owner 2026-12-07: «ξεχωριστό tab»).
+        // The Planner's limits, a month at a time.
         { path: "/budgets", label: t("nav.budgets"), icon: PAGE_ICONS["/budgets"] },
-        // Two calendars, one entry (owner, 2026-11-19): the month of what comes
-        // in and goes out, and the same month as the records already written.
+        // Two calendars, one entry: the month of what comes in and goes out, and the same month as the records already written.
         {
           path: "/calendar",
           label: t("nav.calendar"),
           icon: PAGE_ICONS["/calendar"],
-          // ONE entry (owner, 2026-12-04): its two calendars are the page header's
-          // tabs (`SectionTabs`), each still its own address.
         },
         { path: "/goals", label: t("nav.goals"), icon: PAGE_ICONS["/goals"] },
       ],
@@ -434,9 +405,7 @@ export function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse, isDesk
     },
   ];
 
-  // Settings is not one of the four: it is where you go to change the app, not
-  // to look at your money. It sits on its own at the foot, always in the same
-  // place.
+  // Not in a group: Settings changes the app rather than showing the money, so it sits at the foot, always in one place.
   const settingsItem: NavItemProp = { path: "/settings", label: t("nav.settings"), icon: FiSettings };
 
   const navigate = () => onClose(false);

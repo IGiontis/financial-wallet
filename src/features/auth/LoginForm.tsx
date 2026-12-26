@@ -44,9 +44,8 @@ export interface LoginFormProps {
   /** How it signs in: the app's own, unless the demo's dialog says otherwise. */
   actions?: AuthActions;
   /**
-   * Signed in. `step` is what a Google sign-in may still have to write (its
-   * profile, the first time); the caller writes it or notes it, then moves on.
-   * A failure thrown here is shown on the form like a sign-in's own.
+   * Signed in. `step` is what a Google sign-in may still have to write (its profile, the first time); the caller writes it or
+   * notes it. A failure thrown here is shown on the form.
    */
   onSignedIn: (step?: PendingSignUp) => Promise<void> | void;
   /** «Δημιούργησε έναν» in place, for the dialog; a link to /register otherwise. */
@@ -56,9 +55,7 @@ export interface LoginFormProps {
 }
 
 /**
- * The sign-in form: Google, or an email and a password. Shared by /login and
- * the demo's dialog, so the two never drift apart. «Ξέχασα τον κωδικό;» swaps
- * it, in place, for the step that emails a link for a new password.
+ * The sign-in form, shared by /login and the demo's dialog. «Ξέχασα τον κωδικό;» swaps it, in place, for the reset step.
  */
 export function LoginForm({ actions = appAuthActions, onSignedIn, onSwitch, showHeading = true }: LoginFormProps) {
   const { t, i18n } = useTranslation();

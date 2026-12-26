@@ -4,10 +4,8 @@ import { textKey } from "../../shared/utils/cleanText";
 import { round2 } from "../../shared/utils/rounding";
 import type { InvestmentContribution, Transaction } from "../../shared/types/IndexTypes";
 
-// Money a goal spent is two records: the goal's withdrawal, which names the
-// expense it paid (`paidExpenseId`), and the expense, which says which goal
-// paid how much of it (`fromGoalId`, `fromGoalAmount`). One thing that
-// happened, shown as one row (`oneRowPerMove`).
+// Money a goal spent is two records: the goal's withdrawal, which names the expense it paid (`paidExpenseId`), and the
+// expense, which says which goal paid how much of it (`fromGoalId`, `fromGoalAmount`). Shown as one row (`oneRowPerMove`).
 
 /** Whether a mirrored record is the one this contribution was written with, by all it copied from it. */
 export const isMirrorOf = (tx: Transaction, contribution: InvestmentContribution) =>
@@ -17,8 +15,8 @@ export const isMirrorOf = (tx: Transaction, contribution: InvestmentContribution
   firestoreToDate(tx.date).getTime() === firestoreToDate(contribution.date).getTime();
 
 /**
- * The record in Transactions that goes with a contribution. Nothing stores which it is. Of several alike, the one that
- * paid the same expense, then one that paid none; and before others the one kept where the contribution was.
+ * The record in Transactions that goes with a contribution; nothing stores which it is. Of several alike, the one that paid
+ * the same expense, then one that paid none; and before others the one kept where the contribution was.
  */
 export function mirrorOf(contribution: InvestmentContribution, transactions: readonly Transaction[]): Transaction | undefined {
   const place = ({ accountId = "", heldBy = "" }: Pick<Transaction, "accountId" | "heldBy">) => `${accountId}|${heldBy}`;
@@ -45,8 +43,8 @@ export interface GoalTie extends Pick<Transaction, "fromGoalId" | "fromGoalName"
 }
 
 /**
- * The tie to write with a change to this expense, when it was only worked out as it was read: its words are what the
- * pair is recognised by, so changing them would undo it.
+ * The tie to write with a change to this expense, when it was only worked out as it was read: the pair is recognised by the
+ * expense's words, so changing them would undo it.
  */
 export function tieToWrite(transactions: Transaction[], expenseId: string): GoalTie | undefined {
   const expense = transactions.find((tx) => tx.id === expenseId);
@@ -65,14 +63,9 @@ const sameDayAndCard = (a: Transaction, b: Transaction) =>
   startOfDay(firestoreToDate(a.date)).getTime() === startOfDay(firestoreToDate(b.date)).getTime();
 
 /**
- * Pairs written before the two records named each other, tied as they are read
- * — nothing is written, only marked (`tiedOnRead`). A pair is a goal's
- * withdrawal and an expense of the same amount, day and card that says it came
- * from that goal: by the note the app wrote on it or, with no note at all, by
- * carrying the goal's name. A goal closed when only part of its money was on
- * record wrote a smaller withdrawal beside the whole expense: tied by the note
- * alone, once the equal ones are. Each expense is used once; a withdrawal with
- * no such expense was money set free, and stays as it is.
+ * Pairs whose records do not name each other, tied as they are read (`tiedOnRead`), nothing written: a withdrawal and an
+ * expense of the same amount, day and card, by the app's note or, with no note, the goal's name. Then, by the note alone, a
+ * smaller withdrawal beside a whole expense. Each expense is used once; a withdrawal without one was money set free.
  */
 export function pairOldGoalSpends(transactions: Transaction[]): Transaction[] {
   const loose = transactions.filter((tx) => isGoalWithdrawal(tx) && !tx.paidExpenseId && tx.goalName);

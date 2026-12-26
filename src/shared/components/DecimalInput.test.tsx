@@ -5,10 +5,8 @@ import { useState } from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { DecimalInput } from "./DecimalInput";
 
-// SOS (owner, 2026-11-30): on a friend's iPhone «3,44» and «3.44» could not be
-// typed — iOS Safari's number box refuses the Greek keypad's comma, or reports
-// the half-typed «3,» as no value and the form wiped it. Every figure with
-// decimals is now a text box with the decimal keypad that takes either mark.
+// iOS Safari's number box refuses the Greek keypad's comma, or reports the half-typed «3,» as no value and the form wipes
+// it. So every figure with decimals is a text box with the decimal keypad, taking either mark.
 
 /** A form that stores the figure as a NUMBER, the way most of ours do. */
 function NumberForm({ start = "" as number | "" }) {

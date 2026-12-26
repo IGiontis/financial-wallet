@@ -2,10 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
-// «An action waits for its answer» (.claude/rules/ui.md, MUST) — the parts a
-// test can see in the source. The owner's report that started it (2026-11-12):
-// «delete goal» pressed again while it ran → a second batch → an error toast
-// for a goal that was gone.
+// «An action waits for its answer» (.claude/rules/ui.md): the parts a test can see in the source.
 
 const SRC = join(__dirname, "..", "..");
 
@@ -40,11 +37,9 @@ describe("every write runs once", () => {
     expect(open).toEqual([]);
   });
 
-  // «The screen never hangs» (the owner, 2026-11-13): a Save sat locked 15 s
-  // on his iPhone, with no toast, over a record that had been saved — the
-  // handler awaited `mutateAsync`, and a Firestore write settles only when the
-  // SERVER answers. New records and edits go through `saveWithoutWaiting`;
-  // only online-only actions wait, and those 7 s at most (`answerOrLetGo`).
+  // «The screen never hangs»: a Firestore write settles only when the SERVER answers, so a Save that awaits `mutateAsync` can
+  // sit locked over a record already saved. New records and edits go through `saveWithoutWaiting`; only online-only actions
+  // wait, 7 s at most (`answerOrLetGo`).
   const screens = sources.filter(({ path }) => !["shared/hooks/useOnceMutation.ts", "shared/utils/saveWithoutWaiting.ts", "shared/utils/pendingRecords.ts"].includes(path));
   /** Every `x.mutateAsync(` called in the screens (comments that only mention it left out): the mutation's name, and the code before it. */
   const calls = screens.flatMap(({ path, text }) =>

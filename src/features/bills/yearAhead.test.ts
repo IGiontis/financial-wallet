@@ -3,12 +3,7 @@ import { computeBillStatus, yearAhead } from "./billsUtils";
 import { monthExtremes } from "../../shared/utils/monthExtremes";
 import type { Bill, BillPayment } from "../../shared/types/IndexTypes";
 
-// The twelve months ahead, as the bills fall into them.
-//
-// The point of the view is that the year is not flat: the insurance and the road
-// tax land in the same December, and a holiday house switches itself off for the
-// winter. So what these check is that each month holds its own payments and
-// nobody's average is smeared across the others.
+// The year is not flat: each month must hold its own payments, with nobody's average smeared across the others.
 
 const makeBill = (overrides: Partial<Bill> = {}): Bill =>
   ({

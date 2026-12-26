@@ -187,9 +187,8 @@ describe("firstGrapheme", () => {
 });
 
 describe("firstGrapheme on a browser without Intl.Segmenter", () => {
-  // Older Safari has no Segmenter, and the PWA runs there. The fallback splits
-  // by code point instead, which is right for every alphabet the app is used
-  // in even though it would break a family emoji.
+  // Older Safari has no Segmenter, and the PWA runs there. The fallback splits by code point: right for every alphabet the app
+  // is used in, though it would break a family emoji.
   const realIntl = globalThis.Intl;
 
   afterEach(() => {

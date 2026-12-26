@@ -8,10 +8,8 @@ import { TransactionsPage } from "./TransactionPage";
 import type { Transaction } from "../../../shared/types/IndexTypes";
 import { dateFormat } from "../../../shared/utils/dates";
 
-// The Transactions page's «Ημερολόγιο» tab: the month's two tiles are the
-// list's own totals for the same records, transfers and goal deposits left
-// out of both; a tap on a day lists that day's records and nothing else, and
-// a record opens in its read-only view; the open tab is in the address.
+// The month's two tiles are the list's own totals for the same records, transfers and goal deposits left out of both; a tap on a
+// day lists that day's records and nothing else, and a record opens in its read-only view; the open tab is in the address.
 
 const mocks = vi.hoisted(() => ({ transactions: [] as Transaction[] }));
 
@@ -36,10 +34,8 @@ vi.mock("../components/EditTransactionModal", () => ({ default: () => null }));
 // The record's read-only view: what a tap on a record in a day must open.
 vi.mock("../components/TransactionsViewModal", () => ({ default: ({ transaction }: { transaction: Transaction }) => <div role="note">viewing {transaction.description}</div> }));
 
-// "Today" is 20 November 2026. The list's dates run from 1 January to today,
-// and the only records in that stretch are November's — so the list's totals
-// are November's, the same month the calendar opens on. Last year's rent sits
-// outside both.
+// "Today" is 20 November 2026. The list's dates run from 1 January to today, and the only records in that stretch are November's —
+// so the list's totals are those of the month the calendar opens on. Last year's rent sits outside both.
 const NOW = new Date(2026, 10, 20, 12);
 const at = (day: number, hour = 12) => new Date(2026, 10, day, hour);
 let n = 0;

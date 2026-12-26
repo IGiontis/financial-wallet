@@ -4,21 +4,9 @@ import { RequiredMark } from "./RequiredMark";
 import styles from "./css/YesNoChoice.module.css";
 
 /**
- * A yes / no question inside a wizard step, asked as two big tiles instead of
- * a switch — switches were not understood («είναι ενεργό;» read as a setting
- * already applied, not a question to answer).
- *
- * Nothing is pre-picked unless the caller passes a value: `undefined` means
- * "not answered yet". A new record's question starts on «Ναι» (owner,
- * 2026-11-12) — the caller passes `true` — except one whose «Ναι» takes money
- * from a card or erases records (`MoneyMovedPicker`, the goal-delete answers):
- * that one starts unanswered. The inventory is in `docs/DECISIONS.md`. Picking «Ναι» shows `children` right under the tiles,
- * in the same step; picking «Όχι» shows `whenNo` (usually nothing) and the
- * wizard simply moves on.
- *
- * Radio-group semantics: one tab stop for the pair (the picked tile, or the
- * first when none is), arrows move AND pick like native radios, Space / Enter
- * pick the focused tile.
+ * A yes / no question as two options, not a switch, which reads as a setting already applied. `undefined` = not answered. The
+ * caller starts a new record's question on «Ναι» (`true`), except one whose «Ναι» takes money from a card or erases records.
+ * «Ναι» shows `children`, «Όχι» `whenNo`. Radio-group semantics: one tab stop for the pair, arrows move AND pick.
  */
 export function YesNoChoice({
   question,
@@ -55,11 +43,8 @@ export function YesNoChoice({
   whenNo?: ReactNode;
   disabled?: boolean;
   /**
-   * The form will not go on without an answer: the question gets the shared
-   * star (`RequiredMark`) and the group `aria-required`. With `hideQuestion`
-   * the star belongs on the step's title, where the question is seen. Leave it off for a
-   * pair that already has an answer the reader may keep (a setting shown
-   * chosen), or one the form does not check.
+   * The form will not go on without an answer: the shared star (`RequiredMark`) and `aria-required`. With `hideQuestion` the
+   * star belongs on the step's title. Leave it off for a pair that already has an answer the reader may keep.
    */
   required?: boolean;
   className?: string;

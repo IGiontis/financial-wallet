@@ -1,10 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { EmptyCards } from "./useEmptyCards";
 
-/**
- * Under the cards, while one is shut for having nothing left: why, and the way
- * to pay an older day from it — left out (`fixed`) where the day changes nothing.
- */
+/** Under the cards, while one is shut for being empty: why, and how to pay an older day from it (not when `fixed`). */
 export function EmptyCardsLine({ empty, fixed = false }: { empty: EmptyCards; fixed?: boolean }) {
   const { t } = useTranslation();
   if (!empty.some) return null;

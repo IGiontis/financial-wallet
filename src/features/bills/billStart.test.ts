@@ -2,9 +2,7 @@ import { describe, it, expect } from "vitest";
 import { amountOwedNow, arrears, billOverdue, chargedShare, computeBillStatus, getBillGroup, isPausedOn, monthForecast, overdueBills, startsLater } from "./billsUtils";
 import type { Bill, BillPayment } from "../../shared/types/IndexTypes";
 
-// The owner's case: a yearly tax of 300, due in June, added on 19 October 2026,
-// and starting next year. This year's June is not his to pay — it was shown as
-// "not paid for this year".
+// A yearly tax of 300, due in June, added on 19 October 2026, and starting next year: this year's June is not to be paid.
 
 const NOW = new Date(2026, 9, 19, 10);
 

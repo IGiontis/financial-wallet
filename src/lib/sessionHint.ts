@@ -1,10 +1,5 @@
-// Whether this device was signed in.
-//
-// Firebase finds the session asynchronously, so every cold start begins not
-// knowing. Someone signed in should see the app taking shape; someone who is
-// not should see the sign-in form's — not the app's sidebar and dashboard
-// for a moment, then the form: a fresh install on a phone did exactly that.
-// So the device remembers which it was last time (see SessionGate).
+// Firebase finds the session asynchronously, so the device remembers whether it was signed in last time: a cold start then
+// draws the app's frame or the sign-in form's, never one and then the other (SessionGate).
 
 const SESSION_HINT = "auth:signed-in";
 
@@ -31,31 +26,16 @@ export function hadSession(): boolean {
   }
 }
 
-// Whether someone signed in on this device and has not signed out since.
-//
-// The other half of the same question, kept for a different reader: the demo
-// (see `demo/demoMode`). A first visit opens the app filled with made-up data;
-// a device someone uses opens on their account — or, when the session ended
-// without them asking (it expired, the password changed elsewhere), on the
-// sign-in form, not in a stranger's wallet. So unlike the hint above this
-// outlives a session that merely ended.
-//
-// Signing out on purpose («Αποσύνδεση») is different (owner, 2026-11-12): it
-// lands on the public demo, what anyone who has never signed in sees — and so
-// does every visit after it, until someone signs in again. `rememberSignedOut`
-// takes the mark away and leaves `SIGNED_OUT_KEY`, which also outweighs the
-// older evidence below.
+// Someone signed in on this device and has not signed out since: it opens on their account, not on the demo
+// (`demo/demoMode`). Outlives a session that merely ended (expired, password changed elsewhere), which leads to the sign-in
+// form. A deliberate «Αποσύνδεση» takes it away and leaves `SIGNED_OUT_KEY`, which also outweighs the older evidence below.
 
 export const KNOWN_DEVICE_KEY = "auth:known-device";
 
 /** Set by a deliberate sign-out, gone with the next sign-in. Kept with the device's own keys. */
 export const SIGNED_OUT_KEY = "auth:signed-out";
 
-/**
- * Set by `seedDefaultCategories` for anyone signed in, since long before the
- * hints here existed, and never by the demo — so a device signed out before
- * them is still known by it.
- */
+/** Set by `seedDefaultCategories` for anyone signed in, never by the demo: it knows a device signed out before the hints here existed. */
 const SIGNED_IN_BEFORE = "categories-seeded-version";
 
 /** Set by the auth listener whenever someone is signed in. A sign-in undoes a sign-out's mark. */
@@ -69,10 +49,8 @@ export function rememberKnownDevice() {
 }
 
 /**
- * «Αποσύνδεση», on purpose: from now until the next sign-in this device opens
- * like one nobody has signed in on — on the public demo. The session hint and
- * who it was go too (as `rememberSession(false)` does), here rather than
- * waiting for the auth listener, since the page is about to load again.
+ * «Αποσύνδεση», on purpose: until the next sign-in the device opens on the public demo. The session hint and the name go
+ * here too, not in the auth listener: the page is about to load again.
  */
 export function rememberSignedOut() {
   rememberSession(false);
@@ -85,10 +63,8 @@ export function rememberSignedOut() {
 }
 
 /**
- * Someone has signed in here and not signed out on purpose since. A device
- * signed in before this hint existed still carries the session hint, or —
- * signed out since — the seeded categories' flag, and counts as known by
- * either; the flag only while no deliberate sign-out has come after it.
+ * Someone has signed in here and not signed out on purpose since. Failing its own mark, the session hint counts, or the
+ * seeded categories' flag — the flag only while no deliberate sign-out has come after it.
  */
 export function isKnownDevice(): boolean {
   try {
@@ -100,13 +76,8 @@ export function isKnownDevice(): boolean {
 }
 
 /**
- * The device's own preferences, kept for whoever uses it next: language,
- * theme, the nav style, the motion setting, the analytics answer, whether
- * someone signed in here (and whether they signed out on purpose), the
- * category seed's flag (shared defaults, not the account's), the exchange
- * rates, and that the demo's tour hint was shown. Every other key belonged to
- * the account — its plan, its banks, its view choices and picks (a category, a
- * person's name), the welcome name — and goes.
+ * The device's own preferences, kept for whoever uses it next. Every other key belonged to the account (its plan, its
+ * banks, its picks, the welcome name) and goes at sign-out.
  */
 export const DEVICE_KEEPS: ReadonlySet<string> = new Set([
   "app-language",
@@ -136,13 +107,8 @@ export function forgetAccountStorage() {
   }
 }
 
-// Who was signed in, for the welcome while the app opens.
-//
-// The first thing an app open shows is «Καλώς ήρθες πίσω, <name>» (see
-// `WelcomeSplash`) — before Firebase has said who is signed in, let alone
-// before their profile has been read. So the name is the one the profile had
-// last time, kept here as it is read anyway (see SessionGate): no read of its
-// own. With it, when this device last opened the app, for «Τελευταία είσοδος».
+// The name for «Καλώς ήρθες πίσω, <name>» (`WelcomeSplash`), shown before Firebase says who is signed in: the one the
+// profile had last time, kept as it is read anyway, so it costs no read. With it, the last open, for «Τελευταία είσοδος».
 
 const WELCOME_NAME = "auth:welcome-name";
 const LAST_OPEN = "auth:last-open";
@@ -168,11 +134,7 @@ export function welcomeName(): string {
 
 let openedBefore: { previous?: Date } | undefined;
 
-/**
- * When the app was opened before this time, if it was — and from now on, this
- * time. Answered once per page load: asked again, it gives the same answer
- * rather than "just now".
- */
+/** When the app was opened before this time, if it was; records this time. Answered once per page load, so it never says "just now". */
 export function previousOpen(now: Date = new Date()): Date | undefined {
   if (openedBefore) return openedBefore.previous;
   let previous: Date | undefined;

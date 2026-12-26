@@ -1,14 +1,8 @@
 import { computeDebtStatus, isFloating, loanPayoff, rateOutlook } from "./debtsUtils";
 import type { Debt, DebtWithStatus } from "../../shared/types/IndexTypes";
 
-// The worked example behind "how it works".
-//
-// It is priced through the same functions as everything else on the screen
-// rather than written out by hand, because an explanation that quietly stops
-// agreeing with the app is worse than no explanation at all. Given a floating
-// loan it explains that loan; given none — on the form, before anything has been
-// typed — it falls back to an ordinary mortgage, so the answer is there at the
-// moment the question comes up.
+// The worked example behind "how it works", priced through the same functions as the screen so it cannot disagree with it. Given a
+// floating loan it explains that loan; given none — on the form, before anything is typed — an ordinary mortgage.
 
 /** €100,000 over 20 years at 2.30% Euribor + 1.20% — the ordinary Greek case. */
 export const ILLUSTRATION = { amount: 100000, base: 2.3, margin: 1.2, months: 240 };
@@ -76,11 +70,7 @@ function price(subject: DebtWithStatus, yours: boolean, asOf: Date): RateExample
   };
 }
 
-/**
- * The example to show: the reader's loan where there is one, the illustration
- * otherwise — and the illustration too when a real loan cannot be priced,
- * which is a settled one nobody would be reading this from.
- */
+/** The reader's loan where there is one; the illustration otherwise, and when a real loan cannot be priced (a settled one). */
 export function rateExample(debt?: DebtWithStatus, asOf: Date = new Date()): RateExample | undefined {
   if (debt && isFloating(debt)) {
     const mine = price(debt, true, asOf);

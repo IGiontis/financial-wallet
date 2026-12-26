@@ -4,9 +4,8 @@
   position: relative;
 }
 
-/* Portalled to <body>, so it is positioned against the viewport rather than the
-   field. Top/left/width come from the component, which measures the input.
-   1080 clears Bootstrap's modal (1055) and its backdrop (1050). */
+/* Portalled to <body>, so positioned against the viewport: top/left/width come from the component, which measures the input. 1080
+   clears Bootstrap's modal (1055) and its backdrop (1050). */
 .menu {
   position: fixed;
   z-index: 1080;
@@ -57,11 +56,8 @@
   font-weight: 700;
 }
 
-/* On a phone the field is read-only — a tap opens the sheet instead of a
-   keyboard — and theme.css paints read-only fields as locked (the inset
-   ground, secondary text). This one isn't locked, so it keeps the look of
-   every other input: surface and text (the border, height, corners and
-   padding are .form-control's already). A disabled field still greys. */
+/* On a phone the field is read-only (a tap opens the sheet, not a keyboard), and theme.css paints read-only fields as locked. This
+   one isn't, so it keeps the look of every other input. A disabled field still greys. */
 .wrap > .field[readonly]:not(:disabled) {
   background-color: var(--surface);
   color: var(--text);

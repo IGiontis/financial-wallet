@@ -9,9 +9,8 @@ import { currentStep, fillNew, next, tile } from "./billWizardTest";
 import { markedLabels } from "../../test/requiredMarks";
 import type { Bill, Category } from "../../shared/types/IndexTypes";
 
-// The bill's name against the bills the page already holds (`matchName`): the
-// same name blocks Next — two «ΔΕΗ» rows read as one bill paid twice — a
-// similar one is only pointed out. Read from the cache: nothing is fetched.
+// The bill's name against the bills the page already holds (`matchName`, no fetch): the same name blocks Next (two «ΔΕΗ»
+// rows read as one bill paid twice), a similar one is only pointed out.
 
 vi.mock("../../firebase/firestore", () => ({ getUser: vi.fn(() => Promise.resolve(null)) }));
 vi.mock("../../firebase/exchangeRate", () => ({
@@ -94,8 +93,7 @@ describe("the bill wizard's required fields", () => {
     expect(markedLabels(dialog)).toEqual(["How often"]);
 
     await next();
-    // Step 4: the two questions, on «Ναι» from the start (owner, 2026-11-12), so what each
-    // then needs shows and is marked too; «Όχι» takes it away. Notes stay optional.
+    // Step 4: the two questions start on «Ναι», so what each then needs shows and is marked too; «Όχι» takes it away.
     expect(markedLabels(dialog)).toEqual(["Can it be paid late?", "Payment window", "Does it stop for a while?", "From", "Until"]);
     await userEvent.click(await tile(/paid late/i, false));
     await userEvent.click(await tile(/stop for a while/i, false));

@@ -4,10 +4,8 @@ import type { MoneyAccount } from "../accounts/accountsUtils";
 import { computeDebtStatus } from "./debtsUtils";
 import { debtCashRecords, erasedByAccount } from "./debtCash";
 
-// Deleting an OPEN debt takes its money records with it (owner, 2026-11-17),
-// and the question says so first, with the amounts per card (R05). Every figure
-// here is reconciled a second way: by hand in the comment, and by summing the
-// records' own type and amount, not through the function's own route.
+// Deleting an OPEN debt takes its money records with it, and the question says so first, with the amounts per card. Every figure
+// is reconciled a second way: by hand in the comment, and by summing the records' own type and amount.
 
 const JAN = new Date(2026, 0, 10);
 const FEB = new Date(2026, 1, 10);

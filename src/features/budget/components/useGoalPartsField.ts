@@ -7,9 +7,8 @@ import { sameValues } from "../../../shared/utils/sameValues";
 const partContent = (p: GoalPart) => ({ label: p.label, min: p.min, max: p.max });
 
 /**
- * The «Ένα ποσό | Κομμάτια» choice of a goal form, and the parts being typed.
- * The target follows the parts' «έως» total through `onTarget`, so the form's
- * own amount — and its validation — keep working whichever way it was given.
+ * The «Ένα ποσό | Κομμάτια» choice of a goal form, and the parts being typed. The target follows the parts' «έως» total
+ * through `onTarget`, so the form's own amount and its validation keep working either way.
  */
 export function useGoalPartsField(initial: GoalPart[] | undefined, onTarget: (amount: number | "") => void) {
   const [usingParts, setUsingParts] = useState(!!initial?.length);
@@ -38,9 +37,7 @@ export function useGoalPartsField(initial: GoalPart[] | undefined, onTarget: (am
     setShowErrors(false);
   };
 
-  // Changed from what the form opened with: the choice, or the parts it would
-  // save — by what they say, in order (deposits fill them in order), through
-  // the app's one comparison (`sameValues`: trimmed names, figures as numbers).
+  // Compared by what the parts say, in order (deposits fill them in order), through `sameValues`.
   const sameParts = (a: GoalPart[], b: GoalPart[]) => sameValues(a.map(partContent), b.map(partContent));
   const dirty = usingParts !== !!initial?.length || (usingParts && !sameParts(parts, initial ?? []));
 

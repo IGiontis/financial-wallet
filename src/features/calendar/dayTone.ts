@@ -1,13 +1,9 @@
 import tone from "./css/DayTone.module.css";
 
 /**
- * The calendars' colour language as class names — one map for every day or
- * month square in the app (see DayTone.module.css for what each colour says).
- *
- * A side is what lands on the square in one direction: `"todo"` still to come
- * or to pay, `"done"` happened, `"ahead"` later on — coming, not yet due.
- * The square is painted from its sides, so a calendar only says what is on a
- * day and the colours follow; nobody picks a colour.
+ * The calendars' colour language as class names (see DayTone.module.css). A side is what lands on the square in one
+ * direction: `"todo"` still to come or to pay, `"done"` happened, `"ahead"` coming, not yet due. A calendar says what is on
+ * a day; the colours follow.
  */
 export type ToneSide = "todo" | "done" | "ahead";
 

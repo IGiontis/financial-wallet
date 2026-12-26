@@ -79,8 +79,8 @@ function TiedLine({ tied, onLeave }: { tied: Tied; onLeave?: () => void }) {
 }
 
 /**
- * One transaction, read back: what it was and how much on top, once — the boxes hold only what the top does not
- * say. The record's details and the review step of a new or edited one are this same piece.
+ * One transaction, read back, each thing once: the boxes hold only what the top does not say. Shared by the record's details and the
+ * review step of a new or edited one.
  */
 export function TransactionReviewBody({ icon, name, meta, amount, amountNote, tone, subtitle, lead, tied, onLeave, facts = [], fuel = [], notes, foot }: TransactionReviewBodyProps) {
   const { t } = useTranslation();

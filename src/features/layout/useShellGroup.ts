@@ -3,24 +3,9 @@ import { pageGroupFor, type NavGroup } from "../../shared/utils/pageIcons";
 import { syncBrowserBarColour } from "../../context/themeContextValue";
 
 /**
- * The shell — sidebar, top bar, footer — in the colour of the page's menu
- * group (owner's «Γ» deep, «από το κουμπί», 2026-12-10: «έτσι θα ξέρουμε από
- * το χρώμα πού περίπου βρισκόμαστε»).
- *
- * The colour itself is a matter of tokens: `data-shell-group` on <html> swaps
- * the shell's three stops for the group's (tokens.css). What this adds is the
- * change: going to a page of another group, the new colour spreads out from
- * where the reader tapped — a ring growing over the shell, the two colours
- * blending across its edge — rather than snapping. With no tap to start from
- * (a key, the browser's back button) it spreads from the left edge, where the
- * menu is. It plays under reduced motion too: nothing on the screen moves —
- * the shell only changes colour, from one side — and the owner, whose own
- * laptop asks for less motion, picked it to be seen (2026-12-10).
- *
- * How: before the attribute changes, each shell piece (`[data-shell]`) gets its
- * current paint copied onto a layer of its own (`::before`, theme.css); the
- * attribute then repaints the piece underneath, and a growing transparent hole
- * in that layer uncovers it.
+ * The shell (sidebar, top bar, footer) in the colour of the page's menu group: `data-shell-group` on <html> swaps `--shell-mid`
+ * (tokens.css). The change spreads from the tap, or the left edge without one: each `[data-shell]` piece keeps its old paint on a
+ * layer that a growing hole uncovers. Under reduced motion too, on purpose: nothing moves, only the colour changes.
  */
 
 export const SHELL_GROUP_ATTR = "data-shell-group";

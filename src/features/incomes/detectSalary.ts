@@ -4,13 +4,8 @@ import { endOfDay, firestoreToDate } from "../../shared/utils/dates";
 import { isEarning } from "../../shared/utils/moneyModel";
 import { round2 } from "../../shared/utils/rounding";
 
-// The salary as the records suggest it — never as the plan uses it.
-//
-// It used to fill the Planner's salary field and, left alone, to be planned
-// with. Now the plan's money in comes only from the incomes the user typed on
-// «Έσοδα», and this is only ever a suggestion: the Incomes page offers it as
-// «Μισθός 1.450 € γύρω στις 30 — τον προσθέτεις;», and the Planner, with no
-// incomes yet, says it found one and where to add it.
+// The salary as the records suggest it, only ever a suggestion: the plan's money in comes only from the incomes typed on
+// «Έσοδα». The Incomes page offers to add it; the Planner, with no incomes yet, says it found one.
 
 export interface SalaryPattern {
   /** Median of the recent occurrences — resistant to one unusual month. */
@@ -28,18 +23,13 @@ const median = (values: number[]): number => {
 };
 
 /**
- * Finds the recurring salary by taking the largest income in each recent month
- * and checking it repeats.
- *
- * "Largest per month" rather than "anything that looks regular" on purpose: a
- * salary is almost always the biggest thing that arrives, and that rule needs
- * no threshold to tune. Returns undefined rather than guessing from a single
- * month — one payment is a payment, not a pattern.
+ * Finds the recurring salary by taking the largest income in each recent month and checking it repeats: a salary is almost
+ * always the biggest thing that arrives. Undefined from a single month: one payment is not a pattern.
  */
 export function detectSalary(transactions: Transaction[], now: Date = new Date(), lookbackMonths = 4): SalaryPattern | undefined {
   const earliest = startOfMonth(subMonths(now, lookbackMonths));
-  // To the end of today: `now` may be the app's one reading of the day
-  // (`useToday`), and a pay written later today is still today's (R67).
+  // To the end of today: `now` may be the app's one reading of the day (`useToday`), and a pay written later today is still
+  // today's.
   const latest = endOfDay(now);
 
   const biggestPerMonth = new Map<string, { amount: number; day: number }>();

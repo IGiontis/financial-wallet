@@ -14,9 +14,8 @@ import { PLANNER_KEYS } from "../plannerPage/plannerInputs";
 import { mergeTargets, planCategoryMerge } from "./categoryMerge";
 import { useMergeCategories, useRenamePayee } from "./useNameActions";
 
-// A payee renamed everywhere and two categories made one: what the server
-// holds after, and that the lists on the device say the same without reading
-// them again. Over the real data layer and the in-memory server.
+// A payee renamed everywhere and two categories made one: what the server holds after, and that the lists on the device say
+// the same without reading them again. Over the real data layer and the in-memory server.
 
 vi.mock("firebase/firestore", () => ({ Timestamp: class Timestamp {} }));
 vi.mock("../../firebase/config", () => ({ db: {}, auth: {} }));

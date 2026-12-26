@@ -35,16 +35,8 @@ import type { DebtWithStatus } from "../../shared/types/IndexTypes";
 import { toastDeleted } from "../../shared/feedback/toastDeleted";
 
 /**
- * Who you owe, and who owes you — «Ζυγαριά» (owner's pick, 2026-11-16).
- *
- * Kept out of transactions on purpose: borrowed money is not income and
- * repaying is not spending, so letting either into the ledger would distort
- * every average on the Analytics screen. The Planner reads the one half that
- * genuinely has to be found from somewhere — what you owe.
- *
- * Three tabs: the scale (what is open, both sides), the order to attack the
- * loans in, and the archive of what is closed. Nothing here counts anew: the
- * figures are `debtsByPerson` / `debtTotals`, as before.
+ * Who you owe, and who owes you: the scale, the order to attack the loans in, and the archive. Borrowed money is not income and
+ * repaying is not spending; the Planner reads only what you owe. Nothing here counts anew (`debtsByPerson`, `debtTotals`).
  */
 const TABS = ["overview", "plan", "archive"] as const;
 type DebtTab = (typeof TABS)[number];
@@ -60,11 +52,8 @@ function initialsOf(name: string, lang: string): string {
 }
 
 export function DebtsPage() {
-  // A link from elsewhere («Αλλάζει από τα Δάνεια» on a transaction) arrives
-  // with the person to open, in the route's state rather than the address: it
-  // lands on their page now. Here, before the list's tab hook, which would put
-  // the address back. Read from the context, not useLocation(), which throws
-  // outside a router.
+  // A link from elsewhere arrives with the person to open in the route's state, and lands on their page. Here, before the list's tab
+  // hook, which would put the address back. Read from the context, not useLocation(), which throws outside a router.
   const arrivedFor = (useContext(UNSAFE_LocationContext)?.location?.state as { person?: string } | null | undefined)?.person;
   if (arrivedFor) return <Navigate to={personPath(arrivedFor)} replace />;
   return <DebtsList />;
@@ -102,8 +91,7 @@ function DebtsList() {
   const { limit: archiveLimit, hasMore: archiveHasMore, sentinel: archiveSentinel } = useLoadMore(archive.length, ARCHIVE_PAGE, archive.length);
   const { totals } = sides;
 
-  // One header in every state — loading, waiting, ready — with its tabs (R52): the page never
-  // changes its frame while the records come.
+  // One header in every state — loading, waiting, ready — so the page never changes its frame while the records come.
   const header = (
     <PageHeader title={t("debts.title")} subtitle={t("debts.subtitle")} addLabel={t("debts.add")} onAdd={() => setAdding(true)}>
       <PageTabs
@@ -347,9 +335,8 @@ function DebtsList() {
     setSelecting(false);
     setPicked(new Set());
   };
-  // Online only: the question stays up, locked, until the answer — 7 s at most
-  // (`answerOrLetGo`); then it lets go, the rows stay pending, and the toast
-  // with the counts comes with the answer. A failure is said by the hook.
+  // Online only: the question stays up, locked, until the answer — 7 s at most (`answerOrLetGo`); then it lets go, the rows stay
+  // pending, and the toast with the counts comes with the answer. A failure is said by the hook.
   const deletePicked = () => {
     const ids = pickedDebts.map((d) => d.id);
     return answerOrLetGo(() => removeClosed.mutateAsync(ids), {

@@ -20,13 +20,8 @@ import type { GoalGroupBy } from "./goalGrouping";
 import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 import { RowsShift } from "../../../shared/motion/RowsShift";
 
-// The chrome both goal screens sit in: heading, then three tabs —
-// «Επισκόπηση · Κάρτες · Λίστα».
-//
-// Each tab stands on its own. The overview is the screen's figures; the cards
-// and the list each have their own search and their own «Όλοι ▾», so looking
-// for one goal in the list does not leave the cards filtered behind it. The tab
-// is in the address and remembered on the device (`useGoalTab`).
+// What both goal screens sit in: the heading and three tabs. The cards and the list each keep their own search and
+// «Όλοι ▾». The tab is in the address and remembered on the device (`useGoalTab`).
 
 const TAB_LABEL: Record<GoalTab, string> = {
   overview: "goals.tabOverview",
@@ -51,10 +46,7 @@ export interface GoalsWorkbenchProps {
   onAdd: () => void;
   /** This screen's goals, every status. */
   goals: InvestmentGoalWithStats[];
-  /**
-   * Where the goals stand (`usePageLoad`): the skeleton, the page, or — still
-   * nothing after the skeleton's time — a quiet line in every tab (the add stays).
-   */
+  /** Where the goals stand (`usePageLoad`): the skeleton, the page, or a quiet line in every tab. The add stays. */
   load: PageLoad;
   /** The «Όλοι ▾» choices, the first being where a tab starts. */
   statuses: GoalStatusOption[];
@@ -123,9 +115,7 @@ export function GoalsWorkbench({
 
     return (
       <>
-        {/* The row follows the page down from a tablet up: twenty goals is four
-            screens, and coming back to the top to search again is the reason
-            nobody does. Phones keep it in place — the height is the scarce thing. */}
+        {/* The row follows the page down from a tablet up; on phones it stays in place, where height is scarce. */}
         <div className={styles.controls}>
           <div className={styles.toolbar}>
             <div className={styles.search}>
@@ -165,10 +155,7 @@ export function GoalsWorkbench({
 
   return (
     <>
-      {/* The shared header band (`PageHeader`): the «+» pinned left, the title
-          beside it, and the three tabs as the band's own base.
-          `goal-views` and each tab's `data-view` are what the demo's guided tour
-          presses to put the cards on screen before it points at one. */}
+      {/* `goal-views` and each tab's `data-view` are what the demo's guided tour presses to put the cards on screen. */}
       <PageHeader title={title} subtitle={subtitle} addLabel={addLabel} onAdd={onAdd}>
         <PageTabs
           base={base}

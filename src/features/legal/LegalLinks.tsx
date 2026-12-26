@@ -3,13 +3,7 @@ import { useTranslation } from "react-i18next";
 import { analyticsConfigured, reopenConsent } from "../../lib/analytics";
 import { RecaptchaNotice } from "./RecaptchaNotice";
 
-/**
- * «Όροι Χρήσης · Πολιτική Απορρήτου», and the one-line promise under them.
- *
- * The same small line wherever it appears — the app's footer, the sign-in and
- * sign-up pages, the legal pages themselves — so the two pages are always one
- * tap away, signed in or not.
- */
+/** The links to the terms and the privacy policy, with the one-line promise under them: the same wherever they appear. */
 export function LegalLinks({ promise = true }: { promise?: boolean }) {
   const { t } = useTranslation();
   const link = { color: "inherit", textDecoration: "underline", textUnderlineOffset: 2 } as const;

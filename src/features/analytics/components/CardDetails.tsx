@@ -12,9 +12,8 @@ import IncomeMonthsChart from "./IncomeMonthsChart";
 import IncomeSources from "./IncomeSources";
 import { round2 } from "../../../shared/utils/rounding";
 
-// The sheet behind each card on the analytics page: the full drawing, the
-// words the card leaves out, and the figures as columns. Month tables list the
-// newest month first, as the transactions do; the charts read left to right.
+// The sheet behind each card on the analytics page. Month tables list the newest month first, as the transactions
+// do; the charts read left to right.
 
 type Format = (n: number) => string;
 

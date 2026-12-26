@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { useAccessState } from "./useHasAccess";
 
-// R14: a read of the settings that failed is not an answer. It used to count
-// as "off", and the business page said «δεν βρέθηκε» to someone who had it on.
+// A read of the settings that failed is not an answer: counted as "off", the business page would say «δεν βρέθηκε» to
+// someone who has it on.
 
 const state = vi.hoisted(() => ({ on: false, missing: true }));
 

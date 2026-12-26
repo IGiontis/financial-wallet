@@ -4,16 +4,8 @@ import { LegalLinks } from "../legal/LegalLinks";
 import styles from "./css/AppFooter.module.css";
 
 /**
- * The foot of every page: the app's icon and name, who made it, and the legal
- * lines — «Όροι Χρήσης · Πολιτική Απορρήτου · Χωρίς διαφημίσεις» and, where
- * App Check is on, the reCAPTCHA notice (LegalLinks).
- *
- * Kept low on purpose (the owner, 2026-11-09): one row on a wide screen, a few
- * short lines on a phone, no list of pages — the sidebar is the way around.
- * Painted with the shell's gradient, the third piece of the frame the sidebar
- * and the top bar make (`.app-shell` turns the text roles into the shell's).
- * Its right end stays free for the floating «+» (AddFab), which would
- * otherwise sit on its last line when the page is scrolled to the end.
+ * The foot of every page: the app's icon and name, who made it, and the legal lines (LegalLinks). Low on purpose, with no
+ * list of pages. Its right end stays free for the floating «+» (AddFab), which would otherwise sit on its last line.
  */
 export function AppFooter() {
   const { t } = useTranslation();

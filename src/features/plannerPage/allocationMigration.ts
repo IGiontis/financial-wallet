@@ -3,13 +3,7 @@ import { useWorkspace, useWorkspaceSetting } from "../../shared/hooks/useWorkspa
 import { cleanLines, PLANNER_KEYS } from "./plannerInputs";
 import type { BudgetLine } from "./plannerUtils";
 
-// The Allocation page's buckets, carried into the Planner's own lines.
-//
-// The page is gone: it divided "what is left" a second way, with monthly
-// averages, beside the Planner dividing it with real dates — two answers to
-// one question. Its buckets («Φαγητό 250 €», with the categories it pays for)
-// are exactly the Planner's own lines once a line can be linked to categories,
-// so they move across once, and the Planner counts them from then on.
+// The buckets of the removed Allocation page, moved once into the Planner's own lines, which can carry categories.
 
 /** Where the Allocation page kept them, and the mark that they have moved. */
 export const ALLOCATION_KEYS = { buckets: "allocation-buckets", moved: "allocation-moved-to-planner" } as const;
@@ -25,10 +19,8 @@ interface StoredBucket {
 const norm = (label: string) => label.trim().toLocaleLowerCase();
 
 /**
- * The lines with the buckets added. A bucket named like a line already there
- * is not added again — the line keeps its figure, and takes the bucket's
- * categories only if it had none. A category already counted by a line is not
- * given to a second one: one category, one line, or both would report it.
+ * The lines with the buckets added. A bucket named like an existing line is not added: the line keeps its figure and
+ * takes the bucket's categories only if it had none. One category, one line, or both would report it.
  */
 export function bucketsIntoLines(lines: BudgetLine[], stored: unknown): BudgetLine[] {
   const buckets = (Array.isArray(stored) ? (stored as StoredBucket[]) : []).filter(
@@ -65,11 +57,7 @@ export function bucketsIntoLines(lines: BudgetLine[], stored: unknown): BudgetLi
   return next;
 }
 
-/**
- * Moves them once per account, when the account's copy of both lists has
- * arrived — never from a device's stale cache alone, which could put back
- * buckets moved from another device already.
- */
+/** Moves them once per account, after the account's copy of both lists arrives: a stale cache could put back buckets already moved. */
 export function useAllocationMigration() {
   const { isSuccess } = useWorkspace();
   const [stored] = useWorkspaceSetting<unknown>(ALLOCATION_KEYS.buckets, []);

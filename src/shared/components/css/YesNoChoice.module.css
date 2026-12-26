@@ -1,7 +1,5 @@
-/* A yes / no answer at an ordinary control's height: two options half the
-   row each, unpicked ones like a form field (white surface, input border),
-   the picked one filled with the brand gradient in on-brand lettering. Not cards: the owner found big tiles
-   out of place beside everything else. */
+/* A yes / no answer at an ordinary control's height: two halves, unpicked ones like a form field, the picked one filled
+   with the brand gradient. */
 
 /* No track of its own: inside a form the pair sits straight on the form, so
    nothing beige shows round it. */

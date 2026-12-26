@@ -2,8 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render } from "@testing-library/react";
 import { SHELL_GROUP_ATTR, SHELL_SWEEP_MS, SWEEP_EDGE_PX, sweepRadius, useShellGroup } from "./useShellGroup";
 
-// The shell takes the colour of the page's menu group (owner's «Γ», «από το κουμπί», 2026-12-10):
-// the attribute on <html> picks the colours (tokens.css); a change spreads from the tap.
+// The attribute on <html> picks the shell's colours (tokens.css); a change of group spreads from the tap.
 
 function Shell({ path }: { path: string }) {
   useShellGroup(path);

@@ -1,9 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// A card that kept goals' money is deleted, and each goal is told where its
-// money is now. The real writer on the demo's in-memory Firestore, which refuses
-// to change a missing document. Every figure is worked by hand beside it, then
-// reached a second way: from the cards one by one, and from the money to spend.
+// A card that kept goals' money is deleted, and each goal is told where its money is now. The real writer on the demo's
+// in-memory Firestore, which refuses to change a missing document. Every figure is worked by hand beside it, then reached a
+// second way: from the cards one by one, and from the money to spend.
 
 vi.mock("../../demo/demoMode", async (importOriginal) => ({ ...(await importOriginal<object>()), isDemo: () => true }));
 vi.mock("../../firebase/config", () => ({ db: {} }));

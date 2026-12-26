@@ -9,15 +9,9 @@ import styles from "./css/CoveredMark.module.css";
 import { round2 } from "../../../shared/utils/rounding";
 
 /**
- * «⚠ 550 € χρέος · Νίκος» — on a goal that someone else paid part of: a small
- * yellow warning, since it is money still owed on a goal that reads as funded.
- * As a chip in lists; on the goal's card plain words beside the ring
- * (`variant="text"`), a link and nothing around it.
- *
- * The goal reads as funded, because it is; this is the one thing that says what
- * it cost you to get there. It shows what is still owed, so it shrinks as the
- * debt is paid back, and goes when it is cleared — or when the debt itself is
- * gone. Tapping it goes to the debts.
+ * «⚠ 550 € χρέος · Νίκος» — on a goal that someone else paid part of: it reads as funded, but money is still owed.
+ * Shows what is left of the debt and goes when that is cleared or deleted. A tap opens the debts.
+ * `variant="text"` is the goal card's plain link; the chip is for lists.
  */
 export function CoveredMark({ goal, compact = false, variant = "chip" }: { goal: Pick<InvestmentGoalWithStats, "covered">; compact?: boolean; variant?: "chip" | "text" }) {
   const { t } = useTranslation();

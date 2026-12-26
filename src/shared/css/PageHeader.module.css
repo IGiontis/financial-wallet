@@ -1,25 +1,13 @@
-/* THE page header — one BAND on every page (owner, 2026-11-24, «option Β»:
-   «να πιάνει από άκρη σε άκρη, κολλημένο με το από πάνω»). See PageHeader.tsx.
-
-   It used to be a soft card inside the page (option Α, 2026-11-19): radius,
-   shadow, a margin all round it. It is now a band on the page's own surface —
-   no radius, no shadow, nothing above it — that runs the full width of the
-   content area (edge to edge on a phone, and from the sidebar to the right
-   edge on a desktop) and touches the top bar. The page's ONE row of
-   tabs/selectors stays inside it, at its foot.
-
-   Its tabs are the rounded track at its foot (`PageTabs.module.css`, R61), inside
-   its padding like any other control there. */
+/* THE page header, one BAND on every page (PageHeader.tsx): on the page's own surface, no radius or shadow, the full width
+   of the content area and touching the top bar. The page's one row of tabs is inside it, at its foot. */
 
 .header {
   /* The band's own inner padding is the page's gutter, so the title in here
      and the cards below it stand on the same left edge. */
   --band-pad-x: var(--page-bleed-x, var(--space-3));
   --band-pad-y: var(--space-3);
-  /* Out to the content area's edges, and up against the top bar: the shell's
-     padding and the layout container's, undone (`--page-bleed-*`,
-     PageShell.module.css). Nothing of the notch is re-added here — the top bar
-     itself grows by `env(safe-area-inset-top)` and paints it (Topbar.module.css). */
+  /* Undoes the shell's and the layout container's padding (`--page-bleed-*`, PageShell.module.css). Nothing of the notch is
+     added here: the top bar grows by `env(safe-area-inset-top)` and paints it (Topbar.module.css). */
   margin: calc(-1 * var(--page-bleed-top, 0px)) calc(-1 * var(--page-bleed-x, 0px)) var(--space-4);
   padding: var(--band-pad-y) var(--band-pad-x);
   background: var(--surface);
@@ -32,10 +20,8 @@
   }
 }
 
-/* The «+» first, on the left, never shrinking; the title takes the rest of the
-   row and wraps. The actions keep to the right, and drop to a line of their
-   own before the title is squeezed — which is what a 320px phone with a «+»,
-   a long Greek title and a button beside it would otherwise do. */
+/* The «+» never shrinks and the title wraps; the actions drop to a line of their own before the title is squeezed (a 320px
+   phone with a «+», a long Greek title and a button). */
 .top {
   display: flex;
   flex-wrap: wrap;
@@ -56,9 +42,7 @@
   margin-left: auto;
 }
 
-/* The tabs / view switch / density inside the band. The room each of them
-   leaves under itself on a bare page is the band's bottom padding in here, so
-   the last one gives it back. */
+/* The room a tab row leaves under itself on a bare page is the band's bottom padding here, so the last one gives it back. */
 .controls {
   margin-top: var(--space-3);
 }
@@ -67,9 +51,8 @@
   margin-bottom: 0;
 }
 
-/* Signed in (R73): the title is in the top bar, so the band is a slim one — the same full-bleed surface
-   and hairline as `.header`, less tall: the small «+» and the short description left, the tabs right. On a
-   phone only the tabs; a page without tabs has no band there. */
+/* Signed in, the title is in the top bar, so the band is a slim one: the same full-bleed surface and hairline as
+   `.header`, the description left, the tabs right. On a phone only the tabs; a page without tabs has no band there. */
 .slim {
   --band-pad-x: var(--page-bleed-x, var(--space-3));
 
@@ -154,7 +137,7 @@
   white-space: nowrap;
 }
 
-/* The title in the top bar (R72, `TopbarTitle`): plain shell lettering after the «live» dot; a long one wraps, never cut. */
+/* The title in the top bar (`TopbarTitle`): a long one wraps, never cut. */
 .barTitle {
   display: inline-flex;
   align-items: center;
@@ -181,8 +164,8 @@
   }
 }
 
-/* «Live» (owner, 2026-12-15): a dot in the group's colour that breathes — a fade and a halo, no movement,
-   so it plays for everyone; «Κινούμενα εφέ: Όχι» stills it. */
+/* A dot in the group's colour that breathes: a fade and a halo, no movement, so it plays under reduced motion too;
+   «Κινούμενα εφέ: Όχι» stills it. */
 .liveDot {
   flex: none;
   width: 8px;

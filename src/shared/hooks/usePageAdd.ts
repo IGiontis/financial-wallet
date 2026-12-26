@@ -12,10 +12,8 @@ export interface PageAddRegistry {
 }
 
 /**
- * Where the floating «+» learns what to add. A page that has an add of its own
- * — a goal, a card, an investment, a debt — says so while it is on screen;
- * everywhere else the «+» opens a new transaction (see `AddFab`). Provided by
- * `PageAddProvider`.
+ * Where the floating «+» learns what to add: a page with an add of its own says so while it is on screen; everywhere else
+ * the «+» opens a new transaction (`AddFab`). Provided by `PageAddProvider`.
  */
 export const PageAddContext = createContext<PageAddRegistry>({ current: null, set: () => {} });
 
@@ -23,9 +21,8 @@ export const PageAddContext = createContext<PageAddRegistry>({ current: null, se
 export const useCurrentPageAdd = () => useContext(PageAddContext).current;
 
 /**
- * Called by a page with its own add, for as long as it is mounted. The handler
- * is read through a ref, so a page passing a fresh arrow on every render does
- * not register itself over and over.
+ * Called by a page with its own add, for as long as it is mounted. The handler is read through a ref, so a fresh arrow on
+ * every render does not register the page over and over.
  */
 export function usePageAdd(label: string, onAdd: () => void) {
   const { set } = useContext(PageAddContext);

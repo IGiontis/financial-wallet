@@ -1,13 +1,8 @@
 import type { ProjectionPoint } from "./plannerUtils";
 import { round2 } from "../../shared/utils/rounding";
 
-// The arithmetic behind the balance line's axes, kept apart from the drawing so
-// it can be tested without a browser.
-//
-// One drawing has to serve a month of daily points and ten years of monthly
-// ones, on a phone. Everything here exists to keep the long horizons readable
-// without making the short ones sparse: round amounts on the side, calendar
-// labels that thin themselves out, and dots only where something stands out.
+// The arithmetic behind the balance line's axes, apart from the drawing so it can be tested without a browser. One
+// drawing serves a month of daily points and ten years of monthly ones, on a phone.
 
 /** A round step — 1, 2, 2.5 or 5 × 10ⁿ — no smaller than `raw`. */
 export function niceStep(raw: number): number {
@@ -24,16 +19,8 @@ export interface ValueScale {
 }
 
 /**
- * The vertical range and the amounts to label on it.
- *
- * Five steps rather than four: a balance peaking at 2,252 gets steps of 500
- * and a top of 2,500, where four would give 1,000 and 3,000 and leave the upper
- * quarter of a short phone chart empty.
- *
- * The top is rounded up to a whole step; the bottom stops just under the
- * lowest point. Rounding the bottom too would let a €900 dip on a ten-year line
- * whose steps are €20,000 drag the floor to −20k, and a fifth of the height
- * would go on showing nothing.
+ * The vertical range and the amounts to label on it. The top is rounded up to a whole step; the bottom stops just
+ * under the lowest point, or a €900 dip on a line with steps of €20,000 would drag the floor to −20k.
  */
 export function valueScale(values: number[], count = 5): ValueScale {
   const lo = Math.min(0, ...values);
@@ -55,12 +42,8 @@ export interface TimeTick {
 }
 
 /**
- * Calendar labels for the bottom edge, as many as fit.
- *
- * Years are placed first, then month starts, then (on a daily line) the 8th,
- * 15th and 22nd — each only if it lands at least `gap` pixels from every label
- * already placed. So a month reads in weeks, a year in months, and ten years in
- * every other year, from the one rule.
+ * Calendar labels for the bottom edge: years first, then month starts, then (on a daily line) the 8th, 15th and 22nd,
+ * each only if it lands at least `gap` pixels from every label already placed.
  */
 export function calendarTicks({
   start,
@@ -112,13 +95,8 @@ export function calendarTicks({
 }
 
 /**
- * Which points get a dot.
- *
- * While only a handful of days carry anything, all of them. Past that — three
- * months of daily points, or any horizon sampled by the month, where every
- * point holds a pay day — a dot on each is a smear, so only what stands out is
- * marked: the lowest point, the highest, the first day under zero, and the
- * steepest drops, no two of those closer than `spacing` pixels.
+ * Which points get a dot: all that carry something while they are few; past that only the lowest, the highest, the
+ * first day under zero and the steepest drops, no two of those closer than `spacing` pixels.
  */
 export function markerIndexes(points: ProjectionPoint[], x: (index: number) => number, { limit = 16, drops = 6, spacing = 18 } = {}): number[] {
   const carrying = points.flatMap((p, i) => (p.events.length > 0 ? [i] : []));

@@ -1,15 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-// ─── Every list on the delta path (item 100) ─────────────────────────────────
-//
-// The real data layer (`firestore.ts` + `syncList.ts`) on the demo's in-memory
-// Firestore, with two "devices" — two copies of the store on the device — so a
-// change made on one is checked as the other sees it at its next start.
-//
-// Every figure is reconciled a second way: what a start returns is compared
-// with the server's own documents (`memoryCollection`), not with what the test
-// expects the sync to have done; and the reads are counted from the read meter,
-// the same labels the owner sees in the dev console.
+// The real data layer (`firestore.ts` + `syncList.ts`) on the demo's in-memory Firestore, with two copies of the device's
+// store, so a change made on one is checked as the other sees it. What a start returns is compared with the server's own
+// documents (`memoryCollection`), and the reads are counted from the read meter.
 
 vi.mock("../demo/demoMode", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -83,9 +76,8 @@ const U = "u1";
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 /**
- * Each test starts later than the one before: the user document a start-up
- * shares is kept for a few seconds by the clock, and a clock going backwards
- * would hand one test the last one's.
+ * Each test starts later than the one before: the user document a start-up shares is kept for a few seconds by the clock, and
+ * going backwards would hand one test the last one's.
  */
 let T0 = new Date(2026, 10, 1, 9, 0, 0).getTime();
 /** A day well before the test, for dates on records. */
@@ -411,9 +403,8 @@ describe("another device's writes reach this one", () => {
     expect(find("debtPayments", "r2").amount).toBe(30);
     expect(find("billPayments", "p2").amount).toBe(22);
     expect(find("investmentContributions", "cov").amount).toBe(560);
-    // Each changes query read exactly what the server holds past the laptop's
-    // cursor (less the minute of overlap): the edits, plus the newest document
-    // it already had. Counted here from the server's own documents.
+    // Each changes query read exactly what the server holds past the laptop's cursor (less the minute of overlap): the edits, plus
+    // the newest document it already had.
     const changed = Object.fromEntries(
       meter.reads
         .filter((r) => r.label.endsWith("(changes)"))
@@ -427,9 +418,8 @@ describe("another device's writes reach this one", () => {
     expect(changed).toEqual(
       Object.fromEntries(LISTS.map((n) => [n, Math.max(pastCursor(n), 1)])),
     );
-    // By hand: two debts written; one record each elsewhere, plus the list's
-    // newest already held where that was not the one edited (bills, categories);
-    // the payments had no `updatedAt` before, so only the edited one is found.
+    // By hand: two debts written; one record each elsewhere, plus the list's newest already held where that was not the one edited
+    // (bills, categories); of the payments, stored without `updatedAt`, only the edited one is found.
     expect(changed).toEqual({
       transactions: 1,
       bills: 2,
@@ -553,7 +543,7 @@ describe("documents from before `updatedAt`", () => {
   it("a write that skips `updatedAt` (an old copy of the app) is healed by the weekly whole read", async () => {
     on(laptop);
     await start();
-    // Written the old way, straight into the store: no `updatedAt`.
+    // Written straight into the store, with no `updatedAt`.
     resetMemoryFirestore({
       ...Object.fromEntries(
         ["users", ...LISTS].map((name) => [name, memoryCollection(name)]),

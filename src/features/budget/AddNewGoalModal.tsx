@@ -1,19 +1,5 @@
-// features/budget/AddNewGoalModal.tsx
-// ─────────────────────────────────────────────────────────────────────────────
-// Create a new investment goal or savings goal.
-//
-// File location: src/features/budget/AddNewGoalModal.tsx
-//
-// defaultGoalType="targeted"  (GoalsPage):
-//   - Hides the type selector — always creates a targeted goal
-//   - Shows target amount + deadline picker only
-//   - Modal title: "New goal"
-//
-// defaultGoalType="recurring"  (InvestmentsPage):
-//   - Shows type selector: "Tracking" | "Recurring Goal"
-//   - If recurring: shows target amount + Monthly/Yearly period (no deadline)
-//   - Modal title: "New investment"
-// ─────────────────────────────────────────────────────────────────────────────
+// A new goal (`defaultGoalType="targeted"`, GoalsPage: always with a target, by a deadline) or a new investment
+// ("recurring", InvestmentsPage: asks tracking or repeating, the latter monthly or yearly, never with a deadline).
 
 import { useMemo, useState } from "react";
 import { useFormik } from "formik";
@@ -67,7 +53,7 @@ interface GoalFormValues {
   deadline: string;
   /** "YYYY-MM-DD", or "" — see `InvestmentGoal.planFrom`. */
   planFrom: string;
-  /** «Start it active?» — starts on «Ναι» (owner, 2026-11-12); undefined only if never answered. */
+  /** «Start it active?» — starts on «Ναι»; undefined only if never answered. */
   isActive: boolean | undefined;
 }
 
@@ -118,11 +104,8 @@ const validationSchema = Yup.object({
 /** A goal is asked what it is for; an investment is not. */
 const goalSchema = validationSchema.shape({ categoryId: Yup.string().required("validation.goalWhyRequired") });
 
-// ─── Component ────────────────────────────────────────────────────────────────
-// A wizard like every other add form: «Για τι» (goals only) → «Όνομα» (name, and on Investments the kind)
-// → «Ποσό» (a targeted one only) → «Όψη» (icon, colour, notes, active?)
-// → «Έλεγχος», whose rows jump back to their step. Save only on the review;
-// what it writes is the same DTO the one-page form wrote.
+// A wizard: «Για τι» (goals only) → «Όνομα» (on Investments the kind too) → «Ποσό» (a targeted one only)
+// → «Όψη» → «Έλεγχος», whose rows jump back to their step. Save only on the review.
 
 export default function AddNewGoalModal({ isOpen, onClose, onSubmit, defaultGoalType }: AddNewGoalModalProps) {
   const { t } = useTranslation();
@@ -154,7 +137,6 @@ export default function AddNewGoalModal({ isOpen, onClose, onSubmit, defaultGoal
       targetPeriod: isGoalsPage ? "custom" : "monthly",
       deadline: defaultDeadline,
       planFrom: "",
-      // «Ενεργός;» starts on «Ναι» (owner, 2026-11-12).
       isActive: true,
     }),
     [isGoalsPage],
@@ -181,9 +163,7 @@ export default function AddNewGoalModal({ isOpen, onClose, onSubmit, defaultGoal
         };
         await onSubmit(dto, values.isActive !== false);
         toast.success(t("goals.createdSuccess", { name: values.name }));
-        // Its card lights once this dialog has gone (the id is not known here:
-        // the card that appears is the one lit). A new goal starts at 0, so its
-        // tanks have nothing to pour until the first deposit.
+        // Its card lights once this dialog has gone; the id is not known here, so the card that appears is the one lit.
         celebrateSave({ kind: "new", collection: "investmentGoals" });
         resetForm({ values: computedInitialValues });
         // The modal stays mounted: the next new goal must not start with these parts.
@@ -383,4 +363,4 @@ export default function AddNewGoalModal({ isOpen, onClose, onSubmit, defaultGoal
       </form>
     </Modal>
   );
-}
+}

@@ -3,13 +3,8 @@ import { netWorthSeries, repaymentsOutsideCash } from "./netWorthUtils";
 import { computeDebtStatus, debtsByPerson, debtTotals, loanPayoff } from "../debts/debtsUtils";
 import type { Debt, DebtPayment, DebtWithStatus, Transaction } from "../../shared/types/IndexTypes";
 
-// What you are worth, month by month.
-//
-// This is the first thing in the app that adds four separate ledgers together —
-// the current account, the goals, the money lent out and the money borrowed —
-// so the thing worth pinning down is that the sum stays honest at the seams:
-// that saving moves money without creating any, that a backfilled receipt is
-// not deducted twice, and that a debt does not exist before it was taken out.
+// The sum must hold at the seams: saving moves money without creating any, a backfilled receipt is not deducted
+// twice, and a debt does not exist before it was taken out.
 
 const tx = (overrides: Partial<Transaction> = {}): Transaction =>
   ({
@@ -47,11 +42,7 @@ const pay = (amount: number, date: string) => ({ id: Math.random().toString(), u
 const FROM = new Date("2026-01-01");
 const TO = new Date("2026-04-15");
 
-/**
- * The sum again, from the parts. Not the production formula. What sits in goals
- * and investments is not in it: promised, spent or locked, it is not money to
- * hand — the owner's call, 20 Oct 2026.
- */
+/** The sum again, from the parts, not the production formula. Money in goals and investments is not in it: it is not to hand. */
 const reconcile = (p: { cash: number; owedToMe: number; owedByMe: number }) => p.cash + p.owedToMe - p.owedByMe;
 
 describe("netWorthSeries", () => {
@@ -210,10 +201,8 @@ describe("repaymentsOutsideCash", () => {
   });
 });
 
-// ─── A loan is owed at its amortised balance ────────────────────────────────
-// "Borrowed less repaid" is right between people and wrong for a bank: part of
-// every instalment is interest, so the subtraction falls faster than the debt.
-// Net worth has to owe what the debts screen says is owed.
+// Part of every instalment is interest, so "borrowed less repaid" falls faster than a loan does: net worth owes the
+// amortised balance the debts screen shows.
 
 describe("netWorthSeries — a loan carrying interest", () => {
   // €10,000 at 7% over five years, taken on 30 September 2025, and a year of
@@ -228,11 +217,7 @@ describe("netWorthSeries — a loan carrying interest", () => {
   /** The debt exactly as the debts screen builds it. */
   const asOnDebtsScreen = (payments: DebtPayment[] = instalments, now = TODAY) => computeDebtStatus(loanDoc, payments, now);
 
-  /**
-   * The balance again, walked by hand rather than through `loanState`: interest
-   * accrues daily at actual/365 on what is owed, and each payment comes off
-   * after the interest since the one before.
-   */
+  /** The balance by hand, not through `loanState`: interest accrues daily at actual/365, each payment comes off after it. */
   const byHand = (payments: DebtPayment[], asOf: Date) => {
     const days = (a: Date, b: Date) => Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 86_400_000);
     let owed = 10000;
@@ -327,9 +312,7 @@ describe("netWorthSeries — a loan carrying interest", () => {
   });
 });
 
-// ─── A holding is never worth less than nothing ─────────────────────────────
-// A withdrawal may take out more than went in — that is a profit — and the
-// whole of it has already arrived in the cash. The pot is empty, not negative.
+// A withdrawal may take out more than went in (a profit), all of it already in the cash: the pot is empty, not negative.
 
 describe("netWorthSeries — gains taken out of an investment", () => {
   const into = (goalId: string, amount: number, date: string, contributionType: "deposit" | "withdrawal" = "deposit") =>
@@ -347,7 +330,7 @@ describe("netWorthSeries — gains taken out of an investment", () => {
 
     // Invested in February: locked, so not in the net.
     expect(february).toMatchObject({ cash: 0, saved: 1000, net: 0 });
-    // It used to be saved -200 here; the pot is empty, and all 1.200 is to hand.
+    // The pot is empty, not at -200, and all 1.200 is to hand.
     expect(march).toMatchObject({ cash: 1200, saved: 0, net: 1200 });
     // Another way round: what came in, plus the gain the sale realised.
     expect(march.net - january.net).toBe(200);

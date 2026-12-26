@@ -2,15 +2,9 @@ import { describe, it, expect } from "vitest";
 import { averagePaidAmount, billOverdue, clearablePeriods, computeBillStatus, paidAmountRange, perPeriodShare } from "./billsUtils";
 import type { Bill, BillPayment } from "../../shared/types/IndexTypes";
 
-// A clearing bill («εκκαθαριστικός», owner 2026-11-26): water left to pile up,
-// then ONE final figure for all of it. Kept as one payment with the whole
-// figure on the latest month (it carries the expense) and a 0-row per other
-// month, `coveredBy` it. What must hold:
-//   · every month it closes reads as paid — nothing stays overdue;
-//   · nothing is counted twice: the rows add up to the one expense;
-//   · the average and the range read it as its share of each month, so 96 €
-//     for three months is «about 32 €», not one 96 € month beside two of 0.
-// Each figure is also worked out by hand in the comments.
+// Kept as one payment with the whole figure on the latest month (it carries the expense) and a 0-row per other month,
+// `coveredBy` it. Every month it closes reads as paid; the rows add up to the one expense; the average and the range read
+// it as its share of each month, so 96 € for three months is «about 32 €». Each figure is worked out by hand too.
 
 const NOW = new Date(2026, 9, 20); // 20 October 2026
 

@@ -8,17 +8,8 @@ import { useIncomesNeedingAttention } from "../incomes/useIncomes";
 export type Section = "transactions" | "incomes" | "bills" | "calendar";
 
 /**
- * A section's pages as the header's tabs (owner, 2026-12-04: «τα πάγια, τα
- * έσοδα, το ημερολόγιο, οι συναλλαγές να είναι όλα εσωτερικά tabs στο header
- * αντί για εκεί έξω»). The menu has ONE entry per section; its pages — each
- * still its own address, so a link, «back» and a bookmark land on the right
- * one — are the tabs at the foot of the header band (`PageTabs` link mode).
- * What a page shows inside itself (Λίστα · Μήνας · Χρονιά, Απλό · Κανονικό ·
- * Αναλυτικό) stays below the header, in the page.
- *
- * The counts that rode on the menu's sub-entries ride on the tab now: bills
- * due on «Πληρωμές», incomes waiting on «Εισπράξεις». Same hooks as the menu,
- * same cached lists — no extra read.
+ * A section's pages as the header's tabs, each still its own address, so a link, «back» and a bookmark land on the right
+ * one. The counts (bills due, incomes waiting) come from the menu's own hooks and cached lists: no extra read.
  */
 export function SectionTabs({ section }: { section: Section }) {
   const { t } = useTranslation();

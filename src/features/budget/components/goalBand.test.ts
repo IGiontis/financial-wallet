@@ -2,12 +2,8 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-// The goal / investment card's header band (item 80): a DEEP, saturated step of
-// the card's tone, lettered at ≥ 8:1 in both colourways × both modes. Its
-// strengths live on the tone scale in index.css; this reads them, and the
-// palettes in tokens.css, and works the band out the way the browser does
-// (`color-mix(in srgb, tone P%, ink)`), so a palette or a strength edited
-// into breach fails here.
+// The card's header band must letter at ≥ 8:1 in both colourways × both modes. The band is worked out from
+// index.css and tokens.css the way the browser does (`color-mix(in srgb, tone P%, ink)`).
 
 const SRC = join(__dirname, "..", "..", "..");
 const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
@@ -115,7 +111,7 @@ describe("the goal card's header band", () => {
   );
 
   it("sets no strength of its own: the TSX and the card's CSS only name the tone scale", () => {
-    // No `color-mix(…var(${accent}) 10%…)` in the card any more.
+    // No accent mixed at a strength written in the card.
     expect(CARD_TSX).not.toMatch(/var\(\$\{accent\}\)\s+\d/);
     const band = CARD_CSS.match(/\.band\s*\{[^}]*\}/)?.[0] ?? "";
     expect(band).toMatch(/var\(--band-strength\)/);
@@ -123,11 +119,8 @@ describe("the goal card's header band", () => {
   });
 });
 
-// The money tiles' tanks (item 95): the figure and its label float on the
-// liquid, its far wave, its bubbles and the drain, and on the tile's surface —
-// every one of them ≥ 8:1 behind the body ink, in both colourways × modes, for
-// the three tank colours (put in: income; left: brand, or income once nothing
-// is left; the whole: invest).
+// The money tiles: ≥ 8:1 for the body ink over the liquid, its far wave, the bubbles, the drain and the tile's
+// surface, for the three tank colours (put in: income; left: brand, or income once nothing is left; the whole: invest).
 const THEME = strip(readFileSync(join(SRC, "styles", "theme.css"), "utf8"));
 const TANK_TONES = ["income", "brand", "invest"] as const;
 const CARD = strip(CARD_CSS);

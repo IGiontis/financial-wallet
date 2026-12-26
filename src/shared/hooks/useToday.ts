@@ -1,21 +1,8 @@
 import { useSyncExternalStore } from "react";
 
-// ─── One "today" for the whole app ──────────────────────────────────────────
-//
-// The bills' figures turn on the day: what is late, what falls due within the
-// week, which period is the current one. The menu's badge and the Bills page
-// each kept a clock of their own — the page read it once when it opened, the
-// badge whenever the bills last changed — so on a phone that left the app open
-// overnight they asked the same question about two different days. Pay one of
-// two bills in the morning on a page opened last night and the tab said 1
-// while the menu, counting today, said 2: a third bill had come within the
-// week overnight.
-//
-// So there is one reading, shared. It moves only when the date does — at
-// midnight, or the moment the app comes back to the screen on a later day —
-// so everything that reads it changes together, and between those moments it
-// is the same object everywhere, which keeps the memos built on it still.
-// Reads nothing but the device's clock.
+// One shared reading of today, for figures that turn on the day: with a clock each, the menu's badge and the Bills page
+// would count from two different days on a phone left open overnight. It moves only when the date does (midnight, or the
+// app coming back on a later day) and is the same object in between, which keeps the memos built on it still.
 
 const dayKey = (d: Date) => d.getFullYear() * 10_000 + d.getMonth() * 100 + d.getDate();
 
@@ -72,11 +59,7 @@ function subscribe(listener: () => void) {
   };
 }
 
-/**
- * Now, as one shared reading that moves when the date does. For figures that
- * turn on the day — bills late or due, the current period — where two parts
- * of the screen must never count from two different days.
- */
+/** Now, as one shared reading that moves when the date does: two parts of the screen never count from two different days. */
 export function useToday(): Date {
   return useSyncExternalStore(subscribe, read, read);
 }

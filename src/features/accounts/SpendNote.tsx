@@ -4,14 +4,8 @@ import { SpendRefusal } from "./SpendRefusal";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 
 /**
- * What the reader is told when money would take an account below zero
- * (`useSpendCheck`, rule 22). It sits under the AMOUNT, which is where the
- * check belongs — the card was picked a step earlier.
- *
- * Cash that is not in the pocket cannot be spent, while a card more often means
- * our balance is behind; a card can also be past its limit. All three bring the
- * way to the page where the balance is updated (`SpendRefusal`). A card that may
- * go below zero and will (R16) gets a plain note, not an error: it is saved.
+ * Under the AMOUNT, when money would take an account below zero (`useSpendCheck`). A refusal brings the way to where the
+ * balance is updated (`SpendRefusal`); a card that may go below zero gets a plain note, since it is saved.
  */
 export function SpendNote({ check, onLeave, className = "" }: { check: SpendVerdict & { way?: BalanceWay }; /** Closes the dialog the form is in, on the way to the balance. */ onLeave?: () => void; className?: string }) {
   const { t } = useTranslation();

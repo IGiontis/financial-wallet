@@ -2,19 +2,14 @@ import { cleanLine } from "../../shared/utils/cleanText";
 import { matchesQuery, searchQuery } from "../../shared/utils/search";
 import { nameKey } from "../../shared/utils/nameMatch";
 
-// The payee list the user maintains by hand: add, rename, delete. Kept as a
-// plain ordered array of names so it can live on the user document — a list
-// this small doesn't justify its own Firestore collection, and riding along on
-// a document the app already reads means the picker costs nothing to load.
+// The hand-kept payee list: a plain ordered array on the user document, which the app already reads — so the picker costs nothing to
+// load.
 
 export const MAX_PAYEE_LENGTH = 30;
 
 export type PayeeError = "empty" | "duplicate" | "tooLong";
 
-/**
- * Validates a name for adding or renaming. `ignore` is the entry being renamed,
- * so leaving its own name untouched isn't reported as a duplicate.
- */
+/** Validates a name for adding or renaming. `ignore` is the entry being renamed, so its own name is not a duplicate. */
 export function validatePayee(payees: string[], name: string, ignore?: string): PayeeError | undefined {
   const label = cleanLine(name);
   if (!label) return "empty";
@@ -63,11 +58,8 @@ const foldChar = (ch: string): string =>
 const foldQuery = (query: string): string => [...query.trim().replace(/\s+/g, " ")].map(foldChar).join("");
 
 /**
- * Where the typed text sits inside a name, as [start, end) offsets into the
- * name itself — so the matching letters can be drawn differently. Case,
- * accents and extra spaces are ignored, the way names are compared
- * everywhere: "καφε" finds the «Καφέ» in «Καφές Λόφος». Null when it isn't in
- * there or nothing is typed.
+ * Where the typed text sits inside a name, as [start, end) offsets into the name itself. Case, accents and extra spaces are ignored:
+ * "καφε" finds the «Καφέ» in «Καφές Λόφος». Null when it isn't there or nothing is typed.
  */
 export function payeeMatch(name: string, query: string): [number, number] | null {
   const q = foldQuery(query);
@@ -96,11 +88,8 @@ export function payeeMatch(name: string, query: string): [number, number] | null
 }
 
 /**
- * Narrows the list to what is typed. A prefix match outranks a match in the
- * middle, so typing "sh" puts "Shell" above "Fresh Market". An empty query
- * returns everything. The app's one search rule (`shared/utils/search.ts`):
- * case and accents don't count, and a name typed in the other alphabet
- * («kafes» for «Καφές») is found too — after the letter-for-letter hits.
+ * Narrows the list to what is typed: a prefix match first ("sh": "Shell" above "Fresh Market"), then one in the middle, then a name
+ * typed in the other alphabet («kafes» for «Καφές»). By the app's one search rule (`shared/utils/search.ts`).
  */
 export function filterPayees(payees: string[], query: string): string[] {
   const search = searchQuery(query);
@@ -126,10 +115,8 @@ export function isUnsavedPayee(payees: string[], query: string): boolean {
   return !payees.some((p) => nameKey(p) === q);
 }
 
-// ─── Suggestions from what was actually entered ─────────────────────────────
-// A long saved list is fine to search and slow to scroll, and on a phone the
-// keyboard covers most of it. Most entries go to the same handful of payees,
-// and the transactions already say which — no extra read, no setup.
+// Suggestions from what was actually entered: most entries go to the same handful of payees, and the transactions already say which
+// — no extra read, no setup.
 
 interface PayeeUse {
   description: string;
@@ -144,9 +131,8 @@ const when = (value: PayeeUse["date"]): number => {
 };
 
 /**
- * The payees used most with a category, most used first, ties to the most
- * recent. With no category chosen, across everything. Each is spelled the way
- * it was last typed, and one-off blanks are skipped.
+ * The payees used most with a category (across everything with none chosen), ties to the most recent, each spelled the way it was
+ * last typed.
  */
 export function frequentPayees(transactions: PayeeUse[], categoryId?: string, limit = 5): string[] {
   const counts = new Map<string, { name: string; count: number; last: number }>();
@@ -186,11 +172,8 @@ export function recentPayees(transactions: PayeeUse[], limit = 5): string[] {
 }
 
 /**
- * The list under letter headings, the way a phone's contacts read. Accents are
- * dropped for the heading only, so "Ά" files under "Α"; anything not a letter
- * goes under "#", last. Greek letters come before Latin ones, as in a Greek
- * phone's contacts — otherwise the Latin "A" and the Greek "Α", which look the
- * same, would be two headings with other letters between them.
+ * The list under letter headings, like a phone's contacts: "Ά" files under "Α", anything not a letter under "#", last. Greek letters
+ * come before Latin ones — or the Latin "A" and the Greek "Α", which look the same, would be two headings with others between them.
  */
 export function payeesByInitial(payees: string[]): { letter: string; names: string[] }[] {
   const groups = new Map<string, string[]>();

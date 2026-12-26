@@ -2,10 +2,8 @@ import { describe, it, expect } from "vitest";
 import { monthlyTrend, spendingCategories, trendYears, yearlyTrend } from "./categoryTrend";
 import type { Transaction } from "../../shared/types/IndexTypes";
 
-// Groceries and fuel across the turn of 2025–2026, with the things filed under
-// «groceries» that are not groceries: a transfer, a goal deposit, an income.
-// Every figure added up by hand first, then a second way: months against the
-// year, categories against the total, the windows against each other.
+// Groceries and fuel across the turn of 2025–2026, with things filed under «groceries» that are not groceries: a
+// transfer, a goal deposit, an income. Figures added up by hand, then a second way (months against the year, etc.).
 
 let n = 0;
 const tx = (categoryId: string, amount: number, date: Date, extra: Partial<Transaction> = {}): Transaction =>

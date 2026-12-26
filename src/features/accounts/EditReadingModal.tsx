@@ -13,17 +13,8 @@ import { UnchangedHint } from "../../shared/components/UnchangedHint";
 import { round2 } from "../../shared/utils/rounding";
 
 /**
- * Correcting a reading typed wrong — the figures as they were entered that day,
- * to change the ones that were not right.
- *
- * The case it is for: 400 from Stoiximan that was in Revolut, recorded with no
- * card, and Revolut's box left at its old figure. The reading then reported
- * 400 spent with no record, though nothing was missing; the reading was. Undoing
- * it would only work for the latest one, and would mean typing every account
- * again.
- *
- * What the difference becomes is worked out as it is typed by the same sum the
- * page reports (`gapFor`), so what this sheet promises is what the page will say.
+ * Correcting any reading typed wrong, from the figures as they were entered that day. What the difference becomes is
+ * worked out as it is typed, by the same sum the page reports (`gapFor`).
  */
 export default function EditReadingModal({
   accounts,
@@ -67,8 +58,7 @@ export default function EditReadingModal({
   const centsOf = (m: Record<string, number>) => Object.fromEntries(shown.map((a) => [a.id, m[a.id] === undefined ? undefined : Math.round(m[a.id] * 100)]));
   const { unchanged } = useFormChanged(amounts, next ?? {}, centsOf);
   const changed = !!next && !unchanged;
-  // Save is always pressable (R45): pressed with a figure missing, it refuses
-  // and the empty box turns red and says what it needs.
+  // Save is always pressable: with a figure missing it refuses, and the empty box turns red and says what it needs.
   const [tried, setTried] = useState(false);
   const save = () => {
     if (!next) setTried(true);

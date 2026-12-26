@@ -1,10 +1,5 @@
-// Every page's code chunk, by name — the ONE list of them.
-//
-// The router's lazy pages (lazyRoutes.ts) and the idle prefetch
-// (prefetchPages.ts) both load a page through the function here, so they share
-// the same chunk: once the prefetch has fetched it, the first tap on that page
-// finds it already on the device. A page added to the router is added here, and
-// the prefetch picks it up without a second list to keep in step.
+// The ONE list of the pages' code chunks: the router (lazyRoutes.ts) and the idle prefetch (prefetchPages.ts) both load
+// through it, so a prefetched page is the router's own chunk. A page added to the router is added here.
 
 export const pageChunks = {
   overview: () => import("../features/overview/pages/OverviewPage"),
@@ -23,7 +18,6 @@ export const pageChunks = {
   debts: () => import("../features/debts/DebtsPage"),
   accounts: () => import("../features/accounts/AccountsPage"),
   business: () => import("../features/business/BusinessPage"),
-  // The printable statement (R17), opened from Settings › Data.
   statement: () => import("../features/statement/StatementPage"),
   legal: () => import("../features/legal/LegalPage"),
   login: () => import("../features/auth/LoginPage"),
@@ -32,11 +26,7 @@ export const pageChunks = {
 
 export type PageChunk = keyof typeof pageChunks;
 
-/**
- * The pages of the signed-in app, in the order the prefetch fetches them —
- * roughly how often they are opened. Signing in and the legal pages are left
- * out: whoever is inside the app has no use for them.
- */
+/** The signed-in app's pages, in the order the prefetch fetches them: roughly how often they are opened. No sign-in or legal pages. */
 export const APP_PAGES: readonly PageChunk[] = [
   "overview",
   "transactions",

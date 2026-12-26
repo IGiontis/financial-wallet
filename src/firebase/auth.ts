@@ -19,11 +19,8 @@ import { isDemo, leaveDemo, showDemo } from "../demo/demoMode";
 import { forgetAccountStorage, rememberSignedOut } from "../lib/sessionHint";
 import { sendResetLink } from "../features/auth/passwordReset";
 
-// ─── In the demo ──────────────────────────────────────────────────────────────
-// There is no Firebase Auth behind the demo (see `config`): its user is a
-// stand-in, and nothing here may reach the real thing. Signing out leaves the
-// demo for the sign-in page; what only a real account can do is refused with a
-// code the screens can recognise.
+// There is no Firebase Auth behind the demo (`config`): signing out leaves for the sign-in page, and what only a real
+// account can do is refused with a code the screens recognise.
 
 export const DEMO_UNAVAILABLE = "demo/unavailable";
 
@@ -71,9 +68,7 @@ export const sendPasswordReset = async (email: string) => {
 
 export const logout = async () => {
   if (isDemo()) {
-    // A full page load to the sign-in form. The promise is left pending on
-    // purpose: the page is going, and a caller that went on to navigate inside
-    // it would only flash the demo's own redirect on the way out.
+    // Left pending on purpose: the page is going, and a caller that went on to navigate would flash the demo's own redirect.
     leaveDemo("/login");
     return new Promise<void>(() => {});
   }
@@ -83,18 +78,9 @@ export const logout = async () => {
 };
 
 /**
- * «Αποσύνδεση» — from the top bar's menu and from Settings. Signed out, and
- * nothing of the account left on this device: the lists kept for the sync
- * (`logout`), its keys in storage (its plan, its view choices, its picks), the
- * welcome name; the device no longer counts as known (`rememberSignedOut`).
- * Then a full page load onto the public demo — what anyone who has never
- * signed in sees (owner, 2026-11-12) — whose rule (`startsInDemo`) now opens
- * it: the query cache and every screen of the account go with the old page,
- * and the demo makes no Firebase call and reads none of the account's storage.
- * Signing in again from there (or from /login) makes the device known again.
- *
- * In the demo itself, `logout` leaves for the sign-in page and never returns.
- * Account deletion keeps its own way out (the sign-in form, `accountDeletion`).
+ * «Αποσύνδεση»: signs out, leaves nothing of the account on this device (the sync's lists, its keys in storage) and no
+ * longer counts it as known (`rememberSignedOut`), then a full page load opens the demo (`startsInDemo`), so the query cache
+ * goes with the old page. In the demo itself `logout` leaves for the sign-in page and never returns.
  */
 export const signOutToDemo = async (leave: (path: string) => void = showDemo) => {
   await logout();
@@ -114,11 +100,7 @@ export const reauthenticate = async (currentPassword: string) => {
   await reauthenticateWithCredential(user, credential);
 };
 
-/**
- * The same for an account that signs in with Google: Google's own window asks
- * again. It must be the same Google account — another one is refused by
- * Firebase with `auth/user-mismatch`.
- */
+/** The same with Google's own window. Another Google account is refused by Firebase with `auth/user-mismatch`. */
 export const reauthenticateWithGoogle = async () => {
   refuseInDemo();
   const user = auth.currentUser;
@@ -126,10 +108,8 @@ export const reauthenticateWithGoogle = async () => {
   await reauthenticateWithPopup(user, googleProvider);
 };
 
-// ─── Update email ─────────────────────────────────────────────────────────────
-// Sends a verification link to the new address. The email only changes after the
-// user clicks it. `updateEmail` is rejected by Firebase when email-enumeration
-// protection is on (the modern default), so we use the verify-before flow.
+// Sends a verification link; the email changes only after it is clicked. `updateEmail` is rejected by Firebase when
+// email-enumeration protection is on (the default).
 
 export const updateUserEmail = async (newEmail: string) => {
   refuseInDemo();

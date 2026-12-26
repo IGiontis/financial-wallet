@@ -4,13 +4,9 @@ import { useMoneyAccounts } from "./useMoneyAccounts";
 import { accountOf, canPay, mainAccount } from "./accountsUtils";
 
 /**
- * The places no money can leave, shut where a form asks which one paid
- * (DECISIONS `[account:empty]`). `leaves`: money goes out — otherwise every one is open.
- *
- * Open all the same: the one chosen already, and the one a correction's record
- * was paid from (`replaces`), which gets its money back first. `openAll` is for
- * a payment the last reading has counted already: the day comes after the card,
- * and the amount's own check (`useSpendCheck`) refuses any other.
+ * The places no money can leave, shut where a form asks which one paid (DECISIONS `[account:empty]`). Open all the same:
+ * the one already chosen, and the one a corrected record was paid from (`replaces`), which gets its money back first.
+ * `openAll` is for a payment the last reading has already counted; the amount's own check refuses any other day.
  */
 export function useEmptyCards({
   leaves,

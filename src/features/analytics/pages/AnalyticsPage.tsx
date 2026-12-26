@@ -73,9 +73,8 @@ import { CashFlowCard } from "../components/CashFlowCard";
 import { IncomesBillsCard } from "../components/IncomesBillsCard";
 import { topPayees } from "../../transactions/transactionInsights";
 
-// ECharts is a second, heavier engine, loaded only for the three charts recharts
-// can't draw. Because ChartCard holds its children back until the card nears the
-// viewport, the download happens on the scroll that needs it — never on arrival.
+// ECharts is a second, heavier engine, only for the chart recharts can't draw. ChartCard mounts its children near the
+// viewport, so the download happens on the scroll that needs it, never on arrival.
 const MoneyFlowSankey = lazy(() => import("../components/MoneyFlowSankey"));
 
 import segmented from "../../../shared/css/Segmented.module.css";
@@ -89,10 +88,7 @@ import { useToday } from "../../../shared/hooks/useToday";
 // What a card shows before its sheet is opened: the few that matter.
 const CARD_ROWS = 6;
 
-/**
- * A group's heading: bigger than the card titles under it and with its own
- * icon, so the page reads as a few groups of cards rather than one long run.
- */
+/** A group's heading: bigger than the card titles under it, with its own icon. */
 function SectionTitle({ icon: Icon, children }: { icon: IconType; children: ReactNode }) {
   return (
     <h2 className={styles.sectionTitle}>
@@ -111,12 +107,9 @@ export function AnalyticsPage() {
   const [range, setRange] = useLocalStorage<AnalyticsRange>("analytics-range", "6m");
   const [isPending, startTransition] = useTransition();
 
-  // The app's one day (`useToday`): the same object between renders, so the
-  // memos below hold, and it moves at midnight — left open overnight, the
-  // page counted up to yesterday (R67). Its time of day is that of the day's
-  // first reading, so nothing here may compare a record's time against it:
-  // the helpers count whole days (`withinRange`), months, or up to the end
-  // of today (`twoWay`, the weeks of `CashFlowCard`).
+  // The app's one day: the same object between renders, moving at midnight. Its time of day is that of the first
+  // reading, so nothing here may compare a record's time against it: the helpers count whole days, months, or up to
+  // the end of today.
   const now = useToday();
 
   const transactionsQuery = useTransactions();
@@ -149,11 +142,7 @@ export function AnalyticsPage() {
   const ledger = useMemo(() => monthLedger(flows, now), [flows, now]);
   const sankey = useMemo(() => moneyFlow(scoped), [scoped]);
 
-  // ── At a glance ────────────────────────────────────────────────────────────
-  //
-  // The dashboard at the top: four totals with last year beside them, and the
-  // months drawn four ways. All of it from the same `flows` as the charts
-  // below, so a total up here is the same number as the line it sums.
+  // At a glance: from the same `flows` as the charts below, so a total here is the number the line sums to.
 
   const totals = useMemo(() => periodTotals(flows), [flows]);
 
@@ -201,10 +190,7 @@ export function AnalyticsPage() {
   const series = useMemo(() => categorySeries(scoped, flows, 12, now), [scoped, flows, now]);
   const waterfall = useMemo(() => spendingWaterfall(scoped), [scoped]);
 
-  // The waterfall's steps are not all categories: two of them are the income it
-  // starts from and the money left at the end. Running those through the
-  // category lookup got each of them called "Uncategorised", alongside the one
-  // step that genuinely was.
+  // The steps that are not categories get their own words: the category lookup would call them "Uncategorised".
   const waterfallLabel = useCallback(
     (id: string) => {
       if (id === WATERFALL_INCOME_ID) return t("analytics.flow.income");
@@ -234,18 +220,11 @@ export function AnalyticsPage() {
   // whatever window the rest of the page is showing.
   const pace = useMemo(() => monthPace(transactions, now), [transactions, now]);
 
-  // ── The income half ────────────────────────────────────────────────────────
-  //
-  // This used to be a toggle on the panel at the top of the page, where it had
-  // to answer the same five questions asked of spending. Income does not have
-  // five answers: for most people it has one source and arrives on the same day.
-  // The two questions it does answer — where it comes from, and whether it can
-  // be relied on — are these.
+  // The income half: where it comes from, and whether it can be relied on.
   const incomeSources = useMemo(() => topPayees(scoped, "income"), [scoped]);
   const incomeMonths = useMemo(() => ledger.rows.map((row) => ({ label: monthFmt.format(row.start), income: row.income, running: row.running })), [ledger, monthFmt]);
   const incomeTotal = useMemo(() => flows.reduce((sum, flow) => sum + flow.income, 0), [flows]);
-  // Per finished month, the same figure as the month-by-month sheet: the
-  // month under way, a few days old, would drag it down with income still to
+  // Per finished month, as in the month-by-month sheet: the month under way would drag it down with income still to
   // come. Undefined while the only month on screen is the running one.
   const incomeAverage = ledger.average?.income;
 
@@ -262,9 +241,7 @@ export function AnalyticsPage() {
 
   // ── Render ─────────────────────────────────────────────────────────────────
 
-  // A failed read is tried again on its own (`installQueryAutoRetry`): no
-  // message, nothing for the user to do. It used to keep the skeleton for as
-  // long as it failed — for ever, on a read that never got through.
+  // A failed read is tried again on its own (`installQueryAutoRetry`): no message, nothing for the user to do.
   const noData = t("analytics.noData");
 
   return (
@@ -283,8 +260,7 @@ export function AnalyticsPage() {
       {load === "waiting" ? (
         <PageWaiting />
       ) : load === "loading" ? (
-        // Loading: under the real header and its periods, the page's own sections — the
-        // figures at a glance, then charts two to a row (R52).
+        // Loading: under the real header and its periods, the page's own sections.
         <div aria-busy>
           <SectionTitle icon={FiGrid}>{t("analytics.dashboard.group")}</SectionTitle>
           <div className={dash.kpis}>
@@ -320,9 +296,6 @@ export function AnalyticsPage() {
             locale={lang}
           />
 
-          {/* Moved off the Transactions screen, which had become a table
-              wearing a dashboard. The figures belong with the other charts,
-              and the range picker above already scopes them. */}
           <TransactionInsights
             transactions={scoped}
             allTransactions={transactions}
@@ -345,11 +318,7 @@ export function AnalyticsPage() {
           <div className={styles.grid}>
             <CategoryTrendCard transactions={transactions} categories={categories} now={now} nameFor={nameFor} formatCurrency={formatCurrency} noData={noData} />
 
-            {/* `auto`, not `tall`: this one draws a row per category rather
-                than a plot that stretches, so its height is however many
-                categories there are. Held to a fixed box it scrolled inside
-                itself — a list you have to scroll to see is a list you do not
-                read. */}
+            {/* `auto`, not `tall`: a row per category, so in a fixed box it would scroll inside itself. */}
             <ChartCard
               auto
               title={t("analytics.sparklines.title")}
@@ -426,12 +395,7 @@ export function AnalyticsPage() {
             <CashFlowCard transactions={scoped} from={from} now={now} single={range === "1m"} formatCurrency={formatCurrency} noData={noData} fixed={fixedMonth} />
             <IncomesBillsCard transactions={transactions} now={now} formatCurrency={formatCurrency} />
 
-            {/* The running net position, the savings rate and income against
-                spending moved up into the dashboard; what stays here is where
-                the money went. */}
-            {/* The ribbons crowd as categories pile up, and on a phone the card is
-                far too small to follow one through — the card's own magnify
-                button opens the same drawing at the size it needs. */}
+            {/* On a phone the card is too small to follow one ribbon through; its magnify button opens the drawing at full size. */}
             <ChartCard
               wide
               tall

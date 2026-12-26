@@ -17,13 +17,8 @@ function keyColour(step: SliceStep): string | undefined {
 }
 
 /**
- * A figure, written out as the sum it is: what there was, each thing that
- * came or went on its day, and what is left.
- *
- * The same rows under the card's "how it adds up" and under the chart's
- * cycle, so the two cannot list the same days differently. The amounts are
- * `sliceSteps`, which land on the closing figure to the cent — this only
- * names and dates them.
+ * A figure written out as the sum it is. The amounts are `sliceSteps`, which land on the closing figure to the cent;
+ * shared, so two places cannot list the same days differently.
  */
 export function CycleSteps({
   label,

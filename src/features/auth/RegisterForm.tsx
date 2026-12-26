@@ -52,9 +52,8 @@ export interface RegisterFormProps {
   /** How it signs up: the app's own, unless the demo's dialog says otherwise. */
   actions?: AuthActions;
   /**
-   * The account exists. `step` is the profile it still needs written — the
-   * caller writes it (the page) or notes it for the real app (the demo's
-   * dialog). A failure thrown here is shown on the form.
+   * The account exists. `step` is the profile it still needs: the caller writes it (the page) or notes it for the real app
+   * (the demo's dialog). A failure thrown here is shown on the form.
    */
   onSignedIn: (step: PendingSignUp) => Promise<void> | void;
   /** «Σύνδεση» in place, for the dialog; a link to /login otherwise. */
@@ -64,9 +63,7 @@ export interface RegisterFormProps {
 }
 
 /**
- * The sign-up form: Google, or the details of a new account — and before
- * either, 18 or over and the terms accepted. Shared by /register and the
- * demo's dialog.
+ * The sign-up form, shared by /register and the demo's dialog. Before either way in: 18 or over, and the terms accepted.
  */
 export function RegisterForm({ actions = appAuthActions, onSignedIn, onSwitch, showHeading = true }: RegisterFormProps) {
   const { t, i18n } = useTranslation();

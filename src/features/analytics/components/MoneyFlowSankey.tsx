@@ -11,15 +11,8 @@ interface SankeyParams {
 }
 
 /**
- * Every euro that came in and where it ended up, in one picture: sources on the
- * left, a single hub, then spending, savings and what was left on the right.
- *
- * Ribbon thickness is the amount, so the diagram makes the proportions
- * impossible to misjudge — the thing a stack of separate totals never does.
- *
- * Labels sit in the gaps *between* columns rather than outside them, with a
- * halo in the card colour. Outside labels would need ~200px of margin the card
- * doesn't have on a phone, and would still be clipped.
+ * Every euro that came in and where it ended up. Labels sit in the gaps between columns, with a halo in the card
+ * colour: outside them they need ~200px of margin a phone doesn't have.
  */
 export default function MoneyFlowSankey({
   nodes,

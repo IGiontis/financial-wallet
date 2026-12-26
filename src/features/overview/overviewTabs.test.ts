@@ -8,18 +8,13 @@ import { billAlerts } from "../bills/billAlerts";
 import { computeDebtStatus } from "../debts/debtsUtils";
 import type { Bill, BillPayment, Debt, InvestmentGoalWithStats, Transaction } from "../../shared/types/IndexTypes";
 
-// The overview's "what wants doing" list and its "left at pay day" figure.
-//
-// Both are read against the pages they summarise: the list has to count the
-// same bills as the badge on the menu, and the figure has to be the balance
-// less exactly the bills that fall before pay day — worked out again by hand.
+// Read against the pages they summarise: the "what wants doing" list must count the same bills as the menu's badge, and
+// "left at pay day" must be the balance less exactly the bills before pay day, worked out again by hand.
 
 const NOW = new Date(2026, 8, 26); // 26 September
 /**
- * January to August paid, on the 1st: a bill kept up to date until this month,
- * so September is the only one that can be late or due. Without it a bill
- * added in January with nothing paid is eight months behind — overdue counts
- * every period, not only the current one.
+ * January to August paid, on the 1st, so September is the only one that can be late or due: overdue counts every period,
+ * and a bill added in January with nothing paid would be eight months behind.
  */
 const upToDate = (id: string, amount: number): BillPayment[] =>
   Array.from({ length: 8 }, (_, m) => ({ id: `${id}-${m}`, userId: "u", billId: id, periodKey: `2026-${String(m + 1).padStart(2, "0")}`, amount, paidDate: new Date(2026, m, 1), createdAt: new Date(2026, m, 1) }) as BillPayment);
@@ -144,15 +139,13 @@ describe("paydayOutlook", () => {
   });
 
   it("runs to the next pay day past one a bank reading may already hold, and does not count it", () => {
-    // The banks were read on the 10th, on or after the 10th (the 20th less ten
-    // days), with no record of the pay: it may be in the 1,000 already, so the
-    // plan leaves it out and the outlook runs on to 20 October.
+    // The banks were read on or after the 10th (the 20th less ten days) with no record of the pay: it may be in the 1,000
+    // already, so the plan leaves it out and the outlook runs on to 20 October.
     const read = buildPlan({ bills, goals: [], lines: [food], debts: [], incomes: [monthlySalary(1450, 20)], openingBalance: 1000, horizon: 2, now: TODAY, actuals: { transactions: [], debts: [], overrides: {}, lastReadingAt: new Date(2026, 8, 10, 8) } });
     const outlook = paydayOutlook(read, TODAY);
 
-    // Asked about, both: September's, and August's too — the reading may hold
-    // that one as well, and with no record of it «Έσοδα» asks the same. Neither
-    // is counted until answered; August's was not counted before either.
+    // Both are asked about: the reading may hold August's too, and with no record of it «Έσοδα» asks the same. Neither is
+    // counted until answered.
     expect(read.occurrences.filter((o) => o.status === "unconfirmed").map((o) => o.date)).toEqual([new Date(2026, 7, 20), new Date(2026, 8, 20)]);
     expect(outlook.date).toEqual(new Date(2026, 9, 20));
     expect(outlook.incoming).toBe(0);

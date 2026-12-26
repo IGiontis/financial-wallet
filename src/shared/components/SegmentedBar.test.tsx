@@ -2,9 +2,8 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { MAX_SEGMENTS, SegmentedBar, segmentLayout, shownPct, type BarSegment } from "./SegmentedBar";
 
-// A bar of many things, a piece per thing. Each check is made twice: the
-// shares against the amounts, and the paid share against the amounts summed
-// apart from the layout.
+// Each check is made twice: the shares against the amounts, and the paid share against the amounts summed apart from the
+// layout.
 
 const bills: BarSegment[] = [
   { id: "rent", label: "Rent", amount: 400, done: true },

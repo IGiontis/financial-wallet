@@ -6,11 +6,7 @@ import { lineRanges, type BudgetLine } from "../plannerPage/plannerUtils";
 import { averageSavingsRate, savingsRate, type MonthlyFlow } from "./analyticsUtils";
 import { round2 } from "../../shared/utils/rounding";
 
-// The figures behind the dashboard at the top of the Analytics page: four
-// totals with last year beside them, the plan the spending is measured
-// against, and the savings goal band. Everything is worked out from the
-// monthly flows the rest of the page already uses, so a total here is the same
-// number as the charts below it.
+// The figures behind the dashboard at the top of the Analytics page, worked out from the same monthly flows as the charts below it.
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
@@ -21,11 +17,7 @@ export interface PeriodTotals {
   expenses: number;
   /** How much of the expenses goals paid. */
   fromGoals: number;
-  /**
-   * The sum of the months' own nets — the same figure the running "net
-   * position" ends on, cent for cent, rather than income − expenses rounded
-   * separately.
-   */
+  /** The sum of the months' own nets, so it matches the running "net position" to the cent (income − expenses rounded apart may not). */
   net: number;
   /** Share of income kept, weighted by income. Undefined with no income. */
   rate?: number;
@@ -44,11 +36,8 @@ export function periodTotals(flows: MonthlyFlow[]): PeriodTotals {
 // ─── Last year ───────────────────────────────────────────────────────────────
 
 /**
- * The same stretch a year earlier: the same months, and in the month still
- * running, only up to the same day. A whole last October against the first
- * five days of this one would say spending fell 80%.
- *
- * Undefined for "everything on record", which has no year before it.
+ * The same stretch a year earlier; in the month still running, only up to the same day, or a whole last October
+ * against five days of this one would read as a fall. Undefined for "everything on record".
  */
 export function lastYearWindow(from: Date | null, now: Date): { from: Date; to: Date } | undefined {
   if (!from) return undefined;
@@ -67,11 +56,7 @@ export function firstRecordMonth(transactions: Transaction[]): Date | undefined 
   return first === undefined ? undefined : startOfMonth(new Date(first));
 }
 
-/**
- * Whether last year can be compared at all: only when the records reach back
- * to its first month. Someone who started in March has a "last year" of zeros,
- * and every figure would read as a rise from nothing.
- */
+/** Only when the records reach back to last year's first month: otherwise every figure reads as a rise from nothing. */
 export function hasLastYear(window: { from: Date } | undefined, firstMonth: Date | undefined): boolean {
   return !!window && !!firstMonth && firstMonth.getTime() <= startOfMonth(window.from).getTime();
 }
@@ -93,16 +78,9 @@ export interface PlanMonth {
 }
 
 /**
- * The plan as it stands today, laid over each month: every active bill at its
- * monthly cost (from the month it starts, not while paused) and every expense
- * line of the Planner in the months its season covers.
- *
- * It is today's plan, not the one you had then — the app keeps no history of
- * plans — so it answers "does my spending fit the plan I have now?".
- *
- * The month still running is pro-rated to today: its spending so far is set
- * against the share of the plan that has had time to happen, not against all
- * of it.
+ * Today's plan laid over each month (no history of plans is kept): active bills at their monthly cost from the month
+ * they start, plus the Planner's expense lines in the months their season covers. The month still running is
+ * pro-rated to today.
  */
 export function planByMonth(bills: BillWithStatus[], lines: BudgetLine[], months: Date[], now: Date): PlanMonth[] {
   const expenseLines = lines.filter((line) => line.kind === "expense" && line.amount > 0);
@@ -124,9 +102,7 @@ export function planByMonth(bills: BillWithStatus[], lines: BudgetLine[], months
       billTotal += monthlyEquivalent(bill, amount);
     }
 
-    // `lineRanges` measures in days from its `today`: the month's first day,
-    // over the month's own days. Seasons are whole months, so a line is either
-    // in this one or not.
+    // `lineRanges` measures in days from its `today`: the month's first day, over the month's own days.
     const lineTotal = expenseLines.reduce((sum, line) => sum + (lineRanges(line, start, days - 1).length > 0 ? line.amount : 0), 0);
 
     const share = start.getTime() === thisMonth ? now.getDate() / days : 1;
@@ -138,11 +114,7 @@ export function planByMonth(bills: BillWithStatus[], lines: BudgetLine[], months
 
 // ─── Labels on a line ────────────────────────────────────────────────────────
 
-/**
- * Which points of a series carry their value: the highest, the lowest and the
- * last. A label on every point is unreadable on a phone; these three are the
- * ones a reader looks for.
- */
+/** Which points carry their value: the highest, the lowest and the last. A label on every point is unreadable on a phone. */
 export function keyPoints(values: (number | null | undefined)[]): Set<number> {
   const marked = new Set<number>();
   let max = -1;
@@ -228,11 +200,7 @@ export interface MonthLedger {
   positive: { count: number; of: number };
 }
 
-/**
- * The months behind the "month by month" card, as a table: each month's
- * figures and where the period stood after it, the totals, and an average,
- * best and worst read over finished months only.
- */
+/** Each month's figures and running position, the totals, and an average, best and worst over finished months only. */
 export function monthLedger(flows: MonthlyFlow[], now: Date): MonthLedger {
   const runningStart = startOfMonth(now).getTime();
   let cumulative = 0;

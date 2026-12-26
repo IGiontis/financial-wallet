@@ -8,11 +8,7 @@ import type { MonthMoves, NearItem } from "./goalOverview";
 import styles from "./css/GoalsWorkbench.module.css";
 import { RollingFigure } from "../../../shared/motion/RollingFigure";
 
-// The «Επισκόπηση» tab of a goal screen: its boxes, the few goals nearest their
-// figure, and the money that went in, month by month, over the last year.
-//
-// Three blocks and no more — the cards and the list are a tab away, so this one
-// can afford to leave things out.
+// The «Επισκόπηση» tab: its boxes, the goals nearest their figure, and the money in, month by month, over the last year.
 
 /** A box at the top: one figure, what it is, and a line under it. */
 export interface OverviewTile {
@@ -77,7 +73,7 @@ export function GoalsOverview({
 
   if (loading) {
     return (
-      // The tiles in their own grid, then «Nearly there» and «Over time» as the cards they are (R52).
+      // The tiles in their own grid, then «Nearly there» and «Over time» as cards.
       <div aria-busy>
         <div className={styles.overviewTiles}>
           {[0, 1, 2, 3].map((i) => (

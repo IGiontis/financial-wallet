@@ -36,7 +36,7 @@ describe("adding an account", () => {
     expect(current()).toMatch(/Details/); // what it holds is asked
     await userEvent.type(screen.getByLabelText("Holds now"), "1.500,50");
     await userEvent.click(screen.getByRole("button", { name: /purple/i }));
-    // «Can it go below 0?» is asked of a card (R16), and answered.
+    // «Can it go below 0?» is asked of a card, and must be answered.
     await userEvent.click(screen.getByRole("radio", { name: /^No/ }));
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     await next();

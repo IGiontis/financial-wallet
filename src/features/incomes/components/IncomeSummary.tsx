@@ -8,9 +8,8 @@ import { IncomeMonthSheet } from "./IncomeMonthSheet";
 import { round2 } from "../../../shared/utils/rounding";
 
 /**
- * «Έσοδα» → «Σύνοψη» (R57), the same three answers as «Πάγια»: what is still to come this month, next
- * month, a usual month, the year ahead. The line under the bar is what is late or waits for an answer —
- * from any month — or else the next income of this month.
+ * «Έσοδα» → «Σύνοψη»: what is still to come this month, next month, a usual month, the year ahead. The line under the bar
+ * is what is late or waits for an answer, from any month, or else the next income of this month.
  */
 export function IncomeSummary({
   summary,
@@ -96,7 +95,7 @@ export function IncomeSummary({
           months: ahead.map((month) => ({ start: month.start, total: month.total, title: `${f.monthName(month.start)} — ${about(month.approximate)}${formatCurrency(month.total)}` })),
           formatCurrency,
           onOpen: setOpen,
-          // Money in: the biggest month green, the smallest red (R74).
+          // Money in: the biggest month green, the smallest red.
           marks: { high: { tone: "income", word: t("incomes.summary.highest") }, low: { tone: "expense", word: t("incomes.summary.lowest") } },
         }}
       />

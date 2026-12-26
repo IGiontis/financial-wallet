@@ -7,17 +7,9 @@ import styles from "./css/BillsPage.module.css";
 import { ROW_PENDING, usePendingRecords } from "../../shared/hooks/usePendingRecords";
 
 /**
- * The month in the order it happens.
- *
- * Every other view here totals things up. This one keeps them in sequence,
- * because for anyone paid once a month the sequence is the thing that decides
- * whether a month is comfortable: rent on the 1st against pay on the 28th is a
- * very different month from the same two figures the other way round, and no
- * total can tell them apart.
- *
- * A list of dated rows rather than a calendar grid, which is also what makes it
- * work on a phone: seven columns of day squares leave 44px for an amount, while
- * a row has the whole width for it.
+ * The month in the order it happens: rent on the 1st against pay on the 28th is a very different month from the same
+ * figures the other way round, and no total can tell them apart. Dated rows, not a calendar grid: on a phone seven columns
+ * leave 44px for an amount.
  */
 export default function BillMonthTimeline({
   timeline,
@@ -41,9 +33,7 @@ export default function BillMonthTimeline({
 
   const bills = timeline.events.filter((event) => event.kind === "bill");
 
-  // Where you are on the line. Skipped when something already falls due today —
-  // that row is the marker, and a second one beside it points at the same date
-  // twice.
+  // Where you are on the line. Skipped when something already falls due today: that row is the marker.
   const marker = (
     <div className={styles.timelineNow}>
       <span className={styles.timelineDay}>{dayFmt.format(now)}</span>

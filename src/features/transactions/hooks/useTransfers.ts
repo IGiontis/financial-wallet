@@ -14,11 +14,7 @@ const putPair =
   (list) =>
     rows.reduce((acc, row) => upsertById(row)(acc), list);
 
-/**
- * Saving a transfer, new or corrected. The pair is on screen before the write
- * leaves, as every other save here; a write the server refuses puts the list
- * back as it was.
- */
+/** Saving a transfer, new or corrected. The pair is on screen before the write leaves; a refused write puts the list back. */
 export function useSaveTransfer() {
   const { currentUser } = useAuth();
   const queryClient = useQueryClient();

@@ -16,11 +16,7 @@ import { parseISODay } from "../../../shared/utils/dates";
 import { firstGrapheme } from "../../../shared/utils/categoryNames";
 import { iconProblem } from "../../../shared/utils/iconText";
 
-// The goal and investment forms (new and edit) as one wizard, in the shape of
-// every other add / edit form: numbered steps — what it is, its target, how it
-// looks — then a review whose rows jump back to their step; Save only there.
-// Each modal keeps its own Formik form and its own save, so what is written
-// stays exactly what the one-page forms wrote; this file is only the steps.
+// The steps of the goal and investment wizards (new and edit). Each modal keeps its own Formik form and its own save.
 
 /** The slice of a Formik form the steps use — both modals' forms fit it. */
 export interface GoalFormApi {
@@ -38,9 +34,8 @@ const msg = validationMessage;
 const invalid = (form: GoalFormApi, k: keyof GoalFieldValues) => !!(form.touched[k] && form.errors[k]);
 
 /**
- * Step «Στόχος»: the amount — one figure or its parts — and either the
- * deadline with its «plan from» (a Goals-page goal) or the period (an
- * investment that repeats).
+ * Step «Στόχος»: the amount — one figure or its parts — and either the deadline with its «plan from» (a goal) or the
+ * period (an investment that repeats).
  */
 export function GoalTargetStep({ form, partsField, withDeadline, formatCurrency }: { form: GoalFormApi; partsField: PartsField; withDeadline: boolean; formatCurrency: (n: number) => string }) {
   const { t } = useTranslation();
@@ -140,7 +135,7 @@ export function GoalTargetStep({ form, partsField, withDeadline, formatCurrency 
             form.setFieldTouched("planFrom", true);
           }}
           maxDate={values.deadline ? (parseISODay(values.deadline) ?? undefined) : undefined}
-          // Only once it was touched or Next pressed (item 97b): a stored day that a
+          // Only once it was touched or Next pressed: a stored day that a
           // new deadline overtook is not wrong before anyone looks at this field.
           error={invalid(form, "planFrom") ? msg(form.errors.planFrom, t) : undefined}
         />
@@ -150,11 +145,8 @@ export function GoalTargetStep({ form, partsField, withDeadline, formatCurrency 
 }
 
 /**
- * Step «Εμφάνιση»: icon, colour and notes — plus whatever the modal adds (a new one's «active?»).
- *
- * The icon takes ONE emoji, as a category's does (`CategoryModal`): what is typed is cut to its
- * first character (`firstGrapheme`) and a letter is refused (`iconProblem`). An older goal saved
- * with text for an icon (`storedIcon`) opens and saves as it is; touched, it is asked to be replaced.
+ * Step «Εμφάνιση»: icon, colour and notes, plus whatever the modal adds. The icon takes ONE emoji (`firstGrapheme`), a
+ * letter is refused (`iconProblem`). An older goal with text for an icon (`storedIcon`) saves as it is until touched.
  */
 export function GoalLookStep({ form, notesPlaceholder, storedIcon, children }: { form: GoalFormApi; notesPlaceholder: string; storedIcon?: string; children?: ReactNode }) {
   const { t } = useTranslation();

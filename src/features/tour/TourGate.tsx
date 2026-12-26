@@ -4,11 +4,8 @@ import { WelcomeTour } from "./WelcomeTour";
 import { TOUR_PARAM, TOUR_SEEN_KEY } from "./tourState";
 
 /**
- * The welcome tour in the signed-in app: once, the first time — and again
- * whenever the settings ask (`?tour=1`). Finishing or skipping it marks it seen.
- *
- * Waits for the account's settings, so a device that has not seen it does not
- * show it to someone who has, on another. One write, when it is put away.
+ * The welcome tour in the signed-in app: once, and again whenever the settings ask (`?tour=1`). Waits for the account's
+ * settings, so a new device does not show it to someone who has seen it. One write, when it is put away.
  */
 export function TourGate() {
   const { pathname, search } = useLocation();

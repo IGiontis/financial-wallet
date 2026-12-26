@@ -25,11 +25,9 @@ export interface GoalAnswers {
 }
 
 /**
- * Deleting a bank or cash. When it keeps money of goals, each goal is asked
- * where that money is now — another card, or no longer there — and what it does
- * to the cards is said before anything is deleted. Nothing is chosen for the
- * user. The last account there is has nowhere else to name: the goals keep
- * their money, and the dialog says so.
+ * Deleting a bank or cash. When it keeps money of goals, each goal is asked where that money is now, and what that does
+ * to the cards is said before anything is deleted; nothing is chosen for the user. The last account has nowhere else to
+ * name: the goals keep their money, and the dialog says so.
  */
 export default function DeleteAccountModal({ account, onConfirm, onClose }: { account: MoneyAccount; onConfirm: (answers?: GoalAnswers) => void | Promise<unknown>; onClose: () => void }) {
   const { t } = useTranslation();

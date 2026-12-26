@@ -12,15 +12,7 @@ interface ActiveBillsModalProps {
   onOpenBill: (bill: BillWithStatus) => void;
 }
 
-/**
- * Every active bill, as small cards grouped by how often they come — every
- * month, every two, every three, … every year — shortest cycle first.
- *
- * Each group is headed by a chip saying how often; a card under it is the
- * name and a chip of what it costs. As many cards to a row as fit, so a dozen
- * monthly subscriptions read as one block rather than a long list. A card
- * opens the bill itself.
- */
+/** Every active bill, as small cards grouped by how often they come, shortest cycle first. A card opens the bill itself. */
 export default function ActiveBillsModal({ isOpen, bills, formatCurrency, onClose, onOpenBill }: ActiveBillsModalProps) {
   const { t } = useTranslation();
   const yearly = bills.reduce((sum, b) => sum + b.monthlyEquivalent * 12, 0);

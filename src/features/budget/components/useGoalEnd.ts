@@ -63,9 +63,8 @@ export function useGoalEnd(goal: InvestmentGoalWithStats, formatCurrency: (n: nu
 }
 
 /**
- * What a goal still open says about its spending, the same on its card, its row
- * and its sheet: one that filled and is spent bit by bit (`full`), one spent
- * from before it filled, or one kept for a time of need (`cushion`).
+ * What a goal still open says about its spending, the same on its card, row and sheet: filled and spent bit by bit
+ * (`full`), spent from before it filled, or kept for a time of need (`cushion`).
  */
 export function useGoalSpending(goal: InvestmentGoalWithStats, formatCurrency: (n: number) => string) {
   const { t } = useTranslation();

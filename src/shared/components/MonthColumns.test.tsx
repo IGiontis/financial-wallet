@@ -3,8 +3,8 @@ import { render, screen } from "@testing-library/react";
 import "../../i18n";
 import { MonthColumns, type MonthColumn } from "./MonthColumns";
 
-// R74 (owner, 2026-12-15): the dearest month red and the cheapest green on «Πάγια»; on «Έσοδα» the other
-// way round — and each said in words under the chart, never by the colour alone (rule 14).
+// The dearest month red and the cheapest green on «Πάγια»; on «Έσοδα» the other way round — each said in words under the
+// chart too, never by the colour alone.
 
 const month = (m: number, total: number): MonthColumn => ({ start: new Date(2027, m, 1), total, title: `M${m + 1} — ${total}` });
 const fmt = (n: number) => `€${n}`;

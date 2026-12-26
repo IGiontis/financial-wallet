@@ -2,21 +2,16 @@ import { parseISODay, parseISOMonth, toISODay, toISOMonth } from "../../shared/u
 import { cleanIncome, newIncomeId, type Income, type IncomeFrequency, type IncomeKind } from "./incomesUtils";
 import { cleanLine } from "../../shared/utils/cleanText";
 
-// The new-income form and the edit form are one sheet of three steps — «Τι
-// μπαίνει», «Πότε», «Πού και ως πότε» — in the order of the Bills form. What it
-// holds while being typed is text, as the inputs hand it over; it becomes an
-// `Income` only when saved, through `cleanIncome`, so the form can never write
-// something the page would then refuse to read.
+// What the form holds while being typed is text, as the inputs hand it over; it becomes an `Income` only when saved,
+// through `cleanIncome`, so the form can never write something the page would then refuse to read.
 
 export interface IncomeDraft {
   id?: string;
   kind: IncomeKind;
   name: string;
   /**
-   * The three yes / no questions: `undefined` until answered — the form starts a
-   * new income on «Ναι» (owner, 2026-11-12; «Είναι ο μισθός;» stays unanswered while
-   * another income is the salary), and a step will not go on with one unanswered.
-   * An edit shows what is stored.
+   * The three yes / no questions: a new income starts on «Ναι» («Είναι ο μισθός;» stays undefined while another income is the
+   * salary), and a step will not go on with one unanswered. An edit shows what is stored.
    */
   variable: boolean | undefined;
   /** In the display currency, as typed. */
@@ -106,9 +101,8 @@ export function incomeToDraft(income: Income, toDisplay: (base: number) => numbe
 }
 
 /**
- * What is wrong with the fields of one step, as i18n keys. Empty when it can
- * go on. Each step checks only its own fields: the sheet will not move on past
- * a mistake, and a mistake on a later step is not the reader's problem yet.
+ * What is wrong with the fields of one step, as i18n keys; empty when it can go on. A mistake on a later step is not
+ * reported yet.
  */
 export function validateDraft(draft: IncomeDraft, step: DraftStep): DraftErrors {
   const errors: DraftErrors = {};
@@ -165,8 +159,8 @@ export function validateAll(draft: IncomeDraft): DraftErrors {
 }
 
 /**
- * The draft as the income it describes, or undefined while it does not
- * describe one. `toBase` turns the typed amount into the base currency.
+ * The draft as the income it describes, or undefined while it does not describe one. `toBase` turns the typed amount into
+ * the base currency.
  */
 export function draftToIncome(draft: IncomeDraft, toBase: (display: number) => number): Income | undefined {
   if (Object.keys(validateAll(draft)).length > 0) return undefined;

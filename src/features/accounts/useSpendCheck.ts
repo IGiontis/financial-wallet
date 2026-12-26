@@ -16,22 +16,9 @@ export interface ReplacedRecord {
 }
 
 /**
- * «Μπορείς να τα βγάλεις από εκεί;» — the one check every form that takes
- * money OUT of an account must make (`.claude/rules/ui.md` 22).
- *
- * No account may go below zero, cards included, so the verdict is REFUSE for
- * both kinds and `blocked` is what a form's Next and Save read. A card marked
- * as able to go below zero is only told where it lands (`below`, not blocked) —
- * down to its limit, past which it is refused too.
- *
- * It belongs where the AMOUNT is typed, after the card and the day, and it
- * re-runs on every change of any of them. Amounts are in the BASE currency.
- * Pass `undefined` as the account for money coming IN: nothing leaves then.
- *
- *   const spend = useSpendCheck(accountId, amount, { day });
- *   …
- *   <SpendNote check={spend} />
- *   next: if (spend.blocked) stay on the amount
+ * The one check every form that takes money OUT of an account must make (`.claude/rules/ui.md` 22): its Next and Save read
+ * `blocked`. Refused below zero, or past the limit of a card that may go there (`below` only tells). Belongs where the
+ * AMOUNT is typed, in the BASE currency. Pass `undefined` as the account for money coming IN.
  */
 export function useSpendCheck(
   accountId: string | undefined,

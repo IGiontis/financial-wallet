@@ -28,16 +28,9 @@ import { useToday } from "../../shared/hooks/useToday";
 import { answerOrLetGo } from "../../shared/utils/pendingRecords";
 
 /**
- * The list itself, checked — what the Planner, the Bills page and the
- * Allocation page read the money in from.
- *
- * Every screen that reads the incomes comes through here, which is why the
- * one-time move of the old Planner's salary and income lines starts here too
- * (`useIncomesMigration`): whichever screen is opened first after the update,
- * the salary is already in the list it reads.
- *
- * `isLoading` while the list may only look empty: the account's copy has not
- * arrived and this device has none, or the move is about to write it.
+ * The list itself, checked. Every screen that reads the incomes comes through here, so the one-time move of the old
+ * Planner's incomes (`useIncomesMigration`) starts here too. `isLoading` while the list may only look empty: the account's
+ * copy has not arrived and this device has none, or the move is about to write it.
  */
 export function useIncomeList() {
   const [stored] = useWorkspaceSetting<Income[]>(INCOMES_KEY, []);
@@ -51,19 +44,9 @@ export function useIncomeList() {
 }
 
 /**
- * The incomes, where each one stands, and the ways to change them.
- *
- * What the Incomes page and the Overview read; the Planner reads the list
- * (`useIncomeList`) and puts it through the same resolver inside its plan
- * (`planIncomes`) — one copy of the list and one answer to "has it come?", so
- * the three screens cannot disagree.
- *
- * Reads cost nothing new: the list and the words said per occurrence sit on
- * the user document (`useWorkspaceSetting`), and the records are the
- * transactions list every screen already holds.
- *
- * `now` is the app's one day (`useToday`): steady between renders, so the memos
- * below hold, and moved on at midnight.
+ * The incomes, where each one stands, and the ways to change them. The Planner puts the same list through the same
+ * resolver, so the screens cannot disagree. No read of its own: user document and transactions list. `now` is the app's one
+ * day (`useToday`), steady between renders, moved on at midnight.
  */
 export function useIncomes(now?: Date) {
   const shared = useToday();
@@ -126,13 +109,9 @@ export function useIncomes(now?: Date) {
 }
 
 /**
- * How many incomes are late or wait for the bank question — the amber badge on
- * «Έσοδα» in the menu. The same count the page works out, from the same inputs.
- *
- * The menu is on every screen, so this costs no read of its own: with no
- * incomes kept it has nothing to count, and the transactions are only listened
- * for (`fetch: false`). Until some screen has loaded them it shows nothing —
- * counted against an empty list, every income would look late.
+ * How many incomes are late or wait for the bank question: the menu's badge. No read of its own: the transactions are only
+ * listened for (`fetch: false`), and until some screen has loaded them it shows nothing, since against an empty list every
+ * income would look late.
  */
 export function useIncomesNeedingAttention(): number {
   const [stored] = useWorkspaceSetting<Income[]>(INCOMES_KEY, []);
@@ -145,9 +124,7 @@ export function useIncomesNeedingAttention(): number {
 
   return useMemo(() => {
     if (incomes.length === 0 || !transactions) return 0;
-    // Read afresh whenever the inputs change rather than held for the visit:
-    // the menu stays mounted for as long as the app is open, and an installed
-    // app can stay open for days.
+    // Read afresh whenever the inputs change: the menu stays mounted for as long as the app is open, which can be days.
     const now = new Date();
     const span = incomeWindow(now);
     return lateCount(resolveIncomes(incomes, { transactions, overrides, lastReadingAt, now }, span.from, span.to));
@@ -166,9 +143,8 @@ export function useDeclinedSalaries(): [string[], (signature: string) => void] {
 }
 
 /**
- * «Ήρθε»: writes the income transaction through the ordinary create hook, so
- * it is on screen — in the list, the balance, the month bar — before the
- * network has answered, and a failed write puts everything back and says so.
+ * «Ήρθε»: writes the income transaction through the ordinary create hook, on screen before the network has answered; a
+ * failed write puts everything back and says so.
  */
 export function useRecordArrival() {
   const { t } = useTranslation();
@@ -185,19 +161,15 @@ export function useRecordArrival() {
 }
 
 /**
- * Takes back one time that came — see `ArrivalUndo`. Its records are deleted,
- * and the word that settled it («ήρθε» said with nothing written) is taken
- * back, so the time is due again whichever way it had been settled. One for
- * «Έσοδα» and for the card the Planner opens, so both undo the same way.
+ * Takes back one time that came (`ArrivalUndo`): its records are deleted, or the word that settled it is taken back, so the
+ * time is due again.
  */
 export function useUndoArrival(overrides: Record<string, OccurrenceOverride>, setOverride: (key: string, value: OccurrenceOverride | undefined) => void) {
   const { t } = useTranslation();
   const deleteTransaction = useDeleteTransaction();
-  // Waits for every delete (online only) — 7 s at most (`answerOrLetGo`) —
-  // then takes the word back: a failure leaves the time as it was — still
-  // «ήρθε» — and says so. `close` lets the sheet that asked go: once it went,
-  // or at 7 s, with the answer as a toast when it comes. Returned to the
-  // sheet, which stays locked until then.
+  // Waits for every delete (online only), 7 s at most (`answerOrLetGo`), then takes the word back: a failure leaves the time
+  // «ήρθε» and says so. `close` lets the sheet that asked go: once it went, or at 7 s, with the answer as a toast when it
+  // comes.
   return (arrival: ArrivalUndo, close: () => void) =>
     answerOrLetGo(() => Promise.all(arrival.transactionIds.map((id) => deleteTransaction.mutateAsync({ id }))), {
       records: arrival.transactionIds.map((id) => ["transactions", id] as const),

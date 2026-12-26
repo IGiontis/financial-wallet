@@ -53,20 +53,16 @@ interface LinkTabs extends Common {
 }
 
 /**
- * Where each section's pill was when its page went, by the strip's label: a
- * section's tabs are pages, each drawing a strip of its own, so without this
- * the pill would appear in its new place instead of sliding there.
+ * Where each section's pill was when its page went, by the strip's label: each page of a section draws a strip of its own,
+ * so without this the pill would appear in its new place instead of sliding there.
  */
 const lastSeen = new Map<string, { left: number; width: number; at: number }>();
 /** A page arriving this soon after the last one went is the next tab, not a visit back later. */
 const NEXT_PAGE_MS = 1500;
 
 /**
- * Keeps the pill under the chosen tab. Going from one to the other it slides
- * (the transition is the stylesheet's); arriving, or when the row itself
- * changes — the window turned, a word grew, the fonts came — it is simply there.
- *
- * The same pass decides the icons: they stay only if the whole row fits with them.
+ * Keeps the pill under the chosen tab. It slides only from one tab to another; on arrival, or when the row itself changes
+ * (window turned, fonts came), it is simply there. The same pass keeps the icons only if the whole row fits with them.
  */
 function usePill(name: string, chosen: string, words: string) {
   const strip = useRef<HTMLElement | null>(null);
@@ -136,18 +132,9 @@ function usePill(name: string, chosen: string, words: string) {
 }
 
 /**
- * The page's tabs, the one tab look on every page (DECISIONS [header:tabs]): a
- * rounded track, a dark pill in the group's colour that slides to the chosen tab.
- *
- * Two kinds, same look and markup:
- * - **State tabs** (`tabs`, `value`, `onChange`, `base`): a real tablist. The
- *   arrow keys, Home and End move between them and choose as they go; only the
- *   chosen one is in the Tab order. The panel finds its ids with `pageTabIds`.
- *   The page keeps the open tab in the address (`?tab=`, `usePageTab`).
- * - **Link tabs** (`links`): the pages of a section, the same the sidebar lists
- *   under it, so a phone can move between them without opening the drawer. Real
- *   links: «back» returns to the one before, each can be kept as a bookmark. An
- *   optional count sits beside a tab's word.
+ * The page's tabs, the one tab look on every page (DECISIONS [header:tabs]). `tabs`: a real tablist (arrow keys, Home and End
+ * choose; ids from `pageTabIds`), the open tab kept in the address (`usePageTab`). `links`: the pages of a section, the same
+ * the sidebar lists under it, with an optional count beside the word.
  */
 export function PageTabs<T extends string>(props: StateTabs<T> | LinkTabs) {
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
@@ -225,10 +212,7 @@ export function PageTabs<T extends string>(props: StateTabs<T> | LinkTabs) {
   );
 }
 
-/**
- * A page's add beside its tabs (R73, owner's «Γ»): a round «+» in the page's group colour, after the tabs —
- * a shape no tab has, so it never reads as one. Its words are its name and its hover title.
- */
+/** A page's add beside its tabs: a round «+», a shape no tab has, so it never reads as one. Its words are its name and hover title. */
 export function AddRound({ label, onClick, disabled, className = "" }: { label: string; onClick: () => void; disabled?: boolean; className?: string }) {
   const group = pageGroupFor(useLocation().pathname);
   return (

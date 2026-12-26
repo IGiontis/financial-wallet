@@ -7,14 +7,8 @@ import AddTransactionModal from "./AddTransactionModal";
 import type { Category } from "../../../shared/types/IndexTypes";
 
 /**
- * The band over the dialog says which way the money goes (rule 15a), and it
- * follows the ONE question that decides it — in the owner's own words:
- *
- *  · it must colour «τη στιγμή που πατάω», not a step later (2026-11-23), and
- *  · going back to the question unanswers it, so the colour goes with it:
- *    «διάλεξα αλλά γύρισα πίσω, άρα είμαι null ξανά» (2026-11-24).
- *
- * The value itself is kept, so tapping the same answer again loses nothing.
+ * The band over the dialog says which way the money goes: it colours the moment the kind is pressed, and going back to the
+ * question unanswers it. The value itself is kept, so tapping the same answer again loses nothing.
  */
 
 vi.mock("../hooks/usePayees", () => ({ usePayees: () => ({ payees: [] }) }));

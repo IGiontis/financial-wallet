@@ -8,7 +8,7 @@ import GoalsPage from "./GoalsPage";
 import TransactionViewModal from "../transactions/components/TransactionsViewModal";
 import type { InvestmentContribution, InvestmentGoal, Transaction } from "../../shared/types/IndexTypes";
 
-// From a transaction's details to the goal it is tied to: «Στόχοι» opens on that goal's moves (R80).
+// From a transaction's details to the goal it is tied to: the page opens on that goal's moves.
 
 const api = vi.hoisted(() => ({ getInvestmentGoals: vi.fn(), getAllContributions: vi.fn(), getDebts: vi.fn(async () => []), getDebtPayments: vi.fn(async () => []), getTransactions: vi.fn(async () => []), getCategories: vi.fn(), updateInvestmentGoal: vi.fn(), reopenInvestmentGoal: vi.fn() }));
 vi.mock("../../firebase/firestore", () => api);
@@ -103,7 +103,7 @@ describe("what is asked from a goal's window", () => {
   });
 });
 
-// R84: the list is grouped by what each goal is for, and an older goal is asked there.
+// The list is grouped by what each goal is for, and a goal without an answer is asked there.
 describe("the goals by what they are for", () => {
   const stacks = () => screen.getAllByRole("button", { expanded: true }).map((b) => b.textContent);
 
@@ -143,7 +143,7 @@ describe("the goals by what they are for", () => {
   });
 });
 
-// R78: a goal whose money was spent stays, done, with what it cost; and it can be opened again.
+// A goal whose money was spent stays, done, with what it cost; and it can be opened again.
 describe("a goal that has ended", () => {
   const ended = { how: "spent" as const, on: "2026-06-10", saved: 1000, spent: 950, contributionIds: ["out"], transactionIds: ["out-tx", "bought"], tiedIds: [] };
   const mirror = (id: string, type: "expense" | "goal", amount: number) => ({ id, userId: "u1", amount, type, categoryId: "travel", description: "Trip", date: day, createdAt: day, updatedAt: day, ...(id === "bought" && { fromGoalId: "g1", fromGoalName: "Trip", fromGoalAmount: 950 }) }) as Transaction;

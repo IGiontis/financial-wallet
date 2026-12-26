@@ -1,10 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-// Offline first open (the owner's report, 2026-11-16 — a page that showed
-// «nothing here» for lists that had never been read): offline, Firestore answers
-// a list from its own cache, and on a device that has never read that list the
-// cache holds nothing — an empty answer that only LOOKS like an empty list.
-// `syncedList` must not hand it on as one.
+// Offline, Firestore answers a list from its own cache, and on a device that has never read that list it is an empty answer
+// that only LOOKS like an empty list. `syncedList` must not hand it on as one.
 
 const disk = vi.hoisted(() => ({ current: new Map<string, unknown>() }));
 const server = vi.hoisted(() => ({ answer: { fromCache: true, docs: [] as { id: string; data: () => object }[] } }));

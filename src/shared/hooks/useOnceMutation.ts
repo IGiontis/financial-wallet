@@ -2,40 +2,17 @@ import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import { useMutation, type MutateOptions, type UseMutationOptions, type UseMutationResult } from "@tanstack/react-query";
 
 /**
- * The one way the app declares a write: `useMutation` with a guard, so the same
- * action never runs twice at once.
- *
- * Why (the owner, 2026-11-12): «delete goal» pressed again while the first
- * delete was still running sent a second batch naming the documents the first
- * had just deleted. The live rules refuse a delete of a missing document and
- * fail the whole batch — so an error toast came up for a goal that was gone.
- * The screen locks its controls while an action runs (`DeleteButton`,
- * `useRunOnce`); this is the same lock one layer down, where nothing can miss
- * it: a second call that is the SAME action, made while the first is still in
- * flight, starts nothing — `mutate` drops it, `mutateAsync` hands back the
- * first call's promise, so its caller hears the first call's answer.
- *
- * What counts as the same action is `onceBy` — required, so every mutation
- * says it:
- *   • a delete / online-only change: the record it acts on (`(id) => id`,
- *     `(tx) => tx.id`) — a second press on the same record is the same action;
- *     another record is another action and runs.
- *   • an optimistic save (`saveWithoutWaiting`): `sameCall` — only the very same
- *     vars object. Two saves with equal figures are two records (two deposits
- *     of 50 € made offline stay pending side by side and must both land); a
- *     double Save is stopped in the form, which closes on the first.
- *
- * No timers: the guard lasts exactly as long as the mutation's own promise.
+ * The one way the app declares a write: `useMutation` with a guard, because the live rules refuse a delete of a missing document
+ * and fail the whole batch. While the first is in flight, `mutate` drops a same action and `mutateAsync` returns its promise.
+ * `onceBy` says what is the same: for a delete / online-only change the record (`(id) => id`); for an optimistic save
+ * `sameCall`, the very same vars object — two saves with equal figures are two records and must both land.
  */
 export type OnceMutationOptions<TData, TError, TVars, TCtx> = UseMutationOptions<TData, TError, TVars, TCtx> & {
   onceBy: (vars: TVars) => unknown;
   /**
-   * «No change, no Save» one layer down (the owner, 2026-11-16): true when this
-   * update would write exactly what is already stored — read from the cached
-   * list, `sameAsStored`. Then NOTHING runs: no cache patch, no Firestore write
-   * (which would still bump `updatedAt` and travel to every device by the delta
-   * sync), no callbacks; the call resolves with `undefined`. The forms already
-   * refuse such a save (`useFormChanged`); this is the net under them.
+   * «No change, no Save» one layer down: true when this update would write exactly what is stored (`sameAsStored`). Then
+   * NOTHING runs — a write would still bump `updatedAt` and travel to every device by the delta sync — and the call resolves
+   * with `undefined`.
    */
   unchangedWhen?: (vars: TVars) => boolean;
 };

@@ -8,8 +8,8 @@ import CategoryPicker from "./CategoryPicker";
 import type { Category } from "../../shared/types/IndexTypes";
 import type { ComponentProps } from "react";
 
-// A category made from inside a form is the one left chosen there, although the list the form holds does not have it
-// yet; and the picker as a goal asks it (R84): a heading of its own, an answer that is no category, «New» as a square.
+// A category made from inside a form is left chosen there, although the form's list does not have it yet; and the picker as
+// a goal asks it: a heading of its own, an answer that is no category, «New» as a square.
 
 const api = vi.hoisted(() => ({ id: 0, createCategories: vi.fn(async (...args: unknown[]) => ({ args })) }));
 vi.mock("../../firebase/firestore", () => ({ createCategories: api.createCategories, newDocId: () => `new-${++api.id}` }));

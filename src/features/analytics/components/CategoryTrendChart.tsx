@@ -30,12 +30,8 @@ function TrendTooltip({ active, payload, series, formatCurrency }: { active?: bo
 }
 
 /**
- * The picked categories' spending per month, or per year.
- *
- * One category reads best as bars — each month its own block, «πόσο πήγε τον
- * Μάρτιο» answered by a height. Two or more months-long series as bars become a
- * comb nobody can follow, so they are lines, one colour (and past six, one dash)
- * each. Years are few, so they stay bars side by side whatever the count.
+ * The picked categories' spending per month, or per year. One category is bars; several over months are lines
+ * (as bars they are a comb nobody can follow); years are few, so they stay bars side by side.
  */
 export default function CategoryTrendChart({ data, series, bars, formatCurrency, compact }: { data: TrendPoint[]; series: Series[]; bars: boolean; formatCurrency: (n: number) => string; compact?: boolean }) {
   const axes = (

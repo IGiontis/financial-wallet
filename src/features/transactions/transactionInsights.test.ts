@@ -254,9 +254,7 @@ describe("sliceTransactions — opening up a slice of the pie", () => {
 });
 
 describe("money coming back out of an investment is its own slice", () => {
-  // It is income, but it is not a salary and not a gift: it is the
-  // investment handing money back, and lumping it in with the rest would
-  // flatter the month it lands in.
+  // It is income, but not a salary and not a gift: lumped in with the rest it would flatter the month it lands in.
   const withdrawal = tx({ amount: 400, type: "investment", isInvestmentTransaction: true, contributionType: "withdrawal", categoryId: "" });
   const rows = [withdrawal, tx({ amount: 900, type: "income", categoryId: "salary" })];
 

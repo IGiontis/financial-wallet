@@ -4,23 +4,9 @@ import { BUSINESS_CATEGORY_ID } from "../../shared/utils/categories";
 import type { BusinessEntry, BusinessEntryInput, BusinessExpense, BusinessIncome, CreateTransactionDTO } from "../../shared/types/IndexTypes";
 import { toCents } from "../../shared/utils/rounding";
 
-// ─── «Δουλειά»: a day's closing, and a month of them ─────────────────────────
-//
-// A user has 0..n businesses, each with its own income lines («Ταμείο»,
-// «Συνταγές ΕΟΠΥΥ») and expense lines («Εμπορεύματα», «Ενοίκιο»). A day's
-// closing of one business is what each line took in or paid out:
-//
-//   Τζίρος   turnover = Σ the day's incomes
-//   Έξοδα    expenses = Σ the day's expenses (lines and one-off «άλλο έξοδο»)
-//   Κέρδος   profit   = turnover − expenses   (negative: a loss)
-//
-// A month is the sum of its closings, figure by figure — of one business, or
-// of all of them («Όλες»). The day's profit goes into the owner's own money
-// (`personalMove`): an income of the profit, or — a loss — an expense of it;
-// nothing at 0.
-//
-// Counted in whole cents, so 0,10 + 0,20 is 0,30 and not 0,30000000000000004;
-// a month runs from its 1st at 00:00 to the next 1st, local time.
+// Turnover = Σ a day's incomes, expenses = Σ its expense lines and one-offs, profit = turnover − expenses (negative: a loss); a
+// month is the sum of its closings. Counted in whole cents, so 0,10 + 0,20 is 0,30. A month runs from its 1st at 00:00 to the
+// next 1st, local time.
 
 type Closing = Pick<BusinessEntry, "date" | "incomes" | "expenses">;
 
@@ -95,9 +81,8 @@ export interface ExpenseLineTotal {
 }
 
 /**
- * «Πού πήγαν τα έξοδα»: the month's expenses by expense line, biggest first.
- * One-off expenses («άλλο έξοδο») are grouped by their name within their
- * business. Every expense is in exactly one row, so the rows add up to the tile.
+ * «Πού πήγαν τα έξοδα»: the month's expenses by line, biggest first; one-off expenses grouped by name within their business.
+ * Every expense is in exactly one row, so the rows add up to the tile.
  */
 /** Which row of «Πού πήγαν τα έξοδα» an expense of a closing falls in — see `ExpenseLineTotal.key`. */
 const expenseKey = (businessId: string, line: BusinessExpense) => (line.lineId ? `line:${line.lineId}` : `once:${businessId}:${nameKey(line.name ?? "")}`);
@@ -124,8 +109,7 @@ export interface LineClosing<T> {
 }
 
 /**
- * One row of «Πού πήγαν τα έξοδα» opened out: the month's closings that paid
- * on it (`key` as `monthByExpenseLine` gives it), newest first, with what each
+ * The closings behind one row of «Πού πήγαν τα έξοδα» (`key` as `monthByExpenseLine` gives it), newest first, with what each
  * paid. Built by the same rule as the row, so they add up to its total.
  */
 export function expenseLineClosings<T extends Closing & Pick<BusinessEntry, "businessId"> & Partial<Pick<BusinessEntry, "createdAt">>>(entries: readonly T[], month: Date, key: string): LineClosing<T>[] {
@@ -140,10 +124,7 @@ export function expenseLineClosings<T extends Closing & Pick<BusinessEntry, "bus
 /** The days of a month that closed at a loss: their profit under 0, to the cent. */
 export const lossDays = (entries: readonly Pick<BusinessEntry, "incomes" | "expenses">[]) => entries.filter((e) => toCents(closingFigures(e).profit) < 0).length;
 
-/**
- * What a day's profit does to the owner's own money: an income of the profit,
- * an expense of the loss (covered from their own money), or nothing at 0.
- */
+/** What a day's profit does to the owner's own money: an income of the profit, an expense of the loss, or nothing at 0. */
 export function personalMove(profit: number): { type: "income" | "expense"; amount: number } | null {
   const c = toCents(profit);
   if (c === 0) return null;
@@ -151,10 +132,8 @@ export function personalMove(profit: number): { type: "income" | "expense"; amou
 }
 
 /**
- * The day's record in the owner's own money, as a closing writes it: an income
- * of the profit or an expense of the loss, on the closing's day and card,
- * filed under no category of the owner's (`BUSINESS_CATEGORY_ID`, «Δουλειά»)
- * and named by `describe` («Κέρδος · Φαρμακείο» / «Ζημιά · Λαϊκή»). `null` at 0.
+ * The day's record in the owner's own money, on the closing's day and card, filed under `BUSINESS_CATEGORY_ID` (no category of
+ * the owner's) and named by `describe` («Κέρδος · Φαρμακείο» / «Ζημιά · Λαϊκή»). `null` at 0.
  */
 export function personalRecord(closing: BusinessEntryInput, describe: (type: "income" | "expense") => string): CreateTransactionDTO | null {
   const move = personalMove(closingFigures(closing).profit);
@@ -193,9 +172,8 @@ export interface BusinessReach {
 }
 
 /**
- * What deleting a business takes with it, counted from the closings on the
- * device: its closings, and the records of their profits and losses in the
- * owner's own money — said in the question before anything is deleted.
+ * What deleting a business takes with it, counted from the closings on the device: its closings, and the records of their
+ * profits and losses in the owner's own money.
  */
 export function businessReach(entries: readonly Pick<BusinessEntry, "businessId" | "incomes" | "expenses" | "linkedTransactionId">[], businessId: string): BusinessReach {
   let closings = 0;
@@ -228,19 +206,13 @@ export interface BusinessDay<T> {
 export interface BusinessCalendarMonth<T> {
   /** The month's days that have a closing, by day of the month (1–31). */
   days: Map<number, BusinessDay<T>>;
-  /**
-   * What reached the owner's money, closing by closing: `in` the profits that
-   * came in, `out` the losses that went out — `in − out` is the month's
-   * profit. With how many closings of each.
-   */
+  /** What reached the owner's money: `in` the profits, `out` the losses — `in − out` is the month's profit. */
   totals: { in: number; out: number; inCount: number; outCount: number };
 }
 
 /**
- * The month as the «Ημερολόγιο» tab draws it: each day's closings and what the
- * day came to, and the month's money in (profits) and out (losses) — the very
- * moves `personalMove` writes into the owner's own money, so the two tiles are
- * what the personal records of the month add up to.
+ * The month as the «Ημερολόγιο» tab draws it: each day's closings and what it came to. The money in and out are the moves
+ * `personalMove` writes, so the two tiles are what the personal records of the month add up to.
  */
 export function monthCalendar<T extends Closing & Partial<Pick<BusinessEntry, "createdAt">>>(entries: readonly T[], month: Date): BusinessCalendarMonth<T> {
   const days = new Map<number, BusinessDay<T> & { cents: number }>();

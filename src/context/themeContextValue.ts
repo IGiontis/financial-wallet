@@ -6,25 +6,15 @@ export type ThemePreference = "light" | "dark" | "system";
 export type ResolvedTheme = "light" | "dark";
 
 /**
- * The colourway: «Μπλε εμπιστοσύνης» (blue) or «Μαύρο & χρυσό» (gold). Colour
- * and nothing else — the shell, the cards and every button are built the same
- * in both (styles/tokens.css holds the palettes). Named
- * `NavStyle` and kept on `data-nav-style` / the `nav-style` key because that is
- * where the choice has always lived on this device; it used to pick among three
- * menu finishes (a, b, c), which `toNavStyle` maps forward.
+ * The colourway: «Μπλε εμπιστοσύνης» (blue) or «Μαύρο & χρυσό» (gold). Colour and nothing else (palettes in
+ * styles/tokens.css). Named and stored as `nav-style` because devices already hold the choice under that key.
  */
 export type NavStyle = "blue" | "gold";
 
 /** In the order Settings offers them. Blue is the default. */
 export const NAV_STYLES: readonly NavStyle[] = ["blue", "gold"];
 
-/**
- * What a stored value means now. The three old menu finishes were all blue
- * shells (Α a pine green for a few days, Β navy, Γ slate), so each lands on the
- * default blue; anything unknown — a later version's value, a hand-edited key,
- * or a colourway since dropped — «Μπεζ» ("sand") and «Γραφίτης» ("graphite"),
- * each offered for a few days — does too, rather than leaving the shell with no palette at all.
- */
+/** What a stored value means now: anything but today's colourways (an older or later version's, a hand-edited key) is blue. */
 export const toNavStyle = (stored: unknown): NavStyle => (NAV_STYLES as readonly unknown[]).includes(stored) ? (stored as NavStyle) : "blue";
 
 export interface ThemeContextType {
@@ -48,11 +38,9 @@ export const ThemeContext = createContext<ThemeContextType>({
 });
 
 /**
- * The phone's own bar above the app takes the shell's colour, so the two read
- * as one: the shell's one colour (`--shell-mid`), in every colourway, mode and
- * menu group, read from that token once the attributes on <html> are set (ThemeProvider on a
- * theme change, `useShellGroup` on a change of group). The fallbacks are blue's
- * dark ends, for a stylesheet that has not loaded.
+ * Gives the phone's own bar above the app the shell's colour (`--shell-mid`). Call it once the attributes on <html>
+ * are set: a theme change (ThemeProvider) or a change of menu group (`useShellGroup`). The fallbacks are for a
+ * stylesheet that has not loaded.
  */
 export function syncBrowserBarColour(theme: ResolvedTheme = document.documentElement.getAttribute("data-bs-theme") === "dark" ? "dark" : "light") {
   const shell = getComputedStyle(document.documentElement).getPropertyValue("--shell-mid").trim();

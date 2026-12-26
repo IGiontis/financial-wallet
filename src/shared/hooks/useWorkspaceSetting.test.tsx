@@ -4,15 +4,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useWorkspaceSetting } from "./useWorkspaceSetting";
 
-// Where the plan lives, and which copy wins.
-//
-// This replaced `useLocalStorage` on the planner and the allocation page after
-// the same plan turned out to exist twice — once on the phone, once on the
-// laptop — with no way for either to know about the other. The rules that fix
-// that are worth pinning down: the account's copy wins, the device's copy stands
-// in until it arrives, an edit is visible before it is saved, and a device that
-// has a plan while the account has none hands its plan over rather than being
-// wiped by an empty answer.
+// The account's copy wins, the device's stands in until it arrives, an edit is visible before it is saved, and a device
+// that has a plan while the account has none hands it over rather than being wiped by an empty answer.
 
 const saveWorkspaceValue = vi.fn();
 let storedUser: { workspace?: Record<string, unknown> } | null = null;
@@ -142,8 +135,7 @@ describe("useWorkspaceSetting", () => {
   });
 
   it("sends a waiting edit at once when the screen goes, rather than dropping it", async () => {
-    // Typing a figure and tapping another tab inside the pause used to cancel
-    // the save; the next cold start then preferred the account's old copy.
+    // Leaving inside the pause must not cancel the save: the next cold start prefers the account's copy, which would be old.
     const { result, unmount } = renderHook(() => useWorkspaceSetting("planner-opening", ""), { wrapper });
     await waitFor(() => expect(saveWorkspaceValue).not.toHaveBeenCalled());
 
@@ -171,14 +163,14 @@ describe("useWorkspaceSetting", () => {
     });
     expect(saveWorkspaceValue).toHaveBeenCalledWith("u1", "planner-opening", "900");
 
-    // Nothing waiting any more, so a later hide sends nothing new.
+    // Nothing waiting, so a later hide sends nothing new.
     act(() => {
       window.dispatchEvent(new Event("pagehide"));
     });
     expect(saveWorkspaceValue).toHaveBeenCalledTimes(1);
   });
 
-  // «No change, no write» (the owner, 2026-11-16).
+  // «No change, no write».
   it("sends nothing for a value the account already holds — and sends a real change", async () => {
     storedUser = { workspace: { "planner-lines": [{ id: "l1", label: "Ενοίκιο", amount: 400 }] } };
     const { result } = renderHook(() => useWorkspaceSetting<unknown[]>("planner-lines", []), { wrapper });
@@ -218,9 +210,8 @@ describe("useWorkspaceSetting", () => {
   });
 
   it("hands back the same default object on every render while nothing is saved", async () => {
-    // A new object per render never looks settled to anything that waits for it
-    // to stop changing — the planner's debounced salary re-rendered itself every
-    // 250ms, forever, until this held still.
+    // A new object per render never looks settled to anything that waits for it to stop changing (the planner's debounced
+    // salary would re-render itself every 250ms).
     const { result, rerender } = renderHook(() => useWorkspaceSetting("planner-salary", { amount: "", day: "" }), { wrapper });
     await waitFor(() => expect(result.current[0]).toEqual({ amount: "", day: "" }));
     const first = result.current[0];

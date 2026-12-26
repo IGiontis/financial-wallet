@@ -101,12 +101,8 @@ import { RollingFigure } from "../../shared/motion/RollingFigure";
 // ─── Cash runway — how much, by when ─────────────────────────────────────────
 
 /**
- * The three nearest deadlines with a running total, so "what do I need in the
- * account, and by which day" is a figure you read rather than a sum you do.
- *
- * Deadlines, not due dates: an electricity bill three days past its due date
- * with three weeks of grace does not need the money today, and a subscription
- * due on the 15th absolutely does.
+ * The three nearest deadlines with a running total: what the account needs, and by which day. Deadlines, not due dates: a
+ * bill past its due date with three weeks of grace does not need the money today.
  */
 function CashRunway({ checkpoints, formatCurrency, onOpen }: { checkpoints: CashCheckpoint[]; formatCurrency: (n: number) => string; onOpen: (index: number) => void }) {
   const { t, i18n } = useTranslation();
@@ -118,9 +114,8 @@ function CashRunway({ checkpoints, formatCurrency, onOpen }: { checkpoints: Cash
   return (
     <div className={styles.runway}>
       {checkpoints.map((checkpoint, index) => {
-        // Colour tracks time pressure, not strictness — nearly every list has a
-        // strict bill somewhere in it, so keying off that would paint all three
-        // amber and say nothing. The lock icon carries strictness instead.
+        // Colour tracks time pressure, not strictness: nearly every list has a strict bill in it, so all three would be amber. The
+        // lock icon carries strictness instead.
         const daysAway = daysBetween(new Date(), checkpoint.date);
         const color = checkpoint.overdue ? "var(--expense-text)" : daysAway <= URGENT_DAYS ? "var(--goal-text)" : "var(--color-text-primary)";
 
@@ -225,13 +220,8 @@ function PeriodSummary({ breakdown, formatCurrency, onOpenBreakdown }: { breakdo
 // ─── Next month ──────────────────────────────────────────────────────────────
 
 /**
- * What next month is going to cost, as a sum you can check rather than a single
- * opaque figure: the bills whose amount is already known, plus the ones that
- * have to be estimated, equals roughly the total.
- *
- * Keeping the two halves apart is the point — €520 of rent and subscriptions is
- * a fact, €140 of electricity and water is a forecast, and a single "€660"
- * would present both with the same false confidence.
+ * What next month will cost, in two halves kept apart: the bills whose amount is known (a fact) and those that have to be
+ * estimated (a forecast). A single total would present both with the same false confidence.
  */
 function NextMonthCard({ forecast, formatCurrency, onOpenBreakdown }: { forecast: MonthForecast; formatCurrency: (n: number) => string; onOpenBreakdown: () => void }) {
   const { t, i18n } = useTranslation();
@@ -299,22 +289,16 @@ function NextMonthCard({ forecast, formatCurrency, onOpenBreakdown }: { forecast
 // ─── What the bills leave ────────────────────────────────────────────────────
 
 /**
- * The monthly bills set against the pay they come out of.
- *
- * "€640 a month" answers nothing on its own. Beside the pay it is a decision:
- * a third of it gone before anything else is bought. The pay is the salary
- * the user typed on «Έσοδα» — what it brings in a month — rather than an
- * average of past income: a forecast belongs to the person making it.
+ * The monthly bills set against the pay they come out of: the salary typed on «Έσοδα», what it brings in a month, not an
+ * average of past income.
  */
 function WhatBillsLeave({ bills, formatCurrency }: { bills: BillWithStatus[]; formatCurrency: (n: number) => string }) {
   const { t, i18n } = useTranslation();
-  // The app's one day, as the page's own (`useToday`): at a new month, the new month's bills (R67).
+  // The app's one day, as the page's own (`useToday`): at a new month, the new month's bills.
   const now = useToday();
   const { monthly: salary } = useSalaryIncome(now);
 
-  // This month, not the twelve-month average. The pay arriving this month meets
-  // the bills falling in this month; an average of a year is the wrong figure to
-  // set against it, and in a month with a quarterly bill in it, badly wrong.
+  // This month, not the twelve-month average: the pay arriving this month meets the bills falling in this month.
   const month = useMemo(() => monthForecast(bills, now, 0), [bills, now]);
   // What the month owes in full: still to pay, plus whatever has already gone.
   const monthlyBills = round2(month.total + month.prepaid);
@@ -426,9 +410,7 @@ function QuickStats({
     },
     { value: nextValue, label: t("bills.nextUp"), color: nextColor, sub: nextSub, onClick: nextBill ? onOpenNext : undefined },
     {
-      // A tilde, because neither figure is firm: variable bills carry an
-      // estimate, and anything not billed monthly is an average spread over the
-      // months rather than what actually leaves in one.
+      // A tilde, because neither figure is firm: variable bills carry an estimate, and anything not billed monthly is an average.
       value: `${approximate.monthly ? "~" : ""}${formatCurrency(avgMonthly)}`,
       label: t("bills.avgMonthly"),
       // The link blue, which is tuned per theme: Bootstrap's #0d6efd measures
@@ -484,19 +466,15 @@ function QuickStats({
 // ─── Due indicator ───────────────────────────────────────────────────────────
 
 /**
- * One pill that answers "where does this stand?" — counted against the
- * deadline, so a bill sitting comfortably inside its grace window doesn't wear
- * the same red as one that has genuinely lapsed.
+ * Where the bill stands, counted against the deadline: one inside its grace window must not wear the red of one that has
+ * lapsed.
  */
 function StatusChip({ bill, formatCurrency, now }: { bill: BillWithStatus; formatCurrency: (n: number) => string; now: Date }) {
   const { t, i18n } = useTranslation();
   const urgency = billUrgency(bill, now);
 
-  // Anything overdue says so first, from whichever period it is: water with
-  // July to September unpaid and October not due yet used to read a grey
-  // "Unpaid", or "due in 5 days", as if the three before did not exist. One
-  // payment late is how late it is; several are how many and what they come
-  // to — the same figure the late tile adds up.
+  // Anything overdue says so first, from whichever period it is. One payment late is how late it is; several are how many and
+  // what they come to, the same figure the late tile adds up.
   const overdue = billOverdue(bill, now);
   if (overdue.count > 0) {
     return (
@@ -531,9 +509,8 @@ function StatusChip({ bill, formatCurrency, now }: { bill: BillWithStatus; forma
   }
 
   if (urgency === "paid") {
-    // The tick and how much, so a paid bill can be read without opening it.
-    // Every instalment of the period added up; a period covered by a payment
-    // made ahead has none of its own, and says paid instead.
+    // Every instalment of the period added up; a period covered by a payment made ahead has none of its own, and says paid
+    // instead.
     const paid = paidThisPeriod(bill);
     return (
       <span
@@ -568,16 +545,12 @@ function StatusChip({ bill, formatCurrency, now }: { bill: BillWithStatus; forma
 }
 
 /**
- * The date cell: for anything unpaid, the actual last day the money must be
- * there. For a settled bill, when it comes round again. Returned as a
- * label/value pair so it can sit in the card's figure row rather than trailing
- * the status chip as an afterthought.
+ * The date cell: for anything unpaid, the last day the money must be there; for a settled bill, when it comes round again.
  */
 function deadlineFact(bill: BillWithStatus, t: TFunction, locale: string, now: Date): { label: string; value: string; color?: string } {
   const dateFmt = dateFormat("dayShort", locale);
-  // Behind on anything, the date that matters is the one the oldest of it was
-  // owed by — gone, so in red. "Pay by 30 Oct" beside three unpaid months says
-  // there is time when there is not.
+  // Behind on anything, the date is the one the oldest of it was owed by, in red: "Pay by 30 Oct" beside three unpaid months
+  // would say there is time when there is not.
   const overdue = billOverdue(bill, now);
   if (overdue.count > 0 && overdue.oldestDeadline) return { label: t("bills.labelPayBy"), value: dateFmt.format(overdue.oldestDeadline), color: "var(--expense-text)" };
 
@@ -593,8 +566,7 @@ function deadlineFact(bill: BillWithStatus, t: TFunction, locale: string, now: D
   }
   if (!bill.deadline) return { label: t("bills.labelPayBy"), value: "—" };
 
-  // Inside the grace window the two dates differ, and the later one is the one
-  // that matters — say so explicitly rather than showing a date that has passed.
+  // Inside the grace window the two dates differ, and the later one matters: say so rather than show a date that has passed.
   // Nothing is overdue by now, so this deadline is still ahead.
   const grace = isInGracePeriod(bill, now);
   return {
@@ -602,18 +574,6 @@ function deadlineFact(bill: BillWithStatus, t: TFunction, locale: string, now: D
     value: dateFmt.format(bill.deadline),
   };
 }
-
-// ─── Bill row ────────────────────────────────────────────────────────────────
-// Information first: what was paid, when, what it usually costs, and what it
-// works out to per month. Every action — pay, edit, delete — lives one tap away
-// in the detail modal; the row itself is the only affordance, with a trailing
-// chevron as a purely visual hint. No row-level menu of any kind: that was a
-// Popper-positioned popover, and popovers can end up clipped or mispositioned
-// in ways a plain centered Modal simply can't.
-//
-// One markup, two layouts. On a phone the columns stack into four generously
-// spaced lines — this is the screen the list is actually read on, so it gets
-// the room; from `md` up the same cells snap into a denser table instead.
 
 /** How often it comes, as a coloured badge — the same colour for the same cadence everywhere. */
 function CadenceBadge({ bill }: { bill: BillWithStatus }) {
@@ -646,9 +606,8 @@ function BillSubtitle({ bill, formatCurrency }: { bill: BillWithStatus; formatCu
   return (
     <span className={styles.cardSubtitle}>
       {amountNote}
-      {/* A part-paid year owes money now, which nothing else on the row says:
-          the amount column shows one instalment and the strip shows the months
-          as covered. */}
+      {/* A part-paid year owes money now, which nothing else on the row says: the amount is one instalment and the strip shows
+         the months as covered. */}
       {bill.installmentTotal > 1 && bill.installmentsPaid > 0 && !bill.isPaidThisPeriod && (
         <span className={styles.installmentNote}>
           {t("bills.installmentProgress", {
@@ -662,14 +621,8 @@ function BillSubtitle({ bill, formatCurrency }: { bill: BillWithStatus; formatCu
   );
 }
 
-// ─── Month strip ─────────────────────────────────────────────────────────────
-// A run of calendar months per bill, coloured in where a payment covers them. A
-// bill every 2 months paints two months solid per payment, so the cadence is
-// something you see rather than something the subtitle states.
-
-/* The calendars' shared colours (`dayTone`), as on the bill's year grid: red
-   to pay, the amber dot when late, pale red struck through once paid, a dashed
-   red edge for the months still to come and a dashed grey one for a month off. */
+/* The calendars' shared colours (`dayTone`), as on the bill's year grid: red to pay, the amber dot when late, pale red
+   struck through once paid, a dashed red edge for months to come, a dashed grey one for a month off. */
 const chipLook = (status: MonthChip["status"]): DayToneInput =>
   status === "paid" ? { out: "done" } : status === "late" ? { out: "todo", late: true } : status === "due" ? { out: "todo" } : status === "future" ? { out: "ahead" } : status === "paused" ? { off: true } : {};
 
@@ -718,18 +671,9 @@ function OffTag() {
   return <span className={styles.offTag}>{t("bills.offTag")}</span>;
 }
 
-// ─── The bills list: one card per bill ──────────────────────────────────────
-// The card's head is the icon, the bill's name and its figure — the same at every
-// density; inside, one line per date,
-// each led by its day in a small pocket-calendar block (red when late) and what
-// that date is — a late bill lists every unpaid period, so none hides (owner,
-// 2026-11-17). More of it with the density switch:
-//   Απλό      — the head and the dated lines;
-//   Κανονικό  — + a foot band: status, cadence, the usual range, and the days on
-//               either side of today as two date blocks («Προηγούμενος» · «Επόμενος»);
-//   Αναλυτικό — + in that band: the three figures (last · each time · next) and the six months.
-// The card is the only affordance: a tap opens the bill, where it is paid,
-// changed or deleted. Which dates and which figures: `billStrip.ts`.
+// One card per bill. The head (icon, name, figure) is the same at every density; inside, one line per date, and a late bill
+// lists every unpaid period, so none hides. «Κανονικό» adds the foot band; «Αναλυτικό» puts the three figures and the six
+// months in it. Which dates and which figures: `billStrip.ts`.
 
 const STRIP_LINE_KEYS: Record<StripLineKind, string> = {
   unpaid: "bills.stripUnpaid",
@@ -778,12 +722,8 @@ function StripLineRow({ line, formatCurrency, locale }: { line: StripLine; forma
 }
 
 /**
- * One block of the «Κανονικό» foot: a word, the square date block the dated
- * lines already use, and the figure under the word (owner, 2026-11-19 — a
- * calendar square, never a coloured dot).
- *
- * A bill with no such day keeps its word and shows «—» in a plain dashed block,
- * never an empty box, and never the green of a payment that did not happen.
+ * One block of the «Κανονικό» foot: a word, the square date block, and the figure under the word. A bill with no such day
+ * shows «—» in a plain dashed block, never the green of a payment that did not happen.
  */
 function BillFootDay({
   word,
@@ -905,11 +845,8 @@ function BillStripCard({
             {variable && <BillSubtitle bill={bill} formatCurrency={formatCurrency} />}
             {bill.paidThrough && <span className={styles.aheadChip}>✓ {t("bills.ahead.paidThrough", { until: paidThroughLabel(bill.frequency, bill.paidThrough, locale) })}</span>}
           </span>
-          {/* The days on either side of today, as two small date blocks: the
-              payment before this one and the one coming (owner, 2026-11-19).
-              The card's HEAD never changes with the density — this is the foot
-              (`.claude/rules/ui.md` 10). «Αναλυτικό» says the same in its three
-              figures, so it keeps those instead. */}
+          {/* The payment before this one and the one coming. The card's head never changes with the density, this is the foot
+             (`.claude/rules/ui.md` 10); «Αναλυτικό» says the same in its three figures. */}
           {density === "normal" && (
             <div className={styles.stripFoot}>
               <BillFootDay
@@ -1028,15 +965,8 @@ function BillViewToggle({ view, onChange }: { view: BillView; onChange: (view: B
 }
 
 /**
- * The three pages of «Πάγια».
- *
- *   overview — to read: three answers, no more (`BillSummary`, R57). The «+» adds a bill here too.
- *   pay      — to act: the bills themselves, with what is late first.
- *   manage   — every bill by name, no figures: to change one or delete it.
- *   all      — every figure and the list, together.
- *
- * The page was one long column of figures and buttons; split, each answers one
- * question — "where do I stand" or "what do I pay now".
+ * The pages of «Πάγια»: `overview` to read, three answers and no more (`BillSummary`); `pay` the bills themselves, what is
+ * late first; `manage` every bill by name, no figures; `all` every figure and the list together.
  */
 export type BillsPageView = "overview" | "pay" | "manage" | "all";
 
@@ -1098,7 +1028,7 @@ function YearlyProjection({
           <div className="d-flex align-items-baseline justify-content-between gap-2 mb-3">
             <span className={styles.yearlyMuted}>{t("bills.monthlyEquivalentLabel")}</span>
             <span className={`${styles.yearlyMonthly} fw-semibold`} title={approximate.monthly ? t("bills.approximate") : undefined}>
-              {/* The year ÷ 12, months off included: an average, and it says so (owner, 2026-12-07, R09). */}
+              {/* The year ÷ 12, months off included: an average, and it says so. */}
               {t("bills.avgPerMonth", { amount: `${approximate.monthly ? "~" : ""}${formatCurrency(total / 12)}` })}
             </span>
           </div>
@@ -1144,8 +1074,7 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
   const showList = view === "pay" || view === "all";
   const billsQuery = useBills();
   const { data: bills = [] } = billsQuery;
-  // The skeleton for a few seconds at most, then the page — see `usePageLoad`.
-  // A failed read used to leave this page blank under its tabs.
+  // The skeleton for a few seconds at most, then the page, even after a failed read: see `usePageLoad`.
   const load = usePageLoad(noAnswerYet(billsQuery));
   // The bill just added, edited or paid lights once its dialog has gone.
   const billFlash = useSavedFlash("bills", useMemo(() => bills.map((b) => b.id), [bills]));
@@ -1180,9 +1109,7 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
   const [settlingBill, setSettlingBill] = useState<BillWithStatus | null>(null);
   // The bill a final, clearing figure is being recorded for (`ClearBillModal`).
   const [clearingBill, setClearingBill] = useState<BillWithStatus | null>(null);
-  // Which month's breakdown is open, if any.
-  // An offset in months from today: 0 is this one, 1 the next, and the year
-  // view can ask for any of the twelve.
+  // Which month's breakdown is open: an offset in months from today (0 is this one), null when none.
   const [breakdownMonth, setBreakdownMonth] = useState<number | null>(null);
   const [showActive, setShowActive] = useState(false);
   // One of the "now / by …" figures opened, or the next payment's day: the
@@ -1195,9 +1122,8 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
   // scrolling past every bill to reach it. Two views, one at a time.
   const compact = useNarrowScreen("(max-width: 991.98px)");
   const [mobileView, setMobileView] = useState<"bills" | "year">("bills");
-  // One clock reading for every card, so the month strips line up on the same
-  // window — the app's shared day (`useToday`), the one the menu's badge counts
-  // from, so a page left open overnight moves to today with it.
+  // One day for every card, so the month strips line up: the app's shared day, the one the menu's badge counts from, so a
+  // page left open overnight moves to today with it.
   const now = useToday();
 
   const categoryFor = useMemo(() => {
@@ -1213,19 +1139,8 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
   const thisMonth = useMemo(() => monthForecast(bills, now, 0), [bills, now]);
   const owed = useMemo(() => arrears(bills), [bills]);
 
-  /**
-   * Split into what still wants money and what doesn't, each ordered by when
-   * the money is needed.
-   *
-   * One flat list distinguished paid from unpaid only by a colour bar and a
-   * faded background — enough to notice once you knew to look for it, not
-   * enough to answer "what's left?" at a glance. A heading with a running
-   * total answers it before you read a single row.
-   */
-  // Per device, not per account: how you like to read a list is not a fact
-  // about your money, and putting it on the account would cost a read.
-  // Seven views became three (2026-11-17): a choice kept under the old key is
-  // read as the view that took it in (`billViewFromOld`), once, until a new one is picked.
+  // Per device, not per account: how you like to read a list is not worth a read. A choice kept under the old key is read as
+  // the view that took it in (`billViewFromOld`), until a new one is picked.
   const [storedBillView, setBillView] = useLocalStorage<unknown>("bills-view-2", null);
   const billView: BillView = useMemo(() => (storedBillView === null ? billViewFromOld(readStored("bills-view")) : billViewFrom(storedBillView)), [storedBillView]);
 
@@ -1246,18 +1161,13 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
     // from the oldest payment it owes, so four periods behind sorts above one.
     const days = new Map(bills.map((b) => [b, daysUntilDeadline(b, now) ?? Number.MAX_SAFE_INTEGER]));
     const byDeadline = (a: BillWithStatus, b: BillWithStatus) => days.get(a)! - days.get(b)!;
-    // Anything still owed is still to pay — including a bill paid for this
-    // period that is behind on an earlier one. Listing that under "Paid"
-    // buried exactly the bill the owner was looking for.
+    // Anything still owed is still to pay, including a bill paid for this period that is behind on an earlier one.
     const owes = (b: BillWithStatus) => !b.isPaidThisPeriod || billOverdue(b, now).count > 0;
     // Switched off: nothing to pay, so not among what is — listed last, by name.
     const running = bills.filter((b) => b.isActive);
     const inactive = bills.filter((b) => !b.isActive).sort((a, b) => a.name.localeCompare(b.name));
-    // Off this period — paused, stopped, or not begun — and owing nothing from
-    // before: at the foot of the list, greyed, under a heading that says why.
-    // Among the bills still to pay, «Ρεύμα Έδεσσα» stopped since November wore
-    // the same colours as one due tomorrow and only a chip to tell them apart.
-    // One that is behind on months before its pause stays up top: it owes.
+    // Off this period (paused, stopped, or not begun) and owing nothing from before: at the foot of the list, greyed, under a
+    // heading that says why. One that is behind on months before its pause stays up top: it owes.
     const resting = (b: BillWithStatus) => restingNow(b, now);
     const notYet = running.filter((b) => resting(b) && !!startsLater(b, now)).sort((a, b) => (startsLater(a, now)?.getTime() ?? 0) - (startsLater(b, now)?.getTime() ?? 0) || a.name.localeCompare(b.name));
     const stopped = running.filter((b) => resting(b) && !startsLater(b, now)).sort((a, b) => a.name.localeCompare(b.name));
@@ -1267,13 +1177,8 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
     // only to confirm something went through.
     const settled = current.filter((b) => !owes(b)).sort((a, b) => (b.lastPaidDate?.getTime() ?? 0) - (a.lastPaidDate?.getTime() ?? 0));
 
-    // What is left on each period, not its price: a part-paid gym owes the parts
-    // still to come, a paused or stopped bill owes nothing, and one switched off
-    // is not counted. And every part paid, not only the latest, on the other side.
-    //
-    // The current periods only — `outstandingTotal` leaves earlier ones to the
-    // late tile, so a bill paid this period adds nothing here however far
-    // behind it is, and a late current period is never counted twice.
+    // What is left on each period, not its price, and every part paid, not only the latest, on the other side. The current
+    // periods only: `outstandingTotal` leaves earlier ones to the late tile, so nothing is counted twice.
     return [
       { key: "outstanding", title: t("bills.sectionOutstanding"), bills: outstanding, total: outstandingTotal(outstanding), tone: "var(--expense-text)" },
       { key: "settled", title: t("bills.sectionSettled"), bills: settled, total: settled.reduce((s, b) => s + paidThisPeriod(b), 0), tone: "var(--income-text)" },
@@ -1307,10 +1212,8 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
     [bills, openCategory],
   );
 
-  // Both of these close their dialog straight away rather than on the server's
-  // answer. The cache has already been updated optimistically, so the screen is
-  // correct the moment it closes; a write that then fails rolls itself back and
-  // says so, which beats holding the whole page hostage to the network.
+  // Both close their dialog straight away: the cache is already updated optimistically, and a write that then fails rolls
+  // itself back and says so.
   const handleConfirmPaid = (amountInBase: number, paidDate: Date, periodKey: string, installmentIndex?: number, accountId?: string, periodKeys?: string[]) => {
     if (!payingBill) return;
     const failed = () => toast.error(t("bills.markPaidFailed"));
@@ -1335,8 +1238,7 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
   const handleUndoPayment = (bill: BillWithStatus) => {
     const payment = paymentToUndo(bill);
     if (!payment) return;
-    // Asked first: it takes the payment back and deletes the expense it wrote,
-    // and one tap used to do both. The dialog says which, how much and when.
+    // Asked first: it takes the payment back and deletes the expense it wrote. The dialog says which, how much and when.
     leaveDetail();
     setUndoTarget({ bill, payment });
   };
@@ -1346,9 +1248,7 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
     way.back();
   };
 
-  // Correcting a payment edits the expense it wrote rather than adding another:
-  // paying 95 when the estimate said 110 is one payment recorded wrongly, not a
-  // second payment.
+  // Correcting a payment edits the expense it wrote rather than adding another.
   const handleEditPayment = (payment: BillPayment, changes: { amount?: number; paidDate?: Date }) => {
     if (changes.amount === undefined && changes.paidDate === undefined) return;
     // Optimistic, like every payment here: the toast as the change is applied;
@@ -1390,17 +1290,15 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
     setEditBill(null);
     setShowModal(true);
   };
-  // The floating «+» opens a new bill here, as the header's «+» does (R02).
+  // The floating «+» opens a new bill here, as the header's «+» does.
   usePageAdd(t("bills.newBill"), openNew);
   const openEdit = (bill: Bill) => {
     setEditBill(bill);
     setShowModal(true);
   };
 
-  // Waits for the server (deletes are online only), 7 s at most; runs once,
-  // the dialog locked meanwhile — then the toast says what happened. Past 7 s
-  // the dialog lets go and the bill stays disabled until the answer
-  // (`answerOrLetGo`).
+  // Deletes are online only: the dialog is locked for 7 s at most, then lets go, and the bill stays disabled until the answer
+  // (`answerOrLetGo`). Runs once.
   const [runDelete, deleting] = useRunOnce();
   // Records with an online-only action on its way (`answerOrLetGo`).
   const pending = usePendingRecords();
@@ -1427,18 +1325,14 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
   return (
     <PageShell>
       {/* The shared header card. The add on every view, «Σύνοψη» too. */}
-      {/* No link tabs: «Σύνοψη · … · Όλα» are the sidebar's children — one row of tabs or
-          selectors per page, and the views below get the room (owner, 2026-11-17), so this
-          card holds the title alone; the list's views and density stay with the list. */}
       <PageHeader title={t("bills.title")} subtitle={t("bills.subtitle")} addLabel={t("bills.newBill")} onAdd={openNew}>
-        {/* The section's pages are the header's tabs (owner, 2026-12-04); the list's
-            views and density stay below, with the list. */}
+        {/* The section's pages are the header's tabs; the list's views and density stay below, with the list. */}
         <SectionTabs section="bills" />
       </PageHeader>
 
       {load === "waiting" && <PageWaiting />}
 
-      {/* By what this page shows: the figures and the side chart only where they are (R52). */}
+      {/* By what this page shows: the figures and the side chart only where they are. */}
       {load === "loading" && (
         <Row className={`g-3 g-lg-4 ${showFigures ? "" : "justify-content-center"}`} aria-busy>
           <Col xs={12} lg={showFigures ? 7 : 12} xl={showFigures ? 8 : 9}>
@@ -1492,13 +1386,7 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
               </>
             )}
 
-            {/* On a phone the two halves of this page take turns.
-
-                These used to be the page's own buttons, marking the selected tab
-                with a white-on-near-white fill: in dark mode #1f262f on #1e242c,
-                a contrast of 1.03:1, which is no mark at all. The shared control
-                has the same fill and adds a border — which is what actually says
-                "this one" — and it is the switcher every other page uses. */}
+            {/* On a phone the two halves of this page take turns. */}
             {view === "all" && compact && bills.length > 0 && (
               <ViewSwitch
                 block
@@ -1563,9 +1451,8 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
                   />
                 )}
 
-                {/* Views on the left, density on the right (stacked on a phone), both
-                    fixed in place: off «Λίστα» the density keeps its room, hidden, so
-                    nothing moves when the view or the density changes (owner, 2026-11-17). */}
+                {/* Views on the left, density on the right (stacked on a phone). Off «Λίστα» the density keeps its room, hidden, so
+                   nothing moves when the view changes. */}
                 {showList && (
                   <div className={styles.viewBar}>
                     <BillViewToggle view={billView} onChange={setBillView} />
@@ -1646,9 +1533,7 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
         onSubmit={handleSubmit}
       />
 
-      {/* Every active bill in one place, reached from the count that names
-          them. The same component the yearly projection opens a category into —
-          it is the same question asked of a different set. */}
+      {/* Every active bill in one place, reached from the count that names them. */}
       <ActiveBillsModal
         isOpen={showActive}
         bills={activeBills}
@@ -1668,9 +1553,7 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
         onOpenBill={setDetailBill}
       />
 
-      {/* The late ones, from the count that says how many. Same list as the
-          active bills, told what matters here instead: how late, and what it
-          comes to. */}
+      {/* The late ones, from the count that says how many: how late each is, and what it comes to. */}
       {showOverdue && (
         <CategoryBillsModal
           label={t("bills.overdueCount")}
@@ -1679,9 +1562,7 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
           formatCurrency={formatCurrency}
           summary={{ left: t("bills.billsInCategory", { count: late.bills.length }), right: t("bills.owedTotal", { amount: formatCurrency(late.total) }), tone: "var(--color-expense-text)" }}
           describeRow={(bill) => {
-            // How late is counted from the oldest payment still owed, and the
-            // amount is all of it — the same figure the total above is made of,
-            // so the rows add up to it.
+            // Counted from the oldest payment still owed, and the amount is all of it, so the rows add up to the total above.
             const overdue = billOverdue(bill);
             const days = daysUntilDeadline(bill) ?? 0;
             return {
@@ -1799,12 +1680,8 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
         <MonthBreakdownModal
           title={breakdownMonth === 0 ? t("bills.thisMonthTitle") : breakdownMonth === 1 ? t("bills.nextMonthTitle") : monthTitleFmt.format(new Date(now.getFullYear(), now.getMonth() + breakdownMonth, 1))}
           forecast={breakdownMonth === 0 ? thisMonth : breakdownMonth === 1 ? forecast : monthForecast(bills, now, breakdownMonth)}
-          // Next month only. Debt from months gone by is exactly what "this
-          // month" is not, and listing it here buried the two lines that
-          // answer the question; the page carries its own overdue figure. A
-          // plan for next month, though, is not honest while an earlier one
-          // is still outstanding. Listed under the late tile's own name, and
-          // the same items it counts: one walk, `arrears`, behind both.
+          // Next month only: debt from months gone by is not "this month", and the page carries its own overdue figure, but a plan
+          // for next month is not honest while it is outstanding. The same items as the late tile: one walk, `arrears`.
           arrears={breakdownMonth === 1 ? owed : []}
           categoryFor={categoryFor}
           formatCurrency={formatCurrency}

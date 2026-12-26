@@ -6,9 +6,8 @@ import { PayeeNameModal, type PayeeRenameVars } from "./PayeeNameModal";
 import type { PayeeRow } from "./payeeNames";
 import type { Transaction } from "../../shared/types/IndexTypes";
 
-// «No change, no Save» on renaming a payee (the owner, 2026-11-16): a rename to
-// the name it already has — spaces aside — is not offered; another name is;
-// the old name typed back is not offered again.
+// «No change, no Save» on renaming a payee: a rename to the name it already has, spaces aside, is not offered, also when
+// the old name is typed back.
 
 const row: PayeeRow = { name: "Coffee Island", key: "coffee island", count: 2, saved: true };
 const other: PayeeRow = { name: "Lidl", key: "lidl", count: 5, saved: false };
@@ -65,7 +64,6 @@ describe("renaming a payee — No change, no Save", () => {
     expect(onRename.mock.calls[0][0]).toMatchObject({ to: "Coffee Isle", ids: ["t1", "t2"] });
   });
 
-  // R15: the shared run-once guard (`useRunOnce`) in place of this form's own copy.
   it("a double-click on Save while the rename is on its way sends it once, and the button says it is saving", async () => {
     let answer: (value: undefined) => void = () => {};
     const onRename = vi.fn<(vars: PayeeRenameVars) => Promise<undefined>>(() => new Promise((resolve) => (answer = resolve)));

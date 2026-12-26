@@ -2,28 +2,12 @@ import { cleanText } from "./cleanText";
 import { toISODay } from "./dates";
 
 /**
- * «Did anything really change?» — the one comparison behind «No change, no
- * Save» (`.claude/rules/ui.md`; the owner, 2026-11-16: edit forms let him press
- * Save with nothing changed).
- *
- * Two values are the same when what they MEAN is the same, not when their
- * JavaScript happens to match:
- *   • text: trimmed, runs of spaces folded (line breaks in a note kept) —
- *     «Σούπερ » is «Σούπερ», «Σούπερ  μάρκετ» is «Σούπερ μάρκετ»;
- *   • numbers as numbers: 50, 50.00 and "50" / "50,00" against a number are one
- *     figure (a few billionths apart counts as equal: 0.1 + 0.2 is 0.3);
- *   • dates as calendar days, in local time: a Date, a Firestore Timestamp and
- *     "2026-11-16" are the same day whatever the hour;
- *   • empty is absent: "", "  ", null, undefined, NaN, [] and {} all mean «not
- *     given», so an optional note left empty equals one never stored;
- *   • lists by content, in order (order means something — a goal's parts are
- *     filled in order); a list whose order does not matter is sorted by the
- *     caller (`asSet`);
- *   • objects by their fields, so two copies of a record with the same ids and
- *     figures are the same — never by object identity.
- *
- * Two strings are compared as text, never as numbers: a code «007» is not «7».
- * A form whose numeric field is typed as text says so with `asNumber`.
+ * The one comparison behind «No change, no Save» (`.claude/rules/ui.md`): two values are the same when they MEAN the same.
+ *   • text: trimmed, runs of spaces folded; two strings are never compared as numbers («007» is not «7», see `asNumber`);
+ *   • numbers: "50,00" against 50 is one figure, float noise ignored;
+ *   • dates as local calendar days, a Date, a Timestamp and "2026-11-16" alike;
+ *   • empty is absent: "", null, undefined, NaN, [] and {} all mean «not given»;
+ *   • lists by content, in order (`asSet` where the order means nothing); objects by their fields.
  */
 
 /** Below this, two numbers are one figure (float noise, not a cent). */
@@ -58,11 +42,7 @@ export const asNumber = (value: unknown): number | undefined => {
 /** For a list whose order means nothing (picked ids, tags): compared as a set. */
 export const asSet = <T,>(list: readonly T[] | undefined | null): string[] => (list ?? []).map((item) => JSON.stringify(canonical(item))).sort();
 
-/**
- * The value as it is compared: `undefined` for «not given», text cleaned,
- * dates as `{ __day }`, objects with their empty fields dropped. Exported for
- * tests and for a caller that keys something by it.
- */
+/** The value as it is compared: `undefined` for «not given», text cleaned, dates as `{ __day }`, objects without their empty fields. */
 export function canonical(value: unknown): unknown {
   if (value === undefined || value === null) return undefined;
   if (typeof value === "number") return Number.isNaN(value) ? undefined : value === 0 ? 0 : value;
@@ -117,12 +97,9 @@ export function sameValues(a: unknown, b: unknown): boolean {
 }
 
 /**
- * The data layer's net under «No change, no Save»: true when every field an
- * update would write already holds that value in the stored record. Only the
- * update's own fields are looked at — the record's others are not being
- * touched. A field set to `null` / `undefined` / "" (cleared) matches one the
- * record does not have. Without a stored record (not in the cache) it answers
- * false: never skip a write it cannot prove is empty.
+ * The data layer's net under «No change, no Save»: true when every field of the update already holds that value in the stored
+ * record; a cleared one matches a field it does not have. Without a stored record it answers false: never skip a write it
+ * cannot prove is empty.
  */
 export function sameAsStored(stored: object | null | undefined, update: object | null | undefined): boolean {
   if (!stored || !update) return false;

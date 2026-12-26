@@ -1,13 +1,9 @@
 import type { Transaction } from "../../shared/types/IndexTypes";
 import { goalPaid, isEarning, isSpending } from "../../shared/utils/moneyModel";
 
-// What the Transactions page counts as money in and money out — the one rule
-// its filter totals, the phone's summary, the day headings and the calendar
-// tab all add up by, so the month on the calendar and the same month on the
-// list can never say two different things.
-//
-// The money model's (`isEarning`, `isSpending`): a deposit into a goal or an
-// investment, money out of a goal, a transfer or a loan's cash is neither.
+// What the Transactions page counts as money in and out — one rule for its filter totals, the phone's summary, the day headings and
+// the calendar tab. The money model's (`isEarning`, `isSpending`): a deposit into a goal or an investment, money out of a goal, a
+// transfer or a loan's cash is neither.
 
 /** Which side of the totals a record counts on — `null` for one that only moved money. */
 export type TotalsSide = "in" | "out" | null;

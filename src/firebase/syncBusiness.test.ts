@@ -1,8 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-// «Δουλειά»'s list on the delta path, as `syncEveryList.test.ts` checks the
-// others: the real data layer on the demo's in-memory Firestore, two devices,
-// and every list a start returns compared with the server's own documents.
+// As `syncEveryList.test.ts` checks the others: the real data layer on the demo's in-memory Firestore, two devices, and every
+// list a start returns compared with the server's own documents.
 
 vi.mock("../demo/demoMode", async (importOriginal) => ({
   ...(await importOriginal<object>()),

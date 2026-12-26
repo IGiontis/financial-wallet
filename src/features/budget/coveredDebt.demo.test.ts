@@ -7,9 +7,8 @@ import { computeGoalStats } from "./investmentsUtils";
 import { firestoreToDate } from "../../shared/utils/dates";
 import type { CreateDebtDTO, Debt, InvestmentContribution, InvestmentGoal, Transaction } from "../../shared/types/IndexTypes";
 
-// The demo's own covered debt — a friend paid the ferry, 160 — edited and
-// deleted through the data layer against the in-memory store, which refuses
-// to update or delete a missing document the way the production rules do.
+// The demo's own covered debt — a friend paid the ferry, 160 — edited and deleted through the data layer. The in-memory
+// store refuses to update or delete a missing document, as the production rules do.
 
 vi.mock("firebase/firestore", () => ({}));
 vi.mock("firebase/auth", () => ({ GoogleAuthProvider: class GoogleAuthProvider {} }));

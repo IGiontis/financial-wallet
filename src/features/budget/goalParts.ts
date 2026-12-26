@@ -1,12 +1,8 @@
 import type { GoalPart, Transaction } from "../../shared/types/IndexTypes";
 import { round2 } from "../../shared/utils/rounding";
 
-// A goal built from parts: «Σπίτι 150–200, Lift 50–90, Μεταφορικά 100–200,
-// Φαγητό 150–200» instead of one figure nobody really knows. The target is the
-// parts' «έως» added up (690), so the goal is never short; their «από» (450)
-// is the point where the trip is possible at all. Money put in fills every
-// part up to its «από» first, in the order they were written, and only then
-// each up to its «έως" — the essentials before the comforts.
+// A goal built from parts, each «από – έως». The target is the parts' «έως» added up; their «από» added up is the point
+// where it is possible at all.
 
 /** A part as it is being typed: figures as the inputs hold them. */
 export interface GoalPartDraft {
@@ -28,10 +24,7 @@ const num = (raw: string) => {
   return Number.isFinite(n) ? n : NaN;
 };
 
-/**
- * The parts worth keeping: a name and an «έως» above zero. An «από» left empty
- * is the «έως» (one figure, not a range); one above the «έως» is taken down to it.
- */
+/** The parts worth keeping: a name and an «έως» above zero. An empty «από» is the «έως»; one above it is taken down to it. */
 export function partsFromDrafts(drafts: GoalPartDraft[]): GoalPart[] {
   return drafts.flatMap((d) => {
     const label = d.label.trim();
@@ -97,9 +90,8 @@ export interface PartFill {
 }
 
 /**
- * What `saved` covers of each part: every part up to its «από», in order, then
- * every part up to its «έως», in order. Anything beyond the «έως» total is in
- * the goal but in no part.
+ * What `saved` covers of each part: every part up to its «από», in order, then every part up to its «έως», in order.
+ * Anything beyond the «έως» total is in the goal but in no part.
  */
 export function fillParts(parts: GoalPart[], saved: number): PartFill[] {
   let left = Math.max(saved, 0);

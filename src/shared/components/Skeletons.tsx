@@ -1,16 +1,8 @@
 import Skeleton from "react-loading-skeleton";
 import summary from "../css/PageSummary.module.css";
 
-// Loading placeholders shaped like the thing that is coming.
-//
-// A centred spinner says "wait" and nothing else: the page jumps into a new
-// layout the moment it resolves, and on a slow connection there is no clue
-// whether two rows or forty are on the way. These stand in at roughly the right
-// size, so the page settles instead of appearing.
-//
-// Colours come from `.react-loading-skeleton` in index.css, which is wired to
-// the design tokens — nothing here passes a colour, and dark mode needs no
-// special case.
+// Loading placeholders at roughly the size of what is coming, so the page settles instead of jumping. Colours come from
+// `.react-loading-skeleton` in index.css; nothing here passes one.
 
 /** A card outline matching the app's own: same radius, border and surface. */
 export function SkeletonCard({ className = "", children, style }: { className?: string; children?: React.ReactNode; style?: React.CSSProperties }) {
@@ -34,12 +26,7 @@ export function SkeletonHeading({ width = "40%", sub = true }: { width?: string 
   );
 }
 
-/**
- * A list of rows: icon, two lines of text, a figure on the right.
- *
- * The shape almost every list in this app takes — bills, transactions,
- * contributions, goals.
- */
+/** A list of rows: icon, two lines of text, a figure on the right — the shape almost every list in this app takes. */
 export function SkeletonRows({ count = 4, icon = true }: { count?: number; icon?: boolean }) {
   return (
     <div className="d-flex flex-column gap-2">
@@ -73,11 +60,8 @@ export function SkeletonChartCard({ height = 220, className = "" }: { height?: n
 }
 
 /**
- * A table: the header rule, then rows of cells.
- *
- * `alignEnd` names the columns whose real content sits flush right. A figure
- * column that fills from the left is a different table to the eye, and the
- * whole grid appears to shift sideways once the numbers arrive.
+ * A table: the header rule, then rows of cells. `alignEnd` names the columns whose content sits flush right: filled from
+ * the left, the grid would seem to shift sideways once the figures arrive.
  */
 export function SkeletonTable({ columns = 4, rows = 6, alignEnd = [] }: { columns?: number; rows?: number; alignEnd?: number[] }) {
   const cell = (index: number, height: number, width: string) => (

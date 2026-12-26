@@ -7,9 +7,8 @@ import wiz from "../../shared/css/Wizard.module.css";
 import styles from "./css/SpendRefusal.module.css";
 
 /**
- * Why the amount is refused, with the way to where the account's balance is
- * updated («Τράπεζες & μετρητά», its update open on this account). It asks
- * before it goes: the form is left, and nothing typed in it is kept.
+ * Why the amount is refused, with the way to where the account's balance is updated («Τράπεζες & μετρητά»). It asks
+ * before it goes: nothing typed in the form is kept.
  */
 export function SpendRefusal({ way, onLeave, children, className = "" }: { way: BalanceWay; /** Closes the dialog the form is in. */ onLeave?: () => void; children: ReactNode; className?: string }) {
   const { t } = useTranslation();

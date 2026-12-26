@@ -89,10 +89,8 @@ interface EditGoalModalProps {
 }
 
 /**
- * Correcting a goal or an investment, as the same wizard a new one is written
- * in: «Για τι» (a goal) → «Όνομα» → «Ποσό» (a targeted one) → «Όψη» → «Έλεγχος». Every step is
- * already answered, so the rail jumps anywhere at once. The kind is fixed once
- * saved. What is written is the same update the one-page form wrote.
+ * Editing a goal or an investment, in the new one's wizard: every step is already answered, so the rail jumps anywhere at
+ * once. The kind is fixed once saved.
  */
 export default function EditGoalModal({ goal, isOpen, onClose, onSubmit, startAt }: EditGoalModalProps) {
   const { t } = useTranslation();

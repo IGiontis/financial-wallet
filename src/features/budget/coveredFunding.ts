@@ -7,11 +7,8 @@ export interface CoveredFundingVars {
 }
 
 /**
- * What "someone paid part of a goal for me" writes, from either side it is
- * told from — the goal's deposit wizard, or a new debt on «Χρέη» whose money
- * went to a goal: the goal's deposit, the debt to the person (no card moves),
- * and the expense of what they paid. One builder, so the two cannot drift.
- *
+ * What "someone paid part of a goal for me" writes, whether told from the goal's deposit or from a new debt: the goal's
+ * deposit, the debt to the person (no card moves), and the expense of what they paid. One builder, so the two cannot drift.
  * `debt` adds what the debt form knows besides — a due date, a label.
  */
 export function coveredFundingVars(input: {
@@ -25,9 +22,8 @@ export function coveredFundingVars(input: {
   debt?: Partial<CreateDebtDTO>;
 }): CoveredFundingVars {
   const { goal, amount, date } = input;
-  // Trimmed and with inner runs of spaces made one: a goal named «Σκι διακοπές »
-  // wrote its expense with the trailing space, and finding that expense again
-  // by the name (see `coveredExpenseOf`) then missed it.
+  // Trimmed, inner runs of spaces made one: a goal named with a trailing space would write an expense that is not found
+  // again by the name (`coveredExpenseOf`).
   const tidy = (s: string) => s.replace(/\s+/g, " ").trim();
   const who = tidy(input.who);
   const name = tidy(goal.name);

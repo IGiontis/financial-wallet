@@ -13,11 +13,8 @@ import { dateFormat } from "../../../shared/utils/dates";
 import { RollingFigure } from "../../../shared/motion/RollingFigure";
 import { StepSlide } from "../../../shared/motion/StepSlide";
 
-// The month as the «Ημερολόγιο» page draws it — the header with its way to
-// other months, the month's in and out, the weekdays and the grid of days, and
-// the chosen day's list (under the month on a phone, in a dialog on a wider
-// screen). Every calendar that wants to look like that one draws it with this,
-// and says only what is on each day and what its list holds.
+// The month as the «Ημερολόγιο» page draws it. A calendar that wants to look like that one uses this, and says only what is
+// on each day and what its list holds.
 
 /** What one day of the month shows. */
 export interface MonthDay {
@@ -78,9 +75,8 @@ export function MonthCalendar({ month, onMonthChange, now, first, last, titleAs:
   const monthTitle = useMemo(() => dateFormat("monthYear", lang).format(month), [lang, month]);
   const dayTitle = useMemo(() => dateFormat("dayMonthWeekday", lang), [lang]);
   const weekdays = useMemo(() => Array.from({ length: 7 }, (_, i) => dateFormat("weekdayNarrow", lang).format(new Date(2024, 0, 1 + i))), [lang]);
-  // Whole euros in a cell, signed. A desk's cell has room for the currency, and
-  // a phone's is about 48px, where the figure goes without it and thousands as
-  // 1,45k; both in the currency the page is read in. The cents are the sheet's.
+  // Whole euros in a cell, signed. A phone's cell is about 48px: no currency there, and thousands as 1,45k. The cents are the
+  // sheet's.
   const withCurrency = (n: number) => formatCurrency(Math.round(Math.abs(n))).replace(/[.,]00(?!\d)/, "");
   const plain = useMemo(() => {
     const whole = new Intl.NumberFormat(lang, { maximumFractionDigits: 0 });

@@ -28,11 +28,9 @@ interface Context {
 }
 
 /**
- * "Someone paid it for me", saved: the goal's contribution, the debt to them and
- * the expense — see `createCoveredFunding`. All three are on screen at once —
- * the debt too, or a goal deleted the moment after found its deposit but not
- * the debt it names, and left the debt without asking (`useGoalLoans`). The
- * debt's money follows through the debts' own sync.
+ * "Someone paid it for me", saved (`createCoveredFunding`). All three records are on screen at once — the debt too, or a
+ * goal deleted the moment after would not know to ask about it (`useGoalLoans`). The debt's money follows through the
+ * debts' own sync.
  */
 export function useCoveredFunding() {
   const { currentUser } = useAuth();

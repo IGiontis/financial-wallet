@@ -2,29 +2,13 @@ import { coveredExpenses } from "../budget/coveredLink";
 import { goalPaid } from "../../shared/utils/moneyModel";
 import type { Debt, InvestmentGoal, Transaction } from "../../shared/types/IndexTypes";
 
-// A transaction that is one half of a linked set — written together with
-// another record and kept in step with it — is not changed or deleted on its
-// own from the Transactions page. Changed alone, the other half would say
-// something else: a debt of 550 over an expense of 400, a transfer whose two
-// halves move different sums.
+// One half of a linked set is not changed or deleted on its own from the Transactions page: the other half would say something else
+// — a debt of 550 over an expense of 400, a transfer whose two halves move different sums.
 
 /**
- * Why a record can't be changed freely here, and where it is changed instead.
- *
- * - `goal`: a goal's or an investment's mirror — changed from the goal.
- * - `transfer`: one half of a transfer — the pair is changed and deleted together.
- * - `debt`: the cash a loan moved through a card — changed from the debt.
- * - `covered`: the expense of what a friend paid toward a goal (see
- *   `coveredExpenses`). Its amount, date, card and type follow the debt; the
- *   payee and notes are its own, unless the debt finds it only by its figures
- *   — then the payee is one of them and stays too.
- * - `goalPaid`: an expense a goal paid. Its amount, date, card and type follow
- *   the goal's withdrawal; the payee, category and notes are its own, and it
- *   can be deleted: the money is back in a goal still open (`goalOpen`; undefined
- *   while the goals aren't in), and free again when the goal closed. An expense
- *   that names a goal which paid none of it is an ordinary one.
- * - `business`: the profit (or loss) of a «Κλείσιμο ημέρας» on the «Δουλειά»
- *   page — changed and deleted from there, with its business half.
+ * Why a record can't be changed freely here. `covered` (a friend paid it toward a goal): only payee and notes are its own, the payee
+ * not when the debt finds it by its figures. `goalPaid`: payee, category and notes are; deleted, its money is back in a goal still
+ * open (`goalOpen`; undefined while the goals aren't in), else free. An expense its goal paid none of is an ordinary one.
  */
 export type RecordLock =
   | { kind: "goal" }
@@ -56,10 +40,7 @@ export function coveredExpenseIndex(debts: DebtLike[], transactions: Transaction
   return out;
 }
 
-/**
- * Could this record be a covered expense? Only a plain expense can — so for
- * every other one the lock is known without the debts.
- */
+/** Only a plain expense can be a covered one — so for every other record the lock is known without the debts. */
 export const mayBeCovered = (tx: Transaction) => tx.type === "expense" && !tx.transferId && !tx.refundId && !tx.debtId && !tx.goalId && !tx.isGoalTransaction && !tx.isInvestmentTransaction && !tx.businessEntryId && !tx.fromGoalId;
 
 export function recordLock(tx: Transaction, covered: Map<string, CoveredExpense>, debts: Pick<Debt, "id" | "person">[] = [], goals?: Pick<InvestmentGoal, "id" | "ended">[]): RecordLock | undefined {

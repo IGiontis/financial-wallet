@@ -7,9 +7,8 @@ import { computeDebtStatus } from "./debtsUtils";
 import { resetPendingRecords } from "../../shared/utils/pendingRecords";
 import type { Debt, DebtPayment } from "../../shared/types/IndexTypes";
 
-// «Actions» of one debt: change it, let it go or take that back, and delete
-// it — an open one with its money, a closed one without. (The open debt's
-// ordinary delete, card by card, is in DebtPersonPage's tests.)
+// «Actions» of one debt: change it, let it go or take that back, and delete it — an open one with its money, a closed one
+// without. (The open debt's delete, card by card, is in DebtPersonPage's tests.)
 
 const api = vi.hoisted(() => ({ update: vi.fn(), remove: vi.fn(), removeClosed: vi.fn() }));
 vi.mock("./useDebts", () => ({

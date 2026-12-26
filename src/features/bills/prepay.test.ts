@@ -17,9 +17,8 @@ import {
 import { billOccurrences } from "../plannerPage/plannerUtils";
 import type { Bill, BillPayment } from "../../shared/types/IndexTypes";
 
-// Many periods paid at once (`[bill:prepay]`): the whole amount on the latest one, with the one expense, and a 0-row
-// per other period. The second way every figure is checked: the same periods paid ONE BY ONE at their share — every
-// screen of the bills must read the two alike.
+// Many periods paid at once (`[bill:prepay]`): the whole amount on the latest one, with the one expense, and a 0-row per
+// other period. The second way: the same periods paid one by one at their share, which every screen must read alike.
 
 const NOW = new Date(2026, 11, 25, 12); // 25 December 2026
 

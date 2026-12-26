@@ -55,33 +55,9 @@ import { toastDeleted } from "../../shared/feedback/toastDeleted";
 import { useWayBack } from "../../shared/hooks/useWayBack";
 import { round2 } from "../../shared/utils/rounding";
 
-// «Δουλειά» (item #71): a user's businesses, one «κλείσιμο ημέρας» at a time.
-//
-// The owner's words: «Τζίρος τόσο, έξοδα τόσο, κέρδος τόσο. Και το κέρδος να
-// προστίθεται στα ήδη λεφτά μου.» A user has 0..n businesses, each with its own
-// income and expense lines, all made by the user (DECISIONS: Business). Each
-// closing is one business's day; the month is their sum. The day's profit — or
-// loss — goes into the owner's own money as one linked record, written with the
-// closing (`ClosingWizard`). Nothing else of the business reaches the personal
-// totals.
-//
-// Two pages under «Δουλειά» in the menu, as Πάγια has its own (DECISIONS,
-// 2026-11-12): the main page, /business, and «Οι δουλειές μου»,
-// /business/manage — the businesses themselves, their own page rather than a
-// tab. The menu leads to each; neither page draws link tabs to the other, so
-// the main page keeps its ONE tab row (a page never shows two).
-//
-// The anatomy of every page (CLAUDE.md): the shared header card (`PageHeader`)
-// with the «+» — a new closing here, a new business on «Οι δουλειές μου» — and
-// inside the same card the one business picker («Όλες οι δουλειές ▾», the
-// owner's mockup A, kept in the address as `?business=`) and the tabs with the
-// open one in the address (`?tab=`); whatever belongs to one tab — the month
-// ‹ ›, the tiles — lives inside that tab. One month is shared by the tabs.
-//
-// Switched on per account in Settings (`useHasAccess("business")`); off, the
-// page is not there and reads nothing. Its closings are read only when it is
-// opened, once per device and then by what changed (`syncedList`); the
-// businesses are on the user document (no read of their own).
+// «Δουλειά»: 0..n businesses, one «κλείσιμο ημέρας» at a time; the month is their sum. Only a day's profit or loss reaches
+// the personal totals, as one linked record written with the closing. The businesses themselves are at /business/manage.
+// Switched off in Settings (`useHasAccess("business")`) it reads nothing; the closings are read only when it is opened.
 
 const TABS_BASE = "business";
 const TABS = ["overview", "days", "calendar"] as const;
@@ -121,7 +97,7 @@ export default function BusinessPage({ view = "main" }: { view?: BusinessPageVie
 
 function BusinessSkeleton() {
   const { t } = useTranslation();
-  // Before it is known whether the page is on: its own header and tabs, the overview as bars (R52).
+  // Before it is known whether the page is on: its own header and tabs, the overview as bars.
   return (
     <PageShell>
       <PageHeader title={t("business.title")} subtitle={t("business.subtitle")}>
@@ -188,8 +164,7 @@ function BusinessScreen() {
   const [filter, setFilter] = useBusinessFilter(businesses);
   const remove = useDeleteClosing();
   const deleteGuard = useOfflineGuard("delete");
-  // The app's one day (`useToday`): left open overnight, the page moves on with it (R67).
-  // No month picked is the one we are in, so it turns with the calendar.
+  // No month picked is the one we are in, so it turns with the calendar (`useToday`), left open overnight too.
   const now = useToday();
   const [picked, setPicked] = useState<Date | null>(null);
   const month = useMemo(() => picked ?? monthStart(now), [picked, now]);
@@ -228,10 +203,8 @@ function BusinessScreen() {
   };
   const askDelete = (entry: BusinessEntry) => setOpen({ kind: "delete", entry });
   const edit = (entry: BusinessEntry) => setOpen({ kind: "closing", entry });
-  // Both wait for the server's answer, 7 s at most (`answerOrLetGo`); the
-  // dialog stays up, locked, until then — past 7 s it lets go, the closing
-  // stays disabled and the toast comes with the answer. A second press is
-  // never a second batch.
+  // Both wait for the server's answer, 7 s at most (`answerOrLetGo`), the dialog locked; past that it lets go, the closing stays
+  // disabled and the toast comes with the answer. A second press is never a second batch.
   const pending = usePendingRecords();
   const confirmDelete = (entry: BusinessEntry) =>
     answerOrLetGo(() => remove.mutateAsync(entry), {
@@ -280,8 +253,7 @@ function BusinessScreen() {
 
   return (
     <PageShell>
-      {/* The shared header card. Inside it: one business or all of them, for every
-          tab (the owner's mockup A — only once there is a choice to make), then the tabs. */}
+      {/* The business picker serves every tab, and shows only once there is a choice to make. */}
       <PageHeader title={t("business.title")} subtitle={t("business.subtitle")} addLabel={addLabel} onAdd={add} addDisabled={businessesMissing}>
         {businesses.length > 1 && (
           <div className="mb-3">
@@ -341,9 +313,7 @@ function BusinessScreen() {
                 {rows.length === 0 ? (
                   <p className="small text-body-secondary mb-0">{t("business.monthEmpty")}</p>
                 ) : (
-                  // Phones: one list in a card, as before. From `md` the days stop
-                  // stretching edge to edge: compact cards in a grid, the way the
-                  // payees are laid out (`.days` / `.dayGrid`).
+                  // Phones: one list in a card. From `md`: compact cards in a grid (`.days` / `.dayGrid`).
                   <div className={`${styles.card} ${styles.days}`}>
                     <ul className={`${styles.rows} ${styles.dayGrid}`}>
                       {rows.slice(0, limit).map((entry) => {
@@ -444,10 +414,8 @@ function BusinessScreen() {
 }
 
 /**
- * «Οι δουλειές μου», /business/manage: the businesses' cards, and the page's
- * «+» for a new one. With none yet, the invitation to make the first.
- * The closings are read only for the counts on the cards and what a delete
- * takes with it — the same synced list the main page reads, no read of its own.
+ * «Οι δουλειές μου», /business/manage. The closings are read only for the counts on the cards and what a delete takes with
+ * it — the same synced list the main page reads, no read of its own.
  */
 function ManageScreen() {
   const { t } = useTranslation();
@@ -474,7 +442,7 @@ function ManageScreen() {
     <PageShell>
       <PageHeader title={t("business.tabBusinesses")} subtitle={t("business.manageSubtitle")} addLabel={label} onAdd={add} addDisabled={full || settingsGuard.locked || businessesMissing} />
       {load === "loading" ? (
-        // The businesses as their cards, two of them, as bars (R52).
+        // The businesses as their cards, two of them, as bars.
         <div className="d-flex flex-column gap-3" aria-busy>
           {[0, 1].map((i) => (
             <SkeletonCard key={i}>
@@ -494,10 +462,8 @@ function ManageScreen() {
 }
 
 /**
- * A business's form and its delete, the same on both pages. The delete waits
- * for the server's answer, 7 s at most (`answerOrLetGo`, run once —
- * `useDeleteBusiness`); the dialog stays up, locked, until then, and says how
- * it went in a toast.
+ * A business's form and its delete, the same on both pages. The delete waits for the server's answer, 7 s at most
+ * (`answerOrLetGo`, run once — `useDeleteBusiness`), the dialog locked until then.
  */
 function BusinessDialogs({
   open,
@@ -667,10 +633,8 @@ function ExpensesByLine({
 }
 
 /**
- * A figure of the overview opened: «Μέρες» lists the month's closings with
- * their profit or loss, adding up to the profit tile; a line of «Πού πήγαν τα
- * έξοδα» lists the closings that paid on it, adding up to the bar. Both from
- * the closings on the device — no read. A row opens the closing's own view.
+ * A figure of the overview opened: the month's closings, adding up to the profit tile, or those that paid on one expense
+ * line, adding up to its bar. From the closings on the device — no read.
  */
 function OverviewSheet({
   sheet,

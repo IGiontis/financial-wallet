@@ -1,5 +1,5 @@
-/* A money figure as a tile (MoneyTile.tsx, R64): the meaning's wash and edge, its lettering on them
-   (contrast.test.ts: `income-text` on `income wash over surface`, the same for expense). */
+/* The meaning's wash and edge, its lettering on them (contrast.test.ts: `income-text` on `income wash over surface`, the
+   same for expense). */
 
 .tile {
   position: relative;

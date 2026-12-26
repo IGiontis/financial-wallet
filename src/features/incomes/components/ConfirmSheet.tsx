@@ -4,15 +4,9 @@ import { ActionButton } from "../../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { useRunOnce } from "../../../shared/hooks/useRunOnce";
 
-// The "are you sure?" step in front of anything on this page that cannot be
-// taken back from here: deleting an income, and undoing an «Ήρθε» — which
-// deletes its transaction. The same small sheet the Bills and Transactions
-// pages put in front of their deletes.
-//
-// It runs once: when `onConfirm` returns the action's promise, until that
-// answers the confirm says `busyLabel` («Διαγραφή…» unless told) and nothing in
-// the sheet can be pressed or closed (`useRunOnce`). The handler reports the
-// result (toast) and closes the sheet.
+// In front of anything on this page that cannot be taken back from here: deleting an income, and undoing an «Ήρθε», which
+// deletes its transaction. Until `onConfirm`'s promise answers, nothing in the sheet can be pressed or closed
+// (`useRunOnce`); the handler reports the result and closes the sheet.
 
 export function ConfirmSheet({
   title,

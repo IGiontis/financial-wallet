@@ -15,16 +15,7 @@ import { useFormChanged } from "../../../shared/hooks/useFormChanged";
 import { UnchangedHint } from "../../../shared/components/UnchangedHint";
 import { MoneyInput } from "../../../shared/components/MoneyInput";
 
-/**
- * One salary, one instalment, one rent — and what actually happened to it.
- *
- * Every action here is about this occurrence alone: the next pay day stays on
- * the 30th whatever is said about this one. That is the promise that makes it
- * safe to tap, and the sheet says it in so many words.
- *
- * Nothing asks for arithmetic. "It came" takes today and the expected amount
- * unless told otherwise; a different day or amount is picked, not worked out.
- */
+/** One salary, instalment or rent, and what happened to it. Every action is about this occurrence alone, and the sheet says so. */
 export default function OccurrenceSheet({
   occurrence,
   label,
@@ -52,8 +43,7 @@ export default function OccurrenceSheet({
   const [editing, setEditing] = useState<"date" | "amount" | null>(null);
   const [date, setDate] = useState(() => toISODay(occurrence.plannedDate ?? occurrence.date));
   const [amount, setAmount] = useState("");
-  // Save is always pressable (R45): pressed with the day or the amount missing,
-  // it refuses and the field says what it needs.
+  // Save is always pressable: with the day or the amount missing, it refuses and the field says what it needs.
   const [tried, setTried] = useState(false);
   const parsedAmount = parseAmount(amount);
   // «No change, no Save»: against what is said now for this time, its own day and usual amount when nothing is.
@@ -140,9 +130,7 @@ export default function OccurrenceSheet({
 
           {open && <ActionRow icon={<FiSkipForward />} label={t(outgoing ? "planner.occSkipPaid" : "planner.occSkip")} onClick={() => onSave({ state: "skipped" })} />}
 
-          {/* The records said it came, and they were wrong. Not for a record
-              written with «Ήρθε» for this very time: that is undone on «Έσοδα»,
-              by undoing the record. */}
+          {/* The records said it came, and they were wrong. Not for a record written with «Ήρθε»: that is undone on «Έσοδα». */}
           {occurrence.status === "received" && occurrence.matched && !occurrence.matched.manual && !occurrence.matched.recorded && (
             <ActionRow icon={<FiRotateCcw />} label={t("planner.occNotThis")} onClick={() => onSave({ state: "waiting" })} />
           )}

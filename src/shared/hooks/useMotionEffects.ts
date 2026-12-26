@@ -1,21 +1,9 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * «Κινούμενα εφέ» — Settings, on this device (localStorage), on by default.
- *
- * Off, everything that loops for ever stops where it stands: the goal tanks'
- * flowing surface, the loading shimmer, the welcome bar. It is the switch for
- * people who need stillness, because «reduce motion» on the system no longer
- * stills the tanks' small, slow wave (the owner, 2026-11-11: his own Windows
- * asks for reduced motion, and the water has to move). One-off effects — a
- * dialog's fade, a saved row's flash, a deposit's pour — are not loops and
- * are left to reduced motion as before; except a closing dialog flying back to
- * its row and the rows making room or closing a gap (R55), which follow this
- * switch instead (shared/feedback/dialogFlight.ts, listMotion.ts).
- *
- * How: `data-motion="off"` on <html>, which sets `--loop-play: paused`
- * (index.css); every endless animation reads it (reducedMotion.test.ts).
- * No Firestore read or write.
+ * «Κινούμενα εφέ»: Settings, on this device, on by default. Off, `data-motion="off"` on <html> pauses every endless animation
+ * (`--loop-play`, index.css), and a closing dialog's flight and the moving rows stop too (shared/feedback). For people who need
+ * stillness: the system's «reduce motion» does not still the tanks' wave, only the other one-off effects.
  */
 export const MOTION_KEY = "motion-effects";
 

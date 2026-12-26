@@ -2,19 +2,9 @@ import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
-// Every date field in the app, sorted into the two kinds the owner named
-// (2026-11-14, .claude/rules/ui.md «Forms and records»):
-//
-//   HAPPENED — a transaction, transfer, deposit, payment, repayment, «Ήρθε», a
-//   reading's record, a closing: today or earlier. The field carries
-//   `happened` (the calendar greys out the days after today) and the form
-//   checks the value with `happenedDayError` / `isFutureDay` from
-//   `shared/utils/dates.ts`.
-//   PLANNED — a due day, a schedule, a deadline, a planner line, a pause, a
-//   filter: may be in the future, no `happened`.
-//
-// A new `<DateField>` anywhere fails this test until it is added below with its
-// kind — so a new "happened" form cannot forget the rule. Counts per file.
+// Every date field in the app, counted per file (.claude/rules/ui.md «Forms and records»). HAPPENED: today or earlier, with
+// `happened` on the field and `happenedDayError` / `isFutureDay` in the form. PLANNED: may be in the future, no `happened`.
+// A new `<DateField>` fails this test until it is added below with its kind.
 
 const SRC = join(__dirname, "..", "..");
 

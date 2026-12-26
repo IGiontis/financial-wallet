@@ -32,20 +32,7 @@ interface PlannerTimelineProps {
   onOccurrence?: (key: string) => void;
 }
 
-/**
- * Month by month: the balance each month ends on, and its working on a tap.
- *
- * It was a dated list of every payment, grouped under month headings that gave
- * only the month's outgoings — so where a month left you was in the chart and
- * nowhere else. Then each month became a row of everything at once: in, out,
- * the evening before pay, the end. At a glance that was a column of figures
- * to decode, so the row now says the one thing — where the month ends — and a
- * tap opens the rest in a sheet: what came in and went out, the evening
- * before pay, and every payment in columns from what it started with to what
- * it ends on. A salary or an instalment there still opens its own sheet.
- *
- * What already happened near today folds the same way, to one line.
- */
+/** Month by month: the balance each month ends on, with its working in a sheet on a tap. What already happened folds to one line. */
 function PlannerTimelineBase({ months, bills, breakingEvent, formatCurrency, dateFmt, locale, today, settled = [], onOccurrence }: PlannerTimelineProps) {
   const { t } = useTranslation();
   // The month whose sheet is open, by its first day's offset — or the list of what already happened.
@@ -88,9 +75,7 @@ function PlannerTimelineBase({ months, bills, breakingEvent, formatCurrency, dat
             {source && isHardDeadline(source) && <FiLock size={11} className="ms-1" style={{ verticalAlign: "-1px", color: "var(--color-expense)" }} title={t("bills.strictHint")} />}
             {tappable && <FiChevronRight size={12} className="ms-1" style={{ verticalAlign: "-1px" }} aria-hidden />}
           </span>
-          {/* Only bills with real grace get this line — and it names the actual
-              last day, since "can wait" without a date is not something you can
-              plan around. */}
+          {/* Only bills with real grace, naming the last day: "can wait" without a date is nothing to plan around. */}
           {event.graceDays !== undefined && event.graceDays > 0 && event.deadline && (
             <span className={styles.eventNote}>{t("planner.canWaitUntil", { date: dateFmt.format(event.deadline), count: event.graceDays })}</span>
           )}

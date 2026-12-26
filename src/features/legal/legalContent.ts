@@ -1,17 +1,6 @@
-// ─── Terms of use and privacy policy ─────────────────────────────────────────
-//
-// Written from what the app actually does — checked against the code when
-// written (12 Oct 2026): Firebase Authentication (email and password, or
-// Google) and Cloud Firestore for the data, Netlify for the site, the
-// exchange-rate API asked for currencies only, Google Analytics only after a
-// yes on the cookie notice (13 Oct 2026, `lib/analytics`), Firebase App Check with
-// reCAPTCHA Enterprise once a site key is set (19 Oct 2026, `firebase/config`), no advertising, a
-// copy kept on the device for speed, and deleting the
-// account from Settings removing everything. Change the code in any of those
-// respects and this text has to change with it.
-//
-// A plain-language draft, not legal advice: worth a lawyer's read before the
-// app is offered to people beyond the owner and friends.
+// The text states what the code does, so changing any of these means changing it: Firebase Authentication, Firestore,
+// App Check with reCAPTCHA Enterprise, Netlify, the exchange-rate API (currencies only), Analytics only after a yes, no
+// advertising, a copy on the device, account deletion removing everything. A plain-language draft, not legal advice.
 
 export type LegalDoc = "terms" | "privacy";
 

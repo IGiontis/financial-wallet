@@ -29,11 +29,8 @@ import { useRunOnce } from "../../shared/hooks/useRunOnce";
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
 import { toast } from "react-toastify";
 
-// Recording a repayment, paying a debt back or being paid back, as the same
-// four steps as a transaction and an income: through which card (if any), when,
-// how much, and then the check. The check is the only place Save is, and it says
-// what the payment does before it does it: how it divides into interest and
-// debt, what the debt reads afterwards, which card moves.
+// Recording a repayment: through which card (if any), when, how much, then the check — the only place Save is — which says how the
+// payment divides into interest and debt, what the debt reads afterwards, and which card moves.
 
 // WHERE and WHEN before HOW MUCH: the amount is weighed against what that card
 // held on that day (rule 22).
@@ -63,9 +60,8 @@ export default function RepaymentWizard({
   const [step, setStep] = useState<Step>(STEPS[0]);
   const [amount, setAmount] = useState(String(suggested));
   const [date, setDate] = useState(todayISO);
-  // Did money move, and through which card: asked, never assumed — neither
-  // tile starts chosen (`null`), and the card is not even the one the debt
-  // itself went through (item 97a). «Όχι» is `undefined`: settled some other way.
+  // Asked, never assumed: neither tile starts chosen (`null`), and the card is not even the one the debt itself went through. «Όχι»
+  // is `undefined`: settled some other way.
   const [account, setAccount] = useState<string | undefined | null>(null);
   const [tried, setTried] = useState(false);
   const [moneyTried, setMoneyTried] = useState(false);
@@ -77,8 +73,7 @@ export default function RepaymentWizard({
   const value = parseFloat(amount);
   const amountOk = Number.isFinite(value) && value > 0;
   const when = parseISODay(date);
-  // A repayment happened: today or earlier.
-  // An empty day, once Next was pressed on it, says so (R45) — never a grey button.
+  // A repayment happened: today or earlier. An empty day, once Next was pressed on it, says so.
   const [dateTried, setDateTried] = useState(false);
   const dateError = happenedDayError(date) ?? (dateTried && !when ? "validation.dateRequired" : undefined);
   const index = STEPS.indexOf(step);
@@ -118,9 +113,8 @@ export default function RepaymentWizard({
     return main ? t("debts.wizard.mainCard", { name: main.name }) : t("accounts.noCard");
   })();
 
-  // Runs once and never waits for the server (`saveWithoutWaiting`): the
-  // repayment and its money are on screen at once, the dialog closes with the
-  // toast; a refusal puts them back and the hook says so.
+  // Runs once and never waits for the server (`saveWithoutWaiting`): a refusal puts the repayment and its money back and the hook
+  // says so.
   const [run, running] = useRunOnce();
   const working = running;
   const close = () => {
@@ -128,7 +122,7 @@ export default function RepaymentWizard({
   };
   const save = () =>
     void run(() => {
-      // Anything missing sends the reader to the step that asks for it, saying what (R45).
+      // Anything missing sends the reader to the step that asks for it.
       if (!amountOk || !when || dateError || moneyMissing || spend.blocked) return goTo("review");
       // Paid off by this one: the debt's milestone (confetti).
       const paidOff = !debt.isSettled && !!preview?.settles;

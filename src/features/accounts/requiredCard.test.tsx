@@ -13,10 +13,8 @@ import { makeFormats } from "../incomes/incomeText";
 import type { Bill, Category, DebtWithStatus, Transaction, UpdateTransactionDTO } from "../../shared/types/IndexTypes";
 import type { Income, IncomeStatus } from "../incomes/incomesUtils";
 
-// Item 97a: in every money form the card or cash is REQUIRED. No «no particular
-// card», nothing chosen for you (except when there is only one place), the
-// error only once Next was pressed without one, and the review names it.
-// An old record that names none is asked for one when it is edited.
+// In every money form the card or cash is REQUIRED: nothing chosen for you (except when there is only one place), the
+// error only once Next was pressed without one, and the review names it. An old record with none is asked when edited.
 
 const places = vi.hoisted(() => ({
   accounts: [

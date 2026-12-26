@@ -69,9 +69,9 @@ const Change = ({ label, from, to }: CheckChange) => {
 };
 
 /**
- * The last step of a form: what it is about to save, the important first — the record and its main figure, on an edit
- * what changes, then the rest in a few rows, each a way back to its step. What was not given is one sentence.
- * An answer that matters even as «Όχι» (not active, no money moved) is a row, never part of that sentence.
+ * The last step of a form: the record and its main figure, on an edit what changes, then the rest in rows, each a way back
+ * to its step. What was not given is one sentence; an answer that matters even as «Όχι» (not active, no money moved) is a
+ * row, never part of it.
  */
 export function FormCheck<S extends string>({ icon, tint, title, meta, figure, line, tone, changes = [], warning, rows = [], onGo, without = [], children }: FormCheckProps<S>) {
   const { t, i18n } = useTranslation();

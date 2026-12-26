@@ -6,11 +6,8 @@ import { yearCostRanking } from "./yearCost";
 import styles from "./css/BillsPage.module.css";
 
 /**
- * «Ο χρόνος»: every running bill ranked by what it costs over the next twelve
- * months, dearest first, each with its share of the year — and a line where
- * the dearest few reach half of it. Answers "where does the year's money go,
- * and where do I look first to cut", which neither the month views nor the
- * category bars do. See `yearCostRanking`. A row opens the bill.
+ * Every running bill ranked by what it costs over the next twelve months, dearest first, each with its share of the year,
+ * and a line where the dearest few reach half of it. See `yearCostRanking`.
  */
 export default function BillYearCost({
   bills,
@@ -58,12 +55,9 @@ export default function BillYearCost({
                       </span>
                       <span className={styles.costSub}>
                         {t(freq.key, { count: freq.count })}
-                        {/* The year spread over its twelve months, months off included —
-                            its own words, since it is not the card's «αναλογία»
-                            (one charge ÷ the months it covers): 60 € every two
-                            months is 30 € a month there, and 22,50 € here once
-                            three months of the year are paused. Said only where
-                            it differs from what leaves each month. */}
+                        {/* The year spread over its twelve months, months off included. Not the card's «αναλογία» (one charge ÷ the months it
+                           covers): 60 € every two months is 30 € there, 22,50 € here with three months paused. Shown only where it differs from
+                           what leaves each month. */}
                         {!(row.bill.frequency === "monthly" && getIntervalCount(row.bill) === 1 && Math.abs(row.yearly / 12 - expectedAmount(row.bill)) < 0.005) &&
                           ` · ${t("bills.yearShare", { amount: formatCurrency(row.yearly / 12) })}`}
                       </span>

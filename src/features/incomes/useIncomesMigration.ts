@@ -11,10 +11,8 @@ import { INCOMES_KEY, type Income } from "./incomesUtils";
 import { isDemo } from "../../demo/demoMode";
 
 /**
- * Accounts this session has already moved. Outside React: three screens call
- * the hook, sometimes in one render, and the move must happen once — the
- * guard is set before the first write, so a second caller in the same commit
- * finds it taken.
+ * Accounts this session has already moved. Outside React: several screens call the hook, and the guard is set before the
+ * first write, so the move happens once.
  */
 const moved = new Set<string>();
 
@@ -35,23 +33,9 @@ function cachedOnDevice(): boolean {
 }
 
 /**
- * Moves the old Planner's salary and income lines to «Έσοδα», once, the first
- * time a screen that reads the incomes finds there is something to move — see
- * `migrationStep` for when, and `migratePlannerIncomes` for what.
- *
- * Called from `useIncomeList`, so the Incomes page, the Planner, the Overview,
- * the Bills page and the Allocation page all pass through it: whichever the
- * user opens first after the update, the salary is there.
- *
- * Writes `incomes`, and `planner-skip` and `planner-occurrences` re-keyed to
- * the new salary — those two only when something in them changes. The old
- * `planner-salary` and income lines are left as they were; nothing reads them
- * after this. The salary gets a fixed id, so two devices moving the same plan
- * write the same list.
- *
- * `pending` is true from the moment the account's copy shows a move is due
- * until it is written — a screen shows itself as loading meanwhile, rather
- * than a plan without its salary for one frame.
+ * Moves the old Planner's salary and income lines to «Έσοδα», once (`migrationStep` for when, `migratePlannerIncomes` for
+ * what). The old keys are left as they were; the salary's id is fixed, so two devices write the same list. `pending` until
+ * it is written: a screen shows itself as loading rather than a plan without its salary.
  */
 export function useIncomesMigration(): { pending: boolean } {
   const { t } = useTranslation();

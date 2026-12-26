@@ -4,9 +4,8 @@ import { useState } from "react";
 import { BalanceLine } from "./BalanceLine";
 import type { ProjectionPoint } from "./plannerUtils";
 
-// On a phone the day under the finger stays where the finger left it. With a
-// mouse it followed the pointer everywhere, so moving off to read the figures
-// dragged the crosshair along: a click now pins it, as a finger does.
+// The day under the finger stays where the finger left it, and a mouse click pins it the same way: otherwise moving
+// off to read the figures drags the crosshair along.
 
 beforeAll(() => {
   // jsdom has no PointerEvent; the chart needs one that says what pointed.

@@ -1,29 +1,13 @@
 /**
- * A double-click on a dialog's button must not reach the page under it.
- *
- * The first click of a double-click deletes or saves, the dialog goes, and the
- * second click — a fraction of a second later — lands on whatever is now under
- * the pointer: in a list, the row below the one just deleted, which opens
- * (R12). So for a moment after a dialog leaves the page, a click on anything
- * that was already there is dropped. A dialog that arrives in that moment (the
- * view handing over to its delete confirm) is clicked as normal.
- *
- * Reactstrap puts every dialog in a `<div>` of its own straight under `<body>`
- * and takes that `<div>` away when it closes, so watching `<body>`'s children
- * sees every dialog come and go without touching the page's own tree. React
- * empties that `<div>` before Reactstrap removes it, so what was inside can't
- * be read on the way out: a `<div>` is known to be a dialog from a click inside
- * it, and the last dialog closing also takes `modal-open` off `<body>`.
+ * The second click of a double-click on a dialog's button would land on the page under it: for a moment after a dialog leaves,
+ * a click on anything already there is dropped. Reactstrap gives each dialog a `<div>` under `<body>` but React empties it
+ * first, so it is known only from a click inside it, or from the last one closing taking `modal-open` off `<body>`.
  */
 
 /** Longer than a double-click (Windows allows 500ms), shorter than a person reaching for the next row. */
 export const CLICK_GUARD_MS = 500;
 
-/**
- * The decision on its own, so it can be tested without a page: drop the click
- * while the guard is up, unless it is inside a dialog that came after the last
- * one left.
- */
+/** Drops the click while the guard is up, unless it is inside a dialog that came after the last one left. */
 export function dropsClick(now: number, closedAt: number, clickedDialogOpenedAt: number | undefined): boolean {
   if (now - closedAt >= CLICK_GUARD_MS) return false;
   return clickedDialogOpenedAt === undefined || clickedDialogOpenedAt < closedAt;

@@ -6,9 +6,7 @@ import i18n from "../../i18n";
 import { WelcomeTour } from "./WelcomeTour";
 import { TourGate } from "./TourGate";
 
-// Whole pages, many clicks each: alone they take a second or two, but under a
-// full parallel run the 5 s default was missed now and then. Room, not a fix
-// for slowness — a test that genuinely hangs still fails.
+// Whole pages with many clicks can miss the 5 s default under a full parallel run.
 vi.setConfig({ testTimeout: 20_000 });
 
 // The welcome tour: a card a page, Next through to the end or Skip from the start;

@@ -7,10 +7,8 @@ import EntryEditor, { type EntryDraft } from "./EntryEditor";
 import type { Category } from "../../../shared/types/IndexTypes";
 import { markedLabels } from "../../../test/requiredMarks";
 
-// The figure wizard: how often, then what and how much, then the check, with
-// Save only on the check. What matters is that the stored figure is exactly
-// what the check said, that an existing figure opens on the cadence it is, and
-// that what one cadence needed does not linger once another is picked.
+// The stored figure must be exactly what the check step said, an existing figure must open on the cadence it is, and
+// what one cadence needed must not linger once another is picked.
 
 // The app's calendar is a button that opens a picker; a plain box stands in for
 // it here, so a month or a day can be typed.
@@ -125,7 +123,7 @@ describe("an expense line", () => {
   it("every year: one month a year, tapped without a year, with its next times", async () => {
     setup("line", { label: "Holiday", amount: "900" });
     await userEvent.click(cadence(/^One month every year/));
-    // Twelve months, no year (owner's «Α», 2026-12-09): the year is the one it starts in.
+    // Twelve months, no year: the year is the one it starts in.
     await userEvent.click(screen.getByRole("button", { name: "Aug" }));
     expect(screen.getByText("Every Aug")).toBeInTheDocument();
     await next();
@@ -402,9 +400,8 @@ describe("a new figure from the page's «+»", () => {
     await next();
     expect(cadence(/^Once/)).toHaveAttribute("aria-checked", "true");
 
-    // Back on the question, it is unanswered again (owner, 2026-11-24): no
-    // tile marked, no colour, and Next will not pass until one is tapped —
-    // even when it is the same answer as before.
+    // Back on the question, it is unanswered again: no tile marked, no colour, and Next will not pass until one is tapped,
+    // even the same one.
     await userEvent.click(screen.getByRole("button", { name: /Back/ }));
     expect(screen.getByRole("radio", { name: /^Money in/ })).toHaveAttribute("aria-checked", "false");
     expect(head()).not.toMatch(/tone-head/);
@@ -440,7 +437,7 @@ describe("«every year?» on a new cost of some months", () => {
     expect(within(group).getByRole("radio", { name: /^Yes/ })).toBeChecked();
     expect(within(group).getByRole("radio", { name: /^No/ })).not.toBeChecked();
     expect(screen.queryByText("Pick Yes or No")).toBeNull();
-    // Every year: the months are tapped one by one, no year — they need not touch (R76).
+    // Every year: the months are tapped one by one, no year, and they need not touch.
     await userEvent.click(screen.getByRole("button", { name: "Dec" }));
     await userEvent.click(screen.getByRole("button", { name: "Apr" }));
     await userEvent.click(screen.getByRole("button", { name: "Jan" }));
@@ -469,9 +466,8 @@ describe("«every year?» on a new cost of some months", () => {
   });
 });
 
-// Owner's «Α», 2026-12-09: «every year» is asked in months without a year, the
-// end of the repeat is a YEAR («σταματά μετά το…»), and an end month never comes
-// before the first. Stored as before: the last run's end month in `until`.
+// «Every year» is asked in months without a year, the end of the repeat is a year, and an end month never comes before
+// the first. Stored as the last run's end month in `until`.
 describe("when it comes back every year", () => {
   it("one month every year, stopping after 2030: kept as its last month, Aug 2030", async () => {
     setup("line", { label: "Holiday", amount: "900" });
@@ -561,8 +557,7 @@ describe("the figure wizard's required fields", () => {
 });
 
 
-// The categories, which make a line a limit, are a step of their own (owner,
-// 2026-12-08): «What» holds only the name and the amount.
+// The categories, which make a line a limit, are a step of their own: «What» holds only the name and the amount.
 describe("a line's categories, on their own step", () => {
   const cats = [
     { id: "super", userId: "u", name: "Supermarket", type: "expense", icon: "🛒" },

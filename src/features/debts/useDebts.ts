@@ -34,9 +34,8 @@ export const debtKeys = {
 };
 
 /**
- * Whether the server holds a money record, where the screen says otherwise: a
- * save edits the list before its write, so the list alone no longer tells the
- * write which records it may delete. One map for every hook of the same client.
+ * Whether the server holds a money record, where the screen says otherwise: a save edits the list before its write, so the list
+ * alone does not tell which records may be deleted. One map for every hook of the same client.
  */
 const onServerOf = new WeakMap<QueryClient, Map<string, boolean>>();
 const onServerFor = (queryClient: QueryClient) => {
@@ -45,13 +44,7 @@ const onServerFor = (queryClient: QueryClient) => {
   return held;
 };
 
-/**
- * Loans and their repayments in one query.
- *
- * Both collections are small and always read together — a loan without its
- * repayments has no balance — so they are fetched as a pair and paired up here
- * rather than leaving every screen to do it.
- */
+/** Loans and their repayments in one query: a loan without its repayments has no balance. */
 export function useDebts() {
   const { currentUser } = useAuth();
   const userId = currentUser?.uid ?? "";
@@ -69,18 +62,9 @@ export function useDebts() {
 }
 
 /**
- * Every write here ends by refreshing the debts and putting the money they
- * moved right: the transactions a debt writes through its card (see
- * `debtCashRecords`) are rewritten from the debt as it now stands, so a
- * repayment corrected in March fixes April's interest too. The transactions
- * on screen are then corrected to match, in place: re-reading the whole list
- * to learn what this device has just written cost every record again.
- *
- * Two writes, then, and the first is the one that counts. Once the debt or the
- * repayment is saved, the save has happened: a failure in the second write is
- * said, not thrown — thrown, it left the form open over a debt already saved,
- * and saving it again wrote a second one. The money left behind is put right
- * by `useHealDebtCash` the next time the Debts page opens.
+ * Ends every write here: the debts are refreshed and the money they moved is rewritten from the debt as it now stands
+ * (`debtCashRecords`), on screen in place — re-reading the list would cost every record again. A failure here is said, not thrown:
+ * the debt is already saved, and thrown it would be saved twice. `useHealDebtCash` puts the money right later.
  */
 export function useDebtRefresh() {
   const { currentUser } = useAuth();
@@ -117,11 +101,8 @@ export function useDebtRefresh() {
       patchTransactions(records, removing);
     };
     /**
-     * The save on screen before the server has it (`saveWithoutWaiting`): the
-     * debts list edited, and the money the debt moves (`debtCashRecords`) put
-     * in the transaction list as the sync after the save will write it — so
-     * the card, the totals and the Overview move at once. Both lists come back
-     * for `undo` if the write is refused.
+     * The save on screen before the server has it (`saveWithoutWaiting`): the debts list edited, and the money the debt moves put in
+     * the transaction list as the sync after the save will write it. Both lists come back for `undo` if the write is refused.
      */
     const preview = async (edit: (debts: DebtWithStatus[]) => DebtWithStatus[], debtId: string): Promise<DebtPreview> => {
       const debts = await editList<DebtWithStatus>(queryClient, debtKeys.all(userId), edit);
@@ -228,10 +209,7 @@ export function useCreateDebt() {
 /** The debt as the cached list holds it — what «nothing changed» is checked against (no read). */
 const storedDebt = (queryClient: QueryClient, userId: string, debtId: string) => queryClient.getQueryData<DebtWithStatus[]>(debtKeys.all(userId))?.find((d) => d.id === debtId);
 
-/**
- * The same answer to «which card»: on a debt or a repayment "" is the main
- * account and absent is «no money moved», which `sameAsStored` reads as one.
- */
+/** On a debt or a repayment "" is the main account and absent is «no money moved», which `sameAsStored` reads as one. */
 const sameCard = (stored: string | null | undefined, given: string | null | undefined) => (stored ?? undefined) === (given ?? undefined);
 
 export function useUpdateDebt() {
@@ -253,9 +231,8 @@ export function useUpdateDebt() {
 }
 
 /**
- * The whole loan form saved over an existing loan — see `editDebt`. A debt that
- * paid part of a goal brings `covered` (see `coveredEdit`): its deposit and its
- * expense are written in the same batch, and corrected on screen after it.
+ * The whole loan form saved over an existing loan (`editDebt`). A debt that paid part of a goal brings `covered`
+ * (`coveredEdit`): its deposit and its expense are written in the same batch.
  */
 export function useEditDebt() {
   const queryClient = useQueryClient();
@@ -270,9 +247,8 @@ export function useEditDebt() {
       const stored = storedDebt(queryClient, userId, debtId);
       return sameCard(stored?.accountId, data.accountId) && sameAsStored(stored, { ...set, ...Object.fromEntries(clear.map((field) => [field, undefined])) });
     },
-    // On screen at once, as `editDebt` will write it: the form's fields set,
-    // the ones it now leaves empty taken off (`debtEdit`); a goal's deposit
-    // and expense corrected with it. All put back if the write is refused.
+    // On screen at once, as `editDebt` will write it: the form's fields set, the ones it now leaves empty taken off (`debtEdit`), a
+    // goal's deposit and expense corrected with it. All put back if the write is refused.
     onMutate: async ({ debtId, data, covered }) => {
       const { set, clear } = debtEdit(data);
       const shown = await preview(
@@ -315,10 +291,7 @@ export function useEditDebt() {
   });
 }
 
-/**
- * Deleting a loan. One that paid part of a goal brings `covered`: the goal's
- * deposit and the expense go with it — see `deleteCoveredDebt`.
- */
+/** Deleting a loan. One that paid part of a goal brings `covered`: its deposit and expense go with it (`deleteCoveredDebt`). */
 export function useDeleteDebt() {
   const queryClient = useQueryClient();
   const { userId, clear } = useDebtRefresh();
@@ -339,12 +312,9 @@ export function useDeleteDebt() {
 }
 
 /**
- * «Αρχείο» → delete, one or many (owner, 2026-11-17): the closed debts and their
- * repayment records go, their money stays in Συναλλαγές (`deleteClosedDebts`).
- * Online only, run once (`onceBy` the ids together): the screen returns it to
- * `answerOrLetGo`. After it the lists the device holds say what the server
- * now has — the debts and repayments gone, the money marked kept, a friend's
- * goal deposit unlinked — with no read.
+ * «Αρχείο» → delete, one or many: the closed debts and their repayment records go, their money stays in Συναλλαγές
+ * (`deleteClosedDebts`) and a friend's goal deposit is unlinked. Online only, run once (`onceBy` the ids together); the lists on
+ * the device follow with no read.
  */
 export function useDeleteClosedDebts() {
   const queryClient = useQueryClient();
@@ -443,14 +413,9 @@ export function useUpdateRepayment() {
 }
 
 /**
- * Once per visit to the Debts page, with the debts and the transactions both
- * loaded and nothing being saved: puts back any money that drifted from its
- * debt — a loan whose money never reached the card, a repayment's old figure,
- * a deleted loan's money still in an account. From what is already loaded, so
- * it costs no reads; it writes only what differs, and usually nothing.
- *
- * Only on both lists fully loaded and settled: a list still loading reads as
- * empty, and an empty list of debts would take every debt's money out.
+ * Once per visit to the Debts page: puts back any money that drifted from its debt (`debtCashDrift`). No reads; it writes only
+ * what differs. Only with both lists fully loaded and settled: a list still loading reads as empty, and an empty list of debts
+ * would take every debt's money out.
  */
 export function useHealDebtCash(debtsQuery: { data?: DebtWithStatus[]; isSuccess: boolean; isFetching: boolean }, transactionsQuery: { data?: Transaction[]; isSuccess: boolean; isFetching: boolean }) {
   const { heal } = useDebtRefresh();

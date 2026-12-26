@@ -7,15 +7,9 @@ import { matchesQuery, searchQuery } from "../../shared/utils/search";
 import styles from "./css/CategoryPicker.module.css";
 
 /**
- * Several categories at once, as the same cards `CategoryPicker` shows for one
- * (owner, 2026-12-08, design Α — the checkbox list «είναι hard»): a limit's
- * categories. A chosen card is the picker's chosen card with a ✓; the search
- * box is the one every search uses (`matchesQuery`).
- *
- * A category another limit already has (`takenBy`) is listed last, faded and
- * dashed, with that limit's name, and cannot be pressed — one category, one
- * limit, or the money would count twice. The ones already chosen when it opened
- * come first; the order does not move while the reader taps.
+ * Several categories at once, as the cards `CategoryPicker` shows for one. A category another limit has (`takenBy`) comes
+ * last, faded, and cannot be pressed: in two limits the money would count twice. Those chosen when it opened come first;
+ * the order does not move on taps.
  */
 export default function CategoryMultiPicker({
   categories,

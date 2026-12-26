@@ -5,9 +5,7 @@ import el from "../../i18n/locales/el.json";
 import en from "../../i18n/locales/en.json";
 import { TOUR_STEPS } from "./tourSteps";
 
-// The tour is a list of promises about other files: that each page is a route
-// the app has, that each step's words are written in both languages, and that
-// what it points at is marked on a page. A page renamed or a mark removed
+// Each step's page must be a route, its words written in both languages, and its target marked on a page: a rename
 // would otherwise show up only as a step quietly skipped in the demo.
 
 const SRC = join(__dirname, "..", "..");

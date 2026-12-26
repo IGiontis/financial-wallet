@@ -56,10 +56,8 @@ export const ErrorBoundary: React.FC = () => {
     }
   }
 
-  // A route that cannot be fetched because it belongs to the build before last
-  // is not a crash the reader can do anything about, and the browser reports it
-  // as a MIME type complaint. The recovery in main.tsx reloads for this on its
-  // own; this is what is left when it has already spent its one reload.
+  // A route that belongs to an older build, not a crash the reader can act on (the browser reports a MIME type error).
+  // main.tsx reloads for it on its own; this shows once that one reload is spent.
   if (isStaleChunkError(error)) {
     return (
       <Container className="mt-5">

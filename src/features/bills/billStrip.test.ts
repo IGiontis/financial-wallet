@@ -10,9 +10,8 @@ import {
 import { lineStatus, stripCard, stripCards } from "./billStrip";
 import type { Bill, BillPayment } from "../../shared/types/IndexTypes";
 
-// The bills list as one card per bill: which dated lines sit in each card,
-// which figure heads it, and the order. Nothing new is counted — each figure is checked
-// against the one the rest of the page already shows, and by hand.
+// Which dated lines sit in each card, which figure heads it, and the order. Each figure is checked against the one the rest
+// of the page already shows, and by hand.
 
 const NOW = new Date(2026, 9, 5, 10, 0); // 5 October 2026
 
@@ -157,8 +156,7 @@ describe("a bill's card", () => {
   });
 });
 
-// The owner's report (2026-11-17): water every two months, two periods unpaid,
-// one row showed one day and the total — the second period was hidden.
+// Water every two months, two periods unpaid: each has its own line, so the second does not hide behind the first.
 describe("a bill every two months with two unpaid periods", () => {
   const LATER = new Date(2026, 10, 20, 10, 0); // 20 November 2026
   const base = {

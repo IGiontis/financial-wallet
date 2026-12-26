@@ -8,19 +8,9 @@ import { mergeFields } from "../lib/listCache";
 import { billKeys } from "../features/bills/billCache";
 import type { Bill, BillWithStatus, Category, Debt, InvestmentGoal, Transaction } from "../shared/types/IndexTypes";
 
-// Clearing an optional field in an edit form (docs/DATA_FLOW.md «Clearing a field»).
-//
-// The bug: the edit form sent `notes: undefined` for a note the user had
-// deleted, the writer's `clean()` dropped undefined keys, the stored note
-// stayed — and came back on screen with the next sync. Now a cleared field is
-// `null` from the form: the write takes it off (`deleteField()`), the cache
-// patch drops it (`mergeFields`), and a field the form did not touch
-// (`undefined`) stays where it is, on both sides.
-//
-// The data layer runs here against the demo's in-memory store, which applies
-// `deleteField()` as Firestore does and refuses an update of a document that is
-// not there (as the production rules do), so "the stored doc" below is what a
-// real write would leave.
+// Clearing an optional field in an edit form (docs/DATA_FLOW.md «Clearing a field»): a cleared field is `null` from the form,
+// the write takes it off (`deleteField()`) and the cache patch drops it (`mergeFields`); an untouched one (`undefined`)
+// stays on both sides. Run against the demo's store, which refuses an update of a missing document as production does.
 
 vi.mock("firebase/firestore", () => ({}));
 vi.mock("firebase/auth", () => ({ GoogleAuthProvider: class GoogleAuthProvider {} }));

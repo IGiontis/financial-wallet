@@ -5,11 +5,8 @@ import type { ReactNode } from "react";
 import { SKELETON_MAX_MS, noAnswerYet, usePageLoad } from "./usePageLoad";
 import { AUTO_RETRY_DELAYS, installQueryAutoRetry } from "../../lib/queryAutoRetry";
 
-// The owner's report (2026-11-12): some pages showed their skeleton for ever.
-// The agreed rule: the skeleton for `SKELETON_MAX_MS` at most, then the page's
-// natural state — and the page fills in when the data comes. Each way a load
-// used to keep the skeleton open (or show a false «nothing here») is played
-// here against the real TanStack query, under fake time.
+// The skeleton for `SKELETON_MAX_MS` at most, then the page's natural state, and the page fills in when the data comes. Each
+// way a load can hang or fail is played here against the real TanStack query, under fake time.
 
 const advance = (ms: number) =>
   act(async () => {
@@ -127,7 +124,7 @@ describe("a page's load against a real query", () => {
     const { result } = renderHook(() => usePage(queryFn), { wrapper });
 
     await advance(10);
-    // Failed once: the old pages read `isLoading` (false now) and drew «nothing here».
+    // Failed once: `isLoading` is false here, though there is still no answer.
     expect(result.current.query.isError).toBe(true);
     expect(result.current.query.isLoading).toBe(false);
     expect(result.current.load).toBe("loading");

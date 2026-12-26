@@ -25,8 +25,8 @@ import { deletionLines } from "./deletionLines";
 import { formatDate, toDate } from "./goalDisplay";
 
 /**
- * One deposit of a goal or an investment, from its history: what it was and, asked first with what it changes, its
- * delete. One that cannot go by itself says why (`depositStays`). Its amount is not edited.
+ * One deposit of a goal or an investment, from its history, and its delete — asked first with what it changes.
+ * One that cannot go by itself says why (`depositStays`). Its amount is not edited.
  */
 export function DepositWindow({ deposit, goal, all, onClose }: { deposit: InvestmentContribution; goal: InvestmentGoalWithStats; /** Every deposit and withdrawal of it. */ all: InvestmentContribution[]; onClose: () => void }) {
   const { t } = useTranslation();

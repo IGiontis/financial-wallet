@@ -1,12 +1,6 @@
-/* Topbar — only what Bootstrap can't express.
-
-   The Classic layout in every colourway. The bar is part of the shell: the
-   same one colour as the sidebar beside it and the footer (`--shell-mid`), and
-   `.app-shell` on it (Topbar.tsx) so whatever sits
-   here — the theme and language buttons, the account, the demo's chip and
-   buttons — reads in the shell's own colours (styles/theme.css). The height
-   is `--topbar-height` (styles/shape.css), shared with the sidebar's header
-   so the two lines meet. */
+/* Only what Bootstrap can't express. `.app-shell` on the bar (Topbar.tsx) makes whatever sits here read in the shell's own
+   colours (styles/theme.css). Its height is `--topbar-height` (styles/shape.css), shared with the sidebar's header so the
+   two lines meet. */
 
 .topbar {
   /* Not a flex item that gives way: in the shell's fixed-height column a tall
@@ -16,9 +10,7 @@
      the bar's own colour fills it, its contents start below it. */
   height: calc(var(--topbar-height) + env(safe-area-inset-top, 0px));
   padding: env(safe-area-inset-top, 0px) 0 0;
-  /* One solid colour, the shell's middle stop, on the sidebar, the top bar and the footer alike — so the
-     three read as one frame (owner, 2026-12-10: «το topbar φαίνεται χωριστό από το αριστερά … θέλω να
-     φαίνεται ενιαίο»). Each used to draw its own gradient over its own box, and the seams showed. */
+  /* The same solid colour as the sidebar and the footer, so the three read as one frame with no seams. */
   background-color: var(--shell-mid);
 }
 
@@ -36,7 +28,7 @@
   padding: 0 var(--space-4) 0 20px;
 }
 
-/* The page's title (R72, `TopbarTitle`): the room between ☰ and the controls. */
+/* The page's title (`TopbarTitle`): the room between ☰ and the controls. */
 .title {
   flex: 1 1 auto;
   min-width: 0;
@@ -105,11 +97,8 @@
 }
 
 /* ── The dot on ☰ ──────────────────────────────────────────────────────────── */
-/* On a phone the navigation is behind this button, so the badge on the Bills
-   item is invisible until the drawer is opened — which is exactly when the
-   reader has already decided what they came to do. A dot on the button itself
-   is the part that has to be seen without opening anything. No number: the
-   count belongs on the item it counts, and this only has to say "in here". */
+/* On a phone the badge on the Bills item is hidden in the drawer, so a dot on the button says "in here". No number: the
+   count belongs on the item it counts. */
 
 .menuDot {
   position: absolute;
@@ -197,13 +186,8 @@
 }
 
 /* ── User dropdown ────────────────────────────────────────────────────────── */
-/* Rendered on the body, outside the shell: it is drawn as the app's menus are,
-   from the page's roles.
-
-   No `top`/`right`/`left` here any more. They were pinned with `!important`,
-   which beat the positioning the menu is given inline — so once the menu moved
-   to Floating UI it was dragged back to the top-right corner of the screen and
-   looked, from the button, as though nothing had opened at all. */
+/* Rendered on the body, outside the shell, so it is drawn from the page's roles. No `top`/`right`/`left` here: they would
+   beat the positioning Floating UI gives the menu inline. */
 .userDropdown {
   border-radius: var(--radius-menu);
   box-shadow: var(--shadow-lg);

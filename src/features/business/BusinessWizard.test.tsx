@@ -6,10 +6,8 @@ import { checkChanges, checkRows } from "../../test/formCheck";
 import BusinessWizard from "./BusinessWizard";
 import type { Business } from "../../shared/types/IndexTypes";
 
-// A business always keeps at least one income line (DECISIONS, 2026-11-12):
-// the first income row has no ✕, a new business cannot be saved without one
-// income line's name, and expense lines may be none. A day can still bring in
-// 0 € on that line — the closing counts an empty field as 0, as before.
+// A business always keeps at least one income line: the first income row has no ✕, a new business cannot be saved without an
+// income line's name, and expense lines may be none. A day can still bring in 0 € on it — an empty field counts as 0.
 
 const store = vi.hoisted(() => ({ businesses: [] as Business[] }));
 

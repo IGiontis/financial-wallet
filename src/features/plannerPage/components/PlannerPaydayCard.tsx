@@ -52,21 +52,8 @@ interface PlannerPaydayCardProps {
 }
 
 /**
- * The Planner's first card: the Overview's own card, with what only the
- * Planner adds around it.
- *
- * It opens the page with the answer already met on the Overview — the same
- * name, the same figure, the same bar, the same "a day" — so the first number
- * here is never a different one to work out. Around it, the Planner's own:
- *
- * - where the money comes from, as a small menu where the Overview has its
- *   "add banks" button; picking a figure of your own turns the card into a
- *   scenario that says so, in a dashed frame, with what the Overview shows
- *   beside it and a ✕ back;
- * - the question about pay that may already be in the bank reading, between
- *   the figure and the answer, since it is about what the figure holds;
- * - the list behind the figure, folded under "how it adds up", landing on it
- *   to the cent.
+ * The Overview's own pay-day card, with what only the Planner adds: a menu for where the money comes from (a figure of
+ * your own makes it a scenario), the question about pay that may already be in the bank reading, and the steps behind it.
  */
 export function PlannerPaydayCard({
   outlook,

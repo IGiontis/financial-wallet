@@ -4,12 +4,8 @@ import { lineMonthSpend } from "../plannerPage/lineSpending";
 import { lineRanges, MAX_REPEAT_MONTHS, type BudgetLine } from "../plannerPage/plannerUtils";
 import { round2 } from "../../shared/utils/rounding";
 
-// «Προϋπολογισμοί» (R30, owner 2026-12-07, design Α): one month of the
-// planner's limits — every line with categories — and what each has taken.
-//
-// Nothing of its own is stored. The lines are the Planner's (`planner-lines`
-// on the user document), and what a line has spent is the Planner's own
-// `lineMonthSpend`, so the two pages give the same figure to the cent.
+// One month of the Planner's limits (every line with categories) and what each has taken. Nothing of its own is
+// stored: the lines are `planner-lines`, the spending is `lineMonthSpend`, so the two pages agree to the cent.
 
 /** How close a limit is to its end: under 80%, from 80% up to it, past it. */
 export type LimitState = "ok" | "near" | "over";
@@ -42,12 +38,7 @@ export interface BudgetMonth {
   daysLeft?: number;
   /** Lines running this month with no categories: nothing about them can be measured. */
   unmeasured: BudgetLine[];
-  /**
-   * Lines that do NOT run this month (2026-12-09, the owner's «μία γκρι ενότητα»):
-   * `later` — they run in a month still to come (a start later on, a season
-   * of other months); `ended` — they run in no month from here on. Listed so
-   * they can be changed or deleted; they count in nothing.
-   */
+  /** Lines that do not run this month: `later` in a month still to come, `ended` in none from here on. They count in nothing. */
   elsewhere: { line: BudgetLine; status: "later" | "ended" }[];
 }
 
@@ -69,11 +60,8 @@ export function limitState(spent: number, limit: number): LimitState {
 }
 
 /**
- * One month of limits. Every money line the Planner keeps that runs in the
- * month: with categories it is a limit and gets a row, in the order they are
- * stored (the order the person put them in); without, it is listed as
- * `unmeasured`. Income lines an older Planner left behind are not costs and
- * are skipped, as the Planner skips them.
+ * One month of limits. A line that runs in the month is a limit if it has categories, in stored order, or else
+ * listed as `unmeasured`. Income lines an older Planner left behind are skipped, as the Planner skips them.
  */
 export function budgetMonth(lines: BudgetLine[], transactions: Transaction[], month: Date, now: Date): BudgetMonth {
   const running = lines.filter((line) => line.kind !== "income" && lineRunsIn(line, month));

@@ -36,8 +36,8 @@ export interface MovedMoney {
 }
 
 /**
- * A goal's money going to one place: from which card, and what the bill came to, only when that is not known already;
- * then the check, with what it does there, to the cards and to what is available.
+ * A goal's money going to one place: from which card, and what the bill came to, only when not known already; then the
+ * check, with what it does there, to the cards and to what is available.
  */
 export function GoalMove({ goal, place, onBack, onSave, onClose }: { goal: InvestmentGoalWithStats; place: Place; onBack: () => void; onSave: (moved: MovedMoney) => void; onClose: () => void }) {
   const { t, i18n } = useTranslation();

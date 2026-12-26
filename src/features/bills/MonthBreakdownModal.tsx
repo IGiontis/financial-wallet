@@ -58,17 +58,9 @@ function Section({ heading, items, kind, accent, renderItem, formatCurrency, cou
 }
 
 /**
- * The line-by-line answer behind a month's headline figure — this month's or
- * next month's; the caller supplies which.
- *
- * Grouped rather than one flat run of dates, because the four groups are
- * answers to four different questions: what is certain, what is a guess, what
- * is already dealt with, and what you are behind on. A single chronological
- * list forces you to work that out for yourself from the styling of each row.
- *
- * Arrears sit at the top and outside the total on purpose — money owed for a
- * month that has already gone is not part of "what next month costs", and
- * folding it in would quietly inflate a figure meant for planning.
+ * The line-by-line answer behind a month's headline figure; the caller supplies which month. Four groups: certain,
+ * estimated, already settled, behind on. Arrears sit at the top and outside the total, which is a figure meant for
+ * planning.
  */
 export default function MonthBreakdownModal({ title, forecast, arrears, categoryFor, formatCurrency, emptyText, onClose }: MonthBreakdownModalProps) {
   const { t, i18n } = useTranslation();
@@ -88,9 +80,8 @@ export default function MonthBreakdownModal({ title, forecast, arrears, category
     const strict = isHardDeadline(item.bill);
     const fmt = kind === "arrears" ? arrearsFmt : dayFmt;
 
-    // A settled row is dated by the payment, not by the due date it discharged:
-    // rent for this month can perfectly well have been paid last month, and the
-    // useful fact is when the money went.
+    // A settled row is dated by the payment, not by the due date it discharged: this month's rent can have been paid last
+    // month.
     const note = kind === "paid" ? t("bills.breakdownSettled") : kind === "variable" ? t("bills.breakdownEstimated") : kind === "arrears" ? t("bills.breakdownUnpaid") : "";
     const shownDate = kind === "paid" && item.paidDate ? item.paidDate : item.date;
 
@@ -150,9 +141,7 @@ export default function MonthBreakdownModal({ title, forecast, arrears, category
           </p>
         ) : (
           <>
-            {/* Debt first: it is owed now, and no plan for next month is honest
-                while a previous one is still outstanding. Counted in payments:
-                one bill can be late more than once. */}
+            {/* Debt first: it is owed now. Counted in payments, since one bill can be late more than once. */}
             <Section {...shared} heading={t("bills.sectionArrears")} items={arrears} kind="arrears" accent="var(--color-expense)" countLabel={(count) => t("bills.paymentCount", { count })} />
 
             {arrears.length > 0 && <hr className="my-3" />}
@@ -189,10 +178,8 @@ export default function MonthBreakdownModal({ title, forecast, arrears, category
             <Section {...shared} heading={t("bills.variableTotal")} items={variable} kind="variable" />
             <Section {...shared} heading={t("bills.sectionPaid")} items={paid} kind="paid" accent="var(--color-income)" />
 
-            {/* With something paid ahead, what the month comes to once that is
-                taken off — the figure there is still to find, under the list
-                it comes from. The whole month less what is paid is `total`,
-                the same figure as above, so the two cannot disagree. */}
+            {/* With something paid ahead, what is still to find. The whole month less what is paid is `total`, the figure above, so
+               the two cannot disagree. */}
             {forecast.prepaid > 0 && (
               <div className={`${styles.forecastCard} p-3 mb-3`} role="group" aria-label={t("bills.leftToPay")}>
                 <div className={styles.forecastLine}>

@@ -1,14 +1,7 @@
 /**
- * How a page arrives each time the route changes (MainLayout): it lights up,
- * from half seen and a hair above, in about a tenth of a second (R56, owner's
- * «Β», 2026-12-14) — a 220ms fade in from nothing read as the app lagging.
- * For anyone whose device asks for less motion it only fades, in place — a
- * change of opacity is not motion, and the owner's laptop asks for less motion
- * while he still wants to see the page arrive.
- *
- * Moved by `top` on a relatively placed box rather than by `transform`: a
- * transformed ancestor would carry anything fixed on the page (a strip, a
- * sheet) along with it.
+ * How a page arrives when the route changes (MainLayout): from half seen and a hair above, fast enough not to read as lag.
+ * Under reduced motion it only fades. Moved by `top`, not `transform`: a transformed ancestor would carry anything fixed
+ * on the page (a strip, a sheet) along with it.
  */
 export const PAGE_ENTER_MS = 120;
 

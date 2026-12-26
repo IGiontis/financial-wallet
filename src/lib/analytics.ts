@@ -1,21 +1,9 @@
 import { firebaseApp } from "../firebase/config";
 import { isDemo } from "../demo/demoMode";
 
-// Google Analytics for Firebase: how many people open the app, from where, on
-// what — the Firebase Console's Analytics page.
-//
-// Only with consent. Its cookies are not needed for the app to work, so the
-// EU's rules want a yes before they are set: until someone presses «Αποδοχή»
-// the analytics library is not even downloaded. "No" is kept and never asked
-// again; the footer's «Cookies» opens the question once more.
-//
-// Only in the live build, against the real project: development and the
-// emulators would fill the numbers with the owner's own reloads.
-//
-// Nothing personal is sent — no e-mail, no account id, no amounts. Page views
-// carry the path, and the app's paths hold no one's data: a record in an
-// address is an opaque id — a document id, or a hash for a debt person
-// (`/debts/person/<personKey>`, `features/debts/debtSides.ts`), never a name.
+// Google Analytics for Firebase, only in the live build and only with consent: the library is not even downloaded before
+// «Αποδοχή». A "no" is kept; the footer's «Cookies» asks again. Nothing personal is sent: page views carry the path, so an
+// address may hold only opaque ids (a document id, `personKey`'s hash), never a name.
 
 const KEY = "analytics-consent";
 const CHANGED = "analytics-consent-change";
@@ -24,10 +12,7 @@ export type Consent = "granted" | "denied";
 
 const measurementId = import.meta.env.VITE_FIREBASE_MEASUREMENT_ID as string | undefined;
 
-/**
- * Whether there is anything to ask about: the live build, with a measurement id
- * set — and not the demo, which sends Firebase nothing at all, this included.
- */
+/** Whether there is anything to ask about: the live build with a measurement id, and never the demo, which sends Firebase nothing. */
 export const analyticsConfigured = import.meta.env.PROD && !!measurementId && !isDemo();
 
 export function readConsent(): Consent | undefined {
@@ -66,10 +51,7 @@ export function onConsentChange(listener: () => void) {
 
 let started: Promise<void> | undefined;
 
-/**
- * Starts analytics on a yes; on a no after a yes, stops it collecting. The
- * library is imported here and only here, so a "no" costs no download.
- */
+/** Starts analytics on a yes; on a no after a yes, stops it collecting. The library is imported only here, so a "no" costs no download. */
 export async function applyConsent(value: Consent | undefined = readConsent()) {
   if (!analyticsConfigured) return;
   if (value === "granted") {

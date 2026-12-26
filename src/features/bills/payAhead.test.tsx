@@ -8,8 +8,8 @@ import { payablePeriods } from "./payPeriods";
 import { computeBillStatus } from "./billsUtils";
 import type { Bill, BillPayment, BillWithStatus } from "../../shared/types/IndexTypes";
 
-// Paying a bill for many periods at once (`[bill:prepay]`, option «Β»): the boxes, the ready lengths, the amount that
-// follows them, and what is handed over to be saved.
+// Paying a bill for many periods at once (`[bill:prepay]`): the boxes, the ready lengths, the amount that follows them, and
+// what is handed over to be saved.
 
 const wallet = vi.hoisted(() => ({ accounts: [{ id: "alpha", name: "Alpha Bank", kind: "bank", main: true }], holds: 8240, readOn: 24 }));
 vi.mock("../transactions/hooks/useTransactions", () => ({ useCategories: () => ({ data: [] }) }));

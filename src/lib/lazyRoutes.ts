@@ -1,11 +1,8 @@
 import { createElement, lazy } from "react";
 import { pageChunks } from "./pageChunks";
 
-// Route-level code splitting. Kept in its own module so router.tsx exports only
-// the router object and this file exports only components — which is what React
-// Fast Refresh needs to hot-reload cleanly. The chunks come from `pageChunks`,
-// the same functions the idle prefetch calls, so a page fetched ahead of time is
-// the very chunk the router later asks for.
+// In its own module, exporting only components, because React Fast Refresh needs that. The chunks come from `pageChunks`,
+// the functions the idle prefetch calls, so a page fetched ahead is the very chunk the router asks for.
 
 export const OverviewPage = lazy(() => pageChunks.overview().then((m) => ({ default: m.OverviewPage })));
 export const TransactionsPage = lazy(() => pageChunks.transactions().then((m) => ({ default: m.TransactionsPage })));

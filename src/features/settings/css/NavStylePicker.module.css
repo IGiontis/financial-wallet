@@ -1,10 +1,6 @@
-/* «Χρώματα»: two cards, each a thumbnail of the app in that colourway.
-
-   The thumbnails are drawn, not screenshots, so they follow the light and dark
-   mode like the real thing. Each preview carries `.nav-style-<name>`, which
-   holds that colourway's tokens (styles/tokens.css), so everything inside it
-   reads the roles directly — `--page`, `--surface`, `--shell-*` — never the
-   older `--color-*` names, which are fixed to the app's own colourway. */
+/* Two cards, each a drawn thumbnail that follows the light and dark mode. Each carries `.nav-style-<name>`, which holds
+   that colourway's tokens, so everything inside reads the roles directly (`--page`, `--surface`, `--shell-*`), never the
+   `--color-*` names, which are fixed to the app's own colourway. */
 
 .choices {
   display: grid;

@@ -20,9 +20,7 @@ import { dateFormat } from "../../../shared/utils/dates";
 import { RollingFigure } from "../../../shared/motion/RollingFigure";
 
 
-// ─── What a goal says about itself ───────────────────────────────────────────
-// The same reading the goal card makes (`GoalCard` in InvestmentsShared), for
-// the sheet a list row opens — the figures, the line about pace, the colours.
+// The same reading the goal card makes (`GoalCard` in InvestmentsShared), for the sheet a list row opens.
 
 interface GoalSummary {
   /** Solid colour token for rings and borders, and its readable text twin. */
@@ -203,17 +201,8 @@ function ProgressRing({ pct, accent }: { pct: number; accent: string }) {
 // ─── The sheet behind a list row ─────────────────────────────────────────────
 
 /**
- * Everything about one goal, and everything that can be done to it — what a
- * list row opens. The row itself says little (the name, how far, how much);
- * this is where the rest went, along with every action but the "+".
- *
- * The figures the card leaves out, the line about pace, the notes; then every
- * other action as a row that says what it does, delete last. The two things
- * done most — put money in, take it out — are the foot's buttons.
- *
- * It stays open under whatever it opens (the deposit wizard, the history),
- * and reads the goal it is handed — so after a deposit it already shows the
- * new figure when the wizard closes.
+ * Everything about one goal, and every action on it but the row's "+" — what a list row opens. It stays open under what
+ * it opens (the deposit wizard, the history) and shows the new figures when that closes.
  */
 export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDeposit, onWithdraw, onDelete, onEdit, onTogglePause, onEnd, onExpense, onReopen, onClose, onBack }: GoalCardProps & { onClose: () => void; onBack: () => void }) {
   const { t } = useTranslation();

@@ -6,9 +6,8 @@ import i18n from "../../../i18n";
 import { MonthCalendar, type MonthCalendarProps, type MonthDay } from "./MonthCalendar";
 import { formatDayMonthWeekday } from "../../../shared/utils/dates";
 
-// The month every calendar draws: its header and the way to other months, in and out,
-// the days with their figures, and the chosen day's list — under it on a phone, in a dialog elsewhere.
-// Friday 20 November 2026; the calendar goes from May 2026 to May 2027.
+// The month every calendar draws: its header, in and out, the days with their figures, and the chosen day's list, under it
+// on a phone, in a dialog elsewhere. Friday 20 November 2026; the calendar goes from May 2026 to May 2027.
 
 const money = vi.hoisted(() => ({ rate: 1 }));
 vi.mock("../../../shared/hooks/useCurrencyConverter", () => ({

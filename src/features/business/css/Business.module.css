@@ -1,8 +1,4 @@
-/* «Δουλειά» — the business's own money. Bootstrap covers the chrome, and the
-   tiles and the by-line card are the Goals overview's own classes
-   (GoalsWorkbench.module.css), the month's header is the shared MonthNav; what
-   is here is a genuine gap: the list of days (the Debts list's look), the businesses' cards and
-   the wizards' lines. Colours are roles only (tokens.css). */
+/* What Bootstrap and the shared classes do not cover: the list of days, the businesses' cards and the wizards' lines. */
 
 /* ── A figure's sign colour ───────────────────────────────────────────────── */
 
@@ -118,10 +114,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* «Μέρες» on wide screens: no longer one list stretched edge to edge, but
-   compact cards in a grid — 3 per row on a tablet, 4 on a desktop, the same
-   grid as the payees («Δικαιούχοι»). Each card: the day and its figures on
-   top, the profit under them. A phone keeps the one list in a card. */
+/* «Μέρες» on wide screens: compact cards in a grid — 3 per row on a tablet, 4 on a desktop. A phone keeps one list in a card. */
 .days {
   padding: var(--space-3);
 }

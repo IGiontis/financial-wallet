@@ -11,12 +11,9 @@ import { useOnceMutation } from "../hooks/useOnceMutation";
 import { DeleteButton } from "../components/DeleteButton";
 import { transactionKeys, useCreateTransaction } from "../../features/transactions/hooks/useTransactions";
 
-// «The screen never hangs» (the owner, 2026-11-13): on his iPhone a Save sat
-// locked 15 s with no toast, over a record that had been saved — a Firestore
-// write settles only when the SERVER answers. A new record never waits for
-// that; an online-only action waits 7 s at most, then lets go and answers
-// later. These run the real hook, the real cache edit and the real helpers,
-// with only Firestore (and the clock) in our hands.
+// «The screen never hangs»: a Firestore write settles only when the SERVER answers. A new record never waits for that; an
+// online-only action waits 7 s at most, then lets go and answers later. The real hook, cache edit and helpers, with only
+// Firestore and the clock in our hands.
 
 const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }));
 vi.mock("react-toastify", async (original) => ({ ...(await original<typeof import("react-toastify")>()), toast: toasts }));

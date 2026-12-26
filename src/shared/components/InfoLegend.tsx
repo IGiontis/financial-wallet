@@ -12,18 +12,7 @@ export interface LegendEntry {
   text: ReactNode;
 }
 
-/**
- * What the colours mean, behind a small ⓘ beside the thing they colour.
- *
- * A key laid out under every calendar and chart took a screen of its own on a
- * phone, and was read once: after that it is something to scroll past. Behind
- * the ⓘ it is one tap away whenever the question comes up, and the page is the
- * calendar again. One button and one dialog for every key in the app, so the
- * way to ask is the same everywhere.
- *
- * A view, not a form: it closes on a tap outside, like the other read-only
- * dialogs.
- */
+/** What the colours mean, behind a small ⓘ beside the thing they colour. A view, not a form: it closes on a tap outside. */
 export function InfoLegend({
   title,
   entries,

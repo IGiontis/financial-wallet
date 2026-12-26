@@ -24,8 +24,8 @@ import {
 import { draftToIncome, incomeToDraft } from "./incomeForm";
 import { makeFormats, scheduleText } from "./incomeText";
 
-// An income that comes the Friday before when its day is on a weekend (R29). November 2026: the 1st is a
-// Sunday, so that pay is on Friday 30 October. In 2027 the 1st is on a weekend in May (Sat) and August (Sun).
+// An income that comes the Friday before when its day is on a weekend. November 2026: the 1st is a Sunday, so that pay is
+// on Friday 30 October. In 2027 the 1st is on a weekend in May (Sat) and August (Sun).
 
 const day = (y: number, m: number, d: number) => new Date(y, m - 1, d);
 const first = (over: Partial<Income> = {}) => monthlySalary(1000, 1, { fridayBefore: true, ...over });

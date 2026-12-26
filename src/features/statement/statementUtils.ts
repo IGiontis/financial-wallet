@@ -6,17 +6,8 @@ import type { Transaction } from "../../shared/types/IndexTypes";
 import { round2 } from "../../shared/utils/rounding";
 
 /**
- * A period's figures, arranged for reading on paper.
- *
- * Every number here comes from the same functions the screens use —
- * `categorySplit` for the breakdowns, `monthlyFlows` for the months — so a
- * printed statement and the app can never quietly disagree. That matters more
- * here than anywhere else in the app: this is the copy that gets handed to
- * somebody else, and it has no way to be corrected once it has.
- *
- * Nothing is folded into an "other" bucket. On screen that keeps a chart
- * readable; on a statement it would be a hole where a figure should be, and
- * paper has as many rows as it needs.
+ * A period's figures, from the same functions the screens use (`categorySplit`, `monthlyFlows`), so paper and app cannot
+ * disagree. Nothing is folded into an "other" bucket: on a statement that is a hole where a figure should be.
  */
 
 export interface StatementLine {
@@ -124,7 +115,7 @@ export const monthRange = (year: number, month: number): { from: Date; to: Date 
   to: new Date(year, month + 1, 0, 23, 59, 59, 999),
 });
 
-/** Months `from`…`to` of one year, both 0-based and both inclusive (R17: «Ιαν – Απρ»). */
+/** Months `from`…`to` of one year, both 0-based and both inclusive. */
 export const monthsRange = (year: number, from: number, to: number): { from: Date; to: Date } => ({
   from: new Date(year, Math.min(from, to), 1),
   to: new Date(year, Math.max(from, to) + 1, 0, 23, 59, 59, 999),
@@ -145,11 +136,7 @@ const parseMonth = (value: string | null) => {
   return month >= 0 && month <= 11 ? { year: Number(m[1]), month } : undefined;
 };
 
-/**
- * The period an address asks for — `?from=2026-01&to=2026-04`, months only
- * (addresses carry no personal data). Both in one year, else undefined and the
- * page picks its own.
- */
+/** The period an address asks for, months only (addresses carry no personal data). Both in one year, else undefined. */
 export function periodFromParams(params: URLSearchParams): StatementPeriod | undefined {
   const from = parseMonth(params.get("from"));
   const to = parseMonth(params.get("to"));
@@ -163,13 +150,7 @@ export function periodParams({ year, from, to }: StatementPeriod): Record<string
   return { from: month(from), to: month(to) };
 }
 
-/**
- * Years the user actually has records in, newest first.
- *
- * Offering a dropdown of years that produce an empty page is a way of making
- * someone prove your data is missing. The current year is always included so a
- * brand-new account has something to pick.
- */
+/** Years the user has records in, newest first. The current year is always there, so a new account has something to pick. */
 export function yearsWithRecords(transactions: Transaction[], now: Date = new Date()): number[] {
   const years = new Set<number>([now.getFullYear()]);
   for (const tx of transactions) years.add(firestoreToDate(tx.date).getFullYear());

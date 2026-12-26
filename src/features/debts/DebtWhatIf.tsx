@@ -25,10 +25,7 @@ export function extraRange(instalment: number): { max: number; step: number } {
   return { max: Math.max(100, Math.ceil(instalment / 100) * 100), step };
 }
 
-/**
- * What paying a little more each month would do. Every euro above the interest goes at the principal, so a small
- * regular addition takes months off the end; dragged, the answer changes with the thumb.
- */
+/** What paying a little more each month would do: every euro above the interest goes at the principal. */
 export function PayMore({ debt, formatCurrency, locale }: { debt: DebtWithStatus; formatCurrency: (n: number) => string; locale: string }) {
   const { t } = useTranslation();
   const id = useId();
@@ -60,16 +57,8 @@ export function PayMore({ debt, formatCurrency, locale }: { debt: DebtWithStatus
 const RATE_MOVES = [-1, 0.5, 1, 2];
 
 /**
- * What a move in the index would do — and the one field that keeps it honest.
- *
- * A floating loan is repriced rather than restarted: the bank keeps the end date
- * and recalculates the payment on what is still owed. So a point on the index is
- * not a point on the payment — on a mortgage with twenty years left it is nearer
- * a tenth of it — and that is the figure this answers.
- *
- * The index field is what stops the rest of the screen from lying. Every number
- * on this row is worked out from a rate that was true the day it was typed, and
- * a floating rate left alone for a year is a guess wearing two decimal places.
+ * What a move in the index would do to the payment — on a mortgage with twenty years left, one point is about a tenth of it. The
+ * index field is here because every number on this row comes from the rate last typed, and a floating one goes stale.
  */
 export function RateWatch({ debt, formatCurrency, locale }: { debt: DebtWithStatus; formatCurrency: (n: number) => string; locale: string }) {
   const { t } = useTranslation();
@@ -96,9 +85,7 @@ export function RateWatch({ debt, formatCurrency, locale }: { debt: DebtWithStat
   // then the figure on file is certainly not the one the bank is charging.
   const stale = reviewed ? differenceInCalendarMonths(new Date(), reviewed) >= 6 : false;
 
-  // Runs once and never waits for the server (`saveWithoutWaiting`): the new
-  // rate is on screen at once with the toast; a refusal puts it back and
-  // `useUpdateDebt` says so.
+  // Runs once and never waits for the server (`saveWithoutWaiting`): a refusal puts the old rate back and `useUpdateDebt` says so.
   const [runIndex, savingIndex] = useRunOnce();
   const saveIndex = () =>
     runIndex(() => {

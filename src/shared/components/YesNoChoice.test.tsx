@@ -105,8 +105,7 @@ describe("YesNoChoice", () => {
   });
 });
 
-// «Ναι» left, «Όχι» right — in EVERY form (owner, 2026-11-27, R03). The one
-// hand-made pair that drew «Όχι» first listed its answers `[false, true]`.
+// «Ναι» left, «Όχι» right, in EVERY form.
 describe("yes/no pairs across the app", () => {
   it("never list «Όχι» before «Ναι»", async () => {
     const { readdirSync, readFileSync, statSync } = await import("node:fs");

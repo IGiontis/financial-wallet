@@ -8,13 +8,8 @@ import { dateFormat } from "../utils/dates";
 import { StepSlide } from "../motion/StepSlide";
 
 /**
- * The month on show, and the way to the others: ‹ the month (a tap opens the
- * grid of months) › — the Calendar's header, for a page that shows ONE month at
- * a time (rule 23). Not past this month: what it shows has already happened.
- * «Αυτός ο μήνας» under the title brings it back from any other.
- *
- * Business (its closings) and Budgets (what each limit took) use it; it was the
- * business page's own until Budgets needed the same (R30).
+ * The header of a page that shows ONE month at a time: ‹ the month (a tap opens the grid of months) ›. Not past this month:
+ * what it shows has already happened. «Αυτός ο μήνας» brings it back from any other.
  */
 export function MonthNav({ month, onChange, first, now }: { month: Date; onChange: (month: Date) => void; first: Date; now: Date }) {
   const { t, i18n } = useTranslation();

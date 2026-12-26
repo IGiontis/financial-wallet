@@ -134,10 +134,8 @@ describe("the bills popup", () => {
   });
 });
 
-// R67: the popup counts from the app's one day (`useToday`). Closed, it stays
-// away for that day; with the app left open overnight, the new day asks again,
-// as a new session would — counting from the new day, and still only for what
-// was not put away.
+// The popup counts from the app's one day (`useToday`). Closed, it stays away for that day; left open overnight, the new
+// day asks again, still only for what was not put away.
 describe("the app left open overnight", () => {
   const moveTo = (at: Date) =>
     act(() => {

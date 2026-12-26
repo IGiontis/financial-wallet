@@ -11,12 +11,8 @@ import { dayKey } from "../../calendar/components/dayKey";
 import calendarStyles from "../../calendar/css/CalendarPage.module.css";
 import { transactionMonth, transactionMonthRange, type TransactionDay } from "../transactionMonth";
 
-// The Transactions page's «Ημερολόγιο» tab: the «Ημερολόγιο» page's month —
-// the same header, tiles, grid, day square and day list — drawn from what
-// actually happened. Each day shows what it came to, its income less its
-// expenses, by the list's own rule; a tap lists the day's records (under the
-// month on a phone, each opening as on the list; in a dialog, only shown). No
-// reads of its own: the records are the page's, already on the device.
+// The Transactions page's «Ημερολόγιο» tab, in the pieces of the «Ημερολόγιο» page's month. Each day shows its income less its
+// expenses, by the list's own rule; a tap lists the day's records (in a dialog, only shown). No reads of its own.
 
 export interface TransactionsCalendarTabProps {
   transactions: Transaction[];

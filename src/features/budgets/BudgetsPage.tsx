@@ -34,18 +34,14 @@ import { StepSlide } from "../../shared/motion/StepSlide";
 const MONTHS_BACK = 24;
 
 /**
- * «Προϋπολογισμοί» (R30, owner 2026-12-07, design Α): the Planner's limits as a
- * page of their own — one month at a time, what each has taken and what is
- * left, with the month's total on top. Tapping a limit opens its months
- * (`LineSpendSheet`, the Planner's own); «+» adds a limit with the Planner's
- * editor. The lines ARE the Planner's (`planner-lines`): no second store, and
- * whatever changes here changes there.
+ * The Planner's limits as a page of their own, one month at a time. The lines are the Planner's (`planner-lines`),
+ * with its own `LineSpendSheet` and editor: whatever changes here changes there.
  */
 export function BudgetsPage() {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
   const { format: formatCurrency } = useCurrencyConverter();
-  // The app's one day: «~€/μέρα» moves on at midnight with the page left open (R59).
+  // The app's one day: «~€/μέρα» moves on at midnight with the page left open.
   const now = useToday();
   // No month picked is the one we are in, so it turns with the calendar.
   const [picked, setPicked] = useState<Date | null>(null);
@@ -57,7 +53,7 @@ export function BudgetsPage() {
   const { data: categories = [] } = useCategories();
   const [storedLines, setLines] = useWorkspaceSetting<BudgetLine[]>(PLANNER_KEYS.lines, []);
   const linesMissing = useWorkspaceMissing(PLANNER_KEYS.lines);
-  // The whole stored list, so the old income lines kept there are written back as they were.
+  // The whole stored list, so the old income lines kept there are written back as they are.
   const allLines = useMemo(() => cleanLines(storedLines), [storedLines]);
   const lines = useMemo(() => allLines.filter((l) => l.kind !== "income"), [allLines]);
   const view = useMemo(() => budgetMonth(lines, transactions, month, now), [lines, transactions, month, now]);
@@ -115,8 +111,7 @@ export function BudgetsPage() {
 
   if (load === "loading") {
     return (
-      // The page's own header and month bar, the month's total, then the limits two to a row
-      // from a laptop up, as the list lays them (R52).
+      // Loading: the page's own header and month bar, the month's total, then the limits two to a row from a laptop up.
       <PageShell>
         {header}
         <MonthNav month={month} onChange={setMonth} first={addMonths(startOfMonth(now), -MONTHS_BACK)} now={now} />
@@ -222,9 +217,7 @@ export function BudgetsPage() {
             </section>
           )}
 
-          {/* The limits that do not run in the month shown (owner, 2026-12-09: «μία γκρι
-              ενότητα»): a later start, a season of other months, or one that is over —
-              said for each, with its ⋮ to change or delete it. They count in nothing above. */}
+          {/* The limits that do not run in the month shown; they count in nothing above. */}
           {view.elsewhere.length > 0 && (
             <section className={styles.away} aria-label={t("budgets.awayTitle")}>
               <div className="stat-head">{t("budgets.awayTitle")}</div>

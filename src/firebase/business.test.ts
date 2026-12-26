@@ -4,16 +4,9 @@ import { closingFigures, forBusiness, monthSummary, personalRecord } from "../fe
 import { BUSINESS_CATEGORY_ID } from "../shared/utils/categories";
 import type { BusinessEntry, BusinessEntryInput, Transaction } from "../shared/types/IndexTypes";
 
-// «Δουλειά»'s data layer against a small in-memory Firestore that refuses, as
-// the production rules do, to delete a document that is not there (and fails
-// the whole batch with it) — the emulator and the demo do not, and hide it.
-// What is pinned down: a day's closing and its record in the owner's own money
-// (an income of the profit, an expense of a loss, nothing at 0 — filed under
-// «Δουλειά», never a category of the user's, and no category ever written) are
-// written, changed and deleted TOGETHER; deleting a business takes exactly its
-// closings and their records, in batches of at most 450; and a batch never
-// names a document already gone.
-// The store below is the one in `firestore.test.ts`.
+// Against a small in-memory Firestore (the one in `firestore.test.ts`) that refuses, as the production rules do, to delete a missing
+// document, with its whole batch; the emulator and the demo hide it. A closing and its personal record go TOGETHER, filed under
+// «Δουλειά» with no category written; deleting a business takes exactly its closings and their records, ≤ 450 a batch.
 
 type Data = Record<string, unknown>;
 interface Ref {
@@ -27,8 +20,7 @@ const fs = vi.hoisted(() => {
   const store = new Map<string, Map<string, Data>>();
   const batches: Op[][] = [];
   let auto = 0;
-  // As the security rules do: a delete of a document that is not there has no
-  // owner to check, is refused, and fails the whole batch with it.
+  // As the security rules do: deleting a missing document is refused, and fails the whole batch with it.
   const rules = { strictDeletes: false };
   const serverReads: string[] = [];
   const hooks: { afterServerRead?: (col: string) => void; pendingWrites?: () => void; beforeCommit?: (ops: Op[]) => void } = {};
@@ -175,7 +167,7 @@ const pharmacyDay: BusinessEntryInput = {
   accountId: "acc-main",
 };
 const names: Record<string, string> = { [PH]: "Φαρμακείο", [MK]: "Λαϊκή" };
-/** The record a closing's profit (or loss) writes in the owner's money — the app's own builder. */
+/** The personal record of a closing's profit (or loss), from the app's own builder. */
 const recordOf = (closing: BusinessEntryInput) => personalRecord(closing, (type) => `${type === "income" ? "Κέρδος" : "Ζημιά"} · ${names[closing.businessId]}`);
 const create = (closing = pharmacyDay, entryId = "b1", txId = "t1") => {
   const data = recordOf(closing);
@@ -243,7 +235,7 @@ describe("a day's closing", () => {
     expect(opsOf(fs.batches[1])).toEqual(["update businessEntries/b1", "update transactions/t1"]);
     expect(get("businessEntries", "b1")).toMatchObject({ businessId: MK, incomes: [{ lineId: "sales", amount: 90 }], lineIds: ["sales", "produce", "fuel"], accountId: "acc-cash", notes: "DELETE_FIELD", linkedTransactionId: "t1" });
     expect(get("transactions", "t1")).toMatchObject({ type: "expense", amount: 85, accountId: "acc-cash", categoryId: BUSINESS_CATEGORY_ID, businessId: MK, description: "Ζημιά · Λαϊκή", date: moved.date });
-    // Still one record, never two: the owner's money holds −85, not +260 and −85.
+    // Still one record, never two: −85, not +260 and −85.
     expect(ids("transactions")).toEqual(["t1"]);
   });
 
@@ -326,7 +318,7 @@ describe("deleting a business", () => {
     await create({ businessId: MK, date: day, incomes: [{ lineId: "sales", amount: 300 }], expenses: [{ lineId: "produce", amount: 100 }], accountId: "acc-main" }, "m1", "tm1"); // +200
     // A record of the pharmacy whose closing went some other way (it carries the business).
     put("transactions", "tp-stray", { userId: "u1", businessId: PH, businessEntryId: "p-gone", type: "income", amount: 5 });
-    // Another user's pharmacy, and the owner's own other money: never touched.
+    // Another user's pharmacy, and the user's own other money: never touched.
     put("businessEntries", "x1", { userId: "u2", businessId: PH });
     put("transactions", "tx1", { userId: "u2", businessId: PH, businessEntryId: "x1", type: "income", amount: 9 });
     put("transactions", "salary", { userId: "u1", type: "income", amount: 1720, categoryId: "cat-salary" });
@@ -411,8 +403,7 @@ describe("deleting a business", () => {
 
 describe("the month's figures from what was written", () => {
   it("reconcile with the owner's money: the records add up to the month's profit — each business and «Όλες»", async () => {
-    // Written on 2 December, once every day below has been closed: a closing
-    // is never dated after today (`refuseFutureDates`, owner 2026-11-14).
+    // Written on 2 December, once every day below has been closed: a closing is never dated after today (`refuseFutureDates`).
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 11, 2, 10));
     onTestFinished(() => {
@@ -439,7 +430,7 @@ describe("the month's figures from what was written", () => {
     expect(monthSummary(forBusiness(entries, MK), nov)).toEqual({ turnover: 360.4, expenses: 255.6, profit: 104.8, days: 2 });
     // «Όλες»: 1.920,90 in; 1.385,85 out; 535,05; 5 days.
     expect(monthSummary(entries, nov)).toEqual({ turnover: 1920.9, expenses: 1385.85, profit: 535.05, days: 5 });
-    // A second way: the owner's money — incomes in, expenses out — holds exactly each profit; the zero day wrote nothing.
+    // A second way: the personal records, incomes in and expenses out, hold exactly each profit; the zero day wrote nothing.
     expect(novRecords).toHaveLength(4);
     expect(signedCents(novRecords)).toBe(53505);
     expect(signedCents(novRecords.filter((t) => t.businessId === PH))).toBe(43025);

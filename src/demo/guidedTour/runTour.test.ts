@@ -3,9 +3,8 @@ import type { Config } from "driver.js";
 import type { TFunction } from "i18next";
 import type { TourStep } from "./tourSteps";
 
-// The walking the tour does on top of driver.js: to each step's page, wait for
-// its element, past the ones that never come, and closed exactly once however
-// it ends. driver.js itself is a stand-in that records what it was asked.
+// The walking the tour does on top of driver.js: to each step's page, past elements that never come, and closed
+// exactly once however it ends. driver.js itself is a stand-in that records what it was asked.
 
 const lib = vi.hoisted(() => {
   const state = { config: undefined as Config | undefined, active: false, index: undefined as number | undefined };

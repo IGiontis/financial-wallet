@@ -7,13 +7,8 @@ import { ActionRow } from "./ActionList";
 
 interface DeleteButtonProps {
   /**
-   * Runs once the delete is confirmed — or at once, with `opensConfirm`.
-   *
-   * Return the delete's promise (`remove.mutateAsync(id)` inside a try/catch
-   * that toasts) and this waits for it: the question stays up with
-   * «Διαγραφή…», every button in it and its close locked, and goes when the
-   * answer is in. Report the result (toast) in the handler — a rejection here
-   * only closes the question.
+   * Runs once the delete is confirmed — or at once, with `opensConfirm`. Return the delete's promise and the question stays
+   * up, locked, until the answer is in. Report the result (toast) in the handler: a rejection here only closes the question.
    */
   onClick: () => void | Promise<unknown>;
   /** What it says beside the bin; "Delete" unless told otherwise. */
@@ -26,10 +21,7 @@ interface DeleteButtonProps {
   iconOnly?: boolean;
   size?: "sm";
   disabled?: boolean;
-  /**
-   * The delete this button started is running somewhere else (the page's own
-   * confirm, its mutation's `isPending`): drawn as working and locked.
-   */
+  /** The delete this button started is running elsewhere (the page's own confirm, its mutation's `isPending`): drawn as working and locked. */
   busy?: boolean;
   /** Why it is disabled, when it is. */
   title?: string;
@@ -37,30 +29,16 @@ interface DeleteButtonProps {
   ariaLabel?: string;
   /** What is being deleted, named in the question: «Διαγραφή του «Φαγητό»;». */
   what?: string;
-  /**
-   * The click opens the page's own "are you sure" — one that says more than
-   * this one could, such as what else goes with it — so this one does not ask
-   * a second time.
-   */
+  /** The click opens the page's own "are you sure", one that says more (what else goes with it), so this one does not ask again. */
   opensConfirm?: boolean;
   className?: string;
   style?: CSSProperties;
 }
 
 /**
- * The one way the app asks to delete something: a red outlined button with a
- * bin and its word, or the last row of a record's action list (`row`).
- *
- * And nothing is deleted on one tap: unless the click opens a confirmation of
- * the page's own (`opensConfirm`), this asks first — "Delete …? It can't be
- * undone." — and deletes only on the second, red, button. A delete that a
- * screen forgets to guard is guarded anyway.
- *
- * And it runs once (`.claude/rules/ui.md`, «An action waits for its answer»):
- * from the confirming press until the delete answers, the red button says
- * «Διαγραφή…» and nothing in the question can be pressed or closed — a second
- * press used to send a second batch naming what the first had deleted, and
- * the rules refused it with an error for a delete that had gone through.
+ * The one way the app asks to delete something: a red outlined button, or the last row of an action list (`row`).
+ * Unless the click opens the page's own confirmation (`opensConfirm`), it asks first. It runs once: until the delete
+ * answers, nothing in the question can be pressed — the rules refuse a second batch naming documents already deleted.
  */
 export function DeleteButton({ onClick, label, row = false, line, iconOnly = false, size, disabled, busy = false, title, ariaLabel, what, opensConfirm = false, className, style }: DeleteButtonProps) {
   const { t } = useTranslation();

@@ -5,9 +5,8 @@ import type { ReactNode } from "react";
 import { useCoveredLink } from "./useCoveredLink";
 import type { Debt } from "../../shared/types/IndexTypes";
 
-// A debt that paid part of a goal waits for its goal and expense before Save
-// and Delete — and a read that fails is read again by the app on its own
-// (`installQueryAutoRetry`, rule 6), never by a «try again» the user presses.
+// A debt that paid part of a goal waits for its goal and expense before Save and Delete — and a read that fails is read
+// again by the app on its own (`installQueryAutoRetry`), never by a «try again» the user presses.
 
 const reads = vi.hoisted(() => ({ contributions: vi.fn(), goals: vi.fn() }));
 vi.mock("../../shared/hooks/useAuth", () => ({ useAuth: () => ({ currentUser: { uid: "u" } }) }));

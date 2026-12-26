@@ -1,8 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { billViewFrom, billViewFromOld } from "./billViews";
 
-// Seven views became three (2026-11-17): what a device remembered must open on
-// the view that took it in, never on nothing.
+// What a device remembered from the older views must open on the view that took it in, never on nothing.
 describe("the view a device remembered", () => {
   it("reads the old seven as the new four", () => {
     expect(["cards", "list", "tiles"].map(billViewFromOld)).toEqual(["list", "list", "list"]);

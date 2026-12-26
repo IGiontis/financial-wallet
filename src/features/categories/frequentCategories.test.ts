@@ -2,8 +2,8 @@ import { describe, it, expect } from "vitest";
 import { FREQUENT, frequentCategoryIds } from "./frequentCategories";
 import type { Transaction } from "../../shared/types/IndexTypes";
 
-// R46 (owner, 2026-12-08): the last 3 months, used at least twice, 6 at most.
-// Every expected list below is counted by hand from the records in the test.
+// The last 3 months, used at least twice, 6 at most. Every expected list below is counted by hand from the records in the
+// test.
 
 const NOW = new Date(2026, 11, 8, 12); // 8 December 2026, noon
 
@@ -13,8 +13,8 @@ const tx = (categoryId: string, date: Date, extra: Partial<Transaction> = {}): T
 const day = (month: number, date: number) => new Date(2026, month, date);
 
 describe("frequentCategoryIds", () => {
-  // R67: `now` may be the app's one reading of the day (`useToday`), taken at
-  // its first look — 09:00 here. A record written at 23:00 the same day counts.
+  // `now` may be the app's one reading of the day (`useToday`), taken at its first look, 09:00 here. A record written at
+  // 23:00 the same day counts.
   it("counts a record written later today than the day's reading", () => {
     const reading = new Date(2026, 11, 8, 9);
     const list = [tx("late", day(11, 1)), tx("late", new Date(2026, 11, 8, 23))];

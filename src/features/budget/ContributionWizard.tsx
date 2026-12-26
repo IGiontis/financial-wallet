@@ -34,43 +34,22 @@ import { RequiredMark } from "../../shared/components/RequiredMark";
 import { MoneyInput } from "../../shared/components/MoneyInput";
 import { CheckLines, FormCheck, type CheckRow } from "../../shared/components/FormCheck";
 
-// "use" first on a goal: where the money goes, or what became of it, decides
-// everything after — which card moves, who holds it, whether an expense is written.
-// Then WHERE before HOW MUCH (owner, 2026-11-12): the card, then the amount.
+// "use" first on a goal: it decides which card moves, who holds the money, whether an expense is written.
 const ALL_STEPS = ["use", "card", "when", "amount", "review"] as const;
 type Step = (typeof ALL_STEPS)[number];
 
 /**
- * What happens to the money, on a savings goal.
- *
- * In:   kept      — set aside in your own bank; no card moves.
- *       given     — handed to someone to keep for the goal (the friend booking
- *                   the trip): it leaves the card it came from.
- *       covered   — someone paid it for you (Nikos paid the hotel): no money of
- *                   yours moves, and you owe them. An expense, a debt and the
- *                   goal's deposit, written together — see `createCoveredFunding`.
- * Out:  kept      — set aside no longer, still in your bank; no card moves.
- *       spent     — from your bank, given or spent: an expense, the card goes down.
- *       returned  — what someone held, given back: the card it comes into goes up.
- *       theySpent — what someone held, spent for the goal: an expense, and no
- *                   card moves — it left when it was handed over.
+ * What happens to a savings goal's money. In: kept (in your bank), given (handed to someone to keep: leaves the card),
+ * covered (someone paid for you: no card moves, you owe them — `createCoveredFunding`). Out: kept (free again), spent (from
+ * the card), returned (a holder gives it back: enters a card), theySpent (a holder spent it: an expense, no card moves).
  */
 type Mode = "kept" | "given" | "spent" | "returned" | "theySpent" | "covered";
 
 
 /**
- * Money into a goal or an investment, or out of one — in steps, the check last
- * and Save only there.
- *
- * On an INVESTMENT the card is the one the money left, or came back into, and
- * it moves. On a savings GOAL the first question is where the money goes, or
- * what became of it (see `Mode`); nothing is chosen for you, the card included
- * where the money leaves it, since a default once kept the card unchanged for
- * money that had in fact gone.
- *
- * Every record lands in Transactions, marked as the goal's or the
- * investment's, with the card and — handed to someone — the person on it. Money
- * a goal spent is written with its expense, the two as one (`goalPaid`).
+ * Money into or out of a goal or an investment, in steps; Save only on the check. An INVESTMENT's money moves the card. On
+ * a GOAL nothing is chosen for the user, the card included: a default would leave the card unchanged for money that has gone.
+ * Money a goal spent is written with its expense, the two as one (`goalPaid`).
  */
 export default function ContributionWizard({
   goal,
@@ -90,12 +69,11 @@ export default function ContributionWizard({
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
   const { format, convert, convertToBase, baseCurrency, displayCurrency } = useCurrencyConverter();
-  // Fetched, not only read from what is loaded: the Goals page loads no
-  // transactions of its own, and without them who holds the goal's money and
-  // what each card holds both read as nothing.
+  // Fetched, not only read from what is loaded: the Goals page loads no transactions of its own, and without them who
+  // holds the goal's money and what each card holds would both read as nothing.
   const { accounts, latest, transactions, isLoading: moneyLoading } = useMoneyAccounts();
   const holds = useMemo(() => expectedByAccount(accounts, latest, transactions), [accounts, latest, transactions]);
-  // What each card holds that is not already in a goal (item 97d) — known only where a reading read it.
+  // What each card holds that is not already in a goal — known only where a reading read it.
   const freeMoney = useMemo(() => freeByAccount(accounts, latest, transactions), [accounts, latest, transactions]);
   const holding = useMemo(() => goalHolding(goal, transactions), [goal, transactions]);
   const { data: categories = [] } = useCategories();
@@ -137,10 +115,8 @@ export default function ContributionWizard({
   const leavesCard = !isGoal ? deposit : mode === "given" || mode === "spent";
   const entersCard = !isGoal ? !deposit : mode === "returned";
   /**
-   * The card is said, not assumed (item 97a): wherever money leaves or enters
-   * one, and for money set aside, which bank holds it. Not when someone else
-   * paid (no card of yours moves) or spent what they held (it left when handed
-   * over). With one place only, that one is the answer — see `chosenAccount`.
+   * Must be said wherever money leaves or enters a card, and for money set aside. Not when someone else paid (no card of
+   * yours moves) or spent what they held (it left when handed over). With one place only, that one is it (`chosenAccount`).
    */
   const pickedAccount = chosenAccount(accounts, account);
   const cardMustBeChosen = accounts.length > 0 && mode !== null && mode !== "covered" && mode !== "theySpent";
@@ -169,16 +145,12 @@ export default function ContributionWizard({
     return undefined;
   })();
   const when = parseISODay(date);
-  // Money that moved (or was paid for you, or spent): today or earlier — the
-  // owner's report, 2026-11-14: a deposit could be dated next week.
+  // Money that has moved (or was paid for you, or spent): today or earlier.
   const dateError = happenedDayError(date);
   const notesTooLong = notes.length > 40;
 
-  // A deposit cannot set aside, or hand over, money the card does not have
-  // (item 97d): kept in it, given from it, or into an investment from it. Its
-  // free money is what it holds less what goals already keep in it. A card whose
-  // balance is unknown (no reading yet) is never refused on a guess, and money
-  // that left on a day the last reading has already counted takes nothing more.
+  // A deposit cannot take more than the card's free money: what it holds less what goals already keep in it. A card with no
+  // reading yet is never refused on a guess, and money that left on a day the last reading has counted takes nothing more.
   const alreadyCounted = leavesCard && countedByReading(when, latest);
   const checksFree = deposit && (!isGoal || mode === "kept" || mode === "given") && !alreadyCounted;
   const cardFree = checksFree && pickedAccount ? freeMoney[pickedAccount] : undefined;
@@ -233,7 +205,7 @@ export default function ContributionWizard({
   const heldAfter = round2(mode === "given" ? (holding.holders.find((h) => h.name.toLowerCase() === heldBy?.toLowerCase())?.amount ?? 0) + totalInBase : (holder?.amount ?? 0) - totalInBase);
 
   const save = async () => {
-    // Anything missing sends the reader to the step that asks for it, saying what (R45).
+    // Anything missing sends the reader to the step that asks for it.
     if (amountError || !when || dateError || (cardMustBeChosen && !pickedAccount) || overFree) return goTo("review");
     setSaving(true);
     if (isCovered) {

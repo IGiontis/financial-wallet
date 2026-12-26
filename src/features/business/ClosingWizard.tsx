@@ -41,19 +41,11 @@ import { useFormChanged } from "../../shared/hooks/useFormChanged";
 import { UnchangedHint } from "../../shared/components/UnchangedHint";
 import { round2 } from "../../shared/utils/rounding";
 
-// «Κλείσιμο ημέρας» of one business: which business and which day, what each of
-// its income lines took in, what each of its expense lines paid out (and any
-// one-off «άλλο έξοδο»), where the day's profit goes in the owner's own money —
-// or where its loss comes out of — and the check, which shows every figure and
-// is the only place Save is. Every money field starts EMPTY, with a
-// placeholder; an empty one counts as 0. The business is asked only when there
-// is more than one, and comes chosen when the page shows one.
-//
-// A correction opens on the check, every step a tap away, and the check says
-// what changes (`FormCheck`).
+// «Κλείσιμο ημέρας» of one business; Save only on the check. Every money field starts EMPTY and an empty one counts as 0. The
+// business is asked only when there is more than one, and comes chosen when the page shows one. A correction opens on the
+// check, which says what changes (`FormCheck`).
 
-// WHERE before HOW MUCH (owner, 2026-11-12): the card the day's money goes to
-// (or comes from) is asked before the lines' amounts.
+// WHERE before HOW MUCH: the card the day's money goes to (or comes from) is asked before the lines' amounts.
 const STEPS = ["day", "account", "incomes", "expenses", "review"] as const;
 type Step = (typeof STEPS)[number];
 
@@ -82,10 +74,8 @@ function linesFor(business: Business | undefined, kind: "incomeLines" | "expense
 }
 
 /**
- * The same wizard in two frames: a dialog over the «Δουλειά» page, or the
- * whole of a page of its own (`/business/new`, from the menu). Only the frame differs;
- * on the page a save shows what went in, with «Νέο κλείσιμο» again
- * (`onAgain`) and the way to the summary (`onClose`).
+ * The same wizard in two frames: a dialog over the «Δουλειά» page, or a page of its own (`/business/new`), where a save shows
+ * what went in, with «Νέο κλείσιμο» again (`onAgain`) and the way to the summary (`onClose`).
  */
 export default function ClosingWizard({
   entry,
@@ -171,8 +161,7 @@ export default function ClosingWizard({
   const accountGap = !!move && accountMissing(accounts, account, storedAccount);
   const dayOk = !!when && !dateError && !!business;
   const ready = dayOk && incomesOk && expensesOk && !accountGap;
-  // Asked before the amounts, the card is needed whenever there is one to pick —
-  // unless the amounts are already in (going back, or a correction) and the day
+  // Asked before the amounts, the card is needed whenever there is one to pick — unless the amounts are already in and the day
   // came to zero: then nothing moves and nothing is asked.
   const accountStepOk = !accountGap && (!!move || anyAmount || accounts.length === 0 || !accountMissing(accounts, account, storedAccount));
 
@@ -600,10 +589,8 @@ export default function ClosingWizard({
 }
 
 /**
- * «Ποια δουλειά;» as choice tiles — the yes/no tiles' look, one per business,
- * wrapping onto as many rows as needed. A radio group: one tab stop, the arrows
- * move and pick, nothing picked until the reader picks (unless the page came
- * filtered to one).
+ * «Ποια δουλειά;» as choice tiles. A radio group: one tab stop, the arrows move and pick, nothing picked until the reader picks
+ * (unless the page came filtered to one).
  */
 function BusinessTiles({ label, businesses, value, onChange, invalid }: { label: string; businesses: readonly Business[]; value: string; onChange: (id: string) => void; invalid: boolean }) {
   const { t } = useTranslation();

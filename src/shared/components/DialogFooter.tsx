@@ -13,17 +13,14 @@ interface FooterProps {
 type FooterSlots = { remove?: ReactNode; back?: undefined; main?: false } | { remove?: undefined; back?: ReactNode; main?: false } | { remove?: undefined; back?: undefined; main: true };
 
 /**
- * Every dialog's and wizard's footer (rule 15b):
+ * Every dialog's and wizard's footer:
  *
  *   a form or a wizard        [‹ Πίσω / Ακύρωση] ……… [Επόμενο › / Αποθήκευση]
  *   a record, few actions     [🗑 Διαγραφή] ……………… [Επεξεργασία]
- *   a record, with a list     [Προσθήκη] [Ανάληψη]            — `main`: they share its width
+ *   a record, with a list     [Προσθήκη] [Ανάληψη]            — `main`: they share its width, the rest is an `ActionList`
  *
- * The buttons of one footer are equally tall; on a phone the way back stays on one line and the way forward takes the
- * rest, so buttons and the `UnchangedHint` are its direct children (a fragment is fine), never in a `<div>`.
- *
- * With `main` the rest of the record's actions, delete last, are an `ActionList` in the body. Never a «Κλείσιμο»:
- * the × in the header does that. One filled button at most (`windowButtons.test.ts`).
+ * Buttons and the `UnchangedHint` are its direct children (a fragment is fine), never in a `<div>`: the phone layout needs
+ * it. Never a «Κλείσιμο» (the header's × does that); one filled button at most (`windowButtons.test.ts`).
  */
 export function DialogFooter({ remove, back, main = false, children, className, bare = false }: FooterProps & FooterSlots) {
   const parts = (

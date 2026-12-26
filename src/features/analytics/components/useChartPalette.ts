@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react";
 
-// ECharts resolves colours itself rather than handing them to CSS, so unlike
-// the recharts charts on this page it cannot be given `var(--token)` — every
-// value has to be a literal. This reads the same design tokens once per theme.
+// ECharts cannot be given `var(--token)`: every colour has to be a literal, so the design tokens are read once per theme.
 
 export interface ChartPalette {
   text: string;
@@ -51,14 +49,8 @@ function readPalette(): ChartPalette {
 }
 
 /**
- * The active theme lives on `data-bs-theme` at the document root, which
- * ThemeProvider sets from an effect.
- *
- * Watching that attribute is the only reliable trigger. Keying off the theme
- * context value instead would read the *previous* theme's colours: effects in a
- * child component run before the provider's own effect, so on the render where
- * the theme flips the attribute — and therefore every resolved token — is still
- * the old one.
+ * Watches `data-bs-theme` on the document root. Keyed off the theme context instead, it would read the previous
+ * theme's colours: a child's effects run before the provider's effect flips the attribute.
  */
 export function useChartPalette(): ChartPalette {
   const [palette, setPalette] = useState(readPalette);

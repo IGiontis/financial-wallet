@@ -9,12 +9,7 @@ const SPARKS = Array.from({ length: 12 }, (_, i) => ({
   color: ["var(--color-income)", "var(--bs-primary)", "var(--color-goal)", "var(--color-invest)"][i % 4],
 }));
 
-/**
- * The tick on a saved panel, drawn rather than shown: the circle traces round,
- * the tick strokes in, a ring breathes out and a few sparks fly off it. A
- * moment of "done" at the end of a wizard instead of a card swapped in dry.
- * With reduced motion asked for, all of it is simply there.
- */
+/** The tick on a saved panel, drawn rather than shown. With reduced motion asked for, all of it is simply there. */
 export function SavedCheck() {
   return (
     <span className={styles.savedBurst} aria-hidden>

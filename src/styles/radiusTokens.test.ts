@@ -2,10 +2,9 @@ import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
-// Every corner is the corner of a KIND of thing (R21.1, the kit sheet approved 2026-12-20): CSS and inline styles
-// name the kind — `var(--radius-card)`, `var(--radius-field)` … — never a size, so one edit in shape.css (or the
-// `--radius-scale` dial) moves every corner of that kind. Something inside something rounded takes the outer's corner
-// less the room between: `calc(var(--radius-card) - 6px)`.
+// Every corner is the corner of a KIND of thing: CSS and inline styles name the kind (`var(--radius-card)`), never a size, so
+// one edit in shape.css moves every corner of that kind. Something inside something rounded takes the outer's corner less
+// the room between: `calc(var(--radius-card) - 6px)`.
 
 const ROOT = join(__dirname, "..", "..");
 

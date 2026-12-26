@@ -1,19 +1,11 @@
 import { sendPasswordResetEmail, type Auth } from "firebase/auth";
 
-// ─── A new password, by email ─────────────────────────────────────────────────
-//
-// Firebase sends the link itself: no collection, no reads. What comes back must
-// never tell anyone whether an account exists for the address — so "no such
-// user" reads exactly like "sent", and the screen says «if there is an account».
+// The answer must never tell whether an account exists for the address: "no such user" reads exactly like "sent".
 
 /** Seconds the send button rests after a send. */
 export const RESET_COOLDOWN_SECONDS = 60;
 
-/**
- * When the button may send again, kept for the page's life: going back to the
- * sign-in form, or closing the demo's dialog and opening it again, does not
- * start the wait over.
- */
+/** When the button may send again, kept for the page's life: leaving the form and coming back does not restart the wait. */
 export const resetCooldown = { until: 0 };
 
 export function cooldownLeft(now = Date.now()): number {
@@ -27,10 +19,8 @@ export function startCooldown(now = Date.now()) {
 const codeOf = (err: unknown) => (err as { code?: string } | null)?.code ?? "";
 
 /**
- * Sends the reset link to `email` through the given Auth. The link's «Συνέχεια»
- * comes back to this site's sign-in page — when the site is one of the
- * project's authorized domains; from any other (a preview deploy, a local
- * address) Firebase refuses the continue URL, and the link is sent without one.
+ * Sends the reset link. Its «Συνέχεια» comes back to this site's sign-in page only when the site is one of the project's
+ * authorized domains; from any other (a preview deploy) Firebase refuses the continue URL, and the link goes without one.
  */
 export async function sendResetLink(auth: Auth, email: string): Promise<void> {
   try {

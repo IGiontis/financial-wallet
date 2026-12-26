@@ -30,9 +30,7 @@
   background: var(--color-surface);
 }
 
-/* A stat that opens something. Same box, but it says so: the count of active
-   bills is the obvious place to ask "which ones?", and it was answerable only
-   by scrolling the whole list. */
+/* A stat that opens something: the same box, but it says so. */
 .statBoxTappable {
   composes: hover-card from global;
   width: 100%;
@@ -70,10 +68,7 @@
 }
 
 /* ── Next-month forecast ──────────────────────────────────────────────────── */
-/* A sum laid out as a receipt rather than three figures side by side: at 375px
-   three currency amounts in a row either wrap mid-number or shrink to the point
-   of illegibility, while stacked lines read identically at every width and put
-   the total where the eye already expects it — last, under a rule. */
+/* A sum laid out as a receipt: at 375px three currency amounts in a row wrap mid-number or shrink past reading. */
 
 .forecastCard {
   composes: card from "../../../shared/css/SummaryPanel.module.css";
@@ -172,9 +167,7 @@
 }
 
 /* ── Next-month breakdown rows ────────────────────────────────────────────── */
-/* The lines behind the total: what lands, when, for how much. Deliberately
-   lighter than a bill card — this is a read-only ledger, not a set of things
-   to act on. */
+/* The lines behind the total. Lighter than a bill card on purpose: a read-only ledger, not things to act on. */
 
 /* Group heading carrying its own subtotal, so each section answers its question
    on its own without the reader adding rows up. */
@@ -271,10 +264,7 @@
 }
 
 /* ── List section headers ─────────────────────────────────────────────────── */
-/* Outstanding above, settled below, each with its own total. The colour bar on
-   a card said "paid" only once you knew to read it; a heading says it before
-   you reach the first row, and the total answers "how much is left" without
-   adding anything up. */
+/* Outstanding above, settled below, each with its own total. */
 
 .listSection {
   composes: section from "../../../shared/css/SummaryPanel.module.css";
@@ -305,9 +295,7 @@
 
 /* ── Bill card ────────────────────────────────────────────────────────────── */
 
-/* Figures: an equal-width grid with captions above each value. Three columns
-   even on a phone — these are short strings, and keeping them in one band lets
-   you compare the same figure down a list of cards. */
+/* Three equal columns even on a phone: short strings, kept in one band so the same figure compares down a list of cards. */
 .cardMetrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -533,9 +521,7 @@
 }
 
 /* ── Cash runway ──────────────────────────────────────────────────────────── */
-/* Three checkpoints answering "how much do I need, and by when". Sits above the
-   list because it is the question you arrive with; the list is how you act on
-   the answer. */
+/* Three checkpoints: how much is needed, and by when. */
 
 .runway {
   display: grid;
@@ -544,9 +530,7 @@
   margin-bottom: 0.75rem;
 }
 
-/* Kept three-across on a phone: stacking would push the list itself ~200px down
-   the screen, which is exactly the scanning problem the strip exists to fix.
-   Only the very narrowest devices fall back to one column. */
+/* Kept three-across on a phone, since stacking pushes the list ~200px down; only the narrowest fall back to one column. */
 @media (max-width: 339.98px) {
   .runway {
     grid-template-columns: minmax(0, 1fr);
@@ -598,9 +582,7 @@
 }
 
 /* ── Payment history ──────────────────────────────────────────────────────── */
-/* Every payment, each correctable in place. Editing opens inside the row rather
-   than in a second dialog: this list already lives in a modal, and stacking one
-   on another is the pattern the rest of this screen deliberately avoids. */
+/* Every payment, each corrected inside its row: the list already lives in a modal, and one is not stacked on another. */
 
 .paymentList {
   display: flex;
@@ -622,8 +604,7 @@
   font-size: var(--fs-text);
 }
 
-/* Correcting a payment: two lines (owner's pick «Β», 2026-11-30) — the day,
-   then the amount with ✓ / ✕ beside it, each with its small label. */
+/* Correcting a payment, on two lines: the day, then the amount with ✓ / ✕ beside it, each with its small label. */
 .paymentRowEditing {
   display: flex;
   flex-direction: column;
@@ -689,9 +670,8 @@
 }
 
 /* ── Coverage grid ────────────────────────────────────────────────────────── */
-/* A year to a row, twelve squares each. The colour is coverage: the month a
-   payment starts carries the mark, the months it paid for carry the same tint
-   without one, so one payment reads as one block. */
+/* A year to a row, twelve squares each. Colour is coverage: the month a payment starts carries the mark, the months it
+   paid for carry the same tint without one. */
 
 .yearRow {
   display: flex;
@@ -723,9 +703,8 @@
   }
 }
 
-/* A month's shape only: its colours are every calendar's (DayTone.module.css,
-   through `dayTone` in BillYearGrid), so nothing here sets a border, a ground
-   or a colour — except a month before the bill existed, which has none. */
+/* A month's shape only: its colours are every calendar's (DayTone.module.css, through `dayTone` in BillYearGrid). The
+   exception is a month before the bill existed, which has none. */
 .monthCell {
   display: flex;
   flex-direction: column;
@@ -929,9 +908,6 @@
 }
 
 /* ── Two views, one at a time ──────────────────────────────────────────────── */
-/* On a phone the yearly projection sat under the whole list of bills, so
-   reaching it meant scrolling past everything. Below the desktop breakpoint the
-   list and the year become a pair of tabs instead. */
 
 .cadenceBadge {
   font-size: var(--fs-caption);
@@ -970,9 +946,7 @@
   color: var(--color-text-secondary);
 }
 
-/* ── The month in order ──────────────────────────────────────────────────────
-   Dated rows on a line, not a calendar grid: seven columns of day squares leave
-   about 44px for an amount, and a row has the whole width for it. */
+/* Dated rows on a line, not a calendar grid: seven columns of day squares leave about 44px for an amount. */
 
 .timeline {
   position: relative;
@@ -1063,7 +1037,7 @@
   color: var(--color-income-text);
 }
 
-/* Already settled, or pay that has landed: still on the line, no longer loud. */
+/* Already settled, or pay that has landed: still on the line, but quiet. */
 .timelineRowDone .timelineName,
 .timelineRowDone .timelineAmount {
   color: var(--color-text-secondary);
@@ -1265,8 +1239,7 @@
   padding: 0.6rem 0.7rem;
   border: 1px solid var(--color-border-tertiary);
   border-radius: var(--radius-tile);
-  /* A card's surface: these sit on the page itself, where the inset grey they
-     used to have was the page's own colour and the tiles vanished into it. */
+  /* A card's surface: these sit on the page itself, and the inset grey is the page's own colour. */
   background: var(--color-surface);
   color: inherit;
   text-align: left;
@@ -1295,10 +1268,8 @@
   font-weight: 700;
 }
 
-/* ── A switched-off bill, the same in every view ──────────────────────────────
-   Its name struck through, an «Ανενεργό» tag, and its colours gone grey — a
-   late red or a paid green on it would say it still counts. The tiles carry a
-   faint X across them as well, the one mark a box with no room for words has. */
+/* A switched-off bill, the same in every view: name struck through, an «Ανενεργό» tag, colours gone grey, since a late
+   red or a paid green would say it still counts. The tiles carry a faint X as well. */
 /* As faint as a paid bill that will not come again (.billCardDone) — the
    two are the same kind of thing: nothing to do about either. */
 .billOff {
@@ -1333,13 +1304,9 @@
   vertical-align: middle;
 }
 
-/* ── Resting: paused, stopped, or not begun ───────────────────────────────────
-   «Σταματημένα» and «Ξεκινούν αργότερα», at the foot of the list: the same
-   cards, lines and tiles, drained of colour and set back on the inset ground,
-   so they cannot be mistaken for bills that want money. Quieter by colour, not
-   by opacity — the lettering is the secondary text on the inset ground, a
-   pair in the contrast contract (≥ 8:1); greyscale keeps each chip's own
-   contrast, which is a matter of lightness. */
+/* Resting («Σταματημένα», «Ξεκινούν αργότερα»): the same cards drained of colour, so they cannot be mistaken for bills
+   that want money. Quieter by colour, not by opacity: secondary text on the inset ground is in the contrast contract (≥
+   8:1). */
 .sectionResting .activeCard {
   border-color: var(--border-soft);
   background: var(--page-inset);
@@ -1361,9 +1328,8 @@
   filter: grayscale(1);
 }
 
-/* Not begun: when it starts, in the brand's soft tint — not the grey of a
-   bill that is off, and not a due date's urgency. Wraps rather than cutting
-   «Ξεκινά 1 Δεκ 2026 · σε 1 μήνα». */
+/* Not begun: when it starts, in the brand's soft tint, neither the grey of a bill that is off nor a due date's urgency.
+   Wraps rather than cutting «Ξεκινά 1 Δεκ 2026 · σε 1 μήνα». */
 .statusChip.statusChipStart {
   background: var(--brand-soft);
   color: var(--on-brand-soft);
@@ -1467,10 +1433,8 @@
   color: var(--expense-text);
 }
 
-/* ── The bills list: one card per bill ────────────────────────────────────────
-   Cards two side by side where both get at least 22rem, never three. The head
-   is the name and the figure; inside, one line per date led by a pocket-calendar
-   day. Airy, and nothing in it is cut — a long name wraps. */
+/* One card per bill, two side by side where both get at least 22rem, never three. Nothing in it is cut: a long name
+   wraps. */
 .stripCards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, max(22rem, calc((100% - var(--space-3)) / 2))), 1fr));
@@ -1623,9 +1587,8 @@
   font-size: var(--fs-small);
 }
 
-/* «Κανονικό»'s foot: the payment before this one and the one coming, two boxes
-   side by side, each led by the same square date block as the dated lines
-   (owner, 2026-11-19). They stack rather than squeeze on a narrow phone. */
+/* «Κανονικό»'s foot: the payment before this one and the one coming, two boxes side by side that stack on a narrow
+   phone. */
 .stripFoot {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
@@ -1732,9 +1695,8 @@
   white-space: normal;
 }
 
-/* The list's controls: the views, then the density — side by side from 992px
-   (views left, density right), stacked on a phone. Neither moves when the other
-   changes: the density keeps its room, hidden, off «Λίστα». */
+/* The views, then the density: side by side from 992px, stacked on a phone. The density keeps its room, hidden, off
+   «Λίστα», so neither moves when the other changes. */
 .viewBar {
   display: flex;
   flex-direction: column;

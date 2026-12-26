@@ -9,10 +9,8 @@ import EditGoalModal from "./EditGoalModal";
 import type { InvestmentGoalWithStats } from "../../shared/types/IndexTypes";
 import { expectNoErrors, shownErrors } from "../../test/noEarlyErrors";
 
-// The goal and investment forms as wizards: «What for» (a goal) → «Name» → «Amount» →
-// «Look» → «Review», Save only on the review, rows jumping back. What they save must be
-// exactly what the one-page forms saved — written out by hand here, field by
-// field, not worked out by the code under test.
+// The goal and investment wizards: Save only on the review, rows jumping back. What they save is written out by hand here,
+// field by field, not worked out by the code under test.
 
 vi.mock("../../shared/hooks/useCurrencyConverter", () => ({ useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}`, baseCurrency: "EUR" }) }));
 const categories = vi.hoisted(() => ({
@@ -284,8 +282,7 @@ describe("editing a goal", () => {
       notes: "Sifnos, July",
       targetAmount: 700,
       targetPeriod: "custom",
-      // The day was not touched: not sent again (`updateDoc` keeps the stored
-      // 2027-06-01 as it is) — the app's one rule for a day, dates.ts.
+      // The day was not touched: not sent again, so `updateDoc` keeps the stored 2027-06-01 as it is (dates.ts).
       deadline: undefined,
       planFrom: "2026-12-01",
       parts: undefined,

@@ -6,8 +6,7 @@ import { join } from "node:path";
 import { PAGE_ICONS, pageIconFor } from "./pageIcons";
 import { PageHeader } from "../components/PageHeader";
 
-// R18 (owner's «Α», 2026-12-08): the square «+» of a page wears its section's
-// icon — the menu's own, from one place — with a small «+» on its corner.
+// A page's «+» wears its section's icon, the menu's own, from one place.
 
 describe("pageIconFor — the section an address is in", () => {
   it.each([

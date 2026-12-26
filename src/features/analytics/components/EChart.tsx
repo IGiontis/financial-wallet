@@ -4,13 +4,8 @@ import echarts from "./echartsSetup";
 type EChartsInstance = ReturnType<typeof echarts.init>;
 
 /**
- * Thin binding between React and one ECharts instance.
- *
- * Written by hand rather than pulling in `echarts-for-react`: that wrapper
- * defers its first `setOption` until the instance emits `finished`, and an
- * instance that has never been given an option never renders — so it never
- * emits it, and the chart stays blank forever. Doing it directly is forty
- * lines, drops two dependencies, and makes resize and disposal explicit.
+ * Thin binding between React and one ECharts instance. Not `echarts-for-react`: it defers its first `setOption` until
+ * the instance emits `finished`, which one with no option never does, so the chart stays blank.
  */
 export function EChart({ option, ariaLabel }: { option: unknown; ariaLabel?: string }) {
   const holder = useRef<HTMLDivElement>(null);

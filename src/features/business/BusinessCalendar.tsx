@@ -11,13 +11,8 @@ import { closingFigures, monthCalendar, monthStart, type BusinessDay } from "./b
 import { profitTone, signed } from "./businessFormat";
 import styles from "./css/Business.module.css";
 
-// «Ημερολόγιο»: the page's month as the «Ημερολόγιο» page draws one — the same
-// header, tiles, grid, day square and key (`MonthCalendar`), the way the
-// Transactions calendar uses it. Each day with a closing shows what it came
-// to, signed; the tiles are what reached the owner's own money that month —
-// the profits that came in and the losses that went out. A tap lists the
-// day's closings; each opens in its read-only view, editing a step from there.
-// No reads of its own: the closings are the page's, and so is the month.
+// The page's month, drawn with the «Ημερολόγιο» page's pieces (`MonthCalendar`): each day what its closings came to, signed;
+// the tiles are what reached the owner's own money — the profits that came in, the losses that went out. No reads of its own.
 
 export function BusinessCalendar({
   entries,

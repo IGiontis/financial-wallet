@@ -2,12 +2,8 @@ import { daysBetween, firestoreToDate, startOfDay } from "../../shared/utils/dat
 import type { Transaction } from "../../shared/types/IndexTypes";
 import { isEarning, isSpending } from "../../shared/utils/moneyModel";
 
-// Analytics for whatever the Transactions filter currently shows. Everything
-// here is derived from transactions the page has already fetched, so the whole
-// panel costs zero extra Firestore reads.
-//
-// Deposits into goals/investments are transfers, not spending — they're left
-// out of every "spent" figure, matching the model the Overview page uses.
+// Derived from the transactions the page has already fetched: no extra reads. Deposits into goals and investments are transfers, not
+// spending — left out of every "spent" figure, as on the Overview.
 
 export type InsightMode = "expense" | "income";
 
@@ -61,11 +57,7 @@ export interface CategorySlice {
   count: number;
 }
 
-/**
- * Ranked biggest-first. Anything past `limit` is folded into a single
- * `__other__` slice so the donut stays readable no matter how many categories
- * the user has.
- */
+/** Anything past `limit` in `categorySplit` is folded into this one slice, so the donut stays readable. */
 export const OTHER_CATEGORY_ID = "__other__";
 
 export function categorySplit(transactions: Transaction[], mode: InsightMode, limit = 5): CategorySlice[] {
@@ -179,9 +171,8 @@ export interface Comparison {
 }
 
 /**
- * Compares the filtered total against the equally long window immediately
- * before it — "am I spending more than last time?". `allTransactions` is the
- * unfiltered list, since the earlier window sits outside the current filter.
+ * The filtered total against the equally long window immediately before it. `allTransactions` is the unfiltered list, since the
+ * earlier window sits outside the current filter.
  */
 export function compareWithPrevious(allTransactions: Transaction[], mode: InsightMode, from: Date, to: Date, currentTotal: number): Comparison | undefined {
   const spanMs = to.getTime() - from.getTime();
@@ -224,11 +215,8 @@ export function spanInDays(from: Date | null, to: Date | null, transactions: Tra
 
 
 /**
- * The rows behind one slice of the ring.
- *
- * "Other" is not a category — it is whatever did not make the top five — so it
- * can only be resolved against the slices actually drawn. Passing them in keeps
- * this honest even when the limit changes.
+ * The rows behind one slice of the ring. "Other" is whatever did not make the top slices, so it can only be resolved against the
+ * slices actually drawn — hence `slices`.
  */
 export function sliceTransactions(transactions: Transaction[], mode: InsightMode, slices: CategorySlice[], categoryId: string): Transaction[] {
   const named = new Set(slices.map((s) => s.categoryId).filter((id) => id !== OTHER_CATEGORY_ID));

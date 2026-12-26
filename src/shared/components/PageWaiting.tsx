@@ -1,11 +1,8 @@
 import { useTranslation } from "react-i18next";
 
 /**
- * What a page shows where its content goes when its data has still not come
- * after `SKELETON_MAX_MS` (`usePageLoad` → `"waiting"`): one quiet line, under the
- * page's own header and add. Not an error and not an empty state — it claims
- * neither that something failed nor that there is nothing; retries go on
- * silently and the page replaces it the moment the data arrives.
+ * What a page shows when its data has still not come after `SKELETON_MAX_MS` (`usePageLoad` → `"waiting"`): one quiet line.
+ * It claims neither that something failed nor that there is nothing; retries go on silently.
  */
 export function PageWaiting({ className = "" }: { className?: string }) {
   const { t } = useTranslation();

@@ -4,15 +4,7 @@ import styles from "./css/Sparklines.module.css";
 import type { CategorySeries } from "../analyticsUtils";
 import { signedPercent } from "./chartTheme";
 
-/**
- * One tiny chart per category, all on the same footprint.
- *
- * Small multiples in place of the radar it replaces: the eye compares a dozen
- * short lines far more reliably than the areas of one irregular polygon, and
- * nothing has to be clicked before it says anything. Each is scaled to its own
- * peak, because the question is which way a category is going, not whether it
- * is bigger than rent.
- */
+/** One tiny chart per category, each scaled to its own peak: the question is which way it is going, not how big it is. */
 export default function CategorySparklines({
   rows,
   nameFor,

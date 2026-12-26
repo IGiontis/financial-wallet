@@ -1,11 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import { reloadOnNewWorker } from "./applyUpdate";
 
-// Taking the new version.
-//
-// The case worth writing down is the one that was silently broken: the visit
-// that installed the service worker in the first place. Nothing about it looks
-// different from the outside, and it is the visit a new reader is having.
+// The easy one to miss is the visit that installs the service worker: nothing about it looks different from the outside,
+// and it is the visit a new reader is having.
 
 const container = () => {
   const listeners: Array<() => void> = [];

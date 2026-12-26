@@ -8,9 +8,8 @@ import { TARGET_TIMEOUT_MS, findShown, waitForTarget } from "./waitForTarget";
 import { prefersReducedMotion } from "../../shared/motion/reducedMotion";
 
 /**
- * The dim behind the tour's popover, as a colour driver.js can take: the
- * darkest of the theme's own roles — the text colour in daylight, the page
- * itself in the dark — read as the tour starts, so it follows the colourway.
+ * The dim behind the popover, as a colour driver.js can take: the theme's darkest role (the text colour in light, the
+ * page itself in dark), read as the tour starts.
  */
 function dimInk(): string {
   if (typeof window === "undefined") return "";
@@ -19,24 +18,9 @@ function dimInk(): string {
   return getComputedStyle(root).getPropertyValue(role).trim();
 }
 
-// ─── The guided tour itself ──────────────────────────────────────────────────
-//
-// Loaded only when a visitor presses «▶ Ξενάγηση» (see `GuidedTourButton`):
-// this module, driver.js and both their stylesheets are one lazy chunk, and
-// nobody else's page ever fetches them.
-//
-// driver.js draws the dimmed page, the cut-out round the element and the
-// popover. The walking from page to page is ours: driver.js knows one page,
-// and a step's element is on another until the route has changed and the page
-// has drawn it. So every move — Next, Back, the first step — goes through
-// `go`, which changes the route, waits for the element (see `waitForTarget`),
-// and only then asks driver.js to point at it. A step whose element never
-// comes is passed over in the direction the visitor was going.
-//
-// While it runs the page is not to be used: driver.js stops the clicks on
-// everything but the popover — the pointed-at element too — so nobody leaves
-// a step half-way by tapping a link. Closing it, with ×, Esc or at the end,
-// gives the page back where it stands; the tour does not take anyone home.
+// One lazy chunk with driver.js and its stylesheets, fetched only when the tour is asked for. driver.js knows one page:
+// moving between pages is `go`, which changes the route, waits for the element (`waitForTarget`), then points at it. A
+// step whose element never comes is passed over. While it runs only the popover takes clicks.
 
 export interface TourOptions {
   navigate: (path: string) => void;
@@ -58,10 +42,7 @@ export interface TourHandle {
 // driver.js writes the title and the words in as HTML; ours are text.
 const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/**
- * Two frames: the page that has just drawn the element has laid it out by
- * then. A tab in the background gets no frames at all, so a timer stands in.
- */
+/** Two frames, by when the page has laid the element out. A background tab gets no frames, so a timer stands in. */
 const settle = () =>
   new Promise<void>((resolve) => {
     const timer = window.setTimeout(resolve, 120);
@@ -84,22 +65,9 @@ export function runTour({ navigate, t, onEnd, steps = TOUR_STEPS, timeoutMs = TA
   let ended = false;
   let resizeWatch: ResizeObserver | undefined;
 
-  // driver.js measures again when the window scrolls or resizes. This app
-  // scrolls inside its own column, not the window, and its pages settle for a
-  // moment after they are drawn — a chart, a figure, a list arriving above the
-  // element and moving it down. So the cut-out and the popover are measured
-  // again on any scroll anywhere (caught on the way down, since a scroll does
-  // not bubble), and a few times a second besides.
-  //
-  // Never while a step is being moved to, though. For the 400ms that driver.js
-  // takes to slide the cut-out across, its «active element» is still the
-  // PREVIOUS step's: measured then, a page that has changed since has no such
-  // element any more and the cut-out snaps to an empty box in the corner of the
-  // screen (and the popover to where that box would have been) for a frame —
-  // the flicker on «Επόμενο». The timer, a scroll from driver.js scrolling the
-  // new element into view and the resize watch on the old element all land in
-  // that window; `moving` keeps them out of it until `onHighlighted` says the
-  // slide has finished.
+  // driver.js re-measures on window scroll or resize only, but this app scrolls inside its own column and pages settle
+  // after drawing: so also on any scroll (capture, since it does not bubble) and on a timer. Never while `moving`: during
+  // the slide driver.js's active element is still the previous step's, and the cut-out would snap to a corner.
   const follow = () => {
     if (tour.isActive() && waiting === 0 && !moving) tour.refresh();
   };
@@ -117,10 +85,8 @@ export function runTour({ navigate, t, onEnd, steps = TOUR_STEPS, timeoutMs = TA
     onEnd?.();
   };
   /**
-   * Closes it, from anywhere: ×, Esc, the last step's «Τέλος», the sign-up
-   * button, the button unmounting. Not through driver.js's `onDestroyed`,
-   * which it calls only once a step's highlight has finished drawing — on an
-   * animation frame, which a tab in the background does not get.
+   * Closes it, from anywhere. Not through driver.js's `onDestroyed`, which is called only once a highlight has finished
+   * drawing, on an animation frame a background tab does not get.
    */
   const close = () => {
     if (tour.isActive()) tour.destroy();
@@ -222,10 +188,7 @@ export function runTour({ navigate, t, onEnd, steps = TOUR_STEPS, timeoutMs = TA
     else void go(from, 1);
   }
 
-  /**
-   * From step `index` on, in `direction`: the first step whose element turns
-   * up — on its page, which is opened first — or `undefined` when none does.
-   */
+  /** From step `index` on, in `direction`: the first step whose element turns up on its page, or `undefined` when none does. */
   async function walk(index: number, direction: 1 | -1, stale: () => boolean): Promise<number | undefined> {
     for (let i = index; i >= 0 && i < total; i += direction) {
       const step = steps[i];

@@ -3,10 +3,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { toneChip } from "./tone";
 
-// Every tint of a meaning — income, expense, goal, invest, pending — comes from
-// the one scale in index.css («Tones»). There used to be forty different
-// percentages across the app and no two pages agreed; this keeps a new one from
-// creeping back in.
+// Every tint of a meaning (income, expense, goal, invest, pending) comes from the one scale in index.css («Tones»), never
+// from a percentage of a component's own.
 
 const SRC = join(__dirname, "..", "..");
 const RAW_TINT = /color-mix\(in srgb, var\(--color-(income|expense|goal|invest|pending)\) [\d.]+%/g;

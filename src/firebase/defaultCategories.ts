@@ -1,7 +1,5 @@
-// The categories every account shares, seeded once with fixed English names
-// (see `seedCategories`) and translated for display (`shared/utils/categories`).
-// Their own module so the demo's made-up account (`demo/fixtures`) can list
-// them without opening Firestore.
+// The categories every account shares, seeded with fixed English names (`seedCategories`) and translated for display
+// (`shared/utils/categories`). Their own module so the demo's fixtures can list them without opening Firestore.
 
 export const DEFAULT_CATEGORIES = [
   // ── Expenses ────────────────────────────────────────────────────────────────

@@ -3,9 +3,8 @@ import { act, renderHook } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// A goal ended, opened again and deleted, against a small in-memory Firestore
-// that refuses as the live rules do. Every figure is worked by hand beside it,
-// and read from the cards' side as well as from the month's.
+// A goal ended, opened again and deleted, against a small in-memory Firestore that refuses as the live rules do. Every
+// figure is worked by hand beside it, and read from the cards' side as well as from the month's.
 
 type Data = Record<string, unknown>;
 type Ref = { col: string; id: string };
@@ -199,9 +198,7 @@ const expectMonth = (month: Date, figures: [number, number, number, number], lis
   expect(screens(month, list)).toEqual({ overview: figures, list: figures, calendar: figures, ledger: figures, statistics: figures, statement: figures });
 const limit = (month = at(1)) => lineMonthSpend({ categoryIds: ["travel"] }, records(), month).total;
 
-// ─── The trip ────────────────────────────────────────────────────────────────
-//
-// 333,33 from Eurobank handed to Athanasia and 366,72 kept in Revolut = 700,05.
+// The trip: 333,33 from Eurobank handed to Athanasia and 366,72 kept in Revolut = 700,05.
 // The month: 2.000 of pay into Eurobank, flights 120,10 with Eurobank, the
 // hotel 410,49 with Revolut — 530,59 spent.
 //
@@ -715,9 +712,7 @@ describe("an expense older than the money", () => {
   });
 });
 
-// ─── Spent bit by bit ────────────────────────────────────────────────────────
-//
-// The same trip, 700,05 put together, paid for one expense at a time:
+// Spent bit by bit: the same trip, 700,05 put together, paid for one expense at a time.
 //
 //   hostel 200,10, Revolut      kept 366,72 − 200,10 = 166,62.  Revolut −410,49 − 200,10 = −610,59. Free as before.
 //   museum 100, Athanasia       she holds 333,33 − 100 = 233,33. Eurobank had lost it already: no card moves.
@@ -978,9 +973,7 @@ describe("an expense the goal paid, deleted while the goal goes on", () => {
   });
 });
 
-// ─── The trip is off ─────────────────────────────────────────────────────────
-//
-// 800 kept in Revolut; the hotel, 180, paid out of it on 6 December. Cancelled: 100 back on the 15th.
+// The trip is off: 800 kept in Revolut; the hotel, 180, paid out of it on 6 December. Cancelled: 100 back on the 15th.
 //
 //   Revolut   800,00 of pay − 180 + 100        = 720
 //   lost      180 − 100                        =  80

@@ -10,18 +10,14 @@ interface SearchInputProps {
   /** Compact height for toolbars; default is comfortable/touch-sized. */
   size?: "sm" | "md";
   className?: string;
-  /** As wide as what holds it: a window or a picker. On a page it stops at 20rem (R69). */
+  /** As wide as what holds it: a window or a picker. On a page it stops at 20rem. */
   block?: boolean;
   ariaLabel?: string;
   /** Enter picks the first hit in a picker (`PayeeInput`'s sheet). */
   onKeyDown?: KeyboardEventHandler<HTMLInputElement>;
 }
 
-/**
- * The single search field used across the app: magnifier on the left, a clear
- * (×) button on the right once there is text. Keeps behaviour, sizing and
- * theming consistent everywhere instead of each page rolling its own.
- */
+/** The one search field of the app: a magnifier on the left, a clear (×) on the right once there is text. */
 export function SearchInput({ value, onChange, placeholder, size = "md", className = "", block = false, ariaLabel, onKeyDown }: SearchInputProps) {
   const { t } = useTranslation();
   const label = placeholder ?? t("common.search");

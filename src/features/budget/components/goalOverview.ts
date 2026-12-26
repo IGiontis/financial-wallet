@@ -5,11 +5,7 @@ import type { InvestmentContribution, InvestmentGoalWithStats } from "../../../s
 import { matchesQuery, searchQuery } from "../../../shared/utils/search";
 import { round2 } from "../../../shared/utils/rounding";
 
-// The figures of the «Επισκόπηση» tab on both goal screens, worked out here
-// rather than in the page so they can be checked a second way in a test.
-//
-// Nothing here reads anything: the goals arrive with their stats, and the
-// contributions are the list `useInvestmentGoals` already holds for them.
+// The figures of the «Επισκόπηση» tab on both goal screens. Nothing here reads: goals and contributions arrive loaded.
 
 // ─── Which goals each screen shows ──────────────────────────────────────────
 
@@ -33,16 +29,12 @@ export function countByStatus(goals: InvestmentGoalWithStats[], options: GoalSta
   return Object.fromEntries(options.map((option) => [option.id, goals.filter(option.test).length]));
 }
 
-/**
- * When a goal was made, for the order the cards stand in. One saved a moment ago
- * and not yet back from the server has no date yet, and it is the newest of all.
- */
+/** When a goal was made. One not yet back from the server has no date, and is the newest of all. */
 const createdTime = (g: InvestmentGoalWithStats) => toDate(g.createdAt)?.getTime() ?? Number.POSITIVE_INFINITY;
 
 /**
- * The goals a tab shows: those its status keeps, whose name or note holds the
- * search — the newest made first, and the paused ones gathered at the end, so
- * under «Όλα» the running goals are what the eye meets.
+ * The goals a tab shows: those its status keeps, whose name or note holds the search — newest made first, the paused
+ * ones at the end.
  */
 export function filterGoals(goals: InvestmentGoalWithStats[], option: GoalStatusOption | undefined, search: string): InvestmentGoalWithStats[] {
   const query = searchQuery(search);
@@ -70,9 +62,8 @@ export interface GoalsSummary {
 }
 
 /**
- * The running goals' money — what is in them, what they still want, what a
- * month asks. A running goal is under its target (reaching it completes it), so
- * `saved + remaining` is what they add up to.
+ * The running goals' money. A running goal is under its target (reaching it completes it), so `saved + remaining` is
+ * what they add up to.
  */
 export function goalsSummary(goals: InvestmentGoalWithStats[]): GoalsSummary {
   const active = goals.filter((g) => g.isActive && !g.isCompleted);
@@ -143,9 +134,8 @@ export interface NearItem {
 }
 
 /**
- * The running goals with a figure to reach, furthest along first — the same
- * saved / target / % as the card's ring and the list's bar (`goalHeadline`).
- * A recurring one is measured against this period.
+ * The running goals with a figure to reach, furthest along first — the same figures as the card's ring and the list's
+ * bar (`goalHeadline`), so a recurring one is measured against this period.
  */
 export function nearestToDone(goals: InvestmentGoalWithStats[], running: (g: InvestmentGoalWithStats) => boolean, limit = 4): NearItem[] {
   return goals
@@ -167,11 +157,7 @@ export interface MonthMoves {
   withdrawals: number;
 }
 
-/**
- * The last `months` calendar months, this one last, with what went into and
- * out of the given goals in each. A move outside the window, or into a goal
- * that is not one of these, is not counted.
- */
+/** What went into and out of the given goals in each of the last `months` calendar months, this one last. */
 export function monthlyMoves(contributions: InvestmentContribution[], goalIds: ReadonlySet<string>, now: Date = new Date(), months = 12): MonthMoves[] {
   const first = startOfMonth(subMonths(now, months - 1));
   const series: MonthMoves[] = Array.from({ length: months }, (_, i) => ({ start: addMonths(first, i), deposits: 0, withdrawals: 0 }));

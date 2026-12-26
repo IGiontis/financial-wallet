@@ -64,12 +64,7 @@ function TwoWayFigures({ data, inWord, outWord, formatCurrency, dateFmt }: { dat
   );
 }
 
-/**
- * «Μία κατηγορία, μέσα κι έξω»: pick a category — income and expense ones in
- * one list — and see what came in under it against what went out, how many
- * times each, and where that leaves you. See `twoWay` for how the other side
- * of a one-sided category is found.
- */
+/** One category, income or expense: what came in under it against what went out. See `twoWay` for how the other side is found. */
 export function TwoWayCard({
   transactions,
   categories,

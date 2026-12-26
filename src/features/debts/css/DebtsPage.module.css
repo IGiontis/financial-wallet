@@ -1,7 +1,7 @@
 /* Debts — the list of people and one person's record.
    Bootstrap covers the chrome; everything here is a genuine gap. */
 
-/* ── «Ζυγαριά»: the scale, its two sides, the archive (owner, 2026-11-16) ──── */
+/* ── «Ζυγαριά»: the scale, its two sides, the archive ─────────────────────── */
 
 .panel {
   display: flex;
@@ -21,10 +21,8 @@
   background: var(--color-surface);
 }
 
-/* The two directions stay separate: owing 150 while being owed 80 is two facts
-   about two people, not one 70 fact about nobody. The net sits between them,
-   spelled out, and the bar under all three shows how the two weigh. Phones:
-   the pair at the two ends, the bar, the net under it. */
+/* The two directions stay separate: owing 150 while being owed 80 is two facts, not one 70. The net sits between them, and the
+   bar shows how the two weigh. Phones: the pair at the two ends, the bar, the net under it. */
 .balance {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -403,9 +401,7 @@
 }
 
 /* ── "How it works" ────────────────────────────────────────────────────────── */
-/* A rate in two parts, resetting on a timetable, changing the payment and not
-   the end date, is four facts deep before it makes sense. The dot is small and
-   the answer is a tap away rather than in the middle of the form. */
+/* The rate's explanation is a tap away rather than in the middle of the form. */
 
 .rateHelp {
   display: inline-flex;
@@ -415,10 +411,7 @@
   padding: 0;
   border: 0;
   background: none;
-  /* Not `--bs-primary`: Bootstrap's blue is the same #0d6efd in both themes and
-     measures 3.05:1 on the dark surface, which twelve-pixel text cannot carry.
-     `--color-link` is the token that already darkens and lightens with the
-     theme for exactly this. */
+  /* The link token: it darkens and lightens with the theme, so small text stays readable. `--bs-primary` is the brand colour. */
   color: var(--color-link);
   font-size: var(--fs-small);
   font-weight: 600;
@@ -871,7 +864,7 @@ button.payRow[aria-expanded="true"] {
   border-radius: var(--radius-tile);
 }
 
-/* ── A person's / a bank loan's page (DebtPersonPage, 2026-11-17) ─────────── */
+/* ── A person's / a bank loan's page (DebtPersonPage) ─────────────────────── */
 
 /* «Χρέη ›» in the title: the way back, read as the start of the title. */
 .crumb {

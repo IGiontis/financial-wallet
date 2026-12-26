@@ -32,20 +32,14 @@ import { findCategory } from "../../shared/utils/categories";
 import type { PdfStatement, PdfTable } from "./statementPdf";
 
 /**
- * A phone, or the app installed on one: where printing fails — an installed
- * app on iOS ignores `window.print()` outright — and a PDF file is offered
- * instead (see `statementPdf`). A computer keeps the print dialogue, which
- * makes a better PDF (real text), and gets the file as a second choice.
+ * A phone, or the app installed on one: an installed app on iOS ignores `window.print()`, so a PDF file is offered
+ * instead (`statementPdf`). A computer keeps the print dialogue, whose PDF has real text, with the file as second choice.
  */
 const prefersPdfFile = () =>
   typeof window !== "undefined" &&
   (!!window.matchMedia?.("(pointer: coarse)").matches || !!window.matchMedia?.("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
 
-/**
- * Paper is light whatever the screen is: for as long as the print dialogue is
- * open, the page is in the light mode, so the printed sheet reads the light
- * mode's roles. The mode on screen comes back the moment it closes.
- */
+/** Paper is light whatever the screen is: the page is in the light mode for as long as the print dialogue is open. */
 function usePrintInLight() {
   useEffect(() => {
     const root = document.documentElement;
@@ -73,36 +67,21 @@ function usePrintInLight() {
 type PdfState = { phase: "idle" } | { phase: "making" } | { phase: "ready"; blob: Blob } | { phase: "failed" };
 
 /**
- * A period's figures, laid out to be printed — a page of its own (R17, owner,
- * 2026-11-24: the full-screen dialog was «too big and ugly»), reached from
- * Settings › Data, whose tab «‹ Πίσω» goes back to. The period is a run of
- * months inside one year (owner's «Α», 2026-12-08), kept in the address as
- * months only: `/statement?from=2026-01&to=2026-04`.
- *
- * There is no PDF library behind this. The browser's own print dialogue offers
- * "Save as PDF" on every platform the app runs on, and it renders Greek with
- * the fonts already on the machine — where generating the file in JavaScript
- * would mean shipping a Greek typeface of a few hundred kilobytes to do worse.
- * What that leaves to do is the part that actually matters: making the printed
- * page a document rather than a photograph of a screen.
+ * A period's figures, laid out to be printed. The period is a run of months inside one year, kept in the address as
+ * months only: `/statement?from=2026-01&to=2026-04`. No PDF library: the browser's print dialogue saves a PDF with the
+ * fonts of the machine, where a library would have to ship a Greek typeface.
  */
 export function StatementPage({ kind = "personal" }: { kind?: "personal" | "business" }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
   const { format: formatCurrency } = useCurrencyConverter();
   const isBusiness = kind === "business";
-  // The «Δουλειά» tab is there only for an account that has the page switched on
-  // (owner's «Α», 2026-12-11); its address, asked for with it off, goes to «Προσωπικά».
+  // The «Δουλειά» tab is only for an account with that page switched on; its address, with it off, goes to «Προσωπικά».
   const businessAccess = useAccessState("business");
   const { search } = useLocation();
 
-  // Without a loading gate this dialog printed a complete, well-formed statement
-  // with nothing in it — and a statement that says "no records" is a claim, not
-  // a placeholder. Whoever read it in that second read a wrong document. Gated
-  // on the records having come (a failed read too — `isLoading` was not), the
-  // skeleton for a few seconds, then a quiet line (`usePageLoad`); nothing to
-  // print or save until then. The business side waits for its closings and
-  // for the businesses that name their lines.
+  // Nothing to print or save until the records have come (a failed read counts as not come): an empty statement claims "no
+  // records". The business side waits for its closings and for the businesses that name their lines.
   const transactionsQuery = useTransactions();
   const { data: transactions = [] } = transactionsQuery;
   const entriesQuery = useBusinessEntries();
@@ -115,8 +94,7 @@ export function StatementPage({ kind = "personal" }: { kind?: "personal" | "busi
   const [businessId, setBusinessId] = useBusinessFilter(businesses);
   const chosen = businessOf(businesses, businessId);
 
-  // The app's one day (`useToday`): left open overnight, this year, the months
-  // that can be picked and the printed date move on with it (R67).
+  // The app's one day: left open overnight, the year, the months that can be picked and the printed date move on with it.
   const now = useToday();
   const years = useMemo(() => (isBusiness ? yearsWithClosings(entries, now) : yearsWithRecords(transactions, now)), [isBusiness, entries, transactions, now]);
   // The period the address asks for; without one, this year whole (or the
@@ -221,7 +199,7 @@ export function StatementPage({ kind = "personal" }: { kind?: "personal" | "busi
     };
   };
 
-  /** The business statement (owner's «Α», 2026-12-11): turnover, expenses, profit; by line; by month. */
+  /** The business statement: turnover, expenses, profit; by line; by month. */
   const businessModel = (): PdfStatement => {
     const lineTable = (title: string, lines: BusinessStatementLine[], total: number, tone: "income" | "expense"): PdfTable => ({
       title,
@@ -309,9 +287,7 @@ export function StatementPage({ kind = "personal" }: { kind?: "personal" | "busi
         </PageHeader>
       </div>
       <div>
-        {/* Controls are marked rather than merely styled: `.noPrint` is what the
-            print rules look for, so a control added later is one class away
-            from being handled correctly. */}
+        {/* `.noPrint` is what the print rules look for: a control added later needs it too. */}
         <div className={`${styles.noPrint} d-flex flex-wrap align-items-end gap-2 mb-4`}>
           <MonthRangePicker period={period} years={years} now={now} onChange={setPeriod} />
 

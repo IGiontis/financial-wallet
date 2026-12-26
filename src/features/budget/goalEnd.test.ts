@@ -7,9 +7,8 @@ import { balanceDelta } from "../../shared/utils/balance";
 import { isEarning, isSpending, sumGoalPaid } from "../../shared/utils/moneyModel";
 import type { InvestmentContribution, InvestmentGoal, InvestmentGoalWithStats, Transaction } from "../../shared/types/IndexTypes";
 
-// The owner's trip: 500 from Eurobank handed to Athanasia, 200 more kept in
-// Revolut — 700 of 700. Every ending is reconciled from the cards' side: what
-// each record does to each card, what stays set aside, what the month spent.
+// The trip: 500 from Eurobank handed to Athanasia, 200 more kept in Revolut — 700 of 700. Every ending is reconciled from
+// the cards' side: what each record does to each card, what stays set aside, what the month spent.
 
 const day = new Date(2026, 9, 15);
 const end = new Date(2026, 9, 20);

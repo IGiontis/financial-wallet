@@ -2,11 +2,9 @@ import { describe, it, expect } from "vitest";
 import { buildBusiness, clashingRows, INCOME_LINES_MIN, linesReady, readBusinesses, removedLines } from "./businessEdit";
 import type { Business } from "../../shared/types/IndexTypes";
 
-// A business as the form leaves it: kept lines keep their ids (so closings
-// read new names with no write), new ones get new ids, one taken off while
-// closings name it stays as `removed` (their amounts keep a name), and one
-// typed again comes back under its old id. Names are trimmed and compared
-// ignoring case, accents and spaces.
+// Kept lines keep their ids (so closings read new names with no write), new ones get new ids, one taken off while closings
+// name it stays as `removed`, and one typed again comes back under its old id. Names are trimmed and compared ignoring case,
+// accents and spaces.
 
 let made = 0;
 const newId = () => `new-${++made}`;

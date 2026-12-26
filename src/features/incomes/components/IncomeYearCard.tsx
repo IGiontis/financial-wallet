@@ -5,15 +5,8 @@ import type { IncomeFormats } from "../incomeText";
 import styles from "../css/IncomesPage.module.css";
 
 /**
- * «Η χρονιά»: the twelve months from this one, as the Bills page has it beside
- * its list. Beside the list on a desktop, the third tab on a phone.
- *
- * The sum is written out under the figure — 1.450×12 + … + 320×10 — because
- * that is what explains why "a month across the year" comes out under this
- * month's total: the lessons take the summer off.
- *
- * To read, not to press: the rows are figures, not a way into the income. The
- * incomes themselves are opened from the list.
+ * The twelve months from this one. The sum is written out under the figure (1.450×12 + … + 320×10), which explains why "a
+ * month across the year" comes out under this month's total. To read, not to press: incomes are opened from the list.
  */
 export function IncomeYearCard({ year, formatCurrency, f }: { year: IncomeYear; formatCurrency: (n: number) => string; f: IncomeFormats }) {
   const { t } = useTranslation();

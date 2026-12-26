@@ -20,10 +20,8 @@ export interface SummaryTile {
 }
 
 /**
- * «Σύνοψη» of «Πάγια» and «Έσοδα» (owner's «Α», R57, 2026-12-14 — «απλοποίησε τις κάρτες, να μην έχουν
- * υπερβολική πληροφορία»): three answers and nothing else. How much is left this month, what next month
- * and a usual month come to, and the twelve months ahead. Each card says ONE thing; what is behind a
- * figure opens on a tap, and every detail stays on the section's other pages.
+ * «Σύνοψη» of «Πάγια» and «Έσοδα»: how much is left this month, what next month and a usual month come to, and the twelve
+ * months ahead. Each card says ONE thing; what is behind a figure opens on a tap.
  */
 export function PageSummary({
   month,

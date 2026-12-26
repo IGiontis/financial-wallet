@@ -2,19 +2,9 @@ import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
-// The app's one rule for "a day" (dates.ts, 2026-11-16): a stored date is read
-// as its LOCAL calendar day (`toISODay`) and a picked day is saved as local
-// midnight (`dayToDate` / `parseISODay`). Two shortcuts break it and have:
-//
-//  - `toISOString()` cut to a day (`.slice(0, 10)`, `.split("T")`, …) reads the
-//    date in UTC — in Greece a record at local midnight opened in the edit form
-//    on the day BEFORE the one the list showed;
-//  - `new Date(<form string>)` parses "yyyy-MM-dd" as UTC midnight — a day
-//    early anywhere west of Greenwich, and a different hour from every other
-//    writer everywhere.
-//
-// Neither may appear in app code outside dates.ts. A whole-moment
-// `toISOString()` (a key, a reading's `at`, a <time dateTime>) is fine.
+// The app's one rule for "a day" (dates.ts). `toISOString()` cut to a day reads it in UTC, in Greece the day BEFORE; `new
+// Date("yyyy-MM-dd")` is UTC midnight, a day early west of Greenwich. Neither may appear in app code outside dates.ts; a
+// whole-moment `toISOString()` (a key, a reading's `at`) is fine.
 
 const SRC = join(__dirname, "..", "..");
 

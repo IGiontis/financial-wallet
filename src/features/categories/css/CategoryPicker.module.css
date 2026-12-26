@@ -1,10 +1,5 @@
-/* Category picker — a filter box over a grid of cards.
-   The grid scrolls inside itself rather than pushing the rest of a modal form
-   off the screen, which is the whole reason it can afford to show icons at
-   all. It takes its height from the screen, not from a fixed number (owner,
-   2026-11-24: «στις κατηγορίες φαίνονται αρκετά λίγες, δώσε περισσότερο
-   height») — 216px showed barely two rows on a phone. The cap keeps it from
-   eating a tall desktop screen whole. */
+/* The grid scrolls inside itself, so a form around it is not pushed off the screen. Its height comes from the screen,
+   capped so it does not eat a tall desktop. */
 
 /* Wide enough for «Βρες κατηγορία…»; below that it takes the whole row. */
 .search {
@@ -25,10 +20,8 @@
 @media (min-width: 576px) {
   .grid {
     grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
-    /* Lower than the phone's share on purpose: a laptop's dialog carries the
-       same header, rail, search box and footer in a window half as tall, so a
-       bigger grid pushes the dialog's own body into a SECOND scrollbar beside
-       the grid's (owner, 2026-11-24). This is the largest that keeps one. */
+    /* Lower than the phone's share on purpose: a laptop's dialog is half as tall, and a bigger grid gives the dialog's body
+       a second scrollbar beside the grid's. This is the largest that keeps one. */
     max-height: min(38vh, 340px);
   }
 }
@@ -111,10 +104,8 @@
   border-radius: var(--radius-field);
 }
 
-/* ── One category (CategoryPicker) ───────────────────────────────────────────
-   The box that scrolls holds the two groups — «Συχνές» and the rest A–Ω under
-   a line (R46, owner's «Α», 2026-12-08) — so they scroll as one. Its grids
-   take the height they need inside it. Same heights as `.grid` above. */
+/* The box that scrolls holds both groups, so they scroll as one; its grids take the height they need. Same heights as
+   `.grid` above. */
 .scroll {
   max-height: min(46vh, 340px);
   overflow-y: auto;

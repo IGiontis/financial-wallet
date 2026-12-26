@@ -7,28 +7,9 @@ import { RequiredMark } from "../../shared/components/RequiredMark";
 import type { Transaction } from "../../shared/types/IndexTypes";
 
 /**
- * Did money actually change hands — and if so, through which card?
- *
- * A debt is not always money handed over. A friend can owe you for the dinner
- * you paid last month, you can owe someone for what they bought you, a loan
- * can be settled in kind or forgiven. Those are debts with no card moving, and
- * forcing a card on them put money into an account that never received it.
- *
- * Asked as a plain question with two answers rather than a switch, which was
- * not understood: «Ναι, σε/από κάρτα ή μετρητά» opens the ordinary card choice
- * and moves that card; «Όχι» is `undefined`, and only the debt is written, no
- * transaction with it — see `debtCashRecords`. The "no" is worded from the
- * side the money would have gone: coming in, the other person paid for you;
- * going out, you paid for them. That reads right for a new debt and for a
- * repayment made in kind alike.
- *
- * «Ναι» then asks where (item 97a): a card or cash must be chosen — there is
- * no «no particular card» — and `invalid` shows the error once the step was
- * left without one. `""` is «Ναι» with nothing chosen yet.
- *
- * `null` is not answered yet: on a new record neither tile starts chosen (the
- * owner's no-prefill rule covers tiles too), and `invalid` then asks for an
- * answer. Never saved — the forms block until it is answered.
+ * Did money change hands, and through which card? A debt can have none (a dinner someone paid, a loan settled in kind), and a card
+ * forced on it would get money it never received. `undefined`: «Όχι», only the debt is written (`debtCashRecords`). `""`: «Ναι»,
+ * no card chosen yet. `null`: not answered. The last two are never saved; `invalid` then asks.
  */
 export function MoneyMovedPicker({
   value,

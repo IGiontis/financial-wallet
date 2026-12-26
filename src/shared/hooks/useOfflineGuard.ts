@@ -11,11 +11,8 @@ const REASON: Record<OfflineAction, string> = {
 };
 
 /**
- * Whether an action is held back for want of a connection, and what to say.
- *
- * The rule itself lives in `offlinePolicy` and is enforced in the data layer;
- * this is the part the reader sees, so that a control they cannot use tells
- * them why rather than simply refusing to respond.
+ * Whether an action is held back for want of a connection, and what to say. The rule lives in `offlinePolicy` and is enforced
+ * in the data layer; this is the part the reader sees.
  */
 export function useOfflineGuard(action: OfflineAction): { locked: boolean; reason: string | undefined } {
   const online = useOnlineStatus();

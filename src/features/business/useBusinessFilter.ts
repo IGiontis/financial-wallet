@@ -3,9 +3,8 @@ import { useSearchParams } from "react-router-dom";
 import type { Business } from "../../shared/types/IndexTypes";
 
 /**
- * Which business a page shows — `?business=<id>` (an opaque id), absent (or no
- * longer there) = all of them. Replaced in the address, not pushed. Shared by
- * «Δουλειά» and the business statement, so the two pick the same way.
+ * Which business a page shows — `?business=<id>`, absent (or no longer there) = all of them. Replaced in the address, not
+ * pushed. Shared by «Δουλειά» and the business statement.
  */
 export function useBusinessFilter(businesses: readonly Business[]): [string | undefined, (id: string | undefined) => void] {
   const [params, setParams] = useSearchParams();

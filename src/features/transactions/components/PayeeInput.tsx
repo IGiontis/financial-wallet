@@ -27,19 +27,9 @@ interface PayeeInputProps {
   disabled?: boolean;
   onChange: (value: string) => void;
   onBlur?: () => void;
-  /**
-   * Translation keys for a list that is not payees.
-   *
-   * The behaviour here — offer what exists, never block something new — is not
-   * about payees at all; the debts screen wants exactly it for the person a
-   * loan is with. Only the wording was payee-specific, so that is the only
-   * thing the caller replaces.
-   */
+  /** Translation keys for a list that is not payees — the debts screen offers people with the same behaviour. */
   wording?: { field: string; useTyped: string; empty: string };
-  /**
-   * One-tap choices under the field — the few used most for the category in
-   * hand. Most entries go to the same handful, so most never need the list.
-   */
+  /** One-tap choices under the field — the few used most for the category in hand. */
   suggested?: string[];
   /** The last few used, at the top of the phone's list before anything is typed. */
   recent?: string[];
@@ -49,10 +39,7 @@ interface PayeeInputProps {
 
 const PAYEE_WORDING = { field: "transactions.payee", useTyped: "transactions.useTypedPayee", empty: "transactions.noPayeeMatches" } as const;
 
-/**
- * A suggestion with the letters typed so far drawn in the brand colour and
- * bold, the rest plain — so it is obvious why each one is on the list.
- */
+/** A suggestion with the letters typed so far in the brand colour and bold, so it is obvious why it is on the list. */
 export function MatchedName({ name, query }: { name: string; query: string }) {
   const hit = payeeMatch(name, query);
   if (!hit) return <>{name}</>;
@@ -67,17 +54,9 @@ export function MatchedName({ name, query }: { name: string; query: string }) {
 }
 
 /**
- * Picks from the saved payee list without ever blocking free text: the field is
- * an ordinary input that offers matches as you type, and anything unrecognised
- * is offered explicitly as "use this" so a one-off payee needs no setup.
- *
- * The menu is portalled to <body> and positioned against the viewport. Inside a
- * modal an in-flow menu is both clipped by the scrolling body and painted under
- * the neighbouring category select; escaping the modal's overflow and stacking
- * contexts is the only way to reliably clear them.
- *
- * Follows the ARIA combobox pattern — arrow keys move a virtual cursor while
- * focus stays in the input, so typing is never interrupted.
+ * Offers saved payees without ever blocking free text: anything unrecognised is offered as "use this". The menu is portalled to
+ * <body>: inside a modal it would be clipped by the scrolling body and painted under the category select. ARIA combobox: the
+ * arrows move a virtual cursor while focus stays in the input.
  */
 export function PayeeInput({ value, payees, invalid, placeholder, disabled, onChange, onBlur, wording = PAYEE_WORDING, suggested = [], recent = [], required = false }: PayeeInputProps) {
   const { t } = useTranslation();
@@ -88,10 +67,8 @@ export function PayeeInput({ value, payees, invalid, placeholder, disabled, onCh
 
   const [open, setOpen] = useState(false);
 
-  // A menu anchored to the field is the wrong shape on a phone: the keyboard
-  // takes most of the screen, leaving the list a couple of rows squeezed into
-  // whatever is left, inside a modal that is already scrolling. On a narrow
-  // screen the same options open as a sheet that owns the screen instead.
+  // On a phone the keyboard leaves an anchored menu a couple of rows, inside a modal that is already scrolling: there the same
+  // options open as a sheet instead.
   const narrow = useNarrowScreen();
   const [storedIndex, setActiveIndex] = useState(-1);
   const [rect, setRect] = useState<{ top: number; left: number; width: number; dropUp: boolean } | null>(null);
@@ -103,10 +80,8 @@ export function PayeeInput({ value, payees, invalid, placeholder, disabled, onCh
   const matches = useMemo(() => filterPayees(payees, query), [payees, query]);
   const grouped = useMemo(() => payeesByInitial(payees), [payees]);
   const showUseTyped = useMemo(() => isUnsavedPayee(payees, query), [payees, query]);
-  // The name in the field against the saved ones (`matchName`). Never an
-  // error here — a payee is free text — only a nudge: the same one spelled
-  // another way («lidl» for «Lidl»), or a similar one («Sklavenitis» for
-  // «Σκλαβενίτης»), offered with one tap. Spelled exactly as saved: nothing.
+  // Never an error — a payee is free text — only a nudge (`matchName`): the same one spelled another way («lidl» for «Lidl»), or a
+  // similar one («Sklavenitis» for «Σκλαβενίτης»), offered with one tap. Spelled exactly as saved: nothing.
   const nameHint = useMemo(() => {
     const hit = matchNameIn(value, payees);
     return hit && !(hit.kind === "same" && hit.name === cleanLine(value)) ? hit : null;
@@ -115,9 +90,8 @@ export function PayeeInput({ value, payees, invalid, placeholder, disabled, onCh
   // One flat list of what Enter can land on, so keyboard and mouse agree.
   const optionCount = matches.length + (showUseTyped ? 1 : 0);
 
-  // Typing shortens the list, so a cursor parked on the old last option can
-  // point past the end. Clamping here — rather than resetting it from an
-  // effect — keeps it correct without an extra render pass.
+  // Typing shortens the list, so a cursor on the old last option can point past the end. Clamped here, not reset from an effect:
+  // no extra render pass.
   const activeIndex = storedIndex >= optionCount ? -1 : storedIndex;
 
   const measure = useCallback(() => {
@@ -164,10 +138,8 @@ export function PayeeInput({ value, payees, invalid, placeholder, disabled, onCh
     setOpen(false);
     setSearch("");
     setActiveIndex(-1);
-    // No onBlur here. Formik validates on "touched" against the values it
-    // holds at that moment — which is still the old, empty one, since the new
-    // value is only applied on the next render — so picking a chip flagged the
-    // field as missing while filling it in.
+    // No onBlur here: Formik would validate on "touched" against the value it still holds, the old empty one, and flag the field as
+    // missing while a chip fills it in.
   };
 
   const openSheet = () => {

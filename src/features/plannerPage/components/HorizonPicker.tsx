@@ -24,20 +24,8 @@ interface HorizonPickerProps {
 }
 
 /**
- * How far ahead to look.
- *
- * Six offered lengths and a way to type any other. It used to be four fixed
- * names, which meant "what do the next three years look like?" was not a
- * question the page could be asked — though the answer was never a different
- * calculation, only a different number.
- *
- * A horizon that is not one of the six still gets a pill of its own rather than
- * leaving the row with nothing selected while the figures below it plainly
- * belong to something.
- *
- * On a phone only the first four are pills: «1μ 3μ 6μ 1χρ ⋯». Six pills and
- * the "⋯" filled the row edge to edge, and the two and three years are the
- * rarest asks — they wait inside "⋯", one tap away, with any other length.
+ * How far ahead to look: the offered lengths and a way to type any other, which then gets a pill of its own. On a
+ * phone the longest ones wait inside "⋯", as the row has no room for them.
  */
 export function HorizonPicker({ horizon, onChange, now = new Date(), locale }: HorizonPickerProps) {
   const { t, i18n } = useTranslation();
@@ -56,8 +44,7 @@ export function HorizonPicker({ horizon, onChange, now = new Date(), locale }: H
   // «No change, no Save»: the length already in use is no change.
   const { unchanged } = useFormChanged(current, valid ? asHorizon(months) : undefined);
 
-  // Save is always pressable (R45): pressed with no length, or one out of
-  // range, it refuses and the field says what it needs.
+  // Save is always pressable: with no length, or one out of range, it refuses and the field says what it needs.
   const [tried, setTried] = useState(false);
   const problem = !Number.isFinite(months) ? "validation.required" : months < MIN_HORIZON_MONTHS ? "validation.atLeast" : months > MAX_HORIZON_MONTHS ? "validation.atMost" : "";
   // However it closes, the next time it opens it is empty.

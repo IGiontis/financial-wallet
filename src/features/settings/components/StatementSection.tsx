@@ -3,13 +3,8 @@ import { useTranslation } from "react-i18next";
 import { FiFileText } from "react-icons/fi";
 
 /**
- * The printable record of a period — a page of its own now (`/statement`,
- * R17), which comes back here with «‹ Πίσω».
- *
- * Worth being plain about what this is not: a statement is a document to read,
- * hand over or file, and there is no way to load one back in. It is not a
- * backup, and the line below says so rather than letting the presence of an
- * export button imply a safety net that isn't there.
+ * The way to the printable record of a period (`/statement`). Not a backup: there is no way to load one back in, and the
+ * line below says so.
  */
 export default function StatementSection() {
   const { t } = useTranslation();

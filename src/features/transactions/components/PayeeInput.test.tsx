@@ -6,12 +6,8 @@ import { useFormik } from "formik";
 import * as Yup from "yup";
 import { PayeeInput } from "./PayeeInput";
 
-// Picking a payee when the saved list has grown long.
-//
-// On a phone the keyboard used to come up over the list the moment the field
-// was touched, so the only way through a long list was to type. What is pinned
-// down here: the usual few are one tap away under the field, and on a phone
-// the list opens with nothing covering it — recent first, then by letter.
+// Picking a payee from a long list: the usual few are one tap away under the field, and on a phone the list opens with no keyboard
+// covering it — recent first, then by letter.
 
 const PAYEES = ["AB Vasilopoulos", "Aegean", "DEI", "Germanos", "Lidl", "Sklavenitis", "Wolt"];
 
@@ -135,7 +131,7 @@ describe("inside the transaction form", () => {
 
     const field = screen.getByRole("combobox");
     expect(field).toHaveValue("Lidl");
-    // Give the validation that used to misfire every chance to land.
+    // Give a validation that misfires every chance to land.
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(field).not.toHaveClass("is-invalid");
   });

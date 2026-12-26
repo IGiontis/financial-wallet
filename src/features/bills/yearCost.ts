@@ -13,19 +13,9 @@ export interface YearCostRow {
 }
 
 /**
- * Every running bill ranked by what it costs a year — dearest first — with its
- * share of the total and the running share down the list.
- *
- * The page could say what a month costs and which months are heavy; nothing
- * said which bills the year's money goes to. A €9.99 subscription every month
- * is €120 a year and the insurance once a year is €480: side by side as a year
- * they are comparable, and the ranking is where to look first when cutting.
- *
- * The year is the one every other yearly figure on the page uses —
- * `monthlyEquivalent × 12`, so a bill off for the winter, or one starting in
- * March, counts only the months it is charged in — and the rows add up to the
- * «Ετήσια προβολή» total. One switched off is not in it; one charged in none of
- * the twelve months comes last, at zero.
+ * Every running bill ranked by what it costs a year, with its share and the running share down the list. The year is
+ * `monthlyEquivalent × 12`, so only the months it is charged in count, and the rows add up to the «Ετήσια προβολή» total.
+ * Switched-off bills are not in it; one charged in none of the twelve months comes last, at zero.
  */
 export function yearCostRanking(bills: BillWithStatus[]): { total: number; rows: YearCostRow[] } {
   const priced = bills

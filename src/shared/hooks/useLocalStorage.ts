@@ -1,10 +1,7 @@
 // src/hooks/useLocalStorage.ts
 import { useRef, useState } from "react";
 
-/**
- * Works exactly like useState, but persists the value to localStorage.
- * The key is the localStorage key string.
- */
+/** `useState`, kept in localStorage under `key`. */
 export function useLocalStorage<T>(key: string, initialValue: T) {
   const [storedValue, setStoredValue] = useState<T>(() => {
     try {

@@ -34,21 +34,12 @@ import { StepSlide } from "../../../shared/motion/StepSlide";
 
 type Span = "month" | "year";
 
-/**
- * Rows drawn at a time; the next ones arrive as the end comes into view (see
- * `useLoadMore`). It was 250 at once, behind a button at the very bottom — on a
- * phone a long wall to scroll through before anything more could be asked for.
- */
+/** Rows drawn at a time; the next ones arrive as the end comes into view (`useLoadMore`). */
 const PAGE = 40;
 
 /**
- * «Βιβλίο κινήσεων»: a month or a year of records, dense and read-only.
- *
- * Nothing here changes anything. It is for reading: what came in and went
- * out, by day, the time each was written down, the card it went through, and
- * the stretch's net as it stood after each one — so a month reads as it
- * happened, not only as where it ended. A tap opens the record, to look at.
- * Changing one is the list's job («Όλες οι συναλλαγές»).
+ * «Βιβλίο κινήσεων»: a month or a year of records by day, with the stretch's net as it stood after each one. Read-only: a tap opens
+ * a record to look at; changing it is the list's job («Όλες οι συναλλαγές»).
  */
 export function LedgerPage() {
   const { t, i18n } = useTranslation();
@@ -60,10 +51,8 @@ export function LedgerPage() {
   const load = usePageLoad(noAnswerYet(transactionsQuery));
   const isLoading = load === "loading";
   const { data: categories = [] } = useCategories();
-  // One entry per name, over every category something was written in: «Άλλο»
-  // as an income and «Άλλο» as an expense are one choice, both shown, and the
-  // «Είδος» filter beside it is what splits money in from money out.
-  // «Δουλειά», «Μεταφορά» and the other categories with no document are offered too, when used.
+  // One entry per name, over every category something was written in: «Άλλο» as an income and as an expense are one choice, and the
+  // «Είδος» filter splits them. The categories with no document («Δουλειά», «Μεταφορά»…) are offered too, when used.
   const categoryNames = useMemo(() => categoryChoices(categories, transactions, { label: (name) => categoryLabel(name, t), onlyUsed: true }), [transactions, categories, t]);
   const searchNames = useSearchNames();
   const accounts = useAccountList();
@@ -72,7 +61,7 @@ export function LedgerPage() {
   const [span, setSpan] = useState<Span>("month");
   // The first day of the month or year picked; none is the one we are in, so it turns with the calendar.
   const [picked, setPicked] = useState<Date | null>(null);
-  // One kind, or «Όλα» (owner, 2026-12-15: «single select»).
+  // One kind, or «Όλα».
   const [kind, setKind] = useState<LedgerSide | "all">("all");
   const kinds = useMemo<readonly LedgerSide[]>(() => (kind === "all" ? LEDGER_SIDES : [kind]), [kind]);
   // «Πού πήγαν» / «Από πού ήρθαν» folded away or open, remembered on this device.
@@ -87,9 +76,8 @@ export function LedgerPage() {
   // A line of «Πού πήγαν» / «Από πού ήρθαν» opened out, with the colour of its side.
   const [openedCategory, setOpenedCategory] = useState<{ entry: LedgerCategory; tone: string } | null>(null);
 
-  // The app's one day (`useToday`): left open overnight, the page moves on to
-  // the new day — and to the new month, when it was showing this one (R67).
-  // Records are kept by whole days (`buildLedger` ends at the end of `to`).
+  // The app's one day (`useToday`): left open overnight, the page moves on to the new day — and to the new month, when it was showing
+  // this one. Records are kept by whole days (`buildLedger` ends at the end of `to`).
   const now = useToday();
   const current = useMemo(() => (span === "year" ? new Date(now.getFullYear(), 0, 1) : new Date(now.getFullYear(), now.getMonth(), 1)), [span, now]);
   const { from, to } = useMemo(() => {
@@ -183,9 +171,7 @@ export function LedgerPage() {
   const categoryList = (id: string, title: string, list: typeof ledger.spending, total: number, course: LedgerCourse, color: string, tone: string, open: boolean, setOpen: (open: boolean) => void) =>
     list.length > 0 && (
       <section className={styles.catSection}>
-        {/* The whole heading folds the list (the accordion pattern: a button
-            inside the heading): the chevron opposite the title says which way
-            it is, and the row is a tap target a thumb can find. */}
+        {/* The whole heading folds the list (the accordion pattern: a button inside the heading). */}
         <h2 className={styles.sideHeading}>
           <button type="button" className={styles.sideHead} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
             <span className={styles.sideTitle}>{title}</span>
@@ -285,7 +271,7 @@ export function LedgerPage() {
 
       {/* The stretch in four figures. */}
       {isLoading ? (
-        // The four figures in their own grid, as bars — the strip's columns, not a generic row (R52).
+        // The four figures in their own grid, as bars — the strip's columns, not a generic row.
         <div className={styles.sums} aria-busy>
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className={styles.sum}>
@@ -350,8 +336,8 @@ export function LedgerPage() {
         </div>
 
         <aside className={styles.side} data-tour="ledger-categories">
-          {/* Loading: the two «where it went / came from» sections as bars, so they do not drop in
-              later and push the list down on a phone, where they sit above it (R52). */}
+          {/* Loading: the two «where it went / came from» sections as bars, so they do not drop in later and push the list down on a phone,
+             where they sit above it. */}
           {isLoading &&
             [0, 1].map((i) => (
               <SkeletonCard key={i} className="mb-3">

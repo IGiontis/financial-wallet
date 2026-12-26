@@ -18,18 +18,9 @@ import { attentionItems } from "../overview/overviewTabs";
 import { billOccurrences, buildPlan } from "../plannerPage/plannerUtils";
 import type { Bill, BillPayment, BillWithStatus } from "../../shared/types/IndexTypes";
 
-// Bills paid in parts, and bills switched off, in every total they appear in.
-//
-// The case that started it: a gym year of €360 taken as three €120 payments,
-// October to December. With the first €120 paid, the runway and the overview
-// still asked for €360, November's forecast said nothing at all, two missed
-// instalments made no arrears, and a variable bill in three parts (ENFIA)
-// averaged to a third of its year. Beside it, the list's "still to pay" heading
-// was counting a stopped and a paused bill that nothing else counted.
-//
-// Every figure is checked a second way: against the planner, which splits
-// instalments on its own; against the sum of the rows it heads; or by hand.
-// Dates are built locally, so this holds under any time zone.
+// Bills paid in parts, and bills switched off, in every total they appear in. Every figure is checked a second way: against
+// the planner, which splits instalments on its own; against the sum of the rows it heads; or by hand. Dates are built
+// locally, so this holds under any time zone.
 
 const makeBill = (overrides: Partial<Bill> = {}): Bill =>
   ({
@@ -59,12 +50,8 @@ const DEC_PART = part("gym", "2026", 2, 120, new Date(2026, 11, 5));
 const gym = (payments: BillPayment[], now: Date, extra: Partial<Bill> = {}) => computeBillStatus(makeBill({ ...GYM, ...extra }), payments, now);
 
 /**
- * What the planner charges for one bill, by calendar month — the second route.
- *
- * Over the months the year view shows: this one and the eleven after it. The
- * planner's twelve months run one month further from any day but the 1st —
- * the rest of this month, then twelve whole ones — so the month past the year
- * view is left out rather than compared with nothing.
+ * What the planner charges for one bill, by calendar month: the second route. Its twelve months run one month past the year
+ * view from any day but the 1st, so that last month is left out rather than compared with nothing.
  */
 function plannerByMonth(bill: BillWithStatus, now: Date, horizon = 12): Map<string, number> {
   const plan = buildPlan({ bills: [bill], goals: [], horizon, now });
@@ -538,9 +525,8 @@ describe("averagePaidAmount — a period at a time", () => {
 
 describe("outstandingTotal — the list's still-to-pay heading", () => {
   const now = new Date(2026, 8, 16);
-  // All added this month, so the current period is all any of them can owe.
-  // Added in January with nothing paid they would be eight months behind, and
-  // those months belong to the late total, not to this heading.
+  // Added this month, so the current period is all they can owe: added in January with nothing paid they would be eight
+  // months behind, and those months belong to the late total, not to this heading.
   const thisMonth = { anchorDate: new Date(2026, 8, 1), createdAt: new Date(2026, 8, 1) };
   const netflix = computeBillStatus(makeBill({ id: "netflix", name: "Netflix", dueDay: 10, ...thisMonth }), [], now);
   const stopped = computeBillStatus(makeBill({ id: "flat", amount: 40, dueDay: 10, pause: { from: "2026-08" }, ...thisMonth }), [], now);

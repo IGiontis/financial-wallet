@@ -47,9 +47,7 @@ interface InsightsProps {
 export function TransactionInsights({ transactions, allTransactions, categories, formatCurrency, fromDate, toDate }: InsightsProps) {
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useLocalStorage("transactions-insights-open", true);
-  // Expenses only. The income half used to live behind a toggle here and said
-  // nothing a single source could not: its own section at the foot of the
-  // analytics page shows the two things about income that are worth showing.
+  // Expenses only: income has its own section at the foot of the analytics page.
   const mode = "expense" as const;
 
   const lang = i18n.resolvedLanguage ?? "en";
@@ -106,9 +104,7 @@ export function TransactionInsights({ transactions, allTransactions, categories,
   const splitTitle = t("transactions.whereItWent");
   const timeHint = t(bucket === "day" ? "transactions.byDay" : bucket === "week" ? "transactions.byWeek" : "transactions.byMonth");
 
-  // Both charts are drawn by the same code in the card and in the sheet, with a
-  // single flag deciding the sizes. A second copy would be two things to keep
-  // in step, and they would drift the first time either was touched.
+  // The same code draws both charts in the card and in the sheet; the flag decides the sizes.
   const renderSplit = (zoomed: boolean) => (
     <div className={`${styles.donutWrap} ${zoomed ? styles.zoomed : "mt-3"}`}>
       <div className={styles.donutBox}>
@@ -168,10 +164,8 @@ export function TransactionInsights({ transactions, allTransactions, categories,
 
     return (
       <div className={zoomed ? styles.zoomed : undefined}>
-        {/* A title attribute is a desktop hover, which on a phone leaves
-            the bars carrying no information at all. Tapping one names it
-            instead, and the reading sits above the chart rather than
-            under the finger — in the sheet; the card is only a glance. */}
+        {/* A title attribute is a desktop hover: on a phone, tapping a bar names it above the chart, not under the finger. In the sheet only;
+           the card is a glance. */}
         {zoomed && (
         <div className={styles.barReadout} aria-live="polite">
           {pickedBucket ? (

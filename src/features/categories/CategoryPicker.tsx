@@ -21,16 +21,13 @@ interface CategoryPickerProps {
   onChange: (categoryId: string, category: Category) => void;
   invalid?: boolean;
   /**
-   * Beside the filter: a «+» that makes a category on the spot, or (`"link"`)
-   * only a small way to where categories are managed — the owner's rule for
-   * the new income / expense flows: a category is not made halfway through
-   * writing down money. `"tile"`: the «+» as the first square of all the categories, «Νέα».
+   * Beside the filter: a «+» that makes a category on the spot; `"link"` only a small way to where categories are managed
+   * (none is made halfway through writing down money); `"tile"` the «+» as the first square, «Νέα».
    */
   manage?: "create" | "link" | "tile";
   /**
-   * The ids picked most lately, most used first (`frequentCategoryIds`): shown
-   * first under «Συχνές», then a line and the rest A–Ω (R46, owner's «Α»,
-   * 2026-12-08). While searching, one list — these first.
+   * The ids picked most lately, most used first (`frequentCategoryIds`): shown under «Συχνές», the rest A–Ω. While searching,
+   * one list, these first.
    */
   frequent?: readonly string[];
   /** The heading over the ones shown first, when they are not «Συχνές». */
@@ -40,19 +37,8 @@ interface CategoryPickerProps {
 }
 
 /**
- * Picking a category from the side the caller has already settled.
- *
- * This replaced a `<select>` holding thirty-odd options. On a phone that opened
- * a full-screen native list you scrolled blind — no icons, no grouping. Cards
- * show the icon, which is how people actually recognise these.
- *
- * It used to carry an expense/income tab strip too. Both callers ended up
- * fixing the type before the picker was reached — the add wizard asks it on a
- * screen of its own, and editing cannot swap it at all — so the strip was a
- * control nobody could operate, in two places, and it is gone.
- *
- * The filter box earns its place past a couple of dozen categories: scanning a
- * grid is fast until it isn't, and typing two letters beats scrolling.
+ * Picking a category from the side the caller has already settled. Cards with icons and a filter box: a native list of
+ * thirty is scrolled blind.
  */
 export default function CategoryPicker({ categories, value, type, onChange, invalid, manage = "create", frequent = [], topTitle, other }: CategoryPickerProps) {
   const { t } = useTranslation();
@@ -92,8 +78,7 @@ export default function CategoryPicker({ categories, value, type, onChange, inva
 
   return (
     <div className={invalid ? styles.wrapInvalid : undefined}>
-      {/* The box keeps room for its words: on a narrow phone the link or «+» goes
-          to the line under it rather than squeezing it to a stub (R10). */}
+      {/* On a narrow phone the link or «+» goes to the line under the box, so it keeps room for its words. */}
       <div className="d-flex flex-wrap gap-2 mb-2 align-items-center">
         <SearchInput size="sm" block className={styles.search} value={query} onChange={setQuery} placeholder={t("categories.filterPlaceholder")} />
         {manage === "link" ? (

@@ -35,13 +35,8 @@ import { toastDeleted } from "../../shared/feedback/toastDeleted";
 const LATEST = 3;
 
 /**
- * The amount and the day of one repayment — for a new one, or for correcting
- * one typed wrong.
- *
- * One panel for both, so that recording and correcting look and behave the
- * same. Delete lives in here rather than on the row: it used to be a small ✕
- * beside every amount, one mis-tap from gone with nothing to confirm it.
- * Opening the payment first is the confirmation.
+ * The amount and the day of one repayment, new or corrected. Delete lives in here rather than on the row, where it would be one
+ * mis-tap away.
  */
 function PaymentPanel({
   amount,
@@ -92,7 +87,7 @@ function PaymentPanel({
   // A repayment happened: today or earlier — the day it already had may stay.
   const dateError = happenedDayError(date, new Date(), storedDate);
   const valid = amountValid && parseISODay(date) !== null && !dateError;
-  // «Ναι» needs its card (item 97a) — an older repayment that names none is asked for one.
+  // «Ναι» needs its card — an older repayment that names none is asked for one.
   const places = useAccountList();
   const cardMissing = account !== undefined && accountMissing(places, account, stored?.accountId);
   const [tried, setTried] = useState(false);
@@ -101,9 +96,7 @@ function PaymentPanel({
 
   return (
     <div className={styles.paymentPanel}>
-      {/* WHERE before HOW MUCH (owner, 2026-11-12). Which card it left or
-          reached, as on any transaction — it moves that card. Or none: settled
-          without money changing hands. The picker asks that as its own question. */}
+      {/* WHERE before HOW MUCH. The card it left or reached, or none: settled without money changing hands. */}
       <div className={styles.paymentAccount}>
         <MoneyMovedPicker value={account} onChange={onAccount} income={income} invalid={tried} replaces={stored} />
       </div>
@@ -112,9 +105,7 @@ function PaymentPanel({
         <MoneyInput size="sm" min={0} currency={baseCurrency} value={amount} invalid={((tried || amount !== "") && !amountValid) || spend.blocked} onChange={onAmount} ariaLabel={t("common.amount")} required>
           {!amountValid && <FormFeedback>{t(amount === "" ? "validation.amountRequired" : "validation.amountPositive")}</FormFeedback>}
         </MoneyInput>
-        {/* The app's own calendar, like every other date in it — not the
-            browser's, which opens from a small icon and looks different on
-            every phone. */}
+        {/* The app's own calendar, not the browser's, which looks different on every phone. */}
         <div>
           <label htmlFor={dateId} className="visually-hidden">
             {t("debts.when")}
@@ -130,7 +121,7 @@ function PaymentPanel({
           intent="save"
           size="sm"
           onClick={() => {
-            // Always pressable (R45): with something missing it refuses and the field says what.
+            // Always pressable: with something missing it refuses and the field says what.
             if (cardMissing || !valid) return setTried(true);
             if (spend.blocked) return;
             onSave();
@@ -156,9 +147,8 @@ function PaymentPanel({
 }
 
 /**
- * A debt's repayments, newest first: the last three, the rest on a tap, down to where it began. A bank loan's say what
- * of each came off the debt and what was interest, in words and on a thin bar. A tap on one opens its correction in
- * place, one at a time, with the delete inside it.
+ * A debt's repayments, newest first: the last three, the rest on a tap. A bank loan's say what of each came off the debt and what
+ * was interest. A tap on one opens its correction in place, with the delete inside it.
  */
 export function DebtPayments({ debt, formatCurrency, locale }: { debt: DebtWithStatus; formatCurrency: (n: number) => string; locale: string }) {
   const { t } = useTranslation();
@@ -214,9 +204,7 @@ export function DebtPayments({ debt, formatCurrency, locale }: { debt: DebtWithS
     // As written: the card chosen, or the only place there is. With no places at all, as before.
     const written = panelAccount === undefined || accounts.length === 0 ? panelAccount : chosenAccount(accounts, panelAccount, panel.accountId);
     // `null` when switched off, so the card it had is taken off rather than kept.
-    // Never waits for the server (`saveWithoutWaiting`): corrected on screen at
-    // once, the panel closes with the toast; a refusal puts it back and
-    // `useUpdateRepayment` says so.
+    // Never waits for the server (`saveWithoutWaiting`): a refusal puts it back and `useUpdateRepayment` says so.
     const vars = { paymentId: panel.id, debtId: debt.id, amount: value, date: when, accountId: written ?? null, notes: panelNotes.trim() || null, storedDate: firestoreToDate(panel.date) };
     void runPanel(() => {
       void saveWithoutWaiting(updateRepayment, vars, undefined, [["debts", debt.id]]);
@@ -225,10 +213,8 @@ export function DebtPayments({ debt, formatCurrency, locale }: { debt: DebtWithS
     });
   };
 
-  // Online only: returned to `DeleteButton`, which keeps its question up,
-  // locked, until the answer — 7 s at most (`answerOrLetGo`); then it lets go,
-  // the debt stays disabled and the toast comes with the answer. A failure is
-  // said by `useDeleteRepayment`.
+  // Online only: returned to `DeleteButton`, which stays up, locked, until the answer — 7 s at most (`answerOrLetGo`); then it lets
+  // go, the debt stays disabled and the toast comes with the answer. A failure is said by `useDeleteRepayment`.
   const deletePanelPayment = () =>
     runPanel(() => {
       if (!panel) return;

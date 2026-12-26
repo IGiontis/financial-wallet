@@ -9,12 +9,8 @@ import { BritishFlag, GreekFlag } from "../../shared/components/Flags";
 import styles from "./css/Topbar.module.css";
 
 /**
- * Ελληνικά ↔ English, from the top bar: the flag of the language on screen,
- * and a tap for the other one.
- *
- * Saved where Settings saves it — the account's own `locale` — as well as
- * applied: the app sets the language from the account on every load, so a
- * change made only on screen would be undone by the next one.
+ * Ελληνικά ↔ English, from the top bar. Also saved to the account's `locale`, as Settings does: the app sets the language
+ * from the account on every load, so a change made only on screen would be undone by the next one.
  */
 export function LanguageToggle() {
   const { t, i18n } = useTranslation();

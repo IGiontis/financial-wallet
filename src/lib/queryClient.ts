@@ -1,10 +1,8 @@
 import { installQueryAutoRetry } from "./queryAutoRetry";
 import { QueryClient } from "@tanstack/react-query";
 
-// Firestore bills per document read, and this app runs on the free tier. The
-// defaults below are tuned to cut reads rather than to keep data maximally
-// fresh: every mutation already invalidates the queries it affects, so the only
-// thing a refetch can pick up is a change made on *another* device.
+// Firestore bills per document read and the app runs on the free tier. Every mutation updates the queries it affects, so
+// all a refetch can pick up is a change made on *another* device.
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -21,8 +19,7 @@ export const queryClient = new QueryClient({
       retry: 1,
       retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
 
-      // Alt-tabbing used to re-read every collection. Reconnect + mount (when
-      // stale) are enough to keep things current.
+      // Alt-tabbing would re-read every collection; reconnect and mount (when stale) keep things current.
       refetchOnWindowFocus: false,
       refetchOnMount: true,
       refetchOnReconnect: true,

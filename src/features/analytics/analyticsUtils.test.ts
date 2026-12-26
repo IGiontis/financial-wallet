@@ -516,9 +516,7 @@ describe("spendingWaterfall", () => {
     ];
     const steps = spendingWaterfall(rows);
 
-    // Neither end is a category, and both must stay addressable by name — the
-    // page labels them separately, and bare strings on both sides is how they
-    // came to be run through the category lookup and printed "Uncategorised".
+    // The two ends are not categories: they need ids of their own, or the category lookup prints them as "Uncategorised".
     expect(steps.map((s) => s.id)).toEqual([WATERFALL_INCOME_ID, "rent", "food", WATERFALL_LEFTOVER_ID]);
     expect(steps.map((s) => s.balance)).toEqual([2000, 1400, 1100, 1100]);
     expect(steps[steps.length - 1].kind).toBe("result");
@@ -544,10 +542,7 @@ describe("spendingWaterfall", () => {
   });
 });
 
-// ─── One "left over" on the page ─────────────────────────────────────────────
-// The waterfall, the Sankey beside it and the Overview's money left all answer
-// "what was left", and a page that gives two answers to one question gives
-// none. The waterfall used to stop at income less spending.
+// The waterfall, the Sankey and the Overview's money left all answer "what was left", so they must agree.
 
 describe("spendingWaterfall — left over means what the Sankey and the Overview mean", () => {
   const salary = (amount: number) => tx({ amount, type: "income", categoryId: "salary" });
@@ -561,7 +556,7 @@ describe("spendingWaterfall — left over means what the Sankey and the Overview
   const round = (n: number) => Math.round(n * 100) / 100;
 
   it("takes what went into goals off before the last bar", () => {
-    // 2,000 in, 1,200 spent, 500 into a goal: 300 left — it used to say 800.
+    // 2,000 in, 1,200 spent, 500 into a goal: 300 left.
     const rows = [salary(2000), spend(800), spend(400, "food"), deposit(500, new Date(2026, 2, 5), true)];
     const steps = spendingWaterfall(rows);
 
@@ -736,9 +731,7 @@ describe("spendingHeatmap — where the window starts", () => {
 });
 
 describe("months the series was never asked about", () => {
-  // The series is built from the months the flows cover. A transaction outside
-  // them has no column to land in, and must be left out rather than folded
-  // into the nearest one.
+  // A transaction outside the months the flows cover has no column: it is left out, not folded into the nearest one.
   const now = new Date(2026, 2, 31);
   const inside = [tx({ amount: 120, categoryId: "food", date: new Date(2026, 2, 5) }), tx({ amount: 80, categoryId: "fuel", date: new Date(2026, 2, 20) })];
   const outside = tx({ amount: 5000, categoryId: "food", date: new Date(2025, 0, 15) });

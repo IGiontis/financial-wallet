@@ -3,19 +3,13 @@ import type { Bill, BillFrequency, BillPause, BillPayment, BillWithStatus } from
 import { firestoreToDate, parseISOMonth, startOfDay, daysBetween, toISODay, monthNumber } from "../../shared/utils/dates";
 import { round2 } from "../../shared/utils/rounding";
 
-// ─── Interval helpers ────────────────────────────────────────────────────────
-// A bill repeats every `intervalCount` periods of `frequency` — e.g. water every
-// 2 months, gym every 4, Netflix every 3. Buckets are anchored to the bill's
-// anchorDate (falling back to createdAt) so "every 2 months" always lands on the
-// same pair of months rather than drifting with the calendar.
+// A bill repeats every `intervalCount` periods of `frequency`. Buckets are anchored to the bill's anchorDate (or
+// createdAt), so "every 2 months" always lands on the same pair of months rather than drifting with the calendar.
 
 export const getIntervalCount = (bill: Pick<Bill, "intervalCount">) => Math.max(1, Math.round(bill.intervalCount ?? 1));
 
-// ─── Instalments ─────────────────────────────────────────────────────────────
-// Some bills are payable in parts: a gym year of €360 taken as three monthly
-// payments of €120. The period is unchanged — it is still one year of gym — so
-// the total, the forecast and the coverage all stay period-shaped, and only the
-// act of handing money over is divided.
+// Some bills are payable in parts: a gym year of €360 as three payments of €120. The period is still one year, so the
+// total, the forecast and the coverage stay period-shaped; only the handing over of money is divided.
 
 export const getInstallmentCount = (bill: Pick<Bill, "installmentCount">) => Math.max(1, Math.round(bill.installmentCount ?? 1));
 
@@ -28,11 +22,7 @@ export function periodMonths(bill: Pick<Bill, "frequency" | "intervalCount">): n
   return getIntervalCount(bill) * (bill.frequency === "yearly" ? 12 : 1);
 }
 
-/**
- * Spacings that fit: `count` instalments every N months must not run past the
- * period they belong to, or the last one lands in the next period and the two
- * start fighting over the same month.
- */
+/** Spacings that fit: the instalments must not run past the period they belong to, or the last lands in the next one. */
 export function installmentIntervalOptions(bill: Pick<Bill, "frequency" | "intervalCount" | "installmentCount">): number[] {
   const months = periodMonths(bill);
   const count = getInstallmentCount(bill);
@@ -45,10 +35,8 @@ export function installmentIntervalOptions(bill: Pick<Bill, "frequency" | "inter
 export const paymentInstallment = (payment: Pick<BillPayment, "installmentIndex">) => payment.installmentIndex ?? 0;
 
 /**
- * What instalment `index` costs out of `total`.
- *
- * Split evenly, with the last one carrying whatever the division left over, so
- * three parts of €100 come to €100 rather than to €99.99.
+ * What instalment `index` costs out of `total`: an even split, the last carrying what the division left over, so the parts
+ * add up.
  */
 export function installmentAmount(bill: Pick<Bill, "installmentCount">, total: number, index: number): number {
   const count = getInstallmentCount(bill);
@@ -59,12 +47,8 @@ export function installmentAmount(bill: Pick<Bill, "installmentCount">, total: n
 }
 
 /**
- * When each instalment falls due: the period's own date, then a month later,
- * and so on.
- *
- * Spaced by `installmentIntervalMonths`: monthly by default, since that is the
- * usual arrangement, but insurance and the like are commonly taken every three
- * or six months and the plan has to be able to say so.
+ * When each instalment falls due: the period's own date, then every `installmentIntervalMonths` (monthly by default) after
+ * it.
  */
 export function installmentDueDates(bill: Pick<Bill, "installmentCount" | "installmentIntervalMonths">, periodDue: Date): Date[] {
   const step = getInstallmentInterval(bill);
@@ -84,12 +68,8 @@ export function isPeriodSettled(bill: Pick<Bill, "installmentCount">, payments: 
 }
 
 /**
- * The payments against each instalment of `periodKey`, by index.
- *
- * An index past the last part — a payment filed while the bill was split into
- * more parts than it is now — counts against the last one. Money that was paid
- * must never read as missing, and for an ordinary bill this is exactly the old
- * rule: any payment for the period settles it.
+ * The payments against each instalment of `periodKey`, by index. An index past the last part (filed while the bill was
+ * split into more) counts against the last one: money that was paid must never read as missing.
  */
 function paymentsByInstallment(bill: Pick<Bill, "installmentCount">, payments: BillPayment[], periodKey: string): Map<number, BillPayment[]> {
   const last = getInstallmentCount(bill) - 1;
@@ -142,10 +122,8 @@ export function shiftPeriodStart(bill: Pick<Bill, "frequency" | "intervalCount">
   }
 }
 
-// ─── Period keys ────────────────────────────────────────────────────────────
-// A bill is "paid this period" when a payment exists for the key of the period
-// the given date falls in. Keys are derived from the bucket start, so for
-// interval = 1 they match the plain calendar keys used before intervals existed.
+// A bill is "paid this period" when a payment exists for the key of the period the date falls in. Keys come from the bucket
+// start, so for interval = 1 they are the plain calendar keys.
 
 export function getPeriodKey(bill: Pick<Bill, "frequency" | "intervalCount" | "anchorDate" | "createdAt">, date: Date): string {
   const start = getPeriodStart(bill, date);
@@ -164,15 +142,11 @@ export function getCurrentPeriodKey(bill: Pick<Bill, "frequency" | "intervalCoun
   return getPeriodKey(bill, now);
 }
 
-// ─── Next due date ──────────────────────────────────────────────────────────
-// A soft hint for "roughly when I expect it". Undefined when the user left the
-// due day blank.
+// A soft hint: undefined when the user left the due day blank.
 
 /**
- * Due date of the period `date` falls in, whether or not it has already gone
- * past. `getNextDueDate` rolls forward once the day is behind us, which is
- * right for "when is it next due" but hides the payment that is late — or, for
- * a bill with grace, still perfectly payable.
+ * Due date of the period `date` falls in, whether or not it has gone past. `getNextDueDate` rolls forward once the day is
+ * behind us, which hides a payment that is late or, with grace, still perfectly payable.
  */
 export function getPeriodDueDate(bill: Bill, date: Date = new Date()): Date | undefined {
   const { frequency, dueDay, dueMonth } = bill;
@@ -206,12 +180,8 @@ export function getNextDueDate(bill: Bill, now: Date = new Date(), skipCurrentPe
   }
 }
 
-// ─── Deadline ───────────────────────────────────────────────────────────────
-// The due date is when a bill *lands*; the deadline is the last day the money
-// has to be there. For most utilities those are weeks apart — electricity is
-// issued and then payable for another few weeks — while a subscription has no
-// gap at all: miss the day and it stops. Planning cash against the due date
-// alone therefore either panics you early or catches you out late.
+// The due date is when a bill lands; the deadline is the last day the money has to be there. For most utilities those are
+// weeks apart; a subscription has no gap at all. Cash is planned against the deadline.
 
 /** Days of slack after the due date. 0 = the payment cannot be late at all. */
 export const getGraceDays = (bill: Pick<Bill, "graceDays">) => Math.max(0, Math.round(bill.graceDays ?? 0));
@@ -242,16 +212,9 @@ function clampDayOfMonth(year: number, month: number, day: number): Date {
   return new Date(year, month, Math.min(day, lastDay));
 }
 
-// ─── Pauses ─────────────────────────────────────────────────────────────────
-// A bill that is not charged for a while: the holiday house cut off for the
-// winter, the flat that was left. Without somewhere to say so, the only choices
-// were to keep a bill that went on reporting itself overdue every month nobody
-// paid it, or to delete it and lose its history — and re-create it every summer.
-//
-// Everything below asks one question, `isPausedOn`, so the list, the forecast,
-// the arrears, the calendar, the allocation and the planner cannot disagree
-// about which months are owed. A paused month is a month the bill does not
-// exist in; a payment made in one anyway is still a payment.
+// Everything below asks one question, `isPausedOn`, so the list, the forecast, the arrears, the calendar and the planner
+// cannot disagree about which months are owed. A paused month is one the bill does not exist in; a payment made in one
+// anyway is still a payment.
 
 const monthFromNumber = (n: number) => new Date(Math.floor(n / 12), n % 12, 1);
 
@@ -270,10 +233,8 @@ function monthFlags(months: readonly number[]): boolean[] | undefined {
 }
 
 /**
- * The pause as month numbers, or undefined when there is nothing usable.
- *
- * Unreadable data switches the pause off rather than on: a bill wrongly shown as
- * owed is visible and fixable, a bill wrongly hidden is a missed payment.
+ * The pause as month numbers, or undefined when there is nothing usable. Unreadable data switches the pause off: a bill
+ * wrongly shown as owed is visible and fixable, one wrongly hidden is a missed payment.
  */
 function pauseBounds(pause: BillPause | undefined): PauseBounds | undefined {
   if (!pause) return undefined;
@@ -321,14 +282,8 @@ export function startsLater(bill: Pick<Bill, "startsOn">, now: Date = new Date()
 }
 
 /**
- * True when the bill is not charged in the month `date` falls in.
- *
- * Nothing before `from` is ever paused — including on a yearly pause — so
- * setting one today cannot quietly erase a winter that was genuinely owed.
- *
- * A month before the bill starts (`startsOn`) is not charged either, and for
- * the same reason it is asked here: the list, the arrears, the forecast, the
- * calendar and the planner all ask this one question.
+ * True when the bill is not charged in the month `date` falls in: paused, or before it starts (`startsOn`). Nothing before
+ * the pause's `from` is ever paused, yearly or not, so setting one today cannot erase a winter that was owed.
  */
 export function isPausedOn(bill: Pick<Bill, "pause" | "startsOn">, date: Date): boolean {
   const month = monthNumber(date);
@@ -347,11 +302,8 @@ export function isPausedOn(bill: Pick<Bill, "pause" | "startsOn">, date: Date): 
 const MAX_PAUSE_WALK = 520;
 
 /**
- * The first period due on or after `due` that is actually charged.
- *
- * Undefined when the bill never comes back. Walks by the bill's own periods
- * rather than by months, so a bill every two months resumes on its own cycle
- * and not on whichever month happens to follow the pause.
+ * The first period due on or after `due` that is actually charged; undefined when the bill never comes back. Walks by the
+ * bill's own periods, so a bill every two months resumes on its own cycle, not on the month after the pause.
  */
 export function firstUnpausedDue(bill: Bill, due: Date): Date | undefined {
   if (!isPausedOn(bill, due)) return due;
@@ -371,17 +323,9 @@ export function firstUnpausedDue(bill: Bill, due: Date): Date | undefined {
 }
 
 /**
- * Share of the coming twelve months' payments that are actually charged, 0–1.
- *
- * What turns a pause into a monthly figure. The holiday house's €60 electricity,
- * off November to March, is charged seven months in twelve, so it costs €35 a
- * month across the year — the same reading already given to a €360 yearly gym as
- * €30 a month. A bill that has stopped for good comes out at nothing, and one
- * about to stop is charged for the months it has left.
- *
- * Counted in real payments, not in months: a bill every two months with one of
- * its six payments in the pause is five sixths, which a month count would get
- * wrong.
+ * Share of the coming twelve months' payments that are actually charged, 0–1: what turns a pause into a monthly figure (€60
+ * off November to March is charged 7 months in 12, so €35 a month). Counted in payments, not months: a bill every two
+ * months with one of its six payments in the pause is five sixths.
  */
 export function chargedShare(bill: Bill, now: Date = new Date()): number {
   if (!pauseBounds(bill.pause) && startMonth(bill) === undefined) return 1;
@@ -416,10 +360,8 @@ export interface PauseStretch {
 }
 
 /**
- * The stretch that matters today: the one in progress, or failing that the next.
- *
- * Undefined once a one-off pause is over, which is when there is nothing left to
- * say about it. A yearly pause always has a next winter.
+ * The stretch in progress, or failing that the next. Undefined once a one-off pause is over; a yearly one always has a
+ * next.
  */
 export function currentPause(bill: Pick<Bill, "pause">, now: Date = new Date()): PauseStretch | undefined {
   const bounds = pauseBounds(bill.pause);
@@ -447,34 +389,22 @@ export function currentPause(bill: Pick<Bill, "pause">, now: Date = new Date()):
   return { state: month >= bounds.from ? "paused" : "upcoming", from: monthFromNumber(bounds.from), to: monthFromNumber(bounds.to) };
 }
 
-/**
- * Off right now or not begun: paused for the winter, stopped for good, or
- * starting in a later month — as opposed to merely coming up. Nothing is owed
- * on it this period, so the lists put it last and quiet, under «Σταματημένα»
- * or «Ξεκινούν αργότερα», instead of among the bills that want money.
- */
+/** Off right now or not begun: paused, stopped for good, or starting in a later month, as opposed to merely coming up. */
 export function isStoppedNow(bill: Pick<Bill, "pause" | "startsOn">, now: Date = new Date()): boolean {
   const state = currentPause(bill, now)?.state;
   return state === "paused" || state === "ended" || !!startsLater(bill, now);
 }
 
 /**
- * Resting this period: off or not begun (`isStoppedNow`) AND owing nothing —
- * nothing overdue, and this period paid or charged nothing. Only these leave
- * «Ακόμα να πληρωθούν» for «Σταματημένα» / «Ξεκινούν αργότερα».
- *
- * "Stopped now" alone is not enough: a quarterly bill paused for November whose
- * October–December period falls due on 10 December is off this month, yet that
- * period's due date is not paused and the full amount is still owed. It stays
- * among the bills to pay, and in their total.
+ * Off or not begun (`isStoppedNow`) AND owing nothing: only these leave «Ακόμα να πληρωθούν» for «Σταματημένα» / «Ξεκινούν
+ * αργότερα». "Stopped now" is not enough: a quarterly bill paused for November whose period falls due on 10 December still
+ * owes the full amount.
  */
 export function restingNow(bill: BillWithStatus, now: Date = new Date()): boolean {
   return isStoppedNow(bill, now) && billOverdue(bill, now).count === 0 && (bill.isPaidThisPeriod || bill.outstandingAmount === 0);
 }
 
-// ─── Monthly-equivalent cost ────────────────────────────────────────────────
-// Normalizes every frequency AND interval to a per-month figure, so the overview
-// can total a €60 bill every 2 months alongside a €15 monthly one.
+// Every frequency and interval as a per-month figure, so a €60 bill every 2 months totals alongside a €15 monthly one.
 
 export function monthlyEquivalent(bill: Bill, effectiveAmount?: number): number {
   const interval = getIntervalCount(bill);
@@ -489,34 +419,21 @@ export function monthlyEquivalent(bill: Bill, effectiveAmount?: number): number 
   }
 }
 
-// ─── Average of real payments ────────────────────────────────────────────────
-// Variable bills (electricity, water) are stored with an estimate, so recent
-// actuals give a far better forecast. Undefined until something has been paid.
+// Variable bills are stored with an estimate; recent actuals forecast far better. Undefined until something has been paid.
 
 const AVERAGE_WINDOW = 6;
 
 /**
- * What a whole period has cost, averaged over the most recent six.
- *
- * Per period, not per payment. ENFIA taken as three €200 instalments costs €600
- * a year, and averaging the payments said €200 — a third of the year — which
- * then became the forecast, the monthly figure (€16.67 instead of €50) and the
- * total the planner split into instalments. For a bill paid in one go the two
- * readings are the same thing.
- *
- * A period still being paid off is left out until its last part is in: €200 of
- * a €600 year is what has been paid so far, not what the year costs, and
- * counting it would drag the average down by exactly the amount still owed.
- * Payments are taken in the order given, newest first, as everywhere else.
+ * What a whole period has cost, averaged over the most recent six. Per period, not per payment: ENFIA in three €200 parts
+ * costs €600 a year. A period still being paid off is left out until its last part is in, or it would drag the average down
+ * by what is still owed. Payments are taken in the order given, newest first.
  */
 export function averagePaidAmount(payments: BillPayment[], bill: Pick<Bill, "installmentCount"> = {}): number | undefined {
   const count = getInstallmentCount(bill);
   const periods = new Map<string, { sum: number; parts: Set<number> }>();
   for (const p of payments) {
-    // A clearing (`markBillCleared`) is one figure for several periods: read
-    // here as its share of each, so 96 € for three months averages 32 €, not
-    // one 96 € month beside two of nothing. The 0-rows it covered stand for
-    // those other shares and are not counted again (owner, 2026-11-26).
+    // A clearing (`markBillCleared`) is one figure for several periods, read here as its share of each: 96 € for three months
+    // averages 32 €. The 0-rows it covered stand for those other shares and are not counted again.
     if (p.coveredBy) continue;
     const period = periods.get(p.periodKey) ?? { sum: 0, parts: new Set<number>() };
     period.sum += perPeriodShare(p);
@@ -531,10 +448,8 @@ export function averagePaidAmount(payments: BillPayment[], bill: Pick<Bill, "ins
 }
 
 /**
- * Cheapest and dearest of the recent payments — answers "what do I usually pay?"
- * better than an average alone for a bill that swings (€80 in spring, €122 in
- * winter). Undefined until there's history; `min === max` once there is only
- * one distinct figure, which callers render as a single amount.
+ * Cheapest and dearest of the recent payments. Undefined until there's history; `min === max` when there is one distinct
+ * figure, which callers render as a single amount.
  */
 export function paidAmountRange(payments: BillPayment[]): { min: number; max: number } | undefined {
   // The same reading as the average: a clearing by its share of a period, the
@@ -552,9 +467,9 @@ export function perPeriodShare(p: Pick<BillPayment, "amount" | "covers">): numbe
 }
 
 /**
- * What a payment is worth to the period it is filed under. Many periods paid at once keep the whole amount on one
- * row and 0 on the others: here each has its equal share, the odd cents on the row that carries the amount, so the
- * shares add up to it exactly. Any other payment, a clearing among them, is worth what it says.
+ * What a payment is worth to the period it is filed under. Many periods paid at once keep the whole amount on one row and 0
+ * on the others: here each has its equal share, the odd cents on the row that carries the amount, so they add up to it
+ * exactly. Any other payment, a clearing among them, is worth what it says.
  */
 export function periodPaidAmount(p: BillPayment, payments: BillPayment[]): number {
   if (!p.together) return p.amount;
@@ -577,8 +492,8 @@ export function paymentToUndo(bill: BillWithStatus): BillPayment | undefined {
 const paidSum = (some: BillPayment[], all: BillPayment[]) => round2(some.reduce((sum, p) => sum + periodPaidAmount(p, all), 0));
 
 /**
- * What each part of `periodKey` still to pay asks for, by index. Together never more than the period still owes: a
- * part paid over the odds leaves less to find on the ones after it.
+ * What each part of `periodKey` still to pay asks for, by index. Together never more than the period still owes: a part
+ * paid over the odds leaves less on the ones after it.
  */
 export function unpaidParts(bill: Pick<Bill, "installmentCount">, payments: BillPayment[], periodKey: string, total: number): Map<number, number> {
   const paid = paymentsByInstallment(bill, payments, periodKey);
@@ -593,11 +508,8 @@ export function unpaidParts(bill: Pick<Bill, "installmentCount">, payments: Bill
   return parts;
 }
 
-// ─── Paying ahead ───────────────────────────────────────────────────────────
-// Sometimes the money is there now and the bill isn't due for weeks — rent
-// settled while you still have the cash, a subscription cleared before a trip.
-// A payment therefore isn't tied to "whatever period today falls in": it names
-// the period it covers, and the user picks that period when they confirm.
+// A payment isn't tied to the period today falls in: it names the period it covers, and the user picks that when
+// confirming.
 
 export interface PeriodOption {
   /** The key a payment for this period is stored under. */
@@ -615,21 +527,14 @@ export interface PeriodOption {
 }
 
 /**
- * The periods around now, each flagged with whether it has already been settled
- * — the menu behind "which one am I paying?".
- *
- * `back` opens up the periods *before* this one. Without it the list started at
- * the current period, so a payment made last year could only be filed against
- * this one: a yearly bill settled in October 2025 was recorded as covering
- * 2026, and duly announced its next payment for 2027. Back-filling a payment
- * you actually made is ordinary bookkeeping, and the menu has to allow it.
+ * The periods around now, each flagged with whether it is already settled: the menu behind "which one am I paying?". `back`
+ * opens up the periods before this one, or a payment made last year could only be filed against this year's.
  */
 export function getPeriodOptions(bill: Bill, payments: BillPayment[], now: Date = new Date(), count = 4, back = 0): PeriodOption[] {
   const currentStart = getPeriodStart(bill, now);
   const mine = payments.filter((p) => p.billId === bill.id);
-  // Paid means settled — every instalment in. A gym year with one part paid
-  // used to read "already paid" and could not be chosen, so its late parts
-  // could not be paid from the form at all.
+  // Paid means settled, every instalment in: a year with one part paid must stay selectable, or its late parts could not be
+  // paid.
   const paidKeys = new Set(mine.filter((p) => isPeriodSettled(bill, mine, p.periodKey)).map((p) => p.periodKey));
   const earliest = -Math.max(0, back);
 
@@ -645,11 +550,8 @@ export function getPeriodOptions(bill: Bill, payments: BillPayment[], now: Date 
 }
 
 /**
- * The unbroken run of settled periods starting at the current one: how many, and
- * where the last of them starts. 0 when this period is unpaid, 1 for the ordinary
- * "paid up to date", 2+ once the user has paid ahead. A gap stops the count: a
- * covered March means nothing while February is still outstanding. A period in a
- * pause is no gap — nothing is asked for it — and is not counted either.
+ * The unbroken run of settled periods from the current one: how many, and where the last starts. 0 when this period is
+ * unpaid, 2+ when paid ahead. A gap stops the count; a period in a pause is no gap, and is not counted either.
  */
 export function paidRun(bill: Bill, payments: BillPayment[], now: Date = new Date()): { count: number; lastStart?: Date } {
   // A period part-paid in instalments is not covered: money is still owed on
@@ -687,9 +589,7 @@ function computeStatusInternal(bill: Bill, allPayments: BillPayment[], now: Date
   const periodPayments = payments.filter((p) => p.periodKey === currentPeriodKey);
   const payment = periodPayments[0];
 
-  // With instalments the period is settled only once every part is in. Anything
-  // short of that leaves the bill owing money, which is what the rest of the
-  // app has to keep being told.
+  // With instalments the period is settled only once every part is in: short of that, the bill owes money.
   const installmentTotal = getInstallmentCount(bill);
   const settled = paidInstallments(bill, payments, currentPeriodKey);
   const installmentsPaid = settled.size;
@@ -701,9 +601,7 @@ function computeStatusInternal(bill: Bill, allPayments: BillPayment[], now: Date
   const average = averagePaidAmount(payments, bill);
   const forecastAmount = bill.isVariableAmount ? (average ?? bill.amount) : bill.amount;
 
-  // Paying ahead: count the unbroken run of covered periods starting here, so
-  // "next due" points past everything already settled rather than at a month
-  // the user has a receipt for.
+  // The unbroken run of covered periods, so "next due" points past everything already settled.
   const run = paidRun(bill, payments, now);
   const ahead = run.count - (isSettled ? 1 : 0);
   const afterRun = run.lastStart && shiftPeriodStart(bill, run.lastStart, 1);
@@ -741,20 +639,9 @@ function computeStatusInternal(bill: Bill, allPayments: BillPayment[], now: Date
 }
 
 /**
- * A bill with a grace period is not "next due" the moment its due date passes —
- * it is still payable, and only rolls to the following period once the grace
- * has run out too. Recomputing with `skipCurrentPeriod` forced off keeps an
- * unpaid electricity bill visible for the whole window it can still be paid in.
- */
-/**
- * An unpaid bill points at *this* period's payment, even once the day has gone.
- *
- * `getNextDueDate` rolls forward the moment the date passes, which is right for
- * "when does it come round again" but wrong for an outstanding bill: a
- * subscription missed on the 10th would quietly re-advertise itself as due in
- * three weeks, so nothing on the screen ever said you owed it. The period
- * bucket still governs the roll-over — once the month turns, this returns the
- * new month's date on its own.
+ * An unpaid bill points at this period's payment, even once the day has gone: `getNextDueDate` rolls forward the moment the
+ * date passes, and a subscription missed on the 10th would read as due in three weeks. The period bucket governs the
+ * roll-over: once the month turns, this returns the new month's date.
  */
 export function computeBillStatus(bill: Bill, allPayments: BillPayment[], now: Date = new Date()): BillWithStatus {
   const status = computeStatusInternal(bill, allPayments, now);
@@ -772,13 +659,8 @@ export function computeBillStatus(bill: Bill, allPayments: BillPayment[], now: D
 }
 
 /**
- * Moves a bill's next payment past any pause it lands in.
- *
- * Last of everything on purpose: the rules above decide which payment is next —
- * this one owed, a part-paid instalment, the period after one paid ahead — and
- * only then is it asked whether that month is charged at all. A paused bill then
- * reads as due on the day it comes back, which is both true and what keeps it
- * off the badge until then; one that never comes back has no next payment.
+ * Moves a bill's next payment past any pause it lands in. Last on purpose: the rules above decide which payment is next,
+ * and only then is it asked whether that month is charged. One that never comes back has no next payment.
  */
 function withPause(bill: Bill, status: BillWithStatus, now: Date): BillWithStatus {
   if (!bill.pause && !bill.startsOn) return status;
@@ -800,10 +682,6 @@ function withPause(bill: Bill, status: BillWithStatus, now: Date): BillWithStatu
   return { ...owed, nextDueDate: resumes, deadline: getDeadline(bill, resumes) };
 }
 
-// ─── Grouping by urgency ────────────────────────────────────────────────────
-// The list is split into overdue / upcoming / paid so the things that need
-// attention sit at the top instead of being buried in one flat list.
-
 export type BillGroup = "overdue" | "upcoming" | "paid";
 
 /** Whole days until the next due date. Negative = that many days late. */
@@ -813,10 +691,8 @@ export function daysUntilDue(bill: BillWithStatus, now: Date = new Date()): numb
 }
 
 /**
- * Which section a bill sits in — read off `billUrgency`, so the late section
- * and the late colour are one rule. Anything overdue is "overdue", this
- * period paid or not: a bill a period behind is behind. No due date set means
- * it can't be late, so it is upcoming.
+ * Which section a bill sits in, read off `billUrgency`, so the late section and the late colour are one rule. A bill a
+ * period behind is overdue, this period paid or not; with no due date it can't be late, so it is upcoming.
  */
 export function getBillGroup(bill: BillWithStatus, now: Date = new Date()): BillGroup {
   const urgency = billUrgency(bill, now);
@@ -831,32 +707,20 @@ function wholeDaysUntil(date: Date, now: Date): number {
 }
 
 /**
- * The earliest deadline still unmet: the oldest overdue payment's, or failing
- * that this period's own.
- *
- * The bill's `deadline` field only knows the period it is in, so for water with
- * July still unpaid it named 30 October — a date that is fine — while the money
- * has been late since 30 July.
+ * The earliest deadline still unmet: the oldest overdue payment's, or failing that this period's own. The bill's `deadline`
+ * only knows the period it is in.
  */
 export function earliestDeadline(bill: BillWithStatus, now: Date = new Date()): Date | undefined {
   return billOverdue(bill, now).oldestDeadline ?? bill.deadline;
 }
 
-/**
- * Whole days until the money must actually be there. Negative = truly late,
- * counted from the oldest payment still owed.
- */
+/** Whole days until the money must be there. Negative = late, counted from the oldest payment still owed. */
 export function daysUntilDeadline(bill: BillWithStatus, now: Date = new Date()): number | undefined {
   const deadline = earliestDeadline(bill, now);
   return deadline ? wholeDaysUntil(deadline, now) : undefined;
 }
 
-/**
- * Inside its grace window: the day has passed but it can still be paid.
- *
- * About this period's payment alone — its own due date against its own
- * deadline — whatever earlier ones are still owed.
- */
+/** The day has passed but it can still be paid. About this period's payment alone, whatever earlier ones are still owed. */
 export function isInGracePeriod(bill: BillWithStatus, now: Date = new Date()): boolean {
   if (bill.isPaidThisPeriod || isHardDeadline(bill)) return false;
   const toDue = daysUntilDue(bill, now);
@@ -870,15 +734,8 @@ export type BillUrgency = "paid" | "late" | "soon" | "later";
 export const URGENT_DAYS = 7;
 
 /**
- * One four-way answer to "where does this stand?", measured against the
- * deadline rather than the due date — an electricity bill three days past its
- * due date with three weeks of grace left is not in trouble, and shouldn't be
- * coloured as if it were.
- *
- * Late means anything overdue (`billOverdue`), from this period or an earlier
- * one, and it comes before "paid": October settled does not make July any less
- * owed. With nothing overdue, this period's own deadline is the only one left —
- * which, since nothing is overdue, has not gone.
+ * Where a bill stands, measured against the deadline, not the due date. Late means anything overdue (`billOverdue`), from
+ * this period or an earlier one, and it comes before "paid": October settled does not make July any less owed.
  */
 export function billUrgency(bill: BillWithStatus, now: Date = new Date()): BillUrgency {
   if (billOverdue(bill, now).count > 0) return "late";
@@ -900,24 +757,14 @@ export function billAsks(bill: BillWithStatus, now: Date = new Date()): "late" |
 }
 
 /**
- * How many bills are actually asking to be paid — the figure on the nav badge.
- *
- * Late and due-within-the-week only. A badge that counted every unpaid bill
- * would show a number permanently, and a number that is always there is
- * furniture: it stops being read within a week. This one is absent most of the
- * time, which is what makes it worth looking at when it appears.
- *
+ * The figure on the nav badge: late and due-within-the-week only, since a number that is always there stops being read.
  * Counted with `billAsks`, as «Θέλει εσένα» on the Overview is: the two always name the same bills.
  */
 export function billsNeedingAttention(bills: BillWithStatus[], now: Date = new Date()): number {
   return bills.filter((bill) => billAsks(bill, now)).length;
 }
 
-// ─── Period progress ────────────────────────────────────────────────────────
-// How far a bill has travelled from its last due date toward its next one —
-// a continuous line that fills in a little more every day, rather than a
-// binary paid/unpaid flag. Independent of payment status: a bill that was
-// just paid still shows the countdown ticking down toward the next one.
+// How far a bill has travelled from its last due date toward its next one, independent of payment status.
 
 /** Fraction (0–1) of the way from the previous due date to `nextDueDate`. */
 export function periodProgress(bill: Pick<Bill, "frequency" | "intervalCount">, nextDueDate: Date | undefined, now: Date = new Date()): number | undefined {
@@ -957,10 +804,8 @@ export function groupBills(bills: BillWithStatus[], now: Date = new Date()): Gro
     groups[getBillGroup(bill, now)].push(bill);
   }
 
-  // Most overdue first — counted from the oldest payment owed, so four periods
-  // behind outranks one; soonest deadline first; most recently paid first.
-  // Worked out once per bill rather than per comparison: each one walks the
-  // bill's arrears.
+  // Most overdue first, counted from the oldest payment owed; soonest deadline first; most recently paid first. Worked out
+  // once per bill, not per comparison: each one walks the bill's arrears.
   const days = new Map(bills.map((bill) => [bill, daysUntilDeadline(bill, now) ?? Number.MAX_SAFE_INTEGER]));
   const byDays = (a: BillWithStatus, b: BillWithStatus) => days.get(a)! - days.get(b)!;
   groups.overdue.sort(byDays);
@@ -971,33 +816,15 @@ export function groupBills(bills: BillWithStatus[], now: Date = new Date()): Gro
 }
 
 /**
- * What one whole period of the bill is expected to cost — the recent average
- * for variable bills.
- *
- * The period's price, not what is owed on it and not what the next payment
- * is: for a gym year of €360 taken in three parts it is €360 whether nothing,
- * one part or all three have been paid. "What is still owed" is
- * `outstandingAmount`; "what has to be there by the next deadline" is
- * `amountDueNext`. Using this for either of those made every instalment bill
- * ask for its whole year at once.
+ * What one whole period of the bill is expected to cost; the recent average for variable bills. The period's price, paid or
+ * not: what is still owed is `outstandingAmount`, what the next deadline asks is `amountDueNext`.
  */
 export const expectedAmount = (bill: BillWithStatus) => (bill.isVariableAmount ? (bill.averagePaidAmount ?? bill.amount) : bill.amount);
 
 /**
- * What the bill needs from you by its next deadline.
- *
- * For most bills that is simply the period's amount. A bill paid in parts is
- * the exception the whole function exists for: the gym's €360 year in three
- * parts asks for €120 by the 5th of November, and the runway, the overview's
- * list and the late total were all asking for €360.
- *
- * Any earlier part already past its own deadline is owed along with it — two
- * missed instalments are two instalments late, and the runway's "now" has to be
- * able to pay both. Never more than the period still owes, so a part paid over
- * the odds is not asked for a second time.
- *
- * Settled, or switched off for now, the next payment opens a later period and
- * is that period's first part.
+ * What the bill needs by its next deadline: the period's amount, or for a bill paid in parts the next part (€120 of the
+ * gym's €360) plus any earlier part past its own deadline. Never more than the period still owes. Settled, or switched off
+ * for now, the next payment is a later period's first part.
  */
 export function amountDueNext(bill: BillWithStatus, now: Date = new Date()): number {
   const total = expectedAmount(bill);
@@ -1024,17 +851,8 @@ export function paidThisPeriod(bill: BillWithStatus): number {
 }
 
 /**
- * What the unpaid bills still owe on the periods they are in — the figure on
- * the list's "still to pay" heading.
- *
- * Each bill at what is left of its period, so a part-paid year counts the parts
- * still to come and a bill switched off for now counts nothing: a stopped €40
- * and a paused €60 sitting beside a €15 Netflix made the heading say €115 while
- * the month and the late total both said €15. Bills switched off altogether are
- * left out, as they are everywhere else.
- *
- * The current periods only. Earlier periods still unpaid are the late total's
- * (`overdueBills`), and a current period that is itself late is in both — so
+ * The "still to pay" heading: what is left on the current period of each unpaid bill; one switched off for now counts
+ * nothing. Earlier periods are the late total's (`overdueBills`), and a current period that is itself late is in both, so
  * the two are read side by side, never added together.
  */
 export function outstandingTotal(bills: BillWithStatus[]): number {
@@ -1042,18 +860,9 @@ export function outstandingTotal(bills: BillWithStatus[]): number {
 }
 
 /**
- * The bills that are late, most late first, and what they come to.
- *
- * One function behind both the count on the page and the list that count opens,
- * so "3 late, €214" can never sit above a list of two, or a list that adds up
- * to something else. Stopped bills are left out for the same reason the count
- * always left them out: a bill that is switched off is not owed.
- *
- * Each bill counts everything overdue on it — `billOverdue`, the same figure
- * its row and the overview's list show. Water four periods behind is €240
- * late, not the €60 of the period it is in. A part-paid gym a month behind is
- * €120 late, not the €360 of its year, and not the €240 left on it either
- * while December's part is still weeks off.
+ * The late bills, most late first, and what they come to: one function behind both the count and the list it opens. Bills
+ * switched off are not owed. Each counts everything overdue on it (`billOverdue`): water four periods behind is €240, a gym
+ * with one part late is €120, not the €360 of its year.
  */
 export function overdueBills(bills: BillWithStatus[], now: Date = new Date()): { bills: BillWithStatus[]; total: number } {
   const late = groupBills(
@@ -1063,11 +872,7 @@ export function overdueBills(bills: BillWithStatus[], now: Date = new Date()): {
   return { bills: late, total: round2(late.reduce((sum, bill) => sum + billOverdue(bill, now).total, 0)) };
 }
 
-// ─── Cash runway ────────────────────────────────────────────────────────────
-// "How much do I need to have, and by when?" — the question a list of bills
-// can't answer on its own. Each checkpoint is a real deadline date carrying a
-// running total, so the answer is a date and a figure rather than a sum the
-// user has to do in their head.
+// "How much do I need to have, and by when?" Each checkpoint is a real deadline date carrying a running total.
 
 export interface CashCheckpoint {
   /** Last day the money has to be in place. */
@@ -1103,17 +908,12 @@ export function cashRunway(bills: BillWithStatus[], now: Date = new Date(), limi
   for (const bill of bills) {
     if (!bill.isActive) continue;
 
-    // Everything overdue is needed *now*, not on a date that has been and gone
-    // — so it collapses onto today's checkpoint, earlier periods included: the
-    // water three months behind needs its €180 today as surely as this
-    // month's. The same figure as the late tile.
+    // Everything overdue, earlier periods included, is needed now, so it lands on today's checkpoint. The late tile's figure.
     const overdue = billOverdue(bill, now);
     if (overdue.count > 0) add(today, bill, overdue.total, true);
 
-    // Then this period's next payment, on its own deadline — one instalment of
-    // a bill paid in parts, not the whole of its period. Only while that
-    // deadline is still ahead: once it has gone, the payment is among the
-    // overdue above, and adding it here would ask for it twice.
+    // Then this period's next payment, on its own deadline: one instalment, not the whole period. Only while that deadline is
+    // ahead; once gone it is among the overdue above, and adding it here would ask for it twice.
     const deadline = bill.deadline;
     if (!bill.isPaidThisPeriod && deadline && deadline >= today) {
       add(startOfDay(deadline), bill, amountDueNext(bill, now), false);
@@ -1137,11 +937,7 @@ export function cashRunway(bills: BillWithStatus[], now: Date = new Date(), limi
   return checkpoints.slice(0, limit);
 }
 
-// ─── Sinking fund ───────────────────────────────────────────────────────────
-// A bill that lands every few months is easy to forget until it arrives all at
-// once. Treating each one as its own little savings pot answers the question
-// "how much should I already have put aside for this?" — the figure is derived
-// from how far through the cycle we are, so nothing has to be tracked by hand.
+// For bills that land every few months: what to put aside. Derived from the dates, so nothing is tracked by hand.
 
 /** Below this many months apart, saving ahead isn't worth the screen space. */
 const SINKING_FUND_MIN_MONTHS = 2;
@@ -1154,14 +950,8 @@ export interface SinkingFund {
   /** Whole months from today until then. Zero once it lands this month. */
   monthsLeft: number;
   /**
-   * What to set aside each month from now to have the whole of it by the due
-   * date.
-   *
-   * Deliberately not the steady across-the-cycle rate: the app has no idea what
-   * anyone has actually put by, so the only honest question it can answer is
-   * "starting today, how much a month?". The steady rate is still shown, as the
-   * bill's monthly equivalent, where it is a description of the bill rather than
-   * a claim about savings.
+   * What to set aside each month from now to have the whole of it by the due date. Not the steady across-the-cycle rate: the
+   * app has no idea what anyone has actually put by.
    */
   perMonth: number;
   /** How far through the gap between payments we are, 0–1. Time, not money. */
@@ -1169,15 +959,8 @@ export interface SinkingFund {
 }
 
 /**
- * Undefined when the bill recurs too often to be worth saving for, or when
- * there's no due date to work back from.
- */
-/**
- * The next due date strictly ahead of today.
- *
- * `nextDueDate` on an unpaid bill points at the payment you currently owe, which
- * may already be behind us — right for the list, wrong for a savings target:
- * you save toward the payment still to come, not the one sitting on your desk.
+ * The next due date strictly ahead of today. `nextDueDate` on an unpaid bill may already be behind us: right for the list,
+ * wrong for a savings target.
  */
 function forwardDueDate(bill: BillWithStatus, now: Date): Date | undefined {
   const due = bill.nextDueDate;
@@ -1201,10 +984,8 @@ export function sinkingFund(bill: BillWithStatus, now: Date = new Date()): Sinki
   const elapsed = periodProgress(bill, dueDate, now);
   if (!dueDate || elapsed === undefined) return undefined;
 
-  // The payment being saved for, which for a bill paid in parts is one part: the
-  // gym asks for €120 on the 5th, and saving €360 towards that date is saving
-  // three times too fast. Once the date has gone and the target rolls a period
-  // on, it is that same part of the next period.
+  // For a bill paid in parts the payment being saved for is one part, not the period. Once the date has gone and the target
+  // rolls a period on, it is that same part of the next period.
   const rolled = !!bill.nextDueDate && bill.nextDueDate < startOfDay(now);
   const target = rolled ? installmentAmount(bill, expectedAmount(bill), bill.nextInstallmentIndex ?? 0) : amountDueNext(bill, now);
   // Whole months only: a bill due in eleven days wants the whole amount this
@@ -1231,15 +1012,8 @@ export interface PeriodTotals {
   totalCount: number;
 }
 
-// ─── Next month's bill ──────────────────────────────────────────────────────
-// "What is next month going to cost me?" — asked before the month arrives, so
-// there is time to do something about the answer. Split fixed from variable
-// because the two carry different confidence: rent is €500 and will be €500,
-// while electricity is a guess built from what it has been.
-//
-// Real occurrences, not a monthly average: a quarterly bill landing in
-// September belongs in September's figure in full, and doesn't quietly smear
-// a third of itself across the two months either side.
+// Fixed apart from variable, because the two carry different confidence. Real occurrences, not a monthly average: a
+// quarterly bill landing in September belongs in September's figure in full.
 
 /** Guards the period walk — far more than any real bill needs in one month. */
 const MAX_PERIODS_PER_MONTH = 64;
@@ -1253,18 +1027,11 @@ export interface MonthForecastItem {
   amount: number;
   isPaid: boolean;
   isVariable: boolean;
-  /**
-   * Which instalment of the period this is, 0-based — what a payment for it
-   * is filed under. Always 0 for a bill paid in one go.
-   */
+  /** Which instalment of the period this is, 0-based: what a payment for it is filed under. 0 for a bill paid in one go. */
   installmentIndex?: number;
   /**
-   * When the money actually left, for something already settled.
-   *
-   * Separate from `date` because the two genuinely differ: September's rent
-   * paid on 29 August is September's obligation, discharged in August. A month
-   * is a list of what it owes, so it is filed under September — but saying it
-   * was paid *on* 1 September would be a fabrication.
+   * When the money actually left, for something already settled. Not `date`: September's rent paid on 29 August is filed
+   * under September, the month that owes it, but was not paid on 1 September.
    */
   paidDate?: Date;
 }
@@ -1287,10 +1054,8 @@ export interface MonthForecast {
 }
 
 /**
- * Every payment landing in the calendar month `monthOffset` months from now,
- * with anything already settled kept separately — pay September's rent in
- * August and September's figure drops accordingly, which is the entire reason
- * for paying early.
+ * Every payment landing in the calendar month `monthOffset` months from now, with what is already settled kept apart: pay
+ * September's rent in August and what September still asks drops accordingly.
  */
 export function monthForecast(bills: BillWithStatus[], now: Date = new Date(), monthOffset = 1): MonthForecast {
   const monthStart = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
@@ -1303,11 +1068,9 @@ export function monthForecast(bills: BillWithStatus[], now: Date = new Date(), m
     const total = expectedAmount(bill);
     const born = billBorn(bill);
 
-    // Anchored on the month being asked about rather than on today: a bucket
-    // that opened last month can still fall due inside this one. And one bucket
-    // further back, because instalments can run on past the end of their own
-    // period — a gym year due in November and paid in three has its last part
-    // in January, inside the next year's bucket.
+    // Anchored on the month asked about, not on today: a bucket that opened last month can still fall due inside this one. One
+    // bucket further back, because instalments can run past the end of their own period (due in November, paid in three: the
+    // last part is in January).
     let start = shiftPeriodStart(bill, getPeriodStart(bill, monthStart), -1);
     for (let i = 0; i < MAX_PERIODS_PER_MONTH && start <= monthEnd; i++) {
       // A bill with no due day still lands somewhere — treat the period's own
@@ -1317,9 +1080,7 @@ export function monthForecast(bills: BillWithStatus[], now: Date = new Date(), m
       // Asked of the period, not of each part: a paused period takes all of its
       // instalments with it, as it does in the planner.
       const paused = isPausedOn(bill, due);
-      // Keyed by instalment and summed, not one payment per period: the gym's
-      // October €120 used to stand for its whole year, which left November and
-      // December at nothing.
+      // Keyed by instalment and summed, not one payment per period: October's part does not stand for the whole year.
       const paidParts = paymentsByInstallment(bill, bill.payments, periodKey);
       const unpaid = unpaidParts(bill, bill.payments, periodKey, total);
 
@@ -1374,42 +1135,20 @@ export function monthForecast(bills: BillWithStatus[], now: Date = new Date(), m
   return forecast;
 }
 
-// ─── Arrears ────────────────────────────────────────────────────────────────
-// Everything whose deadline has been and gone with no payment against it —
-// this period's and every earlier one's alike.
-//
-// This is the app's one meaning of "overdue" (Ληξιπρόθεσμα). The list used to
-// judge a bill by the period it is in and nothing else, and kept the earlier
-// unpaid ones in a separate pile shown only inside next month's breakdown: a
-// water bill three periods behind, whose current period was not due yet, sat
-// on the list as a grey "unpaid", outside the late tile, the overview's list
-// and the badge. "Unpaid" and "overdue" were two answers to one question.
-// Now the tile, the card, the overview, the badge and the breakdown all read
-// `billOverdue` below, which is this walk.
+// The app's one meaning of "overdue" (Ληξιπρόθεσμα): everything whose deadline has gone with no payment against it, this
+// period's and every earlier one's alike. The tile, the card, the overview, the badge and the breakdown all read it through
+// `billOverdue` below.
 
 /**
- * How far back to look for unpaid periods. A year of monthly bills.
- *
- * Exported so the payment form reaches exactly as far: a period the late
- * figure counts has to be one a payment can be filed against, or the debt
- * could be seen and never cleared.
+ * How far back to look for unpaid periods: a year of monthly bills. The payment form reaches exactly as far, since a period
+ * the late figure counts has to be one a payment can be filed against.
  */
 export const MAX_ARREARS_LOOKBACK = 12;
 
 /**
- * The walk behind `arrears` and `amountOwedNow`: every unpaid period — or, for
- * a bill paid in parts, every unpaid part — that has come round by today.
- *
- * `owedFrom` says when that is. "deadline" is the overdue rule: the deadline
- * has gone, so a bill inside its grace window is late in no meaningful sense
- * yet — it is still payable. "due" also takes in what has fallen due and can
- * still be paid in time: due today, or in its grace window. Both run the same
- * walk, so the second is always the first plus those, and nothing in it is
- * counted twice.
- *
- * Bounded by the bill's own start as well as the lookback: a bill created last
- * month cannot be six months in arrears, and walking past its anchor would
- * invent periods that never existed.
+ * Every unpaid period, or unpaid part, that has come round by today. `owedFrom` "deadline": the deadline has gone
+ * (overdue); "due" adds what is due today or in its grace window, on the same walk, so nothing is counted twice. Bounded by
+ * the bill's own start as well as the lookback, or it would invent periods that never existed.
  */
 function unpaidItems(bills: BillWithStatus[], now: Date, maxPeriodsBack: number, owedFrom: "deadline" | "due"): MonthForecastItem[] {
   const today = startOfDay(now);
@@ -1417,10 +1156,7 @@ function unpaidItems(bills: BillWithStatus[], now: Date, maxPeriodsBack: number,
 
   for (const bill of bills) {
     if (!bill.isActive) continue;
-    // Without a due day nothing can be late — the rule the status, the badge
-    // and the late total have always kept. Walking it anyway dated every
-    // period at its first day, so an undated bill turned overdue on the 1st of
-    // every month.
+    // Without a due day nothing can be late: walked anyway, an undated bill would turn overdue on the 1st of every month.
     if (getPeriodDueDate(bill, now) === undefined) continue;
 
     const total = expectedAmount(bill);
@@ -1434,8 +1170,7 @@ function unpaidItems(bills: BillWithStatus[], now: Date, maxPeriodsBack: number,
       // A paused month was never owed, so it cannot be in arrears — and a
       // paused period takes every one of its instalments with it.
       if (!isPausedOn(bill, due)) {
-        // Instalment by instalment: one part paid used to mark the whole period
-        // paid, so a gym two instalments behind showed no arrears at all.
+        // Instalment by instalment: one part paid does not settle the period.
         const unpaid = unpaidParts(bill, bill.payments, periodKey, total);
 
         installmentDueDates(bill, due).forEach((date, index) => {
@@ -1454,11 +1189,7 @@ function unpaidItems(bills: BillWithStatus[], now: Date, maxPeriodsBack: number,
 }
 
 /**
- * Unpaid periods whose deadline has already passed, oldest first — or, for a
- * bill paid in parts, each unpaid part on its own date.
- *
- * The current period is in it as soon as its own deadline goes, alongside the
- * ones before it: overdue is overdue, whichever period it belongs to.
+ * Unpaid periods (or parts, each on its own date) whose deadline has passed, oldest first, the current period's included.
  */
 export function arrears(bills: BillWithStatus[], now: Date = new Date(), maxPeriodsBack = MAX_ARREARS_LOOKBACK): MonthForecastItem[] {
   return unpaidItems(bills, now, maxPeriodsBack, "deadline");
@@ -1478,20 +1209,9 @@ export interface BillOverdue {
 }
 
 /**
- * Everything overdue on one bill — the definition every screen reads.
- *
- * Its arrears, nothing more: so the late tile's total, a bill's row in the late
- * list, the overview's amount and the badge all come off one walk and cannot
- * disagree. A bill paid for this period can still be overdue — water settled
- * for October with July still open is behind, and says so.
- *
- * One case the walk cannot see: a status whose own deadline has gone with
- * nothing to walk — built by hand without a due day or payments behind it, or
- * a bill switched off, which the walk skips because it is not owed. It is
- * still late on its own say-so, for the one payment it names, as it always
- * was; the totals leave switched-off bills out by themselves. For an active
- * bill read from the database the walk already holds that payment, and this
- * never adds a second.
+ * Everything overdue on one bill, the definition every screen reads; a bill paid for this period can still be overdue. When
+ * the walk finds nothing but the status's own deadline has gone (no due day or payments behind it, or switched off), the
+ * one payment it names is late; the totals leave switched-off bills out themselves.
  */
 export function billOverdue(bill: BillWithStatus, now: Date = new Date()): BillOverdue {
   let items = arrears([bill], now);
@@ -1511,13 +1231,9 @@ export function billOverdue(bill: BillWithStatus, now: Date = new Date()): BillO
 }
 
 /**
- * What a bill asks of you today: everything overdue, plus a payment that has
- * fallen due but is not late yet — due today, or inside its grace window.
- *
- * The figure on a late bill's line. Water three periods behind on the 5th, its
- * October not due until the 10th, owes €180 today — not €240, since October is
- * not owed yet, and not €60, the price of one period. Once the 10th has passed
- * October is overdue and in the €240 itself, so it is never added twice.
+ * What a bill asks of you today: everything overdue, plus a payment due today or inside its grace window. Water three
+ * periods behind on the 5th, October due on the 10th, owes €180; past the 10th October is in the overdue €240 itself, so it
+ * is never added twice.
  */
 export function amountOwedNow(bill: BillWithStatus, now: Date = new Date()): number {
   return round2(owedNowItems(bill, now).reduce((sum, item) => sum + item.amount, 0));
@@ -1540,11 +1256,7 @@ export interface CategoryCost {
   percentage: number;
 }
 
-/**
- * Projected annual cost, split by category. Built from each bill's monthly
- * equivalent (which already accounts for interval and variable averages), so
- * quarterly and fortnightly bills are comparable.
- */
+/** Projected annual cost by category, from each bill's monthly equivalent, so different intervals are comparable. */
 export function yearlyBreakdown(bills: BillWithStatus[], labelFor: (categoryId: string) => string): { total: number; categories: CategoryCost[] } {
   const active = bills.filter((b) => b.isActive);
   const total = active.reduce((s, b) => s + b.monthlyEquivalent * 12, 0);
@@ -1582,18 +1294,7 @@ export function monthsBetweenPayments(bill: Pick<Bill, "frequency" | "intervalCo
   }
 }
 
-/**
- * Colour token for a bill's cadence, forming a scale you can read at a glance:
- * the more often a bill recurs, the "hotter" its badge.
- *
- *   weekly-ish  → red      (hits you constantly)
- *   monthly     → blue     (the common case)
- *   2–3 months  → amber
- *   4–11 months → indigo
- *   yearly+     → green    (rare, easy to forget)
- *
- * Uses existing semantic tokens — no new palette.
- */
+/** Colour token for a bill's cadence: the more often it recurs, the "hotter" its badge. */
 export function getFrequencyToken(bill: Pick<Bill, "frequency" | "intervalCount">): string {
   const months = monthsBetweenPayments(bill);
   if (months < 1) return "--color-expense";
@@ -1616,11 +1317,7 @@ export function getFrequencyLabel(bill: Pick<Bill, "frequency" | "intervalCount"
 /** A Bootstrap theme colour, used as its "-subtle" background and "-emphasis" text. */
 export type CadenceTone = "primary" | "info" | "warning" | "secondary" | "success" | "dark";
 
-/**
- * One colour per cadence, so the eye learns it: every month is always blue,
- * every year always green, and a bill that comes every three months stands out
- * among the monthly ones without reading a word.
- */
+/** One colour per cadence, so the eye learns it: every month is always blue, every year always green. */
 export function cadenceTone(bill: Pick<Bill, "frequency" | "intervalCount">): CadenceTone {
   const interval = getIntervalCount(bill);
   if (bill.frequency === "weekly") return "dark";
@@ -1631,11 +1328,7 @@ export function cadenceTone(bill: Pick<Bill, "frequency" | "intervalCount">): Ca
   return "secondary";
 }
 
-/**
- * Bills gathered by how often they come — every month together, every year
- * together — shortest cycle first. Order inside a group is kept as given, so
- * whatever sort the caller applied (by deadline, say) still holds.
- */
+/** Bills gathered by how often they come, shortest cycle first. Order inside a group is kept as given. */
 export function groupByCadence<T extends Pick<Bill, "frequency" | "intervalCount">>(bills: T[]): { key: string; bills: T[] }[] {
   const months = (bill: T) => {
     const interval = getIntervalCount(bill);
@@ -1651,17 +1344,8 @@ export function groupByCadence<T extends Pick<Bill, "frequency" | "intervalCount
   return [...groups.values()].sort((a, b) => a.span - b.span).map(({ key, bills }) => ({ key, bills }));
 }
 
-// ─── Month strip ────────────────────────────────────────────────────────────
-// A second way to read the list: instead of one figure per bill, a run of
-// calendar months, coloured in where a payment covers them. A bill every 2
-// months paints two months solid per payment — the shape of the cadence
-// becomes something you can see rather than something the subtitle states.
-//
-// Calendar months rather than the bill's own period buckets on purpose: "Ιαν
-// Φεβ Μαρ" reads at a glance, "Ιαν–Φεβ · Μαρ–Απρ" does not. Weekly bills are
-// the one frequency this doesn't fit — several of their periods land inside a
-// single calendar month, so one chip can't stand for one period the way it can
-// for everything monthly or slower.
+// Calendar months, not the bill's own period buckets: "Ιαν Φεβ Μαρ" reads at a glance, "Ιαν–Φεβ · Μαρ–Απρ" does not. Weekly
+// bills don't fit: several of their periods land in one calendar month.
 
 export type MonthChipStatus = "paid" | "paused" | "late" | "due" | "future" | "empty";
 
@@ -1675,16 +1359,9 @@ export interface MonthChip {
 export const supportsMonthStrip = (bill: Pick<Bill, "frequency">) => bill.frequency !== "weekly";
 
 /**
- * A short run of months around now, coloured the same way the year calendar
- * colours them.
- *
- * `before` and `after` count whole calendar months either side of the current
- * one, which is always included — so the defaults draw 6 chips.
- *
- * Green means covered, not "a payment is filed under this month's key". A
- * yearly subscription paid last October covers every month up to the next
- * October, and the strip that showed those months blank was answering a
- * question nobody asked.
+ * A short run of months around now; `before` and `after` count the months either side of the current one, always included.
+ * "paid" means covered, not "a payment is filed under this month's key": a yearly subscription covers every month up to the
+ * next.
  */
 export function billMonthStrip(bill: BillWithStatus, now: Date = new Date(), before = 3, after = 2): MonthChip[] {
   const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -1698,14 +1375,8 @@ export function billMonthStrip(bill: BillWithStatus, now: Date = new Date(), bef
   return coverageForMonths(bill, months, now).map((cell) => ({
     key: `${cell.year}-${cell.month}`,
     start: new Date(cell.year, cell.month, 1),
-    // Four states to the calendar's five. "Due" stays keyed to the period
-    // `nextDueDate` names rather than to the current month, so the payment
-    // coming up reads as coming up however far off it is — and every month it
-    // covers reads that way with it.
-    //
-    // "Future" is the one after that: money you will owe, but not yet. It has
-    // to be told apart from "empty", which is a month before the bill existed
-    // and costs nothing at all.
+    // "Due" is keyed to the period `nextDueDate` names, not to the current month, so every month the coming payment covers
+    // reads that way. "Future" is money owed later; "empty" is a month before the bill existed, and costs nothing.
     status:
       cell.status === "paid"
         ? "paid"
@@ -1713,7 +1384,7 @@ export function billMonthStrip(bill: BillWithStatus, now: Date = new Date(), bef
           ? "paused"
           : cell.status === "overdue"
             ? // Past its deadline and unpaid: owed. Told apart from the one merely
-              // coming up, which the card used to paint the same red.
+              // coming up.
               "late"
             : cell.periodKey === nextDuePeriodKey
           ? "due"
@@ -1725,13 +1396,7 @@ export function billMonthStrip(bill: BillWithStatus, now: Date = new Date(), bef
 
 // ─── This month ──────────────────────────────────────────────────────────────
 
-/**
- * The summary-card figures, read off the same breakdown the card opens onto.
- *
- * Derived rather than computed separately on purpose: the card and its
- * breakdown are one tap apart, and two independent sums are two chances to
- * disagree.
- */
+/** The summary-card figures, read off the same breakdown the card opens onto, so the two cannot disagree. */
 export function periodTotals(breakdown: MonthForecast): PeriodTotals {
   const due = breakdown.total;
   const paid = breakdown.prepaid;
@@ -1747,15 +1412,8 @@ export function periodTotals(breakdown: MonthForecast): PeriodTotals {
   };
 }
 
-// ─── Coverage, month by month ────────────────────────────────────────────────
-// Which months a bill is actually covered for — the question a calendar of
-// squares is really being asked.
-//
-// Not "which month does a payment fall due in": that lights up one square a
-// year for an annual subscription and leaves the eleven months it paid for
-// looking unpaid. A payment buys the stretch from its own due date to the next
-// one, so October 2025 on a yearly bill covers through September 2026, and
-// October 2026 opens the next stretch.
+// Which months a bill is covered for, not which month a payment falls due in: a payment buys the stretch from its own due
+// date to the next one, so October 2025 on a yearly bill covers through September 2026.
 
 export type MonthCellStatus = "none" | "paid" | "partial" | "paused" | "overdue" | "due" | "future";
 
@@ -1787,21 +1445,15 @@ export interface MonthCell {
   /** What was paid for the period, all its instalments together, or what is expected. */
   amount?: number;
   /**
-   * Set when one of the covering period's instalments lands in this month.
-   *
-   * Separate from `status`, because the two say different things: the colour is
-   * whether the month is covered, and this is whether money changes hands in
-   * it. A gym year paid in three keeps all twelve months green while only three
-   * of them are ever payment months.
+   * Set when one of the covering period's instalments lands in this month. `status` is whether the month is covered; this is
+   * whether money changes hands in it.
    */
   installment?: MonthInstallment;
 }
 
 /**
- * The first period a bill can be owed for: the later of where its periods start
- * counting and the day it was added. A bill added in August with its months
- * counted from January was not owed for February to July — those months were
- * simply not recorded, and treating them as unpaid invents a debt.
+ * The first period a bill can be owed for: the later of where its periods start counting and the day it was added. Earlier
+ * months were simply not recorded, and treating them as unpaid invents a debt.
  */
 export function billBorn(bill: BillWithStatus): Date {
   const anchored = getPeriodStart(bill, firestoreToDate(bill.anchorDate ?? bill.createdAt));
@@ -1810,12 +1462,8 @@ export function billBorn(bill: BillWithStatus): Date {
 }
 
 /**
- * Years to lay out: the bill's own, plus at least a couple behind.
- *
- * Never just "since the bill was created": a subscription added this year may
- * well have been paid last October, and recording that is the whole reason the
- * calendar reaches backwards. Bounded at the far end so an old bill does not
- * unroll a decade of squares. Forward to next year, or to the last year paid ahead.
+ * Years to lay out: the bill's own, plus at least a couple behind (a subscription added this year may have been paid last
+ * October), bounded so an old bill does not unroll a decade. Forward to next year, or to the last year paid ahead.
  */
 export function billCoverageYears(bill: BillWithStatus, now: Date = new Date(), maxBack = 3, minBack = 2): number[] {
   const born = firestoreToDate(bill.anchorDate ?? bill.createdAt).getFullYear();
@@ -1826,26 +1474,17 @@ export function billCoverageYears(bill: BillWithStatus, now: Date = new Date(), 
 }
 
 /**
- * Every month of `years`, each tagged with the period covering it.
- *
- * A month belongs to the most recent period whose due date has arrived by the
- * end of it. That puts a boundary month — October 2026, when the previous year
- * runs to the 4th — with the period starting in it rather than the one ending,
- * which is what "October is the payment month" means.
- *
- * Weekly bills get nothing: several periods land in one month, and a square
- * standing for a month cannot represent them.
+ * Every month of `years`, each tagged with the period covering it: the most recent one whose due date has arrived by the
+ * month's end, so a boundary month goes to the period starting in it. Weekly bills get nothing: several periods land in one
+ * month.
  */
 export function billCoverage(bill: BillWithStatus, years: number[], now: Date = new Date()): MonthCell[] {
   return coverageForMonths(bill, years.flatMap((year) => Array.from({ length: 12 }, (_, month) => ({ year, month }))), now);
 }
 
 /**
- * The coverage walk itself, over whatever months are asked for.
- *
- * Shared by the year calendar in the bill's own dialog and the short strip on
- * its card, because the two sit one tap apart and answering the same question
- * differently is how a screen loses your trust.
+ * The coverage walk over whatever months are asked for, shared by the year calendar and the card's strip so they cannot
+ * differ.
  */
 export function coverageForMonths(bill: BillWithStatus, months: { year: number; month: number }[], now: Date = new Date()): MonthCell[] {
   const cells: MonthCell[] = months.map(({ year, month }) => ({ year, month, isPeriodStart: false, status: "none" as MonthCellStatus }));
@@ -1867,16 +1506,11 @@ export function coverageForMonths(bill: BillWithStatus, months: { year: number; 
   const unpaidStatus = (due: Date, paused: boolean) =>
     paused ? "paused" : (getDeadline(bill, due) ?? due) < today ? "overdue" : due <= endOfThisMonth ? "due" : "future";
 
-  // One period back, so a month at the very start of the window is still
-  // covered by whatever was paid before it.
-  // `until`: when the next one falls due, listed or not.
+  // One period back, so a month at the start of the window is still covered by what was paid before it. `until`: when the
+  // next one falls due, listed or not.
   const periods: { key: string; due: Date; until: Date }[] = [];
-  // Nothing before the bill existed: a subscription started in August was not
-  // quietly unpaid all spring, and colouring those months would invent a debt.
-  //
-  // Unless it was paid. Recording a payment you actually made before you got
-  // round to adding the bill is the whole reason the calendar reaches back, and
-  // a period with money against it is a fact whatever its date.
+  // Nothing before the bill existed: colouring those months would invent a debt. Unless it was paid: a period with money
+  // against it is a fact whatever its date.
   const born = billBorn(bill);
   let start = shiftPeriodStart(bill, getPeriodStart(bill, windowStart), -1);
 
@@ -1955,16 +1589,8 @@ export function coverageForMonths(bill: BillWithStatus, months: { year: number; 
 // ─── How firm are these figures? ─────────────────────────────────────────────
 
 /**
- * Whether a set of bills adds up to a figure that can be relied on.
- *
- * Two separate reasons a total is only close. A variable bill — electricity,
- * water — carries an estimate by design: the real figure arrives with the
- * charge. And a monthly figure covering anything that is not billed monthly is
- * a spread average: a €360 yearly gym is €30 a month in the sense that it is
- * nothing for eleven months and €360 once.
- *
- * Worth saying out loud rather than printing a total to the cent that was never
- * going to be exact.
+ * Whether a set of bills adds up to a figure that can be relied on. A variable bill carries an estimate, and a monthly
+ * figure covering anything not billed monthly is a spread average (a €360 yearly gym as €30 a month).
  */
 export function totalsAreApproximate(bills: Pick<Bill, "amount" | "isVariableAmount" | "frequency" | "intervalCount">[]): { monthly: boolean; yearly: boolean } {
   const variable = bills.some((bill) => bill.isVariableAmount);
@@ -1984,13 +1610,7 @@ export interface SalaryShare {
   leftPct: number;
 }
 
-/**
- * What the monthly bills take out of the monthly pay, and what survives.
- *
- * The bills page could say what the bills cost and never say what that meant.
- * "€640 a month" answers nothing on its own; "€640 of €1,800 — 36%, leaving
- * €1,160" is the same figure with the only context that makes it a decision.
- */
+/** What the monthly bills take out of the monthly pay, and what is left. Undefined without a salary. */
 export function salaryShare(salary: number, monthlyBills: number): SalaryShare | undefined {
   if (!Number.isFinite(salary) || salary <= 0) return undefined;
 
@@ -2004,18 +1624,8 @@ export function salaryShare(salary: number, monthlyBills: number): SalaryShare |
   };
 }
 
-// ─── The year ahead ─────────────────────────────────────────────────────────
-// Which months are the heavy ones.
-//
-// The page could say what a month costs on average and what it costs next
-// month, and nothing about the shape of the year. That shape is most of what
-// there is to plan around: the insurance and the road tax land in the same
-// December, and the holiday house switches itself off for the winter. A figure
-// spread evenly over twelve months hides both.
-//
-// Built entirely on `monthForecast`, one call per month, so a month here and the
-// "next month" card are the same arithmetic asked twice rather than two sums
-// that could drift.
+// Which months are the heavy ones, which an average spread over twelve hides. Built on `monthForecast`, one call per month,
+// so a month here and the "next month" card are the same arithmetic.
 
 export interface MonthAhead {
   /** First day of the month. */
@@ -2050,10 +1660,8 @@ export interface ClearablePeriod {
 }
 
 /**
- * The periods a clearing can close, oldest first: everything overdue, and the
- * current period too when it is still unpaid (a final bill usually runs up to
- * the day it is issued). Only for a bill paid in one go each period — a bill
- * split into instalments has no single «period» for one figure to close.
+ * The periods a clearing can close, oldest first: everything overdue, and the current one too when still unpaid (a final
+ * bill runs up to the day it is issued). Only for a bill paid in one go: instalments have no single period to close.
  */
 export function clearablePeriods(bill: BillWithStatus, now: Date = new Date()): ClearablePeriod[] {
   if (getInstallmentCount(bill) > 1) return [];

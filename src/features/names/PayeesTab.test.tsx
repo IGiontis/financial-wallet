@@ -8,9 +8,8 @@ import { useCurrentPageAdd } from "../../shared/hooks/usePageAdd";
 import { resetPendingRecords } from "../../shared/utils/pendingRecords";
 import { SKELETON_MAX_MS } from "../../shared/hooks/usePageLoad";
 
-// «Payees»: finding one, merging two that are one, taking one off the
-// suggestions, and what the page says while it waits or has nothing. (Its
-// list, chips and rename are in NamesPage's tests.)
+// Finding one, merging two that are one, taking one off the suggestions, and what the page says while it waits or has
+// nothing. The list, chips and rename are in NamesPage's tests.
 
 const state = vi.hoisted(() => ({ transactions: [] as unknown[] | undefined, payees: [] as string[], ready: true, add: vi.fn(), remove: vi.fn(), rename: vi.fn() }));
 vi.mock("../transactions/hooks/useTransactions", () => ({ useTransactions: () => ({ data: state.transactions }) }));

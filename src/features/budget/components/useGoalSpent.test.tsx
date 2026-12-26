@@ -6,9 +6,8 @@ import type { InvestmentGoalWithStats, Transaction } from "../../../shared/types
 import { GoalSpentFields } from "./GoalSpentFields";
 import { ME, useGoalSpent } from "./useGoalSpent";
 
-// The same answers on a goal that closes and on one that goes on. The trip of
-// 700: 500 with Athanasia from Eurobank, 200 in Revolut. Pounds are shown, two
-// to a euro, and euros are kept.
+// The same answers on a goal that closes and on one that goes on. The trip of 700: 500 with Athanasia from Eurobank,
+// 200 in Revolut. Pounds are shown, two to a euro, and euros are kept.
 
 vi.mock("../../../shared/hooks/useCurrencyConverter", () => ({
   useCurrencyConverter: () => ({ format: (n: number) => `£${(n * 2).toFixed(2)}`, convert: (n: number) => n * 2, convertToBase: (n: number) => n / 2, baseCurrency: "EUR", displayCurrency: "GBP" }),

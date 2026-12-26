@@ -10,7 +10,7 @@ import { billKeys } from "./billCache";
 import { computeBillStatus } from "./billsUtils";
 import type { Bill, BillPayment, BillWithStatus, Transaction } from "../../shared/types/IndexTypes";
 
-// From a payment's details to the bill it paid: «Λογαριασμοί» opens on that bill (R80).
+// From a payment's details to the bill it paid: «Λογαριασμοί» opens on that bill.
 
 const NOW = new Date(2026, 10, 15, 10);
 const PAID = new Date(2026, 10, 10);

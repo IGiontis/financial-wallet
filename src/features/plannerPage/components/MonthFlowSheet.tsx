@@ -6,15 +6,7 @@ import { monthFlows, type PlanMonth } from "../planMonthView";
 import styles from "../css/PlannerPage.module.css";
 import { dateFormat } from "../../../shared/utils/dates";
 
-/**
- * «Μπαίνουν» or «Βγαίνουν» of one month, opened: every income, bill, goal,
- * loan instalment, one-off and line behind the figure, each with its name,
- * its day and its amount, and the total under them — the figure itself.
- *
- * Read off `monthFlows`, which is cut from the same slice the tile's figure
- * is, so the list and the number cannot disagree. A view, not a form: it
- * closes on a tap outside.
- */
+/** Everything behind one month's in or out figure. Read off `monthFlows`, cut from the same slice as the figure, so they cannot disagree. */
 export function MonthFlowSheet({
   side,
   month,

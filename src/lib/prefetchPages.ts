@@ -1,13 +1,7 @@
 import { APP_PAGES, pageChunks, type PageChunk } from "./pageChunks";
 
-// Fetches the code of every page ahead of time, once the browser has nothing
-// better to do, so the first tap on a page does not wait for its download.
-//
-// Only code: a chunk is a static file from the app's own host (and, once
-// installed, from the service worker's cache). Loading one runs the page's
-// module, never the page — no component renders, no query starts, so it costs
-// no Firestore read. The functions are the router's own (`pageChunks`), so the
-// router later finds each chunk already on the device.
+// Fetches every page's code once the browser is idle, so the first tap on a page does not wait for its download.
+// Only code: loading a chunk runs the page's module, never the page, so it costs no Firestore read.
 
 type Loader = () => Promise<unknown>;
 
@@ -16,11 +10,7 @@ interface NetworkInformationLike {
   effectiveType?: string;
 }
 
-/**
- * Whether fetching ahead is welcome on this connection: not when the reader has
- * asked to save data, and not on 2G, where it would compete with what they
- * actually opened.
- */
+/** Not when the reader has asked to save data, nor on 2G, where it would compete with what they actually opened. */
 export function prefetchAllowed(nav: { connection?: NetworkInformationLike } | undefined = globalThis.navigator as never): boolean {
   const connection = nav?.connection;
   if (!connection) return true;
@@ -56,10 +46,8 @@ export interface PrefetchOptions {
 }
 
 /**
- * Fetches the pages one at a time, each in its own idle moment after the last
- * one has arrived — a small stagger, so the prefetch never crowds out what the
- * reader is doing. Returns a stop function. A chunk that fails is skipped: the
- * router fetches it again when the page is opened, and reports a failure then.
+ * Fetches the pages one at a time, each in its own idle moment after the last has arrived. Returns a stop function.
+ * A chunk that fails is skipped: the router fetches it again when the page is opened, and reports a failure then.
  */
 export function prefetchPages(options: PrefetchOptions = {}): () => void {
   const { pages = APP_PAGES, chunks = pageChunks, nav, win = globalThis as IdleWindow & typeof globalThis } = options;
@@ -87,10 +75,7 @@ export function prefetchPages(options: PrefetchOptions = {}): () => void {
 
 let started = false;
 
-/**
- * Starts the idle prefetch for the signed-in app (or the demo), once per app
- * open: signing out and back in finds the chunks already loaded.
- */
+/** Starts the idle prefetch for the signed-in app or the demo, once per app open. */
 export function startPagePrefetch(): void {
   if (started) return;
   started = true;
@@ -110,11 +95,8 @@ export function chunkForPath(pathname: string): PageChunk | null {
 }
 
 /**
- * Fetches one page's chunk the moment a finger or pointer reaches its link —
- * a head start of a few hundred milliseconds on a page the idle prefetch has
- * not reached yet. Only once the idle prefetch has been started (so never in
- * tests of the menu, and never signed out), and never on a connection that
- * asked not to.
+ * Fetches one page's chunk the moment a finger or pointer reaches its link. Only once the idle prefetch has started, so
+ * never signed out nor in tests of the menu.
  */
 export function prefetchPath(pathname: string): void {
   if (!started || !prefetchAllowed()) return;

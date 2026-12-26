@@ -5,13 +5,8 @@ import { FiCalendar } from "react-icons/fi";
 import { DateField } from "../../../shared/components/DateField";
 
 /**
- * "I'll start putting money in from…" — optional, and for the Planner alone.
- *
- * Without it the Planner asks a goal for money from today. Someone saving for
- * the summer from January wants October to December left alone, and the months
- * from January to share the target instead. Money can still go in earlier: the
- * field changes what is planned, not what can be done — the hint says so, so
- * nobody reads it as a lock.
+ * "I'll start putting money in from…" — optional, for the Planner alone: without it a goal is asked for money from today.
+ * It changes what is planned, not what can be done; the hint says so, so nobody reads it as a lock.
  */
 export function PlanFromField({ value, onChange, error, maxDate }: { value: string; onChange: (value: string) => void; error?: string; maxDate?: Date }) {
   const { t } = useTranslation();

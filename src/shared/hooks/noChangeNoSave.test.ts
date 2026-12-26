@@ -2,14 +2,9 @@ import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
-// «No change, no Save» — MUST (`.claude/rules/ui.md`; the owner, 2026-11-16:
-// he opened several edit forms and could press Save with nothing changed).
-//
-// Every form that edits a stored record checks through the ONE shared piece,
-// `useFormChanged`, and says why Save is off with `UnchangedHint`. Every dialog
-// that takes data (`FORM_MODAL`) is either one of those, or listed below as a
-// form that only ever makes something new / runs an action — so a new form has
-// to be put on one side or the other, in this file, to pass.
+// «No change, no Save» (`.claude/rules/ui.md`): every form that edits a stored record checks through `useFormChanged` and
+// says why Save is off with `UnchangedHint`. Every dialog that takes data (`FORM_MODAL`) is one of those, or listed below as
+// a form that only makes something new or runs an action.
 
 const SRC = join(__dirname, "..", "..");
 const read = (path: string) => readFileSync(join(SRC, path), "utf8");

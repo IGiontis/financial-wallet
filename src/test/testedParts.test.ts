@@ -3,8 +3,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import untested from "./untested.json";
 
-// Everything built from now on comes with a test. `untested.json` holds the parts that had none when this rule began
-// (R81): it only gets shorter — a part that gains a test, or is gone, comes off it.
+// Everything new comes with a test. `untested.json` holds the older parts that have none and only gets shorter: a part that
+// gains a test, or is gone, comes off it.
 
 const SRC = join(__dirname, "..");
 const files = readdirSync(SRC, { recursive: true, encoding: "utf8" })

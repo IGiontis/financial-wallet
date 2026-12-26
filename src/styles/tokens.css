@@ -1,82 +1,31 @@
-/* ============================================================================
-   MyFiWallet — colour palettes. The only file that holds raw colour values.
+/* Colour palettes: the only file that holds raw colour values. Two colourways, blue (the default) and gold, each in a light
+   and a dark mode; they differ in colour and nothing else. The colourway is `data-nav-style` on <html>, set by ThemeProvider;
+   Settings previews show each one inside `.nav-style-<name>`.
+   THE CONTRACT: text on its background is at least 8:1 (WCAG), except the pairs contrast.test.ts names with their own floor.
+   Add a pair to PAIRS there, a role to REQUIRED_ROLES there and to every block here. Hex or rgba() only, so the test can read
+   them. The brand stays apart from the meaning colours, which that test measures. A `-rgb` twin exists where Bootstrap needs
+   rgba(var(--bs-…-rgb), alpha); it must match its hex.
+   ROLES
+   page, page-inset      the ground under the cards; a shade under it for fills
+   surface(-raised)      a card; a menu, dialog or popover lifted off it
+   text, text-2          body text; secondary text, on every ground
+   border, border-soft   a boundary you must see (≥ 3:1); a hairline
+   brand(-hover/-active) a solid action, and the text on it (on-brand)
+   brand-text, link      the brand as lettering; links
+   brand-soft            a tint for a chosen or highlighted thing (on-brand-soft)
+   hero-dark/-light      a page's one hero card (HeroCard), lettered in on-hero; hero-income-*, hero-expense-* for money
+   owed to you and by you, one pair for every colourway
+   neutral-soft          the resting state of a tab or chip (on-neutral-soft)
+   shell-*               sidebar, top bar and footer: one solid colour, shell-mid (`--shell-<group>` on a page in a menu
+   group), and what sits on it; inside `.app-shell` theme.css points text, link and focus at them
+   fab-dark/-light       the floating «+», lettered in on-fab: its own fill, never the shell's, as it floats over the footer
+   hover-*, paid-*       derived from the roles above, so they live in theme.css
+   A NEW COLOURWAY: copy one light and one dark block, rename the selectors, change the values, add the name to NAV_STYLES
+   (context/themeContextValue.ts) and a preview label in the two locale files. */
 
-   Two colourways, each in a light and a dark mode:
-
-     blue   «Μπλε εμπιστοσύνης»  the default — a clear, trustworthy blue
-     gold   «Μαύρο & χρυσό»      charcoal black and champagne, the premium one
-
-   They differ in colour and nothing else: buttons, radii, spacing and layout
-   are the same in both (shape.css), so a palette is a block of values and
-   nothing more. The colourway is `data-nav-style` on <html>, set by
-   ThemeProvider next to Bootstrap's `data-bs-theme`; Settings previews show
-   each one inside `.nav-style-<name>`, which carries the same values.
-
-   WHAT LIVES WHERE
-     tokens.css   raw values, per colourway × mode (this file)
-     shape.css    radius, spacing, shadows, layers, focus, layout sizes
-     theme.css    everything derived: Bootstrap's --bs-* variables, the older
-                  --color-* names components already use, buttons, badges,
-                  forms, tabs, tables, toasts. Reads roles, never hex.
-
-   THE CONTRACT
-     Every pair of text and its background below is at least 8:1 (WCAG
-     contrast), in all four combinations. src/styles/contrast.test.ts parses
-     this file and fails if a value is edited into breach. To add a pair, add
-     it to PAIRS in that test; to add a role, add it to REQUIRED_ROLES there
-     and to every block here. Raw values are hex or rgba() only, so the test
-     can read them without a browser.
-
-   CLEAR, AND APART FROM THE MEANINGS
-     The theme colours are ordinary, full colours — a real blue — but never one
-     of the meaning colours: money in green, money out red, goals amber,
-     investments indigo, pending orange. contrast.test.ts measures the brand
-     against each meaning's fill so a palette cannot drift into one of them.
-
-   RGB TRIPLES
-     A few roles also carry a `-rgb` twin (`--brand-rgb: 23, 71, 160`) because
-     Bootstrap composes its utilities as rgba(var(--bs-primary-rgb), alpha).
-     The contrast test checks every twin still matches its hex.
-
-   ROLES (what each one is for)
-     page, page-inset      the ground under the cards; a shade under it for fills
-     surface(-raised)      a card; a menu, dialog or popover lifted off it
-     text, text-2          body text; secondary text. Both ≥ 8:1 on every ground
-     border, border-soft   a boundary you must see (≥ 3:1); a hairline
-     brand(-hover/-active) a solid action, and the text on it (on-brand)
-     brand-text, link      the brand as lettering; links
-     brand-soft            a tint for a chosen or highlighted thing (on-brand-soft)
-     hero-dark/-light, on-hero  a page's one hero card (HeroCard): dark to light, and what is
-                           lettered on it; hero-income-*, hero-expense-* the same for money owed to
-                           you and by you, one pair for every colourway
-     neutral-soft          the resting state of a tab or chip (on-neutral-soft)
-     hover-wash, hover-edge  a clickable card or row under the pointer or the
-                           keyboard: a calm brand wash and edge (`.hover-card`,
-                           `.hover-row`). Derived from the roles above, so they live
-                           in theme.css with the other derived colours.
-     paid-wash, paid-edge  a bill card paid this period: a very soft green ground (theme.css).
-     shell-*               sidebar, top bar and footer: one solid colour, shell-mid
-                           (the page's menu group's, `--shell-<group>`, on a page
-                           in one), and the colours that sit on it. Inside those three (`.app-shell`),
-                           theme.css points text, text-2, link and focus at the
-                           shell-* roles, so anything placed there reads on it.
-     fab-dark/-light, on-fab  the floating «+»: its own fill, never the shell's —
-                           it floats over the footer and must not melt into it.
-                           Dark to light like every gradient; the icon on both
-                           ends at AA. A ring of the page colour (AddFab) gives
-                           it an edge over the footer where the fill is close.
-
-   A NEW COLOURWAY
-     Copy one light and one dark block below, rename the selectors, change the
-     values, add the name to NAV_STYLES (context/themeContextValue.ts) and a
-     preview label in the two locale files. Nothing else names a colourway.
-   ============================================================================ */
-
-/* ── Meanings that do not change with the colourway ──────────────────────────
-   Light mode: the fill is for bars, dots and strokes; the -text is dark enough
-   to read as lettering on a card, the page and a wash of its own colour.
-   Dark mode: the fill is bright, the -text a light tint of it. -solid is the
-   colour of a filled button or badge, with its lettering in on-*-solid. */
+/* Meanings that do not change with the colourway. Light: the fill is for bars, dots and strokes; the -text is dark enough to
+   read as lettering on a card, the page and its own wash. Dark: the fill is bright, the -text a light tint of it. -solid is a
+   filled button or badge, lettered in on-*-solid. */
 
 :root[data-bs-theme="light"],
 :root:not([data-bs-theme]) {
@@ -95,13 +44,9 @@
   --pending: #ea580c;
   --pending-text: #692805;
 
-  /* A filled meaning-button and its two steps under the pointer: darker in
-     daylight, so the lettering on it only gains. The red and the green are
-     the owner's own two (2026-11-03): one red and one green everywhere in
-     daylight — lettering, figures, chips, fills, charts. The green cannot
-     carry near-white lettering (4.4:1), so in daylight nothing is lettered on
-     a solid green: theme.css draws success buttons and badges as the green on
-     its wash, like a chip. */
+  /* A filled meaning-button and its two steps under the pointer: darker in daylight, so the lettering on it only gains. The
+     green cannot carry near-white lettering (4.4:1), so in daylight nothing is lettered on a solid green: theme.css draws success
+     buttons and badges as the green on its wash. */
   --success-solid: #12855a;
   --success-solid-rgb: 18, 133, 90;
   --success-solid-hover: #10774f;
@@ -126,13 +71,9 @@
   --chart-expense: #c4302b;
   --chart-net: #5560d8;
 
-  /* A bank card's own ink and the shade its words sit on. The finishes
-     (accountTones.ts) are the same colours in daylight and in the dark, so
-     their lettering is too — it used to be `--on-brand`, which flips to a dark
-     navy in the dark mode and dropped a card's name and amount to 1,1:1 on the
-     black finish (owner, 2026-11-24). The veil is the dark a card's face fades
-     into at the top and bottom, where the words are; the middle keeps its
-     colour. `cardContrast.test.ts` measures both. */
+  /* A bank card's own ink, and the dark its face fades into at the top and bottom, where the words are. The finishes
+     (accountTones.ts) are the same in both modes, so the ink is too: `--on-brand` flips to a dark navy in the dark mode, 1,1:1 on
+     the black finish. `cardContrast.test.ts` measures both. */
   --card-ink: #f8fafc;
   --card-veil: #060a12;
   --card-veil-rgb: 6, 10, 18;
@@ -165,9 +106,8 @@
   --pending: #fb923c;
   --pending-text: #fee0c7;
 
-  /* In the dark the fills are pale and lettered dark, so they step lighter.
-     One red (#ff7b72) and one green (#4ade80) for everything in the dark, the
-     daylight pair's own hues made bright enough for the dark-grey cards. */
+  /* In the dark the fills are pale and lettered dark, so they step lighter. The daylight pair's own hues, made bright enough for
+     the dark-grey cards. */
   --success-solid: #4ade80;
   --success-solid-rgb: 74, 222, 128;
   --success-solid-hover: #6ee69a;
@@ -211,36 +151,12 @@
   --wallet-note-ink: #1f5f3f;
 }
 
-/* ══ The grounds, in both colourways ═════════════════════════════════════════
-   Daylight is white with a warm breath in it, one step off pure white: cards
-   at #fdfbf7, the page a little deeper under them. Not a beige theme — the
-   colourway's own colour stays the only colour; the ground only stops glaring.
-   The dark mode is a dark grey, not a near-black: page #1e2126 (blue) or
-   #232326 (gold), each card a step lighter than the ground it sits on.
+/* THE SHELL IS A DARK ISLAND, the same value for value in both modes (contrast.test.ts): inside `.app-shell` the dark mode's
+   roles apply whole, by the third selector on each dark block, in `:where()` so that theme.css's own `.app-shell` rule wins.
+   In blue the current item is a DEEPER band: a white veil takes the lettering under 8:1. */
 
-   THE SHELL IS A DARK ISLAND, in both colourways and both modes: one solid colour
-   (`--shell-mid`) on the sidebar, the top bar and the footer alike, so the three
-   read as one frame (owner, 2026-12-10), lettered in near-white.
-   It is the same shell in daylight and in the dark, value for value, because
-   inside it (`.app-shell`) the dark mode's roles apply whole — the third
-   selector on each dark block — so a button, a chip or a link placed in the
-   top bar is drawn for a dark ground in either mode. That selector sits in
-   `:where()`, so it weighs no more than theme.css's own `.app-shell` rule,
-   which comes later and points text, links and focus at the shell-* roles.
-   contrast.test.ts checks the two modes' shells are identical.
-
-   The current item in the shell is marked by a DEEPER band, not a lighter one:
-   a white veil over the blue's lighter end took the lettering under 8:1.
- */
-
-/* ══ blue — Μπλε εμπιστοσύνης (default) ═══════════════════════════════════════
-   A clear, full blue — the blue of a bank's card, not a greyed one. Dark enough
-   in daylight to carry near-white lettering at 8:1 (#1747a0, 8.2:1); in the
-   dark a light sky blue lettered in navy. The shell runs from a near-black
-   navy at the top left, through a deep navy, to a clear blue at the bottom
-   right — as light as the near-white lettering on it allows (8:1 at every
-   stop, under the hover veil too). The «+» is a brighter royal blue than any
-   of it, so it never melts into the footer it floats over. */
+/* blue, the default: dark enough in daylight to carry near-white lettering at 8:1 (#1747a0, 8.2:1); in the dark a light sky
+   blue lettered in navy. The «+» is a brighter blue than the shell, so it never melts into the footer it floats over. */
 
 :root[data-nav-style="blue"][data-bs-theme="light"],
 :root:not([data-nav-style])[data-bs-theme="light"],
@@ -255,7 +171,7 @@
   --text-rgb: 17, 26, 39;
   --text-2: #2b3442;
   --text-2-rgb: 43, 52, 66;
-  /* A field's example text: plainly fainter than what is typed (R50, owner's «Α», 2026-12-08) — ≥ 4.5:1 on surface and page-inset. */
+  /* A field's example text: fainter than what is typed, ≥ 4.5:1 on surface and page-inset. */
   --placeholder: #5f6673;
   --border: #7b7f87;
   --border-soft: #ddd7cb;
@@ -300,30 +216,23 @@
   --shell-on-badge: #4a0d0d;
   --shell-badge-warn: #ffd479;
   --shell-on-badge-warn: #3a2600;
-  /* The menu's four groups, a colour each (owner's «Γ», 2026-12-09: «με τις χρωματικές
-     ομάδες … συμβατό για τα 4 θέματα»): on the group's marker, the tile under its pages' icons and the
-     current page's edge — never on lettering, which stays shell-text (8:1). ≥ 3:1 on every
-     shell stop; the icon on the tile is `--nav-on-group`, ≥ 8:1 on all four (contrast.test.ts). */
+  /* The menu's four groups, on the marker, the icon tile and the current page's edge, never on lettering: ≥ 3:1 on every shell
+     colour. The icon on the tile is `--nav-on-group`, ≥ 8:1 on all four (contrast.test.ts). */
   --nav-group-standing: #8cc0ff;
   --nav-group-daily: #63dbab;
   --nav-group-plan: #ffcf5c;
   --nav-group-holdings: #e6a2f7;
   --nav-on-group: #080e1c;
-  /* The page's «+» (header and floating) in its menu group's colour (owner's «Β», 2026-12-10).
-     Daylight: the menu's hues taken deeper, so they stand on the light surface (an ochre for the yellow). ≥ 3:1 on the surface, and the floating «+»'s icon (on-brand) ≥ 4.5:1 on it. */
+  /* The page's «+» in its menu group's colour. Daylight: the menu's hues taken deeper to stand on the light surface (an ochre
+     for the yellow), ≥ 3:1 on it, and the floating «+»'s icon (on-brand) ≥ 4.5:1. */
   --add-group-standing: #1f5fbf;
   --add-group-daily: #0f7a52;
   --add-group-plan: #8a5f00;
   --add-group-holdings: #8b3fa6;
-  /* «Πού είσαι» (Overview, Statistics) wears the colourway's own shell, as Settings does (owner,
-     2026-12-14: «το μπλε της επισκόπησης και των στατιστικών όπως το μπλε των ρυθμίσεων»). */
-  /* The shell in the colour of the page's menu group (owner's «Γ», «Ζωντανό», 2026-12-10): the
-     group's own hue, as light as everything on the shell allows — its lettering at AA (≥ 4.5:1, raw,
-     under the hover veil and on the current item), its icons, markers, accent and focus at 3:1
-     (contrast.test.ts). A little deeper at night (`-night`, ≈ 72% of the day's lightness — owner,
-     2026-12-10: «το dark να γίνεται λίγο πιο σκούρα»). Both are in every block, so the shell, which
-     takes the dark block's roles by day too, can still pick by mode. `[data-shell-group]` on <html>
-     puts the one for the mode in `--shell-mid` (end of file). */
+  /* «Πού είσαι» (Overview, Statistics) wears the colourway's own shell, as Settings does. */
+  /* The shell in the page's menu group's colour, as light as everything on it allows: its lettering at AA (raw, under the hover
+     veil and on the current item), its icons, markers, accent and focus at 3:1 (contrast.test.ts). `-night` is a little deeper.
+     Both are in every block, because by day the shell takes the dark block's roles; `[data-shell-group]` picks (end of file). */
   --shell-standing-day: #0e3070;
   --shell-standing-night: #0e3070;
   --shell-daily-day: #0f5e3f;
@@ -348,7 +257,7 @@
   --text-rgb: 238, 241, 245;
   --text-2: #d0d6de;
   --text-2-rgb: 208, 214, 222;
-  /* A field's example text: plainly fainter than what is typed (R50, owner's «Α», 2026-12-08) — ≥ 4.5:1 on surface and page-inset. */
+  /* A field's example text: fainter than what is typed, ≥ 4.5:1 on surface and page-inset. */
   --placeholder: #98a1ad;
   --border: #788190;
   --border-soft: #3a3f47;
@@ -393,17 +302,15 @@
   --shell-on-badge: #4a0d0d;
   --shell-badge-warn: #ffd479;
   --shell-on-badge-warn: #3a2600;
-  /* The menu's four groups, a colour each (owner's «Γ», 2026-12-09: «με τις χρωματικές
-     ομάδες … συμβατό για τα 4 θέματα»): on the group's marker, the tile under its pages' icons and the
-     current page's edge — never on lettering, which stays shell-text (8:1). ≥ 3:1 on every
-     shell stop; the icon on the tile is `--nav-on-group`, ≥ 8:1 on all four (contrast.test.ts). */
+  /* The menu's four groups, on the marker, the icon tile and the current page's edge, never on lettering: ≥ 3:1 on every shell
+     colour. The icon on the tile is `--nav-on-group`, ≥ 8:1 on all four (contrast.test.ts). */
   --nav-group-standing: #8cc0ff;
   --nav-group-daily: #63dbab;
   --nav-group-plan: #ffcf5c;
   --nav-group-holdings: #e6a2f7;
   --nav-on-group: #080e1c;
-  /* The page's «+» (header and floating) in its menu group's colour (owner's «Β», 2026-12-10).
-     At night: the menu's own colours. ≥ 3:1 on the surface, and the floating «+»'s icon (on-brand) ≥ 4.5:1 on it. */
+  /* The page's «+» in its menu group's colour. At night the menu's own colours: ≥ 3:1 on the surface, and the floating «+»'s icon
+     (on-brand) ≥ 4.5:1. */
   --add-group-standing: #8cc0ff;
   --add-group-daily: #63dbab;
   --add-group-plan: #ffcf5c;
@@ -419,21 +326,9 @@
   --shell-holdings-night: #471a6e;
 }
 
-/* ══ gold — Μαύρο & χρυσό ═════════════════════════════════════════════════════
-   A charcoal black and champagne. The shell is charcoal in BOTH modes, #18181b
-   at the top left through #2b2a2c to a warm #3c3933 at the bottom right — a
-   breath of the gold in the far corner, never the hole a true black makes; the
-   dark mode's page a step under it. The «+» is brass in daylight and
-   champagne in the dark, never the shell's charcoal.
-
-   Not a yellow gold. Amber is the «goal» meaning, its button the warning, and
-   orange is «pending»: a gold brand of the same hue and lightness made a goal's
-   chip, a warning badge and a primary button the same colour (ΔE00 ≈ 7 in the
-   dark). The fills here are a pale, low-chroma champagne in the dark and a
-   cool, olive-leaning brass in daylight, so a meaning's colour stays the only
-   saturated warm thing on screen. contrast.test.ts checks the distance. The
-   gold that remains is in lettering (brand-text, links), where it is a word,
-   not a badge. */
+/* gold: charcoal and champagne, the shell charcoal in BOTH modes. Not a yellow gold: amber is the «goal» meaning and the
+   warning, orange is «pending», and a gold brand of that hue makes them one colour. So the fills are a pale, low-chroma
+   champagne in the dark and an olive-leaning brass in daylight (contrast.test.ts checks the distance). */
 
 :root[data-nav-style="gold"][data-bs-theme="light"],
 [data-bs-theme="light"] .nav-style-gold {
@@ -446,7 +341,7 @@
   --text-rgb: 23, 20, 13;
   --text-2: #3b3426;
   --text-2-rgb: 59, 52, 38;
-  /* A field's example text: plainly fainter than what is typed (R50, owner's «Α», 2026-12-08) — ≥ 4.5:1 on surface and page-inset. */
+  /* A field's example text: fainter than what is typed, ≥ 4.5:1 on surface and page-inset. */
   --placeholder: #6a6253;
   --border: #8a8068;
   --border-soft: #ddd7cb;
@@ -497,8 +392,8 @@
   --nav-group-plan: #f0c25a;
   --nav-group-holdings: #f0a6cf;
   --nav-on-group: #16120a;
-  /* The page's «+» (header and floating) in its menu group's colour (owner's «Β», 2026-12-10).
-     Daylight: the menu's hues taken deeper, so they stand on the light surface. ≥ 3:1 on the surface, and the floating «+»'s icon (on-brand) ≥ 4.5:1 on it. */
+  /* The page's «+» in its menu group's colour. Daylight: the menu's hues taken deeper to stand on the light surface, ≥ 3:1 on
+     it, and the floating «+»'s icon (on-brand) ≥ 4.5:1. */
   --add-group-standing: #2a5a9e;
   --add-group-daily: #1d7050;
   --add-group-plan: #7f5c12;
@@ -526,7 +421,7 @@
   --text-rgb: 243, 239, 230;
   --text-2: #d8d1c2;
   --text-2-rgb: 216, 209, 194;
-  /* A field's example text: plainly fainter than what is typed (R50, owner's «Α», 2026-12-08) — ≥ 4.5:1 on surface and page-inset. */
+  /* A field's example text: fainter than what is typed, ≥ 4.5:1 on surface and page-inset. */
   --placeholder: #a39d91;
   --border: #847e72;
   --border-soft: #3c3c41;
@@ -577,8 +472,8 @@
   --nav-group-plan: #f0c25a;
   --nav-group-holdings: #f0a6cf;
   --nav-on-group: #16120a;
-  /* The page's «+» (header and floating) in its menu group's colour (owner's «Β», 2026-12-10).
-     At night: the menu's own colours. ≥ 3:1 on the surface, and the floating «+»'s icon (on-brand) ≥ 4.5:1 on it. */
+  /* The page's «+» in its menu group's colour. At night the menu's own colours: ≥ 3:1 on the surface, and the floating «+»'s icon
+     (on-brand) ≥ 4.5:1. */
   --add-group-standing: #9cc6ff;
   --add-group-daily: #6fd9ae;
   --add-group-plan: #f0c25a;
@@ -594,15 +489,9 @@
   --shell-holdings-night: #7b2956;
 }
 
-/* ══ The shell in the page's group colour ══════════════════════════════════════
-   MainLayout sets `data-shell-group` on <html> from the address (`pageGroupFor`); the sidebar, the
-   top bar and the footer are painted with `--shell-mid`, so they all take the group's colour.
-   One attribute more than the colourway blocks above, so it wins over them; the Settings previews
-   (`.nav-style-*`) set their own stops on themselves and keep their colourway's. Pages in no group
-   (Settings) have no attribute and keep the colourway's own shell. Said again on `.app-shell`: by day the
-   shell takes the dark mode's roles whole on itself (the light blocks above), its stops included, and
-   that put the colourway's navy back over the group's. That one is in :where(), as every shell island
-   here is (contrast.test.ts), and wins over the light blocks' by coming after them. */
+/* MainLayout sets `data-shell-group` on <html> (none in Settings); one attribute more than the colourway blocks, so it wins.
+   Said again on `.app-shell`: by day the shell takes the dark mode's roles on itself, its colour included, which would undo the
+   group's. That one is in :where(), as every shell island here, and wins over the light blocks' by coming after them. */
 :root[data-nav-style][data-bs-theme="light"][data-shell-group="standing"],
 :where(:root[data-nav-style][data-bs-theme="light"][data-shell-group="standing"]) .app-shell {
   --shell-mid: var(--shell-standing-day);

@@ -9,18 +9,8 @@ import { dateFormat } from "../../../shared/utils/dates";
 import { useToday } from "../../../shared/hooks/useToday";
 
 /**
- * The running balance as a line you scrub with a finger, and above it the day
- * under the finger: its balance and what moved on it.
- *
- * Brought back by request. The pay-cycle bars that replaced it answered the
- * pay-day question well, but the owner reads the plan as a line — where it
- * dips, where it climbs, what it is on a given day — and found the line the
- * clearer picture. It sits in the whole-period card; the pay-day answer has a
- * card of its own above it, so the chart no longer has to carry that alone.
- *
- * The readout is above the line rather than under it: while a finger is on the
- * chart, anything below it is under the hand. It keeps one height, so the line
- * does not jump as the figures in it change.
+ * The running balance as a line you scrub, with the day's readout above it, where the hand does not cover it. The
+ * readout keeps one height, so the line does not jump.
  */
 export function BalanceScrub({ plan, formatCurrency, locale }: { plan: PlannerPlan; formatCurrency: (n: number) => string; locale: string }) {
   const { t } = useTranslation();
@@ -28,9 +18,7 @@ export function BalanceScrub({ plan, formatCurrency, locale }: { plan: PlannerPl
   // Held here rather than by the page: dragging along the line changes it on
   // every point passed, and each change would re-render every editor below.
   const [selected, setSelected] = useState(-1);
-  // A month can hold a dozen bills and only two fit above the line; the rest
-  // open in a small sheet of their own. Opened in the readout, they pushed the
-  // chart down and scrolled inside a box two lines high.
+  // Only two events fit above the line; the rest open in a sheet, as opened in place they would push the chart down.
   const [allEvents, setAllEvents] = useState(false);
   const select = useCallback((index: number) => setSelected(index), []);
 

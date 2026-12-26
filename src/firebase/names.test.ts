@@ -1,8 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-// The bulk writes of the names page against a small Firestore that behaves as
-// the LIVE rules do: an update or delete of a document that is not there fails
-// the whole batch (the emulator lets it through, which is why this is here).
+// Against a small Firestore that behaves as the LIVE rules do: an update or delete of a missing document fails the whole
+// batch (the emulator lets it through).
 
 type Ref = { col: string; id: string };
 type Op = { kind: "update"; ref: Ref; data: Record<string, unknown> } | { kind: "delete"; ref: Ref };
@@ -179,7 +178,7 @@ describe("merging categories", () => {
     expect(named()).toEqual(["transactions/t1", "transactions/t2", "bills/b1", "investmentGoals/g1", "categories/own-kafes"]);
     expect(fs.table("categories").has("own-kafes")).toBe(false);
     expect(noted.deleted).toEqual([["u1", "categories", ["own-kafes"]]]);
-    // Nothing points at the deleted category any more.
+    // Nothing points at the deleted category.
     const stillThere = [...fs.table("transactions").values(), ...fs.table("bills").values(), ...fs.table("investmentGoals").values()].filter((d) => d.categoryId === "own-kafes");
     expect(stillThere).toHaveLength(0);
   });
@@ -196,7 +195,7 @@ describe("records named after what they are linked to", () => {
       tx("old-bill", "ΔΕΗ"), // a payment older than billId: linked from the payment
       tx("income", "ΔΕΗ", { type: "income", incomeId: "i1" }),
       tx("interest", "ΔΕΗ", { debtId: "d1", debtPart: "interest" }),
-      tx("closing", "ΔΕΗ", { type: "income", businessEntryId: "be1" }), // a day's closing: its profit in the owner's money
+      tx("closing", "ΔΕΗ", { type: "income", businessEntryId: "be1" }), // a day's closing: its profit as a personal record
       tx("covered", "ΔΕΗ"), // coveredExpenseId points here
       tx("legacy", "Σκι", { amount: 550 }), // an older covered debt's expense, found as the refund finds it
     ];

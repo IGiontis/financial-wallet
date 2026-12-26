@@ -4,20 +4,9 @@ import { noteDeleted } from "./syncList";
 import { requireConnection } from "../shared/utils/offlinePolicy";
 import { cleanLine, cleanTextFields } from "../shared/utils/cleanText";
 
-// ─── Renames and merges that touch many records ──────────────────────────────
-//
-// A payee renamed everywhere, two payees made one, two categories made one:
-// each writes every record concerned. Rare, asked for by the user, and
-// confirmed with the count first — the count is the list of ids handed in, and
-// exactly those documents are written.
-//
-// Three rules hold for every batch here:
-//   • ≤ 450 operations each (Firestore allows 500), committed in order;
-//   • only documents known to exist are named — the ids come from the lists
-//     the app already holds. The live rules refuse an update of a missing
-//     document, and that fails the WHOLE batch (the emulator hides this);
-//   • every updated record gets a new `updatedAt`, so other devices pick the
-//     change up through the delta sync, and a deletion is noted (`noteDeleted`).
+// Renames and merges that touch many records. In every batch here: ≤ 450 operations, committed in order; only documents
+// known to exist are named (the live rules refuse an update of a missing one and fail the WHOLE batch; the emulator hides
+// this); every updated record gets a new `updatedAt` for the delta sync, and a deletion is noted (`noteDeleted`).
 
 /** Firestore allows 500 operations per batch; stay clear of it. */
 export const WRITE_CHUNK = 450;
@@ -27,10 +16,8 @@ export type NamesCollection = "transactions" | "bills" | "investmentGoals" | "us
 export type NamesOp = { kind: "update"; collection: NamesCollection; id: string; data: Record<string, unknown> } | { kind: "delete"; collection: NamesCollection; id: string };
 
 /**
- * The document an op names. Each collection by its literal name, never through
- * a variable: the account-deletion list is checked against every literal in
- * the code (`ownedCollections.test.ts`), so a name hidden in a variable here
- * would escape that check.
+ * The document an op names. Each collection by its literal name, never through a variable: the account-deletion list is
+ * checked against every literal in the code (`ownedCollections.test.ts`).
  */
 function refOf(op: NamesOp) {
   switch (op.collection) {
@@ -55,10 +42,8 @@ export function chunkOps<T>(ops: readonly T[], size: number = WRITE_CHUNK): T[][
 }
 
 /**
- * Commits the ops in order, a batch at a time. Callers put what makes the rest
- * visible last — the category deleted after its records have moved — so a
- * failure part-way leaves something to run again rather than records pointing
- * at nothing. Returns how many documents were written.
+ * Commits the ops in order, a batch at a time. Callers put what makes the rest visible last (the category, after its records
+ * have moved), so a failure part-way can be run again. Returns how many documents were written.
  */
 export async function commitOps(ops: readonly NamesOp[]): Promise<number> {
   let written = 0;
@@ -76,9 +61,8 @@ export async function commitOps(ops: readonly NamesOp[]): Promise<number> {
 }
 
 /**
- * A payee renamed on every record that carries it (`transactionIds`, from
- * `payeeRenameIds`), and in the saved list when it is there (`savedPayees`, the
- * whole new list, or undefined to leave it). The user document goes last.
+ * A payee renamed on every record that carries it (`payeeRenameIds`) and in the saved list (`savedPayees`: the whole new
+ * list, or undefined to leave it). The user document goes last.
  */
 export async function renamePayeeEverywhere(userId: string, transactionIds: readonly string[], to: string, savedPayees?: string[]): Promise<number> {
   requireConnection("bulk");
@@ -98,12 +82,9 @@ export interface CategoryMergeWrite {
 }
 
 /**
- * Two categories made one: every transaction, bill and goal moved to the kept one,
- * and the dropped category documents deleted LAST, so a failure part-way
- * leaves them in place to merge again. The incomes and Planner lines on the
- * user document are moved by the caller through `useWorkspaceSetting` first —
- * the one path that keeps their device copy in step. Not queued offline: it
- * ends in a deletion (`offlinePolicy`).
+ * Two categories made one: every transaction, bill and goal moved to the kept one, and the dropped documents deleted LAST, so
+ * a failure part-way can be merged again. The caller first moves the incomes and Planner lines through `useWorkspaceSetting`,
+ * the one path that keeps their device copy in step. Not queued offline: it ends in a deletion (`offlinePolicy`).
  */
 export async function mergeCategoriesEverywhere(userId: string, plan: CategoryMergeWrite): Promise<number> {
   requireConnection("delete");

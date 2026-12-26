@@ -7,10 +7,8 @@ import { PageAddProvider } from "../../shared/components/PageAddProvider";
 import { useCurrentPageAdd, usePageAdd } from "../../shared/hooks/usePageAdd";
 import { NamesPage } from "./NamesPage";
 
-// «Δικαιούχοι & κατηγορίες»: the two child pages (`/names/payees`,
-// `/names/categories`), the floating «+» following the page, and the payee
-// rename — the count the review states is the count handed to the write, a
-// duplicate is refused, a similar name only suggested.
+// The two child pages (`/names/payees`, `/names/categories`), the floating «+» following the page, and the payee rename:
+// the count the review states is the count handed to the write, a duplicate is refused, a similar name only suggested.
 
 const state = vi.hoisted(() => ({
   transactions: [] as unknown[],

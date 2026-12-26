@@ -1,10 +1,8 @@
 import { addDays } from "date-fns";
 import { el, enUS, type Locale } from "date-fns/locale";
 
-// ─── Firestore date helper ────────────────────────────────────────────────────
-// Firestore returns Timestamp objects ({ seconds, nanoseconds }), not JS Dates.
-// Our types annotate these fields as `Date` for ergonomics, so every read site
-// must normalize before using date methods. Use this single helper everywhere.
+// Firestore returns Timestamps, though our types annotate these fields as `Date`: every read site must go through this
+// helper before using date methods.
 
 export function firestoreToDate(value: unknown): Date {
   if (!value) return new Date();
@@ -25,12 +23,9 @@ export function firestoreToDateOrUndefined(value: unknown): Date | undefined {
   return value ? firestoreToDate(value) : undefined;
 }
 
-// ─── ISO day strings ─────────────────────────────────────────────────────────
-// The shape every date field and Formik form in the app holds: "2026-09-14".
-// Both directions go through local calendar fields on purpose. `toISOString()`
-// converts to UTC first, so a date at midnight local time comes back as the
-// PREVIOUS day anywhere west of Greenwich — and `new Date("2026-09-14")` reads
-// the string as UTC and lands a day early for the same reason.
+// ISO day strings, "2026-09-14": what every date field and form holds. Both directions go through local calendar fields:
+// `toISOString()` gives the previous day for a local midnight east of Greenwich (Greece), and `new Date("2026-09-14")` is
+// UTC midnight, a day early west of it.
 
 /** Parses "yyyy-MM-dd" as a local date. Null for anything else. */
 export function parseISODay(value: string): Date | null {
@@ -41,27 +36,11 @@ export function parseISODay(value: string): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-// ─── The app's one rule for "a day" (2026-11-16) ─────────────────────────────
-//
-// A day the user picks is SAVED as local midnight of that day (`dayToDate`,
-// which is `parseISODay`), and a stored date is READ back as the local
-// calendar day it falls on (`toISODay`). Every form — add, edit, wizard — goes
-// through these two and nothing else; `toISOString()` and `new Date("yyyy-MM-dd")`
-// are never used for a day (`dayValues.test.ts` refuses them outside this file).
-//
-// Why midnight and not noon: midnight is what `parseISODay` has always given
-// and what almost every writer already stored, so no record and no figure
-// moves; Greece's clocks change at 03:00/04:00, so local midnight exists and is
-// unique on both DST Sundays; and the money code compares records by local day
-// (`balance.ts`), where any hour of the day reads the same. Older records saved
-// as `new Date("yyyy-MM-dd")` (UTC midnight = 02:00/03:00 in Greece) still read
-// as the right day through `toISODay`.
+// The app's one rule for "a day": SAVED as local midnight (`dayToDate`), READ back as the local calendar day (`toISODay`),
+// never through `toISOString()` or `new Date("yyyy-MM-dd")` (`dayValues.test.ts`). Local midnight exists and is unique on
+// both DST Sundays in Greece. Older records at UTC midnight (02:00/03:00 in Greece) still read as the right day.
 
-/**
- * The Date a form stores for a picked "yyyy-MM-dd": local midnight of that day.
- * Anything that is not a day gives an Invalid Date (as `new Date("")` did), so
- * a writer's own check still catches it.
- */
+/** The Date a form stores for a picked "yyyy-MM-dd": local midnight. Anything else gives an Invalid Date, so a writer's own check catches it. */
 export function dayToDate(value: string): Date {
   return parseISODay(value) ?? new Date(Number.NaN);
 }
@@ -88,34 +67,14 @@ export function toISOMonth(value: unknown): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
 }
 
-// ─── Things that happened are dated today or earlier ───────────────────────
-//
-// The owner's rule (2026-11-14): a record of something that HAPPENED — a
-// transaction, a transfer, a goal deposit or withdrawal, a payment, a
-// repayment, «Ήρθε», a reading, a business closing — takes a day from the past
-// up to today, never later. A goal deposit dated next week counted money that
-// had not moved yet. PLANNED things (a bill's due day, an income's schedule, a
-// goal's deadline, a planner line) may still be in the future.
-//
-// Three layers say it the same way:
-//  1. the calendar greys the days after today out (`DateField happened`,
-//     which reads the shared `useToday`, so it moves on at midnight);
-//  2. each form's check refuses one anyway (`happenedDayError`), with the
-//     message `validation.notInFuture`;
-//  3. the money writers in `src/firebase` refuse it before writing
-//     (`refuseFutureDates`), with a day of slack for time zones.
-//
-// A record already stored with a future day (written before the rule) still
-// opens and saves: the check speaks only when the day is changed, and an edit
-// that leaves the day alone does not send it again.
+// A record of something that HAPPENED (a transaction, a deposit, a payment, a closing) is dated today or earlier, or it
+// would count money that has not moved; PLANNED things may be in the future. Three layers: the calendar (`DateField
+// happened`), each form's check (`happenedDayError`), and the money writers in `src/firebase` (`refuseFutureDates`).
 
 /** The i18n key every "happened" date field shows for a day after today. */
 export const NOT_IN_FUTURE = "validation.notInFuture";
 
-/**
- * Whether a day is after `now`'s calendar day, on this device. Takes an ISO
- * day ("yyyy-MM-dd" — anything else is not a day and gives false) or a Date.
- */
+/** Whether a day is after `now`'s calendar day, on this device. A string that is not an ISO day gives false. */
 export function isFutureDay(day: string | Date, now: Date = new Date()): boolean {
   const iso = typeof day === "string" ? day : toISODay(day);
   if (typeof day === "string" && !parseISODay(day)) return false;
@@ -123,12 +82,8 @@ export function isFutureDay(day: string | Date, now: Date = new Date()): boolean
 }
 
 /**
- * What stops a "happened" day, as the i18n key that says so — or `undefined`.
- *
- * `stored` is the day the record already has (edits): keeping it is always
- * allowed, even when it is in the future, so a record written before the rule
- * can still be corrected in its other fields. Only a day the user picks must be
- * today or earlier.
+ * What stops a "happened" day, as an i18n key, or `undefined`. `stored` is the day the record already has: keeping it is
+ * always allowed, even in the future, so an old record can still be corrected in its other fields.
  */
 export function happenedDayError(iso: string, today: Date = new Date(), stored?: string): string | undefined {
   if (stored !== undefined && iso === stored) return undefined;
@@ -148,28 +103,17 @@ export class FutureDateError extends Error {
 }
 
 /**
- * The first moment a "happened" record may NOT carry: the start of the day
- * after tomorrow, local time.
- *
- * Tomorrow is let through on purpose. Forms store a day as local midnight
- * (`dayToDate`), but older records were written as `new Date("yyyy-MM-dd")`
- * (UTC midnight — up to 14 hours later in local time east of Greenwich), and a phone that crossed a time
- * zone may be a day ahead of the one that wrote it. The forms already refuse
- * tomorrow; this layer only has to stop what is plainly wrong — a deposit
- * dated next week — without ever refusing a real "today".
+ * The first moment a "happened" record may NOT carry: the start of the day after tomorrow, local time. Tomorrow is let
+ * through: older records sit at UTC midnight, and a phone that crossed a time zone may be a day ahead. The forms refuse it.
  */
 export function happenedLimit(now: Date = new Date()): Date {
   return startOfDay(addDays(now, 2));
 }
 
 /**
- * Refuses, before anything is written, any of `dates` that is after today
- * (with a day of slack, see `happenedLimit`). `undefined`/`null` are skipped:
- * an update that leaves the day alone does not name it.
- *
- * `stored`: for a writer that rewrites a whole record (a corrected transfer),
- * the day the record already had — written again unchanged, it is let
- * through even if it is in the future (dated before the rule).
+ * Refuses, before anything is written, any of `dates` past `happenedLimit`. `undefined`/`null` are skipped: an update that
+ * leaves the day alone does not name it. `stored`: the day a rewritten record already had, let through unchanged even if it
+ * is in the future.
  */
 export function refuseFutureDates(dates: readonly unknown[], { now = new Date(), stored }: { now?: Date; stored?: unknown } = {}): void {
   const limit = happenedLimit(now).getTime();
@@ -183,15 +127,9 @@ export function refuseFutureDates(dates: readonly unknown[], { now = new Date(),
   }
 }
 
-// ─── Calendar days (2026-11-16) ──────────────────────────────────────────────
-//
-// Every "which day is it" question in the app goes through these — one local
-// midnight, one way to compare two days, one way to count the days between
-// them. Pure: each takes the moment it measures from (`now`) instead of reading
-// the clock, so a figure built on `useToday()` stays on that one reading. Money
-// code (balances by day, bills late/due, the planner) counts with them, so
-// they keep exactly the arithmetic the local copies had: local calendar
-// fields, whole days rounded across a DST change.
+// Every "which day is it" question goes through these. Pure: each takes the moment it measures from (`now`) instead of
+// reading the clock, so a figure built on `useToday()` stays on that one reading. Money code counts with them: local
+// calendar fields, whole days rounded across a DST change.
 
 const DAY_MS = 86_400_000;
 
@@ -227,9 +165,8 @@ export function isToday(date: Date | null | undefined, now: Date = new Date()): 
 }
 
 /**
- * Whole calendar days from `from` to `to` (negative when `to` is earlier):
- * 23:50 to 00:10 the next morning is 1. Rounded, so the 23- and 25-hour days
- * of a clock change still count as one.
+ * Whole calendar days from `from` to `to`, negative when `to` is earlier: 23:50 to 00:10 the next morning is 1. Rounded, so
+ * the 23- and 25-hour days of a clock change still count as one.
  */
 export function daysBetween(from: Date, to: Date): number {
   return Math.round((startOfDay(to).getTime() - startOfDay(from).getTime()) / DAY_MS);
@@ -240,16 +177,9 @@ export function monthKey(value: unknown): string {
   return toISOMonth(value);
 }
 
-// ─── Showing a date ─────────────────────────────────────────────────────────
-//
-// The app's ONE set of date looks: a full date is «6 Σεπ 2026» / "6 Sep 2026".
-// Nothing outside this file builds a date's text
-// (`dateHelpers.convention.test.ts`); a screen picks the formatter for the kind
-// of date it shows. The words are written here and not asked of the browser,
-// whose abbreviations differ («Σεπ» / «Σεπτ», "Sep" / "Sept").
-//
-// `language` is the app's language as i18next has it (`i18n.resolvedLanguage`,
-// "el"/"en"; a region such as "el-GR" is fine).
+// The app's ONE set of date looks: nothing outside this file builds a date's text (`dateHelpers.convention.test.ts`). The
+// words are written here because browsers abbreviate differently («Σεπ» / «Σεπτ», "Sep" / "Sept").
+// `language` is `i18n.resolvedLanguage`; a region such as "el-GR" is fine.
 
 interface DateWords {
   /** Three letters, but for «Ιουν» and «Ιουλ», which three would not tell apart. */
@@ -289,11 +219,7 @@ const dayAndMonth = (d: Date, w: DateWords) => `${d.getDate()} ${w.months[d.getM
 const fullDay = (d: Date, w: DateWords) => `${dayAndMonth(d, w)} ${d.getFullYear()}`;
 const clockTime = (d: Date) => `${two(d.getHours())}:${two(d.getMinutes())}`;
 
-/**
- * Every look the app writes a date in, by name. A screen asks for one by name
- * (`formatDay(date, lang)`, or `dateFormat("day", lang)` where the formatter
- * is handed on to a chart or a child).
- */
+/** Every look the app writes a date in: `formatDay(date, lang)`, or `dateFormat("day", lang)` where the formatter is handed on. */
 export const DATE_LOOKS = {
   /** «16 Νοε 2026» / "16 Nov 2026" — every date with its year. */
   day: fullDay,
@@ -398,10 +324,7 @@ export function pickerLocale(language: string | undefined): Locale {
 
 const clocks = new Map<string, Intl.DateTimeFormat>();
 
-/**
- * A ticking clock with seconds: 24-hour in Greek («06:55:22»); in English the
- * reader's own way ("5:23:55 PM"). The one place the time keeps US English.
- */
+/** A ticking clock with seconds: 24-hour in Greek («06:55:22»), US style in English ("5:23:55 PM"). */
 export function formatClock(date: Date, language: string | undefined): string {
   const key = dateLanguage(language);
   let made = clocks.get(key);
@@ -414,10 +337,7 @@ export function formatClock(date: Date, language: string | undefined): string {
   return made.format(date);
 }
 
-/**
- * A day counted from today in words: «σήμερα», «αύριο», «χθες», «σε 3 ημέρες»,
- * «πριν από 3 ημέρες» / "today", "in 3 days". `days` as `daysBetween(now, day)`.
- */
+/** A day counted from today in words: «αύριο», «σε 3 ημέρες», «πριν από 3 ημέρες». `days` as `daysBetween(now, day)`. */
 export function formatRelativeDays(days: number, language: string | undefined): string {
   return new Intl.RelativeTimeFormat(dateLanguage(language), { numeric: "auto" }).format(days, "day");
 }

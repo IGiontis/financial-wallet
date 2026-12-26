@@ -24,9 +24,8 @@ export const businessKeys = {
 // ─── The businesses (on the user document) ───────────────────────────────────
 
 /**
- * The user's businesses — each with its own income and expense lines — and
- * their setter. On the user document: no read of their own, and a rename is
- * one write however many closings name the business or its lines.
+ * The user's businesses and their setter. On the user document: no read of their own, and a rename is one write however many
+ * closings name the business or its lines.
  */
 export function useBusinesses(): [Business[], (next: Business[] | ((previous: Business[]) => Business[])) => void] {
   const [stored, setStored] = useWorkspaceSetting<Business[]>(BUSINESSES_KEY, []);
@@ -41,10 +40,7 @@ export const newLineId = () => `bl-${newId()}`;
 
 // ─── The closings ────────────────────────────────────────────────────────────
 
-/**
- * Every closing of the user. Read only by the «Δουλειά» page — never from the
- * layout — and not at all while the page is switched off.
- */
+/** Every closing of the user. Read only by the «Δουλειά» page — never from the layout — and not while it is switched off. */
 export function useBusinessEntries() {
   const { currentUser } = useAuth();
   const userId = currentUser?.uid ?? "";
@@ -62,11 +58,8 @@ const putEntry =
   (rows) =>
     byNewestFirst(upsertById(row)(rows));
 
-// ─── Writing ──────────────────────────────────────────────────────────────────
-// Optimistic, as every save: the rows are on screen under the ids they will
-// keep before the write leaves (`listCache`), and a failure puts the lists back.
-// A closing edits two lists: the closings and the transactions (its personal
-// record). It never writes a category.
+// Optimistic: the rows are on screen under the ids they will keep before the write leaves (`listCache`), and a failure puts the
+// lists back. A closing edits two: the closings and the transactions (its personal record). It never writes a category.
 
 /** What a save is handed. */
 export interface ClosingSave {
@@ -191,10 +184,8 @@ export function useDeleteClosing() {
 }
 
 /**
- * Deleting a business: its closings and their personal records (as the server
- * has them), then — only once they are gone — the business itself off the
- * user document. A failure part-way leaves the business there, with whatever
- * was not deleted yet: never closings of a business that no longer exists.
+ * Deleting a business: its closings and their personal records (as the server has them), then — only once they are gone — the
+ * business itself. A failure part-way leaves the business there: never closings of a business that no longer exists.
  */
 export function useDeleteBusiness() {
   const { currentUser } = useAuth();

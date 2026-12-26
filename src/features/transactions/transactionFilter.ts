@@ -3,23 +3,9 @@ import type { TFunction } from "i18next";
 import { BUSINESS_CATEGORY_ID, VIRTUAL_CATEGORIES, categoryLabel } from "../../shared/utils/categories";
 import type { Transaction } from "../../shared/types/IndexTypes";
 
-// ─── Finding records: the category filter and the search ─────────────────────
-//
-// One rule for every screen that filters or searches records (the
-// Transactions list, the «Βιβλίο κινήσεων»):
-//
-//   • The category filter offers the user's own categories, one per name, and
-//     the categories with no document behind them (`VIRTUAL_CATEGORIES`:
-//     «Δουλειά», «Μεταφορά», «Δάνεια», «Τόκοι δανείου») — but only those some
-//     record was actually written under, so nobody picks a page of nothing.
-//     None of them is ever offered in a form for a NEW record: only the
-//     business page, a transfer or a debt writes them.
-//   • The search looks at what the row shows, not only its description: the
-//     category's name in either language, and, for a business closing's
-//     record, the business's current name and «Κέρδος»/«Ζημιά» («Profit» /
-//     «Loss»). The app's one search rule (`shared/utils/search.ts`): case,
-//     accents and spacing aside («δουλεια» finds «Δουλειά»), and Greeklish
-//     too («doulia» finds it as well).
+// One rule for every screen that filters or searches records. The category filter has one entry per name, and offers the categories
+// with no document (`VIRTUAL_CATEGORIES`) only when some record is under them; a form for a NEW record never does. The search looks
+// at what the row shows: the category's name in either language, a closing's business and «Κέρδος»/«Ζημιά» (`shared/utils/search.ts`).
 
 type CategoryLike = { id: string; name: string; icon?: string };
 
@@ -72,10 +58,7 @@ export interface SearchNames {
   loss: readonly string[];
 }
 
-/**
- * The names, from one translator per language the app speaks and the
- * businesses on the user document. A category's names are worked out once.
- */
+/** One translator per language the app speaks, and the businesses on the user document. A category's names are worked out once. */
 export function buildSearchNames(translators: readonly TFunction[], businesses: readonly { id: string; name: string }[]): SearchNames {
   const labels = new Map<string, string[]>();
   return {
@@ -105,8 +88,8 @@ export function searchParts(tx: Transaction, category: CategoryLike | undefined,
 }
 
 /**
- * Whether a record is found by `query` — every record when it is blank. Pass
- * a `searchQuery(...)` when filtering a whole list, so it is folded once.
+ * Whether a record is found by `query` — every record when it is blank. Pass a `searchQuery(...)` when filtering a whole list, so it
+ * is folded once.
  */
 export function matchesSearch(tx: Transaction, query: string | SearchQuery, category: CategoryLike | undefined, names: SearchNames): boolean {
   const q = typeof query === "string" ? searchQuery(query) : query;

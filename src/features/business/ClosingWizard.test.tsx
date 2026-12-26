@@ -6,8 +6,7 @@ import { checkChanges, checkLines, checkRows, checkText } from "../../test/formC
 import ClosingWizard from "./ClosingWizard";
 import type { Business, BusinessEntry } from "../../shared/types/IndexTypes";
 
-// «Κλείσιμο ημέρας», WHERE before HOW MUCH (owner, 2026-11-12): the card the
-// day's money goes to — or comes out of — is asked before the lines' amounts.
+// WHERE before HOW MUCH: the card the day's money goes to — or comes out of — is asked before the lines' amounts.
 
 const spies = vi.hoisted(() => ({ save: vi.fn() }));
 vi.mock("./useBusiness", () => ({ useSaveClosing: () => ({ mutate: spies.save, mutateAsync: (vars: unknown) => (spies.save(vars), new Promise(() => {})) }) }));

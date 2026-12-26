@@ -1,11 +1,7 @@
-/* Banks & cash. Bootstrap carries the cards, buttons, badges, forms and
-   modals; what is here is the handful of things it has no piece for. Nothing
-   below 11.5px. */
+/* Only what Bootstrap has no piece for. Nothing below 11.5px. */
 
 /* ── The total ────────────────────────────────────────────────────────────── */
-/* The one thing on the page allowed to be loud: the number, and under it a bar
-   cut into each account's share, in the same colours as the rows below — so
-   the list reads as a key to the bar without a legend of its own. */
+/* The number, and under it a bar cut into each account's share in the rows' own colours, so the list is its key. */
 
 .total {
   font-size: var(--stat-figure-size);

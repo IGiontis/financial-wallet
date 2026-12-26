@@ -151,8 +151,7 @@ describe("the bills popup's settings", () => {
   });
 });
 
-// R67: the settings name what the popup would hide on the app's one day
-// (`useToday`) — left open overnight, on the new one.
+// The settings name what the popup would hide on the app's one day (`useToday`): left open overnight, on the new one.
 describe("the settings left open overnight", () => {
   afterAll(() => vi.setSystemTime(NOW));
 

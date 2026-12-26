@@ -32,19 +32,9 @@ const EditGoalModal = lazy(() => import("../EditGoalModal"));
 type View = "ask" | "spent" | "keep" | "back" | "off" | "raise" | "account" | "elsewhere";
 
 /**
- * A goal that filled — or that its owner calls done — asks what becomes of the
- * money (DECISIONS `[goal:done]`): spent (a new expense, or ones already
- * written), staying put, gone elsewhere (`GoalElsewhere`), or available again.
- * Only the user's own money: what someone else paid was spent the day they paid.
- *
- * Full and spent from already, it opens on the account of that instead — unless
- * it has only just filled (`justFilled`). What is left over there is asked
- * about too: available again, or elsewhere.
- *
- * It did not happen after all («Δεν έγινε τελικά»): what it had already paid is
- * asked about first (`GoalRefundFields`), then all of the rest is free.
- *
- * Closing it, or «not yet», writes nothing: the card keeps a button for it.
+ * Asks what becomes of the user's own money in a goal that filled or is called done (DECISIONS `[goal:done]`); closing
+ * it, or «not yet», writes nothing. Full and already spent from, it opens on that account instead, unless `justFilled`.
+ * «Δεν έγινε τελικά» asks first about what was already paid (`GoalRefundFields`); all of the rest is then free.
  */
 export function GoalEndModal({ goal, justFilled = false, onClose }: { goal: InvestmentGoalWithStats; justFilled?: boolean; onClose: () => void }) {
   const { t } = useTranslation();

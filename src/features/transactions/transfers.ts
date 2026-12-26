@@ -3,17 +3,9 @@ import { TRANSFER_CATEGORY_ID } from "../../shared/utils/categories";
 import { isRefunded } from "../../shared/utils/moneyModel";
 import { round2 } from "../../shared/utils/rounding";
 
-// ─── Moving money between your own accounts ──────────────────────────────────
-//
-// 200 taken out of Revolut as cash, 500 sent from Eurobank to Ethniki. Nothing
-// was earned or spent; the money changed account. It is written as two
-// transactions under one transfer id — an expense on the account it left and
-// an income on the account it reached — so every account's balance moves by
-// itself, the total does not move, and every report that counts what came in
-// or went out leaves both out (`isMoneyMove`).
-//
-// The ids are fixed by the transfer's own, so saving a corrected transfer
-// writes the same two documents again rather than leaving the old pair behind.
+// A transfer is two transactions under one id — an expense on the account it left, an income on the one it reached — so every
+// balance moves by itself, the total does not, and reports leave both out (`isMoneyMove`). The halves' ids come from the
+// transfer's own, so a corrected transfer overwrites the same two documents.
 
 export interface TransferInput {
   /** The transfer's id; the two halves are named after it. */
@@ -52,13 +44,9 @@ export function transferOf(transactions: Transaction[], transferId: string): { o
 }
 
 /**
- * The transactions as the list shows them, each thing that happened once: a
- * transfer by its "out" half, and money a goal spent by its expense. The other
- * one of either pair is a row of its own where the first is not in the list: a
- * withdrawal whose expense is gone, a transfer on the card it reached.
- *
- * Money paid and given back is no row at all, as if it had never left; only its
- * card shows that it did (`onCard`), and there the goal's side of it is still none.
+ * Each thing that happened once: a transfer by its "out" half, money a goal spent by its expense. The other one of a pair is a row
+ * of its own where the first is not in the list. Money paid and given back is no row at all; only its card shows it (`onCard`), the
+ * goal's side still not.
  */
 export function oneRowPerMove(transactions: Transaction[], { onCard = false } = {}): Transaction[] {
   const wanted = new Set(transactions.map((tx) => tx.paidExpenseId).filter(Boolean));

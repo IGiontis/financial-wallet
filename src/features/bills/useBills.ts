@@ -14,20 +14,9 @@ import { sameAsStored } from "../../shared/utils/sameValues";
 
 export { billKeys };
 
-// ─── Optimistic edits ─────────────────────────────────────────────────────────
-//
-// Marking a bill paid writes to Firestore, and `writeBatch.commit()` only
-// settles once the server has acknowledged it — on a dropped connection, not
-// at all. A UI that waits for it waits for ever, which is what "the app
-// freezes" was.
-//
-// So the cache is updated first and the write is left to catch up. The screen
-// answers immediately, and a write that fails is rolled back with a message
-// rather than being silently believed. Ids are made on this device up front,
-// so the payment and its mirrored expense are on screen under the ids they
-// will keep — undoing a payment before the server has answered deletes the
-// right documents — and once the write lands both lists are only marked stale,
-// not re-read: see `listCache`.
+// `writeBatch.commit()` settles only once the server has acknowledged it, on a dropped connection never, so nothing waits
+// for it: the cache is updated first, and a write that fails is rolled back with a message. Ids are made on this device up
+// front, so undoing a payment before the server has answered deletes the right documents. See `listCache`.
 
 /** Rolls both lists back to what they were if the write turns out to have failed. */
 interface Rollback {
@@ -38,18 +27,9 @@ interface Rollback {
 // ─── useBills ─────────────────────────────────────────────────────────────────
 
 /**
- * How many bills are asking to be paid, for the badge in the navigation.
- *
- * Reads the same query as the Bills screen, so a reader who has been there
- * this session pays nothing for it, and the count corrects itself the moment a
- * payment is marked rather than waiting for a visit. It does mean the bills are
- * fetched on arrival anywhere in the app — one query, and with the on-disk
- * cache usually answered from there.
- *
- * The one count: the menu, the phone's menu dot and the «Πληρωμές» tab all
- * call this, on the same bills and the same day (`useToday`) — the tab once
- * counted from the hour its page opened and the menu from the hour the bills
- * last changed, and overnight the two disagreed.
+ * How many bills are asking to be paid, for the menu's badge, the phone's menu dot and the «Πληρωμές» tab: one count on the
+ * same bills and the same day (`useToday`). Reads the Bills screen's own query, so it costs one fetch wherever the app is
+ * opened.
  */
 export function useBillsNeedingAttention(): number {
   const { data: bills } = useBills();
@@ -153,10 +133,8 @@ export function useDeleteBill() {
   return useOnceMutation({
     onceBy: (billId) => billId,
     mutationFn: (billId: string) => deleteBill(userId, billId),
-    // Deletes wait for a connection and the dialog waits for the answer, so
-    // the bill goes from the list once the server has agreed. Its payments go
-    // with it (each bill's status is worked out from its own payments only);
-    // the expenses they wrote stay, so the transactions list is not touched.
+    // Deletes wait for the server, so the bill goes from the list once it has agreed, its payments with it. The expenses they
+    // wrote stay, so the transactions list is not touched.
     onSuccess: (_result, billId) => confirmList(queryClient, billKeys.all(userId), editBills(removeWhere<Bill>((b) => b.id === billId))),
   });
 }
@@ -195,9 +173,8 @@ export function useMarkBillPaid() {
   };
 
   return useOnceMutation<{ paymentId: string; transactionId: string }, Error, MarkPaidVars, Rollback & { payment: BillPayment; expense: Transaction }>({
-    // `paidAmount` carries the real figure for variable bills (electricity, water).
-    // `periodKey` defaults to the period we're in, but can name a later one when
-    // the user settles a bill ahead of time.
+    // `paidAmount` carries the real figure for variable bills. `periodKey` defaults to the period we're in, but can name a
+    // later one when the bill is settled ahead of time.
     onceBy: (vars) => `${vars.bill.id}|${vars.periodKey ?? vars.bill.currentPeriodKey}|${vars.installmentIndex ?? ""}`,
     mutationFn: (vars: MarkPaidVars) => {
       const { bill, paidDate, paidAmount, periodKey, installmentIndex, accountId } = vars;
@@ -236,11 +213,8 @@ export function useMarkBillPaid() {
   });
 }
 
-// ─── useClearBill ─────────────────────────────────────────────────────────────
-// A clearing bill («εκκαθαριστικός», owner 2026-11-26): one final figure for
-// several unpaid periods, paid once from a card. See `markBillCleared` for how
-// it is kept; here, the same instant-on-screen write as any other payment.
-// Many periods paid at once (`[bill:prepay]`) are the same write, marked `together`.
+// One final figure for several unpaid periods, paid once from a card: see `markBillCleared` for how it is kept. Many
+// periods paid at once (`[bill:prepay]`) are the same write, marked `together`.
 
 export interface ClearBillVars {
   bill: BillWithStatus;
@@ -313,14 +287,8 @@ export function useClearBill() {
   });
 }
 
-// ─── useSettleOverdue ─────────────────────────────────────────────────────────
-// "I've paid these": overdue periods marked paid without a transaction.
-//
-// Bills only. The money left the bank outside the app, and the balance is read
-// from the transactions: writing an expense for each month would take it out a
-// second time. So the transactions cache is not touched at all, and the bills
-// cache gets the payments like any other — every figure re-derived through
-// `computeBillStatus`, so the months stop being overdue everywhere at once.
+// "I've paid these": overdue periods marked paid without a transaction. The money left outside the app and the balance is
+// read from the transactions, so an expense would take it out a second time; the transactions cache is not touched.
 
 export interface SettleOverdueVars {
   bill: BillWithStatus;
@@ -337,9 +305,8 @@ export function useSettleOverdue() {
   const key = billKeys.all(userId);
 
   /**
-   * One payment per item, as the bills cache and the batch both hold it: at
-   * what it was owed for, dated the day it fell due — when it was paid is not
-   * known, and "today" would make a July bill look paid in October.
+   * One payment per item, as the bills cache and the batch both hold it: at what it was owed for, dated the day it fell due,
+   * since when it was paid is not known.
    */
   const rowsFor = (vars: SettleOverdueVars): BillPayment[] => {
     const ids = idsFor(settledIds, vars, () => vars.items.map(() => newDocId("billPayments")));
@@ -420,10 +387,7 @@ export interface UpdatePaymentVars {
   paidDate?: Date;
 }
 
-/**
- * Corrects one recorded payment. Optimistic for the same reason as the two
- * above: the write may never settle, and the screen should not wait on it.
- */
+/** Corrects one recorded payment. Optimistic like the writes above: the write may never settle. */
 export function useUpdateBillPayment() {
   const { currentUser } = useAuth();
   const queryClient = useQueryClient();

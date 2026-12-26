@@ -3,17 +3,7 @@ import type { Payee } from "../../transactions/transactionInsights";
 import columns from "../../../shared/css/WideColumns.module.css";
 import styles from "./css/Analytics.module.css";
 
-/**
- * Where the money comes from, largest first.
- *
- * Deliberately a list and not the ring the insights panel used to draw for
- * income. A ring is for showing a whole divided into comparable parts; most
- * people's income is one part and a rounding error, which draws as a circle of
- * a single colour. What is actually worth knowing is how much of the total
- * rests on the biggest source — so the share sits against each row, and a
- * household living on one income can see that at a glance instead of inferring
- * it from a shape.
- */
+/** Where the money comes from, largest first. A list, not a ring: most people's income is one part and a rounding error. */
 export default function IncomeSources({ rows, total, formatCurrency }: { rows: Payee[]; total: number; formatCurrency: (n: number) => string }) {
   const { t } = useTranslation();
   const top = rows[0]?.amount ?? 0;

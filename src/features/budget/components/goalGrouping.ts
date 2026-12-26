@@ -6,14 +6,6 @@ import { categoryLabel } from "../../../shared/utils/categories";
 import { goalCategory, PUT_ASIDE, PUT_ASIDE_ICON } from "../goalCategory";
 import type { Category, InvestmentGoalStatus, InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 
-// Goals in stacks rather than a grid.
-//
-// A grid of cards answers "what am I saving for" and refuses to answer "what
-// needs attention". Six equal rectangles give the holiday in eleven months
-// exactly as much of the eye as the one that is three weeks overdue. Stacking
-// them puts an order on the page, and which order is the reader's to choose —
-// by when it is due, by how far along it is, by what kind of thing it is.
-
 /** The dimensions a list can be stacked by. */
 export type GoalGroupBy = "deadline" | "progress" | "status" | "category" | "icon" | "kind";
 
@@ -60,14 +52,7 @@ const DEADLINE_LABEL_KEY: Record<DeadlineGroup, string> = {
   done: "goals.stackDone",
 };
 
-/**
- * Which horizon a goal's deadline falls in.
- *
- * Counted in calendar months, not in days: "next month" is a month a person can
- * name, and a deadline on the 2nd is not further away than one on the 28th of
- * the month before just because thirty days say so. Overdue is the one
- * exception, because a day past is past.
- */
+/** Which horizon a deadline falls in: by calendar month, not by days — except overdue, since a day past is past. */
 export function deadlineBucket(goal: InvestmentGoalWithStats, now: Date = new Date()): DeadlineGroup {
   if (goal.isCompleted) return "done";
 
@@ -111,13 +96,7 @@ const STATUS_ORDER: string[] = ["behind", "on_track", "ahead", "completed", "non
 
 // ─── Progress ────────────────────────────────────────────────────────────────
 
-/**
- * The bands a percentage falls in, least done first.
- *
- * Read down the page it becomes a worklist: everything untouched at the top,
- * everything all but finished at the bottom. The labels are numbers, so they
- * need no translating and cannot be misread in either language.
- */
+/** The bands a percentage falls in, least done first. The labels are numbers, so they need no translating. */
 const PROGRESS_BANDS: { id: string; label: string; from: number; to: number }[] = [
   { id: "p000", label: "0%", from: 0, to: 0 },
   { id: "p001", label: "1–24%", from: 1, to: 24 },
@@ -135,12 +114,7 @@ export function progressBand(goal: InvestmentGoalWithStats): (typeof PROGRESS_BA
 
 // ─── Sorting and totals ──────────────────────────────────────────────────────
 
-/**
- * Soonest first, and within a day the one with most left to find.
- *
- * Two goals due the same week are not equally pressing: €40 short and €4,000
- * short are different problems, and the bigger one wants the higher line.
- */
+/** Soonest first, and within a day the one with most left to find. */
 function sortRows(goals: InvestmentGoalWithStats[]): InvestmentGoalWithStats[] {
   return [...goals].sort((a, b) => {
     const da = toDate(a.deadline)?.getTime() ?? Number.POSITIVE_INFINITY;
@@ -206,12 +180,7 @@ function discovered(goals: InvestmentGoalWithStats[], describe: (goal: Investmen
 
 // ─── The one entry point ─────────────────────────────────────────────────────
 
-/**
- * The goals, stacked the way the reader asked for.
- *
- * Labels are resolved here rather than in the component, because two of these
- * dimensions name themselves from the data: the goal's category and its icon.
- */
+/** The goals, stacked by `by`. Labels are resolved here because the category and icon stacks are named from the data. */
 export function groupGoals(goals: InvestmentGoalWithStats[], by: GoalGroupBy, now: Date = new Date(), categories: readonly Category[] = []): GoalGroup[] {
   if (by === "deadline") {
     return fixed<DeadlineGroup>(goals, DEADLINE_ORDER, (goal) => deadlineBucket(goal, now), (key) => ({
@@ -233,9 +202,7 @@ export function groupGoals(goals: InvestmentGoalWithStats[], by: GoalGroupBy, no
   }
 
   if (by === "status") {
-    // Fixed order, worst first. Sorted by size instead it would put whichever
-    // state happens to be commonest at the top, which on a good week is the one
-    // needing nothing done about it.
+    // Fixed order, worst first: sorted by size, the commonest state — often one needing nothing done — would come first.
     return fixed<string>(goals, STATUS_ORDER, (goal) => goal.status ?? "none", (key) => {
       if (key === "none") return { id: key, label: i18n.t("goals.stackNoStatus") };
       const { label } = getStatusConfig(key as InvestmentGoalStatus);

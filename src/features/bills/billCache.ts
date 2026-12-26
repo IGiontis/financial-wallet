@@ -3,11 +3,8 @@ import { computeBillStatus } from "./billsUtils";
 import type { ListEdit } from "../../lib/listCache";
 import type { Bill, BillPayment, BillWithStatus } from "../../shared/types/IndexTypes";
 
-// The cached bills list and the edits that keep it true after a write.
-//
-// Its own module rather than part of `useBills` because the Transactions screen
-// edits it too — deleting a bill's expense unpays the bill — and `useBills`
-// already imports from the transactions hooks.
+// The cached bills list and the edits that keep it true after a write. Apart from `useBills`, which imports from the
+// transactions hooks: the Transactions screen edits it too (deleting a bill's expense unpays the bill).
 
 export const billKeys = {
   all: (userId: string) => ["bills", userId] as const,
@@ -17,11 +14,7 @@ export const billKeys = {
 export const byUrgency = (a: BillWithStatus, b: BillWithStatus) => Number(a.isPaidThisPeriod) - Number(b.isPaidThisPeriod) || a.name.localeCompare(b.name);
 
 /**
- * Re-derives every bill's status after its bills or its payments were edited.
- *
- * Deliberately routed back through `computeBillStatus` rather than patching the
- * flags by hand: "paid" pulls a dozen derived fields with it, and a shortcut
- * here would drift from what a refetch produces.
+ * Status goes back through `computeBillStatus`: "paid" pulls a dozen derived fields, and flags patched by hand would drift.
  */
 function rederive(bills: Bill[], payments: BillPayment[]): BillWithStatus[] {
   const now = new Date();
@@ -54,7 +47,7 @@ export function paymentFor(queryClient: QueryClient, userId: string, transaction
 }
 
 /**
- * A clearing gone takes the periods it settled with it: its own row and every
- * row `coveredBy` it (`markBillCleared`). For any other payment, just that one.
+ * A clearing gone takes the periods it settled with it: every row `coveredBy` it (`markBillCleared`). Any other payment,
+ * just that one.
  */
 export const withoutPayment = (paymentIdToGo: string) => (payments: BillPayment[]) => payments.filter((p) => p.id !== paymentIdToGo && p.coveredBy !== paymentIdToGo);

@@ -5,9 +5,8 @@ import { goalMonthlyNeed, goalMonthlyTarget } from "./plannerUtils";
 import { round2 } from "../../shared/utils/rounding";
 import type { InvestmentContribution, InvestmentGoal } from "../../shared/types/IndexTypes";
 
-// A trip of 1.200 for June: 800 put together, 180 of them given for a hotel
-// before it is full. Paying is not taking money back: what the goal still asks,
-// this month and every one after it, is the same to the cent.
+// A trip of 1.200 for June: 800 put together, 180 of them given for a hotel before it is full. Paying is not taking
+// money back: what the goal still asks, this month and after, is the same to the cent.
 
 const NOW = new Date(2026, 11, 26, 12);
 beforeAll(() => {

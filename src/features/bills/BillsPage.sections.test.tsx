@@ -7,14 +7,8 @@ import BillsPage from "./BillsPage";
 import { amountDueNext, computeBillStatus, monthForecast, overdueBills } from "./billsUtils";
 import type { Bill, BillPayment, BillWithStatus } from "../../shared/types/IndexTypes";
 
-// The two headings over the list, and the late list, on the real page.
-//
-// "Still to pay" added up the full price of every unpaid bill: a stopped flat
-// and a paused holiday house that nothing else on the page counted, and a gym
-// year of €360 with €120 of it already paid. "Paid" counted only the latest
-// part of a year paid in two. These read the figures off the rendered page and
-// check them against the rows beneath and against the functions the rest of
-// the page is built on.
+// The two headings over the list, and the late list, on the real page: read off what is rendered and checked against the
+// rows beneath and against the functions the rest of the page is built on.
 
 const NOW = new Date(2026, 10, 15, 10, 0); // 15 November 2026
 
@@ -38,10 +32,8 @@ const part = (billId: string, periodKey: string, index: number, amount: number, 
   ({ id: `${billId}-${index}`, userId: "u1", billId, periodKey, installmentIndex: index, amount, paidDate, createdAt: paidDate }) as BillPayment;
 
 /**
- * Every month of 2026 paid from January through `lastMonth` (0-based). The
- * flat and the house were kept up to date until their pauses began, so the
- * pause is all these tests see of them — unpaid, every month since January
- * would be overdue, and rightly.
+ * Every month of 2026 paid from January through `lastMonth` (0-based): the flat and the house are up to date until their
+ * pauses begin, or every month since January would be overdue, and rightly.
  */
 const paidUntil = (billId: string, amount: number, lastMonth: number): BillPayment[] =>
   Array.from({ length: lastMonth + 1 }, (_, m) => ({ id: `${billId}-m${m}`, userId: "u1", billId, periodKey: `2026-${String(m + 1).padStart(2, "0")}`, amount, paidDate: new Date(2026, m, 1), createdAt: new Date(2026, m, 1) }) as BillPayment);
@@ -245,9 +237,8 @@ describe("the month's bar on «προς πληρωμή»", () => {
   });
 });
 
-// «Σύνοψη» (R57): three answers. Every figure is added up by hand from the bills above, not read back off
-// the helpers. November asks Netflix €15 and the gym's second €120; the flat and the house are off, the
-// cover's parts are paid in spring, the phone is switched off.
+// Every figure is added up by hand from the bills above, not read back off the helpers. November asks Netflix €15 and the
+// gym's second €120; the flat and the house are off, the cover's parts are paid in spring, the phone is switched off.
 describe("«Σύνοψη»", () => {
   const monthCard = () => screen.getByRole("region", { name: /Left to pay|The month is paid/ });
 
@@ -281,7 +272,7 @@ describe("«Σύνοψη»", () => {
     // A second way: the twelve columns' own figures.
     expect(columns.reduce((sum, c) => sum + parseFloat(c.getAttribute("aria-label")!.split("€")[1]), 0)).toBeCloseTo(year, 2);
     await userEvent.click(columns[4]); // March 2027: 15 + 60 + 150
-    // March is the dearest of the twelve (R74): its name says so after its figure.
+    // March is the dearest of the twelve: its name says so after its figure.
     expect(columns[4]).toHaveAccessibleName("March — €225.00 · Dearest");
     expect(await screen.findByRole("dialog")).toHaveTextContent("€225.00");
   });

@@ -47,9 +47,8 @@ describe("toISODay", () => {
   });
 });
 
-// ─── Firestore dates ─────────────────────────────────────────────────────────
-// Every figure in the app is bucketed by one of these. A date read an hour out
-// is a transaction in the wrong month, and nothing on screen says so.
+// Every figure in the app is bucketed by one of these. A date read an hour out is a transaction in the wrong month, and
+// nothing on screen says so.
 
 describe("firestoreToDate", () => {
   it("passes a Date straight through, same instant", () => {
@@ -125,8 +124,6 @@ describe("month strings", () => {
   });
 });
 
-// ─── Things that happened: today or earlier (owner, 2026-11-14) ─────────────
-
 describe("isFutureDay", () => {
   const today = new Date(2026, 10, 16, 23, 59);
   it("is false for today and earlier, true from tomorrow", () => {
@@ -177,8 +174,6 @@ describe("refuseFutureDates (the money writers' guard)", () => {
     expect(() => refuseFutureDates([new Date(2026, 11, 2)], { now, stored: new Date(2026, 11, 1) })).toThrow(FutureDateError);
   });
 });
-
-// ─── Calendar days and the shared date looks (2026-11-16) ─────────────────────
 
 
 describe("calendar days", () => {

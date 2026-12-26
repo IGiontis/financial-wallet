@@ -6,19 +6,9 @@ import { computeDebtStatus, isLoan, loanSplits } from "./debtsUtils";
 import { DEBT_CATEGORY_ID, DEBT_INTEREST_CATEGORY_ID } from "../../shared/utils/categories";
 import { round2 } from "../../shared/utils/rounding";
 
-// The money a debt moves through a card, as the transactions it writes.
-//
-// A debt that names where its money went (`accountId`, "" for the main
-// account) writes one transaction for the sum borrowed or lent, and each
-// repayment that names one writes its own: the part that came off the debt,
-// and on a loan with interest, the interest as a second record. The first two
-// are transfers — a card goes up or down, nothing is earned or spent (see
-// `isDebtTransfer`); the interest is a real cost, or on money lent, income.
-//
-// Derived, never edited by hand: every write to a debt or a repayment ends
-// with `syncDebtCash`, which makes the transactions match this list. Their ids
-// are fixed by what they stand for, so keeping them in step needs no reads —
-// the same ids are simply written again, and the ones no longer wanted deleted.
+// The money a debt moves through a card (`accountId`, "" for the main account): the sum and each repayment are transfers —
+// nothing earned or spent (`isDebtTransfer`); a loan's interest is a second record, a real cost or, on money lent, income.
+// Derived, never edited by hand: `syncDebtCash` writes this list under fixed ids after every change, so it needs no reads.
 
 /** Every transaction a debt's money is written as, ready to save. */
 export interface DebtCashRecord {
@@ -58,9 +48,8 @@ export function allDebtCashIds(debtId: string, paymentIds: string[]): string[] {
 const asDate = (value: unknown, fallback: Date) => (value ? firestoreToDate(value as Date) : fallback);
 
 /**
- * What a debt's money should be as transactions, and which of its possible
- * ids should not exist — so a repayment whose interest came to nothing, or a
- * debt whose card was taken off, leaves nothing behind.
+ * What a debt's money should be as transactions, and which of its possible ids should not exist — so interest that came to
+ * nothing, or a card taken off, leaves nothing behind.
  */
 export function debtCashRecords(debt: DebtWithStatus, now: Date = new Date()): { records: DebtCashRecord[]; remove: string[] } {
   // I borrowed: the money came into the card, repayments leave it. I lent: the other way.
@@ -86,9 +75,8 @@ export function debtCashRecords(debt: DebtWithStatus, now: Date = new Date()): {
     });
   }
 
-  // On a loan, each repayment divides into interest and what came off the
-  // debt — the same split the loan sheet shows. Between people, all of it is
-  // the debt.
+  // On a loan, each repayment divides into interest and what came off the debt, as the loan's page shows. Between people, all of
+  // it is the debt.
   const splits = isLoan(debt) ? loanSplits(debt, now) : undefined;
   for (const payment of debt.payments) {
     if (payment.accountId === undefined) continue;
@@ -120,8 +108,8 @@ export function debtCashRecords(debt: DebtWithStatus, now: Date = new Date()): {
 }
 
 /**
- * What repayments not saved yet will write, as the debt's own sync writes it: the whole debt worked out with them in, so
- * the interest split is the one its page shows. Only their own rows; what the debt already wrote is there.
+ * What repayments not saved yet will write: the whole debt worked out with them in, so the interest split is the one its page
+ * shows. Only their own rows.
  */
 export function repaymentCash(debt: DebtWithStatus, added: readonly DebtPayment[], now: Date = new Date()): DebtCashRecord[] {
   const fresh = new Set(added.map((payment) => payment.id));
@@ -131,19 +119,9 @@ export function repaymentCash(debt: DebtWithStatus, added: readonly DebtPayment[
 const DEBT_CASH_ID = /^debt(pay|int)?_/;
 
 /**
- * Where the transactions on hand have drifted from what the debts say they
- * should be — and the writes that put them back.
- *
- * Every debt write is two writes: the debt or repayment, then its money (see
- * `syncDebtCash`). A phone that loses its signal between the two leaves a loan
- * with no money in the card, a corrected repayment with the old figure, or the
- * money of a deleted loan still sitting in an account. Nothing re-ran the
- * second write afterwards. This finds every such difference from what is
- * already loaded — no reads — so opening the Debts page puts it right.
- *
- * Compared on what a figure depends on: side, amount, card, day, part. A
- * transaction whose debt no longer exists is removed, as deleting the debt
- * would have done — unless its money was kept (`debtKept`).
+ * Where the transactions on hand have drifted from what the debts say, and the writes that put them back: a debt and its money
+ * are two writes (`syncDebtCash`), and a signal lost between them leaves the second undone. No reads. Compared on side, amount,
+ * card, day, part; a transaction whose debt is gone is removed, unless its money was kept (`debtKept`).
  */
 export function debtCashDrift(debts: DebtWithStatus[], transactions: Pick<TransactionLike, "id" | "type" | "amount" | "accountId" | "date" | "debtId" | "debtPart" | "debtKept">[], now: Date = new Date()): { records: DebtCashRecord[]; remove: string[] } {
   // Money kept when its debt was deleted from «Αρχείο» (`debtKept`) is the
@@ -187,17 +165,9 @@ export interface ErasedOnAccount {
 }
 
 /**
- * The money records an OPEN debt takes with it when deleted (owner,
- * 2026-11-17: «σβήνονται και οι κινήσεις του… με τα ποσά ανά κάρτα»), one line
- * per card or cash, in the accounts' own order: the debt's own record, each
- * repayment's principal and interest (`allDebtCashIds`), and the expense a
- * friend's payment of a goal wrote (`extraIds`). Only records that are really
- * in the list count — an id the debt could have written but did not is no money.
- *
- * Each record counts on the account it names, or the main one when it names
- * none — the same rule the balances use (`accountOf`); each record's balance
- * delta (`realDelta`) goes to `cameIn` or `wentOut` by its sign, so a figure
- * here and the card's own sum agree.
+ * The money records an OPEN debt takes with it when deleted, one line per card or cash: its own, each repayment's
+ * (`allDebtCashIds`) and the expense a friend's payment of a goal wrote (`extraIds`) — only those really in the list. Each counts
+ * on the account the balances use (`accountOf`), by the sign of its `realDelta`, so the card's own sum agrees.
  */
 export function erasedByAccount(
   debtId: string,

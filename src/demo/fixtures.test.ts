@@ -1,5 +1,5 @@
-// Pinned to the owner's time zone before any date exists: a year of days walks
-// through both of its clock changes, and the readings sit at fixed hours.
+// Pinned before any date exists: a year of days walks through both of this zone's clock changes, and the readings
+// sit at fixed hours.
 process.env.TZ = "Europe/Athens";
 
 import { describe, it, expect } from "vitest";
@@ -25,13 +25,9 @@ import { BUSINESSES_KEY, BUSINESS_ON_KEY } from "../features/business/businessKe
 import { carriesPayee } from "../features/names/payeeNames";
 import type { Business } from "../shared/types/IndexTypes";
 
-// The demo's account has to look like a real one on whatever day it is opened:
-// every reference pointing at something that exists, nothing dated in the
-// future, one bill late and one due soon, the bank readings adding up to what
-// the records say. Each of those is checked here by the app's own functions —
-// the same ones the screens use — and then again a second way where the money
-// allows it, across every day of a year, so a month end or a February cannot
-// break it.
+// Whatever day it is opened: every reference exists, nothing is in the future, one bill is late and one due soon, and
+// the readings add up to the records. Checked by the app's own functions, and a second way where the money allows it,
+// on every day of a year.
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const workspaceOf = (data: DemoData) => data.user.workspace as Record<string, unknown>;
@@ -151,9 +147,8 @@ function problems(data: DemoData, now: Date): string[] {
   const readings = readCheckIns(checkInsOf(data), accounts, data.transactions);
   if (readings.length !== 2) fail(`${readings.length} readings`);
   else {
-    // No spending or income before it — every month the demo shows is counted
-    // from a reading. (Goals' deposits from before the records began are in
-    // the goals, which the reading's savings account holds.)
+    // No spending or income before it: every month the demo shows is counted from a reading. (Goal deposits from before
+    // the records began are in the goals, which the reading's savings account holds.)
     const before = data.transactions.filter((tx) => !isAfterReading(tx, readings[0].at) && !tx.isGoalTransaction && !tx.isInvestmentTransaction);
     if (before.length) fail(`${before.length} records before the first reading`);
     if (readings[1].unlogged !== DEMO_UNLOGGED) fail(`latest reading finds ${readings[1].unlogged} unrecorded`);
@@ -161,9 +156,7 @@ function problems(data: DemoData, now: Date): string[] {
     if (ageDays < 2 || ageDays > 4) fail(`latest reading is ${ageDays.toFixed(1)} days old`);
   }
 
-  // A second way: walk every account through every record after the first
-  // reading, from the figures it found, and check none ever goes below zero —
-  // a card the demo overdraws is not a real person's card.
+  // A second way: walk every account through every record after the first reading; none may ever go below zero.
   const main = mainAccount(accounts);
   const first = checkInsOf(data)[0];
   const balances: Record<string, number> = { ...first.amounts };
@@ -191,9 +184,8 @@ function problems(data: DemoData, now: Date): string[] {
   const trip = computeGoalStats(data.investmentGoals.find((g) => g.id === DEMO_IDS.goals.trip)!, data.investmentContributions.filter((c) => c.goalId === DEMO_IDS.goals.trip));
   if (trip.totalCovered !== 160) fail(`trip covered ${trip.totalCovered}`);
   if (!(trip.totalSaved > 300 && trip.totalSaved < 1200)) fail(`trip saved ${trip.totalSaved}`);
-  // The parts read the way the story tells it (item 43): filled in order, every «από» first —
-  // and counted a second way, by hand, from the parts and what is saved. The friend's 160 is
-  // told as a share of the rooms, never as «the ferry», which the in-order fill could not show.
+  // The parts are filled in order, every «από» first, and counted a second way, by hand, from the parts and what is
+  // saved. The friend's 160 is a share of the rooms, never «the ferry», which the in-order fill could not show.
   const tripGoal = data.investmentGoals.find((g) => g.id === DEMO_IDS.goals.trip)!;
   const fill = fillParts(tripGoal.parts ?? [], trip.totalSaved);
   let left = trip.totalSaved;
@@ -224,9 +216,8 @@ describe("demoData", () => {
   const now = new Date(2026, 9, 28, 17, 40);
 
   /**
-   * The businesses' figures from the raw closings, a second way: the month by
-   * its "YYYY-MM" text (not the timestamps `inMonth` compares), the profit as
-   * one signed walk over every amount in cents (+each income, −each expense).
+   * The businesses' figures from the raw closings, a second way: the month by its "YYYY-MM" text (not the timestamps
+   * `inMonth` compares), the profit as one signed walk in cents (+each income, −each expense).
    */
   const byHand = (data: DemoData, key: string, businessId?: string) => {
     const mine = data.businessEntries.filter((e) => toISODay(e.date).slice(0, 7) === key && (!businessId || e.businessId === businessId));
@@ -280,7 +271,7 @@ describe("demoData", () => {
       // «Πού πήγαν τα έξοδα»: the bars add up to the tile, for all and for each.
       expect(monthByExpenseLine(data.businessEntries, month).reduce((s, b) => s + Math.round(b.total * 100), 0)).toBe(hand.out);
       for (const b of businesses) expect(monthByExpenseLine(forBusiness(data.businessEntries, b.id), month).reduce((s, r) => s + Math.round(r.total * 100), 0)).toBe(byHand(data, key, b.id).out);
-      // A third way, from the owner's own money: the month's records, incomes in and expenses out, are the month's profit — all, and each business.
+      // A third way, from the personal records: the month's incomes in and expenses out are its profit, all and per business.
       const personal = data.transactions.filter((t) => t.businessEntryId && toISODay(t.date).slice(0, 7) === key);
       const signedSum = (rows: typeof personal) => rows.reduce((s, t) => s + (t.type === "income" ? 1 : -1) * Math.round(t.amount * 100), 0);
       expect(signedSum(personal)).toBe(hand.walk);

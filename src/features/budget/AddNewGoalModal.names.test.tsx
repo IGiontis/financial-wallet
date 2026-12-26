@@ -7,9 +7,8 @@ import AddNewGoalModal from "./AddNewGoalModal";
 import { investmentKeys } from "./useInvestments";
 import { markedLabels } from "../../test/requiredMarks";
 
-// A new goal's or investment's name against those the page already holds
-// (`matchName`, from the cache — nothing fetched): the same name blocks Next,
-// a Greeklish or one-typo twin is only pointed out.
+// A new name against those the page already holds (`matchName`, from the cache — nothing fetched): the same name
+// blocks Next, a Greeklish or one-typo twin is only pointed out.
 
 vi.mock("../../shared/hooks/useCurrencyConverter", () => ({ useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}`, baseCurrency: "EUR" }) }));
 vi.mock("../transactions/hooks/useTransactions", () => ({

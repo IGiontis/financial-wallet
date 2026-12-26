@@ -134,7 +134,7 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
       name: bill?.name ?? "",
       // Show the stored (base-currency) amount in the user's display currency for editing.
       amount: bill ? Number(convert(bill.amount).toFixed(2)) : "",
-      // A new bill's yes / no answers start on «Ναι» (owner, 2026-11-12); an edit shows what is stored.
+      // A new bill's yes / no answers start on «Ναι»; an edit shows what is stored.
       isVariableAmount: bill ? !!bill.isVariableAmount : true,
       categoryId: bill?.categoryId ?? "",
       frequency: bill?.frequency ?? "monthly",
@@ -195,8 +195,7 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
           // stored value is taken off rather than kept (see `updateBill`).
           dueMonth: values.frequency === "yearly" && values.dueMonth !== "" ? Number(values.dueMonth) : isEdit ? null : undefined,
           notes: values.notes.trim() || (isEdit ? null : undefined),
-          // Switched off on an edit means "remove it", which has to be said out
-          // loud: an absent field would leave the old pause where it was.
+          // Switched off on an edit is saved as null: an absent field would leave the old pause where it was.
           pause: pauseFromValues(values) ?? (isEdit ? null : undefined),
           // Cleared on an edit is "starts as before", said out loud like the pause.
           startsOn: parseISOMonth(values.startsOn) ? values.startsOn : isEdit ? null : undefined,
@@ -218,9 +217,7 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
     onClose();
   };
 
-  // ── The steps ─────────────────────────────────────────────────────────────
-  // One topic a step; forward only as far as what is filled in allows (an
-  // edit's rail is open, but a jump still stops at a step with something
+  // Forward only as far as what is filled in allows (an edit's rail is open, but a jump still stops at a step with something
   // wrong on it); back is always free. Opened again, it starts at the first.
   const [step, setStep] = useState<Step>("what");
   useEffect(() => {
@@ -262,9 +259,7 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
   const intervalCount = Math.max(1, Number(formik.values.intervalCount) || 1);
   const { canSplit, count: installmentCount, spacings: spacingOptions, spacing } = instalmentsOf(formik.values);
 
-  // What the pause will do, in words, before it is saved. Worked out with the
-  // same functions the list uses afterwards, so the promise and the result are
-  // one calculation rather than two that could drift.
+  // What the pause will do, before it is saved: worked out with the functions the list uses afterwards, so they cannot drift.
   const draftPause = pauseFromValues(formik.values);
   const pausePreview = (() => {
     if (!draftPause) return undefined;
@@ -285,7 +280,7 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
   })();
 
   const lang = i18n.resolvedLanguage ?? "en";
-  // Paid ahead, and now counted in other periods: the ones paid no longer match, so they are asked for again (`[bill:prepay]`).
+  // Paid ahead, and now counted in other periods: those paid no longer match, so they are asked for again (`[bill:prepay]`).
   const recounted = !!bill && (frequency !== bill.frequency || intervalCount !== getIntervalCount(bill) || (intervalCount > 1 && formik.values.anchorMonth !== formik.initialValues.anchorMonth));
   const paidUntil = recounted ? lastPaidAhead(bill, bill.payments ?? []) : undefined;
   const unfits = bill && paidUntil && t("bills.ahead.unfits", { until: paidThroughLabel(bill.frequency, paidUntil, lang) });
@@ -339,9 +334,7 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
 
           {step === "amount" && (
             <>
-              {/* The amount and its category on one row, half each: at 320px a
-                  5/12 column broke «Εκτιμώμενο ποσό» onto two lines and left
-                  the number beside its «€» cell too little room. */}
+              {/* Half each: at 320px a 5/12 column breaks «Εκτιμώμενο ποσό» onto two lines and squeezes the number beside its «€». */}
               <Row className="g-2 mb-3">
                 <Col xs={6}>
                   <FormGroup className="mb-0">
@@ -438,9 +431,7 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
                       <Label className="small fw-medium" for="bill-anchor-month">
                         {t("bills.startingFrom")}
                       </Label>
-                      {/* The app's own calendar in month mode, like every other date
-                          field — not the browser's month picker, which looks and
-                          opens differently on every phone. Same "YYYY-MM" value. */}
+                      {/* Month mode of the app's own calendar: the browser's month picker differs on every phone. Same "YYYY-MM" value. */}
                       <DateField month id="bill-anchor-month" name="anchorMonth" value={formik.values.anchorMonth} onChange={(value) => formik.setFieldValue("anchorMonth", value)} />
                       <FormText className="small">{t("bills.startingFromHint")}</FormText>
                     </FormGroup>
@@ -573,10 +564,7 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
 
           {step === "extras" && (
             <>
-              {/* Payment window — the difference between "the bill arrived" and
-                  "the money must be there". A subscription stops the day it fails;
-                  a utility bill usually gives you weeks. Nothing else on the screen
-                  can tell those two apart. */}
+              {/* Payment window: "the bill arrived" against "the money must be there". Nothing else on the screen tells the two apart. */}
               <YesNoChoice
                 className="mb-0"
                 required
@@ -615,9 +603,6 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
               </YesNoChoice>
               {yesNoError("hasGrace")}
 
-              {/* A stop — the holiday house over the winter, the flat that was
-                  left. Same yes-and-reveal as the payment window above, so the
-                  form keeps one way of saying "this bill has an exception". */}
               <YesNoChoice className="mt-3 mb-0" required question={t("bills.qPause")} questionHint={t("bills.hasPauseHint")} value={formik.values.hasPause} onChange={(yes) => formik.setFieldValue("hasPause", yes)}>
                 <div>
                   {/* Chosen before the dates, because it decides which dates there are. */}
@@ -663,7 +648,7 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
                             month
                             small
                             name="pauseTo"
-                            // Never a month before the pause starts (2026-12-09).
+                            // Never a month before the pause starts.
                             minDate={parseISOMonth(formik.values.pauseFrom) ?? undefined}
                             value={formik.values.pauseTo}
                             onChange={(value) => {
@@ -687,7 +672,7 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
                     </FormGroup>
                   )}
 
-                  {/* Every year: the months off, picked one by one (R76) — they need not touch. */}
+                  {/* Every year: the months off, picked one by one; they need not touch. */}
                   {formik.values.pauseKind === "stretch" && formik.values.pauseYearly && (
                     <FormGroup className="mt-2 mb-0">
                       <Label className="small fw-medium">

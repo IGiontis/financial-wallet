@@ -15,19 +15,14 @@ import { round2 } from "../../../shared/utils/rounding";
 /** The height the Overview's chart draws itself at; the card holds exactly that, so nothing scrolls inside it. */
 const CHART_HEIGHT = 280;
 
-/**
- * The Overview's «Ταμειακή ροή», here too: income, spending, investing and
- * goals side by side per month (per week for a single month), over the page's
- * range. The very chart and the very grouping the Overview uses
- * (`groupByMonth` / `groupByWeek`), so the two screens draw the same bars.
- */
+/** The Overview's cash-flow chart over the page's range, with the Overview's own grouping (`groupByMonth` / `groupByWeek`). */
 export function CashFlowCard({ transactions, from, now, single, formatCurrency, noData, fixed }: { transactions: Transaction[]; from: Date | null; now: Date; single: boolean; formatCurrency: (n: number) => string; noData: string; /** This month's fixed income and bills — see `useFixedMonth`. Drawn only over months, not weeks. */ fixed?: { income: number; bills: number } }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
   const narrow = useNarrowScreen();
 
   const data = useMemo(() => {
-    // To the end of today: `now` is the app's one reading of the day (`useToday`), and a record written after it is still this week's (R67).
+    // To the end of today: `now` is the app's one reading of the day (`useToday`), and a record written after it is still this week's.
     if (single && from) return groupByWeek(transactions, { start: from, end: endOfDay(now) }, (n) => `${t("common.week", { defaultValue: "Week" })} ${n}`);
     const fmt = dateFormat("monthYearCompact", lang);
     return groupByMonth(transactions, (d) => fmt.format(d));

@@ -1,6 +1,4 @@
-// Fetches exchange rates from exchangerate-api.com
-// Rates are relative to USD — e.g. { EUR: 0.92, GBP: 0.79 }
-// Cached for 1 hour via TanStack Query — only 1 API call per session
+// From exchangerate-api.com, relative to USD: { EUR: 0.92, GBP: 0.79 }. Kept for an hour by TanStack Query, to save its quota.
 
 import { isDemo } from "../demo/demoMode";
 
@@ -13,15 +11,8 @@ export interface ExchangeRates {
 }
 
 /**
- * The last rates that came back, kept where they survive the app closing.
- *
- * Query's cache is per session, so with no connection there were no rates at
- * all — and `convert` answers that by handing back the amount unchanged. For
- * anyone whose display currency matches their base that is invisible. For
- * anyone else it means every figure on every screen quietly stops being
- * converted, with nothing on the page to say so: €1,000 of savings reading as
- * £1,000. Rates from yesterday are a far better answer than that, as long as
- * the screen is willing to admit how old they are.
+ * The last rates that came back, kept where they survive the app closing. Without rates `convert` hands back the amount
+ * unchanged, €1,000 reading as £1,000. Yesterday's are far better, as long as the screen says how old they are.
  */
 export const RATES_STORAGE_KEY = "myfiwallet:exchange-rates";
 
@@ -68,10 +59,7 @@ export const writeStoredRates = (data: ExchangeRates, now: number, storage: Pick
   }
 };
 
-/**
- * What the demo converts with: round, recent-looking figures, fixed. A visitor
- * trying another display currency must not spend the API's quota — or its key.
- */
+/** What the demo converts with, fixed: a visitor trying another display currency must not spend the API's quota, or its key. */
 export const DEMO_RATES: ExchangeRates = { base: BASE, rates: { USD: 1, EUR: 0.92, GBP: 0.79 } };
 
 export const fetchExchangeRates = async (): Promise<ExchangeRates> => {

@@ -29,13 +29,8 @@ const STEPS: TourStep[] = [
 ];
 
 /**
- * A minute's look round the app: a card a page, each with a drawing of it in
- * made-up figures and two or three lines on what it is for. «Επόμενο» and
- * «Πίσω», the dots to jump, ← → on a keyboard, and «Παράλειψη» from the start.
- *
- * Reads and writes nothing itself — whoever shows it decides when, and what
- * finishing or skipping it means (`onDone`). Needs no account: the drawings
- * are made up, so it can be shown before signing in as well as after.
+ * A look round the app, a card a page. Reads and writes nothing itself: whoever shows it decides when, and what finishing
+ * or skipping means (`onDone`). Needs no account, so it can be shown before signing in too.
  */
 export function WelcomeTour({ onDone }: { onDone: () => void }) {
   const { t } = useTranslation();

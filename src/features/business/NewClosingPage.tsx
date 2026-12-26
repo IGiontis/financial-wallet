@@ -16,15 +16,8 @@ import ClosingWizard from "./ClosingWizard";
 import BusinessWizard from "./BusinessWizard";
 
 /**
- * «Νέο κλείσιμο» as a page of its own, under «Δουλειά» in the menu.
- *
- * The same closing wizard the «+» of the summary opens, across the whole page
- * and down to the footer: today's date ready, the business asked only when
- * there is more than one. After a save the page says what went in, with
- * «Νέο κλείσιμο» again or the way to the summary; cancelling goes there too.
- * With no business yet, an invitation to make one: its wizard opens right
- * here (R13 — it used to send the reader to «Οι δουλειές μου» with nothing
- * open), and once it is saved the closing wizard takes its place.
+ * «Νέο κλείσιμο» as a page of its own: the closing wizard, then what went in and the way to the summary (cancelling goes
+ * there too). With no business yet, the wizard that makes one opens right here, and the closing wizard takes its place.
  */
 export function NewClosingPage() {
   const access = useAccessState("business");

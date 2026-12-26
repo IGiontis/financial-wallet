@@ -42,10 +42,8 @@ interface Props {
 }
 
 /**
- * One category merged into another, in two steps: which one it goes into,
- * then a review that says how many records of each kind move and that the
- * category is deleted after. Only targets that hold every side the dropped
- * one has are offered (`mergeTargets`).
+ * One category merged into another: which one it goes into, then a review with how many records of each kind move. Only
+ * targets with every side are offered (`mergeTargets`).
  */
 export function CategoryMergeModal({ drop, into, groups, sources, counts, locked, lockReason, onClose, onMerge }: Props) {
   const { t } = useTranslation();

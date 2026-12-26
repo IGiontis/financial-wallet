@@ -19,9 +19,8 @@ import {
   writeBatch,
 } from "./memoryFirestore";
 
-// The demo's Firestore. What matters is that it answers the data layer the way
-// the server does wherever the app can tell: filters, batches that land whole
-// or not at all, dotted updates into the workspace, deleted fields, dates.
+// It must answer the data layer as the server does wherever the app can tell: filters, batches that land whole or not
+// at all, dotted updates into the workspace, deleted fields, dates.
 
 const db = {};
 const tx = (id: string) => doc(db, "transactions", id);

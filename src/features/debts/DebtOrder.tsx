@@ -8,12 +8,8 @@ import { MoneyInput } from "../../shared/components/MoneyInput";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 
 /**
- * «Σε ποιο δάνειο να ρίξεις πρώτα» — the dearest first.
- *
- * Money put against the highest rate kills more interest than the same money
- * anywhere else, and a list of balances does not show it: the biggest debt is
- * very often not the expensive one. Moved here from the old Allocation page.
- * Nothing on the page shows for someone with no loan charging interest.
+ * «Σε ποιο δάνειο να ρίξεις πρώτα» — the dearest first: money put against the highest rate kills the most interest, and the
+ * biggest debt is often not that one. Nothing shows for someone with no loan charging interest.
  */
 export function DebtOrder({ debts, formatCurrency }: { debts: DebtWithStatus[]; formatCurrency: (n: number) => string }) {
   const { t } = useTranslation();

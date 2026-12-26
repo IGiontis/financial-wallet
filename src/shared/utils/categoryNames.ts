@@ -4,22 +4,10 @@ import el from "../../i18n/locales/el.json";
 import { CATEGORY_KEYS } from "./categories";
 import { cleanLine, textKey } from "./cleanText";
 
-// ─── Comparing category names ────────────────────────────────────────────────
-// A user typing a new category has no idea what already exists under a slightly
-// different spelling. "ΕΝΟΙΚΙΟ", "Ενοίκιο", "ενοικιο" and "Rent" are one
-// category as far as anyone reading a list is concerned, and ending up with
-// four of them makes every total and filter quietly wrong.
+// "ΕΝΟΙΚΙΟ", "Ενοίκιο", "ενοικιο" and "Rent" are one category to the reader; stored as four, every total and filter would be
+// quietly wrong.
 
-/**
- * Case-, accent- and spacing-insensitive key for a category name — the app's
- * one name key, `textKey`.
- *
- * Decomposing first is what lets one rule cover both alphabets: NFD splits
- * "ό" into "ο" plus a combining tonos, which is stripped, so Greek accents and
- * Latin diacritics fall away together. Final sigma is folded separately — it
- * is a distinct letter rather than an accented one, and "Φως"/"φωσ" would
- * otherwise read as two different words.
- */
+/** The app's one name key, `textKey`: case, accents, spacing and the final sigma do not matter. */
 export function normalizeCategoryName(name: string): string {
   return textKey(name);
 }
@@ -28,12 +16,7 @@ export function normalizeCategoryName(name: string): string {
 const TRANSLATIONS: Record<string, string>[] = [en.categories, el.categories];
 
 /**
- * All the ways one category can legitimately be written: its stored name plus
- * its label in every language the app ships.
- *
- * Without this, a Greek-speaking user typing "Ενοίκιο" would create a second
- * category alongside the seeded "Rent" they have been reading as "Ενοίκιο" all
- * along — the duplicate the check exists to prevent, in the one form a plain
+ * A category's stored name plus its label in every language: typing "Ενοίκιο" must find the seeded "Rent", which a plain
  * string comparison cannot see.
  */
 export function categoryAliases(name: string): string[] {
@@ -42,11 +25,7 @@ export function categoryAliases(name: string): string[] {
   return [name, ...TRANSLATIONS.map((table) => table[key]).filter(Boolean)];
 }
 
-/**
- * The existing category `name` would collide with, or undefined when it is
- * genuinely new. Type-scoped: an "Investments" expense and an "Investments"
- * income are two different things and both are legitimate.
- */
+/** The existing category `name` would collide with, or undefined. Type-scoped: an expense and an income of one name are both legitimate. */
 export function findDuplicateCategory(name: string, type: TransactionType, existing: Category[]): Category | undefined {
   const candidate = normalizeCategoryName(name);
   if (!candidate) return undefined;
@@ -57,19 +36,10 @@ export function findDuplicateCategory(name: string, type: TransactionType, exist
 /** Trimmed and collapsed, but with the user's own capitalisation preserved. */
 export const cleanCategoryName = (name: string): string => cleanLine(name);
 
-// ─── Categories that work both ways ──────────────────────────────────────────
-// Betting is money out most weeks and money in occasionally; so are taxes, side
-// work and a loan you both pay and receive. Such a category is stored as two
-// documents sharing a name — one per type — because every form filters to the
-// type it is recording. `CategoryGroup` puts them back together for the one
-// screen that lists categories as things rather than as options, where two rows
-// with the same name would read as the duplicate we go to lengths to prevent.
+// A category that works both ways (betting, taxes) is stored as two documents sharing a name, one per type, because every
+// form filters by type. `CategoryGroup` puts them back together for the screen that lists categories.
 
-/**
- * Deliberately NOT `TransactionType | "both"`: that union also carries
- * "investment", which is a flag on a transaction rather than a kind of
- * category anyone picks from a list. Only these three are choosable.
- */
+/** Deliberately NOT `TransactionType | "both"`: that union also carries "investment", a flag on a transaction, not a choosable category type. */
 export type CategoryScope = "expense" | "income" | "both";
 
 export const scopeTypes = (scope: CategoryScope): TransactionType[] => (scope === "both" ? ["expense", "income"] : [scope]);
@@ -84,11 +54,8 @@ export interface CategoryGroup {
 }
 
 /**
- * One entry per category the user thinks they have, rather than per document.
- *
- * Grouped on the normalised name so a pair typed at different times still
- * reunites, and only when both types are present — two expense categories that
- * merely normalise alike are a duplicate, not a "both".
+ * One entry per category the user thinks they have, rather than per document. Grouped on the normalised name, and only when
+ * both types are present: two expense categories that normalise alike are a duplicate, not a "both".
  */
 export function groupCategories(categories: Category[]): CategoryGroup[] {
   const byKey = new Map<string, Category[]>();
@@ -110,11 +77,7 @@ export function groupCategories(categories: Category[]): CategoryGroup[] {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/**
- * Existing categories a new one under `scope` would collide with — checked
- * across every type it would occupy, so "both" is refused when either half
- * already exists rather than quietly creating one document of the two.
- */
+/** Existing categories a new one under `scope` would collide with, in every type it would occupy: "both" is refused when either half exists. */
 export function findScopeDuplicates(name: string, scope: CategoryScope, existing: Category[]): Category[] {
   return scopeTypes(scope)
     .map((type) => findDuplicateCategory(name, type, existing))
@@ -123,13 +86,8 @@ export function findScopeDuplicates(name: string, scope: CategoryScope, existing
 // ─── Icons ───────────────────────────────────────────────────────────────────
 
 /**
- * The first user-perceived character of a string, or "" when there is none.
- *
- * Naive slicing breaks emoji: "👍".length is 2, and a family or a flag runs to
- * seven or more code units joined by zero-width joiners — cutting at any of
- * them leaves a fragment that renders as separate people, or as nothing.
- * `Intl.Segmenter` knows where the real boundaries are; `Array.from` at least
- * splits on code points rather than UTF-16 units where it is unavailable.
+ * The first user-perceived character, or "". Slicing would cut an emoji (a family or a flag is seven or more code units);
+ * `Intl.Segmenter` knows the real boundaries, and `Array.from` at least splits on code points where it is unavailable.
  */
 export function firstGrapheme(value: string): string {
   const trimmed = value.trim();

@@ -2,17 +2,9 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-// «The page header is the shared BAND» (.claude/rules/ui.md 8, owner
-// 2026-11-24, «option Β»): one `PageHeader` on every routed page of the
-// signed-in app, never a header of a page's own — and it is a band on the
-// page's surface, edge to edge and flush under the top bar, not the soft card
-// it was from 2026-11-19. This test is the part of that rule a test can see:
-// a new page added to `APP_PAGES` without the shared header fails here, and so
-// does a band that grows a radius, a shadow, a gap above it or a sticky
-// position.
-//
-// Not checked: the public pages outside the app shell — the legal documents and
-// sign-in / sign-up, which have their own layout and no page chrome.
+// «The page header is the shared BAND» (.claude/rules/ui.md 8): one `PageHeader` on every page in `APP_PAGES`, edge to edge
+// and flush under the top bar — no radius, shadow, gap above it or sticky position.
+// Not checked: the pages outside the app shell (legal, sign-in / sign-up), which have their own layout.
 
 const SRC = join(__dirname, "..", "..");
 
@@ -31,10 +23,7 @@ function appPages(): string[] {
   return [...(block?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((m) => m[1]);
 }
 
-/**
- * Pages whose header is drawn by a frame they share, and the file that draws
- * it. Both goal screens sit in `GoalsWorkbench`.
- */
+/** Pages whose header is drawn by a frame they share, and the file that draws it. */
 const FRAME: Record<string, string> = {
   "features/goals/GoalsPage.tsx": "features/budget/components/GoalsWorkbench.tsx",
   "features/budget/InvestmentsPage.tsx": "features/budget/components/GoalsWorkbench.tsx",
@@ -102,7 +91,6 @@ describe("the header is a band", () => {
   });
 });
 
-// R61 (owner's «Α», 2026-12-14): «pills tabs στα header με σκούρο χρώμα το active και animation».
 describe("the page's tabs are a dark pill on a track", () => {
   const tabs = css("shared/css/PageTabs.module.css");
 
@@ -114,8 +102,7 @@ describe("the page's tabs are a dark pill on a track", () => {
     expect(rule(tabs, ".tab.active")).toMatch(/color:\s*var\(--shell-text\)/);
   });
 
-  // Slimmer since 2026-12-15 (owner: «υπερβολικά ογκώδη … λίγο λιγότερο, όπως στη φωτογραφία»): 32px words of
-  // 13px, and the track's own padding round them keeps the row a thumb high (40px).
+  // 32px words of 13px; the track's own padding round them keeps the row a thumb high (40px).
   it("the words stand out, the row is a thumb high, and none changes width when chosen", () => {
     const tab = rule(tabs, ".tab");
     expect(tab).toMatch(/font-size:\s*var\(--fs-text\)/);

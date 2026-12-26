@@ -5,19 +5,8 @@ import { stepTakes, type WaterfallStep } from "../analyticsUtils";
 import { amountWith } from "./chartTheme";
 
 /**
- * Income, then each big category taken off it, then what went into goals and
- * investments, then what survived.
- *
- * Drawn as rows rather than columns, and as plain elements rather than a chart:
- * category names on a shared horizontal axis collide the moment there are more
- * than four or five of them, and the wider the card the worse it gets, because
- * the labels grow with the text while the slots grow with the container. Given
- * a column of its own, a name has room whatever it is called and however many
- * there are.
- *
- * Every step is measured against the same scale, so the bar offsets show the
- * running total falling — the thing a waterfall exists to show — while the
- * figures stay readable as a list.
+ * The `spendingWaterfall` steps, all on one scale. Rows of plain elements, not a column chart: category names on a
+ * shared horizontal axis collide past four or five of them.
  */
 export default function MonthWaterfall({ steps, nameFor, formatCurrency, compact }: { steps: WaterfallStep[]; nameFor: (id: string) => string; formatCurrency: (n: number) => string; compact?: boolean }) {
   const { t } = useTranslation();

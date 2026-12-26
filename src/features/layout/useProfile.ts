@@ -6,12 +6,8 @@ import { exchangeRateKeys } from "../../shared/hooks/useCurrencyConverter";
 import { cleanDisplayName, resolveDisplayName } from "../settings/displayName";
 
 /**
- * Who is signed in, as the navigation shows them: a name, an email and two
- * initials for the avatar.
- *
- * Read under the same query key as the currency converter, so there is one copy
- * of the user document in the cache — when Settings saves a new name it writes
- * into that copy, and the sidebar and the menu change with it, without a read.
+ * Who is signed in, as the navigation shows them. Read under the currency converter's query key, so there is one copy of
+ * the user document in the cache: a name saved in Settings shows here without a read.
  */
 export function useProfile() {
   const { currentUser } = useAuth();
@@ -21,8 +17,7 @@ export function useProfile() {
     queryKey: exchangeRateKeys.user(uid),
     queryFn: () => getUser(uid),
     enabled: !!uid,
-    // As the old top bar had it: fetched once when the shell mounts, so a name
-    // changed on another device shows up on the next launch.
+    // Fetched once when the shell mounts, so a name changed on another device shows up on the next launch.
     staleTime: 0,
   });
 
@@ -69,10 +64,7 @@ export function useProfile() {
   };
 }
 
-/**
- * Signs out and lands on the public demo, as a full page load (`signOutToDemo`)
- * — from the menu and Settings alike. In the demo, it leaves for the sign-in page.
- */
+/** Signs out and lands on the demo, as a full page load (`signOutToDemo`). In the demo, it leaves for the sign-in page. */
 export function useSignOut() {
   return async () => {
     try {

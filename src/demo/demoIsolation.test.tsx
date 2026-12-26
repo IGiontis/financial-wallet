@@ -14,14 +14,9 @@ import { PLANNER_KEYS } from "../features/plannerPage/plannerInputs";
 // load after the demo is switched on (checked against it below).
 const BILL_ALERTS_OFF_KEY = "bill-alerts-off";
 
-// The demo must never show anyone's real account. The workspace's device copy
-// sits in localStorage under keys that carry no user — «planner-lines»,
-// «incomes», «money-accounts» — so a device that has been used for a real
-// account holds its plan there, readable by any page on the origin. Before
-// this was closed the demo painted the owner's own Planner lines from them.
-//
-// Here the device holds an "owner's" values under every one of those keys; the
-// demo is started; and nothing it reads, renders or writes may touch them.
+// The demo must never show anyone's real account. The workspace's device copy sits in localStorage under keys that
+// carry no user («planner-lines», «incomes», «money-accounts»), readable by any page on the origin: here the device
+// holds a real user's values under each, and nothing the demo reads, renders or writes may touch them.
 
 // No Firebase at all: any export the demo reached for would fail loudly.
 vi.mock("firebase/firestore", () => ({}));

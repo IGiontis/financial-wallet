@@ -10,14 +10,8 @@ const SEED_VERSION = String(DEFAULT_CATEGORIES.length);
 const SEED_FLAG_KEY = "categories-seeded-version";
 
 /**
- * Safe to call on every app start.
- * Checks each category by name+type — only inserts what's missing.
- * Never touches existing categories.
- * To add more in the future: just add to DEFAULT_CATEGORIES above.
- *
- * The localStorage flag keeps this from costing a full collection read on every
- * single app start — the seed only ever needs to run once per device per list
- * revision, and the read alone was ~34 documents each time.
+ * Adds the DEFAULT_CATEGORIES (`defaultCategories.ts`) that are missing by name + type; never touches existing ones. Safe on
+ * every app start: the localStorage flag keeps it to one collection read (~34 documents) per device per list revision.
  */
 export const seedDefaultCategories = async (): Promise<void> => {
   // The demo's account comes with them, and its flag must not be left on a
@@ -54,10 +48,9 @@ export const seedDefaultCategories = async (): Promise<void> => {
     // the flag unset so the next start retries.
     localStorage.setItem(SEED_FLAG_KEY, SEED_VERSION);
   } catch (err) {
-    // The shared defaults are the Console's to add: the security rules let a
-    // user create only their own categories, so a missing default is refused
-    // here, and would be refused again on every start — at ~34 reads a try.
-    // Marked done instead; anything else (offline, say) retries next start.
+    // The security rules let a user create only their own categories, so a missing default is refused here and would be on every
+    // start, at ~34 reads a try: marked done instead (the shared defaults are added in the Console). Anything else (offline, say)
+    // retries next start.
     if ((err as { code?: string })?.code === "permission-denied") {
       localStorage.setItem(SEED_FLAG_KEY, SEED_VERSION);
       return;

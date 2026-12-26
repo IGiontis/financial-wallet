@@ -17,17 +17,12 @@ import { isDemo } from "../demo/demoMode";
 import { devSkeletonHold } from "../shared/utils/devSkeletonHold";
 import { resolveDisplayName } from "../features/settings/displayName";
 
-/**
- * Past this, the welcome goes even if the profile has not come: a slow
- * connection should see the app's frame taking shape, not a greeting.
- */
+/** Past this the welcome goes even without the profile: a slow connection should see the app's frame, not a greeting. */
 const PROFILE_WAIT_MS = 900;
 
 /**
- * The signed-in person's profile, as the shell reads it — this only listens.
- * Never fetches (`enabled: false`): the top bar and the language sync read the
- * same document under the same key, and a third reader must not cost a read.
- * Returns whether it has arrived (or failed to).
+ * Whether the signed-in person's profile has arrived (or failed to). Only listens (`enabled: false`): the top bar and
+ * the language sync read the same document under the same key, and a third reader must not cost a read.
  */
 function useProfileArrived(user: { uid: string; email?: string | null; displayName?: string | null; providerData?: { providerId: string }[] } | null): boolean {
   const uid = user?.uid;
@@ -67,11 +62,7 @@ function useElapsedSince(start: boolean, ms: number): boolean {
   return passed;
 }
 
-/**
- * The header each page draws, as the loader can know it before the page's code
- * has come: its title, its one-line subtitle, whether it has a «+», whether a
- * row of tabs sits at the band's foot. The longest path that fits wins.
- */
+/** The header each page draws, as the loader can know it before the page's code has come. The longest path that fits wins. */
 const ROUTE_HEADS: { path: string; title: string; subtitle?: string; add?: boolean; tabs?: boolean }[] = [
   { path: "/", title: "overview.title", tabs: true },
   { path: "/analytics", title: "analytics.title", subtitle: "analytics.subtitle", tabs: true },
@@ -100,13 +91,8 @@ const routeHead = (pathname: string) =>
   ROUTE_HEADS.filter(({ path }) => (path === "/" ? pathname === "/" : pathname === path || pathname.startsWith(`${path}/`))).sort((a, b) => b.path.length - a.path.length)[0];
 
 /**
- * Stands in for a lazy route chunk, and for the moment the session is found.
- *
- * The page's own frame from the first paint (R52): the header band as the page
- * draws it — its title, its subtitle, its «+» (shut until the page is there),
- * the row of tabs at its foot — so the page lands into it instead of the frame
- * jumping when it comes. Only the body is a neutral outline; each page then
- * draws its own loading shape inside the same frame.
+ * Stands in for a lazy route chunk, and while the session is found: the page's own header band, with a neutral outline
+ * for the body, so the page lands into the frame instead of the frame jumping.
  */
 export function PageLoader() {
   const { t } = useTranslation();
@@ -136,18 +122,8 @@ export function PageLoader() {
 }
 
 /**
- * Around the app's layout: while the session is being found, the app's frame
- * only for a device that was signed in — otherwise the form's outline — and
- * signed out, to /login before any of the app is drawn.
- *
- * A device that was signed in is also welcomed back (`WelcomeSplash`), over
- * the frame as it draws. It is `ready` to go once the session is found and the
- * profile has come — or `PROFILE_WAIT_MS` after the session — and goes within
- * the few seconds it allows itself to be read (see `WelcomeSplash`). Decided once
- * per app open: the demo and a device never signed in are not welcomed.
- *
- * Signed in, it finishes what a sign-up from the demo's dialog left to write
- * (see `pendingSignUp`) — nothing, on every other start.
+ * While the session is found: the app's frame, with the welcome over it, only for a device that was signed in — otherwise
+ * the form's outline, then /login. Once signed in, finishes what a sign-up from the demo left to write (`pendingSignUp`).
  */
 export function SessionGate() {
   const { t } = useTranslation();
@@ -197,13 +173,7 @@ export function ProtectedRoute() {
   return <Outlet />;
 }
 
-/**
- * «Δικαιούχοι & κατηγορίες» was one page with two tabs under «Συναλλαγές»
- * (`/transactions/names?tab=payees|categories`). It is its own menu entry with
- * two child routes now — a section's sub-pages are child routes, never inner
- * tabs (`.claude/rules/ui.md` 2) — so an old link or bookmark is sent to the
- * page that took its tab over, carrying anything else that was in the address.
- */
+/** `/transactions/names?tab=payees|categories` is an old address: sent to the page that took its tab over, with the rest of the query. */
 export function NamesRedirect() {
   const [params] = useSearchParams();
   const page = params.get("tab") === "categories" ? "categories" : "payees";

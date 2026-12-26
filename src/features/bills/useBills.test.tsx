@@ -7,13 +7,8 @@ import { billKeys, useBills, useClearBill, useCreateBill, useDeleteBill, useMark
 import { transactionKeys, useTransactions } from "../transactions/hooks/useTransactions";
 import type { Bill, BillPayment, BillWithStatus, Transaction } from "../../shared/types/IndexTypes";
 
-// Paying a bill without re-reading the bills, their payments and every
-// transaction.
-//
-// Each of these used to finish by refetching the bills query — every bill and
-// every payment — and, for a payment, the whole transaction list as well. The
-// payment and its mirrored expense are now in both caches under the ids the
-// write uses, and nothing is fetched again.
+// Paying a bill without re-reading the bills, their payments and every transaction: the payment and its expense go into
+// both caches under the ids the write uses, and nothing is fetched again.
 
 const api = vi.hoisted(() => ({
   getBills: vi.fn(),

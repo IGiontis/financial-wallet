@@ -4,10 +4,8 @@ import i18n from "../../../i18n";
 import { AnalyticsPage } from "./AnalyticsPage";
 import type { Transaction } from "../../../shared/types/IndexTypes";
 
-// R67: «Στατιστικά» reads the app's one day (`useToday`). Left open overnight
-// it counted up to the day it was opened on; now it moves on with the day. And
-// that day is ONE reading, taken at its first look: a record written later the
-// same day is still counted — the page keeps whole days, never a time of day.
+// The page reads the app's one day (`useToday`) and moves on with it when left open overnight. That day is one
+// reading, at its first look: a record written later the same day still counts, as the page keeps whole days.
 
 const data = vi.hoisted(() => ({ transactions: [] as Transaction[] }));
 let n = 0;

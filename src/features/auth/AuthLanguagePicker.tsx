@@ -3,13 +3,8 @@ import { ViewSwitch } from "../../shared/components/ViewSwitch";
 import { BritishFlag, GreekFlag } from "../../shared/components/Flags";
 
 /**
- * «Ελληνικά | English» above the sign-in and sign-up forms: before signing in
- * there is no top bar and no flag, and someone who cannot read the page has no
- * way to change it. Each name in its own language, beside its flag, so either
- * reader finds theirs.
- *
- * The language picked here is the one a new account is made with (RegisterPage
- * and Google sign-up save `i18n.resolvedLanguage`); the browser keeps it until then.
+ * «Ελληνικά | English» above the sign-in and sign-up forms, each name in its own language: there is no top bar yet. A new
+ * account is made with the language picked here (`i18n.resolvedLanguage`); the browser keeps it until then.
  */
 export function AuthLanguagePicker() {
   const { t, i18n } = useTranslation();

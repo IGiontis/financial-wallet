@@ -3,11 +3,7 @@ import { planMonths, type PlanSlice } from "./payCycles";
 import { MAX_HORIZON_MONTHS, THIS_MONTH, horizonEnd, type PlanRow, type PlannerEvent, type PlannerHorizon, type PlannerPlan, type ProjectionPoint } from "./plannerUtils";
 import { round2 } from "../../shared/utils/rounding";
 
-/**
- * The shortest horizon whose window reaches the end of `month` — what the plan
- * has to be built with for that month to be in it. Undefined past the longest
- * window there is.
- */
+/** The shortest horizon whose window reaches the end of `month`; undefined past the longest window there is. */
 export function horizonForMonth(month: Date, now: Date): PlannerHorizon | undefined {
   const last = endOfMonth(month);
   for (let horizon = THIS_MONTH; horizon <= MAX_HORIZON_MONTHS; horizon++) if (horizonEnd(horizon, now) >= last) return horizon;
@@ -34,10 +30,8 @@ export interface PlanMonth {
 const rowIdOf = (event: PlannerEvent) => event.billId ?? event.incomeId ?? event.goalId ?? event.debtId ?? event.oneOffId;
 
 /**
- * Figures rounded to the cent so that they add up to `target` exactly: each
- * down to the cent, then the cents still missing given to the ones that lost
- * the most in the rounding. Rounding each on its own let two lines of 5,4838
- * print 5,48 + 5,48 under a month that said 10,97.
+ * Figures rounded to the cent so that they add up to `target` exactly: each down, then the missing cents to the ones
+ * that lost the most. On their own, two lines of 5,4838 print 5,48 + 5,48 under a total of 10,97.
  */
 export function apportion(values: number[], target: number): number[] {
   const cents = values.map((v) => Math.floor(Math.round(v * 1e6) / 1e4));
@@ -49,11 +43,8 @@ export function apportion(values: number[], target: number): number[] {
 }
 
 /**
- * Each row of the plan, its total cut to the days `from`–`to`: the events of
- * it inside them, and for a row charged by the day, its stretches' days inside
- * them — at the walk's own daily share. So the rows of a month add up to that
- * month's slice, in and out, as the month list closes it — to the cent when
- * `totals` names the two sides it must land on (see `apportion`).
+ * Each row of the plan cut to the days `from`–`to`: its events inside them, and for a row charged by the day, its days
+ * at the walk's own share. The rows add up to that month's slice, to the cent when `totals` is given (`apportion`).
  */
 export function rowsBetween(plan: PlannerPlan, from: number, to: number, totals?: { in: number; out: number }): PlanRow[] {
   const byRow = new Map<string, { total: number; count: number }>();
@@ -97,22 +88,15 @@ export function rowsBetween(plan: PlannerPlan, from: number, to: number, totals?
       ...row,
       total: cut[index],
       ...(row.occurrences !== undefined ? { occurrences: entry?.count ?? 0 } : {}),
-      // What a limit has spent is this month's — a stretch that starts after
-      // today has spent nothing yet, and carrying it over read as last month's
-      // money still counting against the next.
+      // What a limit has spent is this month's: a stretch that starts after today has spent nothing yet.
       ...(spent !== undefined && from === 0 ? { spent } : {}),
     };
   });
 }
 
 /**
- * The month `month` falls in, out of a plan long enough to hold it.
- *
- * The figures are `planMonths`' — the slices the month list closes on — so
- * what it starts with, plus what comes, less what goes, is what it ends with,
- * as that list says. The line is read off the plan's daily walk rather than
- * its points: a window of years is drawn a month a point, and a month drawn
- * from one point is no line at all.
+ * The month `month` falls in, with the figures of `planMonths`. The line is read off the plan's daily walk, not its
+ * points: a window of years has one point a month.
  */
 export function planMonth(plan: PlannerPlan, month: Date): PlanMonth | undefined {
   const slice = planMonths(plan).find((s) => isSameMonth(s.start, month));
@@ -176,16 +160,7 @@ export interface MonthFlowItem {
 const kindOf = (event: PlannerEvent): MonthFlowKind =>
   event.billId ? "bill" : event.debtId ? "debt" : event.goalId ? "goal" : event.oneOffId ? "oneoff" : event.kind === "income" ? "income" : event.kind;
 
-/**
- * What comes in and what goes out in a month, one by one — the list behind
- * the month's «Μπαίνουν» and «Βγαίνουν».
- *
- * Built from the very slice those two figures are (`planMonth`): its pay and
- * its dated items, as they are, then the lines charged by the day, each with
- * what its stretches come to over the month's days. Those last are fractions
- * of a cent a day; apportioned (`apportion`) so that each side lands, to the
- * cent, on the figure the tile shows — the dated ones are whole cents already.
- */
+/** What comes in and goes out in a month, one by one, from the slice of `planMonth`; each side lands on the tile's figure (`apportion`). */
 export function monthFlows(month: PlanMonth): { in: MonthFlowItem[]; out: MonthFlowItem[] } {
   const { slice, view } = month;
   const dated = [...slice.payEvents, ...slice.items]
@@ -205,11 +180,8 @@ export function monthFlows(month: PlanMonth): { in: MonthFlowItem[]; out: MonthF
     if (last >= first) perRow.set(stretch.rowId, (perRow.get(stretch.rowId) ?? 0) + sum);
   }
   const labelOf = new Map(view.rows.map((row) => [row.id, row]));
-  // One side, every item on it — the dated ones and the lines — at its raw
-  // amount, then apportioned together (largest remainder, as `rowsBetween`
-  // does) so the list lands on the figure to the cent, whichever of them
-  // carries the fractions: the lines' daily shares, or a dated amount that
-  // was converted from another currency. A remainder either way is placed.
+  // Every item at its raw amount, then apportioned together: the fractions may be the lines' daily shares or a dated
+  // amount converted from another currency.
   const side = (sign: 1 | -1, figure: number): MonthFlowItem[] => {
     const items: MonthFlowItem[] = [
       ...dated.filter((item) => sign * item.amount > 0).map((item) => ({ ...item, amount: sign * item.amount })),

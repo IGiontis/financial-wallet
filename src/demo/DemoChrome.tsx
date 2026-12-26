@@ -9,26 +9,14 @@ import { useGuidedTour } from "./guidedTour/useGuidedTour";
 import { openAuthDialog, useAuthDialogMode } from "./authDialog";
 import styles from "./css/DemoChrome.module.css";
 
-// ─── The demo's marks on the shell ───────────────────────────────────────────
-//
-// What tells a visitor this is the demo, and the ways out of it to a real
-// account. Each is drawn only where the demo is on (the caller checks
-// `isDemo()`); none of them reads or writes anything. The way to an account is
-// a dialog over the demo with the real forms (`DemoAuthDialog`); once in, the
-// page loads again as the real app, so nothing of the demo goes with them.
-//
-// On a phone the top bar has no room for a chip, the tour's button and two
-// account buttons beside ☰, light/dark and the flag. There the chip opens a
-// menu — the tour, signing in, creating an account, and what the demo is —
-// and the end of the bar keeps one button: «Εγγραφή», the one it is asking for.
+// The caller checks `isDemo()`; nothing here reads or writes anything. A phone's top bar has no room for the chip,
+// the tour's button and two account buttons: there the chip opens a menu and only «Εγγραφή» stays at the end.
 
 const DemoAuthDialog = lazy(() => import("./DemoAuthDialog"));
 
 /**
- * «DEMO», at the start of the top bar. Upper case on purpose — it is a badge,
- * not a word in a sentence. What it means is in its hover title, and read out
- * with it for a screen reader, which never sees a title. On a phone it is the
- * menu described above.
+ * «DEMO», at the start of the top bar; on a phone it is a menu. Upper case on purpose: a badge, not a word in a
+ * sentence. Its meaning is in the hover title and read out too, since a screen reader never sees a title.
  */
 export function DemoBadge() {
   const { t } = useTranslation();
@@ -67,10 +55,7 @@ function DemoMenu() {
   );
 }
 
-/**
- * The sign-in dialog's one host: drawn with the account buttons, which the
- * demo's top bar always has. Fetched the first time it opens.
- */
+/** The sign-in dialog's one host, drawn with the account buttons, which the demo's top bar always has. Fetched on first open. */
 function DemoAuthDialogHost() {
   const mode = useAuthDialogMode();
   if (!mode) return null;
@@ -82,11 +67,8 @@ function DemoAuthDialogHost() {
 }
 
 /**
- * «Σύνδεση» and «Δημιουργία λογαριασμού» where the account menu would be: the
- * demo's user is no one, so there is nothing of theirs to open — only the way
- * to an account of your own. The long word shortens below 768px; on a phone
- * only «Εγγραφή» stays (signing in is in the chip's menu). Each button keeps
- * its name for a screen reader at every width.
+ * «Σύνδεση» and «Δημιουργία λογαριασμού» where the account menu would be. The long word shortens below 768px; on a
+ * phone only «Εγγραφή» stays (signing in is in the chip's menu). Each keeps its full name for a screen reader.
  */
 export function DemoAccountActions() {
   const { t } = useTranslation();
@@ -111,11 +93,7 @@ export function DemoAccountActions() {
   );
 }
 
-/**
- * In Settings, in place of what only a real account has — its email, its
- * password, signing out and deleting it. One card saying why they are not
- * here, and the way to an account that has them.
- */
+/** In Settings, in place of what only a real account has (email, password, sign-out, deletion): why, and the way to one. */
 export function DemoAccountNote() {
   const { t } = useTranslation();
   return (
@@ -133,12 +111,8 @@ export function DemoAccountNote() {
 }
 
 /**
- * «← Πίσω στο demo» under the sign-in and sign-up pages, for someone who came
- * to them from a link: a device no one has signed in on yet opens on the demo,
- * so that is where "/" takes them — as does one whose last user signed out on
- * purpose. A device still known (someone signed in, or a session that ended
- * by itself) never sees the demo, and never sees this. A full page load: the demo is decided as
- * a page opens (see `demoMode`).
+ * «← Πίσω στο demo» under the sign-in and sign-up pages, only on a device that opens on the demo (never signed in, or
+ * signed out on purpose). A full page load, since the demo is decided as a page opens (see `demoMode`).
  */
 export function BackToDemoLink() {
   const { t } = useTranslation();

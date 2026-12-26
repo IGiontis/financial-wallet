@@ -2,13 +2,6 @@ import type { IconType } from "react-icons";
 import { FiDatabase, FiShield, FiSliders, FiUser } from "react-icons/fi";
 
 // The Settings page in four tabs, each at its own address (/settings/<id>).
-//
-//   Profile      who you are: name, display name, age, city, country
-//   Preferences  how the app shows things: currency, language, theme
-//   Data         what you have entered: starting balance, categories,
-//                the printable statement, starting over
-//   Account      the sign-in itself: email, password (or Google), signing
-//                out, deleting the account
 
 export const SETTINGS_TABS = [
   { id: "profile", labelKey: "settings.profile", icon: FiUser },

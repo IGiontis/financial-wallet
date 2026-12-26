@@ -4,9 +4,8 @@ import { motionClass, noteLeaving, rowElement, useListMotion } from "./listMotio
 import { holdForList, type DialogLikeness } from "./dialogFlight";
 import { MOTION_KEY } from "../hooks/useMotionEffects";
 
-// R55 (owner's «Α», 2026-12-14): a new row pushes the others down, a deleted one turns red and leaves
-// while they close the gap. jsdom lays nothing out, so every row is given a place — 50px each, in order —
-// and what is checked is what each row is ASKED to do: the animations it is given.
+// A new row pushes the others down; a deleted one turns red and leaves while they close the gap. jsdom lays nothing out, so
+// every row is given a place, 50px each, and what is checked is the animations it is ASKED for.
 
 type Call = { text: string; from: string; opacity?: number };
 let calls: Call[] = [];

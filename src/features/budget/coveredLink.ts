@@ -3,17 +3,11 @@ import { firestoreToDate } from "../../shared/utils/dates";
 import { normalizeCategoryName } from "../../shared/utils/categoryNames";
 import type { CreateDebtDTO, Debt, InvestmentContribution, InvestmentGoal, Transaction } from "../../shared/types/IndexTypes";
 
-// A debt written because someone paid part of a goal (see `coveredFundingVars`)
-// is one of three records that say the same thing: the goal's deposit, the debt
-// to the person, and the expense of what they paid. Changed from the Debts page,
-// the other two have to change with it — or the goal reads 700/700 over a debt
-// of 400, and the expense spends 550 a card never paid.
+// A debt for a part of a goal (`coveredFundingVars`) is one of three records that say the same thing, with the goal's
+// deposit and the expense. Changed from the Debts page, the other two change with it — or the goal reads 700/700 over a
+// debt of 400, and the expense spends 550.
 
-/**
- * Two descriptions the same to whoever typed them: case, accents and spaces
- * aside — «Σκι διακοπές » with its trailing space is «Σκι διακοπές». Nothing
- * empty matches anything.
- */
+/** Two descriptions the same to whoever typed them: case, accents and spaces aside. Nothing empty matches anything. */
 export const sameText = (a: string | undefined, b: string | undefined) => {
   const x = normalizeCategoryName(a ?? "");
   return x !== "" && x === normalizeCategoryName(b ?? "");
@@ -32,17 +26,9 @@ const looksWritten = (t: Transaction, debt: CoveredDebt, goalName: string | unde
   isSameDay(firestoreToDate(t.date), firestoreToDate(debt.date));
 
 /**
- * Which expense each covered debt was written with — only expenses still there.
- *
- * A debt that names its expense (`coveredExpenseId`) and finds it keeps it, and
- * that expense is reserved first, for every debt: no other debt can be matched
- * to it. The rest — debts written before that link existed, or whose named one
- * is gone — are matched by what both were written with (see `looksWritten`),
- * all in one fixed order (the day, then the id), each to an expense nobody has
- * claimed. Worked out over every covered debt at once, never one alone: two
- * friends who paid 100 each on one day would otherwise both find the first
- * expense, and an edit of one and a delete of the other would touch the same
- * record and leave the second one orphaned.
+ * Which expense each covered debt was written with — only expenses still there. One the debt names (`coveredExpenseId`) is
+ * reserved first; the rest are matched by `looksWritten`, by day then id, each to an expense nobody has claimed. Over every
+ * debt at once: two friends who paid 100 on one day would otherwise both find the same expense.
  */
 export function coveredExpenses(debts: CoveredDebt[], transactions: Transaction[], goalName: (debt: CoveredDebt) => string | undefined): Map<string, string | undefined> {
   const there = new Set(transactions.map((t) => t.id));
@@ -73,16 +59,13 @@ export interface CoveredLink {
   goalId: string;
   /** The goal's deposit the person paid. Gone with the goal once it is deleted or closed. */
   contribution?: InvestmentContribution;
-  /** The expense of what they paid. Gone once the loan was erased with its goal (or, before 2026-11-13, called off with a refund). */
+  /** The expense of what they paid. Gone if the loan was erased with its goal, or was called off with a refund. */
   expense?: Transaction;
   /** Found by its figures rather than named by the debt: worth naming from now on. */
   expenseUnnamed: boolean;
 }
 
-/**
- * The records tied to this debt, or undefined for a debt that paid no goal.
- * `debts` is every debt of the user's — see `coveredExpenses` for why.
- */
+/** The records tied to this debt; undefined if it paid no goal. `debts` is every debt of the user's (`coveredExpenses`). */
 export function coveredLinkOf(
   debt: CoveredDebt,
   debts: CoveredDebt[],
@@ -113,10 +96,7 @@ export type CoveredEditPlan = { ok: true; edit: CoveredEdit } | { ok: false; rea
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/**
- * The person's name swapped in a note written with it — «Πλήρωσε: Νίκος». Only
- * where it stands as a whole word, so «Νίκος» is not found inside «Νικόστρατος».
- */
+/** The person's name swapped in a note — «Πλήρωσε: Νίκος». Whole words only: «Νίκος» is not found in «Νικόστρατος». */
 export function renamedIn(text: string | undefined, from: string | (string | undefined)[], to: string): string | undefined {
   // Every old name in one pass, longest first, so a new name that contains an
   // old one («Νίκος» → «Νίκος Παπάς») is never renamed a second time.
@@ -129,16 +109,9 @@ export function renamedIn(text: string | undefined, from: string | (string | und
 const differs = (a: number, b: number) => Math.abs(a - b) >= 0.005;
 
 /**
- * What saving the debt form over a covered debt has to write besides the debt.
- *
- * The deposit and the expense are made to say what the debt now says: its
- * amount, its day, its person. Each is compared with its own figure, not the
- * debt's old one — so a deposit left behind by an edit made before this existed
- * is put right by the next save, too. A field already right is not written.
- *
- * Which way the money went and that it reached no card are what make it this
- * kind of debt: changed, the loan's money would no longer sit beside the
- * expense and cancel it, so that is refused rather than written.
+ * What saving a covered debt writes besides it: the deposit and the expense take its amount, day and person. Each is compared
+ * with its own figure, not the debt's old one, so one left behind is put right too. Changing which way the money went, or
+ * that it reached no card, is refused: the loan would no longer cancel the expense.
  */
 export function coveredEdit(debt: Pick<Debt, "person" | "accountId">, next: CreateDebtDTO, link: CoveredLink | undefined): CoveredEditPlan {
   if (!isLive(link)) return { ok: true, edit: {} };

@@ -34,18 +34,8 @@ interface PeriodCardProps {
 }
 
 /**
- * "The whole period": the second question, with its answer named.
- *
- * The page used to open on a large "393 €" with no label — income less
- * outgoings over the window, the money already there left out — which read
- * as money you would have, when the line went three weeks under zero on the
- * way. The figure here is what you end with, and says so, on the day it is
- * true; what the months add on their own comes under it, as a sentence that
- * names what it leaves out.
- *
- * The verdict is the running balance's: whether it ever goes under zero, and
- * if it does, from which day, for what, and how deep. Then the chart, and the
- * subtraction that gives the figure, line by line.
+ * The whole period: what you end with, on the day it is true, whether the running balance ever goes under zero, and
+ * the subtraction that gives the figure. What the months add on their own is only a sentence that names what it leaves out.
  */
 export function PeriodCard({ plan, horizon, onHorizon, scenario, formatCurrency, locale, inSheet }: PeriodCardProps) {
   const { t } = useTranslation();

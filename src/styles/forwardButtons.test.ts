@@ -2,18 +2,9 @@ import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
-// R45 — «Next / Save are always there and pressable» (owner, 2026-11-30; the
-// forms rule in .claude/rules/ui.md). Pressed with something missing they
-// refuse AND say what: the field turns red with a line under it. A forward
-// button may be grey only for a reason the reader can see — it is saving, the
-// form is offline-locked, nothing changed («Δεν άλλαξε τίποτα»), the card
-// would go below zero (its note says so), a list is still loading — or on a
-// step that is a single pick, where what is missing is plain to see.
-//
-// This reads every primary / submit button in the app and checks what its
-// `disabled` is made of. A new form that greys its button because a field is
-// empty fails here: make the button refuse and the field say why instead. A
-// genuine new exception goes in PICKS with its reason.
+// «Next / Save are always there and pressable» (.claude/rules/ui.md): they refuse AND say what is missing. A forward button may
+// be grey only for a reason the reader can see (saving, offline, nothing changed, a card going below zero, a list loading), or
+// on a step that is a single pick. Reads every primary / submit button's `disabled`; a genuine new exception goes in PICKS.
 
 const SRC = join(__dirname, "..");
 
@@ -51,11 +42,7 @@ const REASONS = [
   /^(step|mode|view|disabled)$/,
 ];
 
-/**
- * Buttons whose grey is a pick, a cap, or a step that can only be reached
- * with everything answered — each with why. `file` and a piece of the
- * expression name it.
- */
+/** Buttons whose grey is a pick, a cap, or a step reached only with everything answered. `file` and a piece of the expression name each. */
 const PICKS: { file: string; expr: string; why: string }[] = [
   { file: "features/transactions/components/AddTransactionModal.tsx", expr: "formik.values.categoryId", why: "the category step is a single pick" },
   { file: "features/transactions/components/EditTransactionModal.tsx", expr: "formik.values.categoryId", why: "the category step is a single pick" },
@@ -72,7 +59,7 @@ const PICKS: { file: string; expr: string; why: string }[] = [
   { file: "features/accounts/AccountsPage.tsx", expr: "touched && !ready", why: "grey only after a press that already marked what is missing" },
 ];
 
-/** `disabled={…}` of every primary or submit `<Button>`, and every forward `<ActionButton>` (R21.2), braces balanced. */
+/** `disabled={…}` of every primary or submit `<Button>`, and every forward `<ActionButton>`, braces balanced. */
 function forwardButtons(text: string): { line: number; expr: string }[] {
   const out: { line: number; expr: string }[] = [];
   for (const found of text.matchAll(/<(?:Action)?Button\b/g)) {

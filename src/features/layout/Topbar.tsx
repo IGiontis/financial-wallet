@@ -34,15 +34,14 @@ export function Topbar({ toggleSidebar, menuButtonRef, isDrawerOpen, titleRef }:
   // The same cached user document the sidebar reads — one read, two places.
   const { displayName, email, initials, loaded } = useProfile();
   const signOut = useSignOut();
-  // The account menu — Settings, signing out — opens only once the account's data is here (R51, owner 2026-12-08).
+  // The account menu opens only once the account's data is here.
   const ready = useDataReady();
   // Decided as the page loads and fixed while it is open (see `demo/demoMode`).
   const demo = isDemo();
 
   return (
-    // `container={false}`: reactstrap otherwise wraps the bar in a second
-    // container-fluid, and its gutter doubled the inset ☰ sits at on a phone.
-    // `app-shell`: one frame with the sidebar and the footer (styles/theme.css).
+    // `container={false}`: reactstrap otherwise wraps the bar in a second container-fluid, whose gutter doubles ☰'s inset on a
+    // phone. `app-shell`: one frame with the sidebar and the footer (styles/theme.css).
     <Navbar container={false} data-shell className={`app-shell border-bottom ${styles.topbar}`}>
       <Container fluid className={`${styles.topbarContainer} d-flex align-items-center flex-nowrap`}>
         <ActionButton

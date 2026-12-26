@@ -1,6 +1,4 @@
-/* The printable statement.
-   Two designs in one file: the on-screen preview, which follows the app's
-   theme, and the printed page, which does not — see the print block. */
+/* The on-screen preview follows the app's theme; the printed page does not (see the print block). */
 
 .sheet {
   max-width: 780px;
@@ -38,10 +36,7 @@
 
 /* ── Summary ──────────────────────────────────────────────────────────────── */
 
-/* Three across wherever three fit, and never narrower than a five-figure sum
-   needs. Forced into thirds, a phone gave each box 71px to hold 91px of
-   "€21.920,00" and simply cut the end off — on the one screen whose entire job
-   is to be read. On paper there is room for all three. */
+/* Three across only where three fit: in thirds, a phone gives each box 71px for 91px of "€21.920,00" and cuts it off. */
 .summary {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
@@ -108,10 +103,7 @@
   border-bottom: 1px solid var(--color-border-tertiary);
 }
 
-/* `width: 1%` on a table cell means "as narrow as the content allows" once the
-   table has a width to distribute — so the figures gather at the right in a
-   block and the name column absorbs the slack, instead of four columns spread
-   evenly across the page with an acre between the label and its number. */
+/* `width: 1%` on a cell means "as narrow as the content allows": the figures gather at the right, the name takes the slack. */
 .num {
   width: 1%;
   padding-left: var(--space-5);
@@ -132,26 +124,17 @@
 }
 
 /* ── Printing ─────────────────────────────────────────────────────────────── */
-/* The app may be dark; the statement is not: this page is going onto paper or
-   into a file somebody else opens. For as long as the print dialogue is open
-   the page is in the light mode (StatementModal's `usePrintInLight`), so the
-   roles below are the light mode's: dark ink on the card colour. Printing a
-   dark theme would also mean printing a solid ink rectangle. */
+/* While the print dialogue is open the page is in the light mode (StatementPage's `usePrintInLight`), so the roles below
+   are the light mode's. */
 
 @page {
   margin: 16mm;
 }
 
 @media print {
-  /* Only the sheet survives. The page is in the app's shell — the menu, the
-     top bar, the footer, the «+», its own header and controls — and all of it
-     goes: a printed page with a Back button on it is the mark of a screen
-     that was photographed rather than laid out. Whatever does not hold the
-     sheet is hidden; what does is let go of its fixed, scrolling frame
-     (MainLayout.css), so a long statement runs on over as many pages as it
-     needs instead of stopping at the first screenful (R17: a page now, no
-     longer a dialog over the app). In `app-important` so they still beat
-     Bootstrap's own `!important` utilities — index.css, «Cascade layers». */
+  /* Only the sheet is printed. Whatever does not hold it is hidden; what does is let go of its fixed, scrolling frame
+     (MainLayout.css), or a long statement stops at the first screenful. In `app-important` to beat Bootstrap's own
+     `!important` utilities (index.css, «Cascade layers»). */
   @layer app-important {
   :global(body.statement-open #root) :not(:has(.sheet)):not(.sheet):not(.sheet *),
   :global(body.statement-open .Toastify) {
@@ -235,14 +218,8 @@
   }
 }
 
-/* ── The period: a year with ‹ ›, and its twelve months (R17, owner's «Α») ───
-   Tap the first month and the last; the run between them is lit as a range of
-   days is on the transactions' calendar. Never printed (it sits in `.noPrint`). */
-/* A width of its own, never the width of its words: inside the controls' flex
-   row it was sized by the line under the months, which changes with every tap
-   («Μαρ 2026 · πάτα τον τελευταίο μήνα» against «Όλο το έτος 2026»), so the
-   whole grid grew and shrank as months were tapped (the owner's report,
-   2026-12-08). Full width on a phone — bigger months to tap — 24rem above. */
+/* The period: a year with ‹ › and its twelve months. */
+/* A width of its own: sized by its words, the grid would grow and shrink as months are tapped. Full width on a phone. */
 .range {
   flex: 0 0 24rem;
   width: 24rem;

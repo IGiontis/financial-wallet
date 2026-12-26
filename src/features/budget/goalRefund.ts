@@ -4,15 +4,9 @@ import { firestoreToDate, startOfDay } from "../../shared/utils/dates";
 import { round2 } from "../../shared/utils/rounding";
 import { contributionMirror, goalExpenses, type GoalOf } from "./goalEnd";
 
-// Money already paid for a goal that did not happen, and given back (DECISIONS `[goal:refund]`).
-//
-// It is no spending any more, on the day it was paid included. The card did give it that day and
-// take it back another, though, and any reading of the banks in between saw it gone: so what came
-// back becomes two neutral records, out on the old day and in on the new one (`refundId`,
-// `isMoneyMove`), and what was lost stays the expense. Whatever the day, every reading still adds up.
-//
-// The goal's own part follows: the withdrawal that paid it is neutral too, and as much goes into the
-// goal again the day it came back.
+// Money paid for a goal that did not happen, and given back (DECISIONS `[goal:refund]`): no spending any more. A reading of the
+// banks in between saw it gone, so it becomes two neutral records, out on the old day and in on the new (`refundId`); what was
+// lost stays the expense. The goal's withdrawal is neutral too, and as much goes into the goal again the day it came back.
 
 export type RefundPart = "out" | "in";
 
@@ -41,8 +35,8 @@ const sameMove = (a: Pick<InvestmentContribution, "amount" | "contributionType" 
   a.contributionType === tx.contributionType && a.amount === tx.amount && firestoreToDate(a.date).getTime() === firestoreToDate(tx.date).getTime();
 
 /**
- * What a refund writes. `cardFor`: the card a refund goes back to, for the one that paid. `contributions`: the goal's
- * own; without them the goal is being deleted, all its records with it, and only the expenses change.
+ * What a refund writes. `cardFor`: the card a refund goes back to, for the one that paid. `contributions`: the goal's own;
+ * without them the goal is being deleted, all its records with it, and only the expenses change.
  */
 export function refundRecords(
   goal: Pick<GoalOf, "id" | "name">,

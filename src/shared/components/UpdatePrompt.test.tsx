@@ -4,11 +4,8 @@ import userEvent from "@testing-library/user-event";
 import i18n from "../../i18n";
 import { UpdatePrompt } from "./UpdatePrompt";
 
-// The new-version prompt: centred, blocking, one button.
-//
-// Blocking is the part that needs pinning down. A reload throws away whatever
-// was typed into an open form, so the prompt must never appear over one — it
-// waits, and turns up once the form is closed.
+// The new-version prompt must never appear over an open form: the reload would throw away whatever was typed. It waits,
+// and turns up once the form is closed.
 
 const update = vi.hoisted(() => ({ needRefresh: false, apply: vi.fn() }));
 vi.mock("../hooks/useAppUpdate", () => ({ useAppUpdate: () => update }));

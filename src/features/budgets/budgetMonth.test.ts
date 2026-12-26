@@ -4,9 +4,8 @@ import { lineSpentThisMonth } from "../plannerPage/lineSpending";
 import type { BudgetLine } from "../plannerPage/plannerUtils";
 import type { Transaction } from "../../shared/types/IndexTypes";
 
-// «Προϋπολογισμοί» (R30): one month of the Planner's limits. Every figure is
-// worked out again by hand from the records below, and the month in progress
-// is checked against the Planner's own figure — the two pages must agree.
+// Every figure is worked out again by hand from the records below, and the month in progress is checked against the
+// Planner's own figure: the two pages must agree.
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 // 7 December 2026, 10:00 — 25 days to go, today included (7…31).
@@ -114,9 +113,7 @@ describe("a month of limits", () => {
   });
 });
 
-// 2026-12-09, the owner's «μία γκρι ενότητα»: a limit that does not run in the
-// month shown is listed under it, as coming or as over, so it can be changed or
-// deleted — and it counts in none of the month's figures.
+// A limit that does not run in the month shown is listed as coming or as over, and counts in none of its figures.
 describe("limits that do not run in the month shown", () => {
   // Summer, June to September every year; a move, September to November 2026 only;
   // presents from February 2027 on.

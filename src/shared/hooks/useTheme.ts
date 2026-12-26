@@ -7,15 +7,7 @@ export { NAV_STYLES } from "../../context/themeContextValue";
 /** Read and control the active colour theme. */
 export const useTheme = () => useContext(ThemeContext);
 
-/**
- * The three choices, in the order they are offered: Light, Dark and Auto.
- *
- * "Auto" is stored as `"system"`, the value the provider has followed the
- * device's `prefers-color-scheme` with since the start — it is also what anyone
- * who never picked a theme is on. Renaming it would have turned every saved
- * "system" into an unknown value; offering it under a friendlier name changes
- * nothing that is already stored.
- */
+/** In the order they are offered. "Auto" is stored as `"system"`: renaming it would make every saved value an unknown one. */
 export const THEME_PREFERENCES: readonly ThemePreference[] = ["light", "dark", "system"];
 
 /** The one after `current`, for a single button that steps through all three. */

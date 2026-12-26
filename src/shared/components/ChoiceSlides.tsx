@@ -39,11 +39,8 @@ function place(group: HTMLElement, chosenClass: string, skip: string[]) {
 }
 
 /**
- * Every choice inside a page or a form — the segmented control, the view and
- * density switches — moves its chosen mark: it slides from the old option to
- * the new one, as the page's tabs do. Mounted once (`MainLayout`); it finds the groups itself,
- * dialogs included, so a new one slides with no code of its own. Where
- * several options can be chosen at once, the colours fade instead.
+ * Slides the chosen mark of every choice inside a page or a form. Mounted once (`MainLayout`); it finds the groups
+ * itself, dialogs included. Where several options can be chosen at once, the colours fade instead.
  */
 export function ChoiceSlides() {
   useEffect(() => {

@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Nothing stretched across a wide screen (R69). jsdom lays nothing out, so what is held here is where each thing takes its width from.
+// Nothing stretched across a wide screen. jsdom lays nothing out, so what is held here is where each thing takes its width from.
 
 const read = (path: string) => readFileSync(join("src", path), "utf8");
 const screens = (readdirSync("src", { recursive: true }) as string[]).map((path) => path.replace(/\\/g, "/")).filter((path) => path.endsWith(".tsx") && !path.includes(".test."));

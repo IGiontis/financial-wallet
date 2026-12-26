@@ -1,13 +1,5 @@
-/* Money as a tree — see MoneyTree.tsx. A trunk down the middle, each day a
-   node on it, what lands on the day as leaves on a short branch either side:
-   money in always left, money out always right. On a phone the trunk moves
-   to the left edge and every leaf hangs right, the sign and the colour of the
-   figure saying which way the money went.
-
-   A leaf reads down: the name on its own line, and under it the state on the
-   left and the figure on the right. Under 576px the state is its icon alone —
-   its word clipped, not removed (see «The phone: the state as an icon» at the
-   end). */
+/* Money as a tree (MoneyTree.tsx): a trunk down the middle, money in always left, money out always right. Where it is
+   narrow the trunk moves to the left edge and every leaf hangs right; under 576px a leaf's state is its icon alone. */
 
 /* Measured by its own width, not the screen's — see the @container at the end. */
 .frame {
@@ -148,10 +140,8 @@
 }
 
 .leafName {
-  /* Only a word with no room of its own is broken; everything else wraps
-     whole, and nothing is ever cut. `min-width: 0` is what lets it: a flex
-     item will not go under its longest word's width without it, and
-     «Ενοίκιο γκαρσονιέρας» ran off the right of a 320px leaf. */
+  /* Only a word with no room of its own is broken; nothing is ever cut. A flex item will not go under its longest word's
+     width without `min-width: 0`, and a long Greek name would run off a 320px leaf. */
   min-width: 0;
   overflow-wrap: break-word;
   font-size: var(--fs-lead);
@@ -235,10 +225,7 @@
   color: var(--expense-text);
 }
 
-/* Three weights, read from across the room:
-   late     — it wants doing (a bill to pay, money that has not come): filled red;
-   upcoming — still to come: light orange, a dashed outline;
-   done     — it happened: faded and struck through. */
+/* Three weights: late — filled red; upcoming — light orange, a dashed outline; done — faded and struck through. */
 .late {
   border-color: var(--expense-edge-strong);
   border-left: 4px solid var(--expense);
@@ -330,13 +317,9 @@
 }
 
 /* ── The phone: the state as an icon ─────────────────────────────────────── */
-/* Rule 14 of `.claude/rules/ui.md` is «an icon AND a word»; under 576px the
-   leaf keeps the icon alone (owner, 2026-11-24: «μόνο icons εννοώ στο κινητό,
-   στο pc ας φαίνεται κανονικά το text»), so «πρέπει να πληρωθεί» never takes
-   the room the name needs. The word and «σε 3 μέρες» are CLIPPED, not
-   removed — a screen reader still reads them, and each icon differs in shape
-   as well as colour, so none of them leans on colour alone. A screen's width,
-   not the tree's: it is about the phone, not about a narrow column on a desk. */
+/* On a phone the icon alone, so the name gets the room (the exception to rule 14 of `.claude/rules/ui.md`). The words are
+   CLIPPED, not removed: a screen reader still reads them. A screen's width, not the tree's: a narrow column on a desk
+   keeps them. */
 @media (max-width: 575.98px) {
   .stateWord,
   .stateExtra {

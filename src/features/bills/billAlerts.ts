@@ -3,10 +3,7 @@ import { amountDueNext, amountOwedNow, billUrgency, earliestDeadline, getDeadlin
 import type { BillWithStatus } from "../../shared/types/IndexTypes";
 import { toISODay } from "../../shared/utils/dates";
 
-/**
- * How far ahead the popup looks, picked in the settings: days, or calendar
- * months — «1m» on 31 January reaches 28 February, not 3 March.
- */
+/** How far ahead the popup looks: days, or calendar months («1m» on 31 January reaches 28 February, not 3 March). */
 export const ALERT_REACHES = ["1d", "2d", "3d", "5d", "7d", "14d", "1m", "2m", "3m", "6m"] as const;
 export type AlertReach = (typeof ALERT_REACHES)[number];
 /** Five days unless the reader picks otherwise — closer than the badge's week. */
@@ -36,9 +33,8 @@ export function reachDays(reach: AlertReach, now: Date = new Date()): number {
 export interface BillAlert {
   bill: BillWithStatus;
   /**
-   * Which payment this is, and in which state: the bill, the deadline, and
-   * whether it has gone. «Don't show again» remembers these keys, so the same
-   * payment stays quiet — and the same one going late is a new one.
+   * The bill, the deadline, and whether it has gone. «Don't show again» remembers these keys, so the same payment stays
+   * quiet, and the same one going late is a new one.
    */
   key: string;
   /** Past its deadline. */
@@ -56,12 +52,9 @@ export interface BillAlert {
 }
 
 /**
- * The bills the popup lists: every one late, and every one unpaid whose
- * deadline is within `aheadDays` — one figure for all, or each bill its own —
- * the ones to pay now first, the oldest first among them. A bill is named once, for its next payment, however far the reach.
- *
- * Read off `billUrgency` and `earliestDeadline`, so it agrees with the colours
- * and the dates on «Πάγια».
+ * Every bill late, and every one unpaid whose deadline is within `aheadDays` (one figure for all, or each bill its own):
+ * those to pay now first, the oldest first among them. A bill is named once, for its next payment, however far the reach.
+ * Read off `billUrgency` and `earliestDeadline`, so it agrees with «Πάγια».
  */
 export function billAlerts(bills: BillWithStatus[], now: Date = new Date(), aheadDays: number | ((bill: BillWithStatus) => number) = reachDays(DEFAULT_REACH, now)): BillAlert[] {
   return bills

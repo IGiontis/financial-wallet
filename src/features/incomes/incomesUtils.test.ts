@@ -27,9 +27,8 @@ import {
   type IncomeContext,
 } from "./incomesUtils";
 
-// The rules that decide "has it come?", with the money figures confirmed a
-// second way wherever there is one: the month bar against the list it sits
-// over, the year against its per-income rows, the mean against its arrivals.
+// The rules that decide "has it come?". Money figures are confirmed a second way wherever there is one: the month bar
+// against the list under it, the year against its per-income rows, the mean against its arrivals.
 
 const d = (y: number, m: number, day: number) => new Date(y, m - 1, day);
 const days = (list: { date: Date }[]) => list.map((o) => toISODay(o.date));
@@ -47,10 +46,8 @@ function statusOn(inc: Income, due: Date, ctx: Partial<IncomeContext> & { now: D
   return incomeStatus(occurrence, inc, { transactions: [], ...ctx });
 }
 
-// ─── The design's sample ─────────────────────────────────────────────────────
-// Wednesday 30 September 2026. Salary 1.450 on the 30th (came Fri 25/9), rent
-// 400 on the 5th, allowance 70 on the 20th, private lessons variable ≈320 on
-// the 28th — off July and August every year — two days late.
+// Wednesday 30 September 2026. Salary 1.450 on the 30th (came Fri 25/9), rent 400 on the 5th, allowance 70 on the 20th,
+// private lessons variable ≈320 on the 28th, off July and August every year, two days late.
 
 const NOW = new Date(2026, 8, 30, 10, 0);
 const salary: Income = { id: "sal", name: "Μισθός", kind: "salary", amount: 1450, frequency: "monthly", day: 30, start: "2025-09", isSalary: true, categoryId: "c-salary", accountId: "eurobank" };
@@ -182,9 +179,8 @@ describe("the status of an occurrence", () => {
     expect(status.arrival).toMatchObject({ amount: 950, manual: true });
   });
 
-  // An income comes through «Ήρθε» and nowhere else. A record typed on the
-  // Transactions screen was once matched to it by day and amount ("found"): a
-  // win, a refund or a coupon's payout close in size to an income settled it.
+  // An income comes through «Ήρθε» and nowhere else: matched by day and amount, a win, a refund or a coupon's payout close in
+  // size would settle it.
   it("3. never takes an untagged income record for it, however close in day and amount", () => {
     const now = d(2026, 9, 30);
     for (const record of [tx(1000, due), tx(1000, d(2026, 9, 14)), tx(1150, due), tx(850, d(2026, 9, 16))]) {
@@ -520,9 +516,8 @@ describe("the salary found in the records", () => {
     expect(salarySuggestion(tagged, NOW)).toBeUndefined();
   });
 
-  // R67: the page's `now` is the app's one reading of the day (`useToday`),
-  // taken at its first look — 09:00 here. A pay written at 23:00 the same day
-  // is today's, and counts: without it there is one month, and no pattern.
+  // `now` is the app's one reading of the day (`useToday`), taken at 09:00 here. A pay written at 23:00 the same day counts:
+  // without it there is one month, and no pattern.
   it("counts a pay written later today than the day's reading", () => {
     const reading = new Date(2026, 8, 30, 9);
     const two = [tx(1450, d(2026, 8, 31)), tx(1450, new Date(2026, 8, 30, 23))];
@@ -534,9 +529,7 @@ describe("the salary found in the records", () => {
   });
 });
 
-// ─── The salary, for the screens that set a month's pay against its costs ────
-// The Bills page («τι αφήνουν τα πάγια», pay day on the month) and the
-// Allocation page read the salary from here since it left the Planner.
+// The salary, for the screens that set a month's pay against its costs.
 
 describe("salaryIncome", () => {
   it("is the active income marked as the salary — never an archived one", () => {
@@ -587,7 +580,6 @@ describe("incomeInMonth", () => {
   });
 });
 
-// ── R76: a yearly pause of months picked one by one ─────────────────────────
 describe("an income off in months picked one by one", () => {
   // Lessons, 1.000 a month on the 15th, off in July, August and December every year from 2026.
   const lessonsOff = income({ pause: { from: "2026-07", yearly: true, months: [6, 7, 11] } });

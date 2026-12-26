@@ -2,23 +2,9 @@ import { useState, type ComponentProps } from "react";
 import { Input } from "reactstrap";
 
 /**
- * Every box a number with decimals is typed into — amounts (`MoneyInput`),
- * litres, interest rates, goal parts.
- *
- * NOT the browser's number box (owner, 2026-11-30, SOS: on a friend's iPhone
- * «3,44» and «3.44» could not be typed). iOS Safari's `type="number"` refuses
- * the decimal key of a Greek keypad, or reports the half-typed «3,» as no
- * value at all, and the form then wipes what was typed. This is a text box with
- * the decimal keypad (`inputMode="decimal"`) that takes EITHER separator:
- *
- *   • what is typed stays on screen exactly as typed («3,4» stays «3,4»);
- *   • the form gets it with a dot («3.4»), so `Number(value)` works as before;
- *   • anything that is not a number is simply not taken — letters, a second
- *     separator, a minus where none is allowed. Thousands separators are not
- *     accepted: «1.234,5» is ambiguous, and the amounts here are typed bare.
- *
- * Fields that count whole things (months, days, instalments) keep the number
- * box: their keypad has no separator to go wrong.
+ * Every box a number with decimals is typed into. NOT `type="number"`: iOS Safari refuses a Greek keypad's decimal key there,
+ * or reports the half-typed «3,» as no value and the form wipes it. Takes EITHER separator, shows it as typed and hands the
+ * form a dot; no thousands separators («1.234,5» is ambiguous). Fields that count whole things keep the number box.
  */
 type InputProps = Omit<ComponentProps<typeof Input>, "type" | "value" | "onChange" | "min" | "step" | "inputMode">;
 

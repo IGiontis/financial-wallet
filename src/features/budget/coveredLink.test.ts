@@ -7,9 +7,8 @@ import { debtCashRecords } from "../debts/debtCash";
 import { firestoreToDate } from "../../shared/utils/dates";
 import type { CreateDebtDTO, Debt, DebtPayment, InvestmentContribution, InvestmentGoal, Transaction } from "../../shared/types/IndexTypes";
 
-// His case: a ski trip goal of 700. He put in 150 himself; Nikos paid the hotel,
-// 550, from the debt form («πήγαν σε στόχο»). Later the hotel turned out to be
-// 400, and he corrected the debt from the Debts page.
+// A ski trip goal of 700: 150 his own; Nikos paid the hotel, 550, from the debt form («πήγαν σε στόχο»). The hotel turned
+// out to be 400, and the debt was corrected from the Debts page.
 
 const DAY = new Date(2026, 9, 20);
 const GOAL: InvestmentGoal = { id: "ski", userId: "u", name: "Σκι διακοπές ", targetAmount: 700, isActive: true, createdAt: DAY, updatedAt: DAY } as InvestmentGoal;

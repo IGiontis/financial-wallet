@@ -4,15 +4,8 @@ import { round2 } from "../../shared/utils/rounding";
 import { isTransfer } from "../../shared/utils/moneyModel";
 import { nameKey } from "../../shared/utils/nameMatch";
 
-// Where a savings goal's money is now.
-//
-// Some of it can sit in your own bank, set aside (the usual case); some can
-// have been handed to someone to keep — the friend booking the trip
-// (`heldBy`). The first never left your cards; the second did, from the card
-// it was given from, and comes back to a card only when it is returned.
-//
-// Read from the goal's records in Transactions (its "mirrors"): every deposit
-// and withdrawal is one, with the card and the person on it.
+// Where a savings goal's money is now, read from its records in Transactions (its "mirrors"): set aside in your own bank
+// (it never left the card), or handed to someone to keep (`heldBy`: it left the card, and comes back only when returned).
 
 export interface GoalHolder {
   /** As first written. */
@@ -51,17 +44,15 @@ export function goalHolding(goal: Pick<InvestmentGoalWithStats, "id" | "totalSav
   }
   const holders = [...byPerson.values()].filter((h) => h.amount > 0.005);
   const outside = round2(holders.reduce((sum, h) => sum + h.amount, 0));
-  // Neither in your bank nor held by anyone: what someone else paid. Left in
-  // "in your bank" it would be spent a second time when the goal is closed — the
-  // expense was written the day they paid.
+  // Neither in your bank nor held by anyone: what someone else paid. Its expense was written the day they paid, so counted
+  // here it would be spent a second time when the goal closes.
   const inBanks = round2(Math.max(goal.totalSaved - outside - (goal.totalCovered ?? 0), 0));
   return { holders, inBanks, inBanksRecorded: round2(Math.min(Math.max(bankRecorded, 0), inBanks)) };
 }
 
 /**
- * The part of the goal that was your money: all of it, less what other people
- * paid. It is what giving the goal up frees and what closing it spends — what
- * someone covered was spent the day they paid, and was never set aside.
+ * The part of the goal that was your money: all of it less what other people paid. It is what giving the goal up frees and
+ * what closing it spends — what someone covered was spent the day they paid, and was never set aside.
  */
 export function ownSaved(goal: Pick<InvestmentGoalWithStats, "totalSaved" | "totalCovered">): number {
   return round2(Math.max(goal.totalSaved - (goal.totalCovered ?? 0), 0));
@@ -78,8 +69,8 @@ export interface GoalDeletion {
 }
 
 /**
- * What deleting some of the goals' records does to the cards and to what is free: everything worked out again without
- * them. `refunded`: Transactions once what a goal had paid is given back (`withRefund`).
+ * What deleting some of the goals' records does to the cards and to what is free, worked out again without them.
+ * `refunded`: Transactions once what a goal had paid is given back (`withRefund`).
  */
 export function recordsDeletion(goes: (tx: Transaction) => boolean, accounts: MoneyAccount[], latest: CheckInReading | undefined, transactions: Transaction[], refunded: Transaction[] = transactions): GoalDeletion {
   const main = mainAccount(accounts);

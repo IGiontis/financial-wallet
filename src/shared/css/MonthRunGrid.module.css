@@ -1,7 +1,5 @@
-/* Twelve months and a run of them — see MonthRunGrid.tsx. Moved here from the
-   statement's own picker when the planner's season needed the same (2026-12-09).
-   The grid takes the width it is given, never the width of its words: sized by
-   the line under it, it grew and shrank with every tap (owner, 2026-12-08). */
+/* Twelve months and a run of them (MonthRunGrid.tsx). As wide as what holds it: sized by the line under it, it would grow
+   and shrink with every tap. */
 .run {
   width: 100%;
 }

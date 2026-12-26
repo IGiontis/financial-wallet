@@ -4,10 +4,8 @@ import { ILLUSTRATION, rateExample } from "./rateExample";
 import { computeDebtStatus } from "./debtsUtils";
 import type { Debt, DebtPayment, DebtWithStatus } from "../../shared/types/IndexTypes";
 
-// The example behind "how it works" is the one set of figures a reader will
-// take at face value, so it is checked as hard as the loan itself — and, more
-// to the point, checked to be the same arithmetic. An explanation that has
-// drifted from the screen beside it is worse than no explanation.
+// The example behind "how it works" is checked as hard as the loan itself, and to be the same arithmetic: a reader takes it at
+// face value.
 
 const NOW = new Date(2026, 8, 9); // 9 September 2026
 
@@ -49,9 +47,8 @@ describe("rateExample — the figures behind the explanation", () => {
 
     expect(facts.now.interest).toBe(39190.33);
     expect(facts.up.interest).toBe(51835.85);
-    // The second route: what is handed over across the whole term, less the
-    // loan. Half a cent on the payment is a euro and a half over three hundred
-    // months, so they tie to the euro rather than to the cent.
+    // The second route: what is handed over across the whole term, less the loan. Half a cent on the payment is a euro and a half
+    // over three hundred months, so they tie to the euro rather than to the cent.
     expect(Math.abs(facts.now.instalment * facts.months - facts.amount - facts.now.interest)).toBeLessThan(2);
     expect(Math.abs(facts.up.instalment * facts.months - facts.amount - facts.up.interest)).toBeLessThan(2);
     // And the point the table is there to make.

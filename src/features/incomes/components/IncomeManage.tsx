@@ -8,9 +8,8 @@ import { useIncomeIcon } from "./incomeIconContext";
 import { incomeStartText, scheduleText, type IncomeFormats } from "../incomeText";
 
 /**
- * «Έσοδα › Διαχείριση»: every income — the running ones, then the switched-off
- * (archived) ones — alphabetical, with when it comes and a switch to turn it on
- * or off where it stands.
+ * «Έσοδα › Διαχείριση»: every income, the running ones then the archived ones, alphabetical, each with a switch to turn it
+ * on or off.
  */
 export function IncomeManage({
   incomes,

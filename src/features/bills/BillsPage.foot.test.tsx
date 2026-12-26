@@ -7,10 +7,8 @@ import BillsPage from "./BillsPage";
 import { computeBillStatus, expectedAmount } from "./billsUtils";
 import type { Bill, BillPayment, BillWithStatus } from "../../shared/types/IndexTypes";
 
-// «Κανονικό»'s foot: the payment before this one and the day coming, each a
-// square date block with its word (owner, 2026-11-19). The head never changes
-// with the density (`.claude/rules/ui.md` 10), «Απλό» has no foot at all, and a
-// bill never paid shows «—» with its word rather than an empty block.
+// «Κανονικό»'s foot: the payment before this one and the day coming, each a date block with its word. The head never
+// changes with the density (`.claude/rules/ui.md` 10), «Απλό» has no foot, and a bill never paid shows «—» with its word.
 
 const NOW = new Date(2026, 10, 15, 10, 0); // 15 November 2026
 
@@ -94,9 +92,8 @@ describe("the «Κανονικό» card's foot", () => {
     expect(blocks[0]).toContain("10");
     expect(blocks[0]).toContain("Nov");
     expect(blocks[0]).toContain("£395.00");
-    // «Επόμενος»: the next due day and what the bill leaves each time — the
-    // same figure `expectedAmount` gives, read a second way.
-    // The bill still to come is «Έρχεται» / «Coming», not «Next» (owner, 2026-12-04).
+    // The bill still to come is «Έρχεται» / «Coming»: the next due day and what the bill leaves each time, the same figure
+    // `expectedAmount` gives, read a second way.
     expect(blocks[1]).toContain("Coming");
     expect(blocks[1]).toContain("10");
     expect(blocks[1]).toContain("Dec");

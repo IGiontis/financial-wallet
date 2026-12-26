@@ -4,9 +4,8 @@ import userEvent from "@testing-library/user-event";
 import i18n from "../../../i18n";
 import { MobileCalendar } from "./TransactionCalendar";
 
-// R67: the phone's date filter reads the app's one day (`useToday`). Left open
-// overnight into a new month, «›» could not reach it and «This month» still
-// meant the old one.
+// The phone's date filter reads the app's one day (`useToday`): left open overnight into a new month, «›» reaches it and «This
+// month» means it.
 
 beforeAll(async () => {
   vi.useFakeTimers({ toFake: ["Date"] });

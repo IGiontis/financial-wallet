@@ -8,10 +8,7 @@ import { clearedPercent, debtName, forgivenTag } from "./debtsUtils";
 import { loanPath } from "./debtSides";
 import styles from "./css/DebtsPage.module.css";
 
-/**
- * One of several debts with a person (R77): what it is, what is left, how far along, and its buttons. Its payments and
- * how the amount comes out are on its own page (`DebtInside`), a tap on its name away.
- */
+/** One of several debts with a person. Its payments and how the amount comes out are on its own page (`DebtInside`). */
 export function DebtCard({ debt, formatCurrency, locale, className = "", ...actions }: { debt: DebtWithStatus; formatCurrency: (n: number) => string; locale: string; /** The saved flash / pending mark of the record (`useSavedFlash`). */ className?: string } & DebtActions) {
   const { t } = useTranslation();
   const dateFmt = dateFormat("day", locale);

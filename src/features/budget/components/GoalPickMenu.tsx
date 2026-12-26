@@ -3,13 +3,8 @@ import type { IconType } from "react-icons";
 import { RowMenu } from "../../../shared/components/RowMenu";
 import styles from "./css/GoalsWorkbench.module.css";
 
-// A small «Όλοι ▾» button beside a tab's search, opening the choices under it.
-//
-// It replaced a strip of status tabs with counts — «Όλοι 4 · Σε παύση 1 ·
-// Ολοκληρωμένοι 0» — that took a row of its own for a choice made once in a
-// while. The counts are still there, in the menu, beside each choice. The menu
-// itself is the app's row menu (Floating UI, on the body), so a card edge or a
-// sticky bar can never clip it.
+// A small «Όλοι ▾» button beside a tab's search. Its menu is the app's row menu (on the body), so a card edge or a
+// sticky bar cannot clip it.
 
 export interface PickOption {
   id: string;

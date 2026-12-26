@@ -1,15 +1,6 @@
 /**
- * Loading the page again once the new worker is the one in charge.
- *
- * This looks like something the plugin already does, and it nearly is: it
- * reloads on `controlling`, but only when the page was already under a worker
- * at the moment it registered one. The page that *installed* the worker was not
- * — `isUpdate` is false for the whole of that visit — and that is the page a
- * first-time reader is sitting in front of. For them the button did the worst
- * possible thing: the new worker took over and swapped the cache underneath,
- * and the screen carried on running the old code.
- *
- * So the reload is ours, tied to the only event that says the swap is done.
+ * Loads the page again once the new worker is in charge. The plugin's own reload on `controlling` skips the visit that
+ * installed the worker (`isUpdate` is false throughout it), which would run on with old code over a swapped cache.
  */
 export interface ApplyUpdateDeps {
   /** `navigator.serviceWorker`, or nothing on a browser without one. */
@@ -30,9 +21,6 @@ export function reloadOnNewWorker({ container, reload, setTimer, fallbackMs = 30
 
   container?.addEventListener("controllerchange", go, { once: true });
 
-  // And if the handover never comes — the message went nowhere, the worker was
-  // already gone — reload regardless. The new build is on the server either
-  // way, and a reader who asked for the new version should not be left holding
-  // a button that did nothing.
+  // If the handover never comes (the worker was already gone), reload regardless: the new build is on the server either way.
   setTimer(go, fallbackMs);
 }

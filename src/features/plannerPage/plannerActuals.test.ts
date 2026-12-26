@@ -7,14 +7,9 @@ import { toISODay } from "../../shared/utils/dates";
 import { monthlySalary, SALARY_ID } from "../../test/incomes";
 import type { BillWithStatus, DebtWithStatus, InvestmentGoalWithStats, Transaction } from "../../shared/types/IndexTypes";
 
-// The scenario on the mockup. Today is Saturday 26 September 2026. Pay is set
-// for the 30th and arrived on the 25th; the room rent, due on the 22nd, has not
-// come; the car loan's instalment on the 14th was repaid on the 13th.
-//
-// The salary is an income on «Έσοδα» now, resolved by the Incomes page's own
-// resolver inside the plan (`planIncomes`). `createResolver` is left with the
-// one-offs and the loans, so its own tests below ask about a dated income of
-// 1,700 entered as a one-off — the same arithmetic the salary had there.
+// Today is Saturday 26 September 2026. Pay is set for the 30th and arrived on the 25th; the room rent, due on the 22nd,
+// has not come; the car loan's instalment on the 14th was repaid on the 13th.
+// The salary is resolved by `planIncomes`, so the `createResolver` tests ask about a dated income of 1,700 instead.
 
 const NOW = new Date(2026, 8, 26, 10);
 const incomes = [monthlySalary(1700, 30)];
@@ -40,8 +35,7 @@ const august = income(1700, 7, 28);
 const early = income(1700, 8, 25);
 
 describe("createResolver", () => {
-  // Money in is settled by the owner, never guessed from a record near its
-  // day: a win or a refund of about the right size used to settle a coupon.
+  // Money in is settled by the user, never guessed: a win or a refund of about the right size is not the coupon.
   it("does not take an income record for a dated income, close as it is in day and size", () => {
     const resolve = createResolver(actuals({ transactions: [august, early] }), NOW);
     const r = resolve(occurrence({ date: new Date(2026, 8, 30) }));
@@ -130,8 +124,8 @@ describe("createResolver", () => {
 
 describe("the plan, checked against the records", () => {
   const base = { bills: [] as BillWithStatus[], goals: [] as InvestmentGoalWithStats[], incomes, oneOffs: [rent], openingBalance: 2420, horizon: 2, now: NOW };
-  // The salary of the 30th came on the 25th, and the owner said so on «Έσοδα»;
-  // the 250 of the room's rent, recorded in August, is only a record.
+  // The salary of the 30th came on the 25th, and the user said so on «Έσοδα»; the 250 of the room's rent, recorded in
+  // August, is only a record.
   const said = { [salaryKey(new Date(2026, 8, 30))]: { state: "received" as const, date: "2026-09-25" } };
   const records = actuals({ transactions: [august, early, income(250, 7, 22, "Ενοίκιο")], overrides: said });
 
@@ -233,11 +227,8 @@ describe("the plan, checked against the records", () => {
   });
 });
 
-// ─── Pay that only shows in a bank reading ──────────────────────────────────
-// Wednesday 30 September 2026. October's salary, due on the 1st, came early on
-// the 28th and was never written down; the banks were read on the 29th, so
-// the plan's starting figure already holds it. Counting it again on 1 October
-// put the same 1,700 in twice.
+// Wednesday 30 September 2026. October's salary, due on the 1st, came early on the 28th and was never written down; the
+// banks were read on the 29th, so the starting figure already holds it: counted again on 1 October it would be in twice.
 
 describe("pay a bank reading may already hold", () => {
   // The salary: the one income asked about, since it is the pay that comes early.
@@ -314,8 +305,7 @@ describe("pay a bank reading may already hold", () => {
 
   it("asks about the salary only — an extra income is taken on its day, and an instalment going out is never asked about", () => {
     const resolve = createResolver(readOn(new Date(2026, 8, 29, 20)), today);
-    // The owner's case: 600 typed for today, and a one-off a few days off,
-    // both inside the ten days after the reading. Counted, not held at 0,00 €.
+    // 600 typed for today and a one-off a few days off, both inside the ten days after the reading: counted, not held at 0,00 €.
     const today600 = resolve(occurrence({ source: "oneoff", refId: "extra", label: "Έκτακτο", amount: 600, date: new Date(2026, 8, 30) }));
     expect(today600).toMatchObject({ status: "due", plannedAmount: 600 });
     expect(resolve(occurrence({ source: "oneoff", refId: "rent", label: "Ενοίκιο δωματίου", amount: 250, date: new Date(2026, 9, 3) }))).toMatchObject({ status: "due", plannedAmount: 250 });
@@ -338,9 +328,8 @@ describe("pay a bank reading may already hold", () => {
   });
 
   it("leaves a past one of a kind never recorded as assumed, without asking", () => {
-    // Nothing of the kind is ever written down, and its day has gone: it was
-    // already left out of the plan as having come, so a question would change
-    // no figure. The same pay still to come is asked about.
+    // Nothing of the kind is ever written down, and its day has gone: it is already left out as having come, so a question
+    // would change no figure. The same pay still to come is asked about.
     const resolve = createResolver(actuals({ lastReadingAt: new Date(2026, 8, 29, 20) }), today);
     expect(resolve(salaryTime({ date: new Date(2026, 8, 25) }))).toMatchObject({ status: "assumed", plannedAmount: 0 });
     expect(resolve(salaryTime({ date: october1 })).status).toBe("unconfirmed");

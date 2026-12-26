@@ -7,10 +7,8 @@ import { closeAuthDialog, openAuthDialog, useAuthDialogMode } from "./authDialog
 import DemoAuthDialog from "./DemoAuthDialog";
 import { resetCooldown } from "../features/auth/passwordReset";
 
-// The real forms in a dialog over the demo. What they call is the demo's own
-// way in (a real Auth started on demand); once in, the page loads again as the
-// real app with what a new account still needs noted — never written from the
-// demo's page, which has no Firestore behind it.
+// The real forms over the demo call the demo's own way in (a real Auth started on demand). What a new account
+// still needs is noted, never written from the demo's page, which has no Firestore behind it.
 
 const signIn = vi.hoisted(() => ({
   demoAuthActions: {

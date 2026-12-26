@@ -1,15 +1,5 @@
-// ─── What still uses a category ──────────────────────────────────────────────
-//
-// Before one of the user's own categories may go, every record that points at
-// it is counted, by kind, so the dialog can say where they are rather than
-// only how many. Counted from what the app already holds — the transactions
-// list (delta-synced, complete), the bills, the goals, and the incomes and
-// Planner lines that sit on the user document — so asking costs no read.
-//
-// Quick-entry favourites are not a kind of their own: they are worked out from
-// the transactions, so a category with none has none. The old `budgets`
-// collection is no longer read anywhere and holds no category references the
-// app shows.
+// Every record that points at a category, counted by kind from what the app already holds (no read), so the delete dialog
+// can say where they are. Favourites are not a kind: they are worked out from the transactions.
 
 export interface CategoryUsage {
   transactions: number;
@@ -29,8 +19,8 @@ export interface CategoryUsageSources {
 }
 
 /**
- * How many of each kind of record use any of `categoryIds` — both documents of
- * a «both» pair at once. A Planner line that names two of them counts once.
+ * How many of each kind of record use any of `categoryIds` (both documents of a «both» pair at once). A Planner line that
+ * names two of them counts once.
  */
 export function categoryUsage(categoryIds: readonly string[], sources: CategoryUsageSources): CategoryUsage {
   const ids = new Set(categoryIds);

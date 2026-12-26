@@ -170,11 +170,8 @@ describe("debtsByPerson — the order the list is read in", () => {
   });
 });
 
-// ─── Loans ───────────────────────────────────────────────────────────────────
-// These figures are claims about money that will actually be paid, so each one
-// is checked against a second route: the instalment against the schedule it is
-// supposed to clear, the schedule against the principal it is supposed to
-// repay, and the saving against the two runs it is the difference of.
+// Loans. Each figure is checked against a second route: the instalment against the schedule it clears, the schedule against the
+// principal it repays, and the saving against the two runs it is the difference of.
 
 const NOW = new Date(2026, 8, 9); // 9 September 2026
 
@@ -358,7 +355,7 @@ describe("a loan's balance is what is owed, not what is left of the principal", 
     );
 
     expect(status.paid).toBeCloseTo(2376.12, 2);
-    // What the old arithmetic would have said, and what is actually owed.
+    // What «borrowed less repaid» would say, and what is actually owed.
     expect(round2(10000 - status.paid)).toBeCloseTo(7623.88, 2);
     expect(status.remaining).toBeGreaterThan(8200);
     expect(status.remaining).toBeLessThan(8350);
@@ -394,10 +391,8 @@ describe("a loan's balance is what is owed, not what is left of the principal", 
   });
 });
 
-// ─── Interest-free instalments ───────────────────────────────────────────────
-// The shop's twelve payments, and the card offer that runs out. Both are a
-// stretch at the start that costs nothing, and a rate that applies to whatever
-// is still owed afterwards.
+// Interest-free instalments: the shop's twelve payments, and the card offer that runs out — a stretch at the start that costs
+// nothing, and a rate that applies to whatever is still owed afterwards.
 
 describe("άτοκες δόσεις — nothing charged, at least to begin with", () => {
   it("splits the debt evenly when the whole term is free", () => {
@@ -473,13 +468,8 @@ describe("άτοκες δόσεις — nothing charged, at least to begin with"
   });
 });
 
-// ─── A rate that moves ───────────────────────────────────────────────────────
-//
-// Most mortgages here are floating: an index — Euribor, or the ECB's own — plus
-// a margin the bank sets once. The margin is theirs for keeps; the index is not,
-// and every figure worked out from their sum is a photograph of today rather
-// than a fact about the loan. These check that the photograph is at least
-// honestly taken, and that the screen can say what a move would cost.
+// A floating rate is an index (Euribor, the ECB's) plus a margin the bank sets once. The index moves, so every figure worked out
+// from their sum is true of today only; these also check what a move would cost.
 
 /** €200,000 over 25 years at 2.30% Euribor + 1.20% — an ordinary Greek mortgage. */
 const mortgage = (over: Partial<Debt> = {}, payments: DebtPayment[] = []): DebtWithStatus =>
@@ -501,9 +491,8 @@ describe("currentRate — which number the loan is actually charged at", () => {
   });
 
   it("believes the parts over a stored rate that has drifted from them", () => {
-    // `interestRate` is written as the sum of the two, and the index can be
-    // updated on its own. If a write ever half-lands, the payment on screen must
-    // follow the parts the screen is showing beside it, not a stale total.
+    // `interestRate` is stored as the sum of the two. If a write ever half-lands, the payment on screen must follow the parts shown
+    // beside it, not a stale total.
     const drifted = debt({ rateType: "floating", baseRate: 2.3, margin: 1.2, interestRate: 99 });
     expect(currentRate(drifted)).toBe(3.5);
   });
@@ -519,9 +508,7 @@ describe("currentRate — which number the loan is actually charged at", () => {
 });
 
 describe("a floating loan is exactly the fixed one at the same all-in rate", () => {
-  // The whole model was routed through `currentRate`. This is the check that it
-  // changed nothing for the loans already recorded, and that a floating loan is
-  // not a second set of arithmetic that could drift from the first.
+  // A floating loan is not a second set of arithmetic that could drift from a fixed one: both go through `currentRate`.
   const paid = [repay("m1", 1001.25, new Date(2026, 9, 9)), repay("m1", 1001.25, new Date(2026, 10, 9))];
   const floating = mortgage({}, paid);
   const fixed = computeDebtStatus(debt({ id: "m1", person: "Τράπεζα", amount: 200000, interestRate: 3.5, termMonths: 300, date: NOW }), paid);
@@ -560,9 +547,8 @@ describe("rateOutlook — what a move would cost", () => {
     expect(flat.rate).toBe(3.5);
     expect(flat.instalmentDelta).toBe(0);
     expect(flat.interestDelta).toBe(0);
-    // Repricing at the rate in force, on a loan not yet paid into, must
-    // reproduce the contractual payment. If it did not, every comparison below
-    // would be measured from the wrong place.
+    // Repricing at the rate in force, on a loan not yet paid into, must reproduce the contractual payment — or every comparison
+    // below would be measured from the wrong place.
     expect(flat.instalment).toBe(1001.25);
     expect(flat.monthsLeft).toBe(300);
   });
@@ -585,9 +571,8 @@ describe("rateOutlook — what a move would cost", () => {
 
     expect(flat.interestToCome).toBe(100374.14);
     expect(up.interestToCome).toBe(133499.49);
-    // Route one: the difference between the two totals. Route two: the extra
-    // payment, every month, for the months that are left. Separate roundings, so
-    // they tie to the cent rather than exactly.
+    // Route one: the difference between the two totals. Route two: the extra payment, every month, for the months that are left.
+    // Separate roundings, so they tie to the cent rather than exactly.
     expect(up.interestDelta).toBe(33125.35);
     // Exactly, not nearly: the reported difference is the difference between the
     // two totals, so a reader subtracting the column gets the same number.
@@ -638,9 +623,8 @@ describe("rateOutlook — what a move would cost", () => {
   });
 
   it("does not call a loan finished while a day of interest is still on it", () => {
-    // Handing back exactly what was borrowed leaves the day it was out for, so
-    // the loan is repriced over the month that is left rather than closed. It is
-    // a small thing and it is the right one: the bank would send that bill.
+    // Handing back exactly what was borrowed leaves the interest of the day it was out, so the loan is repriced over the month that is
+    // left rather than closed, as the bank would bill it.
     const almost = mortgage({}, [repay("m1", 200000, new Date(2026, 8, 10))]);
     const left = rateOutlook(almost, 1, new Date(2026, 8, 11))!;
 
@@ -650,9 +634,8 @@ describe("rateOutlook — what a move would cost", () => {
   });
 
   it("measures from where the loan is, not from where it started", () => {
-    // Two years of payments in. The comparison is made on the balance that is
-    // left over the months that are left, so a rise costs less in total than the
-    // same rise on day one: there is less loan left to charge it on.
+    // Two years of payments in: the comparison is made on the balance left over the months left, so a rise costs less in total than
+    // the same rise on day one.
     const paid = Array.from({ length: 24 }, (_, i) => repay("m1", 1001.25, new Date(2026, 9 + i, 9)));
     const twoYearsIn = mortgage({}, paid);
     const later = new Date(2028, 8, 9);
@@ -663,23 +646,15 @@ describe("rateOutlook — what a move would cost", () => {
     expect(up.monthsLeft).toBeLessThan(300);
     expect(up.interestDelta).toBeGreaterThan(0);
     expect(up.interestDelta).toBeLessThan(fresh.interestDelta);
-    // And the baseline it measures from is still the payment being made: two
-    // years of paying exactly the instalment leaves the loan on schedule. Not to
-    // the cent — interest is charged by the day here and the annuity assumes
-    // twelve equal months — but the two agree inside a couple of euros, which is
-    // the check that the daily walk and the schedule are describing one loan.
+    // Two years of paying exactly the instalment leaves the loan on schedule. Not to the cent — interest is charged by the day, the
+    // annuity assumes twelve equal months — but within a couple of euros: the daily walk and the schedule describe one loan.
     const onSchedule = rateOutlook(twoYearsIn, 0, later)!.instalment;
     expect(Math.abs(onSchedule - 1001.25)).toBeLessThan(3);
   });
 });
 
-// ─── Correcting a loan ───────────────────────────────────────────────────────
-//
-// What matters is what an edit takes away. The ordinary update skips anything
-// undefined, which is right for a partial change and wrong for a corrected
-// form: a loan typed with 7% interest by mistake and then corrected to a plain
-// IOU would keep its 7% on the document, and with it an instalment, an interest
-// bill and a finish date for money a friend lent you.
+// What matters is what an edit takes away: the ordinary update skips anything undefined, so a loan typed with 7% interest by
+// mistake and corrected to a plain IOU would keep its 7%, with an instalment and a finish date.
 
 describe("debtEdit", () => {
   const loan = {
@@ -742,11 +717,8 @@ describe("debtEdit", () => {
   });
 });
 
-// ─── How each repayment divided ─────────────────────────────────────────────
-//
-// The loan sheet shows every payment as "off the debt" and "interest". Those
-// two figures come from the same walk as the balance on top of the sheet, so
-// they are checked against it rather than against themselves.
+// "Off the debt" and "interest" come from the same walk as the balance on top of the page, so they are checked against it rather
+// than against themselves.
 
 describe("loanSplits", () => {
   const start = new Date(2026, 0, 10);
@@ -772,8 +744,7 @@ describe("loanSplits", () => {
   });
 
   it("agrees with the balance on top of the sheet", () => {
-    // On the day of the last payment nothing has built up since, so the last
-    // row's balance is what the sheet says is left, and the interest column
+    // On the day of the last payment nothing has built up since, so the last row's balance is what is left, and the interest column
     // adds up to the interest so far.
     const asOf = new Date(2026, 8, 10);
     const debt = car(monthly);
@@ -942,8 +913,7 @@ describe("a loan's receipt", () => {
 
   it("a bank loan: the interest in the payments is added back, and the sum is the balance", () => {
     const pays = [1, 2, 3].map((m) => repay("l1", 198.01, addMonthsTo(new Date(2026, 8, 9), m)));
-    // Read on the day of the last payment, so nothing has run on since — pinned: left to the clock,
-    // the day after it added a day's interest (1,84) and the test failed from 2026-12-10 on.
+    // Read on the day of the last payment, so nothing has run on since. Pinned: by the clock, each later day adds interest.
     const asOf = addMonthsTo(new Date(2026, 8, 9), 3);
     const s = loan({}, pays, asOf);
     const progress = debtProgress(s, asOf);

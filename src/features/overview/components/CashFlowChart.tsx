@@ -32,10 +32,8 @@ interface TooltipEntry {
   payload?: ChartDataPoint;
 }
 
-// Declared at module level, not built inside the chart's render: recharts clones
-// the element it's given and injects `active`/`payload`/`label`, so anything the
-// tooltip needs from the parent (here, the currency formatter) travels as a
-// normal prop.
+// At module level, not inside the chart's render: recharts clones the element and injects `active`/`payload`/`label`, so
+// what the tooltip needs from the parent travels as a normal prop.
 function CashFlowTooltip({
   active,
   payload,
@@ -116,9 +114,8 @@ interface CashFlowChartProps {
   /** Compact axis formatting for small screens. */
   compact?: boolean;
   /**
-   * The FIXED part of a month, drawn as two dashed lines: what the Incomes
-   * page brings in (green) and what the Bills page asks (red). Only for bars
-   * that are months — a week's bars would sit far below a month's bills.
+   * The FIXED part of a month as two dashed lines: what Incomes brings in and what Bills asks. Only for bars that are
+   * months: a week's bars would sit far below a month's bills.
    */
   fixed?: { income: number; bills: number };
 }

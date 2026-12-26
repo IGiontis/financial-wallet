@@ -5,16 +5,9 @@ import type { NavGroup } from "../utils/pageIcons";
 import styles from "../css/AddButton.module.css";
 
 /**
- * The one «+» every page with an add uses, so the pages cannot drift apart:
- * a plain plus, the words in `aria-label` and `title` (the same words the page
- * gives `usePageAdd`, so the floating «+» says the same thing). It never
- * shrinks and never wraps; in a page's header it goes first, on the left, and
- * the title beside it is what wraps (`PageHeader`, which draws it itself).
- * Given its page's `icon` (`PAGE_ICONS`, the menu's own), it wears that with a
- * small «+» on its corner instead of the bare plus (R18, owner's «Α», 2026-12-08).
- * Given its page's menu `group` (`PAGE_GROUPS`), it wears that group's colour the
- * way the menu's icons do — a soft tint, an edge and the icon in the colour
- * (owner's «Β», 2026-12-10); with none it stays the brand's.
+ * The one «+» every page with an add uses; its `label` is the words the page gives `usePageAdd`, so the floating «+» says
+ * the same. It never shrinks: in a header the title beside it wraps (`PageHeader` draws it). With its page's `icon`
+ * (`PAGE_ICONS`) it wears that and a small «+»; with its menu `group` (`PAGE_GROUPS`), that group's colour.
  */
 export function AddButton({ label, onClick, className = "", disabled, small, icon: Icon, group }: { label: string; onClick: () => void; className?: string; disabled?: boolean; /** In a row of small buttons. */ small?: boolean; /** The page's icon: shown with a small «+» badge. */ icon?: IconType; /** The page's menu group: its colour instead of the brand's. */ group?: NavGroup }) {
   const side = small ? "2rem" : "2.75rem";

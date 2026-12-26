@@ -3,8 +3,7 @@ import { computeDebtStatus, debtTotals, debtsByPerson, forgiveness, plannableDeb
 import { netWorthSeries } from "../analytics/netWorthUtils";
 import type { Debt, DebtPayment } from "../../shared/types/IndexTypes";
 
-// A debt let go of. Nikos lent 500, 300 was paid back, and he forgave the
-// other 200: the debt stays, with its history, and closes as forgiven — no
+// Nikos lent 500, 300 was paid back, and he forgave the other 200: the debt stays, with its history, and closes as forgiven — no
 // payment of 200 that was never made, no card that moved.
 
 const debt = (over: Partial<Debt> = {}): Debt =>

@@ -6,17 +6,15 @@ import CategoryManager from "./CategoryManager";
 import { PageAddProvider } from "../../shared/components/PageAddProvider";
 import { useCurrentPageAdd } from "../../shared/hooks/usePageAdd";
 
-// The «+» is the page header's now (NamesPage, 2026-12-09): here, a stand-in for it.
+// The «+» is the page header's (NamesPage): here, a stand-in for it.
 function HeaderAdd() {
   const add = useCurrentPageAdd();
   return add ? <button type="button" onClick={add.onAdd}>{add.label}</button> : null;
 }
 import type { Category } from "../../shared/types/IndexTypes";
 
-// The two things the list does beyond listing: widening a one-sided category
-// to «both» (the missing half created, the existing one only updated), and
-// refusing to delete one that records still use — counted from what the app
-// already holds, named by kind.
+// Widening a one-sided category to «both» (the missing half created, the existing one only updated), and refusing to delete
+// one that records still use, counted from what the app already holds, named by kind.
 
 const own = (id: string, name: string, type: "income" | "expense"): Category => ({ id, name, type, userId: "u1", isDefault: false, icon: "🎲" }) as Category;
 
@@ -165,7 +163,7 @@ describe("CategoryManager — deleting", () => {
     expect(state.remove).not.toHaveBeenCalled();
   });
 
-  // R84: what a goal is for keeps its category; the goals' own two answers that are no category do not.
+  // What a goal is for keeps its category; the goals' own two answers that are no category do not.
   it("a goal alone keeps it; one put aside or never asked does not", async () => {
     state.goals.data = [{ id: "g1", categoryId: "bet-x" }, { id: "g2", categoryId: "aside" }, { id: "g3" }];
     const user = userEvent.setup();

@@ -5,10 +5,8 @@ import { useWorkspace } from "../hooks/useWorkspaceSetting";
 import { useCategories, useTransactions } from "../../features/transactions/hooks/useTransactions";
 
 /**
- * Works out `useDataReady` for the app shell: the account's records, its
- * categories and its user document all have an answer (from the server or this
- * device's copy). The same three reads every page already makes — shared
- * queries, no read of its own.
+ * Works out `useDataReady` for the app shell: the records, the categories and the user document all have an answer. The
+ * queries every page already makes, so no read of its own.
  */
 export function DataReadyProvider({ children }: { children: ReactNode }) {
   const ready = !noAnswerYet(useTransactions(), useCategories(), useWorkspace());

@@ -4,16 +4,8 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { isDemo } from "../demoMode";
 import type { TourHandle } from "./runTour";
 
-// ─── Starting the demo's tour ────────────────────────────────────────────────
-//
-// What «▶ Ξενάγηση» does, apart from what it looks like: on a wide screen it is
-// a button of its own beside the «DEMO» chip; on a phone it is an item in the
-// chip's menu (see `DemoChrome`). Either way the tour and its library are
-// fetched the moment it is asked for, and not before (see `runTour`).
-//
-// It never starts by itself. The most it does unasked is a few soft rings
-// round whatever starts it, on the first visit, so whoever has just arrived
-// knows it is there.
+// The tour and its library are fetched when asked for, not before (`runTour`). It never starts by itself: at most a few
+// soft rings round whatever starts it, on the first visit.
 
 /** Set once the rings have been shown, so that a second visit is left alone. */
 const TOUR_HINT_KEY = "demo:tour-hinted";
@@ -40,9 +32,8 @@ function rememberHinted() {
 }
 
 /**
- * `start` the tour; `running` while it is on (and while its chunk downloads);
- * `hint` while the first visit's rings are due. `enabled` false — the control
- * is not the one on screen at this width — keeps it from claiming the rings.
+ * `running` covers the chunk's download too; `hint` is true while the first visit's rings are due. `enabled` false (the
+ * control is not the one shown at this width) keeps it from claiming the rings.
  */
 export function useGuidedTour(enabled = true) {
   const { t } = useTranslation();

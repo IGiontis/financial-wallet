@@ -7,10 +7,8 @@ import { onDemoReseed } from "./demoMode";
 import { DEMO_UID } from "./demoUser";
 import { DEMO_IDS } from "./fixtures";
 
-// The demo starts in the language on screen, and is made again when it
-// changes — the bills, shops and goals are words — with every query reset to
-// read the new copy. Unless the visitor has already written to it: then their
-// account stays, and only the language it says it is in follows.
+// Made again when the language changes, since its bills, shops and goals are words; unless the visitor has already
+// written to it: then only the language it says it is in follows.
 
 function fakeI18n(language: string) {
   const listeners = new Set<(lng: string) => void>();

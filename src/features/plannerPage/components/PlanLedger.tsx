@@ -31,19 +31,8 @@ export interface LedgerItem {
 type Side = "in" | "out";
 
 /**
- * «Τα ποσά σου» as a pair of scales: what comes in, what goes out, what is
- * left, and under them one side at a time.
- *
- * It replaced five folded groups, each with a switch on every row — a page of
- * switches that said what was in the plan only after every group had been
- * opened. Here the three figures say it first. A tap on a row opens it — an
- * income's card, a line's editor, a bill's details — and the eye at its end puts
- * it in or takes it out of the plan: open when counted, shut and the row struck
- * through when not. (It was the other way round; the owner reached for the row
- * to see what a thing was, and switched it off instead.)
- *
- * The figures are added up from the rows below them, so the two cannot
- * disagree.
+ * What comes in, what goes out and what is left, added up from the rows below. A tap on a row opens it; only the eye
+ * at its end puts it in or takes it out of the plan.
  */
 export function PlanLedger({
   inItems,

@@ -22,23 +22,9 @@ import { DialogFooter } from "../../../shared/components/DialogFooter";
 import { RequiredMark } from "../../../shared/components/RequiredMark";
 import { MoneyInput } from "../../../shared/components/MoneyInput";
 
-// «Ήρθε»: four fields and one button.
-//
-//   Πόσα ήρθαν — the figure, or for a variable income its mean, with the
-//                 reminder to write what actually came.
-//   Πότε       — today; from the bank question, no later than the reading.
-//   Πού μπήκαν — the income's own account if it names one; else asked, never
-//                 assumed (item 97a) — only one place, and that one is it.
-//   Για τον μήνα — which time it settles, like a bill's period: money that
-//                 comes early is still for the month it is for.
-//
-// It writes an ordinary income transaction (see `arrivalTransaction`), so
-// there is nothing here that the Transactions page cannot show or undo.
-//
-// Two steps: the fields, then what will be written — amount, day, account,
-// which time it settles — and only «Καταχώριση» there writes it. A figure
-// different from the usual one is said so on the check, since this is where
-// "the salary was 1.380 this time" gets typed.
+// «Ήρθε»: writes an ordinary income transaction (`arrivalTransaction`), so the Transactions page can show and undo it. The
+// account is the income's own if it names one, else asked and never assumed; the day is today, or no later than the bank
+// reading. Two steps: the fields, then the check, which alone writes and says when the figure differs from the usual.
 
 export interface ArrivedSheetProps {
   income: Income;
@@ -64,10 +50,8 @@ interface Choice {
 }
 
 /**
- * The times around the one opened: last month, this one, next. A monthly
- * income names them by month and shows a paused month as such («Αύγ · παύση»),
- * so the gap is explained rather than missing; weekly and yearly ones name
- * them by day.
+ * The times around the one opened: last, this, next. A monthly income names them by month and shows a paused month as such
+ * («Αύγ · παύση»), so the gap is explained; weekly and yearly ones name them by day.
  */
 function choicesFor(income: Income, status: IncomeStatus, options: IncomeStatus[], f: IncomeFormats, t: (key: string) => string): Choice[] {
   const mine = options.filter((s) => s.incomeId === income.id);
@@ -108,8 +92,7 @@ export default function ArrivedSheet({ income, status, options, expected, readin
   const typed = Number(amount.replace(",", "."));
   const amountError = !Number.isFinite(typed) || amount.trim() === "" ? "validation.amountRequired" : typed <= 0 ? "validation.amountPositive" : typed > 1_000_000 ? "validation.amountTooLarge" : undefined;
   const day = parseISODay(date);
-  // «Ήρθε» happened: today or earlier (owner, 2026-11-14) — and, with a bank
-  // answer, no later than the reading.
+  // «Ήρθε» happened: today or earlier, and, with a bank answer, no later than the reading.
   const dateError = !day ? "validation.dateRequired" : (happenedDayError(date) ?? (readingDay && day > readingDay ? "incomes.arrived.afterReading" : undefined));
 
   // The fields first; the check after; the write only from the check.
@@ -185,7 +168,7 @@ export default function ArrivedSheet({ income, status, options, expected, readin
           </ModalBody>
         ) : (
         <ModalBody>
-          {/* WHERE before HOW MUCH (owner, 2026-11-12): the account it came into, then the amount. */}
+          {/* Where before how much: the account it came into, then the amount. */}
           {accounts.length > 0 && (
             <FormGroup>
               <Label className="small fw-medium d-block">

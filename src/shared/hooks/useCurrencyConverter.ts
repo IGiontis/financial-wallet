@@ -33,10 +33,8 @@ export function useCurrencyConverter() {
   const baseCurrency = (userData?.baseCurrency ?? "EUR") as Currency;
   const displayCurrency = (userData?.currency ?? "EUR") as Currency;
 
-  // Exchange rates — cached 1 hour, and only asked for when there is something
-  // to convert. With the same currency on both sides every conversion is the
-  // amount itself, and the request would spend the shared API key's monthly
-  // allowance on every cold start for nothing.
+  // Cached 1 hour, and only asked for when there is something to convert: otherwise every cold start would spend the shared
+  // API key's monthly allowance for nothing.
   const { data: fetchedRates, isLoading: ratesLoading } = useQuery({
     queryKey: exchangeRateKeys.rates(),
     queryFn: fetchExchangeRates,
@@ -49,9 +47,8 @@ export function useCurrencyConverter() {
   // only ever changes by way of a fetch, which replaces `fetchedRates` anyway.
   const storedRates = useMemo(() => readStoredRates(), []);
 
-  // Yesterday's rates beat no rates. With neither, `convert` hands the amount
-  // back untouched, and `ratesMissing` is how a screen knows not to present
-  // that as a converted figure.
+  // Yesterday's rates beat no rates. With neither, `convert` hands the amount back untouched, and `ratesMissing` tells a
+  // screen not to present that as a converted figure.
   const rateData = fetchedRates ?? storedRates;
 
   const rates = useMemo(() => rateData?.rates ?? {}, [rateData]);
@@ -74,9 +71,8 @@ export function useCurrencyConverter() {
     [rateData, displayCurrency, baseCurrency, rates],
   );
 
-  // Number formatting follows the user's language, not a fixed locale — Greek
-  // writes 1.234,56 € where English writes €1,234.56. Building the formatter
-  // once per locale/currency pair keeps it off the hot path in long lists.
+  // Follows the user's language: Greek writes 1.234,56 €, English €1,234.56. One formatter per locale/currency pair keeps it
+  // off the hot path in long lists.
   const formatter = useMemo(
     () =>
       new Intl.NumberFormat(i18n.resolvedLanguage ?? "en", {

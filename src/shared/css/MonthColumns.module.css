@@ -103,7 +103,7 @@
   }
 }
 
-/* The highest and the lowest month in a meaning's colour (R74), with their words under the chart. */
+/* The highest and the lowest month in a meaning's colour, with their words under the chart. */
 .fill.income,
 .markDot.income {
   background: var(--color-income);

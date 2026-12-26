@@ -5,16 +5,9 @@ import { pendingKindOf, pendingVersion, subscribePending } from "../utils/pendin
 export const ROW_PENDING = "row-pending";
 
 /**
- * Which records on this screen have a write in flight — see `pendingRecords`.
- *
- *   const { busy, pendingClass } = usePendingRecords();
- *   <tr className={pendingClass("bills", bill.id)} aria-busy={busy("bills", bill.id) || undefined}>
- *   <RowMenu disabled={busy("bills", bill.id)} … />
- *
- * `busy` — an online-only action (a delete, a merge) is running on it: its row
- * and its actions are disabled everywhere it shows. `writing` — any write at
- * all, a save not yet acknowledged included: what the Overview's clickable
- * items check (the owner, 2026-11-13).
+ * Which records on this screen have a write in flight (`pendingRecords`). `busy`: an online-only action (a delete, a merge)
+ * is running, so its row and actions are disabled everywhere it shows. `writing`: any write at all, a save not yet
+ * acknowledged included.
  */
 export function usePendingRecords() {
   const version = useSyncExternalStore(subscribePending, pendingVersion, pendingVersion);

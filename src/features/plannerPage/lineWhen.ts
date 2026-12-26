@@ -2,12 +2,7 @@ import type { TFunction } from "i18next";
 import { dateFormat } from "../../shared/utils/dates";
 import { monthStart, type BudgetLine } from "./plannerUtils";
 
-/**
- * When a planner line runs, in words — «Δεκ — Απρ · κάθε χρόνο», «Μάρ 2027»,
- * «από Φεβ 2027» — or undefined for a plain every-month line. One wording for
- * the Planner's rows and the Budgets page's «not this month» list (moved out of
- * PlannerPage 2026-12-09, when Budgets needed the same).
- */
+/** When a planner line runs, in words («Δεκ — Απρ · κάθε χρόνο», «από Φεβ 2027»), or undefined for a plain every-month line. */
 export function lineWhenLabel(line: BudgetLine | undefined, t: TFunction, lang: string): string | undefined {
   if (!line?.from && !line?.to) return undefined;
   const short = dateFormat("monthShort", lang);
@@ -19,9 +14,7 @@ export function lineWhenLabel(line: BudgetLine | undefined, t: TFunction, lang: 
   const name = (key: string | undefined) => (monthStart(key) ? short.format(monthStart(key)!) : undefined);
   const from = name(line.from);
   const to = name(line.to);
-  // A yearly season with no closing month is a single month — one trip in
-  // August — so it reads as that month rather than as "from August on".
-  // A single month («Μία φορά») reads as that month, not "Aug — Aug".
+  // A season of one month reads as that month: a yearly one with no closing month is not "from August on", nor "Aug — Aug".
   const span = from && to ? (line.from === line.to ? (line.yearly ? from : withYear.format(monthStart(line.from)!)) : `${from} — ${to}`) : from ? (line.yearly ? from : t("planner.seasonFromOnly", { month: withYear.format(monthStart(line.from)!) })) : t("planner.seasonToOnly", { month: withYear.format(monthStart(line.to)!) });
   if (!line.yearly) return span;
 

@@ -1,4 +1,4 @@
-/* The app's one select (R68) — see SelectField.tsx. The field is a filter row's height; the list a menu (elevation 2). */
+/* The app's one select (SelectField.tsx). The field is a filter row's height; the list a menu (elevation 2). */
 .field {
   display: flex;
   align-items: center;

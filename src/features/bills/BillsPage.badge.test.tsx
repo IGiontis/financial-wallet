@@ -6,15 +6,8 @@ import BillsPage from "./BillsPage";
 import { computeBillStatus } from "./billsUtils";
 import type { Bill, BillWithStatus } from "../../shared/types/IndexTypes";
 
-// The page across a night, and where the count of bills to pay lives.
-//
-// The page used to read the clock once, when it opened; the menu's badge reads
-// the app's shared day. A phone left the page open overnight and the two
-// counted different days. The page reads the shared day too (`useToday`), so
-// what it says moves with the date. Since 2026-11-17 the count is on the menu
-// alone: the page has no row of link tabs over its own views (owner — one row
-// of tabs/selectors per page; sub-pages only from the sidebar).
-// `billsBadge.test.tsx` has the menu's count and the payment.
+// The page across a night: it reads the app's shared day (`useToday`), so what it says moves with the date.
+// `billsBadge.test.tsx` has the count of bills to pay and the payment.
 
 const OPENED = new Date(2026, 5, 20, 23); // 23:00 on Saturday 20 June 2026
 
@@ -82,8 +75,7 @@ describe("«Πληρωμές» across a night", () => {
     expect(rent()).toHaveTextContent("in 7 days");
   }, 15_000);
 
-  // R67: «what the bills leave» held the day it was opened on, so a page left
-  // open into a new month set the old month's bills against the pay.
+  // Held to the day it was opened on, a page left open into a new month would set the old month's bills against the pay.
   it("«what the bills leave» turns to the new month with the day", () => {
     page.salary = 2000;
     vi.setSystemTime(new Date(2026, 5, 30, 23)); // 30 June, late

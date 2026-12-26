@@ -114,9 +114,8 @@ describe("CheckLines", () => {
 });
 
 describe("a form's check", () => {
-  // [form:check]: one look for the last step of every form. The transactions keep their own body (`TransactionReview`),
-  // under the same top; the goal pages hand theirs to `GoalCheck`, the bills to `BillCheck`, the incomes to `IncomeCheck`.
-  // The two about names ask for one new name and show what it replaces: no answers to list.
+  // [form:check]: one look for the last step of every form. The transactions keep their own body (`TransactionReview`) under
+  // the same top. The two about names ask for one new name and show what it replaces: no answers to list.
   const NO_ANSWERS = ["features/names/CategoryMergeModal.tsx", "features/names/PayeeNameModal.tsx"];
   const SRC = join(__dirname, "../..");
   const forms = readdirSync(SRC, { recursive: true, encoding: "utf8" })

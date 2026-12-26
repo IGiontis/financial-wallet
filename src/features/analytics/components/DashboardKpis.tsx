@@ -6,10 +6,6 @@ import styles from "./css/Dashboard.module.css";
 import { round2 } from "../../../shared/utils/rounding";
 import { RollingFigure } from "../../../shared/motion/RollingFigure";
 
-// The four figures at the top of the page: what came in, what went out, what
-// was kept, and that as a share — each with last year's same stretch beside it
-// and its months drawn small underneath.
-
 type Tone = "good" | "bad" | "quiet";
 
 interface Tile {
@@ -28,10 +24,7 @@ interface Tile {
 const toneOf = (change: number, upIsGood: boolean): Tone => (change === 0 ? "quiet" : change > 0 === upIsGood ? "good" : "bad");
 const arrow = (change: number) => (change > 0 ? "▲" : change < 0 ? "▼" : "•");
 
-/**
- * A month-by-month line in a few pixels. Plain SVG rather than a chart: four
- * of them in the first screen are not worth four chart instances.
- */
+/** A month-by-month line in a few pixels: plain SVG, as four of them are not worth four chart instances. */
 function Sparkline({ values }: { values: (number | null)[] }) {
   const path = useMemo(() => {
     const real = values.filter((v): v is number => v !== null && Number.isFinite(v));

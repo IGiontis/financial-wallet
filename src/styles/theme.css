@@ -1,28 +1,11 @@
-/* ============================================================================
-   MyFiWallet — the theme layer. Roles in, Bootstrap and the app out.
+/* The theme layer: points Bootstrap's own variables (--bs-primary, --bs-card-bg …) at the roles of tokens.css and shape.css,
+   so every Reactstrap component is themed without CSS of its own, and dresses what variables alone cannot reach. Never a hex
+   value or a pixel here. Order of choice: Bootstrap classes and variables, then a CSS module, then plain CSS. */
 
-   tokens.css holds the colours of each colourway, shape.css the sizes. This
-   file reads both and never states a hex value or a pixel: it points
-   Bootstrap's own variables (--bs-primary, --bs-card-bg, --bs-btn-* …) at the
-   roles, so every Reactstrap component is themed without CSS of its own, and
-   it dresses the few Bootstrap pieces that variables alone cannot reach.
+/* The --color-* names many stylesheets read, as aliases of the roles in tokens.css. New code should use the roles. */
 
-   The hierarchy, top to bottom:
-     1. Bootstrap classes and variables      (this file overrides the variables)
-     2. CSS modules, only for what Bootstrap cannot express
-     3. plain CSS, last
-   ============================================================================ */
-
-/* ── Names the stylesheets already use ───────────────────────────────────────
-   About six hundred places read --color-text-primary, --color-surface and the
-   rest. They stay as aliases of the roles in tokens.css so no component had to
-   move; new code should use the roles. */
-
-/* ── Inside the shell ─────────────────────────────────────────────────────────
-   The sidebar, the top bar and the footer carry `.app-shell`. There the text
-   roles are the shell's own, and the names below are declared again on the
-   shell so they follow — so a button, a link or a chip placed in the top bar
-   reads on the gradient without a rule of its own. */
+/* The sidebar, the top bar and the footer carry `.app-shell`, where the text roles are the shell's own. The names below are
+   declared again so they follow: a button, a link or a chip placed in the top bar reads without a rule of its own. */
 
 .app-shell {
   --text: var(--shell-text);
@@ -76,18 +59,9 @@
   --color-tooltip-text: var(--page);
 
 
-  /* Tabs, segments, the view and density switches. An option NOT chosen sits on
-     the CARDS' own surface, never on the page ground (`.claude/rules/ui.md`
-     rule 11, owner 2026-11-19): a beige chip among white cards read as a
-     different kind of thing, and it was the same complaint he made about the
-     unselected yes/no tile inside a dialog. So one pair of tokens now, out on a
-     page and inside a dialog alike: at rest the card's surface with an edge you
-     can see (`--border`, ≥ 3:1 on every ground), chosen the brand, filled —
-     drawn as the brand's own three-step gradient, dark at the top left
-     (`--brand-gradient`, below), the way the shell is. What makes a row read as
-     one group is the shared edge, the equal boxes and the one small gap between
-     them, not a ground of its own. Every reader of these paints them with the
-     `background` shorthand, so a gradient goes where a colour went. */
+  /* A chosen or unchosen option (yes / no, length pills, the phone's date filter): at rest the CARDS' own surface with an edge
+     you can see (`--border`, ≥ 3:1 on every ground), never the page ground; chosen, the brand's gradient (`--brand-gradient`,
+     below). Paint these with the `background` shorthand, or the gradient does not show. */
   --segment-track: transparent;
   --segment-pad: 0;
   --segment-gap: 0.375rem;
@@ -97,9 +71,8 @@
   --color-segment-active: var(--brand-gradient);
   --color-segment-active-border: var(--brand);
   --color-segment-active-text: var(--on-brand);
-  /* A choice inside a page — the segmented control, the view and density switches (R65, owner's «Γ»,
-     2026-12-15): one grey group with squarer corners than the header's round tabs, the chosen option a
-     soft tint of the page's group colour with an edge in it, its words the page's text. */
+  /* A choice inside a page (the segmented control, the view and density switches): one grey group, the chosen option a soft
+     tint of the page's group colour with an edge in it, its words the page's text. */
   --choice-track: color-mix(in srgb, var(--text) 7%, transparent);
   --choice-on: color-mix(in srgb, var(--choice-group) 16%, var(--surface));
   --choice-on-edge: var(--choice-group);
@@ -113,25 +86,19 @@
 [data-bs-theme="light"] {
   --shadow-ink: var(--text);
   --tint-border: 85%;
-  /* Every money figure in its meaning's colour, in daylight too: the owner's
-     one red and one green (2026-11-03, tokens.css), the same on a row, a chip
-     and a total. */
+  /* Every money figure in its meaning's colour: the one red and one green (tokens.css), the same on a row, a chip and a total. */
   --figure-income: var(--income-text);
   --figure-expense: var(--expense-text);
-  /* The amount chips in a list (Transactions): a wash you can see on the
-     card, at 8% — over the card surface the red measures 4.73, the green
-     4.05 (contrast.test.ts, «figure chip»). It was 0%: no chip at all. */
+  /* The amount chips in a list (Transactions): a wash you can see on the card. At 8% over the card surface the red measures
+     4.73, the green 4.05 (contrast.test.ts, «figure chip»). */
   --figure-chip-wash: 8%;
   --figure-chip-income: var(--income-text);
   --figure-chip-expense: var(--expense-text);
   --figure-chip-goal: var(--goal-text);
   --figure-chip-invest: var(--invest-text);
-  /* A money dialog's header band (rule 15a, «A money dialog's tone goes on its
-     HEADER» below). Stronger than a tone's ordinary wash, which at 6% barely
-     showed as a band at all — the green especially, over the warm off-white.
-     As strong as the body ink allows at 8:1: gold's dark card with the green
-     sets the ceiling, 8.28 here (contrast.test.ts, «dialog head»). Only the
-     body ink goes on it — a dialog's header carries no secondary text. */
+  /* A money dialog's header band: stronger than a tone's ordinary wash, which barely shows as a band, and as strong as the body
+     ink allows at 8:1 — gold's dark card with the green sets the ceiling, 8.28 (contrast.test.ts, «dialog head»). Only the body
+     ink goes on it. */
   --dialog-tone-wash: 14%;
   /* Over a dialog's dimmed backdrop, a dialog taller than the screen scrolls
      on a light thumb: the card's own near-white. */
@@ -156,11 +123,8 @@
 }
 
 
-/* The brand drawn the same way, for a chosen tab and view switch (above): its
-   three steps in order of lightness, dark at the top left. Which step is
-   darker flips with the mode (the daylight brand darkens under the pointer,
-   the dark mode's lightens), so the order is set per mode. Every step carries
-   on-brand at 8:1, and contrast.test.ts checks the order. */
+/* The brand as a gradient, for a chosen option (above): its three steps dark to light from the top left. Which step is darker
+   flips with the mode, so the order is set per mode. Every step carries on-brand at 8:1 (contrast.test.ts checks the order). */
 :root,
 [data-bs-theme="light"] {
   --brand-gradient: linear-gradient(135deg, var(--brand-active) 0%, var(--brand-hover) 60%, var(--brand) 100%);
@@ -170,12 +134,9 @@
   --brand-gradient: linear-gradient(135deg, var(--brand-active) 0%, var(--brand) 60%, var(--brand-hover) 100%);
 }
 
-/* Hover and «paid» (owner, 2026-11-17), from each colourway's own roles: the
-   dark values are the ones he picked; daylight washes the same mix out, so the
-   light mode takes a stronger one to read as clearly — still calm. Text stays
-   ≥ 8:1: the light hover is brand-soft itself (a tested ground), the paid wash
-   keeps text-2 above 10:1. Used by `.hover-card` / `.hover-row` (below) and the
-   bills' paid cards. */
+/* Hover and «paid», from each colourway's own roles. Daylight washes a mix out, so the light mode takes a stronger one. Text
+   stays ≥ 8:1: the light hover is brand-soft itself, the paid wash keeps text-2 above 10:1. Used by `.hover-card` /
+   `.hover-row` (below) and the bills' paid cards. */
 :root,
 [data-bs-theme="light"] {
   --hover-wash: var(--brand-soft);
@@ -191,10 +152,8 @@
   --paid-edge: var(--income-edge);
 }
 
-/* ── Bootstrap, pointed at the roles ──────────────────────────────────────────
-   The three selectors are Bootstrap's own, so this wins over its light and dark
-   blocks by coming after them; `.app-shell` takes them again from its own
-   roles. */
+/* Bootstrap, pointed at the roles. The three selectors are Bootstrap's own, so this wins over its light and dark blocks by
+   coming after them; `.app-shell` takes them again from its own roles. */
 
 :root,
 [data-bs-theme="light"],
@@ -303,10 +262,8 @@
   }
 }
 
-/* Under Bootstrap (layer `app-base`, index.css): the default ring for whatever
-   Bootstrap draws none of its own, giving way — as it did before Bootstrap
-   moved into a layer — to the ring a button, a field or a tab already gets
-   (`.btn:focus-visible`, `.form-control:focus`: a box-shadow, outline 0). */
+/* Under Bootstrap (layer `app-base`, index.css): the default ring for whatever Bootstrap draws none of its own, giving way to
+   the ring a button, a field or a tab already gets (`.btn:focus-visible`, `.form-control:focus`). */
 @layer app-base {
   :focus-visible {
     outline: var(--focus-width) solid var(--focus);
@@ -314,20 +271,11 @@
   }
 }
 
-/* ── Long words stay in their box ─────────────────────────────────────────────
-   Greek compounds and long English words ("Επαναλαμβανόμενες",
-   "Subscriptions") are longer than a phone tile. Three rules, once, here:
-
-   1. Everywhere, `break-word`: a word breaks only when it alone is wider than
-      its box, and the box's minimum width is left as it was — tables, flex
-      rows and grids lay out exactly as before; only a word that used to spill
-      out now wraps inside.
-   2. Titles and tabs, which sit in boxes that must be allowed to shrink, also
-      get `anywhere` (it lets the box's minimum width account for the break)
-      and hyphenation, which follows <html lang>, set by i18n. `:where()` keeps
-      this at zero weight, so rule 3 always wins over it.
-   3. A money figure never splits: anything marked tabular, nowrap or named
-      for an amount, and everything inside it, wraps only at its spaces. */
+/* Long words stay in their box (Greek compounds are longer than a phone tile):
+   1. everywhere, `break-word`: a word breaks only when it alone is wider than its box, and layouts keep their minimum widths;
+   2. titles and tabs, whose boxes must shrink, also get `anywhere` and hyphenation (follows <html lang>), in `:where()` so
+   that rule 3 always wins;
+   3. a money figure never splits: anything marked tabular, nowrap or named for an amount wraps only at its spaces. */
 
 @layer theme {
   body {
@@ -353,9 +301,8 @@
 
 /* ── Buttons ──────────────────────────────────────────────────────────────── */
 
-/* The default size only; `.btn-sm`, `.btn-lg` and the button-group sizes keep
-   Bootstrap's own. `:where()` holds this at `.btn`'s own weight, so a module
-   class that sizes its button still wins as it did. */
+/* The default size only; `.btn-sm`, `.btn-lg` and the group sizes keep Bootstrap's own. `:where()` holds this at `.btn`'s own
+   weight, so a module class that sizes its button wins. */
 @layer theme {
   .btn:where(:not(.btn-sm, .btn-lg)) {
     --bs-btn-padding-x: var(--pad-button-x);
@@ -609,10 +556,8 @@
   }
 }
 
-/* In daylight the green cannot carry near-white lettering (4.4:1 on the
-   owner's #12855A), so a success button and an outlined one under the
-   pointer are the green on its own wash — the chip's style — and fill no
-   further. The dark mode's pale green is lettered dark and keeps its fill. */
+/* In daylight the green cannot carry near-white lettering (4.4:1 on #12855A), so a success button, and an outlined one under
+   the pointer, are the green on its own wash. The dark mode's pale green is lettered dark and keeps its fill. */
 [data-bs-theme="light"] .btn-success,
 [data-bs-theme="light"] .btn-outline-success {
   --bs-btn-color: var(--income-text);
@@ -634,10 +579,7 @@
   --bs-btn-disabled-bg: transparent;
 }
 
-/* ── Badges ───────────────────────────────────────────────────────────────────
-   Bootstrap letters every badge in white, which is wrong for a light fill: in
-   the dark modes the brand and the meaning-solids are pale. Each fill gets the
-   role that sits on it. */
+/* Bootstrap letters every badge in white, wrong for the dark modes' pale fills: each fill gets the role that sits on it. */
 
 @layer theme {
   .badge {
@@ -647,9 +589,8 @@
   }
 }
 
-/* Bootstrap's `.text-bg-*`, `.bg-*` and `.text-dark` are `!important`, and with
-   Bootstrap in a layer an unlayered `!important` loses to them — so these live
-   in `app-important`, the layer whose `!important`s win (index.css, top). */
+/* Bootstrap's `.text-bg-*`, `.bg-*` and `.text-dark` are `!important` in a layer, which beats an unlayered `!important`: so
+   these live in `app-important`, the layer whose `!important`s win (index.css, top). */
 @layer app-important {
   .badge.bg-primary,
   .badge.bg-info,
@@ -745,25 +686,9 @@
   }
 }
 
-/* ── A money dialog's tone goes on its HEADER ────────────────────────────────
-   Rule 15a (owner, 2026-11-19). A dialog about money going out, or money I owe,
-   wears the red tone; money coming in, or owed to me, the green. It used to be
-   a 6% wash over the whole BODY (`.wash-expense` / `.wash-income` in index.css,
-   deleted with this rule), and on the debts dialogs the red ground swallowed the red and green figures
-   written on it — the one thing those dialogs exist to show. So the tone moves
-   to the header band and the body stays the ordinary dialog surface.
-
-   The band is the tone mixed into the card surface at `--dialog-tone-wash`
-   (above: 14% in daylight, 18% in the dark — a tone's ordinary 6% wash barely
-   showed as a band) with a thick edge under it in the tone at
-   `--{tone}-edge-strong`. The strip of colour does the telling, and the title
-   on it is the ordinary body ink: contrast.test.ts measures `text` on «{tone}
-   dialog head» in both colourways and both modes, so it stays ≥ 8:1. Nothing
-   is lettered in the tone here — a red title on a red band is the mistake this
-   rule undoes.
-
-   Handed out by `moneyToneHead(tone)` (shared/components/formModal.ts), never
-   written by a dialog. */
+/* A money dialog's tone goes on its HEADER only, or the red and green figures in the body would not read: the tone mixed into
+   the card surface at `--dialog-tone-wash`, the title in the body ink (≥ 8:1, contrast.test.ts), never in the tone. Handed out by
+   `moneyToneHead(tone)` (shared/components/formModal.ts), never written by a dialog. */
 
 .modal-header.tone-head {
   border-bottom-width: 2px;
@@ -789,21 +714,9 @@
   border-bottom-color: var(--invest-edge-strong);
 }
 
-/* ── Every dialog and sheet arrives and leaves the same way ──────────────────
-   A fade with a slight rise, the backdrop fading with it. Bootstrap's own was
-   a 0.15s fade over a 0.3s, 50px slide DOWN: the fade finished while the
-   dialog was still travelling, so it seemed to drop into place with a jump
-   (the update prompt), and its last part — the footer and its buttons —
-   landed after everything else had stopped looking like it was moving.
-
-   Now one duration for both, so the opacity and the rise end together, and
-   the opacity is on `.modal`, the box that holds header, body and footer
-   alike: nothing in a dialog can be ahead of the rest of it. Reactstrap only
-   adds `.show` once its own timer runs out (300ms of an invisible dialog
-   first); shared/components/modalMotion.ts sets that timer so the fade starts
-   straight away, and waits out the fade on the way out.
-
-   Under reduced motion it fades in place: no rise (shape.css sets --rise to 0). */
+/* Every dialog and sheet arrives and leaves the same way: a fade with a slight rise. One duration for both, so they end
+   together, and the opacity is on `.modal`, the box that holds header, body and footer alike, so no part lags behind.
+   Reactstrap adds `.show` late; shared/components/modalMotion.ts sets its timer. Under reduced motion --rise is 0. */
 .modal.fade {
   transition: opacity var(--motion-modal) var(--ease-out);
 }
@@ -826,10 +739,8 @@
   transition: opacity var(--motion-modal) linear;
 }
 
-/* A dialog on its way out takes no more presses. It stays in the page for its
-   fade (modalMotion.ts) — and a second tap on «Αποθήκευση» in those 240ms used
-   to land on a form that had already saved, and save it again («An action
-   waits for its answer», .claude/rules/ui.md). */
+/* A dialog on its way out takes no more presses: it stays in the page for its fade (modalMotion.ts), and a second tap on
+   «Αποθήκευση» would save again. */
 .modal.fade:not(.show) .modal-content {
   pointer-events: none;
 }
@@ -849,11 +760,8 @@
   }
 }
 
-/* ── Dropdowns ──────────────────────────────────────────────────────────────
-   Always a solid raised surface, never taller than the viewport, never wider
-   than the screen (an overflowing menu pushed the page sideways), and above the
-   drawer and dialogs: menus are rendered on the body now, so one opened from a
-   row must still draw over the chrome it was opened from. */
+/* Dropdowns: a solid raised surface, never taller than the viewport nor wider than the screen (an overflowing menu pushes the
+   page sideways), and above the drawer and dialogs, as menus are rendered on the body. */
 
 @layer theme {
   .dropdown-menu {
@@ -889,9 +797,7 @@
   }
 }
 
-/* ── Tables ───────────────────────────────────────────────────────────────────
-   Bootstrap tables are transparent, which showed the page through; pin them to
-   the card surface, with the head a step under it. */
+/* Bootstrap tables are transparent and show the page through: pinned to the card surface, the head a step under it. */
 
 @layer theme {
   .table {
@@ -921,11 +827,8 @@
   padding: var(--pad-table-cell-sm);
 }
 
-/* ── Forms ────────────────────────────────────────────────────────────────────
-   Bootstrap fills a field with --bs-body-bg, the page colour, so inputs blended
-   into the ground. They sit on the surface instead, with an edge that clears
-   3:1. Their size and corners are Bootstrap's, read from --bs-border-radius
-   (shape.css: --radius-base). */
+/* Bootstrap fills a field with the page colour, so it would blend into the ground: fields sit on the surface instead, with an
+   edge that clears 3:1. Size and corners are Bootstrap's, from --bs-border-radius. */
 
 @layer theme {
   .form-control,
@@ -936,7 +839,7 @@
     color: var(--text);
   }
 
-  /* A small select sits in a row of filters: the row's one height (R63, `--control-h`). */
+  /* A small select sits in a row of filters: the row's one height. */
   .form-select-sm {
     min-height: var(--control-h);
   }
@@ -950,17 +853,14 @@
   box-shadow: 0 0 0 0.25rem color-mix(in srgb, var(--focus) 30%, transparent);
 }
 
-/* A field's example text, plainly fainter than what is typed (R50, owner's «Α», 2026-12-08):
-   the named exception to 8:1, held to WCAG AA in contrast.test.ts. */
+/* A field's example text, plainly fainter than what is typed: the named exception to 8:1, held to AA in contrast.test.ts. */
 .form-control::placeholder {
   color: var(--placeholder);
   opacity: 1;
 }
 
-/* A native date, month or time field, should one appear (the app's own is
-   DateField): the calendar icon at the far right edge, not beside the text,
-   and drawn for the mode — Chrome and Safari take the icon's colour from
-   `color-scheme`, Firefox draws its own at the end already. */
+/* A native date, month or time field (the app's own is DateField): the calendar icon at the far right edge, drawn for the
+   mode. Chrome and Safari take its colour from `color-scheme`; Firefox draws its own at the end already. */
 .form-control:is([type="date"], [type="month"], [type="week"], [type="time"], [type="datetime-local"]) {
   color-scheme: light;
 }
@@ -1004,15 +904,8 @@
   box-shadow: 0 0 0 0.25rem color-mix(in srgb, var(--focus) 30%, transparent);
 }
 
-/* ── Controls inside a form: the input's white, not the page's beige ─────────
-   A resting control sits beside inputs, which are `--surface` with the
-   `--border` edge — and a beige option among white fields read as disabled or
-   as a different kind of thing (the owner, on the unselected yes/no tile). The
-   shared one-of-many controls take that ground everywhere now, on a page too
-   (`--segment-item`, at the top of this file, rule 11); Bootstrap's secondary
-   and light buttons still need saying inside a dialog. Under the pointer they
-   step to `--page-inset`; chosen they are the brand. Text on them is the same
-   roles on `--surface` (contrast.test.ts, ≥ 8:1). */
+/* Inside a dialog Bootstrap's secondary and light buttons take the inputs' ground (`--surface` with the `--border` edge): a
+   beige control among white fields reads as disabled. Under the pointer they step to `--page-inset`. */
 .modal-content .btn-secondary,
 .modal-content .btn-light {
   --bs-btn-bg: var(--surface);
@@ -1020,10 +913,8 @@
   --bs-btn-disabled-bg: var(--surface);
 }
 
-/* Bootstrap's validation states, said again. They outweighed the plain field
-   rules above by specificity; with Bootstrap in a layer the unlayered rules
-   above would win outright and a field marked invalid would lose its red edge.
-   Same colours and ring as Bootstrap's own (--bs-form-*: set further up). */
+/* Bootstrap's validation states, said again: with Bootstrap in a layer the unlayered rules above win outright, and an invalid
+   field would lose its red edge. Same colours and ring as Bootstrap's own (--bs-form-*: set further up). */
 .form-control.is-invalid,
 .form-select.is-invalid,
 .form-check-input.is-invalid,
@@ -1194,22 +1085,9 @@
   }
 }
 
-/* ── Toasts (react-toastify) ──────────────────────────────────────────────────
-   On a wider screen quiet and modern (item 78): a small raised card on the body text (8:1 like
-   every card), its meaning only in a thin stripe down the leading edge and in
-   the icon on a soft round of its colour — green done, red failed, amber a
-   warning, the brand for news. No progress bar, no coloured slab. Rounded like
-   the menus, a light shadow, compact text. Every colour is a role, so it
-   follows light and dark and both colourways.
-
-   Where: on a phone (narrow, or on its side — the same query as
-   lib/toastPhone.ts) a big filled bar at the bottom, below. On a wider screen
-   the TOP-RIGHT corner, just under the top bar and clear of it
-   (--toastify-toast-top-wide). It goes on a tap or a swipe and waits while
-   touched (lib/toastDefaults.ts has the timings).
-
-   react-toastify's sheet loads after this one, so its variables are set on
-   `html:root` and its classes are qualified by `.Toastify`, to win. */
+/* Toasts. On a wider screen a small raised card at the TOP-RIGHT, its meaning only in a thin stripe and the icon; on a phone
+   (the same query as lib/toastPhone.ts) a big filled bar at the bottom. react-toastify's sheet loads after this one, so the
+   variables are set on `html:root` and the classes are qualified by `.Toastify`, to win. */
 
 html:root {
   --toastify-z-index: var(--z-toast);
@@ -1241,9 +1119,7 @@ html:root {
   color: var(--text);
 }
 
-/* A wider screen: the top-right corner, under the top bar (lib/toastDefaults.ts),
-   and bigger than on a phone — at the library's 320px it read as a footnote in
-   the corner of a laptop screen. */
+/* A wider screen: the top-right corner, under the top bar (lib/toastDefaults.ts), and wider than the library's 320px. */
 .Toastify .Toastify__toast-container--top-right {
   top: var(--toastify-toast-top-wide);
   right: var(--toastify-toast-offset);
@@ -1366,11 +1242,8 @@ html:root {
   outline-offset: 0;
 }
 
-/* A phone, upright or on its side: a big bar in the full colour of what
-   happened (green saved, red deleted or failed, amber a warning), above the «+»
-   where the thumb has just pressed; the width of the screen less its gutters up
-   to 28rem. While a dialog or the «+»'s own menu is open it goes to the top, so
-   it never covers their buttons. */
+/* A phone, upright or on its side: a big bar in the full colour of what happened, above the «+». While a dialog or the «+»'s
+   own menu is open it goes to the top, so it never covers their buttons. */
 @media (max-width: 575.98px), (max-height: 500px) {
   .Toastify {
     --toast-from: var(--rise);
@@ -1466,9 +1339,8 @@ html:root {
   }
 }
 
-/* In and out: a short travel and a fade, the dialogs' own motion (the
-   container's transition, lib/toastDefaults.ts). Under reduced motion --rise
-   is 0, so only the fade is left. */
+/* In and out: a short travel and a fade, the dialogs' own motion (lib/toastDefaults.ts). Under reduced motion --rise is 0, so
+   only the fade is left. */
 .toast-enter {
   animation: toast-enter var(--motion-toast) var(--ease-out) both;
 }
@@ -1477,27 +1349,19 @@ html:root {
   animation: toast-exit var(--motion-toast) var(--ease-standard) both;
 }
 
-/* ── Save feedback: the row that just changed ─────────────────────────────────
-   After a save the dialog closes and the page looks as it did — was anything
-   saved? `.row-flash` on the new or edited row answers it: the brand's tint
-   washes over the row and fades out over a second and a half, with a ring
-   that goes with it. Put on and taken off by `useRowFlash`
-   (shared/hooks/useRowFlash.ts). A change of colour, nothing that moves, so
-   it plays under reduced motion too. */
+/* Save feedback: the brand's tint washes over the new or edited row and fades out, with a ring that goes with it (put on and
+   off by shared/hooks/useRowFlash.ts). A change of colour, nothing that moves, so it plays under reduced motion too. */
 .row-flash {
   animation: row-flash var(--motion-flash) var(--ease-standard);
 }
 
-/* A NEW row (R55, owner's «Α», 2026-12-14 — `flash-new` from `useSavedFlash`):
-   the dialog lands in it and it glows in the money-in green, where a changed one
-   glows in the brand; the rows under it have already made room (listMotion.ts). */
+/* A NEW row (`flash-new`, from `useSavedFlash`): it glows in the money-in green, where a changed one glows in the brand. */
 .row-flash.flash-new {
   animation: row-arrive var(--motion-flash) var(--ease-standard);
 }
 
-/* A table row: its cells paint their own ground over the row's, and a ring on a
-   table row is not drawn at all — so in a table the light goes on the cells: the
-   wash on each, a line along the top and the bottom, and the two ends closed. */
+/* A table row: its cells paint their own ground over the row's, and a ring on a table row is not drawn at all. So the light
+   goes on the cells: the wash on each, a line along the top and the bottom, and the two ends closed. */
 tr.row-flash {
   animation: none;
 }
@@ -1528,34 +1392,27 @@ tr.row-flash.flash-new > td:last-child {
   animation-name: cell-arrive, cell-edge-end-new;
 }
 
-/* The same answer on a CARD (a goal, a bank card — `useSavedFlash(…, "card")`):
-   its own ground is a surface or a picture, so a ring of the brand round it
-   instead, fading out with the row's timing. A colour, nothing that moves:
-   it plays under reduced motion too. */
+/* The same answer on a CARD (`useSavedFlash(…, "card")`): its ground is a surface or a picture, so a ring of the brand round
+   it instead. Plays under reduced motion too. */
 .card-flash {
   animation: card-flash var(--motion-flash) var(--ease-standard);
 }
 
-/* A NEW card: its ring in the money-in green (R55). */
+/* A NEW card: its ring in the money-in green. */
 .card-flash.flash-new {
   animation: card-arrive var(--motion-flash) var(--ease-standard);
 }
 
-/* A record with an online-only action still on its way (a delete, a merge —
-   `usePendingRecords`, shared/utils/pendingRecords.ts): its row or card
-   fades and takes no presses until the answer comes. A colour, nothing that
-   moves. */
+/* A record with an online-only action still on its way (`usePendingRecords`): its row or card fades and takes no presses until
+   the answer comes. */
 .row-pending {
   opacity: 0.55;
   pointer-events: none;
   cursor: progress;
 }
 
-/* ── The dialog going back to its place (R55, owner's «Α», 2026-12-14) ─────────
-   A likeness of the dialog that has just closed (dialogFlight.ts) — with the dim
-   that was behind it — flies into the row it made or changed, or fades where it
-   stood; its motion is drawn from the script. Above the dialogs, under the
-   toasts; never in the way of a tap. */
+/* A likeness of the dialog that has just closed (dialogFlight.ts), with the dim that was behind it; its motion is drawn from
+   the script. Above the dialogs, under the toasts, never in the way of a tap. */
 .dialog-flight-layer {
   position: fixed;
   inset: 0;
@@ -1599,9 +1456,7 @@ tr.row-flash.flash-new > td:last-child {
   animation: fade-in 160ms var(--ease-out) both;
 }
 
-/* Confetti, for a milestone only (a goal reached, a debt paid off): small
-   pieces in the app's colours falling from the top, gone in 1.6s, under the
-   toasts and never in the way. */
+/* Confetti, for a milestone only (a goal reached, a debt paid off): under the toasts and never in the way. */
 .mfw-confetti {
   position: fixed;
   inset: 0;
@@ -1636,11 +1491,8 @@ tr.row-flash.flash-new > td:last-child {
   }
 }
 
-/* ── The app's touch: what answers a press ────────────────────────────────────
-   Small, quick and the same everywhere: a button gives a little under the
-   finger; a card or row that is itself a control lifts on hover and settles
-   when pressed; a menu fades in. Under reduced motion the give and the lift
-   go; the colours and the menu's fade stay. */
+/* What answers a press: a button gives a little under the finger; a card or row that is a control lifts on hover and settles
+   when pressed; a menu fades in. Under reduced motion the give and the lift go; the colours and the menu's fade stay. */
 
 @layer theme {
   .btn {
@@ -1676,13 +1528,9 @@ tr.row-flash.flash-new > td:last-child {
   transform: scale(0.98);
 }
 
-/* ── The shared hover for anything clickable (owner, 2026-11-17) ─────────────
-   One look on every page: a calm brand wash, and on a card its edge too, the
-   same under the keyboard's focus with the app's ring. Unlayered on purpose, so
-   it beats a module's resting background. A module opts in with
-   `composes: hover-card from global;` (a card with a border) or `hover-row`
-   (a row in a list: the wash only, its divider untouched); a Bootstrap card
-   that is a link or button gets it by itself. Never a :hover of a page's own. */
+/* The shared hover for anything clickable. Unlayered on purpose, so it beats a module's resting background. A module opts in
+   with `composes: hover-card from global;` (a card with a border) or `hover-row` (a row in a list: the wash only); a Bootstrap
+   card that is a link or button gets it by itself. Never a :hover of a page's own. */
 .hover-card,
 .hover-row,
 :is(a.card, button.card, .card[role="button"]) {
@@ -1740,11 +1588,8 @@ tr.row-flash.flash-new > td:last-child {
   }
 }
 
-/* The moment the theme or the colourway changes (ThemeContext, R53): no fade
-   anywhere, so the whole screen turns at once instead of rolling over it in
-   pieces at each element's own speed. On <html> for that one style pass only;
-   every fade of hover and press is back straight after. An `!important` of the
-   app, so in its layer (index.css, «Cascade layers»). */
+/* The moment the theme or the colourway changes (ThemeContext): no fade anywhere, so the whole screen turns at once. On <html>
+   for that one style pass only. An app `!important`, so in its layer (index.css, top). */
 @layer app-important {
   .theme-switching *,
   .theme-switching *::before,
@@ -1753,7 +1598,7 @@ tr.row-flash.flash-new > td:last-child {
   }
 }
 
-/* The chosen option of a choice inside a page takes the page's menu group (R65): `data-shell-group` on <html>. */
+/* The chosen option of a choice inside a page takes the page's menu group: `data-shell-group` on <html>. */
 
 :root[data-shell-group="standing"] {
   --choice-group: var(--add-group-standing);

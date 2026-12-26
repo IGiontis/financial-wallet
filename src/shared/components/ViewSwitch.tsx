@@ -7,28 +7,16 @@ export interface ViewSwitchOption<T extends string> {
   label: string;
   icon?: IconType;
   /**
-   * What it shows on the narrowest phones in place of its icon and name —
-   * an icon with a figure, «📅7» for a week. The name stays for screen
-   * readers and as the tooltip. Only with `short` on every option.
+   * What it shows on the narrowest phones in place of its icon and name, «📅7» for a week; the name stays for screen
+   * readers and the tooltip. Only with `short` on every option.
    */
   short?: ReactNode;
 }
 
 /**
- * Two or three ways of looking at the same thing — «Λίστα | Ημερολόγιο»,
- * «Κάρτες | Λίστα», «Διάστημα | Μήνας». A page's own tabs fill the width and
- * change what the page is about; this is small, sized to its words, and only
- * changes how the same rows are laid out. Drawn alike, the two were mistaken
- * for one another, so this one is deliberately the quieter of the two.
- *
- * `stackOnPhone` is for a switch of several views: on a phone it fills its
- * row, each option its icon above its name, tall enough for a thumb. It used
- * to keep to its icons there, and nobody could tell them apart. Up to four sit
- * on one row; more go on two even rows (six as three and three), since a strip
- * scrolling sideways hid the ones past the edge. A name too long for its share
- * breaks onto a second line.
- * `block` stretches it across its row, the options sharing it equally — for
- * a switch that leads a card.
+ * Two or three ways of laying out the same rows. Deliberately quieter than a page's own tabs, which change what the page
+ * is about. `stackOnPhone` is for several views: on a phone it fills its row, each option its icon above its name — up to
+ * four on one row, more on two even rows, never a sideways scroll. `block` stretches it across its row.
  */
 export function ViewSwitch<T extends string>({
   label,
@@ -48,10 +36,8 @@ export function ViewSwitch<T extends string>({
   block?: boolean;
   className?: string;
   /**
-   * A mark for the demo's guided tour (see `demo/guidedTour`): a step whose
-   * element shows in one of these views only presses the option it needs,
-   * found by its `data-view`, before pointing — the view chosen last is
-   * remembered on the device, and may be the other one.
+   * A mark for the demo's guided tour (`demo/guidedTour`): a step whose element shows in only one of these views presses
+   * that option, found by its `data-view`, before pointing.
    */
   "data-tour"?: string;
 }) {

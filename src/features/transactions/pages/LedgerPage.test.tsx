@@ -172,7 +172,7 @@ describe("the ledger page", () => {
     }
   });
 
-  // One kind at a time (owner, 2026-12-15: «single select»).
+  // One kind at a time.
   it("shows one kind at a time, and the sums follow", async () => {
     render(
       <MemoryRouter>
@@ -201,9 +201,8 @@ describe("the ledger page", () => {
   });
 });
 
-// R67: the page reads the app's one day (`useToday`). Left open overnight it
-// counted from the day it was opened; now it moves on with the day, and to the
-// new month when it was showing this one — a month picked stays.
+// The page reads the app's one day (`useToday`): it moves on with the day, and to the new month when it was showing this one — a
+// month picked stays.
 describe("the ledger left open overnight", () => {
   const moveTo = (at: Date) =>
     act(() => {

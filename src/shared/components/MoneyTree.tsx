@@ -7,10 +7,8 @@ import styles from "../css/MoneyTree.module.css";
 import { dateFormat } from "../utils/dates";
 
 /**
- * Which mark a leaf's state carries. Each one differs in SHAPE as well as in
- * colour, so the phone's icon-only state (see `MoneyTree`) still tells them
- * apart: ✓ it happened · ! its day is here · ⚠ late · ◷ still to come ·
- * ⚑ it starts here.
+ * Each mark differs in SHAPE as well as in colour, so the phone's icon-only state still tells them apart: ✓ it happened ·
+ * ! its day is here · ⚠ late · ◷ still to come · ⚑ it starts here.
  */
 export type TreeLeafStateKind = "done" | "due" | "late" | "coming" | "first";
 
@@ -60,35 +58,9 @@ export interface TreeDay {
 }
 
 /**
- * Money as a tree: the days down a trunk, each day a node on it, and what
- * lands on it as leaves either side.
- *
- * A leaf reads down, not across (owner, 2026-11-24, «option Β»): the name on a
- * line of its own, and under it the state on the left and the figure on the
- * right, bigger and bold. Side by side, the name had a third of a 320px leaf
- * and «Ενοίκιο γκαρσονιέρας» broke mid-word; now nothing wraps mid-word and
- * nothing is cut. The ↙/↗ direction mark is gone with it — the sign and the
- * colour already say which way the money went — but its word stays in the
- * accessible name.
- *
- * **The phone shows the state as an ICON alone** (owner, 2026-11-24). Rule 14
- * of `.claude/rules/ui.md` is «icon + word, never colour alone»; this is its
- * one exception, and only under 576px («μόνο icons εννοώ στο κινητό, στο pc ας
- * φαίνεται κανονικά το text»). The word is never removed, only clipped
- * (`MoneyTree.module.css`), so a screen reader and the tooltip still say it,
- * and each mark differs in shape as well as colour (see `TreeLeafStateKind`).
- *
- * One side rule, in every tree in the app: money in grows to the LEFT of the
- * trunk and money out to the RIGHT — even in a tree of one kind, so a
- * bills-only tree hangs everything right and an incomes-only one everything
- * left. The side itself says in or out at a glance, before the colour and the
- * sign do. (One-sided trees used to let the days take turns, which made the
- * side mean nothing.) On a phone, or in a narrow column, the trunk moves to
- * the left edge and every leaf hangs to its right; there the sign and the
- * colour of the figure carry what the side no longer can.
- *
- * Only the drawing: the timelines (`MoneyTimeline`) and «Συναλλαγές» each say
- * what the days and leaves are.
+ * Money as a tree: in every tree money in grows to the LEFT of the trunk and money out to the RIGHT; where it is narrow all
+ * leaves hang right, and sign and colour say it. Under 576px a state shows as its icon alone (the one exception to «icon +
+ * word»): the word is clipped, never removed, so a screen reader still says it.
  */
 export function MoneyTree({
   days,
@@ -99,10 +71,7 @@ export function MoneyTree({
   onOpen,
 }: {
   days: TreeDay[];
-  /**
-   * @deprecated Ignored: every tree puts money in on the left and money out
-   * on the right now, one kind or both. Kept so callers need not change at once.
-   */
+  /** @deprecated Ignored: every tree puts money in on the left and money out on the right. */
   twoSided?: boolean;
   today: Date;
   formatCurrency: (n: number) => string;

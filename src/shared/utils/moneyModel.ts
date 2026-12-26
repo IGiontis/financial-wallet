@@ -2,26 +2,18 @@ import type { Transaction } from "../types/IndexTypes";
 import { round2 } from "./rounding";
 
 // The one description of what counts as money in and money out.
-//
-//   • A DEPOSIT into a goal or investment is money leaving the spendable pool —
-//     a transfer, not spending, so it is never an expense.
-//   • Money out of an INVESTMENT is money coming back, so it counts as income.
-//   • Money out of a GOAL never is: it was earned once already, before it was
-//     set aside. It either pays an expense (`goalPaid`) or is free again.
+//   • A DEPOSIT into a goal or investment is a transfer, never an expense.
+//   • Money out of an INVESTMENT is income. Money out of a GOAL never is: it was earned before it was set aside, and either
+//     pays an expense (`goalPaid`) or is free again.
 //   • Deposit totals are GROSS, never net.
-//   • A stretch's net is income − spending + what goals paid of that spending:
-//     a laptop saved for all year does not make its month a loss.
-//
-// Every screen that reports a total reads the rules from here.
+//   • A stretch's net is income − spending + what goals paid of that spending.
 
 export const isTransfer = (tx: Transaction) => !!tx.isInvestmentTransaction || !!tx.isGoalTransaction;
 
 /**
- * Money a debt moved through a card: the sum borrowed or lent, and the part of
- * each repayment that came off the debt. It changes what the card holds and
- * nothing else — borrowing 1.000 is not earning it, lending it is not spending
- * it. Kept apart from `isTransfer`, which every report reads as a goal or an
- * investment. A repayment's interest is not one of these: it is a cost.
+ * Money a debt moved through a card: the sum borrowed or lent, and the part of each repayment that came off the debt. Not
+ * income or spending. Apart from `isTransfer`, which every report reads as a goal or an investment. A repayment's interest
+ * is not one of these: it is a cost.
  */
 export const isDebtTransfer = (tx: Pick<Transaction, "debtId" | "debtPart">) => !!tx.debtId && tx.debtPart !== "interest";
 
@@ -32,9 +24,8 @@ export const isAccountTransfer = (tx: Pick<Transaction, "transferId">) => !!tx.t
 export const isRefunded = (tx: Pick<Transaction, "refundId">) => !!tx.refundId;
 
 /**
- * Money that moved and nothing more: a loan's (see `isDebtTransfer`), a
- * transfer's, or money given back. Each changes which account holds the money, and
- * when, so every report of what came in or went out leaves them out.
+ * Money that moved and nothing more: a loan's (`isDebtTransfer`), a transfer's, or money given back. Every report of what
+ * came in or went out leaves them out.
  */
 export const isMoneyMove = (tx: Pick<Transaction, "debtId" | "debtPart" | "transferId" | "refundId">) => isDebtTransfer(tx) || isAccountTransfer(tx) || isRefunded(tx);
 

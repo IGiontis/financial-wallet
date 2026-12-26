@@ -14,9 +14,6 @@ export const fuelTypeLabelKey = (fuelType: string): string => FUEL_TYPES.find((f
 
 export const getUnitLabel = (fuelType: FuelType | ""): string => (fuelType === "electric" ? "kWh" : "L");
 
-/**
- * A pump price, e.g. €1.859 / 1,859 €. Fuel is priced to the tenth of a cent,
- * so up to three decimals survive where an amount of money would stop at two.
- */
+/** A pump price, e.g. €1.859 / 1,859 €: fuel is priced to the tenth of a cent, so up to three decimals survive. */
 export const formatUnitPrice = (value: number, currency: string, locale: string): string =>
   new Intl.NumberFormat(locale, { style: "currency", currency, minimumFractionDigits: 2, maximumFractionDigits: 3 }).format(value);

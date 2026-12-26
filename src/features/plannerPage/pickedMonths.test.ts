@@ -3,7 +3,7 @@ import { lineRanges, monthsBetween, type BudgetLine } from "./plannerUtils";
 import { lineWhenLabel } from "./lineWhen";
 import i18n from "../../i18n";
 
-// R76: a yearly line whose months are picked one by one. Every figure worked out by hand first, then a second way.
+// A yearly line whose months are picked one by one. Every figure worked out by hand first, then a second way.
 
 const line = (extra: Partial<BudgetLine>): BudgetLine => ({ id: "l", label: "Ski", amount: 200, kind: "expense", ...extra });
 // 2027 as a window: 1 January, 364 days on to 31 December.

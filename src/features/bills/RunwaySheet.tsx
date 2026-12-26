@@ -16,15 +16,8 @@ interface RunwaySheetProps {
 }
 
 /**
- * What one of the "now / by …" figures is made of — or the next payment's day.
- *
- * The figure first, large, as the box said it; then each day the money is
- * needed, as a dated group with what that day comes to, and under it one row
- * per bill — its name, and what it asks for — that opens the bill. Grouped by
- * day, so "is it only the water on the 14th, or something else too?" is read
- * off the group, not worked out. Kept to a narrow sheet: a name and its amount
- * on one line read together, where a table stretched across a wide screen
- * left them a hand's width apart.
+ * What one of the "now / by …" figures is made of, or the next payment's day: grouped by day, with what each day comes to
+ * and one row per bill that opens it. A narrow sheet, so a name and its amount read together.
  */
 export default function RunwaySheet({
   checkpoints,

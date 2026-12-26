@@ -6,11 +6,8 @@ import { monthlyIncome, monthlySalary, undatedIncome } from "../../test/incomes"
 import { planIncomes, type IncomePlan } from "./plannerIncomes";
 import type { Actuals, OccurrenceOverride } from "./plannerActuals";
 
-// `planIncomes` on its own: every income's times across the new year, what each
-// is worth to the plan, and what is handed on. (`plannerIncomes.test.ts` checks
-// the same money through the whole plan.) Each figure is worked out by hand,
-// then every row is added up again from its events and its days (`addsUp`).
-//
+// Every income's times across the new year. Each figure is worked out by hand, then every row is added up again from
+// its events and its days (`addsUp`); `plannerIncomes.test.ts` checks the same money through the whole plan.
 // Today is Thursday 17 December 2026; the look-back reaches 22 November (25 days).
 
 const NOW = new Date(2026, 11, 17, 10);

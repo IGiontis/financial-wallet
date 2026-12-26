@@ -3,9 +3,6 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { matchesQuery, searchQuery } from "./search";
 
-// The app's one search rule (owner, 2026-11-30: «όλα τα search μας να είναι
-// ίδια» — some boxes ignored accents, none took Greeklish).
-
 describe("matchesQuery", () => {
   it("finds everything when nothing is typed", () => {
     expect(matchesQuery("Καφές", "")).toBe(true);

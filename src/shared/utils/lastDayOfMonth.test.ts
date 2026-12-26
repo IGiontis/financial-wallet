@@ -4,11 +4,8 @@ import { incomeOccurrences, type Income } from "../../features/incomes/incomesUt
 import { oneOffDates } from "../../features/plannerPage/plannerUtils";
 import type { Bill } from "../types/IndexTypes";
 
-// «Ημέρα του μήνα» is picked from 1–31; a day a month does not have falls on
-// its last day — in the bills, the incomes and the planner alike, so the
-// calendar, the timelines and the pay-day chart built on them agree.
-// Checked against the month lengths written out by hand: 30-day months,
-// February in a common year (2026, 2027) and in a leap year (2028).
+// A day a month does not have falls on its last day, in the bills, the incomes and the planner alike. Checked against month
+// lengths written out by hand: 30-day months, February in a common year (2026, 2027) and in a leap year (2028).
 
 const ymd = (d: Date | undefined) => (d ? [d.getFullYear(), d.getMonth() + 1, d.getDate()] : undefined);
 

@@ -18,19 +18,7 @@ interface AnswerStripProps {
   locale: string;
 }
 
-/**
- * The two answers, pinned to the top once the card that gives them has
- * scrolled away.
- *
- * Most of the work on this page happens further down — switching a bill off,
- * typing next month's food — and every one of those changes the answer at the
- * top, which by then is a screen and a half above. The strip keeps both
- * figures in sight while you work: what is left before pay, and what you end
- * with. Tapping it takes you back up to the card it summarises.
- *
- * Shown only while the card is out of sight, so it never sits on top of the
- * figures it repeats.
- */
+/** What is left before pay and what you end with, pinned to the top once their card has scrolled away. A tap goes back up to it. */
 export function AnswerStrip({ outlook, endingBalance, end, scenario, onOpen, now, formatCurrency, locale }: AnswerStripProps) {
   const { t } = useTranslation();
   const dayDate = dateFormat("weekdayDay", locale);

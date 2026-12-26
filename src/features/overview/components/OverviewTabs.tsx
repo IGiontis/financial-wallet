@@ -44,15 +44,8 @@ export function Panel({ title, action, children }: { title?: string; action?: Re
 // ─── Today ──────────────────────────────────────────────────────────────────
 
 /**
- * What wants you, most urgent first — to look at, not to act on.
- *
- * The Overview is for seeing what has been entered; the doing happens on the
- * page each thing belongs to. So every row is a way there: a bill to Πάγια, a
- * debt to Χρέη, a late income — or one waiting for «ήταν ήδη στην τράπεζα;» —
- * to Έσοδα, a late or unconfirmed one-off or instalment to the
- * Προγραμματισμός, where its own buttons are. When nothing wants doing it says
- * so in one line and gets out of the way — on a quiet day there is nothing to
- * read.
+ * What wants you, most urgent first: to look at, not to act on. Every row is a way to the page the thing belongs to, where
+ * its buttons are. When nothing wants doing it says so in one line.
  */
 export function AttentionList({
   items,
@@ -64,10 +57,7 @@ export function AttentionList({
   formatCurrency,
 }: {
   items: AttentionItem[];
-  /**
-   * The bills or debts the list is made from have not come yet (R49): never
-   * «all clear» before they have — a bar where it would go.
-   */
+  /** The bills or debts the list is made from have not come yet: a bar, never «all clear» before they have. */
   pending?: boolean;
   /** Incomes late, or waiting for the bank question — `useIncomes().attention`, each with its name. */
   incomes?: { status: IncomeStatus; name: string }[];
@@ -80,9 +70,8 @@ export function AttentionList({
 }) {
   const { t, i18n } = useTranslation();
   const dateFmt = dateFormat("dayShort", i18n.resolvedLanguage ?? "en");
-  // A bill or debt with any write still on its way — a payment not yet
-  // acknowledged, a delete running — is not a way anywhere until it has landed
-  // (the owner, 2026-11-13): faded, and nothing to press.
+  // A bill or debt with a write still on its way (a payment not yet acknowledged, a delete running) is no way anywhere until
+  // it has landed: faded, and nothing to press.
   const { writing } = usePendingRecords();
 
   if (items.length === 0 && incomes.length === 0 && late.length === 0 && unconfirmed.length === 0) {
@@ -170,11 +159,7 @@ export function AttentionList({
 
 const newestFirst = (a: Transaction, b: Transaction) => firestoreToDate(b.createdAt ?? b.date).getTime() - firestoreToDate(a.createdAt ?? a.date).getTime();
 
-/**
- * Today's records, so a forgotten coffee is noticed today rather than at the
- * next bank reading — and the last one from yesterday, so an empty morning
- * still shows where the writing stopped.
- */
+/** Today's records, so a forgotten coffee is noticed today, and yesterday's last one, to show where the writing stopped. */
 export function TodayPanel({ transactions, categories, now, formatCurrency }: { transactions: Transaction[]; categories: Category[]; now: Date; formatCurrency: Money }) {
   const { t } = useTranslation();
   const yesterdayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
@@ -234,9 +219,8 @@ export function TodayPanel({ transactions, categories, now, formatCurrency }: { 
 
 /** Two figures for the month so far — the whole month in one line. */
 /**
- * `unlogged` is what the bank readings this month found gone (negative) or
- * arrived (positive) without a record — shown beside the figure it belongs to,
- * not folded into it, so the recorded total stays what was recorded.
+ * `unlogged` is what the month's bank readings found gone (negative) or arrived (positive) without a record: shown beside
+ * the figure, not folded into it, so the recorded total stays what was recorded.
  */
 export function MonthInOut({ income, expenses, formatCurrency, sub, unlogged = 0, fromGoals = 0 }: { income: number; expenses: number; formatCurrency: Money; sub?: string; unlogged?: number; /** How much of `expenses` goals paid. */ fromGoals?: number }) {
   const { t } = useTranslation();
@@ -316,10 +300,8 @@ export function MonthInOut({ income, expenses, formatCurrency, sub, unlogged = 0
 // ─── Position ───────────────────────────────────────────────────────────────
 
 /**
- * What there is, less what is owed, over the last months — and what it is made
- * of now. The lines are `positionParts`: the Banks page's own figures for the
- * banks and the goals' money in them, so this tab, the money card and the
- * Banks page show one total for the cards and the cash.
+ * What there is, less what is owed, over the last months, and what it is made of now. The lines are `positionParts`: the
+ * Banks page's own figures, so this tab, the money card and that page show one total.
  */
 export function PositionPanel({ series, parts, formatCurrency, locale }: { series: NetWorthPoint[]; parts: PositionParts | undefined; formatCurrency: Money; locale: string }) {
   const { t } = useTranslation();
@@ -331,9 +313,8 @@ export function PositionPanel({ series, parts, formatCurrency, locale }: { serie
   const monthName = before ? formatMonthOf(before.start, locale) : "";
 
   const rows: { label: string; value: number; color: string }[] = [
-    // The money itself — the Banks page's «Τράπεζες & μετρητά» and the goals'
-    // share of it, as the sum under its total reads; before any reading, only
-    // what the records say can be spent.
+    // The Banks page's «Τράπεζες & μετρητά» and the goals' share of it; before any reading, only what the records say can be
+    // spent.
     ...(parts.banks !== undefined
       ? [
           { label: t("accounts.sumBanks"), value: parts.banks, color: parts.banks < 0 ? "var(--color-expense-text)" : "var(--color-text-primary)" },
@@ -409,10 +390,7 @@ export interface OverviewTile {
   tone?: string;
   /** Lines under the figure that add up to it — "you owe 300", "owed to you 500". */
   rows?: { label: string; value: string; tone?: string }[];
-  /**
-   * What the figure is counted from has not come yet (R14): a bar where the
-   * figure and its line go, never a «0,00 €» or an «all clear» that is not true.
-   */
+  /** What the figure is counted from has not come yet: a bar, never a «0,00 €» or an «all clear» that is not true. */
   pending?: boolean;
 }
 
@@ -463,10 +441,7 @@ export function TileGrid({ tiles }: { tiles: OverviewTile[] }) {
 
 const SPEND_COLOURS = ["var(--bs-primary)", "var(--color-income)", "var(--color-goal)", "var(--color-invest)"];
 
-/**
- * The month's spending by category, as one bar and the few lines behind it —
- * adding up to exactly the "went out" figure, since both count the same way.
- */
+/** The month's spending by category, adding up to exactly the "went out" figure, since both count the same way. */
 export function SpendingPanel({ parts, total, formatCurrency }: { parts: { label: string; amount: number }[]; total: number; formatCurrency: Money }) {
   const { t } = useTranslation();
   if (total <= 0) return null;
@@ -495,10 +470,8 @@ export function SpendingPanel({ parts, total, formatCurrency }: { parts: { label
 }
 
 /**
- * A tab of the Overview while the records are still coming (R52): the tab's own
- * panels, in the tab's own stack, with bars where their figures will be — so the
- * page does not change shape when they arrive. «Όλα» needs none of this: its hero
- * and tiles draw themselves loading (`isLoading`, a tile's `pending`).
+ * A tab while the records are still coming: its own panels with bars where the figures will be, so the page does not
+ * change shape. «Όλα» needs none: its hero and tiles draw themselves loading (`isLoading`, a tile's `pending`).
  */
 export function OverviewTabSkeleton({ tab }: { tab: "today" | "month" | "position" | "flow" }) {
   const panel = (key: string, body: ReactNode) => (

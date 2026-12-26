@@ -18,15 +18,7 @@ interface SliceTransactionsModalProps {
   onClose: () => void;
 }
 
-/**
- * The rows behind one slice of the ring.
- *
- * Opening the list here rather than sending the reader to the Transactions
- * screen keeps the question and the answer in the same place: they asked what
- * is in this slice, not to go somewhere else and re-find it. A row expands in
- * place, because the follow-up is nearly always "what was that one" rather than
- * "let me edit it".
- */
+/** The rows behind one slice of the ring, opened in place. */
 export default function SliceTransactionsModal({ title, transactions, total, categoryFor, formatCurrency, locale, onClose }: SliceTransactionsModalProps) {
   const { t } = useTranslation();
   const [openId, setOpenId] = useState<string | null>(null);

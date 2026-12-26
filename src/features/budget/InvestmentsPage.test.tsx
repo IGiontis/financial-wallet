@@ -9,7 +9,7 @@ import { investmentKeys } from "./useInvestments";
 import TransactionViewModal from "../transactions/components/TransactionsViewModal";
 import type { InvestmentContribution, InvestmentGoal, Transaction } from "../../shared/types/IndexTypes";
 
-// From an investment's deposit to the investment: «Επενδύσεις» opens on its moves (R80).
+// From an investment's deposit to the investment: «Επενδύσεις» opens on its moves.
 
 const GOALS = vi.hoisted(() => ({ list: [] as unknown[], moves: [] as unknown[] }));
 vi.mock("../../firebase/firestore", () => ({
@@ -88,7 +88,7 @@ it("the delete question, cancelled, gives the investment's window back", async (
   await waitFor(() => expect(details()).toBeTruthy());
 });
 
-// R84: «category» is the goals' own grouping; an investment has none.
+// «Category» is the goals' own grouping; an investment has none.
 describe("how the investments' list is grouped", () => {
   const list = { pathname: "/investments", search: "?tab=list" };
 

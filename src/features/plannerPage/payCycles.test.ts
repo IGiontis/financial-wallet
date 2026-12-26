@@ -7,12 +7,10 @@ import { paydayOutlook } from "../overview/overviewTabs";
 import { computeBillStatus } from "../bills/billsUtils";
 import type { Bill, InvestmentGoalWithStats, Transaction } from "../../shared/types/IndexTypes";
 
-// The Planner's chart cuts the plan at pay days. Every figure on it is checked
-// here a second way: against the plan's own day-by-day balance, against the
-// plan's own totals, against the Overview's "until pay day", and against the
-// figures the owner signed off in the mockup, worked out by hand there.
+// Every figure is checked a second way: against the plan's day-by-day balance and totals, the Overview's "until pay
+// day", and figures worked out by hand.
 //
-// The mockup's case: Wednesday 30 September 2026, 1,000 in hand, pay of 1,450
+// The case: Wednesday 30 September 2026, 1,000 in hand, pay of 1,450
 // on the 30th (September's came on the 25th), bills of 515 a month — rent 400
 // on the 1st, power 65 on the 5th, phone 20 on the 8th, internet 30 on the
 // 10th — a goal of 100 on the 1st, and 300 a month of one's own spending.
@@ -50,16 +48,13 @@ const GOAL = {
 const OWN: BudgetLine = { id: "own", label: "Mine", amount: 300, kind: "expense" };
 const SALARY = monthlySalary(1450, 30);
 
-// Written with «Ήρθε» for the salary's time `due`: money in is no longer guessed from a
-// record near the day, it is said to have come — which is what this is.
+// Written with «Ήρθε» for the salary's time `due`: money in is said to have come, never guessed from a record near the day.
 const income = (id: string, amount: number, date: Date, due: string): Transaction =>
   ({ id, userId: "u", type: "income", amount, categoryId: "c", description: id, date, createdAt: date, updatedAt: date, incomeId: SALARY.id, incomeDue: due }) as Transaction;
 
 const day = (month: number, date: number, year = 2026) => new Date(year, month, date);
 
-// The mockup's records: September's pay, due today, came on the 25th. The
-// salary is an income on «Έσοδα» now, checked against the records like every
-// income, so the plan is told so rather than skipping today's pay day blind.
+// September's pay, due today, came on the 25th.
 const CAME_EARLY: Actuals = { transactions: [income("pay-sep", 1450, day(8, 25), "2026-09-30")], debts: [], overrides: {} };
 
 const sample = (over: Partial<PlanInput> = {}) => buildPlan({ bills: BILLS, goals: [GOAL], lines: [OWN], incomes: [SALARY], openingBalance: 1000, horizon: 3, now: NOW, actuals: CAME_EARLY, ...over });

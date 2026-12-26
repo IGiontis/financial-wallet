@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { goalCategory, goalSpendCategoryId, PUT_ASIDE, usualGoalCategoryIds } from "./goalCategory";
 
-// What a goal is for (R84): which category it names, which are offered first, and where its spending goes.
+// What a goal is for: which category it names, which are offered first, and where its spending goes.
 
 const cat = (id: string, name: string, type: "expense" | "income" = "expense") => ({ id, name, type });
 const CATS = [

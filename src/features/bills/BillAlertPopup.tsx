@@ -17,23 +17,9 @@ import { useToday } from "../../shared/hooks/useToday";
 import { round2 } from "../../shared/utils/rounding";
 
 /**
- * On arrival, the bills to pay: late or due today, and due within the reach
- * picked in the settings — five days unless changed (`useBillAlerts`). To look
- * at, with one way on to «Πάγια» — paying is done there.
- *
- * Once a session, and only while it has something not yet put away: ticking
- * «Μην μου ξαναδείξεις αυτές τις πληρωμές» puts away the payments listed, and
- * the popup comes back only for a new one — when it does, it lists every one
- * unpaid, the old ones with it. Switched off for good in the settings.
- *
- * It counts from the app's one day (`useToday`), and a close holds for that
- * day: an app left open overnight is asked again on the new day, as a new
- * session would be — still only for what was not put away (R67).
- *
- * Putting payments away writes the user document once; it reads nothing.
- *
- * A dialog in the middle of the screen, on a phone as on a desk — at the foot
- * of a phone it read as something left behind.
+ * On arrival, the bills late or due within the reach picked in the settings (`useBillAlerts`). To look at: paying is done
+ * on «Πάγια». Shown only while it has a payment not yet put away, and then it lists every unpaid one; a close holds for the
+ * app's day (`useToday`). Putting payments away writes the user document once; it reads nothing.
  */
 export function BillAlertPopup() {
   const { t, i18n } = useTranslation();
@@ -50,9 +36,8 @@ export function BillAlertPopup() {
   const [tourSeen] = useWorkspaceSetting(TOUR_SEEN_KEY, false);
   const touring = !tourSeen || new URLSearchParams(search).get(TOUR_PARAM) === "1";
 
-  // Not before the account's own list has arrived: this device's copy could be missing what another put away.
-  // Nor over the settings, where its own are being changed — it waits for the next page.
-  // Nor in the demo: a visitor meets the app first, before a list of what to pay.
+  // Waits for the account's own list: this device's copy could miss what another put away. Not over the settings, where its
+  // own are being changed, nor in the demo, where a visitor meets the app first.
   const open = !closed && enabled && loaded && !touring && !isDemo() && !pathname.startsWith("/settings") && hasUnseenAlert(alerts, seen);
 
   const dayFmt = dateFormat("dayShort", i18n.resolvedLanguage);
@@ -65,7 +50,7 @@ export function BillAlertPopup() {
         : t("billAlert.inDays", { count: alert.days, date: dayFmt.format(alert.deadline) });
 
   const close = () => {
-    // Only what is listed now: anything put away before and no longer due drops off, so the list never grows.
+    // Only what is listed now: what is no longer due drops off, so the list never grows.
     if (putAway) setSeen(alerts.map((alert) => alert.key));
     setClosedOn(now);
     // Asked again on a new day, the box starts unticked, as on a new session.

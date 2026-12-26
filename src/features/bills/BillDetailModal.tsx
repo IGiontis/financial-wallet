@@ -77,9 +77,7 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
   const deleteGuard = useOfflineGuard("delete");
   const paid = bill.isPaidThisPeriod;
   const paidDate = bill.payment ? firestoreToDate(bill.payment.paidDate) : undefined;
-  // Behind on anything, this period's or an earlier one's, the dialog says so
-  // in the card's own words: a grey "Unpaid" over three unpaid months, or a
-  // green "Paid" because October happens to be settled, both hid the debt.
+  // Behind on this period or an earlier one, the dialog says so in the card's own words, even when this period is paid.
   const overdue = billOverdue(bill);
   const behind = overdue.count > 0;
   const tone = behind ? "--color-expense" : paid ? "--color-income" : "--color-goal";
@@ -87,9 +85,8 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
 
   const dateFmt = dateFormat("day", i18n.resolvedLanguage ?? "en");
 
-  // Every payment, not a capped preview: this list is now where a mistyped
-  // amount or a wrong date gets corrected, so the one you need has to be in it.
-  // The months paid together are one payment, and one row: it names them all.
+  // Every payment, not a capped preview: a mistyped amount or a wrong date is corrected in this list. The months paid
+  // together are one payment, and one row: it names them all.
   const history = bill.payments.filter((p) => !(p.together && p.coveredBy)).sort((a, b) => firestoreToDate(b.paidDate).getTime() - firestoreToDate(a.paidDate).getTime());
 
   // One row at a time is editable or confirming. Two half-finished corrections
@@ -199,10 +196,8 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
             <Fact label={t("common.category")} value={categoryLabel} />
           </Col>
           <Col xs={6}>
-            {/* Monthly: when it starts, if later — the per-month figure would be the
-                amount typed again. Less often: the month's share of it, called that
-                (not the year's average with its months off in it, which contradicted
-                the amount above). */}
+            {/* Monthly: the next due day, since the per-month figure would be the amount typed again. Less often: the month's share
+               of the amount above, not the year's average with its months off in it. */}
             {bill.frequency === "monthly" && getIntervalCount(bill) === 1 ? (
               <Fact label={t("bills.labelNextDue")} value={bill.nextDueDate ? dateFormat("day", i18n.resolvedLanguage ?? "en").format(bill.nextDueDate) : "—"} />
             ) : (
@@ -260,11 +255,8 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
           )}
         </div>
 
-        {/* What to put by, for bills spaced far enough apart that it matters.
-            Strictly a suggestion: the app has no record of anyone's savings, so
-            it states a rate and a deadline and claims nothing about a balance.
-            It used to show time-elapsed as money-already-saved, which was an
-            invented figure. */}
+        {/* What to put by, for bills spaced far enough apart that it matters. A suggestion only: the app has no record of
+           anyone's savings, so it states a rate and a deadline and claims nothing about a balance. */}
         {fund && !paid && (
           <div className="p-3 mb-3" style={{ borderRadius: "var(--radius-card)", background: "var(--color-background-secondary)" }}>
             <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
@@ -333,9 +325,7 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
             {history.map((p) => {
               if (editing?.id === p.id) {
                 return (
-                  // Two lines (owner's pick «Β», 2026-11-30, R04): the day on its own,
-                  // then the amount — the app's one amount field, sign cell and all —
-                  // with ✓ and ✕ beside it. Nothing is squeezed on a phone.
+                  // Two lines, so nothing is squeezed on a phone: the day on its own, then the amount with ✓ and ✕ beside it.
                   <div key={p.id} id={`payment-${p.id}`} className={`${styles.paymentRowEditing} ${focusedPayment === p.id ? styles.paymentRowFocused : ""}`}>
                     <div className={styles.paymentEditLabel}>{t("common.date")}</div>
                     <DateField small happened value={editing.date} onChange={(date) => setEditing({ ...editing, date })} invalid={!!dateError} />
@@ -359,9 +349,7 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
 
               if (confirmingDelete === p.id) {
                 return (
-                  /* Confirmed in place rather than in a second dialog: this also
-                     deletes the expense the payment wrote, so it deserves a
-                     stop - but not a modal stacked on a modal. */
+                  /* Confirmed in place: it also deletes the expense the payment wrote, but a modal is not stacked on a modal. */
                   <div key={p.id} id={`payment-${p.id}`} className={styles.paymentRow}>
                     {/* A payment with no expense behind it deletes nothing else —
                         say so, since the usual warning names an expense. */}
@@ -394,10 +382,8 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
                   <span className={styles.paymentDate}>{formatDay(firestoreToDate(p.paidDate), i18n.resolvedLanguage)}</span>
                   {/* Marked paid with no transaction — "I've paid these" — so the
                       history says why no expense matches it. */}
-                  {/* A month a clearing closed (owner, 2026-11-26): its money is on
-                      the clearing's own row, so it says so rather than «0,00 €»,
-                      and is changed only through that row — deleting the
-                      clearing reopens it. */}
+                  {/* A month a clearing closed: its money is on the clearing's own row, so it says so rather than «0,00 €», and is changed
+                     only through that row; deleting the clearing reopens it. */}
                   {p.coveredBy ? (
                     <Badge pill color="secondary-subtle" className="text-secondary-emphasis fw-normal" style={{ fontSize: "var(--fs-caption)" }}>
                       {t("bills.clear.covered")}

@@ -1,19 +1,11 @@
-/* The guided tour's popover, dressed as the app: its surface, its text, its
-   radius, and buttons that look like Bootstrap's. Global on purpose — driver.js
-   builds the popover itself, on the body, with its own class names — and
-   loaded with the tour's chunk, so it costs a page nothing until the tour
-   starts (see `runTour`). Every colour is a token, so the light and dark
-   themes, and each navigation style's brand, look after themselves.
-
-   driver.js's own sheet loads first and sets `all: unset` on the popover;
+/* The tour's popover, dressed as the app. Global on purpose: driver.js builds it on the body with its own class names.
+   Loaded with the tour's chunk (`runTour`). driver.js's own sheet loads first and sets `all: unset`;
    `.driver-popover.mfw-tour` outweighs it without `!important`. */
 
 /* ── Layers ───────────────────────────────────────────────────────────────── */
 
-/* Over the page's sticky parts — the top bar (1020), the «+» (1030), the
-   sidebar (1050) and its menus (1060) — and under the toasts (9999), which
-   must still be read if something is said while the tour is open. driver.js
-   puts 10000 on the overlay inline, hence the one `!important`. */
+/* Over the top bar (1020), the «+» (1030), the sidebar (1050) and its menus (1060), under the toasts (9999), which must
+   still be read. driver.js puts 10000 on the overlay inline, hence the `!important`. */
 .driver-overlay {
   z-index: 1100 !important;
 }
@@ -194,10 +186,8 @@
   scroll-margin-bottom: 1rem;
 }
 
-/* Less motion asked for: the tour turns driver.js's animation off as it
-   starts (runTour.ts), because with it the lit window glides from one element
-   to the next. That also took the popover's fade; each step's card fades in
-   where it stands again here — a change of opacity, not movement. */
+/* Less motion: runTour.ts turns driver.js's animation off (the lit window glides between elements), and the popover's
+   fade goes with it. Each step's card fades in where it stands again here: opacity, not movement. */
 @media (prefers-reduced-motion: reduce) {
   .driver-popover {
     animation: fade-in 0.2s ease-out;

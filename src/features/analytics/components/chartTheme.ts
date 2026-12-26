@@ -2,11 +2,7 @@ import { dateFormat } from "../../../shared/utils/dates";
 // Shared chart styling. Deliberately free of recharts imports so the card
 // shells and legends can render while the chart bundle is still loading.
 
-/**
- * Six accents, reused from the existing semantic tokens rather than a new
- * palette, so every chart on the page matches the rest of the app. Order is
- * fixed: a category keeps its colour across all nine charts.
- */
+/** Existing semantic tokens, not a new palette. The order is fixed, so a category keeps its colour in every chart. */
 export const SERIES_COLORS = [
   "var(--bs-primary)",
   "var(--color-expense)",
@@ -18,14 +14,7 @@ export const SERIES_COLORS = [
 
 export const seriesColor = (index: number) => SERIES_COLORS[index % SERIES_COLORS.length];
 
-/**
- * Dash pattern for a series, so more lines than colours stay distinguishable.
- *
- * The palette is six semantic tokens and the app deliberately has no others; a
- * seventh line simply reusing the first colour is two indistinguishable lines
- * on the same axis. Cycling the stroke instead gives eighteen combinations out
- * of the same six colours, and reads in greyscale besides.
- */
+/** Dash pattern for a series: past six lines the colours repeat, and the dash keeps them apart (in greyscale too). */
 export const seriesDash = (index: number): string | undefined => {
   const cycle = Math.floor(index / SERIES_COLORS.length);
   return cycle === 0 ? undefined : cycle === 1 ? "5 3" : "1 3";
@@ -35,11 +24,7 @@ export const AXIS_TICK = { fontSize: 11, fill: "var(--color-text-secondary)" } a
 export const GRID_STROKE = "var(--color-border-tertiary)";
 export const CURSOR_FILL = { fill: "color-mix(in srgb, var(--color-text-secondary) 10%, transparent)", radius: 4 } as const;
 
-/**
- * Short weekday names, Monday first, matching how the app buckets weeks
- * everywhere else. 5 Jan 2026 was a Monday — a fixed anchor beats deriving one
- * from today, which would rotate the labels daily.
- */
+/** Short weekday names, Monday first. Anchored on Monday 5 Jan 2026: deriving them from today would rotate the labels daily. */
 export function weekdayNames(locale: string): string[] {
   const fmt = dateFormat("weekdayShort", locale);
   return Array.from({ length: 7 }, (_, i) => fmt.format(new Date(2026, 0, 5 + i)).replace(".", ""));
@@ -63,10 +48,8 @@ export function compactNumber(value: number): string {
 }
 
 /**
- * A money axis tick in the app's own currency style, compact: «1,2k €» in
- * Greek, «€1.2k» in English. The symbol, where it sits and the decimal mark
- * are read off the app's formatter itself, so the axis can't disagree with the
- * figures in the tooltip. Below zero with a true minus.
+ * A compact money tick: «1,2k €» in Greek, «€1.2k» in English, true minus below zero. The symbol, its place and the
+ * decimal mark are read off the app's formatter, so the axis can't disagree with the tooltip.
  */
 export function moneyTickWith(format: (n: number) => string): (n: number) => string {
   const zero = format(0);
@@ -80,24 +63,13 @@ export function moneyTickWith(format: (n: number) => string): (n: number) => str
   };
 }
 
-/**
- * The vertical money axis every Statistics chart carries: compact figures, no
- * line or ticks, wide enough for «12,5k €» and narrow enough to leave a phone
- * its bars. Spread onto recharts' <YAxis>.
- */
+/** The money axis of every Statistics chart, spread onto recharts' <YAxis>: wide enough for «12,5k €», narrow enough for a phone. */
 export const moneyAxis = (format: (n: number) => string) =>
   // Whole units only: on a tiny range the axis would pick 1.25, 2.5 … and the
   // ticks, rounded for display, would read «1 €, 3 €» — steps that lie.
   ({ tickFormatter: moneyTickWith(format), tick: AXIS_TICK, axisLine: false, tickLine: false, width: 50, tickCount: 4, allowDecimals: false }) as const;
 
-/**
- * Gridline values for an amount axis, chosen so the steps suit the numbers.
- *
- * Left to itself a chart picks round hundreds, which is useless in a month
- * whose whole spend is forty euros — every line sits squashed against the
- * bottom of the first band. Stepping by whatever "round" means at this scale
- * keeps the same chart readable at €40 and at €4,000.
- */
+/** Gridline values whose steps suit the scale: a chart's own round hundreds are useless in a month of €40. */
 export function amountTicks(max: number, target = 5): number[] {
   if (!Number.isFinite(max) || max <= 0) return [0];
 
@@ -109,17 +81,9 @@ export function amountTicks(max: number, target = 5): number[] {
 }
 
 
-// ─── Signs ───────────────────────────────────────────────────────────────────
-//
-// One rule for every figure on the Statistics page, its tooltips, tables and
-// legends. A figure that is a CHANGE or a NET — the month's net, a difference,
-// what is left after the bills — is signed both ways: «+» for in or up, «−»
-// for out or down, nothing on a zero. A figure that is an AMOUNT — what came
-// in, what was spent — carries no sign; the label says which way it went, and
-// should one ever be below zero it reads «−», never the hyphen `Intl` writes.
-// The minus is always the true one (U+2212). Colour follows as a second cue,
-// never as the only one: a red figure with no sign is the inconsistency the
-// owner kept finding, «−42» in one card and a bare red «42» in the next.
+// Signs on the Statistics page (figures, tooltips, tables, legends): a CHANGE or a NET is signed both ways, nothing
+// on zero; an AMOUNT carries no sign, unless below zero. The minus is always U+2212, never the hyphen `Intl` writes,
+// and colour is only ever a second cue.
 
 /** "+12,00 €" / "−12,00 €" — a change or a net, signed with a true minus. */
 export const signedWith = (format: (n: number) => string) => (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${format(Math.abs(n))}`;

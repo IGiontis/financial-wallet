@@ -12,32 +12,9 @@ import { useEmptyCards } from "./useEmptyCards";
 import styles from "./css/BankCard.module.css";
 
 /**
- * Which card paid — or which account the money went into — as a step of its
- * own in a money form.
- *
- * The answer is required (item 97a): there is no «no particular card» any
- * more, and nothing starts chosen — a default once kept a card unchanged for
- * money that had in fact left it. With exactly one place (only cash, say)
- * that one is shown chosen: there is nothing to decide. See `chosenAccount`.
- *
- * Cash first, then, under a rule, the cards — small, name and balance only —
- * each showing what it holds now, the same estimate as the Banks & cash page,
- * so choosing is also a glance at what is left on it.
- *
- * A correction of a record whose card was deleted passes that card's id: a line
- * says it stays so, and nothing shows chosen, not even the only place there is.
- *
- * `invalid` (the step was left without an answer — `useStepTried`) adds the
- * error under the cards; never before Next was pressed.
- *
- * Where money leaves (`income` false), one with nothing to give is grey and
- * cannot be pressed (`useEmptyCards`); a correction passes its record in
- * `replaces`, for the card that paid it to stay open.
- *
- * `free` (opt-in, the goal deposit — item 97d): each place shows its FREE
- * money rather than its balance, all in one row ordered most free first, the
- * ones whose balance is unknown last; one with less than `need` says «δεν
- * φτάνουν», and while it has some it can still be tapped — the form says why it cannot go on.
+ * Which card paid, or which account the money went into. Required, and nothing starts chosen unless there is only one place
+ * (`chosenAccount`); a deleted card's id shows none chosen, and a line says the record stays so. Each shows what it holds now,
+ * as on Banks & cash; where money leaves an empty one is grey (`useEmptyCards`).
  */
 export default function AccountPicker({
   value,

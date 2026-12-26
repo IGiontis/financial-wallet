@@ -7,7 +7,7 @@ import { GoalWhyModal } from "./GoalWhyModal";
 import { expectNoErrors } from "../../../test/noEarlyErrors";
 import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 
-// The question alone, for a goal made before it was asked (R84).
+// The question alone, for a goal that has no answer to it.
 
 vi.mock("react-toastify", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("../../transactions/hooks/useTransactions", () => ({

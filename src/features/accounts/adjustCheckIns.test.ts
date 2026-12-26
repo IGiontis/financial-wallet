@@ -2,9 +2,8 @@ import { describe, it, expect } from "vitest";
 import type { Transaction } from "../../shared/types/IndexTypes";
 import { adjustCheckInsForEdit, expectedByAccount, readCheckIns, type BalanceCheckIn, type MoneyAccount } from "./accountsUtils";
 
-// An edited record, as the owner reads it: "I said 100 from Revolut, it was 80"
-// gives Revolut 20 back; "it was 140" takes 40 more — even when a bank reading
-// was taken after the record and already counted the 100.
+// 100 from Revolut changed to 80 gives Revolut 20 back, to 140 takes 40 more, even when a bank reading was taken after
+// the record and already counted the 100.
 
 const accounts: MoneyAccount[] = [
   { id: "revolut", name: "Revolut", kind: "bank" },

@@ -12,9 +12,8 @@ import { goalHolding, ownSaved } from "./goalHolding";
 import { isSavingsGoal } from "./goalKinds";
 
 // «Πάνε αλλού» (DECISIONS `[goal:elsewhere]`): a goal closes and its money goes to a debt, a bill, another goal or an
-// investment, through the records each of those writes anyway, beside the goal's withdrawals. The withdrawals name the
-// record they paid (`paidExpenseId`), it names the goal (`fromGoal…`), and all of it is one batch (`writeGoalMoney`).
-// What the place does not need is available again.
+// investment, through the records each writes anyway. The withdrawals name the record they paid (`paidExpenseId`), it names
+// the goal (`fromGoal…`), all in one batch (`writeGoalMoney`). What the place does not need is available again.
 
 /** One place the money can go. */
 export type Place =
@@ -155,8 +154,8 @@ export function goalElsewhereRecords(goal: GoalOf, transactions: Transaction[], 
 }
 
 /**
- * Why a goal whose money went to another goal or an investment cannot take it back: that one has ended, or no longer
- * holds as much where it was put. Opened anyway, it would be left with less than nothing.
+ * Why the money cannot be taken back from the goal or investment it went to: that one has ended, or no longer holds as
+ * much where it was put, and would be left with less than nothing.
  */
 export function cannotTakeBack({ ended }: Pick<InvestmentGoalWithStats, "ended">, goals: InvestmentGoalWithStats[], transactions: Transaction[]): "closed" | "used" | undefined {
   const to = ended?.to;

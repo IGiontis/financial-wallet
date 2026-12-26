@@ -1,18 +1,11 @@
 import type { Transaction } from "../../shared/types/IndexTypes";
 import { endOfDay, firestoreToDate } from "../../shared/utils/dates";
 
-// ─── The categories you pick most (R46, owner 2026-12-08, design «Α») ─────────
-//
-// The category picker shows these first, over a line, and the rest A–Ω under
-// it. Counted from the transactions the device already holds — no read.
-//
-// Only records written by hand count: those are the picks the picker is for.
-// A bill paid from Πάγια, an income that came, a debt's money, a business
-// closing, a goal's deposit and a transfer between your own accounts take
-// their category from somewhere else, and a monthly bill would otherwise sit
-// on top of the list for good.
+// Counted from the transactions the device already holds, no read, and only from records written by hand. A bill's payment,
+// an income that came, a debt's money, a business closing, a goal's deposit and a transfer take their category from
+// elsewhere, and would sit on top for good.
 
-/** The owner's numbers (2026-12-08): the last 3 months, used at least twice, at most 6. */
+/** The last 3 months, used at least twice, at most 6. */
 export const FREQUENT = { months: 3, min: 2, max: 6 } as const;
 
 /** A record the reader chose the category of themselves. */
@@ -20,14 +13,13 @@ const pickedByHand = (tx: Transaction) =>
   !tx.transferId && !tx.refundId && !tx.billId && !tx.incomeId && !tx.debtId && !tx.debtPart && !tx.businessEntryId && !tx.goalId && !tx.isGoalTransaction && !tx.isInvestmentTransaction;
 
 /**
- * The ids of the categories of `type` picked most in the last `months` months
- * up to `now`, most used first (a tie goes to the one used last), each used at
- * least `min` times, `max` of them at most.
+ * The ids of the categories of `type` picked most in the last `months` months, most used first (a tie goes to the one used
+ * last).
  */
 export function frequentCategoryIds(transactions: readonly Transaction[], type: "expense" | "income", now: Date, { months, min, max }: { months: number; min: number; max: number } = FREQUENT): string[] {
   const from = new Date(now.getFullYear(), now.getMonth() - months, now.getDate());
-  // To the end of today: `now` may be the app's one reading of the day (`useToday`),
-  // and a record written later today is still today's (R67).
+  // To the end of today: `now` may be the app's one reading of the day (`useToday`), and a record written later today is
+  // still today's.
   const latest = endOfDay(now).getTime();
   const counts = new Map<string, { count: number; last: number }>();
   for (const tx of transactions) {

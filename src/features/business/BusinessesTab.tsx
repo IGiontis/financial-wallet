@@ -15,11 +15,8 @@ import { activeLines } from "./businessFormat";
 import { businessReach } from "./businessSummary";
 import styles from "./css/Business.module.css";
 
-// «Οι δουλειές μου» (its own page, /business/manage): one card per business —
-// its name, its income lines in green, its expense lines in red, and the ⋮
-// with «Επεξεργασία» and «Διαγραφή». All of it the user's own, made here from
-// nothing; the page's «+» (in its `PageHeader`) adds one. On the user document: no
-// read of its own.
+// «Οι δουλειές μου» (/business/manage): one card per business, its income lines in green, its expense lines in red.
+// On the user document: no read of its own.
 
 export function BusinessesTab({ businesses, entries, onAdd, onEdit, onDelete }: { businesses: readonly Business[]; entries: readonly BusinessEntry[]; onAdd: () => void; onEdit: (business: Business) => void; onDelete: (business: Business) => void }) {
   const { t } = useTranslation();
@@ -104,10 +101,8 @@ export function FirstBusinessInvite({ onAdd, manageLink }: { onAdd: () => void; 
 }
 
 /**
- * «Διαγραφή;» for a business — and, plainly, everything that goes with it:
- * how many closings, and how many records of their profits and losses in the
- * owner's own money, with what they added up to. Counted from the closings on
- * the device (no read); the delete itself asks the server what is there.
+ * «Διαγραφή;» for a business — and everything that goes with it: its closings, and their records in the owner's own money.
+ * Counted from the closings on the device (no read); the delete itself asks the server what is there.
  */
 export function DeleteBusinessModal({ business, entries, busy, formatCurrency, onConfirm, onClose }: { business: Business; entries: readonly BusinessEntry[]; busy: boolean; formatCurrency: (n: number) => string; onConfirm: () => void | Promise<unknown>; onClose: () => void }) {
   const { t } = useTranslation();

@@ -1,9 +1,7 @@
 import type { ReactNode } from "react";
 
-// Presentational only — recharts clones whatever element it's handed and
-// injects `active`/`payload`/`label`, so each chart wraps this in its own tiny
-// tooltip component and passes what it needs (usually the currency formatter)
-// as an ordinary prop.
+// Presentational only: recharts injects `active`/`payload`/`label` into the element it is handed, so each chart wraps
+// this in its own small tooltip component.
 
 export function TooltipShell({ title, children }: { title?: ReactNode; children: ReactNode }) {
   return (

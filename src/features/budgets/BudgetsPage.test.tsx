@@ -8,9 +8,7 @@ import { PLANNER_KEYS } from "../plannerPage/plannerInputs";
 import type { BudgetLine } from "../plannerPage/plannerUtils";
 import type { Category, Transaction } from "../../shared/types/IndexTypes";
 
-// «Προϋπολογισμοί» (R30): the page reads the Planner's limit lines and shows
-// one month of them. The figures are worked out again by hand below, and a
-// change made here is written to the Planner's own key.
+// The figures are worked out again by hand below, and a change made here is written to the Planner's own key.
 
 const NOW = new Date(2026, 11, 7, 10);
 const data = vi.hoisted(() => ({ transactions: [] as Transaction[], categories: [] as Category[] }));
@@ -134,9 +132,8 @@ describe("the editor opened from a limit's months", () => {
   });
 });
 
-// 2026-12-09, the owner's «μία γκρι ενότητα»: a limit not running in the month
-// shown is listed under the month, grey, with when it runs and a ⋮ to change or
-// delete it — the delete asked first, and written to the Planner's own key.
+// A limit not running in the month shown is listed under it, with when it runs and a ⋮ to change or delete it: the
+// delete is asked first, and written to the Planner's own key.
 describe("limits not counted this month", () => {
   const PRESENTS: BudgetLine = { id: "p", label: "Presents", amount: 80, kind: "expense", from: "2027-02", categoryIds: ["gifts"] };
   const MOVE: BudgetLine = { id: "mv", label: "Move", amount: 300, kind: "expense", from: "2026-09", to: "2026-11", categoryIds: ["boxes"] };
@@ -175,8 +172,7 @@ describe("limits not counted this month", () => {
   });
 });
 
-// R59 (2026-12-14): left open overnight, the page counted from the day it was opened —
-// «~€/μέρα» stayed where it was. It reads the app's one day now, and moves on with it.
+// The «~€/day» follows the app's one day, so it moves on when the page is left open.
 describe("the page left open overnight", () => {
   afterAll(() => vi.setSystemTime(NOW));
 

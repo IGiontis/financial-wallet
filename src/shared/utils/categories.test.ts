@@ -4,10 +4,8 @@ import { CATEGORY_KEYS, categoryLabel } from "./categories";
 import en from "../../i18n/locales/en.json";
 import el from "../../i18n/locales/el.json";
 
-// The stored category name is an identity value — it is what filters compare,
-// what `<option value>` carries and what Firestore queries match on. This map
-// only decides what the reader sees on top of it, so the thing worth testing is
-// that it never changes the value and never leaves a raw key on screen.
+// The stored category name is an identity value: filters, `<option value>` and Firestore queries match on it. The map must
+// never change it, and never leave a raw key on screen.
 
 /** Stands in for i18next: returns the key itself, so a lookup is visible. */
 const t = ((key: string) => `t:${key}`) as unknown as TFunction;

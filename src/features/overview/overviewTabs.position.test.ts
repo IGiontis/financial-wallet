@@ -6,19 +6,12 @@ import { currentBalance } from "../../shared/utils/balance";
 import { computeDebtStatus } from "../debts/debtsUtils";
 import type { Debt, DebtPayment, DebtWithStatus, Transaction } from "../../shared/types/IndexTypes";
 
-// «Περιουσία» → «Από τι αποτελείται».
-//
-// The owner has money on his cards and the tab did not show it: its one money
-// line was «Μετρητά», the spendable figure (banks less goals), under the word
-// the Banks page uses for the wallet. Now the lines are the Banks page's own —
-// «Τράπεζες & μετρητά» and «Από αυτά, στους στόχους» — and the net under them
-// is the one the tab always had (the owner's call, 20 Oct 2026):
+// «Περιουσία» → «Από τι αποτελείται». The lines are the Banks page's own, and the net under them is
 //
 //     net = banks − goals in banks + owed to me − owed by me
 //
-// Investments and goal money handed to someone are beside the net, not in it.
-// Every figure is worked out by hand below, and the cards' total is checked
-// against each card as the Banks page has it.
+// Investments and goal money handed to someone are beside the net, not in it. Every figure is worked out by hand below,
+// and the cards' total is checked against each card as the Banks page has it.
 
 const NOW = new Date(2026, 8, 30, 12); // 30 September 2026, noon
 const FROM = new Date(2026, 3, 1);

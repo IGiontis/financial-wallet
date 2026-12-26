@@ -21,9 +21,8 @@ interface LedgerCategoryModalProps {
 }
 
 /**
- * One line of «Πού πήγαν» / «Από πού ήρθαν», opened out: the records that make
- * up its total, newest first, under the page's own filters. The total is the
- * line's own, so what the list adds up to is what the bar said.
+ * One line of «Πού πήγαν» / «Από πού ήρθαν», opened out: the records that make up its total, newest first, under the page's own
+ * filters.
  */
 export default function LedgerCategoryModal({ icon, name, entry, period, tone, formatCurrency, dayFmt, cardOf, onOpen, onClose }: LedgerCategoryModalProps) {
   const { t } = useTranslation();

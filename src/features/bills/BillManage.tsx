@@ -6,9 +6,8 @@ import type { BillWithStatus, Category } from "../../shared/types/IndexTypes";
 import { dateFormat } from "../../shared/utils/dates";
 
 /**
- * «Πάγια › Διαχείριση»: every bill, the running ones and then the switched-off
- * ones, alphabetical, each with how often and when it falls — and a switch to
- * turn it on or off where it stands.
+ * «Πάγια › Διαχείριση»: every bill, the running ones then the switched-off ones, alphabetical, each with a switch to turn
+ * it on or off.
  */
 export function BillManage({
   bills,

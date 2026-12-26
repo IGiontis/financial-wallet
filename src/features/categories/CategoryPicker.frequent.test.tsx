@@ -6,9 +6,8 @@ import i18n from "../../i18n";
 import CategoryPicker from "./CategoryPicker";
 import type { Category } from "../../shared/types/IndexTypes";
 
-// R46, the owner's «Α» (2026-12-08): «Συχνές» first, then a line «Όλες · Α–Ω»
-// and the rest — none of them twice. Searching shows one list, the frequent
-// ones first. No frequent ones: the A–Ω list as before.
+// «Συχνές» first, then a line «Όλες · Α–Ω» and the rest, none of them twice. Searching shows one list, the frequent ones
+// first. No frequent ones: the A–Ω list alone.
 
 const cat = (id: string, name: string): Category => ({ id, name, icon: "•", type: "expense", userId: "u" }) as unknown as Category;
 const cats = [cat("a", "Ασφάλεια"), cat("c", "Καφές"), cat("k", "Καύσιμα"), cat("s", "Σούπερ μάρκετ"), cat("t", "Ταξίδια")];

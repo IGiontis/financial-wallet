@@ -1,5 +1,5 @@
-/* Rows and cards side by side where one would be stretched across a wide screen (R69): two on a laptop, three on a large
-   screen, one on a phone and inside a narrow card. `--column-min`: what one of them needs to read well; `--column-gap`: the room between them. */
+/* Rows and cards side by side where one would be stretched across a wide screen: two on a laptop, three on a large screen,
+   one on a phone and inside a narrow card. `--column-min`: what one of them needs to read well. */
 .columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

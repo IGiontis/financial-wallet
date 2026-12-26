@@ -7,9 +7,8 @@ import ContributionWizard from "./ContributionWizard";
 import type { InvestmentGoalWithStats, Transaction } from "../../shared/types/IndexTypes";
 import { expectNoErrors } from "../../test/noEarlyErrors";
 
-// Money into and out of a savings goal. The owner's case: Eurobank 2.000 and
-// Revolut 900, read on the 14th; on the 15th, 500 from Eurobank handed to
-// Athanasia for the trip, and 200 of the goal kept in his own bank.
+// The case: Eurobank 2.000 and Revolut 900, read on the 14th; on the 15th, 500 from Eurobank handed to Athanasia for
+// the trip, and 200 of the goal kept in his own bank.
 
 const spies = vi.hoisted(() => ({ covered: vi.fn() }));
 // Someone else paid: the three writes are the hook's, checked on their own.
@@ -269,7 +268,7 @@ describe("taking money out of a goal Athanasia holds 500 of", () => {
   });
 });
 
-// R84: money spent from a goal is filed under what the goal is for, until he picks another. The figures are the same.
+// Money spent from a goal is filed under what the goal is for, until another is picked. The figures are the same.
 describe("the category of what a goal's money was spent on", () => {
   beforeEach(() => {
     holdings.transactions = [HANDED];
@@ -403,7 +402,6 @@ describe("the card or cash is always asked (item 97a)", () => {
     await answer(dialog, /stays on my card/);
     expect(within(dialog).queryAllByRole("button", { pressed: true })).toHaveLength(0);
     expect(within(dialog).queryByRole("alert")).toBeNull();
-    // No «no particular card» to pick any more.
     expect(within(dialog).queryByText(/No particular card/)).toBeNull();
     await next(dialog);
     expect(within(dialog).getByText("Choose where the money came from: a card or cash.")).toBeInTheDocument();

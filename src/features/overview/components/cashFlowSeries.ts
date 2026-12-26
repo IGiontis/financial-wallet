@@ -1,6 +1,4 @@
-// Series definition shared by the chart and its legend. Kept in its own module
-// (free of recharts imports) so the legend can render immediately while the
-// chart itself is still being lazily fetched.
+// Shared by the chart and its legend, free of recharts imports so the legend renders while the chart is still loading.
 
 export const SERIES = [
   { key: "income", token: "--color-income", labelKey: "overview.income" },

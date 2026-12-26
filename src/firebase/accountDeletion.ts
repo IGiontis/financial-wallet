@@ -9,28 +9,10 @@ import { isDemo } from "../demo/demoMode";
 import { requireConnection } from "../shared/utils/offlinePolicy";
 import { forgetAccountStorage } from "../lib/sessionHint";
 
-// ─── Deleting an account, start to end ───────────────────────────────────────
-//
-// The order is what keeps a failure from leaving half an account:
-//
-// 1. Who it is, before anything is touched — the password, or Google's own
-//    window again. Firebase refuses to delete a sign-in that was not used in
-//    the last few minutes; asked only at the end, after the data was gone,
-//    that refusal left a Google account signed in with nothing behind it.
-// 2. The write gate closes (see `deletionGate`) and the screens stop loading.
-// 3. The data, swept until a sweep finds nothing, the profile last
-//    (`deleteAllUserData`). A failure here opens the gate again; the account
-//    still has its profile and its sign-in, so deleting again finishes the job.
-// 4. The sign-in itself. Seconds after step 1 this does not ask again. If it
-//    fails all the same, the device signs out and forgets the account; signing
-//    in again and deleting again finishes it.
-// 5. This device forgets the account: the lists kept for the sync, the screens'
-//    cache, Firestore's own copy on disk, the account's keys in localStorage.
-//    The page then loads again, on the sign-in form, with nothing of it.
-//
-// What this cannot reach: a user deleted in the Firebase Console's
-// Authentication tab. That removes only the sign-in; the Firestore documents
-// stay until removed by hand (no Cloud Functions on the free plan).
+// The order keeps a failure from leaving half an account. Who it is comes first: Firebase refuses to delete a sign-in not used in
+// the last few minutes, and learning that after the data was gone would leave a sign-in with nothing behind it. Then the write
+// gate closes, the data goes (the profile last), then the sign-in, then this device's copy; a failure on the way is finished by
+// deleting again. Not reached: a user deleted in the Firebase Console, whose documents stay until removed by hand.
 
 export type DeletionStage = "identity" | "data" | "sign-in";
 
@@ -49,10 +31,8 @@ export class AccountDeletionError extends Error {
 }
 
 /**
- * Signed out, and nothing of the account kept on this device: the screens'
- * cache, the lists kept for the sync (`sync:` — the shared defaults under
- * `ref:` are nobody's and stay), its keys in storage. Firestore itself keeps
- * running, so the page can go on to the sign-in form without a reload.
+ * Signed out, and nothing of the account kept on this device: the screens' cache, the sync's lists (`sync:`; the shared
+ * defaults under `ref:` stay), its keys in storage. Firestore keeps running, so no reload is needed.
  */
 async function signOutAndForget() {
   await logout().catch(() => {});
@@ -64,9 +44,8 @@ async function signOutAndForget() {
 /** Step 5. Each part on its own: one that fails does not keep the others from running. */
 async function forgetOnThisDevice() {
   await signOutAndForget();
-  // Firestore's cache on disk. Cleared only once Firestore is shut down, and
-  // refused while another tab still has it open — then it holds no more than
-  // what the sweep left it: the deleted documents are already gone from it.
+  // Firestore's cache on disk: cleared only once Firestore is shut down, and refused while another tab has it open; then it
+  // holds no more than the sweep left, as the deleted documents are already gone from it.
   try {
     await terminate(db);
     await clearIndexedDbPersistence(db);
@@ -111,12 +90,9 @@ export async function deleteMyAccount({ uid, google, password = "", leave = (pat
   try {
     await deleteAccount();
   } catch (err) {
-    // The data is gone and only the sign-in is left. Kept signed in, every
-    // save would be refused by the gate with nothing to say why; so this
-    // device signs out and forgets the account instead, and the gate opens
-    // again — signed out, nothing can write as it. Signing in again and
-    // deleting again asks who it is, finds nothing (or only the profile a
-    // Google sign-in makes) and removes the sign-in.
+    // The data is gone, only the sign-in is left. Kept signed in, every save would be refused by the gate without a word; so the
+    // device signs out and forgets the account, and the gate opens again: signed out, nothing can write as it. Deleting again
+    // finds nothing (or only the profile a Google sign-in makes) and removes the sign-in.
     await signOutAndForget();
     endAccountDeletion();
     throw new AccountDeletionError("sign-in", err);

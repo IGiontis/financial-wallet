@@ -63,8 +63,8 @@ export function splitPayment(debts: readonly DebtWithStatus[], amount: number, o
 }
 
 /**
- * What the shares are written as, for one batch (`saveGapRecords`): an ordinary repayment on every debt that got money,
- * with the rows its debt would write for it — nothing says they were given together, so each is corrected or deleted alone.
+ * What the shares are written as, in one batch (`saveGapRecords`): an ordinary repayment on every debt that got money, with its
+ * rows. Nothing says they were given together, so each is corrected or deleted alone.
  */
 export function payManyWrites(shares: readonly DebtShare[], { date, accountId }: { date: Date; accountId: string }, idFor: (debtId: string) => string, now: Date = new Date()): GapWrites {
   const writes: GapWrites = { transactions: [], transfers: [], debts: [], payments: [], debtCash: [] };

@@ -7,13 +7,7 @@ import type { IncomeFormats } from "../incomeText";
 import styles from "../css/IncomesPage.module.css";
 import { RollingFigure } from "../../../shared/motion/RollingFigure";
 
-// The page's summary card: option 3's bar, on top of option 1's list.
-//
-// The owner chose the bar as a third tab, «Μήνας», with leave to put it above
-// the list instead if it read better there. It does: the bar answers "has
-// everything come?", which is the question every tab starts from, and as a tab
-// it would have been one tap away from the list it adds up. So it is the card at
-// the top of the page, for every tab, and the third tab is the year.
+// "Has everything come?" is the question the list starts from, so the bar stands above it.
 
 const SEGMENT_CLASS: Record<SegmentState, string> = { arrived: styles.segArrived, missing: styles.segMissing, ask: styles.segAsk };
 const DOT: Record<SegmentState, string> = { arrived: "var(--color-income)", missing: "var(--color-goal)", ask: "var(--color-invest)" };

@@ -45,19 +45,14 @@ describe("UI conventions", () => {
     expect(told).toEqual([]);
   });
 
-  // The page header is a BAND, edge to edge and flush under the top bar
-  // (rule 8, owner 2026-11-24, «option Β»), and only the shared one may pull
-  // itself out to the content area's edges: a page doing that arithmetic on its
-  // own is the hand-rolled header coming back. What the band itself looks like
-  // is checked in `shared/components/pageHeader.convention.test.ts`.
+  // Only the shared header may pull itself out to the content area's edges: a page doing that arithmetic on its own is a
+  // hand-rolled header. The band's look is checked in `shared/components/pageHeader.convention.test.ts`.
   it("only the shared header reaches the page's edges", () => {
     const pulling = styles.filter(({ text }) => /--page-bleed/.test(text)).map(({ path }) => path);
     expect(pulling.sort()).toEqual(["shared/css/PageHeader.module.css", "shared/css/PageShell.module.css"]);
   });
 
-  // One tab look on every page (the owner, 2026-11-12; a pill on a track since
-  // 2026-12-14, R61): `PageTabs`. A tablist anywhere else is a second look in
-  // the making, and so is a brand underline strip of a page's own.
+  // One tab look on every page, `PageTabs`: a tablist anywhere else is a second look in the making.
   it("page tabs are built only by PageTabs: no other tablist", () => {
     const tabRole = /\brole(?:=\{?|:\s*)["'`]tab(?:list)?["'`]/;
     const builders = sources.filter(({ text }) => tabRole.test(text)).map(({ path }) => path);
@@ -65,10 +60,8 @@ describe("UI conventions", () => {
     expect(builders).toEqual(["shared/components/PageTabs.tsx"]);
   });
 
-  // The segmented control is for a one-of-many choice (a period, a filter, a
-  // form's «Έξοδο / Έσοδο»): it marks the pick with `aria-pressed`/`aria-checked`.
-  // Tabs say `aria-selected`, section links `<NavLink>` — either beside it means
-  // Segmented is being dressed up as tabs.
+  // The segmented control is a one-of-many choice and marks its pick with `aria-pressed`/`aria-checked`. Tabs say
+  // `aria-selected`, section links `<NavLink>`: either beside it means Segmented is dressed up as tabs.
   it("the segmented control is never dressed up as tabs", () => {
     const asTabs = sources
       .filter(({ text }) => /Segmented\.module\.css["']/.test(text))
@@ -82,18 +75,13 @@ describe("UI conventions", () => {
     expect(users).toEqual(["shared/components/PageTabs.tsx"]);
   });
 
-  // Underline tabs are gone (R61, owner's «Α», 2026-12-14): a brand underline
-  // strip on a page would be a second tab look.
+  // A brand underline strip on a page would be a second tab look.
   it("no page draws underline tabs of its own", () => {
     const copies = styles.filter(({ text }) => /border-bottom(-color)?:\s*(2px solid )?var\(--brand\)/.test(text)).map(({ path }) => path);
     expect(copies).toEqual([]);
   });
 
-  // One dialog title, one size (rule 16, owner 2026-11-23: he spotted it on the
-  // Planner). Half the dialogs wrapped their title in a `--fs-lead` span, 14px
-  // against the `.modal-title`'s own 20px. The title goes in `<ModalHeader>`
-  // with no size of its own; a wrapper may still carry flex, a gap, an icon or
-  // `textTransform`, and a SECOND line under the title may be smaller
+  // One dialog title, one size: the title goes in `<ModalHeader>` with no size of its own. A SECOND line under it may be smaller
   // (ArrivedSheet's subtitle), so only the first line of a header is checked.
   it("no dialog title carries a font size of its own", () => {
     const sized = sources.flatMap(({ path, text }) =>

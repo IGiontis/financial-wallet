@@ -1,7 +1,4 @@
-/* Goals as stacks rather than a grid.
-   A card gives every goal the same weight; a stack gives the eye an order —
-   soonest at the top, the total the stack still needs beside its heading, and
-   one line per goal so twenty of them fit on a screen instead of six. */
+/* Goals as stacks: soonest at the top, what the stack still needs beside its heading, one line per goal. */
 
 .stacks {
   display: flex;
@@ -112,9 +109,7 @@
 }
 
 /* ── One goal, one small card ─────────────────────────────────────────────── */
-/* Each goal its own little card inside the stack, with room between them, so a
-   tap lands on the goal meant. It says little — what, when, how much, how far —
-   and opens a sheet with the rest; the "+" sits apart at its end. */
+/* Each goal its own little card, with room between them, so a tap lands on the goal meant; the "+" sits apart at its end. */
 
 .rows {
   composes: columns from "../../../../shared/css/WideColumns.module.css";

@@ -1,9 +1,4 @@
-// features/budget/investmentShared.tsx
-// ─────────────────────────────────────────────────────────────────────────────
-// Shared helpers + components used by BOTH InvestmentsPage and GoalsPage.
-//
-// File location:  src/features/budget/investmentShared.tsx
-// ─────────────────────────────────────────────────────────────────────────────
+// Shared by InvestmentsPage and GoalsPage.
 
 import { FiCalendar, FiChevronRight, FiClock, FiDatabase, FiCornerUpLeft, FiCornerUpRight, FiCreditCard, FiEye, FiPause, FiPlay, FiTarget } from "react-icons/fi";
 import type { IconType } from "react-icons";
@@ -32,10 +27,7 @@ import { wholePercent } from "../../../shared/utils/rounding";
 import { dateFormat } from "../../../shared/utils/dates";
 import { RollingFigure } from "../../../shared/motion/RollingFigure";
 
-// ─── Progress ring ────────────────────────────────────────────────────────────
-// The share of the target, drawn once and read at a glance. It replaced a row
-// of identical bordered boxes that reported figures without ever answering the
-// question a savings goal raises: how far along am I, and will I get there.
+// The share of the target, read at a glance.
 
 function ProgressRing({ pct, accent, centre }: { pct: number; accent: string; centre: string }) {
   const size = 74;
@@ -79,10 +71,6 @@ function ProgressRing({ pct, accent, centre }: { pct: number; accent: string; ce
   );
 }
 
-// ─── Foot figure ──────────────────────────────────────────────────────────────
-// Three of these along the bottom, divided by rules rather than boxed. Boxes
-// give every figure the same weight; rules let the numbers themselves carry it.
-
 interface FigureProps {
   label: string;
   value: string;
@@ -113,12 +101,8 @@ function Figure({ label, value, tone }: FigureProps) {
 
 const FIGURE_DIVIDER = <div style={{ width: 1, background: "var(--color-border-tertiary)", alignSelf: "stretch" }} />;
 
-// ─── Money tile ───────────────────────────────────────────────────────────────
-// A goal to reach once shows its money as three soft tiles — put in, left, the
-// whole — each a small tank of its own colour with its icon above the figure.
-// «Έβαλες» fills from the bottom as money goes in, «μένουν» starts full and
-// drains as it shrinks, the whole is always full: the three read as one
-// sentence before a figure is read.
+// A goal to reach once shows its money as three small tanks: «Έβαλες» fills as money goes in, «Μένουν» drains, the
+// whole is always full.
 
 type TileTone = "income" | "brand" | "invest" | "goal";
 
@@ -131,9 +115,8 @@ const TILE_TONE: Record<TileTone, CSSProperties> = {
 };
 
 /**
- * What a tank does while a save plays (item 95, tankPlay.ts): money poured in
- * from the top with a splash and bubbles, a drain at the bottom, or a rise with
- * bubbles alone (what is left growing back after a withdrawal).
+ * What a tank does while a save plays (tankPlay.ts): money poured in from the top, a drain at the bottom, or a rise
+ * with bubbles alone (what is left growing back after a withdrawal).
  */
 type TileFx = "pour" | "drain" | "rise";
 
@@ -193,10 +176,7 @@ function MoneyTile({ label, value, icon: Icon, tone, level, from, fx, playKey, s
   );
 }
 
-// ─── Parts at a glance ────────────────────────────────────────────────────────
-// A goal made of parts says so on its card: one thin bar cut into its parts,
-// each as wide as its «έως», solid up to its «από» and lighter above it — the
-// same two stages the sheet it opens draws row by row.
+// One thin bar cut into the goal's parts, each as wide as its «έως», in the two stages of the sheet it opens.
 
 function PartsGlance({ goal, onOpen }: { goal: InvestmentGoalWithStats; onOpen: () => void }) {
   const parts = goal.parts ?? [];
@@ -236,10 +216,7 @@ export interface GoalCardProps {
   formatCurrency: (n: number) => string;
   /** Whether this goal just saved (`useGoalFlash`): its card rings once. */
   flashed?: GoalFlash;
-  /**
-   * The page lists only paused ones («Σε παύση» picked in the status menu):
-   * no veil, so they can be read — a grey band with the chip says it instead.
-   */
+  /** The page lists only paused ones: no veil, so they can be read — a grey band with the chip says it instead. */
   pausedView?: boolean;
 }
 
@@ -288,16 +265,11 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
   const currentPeriodSaved = goal.currentPeriodSaved ?? 0; // clamped ≥ 0, display only
   const remaining = goal.remaining ?? 0;
 
-  // ── Effective obligation for bar display ───────────────────────────────────
-  // Credit silently reduces totalDue. We don't surface the credit number to the
-  // user unless they haven't deposited anything this period yet (see isCreditCovered).
+  // Credit lowers what is due without a word on screen, unless nothing went in yet this period (see isCreditCovered).
   const totalDue = Math.max(targetAmount - periodCredit, 0) + arrears;
 
-  // ── State flags — all gated on status ─────────────────────────────────────
-  // status from computeGoalStats is the single source of truth.
-  // Raw arrears / periodSurplus can be non-zero at the same time (e.g. past miss
-  // compensated by a big deposit this month), so we gate on status to avoid
-  // showing contradictory UI.
+  // `status` from computeGoalStats is the single source of truth. Arrears and periodSurplus can both be non-zero (a past
+  // miss made up by a big deposit this month), so the flags are gated on it or they would contradict each other.
 
   // Behind: past arrears still unresolved
   const hasDebt = arrears > 0 && goal.status === "behind";
@@ -305,17 +277,13 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
   // Ahead: net-positive this period
   const isAhead = periodSurplus > 0 && goal.status === "ahead";
 
-  // Credit-covered: month is fully covered by carryover AND the user has not
-  // deposited anything this month yet. The moment they deposit, credit becomes
-  // a silent background detail — we stop surfacing it.
+  // The month is fully covered by carryover AND nothing went in yet. After a deposit the credit is no longer shown.
   const isCreditCovered = periodCredit > 0 && !hasDebt && goal.status !== "behind" && remaining === 0 && currentPeriodSaved === 0;
 
   // Over-withdrawn: withdrawals pushed net negative without historical arrears
   const isWithdrawalDebt = !hasDebt && !isCreditCovered && !isAhead && goal.status === "behind" && remaining > 0;
 
-  // ── Progress display percentage ────────────────────────────────────────────
-  // totalDue already has credit baked in, so displayPct naturally reflects the
-  // credit reduction without us needing to show a separate credit segment.
+  // `totalDue` already has the credit taken off.
   const displayPct = totalDue > 0 ? Math.min((currentPeriodSaved / totalDue) * 100, 100) : goal.status !== "behind" ? 100 : 0;
 
 
@@ -326,10 +294,7 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
   // StatCell and RecurringProgressBar are declared at module scope (below) so
   // React keeps their identity across renders instead of remounting them.
 
-  // ── What the card says under the figure ────────────────────────────────────
-  // One line, and it is the line worth reading: for a goal with a deadline it
-  // is where the current pace actually lands, and for a recurring one it is how
-  // this period stands. Everything else is a figure in the foot.
+  // One line under the figure: with a deadline, where the current pace lands; recurring, how this period stands.
 
   const projection = projectedFinish(goal, now);
   const pace = savingPace(goal, now);
@@ -423,10 +388,8 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
     .filter(Boolean)
     .join(" · ");
 
-  // Two tokens for one colour, on purpose. The solid one is what the ring, the
-  // band and the borders are drawn in; the `-text` one is the readable version
-  // of the same colour, which matters in light mode where green on white
-  // measures 3.1:1 as text and passes comfortably as a stroke.
+  // Two tokens for one colour: the solid one for the ring, band and borders, the `-text` one readable as letters —
+  // in light mode green on white is only 3.1:1.
   const accent =
     end?.back ? "--color-goal" : goal.status === "behind" ? "--color-expense" : goal.status === "ahead" || goal.status === "completed" ? "--color-income" : isRecurring ? "--bs-primary" : "--color-goal";
   const accentText = accent === "--bs-primary" ? "--color-link" : `${accent}-text`;
@@ -434,17 +397,10 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
   const ringPct = isRecurring ? displayPct : pct;
   const hasRing = (isRecurring && targetAmount > 0) || (isTargetedGoal && !!goal.targetAmount);
   const heroAmount = isRecurring ? currentPeriodSaved : inIt;
-  // A goal to reach once, with its amount: what is in it, of the whole, and what that leaves.
-  // The card read top to bottom: the ring, with what to do about it and what it
-  // asks a month and a week beside it; when it is due; and its money in three boxes —
-  // put in, what is left, the whole. Its figures used to share a line with
-  // their «από» and «μένουν» and wrapped into prose on a narrow card. Each is a
-  // tile of its own colour — green what is in, blue what is left (green once
-  // nothing is), violet the whole — so they catch the eye before they are read.
+  // A goal to reach once, with its amount: its money in three tiles — put in (green), what is left (blue, green once
+  // nothing is), the whole (violet).
   const reachOnce = !isRecurring && isTargetedGoal && !!goal.targetAmount;
-  // The two tanks' levels are shares of the whole: what is in, and what is
-  // left (the whole less what is in) — connected vessels, one fills as the
-  // other drains. A deposit or withdrawal plays once its dialog has gone
+  // Levels are shares of the whole: what is in, and the whole less that. A save plays once its dialog has gone
   // (tankPlay.ts); until then the card holds the old levels.
   const tank = useTankPlay(goal.id, tankTarget, tilesRef);
   const size = tank.play ? pourSize(tank.share) : undefined;
@@ -505,9 +461,7 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
         border: "1px solid var(--color-border-tertiary)",
         borderRadius: "var(--radius-card)",
         boxShadow: "none",
-        // Deliberately not `overflow: hidden`. Clipping tidies the band's
-        // corners and takes the row menu with it: the dropdown opened inside
-        // the card and was cut off at its edge.
+        // Not `overflow: hidden`: it would cut off the row menu at the card's edge.
         // The paused veil is laid over the whole card.
         position: "relative",
         display: "flex",
@@ -518,9 +472,7 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
           no tab stop, nothing read out — the veil says what it is. */}
       <div className={styles.cardInner} inert={locked || undefined} aria-hidden={locked || undefined}>
       {/* ── Identity band ─────────────────────────────────────────────────── */}
-      {/* A deep, saturated step of the card's tone. The strengths are on the
-          tone scale (index.css), the drawing in GoalCard.module.css. Paused,
-          it greys out and says so. */}
+      {/* The strengths are on the tone scale (index.css), the drawing in GoalCard.module.css. Paused, it greys out and says so. */}
       <div
         className={styles.band}
         data-tone={isPaused ? "paused" : accent === "--bs-primary" ? "brand" : undefined}
@@ -610,11 +562,8 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
 
         {goal.notes && <p style={{ fontSize: "var(--fs-small)", color: "var(--color-text-secondary)", fontStyle: "italic", margin: 0 }}>{goal.notes}</p>}
 
-        {/* When it is due and how long that leaves — or, without a date, what
-            kind of goal it is — on a row of its own across the card, not
-            squeezed into the column beside the ring. Last in the body and
-            pushed to its foot, so a card stretched to its row's height keeps
-            the room above the date rather than an empty band under it. */}
+        {/* When it is due — or, without a date, what kind of goal it is — pushed to the body's foot, so a card stretched to its
+           row's height leaves no empty band under it. */}
         {/* The deadline opens the goal's details — the sheet a row of the list opens. */}
         {/* Paused, the details sheet (which deposits and edits) is not offered. */}
         <button type="button" className={styles.deadline} style={{ marginTop: "auto" }} disabled={isPaused} onClick={() => setDetailsOpen(true)} aria-label={i18n.t("goals.openDetails", { name: goal.name })}>
@@ -693,9 +642,7 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
         )}
       </div>
       </div>
-      {/* Paused, among running ones: a frosted veil over the whole card. It
-          takes every tap (the card under it is inert) and offers one thing
-          only: «Συνέχιση». No «⋯», no other action. */}
+      {/* Paused, among running ones: a veil that takes every tap (the card under it is inert) and offers only «Συνέχιση». */}
       {locked && (
         <div className={styles.pausedVeil} role="group" aria-label={i18n.t("goals.pausedCard", { name: goal.name })} data-testid="goal-paused-veil">
           <span className={styles.pausedChip}>

@@ -5,9 +5,8 @@ import i18n from "../../i18n";
 import AddDebtModal from "./AddDebtModal";
 import { coveredFundingVars } from "../budget/coveredFunding";
 
-// Keki paid 200 € of the ski hotel: told from «Χρέη» as a new loan whose money
-// went to the goal, it must write what «Το πλήρωσε κάποιος για μένα» writes on
-// the goal — the deposit, the debt with no card, and the expense.
+// Keki paid 200 € of the ski hotel: told from «Χρέη» as a new loan whose money went to the goal, it must write what «Το πλήρωσε
+// κάποιος για μένα» writes on the goal — the deposit, the debt with no card, and the expense.
 
 const spies = vi.hoisted(() => ({ create: vi.fn(), covered: vi.fn(), edit: vi.fn() }));
 vi.mock("./useDebts", () => ({
@@ -29,9 +28,8 @@ vi.mock("../budget/useCoveredFunding", () => ({ useCoveredFunding: () => ({ muta
 const linked = vi.hoisted(() => ({ value: { link: undefined as unknown, goalName: undefined as string | undefined, ready: true } }));
 vi.mock("../budget/useCoveredLink", () => ({ useCoveredLink: () => linked.value }));
 vi.mock("../accounts/AccountPicker", () => ({ default: () => null }));
-// `useMoneyAccounts` too: the form asks it whether the card can carry what is
-// being lent (`useSpendCheck`, rule 22). No reading here, so nothing is ever
-// refused on a guess.
+// The form asks `useMoneyAccounts` whether the card can carry what is being lent (`useSpendCheck`). No reading here, so nothing
+// is ever refused on a guess.
 vi.mock("../accounts/useMoneyAccounts", () => ({
   useAccountList: () => [],
   useMoneyAccounts: () => ({ accounts: [], latest: undefined, transactions: [], checkIns: [], setCheckIns: vi.fn() }),
@@ -150,7 +148,7 @@ describe("a new loan whose money went to a goal", () => {
     expect(vars.debt).toMatchObject({ person: "Keki", direction: "owed_by_me", forGoalId: "ski" });
   });
 
-  // R84: the expense is filed under what the goal is for, said on the field and in the review; the figures do not move.
+  // The expense is filed under what the goal is for, said on the field and in the review; the figures do not move.
   it.each([
     ["travel", undefined, "Travel", "travel"],
     ["travel", "Other Expense", "Travel", "other"],
@@ -217,7 +215,7 @@ describe("a new loan whose money went to a goal", () => {
   it("keeps the value contract: «yes» is \"\" (any card), «no» is undefined", async () => {
     open();
     await toMoney("50");
-    // A new debt starts unanswered: neither tile chosen (no prefill, item 97).
+    // A new debt starts unanswered: neither tile chosen (no prefill).
     expect(screen.getByRole("radio", { name: /^Yes, into a card or cash/ })).toHaveAttribute("aria-checked", "false");
     expect(screen.getByRole("radio", { name: /^No — they paid for you/ })).toHaveAttribute("aria-checked", "false");
     await userEvent.click(screen.getByRole("radio", { name: /^No — they paid for you/ }));

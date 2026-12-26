@@ -8,14 +8,8 @@ import { investmentKeys } from "../../budget/investmentKeys";
 import { TransactionsPage } from "./TransactionPage";
 import type { Transaction } from "../../../shared/types/IndexTypes";
 
-// What the Transactions screen lets you delete.
-//
-// A goal or investment deposit shows up here as a mirror of a contribution
-// that lives on its goal. Deleting the mirror here left the contribution
-// behind: the goal still said €500 saved, the balance no longer did. So the
-// mirror is deleted from its goal, exactly as it is already edited there. A
-// bill's expense can be deleted here, and the whole row goes to the delete so
-// its payment goes with it.
+// A goal or investment deposit here mirrors a contribution that lives on its goal: deleted alone, the goal would still count it, so
+// it is deleted from its goal. A bill's expense can be deleted here, and the whole row goes to the delete so its payment goes too.
 
 const mocks = vi.hoisted(() => ({ transactions: [] as Transaction[], deleteMutate: vi.fn(), deleteTransfer: vi.fn() }));
 
@@ -128,8 +122,7 @@ describe("deleting from the Transactions screen", () => {
     expect(mocks.deleteMutate).toHaveBeenCalledWith(expect.objectContaining({ id: "t-power", billId: "b1" }));
   });
 
-  // The owner's report (2026-11-12, on Goals): a second press while the delete
-  // ran, and an error for a record that was gone. «An action waits for its answer».
+  // A second press while the delete runs must not send another one, nor say an error for a record that is gone.
   it("pressed twice while it runs: one delete, the dialog locked meanwhile, one success and no error", async () => {
     let answer!: () => void;
     mocks.deleteMutate.mockImplementation(() => new Promise<void>((resolve) => (answer = resolve)));

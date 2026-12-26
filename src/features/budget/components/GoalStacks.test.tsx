@@ -126,7 +126,6 @@ describe("a goal spent bit by bit, on its line", () => {
   });
 });
 
-// R84: what a goal is for, in the list.
 describe("what the goals are for", () => {
   const show = (over: Partial<GoalGroup>, goal = laptop) => {
     const onPickWhy = vi.fn();

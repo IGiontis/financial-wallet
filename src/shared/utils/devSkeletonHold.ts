@@ -1,13 +1,6 @@
 /**
- * Development only: hold the app on its loading placeholders, to look at them.
- *
- * In the demo and on localhost the data comes at once, so a page's skeleton is
- * never on screen long enough to compare with the page it stands in for (R52).
- * Set `localStorage["debug:hold-skeleton"]` to `"page"` (every page stays on its
- * own skeleton, `usePageLoad`) or `"route"` (the frame shows the route's
- * placeholder, `PageLoader`), and reload; remove it to let go. A production
- * build never reads it: `import.meta.env.DEV` is false there and the check is
- * dropped from the bundle.
+ * Development only: holds the app on its loading placeholders, which come and go too fast on localhost to look at. Set
+ * `localStorage["debug:hold-skeleton"]` to `"page"` (each page's own skeleton) or `"route"` (`PageLoader`) and reload.
  */
 export function devSkeletonHold(): "page" | "route" | null {
   if (!import.meta.env.DEV || import.meta.env.MODE === "test") return null;

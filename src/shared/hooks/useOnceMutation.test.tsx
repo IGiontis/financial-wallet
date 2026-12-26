@@ -4,9 +4,8 @@ import { act, renderHook } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { sameCall, useOnceMutation } from "./useOnceMutation";
 
-// The same action never runs twice at once (the owner, 2026-11-12: a second
-// «delete goal» while the first ran sent a second batch, and the rules'
-// refusal of it came up as an error for a goal that was gone).
+// The same action never runs twice at once: the rules refuse a second batch naming documents the first deleted, and the
+// error would come up for a delete that had gone through.
 
 const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>;
 

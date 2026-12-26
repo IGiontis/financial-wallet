@@ -5,10 +5,7 @@ import { useTranslation } from "react-i18next";
 /** The longest a note may be — the security rules' limit on `notes`. */
 export const NOTE_MAX = 1000;
 
-/**
- * «Σχόλιο»: why, or how, a payment happened, in the user's own words — read
- * back in the history, so that months later the reason is still there.
- */
+/** «Σχόλιο»: why, or how, a payment happened, in the user's own words — read back in the history. */
 export function PaymentNote({ value, onChange, className, small }: { value: string; onChange: (value: string) => void; className?: string; small?: boolean }) {
   const { t } = useTranslation();
   const id = useId();

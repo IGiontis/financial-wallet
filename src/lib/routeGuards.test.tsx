@@ -7,9 +7,8 @@ import { SessionGate } from "./routeGuards";
 import { WELCOME_MAX_MS, WELCOME_MIN_MS } from "../features/auth/WelcomeSplash";
 import { rememberSession, rememberWelcomeName, resetPreviousOpen } from "./sessionHint";
 
-// A cold start: Firebase has not yet said who is signed in. A device that was
-// signed in sees the app's frame take shape; one that was not sees the sign-in
-// form's outline — never the app's sidebar for a moment and then the form.
+// A cold start: Firebase has not yet said who is signed in. A device that was signed in sees the app's frame; one that was
+// not sees the sign-in form's outline, never the app's sidebar first.
 
 const auth = vi.hoisted(() => ({ value: { currentUser: null as unknown, loading: true } }));
 vi.mock("../shared/hooks/useAuth", () => ({ useAuth: () => auth.value }));

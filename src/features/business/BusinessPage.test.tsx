@@ -6,9 +6,7 @@ import i18n from "../../i18n";
 import BusinessPage from "./BusinessPage";
 import type { Business, BusinessEntry } from "../../shared/types/IndexTypes";
 
-// R67: «Δουλειά» reads the app's one day (`useToday`). Left open overnight it
-// stayed on the month it was opened in; now the month it shows turns with the
-// calendar when it was the one we are in — and a month picked stays.
+// The month shown turns with the calendar (`useToday`) when it was the one we are in — and a month picked stays.
 
 const BUSINESS: Business = { id: "b1", name: "Café", incomeLines: [{ id: "in", name: "Till" }], expenseLines: [] } as unknown as Business;
 const closing = (id: string, date: Date, amount: number): BusinessEntry =>

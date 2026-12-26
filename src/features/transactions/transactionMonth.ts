@@ -5,17 +5,9 @@ import { computeFilterTotals, totalsSide, type FilterTotals } from "./filterTota
 import { oneRowPerMove } from "./transfers";
 import { round2 } from "../../shared/utils/rounding";
 
-// The Transactions page's calendar tab: a month of records, by day — what
-// each day brought in and took out, by the page's own rule (`totalsSide`), so
-// the month's two tiles are the list's totals for the same dates.
-//
-// Borrowed money is counted apart (owner, 2026-11-24): a loan of 100 landing
-// on a day of 77,10 of shopping is true money in the card, but it is not the
-// day's own — so the day says «Δικά σου −77,10» and, under it, «Μπήκαν
-// δανεικά 100,00». What is «δανεικά» is the debts feature's own cash records,
-// by `isDebtTransfer` — the very rule `totalsSide` leaves out of `in`/`out`,
-// so the two figures cannot disagree. A repayment's INTEREST is not one of
-// them: it is a real cost, and it counts in the day's own money.
+// The Transactions calendar: a month of records by day, by the page's own rule (`totalsSide`), so its tiles are the list's totals
+// for the same dates. Borrowed money is counted apart, by `isDebtTransfer` — the rule `totalsSide` leaves out of `in`/`out`. A
+// repayment's INTEREST is a real cost, and counts in the day's own money.
 
 export interface TransactionDay {
   /** The day's records, as the list shows them: a transfer once, newest written first. */

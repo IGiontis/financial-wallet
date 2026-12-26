@@ -1,13 +1,8 @@
 import { useCallback, useState } from "react";
 
 /**
- * Which steps of a wizard the user has already tried to leave.
- *
- * A form must not open with red already on it: a field's problem is shown
- * only after the user pressed Next (or Save) and was sent back to that step.
- * One flag for the whole wizard was not enough — tried once on step 1, every
- * later step then opened red before anything was typed. So the flag is kept
- * per step: `tried(step)` is true only for the steps that blocked a move.
+ * Which steps of a wizard the user has tried to leave: a field's problem shows only after Next (or Save) sent them back to
+ * it. Per step, or trying step 1 once would open every later step already red.
  */
 export function useStepTried<S extends string>() {
   const [steps, setSteps] = useState<ReadonlySet<S>>(() => new Set());

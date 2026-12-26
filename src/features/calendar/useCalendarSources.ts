@@ -16,10 +16,8 @@ import { noAnswerYet } from "../../shared/hooks/usePageLoad";
 export const MONTHS_EACH_WAY = 12;
 
 /**
- * What every day of the calendar is read from — bills, incomes, the planner's
- * extra incomes, loans and goals — gathered once for the stretch the calendar
- * pages through. The calendar and the three timelines all take it, so a day on
- * any of them and the same day on another cannot disagree.
+ * What every day of the calendar is read from (bills, incomes, the planner's extra incomes, loans, goals), gathered once.
+ * The calendar and the timelines all take it, so the same day cannot differ between them.
  */
 export function useCalendarSources(): { sources: CalendarSources; first: Date; last: Date; isLoading: boolean; missing: boolean } {
   const billsQuery = useBills();

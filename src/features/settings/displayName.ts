@@ -1,16 +1,6 @@
-// ─── The name the app calls you by ───────────────────────────────────────────
-//
-// Shown top right (the account menu, the sidebar's card) and in the welcome
-// while the app opens. One rule, here, so the three never disagree:
-//
-//   1. the name you set in Settings → Profile («Όνομα εμφάνισης»), if any;
-//   2. signed in with Google, the name Google gives — automatically;
-//   3. otherwise your own: the username, or the email's part before the @.
-//
-// Stored as `displayName` on the user document the app already reads — no
-// collection of its own, no extra read. An empty one means "not set": clearing
-// the box writes "" rather than deleting the field, which needs no special
-// write and reads the same.
+// One rule for the account menu, the sidebar's card and the welcome: the name set in Settings → Profile, else the name
+// Google gives, else the username or the email's part before the @. Stored as `displayName` on the user document the app
+// already reads. Empty means "not set": clearing the box writes "", which needs no special write.
 
 /** At most this many characters: it has to fit beside the avatar on a phone. */
 export const DISPLAY_NAME_MAX = 24;

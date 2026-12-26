@@ -23,9 +23,7 @@ afterEach(() => {
 });
 
 describe("celebrateSave", () => {
-  // R55 (owner's «Α», 2026-12-14): the dialog goes back to its place — a likeness of it, left where it
-  // stood with the dimmed page behind, flies into the row it made or changed; with no list of its kind on
-  // screen it simply fades where it is.
+  // A likeness of the dialog, left where it stood, flies into the row it made or changed.
   it("leaves a likeness of the dialog over the dimmed page, and fades it when no list of its kind is on screen", () => {
     document.body.innerHTML = '<div class="modal show"><div class="modal-content" id="dlg"><p id="field">x</p></div></div><div class="modal-backdrop show"></div>';
     vi.spyOn(document.querySelector(".modal-content")!, "getBoundingClientRect").mockReturnValue({ left: 10, top: 20, width: 300, height: 200, right: 310, bottom: 220, x: 10, y: 20, toJSON: () => ({}) } as DOMRect);

@@ -7,11 +7,9 @@ import { movedInto, occurrenceKey, type Actuals, type OccurrenceOverride } from 
 import { withOverride } from "./plannerInputs";
 import { buildPlan, type OneOff } from "./plannerUtils";
 
-// One time said to come (or leave) on another day, in and out of the plan's
-// window, for all three things that can be moved: an income, an extra income, a
-// loan's instalment. Today is 17 December 2026, the window two months: to 28
-// February 2027; the look-back reaches 22 November. Every figure is by hand, and
-// each row is then checked against its events and against the balance walked.
+// Times moved to another day, in and out of the plan's window: an income, an extra income, a loan's instalment.
+// Today is 17 December 2026, the window two months: to 28 February 2027; the look-back reaches 22 November. Figures by
+// hand, then each row against its events and the balance walked.
 
 const NOW = new Date(2026, 11, 17, 10);
 const day = (y: number, m: number, d: number) => new Date(y, m - 1, d);

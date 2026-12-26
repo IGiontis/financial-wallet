@@ -5,13 +5,8 @@ import { FiChevronDown, FiChevronRight } from "react-icons/fi";
 import styles from "../css/ActionList.module.css";
 
 /**
- * What can be done to a record, beyond the one or two main buttons in its window's footer: rows in one bordered list,
- * each with its icon, its word and a short line saying what it does. Delete comes last, as `<DeleteButton row />`.
- *
- *   <ActionList>
- *     <ActionRow icon={<FiEdit2 />} label={t("common.edit")} line={t("goals.rowEdit")} onClick={onEdit} />
- *     <DeleteButton row opensConfirm onClick={onDelete} />
- *   </ActionList>
+ * What can be done to a record beyond its window's one or two main buttons: rows in one bordered list (`ActionRow`).
+ * Delete comes last, as `<DeleteButton row />`.
  */
 export function ActionList({ label, className, children }: { /** Its name for a screen reader; «Ενέργειες» unless told otherwise. */ label?: string; className?: string; children: ReactNode }) {
   const { t } = useTranslation();

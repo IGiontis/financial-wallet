@@ -1,18 +1,9 @@
 import { motionEffectsOn } from "../hooks/useMotionEffects";
 
 /**
- * How a dialog leaves (R55, owner's «Α», 2026-12-14 — «πίσω στη θέση του»):
- * after something new or a change it shrinks and flies into the row it made or
- * changed, which then lights up; after a delete it fades where it stood, and
- * the row turns red and slides away while the list closes the gap.
- *
- * Done on a likeness of the dialog left where it stood — never on the dialog
- * itself — so no form has to change how or when it closes: it closes as it
- * always did, and the likeness (with the dimmed page behind it) carries on.
- * The list that shows the record claims it (`useSavedFlash`) and flies it to
- * the row; nobody claims it within `UNCLAIMED_MS` — no list of that kind on
- * screen, the row out of sight — and it simply fades where it is. Hidden from
- * screen readers (the toast says it in words) and never in the way of a tap.
+ * How a dialog leaves: after a save it shrinks and flies into its row; after a delete it fades where it stood. Done on a
+ * likeness of the dialog, never the dialog itself, so no form changes how it closes. The list that shows the record claims
+ * it (`useSavedFlash`); unclaimed within `UNCLAIMED_MS`, it fades where it is.
  */
 
 /** A likeness of a dialog that has just closed, waiting to be flown or faded. */
@@ -33,11 +24,7 @@ export const FLIGHT_MS = 380;
 /** A fade where it stood (a delete, or nobody to fly to). */
 export const FADE_MS = 200;
 
-/**
- * Whether to play it: the app's own «Κινούμενα εφέ», not the system's «reduce motion» — a short
- * answer to the reader's own tap, under half a second, which the owner, whose Windows asks for
- * less motion, wants to see (2026-12-14, as for the shell's colour). Off in Settings, nothing moves.
- */
+/** Follows the app's own «Κινούμενα εφέ», not the system's «reduce motion»: a short answer to the reader's own tap. */
 const stillness = () => !motionEffectsOn();
 const EASE = "cubic-bezier(0.2, 0.7, 0.3, 1)";
 
@@ -153,10 +140,7 @@ export function flyInto(likeness: DialogLikeness, target: Element, landed: () =>
     );
 }
 
-/**
- * Leaves the likeness for the list that shows `collection` to claim
- * (`claimDialog`); unclaimed after `UNCLAIMED_MS`, it fades where it is.
- */
+/** Leaves the likeness for the list that shows `collection` to claim (`claimDialog`); unclaimed after `UNCLAIMED_MS`, it fades. */
 export function holdForList(collection: string, likeness: DialogLikeness | null) {
   if (!likeness) return;
   const before = waiting.get(collection);

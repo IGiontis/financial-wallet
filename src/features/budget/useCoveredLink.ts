@@ -12,19 +12,15 @@ export interface CoveredLinkState {
   link: CoveredLink | undefined;
   goalName: string | undefined;
   /**
-   * All the lists are in: a save made before then would not know what else it
-   * has to change. A list that failed is read again by the app on its own
-   * (`installQueryAutoRetry`), never by a «try again» (rule 6).
+   * All the lists are in: a save made before then would not know what else it has to change. A list that failed is read again
+   * by the app on its own (`installQueryAutoRetry`).
    */
   ready: boolean;
 }
 
 /**
- * The goal's deposit and the expense tied to a debt that paid part of a goal —
- * see `coveredLinkOf`. The lists are the shared ones, under the same keys, and
- * the goals' two asked for only when the debt is of this kind: an ordinary debt
- * costs no read. Every debt is needed too — see `coveredExpenses` — and on the
- * Debts page that list is already in.
+ * The goal's deposit and the expense tied to a debt that paid part of a goal (`coveredLinkOf`), and every debt
+ * (`coveredExpenses`). The goals' two lists are asked for only when the debt is of this kind: an ordinary one costs no read.
  */
 export function useCoveredLink(debt: Debt | null | undefined): CoveredLinkState {
   const { currentUser } = useAuth();

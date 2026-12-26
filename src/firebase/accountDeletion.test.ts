@@ -1,10 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { isDeletingAccount, endAccountDeletion } from "./deletionGate";
 
-// The order of an account deletion, step by step: who it is before anything is
-// touched, then the data, then the sign-in, then this device forgets it. What
-// each step does on its own is tested where it lives (`firestore.test.ts` for
-// the data); here, what runs when, and what is left when a step fails.
+// The order of an account deletion: who it is before anything is touched, then the data, then the sign-in, then this device
+// forgets it; and what is left when a step fails. What each step does on its own is tested where it lives.
 
 const calls = vi.hoisted(() => [] as string[]);
 const fail = vi.hoisted(() => ({ at: "" as string, code: "" }));

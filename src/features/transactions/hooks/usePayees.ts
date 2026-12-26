@@ -7,12 +7,8 @@ import { addPayee, removePayee, renamePayee, sortPayees } from "../payeeStore";
 import type { User } from "../../../shared/types/IndexTypes";
 
 /**
- * The user's hand-kept payee list, with the three edits the manage dialog needs.
- *
- * Stored as an array on the user document rather than in its own collection: a
- * list this size fits comfortably in one field, the document is already fetched
- * by the currency converter, and sharing that query key means the picker adds
- * no Firestore reads at all — only one write per edit.
+ * The user's hand-kept payee list, an array on the user document: it is already fetched by the currency converter, so sharing that
+ * query key adds no Firestore reads — only one write per edit.
  */
 export function usePayees(): {
   payees: string[];
@@ -35,8 +31,7 @@ export function usePayees(): {
 
   const payees = useMemo(() => sortPayees(userData?.savedPayees ?? []), [userData?.savedPayees]);
 
-  // Every edit is the same shape: compute the next list, show it immediately,
-  // persist, and put the old list back if the write fails.
+  // Every edit is the same shape: show the next list at once, persist, and put the old one back if the write fails.
   const commit = useCallback(
     async (next: string[], previous: string[]) => {
       if (!userId || next === previous) return;

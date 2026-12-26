@@ -8,14 +8,8 @@ import type { Bill, BillPayment, BillWithStatus, Category, CreateTransactionDTO,
 import { investmentKeys } from "../../budget/investmentKeys";
 import { transactionKeys, useCreateTransaction, useUpdateTransaction, useDeleteTransaction, useTransactions, useCategories, useDeleteCategoryGroup } from "./useTransactions";
 
-// Saving a transaction without re-reading every transaction.
-//
-// The list used to be refetched after every save. Each refetch is one read
-// when the list was synced in the last half hour and the whole collection —
-// ~1,500 documents — when it was not, which is exactly the case of a phone
-// app opened after lunch to add one coffee. These pin down the replacement:
-// the cache ends up holding what the write stored, under the id it stored it
-// with, and the list's fetch function is not called again.
+// Saving a transaction without re-reading the list — a refetch can be the whole collection, ~1,500 documents. The cache ends up
+// holding what the write stored, under the id it stored it with, and the list's fetch function is not called again.
 
 const api = vi.hoisted(() => ({
   getTransactions: vi.fn(),
@@ -214,7 +208,7 @@ describe("useUpdateTransaction", () => {
     expect(cached()).toEqual(before);
   });
 
-  // «No change, no write» (the owner, 2026-11-16): the net under the forms.
+  // «No change, no write»: the net under the forms.
   it("writes NOTHING for an update equal to the stored row — the payee with a stray space, the day at another hour, 3 as 3.00", async () => {
     api.updateTransaction.mockResolvedValue(undefined);
     const { result } = await mountWith(useUpdateTransaction);

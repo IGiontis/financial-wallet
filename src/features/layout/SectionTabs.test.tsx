@@ -4,9 +4,8 @@ import { MemoryRouter } from "react-router-dom";
 import i18n from "../../i18n";
 import { SectionTabs, type Section } from "./SectionTabs";
 
-// One menu entry per section; its pages are the page header's tabs (owner,
-// 2026-12-04). Each tab is still its own address, and the count that rode on
-// the menu's sub-entry rides on the tab.
+// One menu entry per section; its pages are the page header's tabs, each still its own address, and the count rides on
+// the tab.
 
 const counts = vi.hoisted(() => ({ bills: 0, incomes: 0 }));
 vi.mock("../bills/useBills", () => ({ useBillsNeedingAttention: () => counts.bills }));
@@ -55,7 +54,7 @@ describe("a section's pages as the header's tabs", () => {
     expect(tabs()[1]).toHaveTextContent("1");
   });
 
-  // R73 (owner, 2026-12-15): «Νέα συναλλαγή» is the band's round «+», which opens the dialog — not a tab.
+  // «Νέα συναλλαγή» is the header's round «+», which opens the dialog, not a tab.
   it("Transactions: the list and the ledger, no «new» page among them", () => {
     at("/transactions", "transactions");
     expect(shown()).toEqual([

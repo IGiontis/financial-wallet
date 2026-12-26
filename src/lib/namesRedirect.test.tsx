@@ -3,9 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { NamesRedirect } from "./routeGuards";
 
-// «Δικαιούχοι & κατηγορίες» left «Συναλλαγές» for an entry of its own with two
-// child routes (owner, 2026-11-19). A link or bookmark on the old address —
-// `?tab=` and all — still lands on the page that took its tab over.
+// The old address of «Δικαιούχοι & κατηγορίες», `?tab=` and all, lands on the page that took its tab over.
 
 function Where() {
   const { pathname, search } = useLocation();

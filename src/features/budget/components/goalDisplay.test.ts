@@ -3,9 +3,8 @@ import { daysSinceContribution, monthsRunning, perWeek, projectedFinish, savingP
 import i18n from "../../../i18n";
 import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 
-// The figures the goal card uses to answer "am I going to make it". Each one is
-// checked against a second route to the same number, because a pace that is
-// quietly wrong turns into a finish date the reader will plan around.
+// Each figure is checked against a second route to the same number: a pace quietly wrong turns into a finish date
+// the reader will plan around.
 
 const NOW = new Date(2026, 8, 9); // 9 September 2026
 

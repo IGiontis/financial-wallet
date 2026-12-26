@@ -9,11 +9,8 @@ import type { Transaction } from "../../../shared/types/IndexTypes";
 import { DEBT_CATEGORY_ID, DEBT_INTEREST_CATEGORY_ID } from "../../../shared/utils/categories";
 import { dateFormat } from "../../../shared/utils/dates";
 
-// A day of «Ημερολόγιο συναλλαγών» that moved borrowed money (owner,
-// 2026-11-24, «option Γ»): the loan's row is neutral — no sign, no green,
-// «δανεικά» beside its name — and the day's foot says TWO things, «Δικά σου»
-// (the day's own money, with no borrowed part in it) and, under it, what the
-// loan brought in or took out.
+// A day that moved borrowed money: the loan's row is neutral — no sign, no green, «δανεικά» beside its name — and the day's foot
+// says «Δικά σου» (the day's own money) and, under it, what the loan brought in or took out.
 //
 // November 2026, with today the 20th:
 //   12th  Salary +1.200, Coffee −20          → one total, no borrowed line

@@ -8,11 +8,7 @@ import { draftProblem, newPartDraft, partsFromDrafts, partsTotals, type GoalPart
 import styles from "./css/GoalParts.module.css";
 import { RequiredMark } from "../../../shared/components/RequiredMark";
 
-/**
- * A goal written as its parts — «Σπίτι 150–200», «Lift 50–90» — each with what
- * it roughly costs, from and to; the total under them. The order they are in
- * is the order money fills them. Shared by the new-goal and edit forms.
- */
+/** A goal written as its parts, each with what it costs from and to. Their order is the order money fills them. */
 export function GoalPartsEditor({ drafts, onChange, formatCurrency, showErrors }: { drafts: GoalPartDraft[]; onChange: (next: GoalPartDraft[]) => void; formatCurrency: (n: number) => string; showErrors: boolean }) {
   const { t } = useTranslation();
   // A goal is kept in the base currency, as typed — its parts too.
@@ -25,15 +21,12 @@ export function GoalPartsEditor({ drafts, onChange, formatCurrency, showErrors }
   return (
     <div className={styles.editor}>
       {drafts.map((d, i) => {
-        // Nothing written in any part: an empty row is no fault of its own, but
-        // the goal has no part at all — the first row says so, or Next was
-        // refused with nothing on screen to say why (owner, 2026-11-30).
+        // An empty row is no fault of its own, but with no part written at all the first row says so — or Next would be
+        // refused with nothing on screen to say why.
         const problem = showErrors ? (draftProblem(d) ?? (noneWritten && i === 0 ? "missing" : undefined)) : undefined;
         const nameBad = problem === "missing" && !d.label.trim();
         const toBad = (problem === "missing" && !(parseFloat(d.max) > 0)) || problem === "minAboveMax";
-        // Two lines a part (owner's pick «Β», 2026-11-30, R04): the name has the
-        // whole first line and is never cut; «από – έως» under it in the app's
-        // one amount field, sign cell and all. «Από» may stay empty.
+        // Two lines a part, so the name is never cut. «Από» may stay empty.
         return (
           <div key={d.id} className={styles.part}>
             <div className={styles.partName}>

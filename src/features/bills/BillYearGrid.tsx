@@ -28,12 +28,7 @@ const STATUS_ICON: Partial<Record<MonthCellStatus, IconType>> = {
   due: FiClock,
 };
 
-/**
- * A month in the calendars' shared colours (`dayTone`): red while it is to
- * pay, the amber dot when it is late, pale red and struck through once paid, a
- * dashed red edge for the months still to come, a dashed grey one for a month
- * off.
- */
+/** A month in the calendars' shared colours (`dayTone`). */
 function monthLook(state: MonthCellStatus): DayToneInput {
   switch (state) {
     case "paid":
@@ -53,13 +48,8 @@ function monthLook(state: MonthCellStatus): DayToneInput {
 }
 
 /**
- * Every month the bill covers, laid out a year to a row.
- *
- * Colour is coverage, not due dates: a yearly subscription paid in October runs
- * paid through the following September and turns over in October, which is
- * what having paid it actually feels like. Any square is a place to pay, so a
- * payment made two years ago is filed by pressing the month it was made in —
- * the thing the old four-option dropdown made impossible.
+ * Every month the bill covers, a year to a row. Colour is coverage, not due dates: a yearly bill paid in October runs paid
+ * through the following September. Any square is a place to pay, so an old payment is filed by pressing its month.
  */
 export function BillYearGrid({ bill, now, formatCurrency, onPay, onOpenPayment }: BillYearGridProps) {
   const { t, i18n } = useTranslation();

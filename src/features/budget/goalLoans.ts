@@ -4,14 +4,9 @@ import { coveredExpenses } from "./coveredLink";
 import { round2 } from "../../shared/utils/rounding";
 
 /**
- * One loan someone took on to pay part of a goal, as the goal's delete sees it.
- *
- *   • `open`: nothing paid back, not settled — asked: still owed, or nothing is
- *     owed and it goes with the goal (debt, expense, deposit, its cash records).
- *   • `repaid`: some of it paid back already — stays, whatever becomes of the
- *     goal. Taking it back would delete the repayments too, and each of them
- *     moved a card: the balance would change for money that really left it.
- *   • `closed`: settled or let go of — history, nothing to ask.
+ * One loan someone took on to pay part of a goal, as its delete sees it. `open`: nothing paid back — asked: still owed, or
+ * gone with the goal. `repaid`: some paid back — stays, since taking it back would delete repayments that really moved a
+ * card. `closed`: settled or let go of — nothing to ask.
  */
 export interface GoalLoan {
   debtId: string;
@@ -31,21 +26,9 @@ export interface GoalLoan {
 export const linkedDebtIds = (goal: Pick<InvestmentGoalWithStats, "covered">) => [...new Set((goal.covered ?? []).flatMap((c) => c.debtIds))];
 
 /**
- * A goal's loans, found by their stored links — never by what happens to be on
- * screen or by their figures: the debt ids its deposits carry
- * (`contribution.debtId`, gathered into `goal.covered`), and any debt that
- * names the goal (`debt.forGoalId`). `debts` must hold every linked one that
- * exists — the caller reads from the server whatever its list lacks
- * (`useGoalLoans`); a linked id not in it was deleted and is not asked about.
- *
- * The expense is the one the debt names (`coveredExpenseId`); a debt written
- * before that link existed is matched to its expense by what both were written
- * with — the same amount, the same day, the goal's name (`coveredExpenses`,
- * worked out over every debt at once so no two claim one expense). Only an
- * expense still there is named: deleting a missing one fails the whole write.
- *
- * In a fixed order — the day, then the id — so the same person's two loans are
- * always asked about in the same order.
+ * A goal's loans, by their stored links (`goal.covered`, `debt.forGoalId`), in a fixed order: day, then id. `debts` must hold
+ * every linked one that exists (`useGoalLoans`); a linked id not in it was deleted. The expense is matched by
+ * `coveredExpenses`, and only named if still there: deleting a missing one fails the whole write.
  */
 export function goalLoans(goal: Pick<InvestmentGoalWithStats, "id" | "name" | "covered">, debts: DebtWithStatus[], transactions: Transaction[]): GoalLoan[] {
   const linked = new Set(linkedDebtIds(goal));
@@ -69,5 +52,5 @@ export function goalLoans(goal: Pick<InvestmentGoalWithStats, "id" | "name" | "c
     .sort((a, b) => a.date.getTime() - b.date.getTime() || (a.debtId < b.debtId ? -1 : a.debtId > b.debtId ? 1 : 0));
 }
 
-/** The owner's answer for one open loan: still owed, or nothing owed — erase it with the goal. */
+/** The user's answer for one open loan: still owed, or nothing owed — erase it with the goal. */
 export type LoanAnswer = "kept" | "erase";

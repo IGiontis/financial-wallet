@@ -8,11 +8,8 @@ import { floorCents, wholePercent, round2 } from "../../shared/utils/rounding";
 import { isPlainExpense } from "./overviewUtils";
 import type { BillWithStatus, DebtWithStatus, InvestmentGoalWithStats, Transaction } from "../../shared/types/IndexTypes";
 
-// What the overview's tabs say, worked out away from the screen.
-//
-// Every figure here is read off the same helpers the page it comes from uses —
-// the bills' urgency, the debts' remaining — so the overview can never say
-// something the Bills or Debts page would contradict one tap later.
+// Every figure is read off the same helpers as the page it comes from (the bills' urgency, the debts' remaining), so the
+// overview never contradicts the page one tap later.
 
 export interface AttentionItem {
   kind: "bill" | "debt";
@@ -27,12 +24,8 @@ export interface AttentionItem {
 const DAY = 24 * 60 * 60 * 1000;
 
 /**
- * What wants doing — late, or due within the week — most urgent first.
- *
- * Bills are picked by `billAsks`, the same rule behind the number on the
- * menu, so the list under "Today" and that badge always count the same bills.
- * Debts join when their "back by" date is that close: only what you owe, since
- * money owed to you is not something you can act on today.
+ * What wants doing, late or due within the week, most urgent first. Bills by `billAsks`, the rule behind the menu's badge,
+ * so the two always count the same. Debts by their "back by" date, only what you owe.
  */
 export function attentionItems(bills: BillWithStatus[], debts: DebtWithStatus[], now: Date = new Date(), soonDays = 7): AttentionItem[] {
   const items: AttentionItem[] = [];
@@ -40,12 +33,9 @@ export function attentionItems(bills: BillWithStatus[], debts: DebtWithStatus[],
   for (const bill of bills) {
     const urgency = billAsks(bill, now);
     if (!urgency) continue;
-    // Late: counted from the oldest payment still owed, and asking for all of
-    // them — the Bills page's late figure for the same bill. Water with July,
-    // August and September open is €180 and late since July, not €60 and late
-    // since September; and with only its own period open it is that one, as
-    // before. Coming up: what is due by that date, which for a bill paid in
-    // parts is the part and not the year — the gym's €120, not its €360.
+    // Late: counted from the oldest payment still owed and asking for all of them, as the Bills page does (July to September
+    // open is €180 since July, not €60 since September). Coming up: what is due by that date, which for a bill paid in parts
+    // is the part and not the year.
     const days = daysUntilDeadline(bill, now) ?? 0;
     const amount = urgency === "late" ? billOverdue(bill, now).total : amountDueNext(bill, now);
     items.push({ kind: "bill", id: bill.id, name: bill.name, amount, days, late: urgency === "late" });
@@ -63,19 +53,9 @@ export function attentionItems(bills: BillWithStatus[], debts: DebtWithStatus[],
 }
 
 /**
- * "Will I make it to pay day?" — answered from the Planner's own plan.
- *
- * The Overview used to answer this with a sum of its own, today's balance less
- * the bills before pay day, while the Planner one tap away followed every line,
- * one-off, goal and instalment on top. The two disagreed on the same screen
- * pair. Now there is one walk: the plan's day-by-day balance, read up to the
- * last day before the pay arrives, and taken apart into what made it.
- *
- * Pay day is the plan's next salary — a time of the income marked «ο μισθός
- * μου» on «Έσοδα» — wherever the plan has put it: a salary
- * already in early is gone from the plan, so the answer runs to the next one,
- * and a late one sits on today. With no salary planned the window runs to the
- * end of the month, and `known` says so.
+ * "Will I make it to pay day?", from the Planner's own plan: its day-by-day balance up to the last day before the pay,
+ * taken apart into what made it. Pay day is the plan's next salary, wherever the plan has put it: one already in is gone
+ * from it, a late one sits on today. With none planned the window runs to the month's end, and `known` says so.
  */
 export interface PaydayOutlook {
   /** Pay day, or the month's last day when no pay is planned. */
@@ -100,19 +80,15 @@ export interface PaydayOutlook {
   /** What is left per day of the window, never below zero. */
   perDay: number;
   /**
-   * The money day by day, from today to the last day before pay day — and pay
-   * day itself, with the pay landed, when one is planned (`pay`). The same
-   * walk as `left` and `lowest`, so the line and the figures agree.
+   * The money day by day, from today to the eve of pay day, and pay day itself when one is planned (`pay`). The same walk as
+   * `left` and `lowest`, so the line and the figures agree.
    */
   path: { date: Date; balance: number; pay?: boolean }[];
 }
 
 /**
- * How far the plan behind "until pay day" looks: two months, enough to reach
- * the next pay day even when this month's came early and the next is a month
- * away. Shared by the Overview and the Planner, which read the answer off a
- * plan this long rather than off their own windows: the points are daily up to
- * four months, and a year's plan, sampled weekly, has no point on the eve.
+ * Two months: enough to reach the next pay day even when this month's came early. The Overview and the Planner both read
+ * the answer off a plan this long: points are daily up to four months, and a year's plan, sampled weekly, has none on the eve.
  */
 export const PAYDAY_HORIZON = 2;
 
@@ -186,10 +162,8 @@ export function paydayOutlook(plan: PlanWalk, now: Date): PaydayOutlook {
 }
 
 /**
- * Where the month's spending went, biggest first, the tail folded into one.
- *
- * Counted with the dashboard's own test for an expense — so the parts here add
- * up to exactly the "went out" figure beside them, never to a second total.
+ * Where the month's spending went, biggest first, the tail folded into one. Counted with the dashboard's own test for an
+ * expense, so the parts add up to exactly the "went out" figure.
  */
 export function spendingByCategory(transactions: Transaction[], top = 4): { total: number; parts: { categoryId: string | null; amount: number }[] } {
   const byCategory = new Map<string, number>();
@@ -208,11 +182,7 @@ export function spendingByCategory(transactions: Transaction[], top = 4): { tota
   return { total: round2(total), parts };
 }
 
-/**
- * How far along the goals with a target are, together: what is saved against
- * what they aim for. Open-ended goals have no target to be a share of, so they
- * are left out rather than counted as 0% done.
- */
+/** How far along the goals with a target are, together. Open-ended goals are left out rather than counted as 0% done. */
 export function goalsProgress(goals: InvestmentGoalWithStats[]): { saved: number; target: number; percent: number } {
   let saved = 0;
   let target = 0;
@@ -227,27 +197,13 @@ export function goalsProgress(goals: InvestmentGoalWithStats[]): { saved: number
 // ─── Position ───────────────────────────────────────────────────────────────
 
 /**
- * «Από τι αποτελείται» on the «Περιουσία» tab, line by line.
- *
- * The tab used to list one money line, «Μετρητά», holding what can be spent —
- * the banks less the goals' money. Nothing named the cards: €13,660 in four
- * banks and the wallet read as «Μετρητά €8,050», the word the Banks page uses
- * for the wallet alone, and with most of it set aside in goals the line came
- * close to nothing while the cards were full.
- *
- * Now the money is the Banks page's own two figures — «Τράπεζες & μετρητά»
- * (`projectedTotal`) and «Από αυτά, στους στόχους» (`goalHeldTotal`), passed
- * in exactly as the money card above has them — and the net under them is
- * unchanged:
+ * «Από τι αποτελείται» on the «Περιουσία» tab: the Banks page's own «Τράπεζες & μετρητά» (`projectedTotal`) and «Από αυτά,
+ * στους στόχους» (`goalHeldTotal`), and under them
  *
  *     net = (banks − goals in banks) + owed to me − owed by me
  *
- * `banks − goals in banks` is the spendable money (`point.cash`, the balance
- * card's figure), so goal money is subtracted once and counted nowhere else;
- * investments have left the banks and stay beside the net, as before.
- *
- * Before the first reading there are no bank figures, only the records' own
- * sum: one line, «Διαθέσιμα», and every goal beside the net.
+ * Goal money is subtracted once and counted nowhere else; investments stay beside the net. Before the first reading there
+ * is one line, «Διαθέσιμα», from the records, and every goal is beside the net.
  */
 export interface PositionParts {
   /** In banks and cash now — the Banks page's total. Absent before the first reading. */

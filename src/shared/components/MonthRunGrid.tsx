@@ -4,15 +4,8 @@ import { dateFormat } from "../utils/dates";
 import styles from "../css/MonthRunGrid.module.css";
 
 /**
- * Twelve months in a grid, and a run of them picked with two taps — the first
- * tap starts it, the second ends it, the months between light up (as a range of
- * days does on the transactions' calendar). One piece for every place that asks
- * «which months?»: the statement's period (R17) and a planner line's season
- * every year (owner's «Α», 2026-12-09).
- *
- * `single`: one month only — a tap picks it (a line «one month every year»).
- * `lastMonth`: months after it cannot be tapped (a statement is of what happened).
- * The caller says the run in words under it (`hint`).
+ * Twelve months in a grid, and a run of them picked with two taps: the first starts it, the second ends it. `single`: one
+ * month only. `lastMonth`: months after it cannot be tapped. The caller says the run in words under it (`hint`).
  */
 /** The twelve month names, short, in the reader's language. */
 function useMonthNames(): string[] {
@@ -24,10 +17,7 @@ function useMonthNames(): string[] {
   }, [lang]);
 }
 
-/**
- * The same twelve months, any of them picked — each tap turns one on or off (R76: Ιαν, Απρ, Νοε, Δεκ need not
- * touch). The yearly «some months» of a planner line and of a bill's or an income's pause.
- */
+/** The same twelve months, each tap turning one on or off: they need not touch. */
 export function MonthPicks({ months, onChange, label, hint }: { months: readonly number[]; onChange: (months: number[]) => void; label: string; hint?: React.ReactNode }) {
   const names = useMonthNames();
   // Always in the year's order, whatever order they were tapped or stored in.

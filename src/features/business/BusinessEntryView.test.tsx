@@ -5,8 +5,7 @@ import i18n from "../../i18n";
 import { BusinessDeleteModal, BusinessEntryView } from "./BusinessEntryView";
 import type { Business, BusinessEntry } from "../../shared/types/IndexTypes";
 
-// A closing to read, and the question before it is deleted with its record in
-// the owner's own money.
+// A closing to read, and the question before it is deleted with its record in the owner's own money.
 
 const held = vi.hoisted(() => ({ accounts: [] as unknown[], transactions: [] as unknown[] | undefined }));
 vi.mock("../accounts/useMoneyAccounts", () => ({ useAccountList: () => held.accounts }));

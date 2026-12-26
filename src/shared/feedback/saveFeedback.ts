@@ -8,37 +8,13 @@ import { prefersReducedMotion } from "../motion/reducedMotion";
 
 /** A card's flash (theme.css): a ring round it, a colour, nothing that moves. */
 export const CARD_FLASH = "card-flash";
-/** On top of either flash for a record that is NEW: it slides in, in green (R55). */
+/** On top of either flash for a record that is NEW: it slides in, in green. */
 export const FLASH_NEW = "flash-new";
 
 /**
- * «Did that save?» — the one answer every form gives after a successful save
- * (item 81). Three parts, all from here, so every form feels the same:
- *
- *   1. the dialog goes back to its place (R55, owner's «Α», 2026-12-14): it
- *      shrinks and flies into the row it made or changed (dialogFlight.ts), or,
- *      after a delete (`answerOrLetGo`), fades where it stood;
- *   2. that row lights up as the dialog lands (`useSavedFlash` below): a new
- *      one in green, the rows under it pushed down to make room; a changed one
- *      in the brand. A deleted one turns red and slides away, and the rows close
- *      the gap (listMotion.ts);
- *   3. light confetti, ONLY for a milestone — a goal reached, a debt paid off.
- *
- * Under reduced motion all three are colour and fades only: the dialog fades
- * where it stood, no row moves, and the confetti becomes a soft wash of colour
- * over the screen that fades out.
- *
- * In a form, after the save resolved:
- *
- *   celebrateSave({ collection: "transactions", kind: "new" });
- *   celebrateSave({ collection: "debts", id, kind: "edit", milestone: true }); // paid off
- *
- * On the list page that shows those records:
- *
- *   const flashClass = useSavedFlash("transactions", rows.map((r) => r.id));
- *   <tr className={flashClass(row.id)}>
- *
- * Costs nothing in Firestore: it is all in the page.
+ * «Did that save?»: called once in a form, after the save resolved. The dialog flies into its row (dialogFlight.ts), which
+ * lights up on the list that uses `useSavedFlash`; confetti ONLY for a milestone. The flight and the rows follow «Κινούμενα
+ * εφέ», the confetti the system's reduced motion.
  */
 
 export interface SaveFeedback {
@@ -71,9 +47,8 @@ export function announceSaved(collection: string, id?: string, kind: "new" | "ed
 }
 
 /**
- * Hears every save announced for `collection` — for a view that answers a save
- * in its own way rather than with a row flash (the goal card's tanks, item 95).
- * Returns the unsubscribe.
+ * Hears every save announced for `collection`, for a view that answers it in its own way rather than with a row flash (the
+ * goal card's tanks). Returns the unsubscribe.
  */
 export function onSaved(collection: string, listener: (id?: string) => void): () => void {
   const listen = (a: Announcement) => {
@@ -91,12 +66,7 @@ export const CONFETTI_MS = 1600;
 /** The pieces' colours: roles, so they follow the theme and the colourway. */
 const CONFETTI_COLOURS = ["var(--brand)", "var(--income)", "var(--goal)", "var(--invest)", "var(--pending)"];
 
-/**
- * Light confetti for a milestone: forty small pieces falling from the top in
- * the app's colours, gone in under two seconds, never in the way (no pointer
- * events, hidden from screen readers). Under reduced motion: a soft wash of the
- * brand that fades — colour, not movement.
- */
+/** Light confetti for a milestone, never in the way of a tap. Under reduced motion, a soft wash of the brand that fades. */
 export function confetti() {
   if (typeof document === "undefined") return;
   const layer = document.createElement("div");
@@ -129,10 +99,8 @@ export function celebrateSave({ kind, collection, id, milestone = false, dialog 
 }
 
 /**
- * The same for a delete that does not wait for the server (a limit, an income,
- * a bank — kept on the user's own document): called BEFORE the record goes. The
- * dialog fades where it stands, the row turns red and leaves its list. A delete
- * that waits goes through `answerOrLetGo`, which does this itself.
+ * For a delete that does not wait for the server (a limit, an income, a bank — kept on the user's own document): called
+ * BEFORE the record goes. A delete that waits goes through `answerOrLetGo`, which does this itself.
  */
 export function sendOff(collection: string, id: string) {
   noteLeaving([[collection, id]]);
@@ -146,16 +114,13 @@ export const joinFlash = (classes: readonly string[]) => [...new Set(classes.joi
 export const DIALOG_GONE_MS = MODAL_MS + 30;
 
 /**
- * Runs `run` once the dialog on top has closed and faded out. A form
- * says it saved while its dialog is still up, over the list: a row lit then
- * was lit under the dialog, and had faded by the time it went (the owner saw
- * nothing). Returns the cancel.
+ * Runs `run` once the dialog on top has closed and faded out: a form says it saved while its dialog is still up, and a row
+ * lit under it would have faded by the time it went. Returns the cancel.
  */
 export function afterDialogs(run: () => void): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  // The dialog on top now is the one that saved. Only it is waited for: a
-  // list shown inside a sheet below it (a person's debts) lights as soon as
-  // the form over it has gone.
+  // The dialog on top is the one that saved, and only it is waited for: a list inside a sheet below it (a person's debts)
+  // lights as soon as the form over it has gone.
   const shown = typeof document !== "undefined" ? document.querySelectorAll(".modal.show") : [];
   const saving = shown.length > 0 ? shown[shown.length - 1] : null;
   // Its likeness still flying or fading (dialogFlight.ts) is the dialog still there.
@@ -173,10 +138,8 @@ const ARRIVED_MS = 1500;
 const WAIT_MS = 5000;
 
 /**
- * Did the list GROW — the same rows plus a new one or two — rather than change
- * wholesale? The new id when it grew; `null` when nothing new came in;
- * `undefined` when it is a different list (a filter, the next page): more than
- * three new ids, or under half of the old rows still there.
+ * Did the list GROW rather than change wholesale? The new id when it grew; `null` when nothing new came in; `undefined` when
+ * it is a different list (a filter, the next page): more than three new ids, or under half of the old rows still there.
  */
 export function grewBy(before: ReadonlySet<string>, ids: readonly string[]): string | null | undefined {
   const fresh = ids.filter((id) => !before.has(id));
@@ -187,24 +150,18 @@ export function grewBy(before: ReadonlySet<string>, ids: readonly string[]): str
 }
 
 /**
- * The list side: lights the row that was just saved in `collection`. Pass the
- * ids on screen; when the save named no id, the first id that appears after it
- * (the new record arriving in the list) is the one lit. Returns the class for
- * a row, as `useRowFlash`'s `flashClass` does — plus `.row-pending` while an
- * online-only action runs on that record (`usePendingRecords`), unless
- * `withPending: false`. `moves: false` when another call already moves these
- * same rows (a goal and its money).
+ * The list side: lights the row just saved in `collection`. Pass the ids on screen; when the save named no id, the first id
+ * that appears after it is the one lit. Returns the class for a row, plus `.row-pending` while an online-only action runs
+ * on it, unless `withPending: false`. `moves: false` when another call already moves these rows (a goal and its money).
  */
 export function useSavedFlash(collection: string, ids: readonly string[], kind: "row" | "card" = "row", { withPending = true, moves = true }: { withPending?: boolean; moves?: boolean } = {}) {
   const { flash: flashNow, flashClass: rowClass } = useRowFlash<string>();
-  // A record with an online-only action on its way (a delete, a merge) wears
-  // `.row-pending` as well: faded, nothing on it pressable, until the answer —
-  // on every list that lights its saves, with nothing more to wire.
+  // A record with an online-only action on its way (a delete, a merge) is faded and unpressable until the answer.
   const { pendingClass } = usePendingRecords();
   // Lit once the dialog that saved it has gone (see `afterDialogs`).
   const cancel = useRef<() => void>(() => {});
   useEffect(() => () => cancel.current(), []);
-  // Which lit records are NEW (R55): they slide in, green; a changed one glows in the brand.
+  // Which lit records are NEW: they slide in, green; a changed one glows in the brand.
   const fresh = useRef<Set<string>>(new Set());
   // This list is on screen: a dialog that saves one of its records flies into it.
   useEffect(() => {
@@ -265,9 +222,8 @@ export function useSavedFlash(collection: string, ids: readonly string[], kind: 
     [rowClass, kind, withPending, pendingClass, collection],
   );
   const known = useRef<Set<string>>(new Set(ids));
-  // The id that arrived as a GROWTH of the list (see `grewBy` below), with when —
-  // an optimistic save can draw its row a moment BEFORE the form says it saved.
-  // One entry at most, and only for ARRIVED_MS.
+  // The id that arrived as a GROWTH of the list (`grewBy`), with when: an optimistic save can draw its row a moment BEFORE the
+  // form says it saved. One entry at most, and only for ARRIVED_MS.
   const arrived = useRef<{ id: string; at: number } | null>(null);
   const waiting = useRef<{ since: number; isNew: boolean } | null>(null);
 
@@ -300,9 +256,8 @@ export function useSavedFlash(collection: string, ids: readonly string[], kind: 
     if (arrived.current && Date.now() - arrived.current.at >= ARRIVED_MS) arrived.current = null;
     if (waiting.current && Date.now() - waiting.current.since >= WAIT_MS) waiting.current = null;
     if (fresh === undefined) {
-      // A filter, a sort or another page: a different list, not a new row in
-      // this one. Whatever we were waiting for landed out of sight — let it go,
-      // or the next page would light a row nobody saved.
+      // A filter, a sort or another page: whatever we were waiting for landed out of sight. Let it go, or the next page would
+      // light a row nobody saved.
       waiting.current = null;
       arrived.current = null;
       return;

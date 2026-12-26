@@ -85,9 +85,8 @@ function useWhereItStands(goal: InvestmentGoalWithStats, rows: PartPaid[], spent
 }
 
 /**
- * A goal's parts once its money is being spent: what each was thought to cost,
- * what was paid of it and the ✓ of the ones paid whole. `open`: the part whose
- * payment is being written; without `onOpen` it only shows.
+ * A goal's parts once its money is being spent: what each was thought to cost, what was paid of it, ✓ for those paid
+ * whole. `open`: the part whose payment is being written; without `onOpen` it only shows.
  */
 export function GoalPartsPay({ goal, open, onOpen, onLeave, formatCurrency }: { goal: InvestmentGoalWithStats; open?: string; onOpen?: (partId: string | undefined) => void; onLeave: () => void; formatCurrency: Format }) {
   const { t } = useTranslation();

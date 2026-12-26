@@ -12,10 +12,8 @@ import { transferOf, transferRecords, type TransferInput } from "../transfers";
 import { transactionKeys, useTransactions } from "./useTransactions";
 import { useDeleteTransfer, useSaveTransfer } from "./useTransfers";
 
-// A transfer is two halves or none: written, corrected and deleted together, on
-// the screen and on the server, with every account's balance worked out by hand
-// and the total of all accounts never moving. The hooks run over the real data
-// layer and an in-memory server that refuses, as the live rules do, a batch
+// A transfer is two halves or none: written, corrected and deleted together, every account's balance worked out by hand and the
+// total never moving. The hooks run over the real data layer and an in-memory server that refuses, as the live rules do, a batch
 // that names a missing document.
 
 const server = vi.hoisted(() => ({

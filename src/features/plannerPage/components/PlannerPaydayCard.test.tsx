@@ -14,8 +14,6 @@ import { formatDayShort, formatWeekdayDay } from "../../../shared/utils/dates";
 import type { Bill } from "../../../shared/types/IndexTypes";
 import type { ResolvedOccurrence } from "../plannerActuals";
 
-// Do you make it to pay day, on the Planner: the Overview's answer, where its money
-// comes from, a figure of your own instead, and the sum behind it.
 // Thursday 24 September 2026; pay of 1.450 on the 30th.
 
 vi.mock("../../../shared/hooks/useCurrencyConverter", () => ({ useCurrencyConverter: () => ({ displayCurrency: "EUR", baseCurrency: "EUR" }) }));

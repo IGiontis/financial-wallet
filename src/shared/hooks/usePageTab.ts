@@ -1,11 +1,8 @@
 import { useCallback, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 
-// Which tab a page with state tabs (`PageTabs`) is on, the way the goal screens
-// keep theirs (`useGoalTab`): in the address (`?tab=month`), so a refresh, «back»
-// and a kept link land on the same tab; and on the device (`storageKey`), so
-// coming back from the menu — no `?tab` then — opens where it was left. The
-// address wins when both have one: it is what was just asked for.
+// The tab of a page with state tabs is kept in the address (`?tab=month`), so a refresh, «back» and a kept link land on it,
+// and on the device (`storageKey`), for coming back from the menu. The address wins: it is what was just asked for.
 
 /** What this device keeps under `key`; undefined when nothing, or nothing readable, is there. */
 export function readStored(key: string): unknown {
@@ -25,11 +22,7 @@ function store(key: string, tab: string) {
   }
 }
 
-/**
- * `[tab, choose]` for a page's state tabs. `tabs` are the ids in order, `first`
- * the one a first visit opens on, `storageKey` where this device remembers the
- * last one chosen (JSON, as `useLocalStorage` writes it).
- */
+/** `[tab, choose]` for a page's state tabs. `first` is the one a first visit opens on; `storageKey` holds the last chosen, as JSON. */
 export function usePageTab<T extends string>(tabs: readonly T[], first: T, storageKey: string): [T, (tab: T) => void] {
   const [params, setParams] = useSearchParams();
   const asked = params.get("tab");
@@ -37,9 +30,7 @@ export function usePageTab<T extends string>(tabs: readonly T[], first: T, stora
   const stored = readStored(storageKey);
   const tab: T = isTab(asked) ? asked : isTab(stored) ? stored : first;
 
-  // The address says the tab whichever way it was arrived at, and the device
-  // remembers it. Replacing, not pushing: «back» leaves the page rather than
-  // stepping through every tab looked at.
+  // Replacing, not pushing: «back» leaves the page rather than stepping through every tab looked at.
   useEffect(() => {
     store(storageKey, tab);
     if (asked !== tab) {

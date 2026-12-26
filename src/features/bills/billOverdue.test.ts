@@ -18,18 +18,9 @@ import {
 import { attentionItems } from "../overview/overviewTabs";
 import type { Bill, BillPayment, BillWithStatus } from "../../shared/types/IndexTypes";
 
-// One meaning of "overdue" (Ληξιπρόθεσμα): every unpaid period or part whose
-// deadline has gone — this period's and the earlier ones' alike.
-//
-// The case that started it, in the owner's words: the water unpaid four bills
-// back. Its current period not yet due, the card read a grey "unpaid", the
-// late tile and the overview did not count it, and the three periods before
-// lived in a separate «Χρωστούμενα» pile only next month's breakdown showed.
-//
-// Every figure is checked a second way: by hand, from the bill's own price and
-// dates; and against every other screen's figure for the same bill — the late
-// tile, the overview's list, the arrears walk and the badge must say the same.
-// Dates are built locally, so this holds under any time zone.
+// One meaning of "overdue" (Ληξιπρόθεσμα): every unpaid period or part whose deadline has gone, this period's and the
+// earlier ones' alike. Every figure is checked by hand, and against the late tile, the overview's list, the arrears walk
+// and the badge, which must all say the same. Dates are built locally, so this holds under any time zone.
 
 const WATER: Partial<Bill> = { id: "water", name: "Water", amount: 60, dueDay: 10 };
 
@@ -73,8 +64,8 @@ const water = (now: Date, payments: BillPayment[] = KEPT, extra: Partial<Bill> =
 const sum = (values: number[]) => Math.round(values.reduce((s, v) => s + v, 0) * 100) / 100;
 
 /**
- * The same bill as every screen sees it — the late tile, the overview's list,
- * the arrears walk, the badge — so one test can hold them all to one figure.
+ * The same bill as the late tile, the overview's list, the arrears walk and the badge see it, to hold them all to one
+ * figure.
  */
 function screens(bills: BillWithStatus[], now: Date) {
   const tile = overdueBills(bills, now);
@@ -88,8 +79,6 @@ function screens(bills: BillWithStatus[], now: Date) {
     attention,
   };
 }
-
-// ─── The owner's water bill ──────────────────────────────────────────────────
 
 describe("water unpaid four periods back", () => {
   it("is three periods overdue on the 5th — October is not due until the 10th", () => {
@@ -158,9 +147,8 @@ describe("water unpaid four periods back", () => {
     // One bill, though it sits on two dates.
     expect(cashRunway([water(early)], early).map((c) => c.cumulativeCount)).toEqual([1, 1]);
 
-    // After the 10th October is both current and late. The heading still says
-    // €60 — what is left on the current period — and the late figure holds it
-    // once: €240, not €300.
+    // After the 10th October is both current and late. The heading says €60, what is left on the current period; the late
+    // figure holds it once: €240, not €300.
     const late = new Date(2026, 9, 11);
     expect(outstandingTotal([water(late)])).toBe(60);
     expect(billOverdue(water(late), late).total).toBe(240);
@@ -305,9 +293,8 @@ describe("overdue — a bill paid in parts", () => {
   });
 
   it("never asks for more than the period still owes", () => {
-    // Parts on 5 October, November and December, so all three sit in one
-    // year. The first paid at €200, not €120: €160 is left on the year, and two
-    // parts late cannot make it €240. Second route: 360 − 200.
+    // Parts on 5 October, November and December, so all three sit in one year. The first paid at €200, not €120: €160 is left
+    // on the year, and two parts late cannot make it €240. Second route: 360 − 200.
     const now = new Date(2026, 11, 20);
     const bill = computeBillStatus(
       makeBill({ ...GYM, dueMonth: 9, anchorDate: new Date(2026, 0, 1), createdAt: new Date(2026, 0, 1) }),

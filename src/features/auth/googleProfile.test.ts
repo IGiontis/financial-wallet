@@ -18,8 +18,7 @@ beforeEach(() => {
 
 describe("ensureGoogleProfile", () => {
   it("leaves an existing account untouched", async () => {
-    // The register page used to write a fresh profile over this one, wiping the
-    // banks, the readings and the planner with it.
+    // A fresh profile written over this one would wipe the banks, the readings and the planner with it.
     getUser.mockResolvedValue({ id: google.uid, workspace: { "money-accounts": [{ id: "a1" }] } });
 
     await expect(ensureGoogleProfile(google, "el")).resolves.toBe(false);

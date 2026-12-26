@@ -6,10 +6,8 @@ import ActiveBillsModal from "./ActiveBillsModal";
 import { computeBillStatus } from "./billsUtils";
 import type { Bill } from "../../shared/types/IndexTypes";
 
-// R09 (owner, 2026-12-07, option Α): «10,07 €/μήνα» was shown for a 10,99 €
-// subscription off for one month of the year — 11 charges ÷ 12 months. One bill
-// now says what it really costs when it is charged; a total spread over the year
-// says it is an average («avg … / mo»).
+// One bill says what it really costs when it is charged; a total spread over the year says it is an average («avg … / mo»).
+// A 10,99 € subscription off for one month of the year must not read 10,07 €/month (11 charges ÷ 12).
 
 const NOW = new Date(2026, 11, 7);
 const fmt = (n: number) => `€${n.toFixed(2)}`;

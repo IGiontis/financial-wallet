@@ -2,8 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
-// Every button comes from src/shared/buttons (R21.2): a page names what a button does (`<ActionButton intent=…>`),
-// never its colour. All of them were moved over (2026-12-24); none may come back.
+// Every button comes from src/shared/buttons: a page names what a button does (`<ActionButton intent=…>`), never its colour.
 
 const ROOT = join(__dirname, "..", "..", "..");
 

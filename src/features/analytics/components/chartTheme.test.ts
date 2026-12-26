@@ -1,10 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { AXIS_TICK, GRID_STROKE, SERIES_COLORS, amountTicks, compactNumber, moneyAxis, moneyTickWith, seriesColor, seriesDash, weekdayNames } from "./chartTheme";
 
-// Axis labels and gridlines are how an amount is read. A tick that rounds the
-// wrong way, or a scale whose steps do not suit the numbers, misreports the
-// same figures the rest of the app got right.
-
 describe("series colours and dashes", () => {
   it("gives a category the same colour wherever it appears", () => {
     // The order is the contract: a category keeps its colour across the charts.

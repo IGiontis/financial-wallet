@@ -14,12 +14,9 @@ import { oneRowPerMove } from "../transactions/transfers";
 import { goalPaid } from "../../shared/utils/moneyModel";
 import type { InvestmentContribution, Transaction } from "../../shared/types/IndexTypes";
 
-// December 2026. The salary 1.450. A laptop of 1.000 bought with the goal
-// «Laptop», filled over the months before. 820 of everything else, 300 of it
-// in the laptop's own category. 120 set aside for another goal.
-//
-// By hand: 1.450 in, 1.820 out, 1.000 of it the goal's. This month's money
-// paid 820 and put 120 aside: 1.450 − 820 − 120 = 510 left.
+// December 2026. The salary 1.450. A laptop of 1.000 bought with the goal «Laptop», filled over the months before. 820 of
+// everything else, 300 of it in the laptop's own category. 120 set aside for another goal.
+// By hand: 1.450 in, 1.820 out, 1.000 of it the goal's: 1.450 − 820 − 120 = 510 left.
 
 const DEC = 11;
 const at = (d: number, month = DEC) => new Date(2026, month, d, 12);

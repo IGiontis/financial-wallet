@@ -7,19 +7,14 @@ import { useToday } from "../../shared/hooks/useToday";
 import { committedMonthly, cushionLasts, cushionMonthly, EMERGENCY_MONTHS, emergencyTarget } from "./cushion";
 
 /**
- * «Μαξιλάρι ασφαλείας»: how long the money you can spend would carry what a
- * bad month still has to pay — the bills and the instalments.
- *
- * The cushion is the page's own «Διαθέσιμα» (the banks, less what is set aside
- * for goals), handed in rather than worked out again, so the two figures one
- * card apart can never disagree. No goal money in it at all: a goal is money
- * already promised to something else.
+ * «Μαξιλάρι ασφαλείας»: how long the money you can spend would carry the bills and the instalments. `available` is the
+ * page's own «Διαθέσιμα» (no goal money in it), handed in so the two figures can never disagree.
  */
 export function CushionCard({ available, formatCurrency }: { available: number; formatCurrency: (n: number) => string }) {
   const { t, i18n } = useTranslation();
   const { data: bills = [] } = useBills();
   const { data: debts = [] } = useDebts();
-  // The app's one day (`useToday`): left open overnight, the bills and instalments move on with it (R67).
+  // The app's one day: left open overnight, the bills and instalments move on with it.
   const now = useToday();
 
   // The goals' months are no part of it — see `cushionMonthly` — so none are passed.
@@ -42,9 +37,7 @@ export function CushionCard({ available, formatCurrency }: { available: number; 
   return (
     <Card className="mb-3">
       <CardBody>
-        {/* The question first, then its answer in time — "8 days" — and only then
-            the figures behind it. Two euro amounts and a convention, on their own,
-            said nothing anyone could act on. */}
+        {/* The question first, then its answer in time ("8 days"), and only then the figures behind it. */}
         <div className="stat-head">{t("cushion.title")}</div>
         <p className="small text-body-secondary mb-2">{t("cushion.question")}</p>
         <div className="fw-bold mb-2" style={{ fontSize: "var(--stat-figure-size)", color: share >= 1 ? "var(--color-income-text)" : undefined }}>

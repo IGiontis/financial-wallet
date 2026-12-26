@@ -22,17 +22,9 @@ interface SettleOverdueModalProps {
 const itemKey = (item: MonthForecastItem) => `${item.periodKey}#${item.installmentIndex ?? 0}`;
 
 /**
- * "I've paid these" — the overdue periods of one bill, marked paid without a
- * transaction.
- *
- * For debt that was never debt: the bank paid the water every month, the app
- * was simply never told. Paying them through the ordinary form would write an
- * expense for each, and take the money out of the balance a second time.
- *
- * Every overdue period or part is listed with its date and amount, all ticked:
- * the usual case is "all of them", and the one exception is unticked rather
- * than everything else ticked by hand. The total follows the ticks, so what is
- * about to be marked is a figure on the screen before it is a fact.
+ * "I've paid these": the overdue periods of one bill, marked paid without a transaction. For debt that never was: the bank
+ * paid, the app was not told, and the ordinary form would take the money out of the balance a second time. All ticked to
+ * begin with.
  */
 export default function SettleOverdueModal({ bill, formatCurrency, onClose, onConfirm }: SettleOverdueModalProps) {
   const { t, i18n } = useTranslation();

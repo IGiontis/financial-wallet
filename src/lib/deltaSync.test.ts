@@ -1,10 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { CLOCK_SKEW_MS, DELETE_LOG_KEEP_MS, expiredLogKeys, FULL_SYNC_EVERY_MS, logEntries, logKey, mergeChanges, needsFullSync, newestUpdate, SYNC_VERSION, type SyncState } from "./deltaSync";
 
-// The rules that decide what a device holds after a sync. What can go wrong
-// here is money shown that no longer exists (a delete that never arrives) or
-// money missing that does (a record dropped as deleted when it was written
-// again) — both checked from the record's side, not only the happy path.
+// What can go wrong here is money shown that no longer exists (a delete that never arrives) or money missing that does
+// (a record dropped as deleted when it was written again).
 
 interface Row {
   id: string;

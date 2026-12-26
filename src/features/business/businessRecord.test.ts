@@ -9,10 +9,9 @@ import { moneyFlow, monthlyFlows } from "../analytics/analyticsUtils";
 import { closingFigures, personalRecord } from "./businessSummary";
 import type { BusinessEntryInput, Category, Transaction } from "../../shared/types/IndexTypes";
 
-// A closing's record in the owner's own money, as every other screen sees it:
-// filed under «Δουλειά» with a shop — not a category of the owner's, and no
-// category document — counted ONCE, as an income (a profit) or as spending (a
-// loss), and never as a payee. Each figure reconciled by hand.
+// A closing's record in the owner's own money, as every other screen sees it: filed under «Δουλειά» — not a category of the
+// owner's, and no category document — counted ONCE, as an income (a profit) or as spending (a loss), and never as a payee.
+// Each figure reconciled by hand.
 
 const t = (dict: Record<string, unknown>) =>
   ((key: string) => key.split(".").reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], dict) ?? key) as unknown as TFunction;
@@ -45,7 +44,7 @@ describe("the record's category", () => {
     expect(category.icon).toBe("🏪");
     expect(categoryLabel(category.name, t(el))).toBe("Δουλειά");
     expect(categoryLabel(category.name, t(en))).toBe("Business");
-    // Not among the owner's categories, and the owner's own «Δουλειά» stays his.
+    // Not among the owner's categories; one of theirs called «Δουλειά» stays theirs.
     expect(userCategories.some((c) => c.id === BUSINESS_CATEGORY_ID)).toBe(false);
     expect(findCategory(userCategories, "cat-own-business")!.id).toBe("cat-own-business");
   });

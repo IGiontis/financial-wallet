@@ -34,16 +34,14 @@ export interface SegmentLayout {
 }
 
 /**
- * How a bar is drawn: each segment as wide as its amount is of the whole, and
- * whether there are few enough, and wide enough, to draw them apart at all.
+ * Each segment as wide as its amount is of the whole, and whether they are few enough, and wide enough, to draw apart.
  * `widthPx`, when known, is the bar's drawn width.
  */
 export function segmentLayout(segments: readonly BarSegment[], widthPx?: number): SegmentLayout {
   const kept = segments.filter((s) => s.amount > 0);
   const total = kept.reduce((sum, s) => sum + s.amount, 0);
-  // The done ones first, together on the left, then the open ones; the
-  // largest first in each — so the filled part reads as one run, heaviest first.
-  // (The sort is stable: equal ones keep the order they were given in.)
+  // The done ones first, then the open ones, the largest first in each, so the filled part reads as one run. (The sort is
+  // stable: equal ones keep the order they were given in.)
   const parts = kept.map((s) => ({ ...s, pct: total > 0 ? (s.amount / total) * 100 : 0 })).sort((a, b) => Number(b.done) - Number(a.done) || b.amount - a.amount);
   const done = kept.filter((s) => s.done);
   const donePct = total > 0 ? (done.reduce((sum, s) => sum + s.amount, 0) / total) * 100 : 0;
@@ -54,10 +52,7 @@ export function segmentLayout(segments: readonly BarSegment[], widthPx?: number)
   return { mode, parts, donePct, doneCount: done.length, total };
 }
 
-/**
- * The share done as a whole number to print: never «100%» while something is
- * still open, nor «0%» once something is done.
- */
+/** The share done as a whole number to print: never «100%» while something is still open, nor «0%» once something is done. */
 export function shownPct(donePct: number): number {
   if (donePct <= 0) return 0;
   if (donePct >= 100) return 100;
@@ -65,17 +60,9 @@ export function shownPct(donePct: number): number {
 }
 
 /**
- * A bar that stands for many things, drawn as one piece per thing: as wide as
- * its amount is of the whole, filled when it is done, an outline while it is
- * not — so the heavy ones and the ones still open can be read off at a glance.
- * The done ones sit together on the left, largest first; when one is done it
- * slides over to join them (a fade instead, with reduced motion). Each piece
- * names itself (a tooltip and its accessible name), and the share done is
- * printed beside the bar.
- *
- * Too many pieces (over 24), or any too thin to see, and it is one continuous
- * bar filled to the share that is done. A bar for one quantity — a goal's %,
- * a limit used — is a plain bar, not this.
+ * A bar that stands for many things, one piece per thing: filled when done, an outline while not. Too many pieces, or any
+ * too thin to see, and it is one continuous bar filled to the share done. A bar for one quantity (a goal's %, a limit used)
+ * is a plain bar, not this.
  */
 export function SegmentedBar({
   segments,
@@ -108,9 +95,8 @@ export function SegmentedBar({
   const layout = segmentLayout(segments, width);
   const toneClass = styles[`tone_${tone}`];
 
-  // A piece that changes place slides there from where it was (FLIP): its
-  // old box is kept from the last drawing, and it is drawn moved back by the
-  // difference, then let go. With reduced motion it fades in where it lands.
+  // A piece that changes place slides there from where it was (FLIP): drawn moved back by the difference, then let go. With
+  // reduced motion it fades in where it lands.
   const pieces = useRef(new Map<string, HTMLDivElement>());
   const boxes = useRef(new Map<string, { left: number; width: number }>());
   const order = layout.mode === "segments" ? layout.parts.map((p) => `${p.id}:${p.done ? 1 : 0}`).join("|") : "";

@@ -9,13 +9,9 @@ import { clearedPercent, computeDebtStatus, debtsByPerson, loanPayoff, loanSplit
 import { extraRange } from "./DebtWhatIf";
 import type { Debt, DebtPayment, DebtWithStatus } from "../../shared/types/IndexTypes";
 
-// One person's debts on a page of their own (`/debts/person/:key`).
-//
-// What is checked is what can go wrong with money on this sheet: the right loan
-// in front, payments newest first with the loan's own split of each one, a
-// payment button that fills in the figure actually due, a correction that
-// writes what was typed, a delete that only happens once a payment has been
-// opened, and a delete that cannot happen offline.
+// What can go wrong with money here: the right loan in front, payments newest first with the loan's own split, a payment button
+// that fills in the figure actually due, a correction that writes what was typed, a delete only once a payment has been opened,
+// and never offline.
 
 const spies = vi.hoisted(() => ({
   record: vi.fn(),
@@ -31,9 +27,8 @@ const spies = vi.hoisted(() => ({
 vi.mock("../accounts/AccountPicker", () => ({ default: () => null }));
 // The accounts a payment names; empty unless a test fills it.
 const accounts = vi.hoisted(() => ({ list: [] as { id: string; name: string; kind: "bank" | "cash"; main?: boolean }[] }));
-// `useMoneyAccounts` too: the repayment wizard asks it whether the card can
-// carry what is being paid (`useSpendCheck`, rule 22). No reading here, so the
-// balances are unknown and nothing is ever refused on a guess.
+// The repayment wizard asks `useMoneyAccounts` whether the card can carry what is being paid (`useSpendCheck`). No reading here,
+// so the balances are unknown and nothing is ever refused on a guess.
 vi.mock("../accounts/useMoneyAccounts", () => ({
   useAccountList: () => accounts.list,
   useMoneyAccounts: () => ({ accounts: accounts.list, latest: undefined, checkIns: [], transactions: [], setCheckIns: vi.fn() }),
@@ -332,7 +327,7 @@ describe("correcting a payment", () => {
     expect(spies.update).not.toHaveBeenCalled();
   });
 
-  // Save stays pressable (R45): pressed on a zero it writes nothing and the field says what it needs.
+  // Save stays pressable: pressed on a zero it writes nothing and the field says what it needs.
   it("refuses a zero, and says why", async () => {
     renderSheet([rent]);
     await userEvent.click(screen.getByRole("button", { name: /2 May.*€80\.00/ }));

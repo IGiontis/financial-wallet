@@ -3,36 +3,9 @@ import { cleanTextFields } from "./cleanText";
 import { markPending, type PendingRef } from "./pendingRecords";
 
 /**
- * Starts a mutation and hands the caller back a promise that is already done.
- *
- * Every save in this app used to be wrapped in `new Promise((resolve) =>
- * mutate(vars, { onSuccess: resolve }))`, so the dialog that awaited it stayed
- * on "Saving…" until Firestore answered. That is a reasonable-looking thing to
- * write and it is the bug: a Firestore write promise settles only when the
- * server acknowledges it, so on a dropped connection it does not settle at all.
- * The dialog waits for ever, and the app looks frozen — which is exactly what
- * it was. It came back once more (2026-11-13): a round of «wait for the
- * answer» handlers (`await mutation.mutateAsync(…)` before closing) held a Save
- * locked 15 s on the owner's iPhone, with no toast, over a record that had
- * been saved. New records and edits never wait — `actionsRunOnce.test.ts`
- * checks it; only online-only actions wait, 7 s at most (`answerOrLetGo`).
- *
- * There is nothing to wait for. Every one of these mutations applies an
- * optimistic update first, so the row the reader is waiting to see is already
- * on screen before the request leaves, and with the on-disk cache the write is
- * durably queued whether or not there is a connection. Waiting only postpones
- * closing the dialog.
- *
- * The trade, stated plainly: a write that is going to be rejected — a rules
- * failure, say — is reported after the dialog has closed rather than in it.
- * `onFailure` is where that lands, and the mutation's own `onError` puts the
- * cache back the way it was. It hangs off the write's own promise, not
- * TanStack's per-call callbacks: those are dropped once the dialog that made
- * the call has gone, and the refusal was then never said.
- *
- * `records`, when given, are marked as having a save in flight until the
- * server has them (`pendingRecords`): the Overview's items for them stay
- * disabled meanwhile.
+ * Starts a mutation and hands back a promise that is already done: a Firestore write settles only when the server answers, so
+ * a dialog awaiting it offline would hang. A rejected write is reported after the dialog has closed, in `onFailure`, off the
+ * write's own promise: TanStack drops its per-call callbacks with the dialog. `records` stay pending meanwhile.
  */
 export function saveWithoutWaiting<TData, TError, TVars, TCtx>(
   mutation: UseMutationResult<TData, TError, TVars, TCtx>,

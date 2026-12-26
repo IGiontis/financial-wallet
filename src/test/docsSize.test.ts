@@ -2,11 +2,8 @@ import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-// Every session pays for what it reads. CLAUDE.md loads into EVERY session, the
-// ROADMAP is read whenever work is planned, and the archive only when the owner asks
-// about the past — so each gets a ceiling. A file that hits it is not given a higher
-// ceiling: the ROADMAP drops finished lines (they go to the archive), and the archive
-// starts a new file (DONE-2027.md, or DONE-2026b.md inside a busy year).
+// Every session pays for what it reads, so each file gets a ceiling. One that hits it is not given a higher one: the ROADMAP
+// drops finished lines to the archive, and the archive starts a new file (DONE-2027.md, or DONE-2026b.md in a busy year).
 
 const ROOT = join(__dirname, "..", "..");
 const lines = (path: string) => readFileSync(join(ROOT, path), "utf8").split("\n").length;

@@ -3,22 +3,9 @@ import { monthStart, oneOffDate, oneOffDates, repeatMonths, type BudgetLine, typ
 import type { EntryDraft } from "./components/EntryEditor";
 import { startOfDay } from "../../shared/utils/dates";
 
-// How often a figure of the user's own comes round — the one first question of
-// the Planner's editor.
-//
-// The editor used to ask "all year or some months", then "once or repeating",
-// then a cadence, then an end, and people could not tell which answer said
-// what they meant. Now they pick one cadence in plain words and are asked only
-// what that cadence needs. Underneath, nothing changed: the same fields are
-// stored as before (`from`/`to`/`yearly`/`until` on an expense line, `date`/
-// `every`/`until` on a dated income), so every saved figure opens on the
-// cadence it already was, and nothing is migrated.
-//
-// The two kinds of figure can say different things, and each is offered only
-// what it can store:
-//   expense line (a rate a month)  once (one month) · monthly · yearly (one month each year) · season
-//   dated income (an amount on a day)  once (a date) · monthly · yearly · every N months
-// An expense on a date every few months is a bill, and has its own page.
+// How often a figure of the user's own comes round, and the stored fields behind each cadence:
+//   expense line (a rate a month)  `from`/`to`/`yearly`/`until`: once · monthly · yearly · season
+//   dated income (an amount on a day)  `date`/`every`/`until`: once · monthly · yearly · every N months
 
 export type EntryMode = "line" | "oneoff";
 export type Cadence = "once" | "monthly" | "yearly" | "everyN" | "season";
@@ -31,10 +18,7 @@ export const CADENCES: Record<EntryMode, readonly Cadence[]> = {
 /** The gaps «Κάθε Ν μήνες» offers: monthly and yearly have their own answers. */
 export const EVERY_N_CHOICES: readonly number[] = [2, 3, 4, 6];
 
-/**
- * The gap «Κάθε Ν μήνες» keeps: the one typed, unless it is 1 or 12 — a monthly
- * or yearly figure switched over, whose gap belongs to the cadence it left.
- */
+/** The gap «Κάθε Ν μήνες» keeps: the one typed, unless it is 1 or 12, which belongs to the monthly or yearly cadence it left. */
 const everyNOf = (every: number | undefined): number => {
   const months = repeatMonths(every);
   return months && months !== 1 && months !== 12 ? months : EVERY_N_CHOICES[0];
@@ -57,11 +41,7 @@ export function cadenceOf(mode: EntryMode, draft: Pick<EntryDraft, "from" | "to"
   return "season";
 }
 
-/**
- * The draft as it is to be stored for a cadence: what that cadence needs, set
- * the way it is read back, and nothing left over from a cadence tried and
- * abandoned — a season left behind by «Κάθε μήνα» would still apply.
- */
+/** The draft as stored for a cadence, with nothing left over from one tried and abandoned: a season left behind would still apply. */
 export function draftFor(mode: EntryMode, cadence: Cadence, draft: EntryDraft): EntryDraft {
   const clean: EntryDraft = { ...draft };
   delete clean.from;
@@ -142,11 +122,7 @@ export function seasonMonths(from: string | undefined, to: string | undefined): 
   return (end.getFullYear() - start.getFullYear()) * 12 + end.getMonth() - start.getMonth() + 1;
 }
 
-/**
- * The next few times a stored figure comes round, from `now` on: dates for a
- * dated income, the first day of each month for an expense line (a rate has no
- * day). Empty for a plain monthly line, which is every month.
- */
+/** The next times a stored figure comes round (an expense line: the first of the month). Empty for a plain monthly line. */
 export function nextTimes(mode: EntryMode, draft: EntryDraft, now: Date, count = 3): Date[] {
   if (mode === "oneoff") {
     const entry: OneOff = { id: "", label: "", amount: 0, date: draft.date ?? "", every: draft.every, until: draft.until };

@@ -5,33 +5,9 @@ import { debtCashRecords, repaymentCash, type DebtCashRecord } from "../debts/de
 import { transferRecords, type TransferRecord } from "../transactions/transfers";
 import { round2 } from "../../shared/utils/rounding";
 
-// «Ξέρεις πού πήγαν;» — several records for one account's difference.
-//
-// Reading the banks found an account 73 € short of what the app expected. The
-// owner remembers 68 € of it: a coffee, a pharmacy, 50 lent to Nikos. Each is
-// written down here, one after another, with its own day, and what nobody
-// remembers — the last 5 € — stays the difference the reading reports
-// («χωρίς εγγραφή»), as it always has (see `readCheckIns`).
-//
-// Nothing here is a new way of counting. Every record is the same document its
-// own form writes: an expense or an income, a transfer's two halves, a debt
-// and the money it moved through the card (`debtCashRecords`), a repayment and
-// its money. They move what the app expects for the account the moment they
-// are written, so the difference closes by exactly what they add up to.
-//
-// Counted once. A record dated before the last reading would explain nothing
-// (that reading already held it), so the day can go no earlier than the last
-// reading's. One dated today is written after a reading that is about to be
-// taken today and already holds it, so it carries `inReading` — the same mark
-// the bank question on «Έσοδα» puts on its answer (`isAfterReading`). Any
-// other day is told apart by the day alone and needs no mark.
-//
-// Except when the last reading was itself taken today. `inReading` puts a
-// record before every reading on its day, so the 09:00 reading would take it
-// as already held: the 20:00 gap would not close, and the morning's
-// «χωρίς εγγραφή» would shift after the fact. There the time decides
-// instead, as for any record: written after 09:00, before the 20:00 reading
-// is saved.
+// Several records for one account's difference; what nobody remembers stays «χωρίς εγγραφή». None is dated before the last reading,
+// which already held it. One dated today carries `inReading`: the reading about to be taken holds it (`isAfterReading`). Not when
+// the last reading was also today: the mark would put the record before that one too, so there the time decides.
 
 /** What a record was, from the side of the account being read. */
 export type GapKind = "expense" | "income" | "lent" | "borrowed" | "repaid" | "transferOut" | "transferIn";
@@ -53,7 +29,7 @@ export interface GapRecord {
   person?: string;
   /** Repaid: which open debt. */
   debtId?: string;
-  /** A transfer: the other of the owner's accounts. */
+  /** A transfer: the other account. */
   otherAccountId?: string;
 }
 
@@ -75,20 +51,12 @@ export function gapSign(record: Pick<GapRecord, "kind" | "debtId">, debts: Pick<
 /** What one record does to the account read, signed. */
 export const gapEffect = (record: GapRecord, debts: Pick<DebtWithStatus, "id" | "direction">[]) => round2(gapSign(record, debts) * Math.abs(record.amount));
 
-/**
- * What is left of the difference once these records are in: the part that stays
- * «χωρίς εγγραφή». The difference is the reading less what was expected, so
- * each record, moving the expectation by its effect, takes its effect off it.
- */
+/** The part of the difference (read less expected) that stays «χωρίς εγγραφή» once these records are in. */
 export function gapRemaining(change: number, records: GapRecord[], debts: Pick<DebtWithStatus, "id" | "direction">[]): number {
   return round2(change - records.reduce((sum, r) => sum + gapEffect(r, debts), 0));
 }
 
-/**
- * The records explain more than the difference — it would now point the
- * other way. Allowed (the owner may know better than his last reading), but
- * said before anything is saved.
- */
+/** The records explain more than the difference, which would now point the other way. Allowed, but said before saving. */
 export function gapOverrun(change: number, remaining: number): boolean {
   if (Math.abs(remaining) < 0.005) return false;
   if (Math.abs(change) < 0.005) return true;
@@ -123,11 +91,7 @@ export interface GapWrites {
   debtCash: DebtCashRecord[];
 }
 
-/**
- * The documents the records are, ready to write together. `newId` names each
- * new document (one per collection, as `newDocId` does); `now` is when they are
- * written, which a debt's money takes as its own creation time.
- */
+/** The documents to write together. `newId` names each (one per collection); `now` is also a debt's money's creation time. */
 export function gapWrites(
   records: GapRecord[],
   ctx: {

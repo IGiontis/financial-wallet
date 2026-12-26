@@ -23,11 +23,7 @@ interface NewCategoryButtonProps {
 }
 
 /**
- * Adds a category without leaving the form you're filling in.
- *
- * The alternative — sending people to Settings and back — loses whatever they
- * had already typed, which is exactly when a missing category turns up: mid
- * entry, with an amount and a date already in the fields.
+ * Adds a category without leaving the form being filled in: a trip to Settings and back would lose what was already typed.
  */
 export default function NewCategoryButton({ categories, type, onCreated, size, tileClass }: NewCategoryButtonProps) {
   const { t } = useTranslation();
@@ -72,9 +68,8 @@ export default function NewCategoryButton({ categories, type, onCreated, size, t
           }}
           onSubmit={(values) =>
             void run(() => {
-              // Never waits for the server: the ids are made here, the
-              // category is on the list at once and picked in the form; a
-              // refusal later takes it off and says so (`saveWithoutWaiting`).
+              // Never waits for the server: the ids are made here, the category is on the list at once and picked in the form; a refusal
+              // later takes it off and says so (`saveWithoutWaiting`).
               const ids = newCategoryIds(values.scope);
               void saveWithoutWaiting(createCategory, { ...values, ids }, () => toast.error(t("toasts.categorySaveFailed")));
               setOpen(false);

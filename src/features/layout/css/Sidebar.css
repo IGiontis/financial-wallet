@@ -1,21 +1,12 @@
-/* Sidebar.css
-
-   One sidebar, the Classic layout, in whichever colourway is chosen. Every
-   colour is a shell-* role from styles/tokens.css: the sidebar, the top bar and
-   the footer are one solid colour, `--shell-mid`, so they read as one frame.
-   Widths and the bar's height are in styles/shape.css. */
+/* Every colour is a shell-* role (styles/tokens.css): the sidebar, the top bar and the footer are one solid colour,
+   `--shell-mid`. Widths and the bar's height are in styles/shape.css. */
 
 /* ── The bar ───────────────────────────────────────────────────────────────── */
 
 .sidebar {
   width: var(--sidebar-width);
-  /* Exactly the screen, not "at least" it. With `min-height` the panel grew to
-     whatever the nav needed — 802px inside a 560px window — and because it is
-     fixed, everything past the fold was simply unreachable: no scroll anywhere
-     could bring the last items or the footer into view.
-     Held by its top and bottom edges rather than `100vh`/`100dvh`: in the
-     iPhone's installed app those units count the status bar too, and the foot
-     of the menu fell below the screen. */
+  /* Exactly the screen, not "at least" it: the panel is fixed, so whatever grew past the fold could not be reached. Held by
+     its edges rather than `100vh`/`100dvh`, which in the iPhone's installed app count the status bar too. */
   top: 0;
   bottom: 0;
   background-color: var(--shell-mid);
@@ -30,10 +21,8 @@
     width 0.3s ease-in-out;
 }
 
-/* A phone: a drawer, off-screen until ☰ opens it. Hidden as well as moved, once
-   it has slid out, so its links are not in the Tab order and a screen reader
-   does not walk through a menu nobody can see. Visible again the moment it
-   opens — the delay is only on the way out. */
+/* A phone: a drawer. Hidden as well as moved once it has slid out, so its links are not in the Tab order or read out;
+   visible at once when it opens (the delay is only on the way out). */
 @media (max-width: 991.98px) {
   .sidebar {
     width: min(var(--drawer-width), 85vw);
@@ -153,26 +142,17 @@
 .sidebar-nav {
   flex: 1 1 auto;
   min-height: 0;
-  /* The bottom is roomier than the top: on a screen too short for the whole
-     list, the last row ends up just above the foot, and at 8px it sat pressed
-     against Settings as if the two belonged together. */
+  /* Roomier at the bottom: on a screen too short for the list, the last row would otherwise sit pressed against Settings. */
   padding: var(--space-1) var(--space-3) 18px;
-  /* Horizontally clipped, so labels do not spill while the panel animates its
-     width. Vertically it scrolls: a phone in landscape has more items than
-     fit. Its thumb is the shell's secondary text (theme.css re-reads the
-     scrollbar colours inside `.app-shell`). */
+  /* Clipped sideways, so labels do not spill while the panel animates its width. It scrolls down: a phone in landscape has
+     more items than fit. */
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
-/* "There is more below." A fade over the last rows while the list carries on
-   past the foot, and only then — Sidebar.tsx sets `has-more` from the scroll
-   position. It is the colour the bar's gradient has reached there — most of
-   the way from the middle stop to the light end — faded in from the top by a
-   mask, so it melts into the frame it lies on. It sits on the wrapper rather
-   than inside the scrolling list, where it would scroll away with the rows it
-   is meant to cover. */
+/* "There is more below": shown only while the list carries on past the foot (Sidebar.tsx sets `has-more`). The shell's own
+   colour faded in by a mask; on the wrapper, since inside the list it would scroll away with the rows it covers. */
 .sidebar-body::after {
   content: "";
   position: absolute;
@@ -199,13 +179,8 @@
 }
 
 /* ── Groups ────────────────────────────────────────────────────────────────── */
-/* Ten equal rows made the reader scan the whole column every time. Four short
-   groups, each named for the question its screens answer, let them go straight
-   to the part of their money they came for.
-
-   Larger and plainer than the 10px capitals they were: Greek capitals drop
-   their accents, and at 10px the words were harder to read than the items they
-   were meant to sort. In the shell's secondary text, 8:1 on it. */
+/* Not small capitals: Greek ones drop their accents and read worse than the items they sort. The shell's secondary text,
+   8:1 on it. */
 .sidebar-group-label {
   padding: 14px 10px 6px;
   font-size: var(--fs-small);
@@ -216,11 +191,8 @@
   white-space: nowrap;
 }
 
-/* Each group in its colour (owner's «Γ», 2026-12-09): a small square before its
-   name, a tile filled with it under the icon of each of its pages, and the current page's edge.
-   The words stay in the shell's text colours — the colour is a mark, never lettering.
-   «--group» is set per group in Sidebar.tsx from the --nav-group-* tokens; Settings,
-   in no group, keeps the shell's accent. */
+/* Each group in its colour: a square before its name, a tile under each icon, the current page's edge. A mark, never
+   lettering. `--group` is set per group in Sidebar.tsx from the --nav-group-* tokens; Settings keeps the shell's accent. */
 .sidebar-group-dot {
   display: inline-block;
   width: 8px;
@@ -235,8 +207,7 @@
   box-sizing: content-box;
   padding: 4px;
   border-radius: var(--radius-icon);
-  /* Filled, with a dark icon, so both the tile and the picture on it stand out on every group's
-     shell (owner's «Β», R58, 2026-12-14). */
+  /* Filled, with a dark icon, so both the tile and the picture stand out on every group's shell. */
   background: var(--group);
   color: var(--nav-on-group);
 }
@@ -297,10 +268,7 @@
   text-overflow: ellipsis;
 }
 
-/* A section, or a page under one, whose name is too long for the rail
-   (a page under «Δουλειά», say) takes a second
-   line rather than being cut: names are never truncated. Two lines fit the
-   link's height. */
+/* A name too long for the rail (a page under «Δουλειά», say) takes a second line: names are never truncated. */
 .sidebar .sidebar-sublink .nav-label,
 .sidebar .sidebar-parent .nav-label {
   white-space: normal;
@@ -324,10 +292,7 @@
   color: var(--shell-text);
 }
 
-/* The current page: a quiet fill, an icon in the accent, and a bar on the very
-   edge of the panel. Not a solid brand block — that is the loudest thing on a
-   rail nobody is looking at, and the bar is what the eye finds anyway: it is
-   the only vertical line in the list. */
+/* The current page: a quiet fill, an icon in the accent, and a bar on the panel's edge, the only vertical line in the list. */
 .sidebar .sidebar-link.nav-link-current {
   background-color: var(--shell-current);
   color: var(--shell-on-current);
@@ -350,10 +315,8 @@
 }
 
 /* ── Badges ────────────────────────────────────────────────────────────────── */
-/* How many bills are late or due this week. Absent the rest of the time, which
-   is the only reason it gets looked at when it turns up. The shell's own badge
-   colours, not `--color-expense`: those are made for the page, and the shell
-   is dark in one mode and light in another independently of it. */
+/* How many bills are late or due this week; absent otherwise. The shell's own badge colours, not `--color-expense`: those
+   are made for the page, and the shell is dark or light independently of it. */
 
 .nav-badge {
   flex: none;
@@ -377,9 +340,8 @@
   color: var(--shell-on-badge-warn);
 }
 
-/* On a section that opens into pages, and on those pages, the count is part of
-   the word: on its top-right corner, touching it — as on the page's own tabs —
-   rather than a separate piece of the row with the row's gap in between. */
+/* On a section that opens into pages, and on those pages, the count sits on the word's top-right corner, as on the
+   page's own tabs. */
 .nav-badge.nav-badge-word {
   display: inline-block;
   position: relative;
@@ -409,10 +371,8 @@
 }
 
 /* ── Foot ──────────────────────────────────────────────────────────────────── */
-/* Settings and the collapse control share one row, apart from the four groups:
-   they change the app rather than show the money, and they stay put while the
-   list above scrolls. On an installed PWA the row would sit hard against the
-   home indicator, so the safe-area inset is added underneath. */
+/* Settings and the collapse control stay put while the list above scrolls. The safe-area inset keeps the row off an
+   installed PWA's home indicator. */
 
 .sidebar-foot {
   flex: none;
@@ -456,10 +416,8 @@
 }
 
 /* ── Collapsed rail (wide screens only) ────────────────────────────────────── */
-/* Icons alone, each with a label beside it on hover or Tab (Sidebar.tsx). The
-   drawer on a phone never collapses — the setting is a desktop one, and a phone
-   that inherited it from a resized window used to get a 250px drawer of bare
-   icons. */
+/* Icons alone, each with a label beside it on hover or Tab (Sidebar.tsx). Desktop only: a phone's drawer never collapses,
+   whatever setting it inherited from a resized window. */
 
 @media (min-width: 992px) {
   .sidebar.collapsed .sidebar-header {
@@ -475,9 +433,7 @@
     padding: var(--space-1) 14px var(--space-4);
   }
 
-  /* The group survives as a rule: no room for the word, but the four parts of
-     the list are still four parts. The text stays in the document as the
-     list's name for a screen reader. */
+  /* The group survives as a rule; its text stays in the document as the list's name for a screen reader. */
   .sidebar.collapsed .sidebar-group-label {
     height: 1px;
     margin: 10px 8px;
@@ -515,9 +471,8 @@
     left: -14px;
   }
 
-  /* Rides the icon's top-right corner, smaller than in the row — at full size
-     it hid two thirds of the icon it was meant to annotate. The ring in the
-     bar's colour keeps it from merging into the icon. */
+  /* Rides the icon's top-right corner, smaller than in the row so it does not hide it. The ring in the bar's colour keeps
+     the two apart. */
   .sidebar.collapsed .nav-badge.nav-badge-rail {
     display: block;
   }
@@ -739,10 +694,8 @@
   opacity: 1;
 }
 
-/* Reduced motion: the bar does not slide or grow, and the chevron does not
-   turn. The colours, the overlay and the fading edge still ease. On a phone
-   the drawer fades in place instead of sliding: it is laid where it ends up
-   and only its opacity changes. */
+/* Reduced motion: the bar does not slide or grow, the chevron does not turn; colours, overlay and fading edge still ease.
+   On a phone the drawer fades in place: only its opacity changes. */
 @media (prefers-reduced-motion: reduce) {
   .sidebar,
   .sidebar .sidebar-chevron {

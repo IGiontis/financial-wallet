@@ -13,10 +13,8 @@ import ArrivedSheet from "./ArrivedSheet";
 import { ConfirmSheet } from "./ConfirmSheet";
 
 /**
- * An income's card, from anywhere that lists incomes — the Planner's rows —
- * with «Ήρθε» on it: the same card and the same sheet as on «Έσοδα», the same
- * transaction written, so the plan and the page cannot tell two stories.
- * Changing the income itself is left to «Έσοδα» (`onEdit`).
+ * An income's card, from anywhere that lists incomes, with «Ήρθε» on it: the same card, sheet and transaction as on
+ * «Έσοδα». Changing the income is left to «Έσοδα» (`onEdit`).
  */
 export default function IncomeQuickView({ incomeId, onClose, onEdit }: { incomeId: string; onClose: () => void; onEdit?: () => void }) {
   const { t, i18n } = useTranslation();

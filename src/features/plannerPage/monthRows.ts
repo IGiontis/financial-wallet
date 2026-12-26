@@ -11,11 +11,7 @@ export interface MonthRow {
   to: number;
 }
 
-/**
- * The periods as rows that start where the one before ended: the opening
- * balance, then each period's own end. Exported for the test that holds the
- * chain together — each row's `from` + in − out is its `to`.
- */
+/** The periods as rows that start where the one before ended: each row's `from` + in − out is its `to`. Exported for the test. */
 export function monthRows(periods: PlanPeriod[], opening: number, name: (period: PlanPeriod) => string): MonthRow[] {
   let from = opening;
   return periods.map((period) => {

@@ -13,10 +13,8 @@ import { FormCheck } from "../../../shared/components/FormCheck";
 import { TRANSFER_CATEGORY_ID, VIRTUAL_CATEGORIES } from "../../../shared/utils/categories";
 
 /**
- * A transfer opened from the list: from, to, how much, when — and the two
- * things done to it, edit and delete, both on the pair. Its halves are never
- * offered as transactions of their own: changing one alone would leave money
- * that left one account and arrived nowhere.
+ * A transfer opened from the list; edit and delete are both on the pair. Its halves are never offered as transactions of their own:
+ * changing one alone would leave money that left one account and arrived nowhere.
  */
 export default function TransferSheet({
   out,

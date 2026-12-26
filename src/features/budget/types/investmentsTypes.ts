@@ -1,6 +1,3 @@
-// ============================================================================
-// INVESTMENT GOAL TYPES — shared across InvestmentsPage and its modals
-// ============================================================================
 
 export type InvestmentGoalType = "targeted" | "open_ended";
 export type TargetPeriod = "monthly" | "yearly" | "custom";

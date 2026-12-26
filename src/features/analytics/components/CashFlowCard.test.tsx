@@ -4,9 +4,8 @@ import i18n from "../../../i18n";
 import { CashFlowCard } from "./CashFlowCard";
 import type { Transaction } from "../../../shared/types/IndexTypes";
 
-// R67: on «Στατιστικά» `now` is the app's one reading of the day (`useToday`),
-// taken at its first look — 09:00 here. Over one month the card counts weeks up
-// to `now`; a record written at 23:00 the same day is still this week's.
+// `now` is the app's one reading of the day (`useToday`), taken at its first look — 09:00 here. Over one month the
+// card counts weeks up to `now`; a record written at 23:00 the same day is still this week's.
 
 vi.mock("../../overview/components/CashFlowChart", () => ({ default: () => null }));
 vi.mock("../../../shared/hooks/useNarrowScreen", () => ({ useNarrowScreen: () => false }));

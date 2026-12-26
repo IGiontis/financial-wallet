@@ -7,12 +7,9 @@ import { closingFigures, personalRecord } from "../business/businessSummary";
 import { BUSINESS_CATEGORY_ID, DEBT_CATEGORY_ID, TRANSFER_CATEGORY_ID, categoryLabel, findCategory } from "../../shared/utils/categories";
 import type { BusinessEntryInput, Transaction } from "../../shared/types/IndexTypes";
 
-// A business day's record in the owner's own money («Κέρδος · Φαρμακείο»,
-// category «Δουλειά») must be found like any other: picked in the category
-// filter, and by its category, business or kind in the search. And the
-// filter's totals must be the closings' profits and losses — worked out by
-// hand, then a second way from the closings themselves, then a third through
-// the ledger.
+// A business day's record («Κέρδος · Φαρμακείο», category «Δουλειά») must be found like any other: in the category filter, and by its
+// category, business or kind in the search. The filter's totals are worked out by hand, then a second way from the closings
+// themselves, then a third through the ledger.
 
 const ts = [i18n.getFixedT("el"), i18n.getFixedT("en")];
 const businesses = [

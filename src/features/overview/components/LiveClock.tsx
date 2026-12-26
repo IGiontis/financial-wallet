@@ -2,15 +2,8 @@ import { memo, useEffect, useState } from "react";
 import { formatClock } from "../../../shared/utils/dates";
 
 /**
- * The time, to the second, ticking — after the date on the Overview.
- *
- * Its own little component that owns its own clock, so only these few
- * characters re-render each second, never the page around it. Reads nothing
- * but the device's clock: no Firestore. While the tab is hidden it stops, and
- * on return it is set at once and lined up to the turn of the second again.
- * Figures are tabular so the width doesn't jiggle; no animation.
- *
- * 24-hour in Greek (06:55:22); in English the locale's own way (5:23:55 PM).
+ * The time, to the second. Its own component, so only these characters re-render each second, never the page. Stops while
+ * the tab is hidden; set at once on return. 24-hour in Greek (06:55:22), the locale's own way in English (5:23:55 PM).
  */
 export const LiveClock = memo(function LiveClock({ locale }: { locale: string }) {
   const [now, setNow] = useState(() => new Date());

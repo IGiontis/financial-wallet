@@ -44,10 +44,8 @@ import {
 import type { MonthCell } from "./billsUtils";
 import type { Bill, BillPayment, BillWithStatus, CreateBillDTO, UpdateBillDTO } from "../../shared/types/IndexTypes";
 
-// A field added to the create form but forgotten on the update DTO is dropped
-// in silence: the bill saves, and the setting is simply gone next time it is
-// opened. `installmentCount` did exactly that. This fails to compile rather
-// than at runtime, so the next one cannot ship.
+// A field on the create form but missing from the update DTO is dropped in silence: the bill saves and the setting is gone.
+// This fails to compile, so it cannot ship.
 type MissingFromUpdate = Exclude<keyof CreateBillDTO, keyof UpdateBillDTO>;
 const _everyCreatedFieldIsEditable: MissingFromUpdate extends never ? true : MissingFromUpdate = true;
 void _everyCreatedFieldIsEditable;
@@ -284,9 +282,8 @@ const statusOf = (overrides: Partial<BillWithStatus>, bill: Partial<Bill> = {}):
     ...overrides,
   } as BillWithStatus;
 
-  // computeBillStatus always fills the deadline in alongside the due date, so
-  // a fixture that only sets one would be a shape the app never produces. Same
-  // for what is still owed: nothing paid yet, so the whole expected amount.
+  // computeBillStatus always fills the deadline in alongside the due date, and what is still owed (nothing paid yet, so the
+  // whole expected amount): a fixture without them would be a shape the app never produces.
   return {
     ...base,
     deadline: base.deadline ?? getDeadline(base, base.nextDueDate),
@@ -403,8 +400,7 @@ describe("periodTotals", () => {
   });
 
   it("leaves out a yearly bill with no payment falling due this month", () => {
-    // A yearly subscription settled last October used to keep turning up in
-    // every month its period happened to span.
+    // A yearly subscription settled last October must not turn up in every month its period spans.
     const duolingo = bill({ id: "d", amount: 80, frequency: "yearly", dueMonth: 9, dueDay: 5 }, [paidIn("d", "2025", 80, new Date("2025-10-05"))]);
     const totals = totalsFor([duolingo]);
 
@@ -414,9 +410,8 @@ describe("periodTotals", () => {
   });
 
   it("counts this month's rent as paid even though the money went last month", () => {
-    // Rent for September, settled on 29 August. September owes it and September
-    // has it covered; filing it under August because that is when the money
-    // moved leaves September looking unpaid.
+    // Rent for September, settled on 29 August: September owes it and has it covered. Filed under August, September would look
+    // unpaid.
     const rent = bill({ id: "r", amount: 500, dueDay: 1 }, [paidIn("r", "2026-09", 500, new Date("2026-08-29"))]);
     const [item] = monthOf([rent]).items;
 
@@ -513,7 +508,7 @@ describe("getFrequencyToken", () => {
   });
 
   it("gives every-6-weeks its own step up the scale", () => {
-    // ≈1.4 months — no longer "weekly hot", not yet quarterly.
+    // ≈1.4 months: no longer weekly, not yet quarterly.
     expect(getFrequencyToken(makeBill({ frequency: "weekly", intervalCount: 6 }))).toBe("--bs-primary");
   });
 });
@@ -546,8 +541,7 @@ describe("sinkingFund", () => {
   });
 
   it("never claims money has been set aside, because nothing records that", () => {
-    // The panel used to read time-elapsed as savings-accrued and announce
-    // "€72.73 / €80.00" to someone who had saved nothing at all.
+    // Time elapsed is not savings accrued: nothing here may say that money has been put aside.
     const fund = sinkingFund(quarterly(new Date("2026-02-01")), new Date("2026-02-01"))!;
     expect(fund).not.toHaveProperty("saved");
     expect(fund).not.toHaveProperty("remaining");
@@ -663,9 +657,8 @@ describe("computeBillStatus — grace window", () => {
   });
 
   it("is not late while the window is still open", () => {
-    // January to June paid. Added in January with nothing paid, the bill is
-    // six months behind — overdue counts every period — and the question here
-    // is this month's window alone.
+    // January to June paid: with nothing paid the bill would be six months behind (overdue counts every period), and the
+    // question here is this month's window alone.
     const kept = [1, 2, 3, 4, 5, 6].map((m) => payment(`2026-0${m}`, new Date(2026, m - 1, 6)));
     expect(billUrgency(computeBillStatus(electricity, kept, now), now)).toBe("later");
     expect(isInGracePeriod(computeBillStatus(electricity, kept, now), now)).toBe(true);
@@ -941,9 +934,7 @@ describe("billMonthStrip", () => {
   });
 
   it("greens every month a single yearly payment covers", () => {
-    // The card used to show these blank: it asked whether a payment was filed
-    // under each month's own period key, which for a yearly bill is one month
-    // in twelve. Paid last October means covered now.
+    // A yearly bill has a payment under one month key in twelve; paid last October means covered now.
     const duolingo = computeBillStatus(
       makeBill({ frequency: "yearly", dueMonth: 9, dueDay: 5, anchorDate: new Date("2024-01-01"), createdAt: new Date("2024-01-01") }),
       [payment("2025", new Date("2025-10-05"))],
@@ -1003,9 +994,7 @@ describe("getPeriodOptions", () => {
   });
 
   it("reaches last year for a yearly bill, so October 2025 can be filed as 2025", () => {
-    // The bug this fixes: with no way back, a payment made in October 2025 was
-    // recorded against 2026 and the bill then advertised its next payment for
-    // 2027 — a year later than the truth.
+    // With no way back, a payment made in October 2025 would be recorded against 2026 and the next one announced for 2027.
     const duolingo = makeBill({ frequency: "yearly", dueMonth: 9, dueDay: 5 });
     const options = getPeriodOptions(duolingo, [], now, 2, 1);
 
@@ -1325,10 +1314,8 @@ describe("billCoverage", () => {
   });
 
   it("greens a payment recorded for a period older than the bill itself", () => {
-    // Adding the subscription this year and then filing the October 2025
-    // payment you actually made is the ordinary case, not an edge one: a
-    // "nothing before the bill existed" rule that ignored it left every month
-    // that payment covers looking blank.
+    // Adding the subscription this year and then filing the October 2025 payment is the ordinary case: a "nothing before the
+    // bill existed" rule must not leave the months that payment covers blank.
     const duolingo = withPayments(
       { id: "d", frequency: "yearly", dueMonth: 9, dueDay: 5, anchorDate: new Date("2026-02-01"), createdAt: new Date("2026-02-01") },
       [paidIn("d", "2025", 80, new Date("2025-10-05"))],
@@ -1506,8 +1493,7 @@ describe("billMonthStrip future chips", () => {
   const now = new Date("2026-09-04");
 
   it("tells a month still to come apart from one before the bill existed", () => {
-    // Both used to be "empty" and looked identical, so the strip said nothing
-    // about what was coming.
+    // What is coming must be told apart from a month before the bill existed.
     const power = computeBillStatus(
       makeBill({ id: "p", dueDay: 4, anchorDate: new Date("2026-08-01"), createdAt: new Date("2026-08-01") }),
       [{ id: "x", userId: "u1", billId: "p", periodKey: "2026-08", amount: 16.5, paidDate: new Date(2026, 7, 4), createdAt: new Date(2026, 7, 4) } as BillPayment],

@@ -2,20 +2,9 @@ import { cleanLine } from "../../shared/utils/cleanText";
 import { sameName } from "../../shared/utils/nameMatch";
 import type { Business, BusinessLine } from "../../shared/types/IndexTypes";
 
-// ─── A business, as the form leaves it ───────────────────────────────────────
-//
-// The form edits two lists of names — the income lines and the expense lines —
-// and this turns them into the business stored on the user document:
-//
-// - a line kept (renamed or not) keeps its id, so every closing that names it
-//   reads the new name with no write to any closing;
-// - a new line gets a new id — unless it is the name of a line taken off the
-//   business earlier (`removed`), which comes back under its old id, so its old
-//   closings and its new ones add up together;
-// - a line taken off that closings still name stays, marked `removed`: no
-//   longer offered in a new closing, but those closings still say what it was.
-//   One no closing names simply goes. While the closings are not on the device
-//   (`usesKnown` false) nothing is dropped, only marked.
+// The form's two lists of names, turned into the stored business. A kept line keeps its id: closings read the new name with
+// no write. A line taken off that closings name stays, marked `removed`; typed again it comes back under its old id, so old
+// and new closings add up. While the closings are not on the device (`usesKnown` false) nothing is dropped, only marked.
 
 export interface LineDraft {
   /** The stored line this row edits; absent for a new one. */
@@ -36,17 +25,12 @@ export function clashingRows(drafts: readonly LineDraft[]): Set<number> {
   return clash;
 }
 
-/**
- * A business always keeps at least one income line (DECISIONS, 2026-11-12):
- * a day can bring in 0 €, but there is always a line to say so. Expense lines
- * may be none at all.
- */
+/** Always one income line: a day can bring in 0 €, but there is a line to say so. Expense lines may be none at all. */
 export const INCOME_LINES_MIN = 1;
 
 /**
- * Whether one list of line names can be saved: at least `least` named rows, at
- * most `max`, no name twice, none longer than `nameMax`. Empty rows don't count
- * — they are dropped at save.
+ * Whether one list of line names can be saved: at least `least` named rows, at most `max`, no name twice, none longer than
+ * `nameMax`. Empty rows don't count — they are dropped at save.
  */
 export function linesReady(drafts: readonly LineDraft[], least: number, max: number, nameMax: number): boolean {
   const filled = filledLines(drafts);

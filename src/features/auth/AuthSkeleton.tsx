@@ -6,13 +6,7 @@ const choice = { borderRadius: "var(--radius-choice)" };
 const button = { borderRadius: "var(--radius-button)" };
 const field = { borderRadius: "var(--radius-field)" };
 
-/**
- * The sign-in page's outline, line for line: the language switch, the brand,
- * and the card — the Google button, «ή», two fields, the button and the link
- * under it — in the same columns and spacing as LoginPage, so the page that
- * replaces it moves nothing. It used to be the card alone, in the middle of
- * the screen, and the whole page jumped into place around it.
- */
+/** The sign-in page's outline, in the same columns and spacing as LoginPage, so the page that replaces it moves nothing. */
 export function AuthSkeleton() {
   return (
     <div className={styles.page} aria-busy="true">

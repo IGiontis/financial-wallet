@@ -29,7 +29,7 @@ import { round2 } from "../../shared/utils/rounding";
 export interface AccountDraft {
   name: string;
   kind: MoneyAccountKind;
-  /** A bank that can go below zero (R16); cash never asks. */
+  /** A bank that can go below zero; cash never asks. */
   belowZero?: boolean;
   /** How far below zero, as a positive figure; none = no limit known. */
   belowZeroLimit?: number;
@@ -46,16 +46,9 @@ const STEPS = ["what", "details", "review"] as const;
 type Step = (typeof STEPS)[number];
 
 /**
- * Adding an account, or renaming, retyping or removing one — as a short
- * wizard like every other add / edit form: «Τι» (bank or cash, and its name)
- * → «Στοιχεία» (a bank's finish, what a new one holds, whether it can go below
- * zero and how far — R16, in place of the old «κύρια τράπεζα;»)
- * → «Έλεγχος», whose rows jump back. Save only on the review.
- *
- * A new account asks for what it holds today and joins without a difference —
- * the money was already yours, only not listed. Removing one takes it out of
- * every past reading too, as if it had never been listed; the confirmation
- * says so, since that changes the history on the page.
+ * Adding, editing or removing an account, as a wizard. A new one asks for what it holds today and joins without a
+ * difference: the money was already there, only not listed. Removing one takes it out of every past reading too, and
+ * the confirmation says so.
  */
 export default function AccountModal({
   account,
@@ -75,9 +68,7 @@ export default function AccountModal({
   const [step, setStep] = useState<Step>("what");
   const [name, setName] = useState(account?.name ?? "");
   const [kind, setKind] = useState<MoneyAccountKind>(account?.kind ?? "bank");
-  // «Can it go below zero?» (R16, owner's «Β», 2026-12-08): unanswered until
-  // answered — no prefill, and never a pre-picked answer about money going out.
-  // A card from before the question shows it unanswered too.
+  // «Can it go below zero?» stays unanswered until answered: never a pre-picked answer about money going out.
   const [belowZero, setBelowZero] = useState<boolean | undefined>(account?.belowZero);
   const [limitText, setLimitText] = useState(account?.belowZeroLimit !== undefined ? String(account.belowZeroLimit) : "");
   const [color, setColor] = useState<CardColor>(defaultColor && defaultColor !== "cash" ? defaultColor : "blue");
@@ -171,9 +162,6 @@ export default function AccountModal({
       : []),
   ];
 
-  // No `fullscreen="sm"`: it was the only dialog in the app that took the
-  // whole phone screen, which read as a bug beside every other form (owner,
-  // 2026-11-24). A short form sits in the middle like all the rest.
   return (
     <Modal {...FORM_MODAL} isOpen toggle={onClose} centered scrollable>
       <ModalHeader toggle={onClose}>{account ? t("accounts.editTitle") : t("accounts.addTitle")}</ModalHeader>
@@ -259,8 +247,7 @@ export default function AccountModal({
                 </FormGroup>
               )}
 
-              {/* A card only — cash is never below zero. Two tiles, not a switch; «Ναι»
-                  reveals the optional limit in the same step (R16, owner's «Β»). */}
+              {/* A card only: cash is never below zero. «Ναι» reveals the optional limit in the same step. */}
               {kind === "bank" && (
                 <>
                   <YesNoChoice required question={t("accounts.belowZeroQuestion")} value={belowZero} onChange={setBelowZero} yesHint={t("accounts.belowZeroYesHint")} noHint={t("accounts.belowZeroNoHint")} className="mb-0">

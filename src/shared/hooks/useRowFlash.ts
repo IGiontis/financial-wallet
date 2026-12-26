@@ -7,20 +7,9 @@ export const ROW_FLASH = "row-flash";
 export const ROW_FLASH_MS = 1600;
 
 /**
- * Lights the row that was just saved, so a dialog closing onto an unchanged
- * looking page still says that something happened.
- *
- *   const { flash, flashClass } = useRowFlash();
- *   // after the save resolves, with the saved record's id:
- *   onSaved: (id) => flash(id)
- *   // on each row:
- *   <li className={`${styles.row} ${flashClass(row.id)}`}>
- *
- * The id is kept for the length of the flash and then let go, so a row that
- * is drawn later (a new one, arriving with the next read) still lights when it
- * appears, and a row re-rendered after it has finished does not light again.
- * Flashing the same id twice in a row starts it over. The tint fades under
- * reduced motion as well: a change of colour, not movement.
+ * Lights the row that was just saved. The id is kept for the length of the flash, so a row drawn later (a new one, arriving
+ * with the next read) still lights; the same id twice starts it over. The tint fades under reduced motion too: colour, not
+ * movement.
  */
 export function useRowFlash<Id extends string | number = string>() {
   const [flashed, setFlashed] = useState<{ id: Id; at: number } | null>(null);

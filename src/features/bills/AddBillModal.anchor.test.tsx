@@ -8,10 +8,7 @@ import { saveButton, toStep } from "./billWizardTest";
 import { pickFrom } from "../../test/selectField";
 import type { Bill, Category, CreateBillDTO } from "../../shared/types/IndexTypes";
 
-// "Starting from" — the month a bill that comes every few months starts
-// counting from. It was the last browser date picker left in the app; this pins
-// down that the app's own one reads the saved month and writes back the one
-// picked, since a month off here moves every due date the bill has.
+// "Starting from": the month a bill that comes every few months counts from. A month off here moves every due date it has.
 
 vi.mock("../../firebase/firestore", () => ({ getUser: vi.fn(() => Promise.resolve(null)) }));
 vi.mock("../../firebase/exchangeRate", () => ({

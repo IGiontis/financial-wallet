@@ -6,18 +6,10 @@ import type { Bill, Transaction } from "../../shared/types/IndexTypes";
 import type { BudgetLine, PlannerEvent } from "./plannerUtils";
 import { round2 } from "../../shared/utils/rounding";
 
-// A budget line that knows what it pays for.
-//
-// «Φαγητό 250 € τον μήνα» is a limit as well as a rate: linked to the
-// categories it covers, the plan can say how much of it this month has used,
-// and charge the rest of the month what is left of it rather than a share of
-// the days — the 210 already spent has left the bank, and the balance the plan
-// starts from has already paid it.
+// A budget line linked to the categories it covers is a limit as well as a rate: the rest of this month is charged what
+// is left of it, not a share of the days, as what is already spent has left the balance the plan starts from.
 
-/**
- * What a record takes out of a limit: what a goal paid of it takes nothing —
- * that money was put aside before the month began. Undefined when nothing is left.
- */
+/** What a record takes out of a limit; what a goal paid of it takes nothing. Undefined when nothing is left. */
 function chargedToLimit(tx: Transaction): Transaction | undefined {
   const paid = goalPaid(tx);
   if (paid === 0) return tx;
@@ -34,9 +26,7 @@ function spendingByCategory(transactions: Transaction[], from: Date, to: Date): 
     })
     .flatMap((tx) => chargedToLimit(tx) ?? []);
 
-  // Through `categorySplit` rather than a fresh sum: it already knows that a
-  // goal deposit is a transfer and not spending, and a second opinion on that
-  // is the last thing this app needs.
+  // Through `categorySplit`, which already knows that a goal deposit is a transfer and not spending.
   return new Map(categorySplit(inRange, "expense", Number.MAX_SAFE_INTEGER).map((slice) => [slice.categoryId, { amount: round2(slice.amount), count: slice.count }]));
 }
 
@@ -46,9 +36,8 @@ export function spentByCategory(transactions: Transaction[], from: Date, to: Dat
 }
 
 /**
- * What each line with categories has spent in the month `now` is in — the
- * whole month, a dated expense later in it included. A line with none is not
- * listed: nothing about it can be measured, and 0 would read as "nothing spent".
+ * What each line with categories has spent in the month of `now`, a dated expense later in it included. A line with
+ * none is not listed: 0 would read as "nothing spent".
  */
 export function lineSpentThisMonth(lines: Pick<BudgetLine, "id" | "categoryIds">[], transactions: Transaction[], now: Date): Map<string, number> {
   const tracked = lines.filter((line) => (line.categoryIds?.length ?? 0) > 0);
@@ -57,21 +46,14 @@ export function lineSpentThisMonth(lines: Pick<BudgetLine, "id" | "categoryIds">
   return new Map(tracked.map((line) => [line.id, round2((line.categoryIds ?? []).reduce((sum, id) => sum + (spent.get(id) ?? 0), 0))]));
 }
 
-/**
- * Of every line's categories, which line has each — so one category is never
- * counted by two lines, each reporting it in full.
- */
+/** Which line has each category, so one category is never counted by two lines. */
 export function categoryOwners(lines: Pick<BudgetLine, "id" | "label" | "categoryIds">[]): Map<string, { id: string; label: string }> {
   const owners = new Map<string, { id: string; label: string }>();
   for (const line of lines) for (const id of line.categoryIds ?? []) if (!owners.has(id)) owners.set(id, { id: line.id, label: line.label });
   return owners;
 }
 
-/**
- * What the plan still has to pay of bills in a line's categories in one month —
- * money that comes out of the limit on its bill's day (R59), said in the line's
- * own window so its figure in the list is not a riddle.
- */
+/** What the plan still has to pay, in one month, of bills in a line's categories: it comes out of the limit on the bill's day. */
 export function billsStillInside(line: Pick<BudgetLine, "categoryIds">, events: PlannerEvent[], bills: Pick<Bill, "id" | "categoryId">[], month: Date): number {
   const covered = new Set(line.categoryIds ?? []);
   const inside = new Set(bills.filter((bill) => covered.has(bill.categoryId)).map((bill) => bill.id));
@@ -87,12 +69,7 @@ export interface LineMonthSpend {
   byCategory: { categoryId: string; amount: number; count: number }[];
 }
 
-/**
- * One line's month, category by category — what its view shows. The same
- * `spentByCategory` the limit is charged from, so the total here is the
- * «ξοδεύτηκαν» the plan uses for this month, to the cent. A category with
- * nothing spent is listed at zero: it is one the line covers.
- */
+/** One line's month by category, from the `spentByCategory` the limit is charged from. A category with nothing spent is listed at zero. */
 export function lineMonthSpend(line: Pick<BudgetLine, "categoryIds">, transactions: Transaction[], month: Date): LineMonthSpend {
   const spent = spendingByCategory(transactions, startOfMonth(month), endOfMonth(month));
   const byCategory = (line.categoryIds ?? [])
@@ -102,12 +79,8 @@ export function lineMonthSpend(line: Pick<BudgetLine, "categoryIds">, transactio
 }
 
 /**
- * The records behind each of a line's categories in one month, newest first —
- * what a category of the line's view opens on. Each record is asked of
- * `categorySplit` on its own, so exactly the ones that make up that category's
- * figure are listed (a goal deposit filed under «Σούπερ μάρκετ» is a transfer
- * there too, and is left out here as well): the rows under a category add up
- * to the figure beside it.
+ * The records behind each of a line's categories in one month, newest first. Each record is asked of `categorySplit`
+ * on its own (a goal deposit is a transfer, and left out), so the rows add up to the figure beside them.
  */
 export function lineMonthRecords(line: Pick<BudgetLine, "categoryIds">, transactions: Transaction[], month: Date): Map<string, Transaction[]> {
   const covered = new Set(line.categoryIds ?? []);

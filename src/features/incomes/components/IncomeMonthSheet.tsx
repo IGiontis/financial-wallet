@@ -7,9 +7,8 @@ import styles from "../css/IncomesPage.module.css";
 import { round2 } from "../../../shared/utils/rounding";
 
 /**
- * One month of «Οι επόμενοι 12 μήνες», opened: every time an income is
- * expected in it, soonest first, and the sum its bar stands for — as a bar on
- * «Πάγια» opens the bills behind it. A view, so a tap outside closes it.
+ * One month of «Οι επόμενοι 12 μήνες», opened: every time an income is expected in it, soonest first, and the sum its bar
+ * stands for.
  */
 export function IncomeMonthSheet({
   month,

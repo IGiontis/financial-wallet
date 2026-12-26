@@ -14,9 +14,8 @@ const LOOK_AGAIN_MS = 300;
 const RECENT_MS = 60_000;
 
 /**
- * Asks what becomes of a goal's money right after a save here filled it, on
- * whichever page that was (DECISIONS `[goal:done]`). Reads nothing of its own:
- * it watches the goals a page has already loaded.
+ * Asks what becomes of a goal's money right after a save filled it, on whichever page that was
+ * (DECISIONS `[goal:done]`). Reads nothing of its own: it watches the goals a page has already loaded.
  */
 export function GoalFilled() {
   const { data: goals } = useInvestmentGoals({ fetch: false });

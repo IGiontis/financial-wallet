@@ -5,26 +5,9 @@ import { balanceDelta, goalInBank, isAfterReading, ofDeletedCard, readingTimeKey
 import { firestoreToDate, startOfDay } from "../../shared/utils/dates";
 import { round2 } from "../../shared/utils/rounding";
 
-// Banks and cash: the money that is really there, read off the banks now and
-// then, against the money the app has worked out from what was written down.
-//
-// The app's balance has only ever been a sum — a starting figure plus every
-// record since — so it is exactly as right as the records are complete, and a
-// coffee not written down is a coffee the app still thinks you have. Nothing
-// inside the app can notice that. Reading the real balances can.
-//
-// The model is deliberately the light one. Records do not say which bank they
-// came out of, and moves between your own accounts — a cash machine, a top-up
-// to Revolut — are never entered at all. Only the *total* across banks and
-// cash is compared, and a move between two of them does not change it. What
-// does change it is money that left without a record: the difference is shown
-// as "not written down" for the stretch between two readings, and from each
-// reading on the balance starts again from the truth.
-//
-// Money put into a savings goal (from the Goals screen) is taken to stay in one
-// of these banks — it is set aside, not gone — so it neither moves the total nor
-// counts as missing. Money put into an investment (from the Investments screen)
-// is taken to have left for a broker, like any other payment.
+// Banks and cash: the money really there, read off the banks now and then, against what the records add up to. A record nobody
+// wrote shows as the difference («not written down»); from each reading on, the balance starts again from the truth. A savings
+// goal's money stays in these banks (set aside, not gone); an investment's has left for a broker.
 
 export type MoneyAccountKind = "bank" | "cash";
 
@@ -32,17 +15,9 @@ export interface MoneyAccount {
   id: string;
   name: string;
   kind: MoneyAccountKind;
-  /**
-   * Where records with no card are counted — only OLD ones now: every form asks
-   * for a card. No longer asked or shown (R16, owner 2026-12-08); still READ, so
-   * nobody's old uncarded records move to another account.
-   */
+  /** Where records with no card are counted. Every form asks for a card now; still READ, so old records do not move. */
   main?: boolean;
-  /**
-   * A card that can go below zero — a credit card or an overdraft (R16, owner's
-   * «Β», 2026-12-08). Banks only; cash never can. Unanswered (every card before
-   * the question) counts as «Όχι»: held at zero, as before.
-   */
+  /** A card that can go below zero: a credit card or an overdraft. Banks only; unanswered counts as «Όχι», held at zero. */
   belowZero?: boolean;
   /** How far below zero it may go, as a positive figure («1.500» = down to −1.500). None: no limit known. */
   belowZeroLimit?: number;
@@ -58,15 +33,13 @@ export interface BalanceCheckIn {
   /** Account id → balance read off the bank. */
   amounts: Record<string, number>;
   /**
-   * The difference this reading found, as it stood when the owner said it was
-   * right ("Είναι σωστό"). The finding stays quiet while the difference is
-   * still exactly this; a record written since that changes it brings the
-   * finding back with the new figure.
+   * The difference this reading found when the user said "Είναι σωστό". The finding stays quiet while the difference is
+   * exactly this; a record that changes it brings the finding back.
    */
   acceptedGap?: number;
 }
 
-/** Whether a reading's difference is the one the owner already accepted. */
+/** Whether a reading's difference is the one already accepted. */
 export const gapAccepted = (reading: { checkIn: BalanceCheckIn; unlogged?: number }) =>
   reading.unlogged !== undefined && typeof reading.checkIn.acceptedGap === "number" && Math.abs(reading.checkIn.acceptedGap - reading.unlogged) < 0.005;
 
@@ -79,24 +52,15 @@ export const STALE_AFTER_DAYS = 7;
 
 const DAY = 24 * 60 * 60 * 1000;
 
-/**
- * Money into a savings goal, still in your banks: +in, −out.
- *
- * Not the goal's money handed to someone to keep (`heldBy`): that has left
- * your banks — the card it left goes down, and it comes back to a card only
- * when it is returned.
- */
+/** Money into a savings goal, still in your banks: +in, −out. Money handed to someone to keep (`heldBy`) has left them. */
 export function goalHeldDelta(tx: Transaction): number {
   if (!goalInBank(tx)) return 0;
   return tx.contributionType === "withdrawal" ? -tx.amount : tx.amount;
 }
 
 /**
- * What a record does to the money actually sitting in your banks and wallet.
- *
- * The balance card's own figure (`balanceDelta`) treats a goal deposit as money
- * leaving, because it answers "what can I spend". The banks do not see it
- * leave, so for them it is added back.
+ * What a record does to the money actually in your banks and wallet. `balanceDelta` treats a goal deposit as leaving,
+ * since it answers "what can I spend"; the banks do not see it leave, so it is added back.
  */
 export function realDelta(tx: Transaction): number {
   return balanceDelta(tx) + goalHeldDelta(tx);
@@ -127,16 +91,9 @@ export function goalHeldTotal(transactions: Transaction[]): number {
 /** What is free to spend out of what the accounts hold (`expectedByAccount`): all of it but the goals' money. */
 export const freeToSpend = (held: Record<string, number>, transactions: Transaction[]): number => round2(Object.values(held).reduce((sum, n) => sum + n, 0) - goalHeldTotal(transactions));
 
-// ─── The records in the order the readings see them ─────────────────────────
-//
-// Every reading asks the same two questions of the records — what moved since
-// the reading before, and what sat in goals at that moment — and asking them by
-// walking every record for every reading cost the balance card a quarter of a
-// second at a year of weekly readings, on a desktop, three times over on the
-// Overview. Instead the records are put once into `isAfterReading`'s own order
-// with running totals beside them, so each reading is a search for its place
-// and a subtraction. Kept per list of records: the screens that ask share the
-// same list from the query cache, and so share one timeline.
+// The records once in `isAfterReading`'s own order, with running totals beside them: each reading is then a search and a
+// subtraction, not a walk over every record. Kept per list of records, so the screens that share the query cache's list
+// share one timeline.
 
 interface Timeline {
   day: number[];
@@ -206,18 +163,11 @@ export interface CheckInReading {
   cards: ReadonlySet<string>;
   /** Accounts that first appear in this reading. */
   added: string[];
-  /**
-   * What the banks should have shown, from the reading before plus the records
-   * in between. Absent on the first reading, which has nothing to go on.
-   */
+  /** What the banks should have shown: the reading before plus the records in between. Absent on the first reading. */
   expected?: number;
   /**
-   * `total − expected`: negative is money that went without a record, positive
-   * money that came in without one.
-   *
-   * Worked out from the records as they are *now*, not frozen when the reading
-   * was taken — so backfilling the forgotten coffee shrinks the figure by the
-   * price of the coffee, which is exactly what it should do.
+   * `total − expected`: negative is money that went without a record, positive money that came in without one. Worked out
+   * from the records as they are now, so writing down a forgotten coffee shrinks it.
    */
   unlogged?: number;
   /** On the first reading only: the balance the app showed before it, for comparison. */
@@ -225,14 +175,8 @@ export interface CheckInReading {
 }
 
 /**
- * Every reading, with what it found.
- *
- * An account seen for the first time joins without a difference: its money was
- * already yours, just not listed. Counting it as found money would report a
- * windfall every time an account was added.
- *
- * A deleted account is out on both sides: its balances (`checkInTotal`) and its
- * records, so neither can show up as a difference.
+ * Every reading, with what it found. An account seen for the first time joins without a difference: its money was already
+ * yours, only not listed. A deleted account is out on both sides, balances (`checkInTotal`) and records.
  */
 export function readCheckIns(checkIns: BalanceCheckIn[], accounts: MoneyAccount[], transactions: Transaction[]): CheckInReading[] {
   const ids = new Set(accounts.map((a) => a.id));
@@ -245,10 +189,8 @@ export function readCheckIns(checkIns: BalanceCheckIn[], accounts: MoneyAccount[
     const present = Object.keys(checkIn.amounts).filter((id) => ids.has(id));
 
     if (index === 0) {
-      // What the balance card said before any reading existed, in the same
-      // terms as the reading: spendable money plus what sat in goals. Every
-      // record before it, from nothing — there is no other starting figure
-      // (the Settings «Αρχικό υπόλοιπο» is gone; the readings replaced it).
+      // The balance before any reading, in the reading's own terms: spendable money plus what sat in goals. Every record
+      // before it, from nothing: there is no other starting figure.
       const appSaid = round2(moving.filter((tx) => !isAfterReading(tx, at)).reduce((sum, tx) => sum + realDelta(tx), 0));
       return { checkIn, at, total, cards: ids, added: present, appSaid };
     }
@@ -267,13 +209,8 @@ export function readCheckIns(checkIns: BalanceCheckIn[], accounts: MoneyAccount[
 }
 
 /**
- * The points the balance is counted from, oldest first.
- *
- * Each reading becomes one: the money you could spend at that moment — the real
- * total less what was sitting in goals — and the exact time, so the records
- * written after it and only those are added on. Before the first reading there
- * is no anchor: the months before it are not invented (the old Settings
- * «Αρχικό υπόλοιπο», which once stood in front of them, is no longer read).
+ * The points the balance is counted from, oldest first: each reading's real total less what sat in goals, at its exact
+ * time, so only records written after it are added. Before the first there is none: earlier months are not invented.
  */
 export function balanceAnchors(readings: CheckInReading[], transactions: Transaction[]): OpeningBalance[] {
   return readings.map((r) => ({ amount: round2(r.total - goalHeldAt(transactions, r.at)), date: r.at, at: r.at, cards: r.cards }));
@@ -302,16 +239,9 @@ export function mainAccount(accounts: MoneyAccount[]): MoneyAccount | undefined 
 }
 
 /**
- * The card or cash a FORM names (item 97a): the one chosen, if it still
- * exists; with exactly one place, that one — there is nothing to choose;
- * otherwise "" — nothing chosen yet, and the form asks for it.
- *
- * `stored`: on a correction, the card the record already names. Deleted since,
- * it stays until another is chosen — putting the record on a living card would
- * change that card's balance.
- *
- * Only for what is being written now. A stored record that names nothing still
- * counts on the main account (`accountOf`): no migration, the totals stand.
+ * The card a FORM names: the one chosen if it exists, the only one there is, else "" and the form asks. `stored`: the
+ * card a corrected record names; deleted since, it stays, as another would change a living card's balance. Only for what
+ * is being written: a stored record that names none counts on the main account (`accountOf`).
  */
 export function chosenAccount(accounts: readonly MoneyAccount[], value: string | undefined, stored?: string): string {
   if (value && (value === stored || accounts.some((a) => a.id === value))) return value;
@@ -334,12 +264,8 @@ export function storedCardName(accountId: string | undefined, accounts: readonly
 }
 
 /**
- * What each account should show now — the figures a new reading starts from.
- *
- * Each record since the last reading goes against the account it names; one
- * that names none against the main one, one of an account since deleted against
- * none. Accounts nothing touched keep what they were read at. Their sum is the
- * projected total, so saving the reading unchanged still finds nothing missing.
+ * What each account should show now: the last reading plus each record since, against the account it names (none named:
+ * the main one; a deleted one: none). Their sum is the projected total, so saving a reading unchanged finds nothing missing.
  */
 export function expectedByAccount(accounts: MoneyAccount[], latest: CheckInReading | undefined, transactions: Transaction[]): Record<string, number> {
   const result: Record<string, number> = {};
@@ -353,9 +279,8 @@ export function expectedByAccount(accounts: MoneyAccount[], latest: CheckInReadi
 }
 
 /**
- * The account a goal's record keeps its money in: the one it names, or the main
- * one when it names none. So is one of a deleted account: the goal still has
- * that money, and it has to be somewhere for `freeByAccount` to set it aside.
+ * The account a goal's record keeps its money in: the one it names, else the main one. A deleted account's too: the goal
+ * still has that money, and `freeByAccount` must set it aside somewhere.
  */
 export const goalCardOf = (record: Pick<Transaction, "accountId">, accounts: MoneyAccount[], main: MoneyAccount | undefined): string | undefined => accountOf(record, accounts, main) ?? main?.id;
 
@@ -374,32 +299,9 @@ export function goalHeldByAccount(accounts: MoneyAccount[], transactions: Transa
 }
 
 /**
- * What a form should do about money leaving an account (owner, 2026-11-24,
- * after a 3,00 € cash balance was taken to −0,50 € with no check at all):
- *
- *   "ok"      nothing to say — it fits, or the balance is not known
- *   "below"   a card that may go below zero will (`belowZero`), within its
- *             limit or with none set: saved, with a note saying where it lands
- *   "refuse"  the account would go below zero — or past a card's limit — and
- *             the form must not save it.
- *
- * No account goes below zero (owner, 2026-11-24: «ούτε οι κάρτες») — except a
- * card marked as able to (R16, owner's «Β», 2026-12-08: a credit card or an
- * overdraft), and then only down to its limit when one is given. `on` says
- * which kind refused, so the message can speak plainly: cash that is not in
- * the pocket, a card whose balance may simply need an update, a card past its
- * limit.
- *
- * `short` is how much is missing — below zero, or below the limit.
- *
- * The balance used is what the account SHOULD hold now (`expectedByAccount`) —
- * the figure its card already shows — not its free money: cash set aside for a
- * goal is still cash in the pocket. An account the latest reading never read
- * (added since, or no reading at all) is unknown and never refused on a guess.
- *
- * Only what will move that balance is weighed: a record of a day the reading
- * has already counted (`when`, by `isAfterReading`) takes nothing more from it,
- * and neither does a correction that asks for no more than the record took.
+ * Money leaving an account: "ok" (fits, or the balance is unknown: never refused on a guess), "below" (a `belowZero` card within
+ * its limit: saved with a note) or "refuse" (`on` says why, `short` by how much). Weighed against what the account should hold
+ * (`expectedByAccount`), not its free money. What the last reading already counted takes nothing more.
  */
 export type SpendVerdict =
   | { kind: "ok" }
@@ -413,10 +315,8 @@ export function spendCheck(
   accountId: string | undefined,
   amount: number,
   /**
-   * What this form has ALREADY taken from that account and is about to
-   * replace — the record being edited. The balance counts it already, so it
-   * is given back before the new amount is weighed: editing a 100 € expense
-   * to 101 € asks the card for one euro more, not for another 101.
+   * What the record being edited has ALREADY taken from that account: given back before the new amount is weighed, so
+   * 100 € changed to 101 € asks for one euro more.
    */
   already = 0,
   /** The day the money left, and when that was written down (nothing: now). Not given: it moves the balance. */
@@ -475,12 +375,8 @@ export interface FreeMoney {
 }
 
 /**
- * What each account holds that is not already in a goal (item 97d): its
- * expected balance less the goal money set aside in it.
- *
- * Only for an account whose balance is known — one the latest reading read.
- * With no reading at all, or for an account added since, it is absent: the
- * balance is unknown, and nothing is refused on a guess.
+ * What each account holds that is not in a goal: its expected balance less the goal money set aside in it. An account
+ * the latest reading did not read is absent: its balance is unknown, and nothing is refused on a guess.
  */
 export function freeByAccount(accounts: MoneyAccount[], latest: CheckInReading | undefined, transactions: Transaction[]): Record<string, FreeMoney> {
   const result: Record<string, FreeMoney> = {};
@@ -496,10 +392,7 @@ export function freeByAccount(accounts: MoneyAccount[], latest: CheckInReading |
   return result;
 }
 
-/**
- * The places in the order a goal deposit offers them (item 97d): most free
- * money first; those whose balance is unknown last, in their usual order.
- */
+/** The order a goal deposit offers the places in: most free money first, unknown balances last in their usual order. */
 export function orderByFree(accounts: MoneyAccount[], free: Record<string, FreeMoney>): MoneyAccount[] {
   const known = accounts.filter((a) => free[a.id]);
   const unknown = accounts.filter((a) => !free[a.id]);
@@ -517,13 +410,8 @@ export interface PendingRecord {
 }
 
 /**
- * The records since the last reading, by the account each is counted on —
- * what `expectedByAccount` adds to every account, item by item, newest first.
- *
- * Shown under each account while reading the banks. A figure that will not
- * match is usually a record counted on the wrong account: 400 that landed in
- * Revolut, recorded with no card and so counted on the main bank. Seeing
- * "+400 Stoiximan, no card" under the main bank says so at once.
+ * The records since the last reading, by the account each is counted on, newest first: what `expectedByAccount` adds,
+ * item by item. Shown while reading the banks, since a figure that will not match is usually a record on the wrong account.
  */
 export function pendingByAccount(accounts: MoneyAccount[], latest: CheckInReading | undefined, transactions: Transaction[]): Record<string, PendingRecord[]> {
   const result: Record<string, PendingRecord[]> = {};
@@ -541,16 +429,9 @@ export function pendingByAccount(accounts: MoneyAccount[], latest: CheckInReadin
 }
 
 /**
- * Readings corrected for an edited record, as the owner reads an edit: a 100
- * expense changed to 80 gives the card its 20 back, changed to 140 takes 40
- * more — even when a bank reading was taken after the record.
- *
- * Every reading that already counted the record (taken after it, by
- * `isAfterReading`) has the old version taken out of the account it went
- * against and the new one put into its account, if that reading counts the
- * new one too. Readings taken before the record are what the bank said
- * before it existed and stay as they are, as does an account a reading never
- * held, and a deleted card's side of the edit. Returns the same array when nothing changes.
+ * Readings corrected for an edited record: 100 changed to 80 gives the card 20 back, even when a reading was taken after
+ * the record. Each reading that counted the record has the old version taken out and the new one put in, if it counts that
+ * too. Earlier readings, accounts a reading never held and deleted cards stay. Same array when nothing changes.
  */
 export function adjustCheckInsForEdit(checkIns: BalanceCheckIn[], accounts: MoneyAccount[], original: Transaction, changed: Transaction): BalanceCheckIn[] {
   const main = mainAccount(accounts);
@@ -612,9 +493,8 @@ export function withoutAccount(checkIns: BalanceCheckIn[], accountId: string): B
 }
 
 /**
- * Accepts "1.234,56", "1234.56", "1234,56" and "1.234"; undefined for anything
- * else. A dot followed by exactly three digits is a thousands mark — no amount
- * of money has three decimals, and a Greek keyboard writes a thousand that way.
+ * Accepts "1.234,56", "1234.56", "1234,56" and "1.234"; undefined for anything else. A dot before exactly three digits
+ * is a thousands mark: no amount of money has three decimals.
  */
 export function parseAmount(raw: string): number | undefined {
   const trimmed = raw.trim().replace(MONEY_MARKS, "");

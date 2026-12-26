@@ -174,9 +174,8 @@ function screens(month: Date, list = records()) {
 const expectMonth = (month: Date, figures: [number, number, number, number], list = records()) =>
   expect(screens(month, list)).toEqual({ overview: figures, list: figures, calendar: figures, ledger: figures, statistics: figures, statement: figures });
 
-// ─── The trip ────────────────────────────────────────────────────────────────
-//
-// 333,33 from Eurobank handed to Athanasia and 366,72 kept in Revolut = 700,05. The «Car» has 100 of its 600, in Revolut.
+// The trip: 333,33 from Eurobank handed to Athanasia and 366,72 kept in Revolut = 700,05.
+// The «Car» has 100 of its 600, in Revolut.
 //
 //   Eurobank   2.000 − 333,33               = 1.666,67
 //   Revolut                                 =   500,00   (366,72 + 100 of it set aside)

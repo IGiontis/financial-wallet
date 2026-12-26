@@ -16,17 +16,9 @@ export interface LockState {
 }
 
 /**
- * Which records on the Transactions page are half of a linked set — see
- * `recordLock`.
- *
- * Costs no read in the usual case. The debts are the shared list under its own
- * key, already in from the Overview, and are taken as they are, however old
- * (`staleTime: Infinity`): a covered debt is only ever written from this
- * device's Debts or Goals screens, which update that list as they write. They
- * are read only when `fetch` asks — a record has been opened — and nothing has
- * loaded them yet. The goals — their names, for debts written before the
- * debt named its expense, and whether one is still open — come from the cache
- * alone.
+ * Which records on the Transactions page are half of a linked set (`recordLock`). Usually no read: the debts are the shared list, as
+ * old as it is (a covered debt is written only from screens that update it), read only when `fetch` asks and nothing has loaded
+ * them. The goals — names, for debts that don't name their expense, and whether one is open — come from the cache alone.
  */
 export function useRecordLocks(fetch: boolean) {
   const { currentUser } = useAuth();
@@ -41,10 +33,8 @@ export function useRecordLocks(fetch: boolean) {
       return list.map((debt) => computeDebtStatus(debt, payments));
     },
   });
-  // Read from the cache without becoming one of the query's observers: an
-  // observer with no way to fetch turned every refetch of the goals into a
-  // "No queryFn" error, and an errored query on screen raised the app's
-  // «δεν φόρτωσαν» bar for nothing.
+  // Read from the cache without observing the query: an observer with no way to fetch would turn every refetch of the goals into a
+  // "No queryFn" error and raise the «δεν φόρτωσαν» bar for nothing.
   const client = useQueryClient();
   const goalsKey = investmentKeys.goals(userId);
   const goalsData = useSyncExternalStore(

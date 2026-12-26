@@ -2,11 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { startsInDemo } from "../demo/demoMode";
 import { hadSession, isKnownDevice, KNOWN_DEVICE_KEY, rememberKnownDevice, rememberSession, SIGNED_OUT_KEY, welcomeName } from "../lib/sessionHint";
 
-// «Αποσύνδεση» lands on the public demo (owner, 2026-11-12): signed out, the
-// account's lists and keys gone from the device, the device no longer known —
-// so the page load that follows, by the demo's own start rule, is the demo.
-// Before, it went to /login inside the same page and the device stayed known:
-// every later visit opened on the sign-in form, never the demo.
+// «Αποσύνδεση» lands on the demo: signed out, the account's lists and keys gone from the device, the device no longer known,
+// so the demo's own start rule opens the demo on the page load that follows.
 
 const calls = vi.hoisted(() => [] as string[]);
 const demo = vi.hoisted(() => ({ on: false }));

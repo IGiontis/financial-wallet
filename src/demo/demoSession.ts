@@ -5,27 +5,14 @@ import { doc, memoryCollection, memoryTouched, resetMemoryFirestore, updateDoc }
 import { notifyDemoReseed, watchForSignIn } from "./demoMode";
 import { DEMO_UID } from "./demoUser";
 
-// ─── Starting the demo ───────────────────────────────────────────────────────
-//
-// Fills the in-memory store with the made-up account, in the language the app
-// is showing, before the first screen asks for anything.
-//
-// When the language changes, an account nobody has touched yet is made again
-// in the new one — its bills, its shops, its goals are words — and every query
-// is reset to read it. One the visitor has already written to is kept as it
-// is: a coffee added a minute ago, or the currency chosen in the same Settings
-// save that changed the language, matters more than the words its bills are
-// named in. Only the language it is said to be in follows.
+// When the language changes, an account nobody has touched is made again in the new one (its bills, shops and goals
+// are words) and every query reset. One the visitor has written to is kept: only the language it says it is in follows.
 
 export const demoLanguage = (language: string | undefined): DemoLanguage => (language?.startsWith("el") ? "el" : "en");
 
 let seededIn: DemoLanguage | undefined;
 
-/**
- * Puts a fresh copy of the account in the store, and has every other copy of
- * the old one dropped. The display currency the visitor chose carries over;
- * the language is the one asked for. Returns that language.
- */
+/** Puts a fresh account in the store and has every other copy dropped; the chosen display currency carries over. Returns the language. */
 export function seedDemo(language: string | undefined, now: Date = new Date()): DemoLanguage {
   const lang = demoLanguage(language);
   const previous = memoryCollection("users")[DEMO_UID];
@@ -38,9 +25,8 @@ export function seedDemo(language: string | undefined, now: Date = new Date()): 
 }
 
 /**
- * Seeds the store, keeps it in the app's language, and leaves the demo for the
- * real app once someone signs in. Called once, as the page loads, when the
- * page is the demo. Returns the unsubscribe, for tests.
+ * Seeds the store, keeps it in the app's language, and leaves the demo once someone signs in. Called once, as the
+ * page loads. Returns the unsubscribe, for tests.
  */
 export function startDemo(i18n: I18n, queryClient: QueryClient): () => void {
   seedDemo(i18n.resolvedLanguage ?? i18n.language);
