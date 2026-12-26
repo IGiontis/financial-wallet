@@ -12,6 +12,7 @@ import { firestoreToDate, dateFormat } from "../../../shared/utils/dates";
 import { lineMonthRecords, lineMonthSpend } from "../lineSpending";
 import type { BudgetLine } from "../plannerUtils";
 import styles from "../css/PlannerPage.module.css";
+import { StepSlide } from "../../../shared/motion/StepSlide";
 
 /** How far back the months go: two years of what a limit took is plenty to compare with. */
 const MONTHS_BACK = 24;
@@ -96,72 +97,78 @@ export function LineSpendSheet({
           <ActionButton intent="link" size="sm" className="p-1" onClick={() => setMonth(addMonths(month, -1))} disabled={month <= oldest} aria-label={t("planner.monthPrev")}>
             <FiChevronLeft aria-hidden />
           </ActionButton>
-          <span className="fw-semibold text-capitalize">{monthFmt.format(month)}</span>
+          <span className="fw-semibold text-capitalize">
+            <StepSlide inline at={month.getTime()}>
+              {monthFmt.format(month)}
+            </StepSlide>
+          </span>
           <ActionButton intent="link" size="sm" className="p-1" onClick={() => setMonth(addMonths(month, 1))} disabled={month >= latest} aria-label={t("planner.monthNext")}>
             <FiChevronRight aria-hidden />
           </ActionButton>
         </div>
 
-        <div>{t("planner.lineSpentOf", { spent: formatCurrency(spend.total), limit: formatCurrency(limit) })}</div>
-        <div className={styles.lineSpendBar} aria-hidden>
-          <span style={{ width: `${share}%`, background: over ? "var(--expense-fill)" : "var(--income-fill)" }} />
-        </div>
-        <div className="small text-body-secondary mb-3">
-          {over
-            ? t("planner.lineOverBy", { amount: formatCurrency(spend.total - limit) })
-            : t(thisMonth || toCome ? "planner.lineLeftThisMonth" : "planner.lineLeftThen", { amount: formatCurrency(left) })}
-          {unpaidBills > 0 && <div>{t("planner.lineBillsInside", { amount: formatCurrency(unpaidBills) })}</div>}
-        </div>
+        <StepSlide at={month.getTime()}>
+          <div>{t("planner.lineSpentOf", { spent: formatCurrency(spend.total), limit: formatCurrency(limit) })}</div>
+          <div className={styles.lineSpendBar} aria-hidden>
+            <span style={{ width: `${share}%`, background: over ? "var(--expense-fill)" : "var(--income-fill)" }} />
+          </div>
+          <div className="small text-body-secondary mb-3">
+            {over
+              ? t("planner.lineOverBy", { amount: formatCurrency(spend.total - limit) })
+              : t(thisMonth || toCome ? "planner.lineLeftThisMonth" : "planner.lineLeftThen", { amount: formatCurrency(left) })}
+            {unpaidBills > 0 && <div>{t("planner.lineBillsInside", { amount: formatCurrency(unpaidBills) })}</div>}
+          </div>
 
-        <ul className={styles.lineSpendList} aria-label={t("planner.lineByCategory")}>
-          {spend.byCategory.map(({ categoryId, amount, count }) => {
-            const category = byId.get(categoryId);
-            const name = categoryLabel(category?.name, t) || "—";
-            const rows = records.get(categoryId) ?? [];
-            const limitShown = shown[categoryId];
-            const expanded = limitShown !== undefined;
-            const panelId = `line-cat-${categoryId}`;
-            return (
-              <li key={categoryId}>
-                <button
-                  type="button"
-                  className={styles.lineSpendHead}
-                  aria-expanded={expanded}
-                  aria-controls={expanded ? panelId : undefined}
-                  disabled={count === 0}
-                  onClick={() => setShown(categoryId, expanded ? undefined : PAGE)}
-                >
-                  <span className={styles.lineSpendName}>
-                    <span aria-hidden>{category?.icon ?? "•"}</span> {name} <span className="text-body-secondary">({count})</span>
-                  </span>
-                  <span className={styles.lineSpendAmount}>
-                    {formatCurrency(amount)}
-                    {spend.total > 0 && <span className="text-body-secondary small"> · {Math.round((amount / spend.total) * 100)}%</span>}
-                  </span>
-                  <FiChevronDown size={15} className={`${styles.lineSpendChevron} ${expanded ? styles.lineSpendChevronOpen : ""}`} aria-hidden />
-                </button>
-                {expanded && (
-                  <div id={panelId}>
-                    <ul className={styles.lineSpendRecords} aria-label={name}>
-                      {rows.slice(0, limitShown).map((tx) => (
-                        <li key={tx.id}>
-                          <span className={styles.lineSpendRecordName}>{tx.description?.trim() || name}</span>
-                          <span className={styles.lineSpendRecordDate}>{dayFmt.format(firestoreToDate(tx.date))}</span>
-                          <span className={styles.lineSpendAmount}>{formatCurrency(Math.abs(tx.amount))}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    {rows.length > limitShown && (
-                      <ActionButton intent="link" size="sm" className={styles.lineSpendMore} onClick={() => setShown(categoryId, limitShown + PAGE)}>
-                        {t("planner.lineShowMore", { count: Math.min(PAGE, rows.length - limitShown) })}
-                      </ActionButton>
-                    )}
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+          <ul className={styles.lineSpendList} aria-label={t("planner.lineByCategory")}>
+            {spend.byCategory.map(({ categoryId, amount, count }) => {
+              const category = byId.get(categoryId);
+              const name = categoryLabel(category?.name, t) || "—";
+              const rows = records.get(categoryId) ?? [];
+              const limitShown = shown[categoryId];
+              const expanded = limitShown !== undefined;
+              const panelId = `line-cat-${categoryId}`;
+              return (
+                <li key={categoryId}>
+                  <button
+                    type="button"
+                    className={styles.lineSpendHead}
+                    aria-expanded={expanded}
+                    aria-controls={expanded ? panelId : undefined}
+                    disabled={count === 0}
+                    onClick={() => setShown(categoryId, expanded ? undefined : PAGE)}
+                  >
+                    <span className={styles.lineSpendName}>
+                      <span aria-hidden>{category?.icon ?? "•"}</span> {name} <span className="text-body-secondary">({count})</span>
+                    </span>
+                    <span className={styles.lineSpendAmount}>
+                      {formatCurrency(amount)}
+                      {spend.total > 0 && <span className="text-body-secondary small"> · {Math.round((amount / spend.total) * 100)}%</span>}
+                    </span>
+                    <FiChevronDown size={15} className={`${styles.lineSpendChevron} ${expanded ? styles.lineSpendChevronOpen : ""}`} aria-hidden />
+                  </button>
+                  {expanded && (
+                    <div id={panelId}>
+                      <ul className={styles.lineSpendRecords} aria-label={name}>
+                        {rows.slice(0, limitShown).map((tx) => (
+                          <li key={tx.id}>
+                            <span className={styles.lineSpendRecordName}>{tx.description?.trim() || name}</span>
+                            <span className={styles.lineSpendRecordDate}>{dayFmt.format(firestoreToDate(tx.date))}</span>
+                            <span className={styles.lineSpendAmount}>{formatCurrency(Math.abs(tx.amount))}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      {rows.length > limitShown && (
+                        <ActionButton intent="link" size="sm" className={styles.lineSpendMore} onClick={() => setShown(categoryId, limitShown + PAGE)}>
+                          {t("planner.lineShowMore", { count: Math.min(PAGE, rows.length - limitShown) })}
+                        </ActionButton>
+                      )}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </StepSlide>
       </ModalBody>
       <DialogFooter remove={<DeleteButton onClick={onDelete} what={line.label || undefined} />}>
         <ActionButton intent="confirm" onClick={onEdit}>

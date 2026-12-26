@@ -56,6 +56,9 @@ import { SectionTabs } from "../../layout/SectionTabs";
 import { usePendingRecords } from "../../../shared/hooks/usePendingRecords";
 import { toastDeleted } from "../../../shared/feedback/toastDeleted";
 import { useWayBack } from "../../../shared/hooks/useWayBack";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
+import { RowsShift } from "../../../shared/motion/RowsShift";
+import { StepSlide } from "../../../shared/motion/StepSlide";
 
 const PAGE_SIZE = 15;
 
@@ -114,7 +117,7 @@ function FilterSummary({ transactions, formatCurrency }: { transactions: Transac
         <span className={styles.summaryItem}>
           <span className={styles.summaryLabel}>{t("transactions.totalSpent")}</span>
           <span className={styles.summaryValue} style={{ color: "var(--color-expense)" }}>
-            {formatCurrency(spent)}
+            <RollingFigure>{formatCurrency(spent)}</RollingFigure>
           </span>
         </span>
       )}
@@ -132,7 +135,7 @@ function FilterSummary({ transactions, formatCurrency }: { transactions: Transac
         <span className={styles.summaryItem}>
           <span className={styles.summaryLabel}>{t("transactions.totalEarned")}</span>
           <span className={styles.summaryValue} style={{ color: "var(--color-income)" }}>
-            {formatCurrency(earned)}
+            <RollingFigure>{formatCurrency(earned)}</RollingFigure>
           </span>
         </span>
       )}
@@ -849,169 +852,171 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
                     />
                   )
                 ) : (
-                  <div className={styles.tableScroll}>
-                    <Table hover className="mb-0">
-                      <thead>
-                        <tr>
-                          <th className="ps-3" style={{ fontSize: "var(--fs-caption)", fontWeight: 600, color: "var(--color-text-secondary)" }}>
-                            {localeUpperCase(t("common.date"), i18n.resolvedLanguage)}
-                          </th>
-                          <th style={{ fontSize: "var(--fs-caption)", fontWeight: 600, color: "var(--color-text-secondary)" }}>{localeUpperCase(t("transactions.payee"), i18n.resolvedLanguage)}</th>
-                          <th className="d-none d-xl-table-cell" style={{ fontSize: "var(--fs-caption)", fontWeight: 600, color: "var(--color-text-secondary)" }}>
-                            {localeUpperCase(t("common.category"), i18n.resolvedLanguage)}
-                          </th>
-                          <th className="text-end" style={{ fontSize: "var(--fs-caption)", fontWeight: 600, color: "var(--color-text-secondary)" }}>
-                            {localeUpperCase(t("common.amount"), i18n.resolvedLanguage)}
-                          </th>
-                          <th className="text-end pe-3 d-none d-xl-table-cell" style={{ fontSize: "var(--fs-caption)", fontWeight: 600, color: "var(--color-text-secondary)" }}>
-                            {localeUpperCase(t("common.actions"), i18n.resolvedLanguage)}
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {pagedTransactions.length === 0 ? (
+                  <StepSlide at={fromDate?.getTime() ?? 0}>
+                    <RowsShift by={`${debouncedSearch}|${selectedCategory}`} className={styles.tableScroll}>
+                      <Table hover className="mb-0">
+                        <thead>
                           <tr>
-                            <td colSpan={5} className="text-center text-muted py-5">
-                              {t("transactions.noneFound")}
-                            </td>
+                            <th className="ps-3" style={{ fontSize: "var(--fs-caption)", fontWeight: 600, color: "var(--color-text-secondary)" }}>
+                              {localeUpperCase(t("common.date"), i18n.resolvedLanguage)}
+                            </th>
+                            <th style={{ fontSize: "var(--fs-caption)", fontWeight: 600, color: "var(--color-text-secondary)" }}>{localeUpperCase(t("transactions.payee"), i18n.resolvedLanguage)}</th>
+                            <th className="d-none d-xl-table-cell" style={{ fontSize: "var(--fs-caption)", fontWeight: 600, color: "var(--color-text-secondary)" }}>
+                              {localeUpperCase(t("common.category"), i18n.resolvedLanguage)}
+                            </th>
+                            <th className="text-end" style={{ fontSize: "var(--fs-caption)", fontWeight: 600, color: "var(--color-text-secondary)" }}>
+                              {localeUpperCase(t("common.amount"), i18n.resolvedLanguage)}
+                            </th>
+                            <th className="text-end pe-3 d-none d-xl-table-cell" style={{ fontSize: "var(--fs-caption)", fontWeight: 600, color: "var(--color-text-secondary)" }}>
+                              {localeUpperCase(t("common.actions"), i18n.resolvedLanguage)}
+                            </th>
                           </tr>
-                        ) : (
-                          pagedTransactions.map((tx) => {
-                            const cat = resolveCategory(tx, categories);
-                            const isPositive = isMoneyIn(tx);
-                            const chipStyle = getAmountChipStyle(tx);
-                            return (
-                              <tr key={tx.id} className={flashClass(tx.id)} style={{ cursor: "pointer" }} onClick={() => setViewTransaction(tx)}>
-                                <td className="ps-3" style={{ fontSize: "var(--fs-text)", color: "var(--color-text-secondary)" }}>
-                                  {formatDay(firestoreToDate(tx.date), i18n.resolvedLanguage ?? "en")}
-                                </td>
-                                {/* On a laptop the category sits under the payee: five columns did not fit beside the dates, and the amounts were cut off. */}
-                                <td style={{ fontWeight: 500 }}>
-                                  {tx.description}
-                                  <span className="d-block d-xl-none small fw-normal text-body-secondary">
-                                    {cat?.icon} {categoryLabel(cat?.name, t) || "—"}
-                                  </span>
-                                  {goalPaid(tx) > 0 && (
-                                    <span className="d-inline-block mt-1" style={{ ...getGoalBadgeStyle("deposit"), padding: "2px 8px", borderRadius: "var(--radius-pill)", fontWeight: 600 }}>
-                                      {t("transactions.fromGoalNamed", { name: tx.fromGoalName })}
+                        </thead>
+                        <tbody>
+                          {pagedTransactions.length === 0 ? (
+                            <tr>
+                              <td colSpan={5} className="text-center text-muted py-5">
+                                {t("transactions.noneFound")}
+                              </td>
+                            </tr>
+                          ) : (
+                            pagedTransactions.map((tx) => {
+                              const cat = resolveCategory(tx, categories);
+                              const isPositive = isMoneyIn(tx);
+                              const chipStyle = getAmountChipStyle(tx);
+                              return (
+                                <tr key={tx.id} className={flashClass(tx.id)} style={{ cursor: "pointer" }} onClick={() => setViewTransaction(tx)}>
+                                  <td className="ps-3" style={{ fontSize: "var(--fs-text)", color: "var(--color-text-secondary)" }}>
+                                    {formatDay(firestoreToDate(tx.date), i18n.resolvedLanguage ?? "en")}
+                                  </td>
+                                  {/* On a laptop the category sits under the payee: five columns did not fit beside the dates, and the amounts were cut off. */}
+                                  <td style={{ fontWeight: 500 }}>
+                                    {tx.description}
+                                    <span className="d-block d-xl-none small fw-normal text-body-secondary">
+                                      {cat?.icon} {categoryLabel(cat?.name, t) || "—"}
                                     </span>
-                                  )}
-                                </td>
-                                <td className="d-none d-xl-table-cell">
-                                  <Badge color="light" className="text-dark">
-                                    {cat?.icon} {categoryLabel(cat?.name, t) || "—"}
-                                  </Badge>
-                                </td>
-                                <td className="text-end">
-                                  <span
-                                    style={{
-                                      display: "inline-block",
-                                      padding: "3px 10px",
-                                      borderRadius: "var(--radius-pill)",
-                                      fontSize: "var(--fs-text)",
-                                      fontWeight: 500,
-                                      background: chipStyle.background,
-                                      color: chipStyle.color,
-                                      boxShadow: chipStyle.boxShadow,
-                                      whiteSpace: "nowrap",
-                                    }}
-                                  >
-                                    {tx.transferId || isGoalWithdrawal(tx) ? "" : isPositive ? "+" : "−"}
-                                    {formatCurrency(tx.amount)}
-                                  </span>
-                                </td>
-                                <td className="text-end pe-3 d-none d-xl-table-cell">
-                                  <div className="d-flex justify-content-end gap-2 align-items-center" onClick={(e) => e.stopPropagation()}>
-                                    {tx.transferId && (
-                                      <span style={{ display: "inline-block", padding: "2px 8px", borderRadius: "var(--radius-pill)", fontWeight: 600, fontSize: "var(--fs-caption)", ...tinted("--color-text-secondary") }}>{t("transactions.transfer.badge")}</span>
-                                    )}
-                                    {!tx.transferId && !tx.isInvestmentTransaction && !tx.isGoalTransaction && (
-                                      <span
-                                        style={{
-                                          display: "inline-block",
-                                          padding: "2px 8px",
-                                          borderRadius: "var(--radius-pill)",
-                                          fontWeight: 600,
-                                          fontSize: "var(--fs-caption)",
-                                          background: `color-mix(in srgb, var(${tx.type === "income" ? "--color-income" : "--color-expense"}) 16%, transparent)`,
-                                          color: tx.type === "income" ? "var(--color-income)" : "var(--color-expense)",
-                                        }}
-                                      >
-                                        {isDebtTransfer(tx) ? t("transactions.loanMove") : tx.type === "income" ? t("transactions.income") : t("transactions.expense")}
+                                    {goalPaid(tx) > 0 && (
+                                      <span className="d-inline-block mt-1" style={{ ...getGoalBadgeStyle("deposit"), padding: "2px 8px", borderRadius: "var(--radius-pill)", fontWeight: 600 }}>
+                                        {t("transactions.fromGoalNamed", { name: tx.fromGoalName })}
                                       </span>
                                     )}
-                                    {tx.isGoalTransaction && (
-                                      <span
-                                        style={{
-                                          ...getGoalBadgeStyle(tx.contributionType),
-                                          display: "inline-block",
-                                          padding: "2px 8px",
-                                          borderRadius: "var(--radius-pill)",
-                                          fontWeight: 600,
-                                          fontSize: "var(--fs-caption)",
-                                        }}
-                                      >
-                                        {tx.contributionType === "withdrawal" ? t("transactions.withdrawal") : t("transactions.deposit")}
-                                      </span>
-                                    )}
-                                    {tx.isInvestmentTransaction && !tx.isGoalTransaction && (
-                                      <span
-                                        style={{
-                                          ...getInvestmentBadgeStyle(tx.contributionType),
-                                          display: "inline-block",
-                                          padding: "2px 8px",
-                                          borderRadius: "var(--radius-pill)",
-                                          fontWeight: 600,
-                                          fontSize: "var(--fs-caption)",
-                                        }}
-                                      >
-                                        {tx.contributionType === "withdrawal" ? t("transactions.withdrawal") : t("transactions.deposit")}
-                                      </span>
-                                    )}
-                                    {(() => {
-                                      // Half of a linked set: a goal's or a loan's record can't be
-                                      // touched here; a transfer goes as its pair; a covered
-                                      // expense keeps its payee and notes editable and is deleted
-                                      // only with its debt.
-                                      const { lock } = lockOf(tx);
-                                      const orphan = !!tx.transferId && isOrphanTransfer(tx);
-                                      const noEdit = isFullyLocked(lock) || orphan;
-                                      const noDelete = noEdit || lock?.kind === "covered";
-                                      const why = lock?.kind === "covered" ? t("transactions.lockFromDebts") : lock?.kind === "debt" ? t("transactions.debtLocked") : lock?.kind === "business" ? t("transactions.businessLocked") : undefined;
-                                      return (
-                                        <>
-                                          <ActionButton
-                                            size="sm"
-                                            intent="plain"
-                                            disabled={noEdit}
-                                            style={{ padding: "2px 8px", opacity: noEdit ? 0.35 : 1, cursor: noEdit ? "not-allowed" : "pointer" }}
-                                            onClick={() => {
-                                              if (noEdit) return;
-                                              if (tx.transferId) setTransferEdit(transferDraft(tx));
-                                              else setEditTransaction(tx);
-                                            }}
-                                            title={orphan ? t("transactions.transfer.orphan") : lock?.kind === "transfer" ? t("transactions.lockTransferRow") : (why ?? t("common.edit"))}
-                                          >
-                                            <FiEdit2 size={13} />
-                                          </ActionButton>
-                                          {tx.transferId ? (
-                                            // Asks first, as the transfer's own sheet does, and takes both halves.
-                                            <DeleteButton iconOnly size="sm" what={tx.description} title={t("transactions.lockTransferRow")} onClick={() => deleteTransfer(tx, () => undefined)} />
-                                          ) : (
-                                            <DeleteButton opensConfirm iconOnly size="sm" disabled={noDelete} title={why} onClick={() => setDeleteTransaction(tx)} />
-                                          )}
-                                        </>
-                                      );
-                                    })()}
-                                  </div>
-                                </td>
-                              </tr>
-                            );
-                          })
-                        )}
-                      </tbody>
-                    </Table>
-                  </div>
+                                  </td>
+                                  <td className="d-none d-xl-table-cell">
+                                    <Badge color="light" className="text-dark">
+                                      {cat?.icon} {categoryLabel(cat?.name, t) || "—"}
+                                    </Badge>
+                                  </td>
+                                  <td className="text-end">
+                                    <span
+                                      style={{
+                                        display: "inline-block",
+                                        padding: "3px 10px",
+                                        borderRadius: "var(--radius-pill)",
+                                        fontSize: "var(--fs-text)",
+                                        fontWeight: 500,
+                                        background: chipStyle.background,
+                                        color: chipStyle.color,
+                                        boxShadow: chipStyle.boxShadow,
+                                        whiteSpace: "nowrap",
+                                      }}
+                                    >
+                                      {tx.transferId || isGoalWithdrawal(tx) ? "" : isPositive ? "+" : "−"}
+                                      {formatCurrency(tx.amount)}
+                                    </span>
+                                  </td>
+                                  <td className="text-end pe-3 d-none d-xl-table-cell">
+                                    <div className="d-flex justify-content-end gap-2 align-items-center" onClick={(e) => e.stopPropagation()}>
+                                      {tx.transferId && (
+                                        <span style={{ display: "inline-block", padding: "2px 8px", borderRadius: "var(--radius-pill)", fontWeight: 600, fontSize: "var(--fs-caption)", ...tinted("--color-text-secondary") }}>{t("transactions.transfer.badge")}</span>
+                                      )}
+                                      {!tx.transferId && !tx.isInvestmentTransaction && !tx.isGoalTransaction && (
+                                        <span
+                                          style={{
+                                            display: "inline-block",
+                                            padding: "2px 8px",
+                                            borderRadius: "var(--radius-pill)",
+                                            fontWeight: 600,
+                                            fontSize: "var(--fs-caption)",
+                                            background: `color-mix(in srgb, var(${tx.type === "income" ? "--color-income" : "--color-expense"}) 16%, transparent)`,
+                                            color: tx.type === "income" ? "var(--color-income)" : "var(--color-expense)",
+                                          }}
+                                        >
+                                          {isDebtTransfer(tx) ? t("transactions.loanMove") : tx.type === "income" ? t("transactions.income") : t("transactions.expense")}
+                                        </span>
+                                      )}
+                                      {tx.isGoalTransaction && (
+                                        <span
+                                          style={{
+                                            ...getGoalBadgeStyle(tx.contributionType),
+                                            display: "inline-block",
+                                            padding: "2px 8px",
+                                            borderRadius: "var(--radius-pill)",
+                                            fontWeight: 600,
+                                            fontSize: "var(--fs-caption)",
+                                          }}
+                                        >
+                                          {tx.contributionType === "withdrawal" ? t("transactions.withdrawal") : t("transactions.deposit")}
+                                        </span>
+                                      )}
+                                      {tx.isInvestmentTransaction && !tx.isGoalTransaction && (
+                                        <span
+                                          style={{
+                                            ...getInvestmentBadgeStyle(tx.contributionType),
+                                            display: "inline-block",
+                                            padding: "2px 8px",
+                                            borderRadius: "var(--radius-pill)",
+                                            fontWeight: 600,
+                                            fontSize: "var(--fs-caption)",
+                                          }}
+                                        >
+                                          {tx.contributionType === "withdrawal" ? t("transactions.withdrawal") : t("transactions.deposit")}
+                                        </span>
+                                      )}
+                                      {(() => {
+                                        // Half of a linked set: a goal's or a loan's record can't be
+                                        // touched here; a transfer goes as its pair; a covered
+                                        // expense keeps its payee and notes editable and is deleted
+                                        // only with its debt.
+                                        const { lock } = lockOf(tx);
+                                        const orphan = !!tx.transferId && isOrphanTransfer(tx);
+                                        const noEdit = isFullyLocked(lock) || orphan;
+                                        const noDelete = noEdit || lock?.kind === "covered";
+                                        const why = lock?.kind === "covered" ? t("transactions.lockFromDebts") : lock?.kind === "debt" ? t("transactions.debtLocked") : lock?.kind === "business" ? t("transactions.businessLocked") : undefined;
+                                        return (
+                                          <>
+                                            <ActionButton
+                                              size="sm"
+                                              intent="plain"
+                                              disabled={noEdit}
+                                              style={{ padding: "2px 8px", opacity: noEdit ? 0.35 : 1, cursor: noEdit ? "not-allowed" : "pointer" }}
+                                              onClick={() => {
+                                                if (noEdit) return;
+                                                if (tx.transferId) setTransferEdit(transferDraft(tx));
+                                                else setEditTransaction(tx);
+                                              }}
+                                              title={orphan ? t("transactions.transfer.orphan") : lock?.kind === "transfer" ? t("transactions.lockTransferRow") : (why ?? t("common.edit"))}
+                                            >
+                                              <FiEdit2 size={13} />
+                                            </ActionButton>
+                                            {tx.transferId ? (
+                                              // Asks first, as the transfer's own sheet does, and takes both halves.
+                                              <DeleteButton iconOnly size="sm" what={tx.description} title={t("transactions.lockTransferRow")} onClick={() => deleteTransfer(tx, () => undefined)} />
+                                            ) : (
+                                              <DeleteButton opensConfirm iconOnly size="sm" disabled={noDelete} title={why} onClick={() => setDeleteTransaction(tx)} />
+                                            )}
+                                          </>
+                                        );
+                                      })()}
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })
+                          )}
+                        </tbody>
+                      </Table>
+                    </RowsShift>
+                  </StepSlide>
                 )}
               </CardBody>
               <Pagination currentPage={currentPage} totalPages={totalPages} totalItems={filteredTransactions.length} pageSize={PAGE_SIZE} onPageChange={setCurrentPage} />
@@ -1058,7 +1063,11 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
         ) : pagedTransactions.length === 0 ? (
           <p className="text-center text-muted py-5 mb-0">{t("transactions.noneFound")}</p>
         ) : (
-          <DayGroups transactions={pagedTransactions} categories={categories} formatCurrency={formatCurrency} onView={setViewTransaction} flashClass={flashClass} />
+          <StepSlide at={fromDate?.getTime() ?? 0}>
+            <RowsShift by={`${debouncedSearch}|${selectedCategory}`}>
+              <DayGroups transactions={pagedTransactions} categories={categories} formatCurrency={formatCurrency} onView={setViewTransaction} flashClass={flashClass} />
+            </RowsShift>
+          </StepSlide>
         )}
         <Card className="border-0 shadow-sm mt-3">
           <Pagination currentPage={currentPage} totalPages={totalPages} totalItems={filteredTransactions.length} pageSize={PAGE_SIZE} onPageChange={setCurrentPage} />

@@ -4,6 +4,7 @@ import { percentChange, type PeriodTotals } from "../dashboardUtils";
 import { signedWith } from "./chartTheme";
 import styles from "./css/Dashboard.module.css";
 import { round2 } from "../../../shared/utils/rounding";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
 
 // The four figures at the top of the page: what came in, what went out, what
 // was kept, and that as a share — each with last year's same stretch beside it
@@ -152,7 +153,7 @@ export function DashboardKpis({
               {tile.icon}
             </span>
           </div>
-          <p className={styles.kpiValue}>{tile.value}</p>
+          <p className={styles.kpiValue}><RollingFigure>{tile.value}</RollingFigure></p>
           <span className={`${styles.kpiDelta} ${toneClass[tile.delta.tone]}`}>{tile.delta.text}</span>
           {tile.note && <span className={`${styles.kpiDelta} ${styles.kpiQuiet}`}>{tile.note}</span>}
           <Sparkline values={tile.series} />

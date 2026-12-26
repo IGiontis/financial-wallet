@@ -96,6 +96,7 @@ import { useArrivedId } from "../../shared/hooks/useArrivedId";
 import { toastDeleted } from "../../shared/feedback/toastDeleted";
 import { useWayBack } from "../../shared/hooks/useWayBack";
 import { round2 } from "../../shared/utils/rounding";
+import { RollingFigure } from "../../shared/motion/RollingFigure";
 
 // ─── Cash runway — how much, by when ─────────────────────────────────────────
 
@@ -453,7 +454,7 @@ function QuickStats({
           const body = (
             <>
               <div className={styles.statValue} style={{ color: s.color }}>
-                {s.value}
+                <RollingFigure>{s.value}</RollingFigure>
               </div>
               <div className={styles.statLabel}>{s.label}</div>
               <div className={styles.statSub}>{s.sub}</div>

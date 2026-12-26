@@ -277,10 +277,10 @@ this file disagree, ask him — one of them is a bug.
      (2 files) is retired. Reason beyond «7 files vs 2»: Recharts draws SVG, so the charts read
      our CSS variables and follow colourway × mode for free; ECharts paints canvas and needs a
      palette hook (`useChartPalette`) kept in step by hand.
-  7. **Motion is CSS-first, five patterns, no `motion` npm:** press (scale .97), hover lift (only
+  7. **Motion is CSS-first, five patterns, no `motion` npm:** press ([motion:changes]), hover lift (only
      `@media (hover:hover)` — never on touch), entrance rise (8px, 40ms stagger, ≤6 items, ONCE
-     per route visit, never replayed by a background refetch), chart draw (once), count-up
-     (`useCountUp`, ~20 lines, figures only, not in lists). Only `transform`/`opacity`. Honours
+     per route visit, never replayed by a background refetch), chart draw (once), figures that
+     turn over ([motion:changes]). Only `transform`/`opacity`. Honours
      `prefers-reduced-motion` and the Settings switch (`reducedMotion.test.ts`). Revisit `motion`
      only for list reordering or swipe gestures.
   8. **Hard limits:** NO `backdrop-filter`/blur anywhere (iPhone cost, breaks contrast); long lists
@@ -688,6 +688,13 @@ this file disagree, ask him — one of them is a bug.
   N μέρες»), one card per limit (what is left, a bar, «από», «~€/μέρα»); tapping a limit opens its months. The SAME
   lines as the planner — no second store; «+» opens the planner's line form. Rejected: Β six months of columns per
   limit (breaks «one period with ‹ ›»), Γ tank tiles (too little room for the figures).
+
+- **[motion:changes] What changes on screen moves to its new state** (owner, 2026-12-26, R48 — «ναι σε όλα», picked on a sheet he
+  could press; Α each time). **Figures:** only the digits that changed turn over (`RollingFigure`); rejected Β the whole figure
+  counting up, Γ a fade. **A press:** a clear give, 0.95 on every button, 0.98 on a card (`theme.css`, one place); rejected the
+  fainter 0.985. **‹ ›:** the month comes in from the side you go to (`StepSlide`). **Sorted or filtered:** the rows slide to their
+  new places (`RowsShift`). Ours, no npm package. Where the device asks for less motion only a fade stays; «Κινούμενα εφέ: Όχι»
+  stops them all. *Don't:* roll the figures of a list's rows, or count up on the page's arrival.
 
 - **[motion:welcome-bar] The welcome screen's bar slides even when the system asks for less motion** (owner,
   2026-12-07, R11 — «η μπάρα δεν κινείται στο PC»; his Windows asks for reduced motion, and the bar only blinked in

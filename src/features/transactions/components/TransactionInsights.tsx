@@ -26,6 +26,7 @@ import columns from "../../../shared/css/WideColumns.module.css";
 import styles from "./css/TransactionInsights.module.css";
 import { findCategory } from "../../../shared/utils/categories";
 import { dateFormat } from "../../../shared/utils/dates";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
 
 /** Slice colours reuse the semantic accents so the panel matches the app. */
 const SLICE_COLORS = ["var(--bs-primary)", "var(--color-expense)", "var(--color-income)", "var(--color-invest)", "var(--color-goal)", "var(--color-text-secondary)"];
@@ -241,19 +242,19 @@ export function TransactionInsights({ transactions, allTransactions, categories,
               <div className={styles.statGrid}>
               <div className={styles.stat}>
                 <div className={styles.statLabel}>{t("transactions.perDay")}</div>
-                <div className={styles.statValue}>{formatCurrency(stats.perDay)}</div>
+                <div className={styles.statValue}><RollingFigure>{formatCurrency(stats.perDay)}</RollingFigure></div>
                 <div className={styles.statSub}>{t("transactions.onAverage")}</div>
               </div>
 
               <div className={styles.stat}>
                 <div className={styles.statLabel}>{t("transactions.largest")}</div>
-                <div className={styles.statValue}>{stats.largest ? formatCurrency(stats.largest.amount) : "—"}</div>
+                <div className={styles.statValue}><RollingFigure>{stats.largest ? formatCurrency(stats.largest.amount) : "—"}</RollingFigure></div>
                 <div className={styles.statSub}>{stats.largest ? `${stats.largest.description} · ${dateFmt.format(stats.largest.date)}` : "—"}</div>
               </div>
 
               <div className={styles.stat}>
                 <div className={styles.statLabel}>{t("transactions.typical")}</div>
-                <div className={styles.statValue}>{formatCurrency(stats.median)}</div>
+                <div className={styles.statValue}><RollingFigure>{formatCurrency(stats.median)}</RollingFigure></div>
                 <div className={styles.statSub}>{t("transactions.medianPayment")}</div>
               </div>
 

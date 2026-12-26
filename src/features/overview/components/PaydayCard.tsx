@@ -9,6 +9,7 @@ import { OUTGOING_COLOURS } from "./paydayParts";
 import { PaydayPath } from "./PaydayPath";
 import styles from "../pages/css/OverviewPage.module.css";
 import { dateFormat, startOfDay, type DateFormat } from "../../../shared/utils/dates";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
 
 type Money = (n: number) => string;
 
@@ -230,7 +231,7 @@ export function PaydayCard({
           <Skeleton height={38} width={180} style={{ marginBottom: 4 }} />
         ) : (
           <p className={styles.heroFigure} style={{ color: figure < 0 ? "var(--color-expense-text)" : undefined }}>
-            {formatCurrency(figure)}
+            <RollingFigure>{formatCurrency(figure)}</RollingFigure>
           </p>
         ))}
       {origin !== undefined && <p className="text-body-secondary mb-0 small">{isLoading ? <Skeleton width={200} /> : origin}</p>}

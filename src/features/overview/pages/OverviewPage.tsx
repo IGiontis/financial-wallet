@@ -62,6 +62,7 @@ import { PageShell } from "../../../shared/components/PageShell";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { findCategory } from "../../../shared/utils/categories";
 import { debtTotals, debtsByPerson } from "../../debts/debtsUtils";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
 
 // recharts is by far the heaviest thing on this page. Loading it separately lets
 // the metric cards and goal list paint first instead of waiting on the chart.
@@ -563,7 +564,7 @@ export const OverviewPage = () => {
           <CardBody className={styles.stat}>
             <span className={styles.statLabel}>{t("overview.totalIncome")}</span>
             <span className={styles.statValue} style={{ color: "var(--color-income-text)" }}>
-              {formatCurrency(metrics.totalIncome)}
+              <RollingFigure>{formatCurrency(metrics.totalIncome)}</RollingFigure>
             </span>
           </CardBody>
         </Card>
@@ -572,7 +573,7 @@ export const OverviewPage = () => {
           <CardBody className={styles.stat}>
             <span className={styles.statLabel}>{t("overview.totalExpenses")}</span>
             <span className={styles.statValue} style={{ color: "var(--color-expense-text)" }}>
-              {formatCurrency(metrics.totalExpenses)}
+              <RollingFigure>{formatCurrency(metrics.totalExpenses)}</RollingFigure>
             </span>
             {metrics.fromGoals > 0 && <span className="small text-body-secondary">{t("transactions.goalsPaidOf", { amount: formatCurrency(metrics.fromGoals) })}</span>}
           </CardBody>
@@ -582,7 +583,7 @@ export const OverviewPage = () => {
           <CardBody className={styles.stat}>
             <span className={styles.statLabel}>{t("overview.netIncome")}</span>
             <span className={styles.statValue} style={{ color: metrics.netIncome >= 0 ? "var(--color-income-text)" : "var(--color-expense-text)" }}>
-              {formatCurrency(metrics.netIncome)}
+              <RollingFigure>{formatCurrency(metrics.netIncome)}</RollingFigure>
             </span>
             {/* The same two figures again as one rule: "net" is a subtraction,
                 and a subtraction is easier to believe when you can see it. */}
@@ -599,7 +600,7 @@ export const OverviewPage = () => {
           <CardBody className={styles.stat}>
             <span className={styles.statLabel}>{t("overview.invested")}</span>
             <span className={styles.statValue} style={{ color: "var(--color-invest)" }}>
-              {formatCurrency(totalInvestments)}
+              <RollingFigure>{formatCurrency(totalInvestments)}</RollingFigure>
             </span>
           </CardBody>
         </Card>
@@ -608,7 +609,7 @@ export const OverviewPage = () => {
           <CardBody className={styles.stat}>
             <span className={styles.statLabel}>{t("overview.goalSavings")}</span>
             <span className={styles.statValue} style={{ color: "var(--color-goal)" }}>
-              {formatCurrency(goalSavings)}
+              <RollingFigure>{formatCurrency(goalSavings)}</RollingFigure>
             </span>
           </CardBody>
         </Card>
@@ -617,7 +618,7 @@ export const OverviewPage = () => {
           <CardBody className={styles.stat}>
             <span className={styles.statLabel}>{t("overview.moneyLeft")}</span>
             <span className={styles.statValue} style={{ color: moneyLeft >= 0 ? "var(--color-income-text)" : "var(--color-expense-text)" }}>
-              {formatCurrency(moneyLeft)}
+              <RollingFigure>{formatCurrency(moneyLeft)}</RollingFigure>
             </span>
           </CardBody>
         </Card>

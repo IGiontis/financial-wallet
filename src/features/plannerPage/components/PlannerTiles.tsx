@@ -15,6 +15,8 @@ import BalanceSheet from "./BalanceSheet";
 import MonthFlowSheet from "./MonthFlowSheet";
 import styles from "../css/PlannerPage.module.css";
 import { dateFormat, formatMonthName, startOfDay } from "../../../shared/utils/dates";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
+import { StepSlide } from "../../../shared/motion/StepSlide";
 
 /** Which sheet a tile opens: the pay-day answer in full, or the whole period. */
 export type PlannerSheet = "payday" | "period" | "questions";
@@ -183,7 +185,9 @@ export function PlannerTiles({ plan, outlook, horizon, onHorizon, scenario, ques
               </span>
             ) : (
               <button type="button" className={styles.monthName} onClick={() => setPicking(true)} aria-label={t("planner.monthPick", { month: monthFmt.format(month) })}>
-                {monthFmt.format(month)}
+                <StepSlide inline at={month.getTime()}>
+                  {monthFmt.format(month)}
+                </StepSlide>
               </button>
             )}
             <button type="button" className={styles.monthStep} onClick={() => onMonth(clampMonth(addMonths(month, 1)))} disabled={month >= months.last} aria-label={t("planner.monthNext")}>
@@ -201,7 +205,7 @@ export function PlannerTiles({ plan, outlook, horizon, onHorizon, scenario, ques
         )}
 
         {isMonth ? (
-          <>
+          <StepSlide at={month.getTime()}>
             <div className={styles.tiles}>
               {monthTiles.map((tile) => (
                 <div key={tile.key} className={styles.tile}>
@@ -210,7 +214,7 @@ export function PlannerTiles({ plan, outlook, horizon, onHorizon, scenario, ques
                     {tile.flow && <ZoomButton onClick={() => setFlow(tile.flow!)} label={t("planner.tileOpen", { label: tile.label, value: tile.value })} className={styles.tileEye} />}
                   </span>
                   <span className={styles.tileValue} style={{ color: tile.color }}>
-                    {tile.value}
+                    <RollingFigure>{tile.value}</RollingFigure>
                   </span>
                 </div>
               ))}
@@ -218,7 +222,7 @@ export function PlannerTiles({ plan, outlook, horizon, onHorizon, scenario, ques
             <p className="small text-body-secondary mt-2 mb-0">
               {t("planner.monthLowest", { amount: formatCurrency(monthData!.slice.lowest), date: dayDate.format(monthData!.slice.lowestOn) })}
             </p>
-          </>
+          </StepSlide>
         ) : (
         <div className={styles.tiles}>
           {tiles.map((tile) => (
@@ -232,7 +236,7 @@ export function PlannerTiles({ plan, outlook, horizon, onHorizon, scenario, ques
                 {tile.sheet && <ZoomButton onClick={() => onOpen(tile.sheet!)} label={t("planner.tileOpen", { label: tile.label, value: tile.value })} className={styles.tileEye} />}
               </span>
               <span className={styles.tileValue} style={{ color: tile.color }}>
-                {tile.value}
+                <RollingFigure>{tile.value}</RollingFigure>
               </span>
               <span className={styles.tileSub}>{tile.sub}</span>
             </div>

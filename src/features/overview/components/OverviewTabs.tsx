@@ -20,6 +20,7 @@ import { findCategory } from "../../../shared/utils/categories";
 import { oneRowPerMove } from "../../transactions/transfers";
 import { ROW_PENDING, usePendingRecords } from "../../../shared/hooks/usePendingRecords";
 import { round2 } from "../../../shared/utils/rounding";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
 
 type Money = (n: number) => string;
 
@@ -437,7 +438,7 @@ export function TileGrid({ tiles }: { tiles: OverviewTile[] }) {
           ) : (
             <>
               <span className={styles.tileValue} style={{ color: tile.tone }}>
-                {tile.value}
+                <RollingFigure>{tile.value}</RollingFigure>
               </span>
               <span className={styles.tileSub}>{tile.sub}</span>
             </>

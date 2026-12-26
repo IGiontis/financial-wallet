@@ -11,6 +11,7 @@ import pills from "../../shared/css/LengthPills.module.css";
 import { periodLabel } from "./billPeriodText";
 import { readyLengths, readyRun, stillToPay, type PayPeriod } from "./payPeriods";
 import styles from "./css/PeriodPicks.module.css";
+import { StepSlide } from "../../shared/motion/StepSlide";
 
 /** What one screen of boxes holds: a year of months, a month of weeks, or every year at once. */
 const pageOf = (bill: BillWithStatus, start: Date) => (bill.frequency === "yearly" ? "" : `${start.getFullYear()}${bill.frequency === "weekly" ? `-${start.getMonth()}` : ""}`);
@@ -107,41 +108,47 @@ export function PeriodPicks({
           <button type="button" className={nav.monthNav} onClick={() => setPage(page - 1)} disabled={page === 0} aria-label={titleOf(page - 1)}>
             <FiChevronLeft aria-hidden />
           </button>
-          <strong aria-live="polite">{title}</strong>
+          <strong aria-live="polite">
+            <StepSlide inline at={page}>
+              {title}
+            </StepSlide>
+          </strong>
           <button type="button" className={nav.monthNav} onClick={() => setPage(page + 1)} disabled={page === pages.length - 1} aria-label={titleOf(page + 1)}>
             <FiChevronRight aria-hidden />
           </button>
         </div>
       )}
 
-      <div className={`${grid.months} ${bill.frequency === "yearly" ? styles.years : ""}`} role="group" aria-label={label}>
-        {shown.map((p) => {
-          const on = chosen.includes(p.key);
-          const state = p.isPaid ? "paid" : p.isLate ? "late" : p.isPaused ? "paused" : undefined;
-          const word = state && t(`bills.ahead.box_${state}`);
-          const name = boxName(bill, p, t, lang);
-          const Icon = state === "late" ? FiAlertTriangle : state === "paused" ? FiPause : FiCheck;
-          return (
-            <button
-              key={p.key}
-              type="button"
-              className={`${grid.month} ${styles.box} ${on ? grid.monthEnd : state === "paid" ? styles.paid : state === "late" ? styles.late : ""}`}
-              aria-pressed={on}
-              aria-label={[name, bill.frequency === "monthly" && p.end.getFullYear(), word].filter(Boolean).join(" ")}
-              disabled={p.isPaid}
-              onClick={() => toggle(p.key)}
-            >
-              <span>{name}</span>
-              {(on || state) && (
-                <span className={styles.state}>
-                  <Icon size={12} aria-hidden />
-                  {word}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+      <StepSlide at={page}>
+        <div className={`${grid.months} ${bill.frequency === "yearly" ? styles.years : ""}`} role="group" aria-label={label}>
+          {shown.map((p) => {
+            const on = chosen.includes(p.key);
+            const state = p.isPaid ? "paid" : p.isLate ? "late" : p.isPaused ? "paused" : undefined;
+            const word = state && t(`bills.ahead.box_${state}`);
+            const name = boxName(bill, p, t, lang);
+            const Icon = state === "late" ? FiAlertTriangle : state === "paused" ? FiPause : FiCheck;
+            return (
+              <button
+                key={p.key}
+                type="button"
+                className={`${grid.month} ${styles.box} ${on ? grid.monthEnd : state === "paid" ? styles.paid : state === "late" ? styles.late : ""}`}
+                aria-pressed={on}
+                aria-label={[name, bill.frequency === "monthly" && p.end.getFullYear(), word].filter(Boolean).join(" ")}
+                disabled={p.isPaid}
+                onClick={() => toggle(p.key)}
+              >
+                <span>{name}</span>
+                {(on || state) && (
+                  <span className={styles.state}>
+                    <Icon size={12} aria-hidden />
+                    {word}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </StepSlide>
 
       {pages.length > 1 && whole.length > 0 && (
         <ActionButton intent="secondary" type="button" size="sm" className="mt-2" onClick={toggleWhole}>

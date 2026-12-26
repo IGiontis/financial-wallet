@@ -38,6 +38,7 @@ import { useMergeCategories } from "../names/useNameActions";
 import styles from "../names/css/Names.module.css";
 import segmented from "../../shared/css/Segmented.module.css";
 import { toastDeleted } from "../../shared/feedback/toastDeleted";
+import { RowsShift } from "../../shared/motion/RowsShift";
 
 /** The three columns, in the order the owner picked: the column IS the type (no badge). */
 const COLUMNS: { scope: CategoryScope; label: string }[] = [
@@ -309,7 +310,7 @@ export default function CategoryManager() {
               </button>
             ))}
           </div>
-          <div className={styles.columns}>
+          <RowsShift by={query} className={styles.columns}>
             {COLUMNS.map((col) => (
               <CategoryColumn key={col.scope} id={`categories-col-${col.scope}`} title={t(col.label)} items={byScope[col.scope]} chosen={kind === col.scope} resetKey={query}>
                 {(group) => {
@@ -330,7 +331,7 @@ export default function CategoryManager() {
                 }}
               </CategoryColumn>
             ))}
-          </div>
+          </RowsShift>
         </>
       )}
 

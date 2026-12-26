@@ -17,6 +17,7 @@ import { CoveredMark } from "./CoveredMark";
 import { ownSaved } from "../goalHolding";
 import { wholePercent } from "../../../shared/utils/rounding";
 import { dateFormat } from "../../../shared/utils/dates";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
 
 
 // ─── What a goal says about itself ───────────────────────────────────────────
@@ -283,7 +284,7 @@ export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDep
         <div className={styles.hero}>
           {summary.hasTarget && <ProgressRing pct={summary.pct} accent={summary.accent} />}
           <div style={{ minWidth: 0 }}>
-            <div className={styles.heroAmount}>{formatCurrency(summary.saved)}</div>
+            <div className={styles.heroAmount}><RollingFigure>{formatCurrency(summary.saved)}</RollingFigure></div>
             <div className={styles.heroSub}>
               {summary.hasTarget
                 ? [t("goals.ofTarget", { amount: formatCurrency(summary.target) }), summary.isRecurring ? undefined : toGo(goal, formatCurrency)]
@@ -313,7 +314,7 @@ export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDep
               {index > 0 && <span className={styles.figureRule} />}
               <div className={styles.figure}>
                 <div className={styles.figureValue} style={{ color: figure.tone }}>
-                  {figure.value}
+                  <RollingFigure>{figure.value}</RollingFigure>
                 </div>
                 <div className={styles.figureLabel}>{figure.label}</div>
               </div>

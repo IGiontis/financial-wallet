@@ -1,0 +1,35 @@
+.figure {
+  position: relative;
+  display: inline-block;
+  white-space: pre;
+}
+
+/* The figure itself keeps the room and is what a screen reader reads; the turning digits are drawn over it. */
+.under {
+  opacity: 0;
+}
+
+.reel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.place {
+  position: relative;
+  overflow: hidden;
+}
+
+.width {
+  visibility: hidden;
+}
+
+.strip {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.strip > span {
+  display: block;
+}

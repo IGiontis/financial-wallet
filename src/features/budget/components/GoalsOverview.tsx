@@ -6,6 +6,7 @@ import { MonthBars, type MonthBarTone } from "../../../shared/components/MonthBa
 import { Skeleton, SkeletonCard, SkeletonChartCard, SkeletonHeading, SkeletonRows } from "../../../shared/components/Skeletons";
 import type { MonthMoves, NearItem } from "./goalOverview";
 import styles from "./css/GoalsWorkbench.module.css";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
 
 // The «Επισκόπηση» tab of a goal screen: its boxes, the few goals nearest their
 // figure, and the money that went in, month by month, over the last year.
@@ -111,7 +112,7 @@ export function GoalsOverview({
               <p className={styles.overviewTileLabel}>{tile.label}</p>
               <span aria-hidden>{tile.icon}</span>
             </div>
-            <p className={styles.overviewFigure}>{tile.value}</p>
+            <p className={styles.overviewFigure}><RollingFigure>{tile.value}</RollingFigure></p>
             {tile.sub && <p className={styles.overviewTileSub}>{tile.sub}</p>}
           </div>
         ))}

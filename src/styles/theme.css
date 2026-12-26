@@ -1654,7 +1654,7 @@ tr.row-flash.flash-new > td:last-child {
 }
 
 .btn:active:not(:disabled, .disabled, .btn-link, [class*="translate-"]) {
-  transform: translateY(1px) scale(0.985);
+  transform: scale(0.95);
 }
 
 :is(a.card, button.card, .card[role="button"], .list-group-item-action) {
@@ -1670,8 +1670,10 @@ tr.row-flash.flash-new > td:last-child {
   transform: translateY(-1px);
 }
 
-:is(a.card, button.card, .card[role="button"], .list-group-item-action):active {
-  transform: scale(0.995);
+/* A card gives less than a button: it is larger, so the same share would be a bigger move. Not when what is
+   pressed is a button of its own inside it. */
+:is(.hover-card, a.card, button.card, .card[role="button"], .list-group-item-action):active:not(:disabled, [aria-disabled="true"], :has(:is(a, button, input, [role="button"]):active)) {
+  transform: scale(0.98);
 }
 
 /* ── The shared hover for anything clickable (owner, 2026-11-17) ─────────────
@@ -1686,7 +1688,8 @@ tr.row-flash.flash-new > td:last-child {
 :is(a.card, button.card, .card[role="button"]) {
   transition:
     background-color var(--motion-fast) ease,
-    border-color var(--motion-fast) ease;
+    border-color var(--motion-fast) ease,
+    transform var(--motion-fast) ease;
   cursor: pointer;
 }
 
@@ -1717,7 +1720,7 @@ tr.row-flash.flash-new > td:last-child {
 @media (prefers-reduced-motion: reduce) {
   .btn:active:not(:disabled, .disabled, .btn-link, [class*="translate-"]),
   :is(a.card, button.card, .card[role="button"]):hover,
-  :is(a.card, button.card, .card[role="button"], .list-group-item-action):active {
+  :is(.hover-card, a.card, button.card, .card[role="button"], .list-group-item-action):active:not(:disabled, [aria-disabled="true"], :has(:is(a, button, input, [role="button"]):active)) {
     transform: none;
   }
 }

@@ -64,6 +64,16 @@ describe("reduced motion", () => {
     expect(zeroed).toEqual([]);
   });
 
+  it("the give under a press is written once, for every button and card (theme.css), and goes under reduce", () => {
+    const presses = sources.flatMap(({ path, css }) => blocks(css, /[^{}]*:active[^{}]*/).map((b) => ({ path, ...b }))).filter(({ body }) => /scale\(/.test(body));
+    expect(presses.map(({ path, body }) => [path, body.trim()])).toEqual([
+      ["src/styles/theme.css", "transform: scale(0.95);"],
+      ["src/styles/theme.css", "transform: scale(0.98);"],
+    ]);
+    const stilled = reduceBlocks.filter(({ path }) => path === "src/styles/theme.css").map(({ body }) => body.replace(/\s+/g, " ")).join();
+    for (const { head } of presses) expect(stilled).toContain(head.replace(/\s+/g, " ").trim());
+  });
+
   it("takes the rise out of the dialogs and toasts (shape.css)", () => {
     const shape = reduceBlocks.filter(({ path }) => path === "src/styles/shape.css");
     expect(shape.some(({ body }) => /--rise:\s*0\b/.test(body))).toBe(true);

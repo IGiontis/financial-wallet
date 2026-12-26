@@ -5,6 +5,7 @@ import { addMonths, startOfMonth } from "date-fns";
 import { MonthPicker } from "./DateField";
 import styles from "../css/MonthNav.module.css";
 import { dateFormat } from "../utils/dates";
+import { StepSlide } from "../motion/StepSlide";
 
 /**
  * The month on show, and the way to the others: ‹ the month (a tap opens the
@@ -38,7 +39,11 @@ export function MonthNav({ month, onChange, first, now }: { month: Date; onChang
           label={`${title} · ${t("common.pickMonth")}`}
           caption={
             <>
-              <h2 className="h5 fw-semibold text-body-emphasis mb-0">{title}</h2>
+              <h2 className="h5 fw-semibold text-body-emphasis mb-0">
+                <StepSlide inline at={month.getTime()}>
+                  {title}
+                </StepSlide>
+              </h2>
               <FiChevronDown size={16} aria-hidden />
             </>
           }

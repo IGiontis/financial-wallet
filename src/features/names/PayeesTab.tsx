@@ -29,6 +29,7 @@ import { SimilarPairs } from "./SimilarPairs";
 import styles from "./css/Names.module.css";
 import segmented from "../../shared/css/Segmented.module.css";
 import { toastDeleted } from "../../shared/feedback/toastDeleted";
+import { RowsShift } from "../../shared/motion/RowsShift";
 
 /** Rows drawn at a time; the next ones arrive as the end comes into view. */
 const PAGE = 40;
@@ -204,30 +205,32 @@ export function PayeesTab() {
               {query.trim() ? t("names.noMatch") : rows.length === 0 ? t("names.noPayees") : t("names.filterNone")}
             </p>
           ) : (
-            <ul className={styles.grid} aria-label={t("names.pagePayees")}>
-              {shown.slice(0, limit).map((row) => (
-                // The ⋮ at the card's TOP-right (owner, 2026-11-19), where every
-                // other row keeps it; the name beside it takes the rest of the
-                // width (a long one wraps at its spaces, even two to a row at
-                // 320px) with the count under it, and «στις προτάσεις» at the foot.
-                <li key={row.key} className={`${styles.card} ${flashClass(row.key)}`}>
-                  <span className={styles.cardTop}>
-                    <span className={styles.cardBody}>
-                      <span className={styles.name}>
-                        <MatchedName name={row.name} query={query} />
+            <RowsShift by={`${filter}|${query}`}>
+              <ul className={styles.grid} aria-label={t("names.pagePayees")}>
+                {shown.slice(0, limit).map((row) => (
+                  // The ⋮ at the card's TOP-right (owner, 2026-11-19), where every
+                  // other row keeps it; the name beside it takes the rest of the
+                  // width (a long one wraps at its spaces, even two to a row at
+                  // 320px) with the count under it, and «στις προτάσεις» at the foot.
+                  <li key={row.key} className={`${styles.card} ${flashClass(row.key)}`}>
+                    <span className={styles.cardTop}>
+                      <span className={styles.cardBody}>
+                        <span className={styles.name}>
+                          <MatchedName name={row.name} query={query} />
+                        </span>
+                        <span className={styles.cardMeta}>{t("names.records", { count: row.count })}</span>
                       </span>
-                      <span className={styles.cardMeta}>{t("names.records", { count: row.count })}</span>
+                      <RowMenu label={t("names.rowActions", { name: row.name })} entries={entries(row)} />
                     </span>
-                    <RowMenu label={t("names.rowActions", { name: row.name })} entries={entries(row)} />
-                  </span>
-                  {row.saved && (
-                    <span className={styles.cardFoot}>
-                      <span className={styles.savedMark}>{t("names.savedTag")}</span>
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
+                    {row.saved && (
+                      <span className={styles.cardFoot}>
+                        <span className={styles.savedMark}>{t("names.savedTag")}</span>
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </RowsShift>
           )}
           {hasMore && (
             <>

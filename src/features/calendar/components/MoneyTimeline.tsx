@@ -8,6 +8,8 @@ import { CALENDAR_KIND_ICON, calendarItemsBetween, type CalendarItem, type Calen
 import styles from "../css/MoneyTimeline.module.css";
 import { dateFormat } from "../../../shared/utils/dates";
 import { round2 } from "../../../shared/utils/rounding";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
+import { StepSlide } from "../../../shared/motion/StepSlide";
 
 /** What a timeline shows: money in, money out, or both — in to the left of the trunk, out to the right. */
 export type TimelineSide = "in" | "out" | "all";
@@ -138,7 +140,11 @@ export function MoneyTimeline({
         <button type="button" className={styles.step} onClick={() => step(-1)} disabled={!canBack} aria-label={t("timeline.prev")}>
           <FiChevronLeft aria-hidden />
         </button>
-        <span className={styles.range}>{title}</span>
+        <span className={styles.range}>
+          <StepSlide inline at={from.getTime()}>
+            {title}
+          </StepSlide>
+        </span>
         <button type="button" className={styles.step} onClick={() => step(1)} disabled={!canForward} aria-label={t("timeline.next")}>
           <FiChevronRight aria-hidden />
         </button>
@@ -152,12 +158,12 @@ export function MoneyTimeline({
       <div className={styles.totals}>
         {side !== "out" && (
           <span>
-            {t("timeline.in")} <b className={styles.totalIn}>+{formatCurrency(totalIn)}</b>
+            {t("timeline.in")} <b className={styles.totalIn}><RollingFigure>{`+${formatCurrency(totalIn)}`}</RollingFigure></b>
           </span>
         )}
         {side !== "in" && (
           <span>
-            {t("timeline.out")} <b className={styles.totalOut}>−{formatCurrency(totalOut)}</b>
+            {t("timeline.out")} <b className={styles.totalOut}><RollingFigure>{`−${formatCurrency(totalOut)}`}</RollingFigure></b>
           </span>
         )}
       </div>
@@ -165,7 +171,7 @@ export function MoneyTimeline({
       {items.length === 0 ? (
         <p className="text-body-secondary text-center mb-0 mt-3">{t("timeline.empty")}</p>
       ) : (
-        <>
+        <StepSlide at={from.getTime()}>
           <MoneyTree
             days={shown.map((day) => ({ date: day.date, leaves: day.items.map(toLeaf) }))}
             today={today}
@@ -181,7 +187,7 @@ export function MoneyTimeline({
               </button>
             </>
           )}
-        </>
+        </StepSlide>
       )}
     </section>
   );

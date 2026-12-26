@@ -27,6 +27,8 @@ import { ConfirmSheet } from "../incomes/components/ConfirmSheet";
 import { lineWhenLabel } from "../plannerPage/lineWhen";
 import { toastDeleted } from "../../shared/feedback/toastDeleted";
 import { useWayBack } from "../../shared/hooks/useWayBack";
+import { RollingFigure } from "../../shared/motion/RollingFigure";
+import { StepSlide } from "../../shared/motion/StepSlide";
 
 /** How far back the months go — the same two years a limit's own sheet steps through. */
 const MONTHS_BACK = 24;
@@ -172,13 +174,13 @@ export function BudgetsPage() {
           <MonthNav month={month} onChange={setMonth} first={addMonths(startOfMonth(now), -MONTHS_BACK)} now={now} />
 
           {view.rows.length > 0 ? (
-            <>
+            <StepSlide at={month.getTime()}>
               {/* The month as a whole: what went, of what was allowed, and what is left. */}
               <section className={`card mb-3 ${styles.total}`} aria-label={t("budgets.spent")}>
                 <div className="card-body">
                   <div className={styles.totalLabel}>{t("budgets.spent")}</div>
                   <div className={styles.totalFigure}>
-                    {formatCurrency(view.spent)} <span className={styles.totalOf}>{t("budgets.ofLimit", { amount: formatCurrency(view.limit) })}</span>
+                    <RollingFigure>{formatCurrency(view.spent)}</RollingFigure> <span className={styles.totalOf}>{t("budgets.ofLimit", { amount: formatCurrency(view.limit) })}</span>
                   </div>
                   <Bar share={view.limit > 0 ? view.spent / view.limit : 0} state={over ? "over" : "ok"} total />
                   <div className={styles.totalFoot}>
@@ -198,7 +200,7 @@ export function BudgetsPage() {
                   </li>
                 ))}
               </ul>
-            </>
+            </StepSlide>
           ) : (
             <p className={`small text-body-secondary ${styles.quiet}`}>{t("budgets.noneThisMonth")}</p>
           )}

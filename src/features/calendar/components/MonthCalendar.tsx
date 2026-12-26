@@ -10,6 +10,8 @@ import { dayTone, type DayToneInput } from "../dayTone";
 import styles from "../css/CalendarPage.module.css";
 import monthNav from "../../../shared/css/MonthNav.module.css";
 import { dateFormat } from "../../../shared/utils/dates";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
+import { StepSlide } from "../../../shared/motion/StepSlide";
 
 // The month as the «Ημερολόγιο» page draws it — the header with its way to
 // other months, the month's in and out, the weekdays and the grid of days, and
@@ -119,7 +121,11 @@ export function MonthCalendar({ month, onMonthChange, now, first, last, titleAs:
             label={`${monthTitle} · ${t("calendar.pickMonth")}`}
             caption={
               <>
-                <Title className="h5 fw-semibold text-body-emphasis mb-0">{monthTitle}</Title>
+                <Title className="h5 fw-semibold text-body-emphasis mb-0">
+                  <StepSlide inline at={month.getTime()}>
+                    {monthTitle}
+                  </StepSlide>
+                </Title>
                 <FiChevronDown size={16} aria-hidden />
               </>
             }
@@ -140,12 +146,12 @@ export function MonthCalendar({ month, onMonthChange, now, first, last, titleAs:
       <div className={styles.totals}>
         <span className={`${styles.totalIn} tone-tile tone-tile-income`}>
           <span className={styles.totalLabel}>{t("calendar.in")}</span>
-          <strong>{formatCurrency(totals.in)}</strong>
+          <strong><RollingFigure>{formatCurrency(totals.in)}</RollingFigure></strong>
           {totals.inSub && <span className={styles.totalSub}>{totals.inSub}</span>}
         </span>
         <span className={`${styles.totalOut} tone-tile tone-tile-expense`}>
           <span className={styles.totalLabel}>{t("calendar.out")}</span>
-          <strong>{formatCurrency(totals.out)}</strong>
+          <strong><RollingFigure>{formatCurrency(totals.out)}</RollingFigure></strong>
           {totals.outSub && <span className={styles.totalSub}>{totals.outSub}</span>}
         </span>
       </div>
@@ -156,34 +162,36 @@ export function MonthCalendar({ month, onMonthChange, now, first, last, titleAs:
         ))}
       </div>
 
-      <div className={styles.grid} role="group" aria-label={monthTitle} data-tour={gridTour}>
-        {cells.map((date) => {
-          const inside = date.getMonth() === month.getMonth();
-          if (!inside) return <span key={date.toISOString()} className={styles.outside} aria-hidden />;
-          const day = dayOf(date);
-          const isSelected = !!selected && isSameDay(date, selected);
-          const net = day?.net ?? null;
-          return (
-            <button
-              key={date.toISOString()}
-              type="button"
-              className={`${styles.day} ${dayTone({ ...(day?.look ?? {}), today: isSameDay(date, now), selected: isSelected })}`}
-              aria-pressed={isSelected}
-              onClick={() => setPicked(date)}
-              aria-label={`${dayTitle.format(date)}${day?.spoken ? ` · ${day.spoken}` : ""}`}
-            >
-              <span className={styles.num}>{date.getDate()}</span>
-              {net !== null && (
-                <span className={`${styles.net} ${net > 0 ? styles.netPos : net < 0 ? styles.netNeg : ""}`}>
-                  <span className={styles.signMark}>{net > 0 ? "+" : net < 0 ? "−" : ""}</span>
-                  <span className={styles.withCurrency}>{withCurrency(net)}</span>
-                  <span className={styles.plain}>{plain(net)}</span>
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+      <StepSlide at={month.getTime()}>
+        <div className={styles.grid} role="group" aria-label={monthTitle} data-tour={gridTour}>
+          {cells.map((date) => {
+            const inside = date.getMonth() === month.getMonth();
+            if (!inside) return <span key={date.toISOString()} className={styles.outside} aria-hidden />;
+            const day = dayOf(date);
+            const isSelected = !!selected && isSameDay(date, selected);
+            const net = day?.net ?? null;
+            return (
+              <button
+                key={date.toISOString()}
+                type="button"
+                className={`${styles.day} ${dayTone({ ...(day?.look ?? {}), today: isSameDay(date, now), selected: isSelected })}`}
+                aria-pressed={isSelected}
+                onClick={() => setPicked(date)}
+                aria-label={`${dayTitle.format(date)}${day?.spoken ? ` · ${day.spoken}` : ""}`}
+              >
+                <span className={styles.num}>{date.getDate()}</span>
+                {net !== null && (
+                  <span className={`${styles.net} ${net > 0 ? styles.netPos : net < 0 ? styles.netNeg : ""}`}>
+                    <span className={styles.signMark}>{net > 0 ? "+" : net < 0 ? "−" : ""}</span>
+                    <span className={styles.withCurrency}>{withCurrency(net)}</span>
+                    <span className={styles.plain}>{plain(net)}</span>
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </StepSlide>
 
       {/* On a phone the day's list is under the month rather than in a dialog
           over it: there is room for it, and the month stays in sight. */}

@@ -30,6 +30,7 @@ import { pourSize, tankLevels, useTankPlay, type PourSize } from "./tankPlay";
 import type { GoalFlash } from "./useGoalFlash";
 import { wholePercent } from "../../../shared/utils/rounding";
 import { dateFormat } from "../../../shared/utils/dates";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
 
 // ─── Progress ring ────────────────────────────────────────────────────────────
 // The share of the target, drawn once and read at a glance. It replaced a row
@@ -186,7 +187,7 @@ function MoneyTile({ label, value, icon: Icon, tone, level, from, fx, playKey, s
       {fx === "pour" && <span key={`s${playKey}`} className={styles.stream} aria-hidden />}
       {fx && <span key={`f${playKey}`} className={styles.fade} data-way={fx === "drain" ? "down" : "up"} aria-hidden />}
       <Icon className={styles.tileIcon} aria-hidden />
-      <p className={styles.tileValue}>{value}</p>
+      <p className={styles.tileValue}><RollingFigure>{value}</RollingFigure></p>
       <p className={styles.tileLabel}>{label}</p>
     </div>
   );

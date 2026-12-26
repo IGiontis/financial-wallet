@@ -58,6 +58,7 @@ import { toastDeleted } from "../../shared/feedback/toastDeleted";
 import { useWayBack } from "../../shared/hooks/useWayBack";
 import { newId } from "../../shared/utils/newId";
 import { round2 } from "../../shared/utils/rounding";
+import { RollingFigure } from "../../shared/motion/RollingFigure";
 
 const HISTORY_SHOWN = 6;
 
@@ -332,7 +333,7 @@ export function AccountsPage() {
           <Card className="mb-3">
             <CardBody className="p-3 p-sm-4">
               <div className="stat-head">{latest && since === 0 ? t("accounts.totalRead", { date: dayFmt.format(latest.at) }) : t("accounts.totalNow")}</div>
-              <div className={styles.total}>{formatCurrency(projected)}</div>
+              <div className={styles.total}><RollingFigure>{formatCurrency(projected)}</RollingFigure></div>
               {latest && <div className="small text-body-secondary">{since > 0 ? t("accounts.sinceReading", { date: dayFmt.format(latest.at), count: since }) : t("accounts.nothingSince")}</div>}
 
               {positiveTotal > 0 && accounts.length > 1 && (

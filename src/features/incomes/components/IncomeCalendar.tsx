@@ -10,6 +10,7 @@ import { InfoLegend } from "../../../shared/components/InfoLegend";
 import { dayTone, type DayToneInput } from "../../calendar/dayTone";
 import { dayKey } from "../../calendar/components/dayKey";
 import styles from "../css/IncomesPage.module.css";
+import { StepSlide } from "../../../shared/motion/StepSlide";
 
 // Option 2, «Ημερολόγιο του μήνα»: each income a mark on its day — green where
 // it came, an outline where it was expected but came on another day, amber
@@ -136,7 +137,9 @@ export function IncomeCalendar({
           </button>
           <div className="text-center" style={{ minWidth: 0 }}>
             <div className="fw-semibold d-inline-flex align-items-center gap-2">
-              {f.monthName(month)} {month.getFullYear()}
+              <StepSlide inline at={month.getTime()}>
+                {f.monthName(month)} {month.getFullYear()}
+              </StepSlide>
               {/* The key behind the ⓘ, in the colours of the days themselves. */}
               <InfoLegend
                 title={t("calendar.keyTitle")}
@@ -160,40 +163,41 @@ export function IncomeCalendar({
           </button>
         </div>
 
-        <div className={styles.calGrid} role="group" aria-label={`${f.monthName(month)} ${month.getFullYear()}`}>
-          {weekdays.map((w, i) => (
-            <div key={i} className={styles.calWeekday} aria-hidden>
-              {w}
-            </div>
-          ))}
-          {cells.map((date) => {
-            const inside = date.getMonth() === month.getMonth();
-            const dayMarks = inside ? (marks.get(`${date.getDate()}`) ?? []) : [];
-            const isToday = isSameDay(date, now);
-            const isSelected = !!selected && isSameDay(date, selected);
-            return (
-              <button
-                key={date.toISOString()}
-                type="button"
-                disabled={!inside}
-                className={`${styles.calDay} ${inside ? dayTone({ ...dayLook(dayMarks), today: isToday, selected: isSelected }) : styles.calOutside}`}
-                onClick={() => setSelected(isSelected ? undefined : date)}
-                aria-pressed={isSelected}
-                aria-label={`${dayTitle.format(date)}${dayMarks.length ? ` · ${dayMarks.map((m) => `${name(m.status.incomeId)} ${markText(m)}`).join(", ")}` : ""}`}
-              >
-                <span className={styles.calNum}>{date.getDate()}</span>
-                {dayMarks.slice(0, 2).map((mark) => (
-                  <span key={`${mark.status.key}-${mark.kind}`} className={`${styles.mark} ${MARK_CLASS[mark.kind]}`}>
-                    <span className={styles.markName}>{name(mark.status.incomeId)}</span>
-                    {markText(mark)}
-                  </span>
-                ))}
-                {dayMarks.length > 2 && <span className={styles.mark}>+{dayMarks.length - 2}</span>}
-              </button>
-            );
-          })}
-        </div>
-
+        <StepSlide at={month.getTime()}>
+          <div className={styles.calGrid} role="group" aria-label={`${f.monthName(month)} ${month.getFullYear()}`}>
+            {weekdays.map((w, i) => (
+              <div key={i} className={styles.calWeekday} aria-hidden>
+                {w}
+              </div>
+            ))}
+            {cells.map((date) => {
+              const inside = date.getMonth() === month.getMonth();
+              const dayMarks = inside ? (marks.get(`${date.getDate()}`) ?? []) : [];
+              const isToday = isSameDay(date, now);
+              const isSelected = !!selected && isSameDay(date, selected);
+              return (
+                <button
+                  key={date.toISOString()}
+                  type="button"
+                  disabled={!inside}
+                  className={`${styles.calDay} ${inside ? dayTone({ ...dayLook(dayMarks), today: isToday, selected: isSelected }) : styles.calOutside}`}
+                  onClick={() => setSelected(isSelected ? undefined : date)}
+                  aria-pressed={isSelected}
+                  aria-label={`${dayTitle.format(date)}${dayMarks.length ? ` · ${dayMarks.map((m) => `${name(m.status.incomeId)} ${markText(m)}`).join(", ")}` : ""}`}
+                >
+                  <span className={styles.calNum}>{date.getDate()}</span>
+                  {dayMarks.slice(0, 2).map((mark) => (
+                    <span key={`${mark.status.key}-${mark.kind}`} className={`${styles.mark} ${MARK_CLASS[mark.kind]}`}>
+                      <span className={styles.markName}>{name(mark.status.incomeId)}</span>
+                      {markText(mark)}
+                    </span>
+                  ))}
+                  {dayMarks.length > 2 && <span className={styles.mark}>+{dayMarks.length - 2}</span>}
+                </button>
+              );
+            })}
+          </div>
+        </StepSlide>
       </div>
 
       {selected && (

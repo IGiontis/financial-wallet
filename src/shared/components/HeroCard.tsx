@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import styles from "../css/HeroCard.module.css";
+import { RollingFigure } from "../motion/RollingFigure";
 
 /**
  * A page's one hero (the kit sheet, 2026-12-20): the figure the page is about, big, on the colourway's gradient, with
@@ -10,7 +11,7 @@ export function HeroCard({ label, value, percent, start, end, tone }: { label: R
   return (
     <div className={`${styles.hero} ${tone ? styles[tone] : ""}`}>
       <div className={styles.label}>{label}</div>
-      <div className={styles.value}>{value}</div>
+      <div className={styles.value}><RollingFigure>{value}</RollingFigure></div>
       {percent !== undefined && (
         <div className={styles.bar} aria-hidden>
           <span style={{ width: `${Math.min(Math.max(percent, 0), 100)}%` }} />

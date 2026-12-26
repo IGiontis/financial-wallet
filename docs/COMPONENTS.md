@@ -525,6 +525,16 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   `animation: fade-in …`, a CSS module `animation: global(fade-in) …` — a bare name in a module plays nothing.
   `motionInOnePlace.test.ts` fails on keyframes elsewhere, on an unknown name and on one nothing plays. No TypeScript
   names a keyframe: it puts on a class, or draws with `el.animate`.
+- `src/shared/motion/RollingFigure.tsx` — `<RollingFigure>{formatCurrency(x)}</RollingFigure>` around every total, tile and
+  balance ([motion:changes]): only the digits that changed turn over; at rest it is the plain text, with nothing around it.
+  Not on the rows of a list, nor on a figure typed in a form. Inside a `StepSlide` it stays still while the step slides
+  (`src/shared/motion/stepContext.ts`); outside one it turns at a month's step too. Its look: `src/shared/css/RollingFigure.module.css`.
+- `src/shared/motion/StepSlide.tsx` — `<StepSlide at={month.getTime()}>` around what a ‹ › steps through: forward from the
+  right, back from the left; `inline` for the month's name between the arrows. The pickers, tiles and tabs stay outside it.
+- `src/shared/motion/RowsShift.tsx` — `<RowsShift by={order + filter + search}>` around a list that is sorted or filtered: its
+  rows (`motionClass`, or a `data-row`) slide to their new places, new ones fade in. A record added or deleted is
+  `useListMotion`'s.
+  All three: only a fade with reduced motion, nothing with «Κινούμενα εφέ» off, and a second tap never waits for the first.
 
 ## Calendars & charts
 

@@ -4,6 +4,7 @@ import { CARD_FINISH, type CardColor } from "./accountTones";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { currencySymbol } from "../../shared/utils/currency";
 import styles from "./css/BankCard.module.css";
+import { RollingFigure } from "../../shared/motion/RollingFigure";
 
 /**
  * One account, drawn small and plain: a card for a bank, a wallet for cash.
@@ -57,7 +58,7 @@ export function BankCard({
   );
   const bottom = (
     <span className={styles.bottom}>
-      <span className={styles.amount}>{amount}</span>
+      <span className={styles.amount}><RollingFigure>{amount}</RollingFigure></span>
       {note && <span className={styles.note}>{note}</span>}
     </span>
   );

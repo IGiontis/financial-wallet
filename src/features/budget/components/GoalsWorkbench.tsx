@@ -18,6 +18,7 @@ import { GOAL_TABS, useGoalTab, type GoalTab } from "./useGoalTab";
 import styles from "./css/GoalsWorkbench.module.css";
 import type { GoalGroupBy } from "./goalGrouping";
 import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
+import { RowsShift } from "../../../shared/motion/RowsShift";
 
 // The chrome both goal screens sit in: heading, then three tabs —
 // «Επισκόπηση · Κάρτες · Λίστα».
@@ -145,11 +146,7 @@ export function GoalsWorkbench({
             <SkeletonRows count={6} />
           )
         ) : shown.length > 0 ? (
-          which === "cards" ? (
-            renderCards(shown, option?.id ?? "")
-          ) : (
-            renderList(shown)
-          )
+          <RowsShift by={`${option?.id ?? ""}|${state.search}|${groupBy}`}>{which === "cards" ? renderCards(shown, option?.id ?? "") : renderList(shown)}</RowsShift>
         ) : searching || narrowed ? (
           <div className={styles.empty}>
             <p className="fw-medium mb-2">{searching ? t("investments.noResultsFor", { query: state.search.trim() }) : t("goals.noneWithStatus", { status: option?.label ?? "" })}</p>

@@ -2,6 +2,7 @@ import { useId } from "react";
 import { FiAlertTriangle, FiChevronRight } from "react-icons/fi";
 import { MonthColumns, type MonthColumn, type MonthMarks } from "./MonthColumns";
 import styles from "../css/PageSummary.module.css";
+import { RollingFigure } from "../motion/RollingFigure";
 
 /** The one line under the bar: what is late, or what comes next. */
 export interface SummaryLine {
@@ -59,7 +60,7 @@ export function PageSummary({
             <span className={styles.side}>{month.name}</span>
           </div>
           <button type="button" className={styles.figureButton} onClick={month.onOpen} title={month.openLabel}>
-            <span className={`${styles.figure} ${styles[month.tone]}`}>{month.amount}</span>{" "}
+            <span className={`${styles.figure} ${styles[month.tone]}`}><RollingFigure>{month.amount}</RollingFigure></span>{" "}
             {month.of && <span className={styles.of}>{month.of}</span>}
             <FiChevronRight className={styles.opens} aria-hidden />
           </button>
@@ -82,7 +83,7 @@ export function PageSummary({
           const body = (
             <>
               <span className={styles.tileLabel}>{tile.label}</span>{" "}
-              <span className={styles.tileValue}>{tile.value}</span>
+              <span className={styles.tileValue}><RollingFigure>{tile.value}</RollingFigure></span>
             </>
           );
           return tile.onOpen ? (
@@ -101,7 +102,7 @@ export function PageSummary({
         <div className={styles.body}>
           <div className={`stat-head ${styles.head}`}>
             <span id={aheadTitle}>{ahead.title}</span>
-            <span className={styles.total}>{ahead.total}</span>
+            <span className={styles.total}><RollingFigure>{ahead.total}</RollingFigure></span>
           </div>
           <MonthColumns months={ahead.months} formatCurrency={ahead.formatCurrency} label={ahead.title} onOpen={ahead.onOpen} marks={ahead.marks} />
         </div>

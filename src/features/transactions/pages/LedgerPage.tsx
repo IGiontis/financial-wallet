@@ -30,6 +30,7 @@ import styles from "./css/Ledger.module.css";
 import { MoneyTile } from "../../../shared/components/MoneyTile";
 import { dateFormat } from "../../../shared/utils/dates";
 import { useToday } from "../../../shared/hooks/useToday";
+import { StepSlide } from "../../../shared/motion/StepSlide";
 
 type Span = "month" | "year";
 
@@ -230,7 +231,11 @@ export function LedgerPage() {
           <button type="button" className={styles.stepBtn} onClick={() => step(-1)} aria-label={t("common.prev")}>
             <FiChevronLeft aria-hidden />
           </button>
-          <span className={styles.periodLabel}>{periodLabel}</span>
+          <span className={styles.periodLabel}>
+            <StepSlide inline at={(picked ?? current).getTime()}>
+              {periodLabel}
+            </StepSlide>
+          </span>
           <button type="button" className={styles.stepBtn} onClick={() => step(1)} disabled={picked === null} aria-label={t("common.next")}>
             <FiChevronRight aria-hidden />
           </button>
@@ -298,7 +303,7 @@ export function LedgerPage() {
       </div>
       )}
 
-      <div className={styles.body}>
+      <StepSlide at={(picked ?? current).getTime()} className={styles.body}>
         <div className={styles.list}>
           {isLoading ? (
             <>
@@ -357,7 +362,7 @@ export function LedgerPage() {
           {!isLoading && categoryList("ledger-where-out", t("ledger.whereOut"), ledger.spending, ledger.out, courses.out, "var(--color-expense)", "var(--color-expense-text)", outOpen, setOutOpen)}
           {!isLoading && categoryList("ledger-where-in", t("ledger.whereIn"), ledger.earning, ledger.in, courses.in, "var(--color-income)", "var(--color-income-text)", inOpen, setInOpen)}
         </aside>
-      </div>
+      </StepSlide>
 
       {openedCategory && (
         <LedgerCategoryModal

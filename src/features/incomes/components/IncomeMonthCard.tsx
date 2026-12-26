@@ -5,6 +5,7 @@ import { currentPause } from "../../bills/billsUtils";
 import { isActiveIncome, type Income, type IncomeYear, type MonthSummary, type SegmentState } from "../incomesUtils";
 import type { IncomeFormats } from "../incomeText";
 import styles from "../css/IncomesPage.module.css";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
 
 // The page's summary card: option 3's bar, on top of option 1's list.
 //
@@ -152,8 +153,7 @@ export function IncomeTiles({ year, incomes, formatCurrency, now }: { year: Inco
         <div className={styles.statBox}>
           <div className={styles.statLabel}>{t("incomes.tiles.perMonth")}</div>
           <div className={styles.statValue}>
-            {year.approximate ? "≈" : ""}
-            {formatCurrency(year.perMonth)}
+            <RollingFigure>{`${year.approximate ? "≈" : ""}${formatCurrency(year.perMonth)}`}</RollingFigure>
           </div>
           <div className={styles.statSub}>{t("incomes.tiles.perMonthSub")}</div>
         </div>

@@ -30,6 +30,8 @@ import { businessOf, lineName, profitTone, signed } from "./businessFormat";
 import { MonthNav } from "../../shared/components/MonthNav";
 import { useBusinessEntries, useBusinesses, useDeleteBusiness, useDeleteClosing } from "./useBusiness";
 import ClosingWizard from "./ClosingWizard";
+import { RollingFigure } from "../../shared/motion/RollingFigure";
+import { StepSlide } from "../../shared/motion/StepSlide";
 // «Νέο κλείσιμο» (`/business/new`) rides in this page's chunk (`lazyRoutes`).
 export { NewClosingPage } from "./NewClosingPage";
 import BusinessWizard from "./BusinessWizard";
@@ -310,8 +312,10 @@ function BusinessScreen() {
                   <p className="mb-0">{t("business.legendMoney")}</p>
                 </InfoLegend>
               </div>
-              <MonthTiles summary={summary} lossDays={lossDays(rows)} formatCurrency={formatCurrency} onOpenDays={() => setSheet({ kind: "days" })} />
-              <ExpensesByLine entries={shown} month={month} businesses={businesses} many={many} formatCurrency={formatCurrency} hasAny={summary.days > 0} onOpenLine={(key, name) => setSheet({ kind: "line", key, name })} />
+              <StepSlide at={month.getTime()}>
+                <MonthTiles summary={summary} lossDays={lossDays(rows)} formatCurrency={formatCurrency} onOpenDays={() => setSheet({ kind: "days" })} />
+                <ExpensesByLine entries={shown} month={month} businesses={businesses} many={many} formatCurrency={formatCurrency} hasAny={summary.days > 0} onOpenLine={(key, name) => setSheet({ kind: "line", key, name })} />
+              </StepSlide>
             </>
           ),
         )}
@@ -333,51 +337,53 @@ function BusinessScreen() {
           ) : (
             <>
               {monthNav}
-              {rows.length === 0 ? (
-                <p className="small text-body-secondary mb-0">{t("business.monthEmpty")}</p>
-              ) : (
-                // Phones: one list in a card, as before. From `md` the days stop
-                // stretching edge to edge: compact cards in a grid, the way the
-                // payees are laid out (`.days` / `.dayGrid`).
-                <div className={`${styles.card} ${styles.days}`}>
-                  <ul className={`${styles.rows} ${styles.dayGrid}`}>
-                    {rows.slice(0, limit).map((entry) => {
-                      const at = firestoreToDate(entry.date);
-                      const f = closingFigures(entry);
-                      const label = [many ? nameOf(entry) : "", t("business.dayLabel", { day: at.getDate(), weekday: dayFormat.format(at) })].filter(Boolean).join(" · ");
-                      return (
-                        <li key={entry.id} className={`${styles.row} ${flashClass(entry.id)}`}>
-                          <button type="button" className={styles.rowMain} onClick={() => setOpen({ kind: "view", entry })} aria-label={`${label}: ${t(f.profit < 0 ? "business.loss" : "business.profit")} ${signed(f.profit, formatCurrency)}`}>
-                            <span className={styles.rowDay} aria-hidden>
-                              <strong>{at.getDate()}</strong>
-                              {dayFormat.format(at)}
-                            </span>
-                            <span className={styles.rowText}>
-                              {many && <span className={styles.rowBusiness}>{nameOf(entry)}</span>}
-                              <span className={styles.rowMeta}>
-                                {t("business.turnover")} <span className={styles.rowFigure}>{formatCurrency(f.turnover)}</span>
+              <StepSlide at={month.getTime()}>
+                {rows.length === 0 ? (
+                  <p className="small text-body-secondary mb-0">{t("business.monthEmpty")}</p>
+                ) : (
+                  // Phones: one list in a card, as before. From `md` the days stop
+                  // stretching edge to edge: compact cards in a grid, the way the
+                  // payees are laid out (`.days` / `.dayGrid`).
+                  <div className={`${styles.card} ${styles.days}`}>
+                    <ul className={`${styles.rows} ${styles.dayGrid}`}>
+                      {rows.slice(0, limit).map((entry) => {
+                        const at = firestoreToDate(entry.date);
+                        const f = closingFigures(entry);
+                        const label = [many ? nameOf(entry) : "", t("business.dayLabel", { day: at.getDate(), weekday: dayFormat.format(at) })].filter(Boolean).join(" · ");
+                        return (
+                          <li key={entry.id} className={`${styles.row} ${flashClass(entry.id)}`}>
+                            <button type="button" className={styles.rowMain} onClick={() => setOpen({ kind: "view", entry })} aria-label={`${label}: ${t(f.profit < 0 ? "business.loss" : "business.profit")} ${signed(f.profit, formatCurrency)}`}>
+                              <span className={styles.rowDay} aria-hidden>
+                                <strong>{at.getDate()}</strong>
+                                {dayFormat.format(at)}
                               </span>
-                              <span className={styles.rowMeta}>
-                                {t("business.expenses")} <span className={styles.rowFigure}>{formatCurrency(f.expenses)}</span>
+                              <span className={styles.rowText}>
+                                {many && <span className={styles.rowBusiness}>{nameOf(entry)}</span>}
+                                <span className={styles.rowMeta}>
+                                  {t("business.turnover")} <span className={styles.rowFigure}>{formatCurrency(f.turnover)}</span>
+                                </span>
+                                <span className={styles.rowMeta}>
+                                  {t("business.expenses")} <span className={styles.rowFigure}>{formatCurrency(f.expenses)}</span>
+                                </span>
                               </span>
-                            </span>
-                            <span className={`${styles.rowAmount} ${profitTone(f.profit, styles)}`}>{signed(f.profit, formatCurrency)}</span>
-                          </button>
-                          <RowMenu
-                            label={t("business.rowActions", { name: label })}
-                            entries={[
-                              { label: t("business.view"), icon: <FiEye size={14} aria-hidden />, onSelect: () => setOpen({ kind: "view", entry }) },
-                              { label: t("common.edit"), icon: <FiEdit2 size={14} aria-hidden />, onSelect: () => edit(entry) },
-                              { label: t("common.delete"), icon: <FiTrash2 size={14} aria-hidden />, danger: true, disabled: deleteGuard.locked, onSelect: () => askDelete(entry) },
-                            ]}
-                          />
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  {hasMore && <div ref={sentinel} aria-hidden />}
-                </div>
-              )}
+                              <span className={`${styles.rowAmount} ${profitTone(f.profit, styles)}`}>{signed(f.profit, formatCurrency)}</span>
+                            </button>
+                            <RowMenu
+                              label={t("business.rowActions", { name: label })}
+                              entries={[
+                                { label: t("business.view"), icon: <FiEye size={14} aria-hidden />, onSelect: () => setOpen({ kind: "view", entry }) },
+                                { label: t("common.edit"), icon: <FiEdit2 size={14} aria-hidden />, onSelect: () => edit(entry) },
+                                { label: t("common.delete"), icon: <FiTrash2 size={14} aria-hidden />, danger: true, disabled: deleteGuard.locked, onSelect: () => askDelete(entry) },
+                              ]}
+                            />
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    {hasMore && <div ref={sentinel} aria-hidden />}
+                  </div>
+                )}
+              </StepSlide>
             </>
           ),
         )}
@@ -544,7 +550,7 @@ function MonthTiles({ summary, lossDays, formatCurrency, onOpenDays }: { summary
         <span className={goalStyles.overviewTileLabel}>{label}</span>
         {icon}
       </span>
-      <span className={`${goalStyles.overviewFigure} ${figureClass}`}>{figure}</span>
+      <span className={`${goalStyles.overviewFigure} ${figureClass}`}><RollingFigure>{figure}</RollingFigure></span>
       <span className={goalStyles.overviewTileSub}>{sub}</span>
     </>
   );
