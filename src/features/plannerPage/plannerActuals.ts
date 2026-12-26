@@ -203,8 +203,6 @@ export function createResolver(actuals: Actuals, now: Date = new Date(), settled
   };
 }
 
-export type OccurrenceResolver = ReturnType<typeof createResolver>;
-
 /** The first day an unfinished occurrence is still looked at. */
 export const lookbackStart = (now: Date) => plusDays(startOfDay(now), -LOOKBACK_DAYS);
 

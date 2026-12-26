@@ -31,8 +31,6 @@ reasons are in `docs/DECISIONS.md`.
   - **Shared default categories** kept on the device 7 days (`ref:categories-default`,
     `firestore.ts:219`); the seed runs once per device per list revision
     (`categories-seeded-version` in localStorage, `src/firebase/seedCategories.ts`).
-  - **Counts on the server** (`getCountFromServer`, 1 read per 1000) for "is this category
-    used" (`countCategoryUsage`, `firestore.ts:343`).
   - **Per-user settings on the user doc** (`useWorkspaceSetting`): zero extra reads, writes
     debounced 700 ms.
   - **Pages read only when opened**: e.g. `businessEntries` only on «Δουλειά».
@@ -114,7 +112,7 @@ reasons are in `docs/DECISIONS.md`.
 - Read: `getCategories` (`firestore.ts:244`) = own via `syncedList("categories")` + defaults
   (`isDefault == true`, cached 7 days); merged and de-duplicated by `type-name`. Key
   `["categories", uid]`.
-- A category in use is not deleted (UI blocks on `countCategoryUsage`); merging moves the
+- A category in use is not deleted (`categoryUsage.ts` counts the lists already on the device; `CategoryManager` refuses); merging moves the
   records first (`mergeCategoriesEverywhere`, `names.ts`).
 
 ### investmentGoals

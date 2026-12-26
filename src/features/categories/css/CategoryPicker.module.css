@@ -97,7 +97,6 @@
 }
 
 /* Formik marks the field invalid, but a grid has no input to tint */
-.wrapInvalid .tabs,
 .wrapInvalid .scroll,
 .wrapInvalid > .grid {
   border: 1px solid var(--bs-danger);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildPlan, goalMonthlyNeed, goalMonthlyTarget, goalMonthsAhead, repeatLabel, REPEAT_CHOICES } from "./plannerUtils";
+import { buildPlan, goalMonthlyNeed, goalMonthlyTarget, goalMonthsAhead, repeatLabel } from "./plannerUtils";
 import { detectSalary } from "../incomes/detectSalary";
 import { monthlySalary, SALARY_ID, undatedIncome } from "../../test/incomes";
 import en from "../../i18n/locales/en.json";
@@ -394,7 +394,7 @@ describe("repeatLabel", () => {
   it("has a real translation behind every cadence the editor offers", () => {
     // The one failure mode of this helper is a key nobody wrote, which reaches
     // the screen as "planner.repeatEveryNMonths".
-    for (const months of REPEAT_CHOICES) {
+    for (const months of [1, 2, 3, 6, 12]) {
       const { key } = repeatLabel(months);
       const [section, name] = key.split(".");
 

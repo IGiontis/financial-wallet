@@ -64,12 +64,7 @@ export function mergeChanges<T extends { id: string }>(rows: T[], changed: T[], 
   return [...byId.values()];
 }
 
-/**
- * The log on the user document: one field per deleted document, `collection__id`, holding when. Fields rather than a
- * list, so writing the same id again can take its deletion back out (`noteRecreated`).
- */
-export type DeleteLog = Record<string, number>;
-
+/** A field of the log on the user document: one per deleted document, holding when, so writing the same id again can take it back out (`noteRecreated`). */
 export const logKey = (collection: string, id: string) => `${collection}__${id}`;
 
 /** The log read back as entries; anything malformed is skipped. */

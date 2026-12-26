@@ -20,7 +20,6 @@ const api = vi.hoisted(() => ({
   createCategory: vi.fn(),
   updateCategory: vi.fn(),
   deleteCategory: vi.fn(),
-  countCategoryUsage: vi.fn(),
   createCategories: vi.fn(),
   updateCategories: vi.fn(),
   deleteCategories: vi.fn(),

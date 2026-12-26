@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { buildPlan, type BudgetLine, type PlanInput, type PlannerPlan } from "./plannerUtils";
 import type { Actuals } from "./plannerActuals";
 import { monthlySalary, undatedIncome } from "../../test/incomes";
-import { payCycles, planMonths, sliceBar, sliceScale, sliceSteps, type PlanSlice } from "./payCycles";
+import { payCycles, planMonths, sliceSteps, type PlanSlice } from "./payCycles";
 import { paydayOutlook } from "../overview/overviewTabs";
 import { computeBillStatus } from "../bills/billsUtils";
 import type { Bill, InvestmentGoalWithStats, Transaction } from "../../shared/types/IndexTypes";
@@ -144,12 +144,10 @@ describe("pay cycles, on the mockup's three months", () => {
     expect(cycles.every((c) => c.breaksOn === undefined && !c.backwards)).toBe(true);
   });
 
-  it("draws every bar on one scale of 0, 1.000, 2.000", () => {
-    // The first bar is all of the 1,000: 94,35 left and 905,65 gone.
-    expect(sliceBar(cycles[0])).toEqual({ low: 0, high: 1000, left: 94.35, payFrom: 1000, payTo: 1000 });
-    // The pay rule runs from what was carried to what there is on pay day.
-    expect(sliceBar(cycles[1])).toMatchObject({ high: 1544.35, payFrom: 94.35, payTo: 1544.35 });
-    expect(sliceScale(cycles).ticks).toEqual([0, 1000, 2000]);
+  it("each cycle carries what the one before left, and the pay is added to it", () => {
+    // 905,65 of the 1.000 are gone.
+    expect(cycles[0].close).toBe(94.35);
+    expect([cycles[1].carried, cents(cycles[1].carried + cycles[1].pay)]).toEqual([94.35, 1544.35]);
   });
 });
 
@@ -204,11 +202,11 @@ describe("a cycle under zero", () => {
   });
 
   it("crosses left of zero, and the pay covers the hole", () => {
-    expect(sliceBar(cycles[0])).toMatchObject({ low: -489.15, high: 750, left: 0 });
+    expect(cycles[0].close).toBe(-489.15);
     // 750 + 1,450 − 1,258,50 = 941,50 at the end of October.
     expect(cycles[1].close).toBe(941.5);
     expect(cents(750 + 1450 - 1258.5)).toBe(941.5);
-    expect(sliceBar(cycles[1])).toMatchObject({ low: 0, payFrom: -489.15, payTo: 960.85 });
+    expect([cycles[1].carried, cents(cycles[1].carried + cycles[1].pay)]).toEqual([-489.15, 960.85]);
     expect(cycles[1].breaksOn).toBeUndefined();
   });
 });
@@ -249,7 +247,6 @@ describe("twelve months, with the mockup's two extras", () => {
 
   it("still closes the first cycle on the Overview's figure", () => {
     expect(cycles[0].close).toBe(paydayOutlook(sample({ bills: [...BILLS, ...EXTRAS], horizon: 2 }), NOW).left);
-    expect(sliceScale(cycles).ticks).toEqual([0, 2500, 5000]);
   });
 });
 
@@ -316,7 +313,7 @@ describe("no pay at all", () => {
     expect(cycles[2].breaksOn).toEqual(day(10, 1));
     expect(cycles[2].breaksAt?.label).toBe("Rent");
     expect(cycles[2].backwards).toBe(true);
-    expect(sliceBar(cycles[3])).toMatchObject({ low: -1755, left: 0 });
+    expect(cycles[3].close).toBe(-1755);
   });
 });
 

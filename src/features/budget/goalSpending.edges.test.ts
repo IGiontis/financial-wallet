@@ -61,7 +61,7 @@ import { monthlyFlows, spendingWaterfall } from "../analytics/analyticsUtils";
 import { detectSalary } from "../incomes/detectSalary";
 import { calculateMetrics, calculateMoneyLeft } from "../overview/overviewUtils";
 import { lineMonthRecords, lineMonthSpend } from "../plannerPage/lineSpending";
-import { buildStatement, yearRange } from "../statement/statementUtils";
+import { buildStatement, monthsRange } from "../statement/statementUtils";
 import { computeFilterTotals } from "../transactions/filterTotals";
 import { buildLedger } from "../transactions/ledger";
 import { transactionMonth } from "../transactions/transactionMonth";
@@ -147,7 +147,7 @@ describe("over the year's end", () => {
       ["2026-12", 1000, 0, 0, 1000, 600],
       ["2027-01", 0, 400, 400, 0, 0],
     ]);
-    const year = (y: number) => buildStatement(records, yearRange(y).from, yearRange(y).to, (id) => ({ label: id, icon: "" }));
+    const year = (y: number) => buildStatement(records, monthsRange(y, 0, 11).from, monthsRange(y, 0, 11).to, (id) => ({ label: id, icon: "" }));
     expect([year(2026).net, year(2027).net, year(2027).expenses]).toEqual([1000, 0, 400]);
     expect(lineMonthSpend({ categoryIds: ["tech"] }, records, at(1, 0, 2027)).total).toBe(0);
   });

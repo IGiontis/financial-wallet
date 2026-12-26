@@ -66,5 +66,3 @@ export function useMoveMoney(goal: InvestmentGoalWithStats, place: Place) {
     ready: !isLoading && !cardMissing && !priceError && !spend.blocked,
   };
 }
-
-export type MoveMoney = ReturnType<typeof useMoveMoney>;

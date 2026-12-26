@@ -606,13 +606,6 @@ export function createIncomeResolver(incomes: Income[], ctx: IncomeContext) {
   };
 }
 
-export type IncomeResolver = ReturnType<typeof createIncomeResolver>;
-
-/** One occurrence on its own. For a whole list use `resolveIncomes`, which shares the matches. */
-export function incomeStatus(occurrence: IncomeOccurrence, income: Income, ctx: IncomeContext): IncomeStatus {
-  return createIncomeResolver([income], ctx)(occurrence);
-}
-
 /**
  * Every occurrence of every active income between two days, resolved together in date order, so no record settles two of
  * them.

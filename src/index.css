@@ -32,12 +32,6 @@
   --stat-card-title-size: var(--fs-body);
 }
 
-/* A second kind of section inside a card or sheet (the payments beside a receipt), tinted with the theme's primary. */
-:root {
-  --section-tint: color-mix(in srgb, var(--bs-primary) 7%, var(--color-surface));
-  --section-tint-edge: color-mix(in srgb, var(--bs-primary) 24%, transparent);
-}
-
 /* A card's title over its one figure, with a hairline under it. Shared by every card that leads with a figure. */
 .stat-head {
   margin: 0 0 0.625rem;

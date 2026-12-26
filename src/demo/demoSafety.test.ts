@@ -162,9 +162,8 @@ describe("the demo never reaches Firebase", () => {
     expect(sdk.calls).toEqual([]);
   });
 
-  it("adds to a goal, counts a category, deletes a goal with what it held", async () => {
+  it("adds to a goal, deletes a goal with what it held", async () => {
     await data.createContributionWithTransaction(uid, { goalId: DEMO_IDS.goals.trip, amount: 50, contributionType: "deposit", date: new Date() }, { amount: 50, type: "investment", categoryId: "", date: new Date(), description: "x", isInvestmentTransaction: true, isGoalTransaction: true, goalId: DEMO_IDS.goals.trip, contributionType: "deposit" });
-    expect(await data.countCategoryUsage(uid, "cat-expense-coffee")).toBeGreaterThan(5);
     const gone = await data.deleteInvestmentGoal(uid, DEMO_IDS.goals.home);
     expect(gone.contributionIds.length).toBeGreaterThan(0);
     expect(memoryCollection("investmentGoals")).not.toHaveProperty(DEMO_IDS.goals.home);

@@ -226,34 +226,3 @@ export function sliceSteps(slice: PlanSlice): SliceStep[] {
   if (fractional && total !== slice.close) fractional.amount = cents(fractional.amount + slice.close - total);
   return steps;
 }
-
-/** Where a slice's bar runs: from what is left (or the depth under zero) to all there was to spend, and the stretch the pay covered. */
-export function sliceBar(slice: PlanSlice): { low: number; high: number; left: number; payFrom: number; payTo: number } {
-  const out = slice.bills + slice.commitments + slice.lines;
-  return {
-    low: Math.min(slice.close, 0),
-    high: round2(slice.close + out),
-    left: Math.max(slice.close, 0),
-    payFrom: slice.carried,
-    payTo: round2(slice.carried + slice.pay),
-  };
-}
-
-/** One scale for every row, with about three round ticks (1, 2, 2½ or 5 × a power of ten). Zero is always on it: the bars start there. */
-export function sliceScale(slices: PlanSlice[]): { min: number; max: number; ticks: number[] } {
-  let min = 0;
-  let max = 0;
-  for (const slice of slices) {
-    const bar = sliceBar(slice);
-    min = Math.min(min, bar.low, bar.payFrom);
-    max = Math.max(max, bar.high, bar.payTo);
-  }
-  if (max - min < 1) max = min + 1;
-
-  const rough = (max - min) / 3;
-  const power = 10 ** Math.floor(Math.log10(rough));
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * power).find((s) => s >= rough) ?? 10 * power;
-  const ticks: number[] = [];
-  for (let tick = Math.ceil(min / step) * step; tick <= max + 1e-9; tick += step) ticks.push(round2(tick) + 0);
-  return { min, max, ticks };
-}

@@ -8,17 +8,13 @@ import {
   updateTransaction,
   deleteTransaction,
   getCategories,
-  createCategory,
-  updateCategory,
-  deleteCategory,
-  countCategoryUsage,
   createCategories,
   updateCategories,
   deleteCategories,
   newDocId,
   type BillPaymentLink,
 } from "../../../firebase/firestore";
-import type { Transaction, Category, CreateTransactionDTO, UpdateTransactionDTO, CreateCategoryDTO, UpdateCategoryDTO, BillWithStatus, InvestmentContribution, InvestmentGoal, TransactionType } from "../../../shared/types/IndexTypes";
+import type { Transaction, Category, CreateTransactionDTO, UpdateTransactionDTO, UpdateCategoryDTO, BillWithStatus, InvestmentContribution, InvestmentGoal, TransactionType } from "../../../shared/types/IndexTypes";
 import { scopeTypes, type CategoryScope } from "../../../shared/utils/categoryNames";
 import { confirmList, editList, idsFor, mergeFields, removeWhere, restoreList, upsertById, withoutUndefined, type ListEdit, type ListSnapshot } from "../../../lib/listCache";
 import { pairOldGoalSpends, tieToWrite } from "../../budget/goalSpending";
@@ -247,56 +243,13 @@ export function useDeleteTransaction() {
 
 // Only the user's own categories are touched; the shared defaults carry `userId: null` and are never editable.
 
-export function useCreateCategory() {
-  const { currentUser } = useAuth();
-  const queryClient = useQueryClient();
-  const userId = currentUser?.uid ?? "";
-
-  return useOnceMutation({
-    onceBy: sameCall,
-    mutationFn: (data: CreateCategoryDTO) => createCategory(userId, data),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: transactionKeys.categories(userId) }),
-  });
-}
-
-export function useUpdateCategory() {
-  const { currentUser } = useAuth();
-  const queryClient = useQueryClient();
-  const userId = currentUser?.uid ?? "";
-
-  return useOnceMutation({
-    onceBy: sameCall,
-    mutationFn: ({ categoryId, data }: { categoryId: string; data: UpdateCategoryDTO }) => updateCategory(categoryId, data),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: transactionKeys.categories(userId) }),
-  });
-}
-
 /**
  * Takes the deleted categories out of the cached list. Transactions and bills need no re-read: a category in use cannot be deleted
- * (`countCategoryUsage`), and a row looks its category up in this list.
+ * (`categoryUsage`), and a row looks its category up in this list.
  */
 const dropCategories = (queryClient: QueryClient, userId: string, categoryIds: string[]) =>
   confirmList(queryClient, transactionKeys.categories(userId), removeWhere<Category>((c) => categoryIds.includes(c.id)));
 
-export function useDeleteCategory() {
-  const { currentUser } = useAuth();
-  const queryClient = useQueryClient();
-  const userId = currentUser?.uid ?? "";
-
-  return useOnceMutation({
-    onceBy: (categoryId: string) => categoryId,
-    mutationFn: (categoryId: string) => deleteCategory(userId, categoryId),
-    onSuccess: (_void, categoryId) => dropCategories(queryClient, userId, [categoryId]),
-  });
-}
-
-/** Counts what still points at a category, so deletion can refuse rather than orphan. */
-export function useCategoryUsage() {
-  const { currentUser } = useAuth();
-  const userId = currentUser?.uid ?? "";
-
-  return useOnceMutation({ onceBy: (categoryId: string) => categoryId, mutationFn: (categoryId: string) => countCategoryUsage(userId, categoryId) });
-}
 /** The ids a new category will be saved under, one per type — made on the device, so the form can pick it at once. */
 export type NewCategoryIds = Partial<Record<TransactionType, string>>;
 export const newCategoryIds = (scope: CategoryScope): NewCategoryIds => Object.fromEntries(scopeTypes(scope).map((type) => [type, newDocId("categories")]));
@@ -380,19 +333,5 @@ export function useDeleteCategoryGroup() {
     onceBy: (categoryIds: string[]) => categoryIds.join("|"),
     mutationFn: (categoryIds: string[]) => deleteCategories(userId, categoryIds),
     onSuccess: (_void, categoryIds) => dropCategories(queryClient, userId, categoryIds),
-  });
-}
-
-/** Usage across every document behind a listed category. */
-export function useCategoryGroupUsage() {
-  const { currentUser } = useAuth();
-  const userId = currentUser?.uid ?? "";
-
-  return useOnceMutation({
-    onceBy: (categoryIds: string[]) => categoryIds.join("|"),
-    mutationFn: async (categoryIds: string[]) => {
-      const counts = await Promise.all(categoryIds.map((id) => countCategoryUsage(userId, id)));
-      return counts.reduce((a, b) => a + b, 0);
-    },
   });
 }

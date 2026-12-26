@@ -1,8 +1,6 @@
 import { getDaysInMonth, startOfMonth, subMonths } from "date-fns";
-import type { BillWithStatus, Transaction } from "../../shared/types/IndexTypes";
+import type { Transaction } from "../../shared/types/IndexTypes";
 import { firestoreToDate } from "../../shared/utils/dates";
-import { isPausedOn, monthlyEquivalent } from "../bills/billsUtils";
-import { lineRanges, type BudgetLine } from "../plannerPage/plannerUtils";
 import { averageSavingsRate, savingsRate, type MonthlyFlow } from "./analyticsUtils";
 import { round2 } from "../../shared/utils/rounding";
 
@@ -65,110 +63,6 @@ export function hasLastYear(window: { from: Date } | undefined, firstMonth: Date
 export function percentChange(current: number, previous: number): number | undefined {
   if (!(previous > 0)) return undefined;
   return round1(((current - previous) / previous) * 100);
-}
-
-// ─── The plan ────────────────────────────────────────────────────────────────
-
-export interface PlanMonth {
-  start: Date;
-  /** What the plan expects the month to cost: bills plus the Planner's expense lines. */
-  amount: number;
-  bills: number;
-  lines: number;
-}
-
-/**
- * Today's plan laid over each month (no history of plans is kept): active bills at their monthly cost from the month
- * they start, plus the Planner's expense lines in the months their season covers. The month still running is
- * pro-rated to today.
- */
-export function planByMonth(bills: BillWithStatus[], lines: BudgetLine[], months: Date[], now: Date): PlanMonth[] {
-  const expenseLines = lines.filter((line) => line.kind === "expense" && line.amount > 0);
-  const thisMonth = startOfMonth(now).getTime();
-
-  return months.map((month) => {
-    const start = startOfMonth(month);
-    const days = getDaysInMonth(start);
-    // Pauses are whole months; the middle of one says which side it is on.
-    const middle = new Date(start.getFullYear(), start.getMonth(), 15);
-
-    let billTotal = 0;
-    for (const bill of bills) {
-      if (!bill.isActive) continue;
-      const since = firestoreToDate(bill.anchorDate ?? bill.createdAt);
-      if (!Number.isNaN(since.getTime()) && startOfMonth(since).getTime() > start.getTime()) continue;
-      if (isPausedOn(bill, middle)) continue;
-      const amount = bill.isVariableAmount ? (bill.averagePaidAmount ?? bill.amount) : bill.amount;
-      billTotal += monthlyEquivalent(bill, amount);
-    }
-
-    // `lineRanges` measures in days from its `today`: the month's first day, over the month's own days.
-    const lineTotal = expenseLines.reduce((sum, line) => sum + (lineRanges(line, start, days - 1).length > 0 ? line.amount : 0), 0);
-
-    const share = start.getTime() === thisMonth ? now.getDate() / days : 1;
-    const billPart = round2(billTotal * share);
-    const linePart = round2(lineTotal * share);
-    return { start, bills: billPart, lines: linePart, amount: round2(billPart + linePart) };
-  });
-}
-
-// ─── Labels on a line ────────────────────────────────────────────────────────
-
-/** Which points carry their value: the highest, the lowest and the last. A label on every point is unreadable on a phone. */
-export function keyPoints(values: (number | null | undefined)[]): Set<number> {
-  const marked = new Set<number>();
-  let max = -1;
-  let min = -1;
-  let last = -1;
-  values.forEach((value, i) => {
-    if (value === null || value === undefined || !Number.isFinite(value)) return;
-    if (max < 0 || value > (values[max] as number)) max = i;
-    if (min < 0 || value < (values[min] as number)) min = i;
-    last = i;
-  });
-  for (const i of [max, min, last]) if (i >= 0) marked.add(i);
-  return marked;
-}
-
-// ─── The savings goal ────────────────────────────────────────────────────────
-
-/** The band the user aims to save inside, in percent of income: 20–30 by their own choice. */
-export interface SavingsGoal {
-  min: number;
-  max: number;
-}
-
-export const SAVINGS_GOAL_KEY = "analytics-savings-goal";
-
-/** A stored goal, or undefined when it is missing or makes no sense. */
-export function cleanSavingsGoal(stored: unknown): SavingsGoal | undefined {
-  if (!stored || typeof stored !== "object") return undefined;
-  const { min, max } = stored as Partial<SavingsGoal>;
-  if (typeof min !== "number" || typeof max !== "number" || !Number.isFinite(min) || !Number.isFinite(max)) return undefined;
-  return min >= 0 && max <= 100 && min < max ? { min, max } : undefined;
-}
-
-export interface GoalMonths {
-  /** Months with income — a month without any has no rate to judge. */
-  counted: number;
-  /** At or above the band's floor: the goal reached. */
-  reached: number;
-  inBand: number;
-  above: number;
-  below: number;
-}
-
-export function goalMonths(rates: (number | null)[], goal: SavingsGoal): GoalMonths {
-  const result: GoalMonths = { counted: 0, reached: 0, inBand: 0, above: 0, below: 0 };
-  for (const rate of rates) {
-    if (rate === null || !Number.isFinite(rate)) continue;
-    result.counted += 1;
-    if (rate < goal.min) result.below += 1;
-    else if (rate > goal.max) result.above += 1;
-    else result.inBand += 1;
-  }
-  result.reached = result.inBand + result.above;
-  return result;
 }
 
 // ─── Month by month, in full ─────────────────────────────────────────────────

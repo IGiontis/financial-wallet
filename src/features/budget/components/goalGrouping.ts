@@ -222,9 +222,3 @@ export function groupGoals(goals: InvestmentGoalWithStats[], by: GoalGroupBy, no
   // The icon is the heading: a word beside it would be the same word every time.
   return discovered(goals, (goal) => (goal.icon ? { id: goal.icon, label: goal.icon, icon: goal.icon } : { id: "none", label: i18n.t("goals.stackNoIcon") }));
 }
-
-/** Targeted goals, stacked under the horizon their deadline falls in. */
-export const stackByDeadline = (goals: InvestmentGoalWithStats[], now: Date = new Date()) => groupGoals(goals, "deadline", now);
-
-/** Recurring and open-ended goals, stacked by what they are. */
-export const stackByKind = (goals: InvestmentGoalWithStats[]) => groupGoals(goals, "kind");

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { cadenceOf, cadenceProblem, CADENCES, draftFor, lineOf, monthsOfYear, nextTimes, seasonMonths, type Cadence, type EntryMode } from "./cadence";
-import { buildPlan, lineRanges, MAX_HORIZON_MONTHS, MAX_REPEAT_MONTHS, oneOffDates, repeatMonths, type OneOff } from "./plannerUtils";
+import { cadenceOf, cadenceProblem, CADENCES, draftFor, monthsOfYear, nextTimes, seasonMonths, type Cadence, type EntryMode } from "./cadence";
+import { buildPlan, lineRanges, MAX_HORIZON_MONTHS, MAX_REPEAT_MONTHS, oneOffDates, repeatMonths, type BudgetLine, type OneOff } from "./plannerUtils";
 import type { EntryDraft } from "./components/EntryEditor";
 
 // Every stored shape must open on one cadence and save back unchanged, and what a cadence saves must cost in the plan
@@ -92,6 +92,19 @@ describe("what is refused", () => {
     expect(cadenceProblem("oneoff", "everyN", { ...base, date: "2027-03-01", every: 3, until: "2027-01-01" })).toBe("planner.repeatBackwards");
     expect(cadenceProblem("oneoff", "once", { ...base, date: "2027-02-30" })).toBe("validation.dateRequired");
   });
+});
+
+/** A line as `buildPlan` reads it, from a draft. */
+const lineOf = (draft: EntryDraft, amount: number): BudgetLine => ({
+  id: draft.id ?? "draft",
+  label: draft.label,
+  amount,
+  kind: "expense",
+  ...(draft.from ? { from: draft.from } : {}),
+  ...(draft.to ? { to: draft.to } : {}),
+  ...(draft.from && draft.yearly ? { yearly: true } : {}),
+  ...(draft.from && draft.yearly && draft.until ? { until: draft.until } : {}),
+  ...(draft.from && draft.yearly && draft.months?.length ? { months: draft.months } : {}),
 });
 
 describe("the sentence's figures against the plan", () => {

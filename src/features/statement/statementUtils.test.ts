@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildStatement, monthRange, monthsRange, periodFromParams, periodParams, withinPeriod, yearRange, yearsWithRecords } from "./statementUtils";
+import { buildStatement, monthRange, monthsRange, periodFromParams, periodParams, withinPeriod, yearsWithRecords } from "./statementUtils";
 import type { Transaction } from "../../shared/types/IndexTypes";
 
 const nameFor = (id: string) => ({ label: { c1: "Γυμναστήριο", c2: "Ρεύμα", c3: "Μισθός" }[id] ?? id, icon: "🧾" });
@@ -20,7 +20,7 @@ const tx = (over: Partial<Transaction>): Transaction =>
 
 describe("period ranges", () => {
   it("takes a year in whole, last day included", () => {
-    const { from, to } = yearRange(2026);
+    const { from, to } = monthsRange(2026, 0, 11);
     expect(from).toEqual(new Date(2026, 0, 1));
     // The trap: an exclusive end drops everything spent on New Year's Eve.
     expect(to.getMonth()).toBe(11);
@@ -59,7 +59,7 @@ describe("yearsWithRecords", () => {
 });
 
 describe("buildStatement", () => {
-  const { from, to } = yearRange(2026);
+  const { from, to } = monthsRange(2026, 0, 11);
 
   const rows = [
     tx({ categoryId: "c1", amount: 300, date: new Date(2026, 0, 10) }),
@@ -151,10 +151,9 @@ describe("a run of months", () => {
     expect(to).toEqual(new Date(2026, 3, 30, 23, 59, 59, 999));
   });
 
-  it("the ends may come in either order; one month is that month; all twelve are the year", () => {
+  it("the ends may come in either order; one month is that month", () => {
     expect(monthsRange(2026, 3, 0)).toEqual(monthsRange(2026, 0, 3));
     expect(monthsRange(2026, 1, 1)).toEqual(monthRange(2026, 1));
-    expect(monthsRange(2026, 0, 11)).toEqual(yearRange(2026));
   });
 
   it("a statement over Ιαν – Απρ counts the 30 April record and not the 1 May one", () => {

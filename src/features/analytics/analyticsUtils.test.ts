@@ -2,13 +2,10 @@ import { describe, it, expect } from "vitest";
 import { amountTicks } from "./components/chartTheme";
 import {
   averageSavingsRate,
-  categoryTrend,
-  cumulativeNet,
   moneyFlow,
   monthPace,
   monthlyFlows,
   rangeStart,
-  savingsRateSeries,
   spendingHeatmap,
   withinRange,
   FLOW_DEFICIT_ID,
@@ -18,14 +15,12 @@ import {
   FLOW_GOALS_ID,
   FLOW_WITHDRAWALS_ID,
   OTHER_CATEGORY_ID,
-  categoryDeltas,
   categorySeries,
   spendingWaterfall,
   WATERFALL_INCOME_ID,
   WATERFALL_LEFTOVER_ID,
   WATERFALL_SAVINGS_ID,
   WATERFALL_GOALS_ID,
-  committedSplit,
 } from "./analyticsUtils";
 import { calculateMoneyLeft } from "../overview/overviewUtils";
 import type { Transaction } from "../../shared/types/IndexTypes";
@@ -132,61 +127,7 @@ describe("monthlyFlows", () => {
 
 // ─── Cumulative ──────────────────────────────────────────────────────────────
 
-describe("cumulativeNet", () => {
-  const now = new Date(2026, 2, 20);
-
-  it("accumulates month by month and can fall back", () => {
-    const rows = [
-      tx({ amount: 1000, type: "income", date: new Date(2026, 0, 5) }),
-      tx({ amount: 400, date: new Date(2026, 0, 6) }),
-      tx({ amount: 900, date: new Date(2026, 1, 6) }), // a month spending more than it earns
-      tx({ amount: 1000, type: "income", date: new Date(2026, 2, 5) }),
-    ];
-
-    const points = cumulativeNet(monthlyFlows(rows, new Date(2026, 0, 1), now));
-
-    expect(points.map((p) => p.cumulative)).toEqual([600, -300, 700]);
-  });
-});
-
 // ─── Savings rate ────────────────────────────────────────────────────────────
-
-describe("savingsRateSeries", () => {
-  const now = new Date(2026, 1, 20);
-
-  it("does not count a goal's money as saved — it is set aside to be spent", () => {
-    const rows = [
-      tx({ amount: 1000, type: "income", date: new Date(2026, 1, 1) }),
-      tx({ amount: 250, date: new Date(2026, 1, 2) }),
-      deposit(400, new Date(2026, 1, 3), true),
-    ];
-
-    const [feb] = savingsRateSeries(monthlyFlows(rows, new Date(2026, 1, 1), now));
-    // (1.000 − 250 − 400) / 1.000: what is left in the bank, the goal's 400 not counted.
-    expect(feb.rate).toBe(35);
-    expect(feb.net).toBe(750); // «Καθαρό» is still income less spending
-  });
-
-  it("counts what was invested and what was left as saved: 2.000 in, 1.200 out, 300 to a goal, 200 invested = 25%", () => {
-    const rows = [
-      tx({ amount: 2000, type: "income", date: new Date(2026, 1, 1) }),
-      tx({ amount: 1200, date: new Date(2026, 1, 2) }),
-      deposit(300, new Date(2026, 1, 3), true),
-      deposit(200, new Date(2026, 1, 3)),
-    ];
-    const flows = monthlyFlows(rows, new Date(2026, 1, 1), now);
-    const [feb] = savingsRateSeries(flows);
-    expect(feb.rate).toBe(25);
-    // A second way: the parts the money went to. 200 invested + 300 left = 500 of 2.000.
-    expect(feb.kept).toBe(200 + (2000 - 1200 - 300 - 200));
-    expect(averageSavingsRate(flows)).toBe(25);
-  });
-
-  it("leaves a month with no income unrated rather than claiming 0%", () => {
-    const [feb] = savingsRateSeries(monthlyFlows([tx({ amount: 50, date: new Date(2026, 1, 2) })], new Date(2026, 1, 1), now));
-    expect(feb.rate).toBeNull();
-  });
-});
 
 describe("averageSavingsRate", () => {
   const now = new Date(2026, 1, 20);
@@ -211,44 +152,6 @@ describe("averageSavingsRate", () => {
 });
 
 // ─── Category trend ──────────────────────────────────────────────────────────
-
-describe("categoryTrend", () => {
-  const now = new Date(2026, 1, 20);
-  const from = new Date(2026, 0, 1);
-
-  it("ranks once over the whole window so bands keep their position", () => {
-    const rows = [
-      tx({ amount: 300, categoryId: "rent", date: new Date(2026, 0, 3) }),
-      tx({ amount: 40, categoryId: "food", date: new Date(2026, 0, 4) }),
-      // February flips the monthly order — the stack order must not follow.
-      tx({ amount: 500, categoryId: "food", date: new Date(2026, 1, 4) }),
-      tx({ amount: 300, categoryId: "rent", date: new Date(2026, 1, 3) }),
-    ];
-
-    const trend = categoryTrend(rows, monthlyFlows(rows, from, now), 5);
-
-    // rent totals 600 over the window against food's 540, so rent leads the
-    // stack in *both* columns even though February is a food month.
-    expect(trend.categoryIds).toEqual(["rent", "food"]);
-    expect(trend.rows[0].totals).toEqual({ food: 40, rent: 300 });
-    expect(trend.rows[1].totals).toEqual({ food: 500, rent: 300 });
-  });
-
-  it("folds everything past the limit into one band", () => {
-    const rows = ["a", "b", "c", "d"].map((c, i) => tx({ amount: 100 - i, categoryId: c, date: new Date(2026, 1, 5) }));
-    const trend = categoryTrend(rows, monthlyFlows(rows, from, now), 2);
-
-    expect(trend.categoryIds).toEqual(["a", "b", OTHER_CATEGORY_ID]);
-    expect(trend.otherCount).toBe(2);
-    expect(trend.rows[1].totals[OTHER_CATEGORY_ID]).toBe(98 + 97);
-  });
-
-  it("leaves out transfers", () => {
-    const rows = [tx({ amount: 100, categoryId: "food", date: new Date(2026, 1, 5) }), deposit(900, new Date(2026, 1, 6))];
-    const trend = categoryTrend(rows, monthlyFlows(rows, from, now));
-    expect(trend.categoryIds).toEqual(["food"]);
-  });
-});
 
 // ─── Heatmap ─────────────────────────────────────────────────────────────────
 
@@ -397,55 +300,6 @@ describe("moneyFlow", () => {
 });
 
 // ─── What changed ────────────────────────────────────────────────────────────
-
-describe("categoryDeltas", () => {
-  const now = new Date(2026, 7, 20); // 20 Aug 2026
-
-  it("compares the window against the one of equal length before it", () => {
-    const rows = [
-      tx({ amount: 500, categoryId: "bet", date: new Date(2026, 7, 5) }),
-      tx({ amount: 100, categoryId: "bet", date: new Date(2026, 6, 5) }),
-      tx({ amount: 60, categoryId: "food", date: new Date(2026, 7, 6) }),
-      tx({ amount: 200, categoryId: "food", date: new Date(2026, 6, 6) }),
-    ];
-
-    const deltas = categoryDeltas(rows, new Date(2026, 7, 1), now);
-
-    // Sorted by size of change, so the thing that moved most leads.
-    expect(deltas.map((d) => d.categoryId)).toEqual(["bet", "food"]);
-    expect(deltas[0]).toMatchObject({ current: 500, previous: 100, delta: 400 });
-    expect(deltas[1]).toMatchObject({ current: 60, previous: 200, delta: -140 });
-  });
-
-  it("ranks by movement, not by size", () => {
-    // Rent is far bigger but did not budge; the small habit that doubled is the
-    // one worth showing first.
-    const rows = [
-      tx({ amount: 900, categoryId: "rent", date: new Date(2026, 7, 1) }),
-      tx({ amount: 900, categoryId: "rent", date: new Date(2026, 6, 1) }),
-      tx({ amount: 80, categoryId: "coffee", date: new Date(2026, 7, 2) }),
-      tx({ amount: 20, categoryId: "coffee", date: new Date(2026, 6, 2) }),
-    ];
-
-    expect(categoryDeltas(rows, new Date(2026, 7, 1), now).map((d) => d.categoryId)).toEqual(["coffee"]);
-  });
-
-  it("reports nothing when the earlier window was empty", () => {
-    // Otherwise a first month on the app announces every category as a rise,
-    // which is the most misleading thing the page could say.
-    const rows = [tx({ amount: 500, categoryId: "rent", date: new Date(2026, 7, 1) })];
-    expect(categoryDeltas(rows, new Date(2026, 7, 1), now)).toEqual([]);
-  });
-
-  it("has nothing to compare against over all time", () => {
-    expect(categoryDeltas([tx({ amount: 10 })], null, now)).toEqual([]);
-  });
-
-  it("counts a category that only appeared this time", () => {
-    const rows = [tx({ amount: 75, categoryId: "gym", date: new Date(2026, 7, 3) }), tx({ amount: 10, categoryId: "food", date: new Date(2026, 6, 3) })];
-    expect(categoryDeltas(rows, new Date(2026, 7, 1), now)[0]).toMatchObject({ current: 75, previous: 0, delta: 75 });
-  });
-});
 
 // ─── Small multiples ─────────────────────────────────────────────────────────
 
@@ -640,40 +494,6 @@ describe("spendingWaterfall — left over means what the Sankey and the Overview
 
 // ─── Committed against free ──────────────────────────────────────────────────
 
-describe("committedSplit", () => {
-  const now = new Date(2026, 7, 20);
-
-  it("counts bills and goal deposits as already spoken for", () => {
-    const rows = [
-      tx({ amount: 400, categoryId: "rent", billId: "b1", date: new Date(2026, 7, 2) }),
-      tx({ amount: 150, categoryId: "food", date: new Date(2026, 7, 3) }),
-      tx({ amount: 200, type: "investment", isGoalTransaction: true, contributionType: "deposit", date: new Date(2026, 7, 4) }),
-    ];
-    const [august] = committedSplit(rows, monthlyFlows(rows, new Date(2026, 7, 1), now));
-
-    expect(august).toMatchObject({ committed: 600, free: 150 });
-    expect(august.share).toBe(0.8);
-  });
-
-  it("does not count money pulled back out of a goal as committed", () => {
-    const rows = [
-      tx({ amount: 300, type: "investment", isGoalTransaction: true, contributionType: "withdrawal", date: new Date(2026, 7, 4) }),
-      tx({ amount: 100, categoryId: "food", date: new Date(2026, 7, 5) }),
-    ];
-    const [august] = committedSplit(rows, monthlyFlows(rows, new Date(2026, 7, 1), now));
-
-    expect(august).toMatchObject({ committed: 0, free: 100 });
-  });
-
-  it("reports a quiet month as zero rather than dropping it", () => {
-    const rows = [tx({ amount: 100, categoryId: "food", date: new Date(2026, 5, 5) })];
-    const months = committedSplit(rows, monthlyFlows(rows, new Date(2026, 5, 1), now));
-
-    expect(months).toHaveLength(3);
-    expect(months[1]).toMatchObject({ committed: 0, free: 0, share: 0 });
-  });
-});
-
 describe("amountTicks", () => {
   it("steps by tens when the month is small", () => {
     // The point of the whole thing: round hundreds squash a €40 month into the
@@ -742,11 +562,5 @@ describe("months the series was never asked about", () => {
     const without = categorySeries(inside, flows, 12, now);
 
     expect(withStray).toEqual(without);
-  });
-
-  it("leaves it out of the committed split too", () => {
-    const flows = monthlyFlows(inside, new Date(2026, 2, 1), now);
-
-    expect(committedSplit([...inside, outside], flows)).toEqual(committedSplit(inside, flows));
   });
 });

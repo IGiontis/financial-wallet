@@ -205,16 +205,6 @@ export interface UpdateTransactionDTO {
   accountId?: string | null;
 }
 
-export interface TransactionFilters {
-  startDate?: Date;
-  endDate?: Date;
-  categoryIds?: string[];
-  type?: TransactionType;
-  minAmount?: number;
-  maxAmount?: number;
-  searchQuery?: string;
-}
-
 export interface Category {
   id: string;
   name: string;
@@ -239,50 +229,6 @@ export interface UpdateCategoryDTO {
   /** `null` takes it off. */
   icon?: string | null;
   color?: string | null;
-}
-
-export interface RecurringTransaction {
-  id: string;
-  userId: string;
-  amount: number;
-  type: TransactionType;
-  categoryId: string;
-  description: string;
-  frequency: RecurrenceFrequency;
-  dayOfMonth?: number;
-  dayOfYear?: string;
-  startDate: Date;
-  endDate?: Date;
-  isActive: boolean;
-  isVariableAmount: boolean;
-  createdAt: Date;
-  updatedAt: Date;
-  lastProcessedDate?: Date;
-}
-
-export interface CreateRecurringTransactionDTO {
-  amount: number;
-  type: TransactionType;
-  categoryId: string;
-  description: string;
-  frequency: RecurrenceFrequency;
-  dayOfMonth?: number;
-  dayOfYear?: string;
-  startDate: Date;
-  endDate?: Date;
-  isVariableAmount: boolean;
-}
-
-export interface UpdateRecurringTransactionDTO {
-  amount?: number;
-  categoryId?: string;
-  description?: string;
-  frequency?: RecurrenceFrequency;
-  dayOfMonth?: number;
-  dayOfYear?: string;
-  endDate?: Date;
-  isActive?: boolean;
-  isVariableAmount?: boolean;
 }
 
 /** One part of a goal («Σπίτι 150–200» of a ski trip). The goal's target is the parts' `max` added up; see `goalParts`. */
@@ -433,11 +379,6 @@ export interface CreateInvestmentContributionDTO {
   coveredBy?: string;
   /** The debt to `coveredBy` that came with it. */
   debtId?: string;
-}
-
-export interface UpdateInvestmentContributionDTO {
-  date?: Date;
-  notes?: string;
 }
 
 export interface InvestmentGoalWithStats extends InvestmentGoal {
@@ -661,8 +602,6 @@ export interface FuelMetadata {
 
 export type TransactionType = "income" | "expense" | "investment";
 
-export type RecurrenceFrequency = "daily" | "weekly" | "monthly" | "yearly";
-
 export type Currency = "USD" | "EUR" | "GBP";
 
 export type InvestmentGoalType = "targeted" | "open_ended";
@@ -678,58 +617,11 @@ export interface DateRange {
   endDate: Date;
 }
 
-export interface ApiResponse<T> {
-  data: T | null;
-  error: string | null;
-  loading: boolean;
-}
-
-export interface PaginationParams {
-  page: number;
-  limit: number;
-}
-
-export interface PaginatedResponse<T> {
-  items: T[];
-  total: number;
-  page: number;
-  totalPages: number;
-}
-
 export interface ChartDataPoint {
   label: string;
   value: number;
   color?: string;
 }
-
-export interface FinancialSummary {
-  totalIncome: number;
-  totalExpenses: number;
-  totalInvestments: number;
-  netIncome: number;
-  period: DateRange;
-}
-
-export interface CategorySummary {
-  categoryId: string;
-  categoryName: string;
-  amount: number;
-  percentage: number;
-  transactionCount: number;
-  color?: string;
-}
-
-export interface InvestmentSummary {
-  totalGoals: number;
-  activeGoals: number;
-  completedGoals: number;
-  totalSavedAllTime: number;
-  totalSavedThisPeriod: number;
-  goalsOnTrack: number;
-  goalsBehind: number;
-  period: DateRange;
-}
-
 
 // Money lent and borrowed between people, kept apart from transactions: borrowed money is not income and repaying it is not
 // spending, and either would wreck the averages. The Planner reads what you owe, because it has to be found from somewhere.

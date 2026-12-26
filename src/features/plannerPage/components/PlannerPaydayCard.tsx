@@ -1,4 +1,4 @@
-import { useState, type Ref } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { DropdownItem, DropdownMenu, DropdownToggle, UncontrolledDropdown } from "reactstrap";
 import { useTranslation } from "react-i18next";
@@ -46,14 +46,12 @@ interface PlannerPaydayCardProps {
   now: Date;
   formatCurrency: (n: number) => string;
   locale: string;
-  cardRef?: Ref<HTMLDivElement>;
-  /** In the sheet behind the tiles: no frame of its own, and "how it adds up" already open. */
-  inSheet?: boolean;
 }
 
 /**
  * The Overview's own pay-day card, with what only the Planner adds: a menu for where the money comes from (a figure of
- * your own makes it a scenario), the question about pay that may already be in the bank reading, and the steps behind it.
+ * your own makes it a scenario), the question about pay that may already be in the bank reading, and the steps behind it, open.
+ * The sheet behind the planner's tiles.
  */
 export function PlannerPaydayCard({
   outlook,
@@ -74,11 +72,9 @@ export function PlannerPaydayCard({
   now,
   formatCurrency,
   locale,
-  cardRef,
-  inSheet,
 }: PlannerPaydayCardProps) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(!!inSheet);
+  const [open, setOpen] = useState(true);
   const dateFmt = dateFormat("dayShort", locale);
   const fromLabel = t(source === "readings" ? "planner.openingFromBanks" : "planner.openingFromRecords");
 
@@ -111,8 +107,7 @@ export function PlannerPaydayCard({
 
   return (
     <PaydayCard
-      cardRef={cardRef}
-      className={`${fromBanks ? "" : styles.scenarioCard} ${inSheet ? styles.sheetCard : ""}`}
+      className={`${fromBanks ? "" : styles.scenarioCard} ${styles.sheetCard}`}
       top={fromBanks ? undefined : scenarioChip}
       label={t(fromBanks ? "overview.currentBalance" : "planner.scenarioIf")}
       figure={available}
@@ -134,7 +129,7 @@ export function PlannerPaydayCard({
         unconfirmed.length > 0 ? (
           <>
             {unconfirmed.map((occurrence) => (
-              <UnconfirmedQuestion key={occurrence.key} variant="block" occurrence={occurrence} dateFmt={dateFmt} onAnswer={(arrived) => onAnswer(occurrence, arrived)} />
+              <UnconfirmedQuestion key={occurrence.key} occurrence={occurrence} dateFmt={dateFmt} onAnswer={(arrived) => onAnswer(occurrence, arrived)} />
             ))}
           </>
         ) : undefined

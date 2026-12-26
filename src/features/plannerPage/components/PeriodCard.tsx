@@ -1,12 +1,9 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { FiAlertTriangle, FiCheckCircle, FiClock } from "react-icons/fi";
 
-import { heroSubline, planPeriods, type PlannerHorizon, type PlannerPlan } from "../plannerUtils";
+import { heroSubline, planPeriods, type PlannerPlan } from "../plannerUtils";
 import { isPay } from "../payCycles";
-import { ZoomButton, ZoomModal } from "../../../shared/components/ChartZoom";
-import HorizonPicker from "./HorizonPicker";
-import { BalanceScrub } from "./BalanceScrub";
 import PlanMonthRows from "./PlanMonthRows";
 import styles from "../css/PlannerPage.module.css";
 import { dateFormat } from "../../../shared/utils/dates";
@@ -18,28 +15,21 @@ const VERDICT = {
   short: { className: styles.verdictShort, Icon: FiAlertTriangle, key: "planner.verdictShort" },
 } as const;
 
-/** From a year up, the chart's rows go to one line each. */
-
 interface PeriodCardProps {
   plan: PlannerPlan;
-  horizon: PlannerHorizon;
-  onHorizon: (horizon: PlannerHorizon) => void;
   /** Counting from a figure of your own: the ledger's first line says so. */
   scenario: boolean;
   formatCurrency: (n: number) => string;
   locale: string;
-  /** In the sheet behind the tiles: no card around it, no horizon picker
-   *  (the tiles hold it), and the months drawn and listed in place. */
-  inSheet?: boolean;
 }
 
 /**
  * The whole period: what you end with, on the day it is true, whether the running balance ever goes under zero, and
  * the subtraction that gives the figure. What the months add on their own is only a sentence that names what it leaves out.
+ * The sheet behind the planner's tiles, which hold the horizon and the balance line.
  */
-export function PeriodCard({ plan, horizon, onHorizon, scenario, formatCurrency, locale, inSheet }: PeriodCardProps) {
+export function PeriodCard({ plan, scenario, formatCurrency, locale }: PeriodCardProps) {
   const { t } = useTranslation();
-  const [zoomed, setZoomed] = useState(false);
   const periods = useMemo(() => planPeriods(plan), [plan]);
   const shortDate = useMemo(() => dateFormat("dayShort", locale), [locale]);
   const dayDate = useMemo(() => dateFormat("weekdayDay", locale), [locale]);
@@ -64,86 +54,60 @@ export function PeriodCard({ plan, horizon, onHorizon, scenario, formatCurrency,
     [t("planner.groupMine"), plan.budgetTotal],
   ].filter(([, amount]) => (amount as number) > 0) as [string, number][];
 
-
   return (
-    <section className={inSheet ? undefined : "card mb-3"} aria-label={t("planner.wholePeriod")}>
-      <div className={inSheet ? undefined : "card-body p-3 p-sm-4"}>
-        <div className="d-flex justify-content-between align-items-center gap-2">
-          {/* In the sheet the dialog's own title already says it. */}
-          {!inSheet && <span className={styles.label}>{t("planner.wholePeriod")}</span>}
-          <span className="d-flex align-items-center gap-1 small text-body-secondary">
-            {shortDate.format(plan.start)} – {dayDate.format(plan.end)}
-            {/* Not the same drawing enlarged: given the room, the months' two
-                sides apart, which is what says why a period is tight. */}
-            {!inSheet && <ZoomButton onClick={() => setZoomed(true)} label={t("planner.flowTitle")} />}
-          </span>
-        </div>
-
-        {!inSheet && <HorizonPicker horizon={horizon} onChange={onHorizon} />}
-
-        <div className={styles.endLabel}>{t("planner.endWith")}</div>
-        <div className="d-flex align-items-baseline column-gap-2 flex-wrap">
-          <span className={styles.endFigure} style={{ color: plan.endingBalance < 0 ? "var(--color-expense-text)" : undefined }}>
-            {formatCurrency(plan.endingBalance)}
-          </span>
-          <span className="small text-body-secondary">{t("planner.onDate", { date: dayDate.format(plan.end) })}</span>
-        </div>
-        <p className="small text-body-secondary mb-0">{t("planner.monthsLeave", { amount: signed(plan.net), have: formatCurrency(plan.openingBalance) })}</p>
-
-        <div className={`${styles.periodVerdict} ${verdict.className}`}>
-          <span className="d-inline-flex align-items-center gap-2 fw-semibold">
-            <verdict.Icon size={15} aria-hidden />
-            {t(verdict.key)}
-          </span>
-          <span className={styles.periodSubline}>{subline}</span>
-        </div>
-
-        {/* Keyed by the window: a selected day was an index into the old one. */}
-        {/* In the sheet the line is already on the page, under the tiles. */}
-        {!inSheet && <BalanceScrub key={`${plan.months}-${plan.end.getTime()}`} plan={plan} formatCurrency={formatCurrency} locale={locale} />}
-
-        {/* The subtraction behind the figure, quiet under the chart. */}
-        <div className={styles.ledger}>
-          <div className={styles.ledgerRow}>
-            <span>{t(scenario ? "planner.scenarioIf" : "planner.openingBalance")}</span>
-            <span className={styles.ledgerValue}>{formatCurrency(plan.openingBalance)}</span>
-          </div>
-          <div className={styles.ledgerRow}>
-            <span>{salaries.length > 0 ? `${t("planner.moneyIn")} · ${t("planner.salaries", { count: salaries.length })}` : t("planner.moneyIn")}</span>
-            <span className={styles.ledgerValue}>{signed(plan.incomeTotal)}</span>
-          </div>
-          {salaries.length > 0 && otherIncome > 0 && (
-            <p className={styles.ledgerParts}>
-              {t("planner.incomeSplit", { salary: formatCurrency(salaryTotal), other: formatCurrency(otherIncome) })}
-            </p>
-          )}
-          <div className={styles.ledgerRow}>
-            <span>{t("planner.moneyOut")}</span>
-            <span className={styles.ledgerValue}>{signed(-plan.outgoingTotal)}</span>
-          </div>
-          {outParts.length > 0 && <p className={styles.ledgerParts}>{outParts.map(([name, amount]) => `${name} ${formatCurrency(amount)}`).join(" · ")}</p>}
-          <div className={`${styles.ledgerRow} ${styles.ledgerEnd}`}>
-            <span>{t("planner.endWith")}</span>
-            <span className={styles.ledgerValue} style={{ color: plan.endingBalance < 0 ? "var(--color-expense-text)" : undefined }}>
-              {formatCurrency(plan.endingBalance)}
-            </span>
-          </div>
-        </div>
-
-        {inSheet && (
-          <>
-            <div className={`${styles.label} mt-4`}>{t("planner.flowTitle")}</div>
-            <p className="small text-body-secondary mb-0">{t("planner.flowHint")}</p>
-            <PlanMonthRows periods={periods} opening={plan.openingBalance} formatCurrency={formatCurrency} locale={locale} />
-          </>
-        )}
+    <section aria-label={t("planner.wholePeriod")}>
+      <div className="small text-body-secondary">
+        {shortDate.format(plan.start)} – {dayDate.format(plan.end)}
       </div>
 
-      {zoomed && (
-        <ZoomModal open fit onClose={() => setZoomed(false)} title={t("planner.flowTitle")} hint={t("planner.flowHint")}>
-          <PlanMonthRows periods={periods} opening={plan.openingBalance} formatCurrency={formatCurrency} locale={locale} />
-        </ZoomModal>
-      )}
+      <div className={styles.endLabel}>{t("planner.endWith")}</div>
+      <div className="d-flex align-items-baseline column-gap-2 flex-wrap">
+        <span className={styles.endFigure} style={{ color: plan.endingBalance < 0 ? "var(--color-expense-text)" : undefined }}>
+          {formatCurrency(plan.endingBalance)}
+        </span>
+        <span className="small text-body-secondary">{t("planner.onDate", { date: dayDate.format(plan.end) })}</span>
+      </div>
+      <p className="small text-body-secondary mb-0">{t("planner.monthsLeave", { amount: signed(plan.net), have: formatCurrency(plan.openingBalance) })}</p>
+
+      <div className={`${styles.periodVerdict} ${verdict.className}`}>
+        <span className="d-inline-flex align-items-center gap-2 fw-semibold">
+          <verdict.Icon size={15} aria-hidden />
+          {t(verdict.key)}
+        </span>
+        <span className={styles.periodSubline}>{subline}</span>
+      </div>
+
+      {/* The subtraction behind the figure, quiet. */}
+      <div className={styles.ledger}>
+        <div className={styles.ledgerRow}>
+          <span>{t(scenario ? "planner.scenarioIf" : "planner.openingBalance")}</span>
+          <span className={styles.ledgerValue}>{formatCurrency(plan.openingBalance)}</span>
+        </div>
+        <div className={styles.ledgerRow}>
+          <span>{salaries.length > 0 ? `${t("planner.moneyIn")} · ${t("planner.salaries", { count: salaries.length })}` : t("planner.moneyIn")}</span>
+          <span className={styles.ledgerValue}>{signed(plan.incomeTotal)}</span>
+        </div>
+        {salaries.length > 0 && otherIncome > 0 && (
+          <p className={styles.ledgerParts}>
+            {t("planner.incomeSplit", { salary: formatCurrency(salaryTotal), other: formatCurrency(otherIncome) })}
+          </p>
+        )}
+        <div className={styles.ledgerRow}>
+          <span>{t("planner.moneyOut")}</span>
+          <span className={styles.ledgerValue}>{signed(-plan.outgoingTotal)}</span>
+        </div>
+        {outParts.length > 0 && <p className={styles.ledgerParts}>{outParts.map(([name, amount]) => `${name} ${formatCurrency(amount)}`).join(" · ")}</p>}
+        <div className={`${styles.ledgerRow} ${styles.ledgerEnd}`}>
+          <span>{t("planner.endWith")}</span>
+          <span className={styles.ledgerValue} style={{ color: plan.endingBalance < 0 ? "var(--color-expense-text)" : undefined }}>
+            {formatCurrency(plan.endingBalance)}
+          </span>
+        </div>
+      </div>
+
+      <div className={`${styles.label} mt-4`}>{t("planner.flowTitle")}</div>
+      <p className="small text-body-secondary mb-0">{t("planner.flowHint")}</p>
+      <PlanMonthRows periods={periods} opening={plan.openingBalance} formatCurrency={formatCurrency} locale={locale} />
     </section>
   );
 }

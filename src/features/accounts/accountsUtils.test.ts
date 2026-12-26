@@ -8,7 +8,6 @@ import {
   goalHeldByAccount,
   goalHeldTotal,
   orderByFree,
-  anchorAt,
   balanceAnchors,
   daysSince,
   expectedByAccount,
@@ -187,8 +186,7 @@ describe("the balance counted from a reading", () => {
     const readings = readCheckIns([c1, c2], accounts, all);
     const anchors = balanceAnchors(readings, all);
     expect(anchors).toHaveLength(2);
-    expect(anchorAt(anchors, new Date(2026, 8, 10))).toBeUndefined();
-    expect(anchorAt(anchors, new Date(2026, 8, 25))?.at?.toISOString()).toBe(c1.at);
+    expect(anchors.map((a) => a.at?.toISOString())).toEqual([c1.at, c2.at]);
   });
 
   it("draws each month of the position from the reading in force when it closes, and invents none before the first", () => {

@@ -32,11 +32,7 @@ const HERO = "the one hero figure of a screen (the welcome splash, a page's Hero
 const CSS_ALLOWED: Record<string, string> = {
   "src/features/accounts/css/AccountsPage.module.css :: .readInput input": INPUT,
   "src/features/accounts/css/AccountsPage.module.css :: .setupAmount input": INPUT,
-  "src/features/accounts/css/AccountsPage.module.css :: .chipDot": ICON,
-  "src/features/analytics/components/css/Analytics.module.css :: .heatDayLabel": CELL,
-  "src/features/analytics/components/css/Analytics.module.css :: .heatMonth": CELL,
   "src/features/analytics/components/css/Dashboard.module.css :: .kpiIcon": ICON,
-  "src/features/analytics/components/css/Dashboard.module.css :: .ledgerTag": MICRO,
   "src/features/auth/css/Auth.module.css :: .brandBadge": ICON,
   "src/features/auth/css/WelcomeSplash.module.css :: .badge": ICON,
   "src/features/auth/css/WelcomeSplash.module.css :: .lead": HERO,

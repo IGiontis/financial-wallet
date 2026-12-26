@@ -51,13 +51,6 @@ describe("counts in the Planner's words", () => {
     expect(tEn("planner.stepDays", { count: 30 })).toBe("30 days");
   });
 
-  it("picks the plural from the rounded figure it prints, fractions included", () => {
-    expect(tEl("planner.timesMonths", { months: "1", count: 1 })).toBe("× 1 μήνας σε αυτό το διάστημα");
-    expect(tEl("planner.timesMonths", { months: "1,6", count: 1.6 })).toBe("× 1,6 μήνες σε αυτό το διάστημα");
-    expect(tEn("planner.timesMonths", { months: "0.5", count: 0.5 })).toBe("× 0.5 months in this range");
-    expect(tEn("planner.timesMonths", { months: "1", count: 1 })).toBe("× 1 month in this range");
-  });
-
   it("counts days of grace the same way", () => {
     expect(tEn("planner.canWaitUntil", { date: "14 Sep", count: 1 })).toBe("can wait to 14 Sep · 1 day of grace");
     expect(tEl("planner.canWaitUntil", { date: "14 Σεπ", count: 1 })).toBe("σηκώνει έως 14 Σεπ · 1 μέρα περιθώριο");
@@ -67,7 +60,7 @@ describe("counts in the Planner's words", () => {
   it("leaves no bare key behind for a call that now passes a count", () => {
     // i18next falls back to the bare key when a plural form is missing, so a
     // stale one would quietly win over the plural.
-    for (const key of ["salaries", "stepDays", "timesMonths", "canWaitUntil"]) {
+    for (const key of ["salaries", "stepDays", "canWaitUntil"]) {
       expect((en.planner as Record<string, string>)[key]).toBeUndefined();
       expect((el.planner as Record<string, string>)[key]).toBeUndefined();
     }

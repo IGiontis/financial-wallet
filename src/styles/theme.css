@@ -25,17 +25,11 @@
   --color-surface-raised: var(--surface-raised);
   --color-text-primary: var(--text);
   --color-text-secondary: var(--text-2);
-  --color-text-tertiary: var(--text-2);
   --color-border-primary: var(--border);
   --color-border-secondary: var(--border-soft);
   --color-border-tertiary: var(--border-soft);
 
   --color-link: var(--link);
-  --color-link-hover: var(--link-hover);
-  --brand-subtle: var(--brand-soft);
-  --brand-border-subtle: var(--brand-edge);
-  --brand-focus-border: var(--brand-edge);
-  --brand-outline-text: var(--brand-text);
 
   /* The strong accent: the money card's fill, a chosen day. */
   --color-accent-strong: var(--brand);
@@ -62,12 +56,8 @@
   /* A chosen or unchosen option (yes / no, length pills, the phone's date filter): at rest the CARDS' own surface with an edge
      you can see (`--border`, ≥ 3:1 on every ground), never the page ground; chosen, the brand's gradient (`--brand-gradient`,
      below). Paint these with the `background` shorthand, or the gradient does not show. */
-  --segment-track: transparent;
-  --segment-pad: 0;
-  --segment-gap: 0.375rem;
   --segment-item: var(--surface);
   --segment-item-border: var(--border);
-  --segment-item-hover-border: var(--text-2);
   --color-segment-active: var(--brand-gradient);
   --color-segment-active-border: var(--brand);
   --color-segment-active-text: var(--on-brand);

@@ -3,7 +3,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "../i18n";
 import { ThemeProvider } from "./ThemeContext";
-import { ThemeCycleButton, ThemeSwitch } from "../shared/components/ThemeSwitch";
+import { ThemeSwitch } from "../shared/components/ThemeSwitch";
 import { NavStylePicker } from "../features/settings/components/NavStylePicker";
 
 // Light, Dark and Auto — and Auto meaning the device's own setting, live: when
@@ -95,21 +95,6 @@ describe("the theme", () => {
       </ThemeProvider>,
     );
     expect(pressed()).toEqual(["Light"]);
-    expect(shown()).toBe("light");
-  });
-
-  it("steps Light → Dark → Auto from the rail's single button, saying where it goes next", async () => {
-    fakeColourScheme(false);
-    localStorage.setItem("theme-preference", JSON.stringify("light"));
-    render(
-      <ThemeProvider>
-        <ThemeCycleButton />
-      </ThemeProvider>,
-    );
-    await userEvent.click(screen.getByRole("button", { name: "Theme: Light. Switch to Dark" }));
-    expect(shown()).toBe("dark");
-    await userEvent.click(screen.getByRole("button", { name: "Theme: Dark. Switch to Auto" }));
-    expect(screen.getByRole("button", { name: "Theme: Auto. Switch to Light" })).toBeInTheDocument();
     expect(shown()).toBe("light");
   });
 });

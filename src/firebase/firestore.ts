@@ -1,4 +1,4 @@
-import { doc, setDoc, getDoc, updateDoc, deleteDoc, collection, query, where, getDocs, getCountFromServer, addDoc, serverTimestamp, deleteField, writeBatch, getDocsFromServer, getDocFromServer, waitForPendingWrites, type Query } from "./firestoreApi";
+import { doc, setDoc, getDoc, updateDoc, deleteDoc, collection, query, where, getDocs, addDoc, serverTimestamp, deleteField, writeBatch, getDocsFromServer, getDocFromServer, waitForPendingWrites, type Query } from "./firestoreApi";
 import { db } from "./config";
 import { noteDeleted, noteDeletions, noteRecreated, noteReset, syncedList } from "./syncList";
 import { OWNED_COLLECTIONS, USERS_COLLECTION } from "./ownedCollections";
@@ -412,18 +412,6 @@ export const deleteCategory = async (userId: string, categoryId: string) => {
   requireConnection("delete");
   await deleteDoc(doc(db, "categories", categoryId));
   await noteDeleted(userId, "categories", [categoryId]);
-};
-
-/**
- * How many records point at a category; the UI refuses to delete one still in use, which would leave rows with a blank
- * category. Counted on the server: a count bills one read per thousand matches, not one each.
- */
-export const countCategoryUsage = async (userId: string, categoryId: string): Promise<number> => {
-  const [txCount, billCount] = await Promise.all([
-    getCountFromServer(query(collection(db, "transactions"), where("userId", "==", userId), where("categoryId", "==", categoryId))),
-    getCountFromServer(query(collection(db, "bills"), where("userId", "==", userId), where("categoryId", "==", categoryId))),
-  ]);
-  return txCount.data().count + billCount.data().count;
 };
 
 // ─── INVESTMENT GOALS ─────────────────────────────────────────────────────────

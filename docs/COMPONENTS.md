@@ -256,7 +256,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   `units`, `onChange`); `carryEvery`, `EVERY_MAX`. Bills, incomes, planner lines.
 - `src/shared/components/DayPicker.tsx` — day of month 1–31 as a 7-column grid (`value`, `onChange`,
   `clearable`). Not a 31-row `<select>`. Styles: `src/shared/components/css/DayPicker.module.css`.
-- `src/shared/components/ThemeSwitch.tsx` — `ThemeSwitch` (Light/Dark/Auto) and `ThemeCycleButton`.
+- `src/shared/components/ThemeSwitch.tsx` — `ThemeSwitch` (Light/Dark/Auto).
   Settings and sidebar only.
 
 ## Fields (dates, money, names, required mark)
@@ -718,7 +718,7 @@ Places that do not use the shared piece today. Do not copy them; fix one when yo
     `src/features/transactions/components/TransactionCalendar.tsx:376`,
     `src/features/analytics/components/CategoryTrendCard.tsx:93`, `src/features/analytics/components/IncomesBillsCard.tsx:49`,
     `src/features/plannerPage/components/LineSpendSheet.tsx:87`, `src/features/calendar/components/MoneyTimeline.tsx:168`.
-8. **reactstrap Dropdown** — `src/features/plannerPage/components/PlannerPaydayCard.tsx:97`
+8. **reactstrap Dropdown** — `src/features/plannerPage/components/PlannerPaydayCard.tsx`
     (`UncontrolledDropdown`); `RowMenu.tsx` explains why Popper misplaces menus in this app.
 9. **Switches inside forms** (rule: YES/NO tiles) — `src/features/accounts/ReviewCard.tsx:101` («adjust
     reading» switch on a wizard's review step). Settings toggles (`BillAlertSetting.tsx:131`) and
@@ -728,14 +728,11 @@ Places that do not use the shared piece today. Do not copy them; fix one when yo
     `DayPicker`); a candidate for `Segmented`.
 11. **Inline px/hard values** — `src/features/categories/FuelDetailsPanel.tsx` (`padding: "8px 12px"`) instead of
     `--space-*`.
-12. **Dead / damaged** — `src/features/overview/components/MetricCard.tsx` is imported nowhere (and formats
-    with `toLocaleString`, `:13`); `src/features/overview/pages/css/OverviewPage.module.css:1` and other
-    comment rules in it are mojibake.
-13. **Footers still laid out by hand** (`ModalFooter` instead of `DialogFooter`) — the questions («Ακύρωση» + the red one:
+12. **Footers still laid out by hand** (`ModalFooter` instead of `DialogFooter`) — the questions («Ακύρωση» + the red one:
     `BillsPage`, `InvestmentsShared` `DeleteConfirmModal`, `TransactionPage`, `ConfirmSheet`, `GoalDeleteModal`,
     `CategoryMergeModal`, `BusinessesTab`, `CategoryManager`, `PayeesTab`, the Settings sheets), and `CheckInModal`,
     `EditReadingModal` (two-row by design), `CustomRangeModal`, `HorizonPicker`, `PlanRowSheet`, `WelcomeTour`. None breaks
     rule 15b; move them to `DialogFooter` when you touch them.
-14. **An underline strip as a filter** — `src/features/budget/components/GoalHistory.tsx`
+13. **An underline strip as a filter** — `src/features/budget/components/GoalHistory.tsx`
     (`HistoryTabBar`, «Όλες · Καταθέσεις · Αναλήψεις» in a goal's history dialog): inline-styled underline
     buttons, no tab roles. A one-of-many filter, so `Segmented.module.css` (or `ViewSwitch`), not `PageTabs`.

@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { FiMoon, FiSun } from "react-icons/fi";
 import { MdBrightnessAuto } from "react-icons/md";
 import type { IconType } from "react-icons";
-import { nextThemePreference, THEME_PREFERENCES, useTheme, type ThemePreference } from "../hooks/useTheme";
+import { THEME_PREFERENCES, useTheme, type ThemePreference } from "../hooks/useTheme";
 import segmented from "../css/Segmented.module.css";
 import styles from "../css/ChoiceSwitch.module.css";
 
@@ -39,20 +39,5 @@ export function ThemeSwitch({ iconsOnly = false, className = "" }: { iconsOnly?:
         );
       })}
     </div>
-  );
-}
-
-/** One button that steps Light → Dark → Auto. It shows the theme you are on and says which one a press moves to. */
-export function ThemeCycleButton({ className = "" }: { className?: string }) {
-  const { t } = useTranslation();
-  const { preference, setPreference } = useTheme();
-  const Icon = ICON[preference] ?? FiSun;
-  const next = nextThemePreference(preference);
-  const label = t("nav.themeNow", { theme: t(LABEL[preference] ?? LABEL.light), next: t(LABEL[next]) });
-
-  return (
-    <button type="button" className={className} onClick={() => setPreference(next)} aria-label={label} title={label}>
-      <Icon size={18} aria-hidden />
-    </button>
   );
 }

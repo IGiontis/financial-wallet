@@ -11,7 +11,6 @@ import {
   incomeInMonth,
   incomeOccurrences,
   incomeRows,
-  incomeStatus,
   incomeWindow,
   incomeYear,
   isOnReadingDay,
@@ -43,7 +42,7 @@ const income = (extra: Partial<Income> = {}): Income => ({ id: "inc", name: "ÎœÎ
 function statusOn(inc: Income, due: Date, ctx: Partial<IncomeContext> & { now: Date }) {
   const occurrence = incomeOccurrences(inc, due, due)[0];
   expect(occurrence, `no occurrence on ${toISODay(due)}`).toBeDefined();
-  return incomeStatus(occurrence, inc, { transactions: [], ...ctx });
+  return createIncomeResolver([inc], { transactions: [], ...ctx })(occurrence);
 }
 
 // Wednesday 30 September 2026. Salary 1.450 on the 30th (came Fri 25/9), rent 400 on the 5th, allowance 70 on the 20th,

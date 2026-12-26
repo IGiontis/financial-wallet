@@ -71,8 +71,6 @@ export function MoneyTree({
   onOpen,
 }: {
   days: TreeDay[];
-  /** @deprecated Ignored: every tree puts money in on the left and money out on the right. */
-  twoSided?: boolean;
   today: Date;
   formatCurrency: (n: number) => string;
   locale: string;

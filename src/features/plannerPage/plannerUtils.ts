@@ -216,9 +216,6 @@ export interface BudgetLine {
 
 // ─── Seasons ────────────────────────────────────────────────────────────────
 
-/** "YYYY-MM": the ends of a line that runs for part of the year. Months, as nobody budgets a season to the day. */
-export type MonthKey = string;
-
 /** Parses "YYYY-MM" to the first day of that month, or undefined if unusable. */
 export function monthStart(value: string | undefined): Date | undefined {
   const match = /^(\d{4})-(\d{2})$/.exec(value ?? "");
@@ -332,9 +329,6 @@ export interface OneOff {
 
 /** The longest gap a repeat may have: as far as the planner can look ahead. */
 export const MAX_REPEAT_MONTHS = MAX_HORIZON_MONTHS;
-
-/** The cadences the editor offers: monthly, alternate months, quarterly, half-yearly, yearly. */
-export const REPEAT_CHOICES: readonly number[] = [1, 2, 3, 6, 12] as const;
 
 /** A stored interval, or undefined when it is absent, nonsense, or out of range. */
 export function repeatMonths(every: unknown): number | undefined {

@@ -804,18 +804,6 @@
   justify-content: space-between;
 }
 
-/* The check's rows go back to the step that asked them. */
-.readRowButton {
-  composes: hover-row from global;
-  width: 100%;
-  border-left: 0;
-  border-right: 0;
-  border-top: 0;
-  background: transparent;
-  color: inherit;
-  text-align: left;
-}
-
 .readIcon {
   flex-shrink: 0;
   display: flex;
@@ -877,12 +865,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.kinds {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-}
-
 .kind {
   min-height: 44px;
   padding: 6px 4px;
@@ -891,12 +873,6 @@
   background: var(--color-surface);
   color: var(--color-text-primary);
   font-size: var(--fs-text);
-}
-
-.kindOn {
-  border-color: var(--bs-primary);
-  background: color-mix(in srgb, var(--bs-primary) 12%, var(--color-surface));
-  font-weight: 600;
 }
 
 .suggestion {

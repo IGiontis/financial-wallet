@@ -640,7 +640,6 @@ export function PlannerPage() {
         </ModalHeader>
         <ModalBody>
           <PlannerPaydayCard
-            inSheet
             outlook={outlook}
             steps={cardSteps}
             fromBanks={fromBanks}
@@ -667,7 +666,7 @@ export function PlannerPage() {
           {t("planner.wholePeriod")}
         </ModalHeader>
         <ModalBody>
-          <PeriodCard inSheet plan={plan} horizon={horizon} onHorizon={setHorizon} scenario={!fromBanks} formatCurrency={formatCurrency} locale={lang} />
+          <PeriodCard plan={plan} scenario={!fromBanks} formatCurrency={formatCurrency} locale={lang} />
         </ModalBody>
       </Modal>
       {/* Answered one by one; with none left there is nothing to show. */}
@@ -677,7 +676,7 @@ export function PlannerPage() {
         </ModalHeader>
         <ModalBody className="d-flex flex-column gap-2">
           {unconfirmed.map((o) => (
-            <UnconfirmedQuestion key={o.key} variant="block" occurrence={o} dateFmt={dateFmt} onAnswer={(arrived) => answer(o, arrived)} />
+            <UnconfirmedQuestion key={o.key} occurrence={o} dateFmt={dateFmt} onAnswer={(arrived) => answer(o, arrived)} />
           ))}
         </ModalBody>
       </Modal>

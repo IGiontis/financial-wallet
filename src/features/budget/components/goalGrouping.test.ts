@@ -1,6 +1,6 @@
 import { beforeAll, describe, it, expect } from "vitest";
 import { addDays, addMonths } from "date-fns";
-import { deadlineBucket, groupGoals, kindBucket, progressBand, stackByDeadline, stackByKind } from "./goalGrouping";
+import { deadlineBucket, groupGoals, progressBand } from "./goalGrouping";
 import { relativeToNow } from "./goalDisplay";
 import i18n from "../../../i18n";
 import { PUT_ASIDE } from "../goalCategory";
@@ -66,94 +66,6 @@ describe("deadlineBucket", () => {
     const january = new Date(2026, 0, 12);
     expect(deadlineBucket(goal({ deadline: new Date(2026, 10, 3) }), january)).toBe("thisYear");
     expect(deadlineBucket(goal({ deadline: new Date(2027, 0, 3) }), january)).toBe("later");
-  });
-});
-
-describe("stackByDeadline", () => {
-  const rows = [
-    goal({ id: "later", name: "Σπίτι", deadline: addMonths(NOW, 20), remaining: 40000, monthlyRequired: 2000 }),
-    goal({ id: "late", name: "Φόροι", deadline: addDays(NOW, -5), remaining: 900, monthlyRequired: 900 }),
-    goal({ id: "soon", name: "Ταξίδι", deadline: addMonths(NOW, 2), remaining: 1200, monthlyRequired: 600 }),
-    goal({ id: "none", name: "Έκτακτα", remaining: 3000 }),
-    goal({ id: "now", name: "Λάστιχα", deadline: new Date(2026, 8, 25), remaining: 300, monthlyRequired: 300 }),
-  ];
-
-  it("orders the stacks by how soon they matter, whatever order they arrive in", () => {
-    expect(stackByDeadline(rows, NOW).map((s) => s.id)).toEqual(["overdue", "thisMonth", "next3", "later", "noDeadline"]);
-    // The same list shuffled gives the same stacks.
-    expect(stackByDeadline([...rows].reverse(), NOW).map((s) => s.id)).toEqual(["overdue", "thisMonth", "next3", "later", "noDeadline"]);
-  });
-
-  it("draws no heading for a horizon with nothing in it", () => {
-    expect(stackByDeadline([rows[3]], NOW).map((s) => s.id)).toEqual(["noDeadline"]);
-    expect(stackByDeadline([], NOW)).toEqual([]);
-  });
-
-  it("adds up what each stack still needs", () => {
-    const stacks = stackByDeadline(rows, NOW);
-    const overdue = stacks.find((s) => s.id === "overdue")!;
-    const none = stacks.find((s) => s.id === "noDeadline")!;
-
-    expect(overdue.remaining).toBe(900);
-    expect(overdue.monthlyNeeded).toBe(900);
-    // A goal with no deadline has nothing to be monthly about.
-    expect(none.remaining).toBe(3000);
-    expect(none.monthlyNeeded).toBe(0);
-    // And the stacks between them account for every euro, once each.
-    expect(stacks.reduce((sum, s) => sum + s.remaining, 0)).toBe(45400);
-    expect(stacks.reduce((sum, s) => sum + s.goals.length, 0)).toBe(rows.length);
-  });
-
-  it("puts the soonest first inside a stack, and the biggest of a tie above", () => {
-    const sameDay = new Date(2026, 9, 20);
-    const stack = stackByDeadline(
-      [
-        goal({ id: "small", name: "Β", deadline: sameDay, remaining: 100 }),
-        goal({ id: "big", name: "Α", deadline: sameDay, remaining: 5000 }),
-        goal({ id: "sooner", name: "Γ", deadline: new Date(2026, 9, 2), remaining: 10 }),
-      ],
-      NOW,
-    )[0];
-
-    expect(stack.goals.map((g) => g.id)).toEqual(["sooner", "big", "small"]);
-  });
-
-  it("sorts equal deadlines and equal amounts by name, so the order never wobbles", () => {
-    const day = new Date(2026, 9, 20);
-    const stack = stackByDeadline(
-      [goal({ id: "b", name: "Βάρκα", deadline: day, remaining: 50 }), goal({ id: "a", name: "Αμάξι", deadline: day, remaining: 50 })],
-      NOW,
-    )[0];
-
-    expect(stack.goals.map((g) => g.name)).toEqual(["Αμάξι", "Βάρκα"]);
-  });
-});
-
-describe("stackByKind", () => {
-  it("tells the three kinds apart", () => {
-    expect(kindBucket(goal({ targetPeriod: "monthly" }))).toBe("monthly");
-    expect(kindBucket(goal({ targetPeriod: "yearly" }))).toBe("yearly");
-    expect(kindBucket(goal({ goalType: "open_ended" }))).toBe("tracking");
-  });
-
-  it("does not retire a recurring goal that happens to be marked complete", () => {
-    // A monthly goal is never finished — this month's is, and next month's is
-    // not. Filing it under "reached" would hide a standing commitment.
-    expect(kindBucket(goal({ targetPeriod: "monthly", isCompleted: true }))).toBe("monthly");
-    expect(kindBucket(goal({ goalType: "open_ended", isCompleted: true }))).toBe("tracking");
-    expect(kindBucket(goal({ goalType: "targeted", isCompleted: true }))).toBe("done");
-  });
-
-  it("stacks them monthly, yearly, tracking", () => {
-    const rows = [
-      goal({ id: "t", goalType: "open_ended" }),
-      goal({ id: "y", targetPeriod: "yearly", remaining: 400, monthlyRequired: 33.33 }),
-      goal({ id: "m", targetPeriod: "monthly", remaining: 120, monthlyRequired: 120 }),
-    ];
-
-    const stacks = stackByKind(rows);
-    expect(stacks.map((s) => s.id)).toEqual(["monthly", "yearly", "tracking"]);
-    expect(stacks[1].monthlyNeeded).toBe(33.33);
   });
 });
 

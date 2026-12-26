@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { netWorthSeries, repaymentsOutsideCash } from "./netWorthUtils";
+import { netWorthSeries } from "./netWorthUtils";
 import { computeDebtStatus, debtsByPerson, debtTotals, loanPayoff } from "../debts/debtsUtils";
 import type { Debt, DebtPayment, DebtWithStatus, Transaction } from "../../shared/types/IndexTypes";
 
@@ -170,34 +170,6 @@ describe("netWorthSeries", () => {
 
   it("returns nothing rather than guessing when the window is empty", () => {
     expect(netWorthSeries([], [], { amount: 100, date: new Date("2027-01-01") }, FROM, TO)).toEqual([]);
-  });
-});
-
-describe("repaymentsOutsideCash", () => {
-  it("matches a repayment to the spending entered beside it", () => {
-    const result = repaymentsOutsideCash([debt({ payments: [pay(250, "2026-02-10")] })], [tx({ amount: 250, date: new Date("2026-02-11") })]);
-
-    expect(result).toEqual({ matched: 1, unmatched: 0 });
-  });
-
-  it("does not let one payment vouch for a year of instalments", () => {
-    // Same amount every month, one expense recorded. Eleven are still missing.
-    const payments = Array.from({ length: 12 }, (_, i) => pay(250, `2026-${String(i + 1).padStart(2, "0")}-10`));
-    const result = repaymentsOutsideCash([debt({ payments })], [tx({ amount: 250, date: new Date("2026-05-10") })]);
-
-    expect(result).toEqual({ matched: 1, unmatched: 11 });
-  });
-
-  it("does not count money lent out as a repayment of yours", () => {
-    const result = repaymentsOutsideCash([debt({ direction: "owed_to_me", payments: [pay(100, "2026-02-10")] })], []);
-
-    expect(result).toEqual({ matched: 0, unmatched: 0 });
-  });
-
-  it("will not accept a goal deposit as the instalment", () => {
-    const result = repaymentsOutsideCash([debt({ payments: [pay(250, "2026-02-10")] })], [tx({ amount: 250, date: new Date("2026-02-10"), isGoalTransaction: true, contributionType: "deposit" })]);
-
-    expect(result).toEqual({ matched: 0, unmatched: 1 });
   });
 });
 

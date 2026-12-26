@@ -63,7 +63,6 @@
   --space-5: 1.5rem;
   --space-6: 2rem;
   --space-7: 3rem;
-  --space-8: 4rem;
 
   /* What each kind of thing takes from the scale. Every value is Bootstrap
      5.3's own default, so the app keeps the size it had; change them here. */
@@ -97,8 +96,6 @@
   /* ── Layers ───────────────────────────────────────────────────────────────── */
   /* Bootstrap's own scale (dropdown 1000, sticky 1020, modal 1055, tooltip 1080) plus the app's: the drawer sits under
      dialogs, and a menu opened from inside a dialog above it. */
-  --z-base: 1;
-  --z-sticky: 1020;
   --z-overlay: 1040;
   --z-sidebar: 1050;
   --z-modal: 1055;

@@ -77,7 +77,7 @@ import type { InvestmentContribution, InvestmentGoal, InvestmentGoalWithStats, T
 import { currentBalance } from "../../shared/utils/balance";
 import { startOfDay } from "../../shared/utils/dates";
 import { goalHeldTotal, projectedTotal, readCheckIns, realDelta, type MoneyAccount } from "../accounts/accountsUtils";
-import { categoryTrend, monthlyFlows, spendingWaterfall } from "../analytics/analyticsUtils";
+import { categorySeries, monthlyFlows, spendingWaterfall } from "../analytics/analyticsUtils";
 import { calculateMetrics, calculateMoneyLeft } from "../overview/overviewUtils";
 import { lineMonthSpend } from "../plannerPage/lineSpending";
 import { buildPlan } from "../plannerPage/plannerUtils";
@@ -588,8 +588,8 @@ describe("filled in one month, ended in the next", () => {
     expectMonth(at(1), [0, 400.4, 400.4, 0]);
     expect([limit(at(1, NOV)), limit(at(1))]).toEqual([0, 0]);
     // The category's chart: 0 in November, 400,40 in December.
-    const trend = categoryTrend(records(), monthlyFlows(records(), at(1, NOV), at(31)));
-    expect(trend.rows.map((r) => r.totals)).toEqual([{ travel: 0 }, { travel: 400.4 }]);
+    const series = categorySeries(records(), monthlyFlows(records(), at(1, NOV), at(31)), 12, at(31));
+    expect(series.map((s) => [s.categoryId, s.points])).toEqual([["travel", [0, 400.4]]]);
     // December alone, three ways: 400,40 out of the goal, 400,40 spent.
     const december = records().filter((r) => (r.date as Date) >= at(1));
     expect([cents(calculateMoneyLeft(december)), spendingWaterfall(december).at(-1)!.balance]).toEqual([0, 0]);

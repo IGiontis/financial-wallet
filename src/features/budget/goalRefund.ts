@@ -8,8 +8,6 @@ import { contributionMirror, goalExpenses, type GoalOf } from "./goalEnd";
 // banks in between saw it gone, so it becomes two neutral records, out on the old day and in on the new (`refundId`); what was
 // lost stays the expense. The goal's withdrawal is neutral too, and as much goes into the goal again the day it came back.
 
-export type RefundPart = "out" | "in";
-
 /** The fields a change writes; `null` takes one off. */
 type Changed<T> = { id: string; data: { [K in keyof T]?: T[K] | null } };
 

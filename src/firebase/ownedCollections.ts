@@ -4,7 +4,5 @@
 
 export const OWNED_COLLECTIONS = ["transactions", "investmentGoals", "investmentContributions", "budgets", "categories", "bills", "billPayments", "debts", "debtPayments", "businessEntries"] as const;
 
-export type OwnedCollection = (typeof OWNED_COLLECTIONS)[number];
-
 /** The profile document, `users/{uid}`: keyed by the uid, not by a `userId` field. */
 export const USERS_COLLECTION = "users";

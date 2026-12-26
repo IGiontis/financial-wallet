@@ -95,8 +95,7 @@
 }
 
 /* ── A figure written out as a sum ────────────────────────────────────────── */
-/* Under the first card's "how it adds up", and under the chart for the cycle
-   tapped. Date, what, how much — and the row it lands on, tinted. */
+/* Under the first card's "how it adds up": date, what, how much — and the row it lands on, tinted. */
 
 .steps {
   margin-top: 6px;
@@ -277,234 +276,6 @@
   font-weight: 600;
 }
 
-/* ── The pay-cycle chart ──────────────────────────────────────────────────── */
-/* One row per pay. Bars, grid and axis share one horizontal frame: the track starts after `--lead` and stops before
-   `--tail`, zero on a full row, the date and figure columns on a compact one. */
-
-.cycles {
-  --lead: 0px;
-  --tail: 0px;
-  margin: 14px 0 4px;
-}
-
-.cyclesCompact {
-  --lead: 50px;
-  --tail: 72px;
-}
-
-.cycleHead {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 4px;
-  color: var(--color-text-secondary);
-  font-size: var(--fs-small);
-}
-
-.cycleRows {
-  position: relative;
-}
-
-.cycleGrid {
-  position: absolute;
-  top: 0;
-  right: var(--tail);
-  bottom: 0;
-  left: var(--lead);
-  pointer-events: none;
-}
-
-.cycleGrid span {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  border-left: 1px solid var(--color-border-tertiary);
-}
-
-/* Zero is what every bar is measured from, so it is the one rule you see. */
-.cycleGrid .cycleZero {
-  border-left-color: var(--color-border-primary);
-}
-
-/* A button styled back into a row, pulled 6px past each edge by its padding: a wider hit area, still in line with the grid. */
-.cycleRow {
-  position: relative;
-  display: block;
-  width: calc(100% + 12px);
-  margin: 0 -6px;
-  padding: var(--space-1) 6px 6px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-button);
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-/* See-through, so the grid still shows across the row that is open. */
-.cycleSelected {
-  border-color: var(--color-border-tertiary);
-  background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
-}
-
-.cycleRow:focus-visible {
-  outline: 2px solid var(--bs-primary);
-  outline-offset: -1px;
-}
-
-.cycleTop {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: var(--fs-text);
-}
-
-.cycleWhen {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--color-text-secondary);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.cyclePay {
-  color: var(--color-income-text);
-  font-weight: 600;
-}
-
-.cycleValue {
-  color: var(--color-text-primary);
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.cycleValue.cycleNegative,
-.cycleNegative {
-  color: var(--color-expense-text);
-}
-
-.cycleTrack {
-  position: relative;
-  display: block;
-  height: 24px;
-  margin-top: 2px;
-}
-
-/* The pay, as a rule over the stretch of the bar it paid for. */
-.cyclePayRule {
-  position: absolute;
-  top: 1px;
-  height: 2px;
-  border-radius: var(--radius-mark);
-  background: var(--color-income-text);
-}
-
-.cycleBar {
-  position: absolute;
-  top: 5px;
-  display: flex;
-  gap: 2px;
-  height: 14px;
-  overflow: hidden;
-  border-radius: var(--radius-mark);
-}
-
-.cycleBar i {
-  display: block;
-  flex-basis: 0;
-  flex-shrink: 1;
-  min-width: 2px;
-}
-
-/* Under zero is never told by colour alone: hatched over the bar, and
-   underlined, as well as the ⚠ and the words. */
-.cycleUnder {
-  position: absolute;
-  top: 5px;
-  height: 14px;
-  border-radius: var(--radius-mark) 0 0 var(--radius-mark);
-  background-image: repeating-linear-gradient(45deg, var(--color-expense) 0 2px, transparent 2px 5px);
-}
-
-.cycleUnder::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  bottom: -5px;
-  left: 0;
-  height: 3px;
-  border-radius: var(--radius-mark);
-  background: var(--color-expense);
-}
-
-.cycleCaption,
-.cycleWarn {
-  display: block;
-  margin-top: 1px;
-  color: var(--color-text-secondary);
-  font-size: var(--fs-small);
-  line-height: 1.35;
-}
-
-.cycleWarn {
-  color: var(--color-expense-text);
-  font-weight: 600;
-}
-
-/* A year or more: one line a row, the eve's date, the bar, the figure. */
-.cyclesCompact .cycleRow {
-  display: grid;
-  grid-template-columns: var(--lead) minmax(0, 1fr) var(--tail);
-  align-items: center;
-  min-height: 26px;
-  padding-block: var(--space-0);
-}
-
-.cyclesCompact .cycleWhen {
-  font-size: var(--fs-small);
-}
-
-.cyclesCompact .cycleTrack {
-  height: 12px;
-  margin: 0;
-}
-
-.cyclesCompact .cycleBar,
-.cyclesCompact .cycleUnder {
-  top: 1px;
-  height: 10px;
-  border-radius: var(--radius-mark);
-}
-
-.cyclesCompact .cycleUnder::after {
-  bottom: -3px;
-  height: 2px;
-}
-
-.cyclesCompact .cycleValue {
-  font-size: var(--fs-small);
-  text-align: right;
-}
-
-.cycleAxis {
-  position: relative;
-  height: 16px;
-  margin: 2px var(--tail) 0 var(--lead);
-  color: var(--color-text-secondary);
-  font-size: var(--fs-caption);
-  font-variant-numeric: tabular-nums;
-}
-
-.cycleAxis span {
-  position: absolute;
-  top: 0;
-  transform: translateX(-50%);
-  white-space: nowrap;
-}
-
 .cycleMore {
   display: block;
   padding: 6px 0;
@@ -627,17 +398,6 @@
   font-weight: 400;
 }
 
-.monthFlow {
-  min-width: 0;
-  color: var(--color-text-secondary);
-  font-variant-numeric: tabular-nums;
-}
-
-.monthFlow small {
-  display: block;
-  font-size: var(--fs-small);
-}
-
 .monthEnd {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -684,22 +444,6 @@
   }
 }
 
-/* The month's payments, set in from the month that holds them. */
-.monthEvents {
-  margin: 0 0 8px 6px;
-  padding-left: 10px;
-  border-left: 2px solid var(--color-border-tertiary);
-}
-
-.doneHeader {
-  padding: 6px 0 var(--space-0);
-  color: var(--color-text-secondary);
-  font-size: var(--fs-small);
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
 /* ── One payment ──────────────────────────────────────────────────────────── */
 
 .eventRow {
@@ -710,10 +454,6 @@
   padding: 0.625rem 0;
   border-top: 1px solid var(--color-border-tertiary);
   font-size: var(--fs-text);
-}
-
-.monthEvents .eventRow:first-child {
-  border-top: 0;
 }
 
 .eventDate {
@@ -785,8 +525,6 @@
 }
 
 /* ── Folded groups ────────────────────────────────────────────────────────── */
-/* A group says what it is, how many, and what it costs, without unrolling
-   every row of it first. */
 
 .group {
   border-top: 1px solid var(--color-border-tertiary);
@@ -794,91 +532,6 @@
 
 .group:first-of-type {
   border-top: 0;
-}
-
-.groupHead {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.groupToggle {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex: 1;
-  min-width: 0;
-  min-height: 46px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--color-text-secondary);
-  text-align: left;
-  cursor: pointer;
-}
-
-.groupTitle {
-  font-size: var(--fs-text);
-  font-weight: 600;
-  color: var(--color-text-primary);
-  white-space: nowrap;
-}
-
-.groupCount {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--fs-small);
-  color: var(--color-text-secondary);
-}
-
-.groupTotal {
-  font-size: var(--fs-text);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.groupBody {
-  padding-bottom: 0.625rem;
-}
-
-.sectionToggle {
-  border: 0;
-  padding: 0;
-  background: none;
-  font: inherit;
-  font-size: var(--fs-small);
-  font-weight: 700;
-  color: var(--color-link);
-  cursor: pointer;
-}
-
-/* A square + in the group header, where the group it adds to is named —
-   rather than a text link at the foot of a list that may be folded shut. */
-.groupAdd {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 34px;
-  height: 34px;
-  margin-left: 0.25rem;
-  border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-button);
-  background: var(--color-background-secondary);
-  color: var(--color-link);
-  cursor: pointer;
-}
-
-.groupAdd:hover {
-  color: var(--color-text-primary);
-}
-
-/* "Skip all" / "Include all", on a line of its own at the top of an open group. */
-.sweepRow {
-  display: flex;
-  justify-content: flex-end;
-  padding: 0 0 var(--space-1);
 }
 
 /* ── Rows ─────────────────────────────────────────────────────────────────── */
@@ -897,28 +550,6 @@
   border-top: 0;
 }
 
-.rowName {
-  flex: 1;
-  min-width: 0;
-  display: block;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  text-align: left;
-  font-size: inherit;
-}
-
-/* Only the rows the user owns are editable, and only those get the affordance. */
-.rowEditable {
-  cursor: pointer;
-}
-
-.rowEditable:hover .rowTitle {
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
 .rowTitle {
   display: block;
   overflow: hidden;
@@ -932,51 +563,6 @@
   color: var(--color-text-secondary);
 }
 
-/* Tinted, not painted: full-strength red on every row of a list of bills is a
-   texture rather than a signal. */
-.rowIncome {
-  color: var(--figure-income);
-}
-
-.rowExpense {
-  color: var(--figure-expense);
-}
-
-.rowAmount {
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.rowOff .rowTitle {
-  color: var(--color-text-secondary);
-  text-decoration: line-through;
-}
-
-.rowOff .rowAmount {
-  color: var(--color-text-secondary);
-}
-
-/* Undoes `.form-check`'s 1.5em padding, which puts the switch on top of the amount. The doubled class beats
-   Bootstrap's two-class selector without !important. */
-.rowSwitch {
-  flex-shrink: 0;
-  margin: 0;
-  padding: 0;
-  min-height: 0;
-}
-
-.rowSwitch.rowSwitch :global(.form-check-input) {
-  float: none;
-  margin: 0;
-  cursor: pointer;
-}
-
-/* Outside the window, not switched off: only the name steps back, and the
-   "not in range" tag beside the date says it is not counted. */
-.rowMuted .rowTitle {
-  color: var(--color-text-secondary);
-}
-
 /* Sits inline after the date, so it needs its own space or the two run
    together as "Dec 20, 2026not in range". */
 .oneOffTag {
@@ -985,20 +571,6 @@
   border-radius: var(--radius-pill);
   background: var(--color-background-secondary);
   white-space: nowrap;
-}
-
-.addLine {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  width: 100%;
-  min-height: 32px;
-  padding: var(--space-1) 0;
-  border: 0;
-  background: none;
-  font-size: var(--fs-small);
-  color: var(--color-link);
-  cursor: pointer;
 }
 
 /* ── Dialog fields ────────────────────────────────────────────────────────── */
@@ -1145,11 +717,6 @@
 }
 
 /* ── The sheets behind the tiles ─────────────────────────────────────────── */
-
-.sheetChart {
-  height: 260px;
-  margin-top: 0.75rem;
-}
 
 /* The pay-day card inside its sheet: the dialog is the frame. A scenario keeps
    its dashed border, which says something. */

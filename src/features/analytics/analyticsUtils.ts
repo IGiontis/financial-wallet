@@ -10,12 +10,6 @@ import { round2 } from "../../shared/utils/rounding";
 export { isSpending };
 
 const addMonth = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth() + n, 1);
-/** Same day-of-month `n` months away, clamped so the 31st never rolls over. */
-const shiftMonths = (d: Date, n: number) => {
-  const target = new Date(d.getFullYear(), d.getMonth() + n, 1);
-  return new Date(target.getFullYear(), target.getMonth(), Math.min(d.getDate(), getDaysInMonth(target)), d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds());
-};
-
 // ─── Range ───────────────────────────────────────────────────────────────────
 
 export type AnalyticsRange = "1m" | "3m" | "6m" | "12m" | "all";
@@ -124,46 +118,7 @@ export function monthlyFlows(transactions: Transaction[], from: Date | null, to:
   return months;
 }
 
-// ─── Cumulative net position ──────────────────────────────────────────────
-
-export interface CumulativePoint {
-  key: string;
-  start: Date;
-  net: number;
-  /** Running total of `net` from the start of the window. */
-  cumulative: number;
-}
-
-export function cumulativeNet(flows: MonthlyFlow[]): CumulativePoint[] {
-  let running = 0;
-  return flows.map((f) => {
-    running += f.net;
-    return { key: f.key, start: f.start, net: f.net, cumulative: round2(running) };
-  });
-}
-
 // ─── Savings rate ─────────────────────────────────────────────────────────
-
-export interface SavingsPoint {
-  key: string;
-  start: Date;
-  income: number;
-  net: number;
-  kept: number;
-  /** Percentage of income saved — see `savingsRate`. `null` for a month with no income at all. */
-  rate: number | null;
-}
-
-export function savingsRateSeries(flows: MonthlyFlow[]): SavingsPoint[] {
-  return flows.map((f) => ({
-    key: f.key,
-    start: f.start,
-    income: f.income,
-    net: f.net,
-    kept: f.kept,
-    rate: savingsRate(f.income, f.kept) ?? null,
-  }));
-}
 
 /** Weighted by income, not a mean of the monthly rates: a month with €50 of income can't swing it like one with €2,000. */
 export function averageSavingsRate(flows: MonthlyFlow[]): number | undefined {
@@ -174,46 +129,6 @@ export function averageSavingsRate(flows: MonthlyFlow[]): number | undefined {
 // ─── Category mix over time ───────────────────────────────────────────────
 
 export const OTHER_CATEGORY_ID = "__other__";
-
-export interface CategoryTrend {
-  /** Stack order, biggest spender first. Ends with `__other__` when folded. */
-  categoryIds: string[];
-  /** One row per month, with a total per id in `categoryIds` (zero when idle). */
-  rows: { key: string; start: Date; totals: Record<string, number> }[];
-  /** How many real categories `__other__` stands for. */
-  otherCount: number;
-}
-
-/** Ranks categories over the whole window before splitting per month, so a band keeps its colour and position in every column. */
-export function categoryTrend(transactions: Transaction[], flows: MonthlyFlow[], limit = 5): CategoryTrend {
-  const spending = transactions.filter(isSpending);
-
-  const overall = new Map<string, number>();
-  for (const tx of spending) overall.set(tx.categoryId, (overall.get(tx.categoryId) ?? 0) + Math.abs(tx.amount));
-
-  const ranked = Array.from(overall.entries()).sort((a, b) => b[1] - a[1]);
-  const top = ranked.slice(0, limit).map(([id]) => id);
-  const rest = new Set(ranked.slice(limit).map(([id]) => id));
-  const categoryIds = rest.size > 0 ? [...top, OTHER_CATEGORY_ID] : top;
-
-  const rows = flows.map((f) => ({
-    key: f.key,
-    start: f.start,
-    totals: Object.fromEntries(categoryIds.map((id) => [id, 0])) as Record<string, number>,
-  }));
-  const byKey = new Map(rows.map((r) => [r.key, r]));
-
-  for (const tx of spending) {
-    const row = byKey.get(monthKey(firestoreToDate(tx.date)));
-    if (!row) continue;
-    const id = rest.has(tx.categoryId) ? OTHER_CATEGORY_ID : tx.categoryId;
-    if (id in row.totals) row.totals[id] += Math.abs(tx.amount);
-  }
-
-  for (const row of rows) for (const id of categoryIds) row.totals[id] = round2(row.totals[id]);
-
-  return { categoryIds, rows, otherCount: rest.size };
-}
 
 // ─── Day-by-day heatmap ───────────────────────────────────────────────────
 
@@ -453,50 +368,6 @@ export function moneyFlow(transactions: Transaction[], limit = 6): MoneyFlow | u
   return { nodes, links, total: round2(total), otherCount: foldedSpend.length };
 }
 
-export interface CategoryDelta {
-  categoryId: string;
-  current: number;
-  previous: number;
-  /** current − previous. Positive means you spent more this time. */
-  delta: number;
-}
-
-/**
- * Every category's spend in `[from, to]` against the window of equal length just before it, sorted by the size
- * of the change, not of the category.
- */
-export function categoryDeltas(transactions: Transaction[], from: Date | null, to: Date = new Date()): CategoryDelta[] {
-  // "All time" has nothing before it to compare against.
-  if (!from) return [];
-
-  // Shifted by whole months, not elapsed days, which would straddle month boundaries and drop days. Both ends move,
-  // so a window that stops today is compared with the same stretch of the earlier months.
-  const months = (to.getFullYear() * 12 + to.getMonth()) - (from.getFullYear() * 12 + from.getMonth()) + 1;
-  const previousFrom = shiftMonths(from, -months);
-  const previousTo = shiftMonths(to, -months);
-
-  const sum = (rows: Transaction[]) => {
-    const totals = new Map<string, number>();
-    for (const tx of rows.filter(isSpending)) totals.set(tx.categoryId, round2((totals.get(tx.categoryId) ?? 0) + Math.abs(tx.amount)));
-    return totals;
-  };
-
-  const current = sum(withinRange(transactions, from, to));
-  const previous = sum(withinRange(transactions, previousFrom, previousTo));
-
-  const rows = Array.from(new Set([...current.keys(), ...previous.keys()]))
-    .map((categoryId) => {
-      const now = current.get(categoryId) ?? 0;
-      const before = previous.get(categoryId) ?? 0;
-      return { categoryId, current: now, previous: before, delta: round2(now - before) };
-    })
-    .filter((row) => row.delta !== 0)
-    .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
-
-  // Nothing at all in the earlier window is no comparison, not "everything went up".
-  return rows.every((row) => row.previous === 0) ? [] : rows;
-}
-
 // ─── Small multiples ─────────────────────────────────────────────────────────
 
 export interface CategorySeries {
@@ -610,44 +481,4 @@ export function spendingWaterfall(transactions: Transaction[], limit = 6): Water
 
   steps.push({ id: WATERFALL_LEFTOVER_ID, amount: balance, balance, kind: "result" });
   return steps;
-}
-
-// ─── Committed against free ──────────────────────────────────────────────────
-
-export interface CommittedMonth {
-  key: string;
-  start: Date;
-  /** Bills and money put into goals — decided before the month began. */
-  committed: number;
-  /** Everything else you spent. */
-  free: number;
-  /** Share of the month's outgoings that was already spoken for. */
-  share: number;
-}
-
-/** How much of each month's spending was already decided before the month started. */
-export function committedSplit(transactions: Transaction[], flows: MonthlyFlow[]): CommittedMonth[] {
-  const index = new Map(flows.map((flow, i) => [flow.key, i]));
-  const rows = flows.map((flow) => ({ key: flow.key, start: flow.start, committed: 0, free: 0, share: 0 }));
-
-  for (const tx of transactions) {
-    const at = index.get(monthKey(firestoreToDate(tx.date)));
-    if (at === undefined) continue;
-
-    // Bills are committed by contract, goal deposits by intention. Both are
-    // decided ahead of the month rather than inside it.
-    if (isFromOtherGoal(tx)) continue;
-    if (isGoalContribution(tx) && tx.contributionType !== "withdrawal") rows[at].committed += Math.abs(tx.amount);
-    else if (isSpending(tx)) {
-      if (tx.billId) rows[at].committed += Math.abs(tx.amount);
-      else rows[at].free += Math.abs(tx.amount);
-    }
-  }
-
-  return rows.map((row) => {
-    const committed = round2(row.committed);
-    const free = round2(row.free);
-    const total = committed + free;
-    return { ...row, committed, free, share: total > 0 ? round2(committed / total) : 0 };
-  });
 }

@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
-import userEventBase from "@testing-library/user-event";
+import { render, screen } from "@testing-library/react";
 import i18n from "../../../i18n";
 import { PeriodCard } from "./PeriodCard";
 import { buildPlan, type PlanInput } from "../plannerUtils";
@@ -12,7 +11,6 @@ import type { Bill, DebtWithStatus, InvestmentGoalWithStats } from "../../../sha
 // «The whole period»: what you end with, whether you go under on the way, and the
 // subtraction behind it. Thursday 24 September 2026, to 31 October.
 
-const userEvent = userEventBase.setup({ delay: null });
 const NOW = new Date(2026, 8, 24, 10);
 const SEP = new Date(2026, 8, 1);
 const euro = (n: number) => `€${n.toFixed(2)}`;
@@ -24,9 +22,7 @@ const salary = monthlySalary(1450, 30);
 
 const planOf = (over: Partial<PlanInput> = {}) => buildPlan({ bills: [rent], goals: [goal], debts: [debt], incomes: [salary, monthlyIncome("tips", "Tips", 60.5, 5)], lines: [{ id: "own", label: "Mine", amount: 300, kind: "expense" }], openingBalance: 1000, horizon: 1, now: NOW, ...over });
 function open(plan = planOf(), over: Partial<Parameters<typeof PeriodCard>[0]> = {}) {
-  const onHorizon = vi.fn();
-  render(<PeriodCard plan={plan} horizon={1} onHorizon={onHorizon} scenario={false} formatCurrency={euro} locale="en" inSheet {...over} />);
-  return onHorizon;
+  render(<PeriodCard plan={plan} scenario={false} formatCurrency={euro} locale="en" {...over} />);
 }
 /** A line of the subtraction: its name, and the figure beside it. */
 const line = (name: string | RegExp) => screen.getAllByText(name).map((el) => el.nextElementSibling?.textContent).filter(Boolean).at(-1);
@@ -113,21 +109,12 @@ describe("whether you go under", () => {
 });
 
 describe("month by month", () => {
-  it("in the sheet the months hand on to each other, to the figure at the top", () => {
+  it("the months hand on to each other, to the figure at the top", () => {
     open();
     const september = screen.getByRole("region", { name: "September 2026" });
     const october = screen.getByRole("region", { name: "October 2026" });
     // September: 1.000 + 1.450 − 400 − 70; October: + 1.450 + 60,50 − 400 − 100 − 50 − 300.
     expect(september).toHaveTextContent("€1000.00 → €1980.00");
     expect(october).toHaveTextContent("€1980.00 → €2640.50");
-  });
-
-  it("as a card of the page, the horizon is chosen on it and the months open bigger", async () => {
-    const onHorizon = open(planOf(), { inSheet: undefined });
-    await userEvent.click(screen.getByRole("button", { name: "1y" }));
-    expect(onHorizon).toHaveBeenCalledExactlyOnceWith(12);
-    expect(screen.queryByRole("region", { name: "October 2026" })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Where the balance comes from" }));
-    expect(within(screen.getByRole("dialog")).getByRole("region", { name: "October 2026" })).toHaveTextContent("€1980.00 → €2640.50");
   });
 });

@@ -792,7 +792,6 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
                   ) : (
                     <MoneyTree
                       days={treeDays}
-                      twoSided
                       today={startOfDay(new Date())}
                       formatCurrency={formatCurrency}
                       locale={i18n.resolvedLanguage ?? "en"}

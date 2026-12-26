@@ -68,11 +68,6 @@
   font-weight: var(--stat-label-weight);
 }
 
-.cardHint {
-  font-size: var(--fs-caption);
-  color: var(--color-text-secondary);
-}
-
 .chartRow {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -278,10 +273,6 @@
   background: var(--color-expense);
   transition: height 0.25s ease;
   min-height: 2px;
-}
-
-.barIncome {
-  background: var(--color-income);
 }
 
 .barLabel {

@@ -2,14 +2,6 @@
 
 /* ── A figure's sign colour ───────────────────────────────────────────────── */
 
-.negative {
-  color: var(--color-expense-text);
-}
-
-.positive {
-  color: var(--color-income-text);
-}
-
 /* ── The tabs' panels ─────────────────────────────────────────────────────── */
 
 /* As the Goals tabs' panels: no gap of their own (the tabs keep theirs); a ring when focused. */

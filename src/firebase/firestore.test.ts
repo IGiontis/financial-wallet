@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { expectedByAccount, goalHeldTotal, projectedTotal, readCheckIns, type BalanceCheckIn, type MoneyAccount } from "../features/accounts/accountsUtils";
-import { committedSplit, monthlyFlows } from "../features/analytics/analyticsUtils";
+import { monthlyFlows } from "../features/analytics/analyticsUtils";
 import { calculateMetrics, calculateMoneyLeft } from "../features/overview/overviewUtils";
 import { buildLedger } from "../features/transactions/ledger";
 import { computeGoalStats } from "../features/budget/investmentsUtils";
@@ -515,12 +515,12 @@ describe("deleteBill", () => {
     const metrics = calculateMetrics(txs);
     const ledger = buildLedger(txs, { from: day(1), to: day(30), now: day(30) });
     const latest = readCheckIns([CHECK_IN], ACCOUNTS, txs).at(-1)!;
-    const committed = committedSplit(txs, monthlyFlows(txs, day(1), day(30)));
+    const flows = monthlyFlows(txs, day(1), day(30));
     return {
       overview: { income: metrics.totalIncome, expenses: metrics.totalExpenses, left: calculateMoneyLeft(txs) },
       transactions: { in: ledger.in, out: ledger.out, net: ledger.net, count: ledger.count },
       accounts: { total: projectedTotal(latest, txs), byAccount: expectedByAccount(ACCOUNTS, latest, txs) },
-      analytics: { committed: committed.reduce((s, m) => s + m.committed, 0), free: committed.reduce((s, m) => s + m.free, 0) },
+      analytics: { income: flows.reduce((s, m) => s + m.income, 0), expenses: flows.reduce((s, m) => s + m.expenses, 0) },
     };
   }
 
@@ -533,7 +533,7 @@ describe("deleteBill", () => {
       transactions: { in: 1000, out: expenses, net: 1000 - expenses, count: 6 },
       // Revolut paid the €75; every other record lands on the main account.
       accounts: { total: 400 + 100 + 1000 - expenses, byAccount: { eb: 400 + 1000 - (expenses - 75), rev: 100 - 75 } },
-      analytics: { committed: bills, free: 3 },
+      analytics: { income: 1000, expenses },
     };
   })();
 

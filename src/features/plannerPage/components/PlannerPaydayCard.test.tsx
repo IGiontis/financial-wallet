@@ -45,7 +45,7 @@ function open(over: Partial<Parameters<typeof PlannerPaydayCard>[0]> = {}, plan:
   const said = { onOpening: vi.fn(), onOpeningSource: vi.fn(), onAnswer: vi.fn(), onOccurrence: vi.fn() };
   render(
     <MemoryRouter>
-      <PlannerPaydayCard {...figures(plan)} inSheet fromBanks available={1000} source="readings" banks={1200} inGoals={200} openingInput="" unconfirmed={[]} baseCurrency="EUR" now={NOW} formatCurrency={euro} locale="en" {...said} {...over} />
+      <PlannerPaydayCard {...figures(plan)} fromBanks available={1000} source="readings" banks={1200} inGoals={200} openingInput="" unconfirmed={[]} baseCurrency="EUR" now={NOW} formatCurrency={euro} locale="en" {...said} {...over} />
     </MemoryRouter>,
   );
   return said;
@@ -85,14 +85,9 @@ describe("how it adds up", () => {
     expect(amounts.slice(0, 3).reduce((sum, text) => sum + value(text), 0)).toBe(919.5);
   });
 
-  it("is open in the sheet, and folds", async () => {
+  it("is open, folds and opens again", async () => {
     open();
     await userEvent.click(screen.getByRole("button", { name: "How it adds up" }));
-    expect(screen.queryByRole("group", { name: "How it adds up" })).not.toBeInTheDocument();
-  });
-
-  it("starts folded outside the sheet", async () => {
-    open({ inSheet: false });
     expect(screen.queryByRole("group", { name: "How it adds up" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "How it adds up" }));
     expect(list().getByText("€919.50")).toBeInTheDocument();

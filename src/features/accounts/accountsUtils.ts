@@ -2,7 +2,7 @@ import type { TFunction } from "i18next";
 import type { Transaction } from "../../shared/types/IndexTypes";
 import { MONEY_MARKS } from "../../shared/utils/currency";
 import { balanceDelta, goalInBank, isAfterReading, ofDeletedCard, readingTimeKey, recordReadingKey, type OpeningBalance } from "../../shared/utils/balance";
-import { firestoreToDate, startOfDay } from "../../shared/utils/dates";
+import { firestoreToDate } from "../../shared/utils/dates";
 import { round2 } from "../../shared/utils/rounding";
 
 // Banks and cash: the money really there, read off the banks now and then, against what the records add up to. A record nobody
@@ -214,18 +214,6 @@ export function readCheckIns(checkIns: BalanceCheckIn[], accounts: MoneyAccount[
  */
 export function balanceAnchors(readings: CheckInReading[], transactions: Transaction[]): OpeningBalance[] {
   return readings.map((r) => ({ amount: round2(r.total - goalHeldAt(transactions, r.at)), date: r.at, at: r.at, cards: r.cards }));
-}
-
-/** The anchor in force at `when`: the latest one taken before it. */
-export function anchorAt(anchors: OpeningBalance[], when: Date): OpeningBalance | undefined {
-  let found: OpeningBalance | undefined;
-  for (const anchor of anchors) {
-    const day = firestoreToDate(anchor.date);
-    // A copy: the Settings date is the caller's own object.
-    const from = anchor.at ?? startOfDay(day);
-    if (from.getTime() < when.getTime()) found = anchor;
-  }
-  return found;
 }
 
 /** The real total now: the last reading plus every record since — Σ `expectedByAccount`. */

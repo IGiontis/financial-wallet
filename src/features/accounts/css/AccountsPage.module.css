@@ -137,20 +137,6 @@
   border-top: 0;
 }
 
-/* The row is a button when it opens the account; styled back to a row. */
-.rowButton {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 0.75rem;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  text-align: left;
-}
-
 /* Tinted with the account's own colour — the key to the bar above. */
 .tile {
   display: grid;
@@ -238,17 +224,6 @@
   display: block;
   font-size: var(--fs-small);
   color: var(--color-text-secondary);
-}
-
-/* The account's icon inside a chip on the transaction form, on its own tint. */
-.chipDot {
-  display: inline-grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: var(--radius-icon);
-  font-size: 12px;
-  background: color-mix(in srgb, var(--tone) 22%, var(--color-surface));
 }
 
 /* ── How it counts ────────────────────────────────────────────────────────── */

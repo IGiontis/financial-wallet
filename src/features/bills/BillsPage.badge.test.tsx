@@ -56,12 +56,6 @@ afterAll(() => {
 });
 
 describe("«Πληρωμές» across a night", () => {
-  it("has no link tabs of its own: the sub-pages are the sidebar's", () => {
-    render(<BillsPage view="pay" />, { wrapper: MemoryRouter });
-    expect(screen.queryByRole("link", { name: /payments/i })).toBeNull();
-    expect(screen.queryByRole("link", { name: /overview/i })).toBeNull();
-  });
-
   it("moves to the new day when the app comes back, as the menu does", () => {
     // Detailed rows are not needed: the status chip says how far off each is.
     render(<BillsPage view="pay" />, { wrapper: MemoryRouter });

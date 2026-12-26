@@ -103,12 +103,6 @@ export function buildStatement(transactions: Transaction[], from: Date, to: Date
 
 // ─── Periods ────────────────────────────────────────────────────────────────
 
-/** Whole year, both ends inclusive. */
-export const yearRange = (year: number): { from: Date; to: Date } => ({
-  from: new Date(year, 0, 1),
-  to: new Date(year, 11, 31, 23, 59, 59, 999),
-});
-
 /** One month, `month` being 0-based as everywhere else in this codebase. */
 export const monthRange = (year: number, month: number): { from: Date; to: Date } => ({
   from: new Date(year, month, 1),

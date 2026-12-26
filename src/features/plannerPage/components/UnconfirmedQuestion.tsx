@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { ActionButton } from "../../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { FiAlertTriangle } from "react-icons/fi";
@@ -9,27 +8,17 @@ import styles from "../css/UnconfirmedQuestion.module.css";
 
 /**
  * Asks about money in that has no record but may already sit in the last bank reading (`mayBeInReading`). Until
- * answered the plan leaves it out, rather than count it twice. Stored through `answerUnconfirmed`.
- * `row` is one more row of a list, `block` stands on its own and says what the plan does in the meantime.
+ * answered the plan leaves it out, rather than count it twice. Stored through `answerUnconfirmed`. Says what the plan does in the meantime.
  */
 export function UnconfirmedQuestion({
   occurrence,
   dateFmt,
   onAnswer,
-  variant = "row",
-  className,
-  textClassName,
-  amount,
 }: {
   occurrence: ResolvedOccurrence;
   dateFmt: DateFormat;
   /** True for "it came", false for "not yet". */
   onAnswer: (arrived: boolean) => void;
-  variant?: "row" | "block";
-  className?: string;
-  textClassName?: string;
-  /** Shown between the question and the buttons, where the row has room for it. */
-  amount?: ReactNode;
 }) {
   const { t } = useTranslation();
   // The salary is asked about as "your salary"; every other income by its name.
@@ -40,40 +29,21 @@ export function UnconfirmedQuestion({
   const notYet = t("planner.unconfirmedNotYet");
   const question = isSalary ? t("planner.unconfirmedSalary", { date }) : t("planner.unconfirmedOther", { label, date });
 
-  if (variant === "block") {
-    return (
-      <div className={`${styles.ask} ${className ?? ""}`} role="group" aria-label={question}>
-        <div className={styles.askQuestion}>
-          <FiAlertTriangle size={17} className={styles.askIcon} aria-hidden />
-          <span>{question}</span>
-        </div>
-        <div className="d-flex flex-wrap gap-2">
-          <ActionButton size="sm" intent="confirm" aria-label={`${label} · ${date}: ${arrived}`} onClick={() => onAnswer(true)}>
-            {arrived}
-          </ActionButton>
-          <ActionButton size="sm" intent="cancel" aria-label={`${label} · ${date}: ${notYet}`} onClick={() => onAnswer(false)}>
-            {notYet}
-          </ActionButton>
-        </div>
-        <small className={styles.askNote}>{t(isSalary ? "planner.unconfirmedNoteSalary" : "planner.unconfirmedNoteOther")}</small>
-      </div>
-    );
-  }
-
   return (
-    <div className={className}>
-      <span className={textClassName} style={{ flex: "1 1 auto", minWidth: 0 }}>
-        {question}
-      </span>
-      {amount}
-      <span className="d-inline-flex gap-1 flex-shrink-0">
-        <ActionButton size="sm" intent="accent" aria-label={`${label} · ${date}: ${arrived}`} onClick={() => onAnswer(true)}>
+    <div className={styles.ask} role="group" aria-label={question}>
+      <div className={styles.askQuestion}>
+        <FiAlertTriangle size={17} className={styles.askIcon} aria-hidden />
+        <span>{question}</span>
+      </div>
+      <div className="d-flex flex-wrap gap-2">
+        <ActionButton size="sm" intent="confirm" aria-label={`${label} · ${date}: ${arrived}`} onClick={() => onAnswer(true)}>
           {arrived}
         </ActionButton>
         <ActionButton size="sm" intent="cancel" aria-label={`${label} · ${date}: ${notYet}`} onClick={() => onAnswer(false)}>
           {notYet}
         </ActionButton>
-      </span>
+      </div>
+      <small className={styles.askNote}>{t(isSalary ? "planner.unconfirmedNoteSalary" : "planner.unconfirmedNoteOther")}</small>
     </div>
   );
 }

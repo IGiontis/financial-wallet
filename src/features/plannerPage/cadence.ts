@@ -1,5 +1,5 @@
 import { addMonths, addYears, startOfMonth } from "date-fns";
-import { monthStart, oneOffDate, oneOffDates, repeatMonths, type BudgetLine, type OneOff } from "./plannerUtils";
+import { monthStart, oneOffDate, oneOffDates, repeatMonths, type OneOff } from "./plannerUtils";
 import type { EntryDraft } from "./components/EntryEditor";
 import { startOfDay } from "../../shared/utils/dates";
 
@@ -169,17 +169,3 @@ export function monthsOfYear(draft: Pick<EntryDraft, "date" | "every">): number[
   if (!first || !every || 12 % every !== 0) return undefined;
   return Array.from({ length: 12 / every }, (_, i) => (first.getMonth() + i * every) % 12).sort((a, b) => a - b);
 }
-
-/** A line as `buildPlan` reads it, from a draft — for checking the editor against the plan. */
-export const lineOf = (draft: EntryDraft, amount: number): BudgetLine => ({
-  id: draft.id ?? "draft",
-  label: draft.label,
-  amount,
-  kind: "expense",
-  ...(draft.from ? { from: draft.from } : {}),
-  ...(draft.to ? { to: draft.to } : {}),
-  ...(draft.from && draft.yearly ? { yearly: true } : {}),
-  ...(draft.from && draft.yearly && draft.until ? { until: draft.until } : {}),
-  ...(draft.from && draft.yearly && draft.months?.length ? { months: draft.months } : {}),
-});
-

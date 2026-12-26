@@ -96,6 +96,3 @@ export const signedPercent = (n: number) => {
   const whole = Math.round(n);
   return `${whole > 0 ? "+" : whole < 0 ? "−" : ""}${Math.abs(whole)}%`;
 };
-
-/** An axis tick that can go below zero: compact, with a true minus. */
-export const signedCompact = (n: number) => (n < 0 ? `−${compactNumber(-n)}` : compactNumber(n));
