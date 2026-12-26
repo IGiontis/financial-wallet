@@ -99,6 +99,13 @@ this file disagree, ask him — one of them is a bug.
   whether that was all of it; what was paid stands beside what was planned, and under them whether what is left is enough. **From the first money on** (owner, 2026-12-26: 800 of 1.200 saved, 180 given for the hotel, 620 left and 400 still to
   save): «+ Έξοδο» and the ✓ are there before the goal is full, and paying takes nothing off how far it has come nor adds to what it asks a month. A goal «για ώρα ανάγκης» (`"aside"`) is a cushion:
   never «done», what is taken is missing until it is put back, and it does not ask by itself.
+- **[goal:end-steps] «Τι έγιναν τα λεφτά;» goes in steps, with all the goal gathered first** (owner, 2026-12-26, R112: «να έχει wizard για να ξέρω πόσα έχει
+  συνολικά»; «Α» of three drawings): Τι έγιναν · Στοιχεία · Έλεγχος. The first shows what was saved, the total and what is still put aside, with the
+  answers under it; the last a sum that adds up and what is written. «Πίσω στα διαθέσιμα» has nothing to fill in, so it goes from the first to the check.
+  Not picked: Β no steps, the total always on top; Γ one question a step.
+- **[goal:covered] A loan for a goal, paid back, is the user's own money** (owner, 2026-12-26, R113: «αφού το ξεχρέωσα εκείνο δεν θα έπρεπε να λέει κάτι
+  άλλο ή τίποτα;»): what a friend paid is said to be theirs only while it is owed, or if they let it go; what was given back reads «Έδωσες για το χρέος
+  του». Words only — no figure, card or expense changes.
 - **[goal:refund] A goal that did not happen asks what became of what it had paid** (owner, 2026-12-26, «Α» of three drawings): on deleting an open goal and on
   «Δεν έγινε τελικά», one question, nothing picked: «Σου τα επέστρεψαν;» Όχι, χάθηκαν / Ναι, όλα / Μόνο μερικά (there, which and how much of each), and the day.
   What came back leaves Transactions, on the day it was paid too, so that month's spending gets smaller; the card goes up with a line «Επιστροφή χρημάτων»
@@ -601,6 +608,8 @@ this file disagree, ask him — one of them is a bug.
   colour; name, category and amount on top, the day the first box («την ημερομηνία σε κουτάκι, ώστε να έχει χώρο για κάτι άλλο»); one coloured line to what it is tied to (a bill with the months it
   closes, a debt, a goal with how much it paid), which opens it; boxes only for the rest; «Το γέμισμα» for fuel; notes; at the foot
   what the same name adds up to that year («βάλε και τη γραμμή»), when there is more than one. The wizards' review step is the same piece.
+- **[window:offcanvas] No offcanvas panels** (owner, 2026-12-26, R115: «όχι, δεν μου άρεσαν»; he had asked where they would help). Shown and not picked: a record's
+  details beside the list (from below on a phone), the phone's filters in a sheet, the calendar's day beside the month. Why: not recorded.
 - **[window:back] «Ακύρωση» goes back to the window it was opened from** (owner, 2026-12-26, R108: «με την ακύρωση θα έπρεπε να συνεχίζει στο
   προηγούμενο modal, όχι να κλείσουν και τα 2 … να το λύσουμε γενικά»). Cancel and × alike, one window at a time; saved or deleted, none comes
   back; opened from the page itself, it closes to the page. `useWayBack`, on every page whose windows open one from another.

@@ -5,26 +5,15 @@ import { DateField } from "../../../shared/components/DateField";
 import { MoneyInput } from "../../../shared/components/MoneyInput";
 import { RequiredMark } from "../../../shared/components/RequiredMark";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
+import { refundWords } from "./refundWords";
 import type { GoalRefundAsk } from "./useGoalRefund";
 import styles from "./css/GoalEnd.module.css";
-
-/** «Γυρίζουν 100 € στην Alpha Bank. Μένουν 130 € ως έξοδα.» Empty until it is answered. */
-function useRefundWords(refund: GoalRefundAsk): string {
-  const { t } = useTranslation();
-  const { format } = useCurrencyConverter();
-  if (!refund.asked || !refund.ready) return "";
-  return [
-    ...refund.cards().map(({ amount, account }) => t(account?.kind === "cash" ? "goalRefund.toCash" : account ? "goalRefund.toCard" : "goalRefund.toYou", { amount: format(amount), card: account?.name })),
-    ...(refund.alreadyRead ? [t("goalRefund.alreadyRead")] : []),
-    refund.lost > 0.005 ? t("goalRefund.stay", { amount: format(refund.lost) }) : t("goalRefund.noneStay"),
-  ].join(" ");
-}
 
 /** What became of the money a goal that did not happen had already paid: one question for all of it, payment by payment only for «Μόνο μερικά». */
 export function GoalRefundFields({ refund }: { refund: GoalRefundAsk }) {
   const { t } = useTranslation();
   const { format } = useCurrencyConverter();
-  const words = useRefundWords(refund);
+  const words = refundWords(refund, format, t);
   const { expenses, choice, typed, setTyped, tried, wrong } = refund;
   const single = expenses.length === 1 ? expenses[0] : undefined;
 

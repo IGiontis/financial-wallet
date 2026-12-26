@@ -10,7 +10,7 @@ import { saveWithoutWaiting } from "../../../shared/utils/saveWithoutWaiting";
 import { useTransactions } from "../../transactions/hooks/useTransactions";
 import { goalExpenses, goalSpent } from "../goalEnd";
 import { ownSaved } from "../goalHolding";
-import { goalLoans } from "../goalLoans";
+import { coveredShare, goalLoans } from "../goalLoans";
 import { payParts, stillToPay, withPartDone, type PartPaid } from "../goalParts";
 import { useGoalLoans } from "../useGoalLoans";
 import { useGoalMoney, useUpdateGoal } from "../useInvestments";
@@ -93,15 +93,21 @@ export function GoalPartsPay({ goal, open, onOpen, onLeave, formatCurrency }: { 
   const { data: transactions = [] } = useTransactions({ fetch: false });
   const tick = useTick(goal);
   const { debts } = useGoalLoans(goal);
+  const loans = useMemo(() => goalLoans(goal, debts, transactions), [goal, debts, transactions]);
   /** The expenses someone else paid for the goal. */
-  const covered = useMemo(() => goalLoans(goal, debts, transactions).flatMap((loan) => loan.expenseId ?? []), [goal, debts, transactions]);
+  const covered = useMemo(() => loans.flatMap((loan) => loan.expenseId ?? []), [loans]);
   const parts = goal.parts ?? [];
   const own = payParts(parts, goalExpenses(goal, transactions));
   const others = payParts(parts, transactions.filter((tx) => covered.includes(tx.id)));
   const { rows } = payParts(parts, [...goalExpenses(goal, transactions), ...transactions.filter((tx) => covered.includes(tx.id))]);
+  const noPart = round2((goal.totalCovered ?? 0) - others.rows.reduce((sum, row) => sum + row.paid, 0));
+  // Of those for no part, what the user has given back since is their own money.
+  const inParts = new Set(transactions.filter((tx) => parts.some((part) => part.id === tx.goalPartId)).map((tx) => tx.id));
+  const repaid = Math.min(coveredShare(goal, debts.filter((debt) => !loans.some((loan) => loan.debtId === debt.id && !!loan.expenseId && inParts.has(loan.expenseId)))).repaid, noPart);
   const loose = [
     { key: "other", amount: own.other },
-    { key: "covered", amount: round2((goal.totalCovered ?? 0) - others.rows.reduce((sum, row) => sum + row.paid, 0)) },
+    { key: "repaid", amount: repaid },
+    { key: "covered", amount: round2(noPart - repaid) },
   ].filter((line) => line.amount > 0.005);
   const stands = useWhereItStands(goal, rows, goalSpent(goal, transactions), formatCurrency);
 

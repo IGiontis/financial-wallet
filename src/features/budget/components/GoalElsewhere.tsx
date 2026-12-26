@@ -1,10 +1,9 @@
-import { useMemo, useState } from "react";
-import { ModalBody, ModalHeader } from "reactstrap";
+import { useMemo } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "../../../shared/buttons";
 import { ChoiceTiles, type ChoiceTile } from "../../../shared/components/ChoiceTiles";
 import { DialogFooter } from "../../../shared/components/DialogFooter";
-import { moneyToneHead } from "../../../shared/components/formModal";
 import { SkeletonRows } from "../../../shared/components/Skeletons";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
 import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
@@ -18,8 +17,8 @@ import { GoalMove, PLACE_ICONS, type MovedMoney } from "./GoalMove";
 import { GoalOfDialog } from "./GoalOfDialog";
 import styles from "./css/GoalEnd.module.css";
 
-/** «Πού πάνε;»: every debt, bill, goal and investment the money can go to, in one list; a tap goes on to that one (`GoalMove`). */
-export function GoalElsewhere({ goal, onBack, onSave, onClose }: { goal: InvestmentGoalWithStats; onBack: () => void; onSave: (moved: MovedMoney) => void; onClose: () => void }) {
+/** «Πού πάνε;»: every debt, bill, goal and investment the money can go to, in one list; a tap goes on to that one (`GoalMove`). The `place` is the window's to hold: its rail comes back to the list. */
+export function GoalElsewhere({ goal, place, onPlace, onBack, onSave, onClose, onStep, foot }: { goal: InvestmentGoalWithStats; place?: Place; onPlace: (place: Place | undefined) => void; onBack: () => void; onSave: (moved: MovedMoney) => void; onClose: () => void; onStep: (step: "how" | "check") => void; foot: HTMLElement | null }) {
   const { t, i18n } = useTranslation();
   const { format } = useCurrencyConverter();
   const { data: debts, isLoading: debtsLoading } = useDebts();
@@ -27,9 +26,8 @@ export function GoalElsewhere({ goal, onBack, onSave, onClose }: { goal: Investm
   const { data: goals, isLoading: goalsLoading } = useInvestmentGoals();
   const loading = debtsLoading || billsLoading || goalsLoading;
   const places = useMemo(() => placesFor(goal.id, { debts: debts ?? [], bills: bills ?? [], goals }), [goal.id, debts, bills, goals]);
-  const [chosen, setChosen] = useState<Place>();
 
-  if (chosen) return <GoalMove goal={goal} place={chosen} onBack={() => setChosen(undefined)} onSave={onSave} onClose={onClose} />;
+  if (place) return <GoalMove goal={goal} place={place} onBack={() => onPlace(undefined)} onSave={onSave} onClose={onClose} onStep={onStep} foot={foot} />;
 
   const hint = (place: Place) => {
     if (place.kind === "debt") {
@@ -47,33 +45,33 @@ export function GoalElsewhere({ goal, onBack, onSave, onClose }: { goal: Investm
 
   return (
     <>
-      <ModalHeader className={moneyToneHead("goal")} toggle={onClose}>
-        {t("goalEnd.to.ask")}
-      </ModalHeader>
-      <ModalBody>
-        <GoalOfDialog goal={goal}>{t("goalEnd.to.has", { amount: format(ownSaved(goal)) })}</GoalOfDialog>
-        {loading ? (
-          <SkeletonRows count={4} />
-        ) : groups.length === 0 ? (
-          <p className="mb-0">{t("goalEnd.to.nowhere")}</p>
-        ) : (
-          <div className={styles.places}>
-            {groups.map((kind) => (
-              <section key={kind}>
-                <h3 className={styles.group}>{t(`goalEnd.to.${kind}Group`)}</h3>
-                <ChoiceTiles label={t(`goalEnd.to.${kind}Group`)} choices={places[kind].map(tile)} onOpen={(id) => setChosen(places[kind].find((p) => p.id === id))} />
-              </section>
-            ))}
-          </div>
+      <GoalOfDialog goal={goal}>{t("goalEnd.to.has", { amount: format(ownSaved(goal)) })}</GoalOfDialog>
+      <p className={styles.ask}>{t("goalEnd.to.ask")}</p>
+      {loading ? (
+        <SkeletonRows count={4} />
+      ) : groups.length === 0 ? (
+        <p className="mb-0">{t("goalEnd.to.nowhere")}</p>
+      ) : (
+        <div className={styles.places}>
+          {groups.map((kind) => (
+            <section key={kind}>
+              <h3 className={styles.group}>{t(`goalEnd.to.${kind}Group`)}</h3>
+              <ChoiceTiles label={t(`goalEnd.to.${kind}Group`)} choices={places[kind].map(tile)} onOpen={(id) => onPlace(places[kind].find((p) => p.id === id))} />
+            </section>
+          ))}
+        </div>
+      )}
+      {foot &&
+        createPortal(
+          <DialogFooter
+            back={
+              <ActionButton intent="back" onClick={onBack}>
+                ‹ {t("common.back")}
+              </ActionButton>
+            }
+          />,
+          foot,
         )}
-      </ModalBody>
-      <DialogFooter
-        back={
-          <ActionButton intent="back" onClick={onBack}>
-            ‹ {t("common.back")}
-          </ActionButton>
-        }
-      />
     </>
   );
 }

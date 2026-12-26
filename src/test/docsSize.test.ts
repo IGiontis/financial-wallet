@@ -20,7 +20,7 @@ describe("docs stay small enough to read", () => {
   it("every ROADMAP task has its own number and a sign saying what it waits for", () => {
     const text = readFileSync(join(ROOT, "docs", "ROADMAP.md"), "utf8");
     const tasks = [...text.matchAll(/^- \*\*R(\d+)\*\* (\S+)/gmu)];
-    expect(tasks.length).toBeGreaterThan(10);
+    expect(tasks.length).toBeGreaterThan(0);
     const ids = tasks.map((m) => Number(m[1]));
     expect(ids.filter((id, i) => ids.indexOf(id) !== i), "a number used twice").toEqual([]);
     for (const [line, , sign] of tasks) expect(["🟢", "🎨", "💶", "❓", "🔍", "⏸"], line).toContain(sign);

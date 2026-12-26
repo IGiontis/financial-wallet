@@ -54,3 +54,26 @@ export function goalLoans(goal: Pick<InvestmentGoalWithStats, "id" | "name" | "c
 
 /** The user's answer for one open loan: still owed, or nothing owed — erase it with the goal. */
 export type LoanAnswer = "kept" | "erase";
+
+/** What others paid for a goal, as it stands now: what the user has since given back is their own money, the rest is still others'. */
+export interface CoveredShare {
+  repaid: number;
+  others: { person: string; amount: number }[];
+}
+
+/**
+ * Splits `goal.covered` by what was paid back on its debts (`useGoalLoans`). Still owed or let go of, it stays the other
+ * person's; so does one whose debt was deleted, since nothing says it was paid. With interest, what is still owed counts,
+ * not what was handed over.
+ */
+export function coveredShare(goal: Pick<InvestmentGoalWithStats, "covered">, debts: Pick<DebtWithStatus, "id" | "amount" | "paid" | "remaining" | "forgiven">[]): CoveredShare {
+  const paidBack = (d: (typeof debts)[number]) => Math.min(d.paid, d.forgiven ? d.amount : Math.max(d.amount - d.remaining, 0));
+  const others: CoveredShare["others"] = [];
+  let repaid = 0;
+  for (const { person, amount, debtIds } of goal.covered ?? []) {
+    const back = round2(Math.min(debts.reduce((sum, d) => (debtIds.includes(d.id) ? sum + paidBack(d) : sum), 0), amount));
+    repaid = round2(repaid + back);
+    if (amount - back > 0.005) others.push({ person, amount: round2(amount - back) });
+  }
+  return { repaid, others };
+}

@@ -3,39 +3,89 @@ import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter
 import type { InvestmentGoalWithStats, Transaction } from "../../../shared/types/IndexTypes";
 import { round2 } from "../../../shared/utils/rounding";
 import { goalSpent } from "../goalEnd";
-import { collected } from "../goalHolding";
+import { collected, ownSaved } from "../goalHolding";
+import { coveredShare, linkedDebtIds } from "../goalLoans";
+import { useGoalLoans } from "../useGoalLoans";
 import { spentCount } from "./useGoalEnd";
 import styles from "./css/GoalEnd.module.css";
 
 const VERDICT = { less: "goalEnd.accLess", exact: "goalEnd.accExact", more: "goalEnd.accMore" };
 
-/** The account of a goal spent bit by bit: collected, spent, and whether that was less, exactly as much, or more. */
-export function GoalAccount({ goal, transactions }: { goal: InvestmentGoalWithStats; transactions: Transaction[] }) {
+/**
+ * All that a goal has gathered, line by line: what the user put in, what they gave for a loan of it, what others paid; then
+ * what is still there. `over`: it was spent bit by bit and is ending, so also whether that was less, exactly as much, or more.
+ */
+export function GoalAccount({ goal, transactions, over = false }: { goal: InvestmentGoalWithStats; transactions: Transaction[]; over?: boolean }) {
   const { t } = useTranslation();
   const { format } = useCurrencyConverter();
+  const { debts, loading } = useGoalLoans(goal);
+  // Until its debts are here nobody is named: the loan may be paid back.
+  const unknown = loading && linkedDebtIds(goal).some((id) => !debts.some((d) => d.id === id));
+  const { repaid, others } = unknown ? { repaid: 0, others: [] } : coveredShare(goal, debts);
   const own = goalSpent(goal, transactions);
   // What someone else paid was spent the day they paid.
   const spent = round2(own + (goal.totalCovered ?? 0));
-  const saved = collected(goal);
-  const more = round2(spent - saved);
+  const all = collected(goal);
+  const more = round2(spent - all);
   const byCard = round2(own - (goal.spentSoFar ?? 0));
   const verdict = Math.abs(more) < 0.005 ? "exact" : more < 0 ? "less" : "more";
+  const left = ownSaved(goal);
+
   return (
     <>
-      <dl className={styles.account}>
-        <div>
-          <dt>{t("goalEnd.accSaved")}</dt>
-          <dd>{format(saved)}</dd>
-        </div>
-        <div>
-          <dt>{t("goalEnd.accSpent", { count: spentCount(goal, transactions) })}</dt>
-          <dd>{format(spent)}</dd>
-        </div>
-        <div className={styles.verdict} data-verdict={verdict}>
-          <dt>{t(VERDICT[verdict])}</dt>
-          {verdict !== "exact" && <dd>{format(Math.abs(more))}</dd>}
-        </div>
-      </dl>
+      <div className={`${styles.goal} ${styles.whole}`}>
+        <strong>
+          <span aria-hidden>{goal.icon ?? "🎯"}</span> {goal.name}
+        </strong>
+        <dl className={styles.account}>
+          <div>
+            <dt>{t("goalEnd.accSaved")}</dt>
+            <dd>{format(round2(all - (goal.totalCovered ?? 0)))}</dd>
+          </div>
+          {repaid > 0.005 && (
+            <div>
+              <dt>{t(others.length > 0 ? "goalEnd.accRepaidSome" : "goalEnd.accRepaid")}</dt>
+              <dd>{format(repaid)}</dd>
+            </div>
+          )}
+          {unknown && (
+            <div>
+              <dt>{t("goalEnd.accOthers")}</dt>
+              <dd>{format(goal.totalCovered ?? 0)}</dd>
+            </div>
+          )}
+          {others.map(({ person, amount }) => (
+            <div key={person}>
+              <dt>{t("goalEnd.accOther", { who: person })}</dt>
+              <dd>{format(amount)}</dd>
+            </div>
+          ))}
+          {!!goal.totalCovered && (
+            <div className={styles.verdict}>
+              <dt>{t("common.total")}</dt>
+              <dd>{format(all)}</dd>
+            </div>
+          )}
+          {own > 0.005 && (
+            <div>
+              <dt>{t("goalEnd.accSpent", { count: spentCount(goal, transactions) })}</dt>
+              <dd>{format(spent)}</dd>
+            </div>
+          )}
+          {over && (
+            <div className={styles.verdict} data-verdict={verdict}>
+              <dt>{t(VERDICT[verdict])}</dt>
+              {verdict !== "exact" && <dd>{format(Math.abs(more))}</dd>}
+            </div>
+          )}
+          {left > 0.005 && (
+            <div className={styles.left}>
+              <dt>{t("goalEnd.accLeft")}</dt>
+              <dd>{format(left)}</dd>
+            </div>
+          )}
+        </dl>
+      </div>
       {byCard > 0.005 && <p className={styles.note}>{t("goalEnd.accByCard", { amount: format(byCard) })}</p>}
     </>
   );

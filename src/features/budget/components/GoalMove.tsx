@@ -1,10 +1,10 @@
-import { useMemo, useState } from "react";
-import { FormFeedback, Label, ModalBody, ModalHeader } from "reactstrap";
+import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import { FormFeedback, Label } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "../../../shared/buttons";
 import { DialogFooter } from "../../../shared/components/DialogFooter";
 import { CheckLines, FormCheck, type CheckLine } from "../../../shared/components/FormCheck";
-import { moneyToneHead } from "../../../shared/components/formModal";
 import { MoneyInput } from "../../../shared/components/MoneyInput";
 import { RequiredMark } from "../../../shared/components/RequiredMark";
 import { SkeletonRows } from "../../../shared/components/Skeletons";
@@ -37,9 +37,10 @@ export interface MovedMoney {
 
 /**
  * A goal's money going to one place: from which card, and what the bill came to, only when not known already; then the
- * check, with what it does there, to the cards and to what is available.
+ * check, with what it does there, to the cards and to what is available. A step of `GoalEndModal`: `onStep` tells its rail
+ * where this is, `foot` is where its footer goes.
  */
-export function GoalMove({ goal, place, onBack, onSave, onClose }: { goal: InvestmentGoalWithStats; place: Place; onBack: () => void; onSave: (moved: MovedMoney) => void; onClose: () => void }) {
+export function GoalMove({ goal, place, onBack, onSave, onClose, onStep, foot }: { goal: InvestmentGoalWithStats; place: Place; onBack: () => void; onSave: (moved: MovedMoney) => void; onClose: () => void; onStep: (step: "how" | "check") => void; foot: HTMLElement | null }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
   const { format } = useCurrencyConverter();
@@ -50,6 +51,7 @@ export function GoalMove({ goal, place, onBack, onSave, onClose }: { goal: Inves
   const [opened, setStep] = useState<"how" | "check">();
   const [tried, setTried] = useState(false);
   const step = opened ?? (asksPrice || !ready ? "how" : "check");
+  useEffect(() => onStep(step), [onStep, step]);
 
   const preview = useMemo(() => (place.kind === "debt" ? previewRepayment(place.debt, total, move.today) : undefined), [place, total, move.today]);
   /** An answer given stays on its step until «next», also when it is all that was missing. */
@@ -104,84 +106,83 @@ export function GoalMove({ goal, place, onBack, onSave, onClose }: { goal: Inves
 
   return (
     <>
-      <ModalHeader className={moneyToneHead("goal")} toggle={onClose}>
-        {t(`goalEnd.to.${place.kind}Title`)}
-      </ModalHeader>
-      <ModalBody>
-        {isLoading && <SkeletonRows count={3} icon={false} />}
+      {isLoading && <SkeletonRows count={3} icon={false} />}
 
-        {!isLoading && step === "how" && (
-          <>
-            <GoalOfDialog goal={{ name: place.name, icon: PLACE_ICONS[place.kind] }}>{t("goalEnd.to.has", { amount: format(own) })}</GoalOfDialog>
-            <div className={styles.fields}>
-              {asksCard && (
-                <div>
-                  <Label className="small fw-medium">
-                    {t("goalEnd.to.askCard")}
-                    <RequiredMark />
-                  </Label>
-                  <AccountPicker value={from} onChoose={answer(move.setAccount)} income={false} invalid={tried && cardMissing} />
-                </div>
-              )}
-              {asksPrice && (
-                <div>
-                  <Label for="goal-move-price" className="small fw-medium">
-                    {t("goalEnd.to.askPrice")}
-                    <RequiredMark />
-                  </Label>
-                  <MoneyInput id="goal-move-price" required min={0} value={move.price} onChange={answer(move.setPrice)} invalid={tried && !!priceError}>
-                    <FormFeedback>{priceError && t(priceError)}</FormFeedback>
-                  </MoneyInput>
-                </div>
-              )}
-              {added > 0.005 && !priceError && <div className={styles.note}>{t("goalEnd.to.addedNote", { given: format(given), added: format(added) })}</div>}
-              <SpendNote check={spend} onLeave={onClose} />
-            </div>
-          </>
-        )}
+      {!isLoading && step === "how" && (
+        <>
+          <GoalOfDialog goal={{ name: place.name, icon: PLACE_ICONS[place.kind] }}>{t("goalEnd.to.has", { amount: format(own) })}</GoalOfDialog>
+          <div className={styles.fields}>
+            {asksCard && (
+              <div>
+                <Label className="small fw-medium">
+                  {t("goalEnd.to.askCard")}
+                  <RequiredMark />
+                </Label>
+                <AccountPicker value={from} onChoose={answer(move.setAccount)} income={false} invalid={tried && cardMissing} />
+              </div>
+            )}
+            {asksPrice && (
+              <div>
+                <Label for="goal-move-price" className="small fw-medium">
+                  {t("goalEnd.to.askPrice")}
+                  <RequiredMark />
+                </Label>
+                <MoneyInput id="goal-move-price" required min={0} value={move.price} onChange={answer(move.setPrice)} invalid={tried && !!priceError}>
+                  <FormFeedback>{priceError && t(priceError)}</FormFeedback>
+                </MoneyInput>
+              </div>
+            )}
+            {added > 0.005 && !priceError && <div className={styles.note}>{t("goalEnd.to.addedNote", { given: format(given), added: format(added) })}</div>}
+            <SpendNote check={spend} onLeave={onClose} />
+          </div>
+        </>
+      )}
 
-        {!isLoading && step === "check" && (
-          <FormCheck
-            icon={PLACE_ICONS[place.kind]}
-            title={place.name}
-            meta={place.kind === "debt" && place.debt.person !== place.name ? place.debt.person : undefined}
-            figure={format(total)}
-            line={t("goalWizard.fromGoal", { name: goal.name })}
-            rows={asksCard ? [{ step: "how" as const, title: cardName(from || undefined), sub: t("bills.clear.rowCardSub") }] : []}
-            onGo={setStep}
+      {!isLoading && step === "check" && (
+        <FormCheck
+          icon={PLACE_ICONS[place.kind]}
+          title={place.name}
+          meta={place.kind === "debt" && place.debt.person !== place.name ? place.debt.person : undefined}
+          figure={format(total)}
+          line={t("goalWizard.fromGoal", { name: goal.name })}
+          rows={asksCard ? [{ step: "how" as const, title: cardName(from || undefined), sub: t("bills.clear.rowCardSub") }] : []}
+          onGo={setStep}
+        >
+          <CheckLines
+            title={t("goalEnd.to.sum")}
+            onGo={asksPrice ? () => setStep("how") : undefined}
+            lines={[
+              { label: place.name, value: format(total) },
+              ...(added > 0.005 ? [{ label: t("goalEnd.to.added"), value: `−${format(added)}` }] : []),
+              ...(left > 0.005 ? [{ label: t("goalEnd.to.left"), value: format(left) }] : []),
+              { label: t("goalEnd.to.total"), value: format(own), total: true },
+            ]}
+          />
+          <CheckLines title={t("goalWizard.willHappen")} lines={effects} />
+          <div className={styles.note}>{says.join(" ")}</div>
+        </FormCheck>
+      )}
+      {foot &&
+        createPortal(
+          <DialogFooter
+            back={
+              <ActionButton intent="back" onClick={step === "check" && asks && opened ? () => setStep("how") : onBack}>
+                ‹ {t("common.back")}
+              </ActionButton>
+            }
           >
-            <CheckLines
-              title={t("goalEnd.to.sum")}
-              onGo={asksPrice ? () => setStep("how") : undefined}
-              lines={[
-                { label: place.name, value: format(total) },
-                ...(added > 0.005 ? [{ label: t("goalEnd.to.added"), value: `−${format(added)}` }] : []),
-                ...(left > 0.005 ? [{ label: t("goalEnd.to.left"), value: format(left) }] : []),
-                { label: t("goalEnd.to.total"), value: format(own), total: true },
-              ]}
-            />
-            <CheckLines title={t("goalWizard.willHappen")} lines={effects} />
-            <div className={styles.note}>{says.join(" ")}</div>
-          </FormCheck>
+            {step === "how" ? (
+              <ActionButton intent="next" onClick={next} disabled={isLoading}>
+                {t("common.next")} ›
+              </ActionButton>
+            ) : (
+              <ActionButton intent="save" onClick={save} disabled={isLoading}>
+                {t("common.save")}
+              </ActionButton>
+            )}
+          </DialogFooter>,
+          foot,
         )}
-      </ModalBody>
-      <DialogFooter
-        back={
-          <ActionButton intent="back" onClick={step === "check" && asks && opened ? () => setStep("how") : onBack}>
-            ‹ {t("common.back")}
-          </ActionButton>
-        }
-      >
-        {step === "how" ? (
-          <ActionButton intent="next" onClick={next} disabled={isLoading}>
-            {t("common.next")} ›
-          </ActionButton>
-        ) : (
-          <ActionButton intent="save" onClick={save} disabled={isLoading}>
-            {t("common.save")}
-          </ActionButton>
-        )}
-      </DialogFooter>
     </>
   );
 }

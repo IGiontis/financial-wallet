@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { goalLoans, linkedDebtIds } from "./goalLoans";
+import { coveredShare, goalLoans, linkedDebtIds } from "./goalLoans";
 import type { DebtWithStatus, Transaction } from "../../shared/types/IndexTypes";
 
 // A goal's loans, as its delete asks about them. The ski trip: Keki paid the
@@ -67,4 +67,28 @@ describe("a goal's loans, found by their links", () => {
     expect(loans.map((l) => l.expenseId)).toEqual(["e1", "e2"]);
     expect(loans.reduce((s, l) => s + l.amount, 0)).toBe(two.covered[0].amount);
   });
+});
+
+describe("what others paid, once some of it was given back", () => {
+  const goal = { covered: [{ person: "Keki", amount: 180, debtIds: ["d1"] }, { person: "Nikos", amount: 550, debtIds: ["d2", "d3"] }] };
+  const all = (share: ReturnType<typeof coveredShare>) => share.repaid + share.others.reduce((sum, o) => sum + o.amount, 0);
+
+  it.each([
+    ["nothing paid back", [debt(), debt({ id: "d2", amount: 550 })], 0, [["Keki", 180], ["Nikos", 550]]],
+    ["his paid back, the other not", [debt({ paid: 180, remaining: 0, isSettled: true }), debt({ id: "d2", amount: 550 })], 180, [["Nikos", 550]]],
+    ["some of one of two", [debt(), debt({ id: "d2", amount: 300, paid: 300, remaining: 0 }), debt({ id: "d3", amount: 250, paid: 50.55, remaining: 199.45 })], 350.55, [["Keki", 180], ["Nikos", 199.45]]],
+    ["let go of after 80: only the 80 were the user's", [debt({ paid: 80, forgiven: { date: DAY, amount: 100 }, isSettled: true, remaining: 0 }), debt({ id: "d2", amount: 550 })], 80, [["Keki", 100], ["Nikos", 550]]],
+    ["interest on top is not the goal's", [debt({ paid: 200, remaining: 0 }), debt({ id: "d2", amount: 550 })], 180, [["Nikos", 550]]],
+    // 185 handed over, 10 of them interest: 5 of the 180 are still owed.
+    ["with interest, as long as some is owed it is his", [debt({ paid: 185, remaining: 5 }), debt({ id: "d2", amount: 550 })], 175, [["Keki", 5], ["Nikos", 550]]],
+    ["all interest so far: nothing of the loan is back", [debt({ paid: 10, remaining: 183 }), debt({ id: "d2", amount: 550 })], 0, [["Keki", 180], ["Nikos", 550]]],
+    ["the debt deleted: nothing says it was paid", [], 0, [["Keki", 180], ["Nikos", 550]]],
+  ] as const)("%s", (_name, debts, repaid, others) => {
+    const share = coveredShare(goal, debts as unknown as DebtWithStatus[]);
+    expect([share.repaid, share.others.map((o) => [o.person, o.amount])]).toEqual([repaid, others]);
+    // Whatever is whose, it is what the goal counts as covered: 180 + 550.
+    expect(all(share)).toBeCloseTo(730, 2);
+  });
+
+  it("no one paid: nothing to say", () => expect(coveredShare({}, [debt()])).toEqual({ repaid: 0, others: [] }));
 });

@@ -181,16 +181,22 @@ describe("a goal's parts while its money is spent", () => {
     const view = open(goal);
     expect(screen.getByText("Paid by others, for no part yet").parentElement).toHaveTextContent("€160.00");
     expect(stands()).toHaveTextContent("€812.00 left in the goal");
+    // 60 of it paid back since: those are mine, 100 are still his.
+    view.unmount();
+    debts.data = [{ ...(debts.data[0] as object), paid: 60, remaining: 100 }];
+    const again = open(goal);
+    expect(screen.getByText("You paid back a loan for it, for no part yet").parentElement).toHaveTextContent("€60.00");
+    expect(screen.getByText("Paid by others, for no part yet").parentElement).toHaveTextContent("€100.00");
     await userEvent.click(tick("Rooms"));
     await press("I have already written it in my expenses");
     await userEvent.click(screen.getByRole("checkbox", { name: /nikos/ }));
     await press("I paid some, more to come");
     expect(written()).toEqual({ contributions: [], transactions: [], ties: [{ id: "nikos", goalPartId: "rooms" }] });
-    view.unmount();
+    again.unmount();
     store.transactions = store.transactions.map((tx) => ((tx as Transaction).id === "nikos" ? { ...(tx as Transaction), goalPartId: "rooms" } : tx));
     open(goal);
     expect(row("Rooms")).toHaveTextContent("€160.00so far");
-    expect(screen.queryByText("Paid by others, for no part yet")).toBeNull();
+    expect(screen.queryByText(/for no part yet/)).toBeNull();
     // Up to 760 − 160 for the rooms and 440 − 90 for the food.
     expect(stands()).toHaveTextContent("you expect up to €950.00: €138.00 short");
   });

@@ -27,6 +27,7 @@ vi.mock("../useInvestments", async (original) => ({
   useAllContributions: () => ({ data: [], isLoading: false }),
   useInvestmentGoals: () => ({ data: lists.goals, isLoading: false }),
 }));
+vi.mock("../useGoalLoans", () => ({ useGoalLoans: () => ({ debts: [], loading: false }) }));
 vi.mock("../../debts/useDebts", async (original) => ({ ...(await original<typeof import("../../debts/useDebts")>()), useDebts: () => ({ data: lists.debts, isLoading: lists.loading }) }));
 vi.mock("../../bills/useBills", async (original) => ({ ...(await original<typeof import("../../bills/useBills")>()), useBills: () => ({ data: lists.bills, isLoading: false }) }));
 vi.mock("../../../shared/utils/saveWithoutWaiting", () => ({ saveWithoutWaiting: async (_m: unknown, vars: unknown) => void sent(vars) }));
@@ -72,6 +73,12 @@ beforeEach(() => {
 
 const press = (name: RegExp | string) => userEvent.click(screen.getByRole("button", { name }));
 const dialog = () => screen.getByRole("dialog");
+const toList = async () => {
+  await userEvent.click(screen.getByRole("radio", { name: /It goes somewhere else/ }));
+  await press(/Next/);
+};
+/** The step the rail is on. */
+const at = () => document.querySelector("[aria-current=step]")?.textContent;
 const openList = async () => {
   const onClose = vi.fn();
   render(
@@ -79,7 +86,7 @@ const openList = async () => {
       <GoalEndModal goal={trip} onClose={onClose} />
     </MemoryRouter>,
   );
-  await press(/It goes somewhere else/);
+  await toList();
   return onClose;
 };
 const written = () => (sent.mock.calls[0][0] as { goalId: string; records: GoalEndRecords }).records;
@@ -111,7 +118,7 @@ describe("«Where does it go?»", () => {
     expect(dialog()).not.toHaveTextContent("You have no debt");
     await press(/Back/);
     lists.loading = false;
-    await press(/It goes somewhere else/);
+    await toList();
     expect(dialog()).toHaveTextContent("You have no debt, bill, other goal or investment");
   });
 });
@@ -120,10 +127,11 @@ describe("its check", () => {
   it("a debt, all of the money in one card: nothing to ask, the check at once, and Save sends it once", async () => {
     const onClose = await openList();
     await press(/Nikos/);
-    for (const words of ["To a debt I have", "From the goal “Trip”", "Left over, back to available€200.00", "From the goal€700.00", "Owed now€500.00", "It is not spending"]) expect(dialog()).toHaveTextContent(words);
+    for (const words of ["From the goal “Trip”", "Left over, back to available€200.00", "From the goal€700.00", "Owed now€500.00", "It is not spending"]) expect(dialog()).toHaveTextContent(words);
     // 900 − 500 on Revolut; 2.900 − 700 = 2.200 free before, 2.400 after.
     expect(dialog()).toHaveTextContent("€900.00 → €400.00");
     expect(dialog()).toHaveTextContent("€2200.00 → €2400.00");
+    expect(at()).toContain("Check");
     await press("Save");
     expect(sent).toHaveBeenCalledOnce();
     expect(written().ended).toMatchObject({ how: "moved", saved: 700, to: { kind: "debt", id: "Nikos", amount: 500 } });
@@ -170,6 +178,7 @@ describe("its check", () => {
     expect(dialog()).toHaveTextContent("The goal pays €700.00 and the other €200.00 comes out of available.");
     lists.bills = [bill("Insurance", 3000)];
     await press(/Back/);
+    expect(at()).toContain("Details");
     await press(/Insurance/);
     await userEvent.click(screen.getByRole("button", { name: /Eurobank/ }));
     await press(/Next/);
@@ -208,12 +217,15 @@ describe("what is left over when it is done", () => {
         <GoalEndModal goal={goal("Trip", { totalSaved: 500, spentSoFar: 200 })} onClose={vi.fn()} />
       </MemoryRouter>,
     );
-    await userEvent.click(screen.getByRole("radio", { name: /It goes somewhere else/ }));
-    await press(/Next/);
+    await toList();
     expect(screen.getByRole("group", { name: "Debts" })).toBeInTheDocument();
     await press(/Back/);
     expect(dialog()).toHaveTextContent("What happens with the €500.00?");
-    await press(/Next/);
+    await toList();
+    await press(/Nikos/);
+    // The rail's own way back, from the check to the list.
+    await press(/Details/);
+    expect(screen.getByRole("group", { name: "Debts" })).toBeInTheDocument();
     await press(/Nikos/);
     await press("Save");
     expect(written().ended).toMatchObject({ how: "moved", saved: 500, to: { amount: 500 } });
