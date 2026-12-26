@@ -82,7 +82,7 @@ only when the same brief has been written three times.
   `docs/archive/DONE-<year>.md`.
 - `src/test/docsMap.test.ts` fails when a shared file, a collection or a route is missing from
   the map. Fix the map, never the test.
-- **Docs hold the CURRENT truth, not the history.** A new decision on a topic REPLACES the old one in the same place (never a second entry beside it); the replaced text moves to `docs/archive/DECISIONS_HISTORY-<year>.md`. Every decision carries a topic key, e.g. `[button:save]`, and exactly one ACTIVE entry per key (the test that enforces it comes with the upgrade's P1). Same for `.claude/rules/ui.md`: one rule per topic, edited in place.
+- **Docs hold the CURRENT truth, not the history.** A new decision on a topic REPLACES the old one in the same place (never a second entry beside it); the replaced text moves to `docs/archive/DECISIONS_HISTORY-<year>.md`. Every decision carries a topic key, e.g. `[button:actions]`, and exactly one ACTIVE entry per key (`src/test/decisionKeys.test.ts` enforces it). Same for `.claude/rules/ui.md`: one rule per topic, edited in place.
 - **`docs/archive/` is never read whole** — search it (Grep) only when the owner asks about the
   past. One file per year; `src/test/docsSize.test.ts` caps the files so none grows into a token sink.
 - **Never reconstruct why an old decision was taken**: a reason the owner did not give is an
@@ -104,7 +104,8 @@ only when the same brief has been written three times.
 - When a change replaces or reshapes something, remove what it leaves behind IN THE SAME
   CHANGE: unused components, hooks, utils, CSS classes/modules, locale keys (el AND en), tests
   of removed code, dead routes/redirects no one needs, stale docs lines. Grep for every import
-  and use before deleting; never delete what something else still uses.
+  and use before deleting; never delete what something else still uses. `src/test/unused.test.ts` fails on a function,
+  file, class, CSS variable or word nothing uses: remove it, never add it to the list of what is kept to get past.
 - Only the code your change touched or orphaned — no unrelated sweeping refactors.
 - **Comments: current, short, only where needed** (owner, 2026-12-15): a comment says what the code
   does now and why, when the code alone does not show it — one or two lines. No history («used to…»,

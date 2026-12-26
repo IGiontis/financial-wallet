@@ -4,6 +4,89 @@
 αυτούσιο, με το κλειδί του θέματος και την ημερομηνία που αντικαταστάθηκε. Τα πιο νέα πάνω.
 Οι agents ΔΕΝ διαβάζουν αυτό το αρχείο ολόκληρο, μόνο το ψάχνουν όταν ο Ηλίας ρωτήσει για το παρελθόν.
 
+## [bills:list], [bills:views] — τέσσερις εγγραφές έγιναν δύο (μεταφέρθηκε εδώ 2026-12-26, R21 βήμα 7)· οι κάρτες ανά μήνα αντικαταστάθηκαν 2026-11-17, η γραμμή «last paid» 2026-11-19 από τα δύο κουτάκια
+
+- **Bills list = direction 2 «Ταινία ημερομηνιών»** (2026-11-16, three interactive mockups): each bill led by its DAY (a small pocket-calendar block, red when late), grouped by month, name + amount; a shared density switch «Απλό · Κανονικό · Πλήρες» (remembered per device): Απλό = day, name, amount; Κανονικό = + tags (late, cadence, range) and last payment; Πλήρες = + facts (last · each time · next) and the 6-month strip. Calm, airy, not stacked. Desktop: two months side by side. He confirmed: «στα πάγια διάλεξα το χρονολόγιο» — the date-led timeline IS the bills list. Planned with it unless he objects: views 7 → 4 (Λίστα/Χρονολόγιο with density · Ο μήνας · Η χρονιά), one line per payment on phones.
+  *Built 2026-11-17:* the list strip with density (the shared `DensitySwitch`, so its third word is «Αναλυτικό», not «Πλήρες» — one word on every page); views 7 → 3 (he dropped «Χρονολόγιο» the same day): «Λίστα · Ο μήνας · Η χρονιά» («Η χρονιά» = the twelve months ahead + what each bill costs a year, so neither old view is lost); a remembered old view opens the one that took it in, the timeline/tree the list. Views left and density right on one row from 992px, both fixed: off «Λίστα» the density keeps its room, hidden — he disliked the controls moving. The bill sheet: «Πληρώθηκε» in its foot, the other actions as rows (`[button:actions]`). The figures are the ones the old list showed (the month grouping is gone — see the next entry).
+- **2026-11-17: bills are one card per BILL; all unpaid dates listed inside** (owner — he had two unpaid periods of the water bill, every 2 months, and saw one row led by one day with the total; nothing said there were two). Month cards turned inside out: a card per bill, its head = icon · name · figure, the same at every density; inside, one line per date led by the same pocket-calendar day block (red past its deadline) and what it is — «Απλήρωτος · 38,60 €» (one line per unpaid period), «Πληρώθηκε · …», «Επόμενος · ~…», «Ξεκινά», «Σταμάτησε», «Συνεχίζει», «Τελευταία πληρωμή»; at each line's right a status icon with its label (✓ green paid · «!» amber due and still in time · ⚠ red late — the chips' tones, never colour alone). Paid cards on a very soft green ground with a thin green edge (`--paid-wash`/`--paid-edge`, stronger in light mode). Section titles in the app's section-title size (`--stat-label-size`). Cards sit in the sections with their totals, earliest date first, two side by side where each gets 22rem. Density adds only to a band at the card's FOOT, under the dated lines: Απλό = head + dated lines; Κανονικό = + chips/cadence/range/last paid; Αναλυτικό = + the three figures and the 6-month strip. Hover/focus = a calm brand wash + brand edge, visibly unlike the card in both themes — he liked it, and it became the app's ONE hover for every clickable card/row (`.hover-card` / `.hover-row`, `--hover-wash` / `--hover-edge`; COMPONENTS «Colours, type, spacing»). **Rule:** a late card's lines add up to its figure (what it owes now); a section's total stays current periods only, so it can be less than its cards added up when a bill is behind. *Don't:* group by month again, or show a late bill by one date.
+- **Bills list, refined (2026-11-17):** keep the date-strip look he liked, but ONE CARD PER BILL: header = bill name + total; inside, one row per date/period led by the day block, with a short status text instead of the name («Απλήρωτος · 38,60 €», «Πληρώθηκε · 81,70 €», «Επόμενος …»). A bill with 2 unpaid periods shows both rows. Density word: «Αναλυτικό» (shared with Debts).
+- **Bills «Κανονικό» (2026-11-19, he confirmed the mockup):** header as now; middle = the unpaid periods (or the current one when paid) with their day blocks, as now; FOOTER = two boxes side by side, each with a day block — «Προηγούμενος» (date the last bill was paid + amount, green block) and «Επόμενος» (next due date + amount, dashed empty block). «Απλό» has no footer; «Αναλυτικό» adds the three figures and the 6-month strip below. Coloured dots: a general idea for elsewhere.
+
+## [header:band] — η κάρτα αντικαταστάθηκε 2026-11-24 από την μπάρα άκρη σε άκρη (μεταφέρθηκε εδώ 2026-12-26, R21 βήμα 7)
+
+- **Page header = option Α, a card** (2026-11-19, mockups): one shared PageHeader on every page — a soft card (cards' surface + edge) holding «+» left, title, subtitle, right-side actions, and the page's tabs/selectors INSIDE the same card.
+- Replaces the header card of 2026-11-19.
+
+## [page:same-look] — μέρος του αντικαταστάθηκε 2026-11-24 (`[header:band]`) και 2026-12-15 (`[header:title-bar]`) (μεταφέρθηκε εδώ 2026-12-26, R21 βήμα 7)
+
+- `AddHeader` with the square «+» left;
+  page tabs straight under the header;
+
+## [header:title-bar] — η πρώτη μορφή, αντικαταστάθηκε την ίδια μέρα, 2026-12-15 (μεταφέρθηκε εδώ 2026-12-26, R21 βήμα 7)
+
+- Built first as «Α» of three (tabs left, the square «+» right,
+  no description) and changed the same day: «δεν μου αρέσει δεξιά το πεταμένο κουμπί … μια ελαφριά περιγραφή αριστερά
+  και δεξιά να είναι πάντα τα tabs».
+
+## [header:tabs], [nav:section-tabs] — το «Νέα» ως καρτέλα, αντικαταστάθηκε 2026-12-15 (μεταφέρθηκε εδώ 2026-12-26, R21 βήμα 7)
+
+- «Νέα» was first a filled pill apart from the tabs (R62, «Α»), then —
+- Συναλλαγές («Νέα · Όλες · Βιβλίο
+  κινήσεων»)
+
+## [choice:group] — αντικαταστάθηκε 2026-12-15 (R65: όχι πια στο χρώμα της μάρκας)· το «ποτέ δικό σου Bootstrap group» μένει στην εγγραφή (μεταφέρθηκε εδώ 2026-12-26, R21 βήμα 7)
+
+- **Choices inside forms use the shared segmented control** (2026-11-12), the chosen one in
+  the brand colour — never a hand-made grey Bootstrap button group.
+- Replaces «an option not chosen sits on the cards' white»
+  (2026-11-19).
+
+## [forms:order], [form:yes-no], [save:never-hangs] — μοιράστηκε στις τρεις· το «an action waits for its answer» για νέα/επεξεργασία αντικαταστάθηκε 2026-11-13 (μεταφέρθηκε εδώ 2026-12-26, R21 βήμα 7)
+
+- **Forms and actions (2026-11-12, MUST):** the card/cash/account is chosen BEFORE the amount,
+  everywhere; a yes/no choice starts on «Ναι» (never pre-pick something that takes money from
+  a card); every new/edit/delete shows a toast; an action waits for its answer — buttons
+  locked while it runs (he could press «delete goal» twice and saw an error for an action that
+  had gone through), honest success/failure.
+
+## [form:no-change] — μέρος του αντικαταστάθηκε 2026-11-30 από το `[form:next-always]` (μεταφέρθηκε εδώ 2026-12-26, R21 βήμα 7)
+
+- every edit form's Save stays disabled until something really changed; new-record forms until the required answers are there.
+
+## [form:yes-no] — μέρος του αντικαταστάθηκε 2026-12-08 (R16: η ερώτηση έφυγε, `[money:below-zero]`) (μεταφέρθηκε εδώ 2026-12-26, R21 βήμα 7)
+
+- *Left unpicked:* «Είναι ο κύριος
+  λογαριασμός;» on a new card (Ναι moves every record without a card onto it — money between cards);
+
+## [debts:overview], [page:views] — το παράθυρο του χρέους αντικαταστάθηκε 2026-11-17 από δική του σελίδα (`[debts:own-page]`) (μεταφέρθηκε εδώ 2026-12-26, R21 βήμα 7)
+
+- **Debts & loans redesign = option Β «Ζυγαριά»** (2026-11-16, mockups; logic unchanged): AddHeader, PageTabs «Επισκόπηση · Σχέδιο αποπληρωμής · Αρχείο N»; a balance bar (owed by me red vs owed to me green, net figure); the two sides side by side on desktop, stacked on phones; each person/loan a compact row with initials, a mini «how much is repaid» bar and the amount left; the «which loan first» card moves to the «Σχέδιο αποπληρωμής» tab. **Archive**: settled debts move there automatically — hidden, NOT deleted; full detail only when opened (supersedes most of #90). Person/loan sheet: **Προβολή** (amount, progress, history) + «+ Επιστροφή»; everything else under **«Ενέργειες»** opened as a STEP inside the same dialog (no modal on modal).
+- No tabs inside sheets (the debt sheet is
+  a "receipt").
+
+## [debts:form] — σημείωση που δεν ισχύει πια (μεταφέρθηκε εδώ 2026-12-26, R21 βήμα 7)
+
+- (Decided 2026-11-19, but the code still started on «Ναι» until 2026-11-26, when he found it again.)
+
+## [business:pages] — μέρος του αντικαταστάθηκε 2026-12-04 (`[nav:section-tabs]`: οι σελίδες των Παγίων έγιναν καρτέλες) (μεταφέρθηκε εδώ 2026-12-26, R21 βήμα 7)
+
+- **Business: «Οι δουλειές μου» is its own sub-page** in the menu (like Πάγια's pages), the
+  other tabs on the main page;
+
+## [goal:year] — δύο εγγραφές έγιναν μία (μεταφέρθηκε εδώ 2026-12-26, R21 βήμα 7)
+
+- **Goals carry their year as a chip, with a year filter above the list** (2026-11-24, Α over
+  sections per year): one list stays one list; the Planner groups by year on its own.
+- **Goals by year** (2026-11-19): a goal's year comes from its deadline (chip «Στόχος 2028», no new field; an optional year only for goals without a deadline); Goals page gets a year filter; the PLANNER groups goals under their year (sub-groups 2026 · 2027 · 2028 …).
+
+## [category:presets] — δύο εγγραφές έγιναν μία (μεταφέρθηκε εδώ 2026-12-26, R21 βήμα 7)
+
+- **Default categories: per-user overrides, shared defaults untouched** (2026-11-19, proposed + agreed): each user may rename, re-icon or hide a built-in category; stored on his user doc (0 reads); hiding one with records asks where to move them. The shared default docs are NOT edited (he dropped the «Ψώνια» icon change — users change icons themselves).
+
+## [upgrade:docs-guards] — το σχέδιο έγινε 2026-12-26 (R21 βήμα 7)
+
+- this file (444 lines, 22 «Don't»s) is migrated to that shape in P1.
+
 ## [button:actions] — αντικαταστάθηκε 2026-12-25 (R100: το «Διαγραφή» φεύγει από τις φόρμες, οι ενέργειες γίνονται γραμμές)
 
 - **Delete is kept apart in every footer** (2026-11-19, corrected 2026-11-23): the footer has three slots —

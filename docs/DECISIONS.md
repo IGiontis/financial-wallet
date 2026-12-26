@@ -1,27 +1,34 @@
 # Decisions — what was chosen, and why
 
 The owner's (Ilias's) product decisions and the reasons behind them, so nobody "fixes"
-one by accident. Each entry: **Decided** · **Why** · **Don't**. Newest last within a section.
+one by accident. **One entry per topic**: each starts with its key (area, colon, topic: `[goal:done]`) and says
+**Decided** · **Why** · **Don't**. A why he did not give is «not recorded», never guessed.
 
 **Keep it updated:** when the owner decides something about how the app counts money, what
-it shows or how it is built, add or change the entry in the same change, dated. If code and
+it shows or how it is built, change that topic's entry in the same change, dated. A new decision
+REPLACES the old one in its place; the replaced text goes, unchanged, to the top of
+`docs/archive/DECISIONS_HISTORY-<year>.md`. Only a new topic gets a new entry and key; a key is never
+renamed (code and docs point at it). `src/test/decisionKeys.test.ts` holds this. If code and
 this file disagree, ask him — one of them is a bug.
 
 ## Running the project
 
-- **Free plans only** (2026-10-28, standing). Firebase Spark: 50K reads / 20K writes a day
+- **[work:free-plans] Free plans only** (2026-10-28, standing). Firebase Spark: 50K reads / 20K writes a day
   for the whole project, no Cloud Functions. Every feature says what it costs in reads and
   writes; reuse loaded queries; per-user settings on the user doc (`useWorkspaceSetting`);
   never poll. *Why:* real users on a free tier; 3 users once burned 12–15K reads/day.
   *Don't:* add a collection, a listener or a periodic read without counting it.
-- **Security rules live in the Firebase console**, not in the repo (2026-07). A new
+- **[data:rules-console] Security rules live in the Firebase console**, not in the repo (2026-07). A new
   collection is dead until he pastes its `match` block. *Don't:* add a `firestore.rules` file.
-- **He commits and pushes; agents never do.** He commits mid-session, so mutation tests run
+- **[work:commits] He commits and pushes; agents never do.** He commits mid-session, so mutation tests run
   in a throwaway copy, never in the working tree (a live mutant was committed once, 2026-09-28).
-- **Visual changes: show 2–3 rendered options first** and let him pick (rejected finished work
+- **[work:options-first] Visual changes: show 2–3 rendered options first** and let him pick (rejected finished work
   twice when built from prose; rejected a bottom-bar nav built on "I trust you"). "I trust you"
   covers logic and fixes, not looks. Exceptions only when he describes the change exactly.
-- **Improve the look he already has** rather than replacing its structure.
+- **[work:clean-up] Cleaning up goes with every change, and a test holds it** (owner, 2026-12-26, after a clean-up of 2.700 lines: «για να μην
+  χρειαστεί να ξανακάνουμε έτσι τόσο μεγάλο καθάρισμα … να το έχουμε σαν κανόνα»). `unused.test.ts` finds what nothing uses, so no
+  big clean-up is planned again. *Don't:* leave «for later» what a change orphaned.
+- **[work:keep-structure] Improve the look he already has** rather than replacing its structure.
 
 ## Money model
 
@@ -30,7 +37,7 @@ this file disagree, ask him — one of them is a bug.
   is said beside it («Από στόχους»): net = in − out + what goals paid. Money a goal sets free is neither in nor out — it
   only adds to what is left, and counts in no savings rate (in 1.000, out 500, 2.000 set free: 50%). An expense a goal paid takes nothing off its category's limit (Προϋπολογισμοί,
   Προγραμματισμός). One rule, `shared/utils/moneyModel.ts`. *Don't:* net the deposits as well (double count).
-- **Banks & cash = model A, check-ins** (2026-09-28). Readings compare only the **total** of
+- **[money:check-ins] Banks & cash = model A, check-ins** (2026-09-28). Readings compare only the **total** of
   banks + cash with what the records predict; the gap shows as «χωρίς εγγραφή», live. Each
   reading is a balance anchor. Stored on the user doc (`money-accounts`, `balance-check-ins`).
   *Why:* he forgets to log things; a per-account ledger breaks more the more must be logged.
@@ -48,12 +55,12 @@ this file disagree, ask him — one of them is a bug.
   balance was never read, the card a corrected record was paid from. For a forgotten older payment (his «Α»), a line under the cards
   opens the grey ones; the amount still refuses a day the last update has not counted. A goal deposit goes by the free money. Money
   coming in: every one is open.
-- **Goal money stays in the banks; investment money leaves them.** Goal money can be handed to
+- **[goal:money-in-banks] Goal money stays in the banks; investment money leaves them.** Goal money can be handed to
   a person (`heldBy`): it leaves the card, is not spending. Never pre-select a card where money
   leaves one.
-- **The «ήρθε ήδη;» bank question is for the salary only** (2026-10-16). Every other income and
+- **[income:salary-asked] The «ήρθε ήδη;» bank question is for the salary only** (2026-10-16). Every other income and
   planner one-off counts on its own day.
-- **Forecasts come from his figures, never trailing averages.** He types what he expects; every
+- **[planner:his-figures] Forecasts come from his figures, never trailing averages.** He types what he expects; every
   row has an on/off switch. Facts the app holds (bills, goals, incomes) may be read
   automatically. *Why:* irregular spending; an average can't tell "stopped" from "not today".
 - **[planner:limit] Allocation merged into the Planner** (2026-10-19, option B). A Planner line with categories
@@ -65,13 +72,13 @@ this file disagree, ask him — one of them is a bug.
   limit's window in the Planner says what of it waits for bills. Under the limit the chart rises when the month turns
   (until then the whole limit stays set aside); past it, it falls at once. Rejected: Β limits leave bills out, Γ a
   note only. Both pages read the app's one day (`useToday`), so «~€/μέρα» and the plan move on at midnight.
-- **Planner counts money owed back** on its due date (owed_to_me debts); undated ones are listed,
+- **[planner:owed-back] Planner counts money owed back** on its due date (owed_to_me debts); undated ones are listed,
   counted nowhere; late ones held on today.
-- **Goal paid by a friend** (2026-10-19): the expense is recorded when the friend pays, with no
+- **[goal:friend-paid] Goal paid by a friend** (2026-10-19): the expense is recorded when the friend pays, with no
   card moving; a debt to the friend (no money moved); the goal reads complete with a debt mark.
   Repaying is a debt payment (card moves, expense not doubled). Strings «Χρέος · Νίκος»
   (Greek names don't decline).
-- **Deleting a goal someone paid for — two answers per person** (2026-11-12, he decided):
+- **[goal:friend-delete] Deleting a goal someone paid for — two answers per person** (2026-11-12, he decided):
   «Του τα χρωστάω ακόμα» (debt + expense stay) · «Δεν του χρωστάω τίποτα — σβήσ' τα»
   (refunded OR entered by mistake: debt, expense, deposit and the debt's cash records are
   deleted — he does NOT want a closed «ακυρώθηκε» debt left in Debts). Nothing pre-picked.
@@ -117,11 +124,11 @@ this file disagree, ask him — one of them is a bug.
   repayment or payment does, marked as from the goal. His «ναι» (2026-12-26): a bill dearer than the goal is paid whole and the card asked adds the difference; a goal does not
   open again when the other goal or the investment has closed or no longer holds the money; goal → goal is not a new deposit of the month; the day is
   always today. How it is written and undone: DATA_FLOW.
-- **Goal parts with ranges** (2026-10-27): target = Σ «έως»; a deposit fills each «από» in
+- **[goal:parts] Goal parts with ranges** (2026-10-27): target = Σ «έως»; a deposit fills each «από» in
   order, then up to each «έως»; 👁 on the card. Single-amount goals are not migrated.
-- **Bills with custom intervals** (2026-08-03): `frequency` × `intervalCount` from `anchorDate`;
+- **[bill:intervals] Bills with custom intervals** (2026-08-03): `frequency` × `intervalCount` from `anchorDate`;
   period keys unchanged for interval 1.
-- **Answered ahead of the work** (owner, 2026-12-24, each picked of two or three; built with its ROADMAP number):
+- **[work:answered-ahead] Answered ahead of the work** (owner, 2026-12-24, each picked of two or three; built with its ROADMAP number):
   - **[debt:pay-many]** (built 2026-12-25, R79) one payment over many debts to the same person or bank, on what I owe with no interest: it closes the smallest
     remaining first and the rest goes to the next one. Before saving, a tap leaves a debt out and the amount is shared again. In steps with a review (his «Β» of three, 2026-12-25).
   - **[bill:prepay]** (built 2026-12-25, R95) a bill can be paid for many periods at once — a year of rent, or chosen months or years, next to each other or
@@ -136,9 +143,11 @@ this file disagree, ask him — one of them is a bug.
   - **[goal:on-track]** one line on a goal with a deadline: ahead or behind, and by how much — no chart (R23).
   - **[transaction:quick-add]** «+» starts with expense or income, as it does.
   - **[category:delete]** a category with records asks where they go, and says how many (R23).
-  - **[category:presets]** each user may rename, re-icon or hide the ready ones, for himself only (R23).
-- **Subscriptions: PAUSED.** Don't build on them until he restarts it.
-- **Business («Δουλειά»)** (2026-11-12): off by default, turned on in Settings. A day's closing =
+  - **[category:presets]** each user may rename, re-icon or hide the ready ones, for himself only (R23). Per-user overrides, shared defaults untouched
+    (2026-11-19, proposed + agreed): stored on his user doc (0 reads); hiding one with records asks where to move them. The shared default docs
+    are NOT edited (he dropped the «Ψώνια» icon change — users change icons themselves).
+- **[subscriptions:paused] Subscriptions: PAUSED.** Don't build on them until he restarts it.
+- **[business:model] Business («Δουλειά»)** (2026-11-12): off by default, turned on in Settings. A day's closing =
   turnover − expense lines = profit; the profit goes **automatically** into personal money as a
   linked income; a loss writes a personal **expense**. Several businesses per user, each with
   its own income and expense lines, **all created by the user from zero — no presets, no
@@ -151,13 +160,13 @@ this file disagree, ask him — one of them is a bug.
   «Κέρδος · Φαρμακείο» / «Ζημιά · Λαϊκή» with a shop icon and counts as «Δουλειά» in the
   analytics (option A; the alternative — each business pointing at one of his own categories —
   was not chosen).
-- **A business record is found like any other** (2026-11-13, his «SOS»: he could not find one in
+- **[business:find] A business record is found like any other** (2026-11-13, his «SOS»: he could not find one in
   Συναλλαγές). The category filters (list and «Βιβλίο κινήσεων») offer «🏪 Δουλειά» — and the other
   categories with no document, «Μεταφορά», «Δάνεια», «Τόκοι δανείου» — once some record carries
   them; the search also matches the category's name in Greek and English, the business's current
   name and «Κέρδος»/«Ζημιά», accents aside. Never offered when writing a NEW record: only the
   business page writes them. *Don't:* add «Δουλειά» to the category pickers of the forms.
-- **The business overview opens up** (2026-11-13, his description): the «Μέρες» tile lists the
+- **[business:overview] The business overview opens up** (2026-11-13, his description): the «Μέρες» tile lists the
   month's closing days (date, business in «Όλες», profit or loss, a loss marked in words); each
   «Πού πήγαν τα έξοδα» line lists the closings it came from, adding up to the bar. Read-only
   sheets; each row opens the closing's view.
@@ -171,7 +180,7 @@ this file disagree, ask him — one of them is a bug.
 
 ## How it looks
 
-- **THE UPGRADE, addendum (owner, 2026-11-26): one place for buttons, one place for motion, one dial
+- **[upgrade:buttons-motion] THE UPGRADE, addendum (owner, 2026-11-26): one place for buttons, one place for motion, one dial
   for roundness.** (a) **`src/shared/buttons/`** — every button is an INTENT, never a colour:
   `<ActionButton intent="save|edit|cancel|back|next|delete|confirm|add|danger-soft|link">`
   (+ `DeleteButton`, `AddButton` folded in). Pages say what it DOES; the folder decides colour, SIZE (one fixed set: `size="sm|md|lg"` plus `iconOnly` — owner 2026-11-27, «κουμπιά σε όλα τα μεγέθη, γραμμένα μία φορά»; one button with a size switch, never a separate button per size),
@@ -198,7 +207,7 @@ this file disagree, ask him — one of them is a bug.
   worst outlier. **A step further:** design tokens in one JSON (`tokens.json`) generating
   `tokens.css`, so colours, radii, shadows and motion are edited in a single file; and the dev kit
   route doubles as a visual-regression check (screenshots compared per change).
-- **THE UPGRADE, addendum 2 (owner, 2026-11-26): feedback states, a dead-code audit, and «new work
+- **[upgrade:feedback] THE UPGRADE, addendum 2 (owner, 2026-11-26): feedback states, a dead-code audit, and «new work
   must know the reusables».** (a) **Busy button:** `ActionButton` takes `busy`; while busy it is
   disabled, shows a small spinner and changes its label to the progressive word («Αποθήκευση…»,
   «Διαγραφή…»), width held so nothing jumps. Today no button has a spinner. It is wired to the
@@ -223,10 +232,9 @@ this file disagree, ask him — one of them is a bug.
   finding»; and design-lint tests fail the build if one appears. The kit route and COMPONENTS.md are
   generated from the same list, so the map cannot drift from the code. *Don't:* add a button, spinner,
   keyframe or colour outside the kit folders.
-- **THE UPGRADE, addendum 3 (owner, 2026-11-26): docs hygiene, guards, and «actions wait for their data».**
+- **[upgrade:docs-guards] THE UPGRADE, addendum 3 (owner, 2026-11-26): docs hygiene, guards, and «actions wait for their data».**
   (a) **Docs are overwritten, not appended** (rule now in CLAUDE.md): topic-keyed entries, one ACTIVE per key,
-  replaced text goes to `docs/archive/DECISIONS_HISTORY-<year>.md`, a test fails on two active entries for one key;
-  this file (444 lines, 22 «Don't»s) is migrated to that shape in P1. (b) **Guards are tests and hooks, not more
+  replaced text goes to `docs/archive/DECISIONS_HISTORY-<year>.md`, a test fails on two active entries for one key. (b) **Guards are tests and hooks, not more
   prose:** design-lint tests plus a Claude Code `PostToolUse` hook that runs the lint on every edited CSS/TSX file,
   so an agent sees the violation in the same turn; md guards only point at them. (c) **An action declares its data**
   — `needs={["categories","accounts"]}` on `ActionButton`/`AddFab`, one registry of what each action needs. Not
@@ -244,7 +252,7 @@ this file disagree, ask him — one of them is a bug.
   (he paid everything today — not from the bill's next period, which read «from January» on 26
   November for a two-monthly bill), kept in the history. Its expense's details on Transactions carry one more box, «Εκκαθαριστικός λογαριασμός · Κλείνει 4 μήνες: Ιούλ – Οκτ». Deleting the clearing says how many months
   reopen. *Don't:* spread a clearing over the months, or offer it for a bill paid in instalments.
-- **THE UPGRADE, addendum 4 (owner, 2026-11-26): the same hygiene for EVERY md file, with a cleanup.**
+- **[upgrade:docs-cleanup] THE UPGRADE, addendum 4 (owner, 2026-11-26): the same hygiene for EVERY md file, with a cleanup.**
   Audit (2026-11-26): every file path the docs name still exists (the `docsMap` test keeps that true),
   so the rot is not dead links but STALE MEANING — `AddHeader`, `.wash-expense`/`.wash-income` and
   «header card» are still described in COMPONENTS / DECISIONS / PROJECT_MAP although the code replaced
@@ -257,7 +265,7 @@ this file disagree, ask him — one of them is a bug.
   docs), a second pass deletes only what is proven stale and reports what it is unsure of. A test
   (`docs.stale.test.ts`) keeps a list of retired terms (`AddHeader`, `wash-*`, `stepNow` …) and fails if
   one reappears in a doc. *Don't:* keep a superseded sentence «for context».
-- **THE VISUAL UPGRADE — decided 2026-11-24..26; the kit sheet APPROVED whole 2026-12-20 (R20: «συμφωνώ σε όλα, απλά
+- **[upgrade:visual] THE VISUAL UPGRADE — decided 2026-11-24..26; the kit sheet APPROVED whole 2026-12-20 (R20: «συμφωνώ σε όλα, απλά
   κάν' το σωστά και οργανωμένα»), building from R21** (the owner handed the decisions to
   me, as a senior engineer with a web-design background; he judged the app «design του 2015»: 6px
   corners, hairline borders, no elevation, no entrance motion, charts from two libraries, pages
@@ -313,14 +321,14 @@ this file disagree, ask him — one of them is a bug.
   rounds are therefore FOLDED INTO P3 so nothing is built twice; Round 3's small bugs stay separate
   and can go first. *Don't:* add a UI framework, `backdrop-filter`, a third chart library, a gradient
   on anything but the hero, or hover effects that need a mouse to be understood.
-- **A bank card's lettering is always light, and the card is never a flat colour under it**
+- **[account:card-lettering] A bank card's lettering is always light, and the card is never a flat colour under it**
   (2026-11-24, mockup Γ over «light ink only» (Α) and «darker finishes» (Β)): the card's ink is
   its own token, NOT `--on-brand`, which flips dark in the dark mode and dropped the name and
   the amount to 1,1:1 on the black finish. The finishes keep the colours he chose; a soft dark
   veil runs behind the top and bottom rows where the words sit, and a hairline edge keeps the
   black card from disappearing into the dark page. *Don't:* letter a card in `--on-brand`, or
   mute a finish to win contrast.
-- **A wizard's steps are a straight rail with the word under every dot** (2026-11-24, his own
+- **[wizard:rail] A wizard's steps are a straight rail with the word under every dot** (2026-11-24, his own
   shape over a vertical list (Α) and two columns (Β)): on a phone the words used to vanish for
   one «Βήμα 2/5 · Κατηγορία» line, so the reader could not see what was coming. The words now
   show at every width, small under each dot; where one does not fit it wraps, and only when
@@ -343,18 +351,18 @@ this file disagree, ask him — one of them is a bug.
   only past −1.500. Rejected: Α a plain yes/no with no limit, Γ yes with no note at all. **«Κύρια τράπεζα»** is no
   longer asked or badged (owner, 2026-11-23); the stored `main` is still READ for old records with no card — no
   migration. *Don't:* check only at the card step, or refuse when the balance is unknown.
-- **The page header is a full-bleed BAND, with the page's tabs at its foot** (2026-11-24,
+- **[header:band] The page header is a full-bleed BAND, with the page's tabs at its foot** (2026-11-24,
   mockup Β over a band with boxed tabs (Α) and a band in the shell's colour (Γ)): no card, no
   radius, no gap above — it runs edge to edge and sits flush under the top bar, and the one row
-  of tabs stands at its foot (how they look: `[header:tabs]`). Replaces the header card of 2026-11-19. *Don't:* give a page a header card
+  of tabs stands at its foot (how they look: `[header:tabs]`). *Don't:* give a page a header card
   or a second row of tabs.
-- **A timeline leaf is name above, figures below** (2026-11-24, Β over one line with «…» (Α)
+- **[calendar:leaf] A timeline leaf is name above, figures below** (2026-11-24, Β over one line with «…» (Α)
   and one line with a status pill (Γ)): nothing wraps mid-word, nothing is cut, the amount is
   the big thing on the second line. **On a phone the state is an icon alone** — ✓ ήρθε /
   πληρώθηκε, ◷ έρχεται, ! πρέπει να πληρωθεί, ⚠ αργεί — and the WORD comes back from 576px up;
   the icon always carries the word as its accessible name. This is the one exception to «status
   is an icon AND a word» (ui.md 14), and it exists because the words did not fit a phone.
-- **Borrowed money does not inflate a day's total** (2026-11-24, Γ over neutral-and-excluded
+- **[calendar:borrowed] Borrowed money does not inflate a day's total** (2026-11-24, Γ over neutral-and-excluded
   (Α) and green-with-a-note (Β)): in the transactions calendar a loan's row is neutral with a
   «δανεικά» mark, and the day shows TWO figures — «Δικά σου» without the borrowed part, and
   «Μπήκαν δανεικά» under it. A day with nothing borrowed keeps its single total. The mirror
@@ -362,40 +370,40 @@ this file disagree, ask him — one of them is a bug.
   δανεικά». Interest is NOT borrowed money — it is a real cost and stays in the day's own
   figure. What counts as borrowed is `isDebtTransfer` (`shared/utils/moneyModel.ts`), the same
   rule the day's in/out totals already used, so the two can never disagree.
-- **Each calendar says what is in it** (2026-11-24, Γ): the section stays «Ημερολόγιο», its
+- **[calendar:names] Each calendar says what is in it** (2026-11-24, Γ): the section stays «Ημερολόγιο», its
   pages are «Πληρωμές & έσοδα» (`/calendar`, only what is planned) and «Ημερολόγιο συναλλαγών»
   (`/calendar/transactions`, what was really recorded). The same rule gave «Δικαιούχοι» and
   «Κατηγορίες» their own titles once they became two pages.
-- **The timeline shows ONE month** (2026-11-24): the «3 μήνες / 6 μήνες / Έτος» choice is gone
+- **[calendar:one-month] The timeline shows ONE month** (2026-11-24): the «3 μήνες / 6 μήνες / Έτος» choice is gone
   from both calendars — the month, stepped with ‹ ›, is what the page is for.
-- **A dialog's tone follows the answer, and a step back unanswers it** (2026-11-24): the band
+- **[window:tone-answer] A dialog's tone follows the answer, and a step back unanswers it** (2026-11-24): the band
   takes its colour the moment the kind tile is tapped — not a step later — and a step BACK to
   that question clears the mark, the colour and the way forward («διάλεξα αλλά γύρισα πίσω, άρα
   είμαι null ξανά»). The value is kept, so re-tapping the same answer throws nothing away.
   *Don't:* leave a dialog coloured for a question the reader is looking at unanswered.
-- **No dialog takes the whole phone screen, and a picker grows with the screen** (2026-11-24):
+- **[window:size] No dialog takes the whole phone screen, and a picker grows with the screen** (2026-11-24):
   `AccountModal` was the only `fullscreen` dialog in the app; the category grid was pinned at
   216px, two rows on a phone. It now takes 46vh on a phone and 38vh from 576px up — lower on a
   laptop ON PURPOSE, because the same dialog in a shorter window would otherwise gain a second
   scrollbar beside the grid's.
-- **«Πού πήγε ο μήνας» is bars in a row** (2026-11-24, Α over a doughnut): category, bar,
+- **[statistics:month-bars] «Πού πήγε ο μήνας» is bars in a row** (2026-11-24, Α over a doughnut): category, bar,
   amount — the same reading on a phone and on a desktop.
-- **Goals carry their year as a chip, with a year filter above the list** (2026-11-24, Α over
-  sections per year): one list stays one list; the Planner groups by year on its own.
-- **Two colourways only**: blue (default) and black & gold; each light and dark. Normal, not
+- **[goal:year] Goals carry their year as a chip, with a year filter above the list** (2026-11-24, Α over
+  sections per year): one list stays one list; the Planner groups by year on its own. A goal's year comes from its deadline
+  (2026-11-19: chip «Στόχος 2028», no new field; an optional year only for goals without a deadline); the PLANNER groups goals
+  under their year (sub-groups 2026 · 2027 · 2028 …).
+- **[look:colourways] Two colourways only**: blue (default) and black & gold; each light and dark. Normal, not
   desaturated colours. Never pure white or black (warm off-white; dark grey, not near-black).
-- **Gradients run dark top-left → light bottom-right.**
-- **One red #C4302B and one green #12855A in light mode**, everywhere; named AA exceptions to
+- **[look:gradients] Gradients run dark top-left → light bottom-right.**
+- **[look:red-green] One red #C4302B and one green #12855A in light mode**, everywhere; named AA exceptions to
   the 8:1 rule in `contrast.test.ts`.
-- **Type scale B** (`--fs-*`, 2026-11-11); px only for the named exceptions in `typeScale.test.ts`.
+- **[look:type-scale] Type scale B** (`--fs-*`, 2026-11-11); px only for the named exceptions in `typeScale.test.ts`.
 - **[header:title-bar] Signed in, the page's title is in the top bar** (owner, 2026-12-15, R72: «στο topbar έχουμε κενό
   όταν είναι connected … εκεί πάνω να είναι ο τίτλος της σελίδας … θα βοηθήσει και στο κινητό»; picked «Α» of three,
   «στο κινητό χωρίς το icon γιατί θα μπερδεύει», then «καθόλου το icon»). The bar shows the title as plain words (a soft pill was
   tried and dropped the same day: «τελικά θέλω σκέτο απλό text με την κουκκίδα») after a dot in the group's colour
   that breathes («σαν να είναι live»); **and there is no band below it** (R73, 2026-12-15: «να αφαιρέσουμε από κάθε σελίδα το
-  εσωτερικό header άσπρο … ώστε να σηκωθούν πιο ψηλά»). Built first as «Α» of three (tabs left, the square «+» right,
-  no description) and changed the same day: «δεν μου αρέσει δεξιά το πεταμένο κουμπί … μια ελαφριά περιγραφή αριστερά
-  και δεξιά να είναι πάντα τα tabs». Then, the same day: «να μείνει και το άσπρο αλλά με λιγότερο ύψος, και αριστερά να έχει ένα
+  εσωτερικό header άσπρο … ώστε να σηκωθούν πιο ψηλά»). Then, the same day: «να μείνει και το άσπρο αλλά με λιγότερο ύψος, και αριστερά να έχει ένα
   μικρό icon με μια σύντομη περιγραφή και απέναντι στα δεξιά να είναι τα tabs· στο κινητό φεύγει η περιγραφή και το
   icon και παραμένουν μόνο τα tabs», and «αντί να είναι clickable το icon, πάντα δεξιά να έχει ένα κουμπί add new …
   όπως κάναμε στις συναλλαγές». So: a slim band — the page's icon (not a button) and its description left; right the
@@ -420,23 +428,15 @@ this file disagree, ask him — one of them is a bug.
   only the open tab's word, Γ icon and word always with the row scrolling; one blue everywhere. Plays for everyone
   unless «Κινούμενα εφέ» is off. *Don't:* bring back underline or boxed tabs, or a second tab style.
   **Slimmer** (2026-12-15: «τα tabs είναι υπερβολικά ογκώδη, χοντρά … λίγο λιγότερο, όπως στη φωτογραφία»): 32px, 13px.
-  **Adding is not a tab** (2026-12-15): «Νέα» was first a filled pill apart from the tabs (R62, «Α»), then — «μοιάζει
+  **Adding is not a tab** (2026-12-15): «μοιάζει
   αρκετά με τα tabs και μπερδεύει», «δεν χρειάζεται να λέει νέα, να είναι όπως τα άλλα», «η νέα συναλλαγή … να μην
   πηγαίνει σε σελίδα αλλά να το κάνει με το modal» — the band's round «+» (`AddRound`, R73 «Γ»), which opens the
   new-transaction dialog like every page's add. **The page «Νέα συναλλαγή» is retired**: `/transactions/new` redirects
   to the list with the dialog open (`?quick=expense`), for an old bookmark (owner, 2026-12-15: «το δεύτερο» of remove
   it / redirect it).
-- **Choices inside forms use the shared segmented control** (2026-11-12), the chosen one in
-  the brand colour — never a hand-made grey Bootstrap button group.
-- **Every page looks like the others** (2026-11-12, MUST): `AddHeader` with the square «+» left;
-  page tabs straight under the header; reuse tiles/rows; saves and «Ήρθε»/«Πληρώθηκε» in the
+- **[page:same-look] Every page looks like the others** (2026-11-12, MUST): reuse tiles/rows; saves and «Ήρθε»/«Πληρώθηκε» in the
   brand colour, never green; required fields marked (*); never a "didn't load / retry" message —
   retries are silent; empty state = invitation. See CLAUDE.md and `docs/COMPONENTS.md`.
-- **Forms and actions (2026-11-12, MUST):** the card/cash/account is chosen BEFORE the amount,
-  everywhere; a yes/no choice starts on «Ναι» (never pre-pick something that takes money from
-  a card); every new/edit/delete shows a toast; an action waits for its answer — buttons
-  locked while it runs (he could press «delete goal» twice and saw an error for an action that
-  had gone through), honest success/failure.
 - **[toast:phone] On a phone «saved» is a big filled bar at the bottom, above the «+»** (owner, 2026-12-26, «Α» of three drawings:
   the old one at the top was not seen — «δεν πέφτει καν το μάτι πάνω εκεί»). Green for a save, red with a bin for a delete, red
   for a failure. While a dialog or the «+»'s menu is open it is at the top, so it covers none of their buttons. A computer keeps
@@ -448,7 +448,7 @@ this file disagree, ask him — one of them is a bug.
   card/who → when → amount), new/edit debt (who → dates → money → interest), closing (day → «Πού» → incomes → expenses).
   Where the day sits on the same step as the amount (transactions, transfers, corrections of a payment) it stays beside
   it and the check re-runs on either. «Ήρθε» and gap records: account above the amount. Bills and planner lines carry no account.
-- **Yes/no starts on «Ναι» — the inventory (2026-11-16, his rule of 2026-11-12).** A new record's
+- **[form:yes-no] Yes/no starts on «Ναι» — the inventory (2026-11-16, his rule of 2026-11-12).** A new record's
   yes/no starts on «Ναι»; an edit shows what is stored. Unpicked only where «Ναι» takes money from a
   card, erases records, or would take something from another record.
   *Start on «Ναι»:* bill «Ενεργός;», «Αλλάζει το ποσό;», «Πληρώνεται αργότερα;» (shows the days),
@@ -457,8 +457,7 @@ this file disagree, ask him — one of them is a bug.
   on «Μόνο κάποιους μήνες» (set on the draft, so it is what is saved).
   *Left unpicked:* «Πέρασαν λεφτά από κάρτα;» (`MoneyMovedPicker`: new debt, repayment, repayment
   correction — «Ναι» moves money through a card); goal delete «Του τα χρωστάω / σβήσ' τα» (erases
-  records); a full goal's «Το έχεις γράψει ήδη στα έξοδα;» («Όχι» writes an expense from a card); «Είναι ο κύριος
-  λογαριασμός;» on a new card (Ναι moves every record without a card onto it — money between cards);
+  records); a full goal's «Το έχεις γράψει ήδη στα έξοδα;» («Όχι» writes an expense from a card);
   «Είναι ο μισθός;» while another income is the salary (Ναι takes the role from it); planner
   «Έρχονται ή φεύγουν;» (a kind, not a yes/no answer); goal deposit/withdrawal «use» (moves money).
   Not yes/no pairs, unchanged: debt direction, income «Λήγει;» (Ποτέ / Σε ημερομηνία, starts Ποτέ),
@@ -470,12 +469,12 @@ this file disagree, ask him — one of them is a bug.
   list of the app's; built 2026-12-25): the usual ones for goals first, then all with «Νέα» as their first, and «Απλά στην άκρη» for money with no
   purpose. Goals are grouped by it, an older one waits under «Χωρίς κατηγορία» with the question on its row, and what is spent
   from a goal is filed there. Investments are not asked. The icons keep their own natural colours («τα κανονικά τους χρώματα») — never one tint.
-- **A goal's / investment's icon is one emoji (2026-11-16)**, as a category's: typed text is cut to
+- **[goal:icon] A goal's / investment's icon is one emoji (2026-11-16)**, as a category's: typed text is cut to
   its first character and refused as it is typed. Goals saved earlier with text for an icon are not
   migrated: they open and save as they are; only a CHANGED icon must be one emoji (touched, the field
   asks for an emoji in its place).
-- **The screen never hangs (2026-11-13, SOS):** a save hung 15 s on his iPhone with no toast though it had gone through. New/edit never wait for the server (instant close + toast, failure reported later); online-only actions wait 7 s at most, then let go with «Συνεχίζει — θα σου πούμε», the record shown as pending (its clickable items disabled, Overview too), the real result as a toast.
-- **What HAPPENED is dated today or earlier (2026-11-14, MUST; his report: a goal deposit could
+- **[save:never-hangs] The screen never hangs (2026-11-13, SOS):** a save hung 15 s on his iPhone with no toast though it had gone through. New/edit never wait for the server (instant close + toast, failure reported later); online-only actions wait 7 s at most, then let go with «Συνεχίζει — θα σου πούμε», the record shown as pending (its clickable items disabled, Overview too), the real result as a toast. Every new/edit/delete shows a toast (2026-11-12, MUST), buttons locked while it runs (he could press «delete goal» twice and saw an error for an action that had gone through), honest success/failure.
+- **[date:happened] What HAPPENED is dated today or earlier (2026-11-14, MUST; his report: a goal deposit could
   be dated in the future).** Happened = transactions (new/edit/quick add), transfers, goal and
   investment deposits/withdrawals, «πλήρωσε για μένα», the day a debt began, repayments,
   forgiveness, bill payments («Πληρώθηκε», settling overdue, corrections), «Ήρθε» and its
@@ -489,26 +488,25 @@ this file disagree, ask him — one of them is a bug.
   when the day is changed, and an unchanged day is not re-sent. Decided the safer way where
   unclear: the day a debt began is "happened" even when no money moved.
   *Don't:* relax it for a "happened" form, or add `happened` to a planned date.
-- **No change, no Save (2026-11-13, MUST, «SOS»):** edit forms let him save without changing anything — every edit form's Save stays disabled until something really changed; new-record forms until the required answers are there.
-- **Business: «Οι δουλειές μου» is its own sub-page** in the menu (like Πάγια's pages), the
+- **[form:no-change] No change, no Save (2026-11-13, MUST, «SOS»):** edit forms let him save without changing anything — every edit form's Save stays disabled until something really changed.
+- **[business:pages] Business: «Οι δουλειές μου» is its own sub-page** in the menu, the
   other tabs on the main page; a business keeps at least one income line (it can be 0 €), the
   first line can't be removed (2026-11-12). Built: «Δουλειά» opens into «Σύνοψη» (`/business`,
   tabs Επισκόπηση · Μέρες · Ημερολόγιο) and «Οι δουλειές μου» (`/business/manage`). Unlike
   Πάγια, no link tabs at the top of either page: the main page already has its own tab row,
   and a page never shows two — the menu is the way between them.
-- **Signing out lands on the public demo** (2026-11-12): «Αποσύνδεση» clears the account's keys
+- **[session:sign-out] Signing out lands on the public demo** (2026-11-12): «Αποσύνδεση» clears the account's keys
   from the device, makes it unknown again and loads the demo, as a visitor sees it; the next
   sign-in makes it known again. A session that ends by itself still opens on the sign-in form,
   and account deletion still ends on the sign-in form (a full wallet of made-up money right
   after deleting yours would read as "it didn't work"). *Don't:* send sign-out back to /login.
-- **Payees & categories layout** (2026-11-16, mockups): **Categories = option Β** — three columns by type (Έξοδα · Έσοδα · Και τα δύο), the column IS the type (no badge), name + count per row, ⋮ for actions; on phones the columns become filter chips (one list at a time) — must fit at 320. **Payees = option Α** — compact cards in a grid (4 per row desktop, 2 on phones) with filter chips «Όλοι · Στις προτάσεις · Διπλοί». «Πιθανά διπλά» stays on top. Same compact approach for business «Μέρες» on wide screens. *Built 2026-11-17:* «Μέρες» from `md` = the payees' card grid (3 per row tablet, 4 desktop; a phone keeps the one list) — chosen over a centred narrow list so the page reads like the payees beside it and a month of days fits one screen.
-- **Debts & loans redesign = option Β «Ζυγαριά»** (2026-11-16, mockups; logic unchanged): AddHeader, PageTabs «Επισκόπηση · Σχέδιο αποπληρωμής · Αρχείο N»; a balance bar (owed by me red vs owed to me green, net figure); the two sides side by side on desktop, stacked on phones; each person/loan a compact row with initials, a mini «how much is repaid» bar and the amount left; the «which loan first» card moves to the «Σχέδιο αποπληρωμής» tab. **Archive**: settled debts move there automatically — hidden, NOT deleted; full detail only when opened (supersedes most of #90). Person/loan sheet: **Προβολή** (amount, progress, history) + «+ Επιστροφή»; everything else under **«Ενέργειες»** opened as a STEP inside the same dialog (no modal on modal).
-- **Bills list = direction 2 «Ταινία ημερομηνιών»** (2026-11-16, three interactive mockups): each bill led by its DAY (a small pocket-calendar block, red when late), grouped by month, name + amount; a shared density switch «Απλό · Κανονικό · Πλήρες» (remembered per device): Απλό = day, name, amount; Κανονικό = + tags (late, cadence, range) and last payment; Πλήρες = + facts (last · each time · next) and the 6-month strip. Calm, airy, not stacked. Desktop: two months side by side. He confirmed: «στα πάγια διάλεξα το χρονολόγιο» — the date-led timeline IS the bills list. Planned with it unless he objects: views 7 → 4 (Λίστα/Χρονολόγιο with density · Ο μήνας · Η χρονιά), one line per payment on phones.
-  *Built 2026-11-17:* the list strip with density (the shared `DensitySwitch`, so its third word is «Αναλυτικό», not «Πλήρες» — one word on every page); views 7 → 3 (he dropped «Χρονολόγιο» the same day): «Λίστα · Ο μήνας · Η χρονιά» («Η χρονιά» = the twelve months ahead + what each bill costs a year, so neither old view is lost); a remembered old view opens the one that took it in, the timeline/tree the list. Views left and density right on one row from 992px, both fixed: off «Λίστα» the density keeps its room, hidden — he disliked the controls moving. The bill sheet: «Πληρώθηκε» in its foot, the other actions as rows (`[button:actions]`). The figures are the ones the old list showed (the month grouping is gone — see the next entry).
-- **2026-11-17: bills are one card per BILL; all unpaid dates listed inside** (owner — he had two unpaid periods of the water bill, every 2 months, and saw one row led by one day with the total; nothing said there were two). Month cards turned inside out: a card per bill, its head = icon · name · figure, the same at every density; inside, one line per date led by the same pocket-calendar day block (red past its deadline) and what it is — «Απλήρωτος · 38,60 €» (one line per unpaid period), «Πληρώθηκε · …», «Επόμενος · ~…», «Ξεκινά», «Σταμάτησε», «Συνεχίζει», «Τελευταία πληρωμή»; at each line's right a status icon with its label (✓ green paid · «!» amber due and still in time · ⚠ red late — the chips' tones, never colour alone). Paid cards on a very soft green ground with a thin green edge (`--paid-wash`/`--paid-edge`, stronger in light mode). Section titles in the app's section-title size (`--stat-label-size`). Cards sit in the sections with their totals, earliest date first, two side by side where each gets 22rem. Density adds only to a band at the card's FOOT, under the dated lines: Απλό = head + dated lines; Κανονικό = + chips/cadence/range/last paid; Αναλυτικό = + the three figures and the 6-month strip. Hover/focus = a calm brand wash + brand edge, visibly unlike the card in both themes — he liked it, and it became the app's ONE hover for every clickable card/row (`.hover-card` / `.hover-row`, `--hover-wash` / `--hover-edge`; COMPONENTS «Colours, type, spacing»). **Rule:** a late card's lines add up to its figure (what it owes now); a section's total stays current periods only, so it can be less than its cards added up when a bill is behind. *Don't:* group by month again, or show a late bill by one date.
+- **[names:layout] Payees & categories layout** (2026-11-16, mockups): **Categories = option Β** — three columns by type (Έξοδα · Έσοδα · Και τα δύο), the column IS the type (no badge), name + count per row, ⋮ for actions; on phones the columns become filter chips (one list at a time) — must fit at 320. **Payees = option Α** — compact cards in a grid (4 per row desktop, 2 on phones) with filter chips «Όλοι · Στις προτάσεις · Διπλοί». «Πιθανά διπλά» stays on top. Same compact approach for business «Μέρες» on wide screens. *Built 2026-11-17:* «Μέρες» from `md` = the payees' card grid (3 per row tablet, 4 desktop; a phone keeps the one list) — chosen over a centred narrow list so the page reads like the payees beside it and a month of days fits one screen.
+- **[debts:overview] Debts & loans redesign = option Β «Ζυγαριά»** (2026-11-16, mockups; logic unchanged): PageTabs «Επισκόπηση · Σχέδιο αποπληρωμής · Αρχείο N»; a balance bar (owed by me red vs owed to me green, net figure); the two sides side by side on desktop, stacked on phones; each person/loan a compact row with initials, a mini «how much is repaid» bar and the amount left; the «which loan first» card moves to the «Σχέδιο αποπληρωμής» tab. **Archive**: settled debts move there automatically — hidden, NOT deleted; full detail only when opened (supersedes most of #90).
+- **[bills:views] The same bills three ways: «Λίστα · Ο μήνας · Η χρονιά»** (built 2026-11-17; he dropped «Χρονολόγιο» the same day). «Η χρονιά» = the twelve months ahead + what each bill costs a year, so neither old view is lost; a remembered old view opens the one that took it in, the timeline/tree the list. One line per payment on phones. Beside them a shared density switch (`DensitySwitch`) «Απλό · Κανονικό · Αναλυτικό», remembered per device. Views left and density right on one row from 992px, both fixed: off «Λίστα» the density keeps its room, hidden — he disliked the controls moving. The bill sheet: «Πληρώθηκε» in its foot, the other actions as rows (`[button:actions]`). The figures are the ones the old list showed.
+- **[bills:list] Bills are one card per BILL; all unpaid dates listed inside** (owner, 2026-11-17 — he had two unpaid periods of the water bill, every 2 months, and saw one row led by one day with the total; nothing said there were two). The look is the one he picked of three interactive mockups (2026-11-16), direction 2 «Ταινία ημερομηνιών»: «στα πάγια διάλεξα το χρονολόγιο» — the date-led timeline IS the bills list. Calm, airy, not stacked. A card per bill, its head = icon · name · figure, the same at every density; inside, one line per date led by the same pocket-calendar day block (red past its deadline) and what it is — «Απλήρωτος · 38,60 €» (one line per unpaid period), «Πληρώθηκε · …», «Επόμενος · ~…», «Ξεκινά», «Σταμάτησε», «Συνεχίζει», «Τελευταία πληρωμή»; at each line's right a status icon with its label (✓ green paid · «!» amber due and still in time · ⚠ red late — the chips' tones, never colour alone). Paid cards on a very soft green ground with a thin green edge (`--paid-wash`/`--paid-edge`, stronger in light mode). Section titles in the app's section-title size (`--stat-label-size`). Cards sit in the sections with their totals, earliest date first, two side by side where each gets 22rem. Density adds only to a band at the card's FOOT, under the dated lines: Απλό = head + dated lines; Κανονικό = + chips/cadence/range and two boxes side by side, each with a day block — «Προηγούμενος» (date the last bill was paid + amount, green block) and «Επόμενος» (next due date + amount, dashed empty block) (2026-11-19, he confirmed the mockup); Αναλυτικό = + the three figures and the 6-month strip. Hover/focus = a calm brand wash + brand edge, visibly unlike the card in both themes — he liked it, and it became the app's ONE hover for every clickable card/row (`.hover-card` / `.hover-row`, `--hover-wash` / `--hover-edge`; COMPONENTS «Colours, type, spacing»). **Rule:** a late card's lines add up to its figure (what it owes now); a section's total stays current periods only, so it can be less than its cards added up when a bill is behind. *Don't:* group by month again, or show a late bill by one date. Coloured dots: a general idea for elsewhere.
 - **[nav:section-tabs] A section is ONE menu entry; its pages are the header's tabs** (owner, 2026-12-04 —
   «τα πάγια, τα έσοδα, το ημερολόγιο, οι συναλλαγές να είναι όλα εσωτερικά tabs στο header αντί για εκεί
-  έξω»; and «το απλό κανονικό αναλυτικό επίσης κάτω και όχι στο header»). Συναλλαγές («Νέα · Όλες · Βιβλίο
+  έξω»; and «το απλό κανονικό αναλυτικό επίσης κάτω και όχι στο header»). Συναλλαγές («Όλες · Βιβλίο
   κινήσεων»), Έσοδα and Πάγια («Σύνοψη · Εισπράξεις/Πληρωμές · Διαχείριση · Όλα») and Ημερολόγιο (its two
   calendars) are plain menu entries; their pages are link tabs at the foot of the header band
   (`SectionTabs`), each still its own address, with the counts on «Πληρωμές» / «Εισπράξεις». What a page
@@ -526,9 +524,9 @@ this file disagree, ask him — one of them is a bug.
   several debts: the same hero for all, then each with its own bar and buttons, its name opening its own page. A repayment is money out, so it is written with a minus and
   never green. «Απλό · Κανονικό · Αναλυτικό» leaves the debts («συμφωνώ να φύγει»); the bills keep it. Rejected: Β a
   curve down to zero, Γ a box per instalment.
-- **A debt person/loan opens as its OWN PAGE** (2026-11-17, he agreed — he got lost in the dialog): «Χρέη › Δέσποινα» with «‹ Πίσω», tabs «Ενεργά · Εξοφλημένα», «+ Επιστροφή» and «Ενέργειες» (what is inside: `[debts:inside]`). Prefer a page over a big dialog when a record has its own history and actions.
-- **Opaque ids in addresses** (2026-11-17, he asked for «globalID» style): every URL that points at a record uses its random Firestore id or a hash, never a name — privacy, not access control (access is the security rules). No extra library: Firestore ids are already random; hashes via the browser's crypto.
-- **Archive delete keeps transactions — no choice (owner 2026-11-17).** Deleting closed debts
+- **[debts:own-page] A debt person/loan opens as its OWN PAGE** (2026-11-17, he agreed — he got lost in the dialog): «Χρέη › Δέσποινα» with «‹ Πίσω», tabs «Ενεργά · Εξοφλημένα», «+ Επιστροφή» and «Ενέργειες» (what is inside: `[debts:inside]`). Everything else is under **«Ενέργειες»**, opened as a STEP inside the same dialog (no modal on modal) (2026-11-16). Prefer a page over a big dialog when a record has its own history and actions.
+- **[page:addresses] Opaque ids in addresses** (2026-11-17, he asked for «globalID» style): every URL that points at a record uses its random Firestore id or a hash, never a name — privacy, not access control (access is the security rules). No extra library: Firestore ids are already random; hashes via the browser's crypto.
+- **[debts:archive-delete] Archive delete keeps transactions — no choice (owner 2026-11-17).** Deleting closed debts
   from «Αρχείο» (several via «Επιλογή», or one from its page's «Ενέργειες») deletes the debts and
   their repayment records only; their money stays in Συναλλαγές as it was — no card balance, no
   total, no history changes. The kept records are marked `debtKept`: no longer locked to a debt
@@ -537,10 +535,7 @@ this file disagree, ask him — one of them is a bug.
   An OPEN debt deleted from «Ενέργειες» still goes with its money (typed by mistake), as before.
   The person key in `/debts/person/:key` is a small synchronous hash (cyrb53 of the name's compare
   key, 10 base-36 characters) so rows stay plain links — no library, no async crypto.
-- **Deleting an OPEN debt erases its money records too** (2026-11-17, he confirmed) — but the confirmation must warn first, prominently: a red warning-triangle icon + a clear text («Σβήνονται και οι κινήσεις του στις Συναλλαγές· αλλάζουν τα υπόλοιπα των καρτών σου») with the amounts per card. Closed debts (archive) always keep their records. Built 2026-11-30 (R05): a red `Alert` with the triangle in «Ενέργειες» → «Διαγραφή», one line per card or cash — what had come in and what had gone out, apart, and how many records (`debtCash.erasedByAccount`; a friend's goal payment writes both on the main account, and a net «0,00 €» said nothing); Delete waits until the records are on the device. The built text does NOT say «αλλάζουν τα υπόλοιπα»: a record dated before a card's latest bank reading does not move that card's shown balance — he approved this wording 2026-11-30 («μου κάνει»).
-- **Bills list, refined (2026-11-17):** keep the date-strip look he liked, but ONE CARD PER BILL: header = bill name + total; inside, one row per date/period led by the day block, with a short status text instead of the name («Απλήρωτος · 38,60 €», «Πληρώθηκε · 81,70 €», «Επόμενος …»). A bill with 2 unpaid periods shows both rows. Density word: «Αναλυτικό» (shared with Debts).
-- **Default categories: per-user overrides, shared defaults untouched** (2026-11-19, proposed + agreed): each user may rename, re-icon or hide a built-in category; stored on his user doc (0 reads); hiding one with records asks where to move them. The shared default docs are NOT edited (he dropped the «Ψώνια» icon change — users change icons themselves).
-- **Page header = option Α, a card** (2026-11-19, mockups): one shared PageHeader on every page — a soft card (cards' surface + edge) holding «+» left, title, subtitle, right-side actions, and the page's tabs/selectors INSIDE the same card.
+- **[debts:open-delete] Deleting an OPEN debt erases its money records too** (2026-11-17, he confirmed) — but the confirmation must warn first, prominently: a red warning-triangle icon + a clear text («Σβήνονται και οι κινήσεις του στις Συναλλαγές· αλλάζουν τα υπόλοιπα των καρτών σου») with the amounts per card. Closed debts (archive) always keep their records. Built 2026-11-30 (R05): a red `Alert` with the triangle in «Ενέργειες» → «Διαγραφή», one line per card or cash — what had come in and what had gone out, apart, and how many records (`debtCash.erasedByAccount`; a friend's goal payment writes both on the main account, and a net «0,00 €» said nothing); Delete waits until the records are on the device. The built text does NOT say «αλλάζουν τα υπόλοιπα»: a record dated before a card's latest bank reading does not move that card's shown balance — he approved this wording 2026-11-30 («μου κάνει»).
 - **[calendar:day-dialog] A day's dialog only shows** (owner, 2026-12-15, R75: «στο modal να μην είναι clickable το
   εσωτερικό view γιατί θα ανοίγει modal σε modal»): in the Calendar, the transactions calendar and the Business calendar,
   the rows in a day's dialog open nothing. On a phone the day's list sits under the month, not in a dialog, so its rows
@@ -574,10 +569,10 @@ this file disagree, ask him — one of them is a bug.
   with squarer corners (`--radius-choice`, concentric `--radius-choice-item`, shape.css), the chosen option a soft
   tint of the page's group colour with an edge in it (`--choice-*`, theme.css, from `data-shell-group`), its words
   the page's text. **The chosen mark slides** to the new option («θέλουν animation … σε όλα αυτά», `ChoiceSlides`);
-  several chosen at once fade instead. A two-way owe/lend question keeps its red/green fill. Rejected: Α the
-  photo's white chosen option, Β the brand blue. Replaces «an option not chosen sits on the cards' white»
-  (2026-11-19). The range chips of the transactions list and the planner's horizon pills are chips, not groups.
-- **A money dialog's tone is on its HEADER, never its body** (2026-11-19, rule 15a; his complaint was the
+  several chosen at once fade instead. A two-way owe/lend question keeps its red/green fill. Never a hand-made grey
+  Bootstrap button group (2026-11-12). Rejected: Α the photo's white chosen option, Β the brand blue.
+  The range chips of the transactions list and the planner's horizon pills are chips, not groups.
+- **[window:tone] A money dialog's tone is on its HEADER, never its body** (2026-11-19, rule 15a; his complaint was the
   debts dialogs): money going out or owed by me wears a red header band, money coming in or owed to me a
   green one, and the BODY keeps the ordinary dialog surface — a red ground swallowed the red and green
   FIGURES written on it, which is the one thing those dialogs exist to show. The band is as strong as the
@@ -619,23 +614,20 @@ this file disagree, ask him — one of them is a bug.
   the step; what was left empty is one sentence («Χωρίς δόσεις, παύση ή σημειώσεις.»). An answer that matters even as «Όχι» (not active, «Δεν
   κινήθηκαν χρήματα», not a limit) stays a row; sums, «Τι θα γίνει» and warnings stay. Not picked: Β, the whole check as one sentence; Γ,
   the answers in boxes. The transactions keep their own ([transactions:details]), under the same top. `FormCheck`.
-- **Bills «Κανονικό» (2026-11-19, he confirmed the mockup):** header as now; middle = the unpaid periods (or the current one when paid) with their day blocks, as now; FOOTER = two boxes side by side, each with a day block — «Προηγούμενος» (date the last bill was paid + amount, green block) and «Επόμενος» (next due date + amount, dashed empty block). «Απλό» has no footer; «Αναλυτικό» adds the three figures and the 6-month strip below. Coloured dots: a general idea for elsewhere.
-- **Goals by year** (2026-11-19): a goal's year comes from its deadline (chip «Στόχος 2028», no new field; an optional year only for goals without a deadline); Goals page gets a year filter; the PLANNER groups goals under their year (sub-groups 2026 · 2027 · 2028 …).
-- **Debt form (2026-11-19):** the goal link is a yes/no «Πήγε σε στόχο;» — only «Ναι» reveals the goal picker (not the «πλήρωσε για μένα» picker shown up front); nothing pre-picked because it links money. «Με τόκο;» ALWAYS starts on «Απλό χρέος» (no interest) — the one exception to «starts on Ναι» for a debt. (Decided 2026-11-19, but the code still started on «Ναι» until 2026-11-26, when he found it again.) Opened from a person's page, the new debt's PERSON is locked to that page; only which way it goes is asked.
-- **Forms are wizards** with a review step; Save only on review; no delete in them (`[button:actions]`); no close on
+- **[debts:form] Debt form (2026-11-19):** the goal link is a yes/no «Πήγε σε στόχο;» — only «Ναι» reveals the goal picker (not the «πλήρωσε για μένα» picker shown up front); nothing pre-picked because it links money. «Με τόκο;» ALWAYS starts on «Απλό χρέος» (no interest) — the one exception to «starts on Ναι» for a debt. Opened from a person's page, the new debt's PERSON is locked to that page; only which way it goes is asked.
+- **[form:wizard] Forms are wizards** with a review step; Save only on review; no delete in them (`[button:actions]`); no close on
   backdrop. Yes/no inside a step = two choice tiles, not a switch.
-- **In-page views use `ViewSwitch`**; full-width segmented tabs only at page level. Card titles
-  `.stat-head`. **Never truncate** a name or a deadline. No tabs inside sheets (the debt sheet is
-  a "receipt").
-- **The Overview is view-only**: no buttons or modals there; rows link to their page.
-- **The skeleton shows at most 8 seconds** (agreed 2026-11-12 at ~20 s; the owner chose 8 s on
+- **[page:views] In-page views use `ViewSwitch`**; full-width segmented tabs only at page level. Card titles
+  `.stat-head`. **Never truncate** a name or a deadline. No tabs inside sheets.
+- **[overview:view-only] The Overview is view-only**: no buttons or modals there; rows link to their page.
+- **[page:skeleton] The skeleton shows at most 8 seconds** (agreed 2026-11-12 at ~20 s; the owner chose 8 s on
   2026-11-16 — one constant, `SKELETON_MAX_MS` in `src/shared/hooks/usePageLoad.ts`). He saw
   pages keep their loading skeleton for ever. After the 8 s the page shows its natural state:
   the true empty state (invitation + add) when there is genuinely nothing, whatever is cached,
   or — never answered and nothing cached — the page's frame and add with a quiet neutral line
   (`PageWaiting`), never error/retry words and never an empty state that isn't true. Retries
   continue silently; the page fills in when the data arrives.
-- **320px: page tabs scroll sideways** rather than wrap (2026-11-12, "leave it").
+- **[header:tabs-narrow] 320px: page tabs scroll sideways** rather than wrap (2026-11-12, "leave it").
 
 - **[search:rule] Every search finds the same way** (owner, 2026-11-30: «όλα τα search μας να είναι ίδια» —
   some boxes ignored accents, none took Greeklish): one rule, `shared/utils/search.ts` — case, accents and

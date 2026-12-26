@@ -30,7 +30,7 @@ how things work — see `docs/ARCHITECTURE.md`.
   Every routed page's top is `shared/components/PageHeader.tsx` (the one header card) inside
   `PageShell`; `pageHeader.convention.test.ts` fails when a page of `APP_PAGES` draws its own.
 - `src/styles/` — `tokens.css` (colours), `shape.css` (sizes, `--fs-*`), `theme.css`, style tests.
-- `src/test/` — Vitest setup (`setup.ts`) and test helpers; `docsMap.test.ts`, `testedParts.test.ts` (a new part without a test fails; `untested.json` lists the old ones).
+- `src/test/` — Vitest setup (`setup.ts`) and test helpers; `docsMap.test.ts`, `decisionKeys.test.ts` (one entry per decision key), `unused.test.ts` (nothing stays that nothing uses), `testedParts.test.ts` (a new part without a test fails; `untested.json` lists the old ones).
 - `src/assets/` — Vite template leftovers, not imported anywhere.
 
 ## Routes

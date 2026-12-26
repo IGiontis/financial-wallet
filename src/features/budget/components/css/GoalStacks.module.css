@@ -260,12 +260,6 @@
   background: color-mix(in srgb, var(--bs-primary) 10%, var(--color-surface));
 }
 
-.empty {
-  padding: 14px var(--space-3);
-  font-size: var(--fs-text);
-  color: var(--color-text-secondary);
-}
-
 /* ── Narrow ───────────────────────────────────────────────────────────────── */
 /* On a phone the amount and the bar go under the name, the full width of the
    card, and the "+" keeps its own corner. */
