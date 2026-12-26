@@ -6,10 +6,9 @@ import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 import { useOfflineGuard } from "../../../shared/hooks/useOfflineGuard";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
 import { dateFormat } from "../../../shared/utils/dates";
-import { round2 } from "../../../shared/utils/rounding";
 import { useMoneyAccounts } from "../../accounts/useMoneyAccounts";
-import { accountOf, expectedByAccount, goalHeldTotal, mainAccount, storedCardName } from "../../accounts/accountsUtils";
-import { goalHolding, ownSaved, undoByAccount } from "../goalHolding";
+import { cardMoveLine, mainAccount, storedCardName } from "../../accounts/accountsUtils";
+import { goalDeletion, goalHolding, ownSaved } from "../goalHolding";
 import { CheckLines, FormCheck } from "../../../shared/components/FormCheck";
 import { SkeletonRows } from "../../../shared/components/Skeletons";
 import { goalLoans, type GoalLoan, type LoanAnswer } from "../goalLoans";
@@ -61,9 +60,8 @@ export function GoalDeleteModal({ goal, isDeleting, onConfirm, onClose }: { goal
   // Fetched — see `ContributionWizard`: without the goal's records, money
   // handed to someone reads as money in the bank.
   const { accounts, latest, transactions, isLoading: accountsLoading } = useMoneyAccounts();
-  const holds = useMemo(() => expectedByAccount(accounts, latest, transactions), [accounts, latest, transactions]);
   const holding = useMemo(() => goalHolding(goal, transactions), [goal, transactions]);
-  const undo = useMemo(() => undoByAccount(goal.id, transactions), [goal.id, transactions]);
+  const { cards, spendable } = useMemo(() => goalDeletion(goal.id, accounts, latest, transactions), [goal.id, accounts, latest, transactions]);
   const inBanks = holding.inBanks > 0.005;
   // What someone else paid of it: every loan the goal links to, complete — the
   // debts list waited for, and any linked debt it lacks read from the server.
@@ -98,11 +96,6 @@ export function GoalDeleteModal({ goal, isDeleting, onConfirm, onClose }: { goal
   // ── Card by card ──
   const main = mainAccount(accounts);
   const nameOf = (id: string) => storedCardName(id, accounts, t) ?? (main ? t("bills.pay.mainCard", { name: main.name }) : t("accounts.noCard"));
-  const total = round2(Object.values(holds).reduce((sum, n) => sum + n, 0));
-  const spendable = round2(total - goalHeldTotal(transactions));
-
-  // What it frees: what someone else paid was spent the day they paid.
-  const own = ownSaved(goal);
 
   const next = () => {
     setTried(true);
@@ -115,11 +108,7 @@ export function GoalDeleteModal({ goal, isDeleting, onConfirm, onClose }: { goal
     </strong>
   );
 
-  const cardLines = Object.entries(undo).map(([id, delta]) => {
-    // A deleted card has no balance to change.
-    const now = holds[accountOf({ accountId: id }, accounts, main) ?? ""];
-    return { label: nameOf(id), value: now === undefined || Math.abs(delta) < 0.005 ? t("accounts.cardUnchanged") : `${format(now)} → ${format(round2(now + delta))}` };
-  });
+  const lineOf = ({ accountId, before, after }: (typeof cards)[number]) => ({ label: nameOf(accountId), ...(before === undefined || after === undefined ? { value: t("accounts.cardUnchanged") } : cardMoveLine(before, after, format, t)) });
 
   return (
     <Modal isOpen toggle={close} centered scrollable size={held ? undefined : "sm"} backdrop={working ? "static" : true} keyboard={!working}>
@@ -191,9 +180,9 @@ export function GoalDeleteModal({ goal, isDeleting, onConfirm, onClose }: { goal
             </p>
             <p style={{ fontSize: "var(--fs-text)", color: "var(--color-text-secondary)", marginTop: 8, marginBottom: 0 }}>{t(goal.ended?.to ? "goalDelete.movedWarning" : goal.ended?.how === "spent" ? "goalDelete.endedWarning" : "investments.deleteWarning", { name: goal.ended?.to?.name })}</p>
             {/* Money someone held paid an expense on another card: without the goal's records the two cards part again. */}
-            {cardLines.length > 0 && (
+            {cards.some((c) => c.before !== c.after) && (
               <div className="mt-3">
-                <CheckLines title={t("goalDelete.cardsChange")} lines={cardLines} />
+                <CheckLines title={t("goalDelete.cardsChange")} lines={cards.map(lineOf)} />
               </div>
             )}
           </>
@@ -219,9 +208,9 @@ export function GoalDeleteModal({ goal, isDeleting, onConfirm, onClose }: { goal
                     ];
                   }),
                 ...holding.holders.map((h) => ({ label: t("goalDelete.givesBack", { who: h.name }), value: format(h.amount) })),
-                ...cardLines,
+                ...cards.map(lineOf),
                 ...(inBanks ? [{ label: t("goalDelete.theMoney", { amount: format(holding.inBanks) }), value: t("goalDelete.backToSpendable") }] : []),
-                ...(ownHeld ? [{ label: t("goalDelete.spendable"), value: `${format(spendable)} → ${format(round2(spendable + own))}` }] : []),
+                ...(ownHeld && spendable ? [{ label: t("goalDelete.spendable"), value: `${format(spendable.before)} → ${format(spendable.after)}` }] : []),
               ]}
             />
             {ownHeld && !goal.ended && <p className="small text-body-secondary">{t("goalDelete.spentInstead")}</p>}

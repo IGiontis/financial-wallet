@@ -117,7 +117,7 @@ export function gapRecordProblem(
 /** Everything the records are written as, in one batch — see `saveGapRecords`. */
 export interface GapWrites {
   transactions: { id: string; data: CreateTransactionDTO }[];
-  transfers: (TransferRecord & { inReading?: boolean })[];
+  transfers: TransferRecord[];
   debts: { id: string; data: CreateDebtDTO & { inReading?: boolean } }[];
   payments: { id: string; data: CreateDebtPaymentDTO & { inReading?: boolean } }[];
   /** The money the new debts and repayments move, as their own sync would write it. */
@@ -162,8 +162,8 @@ export function gapWrites(
       });
     } else if (record.kind === "transferOut" || record.kind === "transferIn") {
       const [from, to] = record.kind === "transferOut" ? [ctx.accountId, record.otherAccountId!] : [record.otherAccountId!, ctx.accountId];
-      const halves = transferRecords({ id: ctx.newId("transfers"), from, to, amount, date, label: `${ctx.accountName(from)} → ${ctx.accountName(to)}`, ...(note ? { note } : {}) });
-      writes.transfers.push(...halves.map((half) => ({ ...half, ...mark })));
+      const halves = transferRecords({ id: ctx.newId("transfers"), from, to, amount, date, label: `${ctx.accountName(from)} → ${ctx.accountName(to)}`, ...(note ? { note } : {}), ...mark });
+      writes.transfers.push(...halves);
     } else if (record.kind === "lent" || record.kind === "borrowed") {
       const id = ctx.newId("debts");
       const data: CreateDebtDTO & { inReading?: boolean } = {

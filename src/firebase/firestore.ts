@@ -1621,7 +1621,7 @@ export const saveGapRecords = async (
   userId: string,
   writes: {
     transactions: { id: string; data: CreateTransactionDTO }[];
-    transfers: (TransferRecord & { inReading?: boolean })[];
+    transfers: TransferRecord[];
     debts: { id: string; data: CreateDebtDTO & { inReading?: boolean } }[];
     payments: { id: string; data: CreateDebtPaymentDTO & { inReading?: boolean } }[];
     debtCash: DebtCashRecord[];

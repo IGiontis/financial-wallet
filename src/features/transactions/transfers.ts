@@ -23,10 +23,12 @@ export interface TransferInput {
   /** "Revolut → Μετρητά": what the list shows, and what search finds. */
   label: string;
   note?: string;
+  /** Written from a bank reading on its own day; a correction keeps it — see `Transaction.inReading`. */
+  inReading?: boolean;
 }
 
 /** A half as it is written, before the user and the timestamps are added. */
-export type TransferRecord = Pick<Transaction, "id" | "type" | "amount" | "date" | "accountId" | "categoryId" | "description" | "transferId" | "transferPart"> & { notes?: string };
+export type TransferRecord = Pick<Transaction, "id" | "type" | "amount" | "date" | "accountId" | "categoryId" | "description" | "transferId" | "transferPart" | "inReading"> & { notes?: string };
 
 export const transferIds = (id: string) => ({ out: `xfer_${id}_out`, in: `xfer_${id}_in` });
 
@@ -36,7 +38,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 export function transferRecords(input: TransferInput): [TransferRecord, TransferRecord] {
   const ids = transferIds(input.id);
   const amount = round2(input.amount);
-  const common = { amount, date: input.date, categoryId: TRANSFER_CATEGORY_ID, description: input.label, transferId: input.id, ...(input.note ? { notes: input.note } : {}) };
+  const common = { amount, date: input.date, categoryId: TRANSFER_CATEGORY_ID, description: input.label, transferId: input.id, ...(input.note ? { notes: input.note } : {}), ...(input.inReading ? { inReading: true } : {}) };
   return [
     { ...common, id: ids.out, type: "expense", accountId: input.from, transferPart: "out" },
     { ...common, id: ids.in, type: "income", accountId: input.to, transferPart: "in" },

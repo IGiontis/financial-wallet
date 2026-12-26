@@ -91,7 +91,7 @@ import { oneRowPerMove } from "../transactions/transfers";
 import { goalHeadline } from "./components/goalDisplay";
 import { goalsSummary } from "./components/goalOverview";
 import { goalEndRecords, goalExpenses, goalSpendRecords, goalSpent, type GoalEndAnswer, type GoalSpendAnswer } from "./goalEnd";
-import { collected, undoByAccount } from "./goalHolding";
+import { collected, goalDeletion } from "./goalHolding";
 import { pairOldGoalSpends, tieToWrite } from "./goalSpending";
 import { computeGoalStats } from "./investmentsUtils";
 import { investmentKeys, useGoalMoney, useReopenGoal } from "./useInvestments";
@@ -290,7 +290,11 @@ describe.each(ENDINGS)("the trip ended: $name", ({ answer, cards, month, limit: 
     await end(answer());
     const expenses = records().filter((r) => r.type === "expense").map((r) => [r.id, r.amount, r.accountId]);
     // What the dialog says the delete does to each card.
-    expect(Object.fromEntries(Object.entries(undoByAccount("trip", records())).filter(([, change]) => change !== 0))).toEqual(deleted.undo);
+    const cards: MoneyAccount[] = ["eurobank", "revolut"].map((id, i) => ({ id, name: id, kind: "bank", main: i === 0 }));
+    const [read] = readCheckIns([{ id: "c", at: at(1, 0).toISOString(), amounts: { eurobank: 0, revolut: 0 } }], cards, []);
+    const said = goalDeletion("trip", cards, read, records());
+    expect(Object.fromEntries(said.cards.filter((c) => c.before !== c.after).map((c) => [c.accountId, cents(c.after! - c.before!)]))).toEqual(deleted.undo);
+    expect(said.spendable?.after).toBe(deleted.cards.free);
     await deleteInvestmentGoal(U, "trip");
     expect(records().filter((r) => r.type === "expense").map((r) => [r.id, r.amount, r.accountId])).toEqual(expenses);
     expect(records().filter((r) => r.goalId || r.fromGoalId || r.fromGoalAmount)).toEqual([]);

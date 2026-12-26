@@ -70,6 +70,17 @@ describe("deleting a goal", () => {
     expect(onConfirm).toHaveBeenCalledWith({});
   });
 
+  it("money that had left before the balances were last read: the card stays as it is, and it says why", () => {
+    // Handed over on the 13th, the balances read on the 14th: Eurobank's 2.000 is what was left after it.
+    const before = new Date(2026, 9, 13, 10);
+    store.transactions = [{ ...mirror("m1", 500, "eurobank", "Athanasia"), date: before, createdAt: before }, mirror("m2", 200, "revolut")];
+    render(<GoalDeleteModal goal={goal(700)} isDeleting={false} onConfirm={() => {}} onClose={() => {}} />);
+    expect(check()).toHaveTextContent("Eurobankunchanged");
+    expect(check()).toHaveTextContent("The last balance you entered already includes it");
+    // 2.900 in the banks, 200 of it set aside: only that 200 is free again.
+    expect(check()).toHaveTextContent("€2700.00 → €2900.00");
+  });
+
   it("money that was on a card since deleted comes back to no other card", () => {
     store.transactions = [mirror("m1", 500, "gone", "Athanasia"), mirror("m2", 200, "revolut")];
     render(<GoalDeleteModal goal={goal(700)} isDeleting={false} onConfirm={() => {}} onClose={() => {}} />);

@@ -47,6 +47,8 @@ export interface TransferDraft {
   note?: string;
   /** When the pair was first written — kept on a correction. */
   createdAt?: Date;
+  /** See `TransferInput.inReading`. */
+  inReading?: boolean;
 }
 
 const STEPS = ["from", "to", "amount", "review"] as const;
@@ -152,6 +154,7 @@ export default function TransferWizard({
       date: day,
       label: initial && from === initial.from && to === initial.to && (gone(from) || gone(to)) ? initial.label : `${fromName} → ${toName}`,
       note: note.trim() || undefined,
+      inReading: initial?.inReading,
     });
     void saveWithoutWaiting(save, { records, createdAt: initial?.createdAt, storedDate: initial?.date }, () => toast.error(t("transactions.transfer.failed")));
     // Every new record says so in a toast.
@@ -190,7 +193,7 @@ export default function TransferWizard({
     const now = shows[id];
     if (now === undefined || problem || !day) return undefined;
     if (unchanged) return formatCurrency(now);
-    const pair = transferRecords({ id: initial?.id ?? "", from, to, amount: value, date: day, label: "" }).map((half) => ({ ...half, createdAt: initial?.createdAt }) as Transaction);
+    const pair = transferRecords({ id: initial?.id ?? "", from, to, amount: value, date: day, label: "", inReading: initial?.inReading }).map((half) => ({ ...half, createdAt: initial?.createdAt }) as Transaction);
     const after = expectedByAccount(accounts, latest, [...transactions.filter((tx) => !initial || tx.transferId !== initial.id), ...pair])[id];
     const { value: moved, sub } = cardMoveLine(now, after, formatCurrency, t);
     return sub ? `${moved}\n${sub}` : moved;

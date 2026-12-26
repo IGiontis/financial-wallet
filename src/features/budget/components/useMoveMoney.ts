@@ -5,7 +5,7 @@ import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter
 import type { InvestmentGoalWithStats, Transaction } from "../../../shared/types/IndexTypes";
 import { parseISODay, toISODay } from "../../../shared/utils/dates";
 import { round2 } from "../../../shared/utils/rounding";
-import { accountMissing, accountOf, chosenAccount, expectedByAccount, goalHeldTotal, mainAccount, realDelta, storedCardName } from "../../accounts/accountsUtils";
+import { accountMissing, accountOf, chosenAccount, expectedByAccount, freeToSpend, mainAccount, realDelta, storedCardName } from "../../accounts/accountsUtils";
 import { useMoneyAccounts } from "../../accounts/useMoneyAccounts";
 import { useSpendCheck } from "../../accounts/useSpendCheck";
 import { goalElsewhereRecords, onlyCardOf, shareOut, type Place } from "../goalElsewhere";
@@ -51,12 +51,11 @@ export function useMoveMoney(goal: InvestmentGoalWithStats, place: Place) {
     const next = [...transactions, ...rows];
     const holds = { before: expectedByAccount(accounts, latest, transactions), after: expectedByAccount(accounts, latest, next) };
     const main = mainAccount(accounts);
-    const free = (held: Record<string, number>, list: Transaction[]) => round2(Object.values(held).reduce((sum, n) => sum + n, 0) - goalHeldTotal(list));
     return {
       ...holds,
       // What someone held comes back to its card in the same write, so only the difference leaves it.
       leaves: round2(-rows.reduce((sum, tx) => (accountOf(tx, accounts, main) === from ? sum + realDelta(tx) : sum), 0)),
-      spendable: latest && { before: free(holds.before, transactions), after: free(holds.after, next) },
+      spendable: latest && { before: freeToSpend(holds.before, transactions), after: freeToSpend(holds.after, next) },
     };
   }, [records, transactions, accounts, latest, from, goal.userId]);
   const spend = useSpendCheck(from || undefined, Math.max(leaves, 0), { day: today });

@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { enterDemo, exitDemo } from "../../../demo/demoMode";
 import { memoryCollection, resetMemoryFirestore } from "../../../demo/memoryFirestore";
+import { expectedByAccount, readCheckIns, type MoneyAccount } from "../../accounts/accountsUtils";
 import { isEarning, isSpending } from "../../../shared/utils/moneyModel";
 import { firestoreToDate, toISODay } from "../../../shared/utils/dates";
 import type { Transaction } from "../../../shared/types/IndexTypes";
@@ -85,6 +86,11 @@ const SEED = () => ({
 });
 // By hand: Eurobank 1.000 − 200; cash 200 − 3,50; together 996,50 = 1.000 − 3,50.
 const START = { eurobank: 800, cash: 196.5 };
+
+const CARDS: MoneyAccount[] = [
+  { id: "eurobank", name: "Eurobank", kind: "bank", main: true },
+  { id: "cash", name: "Cash", kind: "cash" },
+];
 
 const cents = (n: number) => Math.round(n * 100) / 100;
 let client: QueryClient;
@@ -183,6 +189,22 @@ describe("correcting a transfer", () => {
     // Still written when it was first written.
     expect([out?.createdAt, memoryCollection("transactions").xfer_x1_in.createdAt]).toEqual([FIRST, FIRST]);
     expect(earnedAndSpent()).toEqual([1000, 3.5]);
+  });
+
+  it("one the bank reading of its own day already holds: corrected, the cards still show what was read", async () => {
+    const read = readCheckIns([{ id: "c", at: new Date(2026, 11, 31, 18).toISOString(), amounts: { eurobank: 800, cash: 200 } }], CARDS, [])[0];
+    const cards = (rows: Transaction[]) => expectedByAccount(CARDS, read, rows);
+    const marked = transferRecords({ ...atm, inReading: true });
+    resetMemoryFirestore({ ...SEED(), transactions: { ...SEED().transactions, ...Object.fromEntries(marked.map((half) => [half.id, row(half, new Date(2026, 11, 31, 18, 5))])) } });
+    const action = await mount(useSaveTransfer);
+    // Since the reading, only the pay of the day before it and the coffee after: 200 − 3,50.
+    const before = { eurobank: 800, cash: 196.5 };
+    expect(cards(onScreen())).toEqual(before);
+    await act(() => action().mutateAsync({ ...correct({ amount: 250, inReading: true }), createdAt: new Date(2026, 11, 31, 18, 5) }));
+    expect([cards(onScreen()), cards(onServer())]).toEqual([before, before]);
+    // Without its mark it would leave both cards a second time.
+    const unmarked = onServer().map((r) => (r.transferId ? { ...r, inReading: undefined } : r));
+    expect(cards(unmarked)).toEqual({ eurobank: 550, cash: 446.5 });
   });
 
   it("turned the other way round, each account gains what it had lost", async () => {

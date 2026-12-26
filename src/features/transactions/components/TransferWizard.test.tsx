@@ -106,16 +106,16 @@ describe("a transfer, step by step", () => {
   });
 
   // Read on 12 October: Revolut 900, Cash 50. The pair as it is stored, on the day given.
-  const correct = async (day: number, amount?: string) => {
+  const correct = async (day: number, amount?: string, inReading?: true) => {
     const date = new Date(2026, 9, day, 15);
-    const half = { userId: "u", amount: 200, date, createdAt: date, updatedAt: date, categoryId: "", description: "", transferId: "T0" };
+    const half = { userId: "u", amount: 200, date, createdAt: date, updatedAt: date, categoryId: "", description: "", transferId: "T0", inReading };
     saved.transactions = [
       { ...half, id: "xfer_T0_out", type: "expense", accountId: "rev", transferPart: "out" },
       { ...half, id: "xfer_T0_in", type: "income", accountId: "cash", transferPart: "in" },
     ];
     render(
       <MemoryRouter>
-        <TransferWizard initial={{ id: "T0", from: "rev", to: "cash", amount: 200, date, label: "Revolut → Cash", createdAt: date }} onClose={() => {}} />
+        <TransferWizard initial={{ id: "T0", from: "rev", to: "cash", amount: 200, date, label: "Revolut → Cash", createdAt: date, inReading }} onClose={() => {}} />
       </MemoryRouter>,
     );
     if (!amount) return checkRows().slice(0, 2).map(([, sub]) => sub);
@@ -140,6 +140,14 @@ describe("a transfer, step by step", () => {
   it("one the last reading has counted moves neither card, and says why", async () => {
     const stays = "unchanged\nThe last balance you entered already includes it";
     expect(await correct(3, "250")).toEqual([`From · ${stays}`, `To · ${stays}`]);
+  });
+
+  it("one written from the reading itself, on its day: the reading holds it, corrected or not", async () => {
+    const stays = "unchanged\nThe last balance you entered already includes it";
+    expect(await correct(12, "250", true)).toEqual([`From · ${stays}`, `To · ${stays}`]);
+    await userEvent.click(screen.getByRole("button", { name: /Confirm/ }));
+    const { records } = saved.calls[0] as { records: { amount: number; inReading?: boolean }[] };
+    expect(records.map((r) => [r.amount, r.inReading])).toEqual([[250, true], [250, true]]);
   });
 
   it("will not go to the check without an amount", async () => {

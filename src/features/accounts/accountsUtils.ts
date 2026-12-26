@@ -124,6 +124,9 @@ export function goalHeldTotal(transactions: Transaction[]): number {
   return round2(transactions.reduce((sum, tx) => sum + goalHeldDelta(tx), 0));
 }
 
+/** What is free to spend out of what the accounts hold (`expectedByAccount`): all of it but the goals' money. */
+export const freeToSpend = (held: Record<string, number>, transactions: Transaction[]): number => round2(Object.values(held).reduce((sum, n) => sum + n, 0) - goalHeldTotal(transactions));
+
 // ─── The records in the order the readings see them ─────────────────────────
 //
 // Every reading asks the same two questions of the records — what moved since

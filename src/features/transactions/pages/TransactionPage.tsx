@@ -488,6 +488,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
       label: tx.description,
       note: tx.notes,
       createdAt: firestoreToDate(tx.createdAt),
+      inReading: tx.inReading,
     };
   };
   // A pair with a half missing — one deleted alone before transfer rows were

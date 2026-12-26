@@ -349,7 +349,7 @@ Lock kinds: `goal`, `debt`, `business` = fully locked; `transfer` = edited/delet
   `dayItHad`), so the month and any bank reading since stay right; `inReading` when the last reading, that same day, holds the expense. What
   someone held left one card and the expense may be on another: the form asks whose money paid (`byCard`). Theirs → the withdrawal goes on
   the expense's card; the user's card → it comes back on the card it left, on the closing day. The expense itself is never edited.
-- **Known:** deleting such a goal takes those records with it, and the two cards part again; the delete dialog says so, card by card (`undoByAccount`).
+- **Known:** deleting such a goal takes those records with it, and the two cards part again; the delete dialog says so, card by card (`goalDeletion`).
 - Locked: the mirror (`goal`), changed only from the goal.
 - Tests: `features/budget/useInvestments.test.tsx`, `firebase/firestore.test.ts`
   (deleteInvestmentGoal, deleteContribution, «a withdrawal and the expense it paid»), `goalSpending.test.ts` (one month on

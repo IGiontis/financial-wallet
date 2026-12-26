@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { goalHolding, undoByAccount } from "./goalHolding";
+import { goalDeletion, goalHolding } from "./goalHolding";
 import { computeGoalStats } from "./investmentsUtils";
-import { realDelta, goalHeldTotal } from "../accounts/accountsUtils";
+import { goalHeldTotal, readCheckIns, realDelta, type MoneyAccount } from "../accounts/accountsUtils";
 import { isSpending } from "../../shared/utils/moneyModel";
 import type { InvestmentGoalWithStats, Transaction } from "../../shared/types/IndexTypes";
 
@@ -16,6 +16,13 @@ const mirror = (amount: number, kind: "deposit" | "withdrawal", accountId?: stri
 
 const RECORDS = [mirror(500, "deposit", "eurobank", "Athanasia"), mirror(200, "deposit", "revolut")];
 const TRIP = { id: "trip", name: "Trip", totalSaved: 700 } as InvestmentGoalWithStats;
+
+const CARDS: MoneyAccount[] = [
+  { id: "eurobank", name: "Eurobank", kind: "bank", main: true },
+  { id: "revolut", name: "Revolut", kind: "bank" },
+];
+/** Eurobank 2.000 and Revolut 900, read at `at`. */
+const readOn = (at: Date) => readCheckIns([{ id: "c", at: at.toISOString(), amounts: { eurobank: 2000, revolut: 900 } }], CARDS, [])[0];
 
 /** What a list of records does to each card. */
 const byCard = (rows: Transaction[]) => {
@@ -52,9 +59,27 @@ describe("money handed to someone for a goal", () => {
 
 describe("deleting the goal — given up on", () => {
   it("takes every record back: the 500 returns to Eurobank, the 200 is freed", () => {
-    expect(undoByAccount("trip", RECORDS)).toEqual({ eurobank: 500 });
+    // Read before any of it: 2.000 − 500 = 1.500 and 900, 200 of it aside.
+    expect(goalDeletion("trip", CARDS, readOn(new Date(2026, 0, 1)), RECORDS)).toEqual({ cards: [{ accountId: "eurobank", before: 1500, after: 2000 }], spendable: { before: 2200, after: 2900 } });
     // A second way: undoing is the opposite of what the records did.
-    expect(undoByAccount("trip", RECORDS)).toEqual(Object.fromEntries(Object.entries(byCard(RECORDS)).map(([k, v]) => [k, -v])));
+    expect(byCard(RECORDS)).toEqual({ eurobank: 1500 - 2000 });
+  });
+
+  it("read after all of it: no card changes, only the 200 is freed", () => {
+    expect(goalDeletion("trip", CARDS, readOn(new Date(2027, 11, 31)), RECORDS)).toEqual({ cards: [{ accountId: "eurobank", before: 2000, after: 2000 }], spendable: { before: 2700, after: 2900 } });
+  });
+
+  it("one half before the reading and one after, a record of the main card and a deleted card: each by itself", () => {
+    const old = { ...mirror(300, "deposit", "eurobank", "Athanasia"), id: "old", date: new Date(2026, 0, 1), createdAt: new Date(2026, 0, 1) };
+    const noCard = { ...mirror(50, "deposit", "eurobank", "Athanasia"), id: "main", accountId: undefined };
+    const gone = { ...mirror(70, "deposit", "closed", "Athanasia"), id: "gone" };
+    // Of 300 + 500 + 50 out of Eurobank, only 550 left after the reading: 2.000 − 550 = 1.450.
+    const out = goalDeletion("trip", CARDS, readOn(new Date(2026, 0, 2)), [old, ...RECORDS, noCard, gone]);
+    expect(out).toEqual({ cards: [{ accountId: "eurobank", before: 1450, after: 2000 }, { accountId: "closed" }], spendable: { before: 2150, after: 2900 } });
+  });
+
+  it("before any reading there are no balances to speak of", () => {
+    expect(goalDeletion("trip", CARDS, undefined, RECORDS)).toEqual({ cards: [{ accountId: "eurobank" }], spendable: undefined });
   });
 });
 

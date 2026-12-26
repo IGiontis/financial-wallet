@@ -469,7 +469,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   (`currentBalance`, `affectsBalance`; `ofDeletedCard`: a deleted card's record counts in none); `src/shared/hooks/useOpeningBalance.ts` supplies the opening figure.
   Banks & cash figures (Banks page, Overview money card, «Περιουσία» → «Από τι αποτελείται») all come from
   `features/accounts/accountsUtils.ts`: `projectedTotal` (banks & cash now), `expectedByAccount` (each card),
-  `goalHeldTotal` (goal money inside them); the Overview lines are `positionParts` (`overview/overviewTabs.ts`).
+  `goalHeldTotal` (goal money inside them), `freeToSpend` (the cards less the goals); the Overview lines are `positionParts` (`overview/overviewTabs.ts`).
 
 ## Names & duplicates
 
