@@ -48,7 +48,7 @@ export function GoalPartsEditor({ drafts, onChange, formatCurrency, showErrors }
               </span>
               <MoneyInput size="sm" min={0} currency={baseCurrency} placeholder="0" value={d.max} onChange={(max) => set(d.id, { max })} ariaLabel={t("goals.partToN", { n: i + 1 })} required invalid={toBad} />
             </div>
-            {problem && <div className={styles.problem}>{t(problem === "missing" ? "goals.partMissing" : "goals.partMinAboveMax")}</div>}
+            {problem && <div className="invalid-feedback d-block mt-0">{t(problem === "missing" ? "goals.partMissing" : "goals.partMinAboveMax")}</div>}
           </div>
         );
       })}

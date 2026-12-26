@@ -694,7 +694,8 @@ this file disagree, ask him — one of them is a bug.
   could press; Α each time). **Figures:** only the digits that changed turn over (`RollingFigure`); rejected Β the whole figure
   counting up, Γ a fade. **A press:** a clear give, 0.95 on every button, 0.98 on a card (`theme.css`, one place); rejected the
   fainter 0.985. **‹ ›:** the month comes in from the side you go to (`StepSlide`); so do the steps of a wizard and what a page's tab shows. **Sorted or filtered:** the rows slide to their
-  new places (`RowsShift`). **A refused «Next» or «Save»:** EVERY wrong field gives a small shake and says what it needs under it; the first has the focus (`wrongField.ts`). Ours, no npm package. Where the device asks for less motion only a fade stays; «Κινούμενα εφέ: Όχι»
+  new places (`RowsShift`). **A refused «Next» or «Save»:** EVERY wrong field gives a small shake at EVERY press and says what it needs under it; the first has the focus (`wrongField.ts`, one file for every
+  form, today's and later ones; owner: «να γίνει από common file ώστε και τα μελλοντικά να είναι σωστά»). The shake plays where the device asks for less motion too, as the owner's PC does. Ours, no npm package. Of the rest only a fade stays where the device asks for less motion; «Κινούμενα εφέ: Όχι»
   stops them all. *Don't:* roll the figures of a list's rows.
 - **[motion:arrival] On the Overview and Statistics the figures count up and the charts are drawn** (owner, 2026-12-26, R117 —
   «όλοι οι αριθμοί να γίνονται με count up … τα γραφήματα να μην είναι fixed, να ξεκινάνε οι γραμμές και να φτάνουν στο τέλος τους»).

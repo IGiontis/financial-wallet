@@ -134,6 +134,14 @@ describe("useCurrencyConverter — when the rates do not come", () => {
   });
 });
 
+describe("useCurrencyConverter — a figure that is none", () => {
+  it.each([Number.NaN, Infinity])("%s is written as a dash", (broken) => {
+    const { result } = open();
+    expect(result.current.format(broken)).toBe("—");
+    expect(result.current.format(0)).toMatch(/0[.,]00/);
+  });
+});
+
 describe("useCurrencyConverter — signed out", () => {
   it("counts in euro and asks for nothing", () => {
     account.uid = undefined;

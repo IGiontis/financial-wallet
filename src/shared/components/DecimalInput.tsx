@@ -10,14 +10,20 @@ type InputProps = Omit<ComponentProps<typeof Input>, "type" | "value" | "onChang
 
 export interface DecimalInputProps extends InputProps {
   value: string | number | null | undefined;
-  /** The typed figure with a dot for decimals — "" when the box is empty. */
+  /** The typed figure with a dot for decimals — "" while no digit is in the box. */
   onChange: (value: string) => void;
   /** A minus sign is accepted (a «what if» balance may be below zero). */
   allowNegative?: boolean;
 }
 
-const asText = (value: string | number | null | undefined): string => (value === null || value === undefined ? "" : String(value));
+/** What the form holds, as text. What is no figure (NaN, Infinity) is an empty box: shown, no key could correct it. */
+const asText = (value: string | number | null | undefined): string => {
+  const text = value === null || value === undefined ? "" : String(value);
+  return /NaN|Infinity/.test(text) ? "" : text;
+};
 const withDot = (text: string): string => text.replace(",", ".");
+/** The figure for the form: "" while there is no digit yet, only the separator or the minus typed first. */
+const asFigure = (text: string): string => (/\d/.test(text) ? withDot(text) : "");
 
 /** The same figure? «3,40», «3.4» and 3.4 are; «» and 0 are not. */
 const sameFigure = (a: string, b: string): boolean => {
@@ -50,7 +56,7 @@ export function DecimalInput({ value, onChange, allowNegative = false, autoCompl
         const text = e.target.value.trim();
         if (!shape.test(text)) return;
         setTyped(text);
-        const figure = withDot(text);
+        const figure = asFigure(text);
         setSeen(figure);
         onChange(figure);
       }}

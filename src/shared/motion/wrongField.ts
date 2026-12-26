@@ -1,5 +1,4 @@
 import { motionEffectsOn } from "../hooks/useMotionEffects";
-import { prefersReducedMotion } from "./reducedMotion";
 
 /** A field marked wrong, or the red line under a question that has no field of its own. */
 const WRONG = '.is-invalid, [aria-invalid="true"], .invalid-feedback.d-block';
@@ -9,8 +8,9 @@ const LOOKS = [0, 80, 200, 400];
 
 const shown = (el: Element) => (typeof el.checkVisibility === "function" ? el.checkVisibility() : true);
 
+/** Small and short, so it plays where the device asks for less motion too; «Κινούμενα εφέ: Όχι» stops it. */
 function shake(el: Element) {
-  if (!motionEffectsOn() || prefersReducedMotion() || typeof el.animate !== "function") return;
+  if (!motionEffectsOn() || typeof el.animate !== "function") return;
   const at = (x: number) => ({ transform: `translateX(${x}px)` });
   el.animate([at(0), at(-6), at(5), at(-3), at(2), at(0)], { duration: 320, easing: "ease-out" });
 }
@@ -26,28 +26,43 @@ function whatShakes(marks: HTMLElement[]) {
   return out;
 }
 
+/** A window or a form is searched whole. A form that is only a part of its page: the nearest box around the button with something wrong in it. */
+function marksFor(button: Element, root: Element) {
+  const marks = (box: Element) => [...box.querySelectorAll<HTMLElement>(WRONG)].filter(shown);
+  if (root.matches(".modal-content, form")) return marks(root);
+  for (let box = button.parentElement; box && box !== root; box = box.parentElement) {
+    const found = marks(box);
+    if (found.length > 0) return found;
+  }
+  return [];
+}
+
 /**
- * After «Next» or «Save»: if the form refused, every wrong field gives a small shake and the first one takes the focus. Nothing
- * happens where nothing is marked wrong, or once the reader is already in a field. `ActionButton` calls it, so a form adds nothing of its own.
+ * After a button that saves, moves on or deletes: if the form refused, every wrong field gives a small shake and the first one
+ * takes the focus, at every press. Nothing happens where nothing is marked wrong, or once the reader is already in a field.
+ * `ActionButton` calls it, so a form adds nothing of its own.
  */
 export function showWhatIsWrong(button: Element) {
-  const form = button.closest(".modal-content") ?? button.closest("form");
-  if (!form) return;
+  const root = button.closest(".modal-content") ?? button.closest("form") ?? button.closest("main") ?? document.body;
   const movedOn = new AbortController();
-  for (const event of ["focusin", "input"]) form.addEventListener(event, () => movedOn.abort(), { signal: movedOn.signal });
+  let focusing = false;
+  for (const event of ["focusin", "input"]) root.addEventListener(event, () => !focusing && movedOn.abort(), { signal: movedOn.signal });
+  const shaken: HTMLElement[] = [];
   const look = ([wait, ...later]: number[], waited = 0) => {
     setTimeout(() => {
-      if (!form.isConnected || movedOn.signal.aborted) return;
-      const wrong = whatShakes([...form.querySelectorAll<HTMLElement>(WRONG)].filter(shown));
-      if (wrong.length === 0) {
-        if (later.length > 0) look(later, wait);
-        else movedOn.abort();
-        return;
+      if (!root.isConnected || movedOn.signal.aborted) return;
+      const wrong = whatShakes(marksFor(button, root));
+      const fresh = wrong.filter((el) => !shaken.some((was) => was.contains(el) || el.contains(was)));
+      if (fresh.length > 0) {
+        fresh.forEach(shake);
+        shaken.push(...fresh);
+        const first = wrong.find((el) => el.matches(FOCUSABLE) || el.querySelector(FOCUSABLE));
+        focusing = true;
+        (first?.matches(FOCUSABLE) ? first : first?.querySelector<HTMLElement>(FOCUSABLE))?.focus();
+        focusing = false;
       }
-      movedOn.abort();
-      wrong.forEach(shake);
-      const first = wrong.find((el) => el.matches(FOCUSABLE) || el.querySelector(FOCUSABLE));
-      (first?.matches(FOCUSABLE) ? first : first?.querySelector<HTMLElement>(FOCUSABLE))?.focus();
+      if (later.length > 0) look(later, wait);
+      else movedOn.abort();
     }, wait - waited);
   };
   look(LOOKS);

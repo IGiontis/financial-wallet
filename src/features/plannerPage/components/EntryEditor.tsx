@@ -312,7 +312,11 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
 
   const set = (patch: Partial<EntryDraft>) => setValue({ ...value, ...patch });
   // Two ends that contradict each other are said at once; a missing answer only once Next is pressed.
-  const showProblem = !!problem && (tried || problem === "planner.seasonBackwards" || problem === "planner.repeatBackwards");
+  const endsBeforeStart = problem === "planner.repeatBackwards";
+  const showProblem = !!problem && (tried || problem === "planner.seasonBackwards" || endsBeforeStart);
+  /** The day or the months are what is wrong, not the end. */
+  const whenWrong = showProblem && !endsBeforeStart;
+  const why = showProblem && <div className="invalid-feedback d-block">{t(problem!)}</div>;
   const repeatsWithEnd = dated ? cadence !== "once" : cadence === "yearly" || (cadence === "season" && !!value.yearly);
 
   // «Κάθε Ν»: the gap in months, as stored.
@@ -404,15 +408,15 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
                       {t("planner.cadence_month")}
                       <RequiredMark />
                     </Label>
-                    <DateField id="entry-month" month name="entry-month" value={value.from ?? ""} onChange={(v) => set({ from: v })} placeholder={t("planner.cadence_month")} />
+                    <DateField id="entry-month" month name="entry-month" invalid={whenWrong} value={value.from ?? ""} onChange={(v) => set({ from: v })} placeholder={t("planner.cadence_month")} />
                   </FormGroup>
                 )}
 
                 {!dated && cadence === "season" && (
                   <>
                     {/* Asked first: the answer decides what the months are, twelve without a year or two with one. */}
-                    <YesNoChoice className="mb-3" required question={t("planner.wizard_qEveryYear")} noLabel={t("planner.seasonOnlyOnce")} value={seasonYearly} onChange={(yes) => set({ yearly: yes })} />
-                    {tried && yearlyMissing && <p className={styles.fieldError}>{t("validation.answerYesNo")}</p>}
+                    <YesNoChoice className={tried && yearlyMissing ? "mb-0" : "mb-3"} required question={t("planner.wizard_qEveryYear")} noLabel={t("planner.seasonOnlyOnce")} value={seasonYearly} onChange={(yes) => set({ yearly: yes })} />
+                    {tried && yearlyMissing && <div className="invalid-feedback d-block">{t("validation.answerYesNo")}</div>}
                     {seasonYearly === true && (
                       <>
                         <p className={styles.fieldLabel}>
@@ -425,14 +429,14 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
                     {seasonYearly === false && (
                       <>
                         <div className="d-flex align-items-center gap-2 flex-wrap">
-                          <DateField month clearable name="season-from" value={value.from ?? ""} onChange={(v) => set({ from: v })} placeholder={t("planner.seasonFrom")} />
+                          <DateField month clearable name="season-from" invalid={whenWrong} value={value.from ?? ""} onChange={(v) => set({ from: v })} placeholder={t("planner.seasonFrom")} />
                           <span className={styles.fieldHint} style={{ margin: 0 }}>
                             {t("planner.seasonTo")}
                           </span>
                           {/* Never a month before the first: it cannot end before it starts. */}
-                          <DateField month clearable name="season-to" value={value.to ?? ""} onChange={(v) => set({ to: v })} placeholder={t("planner.seasonToLabel")} minDate={monthStart(value.from) ?? undefined} />
+                          <DateField month clearable name="season-to" invalid={whenWrong} value={value.to ?? ""} onChange={(v) => set({ to: v })} placeholder={t("planner.seasonToLabel")} minDate={monthStart(value.from) ?? undefined} />
                         </div>
-                        <p className={styles.fieldHint}>{t("planner.wizard_someMonthsHint")}</p>
+                        {!whenWrong && <p className={styles.fieldHint}>{t("planner.wizard_someMonthsHint")}</p>}
                       </>
                     )}
                   </>
@@ -465,10 +469,12 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
                         {cadence === "once" ? t("common.date") : t("planner.repeatFirstDate")}
                         <RequiredMark />
                       </Label>
-                      <DateField id="entry-date" name="entry-date" value={value.date ?? ""} onChange={(v) => set({ date: v })} placeholder={t("common.date")} />
+                      <DateField id="entry-date" name="entry-date" invalid={whenWrong} value={value.date ?? ""} onChange={(v) => set({ date: v })} placeholder={t("common.date")} />
                     </FormGroup>
                   </>
                 )}
+
+                {whenWrong && why}
 
                 {/* An end, for whatever comes back. */}
                 {repeatsWithEnd && (
@@ -478,23 +484,23 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
                     </Label>
                     {dated ? (
                       // Never a day before the first time.
-                      <DateField id="entry-until" clearable name="entry-until" value={value.until ?? ""} onChange={(v) => set({ until: v })} placeholder={t("planner.repeatUntilPlaceholder")} minDate={oneOffDate(value.date ?? "") ?? undefined} />
+                      <DateField id="entry-until" clearable name="entry-until" invalid={endsBeforeStart} value={value.until ?? ""} onChange={(v) => set({ until: v })} placeholder={t("planner.repeatUntilPlaceholder")} minDate={oneOffDate(value.date ?? "") ?? undefined} />
                     ) : (
                       // A line that comes back every year stops after a YEAR — no month to pick twice.
                       <SelectField<number | "">
                         id="entry-until"
                         label={t("planner.repeatUntil")}
                         options={[{ value: "", label: t("planner.stopNever") }, ...stopYears.map((year) => ({ value: year, label: t("planner.stopAfterYear", { year }) }))]}
+                        invalid={endsBeforeStart}
                         value={stopYear ?? ""}
                         // A stored year outside the list is still said.
                         placeholder={stopYear === undefined ? undefined : t("planner.stopAfterYear", { year: stopYear })}
                         onChange={(year) => set({ until: year === "" ? undefined : lastRunEnd(year) })}
                       />
                     )}
-                    <p className={styles.fieldHint}>{t(dated ? "planner.repeatUntilHint" : "planner.stopYearHint")}</p>
+                    {endsBeforeStart ? why : <p className={styles.fieldHint}>{t(dated ? "planner.repeatUntilHint" : "planner.stopYearHint")}</p>}
                   </div>
                 )}
-                {showProblem && <p className={styles.fieldError}>{t(problem!)}</p>}
               </div>
             </>
           )}

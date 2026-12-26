@@ -25,6 +25,14 @@ function beforeFeedback(text: string) {
   });
 }
 
+/** The lines where what is drawn after a refused press is not the common red line, or has a look of its own. */
+function ownLines(text: string) {
+  return [...text.matchAll(/\{(?:tried\b|touched\b|askedToAccept\b)[^<>{}]*&&\s*\(?\s*<(\w+)([^>]*)/g)]
+    .filter(([, tag, props]) => tag !== "FormFeedback" && !props.includes("invalid-feedback"))
+    .concat([...text.matchAll(/className=\{styles\.\w*(?:[eE]rror|[pP]roblem)\w*\}/g)])
+    .map((m) => text.slice(0, m.index).split("\n").length);
+}
+
 describe("a field that turns red says why", () => {
   it("never puts FormFeedback after a component that wraps its input", () => {
     const found = files.flatMap((file) => beforeFeedback(readFileSync(file, "utf8")).map((f) => ({ ...f, file })));
@@ -35,5 +43,13 @@ describe("a field that turns red says why", () => {
   it("sees one that is hidden", () => {
     expect(beforeFeedback("  <DateField\n    invalid\n  />\n  <FormFeedback>why</FormFeedback>")).toEqual([{ line: 4, tag: "DateField" }]);
     expect(beforeFeedback('  <DateField\n    invalid\n  />\n  {bad && <FormFeedback className="d-block">why</FormFeedback>}')).toEqual([]);
+  });
+
+  // `wrongField.ts` shakes what carries the common mark: a line of a form's own look would turn red and stand still.
+  it("says it with the common line, the one that shakes", () => {
+    const own = files.flatMap((file) => ownLines(readFileSync(file, "utf8")).map((line) => `${file}:${line}`));
+    expect(own).toEqual([]);
+    expect(ownLines('{tried && !name && <p className="text-danger">why</p>}')).toEqual([1]);
+    expect(ownLines('{tried && !name && (\n  <div className="invalid-feedback d-block">why</div>\n)}')).toEqual([]);
   });
 });

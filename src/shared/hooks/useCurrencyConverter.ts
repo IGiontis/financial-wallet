@@ -84,7 +84,14 @@ export function useCurrencyConverter() {
     [i18n.resolvedLanguage, displayCurrency],
   );
 
-  const format = useCallback((amount: number, fromCurrency?: Currency): string => formatter.format(convert(amount, fromCurrency)), [formatter, convert]);
+  // What is no figure is a dash, never «NaN €».
+  const format = useCallback(
+    (amount: number, fromCurrency?: Currency): string => {
+      const shown = convert(amount, fromCurrency);
+      return Number.isFinite(shown) ? formatter.format(shown) : "—";
+    },
+    [formatter, convert],
+  );
 
   return {
     convert,

@@ -523,6 +523,26 @@ describe("when it comes back every year", () => {
   });
 });
 
+describe("a refused step marks what is wrong, so that it shakes", () => {
+  const line = () => document.querySelector<HTMLElement>(".invalid-feedback.d-block");
+
+  it("a line of one month: the month", async () => {
+    setup("line", { label: "Ski", amount: "200" });
+    await userEvent.click(cadence(/^One month(?! every)/));
+    expect(line()).toBeNull();
+    await next();
+    expect(line()?.previousElementSibling).toContainElement(screen.getAllByRole("textbox")[0]);
+  });
+
+  it("some months, every year or not: the question", async () => {
+    setup("line", { label: "Ski", amount: "200" });
+    await userEvent.click(cadence(/^Some months/));
+    await next();
+    expect(line()).toHaveTextContent(/month/i);
+    expect(line()?.previousElementSibling).not.toBeNull();
+  });
+});
+
 describe("the figure wizard's required fields", () => {
   it("money in or out: one question, asked in the title", () => {
     render(<EntryEditor draft={{ label: "", amount: "" }} formatCurrency={fmt} onSave={onSave} onClose={() => {}} now={NOW} />);

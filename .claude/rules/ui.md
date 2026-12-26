@@ -163,7 +163,7 @@ side-by-side screenshots.
   `EditTransactionModal`): there a tap on the kind, the category or the card moves on at once,
   because a transaction is entered fast (owner, 2026-12-02: «είναι γρήγορα transactions»).
   **Next / Save are always there and pressable** (owner, 2026-11-30): pressed with something missing, they
-  refuse AND say what — the field turns red with a line under it naming what it needs, and shakes; the first has the focus (`ActionButton` does the last two). `FormFeedback` shows only right after the input itself: under a field that wraps its own (`DateField`, `PayeeInput`) the line needs `d-block` (`wrongFieldSaysWhy.test.ts`). Never hidden,
+  refuse AND say what — the field turns red with a line under it naming what it needs, and shakes; the first has the focus (`ActionButton` does the last two). `FormFeedback` shows only right after the input itself: under a field that wraps its own (`DateField`, `PayeeInput`) the line needs `d-block`, and it is always this one, never a line of the form's own look: that would not shake (`wrongFieldSaysWhy.test.ts`). Never hidden,
   never grey with nothing to say why. One exception: a step that is a single pick (Έξοδο / Έσοδο, a
   category) keeps Next grey until something is picked — there, what is missing is plain to see. Grey is
   allowed only for a reason on screen: saving, offline-locked, nothing changed, the card would go below zero,
@@ -277,7 +277,7 @@ side-by-side screenshots.
   the field, in the currency the figure is typed in — never «(EUR)» in a label, never a form's own
   currency `InputGroupText` (owner, 2026-11-26).
   **A number with decimals is typed into `DecimalInput`** (inside `MoneyInput` already): «3,44» and «3.44»
-  both work, on every phone — never `type="number"` for decimals (iOS refuses the comma; owner, 2026-11-30).
+  both work, on every phone, and with no digit yet the form holds nothing, never NaN — never `type="number"` for decimals (iOS refuses the comma; owner, 2026-11-30).
   **Every search is `SearchInput` + `matchesQuery`** (`shared/utils/search.ts`): accents, case and
   Greeklish never matter, the same in every box (owner, 2026-11-30).
   Long words in labels wrap. Never truncate a name or a deadline.
@@ -285,7 +285,7 @@ side-by-side screenshots.
   filtered in `RowsShift`. **On the Overview and Statistics it also arrives** ([motion:arrival]): every new figure there goes in `RollingFigure`, a Recharts chart takes
   `useDrawnChart`, a bar of our own `useGrow` (`arrives.test.ts`). The press of a button or a card is theme.css's — never a `:active` scale of a component's own.
 - Reduced motion drops movement, not fades (the shell's colour ring is a colour change, not movement, and plays for
-  everyone — owner, 2026-12-10; two exceptions: the goal tanks' wave and the welcome bar,
+  everyone — owner, 2026-12-10; the exceptions: the goal tanks' wave, the welcome bar, the arrival of figures and charts, a wrong field's shake,
   `reducedMotion.test.ts`). Every endless animation declares
   `animation-play-state: var(--loop-play, running)` (Settings → «Κινούμενα εφέ»).
 - Every string in Greek AND English (`src/i18n/locales`); add keys without reordering the

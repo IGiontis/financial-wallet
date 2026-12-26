@@ -9,11 +9,11 @@ import { DecimalInput } from "./DecimalInput";
 // it. So every figure with decimals is a text box with the decimal keypad, taking either mark.
 
 /** A form that stores the figure as a NUMBER, the way most of ours do. */
-function NumberForm({ start = "" as number | "" }) {
+function NumberForm({ start = "" as number | "", allowNegative = false }) {
   const [stored, setStored] = useState<number | "">(start);
   return (
     <>
-      <DecimalInput aria-label="Figure" value={stored} onChange={(v) => setStored(v === "" ? "" : Number(v))} />
+      <DecimalInput aria-label="Figure" allowNegative={allowNegative} value={stored} onChange={(v) => setStored(v === "" ? "" : Number(v))} />
       <output data-testid="stored">{String(stored)}</output>
       <button type="button" onClick={() => setStored("")}>
         Reset
@@ -51,6 +51,28 @@ describe("DecimalInput", () => {
     typeIn("3,40");
     expect(stored()).toBe("3.4");
     expect(box().value).toBe("3,40");
+  });
+
+  it.each([",", ".", "-"])("«%s» typed first waits for its digit: the form holds nothing, and the box goes on taking keys", (first) => {
+    render(<NumberForm allowNegative />);
+    typeIn(first);
+    expect(box().value).toBe(first);
+    expect(stored()).toBe("");
+    typeIn(`${first}5`);
+    expect(box().value).toBe(`${first}5`);
+    expect(Number(stored())).toBe(first === "-" ? -5 : 0.5);
+    typeIn(first);
+    expect(stored()).toBe("");
+    typeIn("");
+    expect(box().value).toBe("");
+  });
+
+  it.each([Number.NaN, Infinity])("a form that holds %s shows an empty box, ready to be typed in", (broken) => {
+    render(<NumberForm start={broken} />);
+    expect(box().value).toBe("");
+    typeIn("7");
+    expect(box().value).toBe("7");
+    expect(stored()).toBe("7");
   });
 
   it("refuses what is not a figure: letters, a second separator, a minus", () => {

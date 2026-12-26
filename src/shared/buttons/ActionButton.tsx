@@ -34,8 +34,8 @@ const LOOK: Record<ButtonIntent, { color: string; outline?: boolean }> = {
   link: { color: "link" },
 };
 
-/** The ones that move a form on: refused, they show the field that is wrong. */
-const FORWARD: ReadonlySet<ButtonIntent> = new Set(["save", "next", "confirm"]);
+/** The ones that finish a form or move it on: refused, they show the field that is wrong. */
+const FORWARD: ReadonlySet<ButtonIntent> = new Set(["save", "next", "confirm", "destroy"]);
 
 /** The word a working button says while it waits, by what it does. */
 const BUSY_WORD: Partial<Record<ButtonIntent, string>> = { save: "common.saving", confirm: "common.saving", danger: "common.deleting", destroy: "common.deleting" };

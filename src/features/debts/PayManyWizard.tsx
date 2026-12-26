@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Alert, FormFeedback, FormGroup, InputGroupText, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { FormFeedback, FormGroup, InputGroupText, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import { ActionButton } from "../../shared/buttons";
@@ -189,9 +189,7 @@ export default function PayManyWizard({
               />
               <div className="mt-2" aria-live="polite">
                 {split.over > 0 ? (
-                  <Alert color="danger" className="small py-2 mb-0">
-                    {t("debts.payMany.over", { amount: formatCurrency(split.over) })}
-                  </Alert>
+                  <div className="invalid-feedback d-block mt-0" role="alert">{t("debts.payMany.over", { amount: formatCurrency(split.over) })}</div>
                 ) : (
                   <div className={wiz.wizNote}>{result}</div>
                 )}

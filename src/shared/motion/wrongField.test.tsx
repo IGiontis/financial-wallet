@@ -3,6 +3,7 @@ import { useState } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import "../../i18n";
 import { ActionButton, type ButtonIntent } from "../buttons";
+import { MOTION_KEY } from "../hooks/useMotionEffects";
 import { showWhatIsWrong } from "./wrongField";
 
 // A refused «Next» or «Save» shows the field that is wrong: a shake, and the focus.
@@ -19,6 +20,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  localStorage.removeItem(MOTION_KEY);
   Reflect.deleteProperty(HTMLElement.prototype, "animate");
 });
 
@@ -54,7 +56,7 @@ const press = async () => {
 };
 
 describe("a refused form", () => {
-  it.each(["next", "save", "confirm"] as const)("«%s» shakes every wrong field, once, and focuses the first", async (intent) => {
+  it.each(["next", "save", "confirm", "destroy"] as const)("«%s» shakes every wrong field, once, and focuses the first", async (intent) => {
     render(<Form intent={intent} />);
     await press();
     expect(shaken).toEqual(["amount", "payee"]);
@@ -106,8 +108,70 @@ describe("a refused form", () => {
     expect(shaken).toEqual([]);
   });
 
-  it("only focuses it where less motion is asked for", async () => {
+  it("shakes at every press, not only the first", async () => {
+    render(<Form group />);
+    await press();
+    await press();
+    await press();
+    expect(shaken).toEqual(["question", "question", "question"]);
+  });
+
+  it("a Save that sends the reader back to the step with the mistake shows it there, though Save itself is gone", async () => {
+    render(
+      <form>
+        <button type="button">Save</button>
+      </form>,
+    );
+    const save = screen.getByRole("button");
+    showWhatIsWrong(save);
+    save.outerHTML = '<input id="earlier" aria-invalid="true" />';
+    await vi.advanceTimersByTimeAsync(600);
+    expect(shaken).toEqual(["earlier"]);
+  });
+
+  it("one that was red already does not keep the later ones still", async () => {
+    render(
+      <form>
+        <input id="late" />
+        <input id="red" aria-invalid />
+        <button type="button">Go</button>
+      </form>,
+    );
+    const late = document.querySelector("#late")!;
+    setTimeout(() => late.setAttribute("aria-invalid", "true"), 150);
+    showWhatIsWrong(screen.getByRole("button"));
+    await vi.advanceTimersByTimeAsync(600);
+    expect(shaken).toEqual(["red", "late"]);
+    expect(document.activeElement).toBe(late);
+  });
+
+  it("a form that is only a part of its page has its own fields shown, never those of the page around it", async () => {
+    render(
+      <main>
+        <input id="elsewhere" aria-invalid />
+        <section>
+          <input id="amount" aria-invalid />
+          <div>
+            <button type="button">Go</button>
+          </div>
+        </section>
+      </main>,
+    );
+    showWhatIsWrong(screen.getByRole("button"));
+    await vi.advanceTimersByTimeAsync(600);
+    expect(shaken).toEqual(["amount"]);
+    expect(document.activeElement?.id).toBe("amount");
+  });
+
+  it("shakes where the device asks for less motion too", async () => {
     vi.stubGlobal("matchMedia", (media: string) => ({ matches: media.includes("reduce"), media, addEventListener() {}, removeEventListener() {} }));
+    render(<Form />);
+    await press();
+    expect(shaken).toEqual(["amount", "payee"]);
+  });
+
+  it("only focuses it with «moving effects» off", async () => {
+    localStorage.setItem(MOTION_KEY, "off");
     render(<Form />);
     await press();
     expect(shaken).toEqual([]);

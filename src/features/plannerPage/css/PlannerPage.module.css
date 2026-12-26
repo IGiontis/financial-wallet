@@ -589,14 +589,6 @@
   margin: 0.25rem 0 0;
 }
 
-/* Same place and size as the hint it replaces, so the dialog does not jump a
-   line taller the moment something is wrong. */
-.fieldError {
-  font-size: var(--fs-small);
-  margin: 0.25rem 0 0;
-  color: var(--color-expense-text);
-}
-
 /* «Πόσο συχνά;» — the cadence tiles, two to a row even at 320px: each label
    wraps rather than squeezing the other out. */
 .cadenceGrid {

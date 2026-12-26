@@ -59,12 +59,6 @@
   color: var(--text);
 }
 
-.problem {
-  margin-top: var(--space-0);
-  font-size: var(--fs-small);
-  color: var(--expense-text);
-}
-
 .total {
   display: flex;
   justify-content: space-between;
