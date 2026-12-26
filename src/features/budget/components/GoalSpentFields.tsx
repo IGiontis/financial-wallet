@@ -34,8 +34,7 @@ function WhatFor({ value, onChange, missing }: { value: string; onChange: (name:
         {t("goalEnd.whatFor")}
         <RequiredMark />
       </Label>
-      <PayeeInput required value={value} payees={payees} onChange={onChange} invalid={missing} placeholder={t("goalEnd.whatForExample")} />
-      {missing && <div className="invalid-feedback d-block">{t("goalEnd.writeWhat")}</div>}
+      <PayeeInput required value={value} payees={payees} onChange={onChange} error={missing && t("goalEnd.writeWhat")} placeholder={t("goalEnd.whatForExample")} />
     </div>
   );
 }

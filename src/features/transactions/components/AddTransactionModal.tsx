@@ -445,11 +445,10 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
                     recent={recentPayeeNames}
                     required
                     placeholder={t("transactions.payeePlaceholder")}
-                    invalid={!!(formik.touched.description && formik.errors.description)}
+                    error={formik.touched.description && validationMessage(formik.errors.description, t)}
                     onChange={(v) => formik.setFieldValue("description", v)}
                     onBlur={() => formik.setFieldTouched("description", true)}
                   />
-                  <FormFeedback>{validationMessage(formik.errors.description, t)}</FormFeedback>
                 </FormGroup>
               </Col>
             </Row>

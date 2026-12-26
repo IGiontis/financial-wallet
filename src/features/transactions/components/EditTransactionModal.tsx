@@ -442,11 +442,10 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
                     required
                     placeholder={t("transactions.payeePlaceholder")}
                     disabled={!!covered?.payeeLocked}
-                    invalid={!!(formik.touched.description && formik.errors.description)}
+                    error={formik.touched.description && validationMessage(formik.errors.description, t)}
                     onChange={(v) => formik.setFieldValue("description", v)}
                     onBlur={() => formik.setFieldTouched("description", true)}
                   />
-                  <FormFeedback>{validationMessage(formik.errors.description, t)}</FormFeedback>
                 </FormGroup>
               </Col>
             </Row>

@@ -107,6 +107,18 @@ describe("on a phone", () => {
   });
 });
 
+describe("a missing name", () => {
+  it("turns the field red and says why right under it, above the chips", () => {
+    setScreen(false);
+    render(<PayeeInput value="" payees={PAYEES} suggested={["Lidl"]} error="Name it" onChange={() => {}} />);
+    const field = screen.getByRole("combobox");
+    expect(field).toHaveClass("is-invalid");
+    // `d-block`: seen by itself, wherever it stands.
+    expect(field.nextElementSibling).toHaveClass("invalid-feedback", "d-block");
+    expect(field.nextElementSibling).toHaveTextContent("Name it");
+  });
+});
+
 describe("inside the transaction form", () => {
   // Wired exactly as the form wires it: required, marked touched on blur.
   function Form() {
@@ -116,7 +128,7 @@ describe("inside the transaction form", () => {
         value={formik.values.description}
         payees={PAYEES}
         suggested={["Sklavenitis", "Lidl"]}
-        invalid={!!(formik.touched.description && formik.errors.description)}
+        error={formik.touched.description && formik.errors.description}
         onChange={(v) => formik.setFieldValue("description", v)}
         onBlur={() => formik.setFieldTouched("description", true)}
       />

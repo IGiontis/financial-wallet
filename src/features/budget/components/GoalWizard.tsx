@@ -101,7 +101,8 @@ export function GoalTargetStep({ form, partsField, withDeadline, formatCurrency 
                 onBlur={() => form.setFieldTouched("deadline", true)}
                 invalid={invalid(form, "deadline")}
               />
-              <FormFeedback>{msg(form.errors.deadline, t)}</FormFeedback>
+              {/* `d-block`: the picker wraps its button, so it would stay hidden. */}
+              {invalid(form, "deadline") && <FormFeedback className="d-block">{msg(form.errors.deadline, t)}</FormFeedback>}
             </FormGroup>
           ) : (
             <FormGroup className="mb-0">

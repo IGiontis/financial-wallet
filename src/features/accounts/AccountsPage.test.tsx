@@ -548,6 +548,14 @@ describe("the first visit", () => {
     await press("Save");
     expect(page.accounts()).toEqual([]);
     expect(screen.getAllByLabelText("Holds now")[0]).toHaveClass("is-invalid");
+    expect(screen.getByText("Enter a name and an amount on every line you use.")).toBeInTheDocument();
+    // Still pressable, to say it again; filled in, it saves.
+    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+    await userEvent.type(screen.getAllByLabelText("Holds now")[0], "300");
+    await userEvent.type(screen.getAllByLabelText("Holds now")[1], "0");
+    expect(screen.queryByText("Enter a name and an amount on every line you use.")).toBeNull();
+    await press("Save");
+    expect(page.accounts()).toHaveLength(2);
   });
 });
 

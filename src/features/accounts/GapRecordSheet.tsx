@@ -1,10 +1,11 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type MouseEvent } from "react";
 import { useRunOnce } from "../../shared/hooks/useRunOnce";
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
 import { toast } from "react-toastify";
 import { celebrateSave } from "../../shared/feedback/saveFeedback";
-import { FormGroup, Input, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { FormFeedback, FormGroup, Input, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
 import { ActionButton } from "../../shared/buttons";
+import { showWhatIsWrong } from "../../shared/motion/wrongField";
 import { useTranslation } from "react-i18next";
 import { FiEdit2, FiX } from "react-icons/fi";
 import type { Category } from "../../shared/types/IndexTypes";
@@ -121,6 +122,9 @@ export default function GapRecordSheet({
     ...(draft.kind === "transferOut" || draft.kind === "transferIn" ? { otherAccountId: draft.otherAccountId || undefined } : {}),
   };
   const problem = gapRecordProblem(candidate, { earliest, today, accountId, debts: openDebts, accounts });
+  /** What is wrong with one field, once «Add» was pressed: the line under it. */
+  const wrong = (...problems: string[]) => (tried && problem && problems.includes(problem) ? t(problem) : undefined);
+  const wrongDay = wrong("validation.dateRequired", "accounts.gap.noFuture", "accounts.gap.beforeReading");
   const afterThis = problem ? undefined : gapRemaining(remaining, [{ ...candidate, key: "draft" }], openDebts);
 
   const add = () => {
@@ -270,7 +274,9 @@ export default function GapRecordSheet({
                     options={[{ value: "", label: t("accounts.gap.pickAccount") }, ...others.map((a) => ({ value: a.id, label: a.name }))]}
                     value={draft.otherAccountId}
                     onChange={(otherAccountId) => setDraft({ ...draft, otherAccountId })}
+                    invalid={!!wrong("accounts.gap.needOtherAccount")}
                   />
+                  <FormFeedback>{wrong("accounts.gap.needOtherAccount")}</FormFeedback>
                 </FormGroup>
               )}
 
@@ -279,7 +285,9 @@ export default function GapRecordSheet({
                   {t("common.amount")}
                   <RequiredMark />
                 </Label>
-                <MoneyInput id="gap-amount" required type="text" currency={baseCurrency} value={draft.amount} invalid={tried && problem === "accounts.gap.needAmount"} onChange={(amount) => setDraft({ ...draft, amount })} onFocus={(e) => e.currentTarget.select()} />
+                <MoneyInput id="gap-amount" required type="text" currency={baseCurrency} value={draft.amount} invalid={!!wrong("accounts.gap.needAmount")} onChange={(amount) => setDraft({ ...draft, amount })} onFocus={(e) => e.currentTarget.select()}>
+                  <FormFeedback>{wrong("accounts.gap.needAmount")}</FormFeedback>
+                </MoneyInput>
               </FormGroup>
 
               {(draft.kind === "expense" || draft.kind === "income") && (
@@ -295,7 +303,9 @@ export default function GapRecordSheet({
                     options={[{ value: "", label: t("accounts.gap.pickCategory") }, ...options.map((c) => ({ value: c.id, label: categoryLabel(c.name, t), icon: c.icon }))]}
                     value={draft.categoryId}
                     onChange={(categoryId) => setDraft({ ...draft, categoryId })}
+                    invalid={!!wrong("accounts.gap.pickCategory")}
                   />
+                  <FormFeedback>{wrong("accounts.gap.pickCategory")}</FormFeedback>
                 </FormGroup>
               )}
 
@@ -305,7 +315,8 @@ export default function GapRecordSheet({
                     {t("accounts.gap.person")}
                     <RequiredMark />
                   </Label>
-                  <Input id="gap-person" aria-required list="gap-people" autoComplete="off" value={draft.person} onChange={(e) => setDraft({ ...draft, person: e.target.value })} />
+                  <Input id="gap-person" aria-required list="gap-people" autoComplete="off" value={draft.person} invalid={!!wrong("accounts.gap.needPerson")} onChange={(e) => setDraft({ ...draft, person: e.target.value })} />
+                  <FormFeedback>{wrong("accounts.gap.needPerson")}</FormFeedback>
                   <datalist id="gap-people">
                     {people.map((p) => (
                       <option key={p} value={p} />
@@ -333,7 +344,9 @@ export default function GapRecordSheet({
                     ]}
                     value={draft.debtId}
                     onChange={(debtId) => setDraft({ ...draft, debtId })}
+                    invalid={!!wrong("accounts.gap.needDebt")}
                   />
+                  <FormFeedback>{wrong("accounts.gap.needDebt")}</FormFeedback>
                 </FormGroup>
               )}
 
@@ -342,7 +355,8 @@ export default function GapRecordSheet({
                   {t("common.date")}
                   <RequiredMark />
                 </Label>
-                <DateField id="gap-date" name="gap-date" happened value={draft.date} onChange={(v) => setDraft({ ...draft, date: v })} minDate={earliest ? (parseISODay(earliest) ?? undefined) : undefined} maxDate={parseISODay(today) ?? undefined} />
+                <DateField id="gap-date" name="gap-date" happened value={draft.date} onChange={(v) => setDraft({ ...draft, date: v })} minDate={earliest ? (parseISODay(earliest) ?? undefined) : undefined} maxDate={parseISODay(today) ?? undefined} invalid={!!wrongDay} />
+                {wrongDay && <div className="invalid-feedback d-block">{wrongDay}</div>}
               </FormGroup>
 
               <FormGroup className="mb-2">
@@ -352,9 +366,11 @@ export default function GapRecordSheet({
                 <Input id="gap-description" value={draft.description} maxLength={80} autoComplete="off" onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
               </FormGroup>
 
-              {tried && problem && <p className="small text-danger mb-2">{t(problem)}</p>}
               {afterThis !== undefined && <p className="small text-body-secondary mb-2">{t("accounts.gap.afterThis", { amount: signed(afterThis) })}</p>}
-              <ActionButton intent="accent" className="w-100" onClick={add}>
+              <ActionButton intent="accent" className="w-100" onClick={(e: MouseEvent<HTMLButtonElement>) => {
+                add();
+                showWhatIsWrong(e.currentTarget);
+              }}>
                 {t("accounts.gap.addToList")}
               </ActionButton>
             </fieldset>

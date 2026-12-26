@@ -2835,6 +2835,7 @@
     "setupHint": "Add each bank and your cash, with what each holds right now. Tap the icon to switch between bank and cash.",
     "setupAnother": "Another account",
     "setupSave": "Save",
+    "setupNeeds": "Enter a name and an amount on every line you use.",
     "listTitle_one": "{{count}} account",
     "listTitle_other": "{{count}} accounts",
     "manage": "Edit",

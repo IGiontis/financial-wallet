@@ -391,7 +391,7 @@ export default function ContributionWizard({
                   </button>
                 ))}
               </div>
-              {tried && mode === null && <div className="small text-danger">{t(deposit ? "goalWizard.pickWhere" : "goalWizard.pickUse")}</div>}
+              {tried && mode === null && <div className="invalid-feedback d-block">{t(deposit ? "goalWizard.pickWhere" : "goalWizard.pickUse")}</div>}
             </>
           )}
 
@@ -523,7 +523,7 @@ export default function ContributionWizard({
                     {t(mode === "given" ? "goalWizard.askGivenTo" : mode === "covered" ? "goalWizard.askWhoPaid" : "goalWizard.askWho")}
                     <RequiredMark />
                   </p>
-                  <PayeeInput required value={person} payees={payees} onChange={setPerson} invalid={tried && !person.trim()} placeholder={t(mode === "covered" ? "goalWizard.paidByPlaceholder" : "goalWizard.spentOnPlaceholder")} />
+                  <PayeeInput required value={person} payees={payees} onChange={setPerson} error={tried && !person.trim() && t("planner.wizard_nameNeeded")} placeholder={t(mode === "covered" ? "goalWizard.paidByPlaceholder" : "goalWizard.spentOnPlaceholder")} />
                 </div>
               )}
               {(writesExpense || isCovered) && categoryChooser}

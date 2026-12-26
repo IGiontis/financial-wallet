@@ -202,6 +202,7 @@ export default function AccountModal({
                   onBlur={typedBlur(() => setNameBlurred(true))}
                   maxLength={40}
                 />
+                <FormFeedback>{!name.trim() && t("validation.nameRequired")}</FormFeedback>
                 <NameCheck match={nameMatch?.kind === "same" && !touched && !nameBlurred ? null : nameMatch} />
               </FormGroup>
             </>

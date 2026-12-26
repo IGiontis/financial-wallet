@@ -153,7 +153,7 @@ export function GoalDeleteModal({ goal, isDeleting, onConfirm, onClose }: { goal
                     </button>
                   ))}
                 </div>
-                {tried && answers[l.debtId] === undefined && <div className="small text-danger mt-2">{t("goalDelete.pickOne")}</div>}
+                {tried && answers[l.debtId] === undefined && <div className="invalid-feedback d-block mt-2">{t("goalDelete.pickOne")}</div>}
               </div>
             ))}
             {/* Paid back in part already: it stays, whatever becomes of the goal — erasing it would erase repayments that moved a card. */}

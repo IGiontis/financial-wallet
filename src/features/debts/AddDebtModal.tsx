@@ -483,11 +483,10 @@ export default function AddDebtModal({
                   value={person}
                   payees={knownPeople}
                   onChange={setPerson}
-                  invalid={touched && !personOk}
+                  error={touched && !personOk && t("debts.addWizard.personNeeded")}
                   placeholder={t("debts.personPlaceholder")}
                   wording={{ field: "debts.person", useTyped: "debts.useTypedPerson", empty: "debts.noPersonMatches" }}
                 />
-                {touched && !personOk && <div className="invalid-feedback d-block">{t("debts.addWizard.personNeeded")}</div>}
                 {personLocked && <div className="form-text">{t("debts.addWizard.personLocked", { name: person })}</div>}
               </FormGroup>
 

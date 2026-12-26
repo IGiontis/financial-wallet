@@ -694,7 +694,7 @@ this file disagree, ask him — one of them is a bug.
   could press; Α each time). **Figures:** only the digits that changed turn over (`RollingFigure`); rejected Β the whole figure
   counting up, Γ a fade. **A press:** a clear give, 0.95 on every button, 0.98 on a card (`theme.css`, one place); rejected the
   fainter 0.985. **‹ ›:** the month comes in from the side you go to (`StepSlide`); so do the steps of a wizard and what a page's tab shows. **Sorted or filtered:** the rows slide to their
-  new places (`RowsShift`). Ours, no npm package. Where the device asks for less motion only a fade stays; «Κινούμενα εφέ: Όχι»
+  new places (`RowsShift`). **A refused «Next» or «Save»:** EVERY wrong field gives a small shake and says what it needs under it; the first has the focus (`wrongField.ts`). Ours, no npm package. Where the device asks for less motion only a fade stays; «Κινούμενα εφέ: Όχι»
   stops them all. *Don't:* roll the figures of a list's rows, or count up on the page's arrival.
 
 - **[motion:welcome-bar] The welcome screen's bar slides even when the system asks for less motion** (owner,

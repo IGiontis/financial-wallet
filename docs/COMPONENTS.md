@@ -532,6 +532,8 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   (`src/shared/motion/stepContext.ts`); outside one it turns at a month's step too. Its look: `src/shared/css/RollingFigure.module.css`.
 - `src/shared/motion/StepSlide.tsx` — `<StepSlide at={month.getTime()}>` around what a ‹ › steps through: forward from the
   right, back from the left; `inline` for the month's name between the arrows. The pickers, tiles and tabs stay outside it.
+- `src/shared/motion/wrongField.ts` — after a refused «Next» / «Save» every field marked wrong (`invalid`, or a red line under a question)
+  shakes and the first takes the focus. `ActionButton` does it for `next`, `save` and `confirm`: a form only marks its fields.
 - `src/shared/motion/slideIn.ts` — the slide itself (`slideIn`, `whatFollows`), for a new way of stepping. A wizard's steps (`WizardSteps`) and
   a page's tabs, panels or pages alike (`PageTabs`), do it on their own: a form or a page adds nothing.
 - `src/shared/motion/RowsShift.tsx` — `<RowsShift by={order + filter + search}>` around a list that is sorted or filtered: its

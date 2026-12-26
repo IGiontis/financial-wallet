@@ -163,7 +163,7 @@ side-by-side screenshots.
   `EditTransactionModal`): there a tap on the kind, the category or the card moves on at once,
   because a transaction is entered fast (owner, 2026-12-02: «είναι γρήγορα transactions»).
   **Next / Save are always there and pressable** (owner, 2026-11-30): pressed with something missing, they
-  refuse AND say what — the field turns red with a line under it naming what it needs. Never hidden,
+  refuse AND say what — the field turns red with a line under it naming what it needs, and shakes; the first has the focus (`ActionButton` does the last two). `FormFeedback` shows only right after the input itself: under a field that wraps its own (`DateField`, `PayeeInput`) the line needs `d-block` (`wrongFieldSaysWhy.test.ts`). Never hidden,
   never grey with nothing to say why. One exception: a step that is a single pick (Έξοδο / Έσοδο, a
   category) keeps Next grey until something is picked — there, what is missing is plain to see. Grey is
   allowed only for a reason on screen: saving, offline-locked, nothing changed, the card would go below zero,

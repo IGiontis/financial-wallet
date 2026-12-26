@@ -52,6 +52,7 @@ describe("adding an account", () => {
     expect(screen.getByLabelText("Name")).not.toHaveClass("is-invalid");
     await next();
     expect(screen.getByLabelText("Name")).toHaveClass("is-invalid");
+    expect(screen.getByLabelText("Name").nextElementSibling).toHaveTextContent("Name is required");
     await userEvent.type(screen.getByLabelText("Name"), "Revolut");
     await next();
     expect(current()).toMatch(/Details/);

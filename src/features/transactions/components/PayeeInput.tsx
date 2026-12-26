@@ -21,7 +21,8 @@ interface PayeeInputProps {
   value: string;
   /** The user's saved list, already sorted. */
   payees: string[];
-  invalid?: boolean;
+  /** What is wrong with it, said right under the field; nothing when it is fine. */
+  error?: string | false | null;
   placeholder?: string;
   /** Locked because the chosen category already fills this in. */
   disabled?: boolean;
@@ -58,7 +59,7 @@ export function MatchedName({ name, query }: { name: string; query: string }) {
  * <body>: inside a modal it would be clipped by the scrolling body and painted under the category select. ARIA combobox: the
  * arrows move a virtual cursor while focus stays in the input.
  */
-export function PayeeInput({ value, payees, invalid, placeholder, disabled, onChange, onBlur, wording = PAYEE_WORDING, suggested = [], recent = [], required = false }: PayeeInputProps) {
+export function PayeeInput({ value, payees, error, placeholder, disabled, onChange, onBlur, wording = PAYEE_WORDING, suggested = [], recent = [], required = false }: PayeeInputProps) {
   const { t } = useTranslation();
   const listId = useId();
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -220,7 +221,7 @@ export function PayeeInput({ value, payees, invalid, placeholder, disabled, onCh
         aria-required={required || undefined}
         placeholder={placeholder}
         value={value}
-        invalid={invalid}
+        invalid={!!error}
         onChange={(e) => {
           onChange(e.target.value);
           setActiveIndex(-1);
@@ -235,6 +236,8 @@ export function PayeeInput({ value, payees, invalid, placeholder, disabled, onCh
         onKeyDown={handleKeyDown}
         onBlur={onBlur}
       />
+
+      {error && <div className="invalid-feedback d-block">{error}</div>}
 
       {suggested.length > 0 && !disabled && (
         <div className={styles.chips} role="group" aria-label={t("transactions.payeeSuggested")}>

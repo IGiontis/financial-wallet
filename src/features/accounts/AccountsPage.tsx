@@ -728,7 +728,8 @@ function Setup({ baseCurrency, onSave }: { baseCurrency: string; onSave: (rows: 
           {t("accounts.setupAnother")}
         </ActionButton>
 
-        <ActionButton intent="save" size="lg" className="w-100 mt-3 fw-semibold" onClick={save} disabled={touched && !ready}>
+        {touched && !ready && <div className="invalid-feedback d-block">{t("accounts.setupNeeds")}</div>}
+        <ActionButton intent="save" size="lg" className="w-100 mt-3 fw-semibold" onClick={save}>
           {t("accounts.setupSave")}
         </ActionButton>
 

@@ -15,7 +15,7 @@ vi.mock("../../shared/hooks/useAuth", () => ({ useAuth: () => ({ currentUser: { 
 // The amount field (`MoneyInput`) asks the converter for the display currency; the sheet itself is handed the base one.
 vi.mock("../../shared/hooks/useCurrencyConverter", () => ({ useCurrencyConverter: () => ({ baseCurrency: "EUR", displayCurrency: "EUR" }) }));
 vi.mock("../../shared/components/DateField", () => ({
-  DateField: ({ id, value, onChange }: { id?: string; value: string; onChange: (v: string) => void }) => <input id={id} value={value} onChange={(e) => onChange(e.target.value)} />,
+  DateField: ({ id, value, onChange, invalid }: { id?: string; value: string; onChange: (v: string) => void; invalid?: boolean }) => <input id={id} aria-invalid={invalid} value={value} onChange={(e) => onChange(e.target.value)} />,
 }));
 
 // No delay between keys: the machine these run on is busy, and the typing is not what is tested.
@@ -75,6 +75,32 @@ describe("several records for one difference", () => {
       ["income", "cash", 50],
     ]);
   }, 30_000);
+
+  it("a refused record names what is missing under the field that misses it, one kind at a time", async () => {
+    render(<GapRecordSheet accountId="euro" accountName="Eurobank" change={-73} categories={categories} accounts={accounts} earliest="2026-10-30" baseCurrency="EUR" formatCurrency={fmt} onClose={() => {}} now={new Date(2026, 10, 3, 18)} />);
+    const add = () => userEvent.click(screen.getByRole("button", { name: "Add it to the list" }));
+    const red = () => [...document.querySelectorAll(".is-invalid, [aria-invalid=true]")].map((el) => el.id);
+    // What it needs is written in the field's own group.
+    const said = (id: string) => [...document.getElementById(id)!.parentElement!.querySelectorAll(".invalid-feedback")].map((el) => el.textContent).join("");
+    expect(red()).toEqual([]);
+
+    await add();
+    expect(red()).toEqual(["gap-category"]);
+    expect(said("gap-category")).toBe(i18n.t("accounts.gap.pickCategory"));
+
+    await userEvent.click(screen.getByRole("radio", { name: "Moved to another of my cards" }));
+    expect(red()).toEqual(["gap-other"]);
+    expect(said("gap-other")).toBe(i18n.t("accounts.gap.needOtherAccount"));
+
+    await userEvent.clear(screen.getByLabelText("Amount"));
+    expect(red()).toEqual(["gap-amount"]);
+    expect(said("gap-amount")).toBe(i18n.t("accounts.gap.needAmount"));
+
+    await userEvent.type(screen.getByLabelText("Amount"), "5");
+    await userEvent.clear(screen.getByLabelText("Date"));
+    expect(red()).toEqual(["gap-date"]);
+    expect(said("gap-date")).toBe(i18n.t("validation.dateRequired"));
+  });
 
   it("warns once the records go past the difference", async () => {
     render(<GapRecordSheet accountId="euro" accountName="Eurobank" change={-10} categories={categories} accounts={accounts} baseCurrency="EUR" formatCurrency={fmt} onClose={() => {}} now={new Date(2026, 10, 3, 18)} />);

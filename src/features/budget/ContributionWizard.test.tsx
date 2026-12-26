@@ -38,8 +38,11 @@ vi.mock("../transactions/hooks/useTransactions", () => ({
 }));
 // The payee field is the transactions' own; a plain input stands in for it.
 vi.mock("../transactions/components/PayeeInput", () => ({
-  PayeeInput: ({ value, onChange, invalid }: { value: string; onChange: (v: string) => void; invalid?: boolean }) => (
-    <input aria-label="Person" value={value} aria-invalid={invalid || undefined} onChange={(e) => onChange(e.target.value)} />
+  PayeeInput: ({ value, onChange, error }: { value: string; onChange: (v: string) => void; error?: string | false }) => (
+    <>
+      <input aria-label="Person" value={value} aria-invalid={!!error || undefined} onChange={(e) => onChange(e.target.value)} />
+      {error}
+    </>
   ),
 }));
 vi.mock("../transactions/hooks/usePayees", () => ({ usePayees: () => ({ payees: ["Athanasia"] }) }));
@@ -136,6 +139,7 @@ describe("putting money into a goal", () => {
     await next(dialog);
     expect(within(dialog).getByText("Choose where the money came from: a card or cash.")).toBeInTheDocument();
     expect(within(dialog).getByLabelText("Person")).toBeInvalid();
+    expect(within(dialog).getByText("Type a name.")).toBeInTheDocument();
 
     await userEvent.click(within(dialog).getByRole("button", { name: /^Eurobank/ }));
     await userEvent.type(within(dialog).getByLabelText("Person"), "Athanasia");

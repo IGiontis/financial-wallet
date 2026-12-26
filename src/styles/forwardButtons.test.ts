@@ -56,7 +56,6 @@ const PICKS: { file: string; expr: string; why: string }[] = [
   { file: "features/business/ClosingWizard.tsx", expr: "CLOSING_LINES_MAX", why: "the cap on one-off lines" },
   { file: "features/transactions/components/TransactionsViewModal.tsx", expr: "noEdit", why: "a locked record: Edit, with its reason as the title" },
   { file: "features/transactions/components/TransferSheet.tsx", expr: "editBlocked", why: "a locked transfer: Edit, with its reason as the title" },
-  { file: "features/accounts/AccountsPage.tsx", expr: "touched && !ready", why: "grey only after a press that already marked what is missing" },
 ];
 
 /** `disabled={…}` of every primary or submit `<Button>`, and every forward `<ActionButton>`, braces balanced. */

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Button, Spinner, type ButtonProps } from "reactstrap";
 import { useTranslation } from "react-i18next";
+import { showWhatIsWrong } from "../motion/wrongField";
 import styles from "./ActionButton.module.css";
 
 /**
@@ -33,6 +34,9 @@ const LOOK: Record<ButtonIntent, { color: string; outline?: boolean }> = {
   link: { color: "link" },
 };
 
+/** The ones that move a form on: refused, they show the field that is wrong. */
+const FORWARD: ReadonlySet<ButtonIntent> = new Set(["save", "next", "confirm"]);
+
 /** The word a working button says while it waits, by what it does. */
 const BUSY_WORD: Partial<Record<ButtonIntent, string>> = { save: "common.saving", confirm: "common.saving", danger: "common.deleting", destroy: "common.deleting" };
 
@@ -50,13 +54,17 @@ export interface ActionButtonProps extends Omit<ButtonProps, "color" | "outline"
   children?: ReactNode;
 }
 
-export function ActionButton({ intent, size = "md", busy = false, busyLabel, iconOnly = false, dashed = false, disabled, className, children, ...rest }: ActionButtonProps) {
+export function ActionButton({ intent, size = "md", busy = false, busyLabel, iconOnly = false, dashed = false, disabled, className, children, onClick, ...rest }: ActionButtonProps) {
   const { t } = useTranslation();
   const look = LOOK[intent];
   const working = busyLabel ?? (BUSY_WORD[intent] ? t(BUSY_WORD[intent]!) : undefined);
   return (
     <Button
       {...rest}
+      onClick={(e) => {
+        onClick?.(e);
+        if (FORWARD.has(intent)) showWhatIsWrong(e.currentTarget);
+      }}
       color={look.color}
       outline={look.outline}
       size={size === "md" ? undefined : size}
