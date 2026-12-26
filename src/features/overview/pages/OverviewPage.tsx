@@ -63,6 +63,7 @@ import { PageHeader } from "../../../shared/components/PageHeader";
 import { findCategory } from "../../../shared/utils/categories";
 import { debtTotals, debtsByPerson } from "../../debts/debtsUtils";
 import { RollingFigure } from "../../../shared/motion/RollingFigure";
+import { useGrow } from "../../../shared/motion/onArrival";
 
 // recharts is by far the heaviest thing on this page. Loading it separately lets
 // the metric cards and goal list paint first instead of waiting on the chart.
@@ -104,6 +105,7 @@ const panelProps = (tab: OverviewTab) => {
 };
 
 export const OverviewPage = () => {
+  const across = useGrow("across");
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const locale = i18n.resolvedLanguage ?? "en";
@@ -333,15 +335,19 @@ export const OverviewPage = () => {
 
                         {isTargeted && goal.targetAmount ? (
                           <>
-                            <Progress value={pct} color={progressColor} style={{ height: 4, borderRadius: "var(--radius-pill)", marginBottom: 5 }} />
+                            <div ref={across}>
+                              <Progress value={pct} color={progressColor} style={{ height: 4, borderRadius: "var(--radius-pill)", marginBottom: 5 }} />
+                            </div>
                             <div className="d-flex justify-content-between text-body-secondary" style={{ fontSize: "var(--fs-caption)" }}>
-                              <span>{formatCurrency(collected(goal))}</span>
-                              <span className="fw-medium">{wholePercent(pct)}%</span>
+                              <span><RollingFigure>{formatCurrency(collected(goal))}</RollingFigure></span>
+                              <span className="fw-medium">
+                                <RollingFigure>{`${wholePercent(pct)}%`}</RollingFigure>
+                              </span>
                             </div>
                           </>
                         ) : (
                           <p className="fw-medium text-body-emphasis mb-0" style={{ fontSize: "var(--fs-lead)" }}>
-                            {formatCurrency(goal.totalSaved)}
+                            <RollingFigure>{formatCurrency(goal.totalSaved)}</RollingFigure>
                           </p>
                         )}
                       </div>
@@ -560,7 +566,7 @@ export const OverviewPage = () => {
             {/* The same two figures again as one rule: "net" is a subtraction,
                 and a subtraction is easier to believe when you can see it. */}
             {metrics.totalIncome + metrics.totalExpenses > 0 && (
-              <span className={styles.split} aria-hidden>
+              <span ref={across} className={styles.split} aria-hidden>
                 <span style={{ width: `${(metrics.totalExpenses / (metrics.totalIncome + metrics.totalExpenses)) * 100}%`, background: "var(--color-expense)" }} />
                 <span style={{ width: `${(metrics.totalIncome / (metrics.totalIncome + metrics.totalExpenses)) * 100}%`, background: "var(--color-income)" }} />
               </span>

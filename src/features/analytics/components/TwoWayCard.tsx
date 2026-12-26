@@ -7,6 +7,7 @@ import { useLocalStorage } from "../../../shared/hooks/useLocalStorage";
 import { findCategory } from "../../../shared/utils/categories";
 import { twoWay, twoWayOptions, type TwoWay } from "../twoWay";
 import type { AnalyticsRange } from "../analyticsUtils";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
 import { ChartCard } from "./ChartCard";
 import { ChartDetails, DetailsTable, type DetailsColumn } from "./DetailsTable";
 import { Legend } from "./Legend";
@@ -29,7 +30,7 @@ function TwoWayFigures({ data, inWord, outWord, formatCurrency, dateFmt }: { dat
           {label}
         </div>
         <div className="fw-semibold text-truncate" style={{ color, fontSize: "var(--fs-lead)", fontVariantNumeric: "tabular-nums" }}>
-          {value}
+          <RollingFigure>{value}</RollingFigure>
         </div>
         <div className="text-body-secondary" style={{ fontSize: "var(--fs-small)" }}>
           {sub}

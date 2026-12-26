@@ -2,10 +2,13 @@ import { useTranslation } from "react-i18next";
 import type { Payee } from "../../transactions/transactionInsights";
 import columns from "../../../shared/css/WideColumns.module.css";
 import styles from "./css/Analytics.module.css";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
+import { useGrow } from "../../../shared/motion/onArrival";
 
 /** Where the money comes from, largest first. A list, not a ring: most people's income is one part and a rounding error. */
 export default function IncomeSources({ rows, total, formatCurrency }: { rows: Payee[]; total: number; formatCurrency: (n: number) => string }) {
   const { t } = useTranslation();
+  const across = useGrow("across");
   const top = rows[0]?.amount ?? 0;
 
   return (
@@ -18,7 +21,7 @@ export default function IncomeSources({ rows, total, formatCurrency }: { rows: P
               <span className={styles.sourceName}>{row.name}</span>
               <span className="flex-shrink-0">
                 <span className="fw-semibold" style={{ fontVariantNumeric: "tabular-nums" }}>
-                  {formatCurrency(row.amount)}
+                  <RollingFigure>{formatCurrency(row.amount)}</RollingFigure>
                 </span>
                 <span className="text-body-secondary"> · {t("analytics.income.shareOfAll", { percent: share })}</span>
               </span>
@@ -26,7 +29,7 @@ export default function IncomeSources({ rows, total, formatCurrency }: { rows: P
             {/* Against the biggest source rather than the total, so the smaller
                 ones are still visible when one source is almost everything. */}
             <div className={styles.sourceTrack}>
-              <div className={styles.sourceFill} style={{ width: top > 0 ? `${(row.amount / top) * 100}%` : "0%" }} />
+              <div ref={across} className={styles.sourceFill} style={{ width: top > 0 ? `${(row.amount / top) * 100}%` : "0%" }} />
             </div>
           </div>
         );

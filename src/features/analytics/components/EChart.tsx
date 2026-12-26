@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { use, useEffect, useRef, useState } from "react";
+import { ARRIVE_MS, ArrivalContext, whenSeen } from "../../../shared/motion/onArrival";
 import echarts from "./echartsSetup";
 
 type EChartsInstance = ReturnType<typeof echarts.init>;
@@ -10,6 +11,13 @@ type EChartsInstance = ReturnType<typeof echarts.init>;
 export function EChart({ option, ariaLabel }: { option: unknown; ariaLabel?: string }) {
   const holder = useRef<HTMLDivElement>(null);
   const chart = useRef<EChartsInstance | null>(null);
+  const arrives = use(ArrivalContext);
+  // Drawn when it is seen, so its drawing is seen too.
+  const [seen, setSeen] = useState(!arrives);
+
+  useEffect(() => {
+    if (!seen && holder.current) return whenSeen(holder.current, () => setSeen(true));
+  }, [seen]);
 
   useEffect(() => {
     const element = holder.current;
@@ -33,8 +41,9 @@ export function EChart({ option, ariaLabel }: { option: unknown; ariaLabel?: str
   useEffect(() => {
     // notMerge: a theme change swaps every colour at once, and a merge would
     // leave the previous palette sitting underneath.
-    chart.current?.setOption(option as Parameters<EChartsInstance["setOption"]>[0], { notMerge: true });
-  }, [option]);
+    if (!seen) return;
+    chart.current?.setOption({ ...(option as object), animation: arrives, animationDuration: ARRIVE_MS } as Parameters<EChartsInstance["setOption"]>[0], { notMerge: true });
+  }, [option, seen, arrives]);
 
   return <div ref={holder} style={{ width: "100%", height: "100%" }} role="img" aria-label={ariaLabel} />;
 }

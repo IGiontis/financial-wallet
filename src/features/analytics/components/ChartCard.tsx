@@ -2,6 +2,7 @@ import { startTransition, useEffect, useRef, useState, type ReactNode } from "re
 import Skeleton from "react-loading-skeleton";
 import { useTranslation } from "react-i18next";
 import { ZoomButton, ZoomModal } from "../../../shared/components/ChartZoom";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
 import styles from "./css/Analytics.module.css";
 
 interface ChartCardProps {
@@ -80,7 +81,7 @@ export function ChartCard({ title, hint, value, valueTone = "neutral", wide, tal
           <div className={styles.cardMeta}>
             {value !== undefined && (
               <div className={styles.cardValue} style={{ color: toneColor }}>
-                {value}
+                <RollingFigure>{value}</RollingFigure>
               </div>
             )}
             {value !== undefined && canZoom && <span className={styles.cardDivide} aria-hidden />}

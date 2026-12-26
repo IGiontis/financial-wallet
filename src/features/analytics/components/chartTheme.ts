@@ -67,7 +67,7 @@ export function moneyTickWith(format: (n: number) => string): (n: number) => str
 export const moneyAxis = (format: (n: number) => string) =>
   // Whole units only: on a tiny range the axis would pick 1.25, 2.5 … and the
   // ticks, rounded for display, would read «1 €, 3 €» — steps that lie.
-  ({ tickFormatter: moneyTickWith(format), tick: AXIS_TICK, axisLine: false, tickLine: false, width: 50, tickCount: 4, allowDecimals: false }) as const;
+  ({ tickFormatter: moneyTickWith(format), tick: AXIS_TICK, axisLine: false, tickLine: false, width: 50, tickCount: 4, allowDecimals: false, includeHidden: true }) as const;
 
 /** Gridline values whose steps suit the scale: a chart's own round hundreds are useless in a month of €40. */
 export function amountTicks(max: number, target = 5): number[] {

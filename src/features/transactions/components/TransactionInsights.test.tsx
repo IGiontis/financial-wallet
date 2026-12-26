@@ -98,7 +98,11 @@ describe("where it went", () => {
 
   it("the ring closes: each arc begins where the one before it ended", () => {
     show();
-    const arcs = [...screen.getByRole("img", { name: "Split by category" }).querySelectorAll("circle[stroke-dasharray]")].map((c) => ({
+    const circles = [...screen.getByRole("img", { name: "Split by category" }).querySelectorAll("circle[stroke-dasharray]")];
+    // The last is the cover that draws back when the card is first seen: at rest it is wound off the ring.
+    const cover = circles.pop()!;
+    expect([cover.getAttribute("stroke-dasharray"), cover.getAttribute("stroke-dashoffset")]).toEqual(["100 100", "-100"]);
+    const arcs = circles.map((c) => ({
       share: parseFloat(c.getAttribute("stroke-dasharray")!),
       start: -parseFloat(c.getAttribute("stroke-dashoffset")!),
     }));

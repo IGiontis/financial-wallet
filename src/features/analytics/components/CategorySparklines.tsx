@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import styles from "./css/Sparklines.module.css";
 import type { CategorySeries } from "../analyticsUtils";
 import { signedPercent } from "./chartTheme";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
+import { useGrow } from "../../../shared/motion/onArrival";
 
 /** One tiny chart per category, each scaled to its own peak: the question is which way it is going, not how big it is. */
 export default function CategorySparklines({
@@ -15,6 +17,7 @@ export default function CategorySparklines({
   formatCurrency: (n: number) => string;
 }) {
   const { t } = useTranslation();
+  const across = useGrow("across");
 
   const paths = useMemo(
     () =>
@@ -39,14 +42,14 @@ export default function CategorySparklines({
             <div className={styles.name} title={nameFor(row.categoryId)}>
               {nameFor(row.categoryId)}
             </div>
-            <svg className={styles.spark} viewBox="0 0 60 20" preserveAspectRatio="none" role="img" aria-label={nameFor(row.categoryId)}>
+            <svg ref={across} className={styles.spark} viewBox="0 0 60 20" preserveAspectRatio="none" role="img" aria-label={nameFor(row.categoryId)}>
               <polyline points={row.points} fill="none" stroke={tone} strokeWidth={1.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
             </svg>
             <div className={styles.figure}>
-              <span>{formatCurrency(row.total)}</span>
+              <span><RollingFigure>{formatCurrency(row.total)}</RollingFigure></span>
               {Math.abs(row.trend) > 0.1 && (
                 <span style={{ color: tone }}>
-                  {signedPercent(row.trend * 100)}
+                  <RollingFigure>{signedPercent(row.trend * 100)}</RollingFigure>
                 </span>
               )}
             </div>

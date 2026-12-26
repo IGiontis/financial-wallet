@@ -10,6 +10,7 @@ import { PaydayPath } from "./PaydayPath";
 import styles from "../pages/css/OverviewPage.module.css";
 import { dateFormat, startOfDay, type DateFormat } from "../../../shared/utils/dates";
 import { RollingFigure } from "../../../shared/motion/RollingFigure";
+import { useGrow } from "../../../shared/motion/onArrival";
 
 type Money = (n: number) => string;
 
@@ -34,6 +35,7 @@ function whenLeft(t: TFunction, outlook: PaydayOutlook, now: Date, locale: strin
  * figure is plain unless below zero: green is kept for the good news, "you make it".
  */
 export function PaydayAnswer({ outlook, now, formatCurrency, locale }: { outlook: PaydayOutlook; now: Date; formatCurrency: Money; locale: string }) {
+  const across = useGrow("across");
   const { t } = useTranslation();
   const dayDate = dateFormat("weekdayDay", locale);
 
@@ -58,14 +60,14 @@ export function PaydayAnswer({ outlook, now, formatCurrency, locale }: { outlook
 
       <div className="d-flex align-items-baseline column-gap-2 flex-wrap mt-1">
         <span className={styles.heroLeft} style={{ color: outlook.left < 0 ? "var(--color-expense-text)" : undefined }}>
-          {formatCurrency(outlook.left)}
+          <RollingFigure>{formatCurrency(outlook.left)}</RollingFigure>
         </span>
         <span className="small text-body-secondary">{whenLeft(t, outlook, now, locale)}</span>
       </div>
 
       {makesIt ? (
         <>
-          <div className={styles.heroBar} aria-hidden>
+          <div ref={across} className={styles.heroBar} aria-hidden>
             {parts.map((part) => (
               <span key={part.key} style={{ width: `${(part.amount / whole) * 100}%`, background: part.colour }} />
             ))}
@@ -120,7 +122,7 @@ function ShortSum({ outlook, formatCurrency, dayDate }: { outlook: PaydayOutlook
               </span>
               {row.label}
             </dt>
-            <dd>{formatCurrency(row.amount)}</dd>
+            <dd><RollingFigure>{formatCurrency(row.amount)}</RollingFigure></dd>
           </div>
         ))}
         <div className={`${styles.sumRow} ${styles.sumTotal}`}>
@@ -130,7 +132,7 @@ function ShortSum({ outlook, formatCurrency, dayDate }: { outlook: PaydayOutlook
             </span>
             {t("overview.sumLeft")}
           </dt>
-          <dd style={{ color: outlook.left < 0 ? "var(--color-expense-text)" : undefined }}>{formatCurrency(outlook.left)}</dd>
+          <dd style={{ color: outlook.left < 0 ? "var(--color-expense-text)" : undefined }}><RollingFigure>{formatCurrency(outlook.left)}</RollingFigure></dd>
         </div>
       </dl>
       {outlook.breaksOn && (

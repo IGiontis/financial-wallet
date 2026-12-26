@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { Bar, CartesianGrid, Cell, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useDrawnChart } from "../../../shared/motion/onArrival";
 import { useTranslation } from "react-i18next";
 import type { IncomesBillsMonth } from "../incomesVsBills";
 import { AXIS_TICK, CURSOR_FILL, GRID_STROKE, moneyAxis, signedWith } from "./chartTheme";
@@ -31,6 +32,7 @@ function IncomesBillsTooltip({ active, payload, formatCurrency }: { active?: boo
  * (`monthSource`) is striped rather than only paler, so it can be told apart without seeing colour.
  */
 export default function IncomesBillsChart({ data, formatCurrency, compact }: { data: IncomesBillsPoint[]; formatCurrency: (n: number) => string; compact?: boolean }) {
+  const [box, arriving] = useDrawnChart();
   // `useId` gives «:r1:», which an SVG url() reference does not survive.
   const id = useId().replace(/[^a-zA-Z0-9-]/g, "");
   const hatch = (color: string, name: string) => (
@@ -41,7 +43,7 @@ export default function IncomesBillsChart({ data, formatCurrency, compact }: { d
   );
 
   return (
-    <ResponsiveContainer width="100%" height="100%" debounce={200}>
+    <ResponsiveContainer ref={box} width="100%" height="100%" debounce={200}>
       <ComposedChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barGap={2} barCategoryGap="22%">
         <defs>
           {hatch(INCOME, "in")}
@@ -52,17 +54,17 @@ export default function IncomesBillsChart({ data, formatCurrency, compact }: { d
         <YAxis {...moneyAxis(formatCurrency)} />
         <Tooltip content={<IncomesBillsTooltip formatCurrency={formatCurrency} />} cursor={CURSOR_FILL} />
         <ReferenceLine y={0} stroke={GRID_STROKE} />
-        <Bar dataKey="income" maxBarSize={22} radius={[3, 3, 0, 0]} isAnimationActive={false}>
+        <Bar dataKey="income" maxBarSize={22} radius={[3, 3, 0, 0]} {...arriving}>
           {data.map((row) => (
             <Cell key={row.key} fill={row.source === "scheduled" ? `url(#${id}-in)` : INCOME} stroke={INCOME} strokeWidth={row.source === "scheduled" ? 1 : 0} />
           ))}
         </Bar>
-        <Bar dataKey="bills" maxBarSize={22} radius={[3, 3, 0, 0]} isAnimationActive={false}>
+        <Bar dataKey="bills" maxBarSize={22} radius={[3, 3, 0, 0]} {...arriving}>
           {data.map((row) => (
             <Cell key={row.key} fill={row.source === "scheduled" ? `url(#${id}-out)` : BILLS} stroke={BILLS} strokeWidth={row.source === "scheduled" ? 1 : 0} />
           ))}
         </Bar>
-        <Line type="monotone" dataKey="difference" stroke={NET} strokeWidth={2} dot={{ r: 2.5, fill: NET, strokeWidth: 0 }} activeDot={{ r: 4 }} isAnimationActive={false} />
+        <Line type="monotone" dataKey="difference" stroke={NET} strokeWidth={2} dot={{ r: 2.5, fill: NET, strokeWidth: 0 }} activeDot={{ r: 4 }} {...arriving} />
       </ComposedChart>
     </ResponsiveContainer>
   );

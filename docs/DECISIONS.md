@@ -695,7 +695,13 @@ this file disagree, ask him — one of them is a bug.
   counting up, Γ a fade. **A press:** a clear give, 0.95 on every button, 0.98 on a card (`theme.css`, one place); rejected the
   fainter 0.985. **‹ ›:** the month comes in from the side you go to (`StepSlide`); so do the steps of a wizard and what a page's tab shows. **Sorted or filtered:** the rows slide to their
   new places (`RowsShift`). **A refused «Next» or «Save»:** EVERY wrong field gives a small shake and says what it needs under it; the first has the focus (`wrongField.ts`). Ours, no npm package. Where the device asks for less motion only a fade stays; «Κινούμενα εφέ: Όχι»
-  stops them all. *Don't:* roll the figures of a list's rows, or count up on the page's arrival.
+  stops them all. *Don't:* roll the figures of a list's rows.
+- **[motion:arrival] On the Overview and Statistics the figures count up and the charts are drawn** (owner, 2026-12-26, R117 —
+  «όλοι οι αριθμοί να γίνονται με count up … τα γραφήματα να μην είναι fixed, να ξεκινάνε οι γραμμές και να φτάνουν στο τέλος τους»).
+  Once, as each is first seen: from zero to its value, a bar from its foot or its left end, a line from its start (`Arrival`,
+  0,9 s). A change afterwards moves as everywhere ([motion:changes]). It plays where the device asks for less motion too (the
+  owner's PC does); «Κινούμενα εφέ: Όχι» stops it. A figure inside a sentence, a table or a tooltip stands still.
+  *Don't:* put it on other pages.
 
 - **[motion:welcome-bar] The welcome screen's bar slides even when the system asks for less motion** (owner,
   2026-12-07, R11 — «η μπάρα δεν κινείται στο PC»; his Windows asks for reduced motion, and the bar only blinked in

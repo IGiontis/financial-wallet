@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { DateFormat } from "../../../shared/utils/dates";
 import type { PaydayOutlook } from "../overviewTabs";
 import styles from "./css/PaydayPath.module.css";
+import { useGrow } from "../../../shared/motion/onArrival";
 
 const VIEW_W = 300;
 const VIEW_H = 80;
@@ -12,6 +13,7 @@ const VIEW_H = 80;
  */
 export function PaydayPath({ path, formatCurrency, dayDate }: { path: PaydayOutlook["path"]; formatCurrency: (n: number) => string; dayDate: DateFormat }) {
   const { t } = useTranslation();
+  const across = useGrow("across");
   if (path.length < 3) return null;
 
   const balances = path.map((p) => p.balance);
@@ -39,7 +41,7 @@ export function PaydayPath({ path, formatCurrency, dayDate }: { path: PaydayOutl
   return (
     <figure className={styles.path} aria-label={t("overview.pathLabel", { amount: formatCurrency(lowPoint.balance), date: dayDate.format(lowPoint.date) })}>
       <div className={styles.plot}>
-        <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} preserveAspectRatio="none" aria-hidden className={styles.svg}>
+        <svg ref={across} viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} preserveAspectRatio="none" aria-hidden className={styles.svg}>
           <polygon points={area} className={styles.area} />
           {bottom < 0 && <line x1="0" x2={VIEW_W} y1={y(0)} y2={y(0)} className={styles.zero} vectorEffect="non-scaling-stroke" />}
           <polyline points={line} className={styles.line} vectorEffect="non-scaling-stroke" />

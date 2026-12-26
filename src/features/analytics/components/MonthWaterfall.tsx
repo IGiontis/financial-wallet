@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import styles from "./css/Waterfall.module.css";
 import { stepTakes, type WaterfallStep } from "../analyticsUtils";
 import { amountWith } from "./chartTheme";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
+import { useGrow } from "../../../shared/motion/onArrival";
 
 /**
  * The `spendingWaterfall` steps, all on one scale. Rows of plain elements, not a column chart: category names on a
@@ -10,6 +12,7 @@ import { amountWith } from "./chartTheme";
  */
 export default function MonthWaterfall({ steps, nameFor, formatCurrency, compact }: { steps: WaterfallStep[]; nameFor: (id: string) => string; formatCurrency: (n: number) => string; compact?: boolean }) {
   const { t } = useTranslation();
+  const across = useGrow("across");
 
   const rows = useMemo(() => {
     // Scaled to the largest figure on show, so income sets the full width and
@@ -37,13 +40,14 @@ export default function MonthWaterfall({ steps, nameFor, formatCurrency, compact
           </span>
           <span className={styles.track}>
             <span
+              ref={across}
               className={`${styles.bar} ${row.kind === "income" ? styles.barIncome : row.kind === "result" ? styles.barResult : row.kind === "savings" ? styles.barSavings : row.kind === "goals" ? styles.barGoals : styles.barExpense}`}
               style={{ left: row.offset, width: row.width }}
             />
           </span>
           <span className={`${styles.amount} ${row.kind === "income" ? styles.amountIncome : row.kind === "result" ? styles.amountResult : ""}`}>
             {row.takesFrom ? "−" : row.amount < 0 ? "−" : "+"}
-            {formatCurrency(Math.abs(row.amount))}
+            <RollingFigure>{formatCurrency(Math.abs(row.amount))}</RollingFigure>
           </span>
           {row.takesFrom && !compact && (
             <span className={styles.left}>{t("analytics.waterfall.leftShort", { amount: amountWith(formatCurrency)(row.balance) })}</span>

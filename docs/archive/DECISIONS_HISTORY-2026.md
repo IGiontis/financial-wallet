@@ -4,6 +4,10 @@
 αυτούσιο, με το κλειδί του θέματος και την ημερομηνία που αντικαταστάθηκε. Τα πιο νέα πάνω.
 Οι agents ΔΕΝ διαβάζουν αυτό το αρχείο ολόκληρο, μόνο το ψάχνουν όταν ο Ηλίας ρωτήσει για το παρελθόν.
 
+## [motion:changes] — «όχι μέτρημα στην άφιξη της σελίδας», αντικαταστάθηκε 2026-12-26 από το `[motion:arrival]`
+
+- *Don't:* roll the figures of a list's rows, or count up on the page's arrival.
+
 ## [bills:list], [bills:views] — τέσσερις εγγραφές έγιναν δύο (μεταφέρθηκε εδώ 2026-12-26, R21 βήμα 7)· οι κάρτες ανά μήνα αντικαταστάθηκαν 2026-11-17, η γραμμή «last paid» 2026-11-19 από τα δύο κουτάκια
 
 - **Bills list = direction 2 «Ταινία ημερομηνιών»** (2026-11-16, three interactive mockups): each bill led by its DAY (a small pocket-calendar block, red when late), grouped by month, name + amount; a shared density switch «Απλό · Κανονικό · Πλήρες» (remembered per device): Απλό = day, name, amount; Κανονικό = + tags (late, cadence, range) and last payment; Πλήρες = + facts (last · each time · next) and the 6-month strip. Calm, airy, not stacked. Desktop: two months side by side. He confirmed: «στα πάγια διάλεξα το χρονολόγιο» — the date-led timeline IS the bills list. Planned with it unless he objects: views 7 → 4 (Λίστα/Χρονολόγιο with density · Ο μήνας · Η χρονιά), one line per payment on phones.

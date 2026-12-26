@@ -27,6 +27,7 @@ import styles from "./css/TransactionInsights.module.css";
 import { findCategory } from "../../../shared/utils/categories";
 import { dateFormat } from "../../../shared/utils/dates";
 import { RollingFigure } from "../../../shared/motion/RollingFigure";
+import { useGrow } from "../../../shared/motion/onArrival";
 
 /** Slice colours reuse the semantic accents so the panel matches the app. */
 const SLICE_COLORS = ["var(--bs-primary)", "var(--color-expense)", "var(--color-income)", "var(--color-invest)", "var(--color-goal)", "var(--color-text-secondary)"];
@@ -45,6 +46,9 @@ interface InsightsProps {
 }
 
 export function TransactionInsights({ transactions, allTransactions, categories, formatCurrency, fromDate, toDate }: InsightsProps) {
+  const across = useGrow("across");
+  const up = useGrow("up");
+  const ring = useGrow("ring");
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useLocalStorage("transactions-insights-open", true);
   // Expenses only: income has its own section at the foot of the analytics page.
@@ -129,10 +133,12 @@ export function TransactionInsights({ transactions, allTransactions, categories,
             },
             { nodes: [], offset: 0 },
           ).nodes}
+          {/* The empty ring again, over the slices: it draws back and is gone at rest. */}
+          <circle ref={ring} cx="21" cy="21" r={DONUT_RADIUS} fill="none" stroke="var(--color-background-secondary)" strokeWidth="6.4" strokeDasharray="100 100" strokeDashoffset={-100} />
         </svg>
         {slices.length > 0 && (
           <div className={styles.donutHole}>
-            <span className={styles.donutTotal}>{Math.round(slices[0].percentage)}%</span>
+            <span className={styles.donutTotal}><RollingFigure>{`${Math.round(slices[0].percentage)}%`}</RollingFigure></span>
             <span className={styles.donutCaption}>{t("transactions.topShare")}</span>
           </div>
         )}
@@ -149,8 +155,10 @@ export function TransactionInsights({ transactions, allTransactions, categories,
           >
             <span className={styles.swatch} style={{ background: SLICE_COLORS[i % SLICE_COLORS.length] }} />
             <span className={styles.legendName}>{nameFor(slice.categoryId)}</span>
-            <span className={styles.legendAmount}>{formatCurrency(slice.amount)}</span>
-            <span className={styles.legendPct}>{Math.round(slice.percentage)}%</span>
+            <span className={styles.legendAmount}><RollingFigure>{formatCurrency(slice.amount)}</RollingFigure></span>
+            <span className={styles.legendPct}>
+              <RollingFigure>{`${Math.round(slice.percentage)}%`}</RollingFigure>
+            </span>
           </button>
         ))}
       </div>
@@ -172,7 +180,7 @@ export function TransactionInsights({ transactions, allTransactions, categories,
             <>
               <span className={styles.barReadoutLabel}>{pickedBucket.label}</span>
               <span className={styles.barReadoutAmount} style={{ color: "var(--color-expense)" }}>
-                {formatCurrency(pickedBucket.amount)}
+                <RollingFigure>{formatCurrency(pickedBucket.amount)}</RollingFigure>
               </span>
             </>
           ) : (
@@ -185,7 +193,7 @@ export function TransactionInsights({ transactions, allTransactions, categories,
           {buckets.map((b, i) => {
             const bar = (
               <>
-                <div className={styles.bar} style={{ height: maxBucket > 0 ? `${(b.amount / maxBucket) * 100}%` : "2px" }} />
+                <div ref={up} className={styles.bar} style={{ height: maxBucket > 0 ? `${(b.amount / maxBucket) * 100}%` : "2px" }} />
                 {/* A month of daily bars would collide, so only every nth
                     label is drawn — the rest are reachable by tap. */}
                 <span className={styles.barLabel}>{i % labelEvery === 0 ? b.label : " "}</span>
@@ -267,7 +275,7 @@ export function TransactionInsights({ transactions, allTransactions, categories,
                       className={styles.statValue}
                       style={{ color: comparison.difference === 0 ? undefined : comparison.difference > 0 ? "var(--color-expense)" : "var(--color-income)" }}
                     >
-                      {signedPercent(comparison.percentage)}
+                      <RollingFigure>{signedPercent(comparison.percentage)}</RollingFigure>
                     </div>
                     <div className={styles.statSub}>
                       {t(comparison.difference >= 0 ? "transactions.moreThanBefore" : "transactions.lessThanBefore", { amount: formatCurrency(Math.abs(comparison.difference)) })}
@@ -289,7 +297,7 @@ export function TransactionInsights({ transactions, allTransactions, categories,
                       six-figure total simply doesn't fit in the hole. */}
                   <div className="text-end flex-shrink-0">
                     <div className={styles.headlineAmount} style={{ color: "var(--color-expense)" }}>
-                      {formatCurrency(stats.total)}
+                      <RollingFigure>{formatCurrency(stats.total)}</RollingFigure>
                     </div>
                     <div className={styles.statSub}>{t("transactions.transactionCount", { count: stats.count })}</div>
                   </div>
@@ -323,13 +331,13 @@ export function TransactionInsights({ transactions, allTransactions, categories,
                         <span className={styles.payeeName}>{p.name}</span>
                         <span className="flex-shrink-0">
                           <span className="fw-semibold" style={{ fontVariantNumeric: "tabular-nums" }}>
-                            {formatCurrency(p.amount)}
+                            <RollingFigure>{formatCurrency(p.amount)}</RollingFigure>
                           </span>
                           <span className="text-body-secondary"> · {t("transactions.timesCount", { count: p.count })}</span>
                         </span>
                       </div>
                       <div className={styles.payeeTrack}>
-                        <div className={styles.payeeFill} style={{ width: maxPayee > 0 ? `${(p.amount / maxPayee) * 100}%` : "0%" }} />
+                        <div ref={across} className={styles.payeeFill} style={{ width: maxPayee > 0 ? `${(p.amount / maxPayee) * 100}%` : "0%" }} />
                       </div>
                     </div>
                   ))}

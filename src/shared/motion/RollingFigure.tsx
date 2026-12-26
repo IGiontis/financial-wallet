@@ -1,7 +1,9 @@
-import { use, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { use, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { motionEffectsOn } from "../hooks/useMotionEffects";
 import { prefersReducedMotion } from "./reducedMotion";
 import { StepContext } from "./stepContext";
+import { ARRIVE_MS, ArrivalContext, whenSeen } from "./onArrival";
+import { countable, countText } from "./countText";
 import styles from "../css/RollingFigure.module.css";
 
 const ROLL_MS = 420;
@@ -26,7 +28,8 @@ function nextReel(was: string, now: string, running: Reel | null): Reel | null {
 
 /**
  * A figure that changes while it is on screen: only the digits that are different turn over, from where they are if one is
- * already turning. At rest it is the plain text, with nothing around it. Anything but a string is drawn as it is.
+ * already turning. On a page that brings its figures in (`Arrival`) it first counts up from zero, when it is seen. At rest it is
+ * the plain text, with nothing around it. Anything but a string is drawn as it is.
  */
 export function RollingFigure({ children }: { children: ReactNode }) {
   const step = use(StepContext);
@@ -34,11 +37,15 @@ export function RollingFigure({ children }: { children: ReactNode }) {
   const [seen, setSeen] = useState({ text, step });
   const [reel, setReel] = useState<Reel | null>(null);
   const box = useRef<HTMLSpanElement>(null);
+  const arrives = use(ArrivalContext);
+  const [counting, setCounting] = useState(() => arrives && countable(text));
+  const counter = useRef<HTMLSpanElement>(null);
+  const goal = useRef(text);
   const turned = useRef(new WeakMap<Element, number>());
 
   if (text !== seen.text || step !== seen.step) {
     setSeen({ text, step });
-    if (text !== seen.text) setReel(step === seen.step ? nextReel(seen.text, text, reel) : null);
+    if (text !== seen.text) setReel(step === seen.step && !counting ? nextReel(seen.text, text, reel) : null);
   }
 
   useLayoutEffect(() => {
@@ -66,6 +73,41 @@ export function RollingFigure({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(timer);
   }, [reel]);
 
+  useEffect(() => {
+    goal.current = text;
+  }, [text]);
+
+  useLayoutEffect(() => {
+    const el = counter.current;
+    if (!counting || !el) return;
+    let frame = 0;
+    let end = 0;
+    el.textContent = countText(goal.current, 0);
+    const callOff = whenSeen(el, () => {
+      const start = performance.now();
+      const tick = (now: number) => {
+        const left = 1 - Math.min(Math.max((now - start) / ARRIVE_MS, 0), 1);
+        el.textContent = countText(goal.current, 1 - left ** 3);
+        if (left > 0) frame = requestAnimationFrame(tick);
+      };
+      frame = requestAnimationFrame(tick);
+      // By the clock, not by the frames: a page left in the background draws none, and the figure must still be right.
+      end = window.setTimeout(() => setCounting(false), ARRIVE_MS + 50);
+    });
+    return () => {
+      callOff();
+      cancelAnimationFrame(frame);
+      window.clearTimeout(end);
+    };
+  }, [counting]);
+
+  if (counting && text)
+    return (
+      <span className={styles.figure}>
+        <span className={styles.under}>{text}</span>
+        <span ref={counter} className={styles.counter} aria-hidden />
+      </span>
+    );
   if (!text || !reel) return <>{children}</>;
   return (
     <span ref={box} className={styles.figure}>

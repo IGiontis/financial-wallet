@@ -1,3 +1,4 @@
+import { useGrow } from "../motion/onArrival";
 import { round2 } from "../utils/rounding";
 /** The shape of a run of numbers at the size of a line of text. Hand-drawn: a few points don't need the chart library. */
 export function Sparkline({
@@ -23,6 +24,7 @@ export function Sparkline({
   /** A dot on the last value, where the line meets the figure beside it. */
   dot?: boolean;
 }) {
+  const across = useGrow("across");
   if (values.length < 2) return null;
 
   const width = 200;
@@ -42,7 +44,7 @@ export function Sparkline({
   const lastY = y(values[values.length - 1]);
 
   return (
-    <svg className={className} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
+    <svg ref={across} className={className} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
       {area && <polygon points={`${at(values[0], 0)} ${points} ${lastX},${height} 0,${height}`} fill={tone} opacity="0.16" />}
       <polyline points={points} fill="none" stroke={tone} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
       {/* A zero-length line with round caps stays a round dot however the box is stretched. */}

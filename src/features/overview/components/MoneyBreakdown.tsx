@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import styles from "../pages/css/OverviewPage.module.css";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
 
 type Money = (n: number) => string;
 
@@ -43,13 +44,13 @@ export function MoneyBreakdown({
           {accounts.map((account) => (
             <div key={account.id} className={styles.breakdownRow}>
               <dt>{account.name}</dt>
-              <dd>{formatCurrency(account.amount)}</dd>
+              <dd><RollingFigure>{formatCurrency(account.amount)}</RollingFigure></dd>
             </div>
           ))}
           {inGoals > 0 && (
             <div className={`${styles.breakdownRow} ${styles.breakdownQuiet}`}>
               <dt>{t("overview.heroLessGoals")}</dt>
-              <dd>−{formatCurrency(inGoals)}</dd>
+              <dd>−<RollingFigure>{formatCurrency(inGoals)}</RollingFigure></dd>
             </div>
           )}
         </dl>
@@ -59,11 +60,11 @@ export function MoneyBreakdown({
           <span>{month.label}</span>
           <span>
             <span className={styles.monthIn}>
-              <span className="visually-hidden">{t("overview.heroMonthIn")} </span>+{formatCurrency(month.income)}
+              <span className="visually-hidden">{t("overview.heroMonthIn")} </span>+<RollingFigure>{formatCurrency(month.income)}</RollingFigure>
             </span>
             <span aria-hidden> / </span>
             <span className={styles.monthOut}>
-              <span className="visually-hidden">, {t("overview.heroMonthOut")} </span>−{formatCurrency(month.expenses)}
+              <span className="visually-hidden">, {t("overview.heroMonthOut")} </span>−<RollingFigure>{formatCurrency(month.expenses)}</RollingFigure>
             </span>
           </span>
         </div>

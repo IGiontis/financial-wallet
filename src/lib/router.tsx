@@ -7,6 +7,7 @@ import { ErrorBoundary } from "../features/errors/ErrorBoundary";
 // only exports `router` — otherwise React Fast Refresh can't hot-reload it.
 import { NamesRedirect, PageLoader, ProtectedRoute, PublicOnlyRoute, SessionGate } from "./routeGuards";
 import { AuthSkeleton } from "../features/auth/AuthSkeleton";
+import { Arrival } from "../shared/motion/Arrival";
 import { OverviewPage, TransactionsPage, TransactionsCalendarPage, LedgerPage, NamesPage, LegalPage, AnalyticsPage, GoalsPage, SettingsPage, InvestmentsPage, BillsPage, IncomesPage, CalendarPage, PlannerPage, BudgetsPage, StatementPage, DebtsPage, DebtPersonPage, AccountsPage, BusinessPage, NewClosingPage, LoginPage, RegisterPage } from "./lazyRoutes";
 
 export const router = createBrowserRouter([
@@ -68,7 +69,9 @@ export const router = createBrowserRouter([
                 index: true,
                 element: (
                   <Suspense fallback={<PageLoader />}>
-                    <OverviewPage />
+                    <Arrival>
+                      <OverviewPage />
+                    </Arrival>
                   </Suspense>
                 ),
               },
@@ -116,7 +119,9 @@ export const router = createBrowserRouter([
                 path: "analytics",
                 element: (
                   <Suspense fallback={<PageLoader />}>
-                    <AnalyticsPage />
+                    <Arrival>
+                      <AnalyticsPage />
+                    </Arrival>
                   </Suspense>
                 ),
               },

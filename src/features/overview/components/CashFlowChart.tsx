@@ -1,4 +1,5 @@
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, ReferenceLine } from "recharts";
+import { useDrawnChart } from "../../../shared/motion/onArrival";
 import { useTranslation } from "react-i18next";
 import { leftOf, type ChartDataPoint } from "../overviewUtils";
 import { SERIES, cssVar } from "./cashFlowSeries";
@@ -121,8 +122,9 @@ interface CashFlowChartProps {
 }
 
 export default function CashFlowChart({ data, formatCurrency, compact = false, fixed }: CashFlowChartProps) {
+  const [box, arriving] = useDrawnChart();
   return (
-    <ResponsiveContainer width="100%" height={280} debounce={200}>
+    <ResponsiveContainer ref={box} width="100%" height={280} debounce={200}>
       <BarChart data={data} margin={{ top: 5, right: 8, left: 0, bottom: 0 }} barGap={3} barCategoryGap="30%">
         <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border-tertiary)" vertical={false} />
         <XAxis dataKey="label" tick={{ fontSize: 11, fill: "var(--color-text-secondary)" }} axisLine={false} tickLine={false} dy={6} interval="preserveStartEnd" />
@@ -131,11 +133,12 @@ export default function CashFlowChart({ data, formatCurrency, compact = false, f
           tick={{ fontSize: 11, fill: "var(--color-text-secondary)" }}
           axisLine={false}
           tickLine={false}
+          includeHidden
           width={compact ? 40 : 64}
         />
         <Tooltip content={<CashFlowTooltip formatCurrency={formatCurrency} />} cursor={{ fill: "var(--color-text-primary)", fillOpacity: 0.08, radius: 4 }} />
         {SERIES.map((s) => (
-          <Bar key={s.key} dataKey={s.key} maxBarSize={28} shape={<RoundedBar />}>
+          <Bar key={s.key} dataKey={s.key} maxBarSize={28} shape={<RoundedBar />} {...arriving}>
             {data.map((_, i) => (
               <Cell key={i} fill={cssVar(s.token)} fillOpacity={0.9} />
             ))}

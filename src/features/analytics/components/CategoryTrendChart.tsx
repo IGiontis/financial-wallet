@@ -1,4 +1,5 @@
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useDrawnChart } from "../../../shared/motion/onArrival";
 import { useTranslation } from "react-i18next";
 import { AXIS_TICK, CURSOR_FILL, GRID_STROKE, moneyAxis, seriesColor, seriesDash } from "./chartTheme";
 import { TooltipRow, TooltipShell } from "./TooltipShell";
@@ -34,6 +35,7 @@ function TrendTooltip({ active, payload, series, formatCurrency }: { active?: bo
  * (as bars they are a comb nobody can follow); years are few, so they stay bars side by side.
  */
 export default function CategoryTrendChart({ data, series, bars, formatCurrency, compact }: { data: TrendPoint[]; series: Series[]; bars: boolean; formatCurrency: (n: number) => string; compact?: boolean }) {
+  const [box, arriving] = useDrawnChart();
   const axes = (
     <>
       {!compact && <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />}
@@ -43,13 +45,13 @@ export default function CategoryTrendChart({ data, series, bars, formatCurrency,
   );
 
   return (
-    <ResponsiveContainer width="100%" height="100%" debounce={200}>
+    <ResponsiveContainer ref={box} width="100%" height="100%" debounce={200}>
       {bars ? (
         <BarChart data={data} margin={{ top: 5, right: 8, left: 0, bottom: 0 }} barGap={2}>
           {axes}
           <Tooltip content={<TrendTooltip series={series} formatCurrency={formatCurrency} />} cursor={CURSOR_FILL} />
           {series.map((s, i) => (
-            <Bar key={s.id} dataKey={s.id} name={s.name} fill={seriesColor(i)} fillOpacity={0.85} maxBarSize={34} radius={[3, 3, 0, 0]} isAnimationActive={false} />
+            <Bar key={s.id} dataKey={s.id} name={s.name} fill={seriesColor(i)} fillOpacity={0.85} maxBarSize={34} radius={[3, 3, 0, 0]} {...arriving} />
           ))}
         </BarChart>
       ) : (
@@ -67,7 +69,7 @@ export default function CategoryTrendChart({ data, series, bars, formatCurrency,
               strokeWidth={2}
               dot={{ r: 2.5, fill: seriesColor(i), strokeWidth: 0 }}
               activeDot={{ r: 4 }}
-              isAnimationActive={false}
+              {...arriving}
             />
           ))}
         </LineChart>

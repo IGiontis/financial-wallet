@@ -530,6 +530,10 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   balance ([motion:changes]): only the digits that changed turn over; at rest it is the plain text, with nothing around it.
   Not on the rows of a list, nor on a figure typed in a form. Inside a `StepSlide` it stays still while the step slides
   (`src/shared/motion/stepContext.ts`); outside one it turns at a month's step too. Its look: `src/shared/css/RollingFigure.module.css`.
+- `src/shared/motion/Arrival.tsx` — `<Arrival>` around the Overview and Statistics in the router ([motion:arrival]): inside it a `RollingFigure` counts
+  up from zero when first seen (`src/shared/motion/countText.ts`), and the hooks of `src/shared/motion/onArrival.ts` draw the rest: `useDrawnChart` for
+  Recharts (`ref={box}` on the container, `{...arriving}` on every `Bar` and `Line`), `useGrow("across" | "up" | "ring")` as the ref of a bar,
+  a column, a donut's cover. Outside it all of them are still. `Sparkline` and `EChart` do it themselves.
 - `src/shared/motion/StepSlide.tsx` — `<StepSlide at={month.getTime()}>` around what a ‹ › steps through: forward from the
   right, back from the left; `inline` for the month's name between the arrows. The pickers, tiles and tabs stay outside it.
 - `src/shared/motion/wrongField.ts` — after a refused «Next» / «Save» every field marked wrong (`invalid`, or a red line under a question)

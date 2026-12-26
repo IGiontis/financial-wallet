@@ -21,6 +21,7 @@ import { oneRowPerMove } from "../../transactions/transfers";
 import { ROW_PENDING, usePendingRecords } from "../../../shared/hooks/usePendingRecords";
 import { round2 } from "../../../shared/utils/rounding";
 import { RollingFigure } from "../../../shared/motion/RollingFigure";
+import { useGrow } from "../../../shared/motion/onArrival";
 
 type Money = (n: number) => string;
 
@@ -114,7 +115,7 @@ export function AttentionList({
         <FiChevronRight size={15} className="text-body-secondary flex-shrink-0" aria-hidden />
       </span>
       <span className={styles.attentionBottom}>
-        <span className={styles.attentionAmount}>{formatCurrency(amount)}</span>
+        <span className={styles.attentionAmount}><RollingFigure>{formatCurrency(amount)}</RollingFigure></span>
         {tag}
       </span>
     </Link>
@@ -180,7 +181,7 @@ export function TodayPanel({ transactions, categories, now, formatCurrency }: { 
         <span className="d-inline-flex align-items-baseline gap-2">
           {spent > 0 && (
             <span className="fw-semibold" style={{ fontVariantNumeric: "tabular-nums" }}>
-              {formatCurrency(spent)}
+              <RollingFigure>{formatCurrency(spent)}</RollingFigure>
             </span>
           )}
           <Link to="/transactions" className="small text-decoration-none">
@@ -205,7 +206,7 @@ export function TodayPanel({ transactions, categories, now, formatCurrency }: { 
                 </span>
                 <span className={styles.attentionAmount} style={{ color: income ? "var(--color-income-text)" : undefined }}>
                   {income ? "+" : ""}
-                  {formatCurrency(Math.abs(tx.amount))}
+                  <RollingFigure>{formatCurrency(Math.abs(tx.amount))}</RollingFigure>
                 </span>
               </li>
             );
@@ -226,6 +227,7 @@ export function MonthInOut({ income, expenses, formatCurrency, sub, unlogged = 0
   const { t } = useTranslation();
   const net = round2(income - expenses + fromGoals);
   const whole = income + expenses;
+  const across = useGrow("across");
 
   // One side of the card: an arrow in its colour, and beside it what it is,
   // how much, and the line under that — read across, not down a column.
@@ -238,7 +240,7 @@ export function MonthInOut({ income, expenses, formatCurrency, sub, unlogged = 0
       <span className={styles.inOutText}>
         <span className={styles.inOutLabel}>{label}</span>
         <span className={styles.inOutValue} style={{ color: `var(--color-${tone}-text)` }}>
-          {formatCurrency(amount)}
+          <RollingFigure>{formatCurrency(amount)}</RollingFigure>
         </span>
         {note}
       </span>
@@ -280,7 +282,7 @@ export function MonthInOut({ income, expenses, formatCurrency, sub, unlogged = 0
 
         {/* The two against each other, and what is left between them. */}
         {whole > 0 && (
-          <div className={styles.inOutBar} aria-hidden>
+          <div ref={across} className={styles.inOutBar} aria-hidden>
             <span style={{ width: `${(income / whole) * 100}%`, background: "var(--color-income)" }} />
             <span style={{ width: `${(expenses / whole) * 100}%`, background: "var(--color-expense)" }} />
           </div>
@@ -289,7 +291,7 @@ export function MonthInOut({ income, expenses, formatCurrency, sub, unlogged = 0
           <span>{t("overview.monthNet")}</span>
           <span style={{ color: net > 0 ? "var(--color-income-text)" : net < 0 ? "var(--color-expense-text)" : undefined }}>
             {net > 0 ? "+" : net < 0 ? "−" : ""}
-            {formatCurrency(Math.abs(net))}
+            <RollingFigure>{formatCurrency(Math.abs(net))}</RollingFigure>
           </span>
         </div>
       </CardBody>
@@ -329,11 +331,11 @@ export function PositionPanel({ series, parts, formatCurrency, locale }: { serie
     <>
       <Panel title={t("overview.netPosition")} action={<Link to="/analytics" className="small text-decoration-none">{t("overview.openAnalytics")}</Link>}>
         <div className={styles.verdictValue} style={{ color: now.net >= 0 ? "var(--color-text-primary)" : "var(--color-expense-text)" }}>
-          {formatCurrency(now.net)}
+          <RollingFigure>{formatCurrency(now.net)}</RollingFigure>
         </div>
         {change !== undefined && (
           <div className="small" style={{ color: change >= 0 ? "var(--color-income-text)" : "var(--color-expense-text)" }}>
-            {change >= 0 ? "▲" : "▼"} {formatCurrency(Math.abs(change))} {t("overview.sinceMonth", { month: monthName })}
+            {change >= 0 ? "▲" : "▼"} <RollingFigure>{formatCurrency(Math.abs(change))}</RollingFigure> {t("overview.sinceMonth", { month: monthName })}
           </div>
         )}
         {series.length > 1 && (
@@ -346,12 +348,12 @@ export function PositionPanel({ series, parts, formatCurrency, locale }: { serie
           {rows.map((row) => (
             <div key={row.label}>
               <dt>{row.label}</dt>
-              <dd style={{ color: row.color }}>{formatCurrency(row.value)}</dd>
+              <dd style={{ color: row.color }}><RollingFigure>{formatCurrency(row.value)}</RollingFigure></dd>
             </div>
           ))}
           <div className={styles.madeOfTotal}>
             <dt>{t("overview.netPosition")}</dt>
-            <dd>{formatCurrency(parts.net)}</dd>
+            <dd><RollingFigure>{formatCurrency(parts.net)}</RollingFigure></dd>
           </div>
         </dl>
         {/* Said, but not added: an investment's money has left the banks and may
@@ -363,13 +365,13 @@ export function PositionPanel({ series, parts, formatCurrency, locale }: { serie
               {parts.goalsOutside > 0.005 && (
                 <div>
                   <dt>{parts.banks !== undefined ? t("overview.inGoalsOutside") : t("overview.inGoals")}</dt>
-                  <dd style={{ color: "var(--color-text-secondary)" }}>{formatCurrency(parts.goalsOutside)}</dd>
+                  <dd style={{ color: "var(--color-text-secondary)" }}><RollingFigure>{formatCurrency(parts.goalsOutside)}</RollingFigure></dd>
                 </div>
               )}
               {parts.investments > 0.005 && (
                 <div>
                   <dt>{t("overview.inInvestments")}</dt>
-                  <dd style={{ color: "var(--color-text-secondary)" }}>{formatCurrency(parts.investments)}</dd>
+                  <dd style={{ color: "var(--color-text-secondary)" }}><RollingFigure>{formatCurrency(parts.investments)}</RollingFigure></dd>
                 </div>
               )}
             </dl>
@@ -426,7 +428,9 @@ export function TileGrid({ tiles }: { tiles: OverviewTile[] }) {
               {tile.rows.map((row) => (
                 <span key={row.label} className={styles.tileRow}>
                   <span>{row.label}</span>
-                  <span style={{ color: row.tone }}>{row.value}</span>
+                  <span style={{ color: row.tone }}>
+                    <RollingFigure>{row.value}</RollingFigure>
+                  </span>
                 </span>
               ))}
             </span>
@@ -444,12 +448,13 @@ const SPEND_COLOURS = ["var(--bs-primary)", "var(--color-income)", "var(--color-
 /** The month's spending by category, adding up to exactly the "went out" figure, since both count the same way. */
 export function SpendingPanel({ parts, total, formatCurrency }: { parts: { label: string; amount: number }[]; total: number; formatCurrency: Money }) {
   const { t } = useTranslation();
+  const across = useGrow("across");
   if (total <= 0) return null;
   const colour = (index: number, isLast: boolean) => (isLast && parts.length > SPEND_COLOURS.length ? "var(--color-border-primary)" : SPEND_COLOURS[index % SPEND_COLOURS.length]);
 
   return (
     <Panel title={t("overview.whereItWent")} action={<Link to="/analytics" className="small text-decoration-none">{t("overview.openAnalytics")}</Link>}>
-      <div className={styles.spendBar} aria-hidden>
+      <div ref={across} className={styles.spendBar} aria-hidden>
         {parts.map((part, index) => (
           <span key={part.label} style={{ width: `${(part.amount / total) * 100}%`, background: colour(index, index === parts.length - 1) }} />
         ))}
@@ -461,7 +466,7 @@ export function SpendingPanel({ parts, total, formatCurrency }: { parts: { label
               <span className={styles.spendKey} style={{ background: colour(index, index === parts.length - 1) }} aria-hidden />
               {part.label}
             </dt>
-            <dd>{formatCurrency(part.amount)}</dd>
+            <dd><RollingFigure>{formatCurrency(part.amount)}</RollingFigure></dd>
           </div>
         ))}
       </dl>
