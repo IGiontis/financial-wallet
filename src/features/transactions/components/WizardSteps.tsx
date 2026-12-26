@@ -1,13 +1,14 @@
-import { useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { FiCheck } from "react-icons/fi";
 import { useSteadyWindow } from "../../../shared/components/steadyWindow";
+import { slideIn, whatFollows } from "../../../shared/motion/slideIn";
 import styles from "./css/TransactionWizard.module.css";
 
 /**
  * The numbered step rail every wizard walks (`label` names a form's own steps). A passed step stays clickable; `open` lets an edit,
  * where every step is filled in, jump forward too. The CSS times the move between the dots. It also keeps the wizard's window
- * steady (`useSteadyWindow`).
+ * steady (`useSteadyWindow`) and brings the step, all that follows the rail, in from the side the reader went to.
  */
 export function WizardSteps<Step extends string>({
   steps,
@@ -29,6 +30,12 @@ export function WizardSteps<Step extends string>({
   const rail = useRef<HTMLDivElement>(null);
   useSteadyWindow(rail, current);
   const index = steps.indexOf(current);
+  const was = useRef(index);
+  useLayoutEffect(() => {
+    const way = Math.sign(index - was.current);
+    was.current = index;
+    return way && rail.current ? slideIn(whatFollows(rail.current), way) : undefined;
+  }, [index]);
   const nameOf = (step: Step) => (label ? label(step) : t(`transactions.wizard.${step}`));
   const many = steps.length > 3;
 

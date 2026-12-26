@@ -3,6 +3,7 @@ import { NavLink, useLocation } from "react-router-dom";
 import type { IconType } from "react-icons";
 import { FiPlus } from "react-icons/fi";
 import styles from "../css/PageTabs.module.css";
+import { slideIn, whatFollows } from "../motion/slideIn";
 import { pageGroupFor } from "../utils/pageIcons";
 import { pageTabIds } from "../utils/pageTabIds";
 
@@ -53,16 +54,19 @@ interface LinkTabs extends Common {
 }
 
 /**
- * Where each section's pill was when its page went, by the strip's label: each page of a section draws a strip of its own,
- * so without this the pill would appear in its new place instead of sliding there.
+ * Where each section's pill was, and on which tab, when its page went, by the strip's label: each page of a section draws a
+ * strip of its own, so without this the pill would appear in its new place instead of sliding there.
  */
-const lastSeen = new Map<string, { left: number; width: number; at: number }>();
+const lastSeen = new Map<string, { left: number; width: number; tab: number; at: number }>();
 /** A page arriving this soon after the last one went is the next tab, not a visit back later. */
 const NEXT_PAGE_MS = 1500;
 
+const tabAt = (tab: HTMLElement) => [...(tab.parentElement?.children ?? [])].indexOf(tab);
+
 /**
  * Keeps the pill under the chosen tab. It slides only from one tab to another; on arrival, or when the row itself changes
- * (window turned, fonts came), it is simply there. The same pass keeps the icons only if the whole row fits with them.
+ * (window turned, fonts came), it is simply there. The same pass keeps the icons only if the whole row fits with them. What the
+ * tab shows comes in from the side the pill went to.
  */
 function usePill(name: string, chosen: string, words: string) {
   const strip = useRef<HTMLElement | null>(null);
@@ -74,6 +78,7 @@ function usePill(name: string, chosen: string, words: string) {
     const mark = pill.current;
     if (!row || !mark) return;
 
+    const chosenTab = () => row.querySelector<HTMLElement>('[aria-selected="true"], [aria-current="page"]');
     const put = (left: number, width: number) => {
       mark.style.width = `${width}px`;
       mark.style.transform = `translateX(${left}px)`;
@@ -89,23 +94,29 @@ function usePill(name: string, chosen: string, words: string) {
       delete row.dataset.words;
       const last = row.lastElementChild as HTMLElement;
       if (last.offsetLeft + last.offsetWidth > row.clientWidth) row.dataset.words = "only";
-      const on = row.querySelector<HTMLElement>('[aria-selected="true"], [aria-current="page"]');
+      const on = chosenTab();
       mark.hidden = !on;
       if (!on) return;
       put(on.offsetLeft, on.offsetWidth);
-      lastSeen.set(name, { left: on.offsetLeft, width: on.offsetWidth, at: Date.now() });
+      lastSeen.set(name, { left: on.offsetLeft, width: on.offsetWidth, tab: tabAt(on), at: Date.now() });
       // In view: a phone opened on the last tab shows it, not the first ones only.
       if (on.offsetLeft < row.scrollLeft || on.offsetLeft + on.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollLeft = Math.max(0, on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2);
     };
 
     const before = lastSeen.get(name);
+    const near = !!before && (placed.current || Date.now() - before.at < NEXT_PAGE_MS);
     if (placed.current) place();
-    else if (before && Date.now() - before.at < NEXT_PAGE_MS) {
+    else if (before && near) {
       mark.hidden = false;
       still(() => put(before.left, before.width));
       place();
     } else still(place);
     placed.current = true;
+
+    const now = chosenTab();
+    const panel = now && document.getElementById(now.getAttribute("aria-controls") ?? "");
+    const shown = panel ? [panel] : now?.matches("a") ? whatFollows(row.closest("section") ?? row) : [];
+    const stop = now && before && near ? slideIn(shown, Math.sign(tabAt(now) - before.tab)) : undefined;
 
     const holder = row.parentElement;
     let first = true;
@@ -119,6 +130,7 @@ function usePill(name: string, chosen: string, words: string) {
           });
     if (watch && holder) watch.observe(holder);
     return () => {
+      stop?.();
       watch?.disconnect();
       const seen = lastSeen.get(name);
       if (seen) seen.at = Date.now();

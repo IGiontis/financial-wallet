@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { afterEach, describe, it, expect, vi } from "vitest";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
@@ -198,5 +198,48 @@ describe("PageTabs — the pill", () => {
   it("is not drawn at all on an address none of the links names", () => {
     renderLinks("/elsewhere");
     expect(pillOf(screen.getByRole("navigation", { name: "Bills" })).hidden).toBe(true);
+  });
+});
+
+describe("PageTabs — what the tab shows", () => {
+  const moved: string[] = [];
+  beforeEach(() => {
+    moved.length = 0;
+    HTMLElement.prototype.animate = function (this: HTMLElement, frames: Keyframe[]) {
+      moved.push(`${this.textContent}: ${frames[0].transform}`);
+      return { cancel() {} } as unknown as Animation;
+    } as unknown as typeof HTMLElement.prototype.animate;
+  });
+  afterEach(() => void Reflect.deleteProperty(HTMLElement.prototype, "animate"));
+
+  it("a panel comes in from the side of its tab, and stays still when the same tab is drawn again", () => {
+    const page = (tab: string) => (
+      <MemoryRouter>
+        <PageTabs base="p" label="Panels" tabs={TABS} value={tab as (typeof TABS)[number]["id"]} onChange={() => undefined} />
+        <div id={`p-panel-${tab}`}>panel {tab}</div>
+        <aside>beside it</aside>
+      </MemoryRouter>
+    );
+    const { rerender } = render(page("a"));
+    expect(moved).toEqual([]);
+    rerender(page("c"));
+    rerender(page("c"));
+    rerender(page("b"));
+    expect(moved).toEqual(["panel c: translateX(36px)", "panel b: translateX(-36px)"]);
+  });
+
+  it("a section's next page comes in from its side too, all that follows its header", () => {
+    const page = (path: string) => (
+      <MemoryRouter initialEntries={[path]} key={path}>
+        <section>
+          <PageTabs label="Pages" links={LINKS} />
+        </section>
+        <p>page {path}</p>
+      </MemoryRouter>
+    );
+    const { rerender } = render(page("/bills/manage"));
+    expect(moved).toEqual([]);
+    rerender(page("/bills"));
+    expect(moved).toEqual(["page /bills: translateX(-36px)"]);
   });
 });

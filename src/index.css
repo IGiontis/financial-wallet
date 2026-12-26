@@ -173,29 +173,13 @@
   overflow: hidden;
 }
 
-/* A sheet that fills the phone (`fullscreen="sm"`) reaches under the status bar and the home bar; the insets keep its
-   buttons clear of them, and are 0 on a screen with neither. */
+/* Room for a long form on a phone, the page still showing round the window (no dialog is `fullscreen`). */
 @media (max-width: 575.98px) {
-  .modal-fullscreen-sm-down .modal-header {
-    padding-top: calc(var(--bs-modal-header-padding-y, 1rem) + env(safe-area-inset-top, 0px));
-  }
-  .modal-fullscreen-sm-down .modal-footer {
-    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
-  }
-  /* A sheet with no footer ends on its body. */
-  .modal-fullscreen-sm-down .modal-content > .modal-body:last-child {
-    padding-bottom: calc(var(--bs-modal-padding, 1rem) + env(safe-area-inset-bottom, 0px));
-  }
-}
-
-/* Full-height sheets on phones, so long forms stay reachable. Not for a `fullscreen="sm"` dialog: these rules would
-   give it back its 8px margin and cap its body, so it would float with its button half-way up. */
-@media (max-width: 575.98px) {
-  .modal-dialog:not(.modal-fullscreen):not(.modal-fullscreen-sm-down) {
+  .modal-dialog {
     margin: 0.5rem;
     max-width: calc(100% - 1rem);
   }
-  .modal-dialog:not(.modal-fullscreen):not(.modal-fullscreen-sm-down) .modal-body {
+  .modal-dialog .modal-body {
     max-height: calc(100dvh - 12rem);
     overflow-y: auto;
   }
@@ -241,14 +225,8 @@
     overflow: hidden;
   }
 
-  .modal-dialog[data-steady]:not(.modal-fullscreen):not(.modal-fullscreen-sm-down) .modal-body {
+  .modal-dialog[data-steady] .modal-body {
     max-height: none;
-  }
-
-  .modal-dialog.modal-fullscreen-sm-down[data-steady] .modal-content {
-    max-height: none;
-    min-height: 100%;
-    margin-top: 0;
   }
 }
 
@@ -259,7 +237,7 @@
     max-width: 420px;
   }
 
-  .modal-dialog:not(.modal-sm):not(.modal-lg):not(.modal-xl):not(.modal-fullscreen) {
+  .modal-dialog:not(.modal-sm):not(.modal-lg):not(.modal-xl) {
     max-width: 680px;
   }
 
@@ -279,7 +257,7 @@
 }
 
 @media (min-width: 1400px) {
-  .modal-dialog:not(.modal-sm):not(.modal-lg):not(.modal-xl):not(.modal-fullscreen) {
+  .modal-dialog:not(.modal-sm):not(.modal-lg):not(.modal-xl) {
     max-width: 780px;
   }
 

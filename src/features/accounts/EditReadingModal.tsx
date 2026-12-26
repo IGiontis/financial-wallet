@@ -66,7 +66,7 @@ export default function EditReadingModal({
   };
 
   return (
-    <Modal {...FORM_MODAL} isOpen toggle={onClose} centered scrollable fullscreen="sm">
+    <Modal {...FORM_MODAL} isOpen toggle={onClose} centered scrollable>
       <ModalHeader toggle={onClose}>{t("accounts.fixTitle", { date: dateLabel })}</ModalHeader>
       <ModalBody>
         <p className="small text-body-secondary mb-2">{t("accounts.fixHint")}</p>

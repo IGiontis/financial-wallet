@@ -382,8 +382,7 @@ this file disagree, ask him — one of them is a bug.
   είμαι null ξανά»). The value is kept, so re-tapping the same answer throws nothing away.
   *Don't:* leave a dialog coloured for a question the reader is looking at unanswered.
 - **[window:size] No dialog takes the whole phone screen, and a picker grows with the screen** (2026-11-24):
-  `AccountModal` was the only `fullscreen` dialog in the app; the category grid was pinned at
-  216px, two rows on a phone. It now takes 46vh on a phone and 38vh from 576px up — lower on a
+  no `fullscreen`, on any dialog (`uiConventions.test.ts`; the last five went 2026-12-26). The category grid takes 46vh on a phone and 38vh from 576px up — lower on a
   laptop ON PURPOSE, because the same dialog in a shorter window would otherwise gain a second
   scrollbar beside the grid's.
 - **[statistics:month-bars] «Πού πήγε ο μήνας» is bars in a row** (2026-11-24, Α over a doughnut): category, bar,
@@ -619,7 +618,8 @@ this file disagree, ask him — one of them is a bug.
   backdrop. Yes/no inside a step = two choice tiles, not a switch.
 - **[page:views] In-page views use `ViewSwitch`**; full-width segmented tabs only at page level. Card titles
   `.stat-head`. **Never truncate** a name or a deadline. No tabs inside sheets.
-- **[overview:view-only] The Overview is view-only**: no buttons or modals there; rows link to their page.
+- **[overview:view-only] The Overview is view-only**: no buttons or modals there; rows link to their page, a goal to
+  its moves there. The one window is «Επιλογή»'s months: it chooses what is shown and changes nothing.
 - **[page:skeleton] The skeleton shows at most 8 seconds** (agreed 2026-11-12 at ~20 s; the owner chose 8 s on
   2026-11-16 — one constant, `SKELETON_MAX_MS` in `src/shared/hooks/usePageLoad.ts`). He saw
   pages keep their loading skeleton for ever. After the 8 s the page shows its natural state:
@@ -693,7 +693,7 @@ this file disagree, ask him — one of them is a bug.
 - **[motion:changes] What changes on screen moves to its new state** (owner, 2026-12-26, R48 — «ναι σε όλα», picked on a sheet he
   could press; Α each time). **Figures:** only the digits that changed turn over (`RollingFigure`); rejected Β the whole figure
   counting up, Γ a fade. **A press:** a clear give, 0.95 on every button, 0.98 on a card (`theme.css`, one place); rejected the
-  fainter 0.985. **‹ ›:** the month comes in from the side you go to (`StepSlide`). **Sorted or filtered:** the rows slide to their
+  fainter 0.985. **‹ ›:** the month comes in from the side you go to (`StepSlide`); so do the steps of a wizard and what a page's tab shows. **Sorted or filtered:** the rows slide to their
   new places (`RowsShift`). Ours, no npm package. Where the device asks for less motion only a fade stays; «Κινούμενα εφέ: Όχι»
   stops them all. *Don't:* roll the figures of a list's rows, or count up on the page's arrival.
 

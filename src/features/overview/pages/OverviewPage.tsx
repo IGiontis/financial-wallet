@@ -12,6 +12,7 @@ import { noAnswerYet, usePageLoad } from "../../../shared/hooks/usePageLoad";
 import { useTransactions } from "../../transactions/hooks/useTransactions";
 import { useInvestmentGoals } from "../../budget/useInvestments";
 import { collected } from "../../budget/goalHolding";
+import { isSavingsGoal } from "../../budget/goalKinds";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
 import { wholePercent, round2 } from "../../../shared/utils/rounding";
 import { firestoreToDate, dateFormat, endOfDay } from "../../../shared/utils/dates";
@@ -34,7 +35,6 @@ import BankStrip from "../components/BankStrip";
 import { usePaydayOutlook } from "../usePaydayOutlook";
 import { CashFlowLegend } from "../components/CashFlowLegend";
 import { CustomRangeModal } from "../components/CustomRangeModal";
-import GoalDetailModal from "../components/GoalDetailModal";
 import segmented from "../../../shared/css/Segmented.module.css";
 import styles from "./css/OverviewPage.module.css";
 import { useBills } from "../../bills/useBills";
@@ -117,7 +117,6 @@ export const OverviewPage = () => {
   const [selectedPeriod, setSelectedPeriod] = useState<TimePeriod>("current_month");
   const [isPending, startTransition] = useTransition();
   const [modalOpen, setModalOpen] = useState(false);
-  const [selectedGoal, setSelectedGoal] = useState<InvestmentGoalWithStats | null>(null);
   // Records with a write still on its way: their clickable items here wait for it (`pendingRecords`).
   const { writing } = usePendingRecords();
   const [appliedRange, setAppliedRange] = useState<CustomRange>({
@@ -259,9 +258,8 @@ export const OverviewPage = () => {
     [goals],
   );
 
-  // Keep an open detail modal in sync if the goal's stats change underneath it
-  // (e.g. a deposit logged from another tab) instead of freezing a stale snapshot.
-  const liveSelectedGoal = selectedGoal ? (goals.find((g) => g.id === selectedGoal.id) ?? null) : null;
+  // The page only shows: a goal opens on its own page, on its moves.
+  const openGoal = (goal: InvestmentGoalWithStats) => navigate(isSavingsGoal(goal) ? "/goals" : "/investments", { state: { goal: goal.id } });
 
   const customLabel = useMemo(() => {
     if (selectedPeriod !== "custom") return t("overview.periods.custom");
@@ -310,11 +308,11 @@ export const OverviewPage = () => {
                         role="button"
                         tabIndex={writing("investmentGoals", goal.id) ? -1 : 0}
                         aria-disabled={writing("investmentGoals", goal.id) || undefined}
-                        onClick={() => !writing("investmentGoals", goal.id) && setSelectedGoal(goal)}
+                        onClick={() => !writing("investmentGoals", goal.id) && openGoal(goal)}
                         onKeyDown={(e) => {
                           if ((e.key === "Enter" || e.key === " ") && !writing("investmentGoals", goal.id)) {
                             e.preventDefault();
-                            setSelectedGoal(goal);
+                            openGoal(goal);
                           }
                         }}
                         style={{
@@ -427,8 +425,6 @@ export const OverviewPage = () => {
         initialRange={appliedRange}
         minYear={minYear}
       />
-
-      {liveSelectedGoal && <GoalDetailModal goal={liveSelectedGoal} formatCurrency={formatCurrency} onClose={() => setSelectedGoal(null)} />}
 
       {/* The page's name and the day, and in the same card which view is chosen: labelled and full width, so on a phone each tab
          is a real target. */}

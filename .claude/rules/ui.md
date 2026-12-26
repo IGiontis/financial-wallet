@@ -281,7 +281,7 @@ side-by-side screenshots.
   **Every search is `SearchInput` + `matchesQuery`** (`shared/utils/search.ts`): accents, case and
   Greeklish never matter, the same in every box (owner, 2026-11-30).
   Long words in labels wrap. Never truncate a name or a deadline.
-- **What changes moves** ([motion:changes]): a total or a tile in `RollingFigure`, what a ‹ › steps in `StepSlide`, a list sorted or
+- **What changes moves** ([motion:changes]): a total or a tile in `RollingFigure`, what a ‹ › steps in `StepSlide` (`WizardSteps` and `PageTabs` do it for a wizard's steps and a page's tabs), a list sorted or
   filtered in `RowsShift`. The press of a button or a card is theme.css's — never a `:active` scale of a component's own.
 - Reduced motion drops movement, not fades (the shell's colour ring is a colour change, not movement, and plays for
   everyone — owner, 2026-12-10; two exceptions: the goal tanks' wave and the welcome bar,

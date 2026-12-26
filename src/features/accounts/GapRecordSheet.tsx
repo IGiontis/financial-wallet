@@ -228,7 +228,7 @@ export default function GapRecordSheet({
     );
 
   return (
-    <Modal {...FORM_MODAL} isOpen toggle={close} keyboard={!working} centered scrollable fullscreen="sm">
+    <Modal {...FORM_MODAL} isOpen toggle={close} keyboard={!working} centered scrollable>
       <ModalHeader toggle={working ? undefined : close}>{t(change < 0 ? "accounts.gap.titleOut" : "accounts.gap.titleIn", { amount: formatCurrency(Math.abs(change)) })}</ModalHeader>
       <ModalBody>
         <WizardSteps steps={STEPS} current={step} onGo={(s) => (s === "2" && records.length === 0 ? undefined : setStep(s))} label={(s) => t(`accounts.gap.stepShort${s}`)} />

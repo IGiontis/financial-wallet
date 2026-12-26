@@ -85,7 +85,7 @@ export default function CheckInModal({
   };
 
   return (
-    <Modal {...FORM_MODAL} isOpen toggle={onClose} onOpened={() => focus && document.getElementById(`read-${focus}`)?.focus()} centered scrollable fullscreen="sm">
+    <Modal {...FORM_MODAL} isOpen toggle={onClose} onOpened={() => focus && document.getElementById(`read-${focus}`)?.focus()} centered scrollable>
       <ModalHeader toggle={onClose}>{t("accounts.readTitle")}</ModalHeader>
       <ModalBody>
         <p className="small text-body-secondary mb-2">{t(hasExpectation ? "accounts.readHint" : "accounts.readHintFirst")}</p>

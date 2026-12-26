@@ -73,7 +73,7 @@ export default function OccurrenceSheet({
   })();
 
   return (
-    <Modal {...FORM_MODAL} isOpen toggle={onClose} centered fullscreen="sm">
+    <Modal {...FORM_MODAL} isOpen toggle={onClose} centered>
       <ModalHeader toggle={onClose}>
         <span className="d-block">{label}</span>
         <span className="d-block small fw-normal text-body-secondary">

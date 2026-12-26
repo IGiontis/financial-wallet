@@ -83,6 +83,10 @@ describe("UI conventions", () => {
 
   // One dialog title, one size: the title goes in `<ModalHeader>` with no size of its own. A SECOND line under it may be smaller
   // (ArrivedSheet's subtitle), so only the first line of a header is checked.
+  it("no dialog takes the whole screen, on a phone either", () => {
+    expect(sources.filter(({ text }) => /\bfullscreen\b(?=[=\s/>])/.test(text.replace(/\/\*[\s\S]*?\*\//g, ""))).map(({ path }) => path)).toEqual([]);
+  });
+
   it("no dialog title carries a font size of its own", () => {
     const sized = sources.flatMap(({ path, text }) =>
       [...text.matchAll(/<ModalHeader[^>]*>([\s\S]{0,240}?)<\/ModalHeader>/g)].flatMap((m) => {

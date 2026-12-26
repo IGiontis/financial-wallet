@@ -532,10 +532,12 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   (`src/shared/motion/stepContext.ts`); outside one it turns at a month's step too. Its look: `src/shared/css/RollingFigure.module.css`.
 - `src/shared/motion/StepSlide.tsx` — `<StepSlide at={month.getTime()}>` around what a ‹ › steps through: forward from the
   right, back from the left; `inline` for the month's name between the arrows. The pickers, tiles and tabs stay outside it.
+- `src/shared/motion/slideIn.ts` — the slide itself (`slideIn`, `whatFollows`), for a new way of stepping. A wizard's steps (`WizardSteps`) and
+  a page's tabs, panels or pages alike (`PageTabs`), do it on their own: a form or a page adds nothing.
 - `src/shared/motion/RowsShift.tsx` — `<RowsShift by={order + filter + search}>` around a list that is sorted or filtered: its
   rows (`motionClass`, or a `data-row`) slide to their new places, new ones fade in. A record added or deleted is
   `useListMotion`'s.
-  All three: only a fade with reduced motion, nothing with «Κινούμενα εφέ» off, and a second tap never waits for the first.
+  All of them: only a fade with reduced motion, nothing with «Κινούμενα εφέ» off, and a second tap never waits for the first.
 
 ## Calendars & charts
 

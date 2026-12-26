@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterAll } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import i18n from "../../../i18n";
 import { OverviewPage } from "./OverviewPage";
 import { computeBillStatus } from "../../bills/billsUtils";
@@ -16,7 +16,7 @@ import { monthlyIncome, monthlySalary } from "../../../test/incomes";
 
 const NOW = new Date(2026, 8, 26, 12); // 26 September
 
-const data = vi.hoisted(() => ({ transactions: [] as Transaction[], bills: [] as unknown[], debts: [] as unknown[], readings: [] as unknown[], accounts: [] as unknown[] }));
+const data = vi.hoisted(() => ({ transactions: [] as Transaction[], bills: [] as unknown[], debts: [] as unknown[], goals: [] as unknown[], readings: [] as unknown[], accounts: [] as unknown[] }));
 
 // The chart is recharts, loaded lazily; what it draws is not what these check,
 // and pulling it in slowed the next test past its timeout.
@@ -26,7 +26,7 @@ vi.mock("../../transactions/hooks/useTransactions", () => ({
   useCreateTransaction: () => ({ mutate: vi.fn(), mutateAsync: vi.fn() }),
   useCategories: () => ({ data: [{ id: "shop", name: "Groceries", icon: "🛒", type: "expense" }] }),
 }));
-vi.mock("../../budget/useInvestments", () => ({ useInvestmentGoals: () => ({ data: [], isLoading: false }) }));
+vi.mock("../../budget/useInvestments", () => ({ useInvestmentGoals: () => ({ data: data.goals, isLoading: false }) }));
 vi.mock("../../bills/useBills", () => ({ useBills: () => ({ data: data.bills }), useMarkBillPaid: () => ({ mutate: vi.fn() }) }));
 // The account's saved figures: only the salary on «Έσοδα», 1,700 on the 28th. What the page writes back is kept, so a test
 // can see that it wrote nothing.
@@ -52,6 +52,10 @@ const bill = (id: string, name: string, amount: number, dueDay: number) =>
   computeBillStatus({ id, userId: "u", name, amount, categoryId: "c", frequency: "monthly", dueDay, isActive: true, anchorDate: new Date(2026, 0, 1), createdAt: new Date(2026, 0, 1), updatedAt: new Date(2026, 0, 1) } as Bill, [], NOW);
 
 const Where = () => <p data-testid="where">{useLocation().search}</p>;
+const Went = () => {
+  const { pathname, state } = useLocation();
+  return <p data-testid="went">{`${pathname} ${JSON.stringify(state)}`}</p>;
+};
 
 const renderPage = (at = "/") =>
   render(
@@ -230,6 +234,30 @@ describe("the overview", () => {
       .getAllByRole("link")
       .map((a) => a.getAttribute("href"));
     expect(hrefs).toEqual(expect.arrayContaining(["/bills/pay", "/transactions", "/debts", "/goals", "/analytics"]));
+  });
+
+  it("only shows: a goal opens on its own page, no window here", async () => {
+    const goal = { id: "trip", name: "Trip", goalType: "targeted", targetAmount: 1000, totalSaved: 400, percentageReached: 40, isActive: true, isCompleted: false };
+    data.goals = [goal, { ...goal, id: "etf", name: "Fund", goalType: "open_ended", targetAmount: undefined }];
+    try {
+      for (const [name, went] of [["Trip", '/goals {"goal":"trip"}'], ["Fund", '/investments {"goal":"etf"}']]) {
+        const page = render(
+          <MemoryRouter>
+            <Routes>
+              <Route path="/" element={<OverviewPage />} />
+              <Route path="*" element={<Went />} />
+            </Routes>
+          </MemoryRouter>,
+        );
+        await userEvent.click(screen.getByRole("tab", { name: /Net worth/ }));
+        await userEvent.click(await screen.findByRole("button", { name: new RegExp(name) }));
+        expect(screen.getByTestId("went")).toHaveTextContent(went);
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        page.unmount();
+      }
+    } finally {
+      data.goals = [];
+    }
   });
 
   it("remembers the tab last chosen", async () => {

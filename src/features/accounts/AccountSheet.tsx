@@ -70,7 +70,7 @@ export default function AccountSheet({
   );
 
   return (
-    <Modal isOpen toggle={onClose} centered scrollable fullscreen="sm">
+    <Modal isOpen toggle={onClose} centered scrollable>
       <ModalHeader toggle={onClose}>{account.name}</ModalHeader>
       <ModalBody>
         <div style={{ maxWidth: 240 }} className="mx-auto mb-3">
