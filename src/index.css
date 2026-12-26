@@ -487,12 +487,18 @@
 }
 
 /* ── Loading skeletons ────────────────────────────────────────────────────── */
-/* react-loading-skeleton reads these two custom properties off the element: this is the whole of its theming. */
+/* react-loading-skeleton reads these two custom properties off the element: this is the whole of its theming. By night
+   `--page-inset` is all but a card's own colour, so the bones take the hairline's. */
 
 .react-loading-skeleton {
   --base-color: var(--color-background-secondary);
   --highlight-color: var(--color-border-tertiary);
   line-height: 1;
+}
+
+[data-bs-theme="dark"] .react-loading-skeleton {
+  --base-color: var(--border-soft);
+  --highlight-color: var(--page-inset);
 }
 
 /* «Κινούμενα εφέ: Όχι» (Settings) stops the loading shimmer where it stands. */

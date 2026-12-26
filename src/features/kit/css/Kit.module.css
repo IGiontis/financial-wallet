@@ -1,0 +1,68 @@
+/* The dev-only kit page: only what Bootstrap has no class for. */
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: var(--space-2);
+  font-size: var(--fs-caption);
+}
+
+.swatch {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.colour {
+  height: 2.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-tile);
+}
+
+.shape {
+  display: grid;
+  place-items: center;
+  min-height: 4rem;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  background: var(--brand-soft);
+  color: var(--on-brand-soft);
+  text-align: center;
+}
+
+.level {
+  min-height: 4.5rem;
+  padding: var(--space-3);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-card);
+}
+
+/* A window drawn in the page: Bootstrap's `.modal` for its colours and room, without its place over the page. */
+.window {
+  max-width: 31.25rem;
+  height: auto;
+  overflow: visible;
+}
+
+.frames {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.frame {
+  max-width: 100%;
+  margin: 0;
+  overflow-x: auto;
+}
+
+.screen {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.screen iframe {
+  display: block;
+  border: 0;
+  transform-origin: 0 0;
+}

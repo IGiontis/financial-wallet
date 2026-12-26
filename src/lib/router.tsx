@@ -30,6 +30,8 @@ export const router = createBrowserRouter([
       </Suspense>
     ),
   },
+  // Every shared piece in every look. Development only: a production build has neither the address nor the page's code.
+  ...(import.meta.env.DEV ? [{ path: "/kit", errorElement: <ErrorBoundary />, HydrateFallback: PageLoader, lazy: () => import("../features/kit/KitPage").then((m) => ({ Component: m.KitPage })) }] : []),
   {
     element: <PublicOnlyRoute />,
     errorElement: <ErrorBoundary />,

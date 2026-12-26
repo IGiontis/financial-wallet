@@ -569,6 +569,15 @@ describe("the shell island", () => {
   });
 });
 
+describe("the loading bones", () => {
+  it.each(COLOURWAYS.flatMap((cw) => MODES.map((m) => [cw, m] as const)))("%s / %s: can be seen on a card", (cw, mode) => {
+    const rule = (selector: string) => decls(INDEX.match(new RegExp(`(?:^|\\})\\s*${selector}\\s*\\{([^{}]*)\\}`))?.[1] ?? "")["base-color"];
+    const bone = (mode === "dark" ? rule('\\[data-bs-theme="dark"\\] \\.react-loading-skeleton') : undefined) ?? rule("\\.react-loading-skeleton");
+    const role = bone.replace("color-background-secondary", "page-inset").replace(/^var\(--|\)$/g, "");
+    expect(ratio(resolve(role, cw, mode), resolve("surface", cw, mode))).toBeGreaterThanOrEqual(1.15);
+  });
+});
+
 describe("one red and one green", () => {
   it("is exactly #C4302B and #12855A in daylight, for lettering and fill alike", () => {
     for (const cw of COLOURWAYS) {

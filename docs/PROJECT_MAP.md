@@ -46,6 +46,7 @@ Calendar are ONE entry each; their pages are the header's tabs (`features/layout
 |---|---|---|---|---|
 | `/terms` | `LegalPage doc="terms"` (`features/legal/LegalPage.tsx`) | `legal` | — (footer, sign-in pages) | — |
 | `/privacy` | `LegalPage doc="privacy"` | `legal` | — (footer, sign-in pages) | — |
+| `/kit` | `KitPage` (`features/kit/KitPage.tsx`) | own, development only | — (typed by hand) | `?tab`, `?colour=blue\|gold`, `?theme=light\|dark`, `?width=phone\|desktop\|all`, `?frame=1` (the pieces alone, inside a frame) |
 | `/login` | `LoginPage` (`features/auth/LoginPage.tsx`) | `login` | — (`PublicOnlyRoute`) | — |
 | `/register` | `RegisterPage` (`features/auth/RegisterPage.tsx`) | `register` | — (`PublicOnlyRoute`) | — |
 | `/` | `OverviewPage` (`features/overview/pages/OverviewPage.tsx`) | `overview` | Standing › Overview | `?quick=expense` (app-icon shortcut, read by `AddFab`), `?tour=1` (`TourGate`); `?tab=all` (default) \| `today` \| `month` \| `flow` \| `position` (`usePageTab`; the last one also remembered on the device, localStorage `overview-tab`) |
@@ -86,7 +87,7 @@ Calendar are ONE entry each; their pages are the header's tabs (`features/layout
 | `/settings/:tab` | `SettingsPage` (`features/settings/pages/SettingsPage.tsx`) | `settings` | same | `:tab` = `profile` \| `preferences` \| `data` \| `account` (`features/settings/settingsTabs.ts`); unknown → profile |
 | `*` | `NotFoundPage` (`features/errors/NotFoundPage.tsx`) | eager | — | `ErrorBoundary` is the `errorElement` of `/` and of every top-level route (sign-in, legal, the session gate) |
 
-Guard nesting: `/terms`, `/privacy` open to all → `PublicOnlyRoute` (`/login`, `/register`)
+Guard nesting: `/terms`, `/privacy` (and `/kit`, which only a development server has) open to all → `PublicOnlyRoute` (`/login`, `/register`)
 → `SessionGate` → `MainLayout` → `ProtectedRoute` (every app page). `/business`,
 `/business/manage` and `/business/new` render `NotFoundPage` themselves when the feature is off.
 
@@ -170,6 +171,11 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 - Hooks `useIncomes.ts` (`useIncomesNeedingAttention` feeds the sidebar badge), `useSalaryIncome.ts`, `useIncomesMigration.ts`.
 - Data: income list on the user doc; an arrival is a `transactions` record.
 - Logic `incomesUtils.ts`, `incomeMigration.ts`, `detectSalary.ts`; tests `incomesUtils.test.ts`, `IncomesPage.test.tsx`, `incomeMigration.test.ts`.
+
+### `kit` — every shared piece on one page, for whoever builds (development only)
+- `KitPage.tsx` at `/kit`: a tab per kind (`BasicsTab` colours, type, corners, elevation · `ButtonsTab` · `FieldsTab` · `ChoicesTab` · `CardsTab` · `ListsTab` · `WindowsTab` with `KitWindow`, `ExpenseForm`, `EditForm`, `RecordView` · `WaitingTab`), the real pieces with invented figures; no Firestore of its own.
+- `kitLook.ts` — the look worn while the page is open (the reader's saved one is never written); `KitFrames.tsx` — the page in frames 375 and 1366 wide, one look or all eight; `leftOut.ts` — the shared pieces it does not draw, and why.
+- Not in a production build: `import.meta.env.DEV` in `src/lib/router.tsx`. Tests `KitPage.test.tsx`, `kitLook.test.ts`, `kitShowsAll.test.ts` (a shared piece neither drawn nor in `leftOut.ts` fails).
 
 ### `layout` — the frame around every signed-in page
 - `SectionTabs.tsx` — a section's pages as the page header's link tabs (Transactions, Incomes, Bills, Calendar).

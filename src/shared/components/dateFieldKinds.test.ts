@@ -37,6 +37,7 @@ const KINDS: Record<string, { happened: number; planned: number }> = {
   "features/business/ClosingWizard.tsx": { happened: 1, planned: 0 },
   // Both: the day a debt began happened; its due date is a plan.
   "features/debts/AddDebtModal.tsx": { happened: 1, planned: 1 },
+  "features/kit/FieldsTab.tsx": { happened: 1, planned: 2 }, // the dev-only kit page: one of each look
   // Planned
   "features/bills/AddBillModal.tsx": { happened: 0, planned: 4 }, // anchor month, starts on, pause from / to
   "features/budget/components/GoalWizard.tsx": { happened: 0, planned: 1 }, // deadline

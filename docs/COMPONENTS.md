@@ -6,6 +6,7 @@ Paths are the truth; if this file and the code disagree, the code wins — fix t
 Rules (what a page must look like, and why) are not repeated here: `.claude/rules/ui.md` (the
 rules), `docs/DECISIONS.md` (the owner's reasons), `CLAUDE.md`. Data paths: `.claude/rules/firestore.md`.
 Each entry: `path` — what it is — when to use it — (not / instead of).
+**See them all**: `/kit` on a development server, in every colourway, theme and width. A new shared piece is drawn there (`src/features/kit/`) or named in its `leftOut.ts`.
 
 ## Page frame & header
 
