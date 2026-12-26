@@ -1,7 +1,7 @@
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useDrawnChart } from "../../../shared/motion/onArrival";
 import { useTranslation } from "react-i18next";
-import { AXIS_TICK, CURSOR_FILL, GRID_STROKE, moneyAxis, signedWith } from "./chartTheme";
+import { AXIS_TICK, CURSOR_FILL, GUIDE_LINES, moneyAxis, signedWith } from "./chartTheme";
 import { TooltipRow, TooltipShell } from "./TooltipShell";
 
 export interface IncomeMonth {
@@ -31,12 +31,12 @@ function IncomeTooltip({ active, payload, average, formatCurrency }: { active?: 
 }
 
 /** What arrived each month against the average of the window's finished months; the month under way is drawn faint, not counted. */
-export default function IncomeMonthsChart({ data, average, fixed, formatCurrency, compact }: { data: IncomeMonth[]; average?: number; /** The month's stable income, from the Incomes page: a dashed green line. */ fixed?: number; formatCurrency: (n: number) => string; compact?: boolean }) {
+export default function IncomeMonthsChart({ data, average, fixed, formatCurrency }: { data: IncomeMonth[]; average?: number; /** The month's stable income, from the Incomes page: a dashed green line. */ fixed?: number; formatCurrency: (n: number) => string }) {
   const [box, arriving] = useDrawnChart();
   return (
     <ResponsiveContainer ref={box} width="100%" height="100%" debounce={200}>
       <BarChart data={data} margin={{ top: 5, right: 8, left: 0, bottom: 0 }}>
-        {!compact && <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />}
+        <CartesianGrid {...GUIDE_LINES} />
         <XAxis dataKey="label" tick={AXIS_TICK} axisLine={false} tickLine={false} dy={6} interval="preserveStartEnd" minTickGap={12} />
         <YAxis {...moneyAxis(formatCurrency)} />
         <Tooltip content={<IncomeTooltip average={average} formatCurrency={formatCurrency} />} cursor={CURSOR_FILL} />

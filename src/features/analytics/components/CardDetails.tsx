@@ -1,15 +1,14 @@
 import { useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { stepTakes, type CategorySeries, type FlowLink, type FlowNode, type MonthPace, type WaterfallStep } from "../analyticsUtils";
+import { stepTakes, type MonthPace, type WaterfallStep } from "../analyticsUtils";
 import type { Payee } from "../../transactions/transactionInsights";
 import { ChartDetails, DetailsTable, type DetailsColumn } from "./DetailsTable";
-import { amountWith, signedPercent, signedWith, weekdayNames } from "./chartTheme";
-import CategorySparklines from "./CategorySparklines";
+import { amountWith, signedWith, weekdayNames } from "./chartTheme";
 import MonthWaterfall from "./MonthWaterfall";
 import WeekdayChart from "./WeekdayChart";
 import MonthPaceChart from "./MonthPaceChart";
 import IncomeMonthsChart from "./IncomeMonthsChart";
-import IncomeSources from "./IncomeSources";
+import PayeeBars from "./PayeeBars";
 import { round2 } from "../../../shared/utils/rounding";
 
 // The sheet behind each card on the analytics page. Month tables list the newest month first, as the transactions
@@ -26,33 +25,6 @@ function usePercent() {
     const f = new Intl.NumberFormat(i18n.resolvedLanguage, { maximumFractionDigits: 1 });
     return (n: number | null | undefined) => (n === null || n === undefined || !Number.isFinite(n) ? "—" : `${f.format(n)}%`);
   }, [i18n.resolvedLanguage]);
-}
-
-// ── Each category on its own ─────────────────────────────────────────────────
-
-export function SparklinesDetails({ rows, nameFor, formatCurrency }: { rows: CategorySeries[]; nameFor: (id: string) => string; formatCurrency: Format }) {
-  const { t } = useTranslation();
-  const columns: DetailsColumn<CategorySeries>[] = [
-    { key: "name", label: t("analytics.details.category"), cell: (r) => nameFor(r.categoryId) },
-    { key: "total", label: t("common.total"), numeric: true, cell: (r) => formatCurrency(r.total), foot: formatCurrency(sum(rows, (r) => r.total)) },
-    { key: "last", label: t("analytics.details.lastMonth"), numeric: true, cell: (r) => formatCurrency(r.points[r.points.length - 1] ?? 0) },
-    {
-      key: "trend",
-      label: t("analytics.details.trend"),
-      numeric: true,
-      // Spending rising is the bad direction; a tenth either way is noise, as on the card.
-      tone: (r) => (Math.abs(r.trend) > 0.1 ? -r.trend : undefined),
-      cell: (r) => (Math.abs(r.trend) > 0.1 ? signedPercent(r.trend * 100) : "—"),
-    },
-  ];
-  return (
-    <ChartDetails
-      note={t("analytics.sparklines.hint")}
-      extra={<CategorySparklines rows={rows} nameFor={nameFor} formatCurrency={formatCurrency} />}
-      tableTitle={t("analytics.details.table")}
-      table={<DetailsTable rows={rows} rowKey={(r) => r.categoryId} columns={columns} footLabel={t("common.total")} />}
-    />
-  );
 }
 
 // ── Where the month went ─────────────────────────────────────────────────────
@@ -137,38 +109,6 @@ export function PaceDetails({ pace, legend, formatCurrency }: { pace: MonthPace;
   );
 }
 
-// ── Committed against free ───────────────────────────────────────────────────
-
-// ── Where the money went (the Sankey) ────────────────────────────────────────
-
-export function MoneyFlowDetails({ chart, nodes, links, total, labelFor, formatCurrency }: { chart: ReactNode; nodes: FlowNode[]; links: FlowLink[]; total: number; labelFor: (node: FlowNode) => string; formatCurrency: Format }) {
-  const { t } = useTranslation();
-  const percent = usePercent();
-  const byId = new Map(nodes.map((n) => [n.id, n]));
-  const name = (id: string) => {
-    const node = byId.get(id);
-    return node ? labelFor(node) : id;
-  };
-  // Biggest first within each side: what came in, then where it went.
-  const rows = [...links].sort((a, b) => (byId.get(a.source)?.kind === "hub" ? 1 : 0) - (byId.get(b.source)?.kind === "hub" ? 1 : 0) || b.value - a.value);
-  const columns: DetailsColumn<FlowLink>[] = [
-    { key: "from", label: t("analytics.details.from"), cell: (r) => name(r.source) },
-    { key: "to", label: t("analytics.details.to"), cell: (r) => name(r.target) },
-    { key: "amount", label: t("analytics.details.amount"), numeric: true, cell: (r) => formatCurrency(r.value) },
-    { key: "share", label: t("analytics.details.share"), numeric: true, secondary: true, cell: (r) => (total > 0 ? percent((r.value / total) * 100) : "—") },
-  ];
-  return (
-    <ChartDetails
-      note={t("analytics.moneyFlow.hint")}
-      chart={chart}
-      tableTitle={t("analytics.details.table")}
-      table={<DetailsTable rows={rows} rowKey={(r) => `${r.source}>${r.target}`} columns={columns} />}
-    />
-  );
-}
-
-// ── Categories against each other ────────────────────────────────────────────
-
 // ── How steady the income is ─────────────────────────────────────────────────
 
 export function IncomeMonthsDetails({
@@ -220,7 +160,7 @@ export function IncomeMonthsDetails({
 
 // ── Where the income comes from ──────────────────────────────────────────────
 
-export function IncomeSourcesDetails({ rows, total, formatCurrency }: { rows: Payee[]; total: number; formatCurrency: Format }) {
+export function IncomeSourcesDetails({ rows, total, noteFor, formatCurrency }: { rows: Payee[]; total: number; noteFor: (row: Payee) => string; formatCurrency: Format }) {
   const { t } = useTranslation();
   const percent = usePercent();
   const columns: DetailsColumn<Payee>[] = [
@@ -232,7 +172,7 @@ export function IncomeSourcesDetails({ rows, total, formatCurrency }: { rows: Pa
   return (
     <ChartDetails
       note={t("analytics.income.sourcesHint")}
-      extra={<IncomeSources rows={rows} total={total} formatCurrency={formatCurrency} />}
+      extra={<PayeeBars rows={rows} tone="income" noteFor={noteFor} formatCurrency={formatCurrency} />}
       tableTitle={t("analytics.details.table")}
       table={<DetailsTable rows={rows} rowKey={(r) => r.name} columns={columns} footLabel={t("common.total")} />}
     />

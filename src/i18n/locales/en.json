@@ -1173,35 +1173,23 @@
     "fuelLpg": "LPG",
     "fuelCng": "CNG",
     "fuelElectric": "Electric",
-    "insights": "Insights",
     "perDay": "Per day",
     "onAverage": "on average",
     "largest": "Largest",
     "typical": "Typical",
     "medianPayment": "median payment",
-    "vsPrevious": "vs previous",
+    "vsPrevious": "Compared to before",
     "noPriorData": "no earlier data",
     "moreThanBefore": "{{amount}} more",
     "lessThanBefore": "{{amount}} less",
-    "whereItWent": "Where it went",
-    "categorySplit": "Split by category",
-    "otherCategories": "Other · {{count}} more",
-    "overTime": "Over time",
-    "byDay": "By day",
-    "byWeek": "By week",
-    "byMonth": "By month",
     "whoYouPayMost": "Who you pay most",
     "timesCount": "{{count}}×",
-    "summary": "Summary",
-    "topShare": "top share",
     "payeePlaceholder": "Type or pick a payee",
     "managePayees": "Manage payees",
     "useTypedPayee": "Use \"{{name}}\"",
     "payees": "Payees",
     "pickDates": "Pick dates",
     "typeLockedOnEdit": "Income and expense cannot be swapped. Delete and re-create to change it.",
-    "tapBarHint": "Tap a bar to see the period and the total",
-    "showSliceRows": "Show what is in {{name}}",
     "tapSliceToOpen": "Tap a category to see what is in it",
     "noPayeeMatches": "No saved payee matches. Type a name to use it once.",
     "insideOther": "What is inside",
@@ -1344,13 +1332,6 @@
       "12m": "12 months",
       "all": "All"
     },
-    "groups": {
-      "flow": "Flow & saving",
-      "where": "Where the money goes",
-      "habits": "Habits & pace",
-      "income": "Your income",
-      "oneCategory": "One category"
-    },
     "savingsRate": {
       "rate": "Saved"
     },
@@ -1360,18 +1341,8 @@
       "net": "Net"
     },
     "moneyFlow": {
-      "title": "Where the money went",
-      "hint": "Every euro in, and where it ended up",
-      "hub": "All income",
       "savings": "Investments",
-      "leftover": "Left over",
-      "deficit": "From reserves",
-      "withdrawals": "From investments",
       "goals": "Set aside for goals"
-    },
-    "categoryTrend": {
-      "other_one": "{{count}} other",
-      "other_other": "{{count}} others"
     },
     "weekday": {
       "title": "Spending by weekday",
@@ -1386,12 +1357,6 @@
       "difference": "Difference",
       "day": "Day {{day}}",
       "short": "Against the same day last month"
-    },
-    "sparklines": {
-      "title": "Each category on its own",
-      "hint": "One line per category over the months shown — scan for the ones going up",
-      "lastMonth": "Latest month: {{amount}}",
-      "short": "Which way each category is going"
     },
     "waterfall": {
       "title": "Where the month went",
@@ -1420,10 +1385,10 @@
       "shareOfAll": "{{percent}}% of income",
       "noNames": "Income needs a description before it can be grouped by source",
       "sourcesShort": "The biggest first",
-      "averageFinished": "The average counts finished months only."
+      "averageFinished": "The average counts finished months only.",
+      "none": "No income in this period."
     },
     "dashboard": {
-      "group": "At a glance",
       "vsLastYear": "{{change}} vs last year",
       "points": "{{value}} pts",
       "noLastYear": "no last year to compare"
@@ -1435,19 +1400,14 @@
     "details": {
       "table": "In detail",
       "month": "Month",
-      "category": "Category",
       "day": "Day",
       "weekday": "Weekday",
       "step": "Step",
       "amount": "Amount",
       "ofIncome": "Of income",
       "share": "Share",
-      "from": "From",
-      "to": "To",
       "source": "Source",
       "count": "Times",
-      "lastMonth": "Last month",
-      "trend": "Trend",
       "lastMonthTotal": "Last month ended on {{amount}}."
     },
     "trend": {
@@ -1517,6 +1477,22 @@
       "outCountHead": "Times out",
       "noneYet": "No category has money going both ways yet — stakes and wins under the same name, say.",
       "nothingInRange": "Nothing in this category in this period."
+    },
+    "period": "Period",
+    "tabs": {
+      "summary": "Summary",
+      "expenses": "Expenses",
+      "income": "Income",
+      "flow": "Flow"
+    },
+    "glance": {
+      "title": "At a glance",
+      "dearestDay": "Dearest day",
+      "weekday": "Weekday with the most",
+      "category": "Category with the most"
+    },
+    "payments": {
+      "title": "Your payments"
     }
   },
   "investments": {

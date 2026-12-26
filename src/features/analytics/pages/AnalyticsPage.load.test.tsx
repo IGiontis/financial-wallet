@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
 import i18n from "../../../i18n";
 import { AnalyticsPage } from "./AnalyticsPage";
 import { SKELETON_MAX_MS } from "../../../shared/hooks/usePageLoad";
@@ -48,7 +49,9 @@ describe("the Statistics page when its records will not load", () => {
     const uninstall = installQueryAutoRetry(client);
     const { container } = render(
       <QueryClientProvider client={client}>
-        <AnalyticsPage />
+        <MemoryRouter>
+          <AnalyticsPage />
+        </MemoryRouter>
       </QueryClientProvider>,
     );
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { InvestmentContribution, InvestmentGoal, Transaction } from "../../shared/types/IndexTypes";
 import { currentBalance } from "../../shared/utils/balance";
 import { balanceAnchors, expectedByAccount, freeToSpend, goalHeldTotal, readCheckIns, type BalanceCheckIn, type MoneyAccount } from "../accounts/accountsUtils";
-import { moneyFlow, monthlyFlows, spendingWaterfall } from "../analytics/analyticsUtils";
+import { monthlyFlows, spendingWaterfall } from "../analytics/analyticsUtils";
 import { netWorthSeries } from "../analytics/netWorthUtils";
 import { frequentCategoryIds } from "../categories/frequentCategories";
 import { carriesPayee } from "../names/payeeNames";
@@ -89,7 +89,6 @@ const reports = (rows: Transaction[]) => {
   const flows = monthlyFlows(rows, day(9, 1), NOW);
   return {
     flows,
-    sankey: moneyFlow(rows),
     waterfall: spendingWaterfall(rows),
     // A month with nothing but moves is an empty one, as with a transfer.
     byMonth: groupByMonth(rows).filter((m) => m.income || m.expenses || m.goals || m.fromGoals || m.investments || m.goalsNet || m.investmentsNet),

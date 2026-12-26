@@ -3,7 +3,7 @@ import { Bar, CartesianGrid, Cell, ComposedChart, Line, ReferenceLine, Responsiv
 import { useDrawnChart } from "../../../shared/motion/onArrival";
 import { useTranslation } from "react-i18next";
 import type { IncomesBillsMonth } from "../incomesVsBills";
-import { AXIS_TICK, CURSOR_FILL, GRID_STROKE, moneyAxis, signedWith } from "./chartTheme";
+import { AXIS_TICK, CURSOR_FILL, GRID_STROKE, GUIDE_LINES, moneyAxis, signedWith } from "./chartTheme";
 import { TooltipRow, TooltipShell } from "./TooltipShell";
 
 export interface IncomesBillsPoint extends IncomesBillsMonth {
@@ -49,7 +49,7 @@ export default function IncomesBillsChart({ data, formatCurrency, compact }: { d
           {hatch(INCOME, "in")}
           {hatch(BILLS, "out")}
         </defs>
-        {!compact && <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />}
+        <CartesianGrid {...GUIDE_LINES} />
         <XAxis dataKey="label" tick={AXIS_TICK} axisLine={false} tickLine={false} dy={6} interval={compact ? "preserveStartEnd" : 0} minTickGap={4} />
         <YAxis {...moneyAxis(formatCurrency)} />
         <Tooltip content={<IncomesBillsTooltip formatCurrency={formatCurrency} />} cursor={CURSOR_FILL} />

@@ -1,8 +1,9 @@
-import { getDaysInMonth, startOfDay, startOfMonth, startOfWeek, subMonths } from "date-fns";
-import { firestoreToDate, monthKey, toISODay, plusDays } from "../../shared/utils/dates";
+import { getDaysInMonth, startOfDay, startOfMonth, subMonths } from "date-fns";
+import { firestoreToDate, monthKey, toISODay } from "../../shared/utils/dates";
 import { goalPaid, isEarning, isFromOtherGoal, isGoalContribution, isGoalWithdrawal, isInvestmentContribution, isMoneyMove, isSpending, isTransfer } from "../../shared/utils/moneyModel";
 import type { Transaction } from "../../shared/types/IndexTypes";
 import { round2 } from "../../shared/utils/rounding";
+import { OTHER_CATEGORY_ID } from "../transactions/transactionInsights";
 
 // Derived from transactions already fetched: the Analytics page costs no extra Firestore reads.
 // What counts as money in and out lives in shared/utils/moneyModel.
@@ -126,76 +127,32 @@ export function averageSavingsRate(flows: MonthlyFlow[]): number | undefined {
   return savingsRate(income, flows.reduce((s, f) => s + f.kept, 0));
 }
 
-// ─── Category mix over time ───────────────────────────────────────────────
+// ─── Which days the money goes on ─────────────────────────────────────────
 
-export const OTHER_CATEGORY_ID = "__other__";
-
-// ─── Day-by-day heatmap ───────────────────────────────────────────────────
-
-export interface HeatmapCell {
-  date: Date;
-  amount: number;
-  count: number;
-}
-
-export interface HeatmapWeek {
-  start: Date;
-  /** Seven slots, index 0 = Monday. `null` outside the window. */
-  days: (HeatmapCell | null)[];
-}
-
-export interface Heatmap {
-  weeks: HeatmapWeek[];
-  /** Busiest single day — the scale every cell's intensity is measured against. */
-  max: number;
-  /** Total per weekday across the window, index 0 = Monday. */
+export interface SpendingDays {
+  /** Total per weekday, index 0 = Monday. */
   weekdayTotals: number[];
+  /** The weekday that took the most; the earlier in the week of two equal ones. */
+  busiest?: { weekday: number; amount: number };
+  /** The single day most was spent on; the earlier of two equal ones. */
+  dearest?: { date: Date; amount: number };
 }
 
-export function spendingHeatmap(transactions: Transaction[], from: Date | null, to: Date = new Date()): Heatmap {
-  const rows = transactions.filter(isSpending).map((tx) => ({ date: startOfDay(firestoreToDate(tx.date)), amount: Math.abs(tx.amount) }));
-
-  const end = startOfDay(to);
-  let start = from ? startOfDay(from) : undefined;
-  if (!start) {
-    const earliest = rows.reduce<Date | undefined>((min, r) => (!min || r.date < min ? r.date : min), undefined);
-    start = earliest ?? end;
-  }
-  if (start > end) start = end;
-
-  const totals = new Map<string, { amount: number; count: number }>();
-  for (const r of rows) {
-    if (r.date < start || r.date > end) continue;
-    const k = toISODay(r.date);
-    const entry = totals.get(k) ?? { amount: 0, count: 0 };
-    entry.amount += r.amount;
-    entry.count += 1;
-    totals.set(k, entry);
+export function spendingDays(transactions: Transaction[]): SpendingDays {
+  const byDay = new Map<string, { date: Date; amount: number }>();
+  for (const tx of transactions.filter(isSpending)) {
+    const date = startOfDay(firestoreToDate(tx.date));
+    const key = toISODay(date);
+    byDay.set(key, { date, amount: (byDay.get(key)?.amount ?? 0) + Math.abs(tx.amount) });
   }
 
-  const weeks: HeatmapWeek[] = [];
+  const days = [...byDay.values()].map((day) => ({ ...day, amount: round2(day.amount) })).sort((a, b) => b.amount - a.amount || a.date.getTime() - b.date.getTime());
   const weekdayTotals = [0, 0, 0, 0, 0, 0, 0];
-  let max = 0;
+  for (const day of days) weekdayTotals[(day.date.getDay() + 6) % 7] += day.amount;
+  const rounded = weekdayTotals.map(round2);
+  const most = Math.max(...rounded);
 
-  // Start from the Monday on or before the window so every column is a full
-  // week and the weekday rows line up.
-  for (let cursor = startOfWeek(start, { weekStartsOn: 1 }); cursor <= end; cursor = plusDays(cursor, 7)) {
-    const days: (HeatmapCell | null)[] = [];
-    for (let i = 0; i < 7; i++) {
-      const day = plusDays(cursor, i);
-      if (day < start || day > end) {
-        days.push(null);
-        continue;
-      }
-      const entry = totals.get(toISODay(day)) ?? { amount: 0, count: 0 };
-      days.push({ date: day, amount: round2(entry.amount), count: entry.count });
-      weekdayTotals[i] += entry.amount;
-      if (entry.amount > max) max = entry.amount;
-    }
-    weeks.push({ start: cursor, days });
-  }
-
-  return { weeks, max: round2(max), weekdayTotals: weekdayTotals.map(round2) };
+  return { weekdayTotals: rounded, busiest: most > 0 ? { weekday: rounded.indexOf(most), amount: most } : undefined, dearest: days[0]?.amount > 0 ? days[0] : undefined };
 }
 
 // ─── This month's pace against last month's ───────────────────────────────
@@ -256,160 +213,6 @@ export function monthPace(transactions: Transaction[], now: Date = new Date()): 
   };
 }
 
-// ─── Money flow ──────────────────────────────────────────────────────────
-
-export const FLOW_HUB_ID = "hub";
-/** Money put into investments — the one kind of saving. */
-export const FLOW_SAVINGS_ID = "savings";
-/** Money set aside for a goal: kept apart to be spent on it, so neither spending nor saving. */
-export const FLOW_GOALS_ID = "goals";
-export const FLOW_LEFTOVER_ID = "leftover";
-export const FLOW_DEFICIT_ID = "deficit";
-/** Money taken back out of an investment. */
-export const FLOW_WITHDRAWALS_ID = "withdrawals";
-/** Money taken out of a goal: a source of what was spent, not income. */
-export const FLOW_FROM_GOALS_ID = "fromGoals";
-
-export interface FlowNode {
-  /** Unique across the whole diagram — see the prefixing note below. */
-  id: string;
-  kind: "income" | "hub" | "expense" | "savings" | "goals" | "leftover";
-  /** Set when the node stands for a real category, for labelling. */
-  categoryId?: string;
-  value: number;
-}
-
-export interface FlowLink {
-  source: string;
-  target: string;
-  value: number;
-}
-
-export interface MoneyFlow {
-  nodes: FlowNode[];
-  links: FlowLink[];
-  /** Everything that came in, including any drawn from goals and reserves. */
-  total: number;
-  otherCount: number;
-}
-
-/**
- * Every euro that came in and where it ended up. Node ids are prefixed by side (`in:` / `out:`): a category used
- * on both would make a cycle, which a Sankey cannot lay out. When more went out than came in, the shortfall
- * enters as its own source, so the diagram balances.
- */
-export function moneyFlow(transactions: Transaction[], limit = 6): MoneyFlow | undefined {
-  const incomeByCategory = new Map<string, number>();
-  const spendByCategory = new Map<string, number>();
-  let withdrawals = 0;
-  let fromGoals = 0;
-  let invested = 0;
-  let goals = 0;
-
-  for (const tx of transactions) {
-    const amount = Math.abs(tx.amount);
-    if (isMoneyMove(tx)) continue;
-    if (isTransfer(tx)) {
-      if (isGoalWithdrawal(tx)) fromGoals += amount;
-      else if (tx.contributionType === "withdrawal") withdrawals += amount;
-      else if (isGoalContribution(tx)) goals += amount;
-      else invested += amount;
-    } else if (tx.type === "income") {
-      incomeByCategory.set(tx.categoryId, (incomeByCategory.get(tx.categoryId) ?? 0) + amount);
-    } else {
-      spendByCategory.set(tx.categoryId, (spendByCategory.get(tx.categoryId) ?? 0) + amount);
-    }
-  }
-
-  const rankedSpend = Array.from(spendByCategory.entries()).sort((a, b) => b[1] - a[1]);
-  const topSpend = rankedSpend.slice(0, limit);
-  const foldedSpend = rankedSpend.slice(limit);
-  const otherSpend = foldedSpend.reduce((s, [, v]) => s + v, 0);
-
-  const totalSpend = rankedSpend.reduce((s, [, v]) => s + v, 0);
-  const earned = Array.from(incomeByCategory.values()).reduce((s, v) => s + v, 0) + withdrawals + fromGoals;
-  const balance = earned - totalSpend - invested - goals;
-
-  if (earned === 0 && totalSpend === 0 && invested === 0 && goals === 0) return undefined;
-
-  const deficit = balance < 0 ? -balance : 0;
-  const leftover = balance > 0 ? balance : 0;
-  const total = earned + deficit;
-
-  const nodes: FlowNode[] = [{ id: FLOW_HUB_ID, kind: "hub", value: round2(total) }];
-  const links: FlowLink[] = [];
-
-  const addSource = (id: string, value: number, categoryId?: string) => {
-    if (value <= 0) return;
-    nodes.push({ id, kind: "income", categoryId, value: round2(value) });
-    links.push({ source: id, target: FLOW_HUB_ID, value: round2(value) });
-  };
-
-  for (const [categoryId, value] of Array.from(incomeByCategory.entries()).sort((a, b) => b[1] - a[1])) {
-    addSource(`in:${categoryId}`, value, categoryId);
-  }
-  addSource(FLOW_WITHDRAWALS_ID, withdrawals);
-  addSource(FLOW_FROM_GOALS_ID, fromGoals);
-  addSource(FLOW_DEFICIT_ID, deficit);
-
-  const addSink = (id: string, kind: FlowNode["kind"], value: number, categoryId?: string) => {
-    if (value <= 0) return;
-    nodes.push({ id, kind, categoryId, value: round2(value) });
-    links.push({ source: FLOW_HUB_ID, target: id, value: round2(value) });
-  };
-
-  for (const [categoryId, value] of topSpend) addSink(`out:${categoryId}`, "expense", value, categoryId);
-  addSink(`out:${OTHER_CATEGORY_ID}`, "expense", otherSpend, OTHER_CATEGORY_ID);
-  // Apart: a goal's money is set aside to be spent, an investment's is saved.
-  addSink(FLOW_GOALS_ID, "goals", goals);
-  addSink(FLOW_SAVINGS_ID, "savings", invested);
-  addSink(FLOW_LEFTOVER_ID, "leftover", leftover);
-
-  return { nodes, links, total: round2(total), otherCount: foldedSpend.length };
-}
-
-// ─── Small multiples ─────────────────────────────────────────────────────────
-
-export interface CategorySeries {
-  categoryId: string;
-  total: number;
-  /** One figure per month of `flows`, in the same order. */
-  points: number[];
-  /** Last month against the mean of the ones before it, as a share. */
-  trend: number;
-}
-
-/** A short series per category, for drawing side by side. */
-export function categorySeries(transactions: Transaction[], flows: MonthlyFlow[], limit = 12, now: Date = new Date()): CategorySeries[] {
-  const index = new Map(flows.map((flow, i) => [flow.key, i]));
-  const byCategory = new Map<string, number[]>();
-
-  for (const tx of transactions.filter(isSpending)) {
-    const at = index.get(monthKey(firestoreToDate(tx.date)));
-    if (at === undefined) continue;
-
-    const points = byCategory.get(tx.categoryId) ?? Array.from({ length: flows.length }, () => 0);
-    points[at] = round2(points[at] + Math.abs(tx.amount));
-    byCategory.set(tx.categoryId, points);
-  }
-
-  // The month in progress is only part spent: the line draws it, but the percentage is read off the last finished month.
-  const currentKey = monthKey(now);
-  const complete = flows.length > 0 && flows[flows.length - 1].key === currentKey ? flows.length - 1 : flows.length;
-
-  return Array.from(byCategory, ([categoryId, points]) => {
-    const total = round2(points.reduce((sum, n) => sum + n, 0));
-    const settled = points.slice(0, complete);
-    const last = settled[settled.length - 1] ?? 0;
-    const earlier = settled.slice(0, -1);
-    const baseline = earlier.length > 0 ? earlier.reduce((sum, n) => sum + n, 0) / earlier.length : 0;
-
-    return { categoryId, total, points, trend: baseline > 0 ? round2((last - baseline) / baseline) : 0 };
-  })
-    .sort((a, b) => b.total - a.total)
-    .slice(0, limit);
-}
-
 // ─── Waterfall ───────────────────────────────────────────────────────────────
 
 /** The steps that are not categories: the page labels them itself, as the category lookup would say "Uncategorised". */
@@ -437,7 +240,7 @@ export const stepTakes = (step: WaterfallStep) => step.kind === "expense" || ((s
 
 /**
  * Income, what came out of goals, each large category taken off, then goals, investments, and what is left: the
- * same "left" as the Sankey's and the Overview's. Both halves of the goals' money are gross (see moneyModel).
+ * same "left" as the Overview's. Both halves of the goals' money are gross (see moneyModel).
  */
 export function spendingWaterfall(transactions: Transaction[], limit = 6): WaterfallStep[] {
   const deposits = transactions.filter((tx) => isTransfer(tx) && !isMoneyMove(tx) && tx.contributionType !== "withdrawal");

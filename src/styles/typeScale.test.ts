@@ -58,8 +58,6 @@ const CSS_ALLOWED: Record<string, string> = {
   "src/features/overview/pages/css/OverviewPage.module.css :: .todayIcon": ICON,
   "src/features/tour/css/WelcomeTour.module.css :: .icon": ICON,
   "src/shared/css/HeroCard.module.css :: .value": HERO,
-  "src/features/transactions/components/css/TransactionInsights.module.css :: .donutCaption": CELL,
-  "src/features/transactions/components/css/TransactionInsights.module.css :: .barLabel": CELL,
   "src/features/transactions/components/css/TransactionWizard.module.css :: .stepsLarge .stepDot": CIRCLE,
   "src/features/transactions/components/css/TransactionWizard.module.css :: .stepDot": CIRCLE,
   "src/features/transactions/pages/css/Ledger.module.css :: .icon": ICON,
@@ -73,8 +71,6 @@ const CHART = "a chart library's own prop (Recharts tick, ECharts): drawn as an 
 /** file → how many numeric `fontSize`s it keeps, and why. */
 const TSX_ALLOWED: Record<string, { count: number; why: string }> = {
   "src/features/analytics/components/chartTheme.ts": { count: 1, why: CHART },
-  "src/features/analytics/components/useChartPalette.ts": { count: 1, why: CHART },
-  "src/features/analytics/components/MoneyFlowSankey.tsx": { count: 1, why: CHART },
   "src/features/overview/components/CashFlowChart.tsx": { count: 2, why: CHART },
   "src/features/accounts/AccountsPage.tsx": { count: 1, why: INPUT },
   "src/features/plannerPage/components/OccurrenceSheet.tsx": { count: 1, why: INPUT },

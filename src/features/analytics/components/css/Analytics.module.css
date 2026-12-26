@@ -8,6 +8,14 @@
   gap: 1rem;
 }
 
+/* Two small cards one under the other, in one place of the grid. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
 @media (min-width: 768px) {
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -16,47 +24,6 @@
   .wide {
     grid-column: 1 / -1;
   }
-}
-
-/* ── Section heading ──────────────────────────────────────────────────────── */
-
-/* Clearly bigger than the titles of the cards it groups. */
-.sectionTitle {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: var(--space-6) 0 var(--space-3);
-  color: var(--color-text-primary);
-  font-size: var(--fs-figure);
-  font-weight: 700;
-  line-height: 1.25;
-}
-
-.sectionIcon {
-  display: inline-grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 2rem;
-  height: 2rem;
-  border-radius: var(--radius-icon);
-  background: var(--brand-soft);
-  color: var(--on-brand-soft);
-  font-size: var(--fs-body);
-}
-
-.sectionText {
-  min-width: 0;
-}
-
-.sectionTitle::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--color-border-tertiary);
-}
-
-.sectionTitle:first-of-type {
-  margin-top: var(--space-2);
 }
 
 /* ── Card ─────────────────────────────────────────────────────────────────── */
@@ -84,7 +51,6 @@
   min-width: 0;
 }
 
-/* The app's card-title size (`--stat-card-title-size`), a step under the `.sectionTitle` that groups the cards. */
 .cardTitle {
   margin: 0;
   color: var(--color-text-primary);
@@ -368,23 +334,65 @@
   white-space: nowrap;
 }
 
-/* ── Where income comes from ─────────────────────────────────────────────── */
+/* ── Names with their amounts (PayeeBars) ─────────────────────────────────── */
 
 /* A payee's name wraps rather than trailing off: it is the row's whole point. */
-.sourceName {
+.payeeName {
   min-width: 0;
   color: var(--color-text-primary);
 }
 
-.sourceTrack {
+.payeeTrack {
   height: 6px;
   border-radius: var(--radius-pill);
   background: var(--color-background-secondary);
   overflow: hidden;
 }
 
-.sourceFill {
+.payeeFill {
   height: 100%;
   border-radius: var(--radius-pill);
-  background: var(--color-income);
+}
+
+/* ── Single figures, one under the other (FigureRows) ─────────────────────── */
+
+.figureRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.figureLabel {
+  min-width: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--fs-text);
+  font-weight: 400;
+}
+
+/* A long category name wraps; it never pushes its label off. */
+.figureValue {
+  min-width: 0;
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: var(--fs-lead);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.figureNote {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: var(--fs-small);
+  font-weight: 400;
+}
+
+.good {
+  color: var(--color-income-text);
+}
+
+.bad {
+  color: var(--color-expense-text);
 }

@@ -466,7 +466,9 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   Never `new Intl.NumberFormat(..., {style:"currency"})` or `toFixed` for money on screen.
 - `src/features/calendar/signedMoney.ts` — `signedMoney(n, format)` → «+70,00 €» / «−25,98 €»; `signOf`.
 - `src/features/analytics/components/chartTheme.ts` — chart axes/ticks/series: `compactNumber`, `moneyAxis`,
-  `amountTicks`, `signedWith`, `seriesColor`, `AXIS_TICK`. Every Recharts chart.
+  `amountTicks`, `signedWith`, `seriesColor`, `AXIS_TICK`; `<CartesianGrid {...GUIDE_LINES} />` in every chart with amounts. Every Recharts chart.
+- `src/features/analytics/components/FigureRows.tsx` — a card's few figures: word left, figure and a small note under it right.
+- `src/features/analytics/components/PayeeBars.tsx` — names with their amount and a bar, the largest first; `noteFor` writes the grey note beside it.
 - `src/shared/utils/tone.ts` — `Tone` (income/expense/goal/invest/pending) and `toneChip(tone, strong?)`: a
   chip's style. Not hand-mixed tints.
 - index.css «Tones» / «Chips» — `var(--{tone}-wash|edge|chip)`; `.tone-tile` + `.tone-tile-income|expense` for a
@@ -534,7 +536,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 - `src/shared/motion/Arrival.tsx` — `<Arrival>` around the Overview and Statistics in the router ([motion:arrival]): inside it a `RollingFigure` counts
   up from zero when first seen (`src/shared/motion/countText.ts`), and the hooks of `src/shared/motion/onArrival.ts` draw the rest: `useDrawnChart` for
   Recharts (`ref={box}` on the container, `{...arriving}` on every `Bar` and `Line`), `useGrow("across" | "up" | "ring")` as the ref of a bar,
-  a column, a donut's cover. Outside it all of them are still. `Sparkline` and `EChart` do it themselves.
+  a column, a donut's cover. Outside it all of them are still. `Sparkline` does it itself.
 - `src/shared/motion/StepSlide.tsx` — `<StepSlide at={month.getTime()}>` around what a ‹ › steps through: forward from the
   right, back from the left; `inline` for the month's name between the arrows. The pickers, tiles and tabs stay outside it.
 - `src/shared/motion/wrongField.ts` — after a refused «Next» / «Save» / «Delete» every field marked wrong (`invalid`, or the common red line,

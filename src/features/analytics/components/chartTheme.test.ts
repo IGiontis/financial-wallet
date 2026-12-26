@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { readdirSync, readFileSync } from "node:fs";
 import { AXIS_TICK, GRID_STROKE, SERIES_COLORS, amountTicks, compactNumber, moneyAxis, moneyTickWith, seriesColor, seriesDash, weekdayNames } from "./chartTheme";
 
 describe("series colours and dashes", () => {
@@ -36,6 +37,11 @@ describe("series colours and dashes", () => {
 });
 
 describe("weekdayNames", () => {
+  it("in full, from the Monday too", () => {
+    expect(weekdayNames("en-GB", "long")[0]).toBe("Monday");
+    expect(weekdayNames("el-GR", "long")[6]).toBe("Κυριακή");
+  });
+
   it("starts on Monday, in the reader's language", () => {
     expect(weekdayNames("en-GB")).toEqual(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
     expect(weekdayNames("el-GR")).toHaveLength(7);
@@ -186,5 +192,15 @@ describe("moneyAxis on a tiny range", () => {
     // quarter steps, and the rounded labels would not be the values.
     const loose: number[] = getNiceTickValues([0, 2.5], axis.tickCount, true);
     expect(loose.some((v) => !Number.isInteger(v))).toBe(true);
+  });
+});
+
+describe("a value reads at a glance", () => {
+  it("every chart with amounts has the dashed guide lines", () => {
+    const charts = readdirSync("src", { recursive: true })
+      .map((f) => `src/${String(f).replaceAll("\\", "/")}`)
+      .filter((f) => f.endsWith(".tsx") && !f.includes(".test.") && /<(?:Bar|Line|Area|Composed)Chart\b/.test(readFileSync(f, "utf8")));
+    expect(charts.length).toBeGreaterThan(5);
+    expect(charts.filter((f) => !readFileSync(f, "utf8").includes("<CartesianGrid {...GUIDE_LINES} />"))).toEqual([]);
   });
 });

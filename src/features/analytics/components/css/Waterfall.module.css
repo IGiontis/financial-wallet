@@ -2,23 +2,42 @@
    the bar it labels. */
 
 .rows {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.row {
   display: grid;
   grid-template-columns: minmax(72px, 96px) minmax(0, 1fr) auto;
+  gap: 3px 8px;
+}
+
+/* The tracks of all rows are equally wide, or their bars would not be on one scale; a browser without subgrid keeps each row its own. */
+.row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(72px, 96px) minmax(0, 1fr) auto;
+  grid-template-columns: subgrid;
   align-items: center;
   gap: 2px 8px;
   font-size: var(--fs-small);
 }
 
+/* Where categories open, every row is a finger high, so they stay evenly spaced. */
+.rows:has(.opens) .row {
+  min-height: 32px;
+}
+
+/* A category's row, opening on its records. */
+.opens {
+  composes: hover-row from global;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-mark);
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+
 .name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
   color: var(--color-text-secondary);
 }
 
@@ -44,7 +63,6 @@
   background: var(--color-expense);
 }
 
-/* The Sankey's colour for the same money, so the two charts name it alike. */
 .barSavings {
   background: var(--color-invest);
 }

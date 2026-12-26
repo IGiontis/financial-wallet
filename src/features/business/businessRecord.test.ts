@@ -5,7 +5,7 @@ import en from "../../i18n/locales/en.json";
 import { BUSINESS_CATEGORY_ID, VIRTUAL_CATEGORIES, categoryLabel, findCategory } from "../../shared/utils/categories";
 import { isEarning, isSpending } from "../../shared/utils/moneyModel";
 import { carriesPayee } from "../names/payeeNames";
-import { moneyFlow, monthlyFlows } from "../analytics/analyticsUtils";
+import { monthlyFlows, spendingWaterfall } from "../analytics/analyticsUtils";
 import { closingFigures, personalRecord } from "./businessSummary";
 import type { BusinessEntryInput, Category, Transaction } from "../../shared/types/IndexTypes";
 
@@ -77,10 +77,11 @@ describe("the month in Statistics, with the business's records in it", () => {
     const profit = closings.reduce((s, c) => s + Math.round(closingFigures(c).profit * 100), 0) / 100;
     expect(profit).toBe(430.25);
     expect(nov.net).toBe(1720 + profit);
-    // In the money-flow chart: one source «Δουλειά» of the profits, one sink «Δουλειά» of the loss.
-    const flow = moneyFlow([...records, salary])!;
-    expect(flow.nodes.find((x) => x.id === `in:${BUSINESS_CATEGORY_ID}`)!.value).toBe(690.25);
-    expect(flow.nodes.find((x) => x.id === `out:${BUSINESS_CATEGORY_ID}`)!.value).toBe(260);
-    expect(flow.nodes.filter((x) => x.categoryId === "cat-own-business")).toEqual([]);
+    // «Πού πήγε ο μήνας»: the profits inside the income, one bar «Δουλειά» of the loss, and nothing under the owner's own category.
+    expect(spendingWaterfall([...records, salary]).map((step) => [step.id, step.amount])).toEqual([
+      ["income", 2410.25],
+      [BUSINESS_CATEGORY_ID, -260],
+      ["leftover", 2150.25],
+    ]);
   });
 });

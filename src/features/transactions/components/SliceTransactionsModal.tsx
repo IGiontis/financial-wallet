@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { FiChevronDown, FiChevronRight } from "react-icons/fi";
 import { firestoreToDate, dateFormat } from "../../../shared/utils/dates";
 import type { Transaction } from "../../../shared/types/IndexTypes";
-import styles from "./css/TransactionInsights.module.css";
+import styles from "./css/SliceTransactions.module.css";
 
 interface SliceTransactionsModalProps {
   /** Null closes it. */
@@ -18,7 +18,7 @@ interface SliceTransactionsModalProps {
   onClose: () => void;
 }
 
-/** The rows behind one slice of the ring, opened in place. */
+/** The records behind one category's bar, opened in place. */
 export default function SliceTransactionsModal({ title, transactions, total, categoryFor, formatCurrency, locale, onClose }: SliceTransactionsModalProps) {
   const { t } = useTranslation();
   const [openId, setOpenId] = useState<string | null>(null);
@@ -54,14 +54,14 @@ export default function SliceTransactionsModal({ title, transactions, total, cat
         </div>
 
         {breakdown.length > 0 && (
-          <div className={styles.sliceBreakdown}>
-            <span className={styles.sliceBreakdownTitle}>{t("transactions.insideOther")}</span>
+          <div className={styles.breakdown}>
+            <span className={styles.breakdownTitle}>{t("transactions.insideOther")}</span>
             {breakdown.map((row) => (
-              <div key={row.name} className={styles.sliceBreakdownRow}>
-                <span className={styles.sliceBreakdownName}>
+              <div key={row.name} className={styles.breakdownRow}>
+                <span className={styles.breakdownName}>
                   <span aria-hidden>{row.icon}</span> {row.name}
                 </span>
-                <span className={styles.sliceBreakdownAmount}>{formatCurrency(row.amount)}</span>
+                <span className={styles.breakdownAmount}>{formatCurrency(row.amount)}</span>
               </div>
             ))}
           </div>
@@ -71,14 +71,14 @@ export default function SliceTransactionsModal({ title, transactions, total, cat
           const expanded = openId === tx.id;
           const category = categoryFor?.(tx);
           return (
-            <div key={tx.id} className={styles.sliceRow}>
-              <button type="button" className={styles.sliceRowHead} onClick={() => setOpenId(expanded ? null : tx.id)} aria-expanded={expanded}>
+            <div key={tx.id} className={styles.row}>
+              <button type="button" className={styles.rowHead} onClick={() => setOpenId(expanded ? null : tx.id)} aria-expanded={expanded}>
                 {expanded ? <FiChevronDown size={13} className="flex-shrink-0" /> : <FiChevronRight size={13} className="flex-shrink-0" />}
-                <span className={styles.sliceRowName}>
-                  <span className={styles.sliceRowTitle}>{tx.description}</span>
+                <span className={styles.rowName}>
+                  <span className={styles.rowTitle}>{tx.description}</span>
                   {/* The category rides on the date line rather than taking one
                       of its own: two lines is the height the row already is. */}
-                  <span className={styles.sliceRowDate}>
+                  <span className={styles.rowDate}>
                     {dateFmt.format(firestoreToDate(tx.date))}
                     {category && (
                       <>
@@ -88,11 +88,11 @@ export default function SliceTransactionsModal({ title, transactions, total, cat
                     )}
                   </span>
                 </span>
-                <span className={styles.sliceRowAmount}>{formatCurrency(Math.abs(tx.amount))}</span>
+                <span className={styles.rowAmount}>{formatCurrency(Math.abs(tx.amount))}</span>
               </button>
 
               {expanded && (
-                <dl className={styles.sliceDetail}>
+                <dl className={styles.detail}>
                   {category && (
                     <>
                       <dt>{t("common.category")}</dt>

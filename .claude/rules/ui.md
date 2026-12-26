@@ -83,7 +83,7 @@ every difference you can see.
 12. **Card titles read as titles**: larger than body text (`.stat-head` / the stat label size), never
     a small bold line (owner, 2026-11-19).
 13. **Charts carry their scale**: amounts on an axis with dashed horizontal guide lines running across
-    the whole chart, like the cash-flow chart, so a value reads at a glance (owner, 2026-11-19).
+    the whole chart, like the cash-flow chart, so a value reads at a glance (owner, 2026-11-19): `GUIDE_LINES` (`chartTheme.test.ts`).
 14. **Status is an icon + a word, never colour alone**: ✓ paid/done (green), «!» due but in time
     (amber), ⚠ late (red), each with an accessible label (owner, 2026-11-17).
 15a. **A dialog's money tone goes on its HEADER, not its body** (owner, 2026-11-19): a dialog about money owed / going out tints its header red, money coming in / owed to me green (the tone tokens); the body stays the normal surface so red and green figures inside stay readable. A goal's or an investment's own move wears its own tone (`moneyToneHead("goal" | "invest")`), a loan's money none. Everywhere — debts, transactions, transfers, goals.

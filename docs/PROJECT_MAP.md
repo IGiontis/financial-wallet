@@ -58,7 +58,7 @@ Calendar are ONE entry each; their pages are the header's tabs (`features/layout
 | `/names` | `<Navigate to="/names/payees">` | — | — | — |
 | `/names/payees` | `NamesPage view="payees"` (`features/names/NamesPage.tsx`) | `names` | Day to day › Payees (an entry of its own, 2026-12-09) | — |
 | `/names/categories` | `NamesPage view="categories"` (same file) | `names` | Day to day › Categories (an entry of its own) | — |
-| `/analytics` | `AnalyticsPage` (`features/analytics/pages/AnalyticsPage.tsx`) | `analytics` | Standing › Analytics | — |
+| `/analytics` | `AnalyticsPage` (`features/analytics/pages/AnalyticsPage.tsx`) | `analytics` | Standing › Analytics | `?tab=summary` \| `expenses` \| `income` \| `flow` |
 | `/investments` | default export of `features/budget/InvestmentsPage.tsx` | `investments` | Holdings › Investments | `?tab=overview` \| `cards` \| `list` (`useGoalTab`) |
 | `/goals` | default export of `features/goals/GoalsPage.tsx` | `goals` | Plan › Goals | `?tab=overview` \| `cards` \| `list` (`useGoalTab`) |
 | `/bills` | `BillsPage view="overview"` (`features/bills/BillsPage.tsx`) | `bills` | Daily › Bills (header tab «Overview») | — |
@@ -104,7 +104,7 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 - Logic `accountsUtils.ts`, `cushion.ts`, `gapRecords.ts`; tests `accountsUtils.test.ts`, `gapRecords.test.ts`, `adjustCheckIns.test.ts`, `deletedCard.test.ts` / `deletedCard.forms.test.tsx`.
 
 ### `analytics` — «Αναλύσεις», where the money goes
-- Page `pages/AnalyticsPage.tsx`; charts in `components/` (Recharts; `MoneyFlowSankey` + `EChart`/`echartsSetup.ts` for ECharts).
+- Page `pages/AnalyticsPage.tsx`; its four tabs are laid out there, the cards are in `components/` (Recharts).
 - Hook `useFixedMonth.ts`; read-only — reuses transactions, bills, incomes, goals queries.
 - Logic `analyticsUtils.ts`, `dashboardUtils.ts`, `netWorthUtils.ts`, `categoryTrend.ts`, `twoWay.ts`, `incomesVsBills.ts`; tests next to each.
 

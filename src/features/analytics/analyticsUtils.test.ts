@@ -2,26 +2,18 @@ import { describe, it, expect } from "vitest";
 import { amountTicks } from "./components/chartTheme";
 import {
   averageSavingsRate,
-  moneyFlow,
   monthPace,
   monthlyFlows,
   rangeStart,
-  spendingHeatmap,
+  spendingDays,
   withinRange,
-  FLOW_DEFICIT_ID,
-  FLOW_HUB_ID,
-  FLOW_LEFTOVER_ID,
-  FLOW_SAVINGS_ID,
-  FLOW_GOALS_ID,
-  FLOW_WITHDRAWALS_ID,
-  OTHER_CATEGORY_ID,
-  categorySeries,
   spendingWaterfall,
   WATERFALL_INCOME_ID,
   WATERFALL_LEFTOVER_ID,
   WATERFALL_SAVINGS_ID,
   WATERFALL_GOALS_ID,
 } from "./analyticsUtils";
+import { OTHER_CATEGORY_ID } from "../transactions/transactionInsights";
 import { calculateMoneyLeft } from "../overview/overviewUtils";
 import type { Transaction } from "../../shared/types/IndexTypes";
 
@@ -153,40 +145,41 @@ describe("averageSavingsRate", () => {
 
 // ─── Category trend ──────────────────────────────────────────────────────────
 
-// ─── Heatmap ─────────────────────────────────────────────────────────────────
+// ─── Which days the money goes on ────────────────────────────────────────────
 
-describe("spendingHeatmap", () => {
-  // Mon 2 Mar 2026 … Sun 15 Mar 2026 — exactly two whole weeks.
-  const from = new Date(2026, 2, 2);
-  const to = new Date(2026, 2, 15);
+describe("spendingDays", () => {
+  // March 2026: the 2nd and the 9th are Mondays, the 8th a Sunday.
+  const at = (day: number, amount: number, over: Partial<Transaction> = {}) => tx({ amount, date: new Date(2026, 2, day), ...over });
 
-  it("lays days out Monday-first in weekly columns", () => {
-    const rows = [tx({ amount: 25, date: new Date(2026, 2, 2) }), tx({ amount: 15, date: new Date(2026, 2, 2) }), tx({ amount: 60, date: new Date(2026, 2, 8) })];
-
-    const map = spendingHeatmap(rows, from, to);
-
-    expect(map.weeks).toHaveLength(2);
-    expect(map.weeks[0].days[0]).toMatchObject({ amount: 40, count: 2 }); // Monday
-    expect(map.weeks[0].days[6]).toMatchObject({ amount: 60, count: 1 }); // Sunday
-    expect(map.max).toBe(60);
+  it("adds a day up, and finds the dearest one and the weekday that took the most", () => {
+    const rows = [at(2, 25), at(2, 15), at(8, 60), at(9, 30), at(9, 0.5)];
+    const days = spendingDays(rows);
+    // Mondays 25 + 15 + 30,50 = 70,50; the one Sunday 60.
+    expect(days.weekdayTotals).toEqual([70.5, 0, 0, 0, 0, 0, 60]);
+    expect(days.busiest).toEqual({ weekday: 0, amount: 70.5 });
+    // No Monday alone reaches the Sunday's 60, though Mondays took more.
+    expect(days.dearest).toEqual({ date: new Date(2026, 2, 8), amount: 60 });
+    // A second way: the week's seven come to all that was spent.
+    expect(days.weekdayTotals.reduce((sum, n) => sum + n, 0)).toBe(monthlyFlows(rows, new Date(2026, 2, 1), new Date(2026, 2, 31))[0].expenses);
   });
 
-  it("blanks the days that fall outside the window", () => {
-    // Starting on a Wednesday leaves Mon/Tue of that column empty.
-    const map = spendingHeatmap([], new Date(2026, 2, 4), to);
-    expect(map.weeks[0].days[0]).toBeNull();
-    expect(map.weeks[0].days[1]).toBeNull();
-    expect(map.weeks[0].days[2]).not.toBeNull();
+  it("many small payments make a dearer day than one large", () => {
+    expect(spendingDays([at(3, 50), at(4, 20), at(4, 20), at(4, 20)]).dearest).toEqual({ date: new Date(2026, 2, 4), amount: 60 });
   });
 
-  it("totals each weekday across the window", () => {
-    const rows = [tx({ amount: 10, date: new Date(2026, 2, 2) }), tx({ amount: 30, date: new Date(2026, 2, 9) })]; // both Mondays
-    expect(spendingHeatmap(rows, from, to).weekdayTotals[0]).toBe(40);
+  it("of two equal days, the earlier, whatever order they come in", () => {
+    for (const rows of [[at(5, 40), at(12, 40)], [at(12, 40), at(5, 40)]]) expect(spendingDays(rows).dearest?.date).toEqual(new Date(2026, 2, 5));
   });
 
-  it("leaves transfers out", () => {
-    const map = spendingHeatmap([deposit(900, new Date(2026, 2, 3))], from, to);
-    expect(map.max).toBe(0);
+  it("counts spending alone: no pay, no deposit, no move between cards", () => {
+    const rows = [at(3, 900, { type: "income" }), deposit(700, new Date(2026, 2, 4)), deposit(500, new Date(2026, 2, 4), true), at(5, 300, { transferId: "m", transferPart: "out" } as Partial<Transaction>)];
+    expect(spendingDays(rows)).toEqual({ weekdayTotals: [0, 0, 0, 0, 0, 0, 0], busiest: undefined, dearest: undefined });
+    expect(spendingDays([...rows, at(6, 1)]).dearest).toEqual({ date: new Date(2026, 2, 6), amount: 1 });
+  });
+
+  it("keeps the cents", () => {
+    const days = spendingDays(Array.from({ length: 10 }, () => at(2, 0.1)));
+    expect([days.dearest?.amount, days.busiest?.amount, days.weekdayTotals[0]]).toEqual([1, 1, 1]);
   });
 });
 
@@ -230,135 +223,6 @@ describe("monthPace", () => {
   });
 });
 
-// ─── Money flow ──────────────────────────────────────────────────────────────
-
-describe("moneyFlow", () => {
-  const into = (flow: NonNullable<ReturnType<typeof moneyFlow>>) => flow.links.filter((l) => l.target === FLOW_HUB_ID).reduce((s, l) => s + l.value, 0);
-  const outOf = (flow: NonNullable<ReturnType<typeof moneyFlow>>) => flow.links.filter((l) => l.source === FLOW_HUB_ID).reduce((s, l) => s + l.value, 0);
-
-  it("balances what came in against where it went", () => {
-    const rows = [
-      tx({ amount: 2000, type: "income", categoryId: "salary" }),
-      tx({ amount: 800, categoryId: "rent" }),
-      tx({ amount: 300, categoryId: "food" }),
-      deposit(200, new Date(2026, 2, 5)),
-      deposit(100, new Date(2026, 2, 5), true),
-      withdrawal(50, new Date(2026, 2, 6)),
-    ];
-
-    const flow = moneyFlow(rows)!;
-
-    expect(flow.total).toBe(2050); // 2000 earned + 50 pulled back out
-    expect(into(flow)).toBe(2050);
-    expect(outOf(flow)).toBe(2050);
-    // Apart: the investment is saved, the goal's money is set aside to be spent.
-    expect(flow.nodes.find((n) => n.id === FLOW_SAVINGS_ID)?.value).toBe(200);
-    expect(flow.nodes.find((n) => n.id === FLOW_GOALS_ID)?.value).toBe(100);
-    expect(flow.nodes.find((n) => n.id === FLOW_LEFTOVER_ID)?.value).toBe(650);
-    expect(flow.nodes.find((n) => n.id === FLOW_WITHDRAWALS_ID)?.value).toBe(50);
-  });
-
-  it("shows a shortfall as an inflow rather than a negative leftover", () => {
-    const rows = [tx({ amount: 1000, type: "income", categoryId: "salary" }), tx({ amount: 1500, categoryId: "rent" })];
-
-    const flow = moneyFlow(rows)!;
-
-    expect(flow.nodes.find((n) => n.id === FLOW_DEFICIT_ID)?.value).toBe(500);
-    expect(flow.nodes.find((n) => n.id === FLOW_LEFTOVER_ID)).toBeUndefined();
-    expect(into(flow)).toBe(1500);
-    expect(outOf(flow)).toBe(1500);
-  });
-
-  it("keeps a category used on both sides from forming a cycle", () => {
-    const rows = [tx({ amount: 500, type: "income", categoryId: "misc" }), tx({ amount: 200, categoryId: "misc" })];
-
-    const flow = moneyFlow(rows)!;
-    const ids = flow.nodes.map((n) => n.id);
-
-    expect(ids).toContain("in:misc");
-    expect(ids).toContain("out:misc");
-    // Every link runs source → hub or hub → sink; none can point back.
-    expect(flow.links.every((l) => l.source === FLOW_HUB_ID || l.target === FLOW_HUB_ID)).toBe(true);
-    expect(flow.links.some((l) => l.source === l.target)).toBe(false);
-  });
-
-  it("folds spending past the limit into one branch", () => {
-    const rows = [
-      tx({ amount: 1000, type: "income", categoryId: "salary" }),
-      ...["a", "b", "c", "d"].map((c, i) => tx({ amount: 100 - i, categoryId: c })),
-    ];
-
-    const flow = moneyFlow(rows, 2)!;
-
-    expect(flow.otherCount).toBe(2);
-    expect(flow.nodes.find((n) => n.id === `out:${OTHER_CATEGORY_ID}`)?.value).toBe(98 + 97);
-  });
-
-  it("is undefined when there is nothing to draw", () => {
-    expect(moneyFlow([])).toBeUndefined();
-  });
-});
-
-// ─── What changed ────────────────────────────────────────────────────────────
-
-// ─── Small multiples ─────────────────────────────────────────────────────────
-
-describe("categorySeries", () => {
-  const now = new Date(2026, 7, 20);
-
-  it("gives every category a dense series across the months shown", () => {
-    const rows = [
-      tx({ amount: 100, categoryId: "food", date: new Date(2026, 5, 4) }),
-      tx({ amount: 150, categoryId: "food", date: new Date(2026, 7, 4) }),
-      tx({ amount: 40, categoryId: "fuel", date: new Date(2026, 6, 4) }),
-    ];
-    const flows = monthlyFlows(rows, new Date(2026, 5, 1), now);
-    const series = categorySeries(rows, flows);
-
-    expect(flows).toHaveLength(3);
-    // July has no food spending, and must read as zero rather than be skipped.
-    expect(series.find((s) => s.categoryId === "food")!.points).toEqual([100, 0, 150]);
-    expect(series.find((s) => s.categoryId === "fuel")!.points).toEqual([0, 40, 0]);
-  });
-
-  it("sorts by total and keeps only the busiest", () => {
-    const rows = [
-      tx({ amount: 10, categoryId: "a", date: new Date(2026, 7, 1) }),
-      tx({ amount: 90, categoryId: "b", date: new Date(2026, 7, 1) }),
-      tx({ amount: 50, categoryId: "c", date: new Date(2026, 7, 1) }),
-    ];
-    const flows = monthlyFlows(rows, new Date(2026, 7, 1), now);
-
-    expect(categorySeries(rows, flows, 2).map((s) => s.categoryId)).toEqual(["b", "c"]);
-  });
-
-  it("reads the last complete month against the average of the ones before", () => {
-    const rows = [
-      tx({ amount: 100, categoryId: "bet", date: new Date(2026, 4, 1) }),
-      tx({ amount: 100, categoryId: "bet", date: new Date(2026, 5, 1) }),
-      tx({ amount: 200, categoryId: "bet", date: new Date(2026, 6, 1) }),
-    ];
-    const flows = monthlyFlows(rows, new Date(2026, 4, 1), now);
-
-    expect(categorySeries(rows, flows, 12, now)[0].trend).toBe(1); // double the usual
-  });
-
-  it("does not read a collapse off the month still in progress", () => {
-    // On the 20th only part of August has happened. Judged against whole
-    // months every category looks as though it has stopped dead.
-    const rows = [
-      tx({ amount: 300, categoryId: "food", date: new Date(2026, 5, 4) }),
-      tx({ amount: 300, categoryId: "food", date: new Date(2026, 6, 4) }),
-      tx({ amount: 60, categoryId: "food", date: new Date(2026, 7, 4) }),
-    ];
-    const flows = monthlyFlows(rows, new Date(2026, 5, 1), now);
-    const [food] = categorySeries(rows, flows, 12, now);
-
-    expect(food.points).toEqual([300, 300, 60]); // the line still draws it
-    expect(food.trend).toBe(0); // but July matched June, so nothing to report
-  });
-});
-
 // ─── Waterfall ───────────────────────────────────────────────────────────────
 
 describe("spendingWaterfall", () => {
@@ -396,17 +260,14 @@ describe("spendingWaterfall", () => {
   });
 });
 
-// The waterfall, the Sankey and the Overview's money left all answer "what was left", so they must agree.
+// The waterfall, the months' own nets and the Overview's money left all answer "what was left", so they must agree.
 
-describe("spendingWaterfall — left over means what the Sankey and the Overview mean", () => {
+describe("spendingWaterfall — left over means what the months and the Overview mean", () => {
   const salary = (amount: number) => tx({ amount, type: "income", categoryId: "salary" });
   const spend = (amount: number, categoryId = "rent") => tx({ amount, categoryId });
   const last = (steps: ReturnType<typeof spendingWaterfall>) => steps[steps.length - 1];
-  /** The Sankey's answer: what reached "left over", or minus what came "from reserves". */
-  const sankeyLeft = (rows: Transaction[]) => {
-    const flow = moneyFlow(rows)!;
-    return round((flow.nodes.find((n) => n.id === FLOW_LEFTOVER_ID)?.value ?? 0) - (flow.nodes.find((n) => n.id === FLOW_DEFICIT_ID)?.value ?? 0));
-  };
+  /** The months' answer: what was kept, less what was invested. */
+  const monthsLeft = (rows: Transaction[]) => round(monthlyFlows(rows, null, new Date(2026, 2, 31)).reduce((sum, m) => sum + m.kept - m.invested, 0));
   const round = (n: number) => Math.round(n * 100) / 100;
 
   it("takes what went into goals off before the last bar", () => {
@@ -428,11 +289,9 @@ describe("spendingWaterfall — left over means what the Sankey and the Overview
     expect(steps.find((s) => s.id === WATERFALL_GOALS_ID)).toMatchObject({ amount: -300, balance: 500, kind: "goals" });
     expect(steps.find((s) => s.id === WATERFALL_SAVINGS_ID)).toMatchObject({ amount: -200, balance: 300, kind: "savings" });
     expect(last(steps).balance).toBe(300);
-    // The Sankey says the same, a second way: the two sinks and what is left.
-    const flow = moneyFlow(rows)!;
-    const node = (id: string) => flow.nodes.find((n) => n.id === id)?.value;
-    expect([node(FLOW_GOALS_ID), node(FLOW_SAVINGS_ID), node(FLOW_LEFTOVER_ID)]).toEqual([300, 200, 300]);
-    expect(sankeyLeft(rows)).toBe(last(steps).balance);
+    // The month says the same, a second way.
+    expect(monthlyFlows(rows, new Date(2026, 2, 1), new Date(2026, 2, 31))[0]).toMatchObject({ goals: 300, invested: 200 });
+    expect(monthsLeft(rows)).toBe(last(steps).balance);
   });
 
   it("counts what was withdrawn as income, like every other screen", () => {
@@ -443,7 +302,7 @@ describe("spendingWaterfall — left over means what the Sankey and the Overview
     expect(last(steps).balance).toBe(550);
   });
 
-  it("lands on the Sankey's figure and the Overview's money left, whatever the month did", () => {
+  it("lands on the months' figure and the Overview's money left, whatever the month did", () => {
     const months: Transaction[][] = [
       [salary(2000), spend(800), spend(400, "food"), deposit(500, new Date(2026, 2, 5), true)],
       [salary(2000), spend(800), deposit(200, new Date(2026, 2, 5)), deposit(100, new Date(2026, 2, 5), true), withdrawal(50, new Date(2026, 2, 6))],
@@ -454,7 +313,7 @@ describe("spendingWaterfall — left over means what the Sankey and the Overview
 
     for (const rows of months) {
       const left = last(spendingWaterfall(rows)).balance;
-      expect(left).toBe(sankeyLeft(rows));
+      expect(left).toBe(monthsLeft(rows));
       expect(left).toBe(round(calculateMoneyLeft(rows)));
     }
   });
@@ -483,12 +342,10 @@ describe("spendingWaterfall — left over means what the Sankey and the Overview
     expect(last(steps).balance).toBe(1400);
   });
 
-  it("reports a month that ran short by the Sankey's deficit", () => {
+  it("reports how far short a month ran", () => {
     const rows = [salary(1000), spend(900), deposit(300, new Date(2026, 2, 5))];
-    const flow = moneyFlow(rows)!;
-
     expect(last(spendingWaterfall(rows)).balance).toBe(-200);
-    expect(flow.nodes.find((n) => n.id === FLOW_DEFICIT_ID)?.value).toBe(200);
+    expect(monthsLeft(rows)).toBe(-200);
   });
 });
 
@@ -518,49 +375,5 @@ describe("amountTicks", () => {
   it("survives an empty chart", () => {
     expect(amountTicks(0)).toEqual([0]);
     expect(amountTicks(Number.NaN)).toEqual([0]);
-  });
-});
-
-describe("spendingHeatmap — where the window starts", () => {
-  const spend = (amount: number, date: Date) => tx({ amount, type: "expense", date });
-
-  it("starts at the first spending there is when no start is given", () => {
-    const map = spendingHeatmap([spend(30, new Date(2026, 7, 20)), spend(50, new Date(2026, 8, 2))], null, new Date(2026, 8, 8));
-    const days = map.weeks.flatMap((w) => w.days).filter((d): d is NonNullable<typeof d> => !!d);
-
-    // Both days are inside, and nothing before the first one is drawn.
-    expect(days.reduce((sum, d) => sum + d.amount, 0)).toBe(80);
-    expect(days[0].date.getTime()).toBeGreaterThanOrEqual(new Date(2026, 7, 20).getTime());
-    expect(map.max).toBe(50);
-  });
-
-  it("draws a single day rather than nothing when there is no spending at all", () => {
-    const map = spendingHeatmap([], null, new Date(2026, 8, 8));
-
-    expect(map.max).toBe(0);
-    expect(map.weeks.length).toBeGreaterThan(0);
-    expect(map.weekdayTotals).toHaveLength(7);
-  });
-
-  it("refuses to run backwards when the start is after the end", () => {
-    const map = spendingHeatmap([spend(30, new Date(2026, 8, 2))], new Date(2026, 9, 1), new Date(2026, 8, 8));
-
-    expect(map.weeks.length).toBeGreaterThan(0);
-    expect(map.max).toBe(0);
-  });
-});
-
-describe("months the series was never asked about", () => {
-  // A transaction outside the months the flows cover has no column: it is left out, not folded into the nearest one.
-  const now = new Date(2026, 2, 31);
-  const inside = [tx({ amount: 120, categoryId: "food", date: new Date(2026, 2, 5) }), tx({ amount: 80, categoryId: "fuel", date: new Date(2026, 2, 20) })];
-  const outside = tx({ amount: 5000, categoryId: "food", date: new Date(2025, 0, 15) });
-
-  it("leaves an out-of-range month out of the category series", () => {
-    const flows = monthlyFlows(inside, new Date(2026, 2, 1), now);
-    const withStray = categorySeries([...inside, outside], flows, 12, now);
-    const without = categorySeries(inside, flows, 12, now);
-
-    expect(withStray).toEqual(without);
   });
 });

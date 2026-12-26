@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { mirrorOf, pairOldGoalSpends, withLessFromGoal } from "./goalSpending";
 import { expectedByAccount, goalHeldTotal, readCheckIns, type MoneyAccount } from "../accounts/accountsUtils";
-import { FLOW_DEFICIT_ID, FLOW_FROM_GOALS_ID, FLOW_LEFTOVER_ID, moneyFlow, monthlyFlows, savingsRate, spendingWaterfall } from "../analytics/analyticsUtils";
+import { monthlyFlows, savingsRate, spendingWaterfall, WATERFALL_FROM_GOALS_ID } from "../analytics/analyticsUtils";
 import { periodTotals } from "../analytics/dashboardUtils";
 import { calculateMetrics, calculateMoneyLeft, groupByMonth, leftOf } from "../overview/overviewUtils";
 import { lineMonthRecords, lineMonthSpend } from "../plannerPage/lineSpending";
@@ -59,13 +59,10 @@ function everyScreen(records: Transaction[]) {
 
 /** What is left to spend of the month, asked of every screen that says it. */
 function everyLeft(records: Transaction[]) {
-  const flow = moneyFlow(records)!;
-  const node = (id: string) => flow.nodes.find((n) => n.id === id)?.value ?? 0;
   return {
     overview: round2(calculateMoneyLeft(records)),
     chart: round2(groupByMonth(records).reduce((sum, p) => sum + leftOf(p), 0)),
     waterfall: spendingWaterfall(records).at(-1)!.balance,
-    sankey: round2(node(FLOW_LEFTOVER_ID) - node(FLOW_DEFICIT_ID)),
   };
 }
 
@@ -158,7 +155,7 @@ describe("money a goal set free", () => {
     expect(screens).toEqual(same([1450, 520, 0, 930], screens));
     const left = everyLeft(records);
     expect(left).toEqual(same(930 + 400, left));
-    expect(moneyFlow(records)!.nodes.find((n) => n.id === FLOW_FROM_GOALS_ID)?.value).toBe(400);
+    expect(spendingWaterfall(records).find((step) => step.id === WATERFALL_FROM_GOALS_ID)?.amount).toBe(400);
   });
 
   it("is not saving: 1.000 in, 500 out and 2.000 set free is a rate of 50%, as without it", () => {

@@ -2,7 +2,7 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import { useDrawnChart } from "../../../shared/motion/onArrival";
 import { useTranslation } from "react-i18next";
 import type { PacePoint } from "../analyticsUtils";
-import { AXIS_TICK, GRID_STROKE, moneyAxis, signedWith } from "./chartTheme";
+import { AXIS_TICK, GRID_STROKE, GUIDE_LINES, moneyAxis, signedWith } from "./chartTheme";
 import { TooltipRow, TooltipShell } from "./TooltipShell";
 
 function PaceTooltip({ active, payload, label, formatCurrency }: { active?: boolean; payload?: { payload?: PacePoint }[]; label?: number; formatCurrency: (n: number) => string }) {
@@ -26,12 +26,12 @@ function PaceTooltip({ active, payload, label, formatCurrency }: { active?: bool
 }
 
 /** Both months as running totals on one day-of-month axis. This month's line stops at today: carried flat it would read as a spending freeze. */
-export default function MonthPaceChart({ data, formatCurrency, compact }: { data: PacePoint[]; formatCurrency: (n: number) => string; compact?: boolean }) {
+export default function MonthPaceChart({ data, formatCurrency }: { data: PacePoint[]; formatCurrency: (n: number) => string }) {
   const [box, arriving] = useDrawnChart();
   return (
     <ResponsiveContainer ref={box} width="100%" height="100%" debounce={200}>
       <LineChart data={data} margin={{ top: 5, right: 8, left: 0, bottom: 0 }}>
-        {!compact && <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />}
+        <CartesianGrid {...GUIDE_LINES} />
         <XAxis dataKey="day" tick={AXIS_TICK} axisLine={false} tickLine={false} dy={6} interval="preserveStartEnd" minTickGap={18} />
         <YAxis {...moneyAxis(formatCurrency)} />
         <Tooltip content={<PaceTooltip formatCurrency={formatCurrency} />} cursor={{ stroke: GRID_STROKE }} />

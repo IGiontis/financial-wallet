@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from "vitest";
 import { act, render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import i18n from "../../../i18n";
 import { AnalyticsPage } from "./AnalyticsPage";
 import type { Transaction } from "../../../shared/types/IndexTypes";
@@ -19,18 +20,8 @@ vi.mock("../../transactions/hooks/useTransactions", () => ({
 vi.mock("../useFixedMonth", () => ({ useFixedMonth: () => ({ income: 0, bills: 0 }) }));
 vi.mock("../../../shared/hooks/useCurrencyConverter", () => ({ useCurrencyConverter: () => ({ baseCurrency: "EUR", format: (v: number) => `€${v.toFixed(2)}` }) }));
 // The charts and the cards with hooks of their own are tested on their own; here, the figures at the top.
-vi.mock("../../transactions/components/TransactionInsights", () => ({ TransactionInsights: () => null }));
-vi.mock("../components/TwoWayCard", () => ({ TwoWayCard: () => null }));
-vi.mock("../components/CategoryTrendCard", () => ({ CategoryTrendCard: () => null }));
+vi.mock("../components/SpendingFigures", () => ({ SpendingAtAGlance: () => null, SpendingPayments: () => null }));
 vi.mock("../components/CashFlowCard", () => ({ CashFlowCard: () => null }));
-vi.mock("../components/IncomesBillsCard", () => ({ IncomesBillsCard: () => null }));
-vi.mock("../components/WeekdayChart", () => ({ default: () => null }));
-vi.mock("../components/MonthPaceChart", () => ({ default: () => null }));
-vi.mock("../components/CategorySparklines", () => ({ default: () => null }));
-vi.mock("../components/MonthWaterfall", () => ({ default: () => null }));
-vi.mock("../components/IncomeMonthsChart", () => ({ default: () => null }));
-vi.mock("../components/IncomeSources", () => ({ default: () => null }));
-vi.mock("../components/MoneyFlowSankey", () => ({ default: () => null }));
 
 beforeAll(async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -53,7 +44,7 @@ describe("«Statistics» and the app's one day", () => {
   it("left open overnight into a new month, counts the new month", () => {
     data.transactions = [spent(50, new Date(2026, 9, 20)), spent(20, new Date(2026, 10, 1, 7))];
     vi.setSystemTime(new Date(2026, 9, 31, 23)); // 31 October, late
-    render(<AnalyticsPage />);
+    render(<AnalyticsPage />, { wrapper: MemoryRouter });
     // October: the 50 alone.
     expect(spending()).toBe("€50.00");
     moveTo(new Date(2026, 10, 1, 8)); // 1 November, the next morning
@@ -65,10 +56,10 @@ describe("«Statistics» and the app's one day", () => {
     // The app first looked at the day at 09:00 (the shared reading); the page opens in the evening.
     vi.setSystemTime(new Date(2026, 10, 10, 9));
     data.transactions = [spent(50, new Date(2026, 10, 3)), spent(30, new Date(2026, 10, 10, 23))];
-    const first = render(<AnalyticsPage />);
+    const first = render(<AnalyticsPage />, { wrapper: MemoryRouter });
     first.unmount();
     vi.setSystemTime(new Date(2026, 10, 10, 23, 30));
-    render(<AnalyticsPage />);
+    render(<AnalyticsPage />, { wrapper: MemoryRouter });
     // 50 + 30: the 23:00 one is today's, as much as the 3rd's is this month's.
     expect(spending()).toBe("€80.00");
     expect(50 + 30).toBe(80);

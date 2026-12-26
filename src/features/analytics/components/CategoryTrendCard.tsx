@@ -151,7 +151,7 @@ export function CategoryTrendCard({ transactions, categories, now, nameFor, form
           ),
         }}
       >
-        <CategoryTrendChart data={points} series={series} bars={bars} formatCurrency={formatCurrency} compact />
+        <CategoryTrendChart data={points} series={series} bars={bars} formatCurrency={formatCurrency} />
       </ChartCard>
 
       {choosing && (

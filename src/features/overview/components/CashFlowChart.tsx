@@ -2,6 +2,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { useDrawnChart } from "../../../shared/motion/onArrival";
 import { useTranslation } from "react-i18next";
 import { leftOf, type ChartDataPoint } from "../overviewUtils";
+import { GUIDE_LINES } from "../../analytics/components/chartTheme";
 import { SERIES, cssVar } from "./cashFlowSeries";
 
 // ─── Rounded bar shape ────────────────────────────────────────────────────────
@@ -126,7 +127,7 @@ export default function CashFlowChart({ data, formatCurrency, compact = false, f
   return (
     <ResponsiveContainer ref={box} width="100%" height={280} debounce={200}>
       <BarChart data={data} margin={{ top: 5, right: 8, left: 0, bottom: 0 }} barGap={3} barCategoryGap="30%">
-        <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border-tertiary)" vertical={false} />
+        <CartesianGrid {...GUIDE_LINES} />
         <XAxis dataKey="label" tick={{ fontSize: 11, fill: "var(--color-text-secondary)" }} axisLine={false} tickLine={false} dy={6} interval="preserveStartEnd" />
         <YAxis
           tickFormatter={(v: number) => (compact ? compactNumber(v) : formatCurrency(v))}

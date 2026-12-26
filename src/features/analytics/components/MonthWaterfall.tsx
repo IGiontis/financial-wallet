@@ -10,7 +10,7 @@ import { useGrow } from "../../../shared/motion/onArrival";
  * The `spendingWaterfall` steps, all on one scale. Rows of plain elements, not a column chart: category names on a
  * shared horizontal axis collide past four or five of them.
  */
-export default function MonthWaterfall({ steps, nameFor, formatCurrency, compact }: { steps: WaterfallStep[]; nameFor: (id: string) => string; formatCurrency: (n: number) => string; compact?: boolean }) {
+export default function MonthWaterfall({ steps, nameFor, formatCurrency, compact, onPick }: { steps: WaterfallStep[]; nameFor: (id: string) => string; formatCurrency: (n: number) => string; compact?: boolean; /** Makes each category's row a button that asks for the records behind it. */ onPick?: (id: string) => void }) {
   const { t } = useTranslation();
   const across = useGrow("across");
 
@@ -33,8 +33,11 @@ export default function MonthWaterfall({ steps, nameFor, formatCurrency, compact
 
   return (
     <div className={styles.rows}>
-      {rows.map((row) => (
-        <div key={row.id} className={styles.row}>
+      {rows.map((row) => {
+        const opens = onPick && row.kind === "expense";
+        const Row = opens ? "button" : "div";
+        return (
+        <Row key={row.id} className={`${styles.row} ${opens ? styles.opens : ""}`} {...(opens && { type: "button" as const, onClick: () => onPick(row.id) })}>
           <span className={styles.name} title={row.name}>
             {row.name}
           </span>
@@ -52,8 +55,9 @@ export default function MonthWaterfall({ steps, nameFor, formatCurrency, compact
           {row.takesFrom && !compact && (
             <span className={styles.left}>{t("analytics.waterfall.leftShort", { amount: amountWith(formatCurrency)(row.balance) })}</span>
           )}
-        </div>
-      ))}
+        </Row>
+        );
+      })}
     </div>
   );
 }

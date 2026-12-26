@@ -1,110 +1,77 @@
-import { lazy, Suspense, useCallback, useMemo, useTransition, type ReactNode } from "react";
-import type { IconType } from "react-icons";
-import { FiActivity, FiArrowDownLeft, FiGrid, FiPieChart, FiRepeat, FiTag } from "react-icons/fi";
+import { useCallback, useMemo, useState, useTransition } from "react";
+import { FiArrowDownLeft, FiArrowUpRight, FiGrid, FiRepeat } from "react-icons/fi";
 import { Alert } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { Skeleton, SkeletonChartCard } from "../../../shared/components/Skeletons";
 import dash from "../components/css/Dashboard.module.css";
+import styles from "../components/css/Analytics.module.css";
+import { PageHeader } from "../../../shared/components/PageHeader";
+import { PageShell } from "../../../shared/components/PageShell";
+import { PageTabs } from "../../../shared/components/PageTabs";
 import { PageWaiting } from "../../../shared/components/PageWaiting";
-import { noAnswerYet, usePageLoad } from "../../../shared/hooks/usePageLoad";
-
-import { useCategories, useTransactions } from "../../transactions/hooks/useTransactions";
-import { TransactionInsights } from "../../transactions/components/TransactionInsights";
+import { ViewSwitch } from "../../../shared/components/ViewSwitch";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
 import { useLocalStorage } from "../../../shared/hooks/useLocalStorage";
-import { categoryLabel } from "../../../shared/utils/categories";
+import { noAnswerYet, usePageLoad } from "../../../shared/hooks/usePageLoad";
+import { usePageTab } from "../../../shared/hooks/usePageTab";
+import { useToday } from "../../../shared/hooks/useToday";
+import { categoryLabel, findCategory } from "../../../shared/utils/categories";
+import { dateFormat } from "../../../shared/utils/dates";
+import { pageTabIds } from "../../../shared/utils/pageTabIds";
+import { useCategories, useTransactions } from "../../transactions/hooks/useTransactions";
+import SliceTransactionsModal from "../../transactions/components/SliceTransactionsModal";
+import { OTHER_CATEGORY_ID, sliceTransactions, topPayees, type Payee } from "../../transactions/transactionInsights";
 import {
   ANALYTICS_RANGES,
-  categorySeries,
-  spendingWaterfall,
-  WATERFALL_INCOME_ID,
-  WATERFALL_LEFTOVER_ID,
-  WATERFALL_SAVINGS_ID,
-  moneyFlow,
   monthPace,
   monthlyFlows,
   rangeStart,
-  spendingHeatmap,
-  withinRange,
-  FLOW_DEFICIT_ID,
-  FLOW_HUB_ID,
-  FLOW_LEFTOVER_ID,
-  FLOW_SAVINGS_ID,
   savingsRate,
-  FLOW_GOALS_ID,
-  WATERFALL_GOALS_ID,
-  FLOW_WITHDRAWALS_ID,
-  FLOW_FROM_GOALS_ID,
+  spendingDays,
+  spendingWaterfall,
   WATERFALL_FROM_GOALS_ID,
-  OTHER_CATEGORY_ID,
+  WATERFALL_GOALS_ID,
+  WATERFALL_INCOME_ID,
+  WATERFALL_LEFTOVER_ID,
+  WATERFALL_SAVINGS_ID,
+  withinRange,
   type AnalyticsRange,
-  type FlowNode,
 } from "../analyticsUtils";
-import { ChartCard } from "../components/ChartCard";
-import { Legend } from "../components/Legend";
+import { firstRecordMonth, hasLastYear, lastYearWindow, monthLedger, periodTotals } from "../dashboardUtils";
 import { useFixedMonth } from "../useFixedMonth";
+import { IncomeMonthsDetails, IncomeSourcesDetails, PaceDetails, WaterfallDetails, WeekdayDetails } from "../components/CardDetails";
+import { CashFlowCard } from "../components/CashFlowCard";
+import { CategoryTrendCard } from "../components/CategoryTrendCard";
+import { ChartCard } from "../components/ChartCard";
 import { signedWith, weekdayNames } from "../components/chartTheme";
 import { DashboardKpis } from "../components/DashboardKpis";
-import {
-  IncomeMonthsDetails,
-  IncomeSourcesDetails,
-  MoneyFlowDetails,
-  PaceDetails,
-  SparklinesDetails,
-  WaterfallDetails,
-  WeekdayDetails,
-} from "../components/CardDetails";
-import {
-  firstRecordMonth,
-  hasLastYear,
-  lastYearWindow,
-  monthLedger,
-  periodTotals,
-} from "../dashboardUtils";
-import WeekdayChart from "../components/WeekdayChart";
-import MonthPaceChart from "../components/MonthPaceChart";
-import CategorySparklines from "../components/CategorySparklines";
-import MonthWaterfall from "../components/MonthWaterfall";
 import IncomeMonthsChart from "../components/IncomeMonthsChart";
-import IncomeSources from "../components/IncomeSources";
-import { TwoWayCard } from "../components/TwoWayCard";
-import { CategoryTrendCard } from "../components/CategoryTrendCard";
-import { CashFlowCard } from "../components/CashFlowCard";
 import { IncomesBillsCard } from "../components/IncomesBillsCard";
-import { topPayees } from "../../transactions/transactionInsights";
+import { Legend } from "../components/Legend";
+import MonthPaceChart from "../components/MonthPaceChart";
+import MonthWaterfall from "../components/MonthWaterfall";
+import PayeeBars from "../components/PayeeBars";
+import { SpendingAtAGlance, SpendingPayments } from "../components/SpendingFigures";
+import { TwoWayCard } from "../components/TwoWayCard";
+import WeekdayChart from "../components/WeekdayChart";
 
-// ECharts is a second, heavier engine, only for the chart recharts can't draw. ChartCard mounts its children near the
-// viewport, so the download happens on the scroll that needs it, never on arrival.
-const MoneyFlowSankey = lazy(() => import("../components/MoneyFlowSankey"));
-
-import segmented from "../../../shared/css/Segmented.module.css";
-import styles from "../components/css/Analytics.module.css";
-import { PageShell } from "../../../shared/components/PageShell";
-import { PageHeader } from "../../../shared/components/PageHeader";
-import { findCategory } from "../../../shared/utils/categories";
-import { dateFormat } from "../../../shared/utils/dates";
-import { useToday } from "../../../shared/hooks/useToday";
-
-// What a card shows before its sheet is opened: the few that matter.
-const CARD_ROWS = 6;
-
-/** A group's heading: bigger than the card titles under it, with its own icon. */
-function SectionTitle({ icon: Icon, children }: { icon: IconType; children: ReactNode }) {
-  return (
-    <h2 className={styles.sectionTitle}>
-      <span className={styles.sectionIcon} aria-hidden>
-        <Icon />
-      </span>
-      <span className={styles.sectionText}>{children}</span>
-    </h2>
-  );
-}
+/** One tab per question. The open one is in the address (`?tab=`), and the last one chosen is remembered per device. */
+const TABS = [
+  { id: "summary", icon: FiGrid },
+  { id: "expenses", icon: FiArrowUpRight },
+  { id: "income", icon: FiArrowDownLeft },
+  { id: "flow", icon: FiRepeat },
+] as const;
+type AnalyticsTab = (typeof TABS)[number]["id"];
+const TAB_IDS = TABS.map((tab) => tab.id);
+const TABS_BASE = "analytics";
 
 export function AnalyticsPage() {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
 
   const [range, setRange] = useLocalStorage<AnalyticsRange>("analytics-range", "6m");
+  const [tab, setTab] = usePageTab<AnalyticsTab>(TAB_IDS, "summary", "analytics-tab");
   const [isPending, startTransition] = useTransition();
 
   // The app's one day: the same object between renders, moving at midnight. Its time of day is that of the first
@@ -140,7 +107,6 @@ export function AnalyticsPage() {
   // ── Months, spending and income ────────────────────────────────────────────
 
   const ledger = useMemo(() => monthLedger(flows, now), [flows, now]);
-  const sankey = useMemo(() => moneyFlow(scoped), [scoped]);
 
   // At a glance: from the same `flows` as the charts below, so a total here is the number the line sums to.
 
@@ -159,35 +125,8 @@ export function AnalyticsPage() {
 
   const kpiMonths = useMemo(() => flows.map((f) => ({ income: f.income, expenses: f.expenses, net: f.net, rate: savingsRate(f.income, f.kept) ?? null })), [flows]);
 
-  const flowLabel = useCallback(
-    (node: FlowNode) => {
-      if (node.categoryId === OTHER_CATEGORY_ID) return t("analytics.categoryTrend.other", { count: sankey?.otherCount ?? 0 });
-      if (node.categoryId) return nameFor(node.categoryId);
-      switch (node.id) {
-        case FLOW_HUB_ID:
-          return t("analytics.moneyFlow.hub");
-        case FLOW_SAVINGS_ID:
-          return t("analytics.moneyFlow.savings");
-        case FLOW_GOALS_ID:
-          return t("analytics.moneyFlow.goals");
-        case FLOW_LEFTOVER_ID:
-          return t("analytics.moneyFlow.leftover");
-        case FLOW_DEFICIT_ID:
-          return t("analytics.moneyFlow.deficit");
-        case FLOW_WITHDRAWALS_ID:
-          return t("analytics.moneyFlow.withdrawals");
-        case FLOW_FROM_GOALS_ID:
-          return t("overview.fromGoals");
-        default:
-          return node.id;
-      }
-    },
-    [nameFor, t, sankey?.otherCount],
-  );
-
   // ── Where the money goes ───────────────────────────────────────────────────
 
-  const series = useMemo(() => categorySeries(scoped, flows, 12, now), [scoped, flows, now]);
   const waterfall = useMemo(() => spendingWaterfall(scoped), [scoped]);
 
   // The steps that are not categories get their own words: the category lookup would call them "Uncategorised".
@@ -198,7 +137,6 @@ export function AnalyticsPage() {
       // left, the month ran past what came in.
       if (id === WATERFALL_LEFTOVER_ID) return t(waterfall[waterfall.length - 1]?.balance < 0 ? "analytics.waterfall.shortBy" : "analytics.waterfall.leftover");
       if (id === OTHER_CATEGORY_ID) return t("analytics.waterfall.otherCategories");
-      // The Sankey's own words for the same money, so the two charts agree on it.
       if (id === WATERFALL_SAVINGS_ID) return t("analytics.moneyFlow.savings");
       if (id === WATERFALL_FROM_GOALS_ID) return t("overview.fromGoals");
       if (id === WATERFALL_GOALS_ID) return t("analytics.moneyFlow.goals");
@@ -207,21 +145,25 @@ export function AnalyticsPage() {
     [nameFor, t, waterfall],
   );
 
+  // The records behind a category's bar, opened from it.
+  const [picked, setPicked] = useState<string | null>(null);
+  const pickedRows = useMemo(
+    () => (picked ? sliceTransactions(scoped, "expense", waterfall.filter((step) => step.kind === "expense").map((step) => ({ categoryId: step.id })), picked) : []),
+    [picked, scoped, waterfall],
+  );
+  const pickedTotal = useMemo(() => pickedRows.reduce((sum, tx) => sum + Math.abs(tx.amount), 0), [pickedRows]);
+
   // ── Habits & pace ──────────────────────────────────────────────────────────
 
-  const heat = useMemo(() => spendingHeatmap(scoped, from, now), [scoped, from, now]);
-
-  const busiestWeekday = useMemo(() => {
-    const max = Math.max(...heat.weekdayTotals);
-    return max > 0 ? weekdayNames(lang)[heat.weekdayTotals.indexOf(max)] : undefined;
-  }, [heat, lang]);
+  const days = useMemo(() => spendingDays(scoped), [scoped]);
+  const payees = useMemo(() => topPayees(scoped, "expense"), [scoped]);
 
   // Deliberately unscoped: this card is always "this month against last month",
   // whatever window the rest of the page is showing.
   const pace = useMemo(() => monthPace(transactions, now), [transactions, now]);
 
   // The income half: where it comes from, and whether it can be relied on.
-  const incomeSources = useMemo(() => topPayees(scoped, "income"), [scoped]);
+  const incomeSources = useMemo(() => topPayees(scoped, "income", Infinity), [scoped]);
   const incomeMonths = useMemo(() => ledger.rows.map((row) => ({ label: monthFmt.format(row.start), income: row.income, running: row.running })), [ledger, monthFmt]);
   const incomeTotal = useMemo(() => flows.reduce((sum, flow) => sum + flow.income, 0), [flows]);
   // Per finished month, as in the month-by-month sheet: the month under way would drag it down with income still to
@@ -236,245 +178,190 @@ export function AnalyticsPage() {
     const spread = finished.reduce((sum, row) => sum + Math.abs(row.income - incomeAverage), 0) / finished.length;
     return Math.round((spread / incomeAverage) * 100);
   }, [ledger, incomeAverage]);
+  const incomeShare = useCallback((row: Payee) => t("analytics.income.shareOfAll", { percent: incomeTotal > 0 ? Math.round((row.amount / incomeTotal) * 100) : 0 }), [t, incomeTotal]);
   const paceGap = pace.currentTotal - pace.previousToDate;
-
 
   // ── Render ─────────────────────────────────────────────────────────────────
 
   // A failed read is tried again on its own (`installQueryAutoRetry`): no message, nothing for the user to do.
   const noData = t("analytics.noData");
+  const panelIds = pageTabIds(TABS_BASE, tab);
 
   return (
     <PageShell>
-      {/* The shared header card; the period is this page's one selector, inside it. */}
       <PageHeader title={t("analytics.title")} subtitle={t("analytics.subtitle")}>
-        <div className={segmented.group}>
-          {ANALYTICS_RANGES.map((r) => (
-            <button key={r} type="button" disabled={isPending} onClick={() => startTransition(() => setRange(r))} className={`${segmented.item} ${range === r ? segmented.active : ""}`}>
-              {t(`analytics.range.${r}`)}
-            </button>
-          ))}
-        </div>
+        <PageTabs base={TABS_BASE} label={t("analytics.title")} tabs={TABS.map(({ id, icon }) => ({ id, icon, label: t(`analytics.tabs.${id}`) }))} value={tab} onChange={setTab} />
       </PageHeader>
 
       {load === "waiting" ? (
         <PageWaiting />
-      ) : load === "loading" ? (
-        // Loading: under the real header and its periods, the page's own sections.
-        <div aria-busy>
-          <SectionTitle icon={FiGrid}>{t("analytics.dashboard.group")}</SectionTitle>
-          <div className={dash.kpis}>
-            {[0, 1, 2, 3].map((i) => (
-              <section key={i} className={dash.kpi}>
-                <Skeleton height={11} width="55%" />
-                <Skeleton height={24} width="70%" style={{ marginTop: 6 }} />
-                <Skeleton height={28} style={{ marginTop: 8 }} />
-              </section>
-            ))}
-          </div>
-          <SectionTitle icon={FiPieChart}>{t("analytics.groups.where")}</SectionTitle>
-          <div className={styles.grid}>
-            <SkeletonChartCard height={220} />
-            <SkeletonChartCard height={220} />
-          </div>
-        </div>
-      ) : transactions.length === 0 ? (
+      ) : load !== "loading" && transactions.length === 0 ? (
         <Alert color="secondary" className="small mb-0">
           {t("analytics.nothingYet")}
         </Alert>
       ) : (
-        <div style={{ opacity: isPending ? 0.5 : 1, transition: "opacity 0.2s" }}>
-          {/* ── At a glance ── */}
-          <SectionTitle icon={FiGrid}>{t("analytics.dashboard.group")}</SectionTitle>
-
-          <DashboardKpis
-            current={totals}
-            lastYear={lastYearTotals}
-            months={kpiMonths}
-            rangeLabel={t(`analytics.range.${range}`)}
-            formatCurrency={formatCurrency}
-            locale={lang}
+        <>
+          <ViewSwitch
+            className="mb-3"
+            label={t("analytics.period")}
+            options={ANALYTICS_RANGES.map((id) => ({ id, label: t(`analytics.range.${id}`) }))}
+            value={range}
+            onChange={(next) => startTransition(() => setRange(next))}
           />
 
-          <TransactionInsights
-            transactions={scoped}
-            allTransactions={transactions}
-            categories={categories}
-            formatCurrency={formatCurrency}
-            fromDate={from}
-            toDate={now}
-          />
-
-          {/* ── One category, both ways ── */}
-          <SectionTitle icon={FiTag}>{t("analytics.groups.oneCategory")}</SectionTitle>
-
-          <div className={styles.grid}>
-            <TwoWayCard transactions={transactions} categories={categories} from={from} now={now} range={range} nameFor={nameFor} formatCurrency={formatCurrency} />
-          </div>
-
-          {/* ── Where the money goes ── */}
-          <SectionTitle icon={FiPieChart}>{t("analytics.groups.where")}</SectionTitle>
-
-          <div className={styles.grid}>
-            <CategoryTrendCard transactions={transactions} categories={categories} now={now} nameFor={nameFor} formatCurrency={formatCurrency} noData={noData} />
-
-            {/* `auto`, not `tall`: a row per category, so in a fixed box it would scroll inside itself. */}
-            <ChartCard
-              auto
-              title={t("analytics.sparklines.title")}
-              hint={t("analytics.sparklines.short")}
-              empty={series.length === 0 ? noData : undefined}
-              details={{ content: <SparklinesDetails rows={series} nameFor={nameFor} formatCurrency={formatCurrency} /> }}
-            >
-              <CategorySparklines rows={series.slice(0, CARD_ROWS)} nameFor={nameFor} formatCurrency={formatCurrency} />
-            </ChartCard>
-
-            <ChartCard
-              auto
-              title={t("analytics.waterfall.title")}
-              hint={t("analytics.waterfall.short")}
-              // What is left is a net: signed, as every net on the page is.
-              value={signedWith(formatCurrency)(waterfall.length > 0 ? waterfall[waterfall.length - 1].balance : 0)}
-              valueTone={waterfall.length > 0 && waterfall[waterfall.length - 1].balance < 0 ? "expense" : "income"}
-              empty={waterfall.length <= 2 ? noData : undefined}
-              details={{ content: <WaterfallDetails steps={waterfall} nameFor={waterfallLabel} formatCurrency={formatCurrency} /> }}
-            >
-              <MonthWaterfall steps={waterfall} nameFor={waterfallLabel} formatCurrency={formatCurrency} compact />
-            </ChartCard>
-          </div>
-
-          {/* ── Habits & pace ── */}
-          <SectionTitle icon={FiActivity}>{t("analytics.groups.habits")}</SectionTitle>
-
-          <div className={styles.grid}>
-            <ChartCard
-              title={t("analytics.weekday.title")}
-              hint={t("analytics.weekday.hint")}
-              value={busiestWeekday ?? "—"}
-              empty={busiestWeekday ? undefined : noData}
-              details={{ content: <WeekdayDetails totals={heat.weekdayTotals} locale={lang} formatCurrency={formatCurrency} /> }}
-            >
-              <WeekdayChart totals={heat.weekdayTotals} formatCurrency={formatCurrency} locale={lang} />
-            </ChartCard>
-
-            <ChartCard
-              title={t("analytics.pace.title")}
-              hint={t("analytics.pace.short")}
-              // Spending more than last month is the bad direction, so the sign
-              // and the colour have to agree with that, not with the arithmetic.
-              value={signedWith(formatCurrency)(paceGap)}
-              valueTone={paceGap > 0 ? "expense" : "income"}
-              details={{
-                content: (
-                  <PaceDetails
-                    pace={pace}
-                    legend={
-                      <Legend
-                        items={[
-                          { color: "var(--color-expense)", label: t("analytics.pace.thisMonth") },
-                          { color: "var(--color-text-secondary)", label: t("analytics.pace.lastMonth") },
-                        ]}
-                      />
-                    }
-                    formatCurrency={formatCurrency}
-                  />
-                ),
-              }}
-            >
-              <MonthPaceChart data={pace.points} formatCurrency={formatCurrency} compact />
-            </ChartCard>
-
-          </div>
-
-          {/* ── Flow & saving ── */}
-          <SectionTitle icon={FiRepeat}>{t("analytics.groups.flow")}</SectionTitle>
-
-          <div className={styles.grid}>
-            {/* The Overview's «Ταμειακή ροή», over this page's range, and the
-                year of incomes against bills beside it. */}
-            <CashFlowCard transactions={scoped} from={from} now={now} single={range === "1m"} formatCurrency={formatCurrency} noData={noData} fixed={fixedMonth} />
-            <IncomesBillsCard transactions={transactions} now={now} formatCurrency={formatCurrency} />
-
-            {/* On a phone the card is too small to follow one ribbon through; its magnify button opens the drawing at full size. */}
-            <ChartCard
-              wide
-              tall
-              title={t("analytics.moneyFlow.title")}
-              hint={t("analytics.moneyFlow.hint")}
-              value={sankey ? formatCurrency(sankey.total) : undefined}
-              valueTone="income"
-              empty={sankey ? undefined : noData}
-              details={
-                sankey && {
-                  content: (
-                    <MoneyFlowDetails
-                      chart={
-                        <Suspense fallback={<Skeleton height="100%" />}>
-                          <MoneyFlowSankey nodes={sankey.nodes} links={sankey.links} labelFor={flowLabel} formatCurrency={formatCurrency} ariaLabel={t("analytics.moneyFlow.title")} />
-                        </Suspense>
-                      }
-                      nodes={sankey.nodes}
-                      links={sankey.links}
-                      total={sankey.total}
-                      labelFor={flowLabel}
-                      formatCurrency={formatCurrency}
-                    />
-                  ),
-                }
-              }
-            >
-              {/* The card reserves its own height, so a blank one just looks
-                  broken until the chart chunk lands. */}
-              <Suspense fallback={<Skeleton height="100%" />}>
-                <MoneyFlowSankey nodes={sankey?.nodes ?? []} links={sankey?.links ?? []} labelFor={flowLabel} formatCurrency={formatCurrency} ariaLabel={t("analytics.moneyFlow.title")} />
-              </Suspense>
-            </ChartCard>
-
-          </div>
-
-          {/* ── Your income ── */}
-          {incomeTotal > 0 && (
-            <>
-              <SectionTitle icon={FiArrowDownLeft}>{t("analytics.groups.income")}</SectionTitle>
-
+          <div role="tabpanel" id={panelIds.panel} aria-labelledby={panelIds.tab} style={{ opacity: isPending ? 0.5 : 1, transition: "opacity 0.2s" }}>
+            {load === "loading" ? (
+              <div aria-busy>
+                {tab === "summary" && (
+                  <div className={dash.kpis}>
+                    {[0, 1, 2, 3].map((i) => (
+                      <section key={i} className={dash.kpi}>
+                        <Skeleton height={11} width="55%" />
+                        <Skeleton height={24} width="70%" style={{ marginTop: 6 }} />
+                        <Skeleton height={28} style={{ marginTop: 8 }} />
+                      </section>
+                    ))}
+                  </div>
+                )}
+                <div className={styles.grid}>
+                  <SkeletonChartCard height={220} />
+                  <SkeletonChartCard height={220} />
+                </div>
+              </div>
+            ) : tab === "summary" ? (
+              <>
+                <DashboardKpis
+                  current={totals}
+                  lastYear={lastYearTotals}
+                  months={kpiMonths}
+                  rangeLabel={t(`analytics.range.${range}`)}
+                  formatCurrency={formatCurrency}
+                  locale={lang}
+                />
+                <div className="d-grid gap-3">
+                  <SpendingAtAGlance transactions={scoped} from={from} now={now} days={days} nameFor={nameFor} formatCurrency={formatCurrency} />
+                  {/* The Overview's «Ταμειακή ροή», over this page's range. */}
+                  <CashFlowCard transactions={scoped} from={from} now={now} single={range === "1m"} formatCurrency={formatCurrency} noData={noData} fixed={fixedMonth} />
+                </div>
+              </>
+            ) : tab === "expenses" ? (
               <div className={styles.grid}>
+                {/* `auto`, not `tall`: a row per category, so in a fixed box it would scroll inside itself. */}
                 <ChartCard
-                  title={t("analytics.income.stabilityTitle")}
-                  hint={t("analytics.income.stabilityHint")}
-                  value={incomeAverage === undefined ? "—" : formatCurrency(incomeAverage)}
-                  valueTone="income"
-                  empty={incomeMonths.length === 0 ? noData : undefined}
+                  auto
+                  title={t("analytics.waterfall.title")}
+                  hint={`${t("analytics.waterfall.short")}. ${t("transactions.tapSliceToOpen")}`}
+                  // What is left is a net: signed, as every net on the page is.
+                  value={signedWith(formatCurrency)(waterfall.length > 0 ? waterfall[waterfall.length - 1].balance : 0)}
+                  valueTone={waterfall.length > 0 && waterfall[waterfall.length - 1].balance < 0 ? "expense" : "income"}
+                  empty={waterfall.length <= 2 ? noData : undefined}
+                  details={{ content: <WaterfallDetails steps={waterfall} nameFor={waterfallLabel} formatCurrency={formatCurrency} /> }}
+                >
+                  <MonthWaterfall steps={waterfall} nameFor={waterfallLabel} formatCurrency={formatCurrency} compact onPick={setPicked} />
+                </ChartCard>
+                {/* Together they are about as tall as the card beside them. */}
+                <div className={styles.stack}>
+                  <ChartCard auto zoomable={false} title={t("transactions.whoYouPayMost")} empty={payees.length === 0 ? noData : undefined}>
+                    <PayeeBars rows={payees} tone="expense" noteFor={(row) => t("transactions.timesCount", { count: row.count })} formatCurrency={formatCurrency} />
+                  </ChartCard>
+                  <SpendingPayments transactions={scoped} allTransactions={transactions} from={from} now={now} formatCurrency={formatCurrency} />
+                </div>
+                <CategoryTrendCard transactions={transactions} categories={categories} now={now} nameFor={nameFor} formatCurrency={formatCurrency} noData={noData} />
+                <ChartCard
+                  title={t("analytics.weekday.title")}
+                  hint={t("analytics.weekday.hint")}
+                  value={days.busiest ? weekdayNames(lang)[days.busiest.weekday] : "—"}
+                  empty={days.busiest ? undefined : noData}
+                  details={{ content: <WeekdayDetails totals={days.weekdayTotals} locale={lang} formatCurrency={formatCurrency} /> }}
+                >
+                  <WeekdayChart totals={days.weekdayTotals} formatCurrency={formatCurrency} locale={lang} />
+                </ChartCard>
+                <ChartCard
+                  title={t("analytics.pace.title")}
+                  hint={t("analytics.pace.short")}
+                  // Spending more than last month is the bad direction, so the sign
+                  // and the colour have to agree with that, not with the arithmetic.
+                  value={signedWith(formatCurrency)(paceGap)}
+                  valueTone={paceGap > 0 ? "expense" : "income"}
                   details={{
                     content: (
-                      <IncomeMonthsDetails
-                        data={incomeMonths}
-                        average={incomeAverage}
-                        note={incomeSpread === undefined ? t("analytics.income.stabilityHint") : t("analytics.income.spread", { percent: incomeSpread })}
-                        legend={<Legend items={[{ color: "var(--color-text-primary)", label: t("analytics.income.average") }, ...(fixedMonth.income > 0 ? [{ color: "var(--color-income)", label: t("analytics.fixed.income") }] : [])]} />}
+                      <PaceDetails
+                        pace={pace}
+                        legend={
+                          <Legend
+                            items={[
+                              { color: "var(--color-expense)", label: t("analytics.pace.thisMonth") },
+                              { color: "var(--color-text-secondary)", label: t("analytics.pace.lastMonth") },
+                            ]}
+                          />
+                        }
                         formatCurrency={formatCurrency}
                       />
                     ),
                   }}
                 >
-                  <IncomeMonthsChart data={incomeMonths} average={incomeAverage} fixed={fixedMonth.income} formatCurrency={formatCurrency} compact />
-                </ChartCard>
-
-                <ChartCard
-                  auto
-                  title={t("analytics.income.sourcesTitle")}
-                  hint={t("analytics.income.sourcesShort")}
-                  value={formatCurrency(incomeTotal)}
-                  valueTone="income"
-                  empty={incomeSources.length === 0 ? t("analytics.income.noNames") : undefined}
-                  details={{ content: <IncomeSourcesDetails rows={incomeSources} total={incomeTotal} formatCurrency={formatCurrency} /> }}
-                >
-                  <IncomeSources rows={incomeSources.slice(0, 3)} total={incomeTotal} formatCurrency={formatCurrency} />
+                  <MonthPaceChart data={pace.points} formatCurrency={formatCurrency} />
                 </ChartCard>
               </div>
-            </>
-          )}
-        </div>
+            ) : tab === "income" ? (
+              incomeTotal > 0 ? (
+                <div className={styles.grid}>
+                  <ChartCard
+                        title={t("analytics.income.stabilityTitle")}
+                        hint={t("analytics.income.stabilityHint")}
+                        value={incomeAverage === undefined ? "—" : formatCurrency(incomeAverage)}
+                        valueTone="income"
+                        empty={incomeMonths.length === 0 ? noData : undefined}
+                        details={{
+                          content: (
+                            <IncomeMonthsDetails
+                              data={incomeMonths}
+                              average={incomeAverage}
+                              note={incomeSpread === undefined ? t("analytics.income.stabilityHint") : t("analytics.income.spread", { percent: incomeSpread })}
+                              legend={<Legend items={[{ color: "var(--color-text-primary)", label: t("analytics.income.average") }, ...(fixedMonth.income > 0 ? [{ color: "var(--color-income)", label: t("analytics.fixed.income") }] : [])]} />}
+                              formatCurrency={formatCurrency}
+                            />
+                          ),
+                        }}
+                      >
+                        <IncomeMonthsChart data={incomeMonths} average={incomeAverage} fixed={fixedMonth.income} formatCurrency={formatCurrency} />
+                      </ChartCard>
+                  <ChartCard
+                        auto
+                        title={t("analytics.income.sourcesTitle")}
+                        hint={t("analytics.income.sourcesShort")}
+                        value={formatCurrency(incomeTotal)}
+                        valueTone="income"
+                        empty={incomeSources.length === 0 ? t("analytics.income.noNames") : undefined}
+                        details={{ content: <IncomeSourcesDetails rows={incomeSources} total={incomeTotal} noteFor={incomeShare} formatCurrency={formatCurrency} /> }}
+                      >
+                        <PayeeBars rows={incomeSources.slice(0, 5)} tone="income" noteFor={incomeShare} formatCurrency={formatCurrency} />
+                      </ChartCard>
+                </div>
+              ) : (
+                <Alert color="secondary" className="small mb-0">
+                  {t("analytics.income.none")}
+                </Alert>
+              )
+            ) : (
+              <div className={styles.grid}>
+                <IncomesBillsCard transactions={transactions} now={now} formatCurrency={formatCurrency} />
+                <TwoWayCard transactions={transactions} categories={categories} from={from} now={now} range={range} nameFor={nameFor} formatCurrency={formatCurrency} />
+              </div>
+            )}
+          </div>
+        </>
       )}
+
+      <SliceTransactionsModal
+        title={picked ? waterfallLabel(picked) : null}
+        transactions={pickedRows}
+        total={pickedTotal}
+        categoryFor={(tx) => ({ icon: findCategory(categories, tx.categoryId)?.icon ?? "\u{1F9FE}", name: nameFor(tx.categoryId) })}
+        formatCurrency={formatCurrency}
+        locale={lang}
+        onClose={() => setPicked(null)}
+      />
     </PageShell>
   );
 }

@@ -22,11 +22,13 @@ export const seriesDash = (index: number): string | undefined => {
 
 export const AXIS_TICK = { fontSize: 11, fill: "var(--color-text-secondary)" } as const;
 export const GRID_STROKE = "var(--color-border-tertiary)";
+/** The dashed lines across a chart at each amount of its axis, spread onto recharts' <CartesianGrid>: every chart has them. */
+export const GUIDE_LINES = { strokeDasharray: "3 3", stroke: GRID_STROKE, vertical: false } as const;
 export const CURSOR_FILL = { fill: "color-mix(in srgb, var(--color-text-secondary) 10%, transparent)", radius: 4 } as const;
 
-/** Short weekday names, Monday first. Anchored on Monday 5 Jan 2026: deriving them from today would rotate the labels daily. */
-export function weekdayNames(locale: string): string[] {
-  const fmt = dateFormat("weekdayShort", locale);
+/** The weekdays' names, Monday first. Anchored on Monday 5 Jan 2026: deriving them from today would rotate the labels daily. */
+export function weekdayNames(locale: string, length: "short" | "long" = "short"): string[] {
+  const fmt = dateFormat(length === "long" ? "weekday" : "weekdayShort", locale);
   return Array.from({ length: 7 }, (_, i) => fmt.format(new Date(2026, 0, 5 + i)).replace(".", ""));
 }
 

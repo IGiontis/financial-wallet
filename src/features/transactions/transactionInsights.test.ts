@@ -2,8 +2,6 @@ import { describe, it, expect } from "vitest";
 import {
   computeStats,
   categorySplit,
-  bucketOverTime,
-  pickBucket,
   topPayees,
   compareWithPrevious,
   spanInDays,
@@ -26,8 +24,6 @@ const tx = (overrides: Partial<Transaction> = {}): Transaction =>
     updatedAt: new Date("2026-03-10"),
     ...overrides,
   }) as Transaction;
-
-const label = (d: Date) => d.toISOString().slice(0, 10);
 
 // ─── Stats ──────────────────────────────────────────────────────────────────
 
@@ -104,34 +100,6 @@ describe("categorySplit", () => {
   it("does not add an other slice when everything already fits", () => {
     const rows = [tx({ amount: 10, categoryId: "a" }), tx({ amount: 20, categoryId: "b" })];
     expect(categorySplit(rows, "expense", 5).some((s) => s.categoryId === OTHER_CATEGORY_ID)).toBe(false);
-  });
-});
-
-// ─── Buckets ────────────────────────────────────────────────────────────────
-
-describe("pickBucket", () => {
-  it("uses days for a month or less", () => expect(pickBucket(31)).toBe("day"));
-  it("uses weeks up to six months", () => expect(pickBucket(120)).toBe("week"));
-  it("uses months beyond that", () => expect(pickBucket(365)).toBe("month"));
-});
-
-describe("bucketOverTime", () => {
-  it("groups by calendar month and sorts oldest first", () => {
-    const rows = [tx({ amount: 30, date: new Date("2026-03-20") }), tx({ amount: 10, date: new Date("2026-01-05") }), tx({ amount: 5, date: new Date("2026-03-02") })];
-    const buckets = bucketOverTime(rows, "expense", "month", label);
-    expect(buckets.map((b) => b.amount)).toEqual([10, 35]);
-    expect(buckets[0].start.getMonth()).toBe(0);
-  });
-
-  it("starts weeks on Monday", () => {
-    // 2026-03-11 is a Wednesday; its week starts Monday the 9th.
-    const buckets = bucketOverTime([tx({ date: new Date("2026-03-11") })], "expense", "week", label);
-    expect(buckets[0].start.getDate()).toBe(9);
-  });
-
-  it("keeps separate days apart", () => {
-    const rows = [tx({ amount: 1, date: new Date("2026-03-01") }), tx({ amount: 2, date: new Date("2026-03-02") })];
-    expect(bucketOverTime(rows, "expense", "day", label)).toHaveLength(2);
   });
 });
 

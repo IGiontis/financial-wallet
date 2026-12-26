@@ -74,7 +74,7 @@ Everything below arrived after the 2.0 release of 4 August 2026.
 | Server state | TanStack Query (React Query) |
 | Forms | Formik + Yup |
 | UI | Bootstrap 5 + Reactstrap + React Icons, CSS Modules |
-| Charts | Recharts, ECharts (money-flow chart) |
+| Charts | Recharts |
 | Dates | date-fns, react-datepicker |
 | Languages | i18next (English, Greek) |
 | Backend | Firebase (Auth + Firestore, with an on-disk offline cache) |

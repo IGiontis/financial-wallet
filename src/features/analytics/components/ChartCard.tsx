@@ -71,9 +71,7 @@ export function ChartCard({ title, hint, value, valueTone = "neutral", wide, tal
     <section ref={ref} className={`${styles.card} ${wide ? styles.wide : ""}`}>
       <div className={styles.cardHead}>
         <div className={styles.cardHeadText}>
-          {/* h3: the page's group headings are the h2s, and each card sits
-              under one of them. */}
-          <h3 className={styles.cardTitle}>{title}</h3>
+          <h2 className={styles.cardTitle}>{title}</h2>
           {hint && <p className={styles.cardHint}>{hint}</p>}
         </div>
         {/* Together on the right: loose in the header, the figure drifts to the middle of a wide card. */}

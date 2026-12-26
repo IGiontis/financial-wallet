@@ -99,7 +99,6 @@ export default defineConfig({
             { name: "react", test: /node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom)[\\/]/, priority: 30 },
             { name: "query", test: /node_modules[\\/]@tanstack[\\/]/, priority: 20 },
             { name: "i18n", test: /node_modules[\\/](i18next|react-i18next|i18next-browser-languagedetector)[\\/]/, priority: 20 },
-            { name: "echarts", test: /node_modules[\\/](echarts|zrender)[\\/]/, priority: 20 },
             {
               name: "recharts",
               test: /node_modules[\\/](recharts|d3-[^\\/]+|victory-vendor|@reduxjs|redux|react-redux|reselect|immer|decimal\.js-light|internmap|eventemitter3|es-toolkit)[\\/]/,

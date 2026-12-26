@@ -19,7 +19,7 @@ describe("a wide screen", () => {
 
   it("sets long lists of short rows side by side", () => {
     for (const path of ["features/budget/components/css/GoalStacks.module.css", "features/budget/components/css/GoalsWorkbench.module.css"]) expect(read(path), path).toContain("WideColumns.module.css");
-    for (const path of ["features/transactions/components/TransactionInsights.tsx", "features/analytics/components/IncomeSources.tsx"]) expect(read(path), path).toContain("columns.columns");
+    for (const path of ["features/analytics/components/PayeeBars.tsx", "features/analytics/components/FigureRows.tsx"]) expect(read(path), path).toContain("columns.columns");
   });
 
   it("changes nothing on a phone: one column, whatever the least width asked", () => {

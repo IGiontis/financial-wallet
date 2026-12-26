@@ -206,7 +206,7 @@ export function TwoWayCard({
         }
       }
     >
-      <TwoWayChart data={points} running={running} formatCurrency={formatCurrency} compact />
+      <TwoWayChart data={points} running={running} formatCurrency={formatCurrency} />
     </ChartCard>
   );
 }

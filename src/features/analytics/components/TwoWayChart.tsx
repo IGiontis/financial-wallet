@@ -1,7 +1,7 @@
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useDrawnChart } from "../../../shared/motion/onArrival";
 import { useTranslation } from "react-i18next";
-import { AXIS_TICK, GRID_STROKE, moneyAxis, signedWith } from "./chartTheme";
+import { AXIS_TICK, GRID_STROKE, GUIDE_LINES, moneyAxis, signedWith } from "./chartTheme";
 import { TooltipRow, TooltipShell } from "./TooltipShell";
 import type { TwoWayBucket } from "../twoWay";
 
@@ -26,7 +26,7 @@ function TwoWayTooltip({ active, payload, running, formatCurrency }: { active?: 
 }
 
 /** Two lines for one category: what came in under it and what went out, per period or added up from the start. */
-export default function TwoWayChart({ data, running, formatCurrency }: { data: TwoWayPoint[]; running: boolean; formatCurrency: (n: number) => string; compact?: boolean }) {
+export default function TwoWayChart({ data, running, formatCurrency }: { data: TwoWayPoint[]; running: boolean; formatCurrency: (n: number) => string }) {
   const [box, arriving] = useDrawnChart();
   const inKey = running ? "cumIn" : "in";
   const outKey = running ? "cumOut" : "out";
@@ -41,7 +41,7 @@ export default function TwoWayChart({ data, running, formatCurrency }: { data: T
   return (
     <ResponsiveContainer ref={box} width="100%" height="100%" debounce={200}>
       <LineChart data={data} margin={{ top: 8, right: 10, left: 0, bottom: 0 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
+        <CartesianGrid {...GUIDE_LINES} />
         <XAxis dataKey="label" tick={AXIS_TICK} axisLine={false} tickLine={false} dy={6} interval="preserveStartEnd" minTickGap={14} />
         <YAxis {...moneyAxis(formatCurrency)} />
         <Tooltip content={<TwoWayTooltip running={running} formatCurrency={formatCurrency} />} cursor={{ stroke: GRID_STROKE }} />

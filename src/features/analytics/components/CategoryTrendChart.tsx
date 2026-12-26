@@ -1,7 +1,7 @@
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useDrawnChart } from "../../../shared/motion/onArrival";
 import { useTranslation } from "react-i18next";
-import { AXIS_TICK, CURSOR_FILL, GRID_STROKE, moneyAxis, seriesColor, seriesDash } from "./chartTheme";
+import { AXIS_TICK, CURSOR_FILL, GRID_STROKE, GUIDE_LINES, moneyAxis, seriesColor, seriesDash } from "./chartTheme";
 import { TooltipRow, TooltipShell } from "./TooltipShell";
 
 export interface TrendPoint {
@@ -34,11 +34,11 @@ function TrendTooltip({ active, payload, series, formatCurrency }: { active?: bo
  * The picked categories' spending per month, or per year. One category is bars; several over months are lines
  * (as bars they are a comb nobody can follow); years are few, so they stay bars side by side.
  */
-export default function CategoryTrendChart({ data, series, bars, formatCurrency, compact }: { data: TrendPoint[]; series: Series[]; bars: boolean; formatCurrency: (n: number) => string; compact?: boolean }) {
+export default function CategoryTrendChart({ data, series, bars, formatCurrency }: { data: TrendPoint[]; series: Series[]; bars: boolean; formatCurrency: (n: number) => string }) {
   const [box, arriving] = useDrawnChart();
   const axes = (
     <>
-      {!compact && <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />}
+      <CartesianGrid {...GUIDE_LINES} />
       <XAxis dataKey="label" tick={AXIS_TICK} axisLine={false} tickLine={false} dy={6} interval="preserveStartEnd" minTickGap={10} />
       <YAxis {...moneyAxis(formatCurrency)} />
     </>

@@ -289,9 +289,9 @@ this file disagree, ask him — one of them is a bug.
      per page, gradient dark top-left → light bottom-right, in BOTH colourways (the gold one too).
   6. **One chart library: Recharts**, behind our own `ChartKit` (theme, soft curves, gradient area,
      dashed guides, rounded bars, tooltip with marker, donut with its total, entry draw). ECharts
-     (2 files) is retired. Reason beyond «7 files vs 2»: Recharts draws SVG, so the charts read
+     is retired (2026-12-26, with the money-flow chart). Reason: Recharts draws SVG, so the charts read
      our CSS variables and follow colourway × mode for free; ECharts paints canvas and needs a
-     palette hook (`useChartPalette`) kept in step by hand.
+     palette kept in step by hand.
   7. **Motion is CSS-first, five patterns, no `motion` npm:** press ([motion:changes]), hover lift (only
      `@media (hover:hover)` — never on touch), entrance rise (8px, 40ms stagger, ≤6 items, ONCE
      per route visit, never replayed by a background refetch), chart draw (once), figures that
@@ -314,7 +314,7 @@ this file disagree, ask him — one of them is a bug.
   stretched on a wide screen (R69).
   **Order:** (P0) the kit sheet — the ONE visual he approves before anything rolls out · (P1)
   tokens + base pieces (cards, buttons, inputs, tabs, chips, modals) · (P2) `StatTile`, `HeroCard`,
-  `ChartKit` + the ECharts migration + motion · (P3) pages in rounds — Overview, Statistics (it
+  `ChartKit` + motion · (P3) pages in rounds — Overview, Statistics (it
   absorbs «Πού πήγε ο μήνας» and the summary stats), Goals (year chips), Banks, Bills/Incomes, Debts,
   Planner (it absorbs «Μπαίνουν/Βγαίνουν» + «Μήνες»), Business, Calendar, Settings · (P4) the
   Overview's desktop grid · (P5) the demo pass, ALWAYS last. Round 2 and the Statistics/Planner
@@ -386,7 +386,11 @@ this file disagree, ask him — one of them is a bug.
   laptop ON PURPOSE, because the same dialog in a shorter window would otherwise gain a second
   scrollbar beside the grid's.
 - **[statistics:month-bars] «Πού πήγε ο μήνας» is bars in a row** (2026-11-24, Α over a doughnut): category, bar,
-  amount — the same reading on a phone and on a desktop.
+  amount — the same reading on a phone and on a desktop. A category's row opens its transactions.
+- **[statistics:tabs] Statistics is four tabs: Σύνοψη · Έξοδα · Έσοδα · Ροή** (owner's «Α», 2026-12-26; asked 2026-12-14: «υπερβολικά πολλά για μία
+  σελίδα … να ξέρει τι θέλει να δει»). One period for all four, under the header. «Σύνοψη» opens with a few figures: spent per day, the
+  dearest day, the weekday and the category with the most. Every chart with amounts has dashed guide lines. Four charts left: the «Πού πήγαν»
+  donut, «Στον χρόνο», «Κάθε κατηγορία χωριστά», «Πού πήγαν τα λεφτά». *Don't:* bring them back, or put everything on one page again.
 - **[goal:year] Goals carry their year as a chip, with a year filter above the list** (2026-11-24, Α over
   sections per year): one list stays one list; the Planner groups by year on its own. A goal's year comes from its deadline
   (2026-11-19: chip «Στόχος 2028», no new field; an optional year only for goals without a deadline); the PLANNER groups goals

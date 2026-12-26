@@ -16,7 +16,7 @@ lives: `docs/PROJECT_MAP.md`. Shared UI pieces: `docs/COMPONENTS.md`. Data: `doc
 - Firebase 12: Auth, Firestore (persistent cache), App Check (reCAPTCHA Enterprise), Analytics (after consent).
 - UI: Bootstrap 5.3 + Reactstrap 9, react-icons, `@floating-ui/react`, react-loading-skeleton, react-toastify 11.
 - Forms: Formik 2 + Yup 1. Dates: date-fns 4, react-datepicker 9.
-- Charts: Recharts 3; ECharts 6 (money-flow Sankey only). Tour: driver.js 1.10 (demo).
+- Charts: Recharts 3. Tour: driver.js 1.10 (demo).
 - i18n: i18next 26, react-i18next 17, i18next-browser-languagedetector.
 - PWA: vite-plugin-pwa 1 (Workbox). Tests: Vitest 4, jsdom, Testing Library.
 - Hosting: Netlify (`netlify.toml`: `npm run build`, publish `dist`, SPA rewrite to `index.html`).
@@ -47,7 +47,7 @@ lives: `docs/PROJECT_MAP.md`. Shared UI pieces: `docs/COMPONENTS.md`. Data: `doc
 - Every page is lazy: `src/lib/lazyRoutes.ts` wraps the functions in `src/lib/pageChunks.ts` (the ONE list of page chunks).
 - A new page: add its chunk to `pageChunks` (and `APP_PAGES` for prefetch), its lazy component to `lazyRoutes.ts`, its route to `router.tsx`, its row to `PROJECT_MAP.md`.
 - Idle prefetch: `src/lib/prefetchPages.ts` — `startPagePrefetch()` loads `APP_PAGES` one by one when idle; skipped on Save-Data / 2G (`prefetchAllowed`); `prefetchPath()` on pointer-enter of a sidebar link. Code only — no Firestore read.
-- Library chunks: `build.rolldownOptions.output.codeSplitting.groups` in `vite.config.ts` (firebase, react, query, i18n, echarts, recharts, datepicker, forms, one chunk per locale …).
+- Library chunks: `build.rolldownOptions.output.codeSplitting.groups` in `vite.config.ts` (firebase, react, query, i18n, recharts, datepicker, forms, one chunk per locale …).
 - Stale chunk after a deploy: `src/lib/staleChunk.ts` reloads once (guard key `myfiwallet:stale-chunk-reload`, 30 s) when a dynamic import fails. If that reload is already spent (or in dev, where the server simply went away), every top-level route ends on `ErrorBoundary`'s «out of date — Reload» screen, never the router's built-in page (`routerErrors.test.tsx`).
 - A missing `/assets/*` file is a 404 (`public/_redirects`, above the rewrite of every address): answered with the page instead, a service worker installing while a new deploy goes live stores HTML as code and the app opens empty on every load. The script in `index.html` is the way out when the app's own first file fails: online, once per 30 s, it drops the stored build (service worker + precache, nothing else) and reloads (`src/lib/deadStart.test.ts`).
 

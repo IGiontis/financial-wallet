@@ -1,4 +1,4 @@
-import { daysBetween, firestoreToDate, startOfDay } from "../../shared/utils/dates";
+import { daysBetween, firestoreToDate } from "../../shared/utils/dates";
 import type { Transaction } from "../../shared/types/IndexTypes";
 import { isEarning, isSpending } from "../../shared/utils/moneyModel";
 
@@ -57,7 +57,7 @@ export interface CategorySlice {
   count: number;
 }
 
-/** Anything past `limit` in `categorySplit` is folded into this one slice, so the donut stays readable. */
+/** Anything past `limit` in `categorySplit` is folded into this one slice, so the list stays short. */
 export const OTHER_CATEGORY_ID = "__other__";
 
 export function categorySplit(transactions: Transaction[], mode: InsightMode, limit = 5): CategorySlice[] {
@@ -85,52 +85,6 @@ export function categorySplit(transactions: Transaction[], mode: InsightMode, li
   const rest = tail.reduce((acc, s) => ({ amount: acc.amount + s.amount, count: acc.count + s.count }), { amount: 0, count: 0 });
 
   return [...head, { categoryId: OTHER_CATEGORY_ID, amount: rest.amount, count: rest.count, percentage: (rest.amount / total) * 100 }];
-}
-
-// ─── Over time ──────────────────────────────────────────────────────────────
-
-export type Bucket = "day" | "week" | "month";
-
-export interface TimeBucket {
-  key: string;
-  label: string;
-  start: Date;
-  amount: number;
-}
-
-/** Picks a granularity that yields a readable number of bars for the range. */
-export function pickBucket(spanDays: number): Bucket {
-  if (spanDays <= 31) return "day";
-  if (spanDays <= 180) return "week";
-  return "month";
-}
-
-const startOfBucket = (d: Date, bucket: Bucket): Date => {
-  if (bucket === "month") return new Date(d.getFullYear(), d.getMonth(), 1);
-  if (bucket === "week") {
-    const r = startOfDay(d);
-    // Monday-started weeks, matching the rest of the app.
-    r.setDate(r.getDate() - ((r.getDay() + 6) % 7));
-    return r;
-  }
-  return startOfDay(d);
-};
-
-export function bucketOverTime(transactions: Transaction[], mode: InsightMode, bucket: Bucket, labelFor: (start: Date, bucket: Bucket) => string): TimeBucket[] {
-  const rows = transactions.filter(matcher(mode));
-
-  const byKey = new Map<string, { start: Date; amount: number }>();
-  for (const tx of rows) {
-    const start = startOfBucket(firestoreToDate(tx.date), bucket);
-    const key = start.toISOString();
-    const entry = byKey.get(key) ?? { start, amount: 0 };
-    entry.amount += Math.abs(tx.amount);
-    byKey.set(key, entry);
-  }
-
-  return Array.from(byKey.entries())
-    .map(([key, v]) => ({ key, start: v.start, amount: v.amount, label: labelFor(v.start, bucket) }))
-    .sort((a, b) => a.start.getTime() - b.start.getTime());
 }
 
 // ─── Top payees ─────────────────────────────────────────────────────────────
@@ -215,10 +169,10 @@ export function spanInDays(from: Date | null, to: Date | null, transactions: Tra
 
 
 /**
- * The rows behind one slice of the ring. "Other" is whatever did not make the top slices, so it can only be resolved against the
- * slices actually drawn — hence `slices`.
+ * The records behind one category's bar. "Other" is whatever did not get a bar of its own, so it can only be resolved against the
+ * bars actually drawn — hence `slices`.
  */
-export function sliceTransactions(transactions: Transaction[], mode: InsightMode, slices: CategorySlice[], categoryId: string): Transaction[] {
+export function sliceTransactions(transactions: Transaction[], mode: InsightMode, slices: Pick<CategorySlice, "categoryId">[], categoryId: string): Transaction[] {
   const named = new Set(slices.map((s) => s.categoryId).filter((id) => id !== OTHER_CATEGORY_ID));
 
   return transactions

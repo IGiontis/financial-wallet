@@ -21,7 +21,7 @@ const eye = () => screen.queryByRole("button", { name: /details|Expand|bigger|fu
 describe("a chart card", () => {
   it("shows its title, figure, drawing and key, the figure in the colour of its direction", () => {
     render(card({ valueTone: "expense" }));
-    expect(screen.getByRole("heading", { level: 3, name: "Pace" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Pace" })).toBeInTheDocument();
     expect(screen.getByText("Day by day")).toBeInTheDocument();
     expect(screen.getByText("€12.00").style.color).toBe("var(--color-expense-text)");
     expect(screen.getByText("the drawing")).toBeInTheDocument();
