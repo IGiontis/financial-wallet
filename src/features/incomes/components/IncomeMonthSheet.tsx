@@ -4,6 +4,7 @@ import type { IncomeMonthItem } from "../incomesUtils";
 import { useIncomeIcon } from "./incomeIconContext";
 import type { IncomeFormats } from "../incomeText";
 import styles from "../css/IncomesPage.module.css";
+import { round2 } from "../../../shared/utils/rounding";
 
 /**
  * One month of «Οι επόμενοι 12 μήνες», opened: every time an income is
@@ -25,7 +26,7 @@ export function IncomeMonthSheet({
 }) {
   const { t } = useTranslation();
   const iconOf = useIncomeIcon();
-  const total = Math.round(items.reduce((sum, item) => sum + item.amount, 0) * 100) / 100;
+  const total = round2(items.reduce((sum, item) => sum + item.amount, 0));
   const approx = items.some((item) => item.approximate) ? "≈" : "";
 
   return (

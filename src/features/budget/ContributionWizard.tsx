@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import { DateField } from "../../shared/components/DateField";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
-import { parseISODay, toISODay, happenedDayError, formatRecordDay } from "../../shared/utils/dates";
+import { parseISODay, happenedDayError, formatDay, todayISO } from "../../shared/utils/dates";
 import type { CreateInvestmentContributionDTO, CreateTransactionDTO, InvestmentGoalWithStats, Transaction } from "../../shared/types/IndexTypes";
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
 import { useCategories } from "../transactions/hooks/useTransactions";
@@ -115,7 +115,7 @@ export default function ContributionWizard({
   const [step, setStep] = useState<Step>(STEPS[0]);
   const [amount, setAmount] = useState("");
   const [gain, setGain] = useState("");
-  const [date, setDate] = useState(() => toISODay(new Date()));
+  const [date, setDate] = useState(todayISO);
   const [notes, setNotes] = useState("");
   const [account, setAccount] = useState("");
   const { tried: triedOn, mark: markTried } = useStepTried<Step>();
@@ -333,7 +333,7 @@ export default function ContributionWizard({
     ...(isCovered ? [{ step: "card" as const, title: person.trim(), sub: t("goalWizard.rowCoveredBy") }] : []),
     ...(isCovered || mode === "theySpent" ? [{ step: "card" as const, title: categoryName, sub: t("common.category") }] : []),
     ...(isCovered ? [] : [{ step: "card" as const, title: cardName, sub: t(cardRowKey()) }]),
-    { step: "when", title: when ? formatRecordDay(when, lang) : "—", sub: notes.trim() || t("common.date") },
+    { step: "when", title: when ? formatDay(when, lang) : "—", sub: notes.trim() || t("common.date") },
   ];
 
   function cardRowKey() {

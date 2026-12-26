@@ -368,6 +368,11 @@ describe("netWorthSeries — gains taken out of an investment", () => {
     expect(points.map((p) => p.saved)).toEqual([1000, 0, 500, 500]);
   });
 
+  it("starts it again from nothing within the same month too, as the investment's own card does", () => {
+    const history = [into("g1", 1000, "2026-02-05"), into("g1", 1200, "2026-02-10", "withdrawal"), into("g1", 300, "2026-02-20")];
+    expect(netWorthSeries(history, [], undefined, FROM, TO)[1].saved).toBe(300);
+  });
+
   it("settles the months before the window as well", () => {
     // The same history a year earlier: the first point carries it all in.
     const points = netWorthSeries([into("g1", 1000, "2025-01-05"), into("g1", 1200, "2025-02-05", "withdrawal"), into("g1", 500, "2025-03-05")], [], undefined, FROM, TO);

@@ -155,7 +155,7 @@ const GoalRow = memo(function GoalRow(props: RowActions & { goal: InvestmentGoal
         )}
       </div>
     </div>
-    {open && <GoalDetailsModal {...props} onClose={() => setOpen(false)} />}
+    {open && <GoalDetailsModal {...props} onClose={() => setOpen(false)} onBack={() => setOpen(true)} />}
     </>
   );
 });
@@ -189,7 +189,13 @@ function Stack({ group, actions, storageKey }: { group: GoalGroup; actions: RowA
         )}
       </button>
 
-      {!shut && group.goals.map((goal) => <GoalRow key={goal.id} goal={goal} {...actions} onPickWhy={group.unanswered ? actions.onPickWhy : undefined} />)}
+      {!shut && (
+        <div className={styles.rows}>
+          {group.goals.map((goal) => (
+            <GoalRow key={goal.id} goal={goal} {...actions} onPickWhy={group.unanswered ? actions.onPickWhy : undefined} />
+          ))}
+        </div>
+      )}
     </section>
   );
 }

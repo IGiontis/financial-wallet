@@ -1,5 +1,5 @@
 import type { Category } from "../../shared/types/IndexTypes";
-import { parseISOMonth, toISOMonth } from "../../shared/utils/dates";
+import { parseISOMonth, toISOMonth, monthNumber } from "../../shared/utils/dates";
 import type { OccurrenceOverride } from "../plannerPage/plannerActuals";
 import type { BudgetLine } from "../plannerPage/plannerUtils";
 import type { SalaryPattern } from "./detectSalary";
@@ -141,8 +141,6 @@ function migrateSalary(stored: unknown, options: MigrationOptions, month: string
   });
 }
 
-/** Month numbers, so a season is arithmetic. */
-const monthNumber = (d: Date) => d.getFullYear() * 12 + d.getMonth();
 const monthKey = (n: number) => toISOMonth(new Date(Math.floor(n / 12), n % 12, 1));
 
 /** One income line of the plan as an income. */

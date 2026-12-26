@@ -22,6 +22,7 @@ import {
 import SliceTransactionsModal from "./SliceTransactionsModal";
 import { DetailsTable } from "../../analytics/components/DetailsTable";
 import { signedPercent } from "../../analytics/components/chartTheme";
+import columns from "../../../shared/css/WideColumns.module.css";
 import styles from "./css/TransactionInsights.module.css";
 import { findCategory } from "../../../shared/utils/categories";
 import { dateFormat } from "../../../shared/utils/dates";
@@ -320,7 +321,7 @@ export function TransactionInsights({ transactions, allTransactions, categories,
             {payees.length > 0 && (
               <div className={styles.card}>
                 <div className={`${styles.cardTitle} mb-3`}>{t("transactions.whoYouPayMost")}</div>
-                <div className="d-flex flex-column gap-2">
+                <div className={columns.columns}>
                   {payees.map((p) => (
                     <div key={p.name}>
                       <div className="d-flex justify-content-between gap-2 mb-1" style={{ fontSize: "var(--fs-small)" }}>

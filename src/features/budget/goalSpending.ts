@@ -2,12 +2,30 @@ import { firestoreToDate, startOfDay } from "../../shared/utils/dates";
 import { isGoalWithdrawal, isSpending } from "../../shared/utils/moneyModel";
 import { textKey } from "../../shared/utils/cleanText";
 import { round2 } from "../../shared/utils/rounding";
-import type { Transaction } from "../../shared/types/IndexTypes";
+import type { InvestmentContribution, Transaction } from "../../shared/types/IndexTypes";
 
 // Money a goal spent is two records: the goal's withdrawal, which names the
 // expense it paid (`paidExpenseId`), and the expense, which says which goal
 // paid how much of it (`fromGoalId`, `fromGoalAmount`). One thing that
 // happened, shown as one row (`oneRowPerMove`).
+
+/** Whether a mirrored record is the one this contribution was written with, by all it copied from it. */
+export const isMirrorOf = (tx: Transaction, contribution: InvestmentContribution) =>
+  tx.isInvestmentTransaction === true &&
+  tx.contributionType === contribution.contributionType &&
+  tx.amount === contribution.amount &&
+  firestoreToDate(tx.date).getTime() === firestoreToDate(contribution.date).getTime();
+
+/**
+ * The record in Transactions that goes with a contribution. Nothing stores which it is. Of several alike, the one that
+ * paid the same expense, then one that paid none; and before others the one kept where the contribution was.
+ */
+export function mirrorOf(contribution: InvestmentContribution, transactions: readonly Transaction[]): Transaction | undefined {
+  const place = ({ accountId = "", heldBy = "" }: Pick<Transaction, "accountId" | "heldBy">) => `${accountId}|${heldBy}`;
+  const elsewhere = (tx: Transaction) => Number(place(tx) !== place(contribution));
+  const alike = transactions.filter((tx) => tx.goalId === contribution.goalId && isMirrorOf(tx, contribution)).sort((a, b) => elsewhere(a) - elsewhere(b));
+  return alike.find((tx) => tx.paidExpenseId === contribution.paidExpenseId) ?? alike.find((tx) => !tx.paidExpenseId) ?? alike[0];
+}
 
 /** An expense as it is once `amount` of what a goal paid of it is taken back; at nothing, an ordinary expense. */
 export function withLessFromGoal<T extends Pick<Transaction, "fromGoalId" | "fromGoalName" | "fromGoalAmount" | "goalPartId">>(expense: T, amount: number): T {

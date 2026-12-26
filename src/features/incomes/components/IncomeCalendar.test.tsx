@@ -43,7 +43,7 @@ const said = (label = /September 2026/) =>
     .filter((name) => name.includes(" · "))
     .map((name) => name.replace(/^\w+,? /, ""));
 const press = (name: string | RegExp) => userEvent.click(screen.getByRole("button", { name }));
-const text = () => document.body.textContent!.replace(/Sept\b/g, "Sep");
+const text = () => document.body.textContent!;
 
 describe("the month's days", () => {
   it("each income on its day: what came at its real figure, what is owed about", () => {
@@ -117,7 +117,7 @@ describe("pressing a day", () => {
   it("the empty place of one that came early: when its day was, and no second «Arrived»", async () => {
     open([salary], { transactions: [salaryEarly] });
     await press(/30 September/);
-    expect(text()).toMatch(/✓ 22 Sep 2026 · 8 days early · its day was Wed,? 30 Sep 2026/);
+    expect(text()).toMatch(/✓ 22 Sep 2026 · 8 days early · its day was Wed 30 Sep 2026/);
     expect(screen.queryByRole("button", { name: "Arrived" })).not.toBeInTheDocument();
   });
 
@@ -134,7 +134,7 @@ describe("what needs you, under the month", () => {
   it("the late one, apart from the rest, with its button", async () => {
     const { onArrive, onOpen } = open([rent, lessons], { transactions: [rentCame] });
     expect(screen.getByText("Needs you · 1")).toBeInTheDocument();
-    expect(text()).toContain("Lessons · 4 days latewas due Sun, 20 Sep 2026");
+    expect(text()).toContain("Lessons · 4 days latewas due Sun 20 Sep 2026");
     expect(text()).toContain("Rentarrived 5 Sep 2026, on its day€400.00");
     expect(text()).not.toContain("Lessons4 days late"); // not a second time in the list below
     await press("Arrived");

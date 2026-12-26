@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { DateField } from "../../shared/components/DateField";
 import type { BillWithStatus } from "../../shared/types/IndexTypes";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
-import { dayToDate, parseISODay, toISODay, isFutureDay, NOT_IN_FUTURE, formatDay, formatMonthOf, formatRecordDay } from "../../shared/utils/dates";
+import { dayToDate, parseISODay, toISODay, isFutureDay, NOT_IN_FUTURE, formatDay, formatMonthOf } from "../../shared/utils/dates";
 import AccountPicker from "../accounts/AccountPicker";
 import { MoneyInput } from "../../shared/components/MoneyInput";
 import { SelectField } from "../../shared/components/SelectField";
@@ -129,9 +129,9 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
   // Which part of the period this settles: the one pressed, or the first still owed.
   const installmentIndex = presetInstallmentIndex ?? next?.installmentIndex ?? firstUnpaidPart(bill, defaultPeriodKey);
 
-  // The overdue one at what it is owed for — the figure the late list showed
-  // for it, which is the part's price unless an earlier part was overpaid.
-  const suggestedBase = oldestOverdue ? oldestOverdue.amount : partAmount(bill, installmentIndex);
+  // The figure the late list and the forecast show for it.
+  const partPrice = partAmount(bill, defaultPeriodKey, installmentIndex);
+  const suggestedBase = oldestOverdue ? oldestOverdue.amount : partPrice;
   const suggestedInDisplay = cents(convert(suggestedBase));
 
   const validationSchema = useMemo(
@@ -260,7 +260,7 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
   const rows: CheckRow<Step>[] = [
     { step: many ? "periods" : "when", title: chosenPeriodLabel, sub: count > 1 ? periodCount(bill, count, t) : t("bills.ahead.rowPeriodSub") },
     { step: "card", title: cardName, sub: t("bills.clear.rowCardSub") },
-    { step: "when", title: chosenDate ? formatRecordDay(chosenDate, lang) : "—", sub: t("bills.clear.rowDateSub") },
+    { step: "when", title: chosenDate ? formatDay(chosenDate, lang) : "—", sub: t("bills.clear.rowDateSub") },
   ];
 
   const periodNotes = (
@@ -327,7 +327,7 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
                   {t("bills.payingInstallment", {
                     index: installmentIndex + 1,
                     count: installmentTotal,
-                    amount: format(partAmount(bill, installmentIndex)),
+                    amount: format(partPrice),
                     total: format(expectedAmount(bill)),
                   })}
                 </Alert>

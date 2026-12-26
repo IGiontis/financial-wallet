@@ -37,6 +37,7 @@ import { groupKey, mergeTargets, type CategoryMergePlan } from "../names/categor
 import { useMergeCategories } from "../names/useNameActions";
 import styles from "../names/css/Names.module.css";
 import segmented from "../../shared/css/Segmented.module.css";
+import { toastDeleted } from "../../shared/feedback/toastDeleted";
 
 /** The three columns, in the order the owner picked: the column IS the type (no badge). */
 const COLUMNS: { scope: CategoryScope; label: string }[] = [
@@ -163,7 +164,7 @@ export default function CategoryManager() {
       return answerOrLetGo(() => deleteCategory.mutateAsync(ids), {
         records: ids.map((id) => ["categories", id] as const),
         close: () => setDeleteTarget((open) => (open && groupKey(open) === groupKey(group) ? null : open)),
-        succeeded: () => toast.success(t("toasts.categoryDeleted", { name: label(group) })),
+        succeeded: () => toastDeleted(t("toasts.categoryDeleted", { name: label(group) })),
         failed: () => toast.error(t("toasts.categoryDeleteFailed")),
       });
     });
@@ -268,7 +269,7 @@ export default function CategoryManager() {
 
       {/* The «+» is the header's, as on every page (NamesPage, 2026-12-09); the search has the row. */}
       <div className={styles.toolbar}>
-        <SearchInput value={query} onChange={setQuery} placeholder={t("names.categorySearch")} ariaLabel={t("names.categorySearch")} block />
+        <SearchInput value={query} onChange={setQuery} placeholder={t("names.categorySearch")} ariaLabel={t("names.categorySearch")} />
       </div>
       <p className="text-body-secondary mb-3" style={{ fontSize: "var(--fs-small)" }}>
         {t("categories.builtInCount", { count: defaultCount })}

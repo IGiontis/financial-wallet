@@ -22,12 +22,14 @@ import { GoalElsewhere } from "./GoalElsewhere";
 import type { MovedMoney } from "./GoalMove";
 import { GoalOfDialog } from "./GoalOfDialog";
 import { GoalSpentFields } from "./GoalSpentFields";
+import { GoalRefundFields } from "./GoalRefundFields";
+import { useGoalRefund } from "./useGoalRefund";
 import { useGoalSpent } from "./useGoalSpent";
 import styles from "./css/GoalEnd.module.css";
 
 const EditGoalModal = lazy(() => import("../EditGoalModal"));
 
-type View = "ask" | "spent" | "keep" | "back" | "raise" | "account" | "elsewhere";
+type View = "ask" | "spent" | "keep" | "back" | "off" | "raise" | "account" | "elsewhere";
 
 /**
  * A goal that filled — or that its owner calls done — asks what becomes of the
@@ -39,6 +41,9 @@ type View = "ask" | "spent" | "keep" | "back" | "raise" | "account" | "elsewhere
  * it has only just filled (`justFilled`). What is left over there is asked
  * about too: available again, or elsewhere.
  *
+ * It did not happen after all («Δεν έγινε τελικά»): what it had already paid is
+ * asked about first (`GoalRefundFields`), then all of the rest is free.
+ *
  * Closing it, or «not yet», writes nothing: the card keeps a button for it.
  */
 export function GoalEndModal({ goal, justFilled = false, onClose }: { goal: InvestmentGoalWithStats; justFilled?: boolean; onClose: () => void }) {
@@ -48,7 +53,15 @@ export function GoalEndModal({ goal, justFilled = false, onClose }: { goal: Inve
   const updateGoal = useUpdateGoal();
   const spent = useGoalSpent(goal);
   const { own, holding, isLoading, transactions, cardName, spend } = spent;
+  /** What it had paid already, asked about only if it did not happen. */
+  const refund = useGoalRefund(goal);
   const [opened, setView] = useState<View>();
+  /** Where «Δεν έγινε τελικά» was pressed: Back returns there. */
+  const [offFrom, setOffFrom] = useState<"ask" | "account">("ask");
+  const openOff = (from: "ask" | "account") => {
+    setOffFrom(from);
+    setView("off");
+  };
   /** Of the account: where what is left goes. */
   const [leftGoes, setLeftGoes] = useState<"back" | "elsewhere">();
   const begun = (goal.spentSoFar ?? 0) > 0 || goalExpenses(goal, transactions).length > 0;
@@ -74,6 +87,12 @@ export function GoalEndModal({ goal, justFilled = false, onClose }: { goal: Inve
     if (view === "account" && leftOver && !leftGoes) return spent.setTried(true);
     if (view === "account" && leftOver && leftGoes === "elsewhere") return setView("elsewhere");
     if (view === "account") return save(spent.endWith({ how: "done", date: spent.today() }), t("goalEnd.doneAccount", { name: goal.name }));
+    if (view === "off") {
+      if (!refund.ready) return refund.setTried(true);
+      const givenBack = refund.records();
+      const records = spent.endWith({ how: "back", date: spent.today() }, refund.after(givenBack));
+      return save({ ...records, refund: givenBack }, t("goalEnd.doneBack", { amount: format(records.ended.saved) }));
+    }
     if (view === "back") return save(spent.endWith({ how: "back", date: spent.today() }), t("goalEnd.doneBack", { amount: format(own) }));
     if (!spent.canSave) return spent.setTried(true);
     const records = spent.closeRecords();
@@ -87,7 +106,8 @@ export function GoalEndModal({ goal, justFilled = false, onClose }: { goal: Inve
 
   const back = () => {
     spent.setTried(false);
-    setView("ask");
+    refund.setTried(false);
+    setView(offFrom);
   };
 
   if (view === "raise") {
@@ -114,9 +134,9 @@ export function GoalEndModal({ goal, justFilled = false, onClose }: { goal: Inve
   }
 
   const full = goal.isCompleted;
-  const writes = view === "spent" || view === "back" || view === "account";
+  const writes = view === "spent" || view === "back" || view === "off" || view === "account";
   const saved = format(round2(own + (goal.spentSoFar ?? 0)));
-  const titles = { ask: full ? "goalEnd.titleFull" : "goalEnd.title", spent: "goalEnd.spent", keep: "goalEnd.keep", back: "goalEnd.back", account: "goalEnd.accTitle" };
+  const titles = { ask: full ? "goalEnd.titleFull" : "goalEnd.title", spent: "goalEnd.spent", keep: "goalEnd.keep", back: "goalEnd.back", off: "goalEnd.off", account: "goalEnd.accTitle" };
   /** What of the goal is freed, and where it is. */
   const freed = (
     <>
@@ -145,6 +165,7 @@ export function GoalEndModal({ goal, justFilled = false, onClose }: { goal: Inve
               label={t("goalEnd.ask")}
               // Some of it was spent: giving the rest back is the end of it, account and all.
               onOpen={(key: View) => {
+                if (key === "off") return openOff("ask");
                 if (key !== "back" || !begun) return setView(key);
                 setLeftGoes("back");
                 setView("account");
@@ -154,6 +175,7 @@ export function GoalEndModal({ goal, justFilled = false, onClose }: { goal: Inve
                 ...(full ? [{ key: "keep" as View, icon: "⏳", title: t("goalEnd.keep"), hint: t("goalEnd.keepHint") }] : []),
                 ...(leftOver ? [{ key: "elsewhere" as View, icon: "↪️", title: t("goalEnd.elsewhere"), hint: t("goalEnd.elsewhereHint") }] : []),
                 { key: "back" as View, icon: "↩️", title: t("goalEnd.back"), hint: t("goalEnd.backHint") },
+                ...(refund.asked ? [{ key: "off" as View, icon: "🚫", title: t("goalEnd.off"), hint: t("goalEnd.offHint") }] : []),
               ]}
             />
           </>
@@ -182,6 +204,16 @@ export function GoalEndModal({ goal, justFilled = false, onClose }: { goal: Inve
           </div>
         )}
 
+        {view === "off" && !isLoading && (
+          <>
+            <GoalRefundFields refund={refund} />
+            <div className={`${styles.note} mt-3`}>
+              {freed}
+              <p className="mb-0">{t("goalEnd.backStays")}</p>
+            </div>
+          </>
+        )}
+
         {view === "account" && !isLoading && (
           <>
             <GoalAccount goal={goal} transactions={transactions} />
@@ -205,6 +237,11 @@ export function GoalEndModal({ goal, justFilled = false, onClose }: { goal: Inve
                 {spent.tried && !leftGoes && <div className="invalid-feedback d-block">{t("goalEnd.pickLeft")}</div>}
               </>
             )}
+            {refund.asked && (
+              <ActionButton intent="link" className="px-0 mt-2" onClick={() => openOff("account")}>
+                {t("goalEnd.offInstead")}
+              </ActionButton>
+            )}
           </>
         )}
       </ModalBody>
@@ -222,8 +259,8 @@ export function GoalEndModal({ goal, justFilled = false, onClose }: { goal: Inve
         }
       >
         {writes && (
-          <ActionButton intent={view === "account" && leftOver && leftGoes === "elsewhere" ? "next" : "save"} onClick={submit} disabled={isLoading || (view === "spent" && spend.blocked)}>
-            {view === "account" && leftOver && leftGoes === "elsewhere" ? `${t("common.next")} ›` : t(view === "account" ? "goalEnd.close" : view === "back" ? "goalEnd.confirmBack" : "common.save")}
+          <ActionButton intent={view === "account" && leftOver && leftGoes === "elsewhere" ? "next" : "save"} onClick={submit} disabled={isLoading || (view === "off" && refund.isLoading) || (view === "spent" && spend.blocked)}>
+            {view === "account" && leftOver && leftGoes === "elsewhere" ? `${t("common.next")} ›` : t(view === "account" || view === "off" ? "goalEnd.close" : view === "back" ? "goalEnd.confirmBack" : "common.save")}
           </ActionButton>
         )}
       </DialogFooter>

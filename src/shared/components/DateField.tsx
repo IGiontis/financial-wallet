@@ -1,16 +1,15 @@
 import { forwardRef } from "react";
 import DatePicker, { registerLocale } from "react-datepicker";
 import { useTranslation } from "react-i18next";
-import { el, enUS } from "date-fns/locale";
 import { FiCalendar } from "react-icons/fi";
-import { parseISODay, parseISOMonth, toISODay, toISOMonth } from "../utils/dates";
+import { parseISODay, parseISOMonth, PICKER_DAY, PICKER_MONTH, pickerLocale, toISODay, toISOMonth } from "../utils/dates";
 import { useNarrowScreen } from "../hooks/useNarrowScreen";
 import { useToday } from "../hooks/useToday";
 import styles from "./css/DateField.module.css";
 
 // Registered once at module load — react-datepicker resolves locales by name.
-registerLocale("el", el);
-registerLocale("en", enUS);
+registerLocale("el", pickerLocale("el"));
+registerLocale("en", pickerLocale("en"));
 
 interface DateFieldProps {
   /** ISO day string (yyyy-MM-dd), or "" when empty — the shape the forms already hold. */
@@ -97,7 +96,7 @@ export function DateField({ value, onChange, onBlur, invalid, disabled, placehol
       onChange={(date: Date | null) => onChange(date ? (month ? toISOMonth(date) : toISODay(date)) : "")}
       onBlur={onBlur}
       locale={locale}
-      dateFormat={month ? "MMM yyyy" : "dd MMM yyyy"}
+      dateFormat={month ? PICKER_MONTH : PICKER_DAY}
       minDate={minDate}
       maxDate={latest}
       name={name}
@@ -183,7 +182,7 @@ export function MonthPicker({
       selected={value}
       onChange={(date: Date | null) => date && onChange(new Date(date.getFullYear(), date.getMonth(), 1))}
       locale={locale}
-      dateFormat="MMM yyyy"
+      dateFormat={PICKER_MONTH}
       minDate={minDate}
       maxDate={maxDate}
       showMonthYearPicker

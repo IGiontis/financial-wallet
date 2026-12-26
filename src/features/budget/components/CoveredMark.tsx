@@ -6,6 +6,7 @@ import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter
 import { useDebts } from "../../debts/useDebts";
 import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 import styles from "./css/CoveredMark.module.css";
+import { round2 } from "../../../shared/utils/rounding";
 
 /**
  * «⚠ 550 € χρέος · Νίκος» — on a goal that someone else paid part of: a small
@@ -29,7 +30,7 @@ export function CoveredMark({ goal, compact = false, variant = "chip" }: { goal:
       // Until the debts have loaded, what was covered; after, what is still owed on
       // each of their debts — none for one cleared or deleted.
       const owed = debts ? c.debtIds.reduce((sum, id) => { const debt = debts.find((d) => d.id === id); return debt && !debt.isSettled ? sum + debt.remaining : sum; }, 0) : c.amount;
-      return { person: c.person, owed: Math.round(owed * 100) / 100 };
+      return { person: c.person, owed: round2(owed) };
     })
     .filter((c) => c.owed > 0.005);
   if (open.length === 0) return null;

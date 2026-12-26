@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
 import type { GoalPart, InvestmentGoalWithStats, Transaction } from "../../../shared/types/IndexTypes";
-import { happenedDayError, parseISODay, toISODay } from "../../../shared/utils/dates";
+import { happenedDayError, parseISODay, toISODay, todayISO } from "../../../shared/utils/dates";
 import { round2 } from "../../../shared/utils/rounding";
 import { accountMissing, accountOf, chosenAccount, mainAccount, storedCardName } from "../../accounts/accountsUtils";
 import { useMoneyAccounts } from "../../accounts/useMoneyAccounts";
@@ -40,7 +40,7 @@ export function useGoalSpent(goal: InvestmentGoalWithStats, { goesOn = false, pa
   const [payer, setPayer] = useState<string>();
   const [what, setWhat] = useState(part?.label ?? "");
   const [account, setAccount] = useState("");
-  const [day, setDay] = useState(() => toISODay(new Date()));
+  const [day, setDay] = useState(todayISO);
   const [price, setPrice] = useState("");
   const [pickedCategory, setPickedCategory] = useState("");
   const [tried, setTried] = useState(false);
@@ -96,8 +96,8 @@ export function useGoalSpent(goal: InvestmentGoalWithStats, { goesOn = false, pa
   const words = { spent: t("goalEnd.noteSpent"), back: t("goalEnd.noteBack"), fromGoal: t("goalWizard.fromGoal", { name: goal.name }) };
   const id = () => newDocId("transactions");
   const asWritten = () => ({ how: "written" as const, date: today(), expenses: chosen, byCard: asked.filter((tx) => byHolder[tx.id] === false).map((tx) => tx.id) });
-  /** What closing the goal with this answer writes. */
-  const endWith = (answer: GoalEndAnswer) => goalEndRecords(goal, transactions, answer, words, id, latest?.at);
+  /** What closing the goal with this answer writes. `from`: the goal and Transactions as they are once something else is written. */
+  const endWith = (answer: GoalEndAnswer, from = { goal, transactions }) => goalEndRecords(from.goal, from.transactions, answer, words, id, latest?.at);
   const asNew = () => ({ how: "spent" as const, date: when!, amount: paidNow, accountId: from || undefined, categoryId: category });
   /** What a payment out of a goal that goes on writes; only once the answers are enough (`canSave`). `whole`: with it, its part is paid. */
   const payRecords = (whole = false) => ({

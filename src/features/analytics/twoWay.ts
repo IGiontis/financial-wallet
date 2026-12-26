@@ -2,6 +2,7 @@ import { startOfMonth, startOfWeek } from "date-fns";
 import { endOfDay, firestoreToDate } from "../../shared/utils/dates";
 import { isGoalContribution, isInvestmentContribution, isMoneyMove } from "../../shared/utils/moneyModel";
 import type { Category, Transaction } from "../../shared/types/IndexTypes";
+import { round2 } from "../../shared/utils/rounding";
 
 // One category, both ways: what came in and what went out under it, over time.
 //
@@ -21,8 +22,6 @@ import type { Category, Transaction } from "../../shared/types/IndexTypes";
 // What counts is what the rest of the page counts: no transfers, loans,
 // goals or investments — money that moved between pockets did not come in or
 // go out.
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** "Stoiximan ", "stoiximan" and "ΣΤΟΊΧΗΜΑ" alike: trimmed, one space, no case, no accents. */
 export const sameName = (s: string | undefined | null) =>

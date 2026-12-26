@@ -88,7 +88,7 @@ describe("a transfer, step by step", () => {
     expect(within(dialog).getByText("Nothing has changed")).toBeInTheDocument();
 
     const toAmount = async (typed: string) => {
-      await userEvent.click(within(dialog).getByRole("button", { name: /^3/ }));
+      await userEvent.click(within(dialog).getByRole("button", { name: /^3\s*Amount/ }));
       const amount = within(dialog).getByLabelText("Amount");
       await userEvent.clear(amount);
       await userEvent.type(amount, typed);
@@ -120,7 +120,7 @@ describe("a transfer, step by step", () => {
     );
     if (!amount) return checkRows().slice(0, 2).map(([, sub]) => sub);
     const dialog = screen.getByRole("dialog");
-    await userEvent.click(within(dialog).getByRole("button", { name: /^3/ }));
+    await userEvent.click(within(dialog).getByRole("button", { name: /^3\s*Amount/ }));
     await userEvent.clear(within(dialog).getByLabelText("Amount"));
     await userEvent.type(within(dialog).getByLabelText("Amount"), amount);
     await userEvent.click(within(dialog).getByRole("button", { name: /Next/ }));

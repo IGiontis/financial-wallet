@@ -4,15 +4,15 @@ import { ActionButton } from "../../../shared/buttons";
 import { ActionList, ActionRow } from "../../../shared/components/ActionList";
 import { DialogFooter } from "../../../shared/components/DialogFooter";
 import { useTranslation } from "react-i18next";
-import { FiClock, FiCornerUpLeft, FiEdit2, FiHelpCircle, FiMinus, FiPause, FiPlay, FiPlus } from "react-icons/fi";
+import { FiClock, FiCornerUpLeft, FiCreditCard, FiEdit2, FiHelpCircle, FiMinus, FiPause, FiPlay, FiPlus } from "react-icons/fi";
 import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 import type { GoalCardProps } from "./InvestmentsShared";
 import { DeleteButton } from "../../../shared/components/DeleteButton";
 import i18n from "../../../i18n";
-import { daysSinceContribution, formatDate, getGoalTypeLabel, getStatusConfig, goalHeadline, perWeek, projectedFinish, savingPace, toDate } from "./goalDisplay";
+import { daysSinceContribution, formatDate, getGoalTypeLabel, getStatusConfig, goalHeadline, perWeek, projectedFinish, savingPace, toDate, toGo } from "./goalDisplay";
 import styles from "./css/GoalDetails.module.css";
 import { useGoalWhy } from "./useGoalWhy";
-import { hasMoneyToEnd, useGoalEnd, useGoalSpending } from "./useGoalEnd";
+import { canSpendFrom, hasMoneyToEnd, useGoalEnd, useGoalSpending } from "./useGoalEnd";
 import { CoveredMark } from "./CoveredMark";
 import { ownSaved } from "../goalHolding";
 import { wholePercent } from "../../../shared/utils/rounding";
@@ -214,7 +214,7 @@ function ProgressRing({ pct, accent }: { pct: number; accent: string }) {
  * and reads the goal it is handed — so after a deposit it already shows the
  * new figure when the wizard closes.
  */
-export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDeposit, onWithdraw, onDelete, onEdit, onTogglePause, onEnd, onExpense, onReopen, onClose }: GoalCardProps & { onClose: () => void }) {
+export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDeposit, onWithdraw, onDelete, onEdit, onTogglePause, onEnd, onExpense, onReopen, onClose, onBack }: GoalCardProps & { onClose: () => void; onBack: () => void }) {
   const { t } = useTranslation();
   const summary = goalSummary(goal, formatCurrency);
   const why = useGoalWhy(goal.categoryId);
@@ -229,10 +229,10 @@ export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDep
         { label: t("goals.boxLeft"), value: formatCurrency(spending.left), tone: undefined },
       ]
     : summary.figures;
-  // The sheet gives way: the question, or the confirmation, is a dialog of its own.
-  const leaveTo = (go: (goal: InvestmentGoalWithStats) => void) => () => {
+  // The sheet gives way: the question, or the confirmation, is a dialog of its own. Cancelled there, it comes back.
+  const leaveTo = (go: (goal: InvestmentGoalWithStats, back: () => void) => void) => () => {
     onClose();
-    go(goal);
+    go(goal, onBack);
   };
 
   const takeOut = (label: string, intent: "secondary" | "confirm") => (
@@ -286,7 +286,7 @@ export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDep
             <div className={styles.heroAmount}>{formatCurrency(summary.saved)}</div>
             <div className={styles.heroSub}>
               {summary.hasTarget
-                ? [t("goals.ofTarget", { amount: formatCurrency(summary.target) }), !summary.isRecurring && (goal.remaining ?? 0) > 0 ? t("goals.leftToGo", { amount: formatCurrency(goal.remaining ?? 0) }) : undefined]
+                ? [t("goals.ofTarget", { amount: formatCurrency(summary.target) }), summary.isRecurring ? undefined : toGo(goal, formatCurrency)]
                     .filter(Boolean)
                     .join(" · ")
                 : t("investments.totalSaved")}
@@ -324,6 +324,7 @@ export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDep
         {goal.notes && <p className={styles.notes}>{goal.notes}</p>}
 
         <ActionList className="mt-3">
+          {onExpense && !spends && canSpendFrom(goal) && <ActionRow icon={<FiCreditCard />} label={t("goalEnd.addExpense")} line={t("goalEnd.addExpenseLine")} onClick={leaveTo(onExpense)} />}
           <ActionRow icon={<FiClock />} label={t("goals.history")} line={t("goals.historyLine")} onClick={() => onViewHistory(goal)} />
           {(!summary.isDone || spending?.cushion) && canEnd && <ActionRow icon={<FiHelpCircle />} label={t("goalEnd.title")} line={t("goalEnd.titleLine")} onClick={leaveTo(onEnd)} />}
           {/* A finished goal still edits — a raised target simply opens it again. */}

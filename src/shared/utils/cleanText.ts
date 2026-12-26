@@ -43,7 +43,7 @@ export function textKey(value: string): string {
 const LINE_FIELDS = new Set(["name", "description", "label", "person", "heldBy", "coveredBy", "goalName", "place", "displayName", "firstName", "lastName", "city", "country", "payee"]);
 const MULTILINE_FIELDS = new Set(["notes", "note"]);
 
-const isPlainObject = (v: unknown): v is Record<string, unknown> => {
+export const isPlainObject = (v: unknown): v is Record<string, unknown> => {
   if (v === null || typeof v !== "object") return false;
   const proto = Object.getPrototypeOf(v);
   return proto === Object.prototype || proto === null;
@@ -65,3 +65,6 @@ export function cleanTextFields<T>(value: T): T {
   }
   return out as T;
 }
+
+/** A document as it is written: no `undefined`, which Firestore refuses, and its text cleaned (`cleanTextFields`). */
+export const cleanDocument = (obj: Record<string, unknown>) => cleanTextFields(Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)));

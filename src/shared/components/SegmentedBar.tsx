@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import styles from "../css/SegmentedBar.module.css";
+import { prefersReducedMotion } from "../motion/reducedMotion";
 
 /** One thing a bar stands for: a bill of the month, an income, a planner line. */
 export interface BarSegment {
@@ -114,7 +115,7 @@ export function SegmentedBar({
   const boxes = useRef(new Map<string, { left: number; width: number }>());
   const order = layout.mode === "segments" ? layout.parts.map((p) => `${p.id}:${p.done ? 1 : 0}`).join("|") : "";
   useLayoutEffect(() => {
-    const reduce = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = prefersReducedMotion();
     const next = new Map<string, { left: number; width: number }>();
     pieces.current.forEach((el, id) => {
       const box = el.getBoundingClientRect();

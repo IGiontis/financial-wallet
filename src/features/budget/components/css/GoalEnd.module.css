@@ -117,3 +117,39 @@
   font-weight: 600;
   color: var(--color-text-secondary);
 }
+
+/* What came back of each payment: its name, and the amount beside it — under it where there is no room. */
+.refunds {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-tertiary);
+  border-radius: var(--radius-tile);
+}
+
+.refund {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.refundName {
+  display: flex;
+  flex: 1 1 9rem;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.refundName input {
+  flex: 0 0 auto;
+}
+
+.refundAmount {
+  flex: 0 1 9rem;
+  text-align: end;
+}

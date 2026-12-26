@@ -1,5 +1,6 @@
 import type { Transaction } from "../types/IndexTypes";
 import { firestoreToDate, startOfDay } from "./dates";
+import { round2 } from "./rounding";
 
 // ─── Current balance ─────────────────────────────────────────────────────────
 // Everything else in the app measures a PERIOD — what came in and went out
@@ -140,5 +141,5 @@ export function balanceDelta(tx: Transaction): number {
 export function currentBalance(transactions: Transaction[], opening?: OpeningBalance): number {
   const base = opening?.amount ?? 0;
   const raw = transactions.filter((tx) => affectsBalance(tx, opening)).reduce((sum, tx) => sum + balanceDelta(tx), base);
-  return Math.round(raw * 100) / 100 + 0;
+  return round2(raw);
 }

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { daysSinceContribution, monthsRunning, perWeek, projectedFinish, savingPace, WEEKS_PER_MONTH } from "./goalDisplay";
+import { daysSinceContribution, monthsRunning, perWeek, projectedFinish, savingPace, toGo, WEEKS_PER_MONTH } from "./goalDisplay";
+import i18n from "../../../i18n";
 import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 
 // The figures the goal card uses to answer "am I going to make it". Each one is
@@ -145,5 +146,15 @@ describe("daysSinceContribution", () => {
 
   it("has nothing to count when nothing has ever gone in", () => {
     expect(daysSinceContribution(goal(), NOW)).toBeUndefined();
+  });
+});
+
+describe("what the goal still asks for", () => {
+  it("is «left» until it pays something, then «missing»: what is left is what it holds", async () => {
+    await i18n.changeLanguage("el");
+    const money = (n: number) => `${n} €`;
+    expect(toGo(goal({ remaining: 400 }), money)).toBe("μένουν 400 €");
+    expect(toGo(goal({ remaining: 400, spentSoFar: 230 }), money)).toBe("λείπουν 400 €");
+    expect(toGo(goal({ remaining: 0, spentSoFar: 230 }), money)).toBeUndefined();
   });
 });

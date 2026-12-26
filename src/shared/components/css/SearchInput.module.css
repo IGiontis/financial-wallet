@@ -6,7 +6,13 @@
   display: flex;
   align-items: center;
   width: 100%;
-  max-width: 260px;
+}
+
+/* On a page's row, from a tablet up: as wide as a name or two. */
+@media (min-width: 768px) {
+  .wrapper {
+    max-width: 20rem;
+  }
 }
 
 .wrapper.block {

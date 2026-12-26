@@ -4,6 +4,7 @@ import { buildPlan, heroSubline } from "./plannerUtils";
 import en from "../../i18n/locales/en.json";
 import el from "../../i18n/locales/el.json";
 import type { BillWithStatus, Transaction } from "../../shared/types/IndexTypes";
+import { dateFormat, type DateFormat } from "../../shared/utils/dates";
 import { monthlySalary, SALARY_ID } from "../../test/incomes";
 
 // The words the Planner puts beside its figures, run through i18next itself so
@@ -109,9 +110,9 @@ describe("the line under a tight verdict", () => {
     // Today's pay is in already — written with «Ήρθε» this morning — so the next is 30 October.
     actuals: { transactions: [{ id: "pay", userId: "u1", type: "income", amount: 1000, categoryId: "c", description: "Pay", date: new Date(2026, 8, 30, 9), createdAt: new Date(2026, 8, 30, 9), updatedAt: new Date(2026, 8, 30, 9), incomeId: SALARY_ID, incomeDue: "2026-09-30" } as Transaction], debts: [], overrides: {} },
   });
-  const dateFmt = { el: new Intl.DateTimeFormat("el", { day: "numeric", month: "short" }), en: new Intl.DateTimeFormat("en", { day: "numeric", month: "short" }) };
+  const dateFmt = { el: dateFormat("dayShort", "el"), en: dateFormat("dayShort", "en") };
   const money = (n: number) => `${n < 0 ? "−" : ""}${Math.abs(n).toFixed(2).replace(".", ",")} €`;
-  const render = (t: typeof tEl, fmt: Intl.DateTimeFormat) => {
+  const render = (t: typeof tEl, fmt: DateFormat) => {
     const line = heroSubline(plan);
     if (line.key === "planner.lowestPoint") throw new Error("expected a dip line");
     return t(line.key, { date: fmt.format(line.date), name: line.name, amount: money(line.lowest), lowDate: fmt.format(line.lowestOn) });

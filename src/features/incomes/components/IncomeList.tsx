@@ -10,6 +10,7 @@ import { useIncomeIcon } from "./incomeIconContext";
 import { incomeEndText, incomeStartText, shortSchedule, statusTag, type IncomeFormats } from "../incomeText";
 import styles from "../css/IncomesPage.module.css";
 import { startOfDay } from "../../../shared/utils/dates";
+import { round2 } from "../../../shared/utils/rounding";
 
 // Option 1, «Λίστα σαν τα Πάγια»: the Bills page the other way round.
 // «Περιμένεις» first — what is late sits at the top with its button — then
@@ -54,7 +55,7 @@ const SECTIONS: { key: RowSection; title: string; tone: string }[] = [
   { key: "later", title: "incomes.list.later", tone: styles.toneQuiet },
 ];
 
-const sum = (list: number[]) => Math.round(list.reduce((a, b) => a + b, 0) * 100) / 100;
+const sum = (list: number[]) => round2(list.reduce((a, b) => a + b, 0));
 
 /**
  * The ⋮ on a row: everything that can be done to the income without opening

@@ -296,24 +296,7 @@
 }
 
 .stepBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--control-h);
-  height: var(--control-h);
-  border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-button);
-  background: var(--color-surface);
-  color: var(--color-text-primary);
-}
-
-.stepBtn:disabled {
-  opacity: 0.35;
-}
-
-.stepBtn:focus-visible {
-  outline: var(--focus-width) solid var(--focus);
-  outline-offset: var(--focus-offset);
+  composes: step from "../../../../shared/css/StepButton.module.css";
 }
 
 .stepLabel {

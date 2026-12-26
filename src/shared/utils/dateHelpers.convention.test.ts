@@ -2,15 +2,10 @@ import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
-// ONE place for date logic and date display (2026-11-16): `shared/utils/dates.ts`.
-//
-// Each screen used to build its own `Intl.DateTimeFormat` — some 130 of them,
-// in six different looks for the same kind of date («16 Νοε 2026», «Nov 16,
-// 2026», «06 Νοε 2026» …) — and some twenty files kept their own `startOfDay`
-// or `sameDay`. A screen now names the look it wants (`formatDay`,
-// `formatMonthYear`, `dateFormat("dayShort", lang)` …) and counts days with
-// the shared `startOfDay` / `sameDay` / `daysBetween`, so the same kind of
-// date reads the same everywhere and money code counts days one way.
+// ONE place for date logic and date display: `shared/utils/dates.ts`. A full date
+// is «6 Σεπ 2026» / "6 Sep 2026" everywhere; a screen names the look it wants
+// (`formatDay`, `formatMonthYear`, `dateFormat("dayShort", lang)` …) and counts
+// days with the shared `startOfDay` / `sameDay` / `daysBetween`.
 //
 // Outside dates.ts (tests and the demo aside) none of these may appear.
 
@@ -28,7 +23,11 @@ const HELPERS = "sameDay|isSameDay|startOfDay|endOfDay|daysBetween";
 
 const RULES: { what: string; pattern: RegExp }[] = [
   { what: "toLocaleDateString / toLocaleTimeString — use a formatter from dates.ts", pattern: /\.toLocale(Date|Time)String\(/ },
-  { what: "new Intl.DateTimeFormat — use a formatter (or dateFormat(look, lang)) from dates.ts", pattern: /new Intl\.DateTimeFormat\(/ },
+  { what: "a date's toLocaleString — use a formatter from dates.ts", pattern: /(\bnew Date\([^)]*\)|[dD]ate|\bnow|At)\.toLocaleString\(/ },
+  { what: "Intl.DateTimeFormat — use a formatter (or dateFormat(look, lang), of type DateFormat) from dates.ts", pattern: /\bIntl\.DateTimeFormat\b/ },
+  { what: "a date pattern — a date field takes PICKER_DAY / PICKER_MONTH from dates.ts", pattern: /["'`][^"'`]*\b[ML]{3,4}\b[^"'`]*["'`]/ },
+  { what: "a day and month put together by hand — use a formatter from dates.ts", pattern: /getDate\(\)[^;]*\$\{[^}]*getMonth\(\)/ },
+  { what: "month names of a file's own — they are in dates.ts", pattern: /["'](Ιαν|Ιανουάριος|Ιανουαρίου|Jan|January)["']/ },
   { what: "setHours(0, 0, 0, 0) — use startOfDay() from dates.ts", pattern: /\.setHours\(\s*0\s*,\s*0\s*,\s*0\s*,\s*0\s*\)/ },
   {
     what: "a local day helper — import it from dates.ts",
@@ -55,12 +54,26 @@ describe("dates are counted and shown one way (dates.ts)", () => {
     expect(found).toEqual([]);
   });
 
+  it("no text of the app has a full date typed in another form", () => {
+    const texts = ["i18n/locales/el.json", "i18n/locales/en.json", "features/legal/legalContent.ts"];
+    for (const name of texts) {
+      const text = readFileSync(join(SRC, name), "utf8");
+      const typed = text.match(/\b\d{1,2}[/.]\d{1,2}[/.]\d{4}\b|\b\d{1,2}[,.]? \p{Lu}\p{Ll}+[,.]? \d{4}\b/gu) ?? [];
+      expect(typed.filter((date) => !/^[1-9]\d? \p{Lu}\p{Ll}{2,3} \d{4}$/u.test(date)), name).toEqual([]);
+    }
+  });
+
   it("the rules catch what they are meant to, and leave the rest alone", () => {
     const hit = (line: string) => RULES.some((rule) => rule.pattern.test(line));
     // Caught: every shape the local copies took.
     expect(hit(`return d.toLocaleDateString(lang, { month: "short" });`)).toBe(true);
     expect(hit(`const t = created.toLocaleTimeString("el");`)).toBe(true);
     expect(hit(`const fmt = useMemo(() => new Intl.DateTimeFormat(lang, { day: "numeric" }), [lang]);`)).toBe(true);
+    expect(hit(`dateFmt: Intl.DateTimeFormat;`)).toBe(true);
+    expect(hit(`<td>{new Date(tx.date).toLocaleString()}</td>`)).toBe(true);
+    expect(hit(`dateFormat={month ? "MMM yyyy" : "dd MMM yyyy"}`)).toBe(true);
+    expect(hit("const day = `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;")).toBe(true);
+    expect(hit(`const MONTHS = ["Ιαν", "Φεβ", "Μαρ"];`)).toBe(true);
     expect(hit(`  r.setHours(0, 0, 0, 0);`)).toBe(true);
     expect(hit(`new Date().setHours(0,0,0,0)`)).toBe(true);
     expect(hit(`function startOfDay(d: Date): Date {`)).toBe(true);
@@ -74,7 +87,10 @@ describe("dates are counted and shown one way (dates.ts)", () => {
     expect(hit(`const key = format(d, "yyyy-MM");`)).toBe(true);
     // Left alone: using the shared pieces, a whole-moment key, other dates.
     expect(hit(`const fmt = dateFormat("dayShort", lang);`)).toBe(false);
-    expect(hit(`dateFmt: Intl.DateTimeFormat;`)).toBe(false);
+    expect(hit(`dateFmt: DateFormat;`)).toBe(false);
+    expect(hit(`dateFormat={month ? PICKER_MONTH : PICKER_DAY}`)).toBe(false);
+    expect(hit("const key = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;")).toBe(false);
+    expect(hit(`value.toLocaleString()`)).toBe(false);
     expect(hit(`const startOfToday = startOfDay(now);`)).toBe(false);
     expect(hit(`const writtenThatDay = sameDay(created, day);`)).toBe(false);
     expect(hit(`return new Date(year, month, Math.min(day, lastDay));`)).toBe(false);

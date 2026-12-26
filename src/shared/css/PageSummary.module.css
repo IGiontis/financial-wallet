@@ -5,6 +5,27 @@
   gap: var(--space-3);
 }
 
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+/* A wide screen: the month beside the two smaller figures, the year under both. */
+@media (min-width: 992px) {
+  .summary {
+    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+  }
+
+  .tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .summary > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
 .card,
 .tile {
   border: 1px solid var(--color-border-tertiary);
@@ -147,12 +168,6 @@
 .late .lineText,
 .late .lineAmount {
   color: var(--expense-text);
-}
-
-.tiles {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-3);
 }
 
 .tile {

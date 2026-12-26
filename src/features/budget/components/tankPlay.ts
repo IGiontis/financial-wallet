@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type RefObject } from "react";
 import { MODAL_MS } from "../../../shared/components/modalMotion";
 import { onSaved } from "../../../shared/feedback/saveFeedback";
+import { prefersReducedMotion } from "../../../shared/motion/reducedMotion";
 
 /**
  * The goal card's three tanks as CONNECTED vessels (item 95): «Έβαλες» fills
@@ -209,8 +210,6 @@ export function tankController(initial: TankLevels, env: TankEnv) {
   };
 }
 
-const reducedMotion = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
 /** The browser's side: an open dialog is one with `.show`; the tanks are scrolled to the middle of the screen when not wholly on it. */
 const BROWSER: TankEnv = {
   dialogOpen: () => typeof document !== "undefined" && document.querySelector(".modal.show") !== null,
@@ -220,7 +219,7 @@ const BROWSER: TankEnv = {
     const box = el.getBoundingClientRect();
     // The header above and the floating «+» / bottom bar below cover a strip each.
     if (box.top >= 56 && box.bottom <= window.innerHeight - 80) return 0;
-    const calm = reducedMotion();
+    const calm = prefersReducedMotion();
     el.scrollIntoView?.({
       block: "center",
       behavior: calm ? "auto" : "smooth",

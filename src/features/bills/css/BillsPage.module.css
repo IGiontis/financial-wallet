@@ -4,10 +4,7 @@
 /* ── Period summary (the signature card) ──────────────────────────────────── */
 
 .periodCard {
-  border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
+  composes: card from "../../../shared/css/SummaryPanel.module.css";
 }
 
 .bigAmount {
@@ -79,10 +76,7 @@
    the total where the eye already expects it — last, under a rule. */
 
 .forecastCard {
-  border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
+  composes: card from "../../../shared/css/SummaryPanel.module.css";
 }
 
 /* The card opens its own breakdown, so it behaves like the bill cards below it
@@ -283,13 +277,7 @@
    adding anything up. */
 
 .listSection {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 0.5rem;
-  padding-bottom: 0.375rem;
-  border-bottom: 1px solid var(--color-border-tertiary);
+  composes: section from "../../../shared/css/SummaryPanel.module.css";
 }
 
 .listSectionTitle {
@@ -312,10 +300,7 @@
 }
 
 .listSectionTotal {
-  flex-shrink: 0;
-  font-size: var(--fs-lead);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  composes: sectionTotal from "../../../shared/css/SummaryPanel.module.css";
 }
 
 /* ── Bill card ────────────────────────────────────────────────────────────── */
@@ -514,11 +499,7 @@
 }
 
 .yearlyAmount {
-  font-size: var(--stat-figure-size);
-  font-weight: 700;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  composes: figure from "../../../shared/css/SummaryPanel.module.css";
 }
 
 .yearlyMonthly {

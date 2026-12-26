@@ -1,6 +1,7 @@
 import type { DebtWithStatus, InvestmentGoalWithStats, Transaction } from "../../shared/types/IndexTypes";
 import { firestoreToDate } from "../../shared/utils/dates";
 import { coveredExpenses } from "./coveredLink";
+import { round2 } from "../../shared/utils/rounding";
 
 /**
  * One loan someone took on to pay part of a goal, as the goal's delete sees it.
@@ -25,8 +26,6 @@ export interface GoalLoan {
   expenseId?: string;
   state: "open" | "repaid" | "closed";
 }
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** The debt ids a goal's deposits carry: the stored link, there the moment the deposit is (`createCoveredFunding`). */
 export const linkedDebtIds = (goal: Pick<InvestmentGoalWithStats, "covered">) => [...new Set((goal.covered ?? []).flatMap((c) => c.debtIds))];

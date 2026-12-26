@@ -14,8 +14,7 @@ import { isDemo } from "../../demo/demoMode";
 import styles from "./css/BillAlertPopup.module.css";
 import { dateFormat, sameDay } from "../../shared/utils/dates";
 import { useToday } from "../../shared/hooks/useToday";
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
+import { round2 } from "../../shared/utils/rounding";
 
 /**
  * On arrival, the bills to pay: late or due today, and due within the reach

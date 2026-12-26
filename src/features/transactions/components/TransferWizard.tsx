@@ -8,7 +8,7 @@ import { toast } from "react-toastify";
 import { DateField } from "../../../shared/components/DateField";
 import { SpendNote } from "../../accounts/SpendNote";
 import { useSpendCheck } from "../../accounts/useSpendCheck";
-import { parseISODay, toISODay, happenedDayError, formatRecordDay } from "../../../shared/utils/dates";
+import { parseISODay, toISODay, happenedDayError, formatDay } from "../../../shared/utils/dates";
 import { saveWithoutWaiting } from "../../../shared/utils/saveWithoutWaiting";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
 import { useMoneyAccounts } from "../../accounts/useMoneyAccounts";
@@ -34,6 +34,7 @@ import { MoneyInput } from "../../../shared/components/MoneyInput";
 import { useFormChanged } from "../../../shared/hooks/useFormChanged";
 import { UnchangedHint } from "../../../shared/components/UnchangedHint";
 import { asNumber } from "../../../shared/utils/sameValues";
+import { round2 } from "../../../shared/utils/rounding";
 
 /** A transfer as it stands, to correct it. */
 export interface TransferDraft {
@@ -62,8 +63,6 @@ interface Typed {
   date: string;
   note?: string;
 }
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * Moving money between two of your own accounts — 200 out of Revolut as cash,
@@ -201,7 +200,7 @@ export default function TransferWizard({
 
   const dayText = (iso: string) => {
     const at = parseISODay(iso);
-    return at ? formatRecordDay(at, lang) : "—";
+    return at ? formatDay(at, lang) : "—";
   };
   const side = (key: "stepFrom" | "stepTo", id: string) => [t(`transactions.transfer.${key}`), moveText(id)].filter(Boolean).join(" · ");
   const rows: CheckRow<Step>[] = [

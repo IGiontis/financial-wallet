@@ -1,8 +1,7 @@
 import { differenceInCalendarDays, endOfMonth, getDaysInMonth, isSameMonth, startOfMonth } from "date-fns";
 import { planMonths, type PlanSlice } from "./payCycles";
 import { MAX_HORIZON_MONTHS, THIS_MONTH, horizonEnd, type PlanRow, type PlannerEvent, type PlannerHorizon, type PlannerPlan, type ProjectionPoint } from "./plannerUtils";
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
+import { round2 } from "../../shared/utils/rounding";
 
 /**
  * The shortest horizon whose window reaches the end of `month` — what the plan

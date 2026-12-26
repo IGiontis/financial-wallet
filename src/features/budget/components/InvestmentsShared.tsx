@@ -11,11 +11,7 @@ import { Fragment, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Card, CardBody, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
 import { ActionButton } from "../../../shared/buttons";
-import type { InvestmentGoalWithStats, InvestmentContribution } from "../../../shared/types/IndexTypes";
-import { useContributions } from "../useInvestments";
-import { SkeletonRows } from "../../../shared/components/Skeletons";
-import { PageWaiting } from "../../../shared/components/PageWaiting";
-import { noAnswerYet, usePageLoad } from "../../../shared/hooks/usePageLoad";
+import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 import { MENU_DIVIDER, RowMenu } from "../../../shared/components/RowMenu";
 import { useOfflineGuard } from "../../../shared/hooks/useOfflineGuard";
 import { useRunOnce } from "../../../shared/hooks/useRunOnce";
@@ -23,8 +19,8 @@ import { usePendingRecords } from "../../../shared/hooks/usePendingRecords";
 import i18n from "../../../i18n";
 import { CoveredMark } from "./CoveredMark";
 import { ownSaved } from "../goalHolding";
-import { daysSinceContribution, formatDate, getGoalTypeLabel, getStatusConfig, goalHeadline, perWeek, projectedFinish, savingPace, toDate } from "./goalDisplay";
-import { hasMoneyToEnd, useGoalEnd, useGoalSpending } from "./useGoalEnd";
+import { daysSinceContribution, formatDate, getGoalTypeLabel, getStatusConfig, goalHeadline, perWeek, projectedFinish, savingPace, toDate, toGo } from "./goalDisplay";
+import { canSpendFrom, hasMoneyToEnd, useGoalEnd, useGoalSpending } from "./useGoalEnd";
 import { GoalPartsSheet, PartStages } from "./GoalPartsSheet";
 import { fillParts } from "../goalParts";
 import { GoalDetailsModal } from "./GoalDetailsModal";
@@ -226,15 +222,16 @@ export interface GoalCardProps {
   onViewHistory: (goal: InvestmentGoalWithStats) => void;
   onAddDeposit: (goal: InvestmentGoalWithStats) => void;
   onWithdraw: (goal: InvestmentGoalWithStats) => void;
-  onDelete: (goal: InvestmentGoalWithStats) => void;
+  /** `back`, here and below: brings the goal's own window back, when it was asked from there (`useWayBack`). */
+  onDelete: (goal: InvestmentGoalWithStats, back?: () => void) => void;
   onEdit: (goal: InvestmentGoalWithStats) => void;
   onTogglePause: (goal: InvestmentGoalWithStats) => void;
   /** Asks what became of a savings goal's money (`GoalEndModal`). */
-  onEnd?: (goal: InvestmentGoalWithStats) => void;
-  /** One payment out of a goal that filled (`GoalExpenseModal`). */
-  onExpense?: (goal: InvestmentGoalWithStats) => void;
+  onEnd?: (goal: InvestmentGoalWithStats, back?: () => void) => void;
+  /** One payment out of the goal (`GoalExpenseModal`). */
+  onExpense?: (goal: InvestmentGoalWithStats, back?: () => void) => void;
   /** Opens an ended goal again. */
-  onReopen?: (goal: InvestmentGoalWithStats) => void;
+  onReopen?: (goal: InvestmentGoalWithStats, back?: () => void) => void;
   formatCurrency: (n: number) => string;
   /** Whether this goal just saved (`useGoalFlash`): its card rings once. */
   flashed?: GoalFlash;
@@ -265,6 +262,7 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
   const spending = useGoalSpending(goal, formatCurrency);
   /** Filled, and spent bit by bit from here on. */
   const spends = !!onExpense && !!spending?.full && !spending.cushion;
+  const pays = !!onExpense && canSpendFrom(goal);
   const canEnd = !!onEnd && hasMoneyToEnd(goal);
   const endEntry = canEnd ? [{ label: i18n.t("goalEnd.title"), onSelect: () => onEnd(goal) }] : [];
   const pausedMenu = [
@@ -465,7 +463,8 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
           : spends
           ? { label: i18n.t("goalEnd.boxSpent"), value: formatCurrency(spending.spent), icon: FiCreditCard, tone: "goal", level: shareOf(spending.spent, inIt) }
           : {
-          label: i18n.t("goals.boxLeft"),
+          // Some of it spent already, «left» is what is still in the goal: here, what is missing.
+          label: i18n.t(goal.spentSoFar ? "goalEnd.boxMissing" : "goals.boxLeft"),
           value: formatCurrency(Math.max(remaining, 0)),
           icon: FiClock,
           tone: remaining <= 0 ? "income" : "brand",
@@ -493,7 +492,7 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
   const heroSubtitle = isRecurring
     ? i18n.t("goals.ofTarget", { amount: formatCurrency(targetAmount) })
     : goal.targetAmount
-      ? [i18n.t("goals.ofTarget", { amount: formatCurrency(goal.targetAmount) }), remaining > 0 ? i18n.t("goals.leftToGo", { amount: formatCurrency(remaining) }) : undefined].filter(Boolean).join(" · ")
+      ? [i18n.t("goals.ofTarget", { amount: formatCurrency(goal.targetAmount) }), toGo(goal, formatCurrency)].filter(Boolean).join(" · ")
       : i18n.t("investments.totalSaved");
 
   return (
@@ -661,14 +660,19 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
             {i18n.t("investments.addDeposit")}
           </ActionButton>
         )}
+        {pays && !spends && (
+          <ActionButton size="sm" intent="spend" style={{ flex: "1 1 auto", minWidth: 96 }} onClick={() => onExpense(goal)}>
+            <FiCreditCard aria-hidden /> {i18n.t("transactions.expense")}
+          </ActionButton>
+        )}
         {!isPaused && ownSaved(goal) > 0 && (!isEffectivelyCompleted || spending?.cushion) && (
           <ActionButton size="sm" intent="secondary" style={{ flex: "1 1 auto", minWidth: 84 }} onClick={() => onWithdraw(goal)}>
-            {i18n.t(spending?.cushion ? "goalEnd.tookMoney" : "investments.withdraw")}
+            <FiCornerUpLeft aria-hidden /> {i18n.t(spending?.cushion ? "goalEnd.tookMoney" : "investments.withdraw")}
           </ActionButton>
         )}
         {spends && (
           <ActionButton size="sm" intent="add" style={{ flex: "1 1 auto", minWidth: 96 }} onClick={() => onExpense(goal)}>
-            {i18n.t("goalEnd.addExpense")}
+            <FiCreditCard aria-hidden /> {i18n.t("transactions.expense")}
           </ActionButton>
         )}
         {spends && canEnd && (
@@ -682,8 +686,8 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
           </ActionButton>
         )}
         {!spends && (
-          <ActionButton size="sm" intent="secondary" style={{ flex: "1 1 auto", minWidth: 78 }} onClick={() => onViewHistory(goal)}>
-            {i18n.t("goals.history")}
+          <ActionButton size="sm" intent="quiet" style={{ flex: "0 1 auto", minWidth: 78 }} onClick={() => onViewHistory(goal)}>
+            <FiClock aria-hidden /> {i18n.t("goals.history")}
           </ActionButton>
         )}
       </div>
@@ -715,9 +719,10 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
           onExpense={onExpense}
           onReopen={onReopen}
           onClose={() => setDetailsOpen(false)}
+          onBack={() => setDetailsOpen(true)}
         />
       )}
-      {partsOpen && goal.parts && <GoalPartsSheet goal={goal} saved={inIt} spends={spends} formatCurrency={formatCurrency} onClose={() => setPartsOpen(false)} />}
+      {partsOpen && goal.parts && <GoalPartsSheet goal={goal} saved={inIt} pays={pays} formatCurrency={formatCurrency} onClose={() => setPartsOpen(false)} />}
     </Card>
   );
 }
@@ -765,168 +770,6 @@ export function DeleteConfirmModal({ goal, isDeleting, onConfirm, onClose }: { g
           {working ? t("common.deleting") : t("common.delete")}
         </ActionButton>
       </ModalFooter>
-    </Modal>
-  );
-}
-
-// ─── HistoryModal ─────────────────────────────────────────────────────────────
-
-type HistoryTab = "all" | "deposits" | "withdrawals";
-
-const historyTabLabel = (tab: HistoryTab): string =>
-  i18n.t(tab === "all" ? "investments.historyTabAll" : tab === "deposits" ? "investments.historyTabDeposits" : "investments.historyTabWithdrawals");
-
-const HISTORY_EMPTY_KEYS: Record<HistoryTab, string> = {
-  all: "investments.noContributionsYet",
-  deposits: "investments.noDepositsYet",
-  withdrawals: "investments.noWithdrawalsYet",
-};
-
-function HistorySummaryBar({
-  totalDeposited,
-  totalWithdrawn,
-  totalSaved,
-  formatCurrency,
-}: {
-  totalDeposited: number;
-  totalWithdrawn: number;
-  totalSaved: number;
-  formatCurrency: (n: number) => string;
-}) {
-  const cells = [
-    { label: i18n.t("goals.deposited"), value: formatCurrency(totalDeposited), color: "var(--color-income)" },
-    { label: i18n.t("goals.withdrawn"), value: formatCurrency(totalWithdrawn), color: "var(--color-expense)" },
-    { label: i18n.t("goals.netSaved"), value: formatCurrency(totalSaved), color: "var(--color-text-primary)" },
-  ];
-  return (
-    <div style={{ display: "flex", borderBottom: "0.5px solid var(--color-border-tertiary)" }}>
-      {cells.map((c, i) => (
-        <div key={c.label} style={{ flex: 1, textAlign: "center", padding: "10px var(--space-2)", borderLeft: i > 0 ? "0.5px solid var(--color-border-tertiary)" : "none" }}>
-          <p style={{ fontSize: "var(--fs-caption)", fontWeight: 500, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--color-text-secondary)", margin: "0 0 2px" }}>{c.label}</p>
-          <p style={{ fontSize: "var(--fs-lead)", fontWeight: 600, margin: 0, color: c.color }}>{c.value}</p>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function HistoryTabBar({ active, counts, onChange }: { active: HistoryTab; counts: Record<HistoryTab, number>; onChange: (tab: HistoryTab) => void }) {
-  return (
-    <div style={{ display: "flex", borderBottom: "0.5px solid var(--color-border-tertiary)" }}>
-      {(["all", "deposits", "withdrawals"] as HistoryTab[]).map((tab) => {
-        const isActive = active === tab;
-        return (
-          <button
-            key={tab}
-            onClick={() => onChange(tab)}
-            style={{
-              flex: 1,
-              fontSize: "var(--fs-small)",
-              fontWeight: isActive ? 600 : 400,
-              padding: "var(--space-2) 0",
-              textAlign: "center",
-              background: "none",
-              border: "none",
-              borderBottom: isActive ? "2px solid var(--bs-primary)" : "2px solid transparent",
-              color: isActive ? "var(--color-text-primary)" : "var(--color-text-secondary)",
-              cursor: "pointer",
-              transition: "color 0.15s",
-            }}
-          >
-            {historyTabLabel(tab)}
-            <span style={{ marginLeft: 5, fontSize: "var(--fs-caption)", color: isActive ? "var(--bs-primary)" : "var(--color-text-secondary)" }}>({counts[tab]})</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-function ContributionRow({ contribution, formatCurrency }: { contribution: InvestmentContribution; formatCurrency: (n: number) => string }) {
-  const isDeposit = contribution.contributionType === "deposit";
-  const color = isDeposit ? "var(--color-income)" : "var(--color-expense)";
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "var(--space-2) var(--space-4)", borderBottom: "0.5px solid var(--color-border-tertiary)" }}>
-      <div style={{ width: 7, height: 7, borderRadius: "var(--radius-round)", background: color, flexShrink: 0 }} />
-      <span style={{ fontSize: "var(--fs-small)", color: "var(--color-text-secondary)", whiteSpace: "nowrap", minWidth: 88 }}>{formatDate(toDate(contribution.date))}</span>
-      <span title={contribution.notes} style={{ fontSize: "var(--fs-small)", color: "var(--color-text-secondary)", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-        {contribution.notes || "—"}
-      </span>
-      <span style={{ fontSize: "var(--fs-text)", fontWeight: 600, color, flexShrink: 0 }}>
-        {isDeposit ? "+" : "−"}
-        {formatCurrency(contribution.amount)}
-      </span>
-    </div>
-  );
-}
-
-export function HistoryModal({ goal, onClose, formatCurrency }: { goal: InvestmentGoalWithStats; onClose: () => void; formatCurrency: (n: number) => string }) {
-  const { t } = useTranslation();
-  const [activeTab, setActiveTab] = useState<HistoryTab>("all");
-  const contributionsQuery = useContributions(goal.id);
-  const { data: contributions = [] } = contributionsQuery;
-  // Never «no deposits» before they have come: the skeleton for a few seconds, then a quiet line (`usePageLoad`).
-  const load = usePageLoad(noAnswerYet(contributionsQuery));
-  const isLoading = load !== "ready";
-
-  const sorted = [...contributions].sort((a, b) => toDate(b.date)!.getTime() - toDate(a.date)!.getTime());
-  const deposits = sorted.filter((c) => c.contributionType === "deposit");
-  const withdrawals = sorted.filter((c) => c.contributionType === "withdrawal");
-
-  const counts: Record<HistoryTab, number> = { all: sorted.length, deposits: deposits.length, withdrawals: withdrawals.length };
-  const filtered = activeTab === "deposits" ? deposits : activeTab === "withdrawals" ? withdrawals : sorted;
-
-  return (
-    <Modal isOpen toggle={onClose} centered size="md">
-      <ModalHeader toggle={onClose}>
-        {i18n.t("investments.historyTitle", { icon: goal.icon ?? "", name: goal.name })}
-      </ModalHeader>
-      <ModalBody style={{ padding: 0 }}>
-        <HistorySummaryBar totalDeposited={goal.totalDeposited} totalWithdrawn={goal.totalWithdrawn} totalSaved={goal.totalSaved} formatCurrency={formatCurrency} />
-        <HistoryTabBar active={activeTab} counts={counts} onChange={setActiveTab} />
-
-        {load === "loading" ? (
-          <div style={{ padding: "var(--space-4)" }}>
-            <SkeletonRows count={4} />
-          </div>
-        ) : load === "waiting" ? (
-          <PageWaiting />
-        ) : filtered.length === 0 ? (
-          <p style={{ color: "var(--color-text-secondary)", textAlign: "center", padding: "var(--space-6) 0", fontSize: "var(--fs-text)", margin: 0 }}>
-            {t(HISTORY_EMPTY_KEYS[activeTab])}
-          </p>
-        ) : (
-          <div
-            style={{
-              maxHeight: 300,
-              overflowY: "auto",
-              background: `linear-gradient(var(--surface-raised) 30%, transparent), linear-gradient(transparent, var(--surface-raised) 70%) bottom, linear-gradient(color-mix(in srgb, var(--text) 5%, transparent), transparent), linear-gradient(transparent, color-mix(in srgb, var(--text) 5%, transparent)) bottom`,
-              backgroundRepeat: "no-repeat",
-              backgroundSize: "100% 20px, 100% 20px, 100% 7px, 100% 7px",
-              backgroundAttachment: "local, local, scroll, scroll",
-            }}
-          >
-            {filtered.map((c) => (
-              <ContributionRow key={c.id} contribution={c} formatCurrency={formatCurrency} />
-            ))}
-          </div>
-        )}
-
-        {!isLoading && filtered.length > 0 && (
-          <p
-            style={{
-              fontSize: "var(--fs-caption)",
-              color: "var(--color-text-secondary)",
-              textAlign: "center",
-              padding: "6px 0 var(--space-2)",
-              margin: 0,
-              borderTop: "0.5px solid var(--color-border-tertiary)",
-            }}
-          >
-            {t("transactions.transactionCount", { count: filtered.length })}
-          </p>
-        )}
-      </ModalBody>
     </Modal>
   );
 }

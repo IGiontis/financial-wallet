@@ -1,3 +1,4 @@
+import { round2 } from "../utils/rounding";
 /**
  * The shape of a run of numbers, at the size of a line of text — no axes, no labels: the figure beside it is
  * the number, this only says which way it has been going. Hand-drawn: a few points don't need the chart library.
@@ -33,10 +34,10 @@ export function Sparkline({
   const high = Math.max(...values);
   // A flat run would divide by zero and draw a line at the top as though it were a high: flat sits in the middle.
   const span = high - low || 1;
-  const x = (index: number) => Math.round((index / Math.max(1, slots - 1)) * width * 100) / 100;
+  const x = (index: number) => round2((index / Math.max(1, slots - 1)) * width);
   // Room at top and bottom for the stroke, and for the dot when there is one.
   const pad = dot ? 3 : 2;
-  const y = (value: number) => Math.round((height - ((value - low) / span) * (height - 2 * pad) - pad) * 100) / 100;
+  const y = (value: number) => round2(height - ((value - low) / span) * (height - 2 * pad) - pad);
   const at = (value: number, index: number) => `${x(index)},${y(value)}`;
 
   const points = values.map(at).join(" ");

@@ -10,6 +10,7 @@ import { ChartDetails, DetailsTable, type DetailsColumn } from "./DetailsTable";
 import { signedWith } from "./chartTheme";
 import { Legend } from "./Legend";
 import { dateFormat, endOfDay } from "../../../shared/utils/dates";
+import { round2 } from "../../../shared/utils/rounding";
 
 /** The height the Overview's chart draws itself at; the card holds exactly that, so nothing scrolls inside it. */
 const CHART_HEIGHT = 280;
@@ -42,7 +43,7 @@ export function CashFlowCard({ transactions, from, now, single, formatCurrency, 
       ]}
     />
   ) : null;
-  const sum = (pick: (p: ChartDataPoint) => number) => Math.round(data.reduce((s, p) => s + pick(p), 0) * 100) / 100;
+  const sum = (pick: (p: ChartDataPoint) => number) => round2(data.reduce((s, p) => s + pick(p), 0));
   const left = sum(leftOf);
 
   const columns: DetailsColumn<ChartDataPoint>[] = [

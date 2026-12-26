@@ -19,6 +19,7 @@ import styles from "../pages/css/OverviewPage.module.css";
 import { findCategory } from "../../../shared/utils/categories";
 import { oneRowPerMove } from "../../transactions/transfers";
 import { ROW_PENDING, usePendingRecords } from "../../../shared/hooks/usePendingRecords";
+import { round2 } from "../../../shared/utils/rounding";
 
 type Money = (n: number) => string;
 
@@ -180,7 +181,7 @@ export function TodayPanel({ transactions, categories, now, formatCurrency }: { 
   const listed = oneRowPerMove(transactions);
   const today = listed.filter((tx) => sameDay(firestoreToDate(tx.date), now)).sort(newestFirst);
   const yesterday = listed.filter((tx) => sameDay(firestoreToDate(tx.date), yesterdayDate)).sort(newestFirst)[0];
-  const spent = Math.round(today.filter(isPlainExpense).reduce((sum, tx) => sum + Math.abs(tx.amount), 0) * 100) / 100;
+  const spent = round2(today.filter(isPlainExpense).reduce((sum, tx) => sum + Math.abs(tx.amount), 0));
 
   const categoryOf = (tx: Transaction) => findCategory(categories, tx.categoryId);
   // A record whose category was deleted (before deleting was guarded) still says what it is.
@@ -238,7 +239,7 @@ export function TodayPanel({ transactions, categories, now, formatCurrency }: { 
  */
 export function MonthInOut({ income, expenses, formatCurrency, sub, unlogged = 0, fromGoals = 0 }: { income: number; expenses: number; formatCurrency: Money; sub?: string; unlogged?: number; /** How much of `expenses` goals paid. */ fromGoals?: number }) {
   const { t } = useTranslation();
-  const net = Math.round((income - expenses + fromGoals) * 100) / 100;
+  const net = round2(income - expenses + fromGoals);
   const whole = income + expenses;
 
   // One side of the card: an arrow in its colour, and beside it what it is,
@@ -325,7 +326,7 @@ export function PositionPanel({ series, parts, formatCurrency, locale }: { serie
   if (!now || !parts) return <Panel>{t("overview.noPosition")}</Panel>;
 
   const before = series.length > 1 ? series[series.length - 2] : undefined;
-  const change = before ? Math.round((now.net - before.net) * 100) / 100 : undefined;
+  const change = before ? round2(now.net - before.net) : undefined;
   const monthName = before ? formatMonthOf(before.start, locale) : "";
 
   const rows: { label: string; value: number; color: string }[] = [

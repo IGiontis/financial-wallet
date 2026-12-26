@@ -17,6 +17,7 @@ import segmented from "../../../shared/css/Segmented.module.css";
 import styles from "./css/Analytics.module.css";
 import { dateFormat, formatMonthYearCompact } from "../../../shared/utils/dates";
 import { matchesQuery, searchQuery } from "../../../shared/utils/search";
+import { round2 } from "../../../shared/utils/rounding";
 
 type Mode = "months" | "years";
 
@@ -64,7 +65,7 @@ export function CategoryTrendCard({ transactions, categories, now, nameFor, form
   const points: TrendPoint[] = useMemo(() => buckets.map((b) => ({ key: b.key, label: mode === "years" ? b.key : formatMonthYearCompact(b.start, lang), total: b.total, ...b.values })), [buckets, mode, lang]);
 
   const series = picked.map((id) => ({ id, name: `${findCategory(categories, id)?.icon ?? ""} ${nameFor(id)}`.trim() }));
-  const total = Math.round(buckets.reduce((sum, b) => sum + b.total, 0) * 100) / 100;
+  const total = round2(buckets.reduce((sum, b) => sum + b.total, 0));
   const bars = mode === "years" || picked.length === 1;
   const stretch = mode === "years" ? `${years[0]}–${years[years.length - 1]}` : `${longFmt.format(buckets[0]?.start ?? end)} – ${longFmt.format(end)}`;
 

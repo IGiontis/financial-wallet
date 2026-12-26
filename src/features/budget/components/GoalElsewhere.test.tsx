@@ -24,6 +24,7 @@ vi.mock("../useInvestments", async (original) => ({
   ...(await original<typeof import("../useInvestments")>()),
   useGoalMoney: () => ({ mutateAsync: vi.fn() }),
   useUpdateGoal: () => ({ mutateAsync: vi.fn() }),
+  useAllContributions: () => ({ data: [], isLoading: false }),
   useInvestmentGoals: () => ({ data: lists.goals, isLoading: false }),
 }));
 vi.mock("../../debts/useDebts", async (original) => ({ ...(await original<typeof import("../../debts/useDebts")>()), useDebts: () => ({ data: lists.debts, isLoading: lists.loading }) }));

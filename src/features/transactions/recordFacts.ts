@@ -2,10 +2,9 @@ import type { Transaction } from "../../shared/types/IndexTypes";
 import { firestoreToDate } from "../../shared/utils/dates";
 import { isMoneyMove, isTransfer } from "../../shared/utils/moneyModel";
 import { nameKey } from "../../shared/utils/nameMatch";
+import { round2 } from "../../shared/utils/rounding";
 
 // What a record's details add from the records around it.
-
-const cents = (n: number) => Math.round(n * 100) / 100;
 
 /** Named by the user or by its bill or income: a loan's, a goal's, a transfer's and a closing's name is the app's own. */
 const hasOwnName = (tx: Transaction) => !!tx.description?.trim() && !tx.debtId && !tx.businessEntryId && !isTransfer(tx) && !isMoneyMove(tx);
@@ -26,7 +25,7 @@ export function yearWithName(tx: Transaction, records: readonly Transaction[]): 
   const key = nameKey(tx.description);
   const same = records.filter((r) => r.type === tx.type && hasOwnName(r) && nameKey(r.description) === key && firestoreToDate(r.date).getFullYear() === year);
   if (same.length < 2) return undefined;
-  return { year, count: same.length, total: cents(same.reduce((sum, r) => sum + r.amount, 0)) };
+  return { year, count: same.length, total: round2(same.reduce((sum, r) => sum + r.amount, 0)) };
 }
 
 export interface RepaymentParts {
@@ -40,5 +39,5 @@ export function repaymentParts(tx: Transaction, records: readonly Transaction[])
   if (!tx.debtPaymentId || (tx.debtPart !== "principal" && tx.debtPart !== "interest")) return undefined;
   const part = tx.debtPart === "principal" ? "interest" : "principal";
   const other = records.find((r) => r.debtPaymentId === tx.debtPaymentId && r.debtPart === part);
-  return other && { other: { part, amount: other.amount }, whole: cents(tx.amount + other.amount) };
+  return other && { other: { part, amount: other.amount }, whole: round2(tx.amount + other.amount) };
 }

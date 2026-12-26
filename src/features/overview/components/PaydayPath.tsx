@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import type { DateFormat } from "../../../shared/utils/dates";
 import type { PaydayOutlook } from "../overviewTabs";
 import styles from "./css/PaydayPath.module.css";
 
@@ -14,7 +15,7 @@ const VIEW_H = 80;
  * are laid over it in the page's own type, so they never stretch with it.
  * Under three days there is no shape to draw, and nothing is.
  */
-export function PaydayPath({ path, formatCurrency, dayDate }: { path: PaydayOutlook["path"]; formatCurrency: (n: number) => string; dayDate: Intl.DateTimeFormat }) {
+export function PaydayPath({ path, formatCurrency, dayDate }: { path: PaydayOutlook["path"]; formatCurrency: (n: number) => string; dayDate: DateFormat }) {
   const { t } = useTranslation();
   if (path.length < 3) return null;
 

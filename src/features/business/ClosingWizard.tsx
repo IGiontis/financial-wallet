@@ -17,7 +17,7 @@ import { CheckLines, FormCheck, type CheckLine } from "../../shared/components/F
 import { changedAnswers, type Answer } from "../../shared/utils/changedAnswers";
 import { cleanLine } from "../../shared/utils/cleanText";
 import { sentenceCase } from "../../shared/utils/upperCase";
-import { dayToDate, firestoreToDate, parseISODay, toISODay, happenedDayError, formatRecordDay } from "../../shared/utils/dates";
+import { dayToDate, firestoreToDate, parseISODay, toISODay, happenedDayError, formatDay } from "../../shared/utils/dates";
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
 import { WizardSteps } from "../transactions/components/WizardSteps";
 import { SavedCheck } from "../transactions/components/SavedCheck";
@@ -39,6 +39,7 @@ import tiles from "../../shared/components/css/YesNoChoice.module.css";
 import wiz from "../../shared/css/Wizard.module.css";
 import { useFormChanged } from "../../shared/hooks/useFormChanged";
 import { UnchangedHint } from "../../shared/components/UnchangedHint";
+import { round2 } from "../../shared/utils/rounding";
 
 // «Κλείσιμο ημέρας» of one business: which business and which day, what each of
 // its income lines took in, what each of its expense lines paid out (and any
@@ -118,8 +119,8 @@ export default function ClosingWizard({
 
   const editing = !!entry;
   const linked = editing ? transactions?.find((tx) => tx.id === entry.linkedTransactionId) : undefined;
-  const shown = (n: number) => String(Math.round(convert(n) * 100) / 100);
-  const base = (n: number) => Math.round((baseCurrency === displayCurrency ? n : convertToBase(n)) * 100) / 100;
+  const shown = (n: number) => String(round2(convert(n)));
+  const base = (n: number) => round2(baseCurrency === displayCurrency ? n : convertToBase(n));
   const single = businesses.length === 1;
 
   const [step, setStep] = useState<Step>(editing ? "review" : "day");
@@ -208,11 +209,11 @@ export default function ClosingWizard({
       () => toast.error(t("business.saveFailed")),
     );
     celebrateSave({ kind: editing ? "edit" : "new", collection: "businessEntries", id: editing ? entry.id : undefined });
-    toast.success(t("business.saved", { day: formatRecordDay(when, lang), name: business.name }));
+    toast.success(t("business.saved", { day: formatDay(when, lang), name: business.name }));
     if (asPage)
       setSaved([
         { label: t("business.business"), value: business.name },
-        { label: t("common.date"), value: formatRecordDay(when, lang) },
+        { label: t("common.date"), value: formatDay(when, lang) },
         { label: t("business.turnover"), value: signed(figures.turnover, format, "+"), total: true },
         { label: t("business.expenses"), value: signed(figures.expenses, format, "−"), total: true },
         { label: profitName(figures.profit), value: signed(figures.profit, format), total: true, tone: profitSide(figures.profit) },
@@ -249,7 +250,7 @@ export default function ClosingWizard({
   const paidIn = (lines: { lineId?: string; amount: number }[], id: string) => lines.filter((l) => l.lineId === id).reduce((sum, l) => sum + l.amount, 0);
   const answers: Answer<Answers>[] = [
     { label: t("business.business"), of: (v) => v.businessId, say: (v) => businessOf(businesses, v.businessId)?.name ?? "" },
-    { label: t("common.date"), of: (v) => v.date, say: (v) => formatRecordDay(dayToDate(v.date), lang) },
+    { label: t("common.date"), of: (v) => v.date, say: (v) => formatDay(dayToDate(v.date), lang) },
     // Another business has lines of its own: only the sums compare.
     ...(stored?.businessId === businessId
       ? [
@@ -272,7 +273,7 @@ export default function ClosingWizard({
     { label: moneyName(move), of: (v) => [closingFigures(v).profit, v.account ?? null], say: (v) => moveText(personalMove(closingFigures(v).profit), placeName(v.account)) },
     { label: t("common.notes"), of: (v) => v.notes, say: (v) => v.notes ?? "" },
   ];
-  const day = when ? formatRecordDay(when, lang) : "—";
+  const day = when ? formatDay(when, lang) : "—";
   const businessCategory = VIRTUAL_CATEGORIES[BUSINESS_CATEGORY_ID];
 
   /** One money field per line: its name over it, empty with a placeholder, empty = 0. */

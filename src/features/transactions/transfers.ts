@@ -1,5 +1,7 @@
 import type { Transaction } from "../../shared/types/IndexTypes";
 import { TRANSFER_CATEGORY_ID } from "../../shared/utils/categories";
+import { isRefunded } from "../../shared/utils/moneyModel";
+import { round2 } from "../../shared/utils/rounding";
 
 // ─── Moving money between your own accounts ──────────────────────────────────
 //
@@ -32,8 +34,6 @@ export type TransferRecord = Pick<Transaction, "id" | "type" | "amount" | "date"
 
 export const transferIds = (id: string) => ({ out: `xfer_${id}_out`, in: `xfer_${id}_in` });
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
-
 /** The two halves of a transfer: out of `from`, into `to`, the same amount. */
 export function transferRecords(input: TransferInput): [TransferRecord, TransferRecord] {
   const ids = transferIds(input.id);
@@ -56,12 +56,16 @@ export function transferOf(transactions: Transaction[], transferId: string): { o
  * transfer by its "out" half, and money a goal spent by its expense. The other
  * one of either pair is a row of its own where the first is not in the list: a
  * withdrawal whose expense is gone, a transfer on the card it reached.
+ *
+ * Money paid and given back is no row at all, as if it had never left; only its
+ * card shows that it did (`onCard`), and there the goal's side of it is still none.
  */
-export function oneRowPerMove(transactions: Transaction[]): Transaction[] {
+export function oneRowPerMove(transactions: Transaction[], { onCard = false } = {}): Transaction[] {
   const wanted = new Set(transactions.map((tx) => tx.paidExpenseId).filter(Boolean));
   const paid = new Set(transactions.filter((tx) => wanted.has(tx.id)).map((tx) => tx.id));
   const left = new Set(transactions.filter((tx) => tx.transferPart === "out").map((tx) => tx.transferId));
-  return transactions.filter((tx) => !(tx.transferPart === "in" && left.has(tx.transferId)) && !(tx.paidExpenseId && paid.has(tx.paidExpenseId)));
+  const givenBack = (tx: Transaction) => isRefunded(tx) && (!onCard || !!tx.isGoalTransaction);
+  return transactions.filter((tx) => !givenBack(tx) && !(tx.transferPart === "in" && left.has(tx.transferId)) && !(tx.paidExpenseId && paid.has(tx.paidExpenseId)));
 }
 
 export type TransferProblem = "sameAccount" | "noAccount" | "amount";

@@ -146,6 +146,14 @@ export interface Transaction {
    */
   transferId?: string;
   transferPart?: "out" | "in";
+  /**
+   * Money paid for a goal that did not happen, and given back (`goalRefund.ts`):
+   * "out" on the day it was paid, "in" on the day it came back. It changes what
+   * the card held in between and nothing else — see `isMoneyMove`; no list shows it
+   * but the card's own. The goal's records of the same money carry it too.
+   */
+  refundId?: string;
+  refundPart?: "out" | "in";
 
   // ── Investment transaction flags ──────────────────────────────────────────
   isInvestmentTransaction?: boolean;
@@ -225,6 +233,9 @@ export interface CreateTransactionDTO {
   /** See `Transaction.businessEntryId` and `businessId`. */
   businessEntryId?: string;
   businessId?: string;
+  /** See `Transaction.refundId`. */
+  refundId?: string;
+  refundPart?: "out" | "in";
 }
 
 export interface UpdateTransactionDTO {
@@ -461,6 +472,8 @@ export interface InvestmentContribution {
   debtId?: string;
   /** On a withdrawal that was spent: see `Transaction.paidExpenseId`. */
   paidExpenseId?: string;
+  /** On a withdrawal whose expense was given back whole: it counts nowhere (`countedContributions`). */
+  refundId?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -497,7 +510,10 @@ export interface UpdateInvestmentContributionDTO {
 export interface InvestmentGoalWithStats extends InvestmentGoal {
   totalDeposited: number;
   totalWithdrawn: number;
+  /** What is in it now, never below nothing on an investment: deposits less withdrawals, plus `totalGain`. */
   totalSaved: number;
+  /** What came out of an investment beyond what was in it. Absent when nothing, and on a savings goal. */
+  totalGain?: number;
   percentageReached?: number;
   remaining?: number;
   monthlyRequired?: number;

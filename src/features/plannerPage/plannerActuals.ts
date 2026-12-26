@@ -1,6 +1,6 @@
 import type { DebtWithStatus, Transaction } from "../../shared/types/IndexTypes";
-import { firestoreToDate, parseISODay, toISODay, startOfDay, daysBetween } from "../../shared/utils/dates";
-import { isMoneyMove } from "../../shared/utils/moneyModel";
+import { firestoreToDate, parseISODay, toISODay, startOfDay, daysBetween, plusDays } from "../../shared/utils/dates";
+import { isPlainIncome } from "../../shared/utils/moneyModel";
 
 // What the plan expected, held up against what actually happened.
 //
@@ -50,8 +50,6 @@ export const AMOUNT_TOLERANCE = 0.15;
 export const LOOKBACK_DAYS = 25;
 /** The stretch in which records of the same kind prove that it is recorded at all. */
 export const EVIDENCE_DAYS = 75;
-
-const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 
 /** "income": one time of an income from «Έσοδα» — resolved by `planIncomes`, not here. */
 export type OccurrenceSource = "income" | "oneoff" | "loan";
@@ -143,7 +141,6 @@ export function movedInto(overrides: Actuals["overrides"], source: OccurrenceSou
 
 /** Money in that is ordinary income — not savings coming back. */
 // Borrowed money is never the salary arriving, however close the figure.
-const isPlainIncome = (tx: Transaction) => tx.type === "income" && !tx.isGoalTransaction && !tx.isInvestmentTransaction && !isMoneyMove(tx);
 
 const close = (amount: number, expected: number) => Math.abs(Math.abs(amount) - Math.abs(expected)) <= Math.abs(expected) * AMOUNT_TOLERANCE + 0.005;
 
@@ -187,7 +184,7 @@ export function createResolver(actuals: Actuals, now: Date = new Date(), settled
    * a second time on top of a balance that already holds it.
    */
   const isRecorded = (occurrence: PlannedOccurrence) => {
-    const since = addDays(today, -EVIDENCE_DAYS);
+    const since = plusDays(today, -EVIDENCE_DAYS);
     const recent = candidatesFor(occurrence).filter((c) => c.date >= since && c.date <= today);
     // A one-off is irregular, so any recorded income will do; a loan, any
     // repayment of that loan.
@@ -201,7 +198,7 @@ export function createResolver(actuals: Actuals, now: Date = new Date(), settled
     // Moved to another day, it may have been paid on either.
     const moved = parseISODay(actuals.overrides[occurrence.key]?.date ?? "");
     const days = moved ? [occurrence.date, moved] : [occurrence.date];
-    const near = (date: Date) => days.some((day) => date >= addDays(day, -EARLY_DAYS) && date <= addDays(day, LATE_DAYS));
+    const near = (date: Date) => days.some((day) => date >= plusDays(day, -EARLY_DAYS) && date <= plusDays(day, LATE_DAYS));
     const away = (date: Date) => Math.min(...days.map((day) => Math.abs(daysBetween(date, day))));
     let best: Candidate | undefined;
     for (const c of candidatesFor(occurrence)) {
@@ -240,7 +237,7 @@ export function createResolver(actuals: Actuals, now: Date = new Date(), settled
   // today, or a one-off a week off, is taken on its own day rather than held
   // out as 0,00 € behind a question about whether it came early.
   const mayBeInReading = (occurrence: PlannedOccurrence) =>
-    occurrence.pay === true && occurrence.amount > 0 && !!lastReading && lastReading >= addDays(occurrence.date, -EARLY_DAYS);
+    occurrence.pay === true && occurrence.amount > 0 && !!lastReading && lastReading >= plusDays(occurrence.date, -EARLY_DAYS);
 
   return (occurrence: PlannedOccurrence): ResolvedOccurrence => {
     const override = actuals.overrides[occurrence.key];
@@ -289,7 +286,7 @@ export function createResolver(actuals: Actuals, now: Date = new Date(), settled
 export type OccurrenceResolver = ReturnType<typeof createResolver>;
 
 /** The first day an unfinished occurrence is still looked at. */
-export const lookbackStart = (now: Date) => addDays(startOfDay(now), -LOOKBACK_DAYS);
+export const lookbackStart = (now: Date) => plusDays(startOfDay(now), -LOOKBACK_DAYS);
 
 /** Days an occurrence is past its expected day, for "late by N days". */
 export const daysLate = (occurrence: Pick<PlannedOccurrence, "date">, now: Date = new Date()) => Math.max(0, daysBetween(occurrence.date, now));

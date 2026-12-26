@@ -182,7 +182,7 @@ describe("the expense of a final bill", () => {
       </QueryClientProvider>
     );
     const { unmount } = render(sheet("water"));
-    expect(screen.getByRole("link", { name: /Bill: EYDAP.*For Sept? 2026/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Bill: EYDAP.*For Sep 2026/ })).toBeInTheDocument();
     unmount();
     render(sheet("gone"));
     expect(screen.queryByRole("link")).toBeNull();
@@ -208,7 +208,7 @@ describe("nothing is said twice (R80)", () => {
     expect(screen.getAllByText(/€10\.00/)).toHaveLength(1);
     expect(screen.getByText("−€10.00")).toBeInTheDocument();
     expect(boxes()).toEqual(["Date", "Recorded", "Came out of", "Notes"]);
-    expect(box("Date")).toHaveTextContent("Thu, 24 Dec 2026");
+    expect(box("Date")).toHaveTextContent("Thu 24 Dec 2026");
   });
 
   it("fuel: the fill-up in its own part, and what the station took this year", () => {

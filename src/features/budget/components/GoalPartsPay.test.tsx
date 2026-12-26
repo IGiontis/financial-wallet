@@ -63,10 +63,10 @@ beforeEach(() => {
   store.transactions = [mirror("d", 1200, "deposit"), ...paid("ferry", 138, "ship"), ...paid("tavern", 90, "food")];
 });
 
-const open = (goal = trip, spends = true) =>
+const open = (goal = trip, pays = true) =>
   render(
     <MemoryRouter>
-      <GoalPartsSheet goal={goal} saved={1200} spends={spends} formatCurrency={money} onClose={() => {}} />
+      <GoalPartsSheet goal={goal} saved={goal.isCompleted ? 1200 : 800} pays={pays} formatCurrency={money} onClose={() => {}} />
     </MemoryRouter>,
   );
 const row = (name: string) => screen.getByText(name).closest("li")!;
@@ -75,6 +75,40 @@ const press = (name: RegExp | string) => userEvent.click(screen.getByRole("butto
 const price = () => screen.getByRole("textbox", { name: /How much was it/ });
 const written = () => (sent.write.mock.calls[0][0] as { records: GoalMoneyRecords }).records;
 const stands = () => screen.getAllByRole("status").at(-1)!;
+
+describe("a goal still filling, with money that can pay something", () => {
+  // 800 of 1.200 put together, the ferry's 138 and a tavern's 90 paid: 572 in it.
+  const filling = { ...trip, totalSaved: 572, remaining: 400, isCompleted: false } as InvestmentGoalWithStats;
+
+  it("opens on what is being saved; «Paying» shows what was paid and takes a payment", async () => {
+    open(filling);
+    expect(screen.getByText("In the goal").parentElement).toHaveTextContent("€800.00 / €1360.00");
+    expect(screen.queryByRole("button", { name: "Paid: Rooms" })).toBeNull();
+    await press("Paying");
+    expect(row("Ship")).toHaveTextContent("€138.00as you planned");
+    // 1.360 up to, less the ferry's 160 and the 90 of the food: 1.110. 1.110 − 572 = 538.
+    expect(stands()).toHaveTextContent("€572.00 left in the goal. For what is not paid yet you expect up to €1110.00: €538.00 short.");
+    await userEvent.click(tick("Rooms"));
+    await press(/^Revolut/);
+    await userEvent.type(price(), "180");
+    await press("I paid some, more to come");
+    expect(written().transactions.filter((r) => r.data.type === "expense").map((r) => r.data)).toMatchObject([{ amount: 180, goalPartId: "rooms", fromGoalAmount: 180 }]);
+  });
+
+  it("back to «Saving», a payment half written is let go", async () => {
+    open(filling);
+    await press("Paying");
+    await userEvent.click(tick("Rooms"));
+    await press("Saving");
+    await press("Paying");
+    expect(screen.queryByRole("textbox", { name: /How much was it/ })).toBeNull();
+  });
+
+  it("with nothing to pay from, only what is being saved", () => {
+    open(filling, false);
+    expect(screen.queryByRole("button", { name: "Paying" })).toBeNull();
+  });
+});
 
 describe("a goal's parts while its money is spent", () => {
   it("says of each what it was thought to cost and what was paid, and whether the rest is enough", () => {

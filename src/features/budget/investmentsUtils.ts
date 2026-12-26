@@ -1,8 +1,9 @@
 import type { InvestmentGoal, InvestmentContribution, InvestmentGoalWithStats, InvestmentGoalStatus } from "../../shared/types/IndexTypes";
-import { firestoreToDate as toDate } from "../../shared/utils/dates";
+import { firestoreToDate as toDate, monthNumber, startOfDay } from "../../shared/utils/dates";
 import { cleanLine, textKey } from "../../shared/utils/cleanText";
-import { floorCents } from "../../shared/utils/rounding";
+import { floorCents, round2 } from "../../shared/utils/rounding";
 import { PUT_ASIDE } from "./goalCategory";
+import { isSavingsGoal } from "./goalKinds";
 
 /**
  * Every contribution's date read once, as numbers the loops below can compare.
@@ -17,6 +18,8 @@ import { PUT_ASIDE } from "./goalCategory";
 interface DatedContribution {
   month: number;
   year: number;
+  /** Midnight of its day: records of one day have no order among them. */
+  day: number;
   time: number;
   deposit: boolean;
   amount: number;
@@ -28,23 +31,13 @@ function read(contributions: InvestmentContribution[]): DatedContribution[] {
     return {
       month: date.getFullYear() * 12 + date.getMonth(),
       year: date.getFullYear(),
+      day: startOfDay(date).getTime(),
       time: date.getTime(),
       deposit: c.contributionType === "deposit",
       amount: c.amount,
     };
   });
 }
-
-/**
- * To the cent, which is the only precision money has.
- *
- * Every comparison below is made on rounded figures. Amounts are floats, and a
- * float sum of cents does not land where the cents do: 256.02 + 333.33 + 410.65
- * is 999.9999999999999, so a €1,000 goal paid to the cent was never
- * "completed", and a €100 month paid as 1.02 + 64.07 + 34.91 read "behind" with
- * €0.00 remaining — a status the screen could not even explain.
- */
-const round2 = (n: number) => Math.round(n * 100) / 100 + 0;
 
 /** Net per period — deposits less withdrawals — keyed by the given period, to the cent. */
 function netBy(dated: DatedContribution[], key: (row: DatedContribution) => number): Map<number, number> {
@@ -55,6 +48,39 @@ function netBy(dated: DatedContribution[], key: (row: DatedContribution) => numb
   }
   for (const [at, total] of totals) totals.set(at, round2(total));
   return totals;
+}
+
+/**
+ * What an investment made, by month: what came out of it beyond what was in it, which leaves it empty and never below.
+ * Settled at the end of each day once something has gone in; before that at the end of the month, so a withdrawal typed
+ * days ahead of the deposit it came out of is no gain. `netWorthSeries` settles it the same way.
+ */
+function gainsBy(dated: DatedContribution[]): Map<number, number> {
+  const gains = new Map<number, number>();
+  const netByDay = netBy(dated, (row) => row.day);
+  const firstDeposit = Math.min(...dated.filter((row) => row.deposit).map((row) => row.day));
+  let held = 0;
+  let last: number | undefined;
+  const settle = (month: number) => {
+    if (held < 0) gains.set(month, round2((gains.get(month) ?? 0) - held));
+    held = Math.max(held, 0);
+  };
+  for (const day of [...netByDay.keys()].sort((a, b) => a - b)) {
+    const month = monthNumber(new Date(day));
+    if (last !== undefined && month !== last) settle(last);
+    held = round2(held + netByDay.get(day)!);
+    if (day >= firstDeposit) settle(month);
+    last = month;
+  }
+  if (last !== undefined) settle(last);
+  return gains;
+}
+
+/** The net of each period without what was gain: taking a gain is not taking back what was put in. */
+function withoutGains(net: Map<number, number>, gains: Map<number, number>, period: (month: number) => number): Map<number, number> {
+  const own = new Map(net);
+  for (const [month, gain] of gains) own.set(period(month), round2((own.get(period(month)) ?? 0) + gain));
+  return own;
 }
 
 // ─── A deadline, in monthly slices ───────────────────────────────────────────
@@ -161,12 +187,16 @@ function goalStats(goal: InvestmentGoal, contributions: InvestmentContribution[]
 
   totalDeposited = round2(totalDeposited);
   totalWithdrawn = round2(totalWithdrawn);
-  const totalSaved = round2(totalDeposited - totalWithdrawn);
+  // A savings goal has no gain to make: all that comes out of it had gone in.
+  const gains = isSavingsGoal(goal) ? new Map<number, number>() : gainsBy(dated);
+  const gained = round2([...gains.values()].reduce((sum, gain) => sum + gain, 0));
+  const made = gained > 0 ? { totalGain: gained } : undefined;
+  const totalSaved = round2(totalDeposited - totalWithdrawn + gained);
   const lastContributionDate = newest === undefined ? undefined : new Date(newest);
 
   // ── Open-ended goals ──────────────────────────────────────────────────────
   if (goal.goalType === "open_ended") {
-    return { ...goal, totalDeposited, totalWithdrawn, totalSaved, contributionCount, withdrawalCount, lastContributionDate };
+    return { ...goal, ...made, totalDeposited, totalWithdrawn, totalSaved, contributionCount, withdrawalCount, lastContributionDate };
   }
 
   const targetAmount = goal.targetAmount ?? 0;
@@ -174,7 +204,7 @@ function goalStats(goal: InvestmentGoal, contributions: InvestmentContribution[]
   // ── Recurring monthly goal ────────────────────────────────────────────────
   if (goal.targetPeriod === "monthly") {
     const now = new Date();
-    const netByMonth = netBy(dated, (row) => row.month);
+    const netByMonth = withoutGains(netBy(dated, (row) => row.month), gains, (month) => month);
     const currentMonth = now.getFullYear() * 12 + now.getMonth();
 
     // Raw net — can be negative when withdrawals exceed deposits this period.
@@ -225,6 +255,7 @@ function goalStats(goal: InvestmentGoal, contributions: InvestmentContribution[]
 
     return {
       ...goal,
+      ...made,
       totalDeposited,
       totalWithdrawn,
       totalSaved,
@@ -251,7 +282,7 @@ function goalStats(goal: InvestmentGoal, contributions: InvestmentContribution[]
     const now = new Date();
     const currentYear = now.getFullYear();
 
-    const netByYear = netBy(dated, (row) => row.year);
+    const netByYear = withoutGains(netBy(dated, (row) => row.year), gains, (month) => Math.floor(month / 12));
     const currentPeriodNet = netByYear.get(currentYear) ?? 0;
     const currentPeriodSaved = Math.max(currentPeriodNet, 0);
 
@@ -282,6 +313,7 @@ function goalStats(goal: InvestmentGoal, contributions: InvestmentContribution[]
 
     return {
       ...goal,
+      ...made,
       totalDeposited,
       totalWithdrawn,
       totalSaved,

@@ -5,6 +5,7 @@ import { PageSummary, type SummaryLine } from "../../../shared/components/PageSu
 import { incomeMonthItems, isSettled, needsYou, type Income, type IncomeMonthAhead, type IncomeStatus, type MonthSummary } from "../incomesUtils";
 import type { IncomeFormats } from "../incomeText";
 import { IncomeMonthSheet } from "./IncomeMonthSheet";
+import { round2 } from "../../../shared/utils/rounding";
 
 /**
  * «Έσοδα» → «Σύνοψη» (R57), the same three answers as «Πάγια»: what is still to come this month, next
@@ -41,11 +42,11 @@ export function IncomeSummary({
   const name = (id: string) => incomes.find((i) => i.id === id)?.name ?? "—";
 
   // What has not come: late, waiting for the bank question, or still on its way.
-  const left = Math.round((summary.missing + summary.asking) * 100) / 100;
+  const left = round2(summary.missing + summary.asking);
   const allIn = left <= 0;
   const waiting = statuses.filter(needsYou).sort((a, b) => a.date.getTime() - b.date.getTime());
   const next = summary.items.find((item) => !isSettled(item));
-  const yearTotal = Math.round(ahead.reduce((sum, month) => sum + month.total, 0) * 100) / 100;
+  const yearTotal = round2(ahead.reduce((sum, month) => sum + month.total, 0));
   const yearApprox = ahead.some((month) => month.approximate);
 
   const oneLine = (item: IncomeStatus, text: string, late: boolean): SummaryLine => ({
@@ -58,7 +59,7 @@ export function IncomeSummary({
     waiting.length > 1
       ? {
           text: t("incomes.summary.lateMany", { count: waiting.length }),
-          amount: `${about(waiting.some((item) => item.approximate))}${formatCurrency(Math.round(waiting.reduce((sum, item) => sum + item.expected, 0) * 100) / 100)}`,
+          amount: `${about(waiting.some((item) => item.approximate))}${formatCurrency(round2(waiting.reduce((sum, item) => sum + item.expected, 0)))}`,
           late: true,
           onOpen: onOpenMonth,
         }

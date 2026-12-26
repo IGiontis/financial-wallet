@@ -13,7 +13,7 @@ import { useTransactions } from "../../transactions/hooks/useTransactions";
 import { useInvestmentGoals } from "../../budget/useInvestments";
 import { collected } from "../../budget/goalHolding";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
-import { wholePercent } from "../../../shared/utils/rounding";
+import { wholePercent, round2 } from "../../../shared/utils/rounding";
 import { firestoreToDate, dateFormat, endOfDay } from "../../../shared/utils/dates";
 import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 import {
@@ -201,7 +201,7 @@ export const OverviewPage = () => {
     for (const part of parts) {
       const category = findCategory(categories, part.categoryId);
       const label = part.categoryId ? `${category?.icon ?? ""} ${categoryLabel(category?.name, t) || t("analytics.unknownCategory")}`.trim() : t("overview.everythingElse");
-      merged.set(label, Math.round(((merged.get(label) ?? 0) + part.amount) * 100) / 100);
+      merged.set(label, round2((merged.get(label) ?? 0) + part.amount));
     }
     return { total, parts: [...merged].map(([label, amount]) => ({ label, amount })) };
   }, [monthTransactions, categories, t]);

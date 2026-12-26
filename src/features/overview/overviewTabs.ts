@@ -1,10 +1,10 @@
-import { amountDueNext, billOverdue, billUrgency, daysUntilDeadline } from "../bills/billsUtils";
+import { amountDueNext, billAsks, billOverdue, daysUntilDeadline } from "../bills/billsUtils";
 import type { PlannerPlan } from "../plannerPage/plannerUtils";
 import type { NetWorthPoint } from "../analytics/netWorthUtils";
 import { isPay } from "../plannerPage/payCycles";
 import { collected } from "../budget/goalHolding";
 import { firestoreToDate, startOfDay } from "../../shared/utils/dates";
-import { floorCents, wholePercent } from "../../shared/utils/rounding";
+import { floorCents, wholePercent, round2 } from "../../shared/utils/rounding";
 import { isPlainExpense } from "./overviewUtils";
 import type { BillWithStatus, DebtWithStatus, InvestmentGoalWithStats, Transaction } from "../../shared/types/IndexTypes";
 
@@ -29,7 +29,7 @@ const DAY = 24 * 60 * 60 * 1000;
 /**
  * What wants doing — late, or due within the week — most urgent first.
  *
- * Bills are picked by `billUrgency`, the same rule behind the number on the
+ * Bills are picked by `billAsks`, the same rule behind the number on the
  * menu, so the list under "Today" and that badge always count the same bills.
  * Debts join when their "back by" date is that close: only what you owe, since
  * money owed to you is not something you can act on today.
@@ -38,9 +38,8 @@ export function attentionItems(bills: BillWithStatus[], debts: DebtWithStatus[],
   const items: AttentionItem[] = [];
 
   for (const bill of bills) {
-    if (!bill.isActive) continue;
-    const urgency = billUrgency(bill, now);
-    if (urgency !== "late" && urgency !== "soon") continue;
+    const urgency = billAsks(bill, now);
+    if (!urgency) continue;
     // Late: counted from the oldest payment still owed, and asking for all of
     // them — the Bills page's late figure for the same bill. Water with July,
     // August and September open is €180 and late since July, not €60 and late
@@ -132,7 +131,6 @@ export function paydayOutlook(plan: PlanWalk, now: Date): PaydayOutlook {
   // the month's last day is inside it.
   const endExclusive = nextPay ? nextPay.getTime() : new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1).getTime();
 
-  const round = (n: number) => Math.round(n * 100) / 100;
   let bills = 0;
   let commitments = 0;
   let lines = 0;
@@ -146,10 +144,10 @@ export function paydayOutlook(plan: PlanWalk, now: Date): PaydayOutlook {
   for (const point of plan.points) {
     if (point.date.getTime() >= endExclusive) {
       // Pay day: the one point past the window, to show the pay landing.
-      if (nextPay && startOfDay(point.date).getTime() === nextPay.getTime()) path.push({ date: point.date, balance: round(point.balance), pay: true });
+      if (nextPay && startOfDay(point.date).getTime() === nextPay.getTime()) path.push({ date: point.date, balance: round2(point.balance), pay: true });
       break;
     }
-    path.push({ date: point.date, balance: round(point.balance) });
+    path.push({ date: point.date, balance: round2(point.balance) });
     for (const event of point.events) {
       if (event.amount >= 0) incoming += event.amount;
       else if (event.kind === "bill") bills -= event.amount;
@@ -168,18 +166,18 @@ export function paydayOutlook(plan: PlanWalk, now: Date): PaydayOutlook {
   }
 
   const days = Math.max(1, Math.round((endExclusive - today.getTime()) / DAY));
-  left = round(left);
+  left = round2(left);
   return {
     date,
     known: !!nextPay,
     days,
-    start: round(plan.openingBalance),
-    bills: round(bills),
-    commitments: round(commitments),
-    lines: round(lines),
-    incoming: round(incoming),
+    start: round2(plan.openingBalance),
+    bills: round2(bills),
+    commitments: round2(commitments),
+    lines: round2(lines),
+    incoming: round2(incoming),
     left,
-    lowest: round(lowest),
+    lowest: round2(lowest),
     breaksOn,
     breaksAt,
     perDay: left > 0 ? floorCents(left / days) : 0,
@@ -203,12 +201,11 @@ export function spendingByCategory(transactions: Transaction[], top = 4): { tota
     byCategory.set(tx.categoryId, (byCategory.get(tx.categoryId) ?? 0) + amount);
   }
   const sorted = [...byCategory.entries()].sort((a, b) => b[1] - a[1]);
-  const round = (n: number) => Math.round(n * 100) / 100;
-  const parts: { categoryId: string | null; amount: number }[] = sorted.slice(0, top).map(([categoryId, amount]) => ({ categoryId, amount: round(amount) }));
+  const parts: { categoryId: string | null; amount: number }[] = sorted.slice(0, top).map(([categoryId, amount]) => ({ categoryId, amount: round2(amount) }));
   const rest = sorted.slice(top).reduce((sum, [, amount]) => sum + amount, 0);
   // Null is "everything else" — only there when there is a tail to fold.
-  if (rest > 0) parts.push({ categoryId: null, amount: round(rest) });
-  return { total: round(total), parts };
+  if (rest > 0) parts.push({ categoryId: null, amount: round2(rest) });
+  return { total: round2(total), parts };
 }
 
 /**
@@ -224,7 +221,7 @@ export function goalsProgress(goals: InvestmentGoalWithStats[]): { saved: number
     saved += Math.min(collected(goal), goal.targetAmount);
     target += goal.targetAmount;
   }
-  return { saved: Math.round(saved * 100) / 100, target: Math.round(target * 100) / 100, percent: target > 0 ? wholePercent((saved / target) * 100) : 0 };
+  return { saved: round2(saved), target: round2(target), percent: target > 0 ? wholePercent((saved / target) * 100) : 0 };
 }
 
 // ─── Position ───────────────────────────────────────────────────────────────
@@ -270,10 +267,8 @@ export interface PositionParts {
   investments: number;
 }
 
-const cents = (n: number) => Math.round(n * 100) / 100 + 0;
-
 export function positionParts(point: NetWorthPoint, banks: number | undefined, goalsInBanks: number): PositionParts {
   const base = { available: point.cash, owedToMe: point.owedToMe, owedByMe: point.owedByMe, net: point.net, investments: point.inInvestments };
   if (banks === undefined) return { ...base, goalsOutside: point.inGoals };
-  return { ...base, banks, goalsInBanks, goalsOutside: Math.max(cents(point.inGoals - goalsInBanks), 0) };
+  return { ...base, banks, goalsInBanks, goalsOutside: Math.max(round2(point.inGoals - goalsInBanks), 0) };
 }

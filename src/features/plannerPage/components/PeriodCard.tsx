@@ -10,6 +10,7 @@ import { BalanceScrub } from "./BalanceScrub";
 import PlanMonthRows from "./PlanMonthRows";
 import styles from "../css/PlannerPage.module.css";
 import { dateFormat } from "../../../shared/utils/dates";
+import { round2 } from "../../../shared/utils/rounding";
 
 const VERDICT = {
   ok: { className: styles.verdictOk, Icon: FiCheckCircle, key: "planner.verdictOk" },
@@ -61,8 +62,8 @@ export function PeriodCard({ plan, horizon, onHorizon, scenario, formatCurrency,
       : t(line.key, { date: dayDate.format(line.date), name: line.name, amount: formatCurrency(line.lowest), lowDate: dayDate.format(line.lowestOn) });
 
   const salaries = plan.events.filter(isPay);
-  const salaryTotal = Math.round(salaries.reduce((sum, e) => sum + e.amount, 0) * 100) / 100;
-  const otherIncome = Math.round((plan.incomeTotal - salaryTotal) * 100) / 100;
+  const salaryTotal = round2(salaries.reduce((sum, e) => sum + e.amount, 0));
+  const otherIncome = round2(plan.incomeTotal - salaryTotal);
   const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${formatCurrency(Math.abs(n))}`;
 
   // What went out, by the same groups as the levers below, empty ones left out.

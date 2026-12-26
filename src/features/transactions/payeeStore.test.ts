@@ -1,9 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { addPayee, filterPayees, isUnsavedPayee, payeeKey, payeeMatch, removePayee, renamePayee, sortPayees, validatePayee, MAX_PAYEE_LENGTH } from "./payeeStore";
+import { addPayee, filterPayees, isUnsavedPayee, payeeMatch, removePayee, renamePayee, sortPayees, validatePayee, MAX_PAYEE_LENGTH } from "./payeeStore";
 
 describe("payeeKey", () => {
   it("ignores case and surrounding whitespace", () => {
-    expect(payeeKey("  Shell ")).toBe(payeeKey("shell"));
+    expect(nameKey("  Shell ")).toBe(nameKey("shell"));
   });
 });
 
@@ -153,6 +153,7 @@ describe("filterPayees — two matches that are equally buried", () => {
 });
 
 import { frequentPayees, recentPayees, payeesByInitial } from "./payeeStore";
+import { nameKey } from "../../shared/utils/nameMatch";
 
 describe("payee suggestions", () => {
   const tx = (description: string, categoryId: string, day: number) => ({ description, categoryId, date: new Date(2026, 8, day) });

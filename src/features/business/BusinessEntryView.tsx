@@ -7,7 +7,7 @@ import { DeleteButton } from "../../shared/components/DeleteButton";
 import { useOfflineGuard } from "../../shared/hooks/useOfflineGuard";
 import { useRunOnce } from "../../shared/hooks/useRunOnce";
 import { BUSINESS_CATEGORY_ID, VIRTUAL_CATEGORIES, categoryLabel } from "../../shared/utils/categories";
-import { firestoreToDate, formatRecordDay } from "../../shared/utils/dates";
+import { firestoreToDate, formatDay } from "../../shared/utils/dates";
 import { useTransactions } from "../transactions/hooks/useTransactions";
 import { useAccountList } from "../accounts/useMoneyAccounts";
 import { storedCardName } from "../accounts/accountsUtils";
@@ -62,7 +62,7 @@ export function BusinessEntryView({
   return (
     <Modal isOpen toggle={onClose} centered scrollable>
       <ModalHeader toggle={onClose}>
-        {business?.name ?? t("business.unknownBusiness")} · {formatRecordDay(firestoreToDate(entry.date), lang)}
+        {business?.name ?? t("business.unknownBusiness")} · {formatDay(firestoreToDate(entry.date), lang)}
       </ModalHeader>
       <ModalBody>
         <div className="d-grid gap-3">
@@ -132,7 +132,7 @@ export function BusinessDeleteModal({ entry, businessName, formatCurrency, busy,
   };
 
   const personal = usePersonalSide(entry);
-  const day = formatRecordDay(firestoreToDate(entry.date), i18n.resolvedLanguage ?? "en");
+  const day = formatDay(firestoreToDate(entry.date), i18n.resolvedLanguage ?? "en");
   const linked = !!entry.linkedTransactionId && !!personal.move;
   return (
     <Modal isOpen toggle={close} backdrop={working ? "static" : true} keyboard={!working} centered size="sm" zIndex={1080}>

@@ -10,6 +10,7 @@ import WeekdayChart from "./WeekdayChart";
 import MonthPaceChart from "./MonthPaceChart";
 import IncomeMonthsChart from "./IncomeMonthsChart";
 import IncomeSources from "./IncomeSources";
+import { round2 } from "../../../shared/utils/rounding";
 
 // The sheet behind each card on the analytics page: the full drawing, the
 // words the card leaves out, and the figures as columns. Month tables list the
@@ -17,7 +18,6 @@ import IncomeSources from "./IncomeSources";
 
 type Format = (n: number) => string;
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
 const sum = <R,>(rows: R[], pick: (row: R) => number) => round2(rows.reduce((s, row) => s + pick(row), 0));
 const newestFirst = <R,>(rows: R[]) => [...rows].reverse();
 

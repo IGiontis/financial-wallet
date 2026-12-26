@@ -1,7 +1,8 @@
 import { accountOf, expectedByAccount, freeToSpend, mainAccount, realDelta, type CheckInReading, type MoneyAccount } from "../accounts/accountsUtils";
 import type { InvestmentGoalWithStats, Transaction } from "../../shared/types/IndexTypes";
-import { textKey } from "../../shared/utils/cleanText";
 import { round2 } from "../../shared/utils/rounding";
+import { isTransfer } from "../../shared/utils/moneyModel";
+import { nameKey } from "../../shared/utils/nameMatch";
 
 // Where a savings goal's money is now.
 //
@@ -12,8 +13,6 @@ import { round2 } from "../../shared/utils/rounding";
 //
 // Read from the goal's records in Transactions (its "mirrors"): every deposit
 // and withdrawal is one, with the card and the person on it.
-
-const key = (name: string) => textKey(name);
 
 export interface GoalHolder {
   /** As first written. */
@@ -43,7 +42,7 @@ export function goalHolding(goal: Pick<InvestmentGoalWithStats, "id" | "totalSav
       bankRecorded += signed(tx);
       continue;
     }
-    const k = key(tx.heldBy);
+    const k = nameKey(tx.heldBy);
     const holder = byPerson.get(k) ?? { name: tx.heldBy.trim(), amount: 0, accountId: undefined };
     holder.amount = round2(holder.amount + signed(tx));
     // The card it was given from, by the first deposit that names one.
@@ -78,22 +77,31 @@ export interface GoalDeletion {
   spendable?: { before: number; after: number };
 }
 
-/** What deleting the goal and all its records does to the cards and to what is free: everything worked out again without them. */
-export function goalDeletion(goalId: string, accounts: MoneyAccount[], latest: CheckInReading | undefined, transactions: Transaction[]): GoalDeletion {
+/**
+ * What deleting some of the goals' records does to the cards and to what is free: everything worked out again without
+ * them. `refunded`: Transactions once what a goal had paid is given back (`withRefund`).
+ */
+export function recordsDeletion(goes: (tx: Transaction) => boolean, accounts: MoneyAccount[], latest: CheckInReading | undefined, transactions: Transaction[], refunded: Transaction[] = transactions): GoalDeletion {
   const main = mainAccount(accounts);
-  const kept = transactions.filter((tx) => tx.goalId !== goalId);
+  const kept = refunded.filter((tx) => !goes(tx));
   const before = expectedByAccount(accounts, latest, transactions);
   const after = expectedByAccount(accounts, latest, kept);
   /** What the records took from each card, whenever that was. */
   const back: Record<string, number> = {};
-  for (const tx of mirrorsOf(goalId, transactions)) {
+  for (const tx of transactions) {
+    if (!isTransfer(tx) || !goes(tx)) continue;
     const delta = realDelta(tx);
     if (Math.abs(delta) < 0.005) continue;
     const id = accountOf(tx, accounts, main) ?? tx.accountId ?? "";
     back[id] = round2((back[id] ?? 0) - delta);
   }
+  const moved = new Set([...Object.keys(back).filter((id) => Math.abs(back[id]) >= 0.005), ...Object.keys(after).filter((id) => refunded !== transactions && after[id] !== before[id])]);
   return {
-    cards: Object.keys(back).filter((id) => Math.abs(back[id]) >= 0.005).map((accountId) => ({ accountId, before: before[accountId], after: after[accountId] })),
+    cards: [...moved].map((accountId) => ({ accountId, before: before[accountId], after: after[accountId] })),
     spendable: latest && { before: freeToSpend(before, transactions), after: freeToSpend(after, kept) },
   };
 }
+
+/** The same for a goal deleted with all its records. */
+export const goalDeletion = (goalId: string, accounts: MoneyAccount[], latest: CheckInReading | undefined, transactions: Transaction[], refunded?: Transaction[]) =>
+  recordsDeletion((tx) => tx.goalId === goalId, accounts, latest, transactions, refunded);

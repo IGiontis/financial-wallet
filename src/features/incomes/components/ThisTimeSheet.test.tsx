@@ -68,7 +68,7 @@ describe("this time only", () => {
   it("says which time it speaks about, and that the ones after stay", () => {
     open();
     expect(screen.getByText("Salary · this time")).toBeInTheDocument();
-    expect(screen.getByText(/30 Sept? 2026 · €1450\.00/)).toBeInTheDocument();
+    expect(screen.getByText(/30 Sep 2026 · €1450\.00/)).toBeInTheDocument();
     expect(screen.getByText(/The ones after stay as they are/)).toBeInTheDocument();
   });
 

@@ -274,7 +274,7 @@ export function LedgerPage() {
           onChange={setCategory}
         />
         <div className={styles.search}>
-          <SearchInput value={query} onChange={setQuery} placeholder={t("transactions.searchShort")} block />
+          <SearchInput value={query} onChange={setQuery} placeholder={t("transactions.searchShort")} />
         </div>
       </div>
 

@@ -1,4 +1,5 @@
 import type { ProjectionPoint } from "./plannerUtils";
+import { round2 } from "../../shared/utils/rounding";
 
 // The arithmetic behind the balance line's axes, kept apart from the drawing so
 // it can be tested without a browser.
@@ -43,7 +44,7 @@ export function valueScale(values: number[], count = 5): ValueScale {
   const min = lo < 0 ? lo - (max - lo) * 0.05 : 0;
 
   const ticks: number[] = [];
-  for (let v = Math.ceil(min / step) * step; v <= max + step * 1e-9; v += step) ticks.push(Math.round(v * 100) / 100 || 0);
+  for (let v = Math.ceil(min / step) * step; v <= max + step * 1e-9; v += step) ticks.push(round2(v) || 0);
   return { min, max, ticks };
 }
 

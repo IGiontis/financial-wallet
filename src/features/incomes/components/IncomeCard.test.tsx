@@ -62,7 +62,7 @@ describe("how much it brings", () => {
 describe("where it stands", () => {
   it("late: when it was due and by how much, and «Arrived» for that very time", async () => {
     const { onArrive, income } = open({ day: 20 }, [came(8, 20, 400, 20)]);
-    expect(fact("Was due")).toMatch(/20 Sept? 20264 days late$/);
+    expect(fact("Was due")).toMatch(/20 Sep 20264 days late$/);
     await userEvent.click(button("Arrived")!);
     expect(onArrive).toHaveBeenCalledExactlyOnceWith(income, expect.objectContaining({ due: "2026-09-20", state: "late" }));
   });
@@ -115,20 +115,20 @@ describe("the last six months", () => {
     // Apr before it began · May came the 7th · Jun nothing · Jul off · Aug skipped · Sep due the 20th.
     open({ day: 20, start: "2026-05", pause: { from: "2026-07", to: "2026-07" } }, [came(5, 7, 400, 20)], { overrides: { "income:x:2026-08-20": { state: "skipped" } } });
     expect(screen.getByText("When it arrived, the last 6 months")).toBeInTheDocument();
-    expect(chips()).toEqual(["Apr", "May 7", "Jun no", "Jul paused", "Aug off", expect.stringMatching(/^Sept? late$/)]);
+    expect(chips()).toEqual(["Apr", "May 7", "Jun no", "Jul paused", "Aug off", "Sep late"]);
   });
 
   it("a variable one shows how much, not when", () => {
     open({ variable: true }, [came(8, 5, 330), came(9, 5, 1210)]);
     expect(screen.getByText("How much arrived, the last 6 months")).toBeInTheDocument();
-    expect(chips().slice(-2)).toEqual(["Aug 330", expect.stringMatching(/^Sept? 1,210$/)]);
+    expect(chips().slice(-2)).toEqual(["Aug 330", "Sep 1,210"]);
   });
 
   it("a weekly one shows its last six times", () => {
     // Every Friday: the last before Thursday 24 September is the 18th.
     open({ frequency: "weekly", day: 5, start: "2026-06-05" });
     expect(screen.getByText("The last times")).toBeInTheDocument();
-    expect(chips().map((chip) => chip.replace("Sept", "Sep").replace(/ (late|no)$/, ""))).toEqual(["14 Aug", "21 Aug", "28 Aug", "4 Sep", "11 Sep", "18 Sep"]);
+    expect(chips().map((chip) => chip.replace(/ (late|no)$/, ""))).toEqual(["14 Aug", "21 Aug", "28 Aug", "4 Sep", "11 Sep", "18 Sep"]);
   });
 });
 
@@ -146,7 +146,7 @@ describe("its «Arrived» records", () => {
 
   it("says which was marked with no transaction behind it", () => {
     open({}, [came(8, 5)], { overrides: { "income:x:2026-09-05": { state: "received", date: "2026-09-06" } } });
-    expect(screen.getByText(/^for Sept? 2026 · no transaction$/)).toBeInTheDocument();
+    expect(screen.getByText(/^for Sep 2026 · no transaction$/)).toBeInTheDocument();
     expect(screen.getByText("for Aug 2026")).toBeInTheDocument();
   });
 

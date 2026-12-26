@@ -2,6 +2,7 @@ import { addMonths, differenceInCalendarDays, endOfMonth, isSameMonth, startOfMo
 import type { Transaction } from "../../shared/types/IndexTypes";
 import { lineMonthSpend } from "../plannerPage/lineSpending";
 import { lineRanges, MAX_REPEAT_MONTHS, type BudgetLine } from "../plannerPage/plannerUtils";
+import { round2 } from "../../shared/utils/rounding";
 
 // «Προϋπολογισμοί» (R30, owner 2026-12-07, design Α): one month of the
 // planner's limits — every line with categories — and what each has taken.
@@ -9,8 +10,6 @@ import { lineRanges, MAX_REPEAT_MONTHS, type BudgetLine } from "../plannerPage/p
 // Nothing of its own is stored. The lines are the Planner's (`planner-lines`
 // on the user document), and what a line has spent is the Planner's own
 // `lineMonthSpend`, so the two pages give the same figure to the cent.
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** How close a limit is to its end: under 80%, from 80% up to it, past it. */
 export type LimitState = "ok" | "near" | "over";

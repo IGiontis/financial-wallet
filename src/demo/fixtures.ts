@@ -17,6 +17,7 @@ import { toISODay } from "../shared/utils/dates";
 import { BUSINESSES_KEY, BUSINESS_ON_KEY } from "../features/business/businessKeys";
 import { closingLineIds, personalRecord } from "../features/business/businessSummary";
 import { DEMO_EMAIL, DEMO_UID } from "./demoUser";
+import { round2 } from "../shared/utils/rounding";
 
 // ─── The demo's account ──────────────────────────────────────────────────────
 //
@@ -207,7 +208,6 @@ const WORDS = {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** A fixed number in [0, 1) for a calendar day and a purpose: the same day always draws the same. */
 function draw(day: Date, salt: number): number {

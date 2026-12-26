@@ -3,6 +3,7 @@ import type { BillWithStatus } from "../../shared/types/IndexTypes";
 import { PageSummary, type SummaryLine } from "../../shared/components/PageSummary";
 import { formatDayShort, formatMonthName } from "../../shared/utils/dates";
 import { periodTotals, type MonthAhead, type MonthForecast } from "./billsUtils";
+import { round2 } from "../../shared/utils/rounding";
 
 /**
  * «Πάγια» → «Σύνοψη» (R57): what is left to pay this month, next month, a usual month, the year ahead.
@@ -34,7 +35,7 @@ export default function BillSummary({
   const totals = periodTotals(thisMonth);
   const settled = totals.due <= 0;
   const next = thisMonth.items.find((item) => !item.isPaid);
-  const yearTotal = Math.round(ahead.reduce((sum, month) => sum + month.total, 0) * 100) / 100;
+  const yearTotal = round2(ahead.reduce((sum, month) => sum + month.total, 0));
   // A variable bill is an estimate in every month ahead of this one.
   const about = (on: boolean) => (on ? "≈ " : "");
   const approximate = nextMonth.variableCount > 0;

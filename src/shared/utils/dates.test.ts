@@ -1,13 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { el, enUS } from "date-fns/locale";
-import { dateFnsLocale, firestoreToDate, firestoreToDateOrUndefined, parseISODay, parseISOMonth, standaloneMonthName, toISODay, toISOMonth } from "./dates";
+import { format } from "date-fns";
+import { firestoreToDate, firestoreToDateOrUndefined, parseISODay, parseISOMonth, toISODay, toISOMonth } from "./dates";
 import { FutureDateError, happenedDayError, happenedLimit, isFutureDay, NOT_IN_FUTURE, refuseFutureDates } from "./dates";
 import {
-  daysBetween, endOfDay, formatDay, formatDayLong, formatDayLongYear, formatDayMonthWeekday, formatDayNumber, formatDayShort, formatDayShortTime,
-  formatMonthName, formatMonthShort, formatMonthYear, formatMonthYearCompact, formatMonthYearShort, formatNumericDay, formatRecordDay,
-  formatRelativeDays, formatTime, formatWeekday, formatWeekdayDay, formatWeekdayDayYear, isToday, monthKey, sameDay, startOfDay, today as todayOf, tomorrow,
+  DATE_LOOKS, dateFormat, daysBetween, endOfDay, formatDay, formatDayMonthWeekday, formatDayShort, formatDayShortTime, formatMonthName, formatMonthOf,
+  formatMonthYear, formatMonthYearCompact, formatMonthYearShort, formatRelativeDays, formatTime, formatWeekdayDay, formatWeekdayDayYear, isToday, monthKey,
+  PICKER_DAY, PICKER_MONTH, pickerLocale, sameDay, startOfDay, today as todayOf, tomorrow, type DateLook,
 } from "./dates";
-
 
 
 describe("parseISODay", () => {
@@ -126,32 +125,6 @@ describe("month strings", () => {
   });
 });
 
-describe("dateFnsLocale", () => {
-  it("gives Greek names for Greek, English for everything else", () => {
-    expect(dateFnsLocale("el")).toBe(el);
-    expect(dateFnsLocale("el-GR")).toBe(el);
-    expect(dateFnsLocale("en")).toBe(enUS);
-    expect(dateFnsLocale(undefined)).toBe(enUS);
-  });
-});
-
-describe("standaloneMonthName", () => {
-  it("names a Greek month the way a sentence would", () => {
-    // "Δεκεμβρίου" belongs in a date; on its own the month is "Δεκέμβριος".
-    expect(standaloneMonthName("el", new Date(2026, 11, 1))).toBe("Δεκέμβριος");
-    expect(standaloneMonthName("el", new Date(2026, 3, 1))).toBe("Απρίλιος");
-  });
-
-  it("leaves English alone, which has only the one form", () => {
-    expect(standaloneMonthName("en", new Date(2026, 11, 1))).toBe("December");
-  });
-
-  it("carries no year with it", () => {
-    expect(standaloneMonthName("el", new Date(2026, 11, 1))).not.toMatch(/2026/);
-    expect(standaloneMonthName("en", new Date(2026, 11, 1))).not.toMatch(/2026/);
-  });
-});
-
 // ─── Things that happened: today or earlier (owner, 2026-11-14) ─────────────
 
 describe("isFutureDay", () => {
@@ -247,40 +220,90 @@ describe("calendar days", () => {
 
 describe("the shared date looks", () => {
   const d = new Date(2026, 10, 16, 14, 5);
+  const everyMonth = Array.from({ length: 12 }, (_, month) => new Date(2026, month, 6, 9, 5));
+
+  it("a full date is «6 Σεπ 2026» / 6 Sep 2026, in every month", () => {
+    expect(everyMonth.map((at) => formatDay(at, "el"))).toEqual([
+      "6 Ιαν 2026", "6 Φεβ 2026", "6 Μαρ 2026", "6 Απρ 2026", "6 Μαΐ 2026", "6 Ιουν 2026",
+      "6 Ιουλ 2026", "6 Αυγ 2026", "6 Σεπ 2026", "6 Οκτ 2026", "6 Νοε 2026", "6 Δεκ 2026",
+    ]);
+    expect(everyMonth.map((at) => formatDay(at, "en"))).toEqual([
+      "6 Jan 2026", "6 Feb 2026", "6 Mar 2026", "6 Apr 2026", "6 May 2026", "6 Jun 2026",
+      "6 Jul 2026", "6 Aug 2026", "6 Sep 2026", "6 Oct 2026", "6 Nov 2026", "6 Dec 2026",
+    ]);
+  });
+  it("every look with a day and a short month says them the same way", () => {
+    for (const lang of ["el", "en"]) {
+      for (const at of everyMonth) {
+        const short = formatDayShort(at, lang);
+        const month = short.replace("6 ", "");
+        expect(formatDay(at, lang)).toBe(`${short} 2026`);
+        expect(formatWeekdayDay(at, lang).endsWith(` ${short}`)).toBe(true);
+        expect(formatWeekdayDayYear(at, lang)).toBe(`${formatWeekdayDay(at, lang)} 2026`);
+        expect(formatDayShortTime(at, lang)).toBe(`${short}, 09:05`);
+        expect(formatMonthYearShort(at, lang)).toBe(`${month} 2026`);
+        expect(formatMonthYearCompact(at, lang)).toBe(`${month} 26`);
+        expect(dateFormat("monthShort", lang).format(at)).toBe(month);
+      }
+    }
+  });
+  it("no look writes a dot, a slash or a day of two digits for the 6th", () => {
+    for (const look of Object.keys(DATE_LOOKS) as DateLook[]) {
+      for (const lang of ["el", "en"]) for (const at of everyMonth) expect(dateFormat(look, lang).format(at), look).not.toMatch(/[./]|\b06\b/);
+    }
+  });
   it("Greek", () => {
-    expect(formatDay(d, "el")).toBe("16 Νοε 2026");
-    expect(formatDayShort(d, "el")).toBe("16 Νοε");
     expect(formatWeekdayDay(d, "el")).toBe("Δευ 16 Νοε");
     expect(formatWeekdayDayYear(d, "el")).toBe("Δευ 16 Νοε 2026");
     expect(formatDayMonthWeekday(d, "el")).toBe("Δευτέρα 16 Νοεμβρίου");
-    expect(formatDayLong(d, "el")).toBe("16 Νοεμβρίου");
-    expect(formatDayLongYear(d, "el")).toBe("16 Νοεμβρίου 2026");
-    expect(formatNumericDay(new Date(2026, 0, 5), "el")).toBe("05/01/2026");
     expect(formatMonthYear(d, "el")).toBe("Νοέμβριος 2026");
-    expect(formatMonthYearShort(d, "el")).toBe("Νοε 2026");
-    expect(formatMonthYearCompact(d, "el")).toBe("Νοε 26");
-    expect(formatMonthShort(d, "el")).toBe("Νοε");
     expect(formatMonthName(d, "el")).toBe("Νοέμβριος");
-    expect(formatWeekday(d, "el")).toBe("Δευτέρα");
-    expect(formatWeekday(d, "el", "short")).toBe("Δευ");
-    expect(formatDayNumber(d, "el")).toBe("16");
+    expect(formatMonthOf(d, "el")).toBe("Νοεμβρίου");
+    expect(dateFormat("dayNumber", "el").format(d)).toBe("16");
     expect(formatTime(d, "el")).toBe("14:05");
-    expect(formatDayShortTime(d, "el")).toBe("16 Νοε, 14:05");
-    expect(formatRecordDay(new Date(2026, 8, 6), "el")).toBe("06, Σεπτ 2026");
+    expect(formatTime(new Date(2026, 0, 1), "el")).toBe("00:00");
   });
-  it("English puts the day first, like the date fields", () => {
-    expect(formatDay(d, "en")).toBe("16 Nov 2026");
-    expect(formatDayShort(d, "en")).toBe("16 Nov");
+  it("English", () => {
     expect(formatWeekdayDay(d, "en")).toBe("Mon 16 Nov");
+    expect(formatWeekdayDayYear(d, "en")).toBe("Mon 16 Nov 2026");
     expect(formatDayMonthWeekday(d, "en")).toBe("Monday 16 November");
     expect(formatMonthYear(d, "en")).toBe("November 2026");
-    expect(formatNumericDay(d, "en")).toBe("16/11/2026");
-    expect(formatRecordDay(new Date(2026, 8, 6), "en")).toBe("06, Sep 2026");
     expect(formatDay(d, undefined)).toBe("16 Nov 2026");
   });
-  it("a region in the language changes nothing", () => {
+  it("the full names are the ones the platform knows, month by month and day by day", () => {
+    for (const [lang, locale] of [["el", "el-GR"], ["en", "en-GB"]]) {
+      const say = (options: Intl.DateTimeFormatOptions, at: Date) => new Intl.DateTimeFormat(locale, options).format(at);
+      for (const at of everyMonth) {
+        expect(formatMonthYear(at, lang)).toBe(say({ month: "long", year: "numeric" }, at));
+        expect(`6 ${formatMonthOf(at, lang)}`).toBe(say({ day: "numeric", month: "long" }, at));
+        expect(dateFormat("monthNarrow", lang).format(at)).toBe(say({ month: "narrow" }, at));
+      }
+      for (let day = 1; day <= 7; day++) {
+        const at = new Date(2026, 10, day);
+        expect(dateFormat("weekday", lang).format(at)).toBe(say({ weekday: "long" }, at));
+        expect(dateFormat("weekdayShort", lang).format(at)).toBe(say({ weekday: "short" }, at));
+        expect(dateFormat("weekdayNarrow", lang).format(at)).toBe(say({ weekday: "narrow" }, at));
+      }
+    }
+  });
+  it("a region in the language changes nothing, and the same formatter comes back", () => {
     expect(formatDay(d, "el-GR")).toBe(formatDay(d, "el"));
     expect(formatDay(d, "en-US")).toBe(formatDay(d, "en"));
+    expect(dateFormat("day", "el-GR")).toBe(dateFormat("day", "el"));
+  });
+  it("a date that is none reads «—»", () => {
+    expect(formatDay(new Date(Number.NaN), "el")).toBe("—");
+  });
+  it("the date field writes the same day and month, and its month grid the same words", () => {
+    for (const lang of ["el", "en"]) {
+      const locale = pickerLocale(lang);
+      for (const at of everyMonth) {
+        expect(format(at, PICKER_DAY, { locale })).toBe(formatDay(at, lang));
+        expect(format(at, PICKER_MONTH, { locale })).toBe(formatMonthYearShort(at, lang));
+        expect(format(at, "LLL", { locale })).toBe(dateFormat("monthShort", lang).format(at));
+        expect(format(at, "LLLL", { locale })).toBe(formatMonthName(at, lang));
+      }
+    }
   });
   it("relative days", () => {
     expect([0, 1, -1, 3, -3].map((n) => formatRelativeDays(n, "en"))).toEqual(["today", "tomorrow", "yesterday", "in 3 days", "3 days ago"]);

@@ -1,4 +1,5 @@
 import Skeleton from "react-loading-skeleton";
+import summary from "../css/PageSummary.module.css";
 
 // Loading placeholders shaped like the thing that is coming.
 //
@@ -132,12 +133,12 @@ export { Skeleton };
 /** «Σύνοψη» of «Πάγια» and «Έσοδα» (`PageSummary`) while it loads: the month, two figures, the year. */
 export function SkeletonSummary() {
   return (
-    <>
-      <SkeletonCard className="mb-3">
+    <div className={summary.summary}>
+      <SkeletonCard>
         <SkeletonHeading width="50%" />
         <Skeleton height={10} style={{ borderRadius: "var(--radius-pill)" }} />
       </SkeletonCard>
-      <div className="d-grid gap-3 mb-3" style={{ gridTemplateColumns: "1fr 1fr" }}>
+      <div className={summary.tiles}>
         <SkeletonCard>
           <SkeletonHeading width="70%" sub={false} />
         </SkeletonCard>
@@ -146,6 +147,6 @@ export function SkeletonSummary() {
         </SkeletonCard>
       </div>
       <SkeletonChartCard height={150} />
-    </>
+    </div>
   );
 }

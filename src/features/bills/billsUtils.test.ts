@@ -1545,7 +1545,7 @@ describe("billsNeedingAttention", () => {
         statusOf({ nextDueDate: new Date("2026-07-10") }),          // three days late
         statusOf({ nextDueDate: new Date("2026-07-18") }),          // due in three
         statusOf({ nextDueDate: new Date("2026-08-30") }),          // weeks away
-        statusOf({ isPaidThisPeriod: true, nextDueDate: new Date("2026-07-16") }),
+        statusOf({ isPaidThisPeriod: true, nextDueDate: new Date("2026-08-10") }),
       ],
       now,
     );
@@ -1568,6 +1568,18 @@ describe("billsNeedingAttention", () => {
     // trouble, and must not put a red number in the navigation.
     const withGrace = statusOf({ nextDueDate: new Date("2026-07-08") }, { graceDays: 30 });
     expect(billsNeedingAttention([withGrace], now)).toBe(0);
+  });
+
+  it("counts a paid one again when its next payment is within the week, unless it is paid every week", () => {
+    const paid = (nextDueDate: string, bill = {}) => statusOf({ isPaidThisPeriod: true, nextDueDate: new Date(nextDueDate) }, bill);
+    expect(billsNeedingAttention([paid("2026-07-22")], now)).toBe(1);
+    expect(billsNeedingAttention([paid("2026-07-23")], now)).toBe(0);
+    expect(billsNeedingAttention([paid("2026-07-22", { graceDays: 1 })], now)).toBe(0);
+    expect(billsNeedingAttention([paid("2026-07-22", { frequency: "weekly" })], now)).toBe(0);
+    expect(billsNeedingAttention([paid("2026-07-22", { frequency: "weekly", intervalCount: 2 })], now)).toBe(1);
+    expect(billsNeedingAttention([statusOf({ isPaidThisPeriod: true, isActive: false, nextDueDate: new Date("2026-07-16") })], now)).toBe(0);
+    // It stays «paid» where bills are listed.
+    expect(billUrgency(paid("2026-07-16"), now)).toBe("paid");
   });
 
   it("ignores bills switched off", () => {

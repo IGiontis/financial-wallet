@@ -15,7 +15,7 @@ import { RateHelpButton } from "./RateExplainer";
 import styles from "./css/DebtsPage.module.css";
 import wiz from "../../shared/css/Wizard.module.css";
 import segmented from "../../shared/css/Segmented.module.css";
-import { firestoreToDate, parseISODay, toISODay, happenedDayError, formatRecordDay } from "../../shared/utils/dates";
+import { firestoreToDate, parseISODay, toISODay, happenedDayError, formatDay, todayISO } from "../../shared/utils/dates";
 import type { CreateDebtDTO, Debt, DebtDirection, DebtRateType } from "../../shared/types/IndexTypes";
 import { MoneyMovedPicker } from "./MoneyMovedPicker";
 import { SpendNote } from "../accounts/SpendNote";
@@ -45,12 +45,11 @@ import { useRunOnce } from "../../shared/hooks/useRunOnce";
 import { useFormChanged } from "../../shared/hooks/useFormChanged";
 import { UnchangedHint } from "../../shared/components/UnchangedHint";
 import { asNumber } from "../../shared/utils/sameValues";
+import { round2 } from "../../shared/utils/rounding";
 
 // Local calendar day, not `toISOString()`: in Greece that is still yesterday
 // until three in the morning.
-const today = () => toISODay(new Date());
 const asInput = (n: number | undefined) => (n === undefined || n === null ? "" : String(n));
-const cents = (n: number) => Math.round(n * 100) / 100;
 
 // WHERE and WHEN before HOW MUCH: the amount sits on the money step, under its
 // card, and is weighed against what that card held on that day (rule 22).
@@ -120,7 +119,7 @@ export default function AddDebtModal({
   const personLocked = !debt && !!defaultPerson;
   const [label, setLabel] = useState(debt?.label ?? "");
   const [amount, setAmount] = useState(asInput(debt?.amount));
-  const [date, setDate] = useState(() => (debt ? toISODay(debt.date) : today()));
+  const [date, setDate] = useState(() => (debt ? toISODay(debt.date) : todayISO()));
   const [dueDate, setDueDate] = useState(() => (debt?.dueDate ? toISODay(debt.dueDate) : ""));
   // A term is what made it a loan when it was saved (see below), so it is what
   // answers the question for a saved debt.
@@ -387,7 +386,7 @@ export default function AddDebtModal({
   })();
   const dayName = (day: string) => {
     const at = parseISODay(day);
-    return at ? formatRecordDay(at, lang) : "";
+    return at ? formatDay(at, lang) : "";
   };
   const months = (n: number | undefined) => (n ? t("debts.addWizard.months", { count: n }) : "");
   const rateParts = (b: number, m: number) => t("debts.rateParts", { base: pct.format(b), margin: pct.format(m) });
@@ -418,7 +417,7 @@ export default function AddDebtModal({
   const what = label.trim() || forGoal?.name || "";
   const rows: CheckRow<Step>[] = [
     ...(what ? [{ step: "who" as const, title: what, sub: t("debts.what") }] : []),
-    { step: "dates", title: when ? formatRecordDay(when, lang) : "—", sub: due ? `${t("debts.dueDate")} ${formatRecordDay(due, lang)}` : t("debts.when") },
+    { step: "dates", title: when ? formatDay(when, lang) : "—", sub: due ? `${t("debts.dueDate")} ${formatDay(due, lang)}` : t("debts.when") },
     // A debt with no money moved says so: it is not a missing answer.
     ...(linked ? [] : [{ step: "money" as const, title: moneyName(typedNow.account), sub: typeof account === "string" ? moneyLabel : undefined }]),
     ...(forGoal ? [{ step: "money" as const, title: `${forGoal.icon ?? "🎯"} ${forGoal.name}`, sub: `${t("debts.toGoal")} · ${goalCategoryName}` }] : []),
@@ -435,8 +434,8 @@ export default function AddDebtModal({
   const without = [!what && t("debts.no.what"), !due && t("debts.no.due"), !isLoanEntry && t("debts.no.interest"), isLoanEntry && freeValue === 0 && t("debts.no.free")].filter((part) => part !== false);
   // The receipt adds up to the cent: the total is the instalments, rounded once,
   // and the interest is what is left of it after the loan itself.
-  const receiptTotal = isLoanEntry && amountOk ? cents(instalment * termValue) : amountOk ? value : 0;
-  const receiptInterest = isLoanEntry && amountOk ? Math.max(cents(receiptTotal - value), 0) : 0;
+  const receiptTotal = isLoanEntry && amountOk ? round2(instalment * termValue) : amountOk ? value : 0;
+  const receiptInterest = isLoanEntry && amountOk ? Math.max(round2(receiptTotal - value), 0) : 0;
 
   const title = (() => {
     if (step === "who") return t("debts.addWizard.titleWho");

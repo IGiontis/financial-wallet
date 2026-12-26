@@ -19,6 +19,7 @@ vi.mock("../useInvestments", async (original) => ({
   ...(await original<typeof import("../useInvestments")>()),
   useGoalMoney: () => ({ mutateAsync: (vars: unknown) => (sent.end(vars), new Promise(() => {})), mutate: sent.end }),
   useUpdateGoal: () => ({ mutateAsync: vi.fn(), mutate: vi.fn() }),
+  useAllContributions: () => ({ data: store.contributions, isLoading: false }),
 }));
 vi.mock("../../../shared/utils/saveWithoutWaiting", () => ({ saveWithoutWaiting: async (_m: unknown, vars: unknown) => void sent.end(vars) }));
 vi.mock("react-toastify", () => ({ toast: toasts }));
@@ -26,7 +27,7 @@ vi.mock("../EditGoalModal", () => ({ default: ({ startAt }: { startAt: string })
 vi.mock("../../../shared/hooks/useCurrencyConverter", () => ({
   useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}`, convert: (n: number) => n, convertToBase: (n: number) => n, baseCurrency: "EUR", displayCurrency: "EUR" }),
 }));
-const store = vi.hoisted(() => ({ transactions: [] as unknown[] }));
+const store = vi.hoisted(() => ({ transactions: [] as unknown[], contributions: [] as unknown[] }));
 vi.mock("../../accounts/useMoneyAccounts", () => {
   const accounts = [
     { id: "eurobank", name: "Eurobank", kind: "bank", main: true },
@@ -279,5 +280,52 @@ describe("«It's a safety cushion»", () => {
     open(trip({ categoryId: PUT_ASIDE }));
     await press(/It stays put aside/);
     expect(screen.queryByRole("button", { name: /safety cushion/ })).toBeNull();
+  });
+});
+
+describe("«It didn't happen», once it had paid something", () => {
+  const spentOne = { ...mirror("w", 180, "revolut"), contributionType: "withdrawal", paidExpenseId: "Hotel" } as Transaction;
+  beforeEach(() => {
+    store.transactions = [mirror("m2", 800, "revolut"), { ...paid("Hotel", 180), fromGoalId: "trip", fromGoalName: "Trip", fromGoalAmount: 180 }, spentOne];
+    store.contributions = [{ id: "c", userId: "u", goalId: "trip", amount: 180, contributionType: "withdrawal", date: day, paidExpenseId: "Hotel" }];
+  });
+  const begun = (more: Partial<InvestmentGoalWithStats> = {}) => trip({ totalSaved: 620, spentSoFar: 180, targetAmount: 1200, isCompleted: false, ...more });
+
+  it("is one of the answers, and asks before it closes", async () => {
+    open(begun());
+    await press(/It didn't happen/);
+    await press("Close it");
+    expect(screen.getByText("Say whether you got it back")).toBeInTheDocument();
+    expect(sent.end).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("radio", { name: /Yes, all of it/ }));
+    await press("Close it");
+    const { records } = saved();
+    // 620 it kept and the 180 back: the whole 800 is free.
+    expect(records.ended).toMatchObject({ how: "back", saved: 800, spent: 0 });
+    expect(records.refund!.contributionChanges).toEqual([{ id: "c", data: { refundId: expect.any(String) } }]);
+    expect(toasts.success).toHaveBeenCalledWith("€800.00 is available again");
+  });
+
+  it("lost: closes with what it kept, and writes no refund", async () => {
+    open(begun());
+    await press(/It didn't happen/);
+    await userEvent.click(screen.getByRole("radio", { name: /No, it's lost/ }));
+    await press("Close it");
+    expect(saved().records.ended).toMatchObject({ how: "back", saved: 620 });
+    expect(saved().records.refund).toBeUndefined();
+  });
+
+  it("full, it opens on its account, which leads there too; Back returns to it", async () => {
+    open(begun({ targetAmount: 800, isCompleted: true }));
+    await press("Didn't it happen after all?");
+    expect(screen.getByText("Did you get it back?")).toBeInTheDocument();
+    await press(/Back/);
+    expect(screen.getByRole("dialog")).toHaveTextContent("Is it over?");
+  });
+
+  it("a goal that paid nothing has no such answer", () => {
+    store.transactions = [mirror("m2", 200, "revolut")];
+    open(trip({ totalSaved: 200 }));
+    expect(screen.queryByText("It didn't happen")).toBeNull();
   });
 });

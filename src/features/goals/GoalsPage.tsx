@@ -14,7 +14,8 @@ import { useGoalFlash } from "../budget/components/useGoalFlash";
 import { Col, Row } from "reactstrap";
 import { ActionButton } from "../../shared/buttons";
 import type { CreateInvestmentContributionDTO, CreateInvestmentGoalDTO, CreateTransactionDTO, InvestmentGoalWithStats, UpdateInvestmentGoalDTO } from "../../shared/types/IndexTypes";
-import { GoalCard, HistoryModal } from "../budget/components/InvestmentsShared";
+import { GoalCard } from "../budget/components/InvestmentsShared";
+import { HistoryModal } from "../budget/components/GoalHistory";
 import { GoalDeleteModal, type GoalEnding } from "../budget/components/GoalDeleteModal";
 import { ownSaved } from "../budget/goalHolding";
 import { GoalStacks } from "../budget/components/GoalStacks";
@@ -50,6 +51,8 @@ import { useAuth } from "../../shared/hooks/useAuth";
 import { usePageAdd } from "../../shared/hooks/usePageAdd";
 import { useArrivedId } from "../../shared/hooks/useArrivedId";
 import { usePendingRecords } from "../../shared/hooks/usePendingRecords";
+import { toastDeleted } from "../../shared/feedback/toastDeleted";
+import { useWayBack } from "../../shared/hooks/useWayBack";
 
 // ─── Scope ────────────────────────────────────────────────────────────────────
 // A goal "belongs" to GoalsPage if it is targeted AND not recurring.
@@ -81,10 +84,20 @@ export default function GoalsPage() {
   const [editGoal, setEditGoal] = useState<InvestmentGoalWithStats | null>(null);
   const [whyGoal, setWhyGoal] = useState<InvestmentGoalWithStats | null>(null);
   const { data: categories } = useCategories();
+  const way = useWayBack("investmentGoals");
+  // Stable: handed to every row (see `handleTogglePause`).
+  const ask = useMemo(() => {
+    const from = (open: (goal: InvestmentGoalWithStats) => void) => (goal: InvestmentGoalWithStats, back?: () => void) => {
+      way.from(back);
+      open(goal);
+    };
+    return { remove: from(setDeleteGoal), end: from(setEndGoal), expense: from(setExpenseGoal), reopen: from(setReopenGoal) };
+  }, [way]);
 
   const goalsQuery = useInvestmentGoals();
   const { data: goals = [] } = goalsQuery;
-  const shownHistory = historyGoal ?? goals.find((g) => g.id === arrivedGoal);
+  // The goal as it is now: a deposit deleted from its history changes its figures.
+  const shownHistory = goals.find((g) => g.id === (historyGoal?.id ?? arrivedGoal));
   // The skeleton for a few seconds at most, then the page — see `usePageLoad`.
   const load = usePageLoad(noAnswerYet(goalsQuery));
   // The list `useInvestmentGoals` has just read for the goals' stats — no second read.
@@ -137,17 +150,21 @@ export default function GoalsPage() {
     const erase = ending.erase ?? [];
     return answerOrLetGo(
       () =>
-        deleteGoalMutation.mutateAsync(erase.length > 0 ? { goalId: goal.id, erase } : goal.id),
+        deleteGoalMutation.mutateAsync(erase.length > 0 || ending.refund ? { goalId: goal.id, erase, refund: ending.refund } : goal.id),
       {
         records: [["investmentGoals", goal.id]],
-        close: () => setDeleteGoal((open) => (open?.id === goal.id ? null : open)),
+        close: () => {
+          way.done();
+          setDeleteGoal((open) => (open?.id === goal.id ? null : open));
+        },
         succeeded: () => {
           const done = ownSaved(goal) > 0 ? t("goalDelete.doneDropped", { amount: formatCurrency(ownSaved(goal)) }) : t("toasts.goalDeleted", { name: goal.name });
           // What became of each loan, said in the same toast.
           const said = [done];
+          if (ending.refunded) said.push(t("goalRefund.done", { amount: formatCurrency(ending.refunded) }));
           if (ending.erasedNames?.length) said.push(t("goalDelete.doneErased", { who: ending.erasedNames.join(", ") }));
           if (ending.keptNames?.length) said.push(t("goalDelete.doneKept", { who: ending.keptNames.join(", ") }));
-          toast.success(said.join(" · "));
+          toastDeleted(said.join(" · "));
         },
         failed: (error) => {
           if (error instanceof CoveredRepaidError) {
@@ -169,7 +186,10 @@ export default function GoalsPage() {
     return answerOrLetGo(() => reopenGoalMutation.mutateAsync({ goalId: goal.id, ended }), {
       records: [["investmentGoals", goal.id]],
       leaves: false,
-      close: () => setReopenGoal(null),
+      close: () => {
+        way.done();
+        setReopenGoal(null);
+      },
       succeeded: () => toast.success(t("goalEnd.reopened", { name: goal.name })),
       failed: () => toast.error(t("goalEnd.reopenFailed")),
     });
@@ -261,12 +281,12 @@ export default function GoalsPage() {
                   onViewHistory={setHistoryGoal}
                   onAddDeposit={setDepositGoal}
                   onWithdraw={setWithdrawGoal}
-                  onDelete={setDeleteGoal}
+                  onDelete={ask.remove}
                   onEdit={setEditGoal}
                   onTogglePause={handleTogglePause}
-                  onEnd={setEndGoal}
-                  onExpense={setExpenseGoal}
-                  onReopen={setReopenGoal}
+                  onEnd={ask.end}
+                  onExpense={ask.expense}
+                  onReopen={ask.reopen}
                   pausedView={status === "paused"}
                 />
               </Col>
@@ -284,12 +304,12 @@ export default function GoalsPage() {
             onViewHistory={setHistoryGoal}
             onAddDeposit={setDepositGoal}
             onWithdraw={setWithdrawGoal}
-            onDelete={setDeleteGoal}
+            onDelete={ask.remove}
             onEdit={setEditGoal}
             onTogglePause={handleTogglePause}
-            onEnd={setEndGoal}
-            onExpense={setExpenseGoal}
-            onReopen={setReopenGoal}
+            onEnd={ask.end}
+            onExpense={ask.expense}
+            onReopen={ask.reopen}
             onPickWhy={setWhyGoal}
           />
         )}
@@ -311,8 +331,8 @@ export default function GoalsPage() {
       {withdrawGoal && <ContributionWizard goal={withdrawGoal} kind="withdrawal" isGoal={true} onClose={() => setWithdrawGoal(null)} onSubmit={handleWithdraw} />}
       {editGoal && <EditGoalModal goal={editGoal} isOpen onClose={() => setEditGoal(null)} onSubmit={handleEditGoal} />}
       {whyGoal && <GoalWhyModal goal={whyGoal} onClose={() => setWhyGoal(null)} onSubmit={handleEditGoal} />}
-      {expenseGoal && <GoalExpenseModal goal={expenseGoal} onClose={() => setExpenseGoal(null)} />}
-      {endGoal && <GoalEndModal goal={endGoal} onClose={() => setEndGoal(null)} />}
+      {expenseGoal && <GoalExpenseModal goal={expenseGoal} onClose={() => { setExpenseGoal(null); way.back(); }} />}
+      {endGoal && <GoalEndModal goal={endGoal} onClose={() => { setEndGoal(null); way.back(); }} />}
       {reopenGoal?.ended && (
         <ConfirmSheet
           title={t("goalEnd.reopenTitle")}
@@ -322,10 +342,13 @@ export default function GoalsPage() {
           busyLabel={t("goalEnd.reopening")}
           lockedReason={reopenStuck ? t(`goalEnd.to.${reopenStuck}`, { name: reopenGoal.ended.to?.name }) : reopenGuard.locked ? reopenGuard.reason : undefined}
           onConfirm={() => handleReopen(reopenGoal)}
-          onClose={() => setReopenGoal(null)}
+          onClose={() => {
+            setReopenGoal(null);
+            way.back();
+          }}
         />
       )}
-      {deleteGoal && <GoalDeleteModal goal={deleteGoal} isDeleting={pending.busy("investmentGoals", deleteGoal.id)} onConfirm={handleDeleteGoal} onClose={() => setDeleteGoal(null)} />}
+      {deleteGoal && <GoalDeleteModal goal={deleteGoal} isDeleting={pending.busy("investmentGoals", deleteGoal.id)} onConfirm={handleDeleteGoal} onClose={() => { setDeleteGoal(null); way.back(); }} />}
       {/*
         defaultGoalType="targeted":
           - Hides the goal type selector (always targeted)

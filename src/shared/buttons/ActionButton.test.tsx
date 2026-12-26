@@ -14,11 +14,15 @@ describe("ActionButton", () => {
         <ActionButton intent="save">Save</ActionButton>
         <ActionButton intent="back">Back</ActionButton>
         <ActionButton intent="danger">Remove</ActionButton>
+        <ActionButton intent="spend">Expense</ActionButton>
+        <ActionButton intent="quiet">History</ActionButton>
       </>,
     );
     expect(screen.getByRole("button", { name: "Save" })).toHaveClass("btn-primary");
     expect(screen.getByRole("button", { name: "Back" })).toHaveClass("btn-outline-secondary");
     expect(screen.getByRole("button", { name: "Remove" })).toHaveClass("btn-outline-danger");
+    expect(screen.getByRole("button", { name: "Expense" })).toHaveClass("btn-outline-danger");
+    expect(screen.getByRole("button", { name: "History" })).toHaveClass("btn-link");
   });
 
   it("while busy is locked and says it is working, keeping its own word for its width", () => {

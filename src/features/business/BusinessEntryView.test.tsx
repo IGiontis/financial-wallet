@@ -62,7 +62,7 @@ const figure = (row: string) => Math.round(Number(row.split("€")[1]) * 100);
 describe("a closing, to read", () => {
   it("names the business and the day, and every line with its amount", () => {
     view(PROFIT);
-    expect(screen.getByRole("dialog")).toHaveTextContent("Pharmacy · 30, Nov 2026");
+    expect(screen.getByRole("dialog")).toHaveTextContent("Pharmacy · 30 Nov 2026");
     expect(rows("Income lines")).toEqual(["Till | +€512.30", "Prescriptions | +€88.25", "Turnover | +€600.55"]);
     // A line since taken off the business keeps its name; a one-off says that it is one, with its note.
     expect(rows("Expense lines")).toEqual(["Stock | −€140.10", "Fridge repair · other expense · the small one | −€12.35", "Expenses | −€152.45"]);
@@ -123,7 +123,7 @@ describe("a closing, to read", () => {
 
   it("still reads when its business, or one of its lines, is gone", () => {
     view(PROFIT, []);
-    expect(screen.getByRole("dialog")).toHaveTextContent("A deleted business · 30, Nov 2026");
+    expect(screen.getByRole("dialog")).toHaveTextContent("A deleted business · 30 Nov 2026");
     expect(rows("Income lines")[0]).toBe("A line no longer there | +€512.30");
     expect(rows("Income lines").at(-1)).toBe("Turnover | +€600.55");
   });
@@ -156,7 +156,7 @@ describe("deleting a closing", () => {
   it("says which closing, and the income that goes with it", async () => {
     const { onConfirm } = ask(PROFIT);
     const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveTextContent("The closing of 30, Nov 2026 (Pharmacy) will be deleted.");
+    expect(dialog).toHaveTextContent("The closing of 30 Nov 2026 (Pharmacy) will be deleted.");
     expect(dialog).toHaveTextContent("With it goes the income of €448.10 from your money (Eurobank).");
     expect(dialog).toHaveTextContent("This cannot be undone.");
     await userEvent.click(screen.getByRole("button", { name: "Delete both" }));

@@ -6,7 +6,7 @@ import { FiCalendar, FiCheck, FiEdit3, FiRotateCcw, FiSkipForward } from "react-
 
 import { ActionList, ActionRow } from "../../../shared/components/ActionList";
 import { DateField } from "../../../shared/components/DateField";
-import { toISODay } from "../../../shared/utils/dates";
+import { toISODay, type DateFormat } from "../../../shared/utils/dates";
 import { parseAmount } from "../../accounts/accountsUtils";
 import { daysLate, type OccurrenceOverride, type ResolvedOccurrence } from "../plannerActuals";
 import { sayAlso } from "../plannerInputs";
@@ -41,7 +41,7 @@ export default function OccurrenceSheet({
   override?: OccurrenceOverride;
   baseCurrency: string;
   formatCurrency: (n: number) => string;
-  dateFmt: Intl.DateTimeFormat;
+  dateFmt: DateFormat;
   /** Undefined clears what the user had said, back to what the records show. */
   onSave: (override: OccurrenceOverride | undefined) => void;
   onClose: () => void;

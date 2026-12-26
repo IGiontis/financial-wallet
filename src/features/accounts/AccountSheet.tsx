@@ -4,7 +4,7 @@ import { DialogFooter } from "../../shared/components/DialogFooter";
 import { useTranslation } from "react-i18next";
 import { FiEdit2 } from "react-icons/fi";
 
-import { firestoreToDate } from "../../shared/utils/dates";
+import { firestoreToDate, type DateFormat } from "../../shared/utils/dates";
 import { isAfterReading } from "../../shared/utils/balance";
 import type { Transaction } from "../../shared/types/IndexTypes";
 import { BankCard } from "./BankCard";
@@ -13,6 +13,7 @@ import { realDelta, type MoneyAccount } from "./accountsUtils";
 import { oneRowPerMove } from "../transactions/transfers";
 import styles from "./css/AccountsPage.module.css";
 import { DeleteButton } from "../../shared/components/DeleteButton";
+import { round2 } from "../../shared/utils/rounding";
 
 const SHOWN = 25;
 
@@ -45,7 +46,7 @@ export default function AccountSheet({
   /** The records that count against this account, any order. */
   movements: Transaction[];
   formatCurrency: (n: number) => string;
-  dateFmt: Intl.DateTimeFormat;
+  dateFmt: DateFormat;
   onEdit: () => void;
   onDelete: () => void;
   deleteLocked: boolean;
@@ -57,11 +58,11 @@ export default function AccountSheet({
   for (const tx of movements) {
     if (tx.paidExpenseId) withRow.set(tx.paidExpenseId, (withRow.get(tx.paidExpenseId) ?? 0) + realDelta(tx));
   }
-  const signed = (tx: Transaction) => Math.round((realDelta(tx) + (withRow.get(tx.id) ?? 0)) * 100) / 100;
-  const sorted = oneRowPerMove(movements).sort((a, b) => firestoreToDate(b.date).getTime() - firestoreToDate(a.date).getTime() || firestoreToDate(b.createdAt).getTime() - firestoreToDate(a.createdAt).getTime());
+  const signed = (tx: Transaction) => round2(realDelta(tx) + (withRow.get(tx.id) ?? 0));
+  const sorted = oneRowPerMove(movements, { onCard: true }).sort((a, b) => firestoreToDate(b.date).getTime() - firestoreToDate(a.date).getTime() || firestoreToDate(b.createdAt).getTime() - firestoreToDate(a.createdAt).getTime());
   const shown = sorted.slice(0, SHOWN);
   const since = readAt ? sorted.filter((tx) => isAfterReading(tx, readAt)) : [];
-  const sinceNet = Math.round(since.reduce((sum, tx) => sum + signed(tx), 0) * 100) / 100;
+  const sinceNet = round2(since.reduce((sum, tx) => sum + signed(tx), 0));
 
   // Where the reading falls in the list: after the last record newer than it.
   const markerAt = readAt ? shown.findIndex((tx) => !isAfterReading(tx, readAt)) : -1;

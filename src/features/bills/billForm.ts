@@ -1,6 +1,6 @@
 import type { Bill, BillFrequency, BillPause } from "../../shared/types/IndexTypes";
 import { parseISOMonth } from "../../shared/utils/dates";
-import { installmentIntervalOptions } from "./billsUtils";
+import { installmentIntervalOptions, periodMonths } from "./billsUtils";
 
 // What the bill form holds, and what of it counts: read by the form itself and by its check (`BillCheck`).
 
@@ -42,6 +42,10 @@ export interface BillFormValues {
   isActive: boolean | undefined;
 }
 
+/** The most instalments a period holds, one a month: past it the last ones would fall inside the next period. */
+export const maxInstalments = (v: Pick<BillFormValues, "frequency" | "intervalCount">) =>
+  Math.min(12, Math.max(1, periodMonths({ frequency: v.frequency, intervalCount: Number(v.intervalCount) || 1 })));
+
 /**
  * The instalments as they are saved. Only a period long enough to spread them over has any (a year, or several
  * months: on a monthly bill they would be a second way of saying «monthly»), and only at a spacing that fits in it.
@@ -69,8 +73,6 @@ export function draftBill(v: BillFormValues, amount: number): Bill {
     pause: pauseFromValues(v),
   } as Bill;
 }
-
-export const toMonthInput = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 
 /**
  * The pause the form currently describes, or undefined when it does not

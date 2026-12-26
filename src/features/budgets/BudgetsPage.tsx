@@ -25,6 +25,8 @@ import styles from "./css/BudgetsPage.module.css";
 import { RowMenu } from "../../shared/components/RowMenu";
 import { ConfirmSheet } from "../incomes/components/ConfirmSheet";
 import { lineWhenLabel } from "../plannerPage/lineWhen";
+import { toastDeleted } from "../../shared/feedback/toastDeleted";
+import { useWayBack } from "../../shared/hooks/useWayBack";
 
 /** How far back the months go — the same two years a limit's own sheet steps through. */
 const MONTHS_BACK = 24;
@@ -76,12 +78,19 @@ export function BudgetsPage() {
     setEditor(null);
   };
 
+  const way = useWayBack("plannerLines");
+  const closeEditor = () => {
+    setEditor(null);
+    way.back();
+  };
+
   const removeLine = (id: string, label: string) => {
+    way.done();
     sendOff("plannerLines", id);
     setLines(allLines.filter((l) => l.id !== id));
     setEditor(null);
     setViewLine(null);
-    toast.success(t("toasts.plannerLineDeleted", { name: label || t("planner.lineFallbackName") }));
+    toastDeleted(t("toasts.plannerLineDeleted", { name: label || t("planner.lineFallbackName") }));
   };
   // A limit of the grey list, asked about before it goes (its ⋮ → «Διαγραφή»).
   const [deleting, setDeleting] = useState<BudgetLine | null>(null);
@@ -98,7 +107,7 @@ export function BudgetsPage() {
       takenBy={categoryOwners(lines)}
       onDelete={editor.id && !editor.categoryIds?.length ? () => removeLine(editor.id!, editor.label) : undefined}
       onSave={(draft) => save(draft)}
-      onClose={() => setEditor(null)}
+      onClose={closeEditor}
     />
   );
 
@@ -262,6 +271,7 @@ export function BudgetsPage() {
               initialMonth={month}
               onClose={() => setViewLine(null)}
               onEdit={() => {
+                way.from(() => setViewLine(line.id));
                 setViewLine(null);
                 openEditor(line);
               }}

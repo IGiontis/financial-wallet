@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "../../../i18n";
 import { GoalStacks } from "./GoalStacks";
@@ -88,7 +88,11 @@ describe("a goal's line in the list", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /Laptop: details/ }));
     await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /Delete/ }));
-    expect(a.onDelete).toHaveBeenCalledWith(laptop);
+    expect(a.onDelete).toHaveBeenCalledWith(laptop, expect.any(Function));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    // What the page calls when the question is cancelled.
+    act(() => a.onDelete.mock.calls[0][1]());
+    expect(screen.getByRole("dialog")).toHaveTextContent("Laptop");
   });
 
   it("puts money in from the '+' without opening the sheet", async () => {

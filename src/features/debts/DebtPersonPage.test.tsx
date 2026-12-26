@@ -38,6 +38,8 @@ vi.mock("../accounts/useMoneyAccounts", () => ({
   useAccountList: () => accounts.list,
   useMoneyAccounts: () => ({ accounts: accounts.list, latest: undefined, checkIns: [], transactions: [], setCheckIns: vi.fn() }),
 }));
+// One payment over many debts: only its way in is checked here (`PayManyWizard.test.tsx`).
+vi.mock("../accounts/useGapRecords", () => ({ gapNewId: () => "new", useSaveGapRecords: () => ({ mutateAsync: vi.fn() }) }));
 // The new-loan form can send borrowed money to a goal; none here.
 vi.mock("../budget/useInvestments", () => ({ useInvestmentGoals: () => ({ data: [] }) }));
 // The records on the device; empty unless a test fills it.
@@ -291,7 +293,7 @@ describe("correcting a payment", () => {
 
     expect(screen.getByLabelText("Amount")).toHaveValue("80");
     // The app's calendar field, showing the payment's own day.
-    expect(screen.getByLabelText("When")).toHaveTextContent("02 May 2026");
+    expect(screen.getByLabelText("When")).toHaveTextContent(/^2 May 2026$/);
   });
 
   it("saves the figure and the day that were typed", async () => {
@@ -490,7 +492,7 @@ describe("how each payment went", () => {
     accounts.list = [PIRAEUS];
     sheetWith([pay("p2", "lent", 200, new Date(2026, 4, 12)), { ...pay("p3", "lent", 100, new Date(2026, 8, 12)), accountId: "piraeus" }].sort((a, b) => b.date.getTime() - a.date.getTime()), lent, `${personPath("Nikos")}?tab=settled`);
     expect(screen.getByText("Settled")).toBeInTheDocument();
-    expect(screen.getByText("12 Sept 2026 · Piraeus")).toBeInTheDocument();
+    expect(screen.getByText("12 Sep 2026 · Piraeus")).toBeInTheDocument();
   });
 
   it("writes the note typed at «Where», shows it at the check, and saves it trimmed", async () => {
@@ -691,6 +693,36 @@ describe("several debts with one person (R77)", () => {
     renderSheet();
     await userEvent.click(within(screen.getByRole("article", { name: "Car" })).getByRole("button", { name: "Pay back €185.26" }));
     expect(screen.getAllByRole("dialog").at(-1)).toHaveTextContent("Car");
+  });
+});
+
+describe("one payment over many debts (R79): its way in", () => {
+  const dinner: Debt = { ...rent, id: "dinner", label: "Dinner", amount: 45, date: new Date(2026, 5, 2) };
+  const wayIn = () => screen.queryByRole("button", { name: "One payment, many debts" });
+
+  it("is under the hero from two debts I owe with no interest, and goes over those alone", async () => {
+    renderSheet([rent, dinner, car, { ...rent, id: "lent", label: "Lent", direction: "owed_to_me" }]);
+    await userEvent.click(wayIn()!);
+    // Rent 500 − 200 = 300, and 45: not the car's loan, not what they owe me.
+    expect(screen.getByRole("dialog")).toHaveTextContent("Payment · NikosYou owe €345.00 on 2 debts");
+  });
+
+  it("is not there with one, with a loan's interest beside it, with the other one closed or owed to me", () => {
+    for (const others of [[], [car], [concert], [{ ...dinner, direction: "owed_to_me" as const }]]) {
+      const { unmount } = renderSheet([rent, ...others]);
+      expect(wayIn()).toBeNull();
+      unmount();
+    }
+  });
+
+  it("is not on one debt's own page, nor among the paid off", async () => {
+    const { unmount } = renderSheet([rent, dinner], "/debts/loan/rent");
+    expect(wayIn()).toBeNull();
+    unmount();
+    renderSheet([rent, dinner, concert]);
+    expect(wayIn()).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("tab", { name: /Settled/ }));
+    expect(wayIn()).toBeNull();
   });
 });
 

@@ -17,6 +17,7 @@ import { loanState, payoffSaving, rateOutlook } from "./debtsUtils";
 import { useUpdateDebt } from "./useDebts";
 import segmented from "../../shared/css/Segmented.module.css";
 import styles from "./css/DebtsPage.module.css";
+import { round2 } from "../../shared/utils/rounding";
 
 /** How far the slider goes: up to about twice the instalment, in steps a thumb can land on. */
 export function extraRange(instalment: number): { max: number; step: number } {
@@ -104,7 +105,7 @@ export function RateWatch({ debt, formatCurrency, locale }: { debt: DebtWithStat
       if (!changed) return;
       // The stored rate stays the sum of the parts. Writing one without the other
       // would leave the payment and the rate beside it disagreeing.
-      const allIn = Math.round((typed + (debt.margin ?? 0)) * 100) / 100;
+      const allIn = round2(typed + (debt.margin ?? 0));
       void saveWithoutWaiting(update, { debtId: debt.id, data: { baseRate: typed, interestRate: allIn, rateReviewedAt: new Date() } }, undefined, [["debts", debt.id]]);
       toast.success(t("toasts.rateUpdated"));
     });

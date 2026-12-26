@@ -9,7 +9,8 @@ import type { PlannerEvent } from "../plannerUtils";
 import { sliceSteps, type PlanSlice, type SliceStep } from "../payCycles";
 import type { BillWithStatus } from "../../../shared/types/IndexTypes";
 import styles from "../css/PlannerPage.module.css";
-import { dateFormat } from "../../../shared/utils/dates";
+import { dateFormat, type DateFormat } from "../../../shared/utils/dates";
+import { round2 } from "../../../shared/utils/rounding";
 
 /** Months listed before the rest wait behind a button — only past a year and a quarter, as in the chart. */
 const FIRST_MONTHS = 13;
@@ -22,7 +23,7 @@ interface PlannerTimelineProps {
   /** The outgoing that tipped the balance under, if one did — coloured as the culprit. */
   breakingEvent?: PlannerEvent;
   formatCurrency: (n: number) => string;
-  dateFmt: Intl.DateTimeFormat;
+  dateFmt: DateFormat;
   locale: string;
   today: Date;
   /** What already came, or will not, near today — listed first, and struck through. */
@@ -155,7 +156,7 @@ function PlannerTimelineBase({ months, bills, breakingEvent, formatCurrency, dat
     // Rows that land on the closing figure to the cent; the two totals are theirs.
     const steps = sliceSteps(month);
     const moves = steps.filter((step) => step.kind !== "carried");
-    const total = (side: SliceStep[]) => Math.round(side.reduce((sum, step) => sum + Math.abs(step.amount), 0) * 100) / 100;
+    const total = (side: SliceStep[]) => round2(side.reduce((sum, step) => sum + Math.abs(step.amount), 0));
     const came = total(moves.filter((step) => step.amount > 0));
     const went = total(moves.filter((step) => step.amount < 0));
     const first = month.from === 0;

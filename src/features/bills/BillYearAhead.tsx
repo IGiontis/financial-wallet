@@ -5,6 +5,7 @@ import { monthExtremes } from "../../shared/utils/monthExtremes";
 import { formatMonthName } from "../../shared/utils/dates";
 import { MonthBars } from "../../shared/components/MonthBars";
 import styles from "./css/BillsPage.module.css";
+import { round2 } from "../../shared/utils/rounding";
 
 /**
  * The twelve months ahead, each as long as it is expensive.
@@ -57,7 +58,7 @@ export default function BillYearAhead({
       {/* The bars are shared with «Έσοδα»; the dear month red, the easy one green. */}
       <MonthBars
         months={months.map((month) => {
-          const left = Math.round((month.total - month.paid) * 100) / 100;
+          const left = round2(month.total - month.paid);
           return {
             ...month,
             title:

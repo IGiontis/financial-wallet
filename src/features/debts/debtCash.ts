@@ -1,9 +1,10 @@
 import type { Transaction } from "../../shared/types/IndexTypes";
 import { accountOf, mainAccount, realDelta, type MoneyAccount } from "../accounts/accountsUtils";
 import { firestoreToDate, sameDay } from "../../shared/utils/dates";
-import type { DebtCashPart, DebtWithStatus } from "../../shared/types/IndexTypes";
-import { isLoan, loanSplits } from "./debtsUtils";
+import type { DebtCashPart, DebtPayment, DebtWithStatus } from "../../shared/types/IndexTypes";
+import { computeDebtStatus, isLoan, loanSplits } from "./debtsUtils";
 import { DEBT_CATEGORY_ID, DEBT_INTEREST_CATEGORY_ID } from "../../shared/utils/categories";
+import { round2 } from "../../shared/utils/rounding";
 
 // The money a debt moves through a card, as the transactions it writes.
 //
@@ -54,7 +55,6 @@ export function allDebtCashIds(debtId: string, paymentIds: string[]): string[] {
   return [debtCashIds.loan(debtId), ...paymentIds.flatMap((id) => [debtCashIds.principal(id), debtCashIds.interest(id)])];
 }
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
 const asDate = (value: unknown, fallback: Date) => (value ? firestoreToDate(value as Date) : fallback);
 
 /**
@@ -117,6 +117,15 @@ export function debtCashRecords(debt: DebtWithStatus, now: Date = new Date()): {
     debt.payments.map((p) => p.id),
   ).filter((id) => !wanted.has(id));
   return { records, remove };
+}
+
+/**
+ * What repayments not saved yet will write, as the debt's own sync writes it: the whole debt worked out with them in, so
+ * the interest split is the one its page shows. Only their own rows; what the debt already wrote is there.
+ */
+export function repaymentCash(debt: DebtWithStatus, added: readonly DebtPayment[], now: Date = new Date()): DebtCashRecord[] {
+  const fresh = new Set(added.map((payment) => payment.id));
+  return debtCashRecords(computeDebtStatus(debt, [...debt.payments, ...added], now), now).records.filter((r) => r.debtPaymentId && fresh.has(r.debtPaymentId));
 }
 
 const DEBT_CASH_ID = /^debt(pay|int)?_/;

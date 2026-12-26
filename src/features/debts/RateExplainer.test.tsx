@@ -81,7 +81,7 @@ describe("with no loan of the reader's", () => {
     expect(Math.round((52.69 / 579.96) * 100)).toBe(9);
     expect(panel).toHaveTextContent("here it is 9% more");
     // 240 months on from September 2026, twice.
-    expect(row("Finishes")).toEqual(["Sept 2046", "Sept 2046"]);
+    expect(row("Finishes")).toEqual(["Sep 2046", "Sep 2046"]);
   });
 
   it("a fixed loan, which no index moves, gets the ordinary one too", async () => {
@@ -100,7 +100,7 @@ describe("on the reader's own loan", () => {
     const help = within(panel);
     expect(help.getByText(/the capital\. €50000\.00/)).toBeInTheDocument();
     expect(row("Monthly payment")).toEqual([euro(annuity(50000, 4, 120)), euro(annuity(50000, 5, 120))]);
-    expect(row("Finishes")).toEqual(["Sept 2036", "Sept 2036"]);
+    expect(row("Finishes")).toEqual(["Sep 2036", "Sep 2036"]);
   });
 
   it.each([

@@ -57,6 +57,8 @@ import { FiBarChart2, FiCalendar, FiGitCommit, FiList } from "react-icons/fi";
 import { CalendarTimeline } from "../calendar/components/CalendarTimeline";
 import styles from "./css/IncomesPage.module.css";
 import { usePageAdd } from "../../shared/hooks/usePageAdd";
+import { toastDeleted } from "../../shared/feedback/toastDeleted";
+import { useWayBack } from "../../shared/hooks/useWayBack";
 
 // «Έσοδα»: the one place the regular money in lives — salary, a rent you
 // collect, an allowance, a pension, a steady second job. The Planner and the
@@ -80,10 +82,9 @@ interface FormState {
 }
 
 /**
- * What waits for a yes. `back` is the income whose card the question was asked
- * from: the card makes way for the question, and comes back after it.
+ * What waits for a yes.
  */
-type Confirming = { kind: "delete"; income: Income; back?: string } | { kind: "undo"; income: Income; arrival: ArrivalUndo; back?: string };
+type Confirming = { kind: "delete"; income: Income } | { kind: "undo"; income: Income; arrival: ArrivalUndo };
 
 interface ArrivingState {
   incomeId: string;
@@ -154,7 +155,12 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
   const categoryFor = (income: Income) => categories.find((c) => c.id === income.categoryId && c.type === "income") ?? suggestIncomeCategory(income.kind, categories);
 
   // ── Opening things ────────────────────────────────────────────────────────
-  // One sheet at a time: whatever opens next closes the one it came from.
+  // One sheet at a time: whatever opens next closes the one it came from. Cancelled there, that one comes back.
+  const way = useWayBack("incomes");
+  const leaveCard = () => {
+    way.from(cardId ? () => setCardId(cardId) : undefined);
+    setCardId(null);
+  };
 
   const openNew = (preset: Partial<IncomeDraft> = {}) => {
     // Nothing written in: no name and no category — the form asks both, and the
@@ -175,37 +181,34 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
   usePageAdd(t("incomes.new"), () => !listMissing && openNew());
 
   const openEdit = (income: Income, step?: DraftStep) => {
-    setCardId(null);
+    leaveCard();
     setForm({ draft: incomeToDraft(income, convert, now), isEdit: true, step, key: Date.now() });
   };
 
   const openArrive = (income: Income, status: IncomeStatus, readingAt?: Date) => {
-    setCardId(null);
+    leaveCard();
     setArriving({ incomeId: income.id, status, readingAt });
   };
 
-  // One sheet at a time here too: the question replaces the card or form it
-  // was asked from.
-  const askDelete = (income: Income, back?: string) => {
-    setCardId(null);
-    setForm(null);
-    setConfirming({ kind: "delete", income, back });
+  const askDelete = (income: Income) => {
+    leaveCard();
+    setConfirming({ kind: "delete", income });
   };
 
   // Every time that came, whatever settled it — its records or a word.
   const undoable = (income: Income) => undoableArrivals(income, statuses, transactions);
   // From the row's ⋮ the latest one; from the card the one tapped. Named with
-  // its date on the question so it is clear which one goes. From the card, the
-  // question gives way back to it.
-  const askUndo = (income: Income, arrival: ArrivalUndo | undefined = undoable(income)[0], back?: string) => {
+  // its date on the question so it is clear which one goes.
+  const askUndo = (income: Income, arrival: ArrivalUndo | undefined = undoable(income)[0]) => {
     if (!arrival) return;
-    setCardId(null);
-    setConfirming({ kind: "undo", income, arrival, back });
+    leaveCard();
+    setConfirming({ kind: "undo", income, arrival });
   };
 
-  const closeConfirm = (reopen: boolean) => {
-    if (reopen && confirming?.back && byId.has(confirming.back)) setCardId(confirming.back);
+  const closeConfirm = (cancelled: boolean) => {
     setConfirming(null);
+    if (cancelled) way.back();
+    else way.done();
   };
 
   // Handed to `ConfirmSheet`, which waits for it, locked: an undo deletes
@@ -216,7 +219,7 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
       sendOff("incomes", confirming.income.id);
       removeIncome(confirming.income.id);
       closeConfirm(false);
-      toast.success(t("toasts.incomeDeleted", { name: confirming.income.name }));
+      toastDeleted(t("toasts.incomeDeleted", { name: confirming.income.name }));
       return;
     }
     return undoArrival(confirming.arrival, () => closeConfirm(false));
@@ -454,7 +457,7 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
           statuses={statuses}
           expected={expectedAmount(cardIncome, transactions)}
           arrivals={undoable(cardIncome)}
-          onUndoArrival={(income, arrival) => askUndo(income, arrival, income.id)}
+          onUndoArrival={(income, arrival) => askUndo(income, arrival)}
           accountName={accountName(cardIncome.accountId)}
           formatCurrency={formatCurrency}
           f={f}
@@ -466,7 +469,7 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
             saveIncome({ ...income, active: undefined });
             toast.success(t("toasts.incomeResumed", { name: income.name }));
           }}
-          onDelete={(income) => askDelete(income, income.id)}
+          onDelete={(income) => askDelete(income)}
         />
       )}
 
@@ -480,7 +483,10 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
           accounts={accounts}
           category={categoryFor(arrivingIncome)}
           f={f}
-          onClose={() => setArriving(null)}
+          onClose={() => {
+            setArriving(null);
+            way.back();
+          }}
           onConfirm={(status, input) => {
             void recordArrival(arrivingIncome, status, input);
             celebrateSave({ kind: "new", collection: "incomes", id: arrivingIncome.id });
@@ -501,7 +507,10 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
           salaryName={salaryIncome && salaryIncome.id !== form.draft.id ? salaryIncome.name : undefined}
           f={f}
           now={now}
-          onClose={() => setForm(null)}
+          onClose={() => {
+            setForm(null);
+            way.back();
+          }}
           onSave={(income) => {
             saveIncome(income);
             // A new income's id is given at save: the row that appears is lit.
@@ -520,7 +529,10 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
           formatCurrency={formatCurrency}
           f={f}
           onClose={() => setThisTime(null)}
-          onArrive={(income, status) => openArrive(income, status)}
+          onArrive={(income, status) => {
+            way.from(() => setThisTime(thisTime));
+            openArrive(income, status);
+          }}
           onSay={say}
         />
       )}

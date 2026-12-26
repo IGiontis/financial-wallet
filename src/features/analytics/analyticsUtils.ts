@@ -1,7 +1,8 @@
 import { getDaysInMonth, startOfDay, startOfMonth, startOfWeek, subMonths } from "date-fns";
-import { firestoreToDate, monthKey, toISODay } from "../../shared/utils/dates";
+import { firestoreToDate, monthKey, toISODay, plusDays } from "../../shared/utils/dates";
 import { goalPaid, isEarning, isFromOtherGoal, isGoalContribution, isGoalWithdrawal, isInvestmentContribution, isMoneyMove, isSpending, isTransfer } from "../../shared/utils/moneyModel";
 import type { Transaction } from "../../shared/types/IndexTypes";
+import { round2 } from "../../shared/utils/rounding";
 
 // Everything the Analytics page draws is derived here, from transactions the
 // app has already fetched — the whole page costs zero extra Firestore reads.
@@ -11,10 +12,7 @@ import type { Transaction } from "../../shared/types/IndexTypes";
 
 export { isSpending };
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
-
 const addMonth = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth() + n, 1);
-const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 /** Same day-of-month `n` months away, clamped so the 31st never rolls over. */
 const shiftMonths = (d: Date, n: number) => {
   const target = new Date(d.getFullYear(), d.getMonth() + n, 1);
@@ -290,10 +288,10 @@ export function spendingHeatmap(transactions: Transaction[], from: Date | null, 
 
   // Start from the Monday on or before the window so every column is a full
   // week and the weekday rows line up.
-  for (let cursor = startOfWeek(start, { weekStartsOn: 1 }); cursor <= end; cursor = addDays(cursor, 7)) {
+  for (let cursor = startOfWeek(start, { weekStartsOn: 1 }); cursor <= end; cursor = plusDays(cursor, 7)) {
     const days: (HeatmapCell | null)[] = [];
     for (let i = 0; i < 7; i++) {
-      const day = addDays(cursor, i);
+      const day = plusDays(cursor, i);
       if (day < start || day > end) {
         days.push(null);
         continue;
@@ -648,7 +646,7 @@ export const stepTakes = (step: WaterfallStep) => step.kind === "expense" || ((s
  * halves gross (see moneyModel).
  */
 export function spendingWaterfall(transactions: Transaction[], limit = 6): WaterfallStep[] {
-  const deposits = transactions.filter((tx) => isTransfer(tx) && tx.contributionType !== "withdrawal");
+  const deposits = transactions.filter((tx) => isTransfer(tx) && !isMoneyMove(tx) && tx.contributionType !== "withdrawal");
   const sum = (rows: Transaction[]) => round2(rows.reduce((total, tx) => total + Math.abs(tx.amount), 0));
   const income = sum(transactions.filter(isEarning));
   const fromGoals = sum(transactions.filter(isGoalWithdrawal));

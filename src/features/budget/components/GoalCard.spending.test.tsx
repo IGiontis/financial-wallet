@@ -61,7 +61,7 @@ describe("a goal that filled, spent bit by bit", () => {
     expect(screen.getByText("1 expense so far")).toBeInTheDocument();
     // 700 − 200 = 500
     expect([box("saved"), box("spent"), box("left")]).toEqual(["€700.00", "€200.00", "€500.00"]);
-    await userEvent.click(button("+ Expense")!);
+    await userEvent.click(button("Expense")!);
     expect(onExpense).toHaveBeenCalledWith(trip());
     await userEvent.click(button("It's over")!);
     expect(onEnd).toHaveBeenCalledWith(trip());
@@ -93,43 +93,60 @@ describe("a goal that filled, spent bit by bit", () => {
   it("its sheet says the same, and gives way to what it opens", async () => {
     const a = acts();
     const onClose = vi.fn();
-    render(<GoalDetailsModal goal={trip()} formatCurrency={money} {...a} onClose={onClose} />);
+    const onBack = vi.fn();
+    render(<GoalDetailsModal goal={trip()} formatCurrency={money} {...a} onClose={onClose} onBack={onBack} />);
     const sheet = screen.getByRole("dialog");
     for (const words of ["Collected ✓", "You saved all you wanted", "1 expense so far", "€700.00", "€200.00", "€500.00"]) expect(sheet).toHaveTextContent(words);
     expect(button(/Withdraw/)).toBeNull();
     expect(footer(sheet)).toEqual(["+ Expense", "It's over"]);
     await userEvent.click(within(sheet).getByRole("button", { name: "+ Expense" }));
     expect([a.onExpense.mock.calls.length, onClose.mock.calls.length]).toEqual([1, 1]);
+    // The way back goes with it: cancelled there, this window opens again.
+    expect(a.onExpense.mock.calls[0][1]).toBe(onBack);
     await userEvent.click(within(sheet).getByRole("button", { name: "It's over" }));
     expect(a.onEnd).toHaveBeenCalledOnce();
   });
 });
 
 describe("spent from before it filled", () => {
-  it("the ordinary card, with one line for it", () => {
-    card(early);
+  it("the ordinary card, with one line for it, and the next expense", async () => {
+    const { onExpense } = card(early);
     expect(screen.getByText("You spent €200.00 · €300.00 left")).toBeInTheDocument();
     // 300 in it and 200 spent, of 1.000.
-    expect([box("put in"), box("left"), box("total")]).toEqual(["€500.00", "€500.00", "€1000.00"]);
-    expect([button("+ Expense"), button("It's over")]).toEqual([null, null]);
-    expect(button("History")).not.toBeNull();
+    expect([box("put in"), box("missing"), box("total")]).toEqual(["€500.00", "€500.00", "€1000.00"]);
+    expect([!!button(/deposit/i), !!button("Withdraw"), !!button("History"), button("It's over")]).toEqual([true, true, true, null]);
+    await userEvent.click(button("Expense")!);
+    expect(onExpense).toHaveBeenCalledWith(early);
+  });
+
+  it("offered from the first money in it: not on an empty one, nor on one that is paused", () => {
+    const first = trip({ targetAmount: 1000, totalDeposited: 50, totalWithdrawn: 0, totalSaved: 50, spentSoFar: undefined, remaining: 950, percentageReached: 5, status: undefined, isCompleted: false });
+    const offers = (goal: InvestmentGoalWithStats) => {
+      const { unmount } = card(goal);
+      const there = !!button("Expense");
+      unmount();
+      return there;
+    };
+    expect([offers(first), offers({ ...first, totalDeposited: 0, totalSaved: 0 }), offers({ ...first, isActive: false }), offers(refilling)]).toEqual([true, false, false, false]);
+    card(first);
+    expect(box("left")).toBe("€950.00");
   });
 
   it("the same line on its sheet, once", () => {
-    render(<GoalDetailsModal goal={early} formatCurrency={money} {...acts()} onClose={vi.fn()} />);
+    render(<GoalDetailsModal goal={early} formatCurrency={money} {...acts()} onClose={vi.fn()} onBack={vi.fn()} />);
     expect(screen.getAllByText("You spent €200.00 · €300.00 left")).toHaveLength(1);
     // The two done most in the foot, one of them filled; the rest rows that say what they do, delete last.
     const sheet = screen.getByRole("dialog");
     expect(footer(sheet)).toEqual(["Add", "Withdraw"]);
     expect(sheet.querySelectorAll(".btn-primary")).toHaveLength(1);
     expect(within(within(sheet).getByRole("group", { name: "Actions" })).getAllByRole("button").map((row) => row.textContent)).toEqual([
+      "+ ExpenseSomething you pay with its money",
       "HistoryEvery deposit and withdrawal",
       "What became of the money?Spent, kept for something else, or back",
       "EditName, amount, deadline",
       "PauseIt stops asking you for money",
       "Delete",
     ]);
-    expect(button("+ Expense")).toBeNull();
   });
 });
 
@@ -138,7 +155,7 @@ describe("kept for a time of need", () => {
     const { onWithdraw } = card(cushion);
     expect(screen.getByText(/Ready$/)).toBeInTheDocument();
     expect(screen.getByText("It stays there for a time of need")).toBeInTheDocument();
-    expect([button("+ Expense"), button("It's over"), button("What became of the money?")]).toEqual([null, null, null]);
+    expect([button("Expense"), button("It's over"), button("What became of the money?")]).toEqual([null, null, null]);
     await userEvent.click(button("I took money")!);
     expect(onWithdraw).toHaveBeenCalledWith(cushion);
   });
@@ -157,7 +174,7 @@ describe("kept for a time of need", () => {
 
   it("its sheet: ready, with «I took money» alone", async () => {
     const a = acts();
-    render(<GoalDetailsModal goal={cushion} formatCurrency={money} {...a} onClose={vi.fn()} />);
+    render(<GoalDetailsModal goal={cushion} formatCurrency={money} {...a} onClose={vi.fn()} onBack={vi.fn()} />);
     expect(screen.getByRole("dialog")).toHaveTextContent("It stays there for a time of need");
     expect(button("It's over")).toBeNull();
     expect(footer(screen.getByRole("dialog"))).toEqual(["I took money"]);

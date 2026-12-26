@@ -5,6 +5,7 @@ import { textKey } from "../../shared/utils/cleanText";
 import { round2 } from "../../shared/utils/rounding";
 import { firestoreToDate, startOfDay, toISODay } from "../../shared/utils/dates";
 import { goalHolding } from "./goalHolding";
+import type { GoalRefund } from "./goalRefund";
 
 // What becomes of a goal's money (DECISIONS `[goal:done]`, `[goal:spend-slowly]`).
 //
@@ -115,6 +116,8 @@ export interface GoalEndRecords extends GoalMoneyRecords {
   ended: GoalEnd;
   /** The repayment or the bill's payment the money made (`goalElsewhere.ts`). */
   debtPayments?: { id: string; data: CreateDebtPaymentDTO }[];
+  /** What was given back of what the goal had paid (`goalRefund.ts`), written with the rest. */
+  refund?: GoalRefund;
   billPayments?: { id: string; data: CreateBillPaymentDTO }[];
 }
 

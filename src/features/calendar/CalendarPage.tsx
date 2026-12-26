@@ -21,6 +21,7 @@ import { CALENDAR_KIND_ICON, calendarItems, groupByDay, monthTotals, shownNet, t
 import { InfoLegend, type LegendEntry } from "../../shared/components/InfoLegend";
 import { dayKey } from "./components/dayKey";
 import styles from "./css/CalendarPage.module.css";
+import { round2 } from "../../shared/utils/rounding";
 
 // The calendar: the month on one screen, each day showing what comes in above
 // and what goes out below. A tap on a day says what is on it.
@@ -181,7 +182,7 @@ const calendarKey = (t: TFunction): LegendEntry[] => [
   dayKey("today", { today: true }, t("calendar.keyToday")),
 ];
 
-const netOfItems = (items: CalendarItem[]) => Math.round(items.reduce((sum, i) => sum + (i.direction === "in" ? i.amount : -i.amount), 0) * 100) / 100;
+const netOfItems = (items: CalendarItem[]) => round2(items.reduce((sum, i) => sum + (i.direction === "in" ? i.amount : -i.amount), 0));
 
 /**
  * A day's list, in two parts: what is still to pay or to come, and what has

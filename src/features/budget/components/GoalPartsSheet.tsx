@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Modal, ModalBody, ModalHeader } from "reactstrap";
 import { useTranslation } from "react-i18next";
+import { ViewSwitch } from "../../../shared/components/ViewSwitch";
 import { fillParts, partsTotals, type PartFill } from "../goalParts";
 import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 import { GoalPartsPay } from "./GoalPartsPay";
@@ -27,12 +28,15 @@ const stateKey = ({ filled, reachedMin, full }: PartFill) =>
 /**
  * A goal's parts, opened from its card: a row each — its name and what it
  * holds of its «έως», its bar in two stages, its range and where it stands.
- * Once its money is being spent (`spends`), or was (ended), what was paid of
- * each instead. A tap outside closes it, unless a payment is being written.
+ * Full, or ended, what was paid of each instead; still filling, but with money
+ * that can pay something already (`pays`), a switch between the two. A tap
+ * outside closes it, unless a payment is being written.
  */
-export function GoalPartsSheet({ goal, saved, spends = false, formatCurrency, onClose }: { goal: InvestmentGoalWithStats; saved: number; spends?: boolean; formatCurrency: (n: number) => string; onClose: () => void }) {
+export function GoalPartsSheet({ goal, saved, pays = false, formatCurrency, onClose }: { goal: InvestmentGoalWithStats; saved: number; pays?: boolean; formatCurrency: (n: number) => string; onClose: () => void }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState<string>();
+  const [view, setView] = useState<"saving" | "paying">("saving");
+  const filling = pays && !goal.isCompleted;
   const parts = goal.parts ?? [];
   const totals = partsTotals(parts);
   const fills = fillParts(parts, saved);
@@ -41,8 +45,24 @@ export function GoalPartsSheet({ goal, saved, spends = false, formatCurrency, on
     <Modal isOpen toggle={onClose} backdrop={open ? "static" : true} centered scrollable>
       <ModalHeader toggle={onClose}>{goal.name}</ModalHeader>
       <ModalBody>
-        {spends || (goal.ended && !goal.ended.to) ? (
-          <GoalPartsPay goal={goal} open={open} onOpen={spends ? setOpen : undefined} onLeave={onClose} formatCurrency={formatCurrency} />
+        {filling && (
+          <ViewSwitch
+            block
+            className="mb-3"
+            label={t("goals.partsTitle")}
+            value={view}
+            onChange={(to) => {
+              setOpen(undefined);
+              setView(to);
+            }}
+            options={[
+              { id: "saving", label: t("goals.partsSaving") },
+              { id: "paying", label: t("goals.partsPaying") },
+            ]}
+          />
+        )}
+        {(filling ? view === "paying" : pays) || (goal.ended && !goal.ended.to) ? (
+          <GoalPartsPay goal={goal} open={open} onOpen={pays ? setOpen : undefined} onLeave={onClose} formatCurrency={formatCurrency} />
         ) : (
           <>
         <div className={styles.summary}>

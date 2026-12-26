@@ -49,11 +49,11 @@ describe("DateField", () => {
     expect(field()).toHaveTextContent("Pick a day");
     unmount();
     const english = render(<Field value="2026-09-06" />);
-    expect(field()).toHaveTextContent("06 Sep 2026");
+    expect(field()).toHaveTextContent(/^6 Sep 2026$/);
     english.unmount();
     await i18n.changeLanguage("el");
     render(<Field value="2026-09-06" />);
-    expect(field()).toHaveTextContent(/06 Σεπ\S* 2026/);
+    expect(field()).toHaveTextContent(/^6 Σεπ 2026$/);
   });
 
   it("the whole field opens the calendar, and the day tapped is the day stored", async () => {
@@ -62,7 +62,7 @@ describe("DateField", () => {
     await userEvent.click(field());
     await userEvent.click(day(1));
     expect(onChange).toHaveBeenCalledExactlyOnceWith("2026-12-01");
-    expect(field()).toHaveTextContent("01 Dec 2026");
+    expect(field()).toHaveTextContent(/^1 Dec 2026$/);
     expect(document.querySelector(".react-datepicker")).toBeNull();
   });
 
@@ -101,7 +101,7 @@ describe("DateField", () => {
 
   it("a stored future day of something that happened still shows as it is", () => {
     render(<Field value="2027-02-03" happened />);
-    expect(field()).toHaveTextContent("03 Feb 2027");
+    expect(field()).toHaveTextContent(/^3 Feb 2027$/);
   });
 
   it("the days before the earliest one are grey", async () => {
@@ -127,6 +127,14 @@ describe("DateField", () => {
     await userEvent.click(field());
     await userEvent.click(calendar().getByText("Nov"));
     expect(screen.getByRole("status")).toHaveTextContent(/^2026-11$/);
+  });
+
+  it("the grid of months says them as every date does, in Greek too", async () => {
+    await i18n.changeLanguage("el");
+    render(<Field value="2026-06" month />);
+    expect(field()).toHaveTextContent(/^Ιουν 2026$/);
+    await userEvent.click(field());
+    for (const name of ["Μαρ", "Μαΐ", "Ιουν", "Ιουλ", "Αυγ", "Σεπ", "Νοε"]) expect(calendar().getByText(name)).toBeInTheDocument();
   });
 
   it("wrong or disabled, it says so and a disabled one does not open", async () => {

@@ -44,9 +44,8 @@ describe("toast timings", () => {
 });
 
 describe("toast place", () => {
-  // The owner, 2026-11-11: bottom-right went unseen on his laptop. Top-right,
-  // under the top bar and clear of it; a phone keeps the top, centred.
   const theme = readFileSync(join(__dirname, "..", "styles", "theme.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const phoneRules = theme.slice(theme.indexOf("@media (max-width: 575.98px), (max-height: 500px)"), theme.indexOf(".toast-enter"));
 
   it("sits top-right on a wider screen, newest first", () => {
     // jsdom has no phone-sized screen: this is the laptop's container.
@@ -56,7 +55,35 @@ describe("toast place", () => {
   it("is placed under the top bar, a gutter clear of it", () => {
     expect(theme).toMatch(/--toastify-toast-top-wide:\s*calc\(var\(--topbar-height\)\s*\+\s*var\(--space-\d\)/);
     expect(theme).toMatch(/\.Toastify \.Toastify__toast-container--top-right\s*\{[^}]*top:\s*var\(--toastify-toast-top-wide\)/);
-    // And on a phone: the top, centred.
-    expect(theme).toMatch(/@media \(max-width: 575\.98px\), \(max-height: 500px\)\s*\{\s*\.Toastify \.Toastify__toast-container,\s*\.Toastify \.Toastify__toast-container--top-center\s*\{[^}]*left:\s*50%/);
+  });
+
+  it("on a phone is a bar at the bottom, the newest nearest the thumb, swiped up or down", async () => {
+    vi.resetModules();
+    const wide = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ matches: query === "(max-width: 575.98px), (max-height: 500px)" })) as typeof window.matchMedia;
+    try {
+      const phone = await import("./toastDefaults");
+      expect(phone.TOAST_CONTAINER).toMatchObject({ position: "bottom-center", newestOnTop: false, draggableDirection: "y" });
+    } finally {
+      window.matchMedia = wide;
+    }
+    expect(phoneRules).toMatch(/\.Toastify__toast-container--bottom-center\s*\{[^}]*bottom:\s*var\(--toastify-toast-bottom\)/);
+  });
+
+  it("clears the «+» and the home bar", () => {
+    const fab = readFileSync(join(__dirname, "..", "features", "layout", "css", "MainLayout.css"), "utf8");
+    const size = /--fab-size:\s*([\d.]+rem)/.exec(fab)?.[1];
+    expect(size).toBeTruthy();
+    expect(theme).toContain(`--toastify-toast-bottom: calc(var(--space-4) + ${size} + var(--space-3) + env(safe-area-inset-bottom, 0px))`);
+  });
+
+  it("goes to the top while a dialog or the «+»'s menu is open, so it covers none of their buttons", () => {
+    expect(phoneRules).toMatch(/body:has\(\.modal\.show, \[aria-labelledby="fab-question"\]\) \.Toastify \.Toastify__toast-container\s*\{\s*top:\s*var\(--toastify-toast-top\);\s*bottom:\s*auto/);
+    expect(readFileSync(join(__dirname, "..", "features", "layout", "AddFab.tsx"), "utf8")).toContain('aria-labelledby="fab-question"');
+  });
+
+  it("is filled: green for a save, red for a delete or a failure", () => {
+    expect(phoneRules).toMatch(/\.Toastify__toast--success\s*\{\s*--toast-fill:\s*var\(--toast-good\)/);
+    expect(phoneRules).toMatch(/\.Toastify__toast--error,\s*\.Toastify \.Toastify__toast\.toast-deleted\s*\{\s*--toast-fill:\s*var\(--toast-bad\)/);
   });
 });

@@ -1,6 +1,7 @@
 import { Modal, ModalBody, ModalHeader } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import type { Transaction } from "../../../shared/types/IndexTypes";
+import type { DateFormat } from "../../../shared/utils/dates";
 import type { LedgerCategory } from "../ledger";
 import styles from "../pages/css/Ledger.module.css";
 
@@ -13,7 +14,7 @@ interface LedgerCategoryModalProps {
   /** The figures' colour: money out or money in. */
   tone: string;
   formatCurrency: (n: number) => string;
-  dayFmt: Intl.DateTimeFormat;
+  dayFmt: DateFormat;
   cardOf: (tx: Transaction) => string | undefined;
   onOpen: (tx: Transaction) => void;
   onClose: () => void;

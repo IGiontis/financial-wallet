@@ -1,0 +1,21 @@
+/* ‹ › beside a period's name, as tall as the controls of its row. The big one, over a page's month: MonthNav.module.css. */
+.step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-h);
+  height: var(--control-h);
+  border: 1px solid var(--color-border-tertiary);
+  border-radius: var(--radius-button);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+}
+
+.step:disabled {
+  opacity: 0.35;
+}
+
+.step:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-offset);
+}

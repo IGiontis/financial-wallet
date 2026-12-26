@@ -5,6 +5,7 @@ import { buildPlan, oneOffDates, type OneOff, type PlannerEvent } from "../plann
 import { occurrenceKey, saidDays, type Actuals } from "../plannerPage/plannerActuals";
 import { firestoreToDate, parseISODay } from "../../shared/utils/dates";
 import type { BillWithStatus, DebtWithStatus, InvestmentGoalWithStats } from "../../shared/types/IndexTypes";
+import { round2 } from "../../shared/utils/rounding";
 
 // The calendar's days: what comes in and what goes out on each, from the same
 // sources the rest of the app reads — bills, incomes, loan instalments, goals —
@@ -58,8 +59,6 @@ export interface CalendarDay {
 
 /** How far ahead the plans below look: the month on screen can be up to a year away. */
 export const CALENDAR_AHEAD_MONTHS = 13;
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Whole calendar months from `now`'s month to `month`'s — negative for the past. */
 export const monthOffsetFrom = (now: Date, month: Date) => (month.getFullYear() - now.getFullYear()) * 12 + (month.getMonth() - now.getMonth());

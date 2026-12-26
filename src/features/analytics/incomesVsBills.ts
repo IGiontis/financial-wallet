@@ -4,6 +4,7 @@ import { isActiveIncome, monthSummary, resolveIncomes, WEEKEND_DAYS, type Income
 import type { OccurrenceOverride } from "../plannerPage/plannerActuals";
 import type { BillWithStatus, Transaction } from "../../shared/types/IndexTypes";
 import { monthKey } from "../../shared/utils/dates";
+import { round2 } from "../../shared/utils/rounding";
 
 // «Έσοδα και πάγια, μήνα με μήνα»: a year of what the Incomes page brings in
 // against what the Bills page asks to be paid, twelve months at once.
@@ -14,8 +15,6 @@ import { monthKey } from "../../shared/utils/dates";
 // it lands in, whole) — so the figure for a month here is the figure the two
 // pages show for it, and cannot drift from them. Both lists are already on
 // hand (the user document and the bills query every screen holds): no read.
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * Which figure a month shows.

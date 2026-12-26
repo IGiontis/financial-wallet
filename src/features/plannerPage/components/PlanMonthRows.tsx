@@ -4,6 +4,7 @@ import type { PlanPeriod } from "../plannerUtils";
 import { monthRows } from "../monthRows";
 import styles from "../css/PlannerPage.module.css";
 import { dateFormat } from "../../../shared/utils/dates";
+import { round2 } from "../../../shared/utils/rounding";
 
 /**
  * «Από πού βγαίνει το υπόλοιπο», one month to a row.
@@ -35,7 +36,7 @@ export function PlanMonthRows({ periods, opening, formatCurrency, locale }: { pe
   return (
     <div className={styles.flowRows}>
       {rows.map((row) => {
-        const left = Math.round((row.income - row.outgoing) * 100) / 100;
+        const left = round2(row.income - row.outgoing);
         return (
           <section key={row.key} className={styles.flowRow} aria-label={row.name}>
             <div className={styles.flowRowHead}>

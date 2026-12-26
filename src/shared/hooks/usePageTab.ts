@@ -7,7 +7,8 @@ import { useSearchParams } from "react-router-dom";
 // coming back from the menu — no `?tab` then — opens where it was left. The
 // address wins when both have one: it is what was just asked for.
 
-function readStored(key: string): unknown {
+/** What this device keeps under `key`; undefined when nothing, or nothing readable, is there. */
+export function readStored(key: string): unknown {
   try {
     const raw = localStorage.getItem(key);
     return raw === null ? undefined : JSON.parse(raw);

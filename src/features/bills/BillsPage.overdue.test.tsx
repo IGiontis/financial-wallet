@@ -148,7 +148,7 @@ describe("water three periods behind, October not yet due", () => {
     expect(line.querySelector("[class*=_stripName_]")).toHaveTextContent("Water");
     const lines = [...line.querySelectorAll("[class*=_stripRow_]")];
     expect(lines.map((l) => l.querySelector("[class*=_stripDayNum_]")!.textContent)).toEqual(["10", "10", "10"]);
-    expect(lines.map((l) => l.querySelector("[class*=_stripDayMonth_]")!.textContent)).toEqual(["Jul", "Aug", expect.stringMatching(/^Sept?$/)]);
+    expect(lines.map((l) => l.querySelector("[class*=_stripDayMonth_]")!.textContent)).toEqual(["Jul", "Aug", "Sep"]);
     // The head stays «icon · name · figure»; the chips sit in a band under the dated lines.
     expect(line.querySelector("[class*=_stripCardHead_] [class*=_stripTags_]")).toBeNull();
     expect(lines[2].compareDocumentPosition(line.querySelector("[class*=_stripTags_]")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

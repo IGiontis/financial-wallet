@@ -1,13 +1,11 @@
-import { cleanLine, textKey } from "../../shared/utils/cleanText";
+import { cleanLine } from "../../shared/utils/cleanText";
 import { matchesQuery, searchQuery } from "../../shared/utils/search";
+import { nameKey } from "../../shared/utils/nameMatch";
 
 // The payee list the user maintains by hand: add, rename, delete. Kept as a
 // plain ordered array of names so it can live on the user document — a list
 // this small doesn't justify its own Firestore collection, and riding along on
 // a document the app already reads means the picker costs nothing to load.
-
-/** Case-, accent- and whitespace-insensitive identity, so "Shell" and " shell " are one payee. */
-export const payeeKey = (name: string): string => textKey(name);
 
 export const MAX_PAYEE_LENGTH = 30;
 
@@ -22,11 +20,11 @@ export function validatePayee(payees: string[], name: string, ignore?: string): 
   if (!label) return "empty";
   if (label.length > MAX_PAYEE_LENGTH) return "tooLong";
 
-  const key = payeeKey(label);
-  const ignoreKey = ignore ? payeeKey(ignore) : undefined;
+  const key = nameKey(label);
+  const ignoreKey = ignore ? nameKey(ignore) : undefined;
   if (key === ignoreKey) return undefined;
 
-  return payees.some((p) => payeeKey(p) === key) ? "duplicate" : undefined;
+  return payees.some((p) => nameKey(p) === key) ? "duplicate" : undefined;
 }
 
 /** Appends a payee. Returns the list unchanged when the name isn't usable. */
@@ -39,14 +37,14 @@ export function addPayee(payees: string[], name: string): string[] {
 export function renamePayee(payees: string[], from: string, to: string): string[] {
   if (validatePayee(payees, to, from)) return payees;
 
-  const fromKey = payeeKey(from);
+  const fromKey = nameKey(from);
   const label = cleanLine(to);
-  return payees.map((p) => (payeeKey(p) === fromKey ? label : p));
+  return payees.map((p) => (nameKey(p) === fromKey ? label : p));
 }
 
 export function removePayee(payees: string[], name: string): string[] {
-  const key = payeeKey(name);
-  return payees.filter((p) => payeeKey(p) !== key);
+  const key = nameKey(name);
+  return payees.filter((p) => nameKey(p) !== key);
 }
 
 /** Alphabetical, case-insensitive — a hand-kept list reads best sorted. */
@@ -123,9 +121,9 @@ export function filterPayees(payees: string[], query: string): string[] {
 
 /** True when the typed text matches nothing saved — the form will use it as-is. */
 export function isUnsavedPayee(payees: string[], query: string): boolean {
-  const q = payeeKey(query);
+  const q = nameKey(query);
   if (!q) return false;
-  return !payees.some((p) => payeeKey(p) === q);
+  return !payees.some((p) => nameKey(p) === q);
 }
 
 // ─── Suggestions from what was actually entered ─────────────────────────────
@@ -155,7 +153,7 @@ export function frequentPayees(transactions: PayeeUse[], categoryId?: string, li
   for (const tx of transactions) {
     const name = tx.description?.trim();
     if (!name || (categoryId && tx.categoryId !== categoryId)) continue;
-    const key = payeeKey(name);
+    const key = nameKey(name);
     const at = when(tx.date);
     const entry = counts.get(key);
     if (!entry) counts.set(key, { name, count: 1, last: at });
@@ -179,8 +177,8 @@ export function recentPayees(transactions: PayeeUse[], limit = 5): string[] {
   const out: string[] = [];
   for (const tx of [...transactions].sort((a, b) => when(b.date) - when(a.date))) {
     const name = tx.description?.trim();
-    if (!name || seen.has(payeeKey(name))) continue;
-    seen.add(payeeKey(name));
+    if (!name || seen.has(nameKey(name))) continue;
+    seen.add(nameKey(name));
     out.push(name);
     if (out.length === limit) break;
   }

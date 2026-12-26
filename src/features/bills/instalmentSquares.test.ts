@@ -38,7 +38,7 @@ describe("instalment squares, by hand", () => {
     const { part, month } = reader(tax, payments, new Date(2026, 11, 20));
     expect(part(2026, 10)).toEqual(["1/3", "overdue", 33.33, 31, undefined]);
     expect(part(2026, 11)).toEqual(["2/3", "paid", 33.4, 30, "rest"]);
-    expect(part(2026, 12)).toEqual(["3/3", "due", 33.34, 31, undefined]);
+    expect(part(2026, 12)).toEqual(["3/3", "due", 33.27, 31, undefined]); // 100 − 33.33 − 33.40
     // The months behind them: all that was paid so far, opening the latest.
     expect(part(2027, 1)).toBeUndefined();
     expect(month(2027, 1)).toEqual(["partial", 33.4, "rest"]);

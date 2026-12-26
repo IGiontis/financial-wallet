@@ -191,6 +191,12 @@ describe("spanInDays", () => {
     expect(spanInDays(new Date("2026-03-01"), new Date("2026-03-31"), [])).toBe(31);
   });
 
+  it("counts the same days at any hour: «today» carries the time the app was opened", () => {
+    for (const hour of [0, 9, 13, 23]) expect(spanInDays(new Date(2026, 8, 1), new Date(2026, 8, 10, hour), [])).toBe(10);
+    // Across the clocks going back (25 October 2026), a 25-hour day.
+    expect(spanInDays(new Date(2026, 9, 20), new Date(2026, 9, 31, 23), [])).toBe(12);
+  });
+
   it("falls back to the data's own range when a bound is missing", () => {
     const rows = [tx({ date: new Date("2026-03-01") }), tx({ date: new Date("2026-03-05") })];
     expect(spanInDays(null, null, rows)).toBe(5);

@@ -66,7 +66,23 @@
   font-size: var(--fs-lead);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
+  text-align: end;
   white-space: nowrap;
+}
+
+/* Wraps, so the name beside it keeps its room. */
+.sideHint {
+  display: block;
+  max-width: 7.5rem;
+  margin-top: 2px;
+  color: var(--color-text-secondary);
+  font-size: var(--fs-text);
+  font-weight: 400;
+  white-space: normal;
+}
+
+.sideHint[data-tone="income"] {
+  color: var(--income-text);
 }
 
 .tick {

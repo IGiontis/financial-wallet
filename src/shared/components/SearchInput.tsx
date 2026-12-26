@@ -10,7 +10,7 @@ interface SearchInputProps {
   /** Compact height for toolbars; default is comfortable/touch-sized. */
   size?: "sm" | "md";
   className?: string;
-  /** Renders full width instead of the default fixed max width. */
+  /** As wide as what holds it: a window or a picker. On a page it stops at 20rem (R69). */
   block?: boolean;
   ariaLabel?: string;
   /** Enter picks the first hit in a picker (`PayeeInput`'s sheet). */

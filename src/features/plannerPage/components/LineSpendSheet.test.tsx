@@ -93,7 +93,7 @@ describe("the records behind a category", () => {
     expect(groceries).toHaveAttribute("aria-expanded", "true");
     // One without a description goes by its category's name.
     const rows = records("Groceries");
-    expect(rows).toEqual([expect.stringMatching(/^Groceries10 Sept?€19\.50$/), expect.stringMatching(/^Market3 Sept?€100\.50$/)]);
+    expect(rows).toEqual([expect.stringMatching(/^Groceries10 Sep€19\.50$/), expect.stringMatching(/^Market3 Sep€100\.50$/)]);
     expect(rows.reduce((sum, row) => sum + amountOf(row!), 0)).toBe(120);
     await userEvent.click(groceries);
     expect(screen.queryByRole("list", { name: "Groceries" })).not.toBeInTheDocument();

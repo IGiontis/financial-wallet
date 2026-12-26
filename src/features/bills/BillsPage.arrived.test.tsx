@@ -87,6 +87,20 @@ describe("the bill a payment asked for", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
+  it("what is asked from its window and cancelled brings it back", async () => {
+    open({ pathname: "/bills", state: { bill: "gym" } });
+    /** The bill's window: the one with its payment history. */
+    const shown = () => screen.queryAllByRole("dialog").find((d) => within(d).queryByText("Payment history"));
+    const details = () => waitFor(() => { expect(shown()).toBeTruthy(); return shown()!; });
+    for (const ask of ["Delete", "Edit"]) {
+      // The bill's own come before those of its payments.
+      await userEvent.click(within(await details()).getAllByRole("button", { name: new RegExp(`^${ask}`) })[0]);
+      await waitFor(() => expect(shown()).toBeUndefined());
+      await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancel" }));
+    }
+    await details();
+  });
+
   it("deleted meanwhile: the page as always, nothing over it", async () => {
     open({ pathname: "/bills", state: { bill: "gone" } });
     expect((await screen.findAllByText(/Rent/)).length).toBeGreaterThan(0);

@@ -1,11 +1,12 @@
 import { addDays, addMonths, differenceInCalendarDays, endOfMonth, startOfDay, startOfMonth, subMonths } from "date-fns";
 import type { BillPause, Category, CreateTransactionDTO, Transaction } from "../../shared/types/IndexTypes";
-import { endOfDay, firestoreToDate, parseISODay, parseISOMonth, toISODay, toISOMonth } from "../../shared/utils/dates";
+import { endOfDay, firestoreToDate, parseISODay, parseISOMonth, toISODay, toISOMonth, monthNumber, clampDay } from "../../shared/utils/dates";
 import { categoryAliases, normalizeCategoryName } from "../../shared/utils/categoryNames";
 import { isPausedOn } from "../bills/billsUtils";
 import { AMOUNT_TOLERANCE, EARLY_DAYS, LOOKBACK_DAYS, type OccurrenceOverride } from "../plannerPage/plannerActuals";
 import { detectSalary, type SalaryPattern } from "./detectSalary";
-import { isMoneyMove } from "../../shared/utils/moneyModel";
+import { isPlainIncome } from "../../shared/utils/moneyModel";
+import { round2 } from "../../shared/utils/rounding";
 
 // The regular money in: the salary, a rent you collect, an allowance, a
 // pension, a steady second job.
@@ -25,8 +26,6 @@ import { isMoneyMove } from "../../shared/utils/moneyModel";
 // Everything that decides "has it come?" lives here and is pure, so that the
 // Planner and the Overview can ask the same questions in phase 2 and cannot
 // reach a different answer from this page.
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 // ─── The shape ───────────────────────────────────────────────────────────────
 
@@ -226,11 +225,6 @@ export interface IncomeOccurrence {
 
 export const incomeOccurrenceKey = (incomeId: string, due: string) => `income:${incomeId}:${due}`;
 
-const monthNumber = (d: Date) => d.getFullYear() * 12 + d.getMonth();
-
-/** A day the month does not have is its last day: the 31st in April is the 30th. */
-const clampDay = (year: number, month: number, day: number) => new Date(year, month, Math.min(day, new Date(year, month + 1, 0).getDate()));
-
 /** The most days `fridayBefore` brings one forward: a Sunday to its Friday. */
 export const WEEKEND_DAYS = 2;
 
@@ -377,7 +371,6 @@ export const VARIABLE_MEAN_COUNT = 3;
 
 /** Money in that is ordinary income — not savings coming back. Same test as the Planner's. */
 // Borrowed money is never the salary arriving, however close the figure.
-const isPlainIncome = (tx: Transaction) => tx.type === "income" && !tx.isGoalTransaction && !tx.isInvestmentTransaction && !isMoneyMove(tx);
 
 /** One «Ήρθε» per occurrence: two records for the same time (a rent paid in two parts) are one arrival. */
 export interface IncomeArrival {

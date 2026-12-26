@@ -1,6 +1,6 @@
 import { differenceInCalendarDays, differenceInCalendarMonths } from "date-fns";
 import { getStatusConfig, goalHeadline, toDate } from "./goalDisplay";
-import { wholePercent } from "../../../shared/utils/rounding";
+import { wholePercent, round2 } from "../../../shared/utils/rounding";
 import i18n from "../../../i18n";
 import { categoryLabel } from "../../../shared/utils/categories";
 import { goalCategory, PUT_ASIDE, PUT_ASIDE_ICON } from "../goalCategory";
@@ -43,8 +43,6 @@ export interface GoalGroup {
   /** What it takes each month to land every one of them on time. */
   monthlyNeeded: number;
 }
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 // ─── Deadline ────────────────────────────────────────────────────────────────
 

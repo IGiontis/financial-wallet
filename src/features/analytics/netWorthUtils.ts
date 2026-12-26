@@ -2,6 +2,7 @@ import type { DebtWithStatus, Transaction } from "../../shared/types/IndexTypes"
 import { firestoreToDate, startOfDay, monthKey } from "../../shared/utils/dates";
 import { affectsBalance, balanceDelta, type OpeningBalance } from "../../shared/utils/balance";
 import { isLoan, loanState } from "../debts/debtsUtils";
+import { round2 } from "../../shared/utils/rounding";
 
 // What you are worth, month by month.
 //
@@ -53,7 +54,6 @@ export interface NetWorthPoint {
   net: number;
 }
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
 /** Midnight on the first of the month after this one — everything before it counts. */
 const endOfMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth() + 1, 1);
 
@@ -158,17 +158,20 @@ export function netWorthSeries(
   // and the net worth never moved. So each pot is floored at zero at every
   // month end, including the months before the window, and the floor is
   // carried: the gain was realised, and what goes in afterwards starts from an
-  // empty pot. Month ends rather than each record, so a withdrawal entered a
-  // day before the deposit it came out of — the same month, typed in the
-  // wrong order — is not mistaken for a gain.
+  // empty pot. An investment something has gone into settles at the end of
+  // each day, as its own card does (`computeGoalStats`); everything else at the
+  // end of the month, so records of one month typed in the wrong order agree.
   const holdings = new Map<string, number>();
   // Which pots are goals, so the two can be told apart on screen: a goal's
   // records carry `isGoalTransaction`, an investment's only the investment flag.
   const goalPots = new Set<string>();
-  const floorHoldings = () => {
-    for (const [id, held] of holdings) holdings.set(id, Math.max(held, 0));
+  /** The investments something has gone into. */
+  const fed = new Set<string>();
+  const floorHoldings = (which: Iterable<string> = holdings.keys()) => {
+    for (const id of which) holdings.set(id, Math.max(holdings.get(id) ?? 0, 0));
   };
   let heldMonth: number | undefined;
+  let heldDay: number | undefined;
   let cursorIndex = 0;
 
   return months.map((start) => {
@@ -192,11 +195,15 @@ export function netWorthSeries(
       if (delta !== 0) {
         const date = firestoreToDate(tx.date);
         const month = date.getFullYear() * 12 + date.getMonth();
-        // A month has closed since the last contribution: its pots are settled.
+        const day = startOfDay(date).getTime();
+        // A month, or a day, has closed since the last contribution: its pots are settled.
         if (heldMonth !== undefined && month > heldMonth) floorHoldings();
+        else if (heldDay !== undefined && day > heldDay) floorHoldings(fed);
         heldMonth = month;
+        heldDay = day;
         holdings.set(holdingOf(tx), (holdings.get(holdingOf(tx)) ?? 0) + delta);
         if (tx.isGoalTransaction) goalPots.add(holdingOf(tx));
+        else if (delta > 0) fed.add(holdingOf(tx));
       }
       cursorIndex += 1;
     }
@@ -255,7 +262,7 @@ export function netWorthSeries(
  */
 export function repaymentsOutsideCash(debts: DebtWithStatus[], transactions: Transaction[]): { matched: number; unmatched: number } {
   const spending = transactions
-    .filter((tx) => tx.type === "expense" && !tx.isGoalTransaction && !tx.isInvestmentTransaction && !tx.debtId && !tx.transferId)
+    .filter((tx) => tx.type === "expense" && !tx.isGoalTransaction && !tx.isInvestmentTransaction && !tx.debtId && !tx.transferId && !tx.refundId)
     .map((tx) => ({ amount: Math.abs(tx.amount), time: firestoreToDate(tx.date).getTime() }));
 
   const WINDOW = 3 * 24 * 60 * 60 * 1000;

@@ -7,11 +7,13 @@ import { PageHeader } from "../../shared/components/PageHeader";
 import { PageTabs } from "../../shared/components/PageTabs";
 import { PageWaiting } from "../../shared/components/PageWaiting";
 import { HeroCard } from "../../shared/components/HeroCard";
+import { ActionButton } from "../../shared/buttons";
 import { Skeleton, SkeletonTabs } from "../../shared/components/Skeletons";
 import { useSavedFlash } from "../../shared/feedback/saveFeedback";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { usePageAdd } from "../../shared/hooks/usePageAdd";
 import { dateFormat, firestoreToDate } from "../../shared/utils/dates";
+import { usePendingRecords } from "../../shared/hooks/usePendingRecords";
 import { noAnswerYet, usePageLoad } from "../../shared/hooks/usePageLoad";
 import { usePageTab } from "../../shared/hooks/usePageTab";
 import { pageTabIds } from "../../shared/utils/pageTabIds";
@@ -22,6 +24,8 @@ import { DebtCard } from "./DebtCard";
 import { DebtInside } from "./DebtInside";
 import { DebtActionsSheet } from "./DebtActionsSheet";
 import AddDebtModal from "./AddDebtModal";
+import PayManyWizard from "./PayManyWizard";
+import { payableTogether } from "./payMany";
 import RepaymentWizard from "./RepaymentWizard";
 import styles from "./css/DebtsPage.module.css";
 import type { DebtPerson, DebtWithStatus } from "../../shared/types/IndexTypes";
@@ -29,8 +33,8 @@ import type { DebtPerson, DebtWithStatus } from "../../shared/types/IndexTypes";
 const TABS = ["open", "settled"] as const;
 const TABS_BASE = "debt-person";
 
-/** The page's one dialog at a time: a repayment, «Ενέργειες» (its forms steps inside it), or a new loan. */
-type Sheet = { kind: "repay"; debtId: string; amount: number } | { kind: "actions"; debtId: string } | { kind: "add" } | null;
+/** The page's one dialog at a time: a repayment, one over many debts, «Ενέργειες» (its forms steps inside it), or a new loan. */
+type Sheet = { kind: "repay"; debtId: string; amount: number } | { kind: "actions"; debtId: string } | { kind: "payMany" } | { kind: "add" } | null;
 
 /**
  * One person — or one debt — on a page of its own. `/debts/person/:key` is everything with a person (`key` = an
@@ -138,7 +142,10 @@ function PersonDebts({ person, loan, knownPeople }: { person: DebtPerson; loan?:
   const subtitle = only
     ? `${t(only.direction === "owed_by_me" ? "debts.took" : "debts.gave")} ${formatCurrency(only.amount)} · ${dateFormat("day", lang).format(firestoreToDate(only.date))}`
     : t("debts.loanCount", { count: open.length });
-  const sheetDebt = sheet && sheet.kind !== "add" ? scope.find((d) => d.id === sheet.debtId) : undefined;
+  // One payment over several of them: only with two or more to go over.
+  const payable = useMemo(() => payableTogether(scope), [scope]);
+  const { busy } = usePendingRecords();
+  const sheetDebt = sheet && "debtId" in sheet ? scope.find((d) => d.id === sheet.debtId) : undefined;
 
   const cardOf = (d: DebtWithStatus) => ({
     debt: d,
@@ -160,14 +167,23 @@ function PersonDebts({ person, loan, knownPeople }: { person: DebtPerson; loan?:
   ) : (
     <div className={tab === "open" ? styles.inside : undefined}>
       {tab === "open" && total && (
-        <HeroCard
-          tone={total.direction === "owed_by_me" ? "expense" : "income"}
-          label={t(total.direction === "owed_by_me" ? "debts.leftToGive" : "debts.leftToGet")}
-          value={formatCurrency(total.progress.remaining)}
-          percent={total.progress.started > 0 ? (total.progress.principal / total.progress.started) * 100 : 0}
-          start={`${t(total.direction === "owed_by_me" ? "debts.repaidOut" : "debts.repaidIn")} ${formatCurrency(total.progress.handedBack)}`}
-          end={other ? t("debts.owesYouAmount", { amount: formatCurrency(other.progress.remaining) }) : t("debts.ofStarted", { amount: formatCurrency(total.progress.started) })}
-        />
+        <div className={styles.insideCol}>
+          <HeroCard
+            tone={total.direction === "owed_by_me" ? "expense" : "income"}
+            label={t(total.direction === "owed_by_me" ? "debts.leftToGive" : "debts.leftToGet")}
+            value={formatCurrency(total.progress.remaining)}
+            percent={total.progress.started > 0 ? (total.progress.principal / total.progress.started) * 100 : 0}
+            start={`${t(total.direction === "owed_by_me" ? "debts.repaidOut" : "debts.repaidIn")} ${formatCurrency(total.progress.handedBack)}`}
+            end={other ? t("debts.owesYouAmount", { amount: formatCurrency(other.progress.remaining) }) : t("debts.ofStarted", { amount: formatCurrency(total.progress.started) })}
+          />
+          {payable.length > 1 && (
+            <div className={styles.debtButtons}>
+              <ActionButton intent="secondary" className={styles.ctaMain} onClick={() => setSheet({ kind: "payMany" })} disabled={payable.some((d) => busy("debts", d.id))}>
+                {t("debts.payMany.cta")}
+              </ActionButton>
+            </div>
+          )}
+        </div>
       )}
       <div className={styles.debtCards}>
         {shown.map((d) => (
@@ -220,6 +236,7 @@ function PersonDebts({ person, loan, knownPeople }: { person: DebtPerson; loan?:
       )}
 
       {sheet?.kind === "repay" && sheetDebt && <RepaymentWizard debt={sheetDebt} suggested={sheet.amount} formatCurrency={formatCurrency} onClose={() => setSheet(null)} />}
+      {sheet?.kind === "payMany" && payable.length > 1 && <PayManyWizard person={person.person} debts={payable} formatCurrency={formatCurrency} onClose={() => setSheet(null)} />}
       {sheet?.kind === "actions" && sheetDebt && (
         <DebtActionsSheet
           debt={sheetDebt}

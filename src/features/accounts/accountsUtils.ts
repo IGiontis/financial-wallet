@@ -3,6 +3,7 @@ import type { Transaction } from "../../shared/types/IndexTypes";
 import { MONEY_MARKS } from "../../shared/utils/currency";
 import { balanceDelta, goalInBank, isAfterReading, ofDeletedCard, readingTimeKey, recordReadingKey, type OpeningBalance } from "../../shared/utils/balance";
 import { firestoreToDate, startOfDay } from "../../shared/utils/dates";
+import { round2 } from "../../shared/utils/rounding";
 
 // Banks and cash: the money that is really there, read off the banks now and
 // then, against the money the app has worked out from what was written down.
@@ -76,7 +77,6 @@ export const CHECK_INS_KEY = "balance-check-ins";
 /** After this long without a reading, the screens suggest taking one. */
 export const STALE_AFTER_DAYS = 7;
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
 const DAY = 24 * 60 * 60 * 1000;
 
 /**
@@ -610,8 +610,6 @@ export function withoutAccount(checkIns: BalanceCheckIn[], accountId: string): B
     })
     .filter((c) => Object.keys(c.amounts).length > 0);
 }
-
-export const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
 /**
  * Accepts "1.234,56", "1234.56", "1234,56" and "1.234"; undefined for anything

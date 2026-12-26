@@ -10,6 +10,7 @@ import { RequiredMark } from "../../shared/components/RequiredMark";
 import { MoneyInput } from "../../shared/components/MoneyInput";
 import { useFormChanged } from "../../shared/hooks/useFormChanged";
 import { UnchangedHint } from "../../shared/components/UnchangedHint";
+import { round2 } from "../../shared/utils/rounding";
 
 /**
  * Correcting a reading typed wrong — the figures as they were entered that day,
@@ -82,7 +83,7 @@ export default function EditReadingModal({
         {shown.map((account) => {
           const raw = values[account.id] ?? "";
           const value = parseAmount(raw);
-          const moved = value !== undefined ? Math.round((value - amounts[account.id]) * 100) / 100 : 0;
+          const moved = value !== undefined ? round2(value - amounts[account.id]) : 0;
           return (
             <div key={account.id} className={styles.row}>
               <span className={styles.tile} style={{ ["--tone" as string]: tones[account.id] }} aria-hidden>

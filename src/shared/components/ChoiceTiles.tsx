@@ -9,6 +9,9 @@ export interface ChoiceTile<K extends string> {
   hint?: ReactNode;
   /** At the row's end: an amount. */
   side?: ReactNode;
+  /** Under it: what the amount does. */
+  sideHint?: ReactNode;
+  sideTone?: "income";
 }
 
 /**
@@ -61,7 +64,16 @@ export function ChoiceTiles<K extends string>({
               <span className={styles.title}>{choice.title}</span>
               {choice.hint && <span className={styles.hint}>{choice.hint}</span>}
             </span>
-            {choice.side && <span className={styles.side}>{choice.side}</span>}
+            {choice.side && (
+              <span className={styles.side}>
+                {choice.side}
+                {choice.sideHint && (
+                  <span className={styles.sideHint} data-tone={choice.sideTone}>
+                    {choice.sideHint}
+                  </span>
+                )}
+              </span>
+            )}
           </button>
         );
       })}

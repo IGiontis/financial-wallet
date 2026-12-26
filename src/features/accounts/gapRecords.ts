@@ -1,8 +1,9 @@
 import type { CreateDebtDTO, CreateDebtPaymentDTO, CreateTransactionDTO, Debt, DebtPayment, DebtWithStatus } from "../../shared/types/IndexTypes";
 import { parseISODay } from "../../shared/utils/dates";
 import { computeDebtStatus } from "../debts/debtsUtils";
-import { debtCashRecords, type DebtCashRecord } from "../debts/debtCash";
+import { debtCashRecords, repaymentCash, type DebtCashRecord } from "../debts/debtCash";
 import { transferRecords, type TransferRecord } from "../transactions/transfers";
+import { round2 } from "../../shared/utils/rounding";
 
 // «Ξέρεις πού πήγαν;» — several records for one account's difference.
 //
@@ -55,8 +56,6 @@ export interface GapRecord {
   /** A transfer: the other of the owner's accounts. */
   otherAccountId?: string;
 }
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Money in for the account read? — the sign of what the record does to it. */
 export function gapSign(record: Pick<GapRecord, "kind" | "debtId">, debts: Pick<DebtWithStatus, "id" | "direction">[]): 1 | -1 {
@@ -187,15 +186,6 @@ export function gapWrites(
     }
   }
 
-  // A repayment's money as the debt's own sync writes it: the whole debt worked
-  // out again with the new repayments in, so on a loan the interest split of
-  // every repayment stays the one its sheet shows. Only what the new
-  // repayments write is taken; the rest is already there.
-  for (const [debtId, added] of repaidDebts) {
-    const debt = ctx.debts.find((d) => d.id === debtId)!;
-    const status = computeDebtStatus(debt, [...debt.payments, ...added], now);
-    const fresh = new Set(added.map((p) => p.id));
-    writes.debtCash.push(...debtCashRecords(status, now).records.filter((r) => r.debtPaymentId && fresh.has(r.debtPaymentId)));
-  }
+  for (const [debtId, added] of repaidDebts) writes.debtCash.push(...repaymentCash(ctx.debts.find((d) => d.id === debtId)!, added, now));
   return writes;
 }

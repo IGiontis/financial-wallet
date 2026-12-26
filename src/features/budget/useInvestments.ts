@@ -24,6 +24,7 @@ import { debtKeys, reworked, useDebtRefresh } from "../debts/useDebts";
 import { contributionMirror, type GoalEndRecords, type GoalMoneyRecords } from "./goalEnd";
 import { placeGoals, withPlaced, type GoalPlaces } from "./goalPlacing";
 import type { MoneyAccount } from "../accounts/accountsUtils";
+import { contributionsWithRefund, countedContributions, withRefund, type GoalRefund } from "./goalRefund";
 import { withLessFromGoal } from "./goalSpending";
 
 export { investmentKeys } from "./investmentKeys";
@@ -61,6 +62,7 @@ export function useAllContributions({ fetch = true }: { fetch?: boolean } = {}) 
     queryKey: investmentKeys.contributions(userId),
     enabled: fetch && !!userId,
     queryFn: () => getAllContributions(userId),
+    select: countedContributions,
   });
 }
 
@@ -197,8 +199,8 @@ export function useUpdateGoal() {
 // someone paid part of may take loans back with it (`erase`, see `CoveredErase`).
 
 /** A goal's id, or its id with the loans taken back with it. */
-export type GoalDeleteVars = string | { goalId: string; erase?: CoveredErase[] };
-const goalOf = (vars: GoalDeleteVars) => (typeof vars === "string" ? { goalId: vars, erase: [] } : { goalId: vars.goalId, erase: vars.erase ?? [] });
+export type GoalDeleteVars = string | { goalId: string; erase?: CoveredErase[]; refund?: GoalRefund };
+const goalOf = (vars: GoalDeleteVars) => (typeof vars === "string" ? { goalId: vars, erase: [], refund: undefined } : { goalId: vars.goalId, erase: vars.erase ?? [], refund: vars.refund });
 
 export function useDeleteGoal() {
   const { currentUser } = useAuth();
@@ -208,11 +210,13 @@ export function useDeleteGoal() {
   return useOnceMutation({
     onceBy: (vars: GoalDeleteVars) => goalOf(vars).goalId,
     mutationFn: (vars: GoalDeleteVars) => {
-      const { goalId, erase } = goalOf(vars);
+      const { goalId, erase, refund } = goalOf(vars);
+      if (refund) return deleteInvestmentGoal(userId, goalId, erase, refund);
       return erase.length > 0 ? deleteInvestmentGoal(userId, goalId, erase) : deleteInvestmentGoal(userId, goalId);
     },
     onSuccess: (deleted, vars) => {
-      const { goalId } = goalOf(vars);
+      const { goalId, refund } = goalOf(vars);
+      if (refund) confirmList<Transaction>(queryClient, transactionKeys.all(userId), (rows) => withRefund(rows, refund, userId));
       confirmList(queryClient, investmentKeys.goals(userId), removeWhere<InvestmentGoal>((g) => g.id === goalId));
       confirmList(queryClient, investmentKeys.contributions(userId), removeWhere<InvestmentContribution>((c) => c.goalId === goalId));
       // The same rule the delete used: only a contribution's mirror carries a goalId —
@@ -267,11 +271,11 @@ export function useGoalMoney() {
     const ties = new Map(records.ties.map(({ id, ...fromGoal }) => [id, fromGoal]));
     return {
       goals: (rows: InvestmentGoal[]) => (records.ended || records.parts ? rows.map((g) => (g.id === goalId ? { ...g, ...(records.ended ? { ended: records.ended } : {}), ...(records.parts ? { parts: records.parts } : {}) } : g)) : rows),
-      contributions: (rows: InvestmentContribution[]) => contributions.reduce((all, row) => upsertById(row)(all), rows),
+      contributions: (rows: InvestmentContribution[]) => contributions.reduce((all, row) => upsertById(row)(all), contributionsWithRefund(rows, records.refund)),
       transactions: (rows: Transaction[]) =>
         written.reduce(
           (all, row) => insertTransaction(row)(all),
-          rows.map((tx) => (ties.has(tx.id) ? { ...tx, ...ties.get(tx.id) } : tx)),
+          withRefund(rows, records.refund, userId).map((tx) => (ties.has(tx.id) ? { ...tx, ...ties.get(tx.id) } : tx)),
         ),
       bills: billPayments && editPayments((payments) => billPayments.reduce((all, row) => upsertById(row)(all), payments)),
       debts: repayment && reworked(repayment.debtId, (debt, payments) => ({ debt, payments: upsertById(repayment)(payments) })),

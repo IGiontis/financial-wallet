@@ -14,7 +14,7 @@ import { BalanceScrub } from "./BalanceScrub";
 import BalanceSheet from "./BalanceSheet";
 import MonthFlowSheet from "./MonthFlowSheet";
 import styles from "../css/PlannerPage.module.css";
-import { dateFormat, startOfDay } from "../../../shared/utils/dates";
+import { dateFormat, formatMonthName, startOfDay } from "../../../shared/utils/dates";
 
 /** Which sheet a tile opens: the pay-day answer in full, or the whole period. */
 export type PlannerSheet = "payday" | "period" | "questions";
@@ -133,8 +133,7 @@ export function PlannerTiles({ plan, outlook, horizon, onHorizon, scenario, ques
       ]
     : [];
   const monthFmt = dateFormat("monthYear", locale);
-  // The month out of «Οκτώβριος 2026»: on its own Greek gives «Οκτωβρίου», the genitive of a date.
-  const monthNames = Array.from({ length: 12 }, (_, m) => monthFmt.formatToParts(new Date(2024, m, 1)).find((part) => part.type === "month")!.value);
+  const monthNames = Array.from({ length: 12 }, (_, m) => formatMonthName(new Date(2024, m, 1), locale));
   const years = Array.from({ length: months.last.getFullYear() - months.first.getFullYear() + 1 }, (_, i) => months.first.getFullYear() + i);
   const [picking, setPicking] = useState(false);
   /** Kept inside the months a plan can show. */

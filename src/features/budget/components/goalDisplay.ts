@@ -3,7 +3,7 @@
 
 import type { InvestmentGoalWithStats, InvestmentGoalStatus } from "../../../shared/types/IndexTypes";
 import { differenceInCalendarDays, differenceInCalendarMonths } from "date-fns";
-import { firestoreToDate, firestoreToDateOrUndefined, dateFormat } from "../../../shared/utils/dates";
+import { firestoreToDate, firestoreToDateOrUndefined, dateFormat, type DateFormat } from "../../../shared/utils/dates";
 import { round2 } from "../../../shared/utils/rounding";
 import { collected } from "../goalHolding";
 import i18n from "../../../i18n";
@@ -20,7 +20,7 @@ export const toDate = firestoreToDateOrUndefined;
 // learned the same lesson — see the note on its `formatter` memo.
 const relativeFormatters = new Map<string, Intl.RelativeTimeFormat>();
 
-function dateFormatter(): Intl.DateTimeFormat {
+function dateFormatter(): DateFormat {
   return dateFormat("day", i18n.resolvedLanguage);
 }
 
@@ -33,6 +33,10 @@ function relativeFormatter(): Intl.RelativeTimeFormat {
   relativeFormatters.set(locale, made);
   return made;
 }
+
+/** What the goal still asks for. Once it has paid something, «left» is what it holds: this is what is missing. */
+export const toGo = (goal: Pick<InvestmentGoalWithStats, "remaining" | "spentSoFar">, formatCurrency: (n: number) => string) =>
+  (goal.remaining ?? 0) > 0 ? i18n.t(goal.spentSoFar ? "goals.missingToGo" : "goals.leftToGo", { amount: formatCurrency(goal.remaining ?? 0) }) : undefined;
 
 export const formatDate = (date?: Date) => (date ? dateFormatter().format(date) : "—");
 

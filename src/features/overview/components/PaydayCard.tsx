@@ -8,7 +8,7 @@ import type { PaydayOutlook } from "../overviewTabs";
 import { OUTGOING_COLOURS } from "./paydayParts";
 import { PaydayPath } from "./PaydayPath";
 import styles from "../pages/css/OverviewPage.module.css";
-import { dateFormat, startOfDay } from "../../../shared/utils/dates";
+import { dateFormat, startOfDay, type DateFormat } from "../../../shared/utils/dates";
 
 type Money = (n: number) => string;
 
@@ -111,7 +111,7 @@ export function PaydayAnswer({ outlook, now, formatCurrency, locale }: { outlook
  * what is still to come, beside a «3.200» that was only the first. Each part is
  * named now, and the last line is the figure above it.
  */
-function ShortSum({ outlook, formatCurrency, dayDate }: { outlook: PaydayOutlook; formatCurrency: Money; dayDate: Intl.DateTimeFormat }) {
+function ShortSum({ outlook, formatCurrency, dayDate }: { outlook: PaydayOutlook; formatCurrency: Money; dayDate: DateFormat }) {
   const { t } = useTranslation();
   type Row = { key: string; sign: "" | "+" | "−"; label: string; amount: number };
   const rows = (

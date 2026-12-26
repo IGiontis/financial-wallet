@@ -98,7 +98,7 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 
 ### `accounts` — «Τράπεζες & μετρητά», bank/cash check-ins
 - Page `AccountsPage.tsx`; pieces `BankCard`, `CushionCard`, `ReviewCard`, `CheckInModal`, `AccountModal`, `DeleteAccountModal` (asks where the goals' money is), `GapRecordSheet`, `AccountPicker` (used by forms elsewhere).
-- Hooks `useMoneyAccounts.ts` (accounts + check-ins on the user doc), `useGapRecords.ts` (writes the "unlogged gap" as transactions via `saveGapRecords`).
+- Hooks `useMoneyAccounts.ts` (accounts + check-ins on the user doc), `useGapRecords.ts` (writes the "unlogged gap" as transactions, and one payment over many debts, via `saveGapRecords`).
 - Firebase `firestore.ts`; data: user doc, `transactions`.
 - Logic `accountsUtils.ts`, `cushion.ts`, `gapRecords.ts`; tests `accountsUtils.test.ts`, `gapRecords.test.ts`, `adjustCheckIns.test.ts`, `deletedCard.test.ts` / `deletedCard.forms.test.tsx`.
 
@@ -124,13 +124,13 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 - Logic `billsUtils.ts`, `payPeriods.ts` (what one payment can settle, and the one asked for next), `billPaid.ts` (the payment and its expense), `billPeriodText.ts` (periods in words), `monthTimeline.ts`, `yearCost.ts`, `billAlerts.ts`; tests `billsUtils.test.ts`, `useBills.test.tsx`, `billPause.test.ts`, `billInstalments.test.ts`, `prepay.test.ts`, `payAhead.test.tsx`, `billsBadge.test.tsx` (the menu's «Πληρωμές» badge), `billStrip.test.ts`, `billViews.test.ts`, `BillsPage.*.test.tsx`.
 
 ### `budget` — goals AND investments logic (despite the name)
-- Page `InvestmentsPage.tsx`; shared screen `components/GoalsWorkbench.tsx` (tabs: shared `PageTabs`, `useGoalTab.ts`), `GoalsOverview`, `GoalCard`/`InvestmentsShared`, `GoalStacks`, `GoalWizard`, `GoalDeleteModal`, `GoalEndModal` (what became of its money), `GoalElsewhere` + `GoalMove` (it goes to a debt, bill, goal or investment), `GoalExpenseModal` (one payment out of it), `GoalFilled` (opens it, in `MainLayout`).
+- Page `InvestmentsPage.tsx`; shared screen `components/GoalsWorkbench.tsx` (tabs: shared `PageTabs`, `useGoalTab.ts`), `GoalsOverview`, `GoalCard`/`InvestmentsShared`, `GoalStacks`, `GoalWizard`, `GoalHistory` (its moves; a deposit opens and is deleted there), `GoalDeleteModal`, `GoalEndModal` (what became of its money), `GoalElsewhere` + `GoalMove` (it goes to a debt, bill, goal or investment), `GoalExpenseModal` (one payment out of it), `GoalFilled` (opens it, in `MainLayout`).
 - What a goal is for (R84): `goalCategory.ts` (the category, where its spending is filed, the usual ones), `components/GoalWhyStep` (the question), `GoalWhyModal` (it alone, for an older goal), `useGoalWhy.ts` (the answer in words).
 - Forms `AddNewGoalModal.tsx`, `EditGoalModal.tsx` (their check: `components/GoalCheck`), `ContributionWizard.tsx`; parts `goalParts.ts`, `components/GoalPartsEditor.tsx`, `GoalPartsSheet` + `GoalPartsPay` (reading them, paying them).
-- Money a goal spent `goalSpending.ts` (the withdrawal and its expense), `goalHolding.ts` (who holds what), `goalEnd.ts` (spending from a goal, ending it), `goalElsewhere.ts` (its money going to a debt, bill, goal or investment), `goalPlacing.ts` (its money when the card that kept it is deleted), `investmentKeys.ts` (the query keys).
+- Money a goal spent `goalSpending.ts` (the withdrawal and its expense), `goalHolding.ts` (who holds what), `goalEnd.ts` (spending from a goal, ending it), `goalElsewhere.ts` (its money going to a debt, bill, goal or investment), `goalRefund.ts` (what it had paid, given back), `goalPlacing.ts` (its money when the card that kept it is deleted), `investmentKeys.ts` (the query keys).
 - Hooks `useInvestments.ts`, `useCoveredLink.ts`, `useCoveredFunding.ts` (goal paid by a friend → debt).
 - Firebase `firestore.ts`; collections `investmentGoals`, `investmentContributions`, `transactions`, `debts`.
-- Tests `investmentsUtils.test.ts`, `goalParts.test.ts`, `goalHolding.test.ts`, `goalEnd.test.ts`, `goalElsewhere.test.ts`, `goalPlacing.test.ts`, `goalSpending.test.ts`, `coveredLink.test.ts`, `GoalWizards.test.tsx`, `components/GoalsWorkbench.test.tsx`.
+- Tests `investmentsUtils.test.ts`, `goalParts.test.ts`, `goalHolding.test.ts`, `goalEnd.test.ts`, `goalElsewhere.test.ts`, `goalRefund.test.ts`, `goalPlacing.test.ts`, `goalSpending.test.ts`, `coveredLink.test.ts`, `GoalWizards.test.tsx`, `components/GoalsWorkbench.test.tsx`.
 
 ### `goals` — «Στόχοι» page only
 - `GoalsPage.tsx` is the only file; everything else imports from `../budget/`.
@@ -157,10 +157,10 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
   `DebtInside.tsx` (hero, buttons, a loan's three tiles, the receipt folded, payments, «Αν δίνεις παραπάνω;»); several are a
   hero with their total and a `DebtCard.tsx` each, opening its own page. `DebtPayments.tsx` (the list, a repayment's
   correction and delete), `DebtWhatIf.tsx` (`PayMore`, `RateWatch`).
-- Dialogs, one at a time: `DebtActionsSheet` («Ενέργειες»: edit / forgive / take back / delete as steps), `AddDebtModal` (wizard; `embedded` inside the sheet), `RepaymentWizard`, `ForgiveDebtModal` (`embedded`), `MoneyMovedPicker` (the yes/no tile pattern), `RateExplainer` (opens in place).
+- Dialogs, one at a time: `DebtActionsSheet` («Ενέργειες»: edit / forgive / take back / delete as steps), `AddDebtModal` (wizard; `embedded` inside the sheet), `RepaymentWizard`, `PayManyWizard` (one payment over many debts, from the person's page), `ForgiveDebtModal` (`embedded`), `MoneyMovedPicker` (the yes/no tile pattern), `RateExplainer` (opens in place).
 - Hook `useDebts.ts` (incl. `useHealDebtCash`).
 - Firebase `firestore.ts`; collections `debts`, `debtPayments`, `transactions`, `investmentContributions` (covered goals).
-- Logic `debtsUtils.ts`, `debtSides.ts` (sides, archive, page paths), `debtCash.ts`, `rateExample.ts`; tests `debtsUtils.test.ts`, `debtSides.test.ts`, `debtCash.test.ts`, `AddDebtModal.*.test.tsx`, `DebtsPage.*.test.tsx`, `DebtPersonPage.test.tsx`.
+- Logic `debtsUtils.ts`, `debtSides.ts` (sides, archive, page paths), `debtCash.ts`, `payMany.ts` (which debts, how the amount is shared, the records), `rateExample.ts`; tests `payMany.test.ts`, `PayManyWizard.test.tsx`, `debtsUtils.test.ts`, `debtSides.test.ts`, `debtCash.test.ts`, `AddDebtModal.*.test.tsx`, `DebtsPage.*.test.tsx`, `DebtPersonPage.test.tsx`.
 
 ### `errors`
 - `ErrorBoundary.tsx` (route `errorElement`), `NotFoundPage.tsx` (`*`, and `/business` when off).

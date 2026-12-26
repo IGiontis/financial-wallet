@@ -1,4 +1,5 @@
 import type { GoalPart, Transaction } from "../../shared/types/IndexTypes";
+import { round2 } from "../../shared/utils/rounding";
 
 // A goal built from parts: «Σπίτι 150–200, Lift 50–90, Μεταφορικά 100–200,
 // Φαγητό 150–200» instead of one figure nobody really knows. The target is the
@@ -6,8 +7,6 @@ import type { GoalPart, Transaction } from "../../shared/types/IndexTypes";
 // is the point where the trip is possible at all. Money put in fills every
 // part up to its «από» first, in the order they were written, and only then
 // each up to its «έως" — the essentials before the comforts.
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** A part as it is being typed: figures as the inputs hold them. */
 export interface GoalPartDraft {

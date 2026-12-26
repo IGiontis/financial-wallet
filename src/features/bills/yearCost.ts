@@ -1,4 +1,5 @@
 import type { BillWithStatus } from "../../shared/types/IndexTypes";
+import { round2 } from "../../shared/utils/rounding";
 
 /** One bill's year, for «Ο χρόνος»: what it costs over the next twelve months and its share of all of them. */
 export interface YearCostRow {
@@ -10,8 +11,6 @@ export interface YearCostRow {
   /** This row and every dearer one together, 0–100: «these three are 61%». */
   cumulative: number;
 }
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * Every running bill ranked by what it costs a year — dearest first — with its

@@ -15,7 +15,7 @@ import { GoalOfDialog } from "./GoalOfDialog";
 import { GoalSpentFields } from "./GoalSpentFields";
 import { useGoalSpent } from "./useGoalSpent";
 
-/** «+ Έξοδο»: one payment out of a goal that filled and keeps the rest (DECISIONS `[goal:spend-slowly]`). */
+/** «+ Έξοδο»: one payment out of a goal that keeps the rest (DECISIONS `[goal:spend-slowly]`). */
 export function GoalExpenseModal({ goal, onClose }: { goal: InvestmentGoalWithStats; onClose: () => void }) {
   const { t } = useTranslation();
   const { format } = useCurrencyConverter();

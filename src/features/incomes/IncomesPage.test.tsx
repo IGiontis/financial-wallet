@@ -366,6 +366,19 @@ describe("what cannot be taken back asks first", () => {
 });
 
 describe("an income's card", () => {
+  it("comes back when its form or «Ήρθε» is cancelled, and closes to the page", async () => {
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Ιδιαίτερα μαθήματα: λεπτομέρειες" }));
+    for (const ask of [/^Επεξεργασία/, "Ήρθε"]) {
+      await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: ask }));
+      await waitFor(() => expect(screen.queryByText("Κάθε πότε", { selector: "[role=dialog] *" })).toBeNull());
+      await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close" }));
+      expect(await screen.findByText("Πού μπαίνουν")).toBeInTheDocument();
+    }
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
   it("is for reading — how often, how much, where — then edit and delete as rows, and «Ήρθε» alone in the foot", async () => {
     renderPage();
     await userEvent.click(await screen.findByRole("button", { name: "Ιδιαίτερα μαθήματα: λεπτομέρειες" }));

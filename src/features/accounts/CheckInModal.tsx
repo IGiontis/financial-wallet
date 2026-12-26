@@ -15,8 +15,7 @@ import styles from "./css/AccountsPage.module.css";
 import { FORM_MODAL } from "../../shared/components/formModal";
 import { RequiredMark } from "../../shared/components/RequiredMark";
 import { MoneyInput } from "../../shared/components/MoneyInput";
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
+import { round2 } from "../../shared/utils/rounding";
 
 /**
  * Reading the banks: one box per account, each already holding what the app

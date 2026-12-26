@@ -1,7 +1,6 @@
 import { addDays, differenceInCalendarDays } from "date-fns";
 import type { PlannerEvent, PlannerPlan } from "./plannerUtils";
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
+import { round2 } from "../../shared/utils/rounding";
 
 /** One day the plan has something on, as the chart's sheet lists it. */
 export interface PlanDay {

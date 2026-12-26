@@ -16,7 +16,7 @@ vi.mock("../../shared/hooks/useAuth", () => ({ useAuth: () => ({ currentUser: { 
 vi.mock("../../shared/hooks/useCurrencyConverter", () => ({
   useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}`, convert: (n: number) => n, convertToBase: (n: number) => n, baseCurrency: "EUR", displayCurrency: "EUR" }),
 }));
-vi.mock("../accounts/useMoneyAccounts", () => ({ useAccountList: () => [], useMoneyAccounts: () => ({ accounts: [], checkIns: [], setCheckIns: vi.fn() }) }));
+vi.mock("../accounts/useMoneyAccounts", () => ({ useAccountList: () => [], useMoneyAccounts: () => ({ accounts: [], checkIns: [], setCheckIns: vi.fn(), transactions: [], latest: undefined, isLoading: false }) }));
 
 const day = new Date(2026, 5, 2);
 const goal = (id: string, name: string): InvestmentGoal => ({ id, userId: "u1", name, goalType: "targeted", targetAmount: 1000, isActive: true, isCompleted: false, createdAt: day, updatedAt: day });
@@ -85,6 +85,21 @@ describe("the goal a transaction asked for", () => {
     open({ pathname: "/goals", state: { goal: "gone" } });
     expect((await screen.findAllByText("Trip")).length).toBeGreaterThan(0);
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("what is asked from a goal's window", () => {
+  it.each(["Delete", "What became of the money", "Expense"])("%s, cancelled: the window comes back", async (ask) => {
+    api.getTransactions.mockResolvedValue([]);
+    api.getDebts.mockResolvedValue([]);
+    api.getDebtPayments.mockResolvedValue([]);
+    open("/goals?tab=list");
+    await userEvent.click(await screen.findByRole("button", { name: /^Trip: details/ }));
+    const details = () => waitFor(() => screen.getAllByRole("dialog").find((d) => within(d).queryByText("History"))!);
+    await userEvent.click(within(await details()).getByRole("button", { name: new RegExp(ask) }));
+    await waitFor(() => expect(screen.getAllByRole("dialog").some((d) => within(d).queryByText("History"))).toBe(false));
+    await userEvent.click(within(screen.getAllByRole("dialog")[0]).getAllByRole("button", { name: /Cancel|Close/ })[0]);
+    expect(await details()).toBeInTheDocument();
   });
 });
 
@@ -180,6 +195,7 @@ describe("a goal that has ended", () => {
     const ask = (await screen.findByText("Open it again?")).closest<HTMLElement>("[role=dialog]")!;
     await userEvent.click(within(ask).getByRole("button", { name: "Cancel" }));
     expect(api.reopenInvestmentGoal).not.toHaveBeenCalled();
-    expect(screen.getByText("You saved €1000.00 and spent €950.00")).toBeInTheDocument();
+    // The goal's window is back, still closed: in it and on the card.
+    await waitFor(() => expect(screen.getAllByText("You saved €1000.00 and spent €950.00")).toHaveLength(2));
   });
 });

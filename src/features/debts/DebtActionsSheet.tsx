@@ -24,6 +24,7 @@ import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
 import { answerOrLetGo } from "../../shared/utils/pendingRecords";
 import styles from "./css/DebtsPage.module.css";
 import type { DebtWithStatus } from "../../shared/types/IndexTypes";
+import { toastDeleted } from "../../shared/feedback/toastDeleted";
 
 type Step = "menu" | "edit" | "forgive" | "delete";
 
@@ -183,7 +184,7 @@ export function DebtActionsSheet({
                         records: [["debts", debt.id]],
                         close: onClose,
                         succeeded: (done) => {
-                          toast.success(t("debts.archiveDeleted", { count: done.debtIds.length }));
+                          toastDeleted(t("debts.archiveDeleted", { count: done.debtIds.length }));
                           onDeleted?.();
                         },
                       })
@@ -198,7 +199,7 @@ export function DebtActionsSheet({
                           records: [["debts", debt.id]],
                           close: onClose,
                           succeeded: () => {
-                            toast.success(t("toasts.debtDeleted", { who: debt.person }));
+                            toastDeleted(t("toasts.debtDeleted", { who: debt.person }));
                             onDeleted?.();
                           },
                         },

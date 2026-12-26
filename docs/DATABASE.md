@@ -74,6 +74,8 @@ reasons are in `docs/DECISIONS.md`.
     `fromGoalName`, `fromGoalAmount` (how much of it the goal paid, ≤ `amount`; 0 = the goal's, paid by the user alone), `goalPartId?` (which of its parts it was; also on what someone else paid for the goal) — as do a debt's rows and another goal's or an investment's deposit that a goal's money made. Older pairs have neither:
     tied as they are read (`pairOldGoalSpends`)
   - `transferId`, `transferPart` `"out" | "in"` → the other half, ids `xfer_<id>_out/_in`
+  - `refundId`, `refundPart` `"out" | "in"` → one refund of a goal's expense: out on the day it was paid, in on the day it came back (R107); neither income nor
+    spending (`isRefunded`, `isMoneyMove`), on a card's movements only
   - `debtId`, `debtPaymentId?`, `debtPart` `"loan" | "principal" | "interest"` → debt cash,
     ids `debt_<debtId>`, `debtpay_<paymentId>`, `debtint_<paymentId>`; `debtKept?: true` — its debt was deleted from «Αρχείο»
     and the money kept (2026-11-17): not locked, never synced/healed, still counted as debt money
@@ -134,7 +136,7 @@ reasons are in `docs/DECISIONS.md`.
 - One deposit or withdrawal against a goal.
 - Fields: `goalId`, `amount`, `contributionType` `"deposit" | "withdrawal"`, `date`, `notes?`,
   `accountId?`, `heldBy?` (handed to a person to keep), `coveredBy?` (a person paid it),
-  `debtId?` (the debt that came with `coveredBy`), `paidExpenseId?` (a withdrawal that was spent: the expense it paid; what the goal's progress and a deleted expense go by).
+  `debtId?` (the debt that came with `coveredBy`), `paidExpenseId?` (a withdrawal that was spent: the expense it paid; what the goal's progress and a deleted expense go by), `refundId?` (a withdrawal whose expense was given back whole: counted nowhere, `countedContributions`).
 - No stored link to its mirror transaction: the mirror is found by `goalId` +
   `contributionType` + `amount` + same `date` ms + `isInvestmentTransaction`
   (`deleteContribution`, `firestore.ts:511`). A `coveredBy` contribution has no mirror.

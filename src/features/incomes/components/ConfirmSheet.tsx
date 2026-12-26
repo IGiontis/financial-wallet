@@ -18,6 +18,7 @@ export function ConfirmSheet({
   title,
   body,
   hint,
+  children,
   confirmLabel,
   lockedReason,
   onConfirm,
@@ -27,6 +28,8 @@ export function ConfirmSheet({
   title: string;
   body: ReactNode;
   hint?: ReactNode;
+  /** What will happen, in figures (`CheckLines`). */
+  children?: ReactNode;
   confirmLabel: string;
   /** Set while the action waits for a connection — see `useOfflineGuard`. */
   lockedReason?: string;
@@ -52,6 +55,7 @@ export function ConfirmSheet({
             {hint}
           </p>
         )}
+        {children && <div className="mt-3">{children}</div>}
         {lockedReason && (
           <p className="mb-0 mt-2 text-body-secondary" style={{ fontSize: "var(--fs-small)" }}>
             {lockedReason}

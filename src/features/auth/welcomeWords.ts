@@ -1,4 +1,4 @@
-import { daysBetween, formatRelativeDays, formatDayLong, formatDayLongYear } from "../../shared/utils/dates";
+import { daysBetween, formatRelativeDays, formatDayShort, formatDay } from "../../shared/utils/dates";
 // ─── The words of the welcome ────────────────────────────────────────────────
 //
 // «Καλώς ήρθες πίσω, Ηλία» — in Greek a name said to someone takes the
@@ -60,5 +60,5 @@ export function greekVocative(name: string): string {
 export function lastOpenWords(previous: Date, now: Date, lang: string): string {
   const days = daysBetween(previous, now);
   if (days < 7) return formatRelativeDays(-Math.max(days, 0), lang);
-  return previous.getFullYear() !== now.getFullYear() ? formatDayLongYear(previous, lang) : formatDayLong(previous, lang);
+  return previous.getFullYear() !== now.getFullYear() ? formatDay(previous, lang) : formatDayShort(previous, lang);
 }

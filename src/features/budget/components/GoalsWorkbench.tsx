@@ -128,7 +128,7 @@ export function GoalsWorkbench({
         <div className={styles.controls}>
           <div className={styles.toolbar}>
             <div className={styles.search}>
-              <SearchInput value={state.search} onChange={(search) => set({ search })} placeholder={searchPlaceholder} block />
+              <SearchInput value={state.search} onChange={(search) => set({ search })} placeholder={searchPlaceholder} />
             </div>
             <GoalPickMenu label={t("goals.statusLabel")} value={option?.id ?? ""} options={statusPicks} onChange={(status) => set({ status })} icon={FiFilter} />
             {which === "list" && groupPicks.length > 1 && (

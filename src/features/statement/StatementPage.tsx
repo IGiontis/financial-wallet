@@ -11,7 +11,7 @@ import { PageWaiting } from "../../shared/components/PageWaiting";
 import { noAnswerYet, usePageLoad } from "../../shared/hooks/usePageLoad";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { categoryLabel } from "../../shared/utils/categories";
-import { formatMonthName, dateFormat } from "../../shared/utils/dates";
+import { formatDay, formatMonthName, dateFormat } from "../../shared/utils/dates";
 import { buildStatement, monthsRange, periodFromParams, periodParams, yearsWithRecords, type StatementLine, type StatementPeriod } from "./statementUtils";
 import { MonthRangePicker } from "./MonthRangePicker";
 import { buildBusinessStatement, yearsWithClosings, type BusinessStatementLine } from "./businessStatement";
@@ -167,7 +167,7 @@ export function StatementPage({ kind = "personal" }: { kind?: "personal" | "busi
   const monthNames = useMemo(() => Array.from({ length: 12 }, (_, i) => formatMonthName(new Date(2026, i, 1), lang)), [lang]);
 
   const shortMonth = dateFormat("monthShort", lang);
-  const generatedAt = useMemo(() => dateFormat("dayLongYear", lang).format(now), [lang, now]);
+  const generatedAt = formatDay(now, lang);
   const periodLabel = whole ? String(year) : fromMonth === toMonth ? `${monthNames[fromMonth]} ${year}` : `${shortMonth.format(new Date(year, fromMonth, 1))} – ${shortMonth.format(new Date(year, toMonth, 1))} ${year}`;
   const heading = isBusiness ? `${t("statement.businessTitle")} — ${chosen ? `${chosen.name} · ` : businesses.length > 1 ? `${t("business.allBusinesses")} · ` : ""}${periodLabel}` : `${t("statement.title")} — ${periodLabel}`;
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -24,7 +24,7 @@ vi.mock("../../shared/hooks/useAuth", () => ({ useAuth: () => ({ currentUser: { 
 vi.mock("../../shared/hooks/useCurrencyConverter", () => ({
   useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}`, convert: (n: number) => n, convertToBase: (n: number) => n, baseCurrency: "EUR", displayCurrency: "EUR" }),
 }));
-vi.mock("../accounts/useMoneyAccounts", () => ({ useAccountList: () => [], useMoneyAccounts: () => ({ accounts: [], checkIns: [], setCheckIns: vi.fn() }) }));
+vi.mock("../accounts/useMoneyAccounts", () => ({ useAccountList: () => [], useMoneyAccounts: () => ({ accounts: [], checkIns: [], setCheckIns: vi.fn(), transactions: [], latest: undefined, isLoading: false }) }));
 
 const day = new Date(2026, 5, 2);
 const fund: InvestmentGoal = { id: "i1", userId: "u1", name: "Fund", goalType: "open_ended", isActive: true, isCompleted: false, createdAt: day, updatedAt: day };
@@ -76,6 +76,16 @@ describe("the investment a deposit asked for", () => {
     expect((await screen.findAllByText("Every month")).length).toBeGreaterThan(0);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+});
+
+it("the delete question, cancelled, gives the investment's window back", async () => {
+  open("i1", { pathname: "/investments", search: "?tab=list" });
+  await userEvent.click(await screen.findByRole("button", { name: /^Fund: details/ }));
+  const details = () => screen.queryAllByRole("dialog").find((d) => within(d).queryByText("History"));
+  await userEvent.click(within(details()!).getByRole("button", { name: "Delete" }));
+  await waitFor(() => expect(details()).toBeUndefined());
+  await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(details()).toBeTruthy());
 });
 
 // R84: «category» is the goals' own grouping; an investment has none.

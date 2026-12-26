@@ -6,8 +6,7 @@ import { goalCardOf, mainAccount, type MoneyAccount } from "../accounts/accounts
 import { billPaidRecords } from "../bills/billPaid";
 import { restingNow } from "../bills/billsUtils";
 import { nextPayment, type NextPayment } from "../bills/payPeriods";
-import { debtCashIds, debtCashRecords } from "../debts/debtCash";
-import { computeDebtStatus, debtFields } from "../debts/debtsUtils";
+import { debtCashIds, repaymentCash } from "../debts/debtCash";
 import { contributionMirror, goalPots, moneyOut, type GoalEndRecords, type GoalOf, type Words } from "./goalEnd";
 import { goalHolding, ownSaved } from "./goalHolding";
 import { isSavingsGoal } from "./goalKinds";
@@ -99,8 +98,7 @@ export function goalElsewhereRecords(goal: GoalOf, transactions: Transaction[], 
     // "" is the main account: a repayment with no card at all is one that moved no money.
     const data: CreateDebtPaymentDTO = { debtId: place.id, amount: total, date, accountId: accountId ?? "", notes: words.fromGoal };
     /** Its money, as the debt writes it: what came off the debt, and the interest. */
-    const cash = (payment: CreateDebtPaymentDTO) =>
-      debtCashRecords(computeDebtStatus(debtFields(place.debt), [...place.debt.payments, { ...payment, id, userId: place.debt.userId, createdAt: new Date() }])).records.filter((r) => r.debtPaymentId === id);
+    const cash = (payment: CreateDebtPaymentDTO) => repaymentCash(place.debt, [{ ...payment, id, userId: place.debt.userId, createdAt: new Date() }]);
     const ids = cash(data).map((r) => r.id);
     const payment = { ...data, ...payFor(ids.find((it) => it === debtCashIds.principal(id)) ?? ids[0]) };
     debtPayments = [{ id, data: payment }];

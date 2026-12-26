@@ -8,6 +8,7 @@ import type { IncomeFormats } from "../incomeText";
 import type { Transaction } from "../../../shared/types/IndexTypes";
 import { IncomeMonthSheet } from "./IncomeMonthSheet";
 import styles from "../css/IncomesPage.module.css";
+import { round2 } from "../../../shared/utils/rounding";
 
 /**
  * «Οι επόμενοι 12 μήνες»: what each month brings, as the «Πάγια» page shows
@@ -36,7 +37,7 @@ export function IncomeMonthsAhead({
   const { t } = useTranslation();
   const [open, setOpen] = useState<number | null>(null);
   const openMonth = open !== null ? months[open] : undefined;
-  const total = Math.round(months.reduce((sum, m) => sum + m.total, 0) * 100) / 100;
+  const total = round2(months.reduce((sum, m) => sum + m.total, 0));
   const approx = months.some((m) => m.approximate) ? "≈" : "";
   const { highs, lows } = monthExtremes(months);
   const name = (date: Date) => formatMonthName(date, locale);

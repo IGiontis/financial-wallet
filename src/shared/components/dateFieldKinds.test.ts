@@ -34,10 +34,12 @@ const KINDS: Record<string, { happened: number; planned: number }> = {
   "features/transactions/components/TransferWizard.tsx": { happened: 1, planned: 0 },
   "features/budget/ContributionWizard.tsx": { happened: 1, planned: 0 }, // deposit, withdrawal, «πλήρωσε για μένα», spent
   "features/budget/components/GoalSpentFields.tsx": { happened: 1, planned: 0 }, // what a goal's money was spent on: closing it, or one payment
+  "features/budget/components/GoalRefundFields.tsx": { happened: 1, planned: 0 }, // the day what a goal had paid came back
   "features/bills/MarkPaidModal.tsx": { happened: 1, planned: 0 }, // «Πληρώθηκε»
   "features/bills/ClearBillModal.tsx": { happened: 1, planned: 0 }, // the day a final bill was paid
   "features/bills/BillDetailModal.tsx": { happened: 1, planned: 0 }, // a payment's correction
   "features/debts/RepaymentWizard.tsx": { happened: 1, planned: 0 },
+  "features/debts/PayManyWizard.tsx": { happened: 1, planned: 0 },
   "features/debts/DebtPayments.tsx": { happened: 1, planned: 0 }, // a repayment's correction
   "features/debts/ForgiveDebtModal.tsx": { happened: 1, planned: 0 },
   "features/incomes/components/ArrivedSheet.tsx": { happened: 1, planned: 0 }, // «Ήρθε»
@@ -60,7 +62,10 @@ const KINDS: Record<string, { happened: number; planned: number }> = {
 const OWN_CHECK = new Set(["features/accounts/GapRecordSheet.tsx"]);
 
 /** Fields whose answers are checked in the hook beside them. */
-const CHECKED_IN: Record<string, string> = { "features/budget/components/GoalSpentFields.tsx": "features/budget/components/useGoalSpent.ts" };
+const CHECKED_IN: Record<string, string> = {
+  "features/budget/components/GoalSpentFields.tsx": "features/budget/components/useGoalSpent.ts",
+  "features/budget/components/GoalRefundFields.tsx": "features/budget/components/useGoalRefund.ts",
+};
 
 const found = files(SRC)
   .map((path) => {

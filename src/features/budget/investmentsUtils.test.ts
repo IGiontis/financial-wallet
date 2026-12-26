@@ -3,7 +3,8 @@ import { computeGoalStats, deadlinePace } from "./investmentsUtils";
 import { buildPlan, goalMonthlyNeed, goalMonthlyTarget } from "../plannerPage/plannerUtils";
 import { committedMonthly } from "../accounts/cushion";
 import { PUT_ASIDE } from "./goalCategory";
-import type { InvestmentGoal, InvestmentContribution } from "../../shared/types/IndexTypes";
+import { netWorthSeries } from "../analytics/netWorthUtils";
+import type { InvestmentGoal, InvestmentContribution, Transaction } from "../../shared/types/IndexTypes";
 
 // ─── Test helpers ─────────────────────────────────────────────────────────────
 
@@ -55,6 +56,69 @@ describe("computeGoalStats — totals", () => {
     const stats = computeGoalStats(makeGoal({ goalType: "open_ended" }), []);
     expect(stats.totalSaved).toBe(0);
     expect(stats.contributionCount).toBe(0);
+  });
+});
+
+describe("computeGoalStats — more taken out of an investment than was in it", () => {
+  const investment = (overrides: Partial<InvestmentGoal> = {}) => makeGoal({ goalType: "open_ended", ...overrides });
+  const on = (month: number, day: number) => new Date(2026, month, day);
+
+  it("is a gain: it stands at nothing, and what goes in next counts whole", () => {
+    const rows = [deposit(1000, on(1, 5)), withdrawal(1200, on(2, 5))];
+    expect(computeGoalStats(investment(), rows)).toMatchObject({ totalDeposited: 1000, totalWithdrawn: 1200, totalSaved: 0, totalGain: 200 });
+    expect(computeGoalStats(investment(), [...rows, deposit(300, on(3, 5))])).toMatchObject({ totalSaved: 300, totalGain: 200 });
+    // Within one month too, whatever order the records come in.
+    expect(computeGoalStats(investment(), [deposit(300, on(1, 20)), withdrawal(1200, on(1, 10)), deposit(1000, on(1, 5))])).toMatchObject({ totalSaved: 300, totalGain: 200 });
+  });
+
+  it("is no gain on the day it went in, nor when it was typed days ahead of its first deposit", () => {
+    expect(computeGoalStats(investment(), [withdrawal(1000, new Date(2026, 1, 5, 9)), deposit(1000, new Date(2026, 1, 5, 18))])).not.toHaveProperty("totalGain");
+    const early = computeGoalStats(investment(), [withdrawal(1000, on(1, 3)), deposit(1000, on(1, 20))]);
+    expect(early.totalSaved).toBe(0);
+    expect(early).not.toHaveProperty("totalGain");
+    // A month later is no slip of the day: what came out was gain, and the deposit counts whole.
+    expect(computeGoalStats(investment(), [withdrawal(1000, on(1, 3)), deposit(400, on(2, 3))])).toMatchObject({ totalSaved: 400, totalGain: 1000 });
+  });
+
+  it("leaves a monthly one asking for its month, not for the gain back", () => {
+    // 200 a month since August; 400 in, 1.000 taken out in September: 600 of it gain.
+    const monthly = investment({ goalType: "targeted", targetPeriod: "monthly", targetAmount: 200, createdAt: new Date(2026, 7, 1) });
+    const stats = computeGoalStats(monthly, [deposit(200, on(7, 2)), deposit(200, on(8, 2)), withdrawal(1000, on(8, 4))]);
+    // Of the 400 due by now nothing is left in: 400 behind, not 1.000.
+    expect(stats).toMatchObject({ totalSaved: 0, totalGain: 600, remaining: 400, status: "behind" });
+    const yearly = computeGoalStats({ ...monthly, targetPeriod: "yearly", targetAmount: 1000, createdAt: new Date(2026, 0, 1) }, [deposit(500, on(1, 2)), withdrawal(800, on(2, 4)), deposit(400, on(3, 4))]);
+    // 500 back out and 400 in again: 400 of the year's 1.000.
+    expect(yearly).toMatchObject({ totalSaved: 400, totalGain: 300, remaining: 600 });
+  });
+
+  it("never touches a savings goal, which has nothing to gain", () => {
+    expect(computeGoalStats(makeGoal({ targetAmount: 1000 }), [deposit(100, on(1, 5)), withdrawal(150, on(2, 5))])).toMatchObject({ totalSaved: -50 });
+  });
+
+  it("agrees with a pot kept by hand and with the net worth, over every kind of history", () => {
+    let seed = 42;
+    const next = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+    for (let round = 0; round < 300; round++) {
+      // One record a day at most, a deposit first: then the order is plain and a jar can be kept record by record.
+      const rows = Array.from({ length: 2 + next(9) }, (_, i) => (i === 0 || next(2) ? deposit : withdrawal)(1 + next(90000) / 100, new Date(2026, 0, 1 + i * (1 + (round % 25)))));
+      let jar = 0;
+      let gained = 0;
+      for (const row of rows) {
+        const cents = Math.round(row.amount * 100);
+        if (row.contributionType === "deposit") jar += cents;
+        else {
+          gained += Math.max(cents - jar, 0);
+          jar -= Math.min(cents, jar);
+        }
+      }
+      const stats = computeGoalStats(investment(), [...rows].reverse());
+      expect(Math.round(stats.totalSaved * 100)).toBe(jar);
+      expect(Math.round((stats.totalGain ?? 0) * 100)).toBe(gained);
+      // What the history's bar shows adds up.
+      expect(stats.totalDeposited - stats.totalWithdrawn + (stats.totalGain ?? 0)).toBeCloseTo(stats.totalSaved, 2);
+      const mirrors = rows.map((row) => ({ ...row, type: "investment", isInvestmentTransaction: true })) as unknown as Transaction[];
+      expect(netWorthSeries(mirrors, [], undefined, new Date(2026, 0, 1), new Date(2026, 11, 31)).at(-1)!.saved).toBeCloseTo(stats.totalSaved, 2);
+    }
   });
 });
 
@@ -309,14 +373,16 @@ describe("computeGoalStats — figures that must agree with each other", () => {
     return [monthly, yearly, targeted, openEnded].flatMap((goal) => sets.map((set) => ({ goal, set, stats: computeGoalStats(goal, set) })));
   };
 
-  it("keeps totalSaved equal to deposits minus withdrawals, every time", () => {
-    for (const { set, stats } of scenarios()) {
+  it("keeps totalSaved equal to deposits minus withdrawals plus what was gained, every time", () => {
+    for (const { goal, set, stats } of scenarios()) {
       const deposits = set.filter((c) => c.contributionType === "deposit").reduce((sum, c) => sum + c.amount, 0);
       const withdrawals = set.filter((c) => c.contributionType === "withdrawal").reduce((sum, c) => sum + c.amount, 0);
 
       expect(stats.totalDeposited).toBe(deposits);
       expect(stats.totalWithdrawn).toBe(withdrawals);
-      expect(stats.totalSaved).toBe(deposits - withdrawals);
+      expect(stats.totalSaved).toBe(deposits - withdrawals + (stats.totalGain ?? 0));
+      // Only the one that had 500 put in and 700 taken out gained, and only where money can grow.
+      expect(stats.totalGain).toBe(withdrawals > deposits && (goal.targetPeriod !== undefined || goal.goalType === "open_ended") ? 200 : undefined);
     }
   });
 
@@ -396,22 +462,18 @@ describe("computeGoalStats — a recurring goal with no target set", () => {
     expect(stats.percentageReached).toBe(100);
   });
 
-  it("still reports being behind when money was taken back out", () => {
-    // Nothing is owed, so there is no fraction to show — but the balance is
-    // genuinely negative, and 100% would say the opposite.
+  it("is not behind for a gain taken out: nothing was owed, and nothing is to be put back", () => {
     const goal = makeGoal({ goalType: "targeted", targetPeriod: "monthly", targetAmount: undefined, createdAt: new Date(2026, 6, 1) });
     const stats = computeGoalStats(goal, [withdrawal(50, new Date(2026, 8, 2))]);
 
-    expect(stats.status).toBe("behind");
-    expect(stats.remaining).toBe(50);
-    expect(stats.percentageReached).toBe(0);
+    expect(stats).toMatchObject({ status: "on_track", remaining: 0, totalGain: 50 });
   });
 
   it("does the same for a yearly goal", () => {
     const goal = makeGoal({ goalType: "targeted", targetPeriod: "yearly", targetAmount: undefined, createdAt: new Date(2025, 0, 1) });
 
     expect(computeGoalStats(goal, []).status).toBe("on_track");
-    expect(computeGoalStats(goal, [withdrawal(80, new Date(2026, 2, 2))]).percentageReached).toBe(0);
+    expect(computeGoalStats(goal, [withdrawal(80, new Date(2026, 2, 2))])).toMatchObject({ status: "on_track", totalGain: 80 });
     expect(computeGoalStats(goal, [deposit(80, new Date(2026, 2, 2))]).status).toBe("ahead");
   });
 

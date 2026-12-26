@@ -14,7 +14,8 @@ import { expectNoErrors } from "../../../test/noEarlyErrors";
 const debtList = vi.hoisted(() => ({ data: [] as unknown[], loading: false }));
 vi.mock("../useGoalLoans", () => ({ useGoalLoans: () => ({ debts: debtList.data, loading: debtList.loading }) }));
 vi.mock("../../../shared/hooks/useOfflineGuard", () => ({ useOfflineGuard: () => ({ locked: false, reason: "" }) }));
-vi.mock("../../../shared/hooks/useCurrencyConverter", () => ({ useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}` }) }));
+vi.mock("../../../shared/hooks/useCurrencyConverter", () => ({ useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}`, convertToBase: (n: number) => n, baseCurrency: "EUR", displayCurrency: "EUR" }) }));
+vi.mock("../useInvestments", () => ({ useAllContributions: () => ({ data: [], isLoading: false }) }));
 const store = vi.hoisted(() => ({ transactions: [] as unknown[] }));
 vi.mock("../../accounts/useMoneyAccounts", () => {
   const accounts = [
@@ -32,6 +33,7 @@ const mirror = (id: string, amount: number, accountId: string, heldBy?: string) 
 const goal = (totalSaved: number) => ({ id: "trip", name: "Trip", icon: "✈️", totalSaved }) as unknown as InvestmentGoalWithStats;
 
 beforeAll(async () => {
+  window.matchMedia ??= ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as unknown as typeof window.matchMedia;
   await i18n.changeLanguage("en");
 });
 
@@ -318,5 +320,48 @@ describe("while the delete runs", () => {
     await act(async () => refuse());
     expect(screen.getByRole("button", { name: "Delete" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeEnabled();
+  });
+});
+
+describe("a goal that had paid something", () => {
+  const paid = (id: string, amount: number) => ({ id, userId: "u", type: "expense", amount, categoryId: "travel", description: id, date: day, createdAt: day, updatedAt: day, accountId: "revolut", fromGoalId: "trip", fromGoalName: "Trip", fromGoalAmount: amount }) as Transaction;
+  const spent = (id: string, amount: number, of: string) => ({ ...mirror(id, amount, "revolut"), contributionType: "withdrawal", paidExpenseId: of }) as Transaction;
+  beforeEach(() => {
+    store.transactions = [mirror("m2", 800, "revolut"), paid("Hotel", 180), spent("w", 180, "Hotel")];
+  });
+
+  it("asks whether it came back, says what each card will hold, and sends it with the delete", async () => {
+    const onConfirm = vi.fn();
+    render(<GoalDeleteModal goal={goal(620)} isDeleting={false} onConfirm={onConfirm} onClose={() => {}} />);
+    await next();
+    expect(screen.getByText("Say whether you got it back")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("radio", { name: /Only some/ }));
+    await userEvent.type(screen.getByRole("textbox"), "100");
+    await next();
+    expect(check()).toHaveTextContent("You got back€100.00");
+    expect(check()).toHaveTextContent("Stays as expenses€80.00");
+    // Revolut 900 − 180 = 720; 100 back.
+    expect(check()).toHaveTextContent("€720.00 → €820.00");
+    // Free: 2.720 less the goal's 620; after, the 2.820 there are.
+    expect(check()).toHaveTextContent("€2100.00 → €2820.00");
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    const [ending] = onConfirm.mock.calls[0];
+    expect(ending.refunded).toBe(100);
+    expect(ending.refund.changes).toEqual([{ id: "Hotel", data: { amount: 80, fromGoalId: null, fromGoalName: null, fromGoalAmount: null, goalPartId: null } }]);
+  });
+
+  it("lost: the expense stays and nothing of a refund is sent", async () => {
+    const onConfirm = vi.fn();
+    render(<GoalDeleteModal goal={goal(620)} isDeleting={false} onConfirm={onConfirm} onClose={() => {}} />);
+    await userEvent.click(screen.getByRole("radio", { name: /No, it's lost/ }));
+    await next();
+    expect(check()).toHaveTextContent("Stays as expenses€180.00");
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(onConfirm).toHaveBeenCalledWith({});
+  });
+
+  it("closed already: not asked again", () => {
+    render(<GoalDeleteModal goal={{ ...goal(0), ended: { how: "spent", on: "2026-10-16", saved: 620, spent: 0, contributionIds: [], transactionIds: [] } } as InvestmentGoalWithStats} isDeleting={false} onConfirm={vi.fn()} onClose={() => {}} />);
+    expect(screen.queryByText("Did you get it back?")).toBeNull();
   });
 });

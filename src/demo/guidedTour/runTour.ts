@@ -5,6 +5,7 @@ import type { TFunction } from "i18next";
 import { openAuthDialog } from "../authDialog";
 import { TOUR_STEPS, type TourStep } from "./tourSteps";
 import { TARGET_TIMEOUT_MS, findShown, waitForTarget } from "./waitForTarget";
+import { prefersReducedMotion } from "../../shared/motion/reducedMotion";
 
 /**
  * The dim behind the tour's popover, as a colour driver.js can take: the
@@ -56,8 +57,6 @@ export interface TourHandle {
 
 // driver.js writes the title and the words in as HTML; ours are text.
 const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
-const prefersReducedMotion = () => typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
  * Two frames: the page that has just drawn the element has laid it out by

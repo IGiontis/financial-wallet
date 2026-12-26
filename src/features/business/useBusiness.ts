@@ -15,6 +15,7 @@ import { closingLineIds } from "./businessSummary";
 import { readBusinesses } from "./businessEdit";
 import { sameAsStored } from "../../shared/utils/sameValues";
 import type { Business, BusinessEntry, BusinessEntryInput, CreateTransactionDTO, Transaction } from "../../shared/types/IndexTypes";
+import { newId } from "../../shared/utils/newId";
 
 export const businessKeys = {
   all: (userId: string) => ["businessEntries", userId] as const,
@@ -33,11 +34,10 @@ export function useBusinesses(): [Business[], (next: Business[] | ((previous: Bu
   return [businesses, setStored];
 }
 
-const randomPart = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 /** A fresh id for a business, made on this device. */
-export const newBusinessId = () => `biz-${randomPart()}`;
+export const newBusinessId = () => `biz-${newId()}`;
 /** A fresh id for a line of a business, made on this device. */
-export const newLineId = () => `bl-${randomPart()}`;
+export const newLineId = () => `bl-${newId()}`;
 
 // ─── The closings ────────────────────────────────────────────────────────────
 

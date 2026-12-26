@@ -5,10 +5,10 @@ import { SearchInput } from "../../../shared/components/SearchInput";
 import { useTranslation } from "react-i18next";
 import { useNarrowScreen } from "../../../shared/hooks/useNarrowScreen";
 import { FiCheck, FiPlus, FiX } from "react-icons/fi";
-import { filterPayees, isUnsavedPayee, payeeKey, payeeMatch, payeesByInitial } from "../payeeStore";
+import { filterPayees, isUnsavedPayee, payeeMatch, payeesByInitial } from "../payeeStore";
 import styles from "./css/PayeeInput.module.css";
 import { NameCheck } from "../../../shared/components/NameCheck";
-import { matchNameIn } from "../../../shared/utils/nameMatch";
+import { matchNameIn, nameKey } from "../../../shared/utils/nameMatch";
 import { cleanLine } from "../../../shared/utils/cleanText";
 
 const MENU_MAX_HEIGHT = 232;
@@ -205,7 +205,7 @@ export function PayeeInput({ value, payees, invalid, placeholder, disabled, onCh
 
   const option = (label: string, index: number, isCreate = false) => (
     <div
-      key={isCreate ? "__create__" : payeeKey(label)}
+      key={isCreate ? "__create__" : nameKey(label)}
       id={`${listId}-opt-${index}`}
       role="option"
       aria-selected={index === activeIndex}
@@ -224,11 +224,11 @@ export function PayeeInput({ value, payees, invalid, placeholder, disabled, onCh
   );
 
   const sheetOption = (name: string) => (
-    <button key={payeeKey(name)} type="button" className={styles.sheetOption} onClick={() => commit(name)}>
+    <button key={nameKey(name)} type="button" className={styles.sheetOption} onClick={() => commit(name)}>
       <span className={styles.optionName}>
         <MatchedName name={name} query={search} />
       </span>
-      {payeeKey(name) === payeeKey(value) && <FiCheck size={16} style={{ color: "var(--bs-primary)" }} aria-hidden />}
+      {nameKey(name) === nameKey(value) && <FiCheck size={16} style={{ color: "var(--bs-primary)" }} aria-hidden />}
     </button>
   );
 
@@ -268,10 +268,10 @@ export function PayeeInput({ value, payees, invalid, placeholder, disabled, onCh
         <div className={styles.chips} role="group" aria-label={t("transactions.payeeSuggested")}>
           {suggested.map((name) => (
             <button
-              key={payeeKey(name)}
+              key={nameKey(name)}
               type="button"
-              className={`${styles.chip} ${payeeKey(name) === payeeKey(value) ? styles.chipOn : ""}`}
-              aria-pressed={payeeKey(name) === payeeKey(value)}
+              className={`${styles.chip} ${nameKey(name) === nameKey(value) ? styles.chipOn : ""}`}
+              aria-pressed={nameKey(name) === nameKey(value)}
               onClick={() => commit(name)}
             >
               {name}
@@ -329,7 +329,7 @@ export function PayeeInput({ value, payees, invalid, placeholder, disabled, onCh
                       <div className={styles.sheetLetter}>{t("transactions.payeeRecent")}</div>
                       <div className={styles.chips}>
                         {recent.map((name) => (
-                          <button key={payeeKey(name)} type="button" className={`${styles.chip} ${payeeKey(name) === payeeKey(value) ? styles.chipOn : ""}`} onClick={() => commit(name)}>
+                          <button key={nameKey(name)} type="button" className={`${styles.chip} ${nameKey(name) === nameKey(value) ? styles.chipOn : ""}`} onClick={() => commit(name)}>
                             {name}
                           </button>
                         ))}

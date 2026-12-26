@@ -317,9 +317,10 @@ Lock kinds: `goal`, `debt`, `business` = fully locked; `transfer` = edited/delet
   name when it has no note; an old close with part of the money on record (a smaller withdrawal) by the note alone. Marked
   `tiedOnRead` on the device, never stored; editing such an expense writes the tie on both records in the same batch
   (`tieToWrite` → `updateTransaction`), so its new words cannot part them.
-- Delete one: `deleteContribution` — query mirrors, batch-delete contribution + mirror.
+- Delete one: `deleteContribution` — query mirrors (`mirrorOf`), batch-delete contribution + mirror. From the goal's history, deposits only
+  (`DepositWindow`); refused by the screen when the goal is ended, a debt goes with it, another goal's move wrote it, or the money has been used (`depositStays`).
 - Delete goal: `deleteInvestmentGoal` — queries contributions and mirrors from the server,
-  deletes them, goal LAST (`firestore.ts:397`), one log write. Loans someone paid that are
+  deletes them, goal LAST (`firestore.ts:397`), one log write. What it had paid and was given back is written with it («Σου τα επέστρεψαν;» below). Loans someone paid that are
   owed no more go in the same write (`erase`, see «Goal paid by a friend» below).
 - **End a goal** (R78, «Τι έγιναν τα λεφτά;»): `writeGoalMoney` writes what `goalEndRecords` (`features/budget/goalEnd.ts`)
   worked out, in one batch: a withdrawal for every bit of the user's own money (what others hold first, then card by
@@ -327,6 +328,9 @@ Lock kinds: `goal`, `debt`, `business` = fully locked; `transfer` = edited/delet
   and `ended` on the goal. The goal stays, complete (`computeGoalStats`), its cards read `goalHeadline`. Money someone
   held left its card when handed over: its expense is written on that same card, where the two cancel. Over the goal → an
   ordinary cost of the card; under → a withdrawal that paid nothing (available again). A few writes, no reads.
+- **What an investment holds** (`computeGoalStats`): deposits less withdrawals, floored at 0 at the end of each day (before its first
+  deposit, of each month); what the floor caught is `totalGain`, so deposits − withdrawals + gain = `totalSaved`. A monthly or yearly one does not ask for a gain
+  back. `netWorthSeries` walks the same rule. Worked out from the records, nothing stored; a savings goal has no gain.
 - **Spend it bit by bit** (R78 Γ, «+ Έξοδο»): `goalSpendRecords` → the same `writeGoalMoney`, without `ended`. A new expense is one record,
   paid from the paying card's part of the goal first (or from what the one who paid holds, never past it); past what the goal has, the rest is
   the card's own and `fromGoalAmount` says how much was the goal's — 0 still ties it to the goal, as an ordinary, unlocked expense.
@@ -337,6 +341,11 @@ Lock kinds: `goal`, `debt`, `business` = fully locked; `transfer` = edited/delet
   batch. What was paid of a part is worked out from its expenses (`payParts`), never stored. An expense already in the goal's account (`counted`: the
   goal's own, or one someone else paid) only takes `goalPartId`: no money moves. Taking the ✓ off is one update of the goal.
 - **«Τελείωσε»**: `goalEndRecords` with `how: "done"` — frees what is left; `ended` lists only what the closing wrote (nothing, if all was spent).
+- **«Σου τα επέστρεψαν;»** (DECISIONS `[goal:refund]`): `refundRecords` (`features/budget/goalRefund.ts`), pure, written in the same batch as the delete (`deleteInvestmentGoal(…, refund)`)
+  or the closing (`writeGoalMoney`, `records.refund`), both through `refundWrites`. The expense is never deleted: a bank reading may have seen the money gone, and without it those days
+  would show money missing. What came back becomes two neutral rows, out on the old day (keeping its `createdAt` / `inReading`) and in on the new one; what was lost stays the expense, smaller. The
+  goal's part follows when it is closed: its withdrawal shrinks or goes neutral, and a neutral deposit puts the money back in it, so a goal opened again has it. When it is deleted its own
+  records go anyway and only the expenses change. An expense gone meanwhile refuses the whole write. `oneRowPerMove` hides the rows; the card's own movements ask for them (`onCard`).
 - **«Πάνε αλλού»** (DECISIONS `[goal:elsewhere]`): `goalElsewhereRecords` (`features/budget/goalElsewhere.ts`) → the same `writeGoalMoney`, one batch, no
   reads: all the goal's withdrawals (what does not go there is free again), `ended.how: "moved"` with `ended.to`, and the record the place writes anyway:
   - debt → a `debtPayments` doc carrying `fromGoal…` + its rows from `debtCashRecords`, which carry it on (interest first), so the debt's own sync writes the same;
@@ -442,8 +451,14 @@ Lock kinds: `goal`, `debt`, `business` = fully locked; `transfer` = edited/delet
   `DebtsPage.overview.test.tsx`.
 - Locked: every cash record (`debt`), changed on «Χρέη & δάνεια».
 - Bank-reading gap records may create debts / repayments / their cash in ONE batch
-  (`saveGapRecords`, `firestore.ts:1064`) — the one place debt cash is not a second write.
-- Tests: `features/debts/debtCash.test.ts`, `firebase/firestore.test.ts` (syncDebtCash),
+  (`saveGapRecords`, `firestore.ts`), and so does one payment over many debts — there debt cash is not a second write.
+- **One payment over many debts** (`PayManyWizard`, `payMany.ts`): only `owed_by_me`, open, with no interest (`payableTogether`),
+  two or more with the same person. `splitPayment` fills the smallest remaining first (same amount: the older first); more than
+  they need is refused. `payManyWrites` makes an ordinary repayment + its `debtpay_` row (`repaymentCash`) for each debt that got
+  money, saved by `useSaveGapRecords`: 2 writes a debt, no reads before, then the debts' changes. Nothing ties them together
+  afterwards: each is corrected or deleted alone.
+- Tests: `features/debts/payMany.test.ts`, `useDebts.test.tsx` (the batch, refusal, against one by one, undo of one),
+  `features/debts/debtCash.test.ts`, `firebase/firestore.test.ts` (syncDebtCash),
   `debtsUtils.test.ts`, `features/accounts/gapRecords.test.ts`, `firebase/syncEveryList.test.ts`.
 
 ### Banks & cash on the Overview «Περιουσία» (read-only)
@@ -491,7 +506,8 @@ Lock kinds: `goal`, `debt`, `business` = fully locked; `transfer` = edited/delet
   «usually» range read a clearing as its equal share per period and skip the 0-rows
   (`perPeriodShare`, `averagePaidAmount`, `paidAmountRange`). Hook `useClearBill`, form
   `ClearBillModal`, offered from the bill sheet and from the pay form when 2+ months are owed;
-  not for bills split into instalments (`clearablePeriods`). Tests: `bills/clearing.test.ts`,
+  not for bills split into instalments (`clearablePeriods`). What a period in instalments still asks for, part by part and never more than it owes in
+  total, is `unpaidParts` (`billsUtils.ts`): the month's forecast, the late list, the planner and the coverage all read it; tests `instalmentEdges.test.ts`. Tests: `bills/clearing.test.ts`,
   `bills/ClearBillModal.test.tsx`, `demo/demoSafety.test.ts` («a clearing bill, in memory»).
 - **Many periods paid at once** (`[bill:prepay]`): the same write and the same undo as a clearing (`markBillCleared` through
   `useClearBill`), with `together: true` on every row — n periods = n + 1 documents, one batch, no read. The mark changes how
@@ -512,7 +528,7 @@ Lock kinds: `goal`, `debt`, `business` = fully locked; `transfer` = edited/delet
   as real spending with a dangling `billId` (`deleteBill`, `firestore.ts:585`).
 - Not locked on Transactions: a bill expense is editable there and carries its payment along.
 - The count «N to pay» (menu badge, phone menu dot, «Πληρωμές» tab, Overview «Εκκρεμή») is ONE rule,
-  `billsNeedingAttention` (late or due within 7 days, `billUrgency`), on the ONE cached bills list, on the ONE
+  `billsNeedingAttention` (late or due within 7 days, a paid one for its next payment too unless weekly: `billAsks`), on the ONE cached bills list, on the ONE
   day `useToday()` — `useBillsNeedingAttention` for the menu, the same call in `BillsPage`. A payment patches
   that list (`editPayments` → `computeBillStatus`), so every count drops at once, no read. (2026-11-16: the page
   counted from when it opened, the menu from when the bills last changed — overnight they disagreed.)

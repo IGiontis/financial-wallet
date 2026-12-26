@@ -14,12 +14,12 @@ import { signedWith } from "./chartTheme";
 import TwoWayChart, { type TwoWayPoint } from "./TwoWayChart";
 import segmented from "../../../shared/css/Segmented.module.css";
 import styles from "./css/Analytics.module.css";
-import { dateFormat } from "../../../shared/utils/dates";
+import { dateFormat, type DateFormat } from "../../../shared/utils/dates";
 
 type Format = (n: number) => string;
 
 /** The figures under the chart: each way how many times and how much, the net, what came back. */
-function TwoWayFigures({ data, inWord, outWord, formatCurrency, dateFmt }: { data: TwoWay; inWord: string; outWord: string; formatCurrency: Format; dateFmt: Intl.DateTimeFormat }) {
+function TwoWayFigures({ data, inWord, outWord, formatCurrency, dateFmt }: { data: TwoWay; inWord: string; outWord: string; formatCurrency: Format; dateFmt: DateFormat }) {
   const { t } = useTranslation();
   const signed = signedWith(formatCurrency);
   const tile = (label: string, value: string, sub: string, color: string) => (

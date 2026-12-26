@@ -3,6 +3,7 @@ import { addMonths, differenceInCalendarDays, differenceInCalendarMonths } from 
 import { firestoreToDate } from "../../shared/utils/dates";
 import type { DebtForgiveness, CreateDebtDTO, Debt, DebtPayment, DebtPerson, DebtWithStatus } from "../../shared/types/IndexTypes";
 import { textKey } from "../../shared/utils/cleanText";
+import { round2 } from "../../shared/utils/rounding";
 
 // What is still open, per loan and per person.
 //
@@ -10,8 +11,6 @@ import { textKey } from "../../shared/utils/cleanText";
 // unreadable — it could as easily mean "they lent me" as "I paid it back" — so
 // every figure here is a positive amount travelling in a named direction, and
 // the screen says the direction in words.
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Pairs each debt with its repayments and works out what is left. */
 export function computeDebtStatus(debt: Debt, allPayments: DebtPayment[], now: Date = new Date()): DebtWithStatus {

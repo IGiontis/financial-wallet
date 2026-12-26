@@ -29,6 +29,7 @@ import { transferOf } from "../transfers";
 import type { LockState } from "../hooks/useRecordLocks";
 import { LockNote } from "./LockNote";
 import { TransactionReviewBody, type Fact, type Tied } from "./TransactionReviewBody";
+import { round2 } from "../../../shared/utils/rounding";
 
 interface Props {
   transaction: Transaction;
@@ -154,7 +155,7 @@ export default function TransactionViewModal({ transaction: tx, records = NO_REC
     if (held?.kind === "business") return { title: t("nav.business"), why: t("transactions.businessLocked"), to: "/business" };
     if (held?.kind === "goalPaid") {
       const paid = goalPaid(tx);
-      const own = Math.round((tx.amount - paid) * 100) / 100;
+      const own = round2(tx.amount - paid);
       const why = own > 0 ? t("transactions.view.goalPaidPart", { paid: formatCurrency(paid), own: formatCurrency(own) }) : t("transactions.view.goalPaidAll");
       return { title: t("transactions.view.goal", { name: held.goal }), why, tone: "goal", ...goalLink(tx.fromGoalId) };
     }

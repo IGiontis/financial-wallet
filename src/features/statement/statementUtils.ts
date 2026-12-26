@@ -3,6 +3,7 @@ import { sumGoalPaid } from "../../shared/utils/moneyModel";
 import { monthlyFlows, type MonthlyFlow } from "../analytics/analyticsUtils";
 import { categorySplit } from "../transactions/transactionInsights";
 import type { Transaction } from "../../shared/types/IndexTypes";
+import { round2 } from "../../shared/utils/rounding";
 
 /**
  * A period's figures, arranged for reading on paper.
@@ -56,8 +57,6 @@ export interface Statement {
 
 /** Names and icons come from the caller, which is where the translations live. */
 export type CategoryNamer = (categoryId: string) => { label: string; icon: string };
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Inclusive of both ends: a statement "for 2026" has to contain 31 December. */
 export function withinPeriod(transactions: Transaction[], from: Date, to: Date): Transaction[] {

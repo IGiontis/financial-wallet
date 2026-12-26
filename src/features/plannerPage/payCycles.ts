@@ -1,5 +1,6 @@
 import { addDays, differenceInCalendarDays } from "date-fns";
 import type { PlannerEvent, PlannerPlan } from "./plannerUtils";
+import { round2 } from "../../shared/utils/rounding";
 
 // The plan, cut where a person's money is actually cut: at pay day.
 //
@@ -18,7 +19,6 @@ import type { PlannerEvent, PlannerPlan } from "./plannerUtils";
 // With no salary in the window there is no pay day to cut at, and the same
 // stretches fall back to calendar months.
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
 /** Rounded to the cent, and never −0, which would print as "−0,00 €". */
 const cents = (n: number) => round2(n) + 0;
 
@@ -259,7 +259,6 @@ export function sliceSteps(slice: PlanSlice): SliceStep[] {
   if (fractional && total !== slice.close) fractional.amount = cents(fractional.amount + slice.close - total);
   return steps;
 }
-
 
 /**
  * Where a slice's bar runs on a shared scale: from what is left (or the depth

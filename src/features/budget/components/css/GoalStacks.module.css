@@ -116,12 +116,11 @@
    tap lands on the goal meant. It says little — what, when, how much, how far —
    and opens a sheet with the rest; the "+" sits apart at its end. */
 
-.stack > .row {
-  margin: 8px;
-}
-
-.stack > .row + .row {
-  margin-top: 0;
+.rows {
+  composes: columns from "../../../../shared/css/WideColumns.module.css";
+  --column-min: 28rem;
+  --column-gap: 8px;
+  padding: 8px;
 }
 
 .row {

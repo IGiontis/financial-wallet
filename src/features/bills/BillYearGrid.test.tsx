@@ -100,7 +100,7 @@ describe("a year paid in three", () => {
   it("numbers the months money changes hands in, each its own share", () => {
     open(gym, [NOV, OCT], NOW);
     expect(month("Nov 2026")).toHaveAccessibleName(/instalment 2 of 3 — .* — €120\.00$/);
-    expect(month("Dec 2026")).toHaveAccessibleName(/instalment 3 of 3 — .* — €120\.00$/);
+    expect(month("Dec 2026")).toHaveAccessibleName(/instalment 3 of 3 — .* — €110\.00$/); // 360 − 130 − 120
     expect(month("Dec 2026")).toHaveTextContent("3/3");
     expect(month("Jan 2027")).not.toHaveAccessibleName(/instalment \d/);
   });
@@ -108,7 +108,7 @@ describe("a year paid in three", () => {
   it("the part still owed goes to be paid, the paid ones do not", async () => {
     const { onPay, onOpenPayment } = open(gym, [NOV, OCT], NOW);
     await userEvent.click(month("Dec 2026"));
-    expect(onPay.mock.calls[0][0].installment).toMatchObject({ index: 2, amount: 120, status: "future" });
+    expect(onPay.mock.calls[0][0].installment).toMatchObject({ index: 2, amount: 110, status: "future" });
     await userEvent.click(month("Oct 2026"));
     expect(onOpenPayment).toHaveBeenCalledTimes(1);
     expect(onPay).toHaveBeenCalledTimes(1);
@@ -132,7 +132,7 @@ describe("a year paid in three", () => {
     open(gym, [OCT], NOW);
     expect(month("Oct 2026")).toHaveAccessibleName(/ — paid — /);
     expect(month("Nov 2026")).toHaveAccessibleName(/ — overdue — €120\.00$/);
-    expect(month("Dec 2026")).toHaveAccessibleName(/ — not yet due — €120\.00$/);
+    expect(month("Dec 2026")).toHaveAccessibleName(/ — not yet due — €110\.00$/);
   });
 
   it("a part owed this month is due until its deadline has passed", () => {

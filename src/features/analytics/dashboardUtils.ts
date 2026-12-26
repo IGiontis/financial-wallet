@@ -4,6 +4,7 @@ import { firestoreToDate } from "../../shared/utils/dates";
 import { isPausedOn, monthlyEquivalent } from "../bills/billsUtils";
 import { lineRanges, type BudgetLine } from "../plannerPage/plannerUtils";
 import { averageSavingsRate, savingsRate, type MonthlyFlow } from "./analyticsUtils";
+import { round2 } from "../../shared/utils/rounding";
 
 // The figures behind the dashboard at the top of the Analytics page: four
 // totals with last year beside them, the plan the spending is measured
@@ -11,7 +12,6 @@ import { averageSavingsRate, savingsRate, type MonthlyFlow } from "./analyticsUt
 // monthly flows the rest of the page already uses, so a total here is the same
 // number as the charts below it.
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
 // ─── The four totals ─────────────────────────────────────────────────────────

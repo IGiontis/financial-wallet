@@ -342,6 +342,23 @@ describe("the bill wizard's steps", () => {
     expect(yearly[0]).toMatchObject({ frequency: "yearly", intervalCount: 1, installmentCount: 3, installmentIntervalMonths: 3, dueMonth: 0, dueDay: undefined });
   });
 
+  it("takes as many instalments as the period has months, and says so past them", async () => {
+    const saved = open(null);
+    await fillNew("Gym", "360", "Electricity");
+    await next();
+    await pickFrom(screen.getByLabelText("Unit"), /^years?$/);
+    const count = document.querySelector('[name="installmentCount"]')!;
+    fireEvent.change(count, { target: { value: "13" } });
+    await next();
+    expect(await screen.findByText("At most 12 payments, one a month")).toBeInTheDocument();
+    fireEvent.change(count, { target: { value: "12" } });
+    await waitFor(() => expect(screen.queryByText(/^At most 12 payments/)).toBeNull());
+    await pickFrom(document.querySelector<HTMLElement>("#bill-due-month")!, "January");
+    await saveWithoutExtras();
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0]).toMatchObject({ frequency: "yearly", installmentCount: 12, installmentIntervalMonths: 1 });
+  });
+
   it("asks the day again when months become weeks — the 3rd is not a Wednesday", async () => {
     open(edessa());
     await screen.findByDisplayValue("Edessa electricity");

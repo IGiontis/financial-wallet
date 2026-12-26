@@ -27,7 +27,6 @@ import {
   goalHeldTotal,
   recordsSinceByAccount,
   mainAccount,
-  newId,
   parseAmount,
   projectedTotal,
   withoutAccount,
@@ -41,7 +40,7 @@ import AccountSheet from "./AccountSheet";
 import cardStyles from "./css/BankCard.module.css";
 import CheckInModal from "./CheckInModal";
 import { useCategories } from "../transactions/hooks/useTransactions";
-import { toISODay, dateFormat } from "../../shared/utils/dates";
+import { toISODay, dateFormat, type DateFormat } from "../../shared/utils/dates";
 import AccountModal, { type AccountDraft } from "./AccountModal";
 import { CushionCard } from "./CushionCard";
 import DeleteAccountModal, { type GoalAnswers } from "./DeleteAccountModal";
@@ -55,6 +54,10 @@ import { useArrivedId } from "../../shared/hooks/useArrivedId";
 import { usePageAdd } from "../../shared/hooks/usePageAdd";
 import { PageHeader } from "../../shared/components/PageHeader";
 import { MoneyInput } from "../../shared/components/MoneyInput";
+import { toastDeleted } from "../../shared/feedback/toastDeleted";
+import { useWayBack } from "../../shared/hooks/useWayBack";
+import { newId } from "../../shared/utils/newId";
+import { round2 } from "../../shared/utils/rounding";
 
 const HISTORY_SHOWN = 6;
 
@@ -116,6 +119,12 @@ export function AccountsPage() {
   const [managing, setManaging] = useState(false);
   const [deleting, setDeleting] = useState<MoneyAccount | null>(null);
   const [viewing, setViewing] = useState<MoneyAccount | null>(null);
+  /** The card's window gives way to its form or the «are you sure» — cancelled there, it comes back. */
+  const way = useWayBack("accounts");
+  const leaveView = () => {
+    way.from(viewing ? () => setViewing(viewing) : undefined);
+    setViewing(null);
+  };
   const [showAll, setShowAll] = useState(false);
   const [confirmUndo, setConfirmUndo] = useState(false);
   const [transferring, setTransferring] = useState(false);
@@ -133,7 +142,7 @@ export function AccountsPage() {
   const inGoals = goalHeldTotal(transactions);
   const available = currentBalance(transactions, anchors.at(-1));
   // The records in the figure above. A transfer is one thing that happened, not the two halves it is written as.
-  const since = latest ? oneRowPerMove(transactions.filter((tx) => isAfterReading(tx, latest.at) && !ofDeletedCard(tx, latest.cards))).length : 0;
+  const since = latest ? oneRowPerMove(transactions.filter((tx) => isAfterReading(tx, latest.at) && !ofDeletedCard(tx, latest.cards)), { onCard: true }).length : 0;
   const age = daysSince(latest);
   const main = mainAccount(accounts);
 
@@ -223,13 +232,14 @@ export function AccountsPage() {
     setAccounts((prev) => accountsWithout(prev, id));
     setCheckIns((prev) => withoutAccount(prev, id));
     if (accounts.length === 1) setManaging(false);
-    toast.success(t("toasts.accountDeleted", { name }));
+    toastDeleted(t("toasts.accountDeleted", { name }));
   };
 
   /** `answers`: where the goals' money it kept is now. That is written first: refused, the account stays. */
   const deleteAccount = (account: MoneyAccount, answers?: GoalAnswers) => {
     if (deleteGuard.locked) return;
     if (!answers) {
+      way.done();
       sendOff("accounts", account.id);
       dropAccount(account);
       setEditing(null);
@@ -238,7 +248,10 @@ export function AccountsPage() {
     }
     return answerOrLetGo(() => removeFromCard.mutateAsync({ accountId: account.id, accounts, ...answers, note: t("accounts.goalMoney.goneNote") }), {
       records: [["accounts", account.id], ...answers.goals.map((goal) => ["investmentGoals", goal.id] as const)],
-      close: () => setDeleting((open) => (open?.id === account.id ? null : open)),
+      close: () => {
+        way.done();
+        setDeleting((open) => (open?.id === account.id ? null : open));
+      },
       succeeded: () => dropAccount(account),
       failed: () => toast.error(t("toasts.accountDeleteFailed", { name: account.name })),
     });
@@ -248,7 +261,7 @@ export function AccountsPage() {
     if (!latest || deleteGuard.locked) return;
     setCheckIns((prev) => prev.filter((c) => c.id !== latest.checkIn.id));
     setConfirmUndo(false);
-    toast.success(t("toasts.readingDeleted"));
+    toastDeleted(t("toasts.readingDeleted"));
   };
 
   const accountName = (id: string) => accounts.find((a) => a.id === id)?.name ?? "";
@@ -527,11 +540,11 @@ export function AccountsPage() {
           deleteLocked={deleteGuard.locked}
           onEdit={() => {
             setEditing(viewing);
-            setViewing(null);
+            leaveView();
           }}
           onDelete={() => {
             setDeleting(viewing);
-            setViewing(null);
+            leaveView();
           }}
           onClose={() => setViewing(null)}
         />
@@ -543,7 +556,10 @@ export function AccountsPage() {
           account={editing === "new" ? undefined : editing}
           baseCurrency={baseCurrency}
           onSave={saveAccount}
-          onClose={() => setEditing(null)}
+          onClose={() => {
+            setEditing(null);
+            way.back();
+          }}
         />
       )}
       {transferring && <TransferWizard onClose={() => setTransferring(false)} />}
@@ -573,7 +589,7 @@ export function AccountsPage() {
           onClose={() => setFixing(null)}
         />
       )}
-      {deleting && <DeleteAccountModal account={deleting} onConfirm={(answers) => deleteAccount(deleting, answers)} onClose={() => setDeleting(null)} />}
+      {deleting && <DeleteAccountModal account={deleting} onConfirm={(answers) => deleteAccount(deleting, answers)} onClose={() => { setDeleting(null); way.back(); }} />}
     </PageShell>
   );
 }
@@ -590,7 +606,7 @@ function LatestFinding({
   latest: CheckInReading | undefined;
   count: number;
   formatCurrency: (n: number) => string;
-  dayFmt: Intl.DateTimeFormat;
+  dayFmt: DateFormat;
   /** The figures were typed wrong: open them to correct. */
   onFix: () => void;
   /** The difference is real: keep it, and stop saying so. */
@@ -613,7 +629,7 @@ function LatestFinding({
   // app had been saying — worth showing once, since it is the reason to start.
   if (count === 1) {
     if (latest.appSaid === undefined) return null;
-    const gap = Math.round((latest.total - latest.appSaid) * 100) / 100;
+    const gap = round2(latest.total - latest.appSaid);
     return box("info", FiTrendingUp, t("accounts.firstFinding", { said: formatCurrency(latest.appSaid), gap: `${gap > 0 ? "+" : gap < 0 ? "−" : ""}${formatCurrency(Math.abs(gap))}` }));
   }
 

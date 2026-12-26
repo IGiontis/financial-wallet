@@ -4,6 +4,7 @@ import { isAfterReading } from "../../shared/utils/balance";
 import { firestoreToDate } from "../../shared/utils/dates";
 import { useMoneyAccounts } from "./useMoneyAccounts";
 import { accountOf, mainAccount, spendCheck, type BalanceWay, type SpendVerdict } from "./accountsUtils";
+import { round2 } from "../../shared/utils/rounding";
 
 /** The record a correction replaces: what it took, from where, and when. */
 export interface ReplacedRecord {
@@ -66,7 +67,7 @@ export function useSpendCheck(
     if (verdict.kind !== "refuse" || !accountId) return { ...verdict, blocked: false };
     // An `already` correction moves the readings itself, so it takes its difference off any of them.
     const takenAfter = already !== undefined || !when || isAfterReading(when as Transaction, new Date());
-    const leaves = takenAfter ? Math.round((amount - givenBack) * 100) / 100 : 0;
+    const leaves = takenAfter ? round2(amount - givenBack) : 0;
     return { ...verdict, blocked: true, way: { accountId, cash: verdict.on === "cash", leaves } };
   }, [accounts, latest, transactions, accountId, amount, already, dayAt, oldAccount, oldAmount, oldDay, writtenAt, inReading]);
 }

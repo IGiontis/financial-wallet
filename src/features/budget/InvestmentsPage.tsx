@@ -11,7 +11,8 @@ import { useGoalFlash } from "./components/useGoalFlash";
 import { Col, Row } from "reactstrap";
 import { ActionButton } from "../../shared/buttons";
 import type { CreateInvestmentContributionDTO, CreateInvestmentGoalDTO, InvestmentGoalWithStats, UpdateInvestmentGoalDTO } from "../../shared/types/IndexTypes";
-import { GoalCard, DeleteConfirmModal, HistoryModal } from "./components/InvestmentsShared";
+import { GoalCard, DeleteConfirmModal } from "./components/InvestmentsShared";
+import { HistoryModal } from "./components/GoalHistory";
 import { GoalStacks } from "./components/GoalStacks";
 import { GoalsWorkbench } from "./components/GoalsWorkbench";
 import { groupGoals } from "./components/goalGrouping";
@@ -33,6 +34,8 @@ import { noAnswerYet, usePageLoad } from "../../shared/hooks/usePageLoad";
 import { usePageAdd } from "../../shared/hooks/usePageAdd";
 import { useArrivedId } from "../../shared/hooks/useArrivedId";
 import { usePendingRecords } from "../../shared/hooks/usePendingRecords";
+import { toastDeleted } from "../../shared/feedback/toastDeleted";
+import { useWayBack } from "../../shared/hooks/useWayBack";
 
 // ─── Scope ────────────────────────────────────────────────────────────────────
 
@@ -60,7 +63,8 @@ export default function InvestmentsPage() {
 
   const goalsQuery = useInvestmentGoals();
   const { data: goals = [] } = goalsQuery;
-  const shownHistory = historyGoal ?? goals.find((g) => g.id === arrivedGoal);
+  // The goal as it is now: a deposit deleted from its history changes its figures.
+  const shownHistory = goals.find((g) => g.id === (historyGoal?.id ?? arrivedGoal));
   // The skeleton for a few seconds at most, then the page — see `usePageLoad`.
   const load = usePageLoad(noAnswerYet(goalsQuery));
   // The list `useInvestmentGoals` has just read for the goals' stats — no second read.
@@ -89,13 +93,25 @@ export default function InvestmentsPage() {
     saveWithoutWaiting(updateGoalMutation, { goalId, data }, () => toast.error(t("goals.updateFailed")), [["investmentGoals", goalId]]);
 
   // Online only: waits for the answer, 7 s at most (`answerOrLetGo`) — see `GoalsPage`.
+  const way = useWayBack("investmentGoals");
+  const askDelete = useCallback(
+    (goal: InvestmentGoalWithStats, back?: () => void) => {
+      way.from(back);
+      setDeleteGoal(goal);
+    },
+    [way],
+  );
+
   const handleDeleteGoal = () => {
     if (!deleteGoal) return;
     const goal = deleteGoal;
     return answerOrLetGo(() => deleteGoalMutation.mutateAsync(goal.id), {
       records: [["investmentGoals", goal.id]],
-      close: () => setDeleteGoal((open) => (open?.id === goal.id ? null : open)),
-      succeeded: () => toast.success(t("toasts.goalDeleted", { name: goal.name })),
+      close: () => {
+        way.done();
+        setDeleteGoal((open) => (open?.id === goal.id ? null : open));
+      },
+      succeeded: () => toastDeleted(t("toasts.goalDeleted", { name: goal.name })),
       failed: () => toast.error(t("goals.deleteFailed")),
     });
   };
@@ -213,7 +229,7 @@ export default function InvestmentsPage() {
                   onViewHistory={setHistoryGoal}
                   onAddDeposit={setDepositGoal}
                   onWithdraw={setWithdrawGoal}
-                  onDelete={setDeleteGoal}
+                  onDelete={askDelete}
                   onEdit={setEditGoal}
                   onTogglePause={handleTogglePause}
                   pausedView={status === "paused"}
@@ -233,7 +249,7 @@ export default function InvestmentsPage() {
             onViewHistory={setHistoryGoal}
             onAddDeposit={setDepositGoal}
             onWithdraw={setWithdrawGoal}
-            onDelete={setDeleteGoal}
+            onDelete={askDelete}
             onEdit={setEditGoal}
             onTogglePause={handleTogglePause}
           />
@@ -254,7 +270,7 @@ export default function InvestmentsPage() {
       {depositGoal && <ContributionWizard goal={depositGoal} kind="deposit" isGoal={false} onClose={() => setDepositGoal(null)} onSubmit={handleDeposit} />}
       {withdrawGoal && <ContributionWizard goal={withdrawGoal} kind="withdrawal" isGoal={false} onClose={() => setWithdrawGoal(null)} onSubmit={handleWithdraw} />}
       {editGoal && <EditGoalModal goal={editGoal} isOpen onClose={() => setEditGoal(null)} onSubmit={handleEditGoal} />}
-      {deleteGoal && <DeleteConfirmModal goal={deleteGoal} isDeleting={pending.busy("investmentGoals", deleteGoal.id)} onConfirm={handleDeleteGoal} onClose={() => setDeleteGoal(null)} />}
+      {deleteGoal && <DeleteConfirmModal goal={deleteGoal} isDeleting={pending.busy("investmentGoals", deleteGoal.id)} onConfirm={handleDeleteGoal} onClose={() => { setDeleteGoal(null); way.back(); }} />}
       <AddNewGoalModal isOpen={showNewGoal} onClose={() => setShowNewGoal(false)} onSubmit={handleCreateGoal} defaultGoalType="recurring" />
     </PageShell>
   );

@@ -37,7 +37,7 @@ export default function BillMonthTimeline({
   // The day alone: the month is named once at the top, and repeating it down
   // the column crowded the dates into the line.
   const dayFmt = dateFormat("dayNumber", locale);
-  const fullFmt = dateFormat("dayLong", locale);
+  const fullFmt = dateFormat("dayShort", locale);
 
   const bills = timeline.events.filter((event) => event.kind === "bill");
 

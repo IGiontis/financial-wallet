@@ -8,6 +8,10 @@ import { isEarning, isSpending } from "../../shared/utils/moneyModel";
 import { firestoreToDate, toISODay } from "../../shared/utils/dates";
 import { investmentKeys, useAllContributions } from "../budget/useInvestments";
 import { transactionKeys, useTransactions } from "../transactions/hooks/useTransactions";
+import { gapNewId, useSaveGapRecords } from "../accounts/useGapRecords";
+import { DEBT_CATEGORY_ID } from "../../shared/utils/categories";
+import { debtCashDrift } from "./debtCash";
+import { payableTogether, payManyWrites, splitPayment } from "./payMany";
 import type { CreateDebtDTO, DebtWithStatus, InvestmentContribution, Transaction } from "../../shared/types/IndexTypes";
 import {
   debtKeys,
@@ -445,6 +449,103 @@ describe("a repayment", () => {
     await settle();
     expect(debtOnScreen("nikos")).toMatchObject({ paid: 0, remaining: 300, isSettled: false });
     bothSay(START);
+  });
+});
+
+describe("one payment over many debts", () => {
+  // Three more, all into Eurobank: 9.000 + 50 + 420 + 800 = 10.270.
+  const OWED = { market: 50, tyres: 420, rent: 800 };
+  const BEFORE = { ...START, eurobank: 10270 };
+  const NEW_YEAR = day(2027, 1, 1);
+  const seedThree = () => {
+    const seed = SEED() as { debts: Record<string, unknown>; transactions: Record<string, unknown> };
+    for (const [id, amount] of Object.entries(OWED)) {
+      seed.debts[id] = { userId: "u1", person: "Piraeus", direction: "owed_by_me", label: id, amount, date: day(2026, 11, 2), accountId: "eurobank", ...stamp };
+      // Named as the app writes it: a single repayment writes this row again.
+      seed.transactions[`debt_${id}`] = { ...cash("income", amount, day(2026, 11, 2), id, "loan", "eurobank"), description: id, categoryId: DEBT_CATEGORY_ID };
+    }
+    resetMemoryFirestore(seed as Parameters<typeof resetMemoryFirestore>[0]);
+  };
+  beforeEach(seedThree);
+
+  const writesOf = (amount: number) => {
+    const theirs = held<DebtWithStatus>(debtKeys.all("u1")).filter((d) => d.person === "Piraeus");
+    return payManyWrites(splitPayment(payableTogether(theirs), amount).shares, { date: NEW_YEAR, accountId: "eurobank" }, () => gapNewId("debtPayments"));
+  };
+  const left = () => Object.fromEntries(Object.keys(OWED).map((id) => [id, debtOnScreen(id)?.remaining]));
+  /** What the server holds of the three, but for ids and the hour it was written. */
+  const kept = () => {
+    const mine = (row: object) => Object.keys(OWED).includes((row as { debtId?: string }).debtId ?? "");
+    const plain = (row: object) => JSON.stringify(Object.entries(row).filter(([k]) => !["id", "createdAt", "updatedAt", "debtPaymentId"].includes(k)).sort());
+    return { payments: stored("debtPayments").filter(mine).map(plain).sort(), money: stored("transactions").filter(mine).map(plain).sort() };
+  };
+
+  it("720 over 50 · 420 · 800, in one batch: on screen at once, then stored exactly so", async () => {
+    const { action } = await mount(useSaveGapRecords);
+    bothSay(BEFORE);
+    const answer = holdServer();
+    const writes = writesOf(720);
+    act(() => action().mutate(writes));
+    // 10.270 − 720 = 9.550. 800 − (720 − 50 − 420) = 550.
+    await waitFor(() => expect(moved(onScreen())).toEqual({ ...START, eurobank: 9550 }));
+    expect(left()).toEqual({ market: 0, tyres: 0, rent: 550 });
+    expect(moved(stored("transactions"))).toEqual(BEFORE);
+
+    await answer();
+    const ids = writes.payments.map((p) => p.id);
+    expect(server.writes).toEqual([[...ids.map((id) => `set debtPayments/${id}`), ...ids.map((id) => `set transactions/debtpay_${id}`)]]);
+    bothSay({ ...START, eurobank: 9550 });
+    expect(left()).toEqual({ market: 0, tyres: 0, rent: 550 });
+    // The same 720 a third way: the repayments the server holds.
+    expect(cents(stored("debtPayments").filter((p) => ids.includes(p.id)).reduce((sum, p) => sum + (p as unknown as { amount: number }).amount, 0))).toBe(720);
+    // Money borrowed and given back is not spending.
+    expect(onScreen().filter((r) => ids.includes(r.debtPaymentId ?? "") && isSpending(r))).toEqual([]);
+  });
+
+  it("leaves what three repayments, one by one, would have left", async () => {
+    const { action, unmount } = await mount(useSaveGapRecords);
+    await act(() => action().mutateAsync(writesOf(720)));
+    const together = kept();
+    expect(together.payments).toHaveLength(3);
+    unmount();
+
+    seedThree();
+    client = new QueryClient({ defaultOptions: { queries: { staleTime: 5 * 60 * 1000, retry: false }, mutations: { retry: false } } });
+    const one = await mount(useRecordRepayment);
+    for (const [debtId, amount] of [["market", 50], ["tyres", 420], ["rent", 250]] as const) await act(() => one.action().mutateAsync({ debtId, amount, date: NEW_YEAR, accountId: "eurobank" }));
+    expect(kept()).toEqual(together);
+  });
+
+  it("refused: every debt, repayment and card as it was", async () => {
+    const { action } = await mount(useSaveGapRecords);
+    server.refuse = () => true;
+    await act(() => action().mutateAsync(writesOf(720)).catch(() => {}));
+    await settle();
+    expect(left()).toEqual(OWED);
+    expect(stored("debtPayments")).toHaveLength(2);
+    bothSay(BEFORE);
+  });
+
+  it("one of them taken back: that debt opens again, the other two stay paid", async () => {
+    const { action } = await mount(() => ({ save: useSaveGapRecords(), remove: useDeleteRepayment() }));
+    const writes = writesOf(720);
+    await act(() => action().save.mutateAsync(writes));
+    const { id } = writes.payments.find((p) => p.data.debtId === "tyres")!;
+    await act(() => action().remove.mutateAsync({ paymentId: id, debtId: "tyres" }));
+    expect(left()).toEqual({ market: 0, tyres: 420, rent: 550 });
+    // 9.550 + 420.
+    bothSay({ ...START, eurobank: 9970 });
+    expect(toasts.warning).not.toHaveBeenCalled();
+  });
+
+  it("leaves nothing for the next visit to put right, and the debt's next repayment goes on from it", async () => {
+    const { action } = await mount(() => ({ save: useSaveGapRecords(), record: useRecordRepayment() }));
+    await act(() => action().save.mutateAsync(writesOf(720)));
+    await settle();
+    expect(debtCashDrift(held<DebtWithStatus>(debtKeys.all("u1")), onScreen())).toEqual({ records: [], remove: [] });
+    await act(() => action().record.mutateAsync({ debtId: "rent", amount: 50, date: NOW, accountId: "eurobank" }));
+    expect(left().rent).toBe(500);
+    bothSay({ ...START, eurobank: 9500 });
   });
 });
 

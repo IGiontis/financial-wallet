@@ -1,4 +1,4 @@
-import { firestoreToDate, startOfDay } from "../../shared/utils/dates";
+import { daysBetween, firestoreToDate, startOfDay } from "../../shared/utils/dates";
 import type { Transaction } from "../../shared/types/IndexTypes";
 import { isEarning, isSpending } from "../../shared/utils/moneyModel";
 
@@ -218,7 +218,7 @@ export function spanInDays(from: Date | null, to: Date | null, transactions: Tra
     end = end ?? new Date(Math.max(...dates));
   }
 
-  const days = Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1;
+  const days = daysBetween(start, end) + 1;
   return Math.max(days, 1);
 }
 

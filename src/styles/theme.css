@@ -1195,7 +1195,7 @@
 }
 
 /* ── Toasts (react-toastify) ──────────────────────────────────────────────────
-   Quiet and modern (item 78): a small raised card on the body text (8:1 like
+   On a wider screen quiet and modern (item 78): a small raised card on the body text (8:1 like
    every card), its meaning only in a thin stripe down the leading edge and in
    the icon on a soft round of its colour — green done, red failed, amber a
    warning, the brand for news. No progress bar, no coloured slab. Rounded like
@@ -1203,11 +1203,9 @@
    follows light and dark and both colourways.
 
    Where: on a phone (narrow, or on its side — the same query as
-   lib/toastDefaults.ts) at the TOP, under the status bar and notch
-   (safe-area), centred, `min(100% − 2 gutters, 28rem)` wide, never taller than
-   the visible screen (dvh) — far from the «+» and the footer at the bottom.
-   On a wider screen the TOP-RIGHT corner, just under the top bar and clear of
-   it (--toastify-toast-top-wide). It goes on a tap or a swipe and waits while
+   lib/toastPhone.ts) a big filled bar at the bottom, below. On a wider screen
+   the TOP-RIGHT corner, just under the top bar and clear of it
+   (--toastify-toast-top-wide). It goes on a tap or a swipe and waits while
    touched (lib/toastDefaults.ts has the timings).
 
    react-toastify's sheet loads after this one, so its variables are set on
@@ -1276,7 +1274,7 @@ html:root {
   }
 }
 
-/* At the top everywhere now, so a toast drops in from above rather than rising. */
+/* At the top it drops in from above rather than rising. */
 .Toastify {
   --toast-from: calc(var(--rise) * -1);
 }
@@ -1368,36 +1366,103 @@ html:root {
   outline-offset: 0;
 }
 
-/* A phone, upright or on its side: one card at the top, centred, the width of
-   the screen less its gutters up to 28rem, clear of the status bar and notch;
-   the stack never runs past the visible screen. The library's own phone rule
-   made it an edge-to-edge slab. */
+/* A phone, upright or on its side: a big bar in the full colour of what
+   happened (green saved, red deleted or failed, amber a warning), above the «+»
+   where the thumb has just pressed; the width of the screen less its gutters up
+   to 28rem. While a dialog or the «+»'s own menu is open it goes to the top, so
+   it never covers their buttons. */
 @media (max-width: 575.98px), (max-height: 500px) {
+  .Toastify {
+    --toast-from: var(--rise);
+  }
+
   .Toastify .Toastify__toast-container,
-  .Toastify .Toastify__toast-container--top-center {
-    top: var(--toastify-toast-top);
-    bottom: auto;
+  .Toastify .Toastify__toast-container--bottom-center {
+    top: auto;
+    bottom: var(--toastify-toast-bottom);
     left: 50%;
     right: auto;
     width: min(100% - 2 * var(--space-3), 28rem);
     max-width: calc(100vw - 2 * var(--space-3) - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
-    max-height: calc(100dvh - var(--toastify-toast-top) - var(--space-4));
+    max-height: calc(100dvh - var(--toastify-toast-bottom) - var(--space-4));
     padding: 0;
     transform: translateX(-50%);
     overflow: visible;
   }
 
-  .Toastify .Toastify__toast {
-    --toastify-toast-width: 100%;
-    width: 100%;
-    margin-bottom: var(--space-2);
-    border-radius: var(--radius-menu);
-    font-size: var(--fs-lead);
+  body:has(.modal.show, [aria-labelledby="fab-question"]) .Toastify {
+    --toast-from: calc(var(--rise) * -1);
   }
 
-  /* It drops in from above rather than rising from below. */
-  .Toastify {
-    --toast-from: calc(var(--rise) * -1);
+  body:has(.modal.show, [aria-labelledby="fab-question"]) .Toastify .Toastify__toast-container {
+    top: var(--toastify-toast-top);
+    bottom: auto;
+  }
+
+  .Toastify .Toastify__toast {
+    --toastify-toast-width: 100%;
+    --toast-fill: var(--brand);
+    --toast-ink: var(--on-brand);
+    width: 100%;
+    min-height: 4rem;
+    margin-bottom: 0;
+    margin-top: var(--space-2);
+    padding: var(--space-3) var(--space-6) var(--space-3) var(--space-4);
+    border-color: transparent;
+    border-radius: var(--radius-menu);
+    background: var(--toast-fill);
+    box-shadow: var(--shadow-lg);
+    color: var(--toast-ink);
+    font-size: var(--fs-body);
+    font-weight: 600;
+  }
+
+  .Toastify .Toastify__toast::before {
+    content: none;
+  }
+
+  .Toastify .Toastify__toast--success {
+    --toast-fill: var(--toast-good);
+    --toast-ink: var(--on-success-solid);
+  }
+
+  .Toastify .Toastify__toast--error,
+  .Toastify .Toastify__toast.toast-deleted {
+    --toast-fill: var(--toast-bad);
+    --toast-ink: var(--on-danger-solid);
+  }
+
+  .Toastify .Toastify__toast--warning {
+    --toast-fill: var(--warning-solid);
+    --toast-ink: var(--on-warning-solid);
+  }
+
+  .Toastify .Toastify__toast-icon {
+    --toastify-icon-color-info: currentColor;
+    --toastify-icon-color-success: currentColor;
+    --toastify-icon-color-warning: currentColor;
+    --toastify-icon-color-error: currentColor;
+    width: 1.75rem;
+    background: transparent;
+  }
+
+  .Toastify .Toastify__toast-icon svg {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .Toastify .Toastify__close-button {
+    color: inherit;
+  }
+
+  .Toastify .Toastify__close-button:hover,
+  .Toastify .Toastify__close-button:focus-visible {
+    background: transparent;
+    color: inherit;
+  }
+
+  .Toastify .Toastify__close-button:focus-visible {
+    outline-color: currentColor;
   }
 }
 

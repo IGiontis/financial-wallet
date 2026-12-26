@@ -93,6 +93,9 @@ import type { IconType } from "react-icons";
 import { useToday } from "../../shared/hooks/useToday";
 import { usePageAdd } from "../../shared/hooks/usePageAdd";
 import { useArrivedId } from "../../shared/hooks/useArrivedId";
+import { toastDeleted } from "../../shared/feedback/toastDeleted";
+import { useWayBack } from "../../shared/hooks/useWayBack";
+import { round2 } from "../../shared/utils/rounding";
 
 // ─── Cash runway — how much, by when ─────────────────────────────────────────
 
@@ -313,7 +316,7 @@ function WhatBillsLeave({ bills, formatCurrency }: { bills: BillWithStatus[]; fo
   // set against it, and in a month with a quarterly bill in it, badly wrong.
   const month = useMemo(() => monthForecast(bills, now, 0), [bills, now]);
   // What the month owes in full: still to pay, plus whatever has already gone.
-  const monthlyBills = Math.round((month.total + month.prepaid) * 100) / 100;
+  const monthlyBills = round2(month.total + month.prepaid);
   const approximate = month.variableCount > 0;
   // Short month with the year: Greek renders a lone long month in the genitive
   // ("Σεπτεμβρίου"), which reads as a fragment of a sentence rather than a label.
@@ -569,7 +572,8 @@ function StatusChip({ bill, formatCurrency, now }: { bill: BillWithStatus; forma
  * label/value pair so it can sit in the card's figure row rather than trailing
  * the status chip as an afterthought.
  */
-function deadlineFact(bill: BillWithStatus, t: TFunction, dateFmt: Intl.DateTimeFormat, now: Date): { label: string; value: string; color?: string } {
+function deadlineFact(bill: BillWithStatus, t: TFunction, locale: string, now: Date): { label: string; value: string; color?: string } {
+  const dateFmt = dateFormat("dayShort", locale);
   // Behind on anything, the date that matters is the one the oldest of it was
   // owed by — gone, so in red. "Pay by 30 Oct" beside three unpaid months says
   // there is time when there is not.
@@ -577,9 +581,9 @@ function deadlineFact(bill: BillWithStatus, t: TFunction, dateFmt: Intl.DateTime
   if (overdue.count > 0 && overdue.oldestDeadline) return { label: t("bills.labelPayBy"), value: dateFmt.format(overdue.oldestDeadline), color: "var(--expense-text)" };
 
   // With its year: a first payment months away, read as "30 Jun", looks like the June just gone.
-  if (!bill.isPaidThisPeriod && startsLater(bill, now)) return { label: t("bills.labelNextDue"), value: bill.nextDueDate ? dateFormat("day", dateFmt.resolvedOptions().locale).format(bill.nextDueDate) : "—" };
+  if (!bill.isPaidThisPeriod && startsLater(bill, now)) return { label: t("bills.labelNextDue"), value: bill.nextDueDate ? dateFormat("day", locale).format(bill.nextDueDate) : "—" };
   // Paid ahead: the next one may be years away, so with its year.
-  if (bill.paidThrough) return { label: t("bills.labelNextDue"), value: bill.nextDueDate ? dateFormat("day", dateFmt.resolvedOptions().locale).format(bill.nextDueDate) : "—" };
+  if (bill.paidThrough) return { label: t("bills.labelNextDue"), value: bill.nextDueDate ? dateFormat("day", locale).format(bill.nextDueDate) : "—" };
   const pause = currentPause(bill);
   if (!bill.isPaidThisPeriod && pause?.state === "ended") return { label: t("bills.labelStopped"), value: dateFmt.format(pause.from) };
   if (!bill.isPaidThisPeriod && pause?.state === "paused") return { label: t("bills.labelResumes"), value: bill.nextDueDate ? dateFmt.format(bill.nextDueDate) : "—" };
@@ -749,7 +753,7 @@ function StripLineRow({ line, formatCurrency, locale }: { line: StripLine; forma
   const status = lineStatus(line);
   return (
     <div className={styles.stripRow}>
-      <span className={`${styles.stripDay} ${line.late ? styles.stripDayLate : ""}`} title={line.date ? dateFormat("dayLong", locale).format(line.date) : undefined}>
+      <span className={`${styles.stripDay} ${line.late ? styles.stripDayLate : ""}`} title={line.date ? dateFormat("dayShort", locale).format(line.date) : undefined}>
         <span className={styles.stripDayNum}>{line.date ? dateFormat("dayNumber", locale).format(line.date) : "—"}</span>
         {line.date && <span className={styles.stripDayMonth}>{dateFormat("monthShort", locale).format(line.date)}</span>}
       </span>
@@ -807,7 +811,7 @@ function BillFootDay({
 }) {
   return (
     <div className={styles.footBlock}>
-      <span className={`${styles.stripDay} ${date ? tone : styles.footDayNone}`} title={date ? dateFormat("dayLong", locale).format(date) : undefined}>
+      <span className={`${styles.stripDay} ${date ? tone : styles.footDayNone}`} title={date ? dateFormat("dayShort", locale).format(date) : undefined}>
         <span className={styles.stripDayNum}>{date ? dateFormat("dayNumber", locale).format(date) : "—"}</span>
         {date && <span className={styles.stripDayMonth}>{dateFormat("monthShort", locale).format(date)}</span>}
       </span>
@@ -943,7 +947,7 @@ function BillStripCard({
                   }
                 />
                 {(() => {
-                  const fact = deadlineFact(bill, t, dateFmt, now);
+                  const fact = deadlineFact(bill, t, locale, now);
                   return <Metric label={fact.label} value={fact.value} color={fact.color} />;
                 })()}
               </div>
@@ -1279,6 +1283,13 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
     ].filter((section) => section.bills.length > 0) as { key: StripSection; title: string; bills: BillWithStatus[]; total?: number; note?: string; tone: string }[];
   }, [bills, t, now]);
 
+  const way = useWayBack("bills");
+  /** The bill's window gives way to what was pressed in it — cancelled there, it comes back. */
+  const leaveDetail = () => {
+    way.from(detailBill ? () => setDetailBill(detailBill) : undefined);
+    setDetailBill(null);
+  };
+
   // Keep an open detail modal in sync after a payment lands or is undone.
   const liveDetailBill = detailBill ? (bills.find((b) => b.id === detailBill.id) ?? null) : null;
   const runway = useMemo(() => cashRunway(bills), [bills]);
@@ -1325,8 +1336,13 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
     if (!payment) return;
     // Asked first: it takes the payment back and deletes the expense it wrote,
     // and one tap used to do both. The dialog says which, how much and when.
-    setDetailBill(null);
+    leaveDetail();
     setUndoTarget({ bill, payment });
+  };
+
+  const closeUndo = () => {
+    setUndoTarget(null);
+    way.back();
   };
 
   // Correcting a payment edits the expense it wrote rather than adding another:
@@ -1342,8 +1358,7 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
 
   const handlePayPeriod = (bill: BillWithStatus, cell: MonthCell) => {
     if (!cell.periodKey) return;
-    // Same hand-off as every other action here: never stack two modals.
-    setDetailBill(null);
+    leaveDetail();
     setPayingPeriod(cell.periodKey);
     setPayingInstallment(cell.installment?.index);
     setPayingBill(bill);
@@ -1394,13 +1409,18 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
       const bill = deleteTarget;
       return answerOrLetGo(() => deleteBill.mutateAsync(bill.id), {
         records: [["bills", bill.id]],
-        close: () => setDeleteTarget((open) => (open?.id === bill.id ? null : open)),
-        succeeded: () => toast.success(t("toasts.billDeleted", { name: bill.name })),
+        close: () => {
+          way.done();
+          setDeleteTarget((open) => (open?.id === bill.id ? null : open));
+        },
+        succeeded: () => toastDeleted(t("toasts.billDeleted", { name: bill.name })),
         failed: () => toast.error(t("toasts.billDeleteFailed")),
       });
     });
   const closeDelete = () => {
-    if (!deleting) setDeleteTarget(null);
+    if (deleting) return;
+    setDeleteTarget(null);
+    way.back();
   };
 
   return (
@@ -1616,7 +1636,10 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
       {/* ── Modals (unchanged) ── */}
       <AddBillModal
         isOpen={showModal}
-        onClose={() => setShowModal(false)}
+        onClose={() => {
+          setShowModal(false);
+          way.back();
+        }}
         categories={categories}
         bill={editBill}
         onSubmit={handleSubmit}
@@ -1697,8 +1720,7 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
           isBusy={pending.busy("bills", liveDetailBill.id)}
           onClose={() => setDetailBill(null)}
           onMarkPaid={(b) => {
-            // Hand off to the confirmation step — never stack the two modals.
-            setDetailBill(null);
+            leaveDetail();
             setPayingPeriod(undefined);
             setPayingInstallment(undefined);
             setPayingBill(b);
@@ -1712,21 +1734,19 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
             toggleBill(b, active);
           }}
           onSettleOverdue={(b) => {
-            // Same hand-off as Mark Paid — never stack two modals.
-            setDetailBill(null);
+            leaveDetail();
             setSettlingBill(b);
           }}
           onClear={(b) => {
-            setDetailBill(null);
+            leaveDetail();
             setClearingBill(b);
           }}
           onEdit={(b) => {
-            setDetailBill(null);
+            leaveDetail();
             openEdit(b);
           }}
           onDelete={(b) => {
-            // Same hand-off as Edit and Mark Paid — never stack two modals.
-            setDetailBill(null);
+            leaveDetail();
             setDeleteTarget(b);
           }}
         />
@@ -1738,7 +1758,10 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
         <SettleOverdueModal
           bill={settlingBill}
           formatCurrency={formatCurrency}
-          onClose={() => setSettlingBill(null)}
+          onClose={() => {
+            setSettlingBill(null);
+            way.back();
+          }}
           onConfirm={(items) => {
             void saveWithoutWaiting(settleOverdue, { bill: settlingBill, items }, () => toast.error(t("bills.settleOverdueFailed")), [["bills", settlingBill.id]]);
             celebrateSave({ kind: "new", collection: "bills", id: settlingBill.id });
@@ -1754,18 +1777,21 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
           isSaving={false}
           presetPeriodKey={payingPeriod}
           presetInstallmentIndex={payingInstallment}
-          onClose={() => setPayingBill(null)}
+          onClose={() => {
+            setPayingBill(null);
+            way.back();
+          }}
           onConfirm={handleConfirmPaid}
           onClearing={() => {
-            // Hand-off, never two dialogs at once.
             const b = payingBill;
+            way.from(() => setPayingBill(b));
             setPayingBill(null);
             setClearingBill(b);
           }}
         />
       )}
 
-      {clearingBill && <ClearBillModal bill={clearingBill} onClose={() => setClearingBill(null)} onConfirm={handleConfirmClear} />}
+      {clearingBill && <ClearBillModal bill={clearingBill} onClose={() => { setClearingBill(null); way.back(); }} onConfirm={handleConfirmClear} />}
 
       {/* `!== null`, not truthiness: this period is month 0. */}
       {breakdownMonth !== null && (
@@ -1787,8 +1813,8 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
       )}
 
       {/* Undoing a payment, confirmed: which one, how much, paid when — and that its expense goes with it. */}
-      <Modal isOpen={!!undoTarget} toggle={() => setUndoTarget(null)} centered size="sm">
-        <ModalHeader toggle={() => setUndoTarget(null)}>{t("bills.undoConfirmTitle")}</ModalHeader>
+      <Modal isOpen={!!undoTarget} toggle={closeUndo} centered size="sm">
+        <ModalHeader toggle={closeUndo}>{t("bills.undoConfirmTitle")}</ModalHeader>
         <ModalBody>
           {undoTarget && (
             <>
@@ -1808,7 +1834,7 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
           )}
         </ModalBody>
         <ModalFooter>
-          <ActionButton intent="cancel" onClick={() => setUndoTarget(null)}>
+          <ActionButton intent="cancel" onClick={closeUndo}>
             {t("common.cancel")}
           </ActionButton>
           <ActionButton
@@ -1816,6 +1842,7 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
             onClick={() => {
               // Optimistic: the dialog closes on the first press, so there is no second.
               if (undoTarget) handleDeletePayment(undoTarget.payment);
+              way.done();
               setUndoTarget(null);
             }}
             disabled={!undoTarget}

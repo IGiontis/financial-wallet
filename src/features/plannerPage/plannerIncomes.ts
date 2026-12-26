@@ -3,6 +3,7 @@ import type { Transaction } from "../../shared/types/IndexTypes";
 import { expectedAmount, incomeOccurrences, incomeWindow, isActiveIncome, resolveIncomes, type Income, type IncomeStatus } from "../incomes/incomesUtils";
 import { lookbackStart, movedInto, type Actuals, type ResolvedOccurrence } from "./plannerActuals";
 import type { PlannerEvent, PlanRow } from "./plannerUtils";
+import { round2 } from "../../shared/utils/rounding";
 
 // The plan's money in, read from «Έσοδα».
 //
@@ -30,8 +31,6 @@ import type { PlannerEvent, PlanRow } from "./plannerUtils";
 // An income carried over from the old Planner's monthly lines has no day yet.
 // Its month's figure is spread over the days of the month, exactly as the line
 // it came from was, so moving it across changes no figure in the plan.
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** One undated time, spread over the days of its month inside the window — day offsets, both included. */
 export interface IncomeSpread {

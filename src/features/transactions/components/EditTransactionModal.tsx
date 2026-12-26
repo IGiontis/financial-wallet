@@ -2,7 +2,7 @@ import { useMemo, useState, useEffect } from "react";
 import { celebrateSave } from "../../../shared/feedback/saveFeedback";
 import { useFormik } from "formik";
 import * as Yup from "yup";
-import { dayToDate, happenedDayError, NOT_IN_FUTURE, toISODay } from "../../../shared/utils/dates";
+import { dayToDate, happenedDayError, NOT_IN_FUTURE, toDayField } from "../../../shared/utils/dates";
 import { toast } from "react-toastify";
 import { Modal, ModalHeader, ModalBody, FormGroup, Label, Input, FormFeedback, FormText, Row, Col } from "reactstrap";
 import { ActionButton } from "../../../shared/buttons";
@@ -38,6 +38,7 @@ import { MoneyInput } from "../../../shared/components/MoneyInput";
 import { useFormChanged } from "../../../shared/hooks/useFormChanged";
 import { sameValues } from "../../../shared/utils/sameValues";
 import { UnchangedHint } from "../../../shared/components/UnchangedHint";
+import { round2 } from "../../../shared/utils/rounding";
 
 // ─── Form shape ───────────────────────────────────────────────────────────────
 
@@ -60,7 +61,6 @@ interface EditTransactionFormValues {
 // The stored date as the LOCAL calendar day it falls on — the day the list
 // shows. (`toISOString()` read it in UTC: a record at local midnight in Greece
 // opened on the day before.)
-const toDateInputValue = (value: unknown): string => (value ? toISODay(value) : "");
 
 // ─── Steps ────────────────────────────────────────────────────────────────────
 
@@ -157,17 +157,17 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
   const initialIsFuelCategory = categories.find((c) => c.id === transaction.categoryId)?.name === "Fuel";
   const [isFuelCategory, setIsFuelCategory] = useState(initialIsFuelCategory);
 
-  const displayAmount = baseCurrency === displayCurrency ? transaction.amount : Math.round(convert(transaction.amount) * 100) / 100;
+  const displayAmount = baseCurrency === displayCurrency ? transaction.amount : round2(convert(transaction.amount));
   const editableType = (transaction.type === "investment" ? "expense" : transaction.type) as "income" | "expense";
 
-  const storedDate = toDateInputValue(transaction.date);
+  const storedDate = toDayField(transaction.date);
   const validationSchema = useMemo(() => validationSchemaFor(storedDate), [storedDate]);
 
   const formik = useFormik<EditTransactionFormValues>({
     enableReinitialize: true,
     initialValues: {
       amount: displayAmount, type: editableType, categoryId: transaction.categoryId,
-      date: toDateInputValue(transaction.date), description: transaction.description,
+      date: toDayField(transaction.date), description: transaction.description,
       notes: transaction.notes ?? "",
       showFuelDetails: initialIsFuelCategory && !!transaction.metadata,
       fuelType: transaction.metadata?.fuelType ?? "",
@@ -255,7 +255,6 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
     { already: transaction.type === "expense" && onSameAccount ? transaction.amount : 0 },
   );
 
-
   // «No change, no Save»: compared with what the form opened with. With fuel
   // details on, the amount is price × quantity (recomputed as the form opens),
   // so those two are what count, not the rounded total.
@@ -265,7 +264,7 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
 
   useEffect(() => {
     if (formik.values.showFuelDetails && formik.values.pricePerUnit !== "" && formik.values.quantity !== "") {
-      const total = Math.round(Number(formik.values.pricePerUnit) * Number(formik.values.quantity) * 100) / 100;
+      const total = round2(Number(formik.values.pricePerUnit) * Number(formik.values.quantity));
       formik.setFieldValue("amount", total);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -288,7 +287,6 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
   };
 
   const goBack = () => setStep(steps[Math.max(0, steps.indexOf(step) - 1)]);
-
 
   const handleClose = () => {
     formik.resetForm();
@@ -315,7 +313,6 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
       formik.setTouched(Object.keys(formik.values).reduce((acc, k) => ({ ...acc, [k]: true }), {}));
     }
   };
-
 
   // The amount as typed, already in the display currency: shown, not converted again.
   const formatAmount = (n: number) => format(n, displayCurrency);

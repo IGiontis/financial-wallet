@@ -60,7 +60,7 @@ export function coveredExpenseIndex(debts: DebtLike[], transactions: Transaction
  * Could this record be a covered expense? Only a plain expense can — so for
  * every other one the lock is known without the debts.
  */
-export const mayBeCovered = (tx: Transaction) => tx.type === "expense" && !tx.transferId && !tx.debtId && !tx.goalId && !tx.isGoalTransaction && !tx.isInvestmentTransaction && !tx.businessEntryId && !tx.fromGoalId;
+export const mayBeCovered = (tx: Transaction) => tx.type === "expense" && !tx.transferId && !tx.refundId && !tx.debtId && !tx.goalId && !tx.isGoalTransaction && !tx.isInvestmentTransaction && !tx.businessEntryId && !tx.fromGoalId;
 
 export function recordLock(tx: Transaction, covered: Map<string, CoveredExpense>, debts: Pick<Debt, "id" | "person">[] = [], goals?: Pick<InvestmentGoal, "id" | "ended">[]): RecordLock | undefined {
   if (tx.isGoalTransaction || tx.isInvestmentTransaction) return { kind: "goal" };

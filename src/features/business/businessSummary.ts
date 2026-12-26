@@ -2,6 +2,7 @@ import { firestoreToDate } from "../../shared/utils/dates";
 import { nameKey } from "../../shared/utils/nameMatch";
 import { BUSINESS_CATEGORY_ID } from "../../shared/utils/categories";
 import type { BusinessEntry, BusinessEntryInput, BusinessExpense, BusinessIncome, CreateTransactionDTO } from "../../shared/types/IndexTypes";
+import { toCents } from "../../shared/utils/rounding";
 
 // ─── «Δουλειά»: a day's closing, and a month of them ─────────────────────────
 //
@@ -23,10 +24,9 @@ import type { BusinessEntry, BusinessEntryInput, BusinessExpense, BusinessIncome
 
 type Closing = Pick<BusinessEntry, "date" | "incomes" | "expenses">;
 
-const cents = (amount: unknown) => (typeof amount === "number" && Number.isFinite(amount) ? Math.round(amount * 100) : 0);
 const incomesOf = (entry: Partial<Pick<BusinessEntry, "incomes">>): BusinessIncome[] => (Array.isArray(entry.incomes) ? entry.incomes : []);
 const expensesOf = (entry: Partial<Pick<BusinessEntry, "expenses">>): BusinessExpense[] => (Array.isArray(entry.expenses) ? entry.expenses : []);
-const sumCents = (rows: readonly { amount: number }[]) => rows.reduce((sum, row) => sum + cents(row.amount), 0);
+const sumCents = (rows: readonly { amount: number }[]) => rows.reduce((sum, row) => sum + toCents(row.amount), 0);
 
 export interface ClosingFigures {
   turnover: number;
@@ -109,7 +109,7 @@ export function monthByExpenseLine(entries: readonly (Closing & Pick<BusinessEnt
     for (const line of expensesOf(entry)) {
       const key = expenseKey(entry.businessId, line);
       const row = totals.get(key) ?? { key, businessId: entry.businessId, ...(line.lineId ? { lineId: line.lineId } : { name: line.name?.trim() ?? "" }), total: 0, count: 0, cents: 0 };
-      row.cents += cents(line.amount);
+      row.cents += toCents(line.amount);
       row.count += 1;
       totals.set(key, row);
     }
@@ -138,14 +138,14 @@ export function expenseLineClosings<T extends Closing & Pick<BusinessEntry, "bus
 }
 
 /** The days of a month that closed at a loss: their profit under 0, to the cent. */
-export const lossDays = (entries: readonly Pick<BusinessEntry, "incomes" | "expenses">[]) => entries.filter((e) => cents(closingFigures(e).profit) < 0).length;
+export const lossDays = (entries: readonly Pick<BusinessEntry, "incomes" | "expenses">[]) => entries.filter((e) => toCents(closingFigures(e).profit) < 0).length;
 
 /**
  * What a day's profit does to the owner's own money: an income of the profit,
  * an expense of the loss (covered from their own money), or nothing at 0.
  */
 export function personalMove(profit: number): { type: "income" | "expense"; amount: number } | null {
-  const c = cents(profit);
+  const c = toCents(profit);
   if (c === 0) return null;
   return { type: c > 0 ? "income" : "expense", amount: Math.abs(c) / 100 };
 }
@@ -209,8 +209,8 @@ export function businessReach(entries: readonly Pick<BusinessEntry, "businessId"
     const move = personalMove(closingFigures(e).profit);
     if (!move) continue;
     records += 1;
-    if (move.type === "income") inCents += cents(move.amount);
-    else outCents += cents(move.amount);
+    if (move.type === "income") inCents += toCents(move.amount);
+    else outCents += toCents(move.amount);
   }
   return { closings, records, profitIn: inCents / 100, lossOut: outCents / 100 };
 }
@@ -250,7 +250,7 @@ export function monthCalendar<T extends Closing & Partial<Pick<BusinessEntry, "c
   let outCount = 0;
   for (const entry of monthEntries(entries, month)) {
     const { profit } = closingFigures(entry);
-    const c = cents(profit);
+    const c = toCents(profit);
     const n = firestoreToDate(entry.date).getDate();
     const day = days.get(n) ?? { entries: [], profit: 0, cents: 0, gained: false, lost: false };
     day.entries.push(entry);

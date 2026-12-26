@@ -25,7 +25,7 @@ type CoveredDebt = Parameters<typeof coveredExpenses>[0][number];
 // covered-debt refund, which finds an old debt's expense by its description
 // (`coveredExpenses`), still finds it.
 
-type PayeeRecord = Pick<Transaction, "id" | "description" | "date" | "debtId" | "debtPart" | "transferId" | "isGoalTransaction" | "isInvestmentTransaction" | "billId" | "incomeId" | "businessEntryId">;
+type PayeeRecord = Pick<Transaction, "id" | "description" | "date" | "debtId" | "debtPart" | "transferId" | "refundId" | "isGoalTransaction" | "isInvestmentTransaction" | "billId" | "incomeId" | "businessEntryId">;
 
 /**
  * Records tied to another one only from the other side: a bill payment's

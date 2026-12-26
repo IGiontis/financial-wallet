@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { percentChange, type PeriodTotals } from "../dashboardUtils";
 import { signedWith } from "./chartTheme";
 import styles from "./css/Dashboard.module.css";
+import { round2 } from "../../../shared/utils/rounding";
 
 // The four figures at the top of the page: what came in, what went out, what
 // was kept, and that as a share — each with last year's same stretch beside it
@@ -87,7 +88,7 @@ export function DashboardKpis({
     return { text: t("analytics.dashboard.vsLastYear", { change: `${arrow(change)} ${one.format(Math.abs(change))}%` }), tone: toneOf(change, upIsGood) };
   };
 
-  const netChange = lastYear ? Math.round((current.net - lastYear.net) * 100) / 100 : undefined;
+  const netChange = lastYear ? round2(current.net - lastYear.net) : undefined;
   const rateChange = lastYear && current.rate !== undefined && lastYear.rate !== undefined ? Math.round((current.rate - lastYear.rate) * 10) / 10 : undefined;
 
   const tiles: Tile[] = [

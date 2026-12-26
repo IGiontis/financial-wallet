@@ -3,6 +3,7 @@ import { ActionButton } from "../../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { FiAlertTriangle } from "react-icons/fi";
 
+import type { DateFormat } from "../../../shared/utils/dates";
 import type { ResolvedOccurrence } from "../plannerActuals";
 import styles from "../css/UnconfirmedQuestion.module.css";
 
@@ -33,7 +34,7 @@ export function UnconfirmedQuestion({
   amount,
 }: {
   occurrence: ResolvedOccurrence;
-  dateFmt: Intl.DateTimeFormat;
+  dateFmt: DateFormat;
   /** True for "it came", false for "not yet". */
   onAnswer: (arrived: boolean) => void;
   variant?: "row" | "block";

@@ -44,7 +44,7 @@ describe("next month, line by line", () => {
     const { dialog } = open();
     expect(dialog).toHaveTextContent("Next monthNovember 2026");
     // Late twice, then November's own.
-    expect(lines("Rent")).toEqual(["🏠Rent1 Sept 2026 · never paid€500.00", "🏠Rent1 Oct 2026 · never paid€500.00", "🏠Rent1 Nov€500.00"]);
+    expect(lines("Rent")).toEqual(["🏠Rent1 Sep 2026 · never paid€500.00", "🏠Rent1 Oct 2026 · never paid€500.00", "🏠Rent1 Nov€500.00"]);
     expect(lines("Netflix")).toEqual(["🧾Netflix22 Nov€13.99"]);
     expect(lines("Power")).toEqual(["🧾Power20 Nov · estimated≈ €85.50"]);
     // Paid ahead: the day the money went and what was paid, not what was asked.

@@ -760,7 +760,15 @@ button.payRow[aria-expanded="true"] {
   margin-bottom: 0.5rem;
 }
 
-/* The repayment wizard: amount shortcuts, and the check's two cards. */
+/* Under a dialog's title: what it is about. */
+.wizSub {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-text);
+  font-weight: 400;
+}
+
+/* The repayment wizard: amount shortcuts. */
 .wizChips {
   display: flex;
   flex-wrap: wrap;

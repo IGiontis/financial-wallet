@@ -1,4 +1,5 @@
 import type { Transaction } from "../types/IndexTypes";
+import { round2 } from "./rounding";
 
 // The one description of what counts as money in and money out.
 //
@@ -27,19 +28,22 @@ export const isDebtTransfer = (tx: Pick<Transaction, "debtId" | "debtPart">) => 
 /** One half of a move between two of your own accounts — see `Transaction.transferId`. */
 export const isAccountTransfer = (tx: Pick<Transaction, "transferId">) => !!tx.transferId;
 
-/**
- * Money that moved between your own accounts: a loan's (see `isDebtTransfer`)
- * or a transfer's. Each changes which account holds the money and nothing
- * else, so every report of what came in or went out leaves them out.
- */
-export const isMoneyMove = (tx: Pick<Transaction, "debtId" | "debtPart" | "transferId">) => isDebtTransfer(tx) || isAccountTransfer(tx);
+/** Money that was paid and given back — see `Transaction.refundId`. The goal's own records of it too. */
+export const isRefunded = (tx: Pick<Transaction, "refundId">) => !!tx.refundId;
 
-export const isGoalContribution = (tx: Transaction) => !!tx.isGoalTransaction;
+/**
+ * Money that moved and nothing more: a loan's (see `isDebtTransfer`), a
+ * transfer's, or money given back. Each changes which account holds the money, and
+ * when, so every report of what came in or went out leaves them out.
+ */
+export const isMoneyMove = (tx: Pick<Transaction, "debtId" | "debtPart" | "transferId" | "refundId">) => isDebtTransfer(tx) || isAccountTransfer(tx) || isRefunded(tx);
+
+export const isGoalContribution = (tx: Transaction) => !!tx.isGoalTransaction && !isRefunded(tx);
 
 export const isInvestmentContribution = (tx: Transaction) => !!tx.isInvestmentTransaction && !tx.isGoalTransaction;
 
 /** Money taken out of a goal — spent on it, or free again. Never income. */
-export const isGoalWithdrawal = (tx: Pick<Transaction, "isGoalTransaction" | "contributionType">) => !!tx.isGoalTransaction && tx.contributionType === "withdrawal";
+export const isGoalWithdrawal = (tx: Pick<Transaction, "isGoalTransaction" | "contributionType" | "refundId">) => !!tx.isGoalTransaction && tx.contributionType === "withdrawal" && !isRefunded(tx);
 
 /** A deposit that is another goal's money, moved: put aside once already, so no stretch counts it as put aside again. */
 export const isFromOtherGoal = (tx: Pick<Transaction, "isGoalTransaction" | "contributionType" | "fromGoalId">) => !!tx.isGoalTransaction && tx.contributionType !== "withdrawal" && !!tx.fromGoalId;
@@ -54,4 +58,7 @@ export const isEarning = (tx: Transaction) => (!isTransfer(tx) && !isMoneyMove(t
 export const goalPaid = (tx: Transaction) => (isSpending(tx) && tx.fromGoalAmount ? Math.min(Math.abs(tx.amount), tx.fromGoalAmount) : 0);
 
 /** The total goals paid of these records' spending, to the cent. */
-export const sumGoalPaid = (transactions: Transaction[]) => Math.round(transactions.reduce((sum, tx) => sum + goalPaid(tx), 0) * 100) / 100;
+export const sumGoalPaid = (transactions: Transaction[]) => round2(transactions.reduce((sum, tx) => sum + goalPaid(tx), 0));
+
+/** Money in that is neither a goal's or an investment's withdrawal nor money only moving between your own places. */
+export const isPlainIncome = (tx: Transaction) => tx.type === "income" && !tx.isGoalTransaction && !tx.isInvestmentTransaction && !isMoneyMove(tx);

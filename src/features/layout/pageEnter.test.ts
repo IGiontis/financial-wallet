@@ -1,16 +1,6 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import { PAGE_ENTER_MS, pageEnterFrames, prefersReducedMotion, REDUCED_MOTION_QUERY } from "./pageEnter";
-
-const original = window.matchMedia;
-
-const asking = (reduce: boolean) => {
-  window.matchMedia = ((query: string) => ({ matches: reduce && query === REDUCED_MOTION_QUERY, media: query })) as unknown as typeof window.matchMedia;
-};
-
-afterEach(() => {
-  window.matchMedia = original;
-});
+import { PAGE_ENTER_MS, pageEnterFrames } from "./pageEnter";
 
 describe("a page arriving", () => {
   // R56 (owner's «Β», 2026-12-14): a page that took 220ms to fade in from nothing read as a lag.
@@ -30,17 +20,5 @@ describe("a page arriving", () => {
       expect(frame).not.toHaveProperty("top");
       expect(frame).not.toHaveProperty("transform");
     }
-  });
-
-  it("reads the device's wish", () => {
-    asking(true);
-    expect(prefersReducedMotion()).toBe(true);
-    asking(false);
-    expect(prefersReducedMotion()).toBe(false);
-  });
-
-  it("counts a browser that cannot be asked as no wish at all", () => {
-    window.matchMedia = undefined as unknown as typeof window.matchMedia;
-    expect(prefersReducedMotion()).toBe(false);
   });
 });

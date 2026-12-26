@@ -41,7 +41,7 @@ beforeAll(async () => {
 });
 afterAll(() => vi.useRealTimers());
 
-const TODAY = "Date: Thu, 24 Dec 2026";
+const TODAY = "Date: Thu 24 Dec 2026";
 const click = (name: string | RegExp) => userEvent.click(screen.getByRole("button", { name }));
 const boxes = () => screen.queryAllByRole("term").map((term) => `${term.textContent}: ${term.nextElementSibling!.textContent!.replace(/\u00a0/g, " ")}`);
 /** The figure on the review, with the word under it. */
@@ -155,7 +155,7 @@ describe("the edit wizard's review", () => {
     expect(screen.getByText("Salary")).toBeInTheDocument();
     expect(screen.getByText("card effect")).toBeInTheDocument();
     // The notes were emptied: no box for them.
-    expect(boxes()).toEqual(["Date: Wed, 23 Dec 2026"]);
+    expect(boxes()).toEqual(["Date: Wed 23 Dec 2026"]);
   });
 
   it("fuel: the stored fill-up and the new note; a place that is the payee is not said again", async () => {
@@ -165,7 +165,7 @@ describe("the edit wizard's review", () => {
 
     expect(figure("−€49.94")).toHaveTextContent("Amount going out");
     expect(screen.getAllByText("BP")).toHaveLength(1);
-    expect(boxes()).toEqual(["Date: Wed, 23 Dec 2026", "Notes: Full tank", "Fuel type: Petrol", "Quantity: 28.67 L", expect.stringMatching(/^Price \/ L: .*1\.742/)]);
+    expect(boxes()).toEqual(["Date: Wed 23 Dec 2026", "Notes: Full tank", "Fuel type: Petrol", "Quantity: 28.67 L", expect.stringMatching(/^Price \/ L: .*1\.742/)]);
   });
 });
 

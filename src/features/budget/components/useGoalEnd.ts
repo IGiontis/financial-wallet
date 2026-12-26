@@ -15,6 +15,9 @@ export const hasMoneyToEnd = (goal: InvestmentGoalWithStats) => !goal.ended && i
 /** Money kept for a time of need: it is never «done», and what is taken from it is put back. */
 export const isCushion = (goal: InvestmentGoalWithStats) => !goal.ended && isSavingsGoal(goal) && goal.categoryId === PUT_ASIDE;
 
+/** Whether something can be paid from the goal («+ Έξοδο», the ✓ of its parts): from its first money on, not only once it is full. */
+export const canSpendFrom = (goal: InvestmentGoalWithStats) => (goal.isActive || goal.isCompleted) && hasMoneyToEnd(goal) && !isCushion(goal);
+
 /** How many payments the goal has behind it: its expenses, and the ones someone else paid, one to a debt. */
 export const spentCount = (goal: InvestmentGoalWithStats, transactions: Transaction[]) =>
   goalExpenses(goal, transactions).length + (goal.covered ?? []).reduce((n, c) => n + Math.max(c.debtIds.length, 1), 0);
@@ -29,7 +32,8 @@ export function useGoalEnd(goal: InvestmentGoalWithStats, formatCurrency: (n: nu
   const back = ended.how === "back";
   const { to } = ended;
   // What someone else paid was spent the day they paid: in the account, as it is in what was put in.
-  const spent = round2(goalSpent(goal, transactions) + (goal.totalCovered ?? 0));
+  const own = goalSpent(goal, transactions);
+  const spent = round2(own + (goal.totalCovered ?? 0));
   const saved = formatCurrency(goalHeadline(goal).saved);
   const freed = to ? round2(ended.saved - to.amount) : 0;
   /** Collected, spent if any, where the rest went, and what of it is available again. */
@@ -40,6 +44,8 @@ export function useGoalEnd(goal: InvestmentGoalWithStats, formatCurrency: (n: nu
       t("goalEnd.accountMoved", { amount: formatCurrency(it.amount), name: it.name }),
       ...(freed > 0.005 ? [t("goalEnd.accountFreed", { amount: formatCurrency(freed) })] : []),
     ].join(", ");
+  /** It did not happen, and some of what it had paid never came back. */
+  const lostSome = () => [t("goalEnd.accountSaved", { saved }), t("goalEnd.accountSpent", { spent: formatCurrency(spent) }), t("goalEnd.accountFreed", { amount: formatCurrency(ended.saved) })].join(", ");
   // The one figure its card shows for all that: what was spent, or else what left it another way.
   const box = back
     ? { key: "goalEnd.boxBack", amount: ended.saved }
@@ -51,7 +57,7 @@ export function useGoalEnd(goal: InvestmentGoalWithStats, formatCurrency: (n: nu
     spent,
     box,
     chip: back ? `↩ ${t("goalEnd.notDone")}` : to && spent <= 0.005 ? `↪ ${t("goalEnd.moved")}` : `✓ ${t("goalEnd.done")}`,
-    account: to ? wentTo(to) : back ? t("goalEnd.accountBack", { saved, back: formatCurrency(ended.saved) }) : t("goalEnd.account", { saved, spent: formatCurrency(spent) }),
+    account: to ? wentTo(to) : back && own <= 0.005 ? t("goalEnd.accountBack", { saved, back: formatCurrency(ended.saved) }) : back ? lostSome() : t("goalEnd.account", { saved, spent: formatCurrency(spent) }),
     closedOn: t("goalEnd.closedOn", { date: formatDate(parseISODay(ended.on) ?? undefined) }),
   };
 }

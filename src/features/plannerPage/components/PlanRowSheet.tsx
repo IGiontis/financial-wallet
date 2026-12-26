@@ -2,6 +2,7 @@ import { Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
 import { ActionButton } from "../../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { FiEye, FiEyeOff } from "react-icons/fi";
+import type { DateFormat } from "../../../shared/utils/dates";
 import type { PlanRow } from "../plannerUtils";
 import styles from "../css/PlannerPage.module.css";
 
@@ -49,7 +50,7 @@ export function PlanRowSheet({
   share?: number;
   dates: RowDate[];
   formatCurrency: (n: number) => string;
-  dateFmt: Intl.DateTimeFormat;
+  dateFmt: DateFormat;
   onToggle: () => void;
   onClose: () => void;
 }) {

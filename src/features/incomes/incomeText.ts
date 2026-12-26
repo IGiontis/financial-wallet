@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import { formatMonthName, dateFormat } from "../../shared/utils/dates";
+import { formatMonthName, dateFormat, type DateFormat } from "../../shared/utils/dates";
 import { differenceInCalendarDays, differenceInCalendarMonths } from "date-fns";
 import { EARLY_LABEL_DAYS, everyOf, incomeEndsOn, incomeStartsLater, type Income, type IncomeStatus } from "./incomesUtils";
 
@@ -11,19 +11,19 @@ export interface IncomeFormats {
   /** The locale every date here is written in — day first, in English too. */
   lang: string;
   /** "Δευ 28 Σεπ 2026". */
-  weekdayDate: Intl.DateTimeFormat;
+  weekdayDate: DateFormat;
   /** "28 Σεπ 2026" — a date with its year, the way the date fields show it. */
-  dayMonth: Intl.DateTimeFormat;
+  dayMonth: DateFormat;
   /** "28 Σεπ". */
-  dayMonthShort: Intl.DateTimeFormat;
+  dayMonthShort: DateFormat;
   /** "Σεπ". */
-  monthShort: Intl.DateTimeFormat;
+  monthShort: DateFormat;
   /** "Παρασκευή". */
-  weekdayLong: Intl.DateTimeFormat;
+  weekdayLong: DateFormat;
   /** "Σεπτέμβριος" — the month named on its own, not the genitive. */
   monthName: (date: Date) => string;
   /** "Σεπ 2026". */
-  monthYearShort: Intl.DateTimeFormat;
+  monthYearShort: DateFormat;
 }
 
 /**

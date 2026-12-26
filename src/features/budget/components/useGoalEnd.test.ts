@@ -36,6 +36,12 @@ describe("what an ended goal says", () => {
     expect(says(trip({ ended: ended({ how: "back", spent: 0 }) }))).toMatchObject({ back: true, chip: "↩ Didn't happen", account: "You saved €1200.00, €1040.00 went back to available" });
   });
 
+  it("40 of it lost for good: 40 and the friend's 160 spent, 1.000 available again, 1.200 in all", () => {
+    store.transactions = [{ ...expense("hotel", 40), fromGoalId: "trip", fromGoalName: "Trip", fromGoalAmount: 40 }];
+    const account = says(trip({ spentSoFar: 40, ended: ended({ how: "back", saved: 1000, spent: 0, tiedIds: [] }) }))?.account;
+    expect(account?.match(/€[\d.]+\d/g)).toEqual(["€1200.00", "€200.00", "€1000.00"]);
+  });
+
   it("an open goal says nothing", () => {
     expect(says(trip({ ended: undefined }))).toBeUndefined();
   });

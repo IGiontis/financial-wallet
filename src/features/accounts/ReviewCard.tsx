@@ -8,6 +8,7 @@ import { accountOf, chosenAccount, expectedByAccount, mainAccount, realDelta, st
 import { accountFinishes } from "./accountTones";
 import { BankCard } from "./BankCard";
 import { dateFormat } from "../../shared/utils/dates";
+import { round2 } from "../../shared/utils/rounding";
 
 /**
  * The card a transaction is about to be saved against, shown on the review
@@ -86,9 +87,9 @@ export default function ReviewCard({
     const out = accountOf(editing.original, accounts, main) === account.id ? realDelta(editing.original) : 0;
     // The new version counts if it lands after the reading, or the reading is corrected to hold it.
     const lands = accountOf(editing.changed, accounts, main) === account.id && (isAfterReading(editing.changed, latest!.at) || (counted && adjust?.on !== false));
-    after = kept ? now : Math.round((now - out + (lands ? realDelta(editing.changed) : 0)) * 100) / 100;
+    after = kept ? now : round2(now - out + (lands ? realDelta(editing.changed) : 0));
   } else if (now !== undefined && delta !== undefined) {
-    after = Math.round((now + delta) * 100) / 100;
+    after = round2(now + delta);
   }
 
   return (

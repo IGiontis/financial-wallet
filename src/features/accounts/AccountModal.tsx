@@ -24,6 +24,7 @@ import { RequiredMark } from "../../shared/components/RequiredMark";
 import { MoneyInput } from "../../shared/components/MoneyInput";
 import { useFormChanged } from "../../shared/hooks/useFormChanged";
 import { UnchangedHint } from "../../shared/components/UnchangedHint";
+import { round2 } from "../../shared/utils/rounding";
 
 export interface AccountDraft {
   name: string;
@@ -99,7 +100,7 @@ export default function AccountModal({
   // The limit is optional; typed, it must be a figure above zero.
   const limitOk = limitText.trim() === "" || (limit !== undefined && limit > 0);
   const belowZeroOk = kind !== "bank" || (belowZero !== undefined && (!belowZero || limitOk));
-  const storedLimit = kind === "bank" && belowZero && limitText.trim() !== "" && limit !== undefined ? Math.round(limit * 100) / 100 : undefined;
+  const storedLimit = kind === "bank" && belowZero && limitText.trim() !== "" && limit !== undefined ? round2(limit) : undefined;
   const index = STEPS.indexOf(step);
   // «No change, no Save»: an edit with nothing changed writes nothing — Save
   // waits for a change (`useFormChanged`; a finish only counts on a bank card).

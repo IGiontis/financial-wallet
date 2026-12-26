@@ -6,7 +6,7 @@ import { ActionButton } from "../../shared/buttons";
 import type { Bill, BillFrequency, BillPayment, CreateBillDTO, Category } from "../../shared/types/IndexTypes";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { useTranslation } from "react-i18next";
-import { firestoreToDate, dateFormat, formatMonthName } from "../../shared/utils/dates";
+import { firestoreToDate, dateFormat, formatMonthName, toISOMonth } from "../../shared/utils/dates";
 import { validationMessage } from "../../shared/utils/validationMessage";
 import { categoryLabel } from "../../shared/utils/categories";
 import { chargedShare, getIntervalCount, monthlyEquivalent, yearlyPauseMonths } from "./billsUtils";
@@ -32,7 +32,7 @@ import { useFormChanged } from "../../shared/hooks/useFormChanged";
 import { UnchangedHint } from "../../shared/components/UnchangedHint";
 import { sameValues } from "../../shared/utils/sameValues";
 import { BillCheck } from "./BillCheck";
-import { BILL_STEPS, billComparable, draftBill, instalmentsOf, pauseFromValues, toMonthInput, type BillFormValues } from "./billForm";
+import { BILL_STEPS, billComparable, draftBill, instalmentsOf, maxInstalments, pauseFromValues, type BillFormValues } from "./billForm";
 
 type Step = (typeof BILL_STEPS)[number];
 
@@ -90,7 +90,11 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
           otherwise: (schema) => schema.notRequired(),
         }),
         intervalCount: Yup.number().typeError("validation.mustBeNumber").min(1, "validation.intervalMin").max(24, "validation.intervalMax").required("validation.required"),
-        installmentCount: Yup.number().typeError("validation.mustBeNumber").min(1, "validation.installmentMin").max(12, "validation.installmentMax").required("validation.required"),
+        installmentCount: Yup.number().typeError("validation.mustBeNumber").min(1, "validation.installmentMin").required("validation.required").when(["frequency", "intervalCount"], ([frequency, intervalCount], schema) => {
+          const { canSplit } = instalmentsOf({ frequency, intervalCount, installmentCount: 1, installmentIntervalMonths: 1 });
+          const most = maxInstalments({ frequency, intervalCount });
+          return canSplit ? schema.max(most, `validation.installmentMax|${most}`) : schema;
+        }),
         notes: Yup.string().max(200, "validation.maxChars|200"),
         pauseFrom: Yup.string().when("hasPause", {
           is: true,
@@ -137,7 +141,7 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
       intervalCount: bill?.intervalCount ?? 1,
       installmentCount: bill?.installmentCount ?? 1,
       installmentIntervalMonths: bill?.installmentIntervalMonths ?? 1,
-      anchorMonth: toMonthInput(bill?.anchorDate ? firestoreToDate(bill.anchorDate) : bill?.createdAt ? firestoreToDate(bill.createdAt) : new Date()),
+      anchorMonth: toISOMonth(bill?.anchorDate ? firestoreToDate(bill.anchorDate) : bill?.createdAt ? firestoreToDate(bill.createdAt) : new Date()),
       startsOn: bill?.startsOn ?? "",
       dueDay: bill?.dueDay ?? "",
       dueMonth: bill?.dueMonth ?? "",
@@ -147,7 +151,7 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
       pauseKind: bill?.pause && !bill.pause.to ? "forever" : "stretch",
       // Next month by default: a pause is almost always decided ahead of the
       // month it starts in.
-      pauseFrom: bill?.pause?.from ?? toMonthInput(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1)),
+      pauseFrom: bill?.pause?.from ?? toISOMonth(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1)),
       pauseTo: bill?.pause?.to ?? "",
       pauseYearly: bill?.pause?.yearly ?? false,
       pauseMonths: bill?.pause?.months ?? null,
@@ -477,6 +481,9 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
                         />
                         <span className="input-group-text">{t("bills.installmentsUnit")}</span>
                       </div>
+                      {formik.touched.installmentCount && formik.errors.installmentCount && (
+                        <FormFeedback className="d-block">{validationMessage(formik.errors.installmentCount, t)}</FormFeedback>
+                      )}
                       <FormText className="small">
                         {installmentCount > 1 && Number(formik.values.amount) > 0
                           ? t(spacing > 1 ? "bills.installmentSplitEvery" : "bills.installmentSplit", {

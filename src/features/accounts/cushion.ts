@@ -2,11 +2,10 @@ import { firestoreToDate } from "../../shared/utils/dates";
 import { currentRate, isLoan, monthlyInstalment } from "../debts/debtsUtils";
 import { goalMonthlyTarget, plannableGoals } from "../plannerPage/plannerUtils";
 import type { BillWithStatus, DebtWithStatus, InvestmentGoalWithStats } from "../../shared/types/IndexTypes";
+import { round2 } from "../../shared/utils/rounding";
 
 // The cushion: how many months of what is already spoken for the money set
 // aside would cover. Moved here from the old Allocation page, figures and all.
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * What one debt claims from *this* month.

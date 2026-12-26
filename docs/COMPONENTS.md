@@ -104,7 +104,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   Optional `data-tour` for the guided tour. Styles: `src/shared/css/PageTabs.module.css`.
 - `src/shared/hooks/usePageTab.ts` — `usePageTab(tabs, first, storageKey)` → `[tab, choose]`: the open tab in
   `?tab=` (replace, not push), remembered on the device for a visit with no `?tab=`; the address wins.
-  Reference: `OverviewPage`, `BusinessPage`. (`useGoalTab` is an older copy of the same idea.)
+  Reference: `OverviewPage`, `BusinessPage`. (`useGoalTab` gives it the goal screens' tabs.) `readStored(key)`: one JSON value of the device.
 - `src/shared/components/ViewSwitch.tsx` — 2–3 ways of laying out the SAME rows («Λίστα | Ημερολόγιο»):
   `label`, `options: {id,label,icon?,short?}[]`, `value`, `onChange`, `stackOnPhone`, `block`. Not page tabs.
   Styles: `src/shared/css/ViewSwitch.module.css`.
@@ -239,6 +239,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 - `src/shared/components/ChoiceTiles.tsx` — answers one under the other, each a tile with icon, name, a line of what it means and an
   amount at its end: `onOpen` goes to the next question at once, `value` + `onPick` marks one, `values` + `onPick` any number.
   `compact`: small tiles side by side, for answers that are only a name (`DeleteAccountModal`); `required` for the group's `aria-required`.
+  `sideHint` (`sideTone: "income"` in green): under the amount, what it does — «Κλείνει», «Μένουν 550,00 €» (`PayManyWizard`).
   Styles: `src/shared/components/css/ChoiceTiles.module.css`. Reference: `GoalEndModal`.
 - `src/features/debts/MoneyMovedPicker.tsx` — "did money change hands, through which card?" — `YesNoChoice` +
   card pick (`value: null` unanswered, `""` yes-without-card). Any record that may or may not move cash.
@@ -272,7 +273,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 - `src/shared/components/RequiredMark.tsx` — `<Label>{t(..)}<RequiredMark /></Label>` on required fields only
   (field carries `aria-required`). Never a typed «*». Styles: `src/shared/components/css/RequiredMark.module.css`.
 - `src/shared/components/SearchInput.tsx` — the one search field (icon, clear ×): `value`, `onChange`,
-  `size="sm"`, `block`, `onKeyDown` (Enter picks the first hit in a picker). EVERY search box is this one —
+  `size="sm"`, `block` (as wide as the window or picker that holds it; on a page it stops at 20rem), `onKeyDown` (Enter picks the first hit in a picker). EVERY search box is this one —
   pages, the category picker, the payee sheet. Styles: `src/shared/components/css/SearchInput.module.css`.
 - `src/shared/utils/search.ts` — THE search rule (owner, 2026-11-30): `matchesQuery(name | names[], query)`,
   `searchQuery(query)` to fold a query once for a long list. Case, accents, final ς and spaces aside, AND
@@ -410,23 +411,30 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   up, «Διαγραφή…», every button and its close/Esc locked, until the answer — 7 s at most; `busy` draws it
   working when the delete runs elsewhere. Never `mutate(…, { onSuccess })` for a delete.
 - `src/features/incomes/components/ConfirmSheet.tsx` — the best existing "are you sure" sheet for a cascading
-  or irreversible action (`title`, `body`, `hint`, `confirmLabel`, `lockedReason`, `busyLabel`). Reuse rather
+  or irreversible action (`title`, `body`, `hint`, `children` = what will happen, in `CheckLines`, `confirmLabel`, `lockedReason`, `busyLabel`). Reuse rather
   than a new modal. Same lock as `DeleteButton` when `onConfirm` returns a promise.
 - A dialog's forms as STEPS of one dialog (never a dialog on a dialog): `AddDebtModal` / `ForgiveDebtModal` take `embedded`
   (their header, body and footer only) and `onSaved` (after a save; `onClose` then means Cancel). Reference:
   `src/features/debts/DebtActionsSheet.tsx` (menu → edit / forgive / delete as steps, Esc and Cancel back to the menu).
 - `src/features/budget/components/GoalDeleteModal.tsx` — goal delete: what goes with it, card by card, and what becomes of its loans;
   locked while `onConfirm`'s promise runs.
+- `src/features/budget/components/GoalHistory.tsx` — a goal's or an investment's moves; a deposit opens as `DepositWindow` (what it was, its delete, or why it
+  cannot go alone: `depositStays`), one window at a time. What a delete does to the cards, as lines: `deletionLines` (also `GoalDeleteModal`).
 - `src/features/budget/components/GoalEndModal.tsx` — «Τι γίνεται με τα λεφτά;» of a full (or finished) goal; `GoalFilled` (in `MainLayout`)
   opens it right after a save fills one, the card, the row's sheet and the menu any time. What a goal says of itself, ended: `useGoalEnd`; spent from, or a cushion: `useGoalSpending` — the same on card, row and sheet.
   Spent from and full, it opens on `GoalAccount` (collected, spent, less / exactly / more).
   «Πάνε αλλού»: `GoalElsewhere` (one list of every place) → `GoalMove` (the card or a bill's amount only when unknown, then the check; its figures `useMoveMoney`).
+- `src/features/budget/components/GoalRefundFields.tsx` — «Σου τα επέστρεψαν;», with its hook `useGoalRefund` (answers, checks, the records). In `GoalDeleteModal` and in
+  `GoalEndModal`'s «Δεν έγινε τελικά».
 - `src/features/debts/repaymentLines.ts` — what a repayment does to a debt, as `CheckLines`: interest, off the debt, before and after. `RepaymentWizard`, `GoalMove`.
+- `src/features/debts/PayManyWizard.tsx` — one payment over many debts: card → amount and day → where it goes (`ChoiceTiles`, a tap leaves one out) → check. Opened by an outlined button under the person's hero.
 - `src/features/budget/components/GoalExpenseModal.tsx` — «+ Έξοδο»: one payment out of a goal that goes on. Its questions are shared with the
   dialog above: `useGoalSpent` (answers, checks, the records they make; `goesOn`) + `GoalSpentFields`; the goal at the top `GoalOfDialog`.
-- `src/features/budget/components/GoalPartsSheet.tsx` — a goal's parts, from its card: how full each is or, once the money is being spent, `GoalPartsPay`
+- `src/features/budget/components/GoalPartsSheet.tsx` — a goal's parts, from its card: how full each is or, once it is full, `GoalPartsPay`; before that a switch between the two, from the goal's first money (`canSpendFrom`, `useGoalEnd.ts`)
   (the ✓, what was paid beside what was planned, and under the part tapped the same `GoalSpentFields` with `part`).
 - `src/features/budget/components/SpendCategory.tsx` — «Κατηγορία: … · Αλλαγή», the picker under it on a tap (goal spending).
+- `src/shared/hooks/useWayBack.ts` — `const way = useWayBack(collection)`: a window that gives way to another. `way.from(reopen)` when leaving it, `way.back()` in the
+  next one's `onClose` (cancelled: the one before opens again, step by step), `way.done()` where a delete closes it; a save (`celebrateSave`) of that collection is heard by itself.
 - `src/shared/hooks/useRunOnce.ts` — `const [run, running] = useRunOnce()`: a button's lock while its action runs.
   `run(action)` refuses a second call at once (a ref — a double-click lands before React draws `disabled`);
   `running` for `disabled` / «Αποθήκευση…» / the dialog's `keyboard={!running}` + `backdrop="static"` + no ✕.
@@ -439,8 +447,9 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   `onceBy: (id) => id` for a delete / online-only change; `sameCall` (identity) for an optimistic save, where two
   equal deposits are two records. `unchangedWhen` (optional, on every update hook): an update equal to the cached
   record (`sameAsStored`) runs nothing — no cache patch, no write; see `docs/DATA_FLOW.md` «No change, no write».
-- `src/lib/toastDefaults.ts` — toast timings per kind (success 2.8 s, error/warning 6 s), phone placement,
-  installed once; just call `toast.success/error/warning` without an `autoClose` of your own. Wording for the
+- `src/lib/toastDefaults.ts` — toast timings per kind (success 2.8 s, error/warning 6 s) and place, installed once; just call
+  `toast.success/error/warning` without an `autoClose` of your own, and **`toastDeleted(words)`** (`src/shared/feedback/toastDeleted.tsx`)
+  for a delete. On a phone (`src/lib/toastPhone.ts`) a filled bar above the «+», at the top while a dialog is open. Wording for the
   plain «it went» of a record lives under `toasts.*` in the locales («Ο στόχος «…» διαγράφηκε», «Αποθηκεύτηκε»);
   older feature keys (`goals.createdSuccess`, `business.deleted` …) stay where they are.
 - `src/styles/theme.css` «A dialog on its way out takes no more presses» — `.modal.fade:not(.show)
@@ -494,7 +503,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 
 - `src/shared/buttons/ActionButton.tsx` (+ `ActionButton.module.css`, `index.ts`) — every button by what it DOES (R21.2):
   `intent` save · next · confirm · add (the brand, filled) · accent (the brand, outlined) · cancel · back · edit ·
-  secondary (outlined) · danger (outlined red) · destroy (filled red: the «yes, delete» of a question) · warning ·
+  secondary (outlined) · spend (outlined in the expense colour: money going out) · quiet (a word with no box: only read) · danger (outlined red) · destroy (filled red: the «yes, delete» of a question) · warning ·
   caution (filled amber) · plain (light grey: a pager, a row's icon) · link; `size` sm · md · lg; `busy` (locked,
   spinner and «Αποθήκευση…», width held); `iconOnly`. `index.ts` also hands out `DeleteButton` and `AddButton`. No page
   draws a coloured Reactstrap `<Button>` (`buttonsFromKit.test.ts`); `forwardButtons.test.ts` reads the forward ones.
@@ -550,7 +559,10 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   only moved pocket. Styles: `src/shared/css/MoneyTree.module.css`.
 - `src/shared/components/MonthNav.tsx` — `MonthNav` (`month`, `onChange`, `first`, `now`): ‹ the month (tap → the month
   grid) › with «Αυτός ο μήνας» under it; never past this month. For a page that shows ONE month (rule 23) — Business,
-  Budgets. Styles: `src/shared/css/MonthNav.module.css`.
+  Budgets. Styles: `src/shared/css/MonthNav.module.css` (the Calendar's month and the bills' period draw with them too).
+- Shared style pieces, taken with `composes`: `src/shared/css/ChoiceSlide.module.css` (`slides`: the mark under a choice — `Segmented`, `ViewSwitch`) ·
+  `src/shared/css/WideColumns.module.css` (`columns`: rows and cards side by side from 992px, `--column-min` what one needs) · `src/shared/css/StepButton.module.css` (`step`: the small ‹ › of a card's or list's period — Statistics, «Κινήσεις») · `src/shared/css/SummaryPanel.module.css` (`card` at rest,
+  `figure`, `section` + `sectionTotal` of a list — Bills, Incomes).
 - `src/shared/components/MonthBars.tsx` — a run of months as bars (`MonthBar[]`, tone) — Bills, Incomes,
   GoalsOverview; `src/shared/utils/monthExtremes.ts` picks the highs/lows. Styles: `src/shared/css/MonthBars.module.css`.
 - `src/shared/components/PageSummary.tsx` — «Σύνοψη» of Πάγια and Έσοδα (R57): the month card (one figure, a bar, ONE line:
@@ -589,37 +601,36 @@ Read/save paths and costs: `docs/DATA_FLOW.md`, `docs/DATABASE.md`, `.claude/rul
   ‹ › keeps `picked: Date | null` (none = this month, so it turns with the calendar). Its time of day is that of the
   day's FIRST reading: never compare a record's date-with-time against it — count whole days or up to `endOfDay(now)`.
 - `src/shared/hooks/useMotionEffects.ts` — Settings «Κινούμενα εφέ» (this device); drives `--loop-play`.
-- `src/shared/utils/rounding.ts` — `wholePercent(pct)` (cut, never rounded up to 100) and `floorCents(amount)`: never a bare
+- `src/shared/motion/reducedMotion.ts` — `prefersReducedMotion()`: the device asks for less motion.
+- `src/shared/utils/newId.ts` — `newId()`: an id for a record kept inside another document.
+- `src/shared/utils/rounding.ts` — `round2(amount)` (to the cent, never «−0»), `toCents(amount)`, `wholePercent(pct)` (cut, never rounded up to 100) and `floorCents(amount)`: never a bare
   `Math.floor(… * 100)`, which loses one on figures like 29 of 100.
 - `src/shared/utils/dates.ts` — **the ONE place for date logic and date display: use these, never format
-  a date or count a day yourself** (`dateHelpers.convention.test.ts` refuses `new Intl.DateTimeFormat`,
-  `toLocaleDateString`, `setHours(0, 0, 0, 0)`, a local `sameDay`/`startOfDay`/`daysBetween`, an inline
+  a date or count a day yourself** (`dateHelpers.convention.test.ts` refuses `Intl.DateTimeFormat`,
+  `toLocaleDateString`, a day and month put together by hand, month names of a file's own, `setHours(0, 0, 0, 0)`, a local `sameDay`/`startOfDay`/`daysBetween`, an inline
   `new Date(d.getFullYear(), d.getMonth(), d.getDate())` and date-fns display patterns outside dates.ts).
   Reading/keys: `firestoreToDate`, `toISODay`/`parseISODay`/`dayToDate`, `toISOMonth`/`parseISOMonth`, `monthKey`.
   Calendar days (pure, give them `now`/`useToday()`): `startOfDay`, `endOfDay`, `today(now)`, `tomorrow(now)`,
   `sameDay(a, b)` (a missing date is never the same), `isToday(d, now)`, `daysBetween(from, to)` (calendar
   days, signed, DST-safe), `isFutureDay(day, now?)`.
   **Showing a date** — every formatter takes `(date, language)` with `language` = `i18n.resolvedLanguage`;
-  Greek is el-GR, English is en-GB (day before month, like the date fields — "16 Nov 2026"):
+  a full date is «6 Σεπ 2026» / "6 Sep 2026" and nothing else (DECISIONS `[date:format]`). The month and weekday words are
+  written in dates.ts, not asked of the browser:
   | Formatter | Greek / English | Where |
   |---|---|---|
-  | `formatDay` | 16 Νοε 2026 / 16 Nov 2026 | the default look for a date |
-  | `formatDayShort` | 16 Νοε / 16 Nov | dates near now, chart ticks by day |
+  | `formatDay` | 16 Νοε 2026 / 16 Nov 2026 | every date with its year: rows, reviews, toasts, documents, the date fields |
+  | `formatDayShort` | 16 Νοε / 16 Nov | where the year is plain from the page, chart ticks by day |
   | `formatWeekdayDay` · `formatWeekdayDayYear` | Δευ 16 Νοε (2026) | day-by-day lists, plans |
   | `formatDayMonthWeekday` | Δευτέρα 16 Νοεμβρίου | page subtitles, a day's title |
-  | `formatDayLong` · `formatDayLongYear` | 16 Νοεμβρίου (2026) | documents (statement, terms) |
-  | `formatNumericDay` | 16/11/2026 | numbers only |
   | `formatMonthYear` | Νοέμβριος 2026 | month titles (Greek nominative) |
   | `formatMonthYearShort` · `formatMonthYearCompact` | Νοε 2026 · Νοε 26 | facts · chart axes |
-  | `formatMonthShort` · `formatMonthName` · `formatMonthOf` | Νοε · Νοέμβριος · Νοεμβρίου | axes · a month alone · inside a phrase («από τέλος Νοεμβρίου») |
-  | `formatWeekday(d, lang, "long"/"short"/"narrow")` · `formatDayNumber` | Δευτέρα/Δευ/Δ · 16 | calendar heads and cells |
+  | `formatMonthName` · `formatMonthOf` | Νοέμβριος · Νοεμβρίου | a month alone · inside a phrase («από τέλος Νοεμβρίου») |
   | `formatTime` · `formatDayShortTime` · `formatClock` | 14:05 · 16 Νοε, 14:05 · 14:05:22 | when a record was written · the Overview clock |
-  | `formatRecordDay` | 06, Σεπτ 2026 / 06, Sep 2026 | the transactions table and every wizard's review step |
   | `formatRelativeDays(days, lang)` | σήμερα, αύριο, σε 3 ημέρες, πριν από 3 ημέρες | a day counted from today |
-  Where an `Intl.DateTimeFormat` must be handed on (a chart, a child's prop), `dateFormat(look, lang)` gives
-  the cached one for a look in `DATE_LOOKS` (`"day"`, `"dayShort"`, `"weekdayDay"`, `"monthYear"` …). A new
-  look is added there, never built in a screen. `dateLocale(lang)`, `dateFnsLocale(lang)` (date-fns pickers),
-  `standaloneMonthName(locale, date)`. «Happened» dates (today or earlier): `isFutureDay(day, now?)` (an ISO day or a Date),
+  Where the formatter is handed on (a chart, a child's prop of type `DateFormat`), or for a look with no function of its
+  own, `dateFormat(look, lang)` gives the cached one of `DATE_LOOKS` (`"day"`, `"dayShort"`, `"monthShort"`, `"weekday"`,
+  `"weekdayShort"`, `"dayNumber"` …). A new look is added there, never built in a screen. `DateField` takes `PICKER_DAY`,
+  `PICKER_MONTH` and `pickerLocale(lang)`. «Happened» dates (today or earlier): `isFutureDay(day, now?)` (an ISO day or a Date),
   `happenedDayError(iso, today?, stored?)` → `NOT_IN_FUTURE` (`validation.notInFuture`) or undefined;
   the writers' guard `refuseFutureDates(dates, { now?, stored? })` → `FutureDateError`, with
   `happenedLimit` (start of the day after tomorrow: a day of slack for time zones). Date helpers live
@@ -685,8 +696,7 @@ Places that do not use the shared piece today. Do not copy them; fix one when yo
    `FuelDetailsPanel` now use `format(n, displayCurrency)`). `fuelTypes.ts` `formatUnitPrice` keeps its own
    3-decimal pump price, in the user's currency — legitimately different.
 5. **Copied number helpers** — `src/features/overview/components/CashFlowChart.tsx:157` has its own
-   `compactNumber` (use `chartTheme.compactNumber`); `const round2 = …` is re-declared in 43 files
-   (e.g. `src/features/accounts/accountsUtils.ts:65`, `src/features/analytics/analyticsUtils.ts:14`) — no shared helper yet.
+   `compactNumber` (use `chartTheme.compactNumber`).
 6. **Two overview-tile looks** — `src/features/overview/components/OverviewTabs.tsx:371` (`OverviewTile`,
     `TileGrid`, own classes) vs `GoalsOverview`'s `OverviewTile`; `src/features/business/BusinessPage.tsx`
     (`MonthTiles`) rebuilds the Goals tile markup from `GoalsWorkbench.module.css`. No shared `Tile` component yet.
@@ -715,6 +725,6 @@ Places that do not use the shared piece today. Do not copy them; fix one when yo
     `CategoryMergeModal`, `BusinessesTab`, `CategoryManager`, `PayeesTab`, the Settings sheets), and `CheckInModal`,
     `EditReadingModal` (two-row by design), `CustomRangeModal`, `HorizonPicker`, `PlanRowSheet`, `WelcomeTour`. None breaks
     rule 15b; move them to `DialogFooter` when you touch them.
-14. **An underline strip as a filter** — `src/features/budget/components/InvestmentsShared.tsx:745`
+14. **An underline strip as a filter** — `src/features/budget/components/GoalHistory.tsx`
     (`HistoryTabBar`, «Όλες · Καταθέσεις · Αναλήψεις» in a goal's history dialog): inline-styled underline
     buttons, no tab roles. A one-of-many filter, so `Segmented.module.css` (or `ViewSwitch`), not `PageTabs`.

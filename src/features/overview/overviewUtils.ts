@@ -125,7 +125,9 @@ export const groupByMonth = (transactions: Transaction[], monthLabel: (d: Date) 
     if (!map.has(key)) map.set(key, { income: 0, expenses: 0, investments: 0, goals: 0, fromGoals: 0, investmentsNet: 0, goalsNet: 0, firstDay });
     const d = map.get(key)!;
 
-    if (isGoalContribution(tx)) {
+    if (isMoneyMove(tx)) {
+      // A loan, a transfer or a refund moved money between cards; it did not come in or go out.
+    } else if (isGoalContribution(tx)) {
       if (isDeposit(tx)) d.goals += tx.amount;
       else d.fromGoals += tx.amount;
       d.goalsNet += signedContribution(tx);
@@ -133,8 +135,6 @@ export const groupByMonth = (transactions: Transaction[], monthLabel: (d: Date) 
       if (isDeposit(tx)) d.investments += tx.amount;
       else d.income += tx.amount; // withdrawal → income
       d.investmentsNet += signedContribution(tx);
-    } else if (isMoneyMove(tx)) {
-      // A loan or a transfer moved money between cards; it did not come in or go out.
     } else if (tx.type === "income") {
       d.income += tx.amount;
     } else {

@@ -2,6 +2,7 @@ import { debtProgress, debtTotals, isLoan, type DebtTotals } from "./debtsUtils"
 import { textKey } from "../../shared/utils/cleanText";
 import { firestoreToDate } from "../../shared/utils/dates";
 import type { DebtDirection, DebtPerson, DebtWithStatus } from "../../shared/types/IndexTypes";
+import { round2 } from "../../shared/utils/rounding";
 
 /**
  * The Debts overview «Ζυγαριά» (owner, 2026-11-16): the two sides of the
@@ -43,8 +44,6 @@ export const personPath = (person: string) => `/debts/person/${personKey(person)
 export const loanPath = (debtId: string) => `/debts/loan/${encodeURIComponent(debtId)}`;
 /** Where a debt is shown: a bank loan on its own page, anything else on its person's. */
 export const debtPath = (debt: Pick<DebtWithStatus, "id" | "person" | "termMonths">) => (isLoan(debt) ? loanPath(debt.id) : personPath(debt.person));
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 export interface SideRow {
   /** Where the row leads: the person's page, or the bank loan's. */

@@ -29,7 +29,7 @@ const ask = async () => {
 describe("the lengths offered", () => {
   it("this month by its name, then months and whole years, the one in use marked", () => {
     open(3);
-    expect(names()).toEqual([expect.stringMatching(/^Sept?$/), "1m", "3m", "6m", "1y", "2y", "3y"]);
+    expect(names()).toEqual(["Sep", "1m", "3m", "6m", "1y", "2y", "3y"]);
     expect(chosen()).toEqual(["3m"]);
   });
 

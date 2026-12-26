@@ -49,6 +49,9 @@ import goalStyles from "../budget/components/css/GoalsWorkbench.module.css";
 import { answerOrLetGo } from "../../shared/utils/pendingRecords";
 import { usePendingRecords } from "../../shared/hooks/usePendingRecords";
 import { useToday } from "../../shared/hooks/useToday";
+import { toastDeleted } from "../../shared/feedback/toastDeleted";
+import { useWayBack } from "../../shared/hooks/useWayBack";
+import { round2 } from "../../shared/utils/rounding";
 
 // «Δουλειά» (item #71): a user's businesses, one «κλείσιμο ημέρας» at a time.
 //
@@ -214,6 +217,13 @@ function BusinessScreen() {
   const nameOf = (entry: BusinessEntry) => businessOf(businesses, entry.businessId)?.name ?? t("business.unknownBusiness");
 
   const close = () => setOpen(null);
+  // Asked for from the closing's own window: cancelled, that one comes back.
+  const way = useWayBack("businessEntries");
+  const fromView = (entry: BusinessEntry) => way.from(() => setOpen({ kind: "view", entry }));
+  const cancel = () => {
+    close();
+    way.back();
+  };
   const askDelete = (entry: BusinessEntry) => setOpen({ kind: "delete", entry });
   const edit = (entry: BusinessEntry) => setOpen({ kind: "closing", entry });
   // Both wait for the server's answer, 7 s at most (`answerOrLetGo`); the
@@ -224,8 +234,11 @@ function BusinessScreen() {
   const confirmDelete = (entry: BusinessEntry) =>
     answerOrLetGo(() => remove.mutateAsync(entry), {
       records: [["businessEntries", entry.id]],
-      close,
-      succeeded: () => toast.success(t("business.deleted")),
+      close: () => {
+        way.done();
+        close();
+      },
+      succeeded: () => toastDeleted(t("business.deleted")),
       failed: () => toast.error(t("business.deleteFailed")),
     });
 
@@ -408,9 +421,9 @@ function BusinessScreen() {
           onClose={() => setSheet(null)}
         />
       )}
-      {open?.kind === "closing" && <ClosingWizard entry={open.entry} businesses={businesses} preset={filter} onClose={close} />}
-      {open?.kind === "view" && <BusinessEntryView entry={open.entry} businesses={businesses} formatCurrency={formatCurrency} onClose={close} onEdit={() => edit(open.entry)} onDelete={() => askDelete(open.entry)} />}
-      {open?.kind === "delete" && <BusinessDeleteModal entry={open.entry} businessName={nameOf(open.entry)} formatCurrency={formatCurrency} busy={pending.busy("businessEntries", open.entry.id)} onConfirm={() => confirmDelete(open.entry)} onClose={close} />}
+      {open?.kind === "closing" && <ClosingWizard entry={open.entry} businesses={businesses} preset={filter} onClose={cancel} />}
+      {open?.kind === "view" && <BusinessEntryView entry={open.entry} businesses={businesses} formatCurrency={formatCurrency} onClose={close} onEdit={() => { fromView(open.entry); edit(open.entry); }} onDelete={() => { fromView(open.entry); askDelete(open.entry); }} />}
+      {open?.kind === "delete" && <BusinessDeleteModal entry={open.entry} businessName={nameOf(open.entry)} formatCurrency={formatCurrency} busy={pending.busy("businessEntries", open.entry.id)} onConfirm={() => confirmDelete(open.entry)} onClose={cancel} />}
       <BusinessDialogs
         open={open?.kind === "business" || open?.kind === "deleteBusiness" ? open : null}
         onChange={setOpen}
@@ -504,7 +517,7 @@ function BusinessDialogs({
       records: [["businesses", business.id], ...entries.filter((e) => e.businessId === business.id).map((e) => ["businessEntries", e.id] as const)],
       close,
       succeeded: (done) => {
-        toast.success(t("business.businessDeleted", { name: business.name, count: done.businessEntries.length }));
+        toastDeleted(t("business.businessDeleted", { name: business.name, count: done.businessEntries.length }));
         onDeleted?.(business.id);
       },
       failed: () => toast.error(t("business.deleteFailed")),
@@ -524,7 +537,7 @@ function MonthTiles({ summary, lossDays, formatCurrency, onOpenDays }: { summary
   const { t } = useTranslation();
   const loss = Math.round(summary.profit * 100) < 0;
   const share = summary.turnover > 0 ? Math.round((summary.expenses / summary.turnover) * 100) : null;
-  const perDay = summary.days > 0 ? Math.round((summary.turnover / summary.days) * 100) / 100 : null;
+  const perDay = summary.days > 0 ? round2(summary.turnover / summary.days) : null;
   const body = (label: ReactNode, icon: ReactNode, figure: string, sub: ReactNode, figureClass = "") => (
     <>
       <span className={goalStyles.overviewTileHead}>

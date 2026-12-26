@@ -7,14 +7,13 @@ import { MoneyTree, type TreeLeaf, type TreeLeafState } from "../../../shared/co
 import { CALENDAR_KIND_ICON, calendarItemsBetween, type CalendarItem, type CalendarKind, type CalendarSources } from "../calendarDays";
 import styles from "../css/MoneyTimeline.module.css";
 import { dateFormat } from "../../../shared/utils/dates";
+import { round2 } from "../../../shared/utils/rounding";
 
 /** What a timeline shows: money in, money out, or both — in to the left of the trunk, out to the right. */
 export type TimelineSide = "in" | "out" | "all";
 
 /** Days drawn at a time: a busy month is drawn as the reader gets to it. */
 const DAYS_PAGE = 21;
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * The days one month covers. One month, always (owner, 2026-11-24): the

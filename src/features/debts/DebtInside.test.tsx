@@ -106,7 +106,7 @@ describe("a bank's loan", () => {
     expect(tile("Payments left")).toHaveTextContent("12");
     expect(tile("Rate")).toHaveTextContent("6%Fixed");
     // A year on.
-    expect(screen.getByRole("article")).toHaveTextContent("ends Sept 2027");
+    expect(screen.getByRole("article")).toHaveTextContent("ends Sep 2027");
     await userEvent.click(screen.getByRole("button", { name: "Pay back €516.40" }));
     expect(onRecord).toHaveBeenCalledExactlyOnceWith(516.4);
   });
@@ -141,7 +141,7 @@ describe("a bank's loan", () => {
     expect(screen.queryByText("Payments left")).not.toBeInTheDocument();
     expect(screen.queryByRole("slider")).not.toBeInTheDocument();
     expect(screen.getByText("Settled")).toBeInTheDocument();
-    expect(screen.getByText("9 Sept 2026 · Revolut")).toBeInTheDocument();
+    expect(screen.getByText("9 Sep 2026 · Revolut")).toBeInTheDocument();
   });
 });
 

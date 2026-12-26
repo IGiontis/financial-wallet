@@ -3,6 +3,7 @@ import { goalPaid, isEarning, isSpending, isTransfer } from "../../shared/utils/
 import type { Transaction } from "../../shared/types/IndexTypes";
 import { oneRowPerMove } from "./transfers";
 import { matchesQuery, searchQuery, type SearchQuery } from "../../shared/utils/search";
+import { round2 } from "../../shared/utils/rounding";
 
 // «Βιβλίο κινήσεων»: every record of a stretch, dense and read-only, by day,
 // with what came in and went out and where that leaves the stretch so far.
@@ -11,8 +12,6 @@ import { matchesQuery, searchQuery, type SearchQuery } from "../../shared/utils/
 // so the totals here are the totals everywhere. Money that only changed
 // pockets — a transfer, a loan's money, money into or out of a goal — is listed,
 // signed by the way it moved, and counted in neither.
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** The three kinds of record: money in, money out, and money that only changed pockets. */
 export type LedgerSide = "in" | "out" | "moves";

@@ -8,9 +8,12 @@ const KINDS = [
   { group: viewSwitch.switch, chosen: viewSwitch.on, skip: [] as string[] },
 ];
 
+/** The selector of a CSS module's class, which is several names where it `composes` another. */
+const selector = (classes: string) => classes.split(" ").map((name) => `.${name}`).join("");
+
 /** Puts a group's sliding mark under its one chosen option; none where several (or none) are chosen. */
 function place(group: HTMLElement, chosenClass: string, skip: string[]) {
-  const chosen = group.querySelectorAll<HTMLElement>(`.${chosenClass}`);
+  const chosen = group.querySelectorAll<HTMLElement>(selector(chosenClass));
   const on = chosen.length === 1 ? chosen[0] : undefined;
   // A two-way question coloured by its meaning (owed red, lent green) keeps its own fill.
   if (!on || skip.some((cls) => cls && on.classList.contains(cls))) {
@@ -38,8 +41,7 @@ function place(group: HTMLElement, chosenClass: string, skip: string[]) {
 /**
  * Every choice inside a page or a form — the segmented control, the view and
  * density switches — moves its chosen mark: it slides from the old option to
- * the new one, as the page's tabs do (owner, 2026-12-15: «θέλουν animation …
- * σε όλα αυτά»). Mounted once (`MainLayout`); it finds the groups itself,
+ * the new one, as the page's tabs do. Mounted once (`MainLayout`); it finds the groups itself,
  * dialogs included, so a new one slides with no code of its own. Where
  * several options can be chosen at once, the colours fade instead.
  */
@@ -49,7 +51,7 @@ export function ChoiceSlides() {
     let timer = 0;
     const sweep = () => {
       timer = 0;
-      for (const kind of KINDS) for (const group of document.querySelectorAll<HTMLElement>(`.${kind.group}`)) place(group, kind.chosen, kind.skip);
+      for (const kind of KINDS) for (const group of document.querySelectorAll<HTMLElement>(selector(kind.group))) place(group, kind.chosen, kind.skip);
     };
     const later = () => {
       if (!timer) timer = window.setTimeout(sweep, 0);

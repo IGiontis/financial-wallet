@@ -9,7 +9,7 @@ import { RequiredMark } from "../../../shared/components/RequiredMark";
 import { SearchInput } from "../../../shared/components/SearchInput";
 import { YesNoChoice } from "../../../shared/components/YesNoChoice";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
-import { formatRecordDay } from "../../../shared/utils/dates";
+import { formatDay } from "../../../shared/utils/dates";
 import { round2 } from "../../../shared/utils/rounding";
 import { matchesQuery } from "../../../shared/utils/search";
 import AccountPicker from "../../accounts/AccountPicker";
@@ -105,7 +105,7 @@ export function GoalSpentFields({ spent, onLeave }: { spent: GoalSpent; /** Clos
               label={t("goalEnd.which")}
               values={picked}
               onPick={(id) => spent.setPicked(picked.includes(id) ? picked.filter((p) => p !== id) : [...picked, id])}
-              choices={shown.map((tx) => ({ key: tx.id, title: tx.description || "—", hint: formatRecordDay(tx.date, lang), side: format(Math.abs(tx.amount)) }))}
+              choices={shown.map((tx) => ({ key: tx.id, title: tx.description || "—", hint: formatDay(tx.date, lang), side: format(Math.abs(tx.amount)) }))}
             />
           </div>
           {found.length === 0 && <p className="small text-body-secondary mb-0">{t("goalEnd.noExpenses")}</p>}

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useFormik } from "formik";
 import * as Yup from "yup";
-import { dayToDate, toISODay } from "../../shared/utils/dates";
+import { dayToDate, toDayField } from "../../shared/utils/dates";
 import { toast } from "react-toastify";
 import { celebrateSave } from "../../shared/feedback/saveFeedback";
 import { useTranslation } from "react-i18next";
@@ -46,7 +46,6 @@ interface EditGoalFormValues {
 
 // The stored deadline as the LOCAL calendar day it falls on — the day the
 // card shows (`toISOString()` read it in UTC: a day early for local midnight).
-const toDateInputValue = (value: unknown): string => (value ? toISODay(value) : "");
 
 const validationSchema = Yup.object({
   name: Yup.string().required("validation.goalNameRequired").max(60, "validation.maxChars|60"),
@@ -116,7 +115,7 @@ export default function EditGoalModal({ goal, isOpen, onClose, onSubmit, startAt
       goalType: goal.goalType,
       targetAmount: goal.targetAmount ?? "",
       targetPeriod: goal.targetPeriod ?? "monthly",
-      deadline: toDateInputValue(goal.deadline),
+      deadline: toDayField(goal.deadline),
       planFrom: goal.planFrom ?? "",
     },
     // An older goal saved with text for an icon still opens and saves as it is:
@@ -137,7 +136,7 @@ export default function EditGoalModal({ goal, isOpen, onClose, onSubmit, startAt
           targetPeriod: isTargeted ? values.targetPeriod : undefined,
           // Sent only when the day changed: an untouched deadline stays exactly as stored.
           deadline:
-            isTargeted && isGoalsPageGoal && values.deadline !== toDateInputValue(goal.deadline) ? (values.deadline ? dayToDate(values.deadline) : null) : undefined,
+            isTargeted && isGoalsPageGoal && values.deadline !== toDayField(goal.deadline) ? (values.deadline ? dayToDate(values.deadline) : null) : undefined,
           // Cleared: `null`, so the date already saved is taken off rather than kept.
           planFrom: isTargeted && isGoalsPageGoal ? values.planFrom || (goal.planFrom ? null : undefined) : undefined,
           // Back to one figure: `null`, so the parts already saved are taken off.

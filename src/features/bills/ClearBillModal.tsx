@@ -11,7 +11,7 @@ import { RequiredMark } from "../../shared/components/RequiredMark";
 import { DialogFooter } from "../../shared/components/DialogFooter";
 import { FORM_MODAL, moneyToneHead } from "../../shared/components/formModal";
 import { useStepTried } from "../../shared/hooks/useStepTried";
-import { dateFormat, dayToDate, formatRecordDay, isFutureDay, monthKey, parseISODay, toISODay } from "../../shared/utils/dates";
+import { dateFormat, dayToDate, formatDay, isFutureDay, monthKey, parseISODay, todayISO } from "../../shared/utils/dates";
 import AccountPicker from "../accounts/AccountPicker";
 import { SpendNote } from "../accounts/SpendNote";
 import { useSpendCheck } from "../accounts/useSpendCheck";
@@ -22,6 +22,7 @@ import { CheckLines, FormCheck, type CheckRow } from "../../shared/components/Fo
 import { useCategories } from "../transactions/hooks/useTransactions";
 import wizard from "../transactions/components/css/TransactionWizard.module.css";
 import { clearablePeriods } from "./billsUtils";
+import { round2 } from "../../shared/utils/rounding";
 
 const STEPS = ["months", "card", "when", "amount", "review"] as const;
 type Step = (typeof STEPS)[number];
@@ -61,7 +62,7 @@ export default function ClearBillModal({ bill, onClose, onConfirm }: ClearBillMo
   const periods = useMemo(() => clearablePeriods(bill), [bill]);
   const [unticked, setUnticked] = useState<Set<string>>(() => new Set());
   const chosen = periods.filter((p) => !unticked.has(p.periodKey));
-  const estimate = Math.round(chosen.reduce((sum, p) => sum + p.estimate, 0) * 100) / 100;
+  const estimate = round2(chosen.reduce((sum, p) => sum + p.estimate, 0));
 
   const [step, setStep] = useState<Step>("months");
   const { tried, mark: markTried } = useStepTried<Step>();
@@ -71,7 +72,7 @@ export default function ClearBillModal({ bill, onClose, onConfirm }: ClearBillMo
   const [amount, setAmount] = useState("");
   const typed = Number(amount);
   const amountOk = Number.isFinite(typed) && typed > 0 && typed <= 1_000_000;
-  const [date, setDate] = useState(() => toISODay(new Date()));
+  const [date, setDate] = useState(todayISO);
   const dateOk = !!date && !isFutureDay(date);
   // «Συνεχίζεται;» starts on «Ναι»: stopping a bill is the rarer answer, and it moves no money.
   const [continues, setContinues] = useState<boolean | undefined>(true);
@@ -139,7 +140,7 @@ export default function ClearBillModal({ bill, onClose, onConfirm }: ClearBillMo
   const rows: CheckRow<Step>[] = [
     { step: "months", title: monthsText, sub: t("bills.clear.rowMonthsSub", { count: chosen.length }) },
     { step: "card", title: cardName, sub: t("bills.clear.rowCardSub") },
-    { step: "when", title: chosenDate ? formatRecordDay(chosenDate, lang) : "—", sub: t("bills.clear.rowDateSub") },
+    { step: "when", title: chosenDate ? formatDay(chosenDate, lang) : "—", sub: t("bills.clear.rowDateSub") },
     { step: "when", title: t(continues === false ? "bills.clear.valueStops" : "bills.clear.valueContinues"), sub: t(continues === false ? "bills.clear.rowStopsSub" : "bills.clear.rowContinuesSub") },
   ];
 

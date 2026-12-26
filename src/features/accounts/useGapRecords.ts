@@ -41,7 +41,7 @@ export function gapDebtRows(writes: GapWrites, userId: string, now: Date = new D
 }
 
 /**
- * Saves a gap's records in one batch. Never waited for (`saveWithoutWaiting`):
+ * Saves a gap's records, or one payment over many debts, in one batch. Never waited for (`saveWithoutWaiting`):
  * the records are put in the transaction list — and any debts and repayments
  * in the debts list — before the write leaves, so the sheet closes at once;
  * a refused write puts both back. Re-reading the list to learn what this

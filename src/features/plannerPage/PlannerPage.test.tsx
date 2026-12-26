@@ -721,6 +721,9 @@ describe("a budget line with categories", () => {
     expect(screen.getByRole("radio", { name: /^Every month/ })).toHaveAttribute("aria-checked", "true");
     await userEvent.click(screen.getByRole("button", { name: /Next/ }));
     expect(screen.getByLabelText("Amount each month")).toHaveValue("300");
+    // Cancelled, the line's month is shown again.
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close" }));
+    expect(await screen.findByText("You spent €160.00 of €300.00")).toBeInTheDocument();
   });
 
   it("is deleted from inside once confirmed", async () => {

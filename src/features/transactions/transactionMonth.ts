@@ -3,6 +3,7 @@ import { firestoreToDate } from "../../shared/utils/dates";
 import { goalPaid, isDebtTransfer } from "../../shared/utils/moneyModel";
 import { computeFilterTotals, totalsSide, type FilterTotals } from "./filterTotals";
 import { oneRowPerMove } from "./transfers";
+import { round2 } from "../../shared/utils/rounding";
 
 // The Transactions page's calendar tab: a month of records, by day — what
 // each day brought in and took out, by the page's own rule (`totalsSide`), so
@@ -36,8 +37,6 @@ export interface TransactionMonth {
   days: Map<number, TransactionDay>;
   totals: FilterTotals;
 }
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 export function transactionMonth(transactions: Transaction[], month: Date): TransactionMonth {
   const year = month.getFullYear();

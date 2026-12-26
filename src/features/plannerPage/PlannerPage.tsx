@@ -65,6 +65,8 @@ import { PageHeader } from "../../shared/components/PageHeader";
 import styles from "./css/PlannerPage.module.css";
 import { PageShell } from "../../shared/components/PageShell";
 import { dateFormat, startOfDay } from "../../shared/utils/dates";
+import { toastDeleted } from "../../shared/feedback/toastDeleted";
+import { useWayBack } from "../../shared/hooks/useWayBack";
 
 
 
@@ -364,13 +366,20 @@ export function PlannerPage() {
     setEditor(null);
   };
 
+  const way = useWayBack("plannerLines");
+  const closeEditor = () => {
+    setEditor(null);
+    way.back();
+  };
+
   const deleteEntry = (mode: EntryMode | undefined, id: string, label: string) => {
+    way.done();
     sendOff("plannerLines", id);
     if (mode === "oneoff") setOneOffs(oneOffs.filter((o) => o.id !== id));
     else setLines(allLines.filter((l) => l.id !== id));
     setEditor(null);
     setViewLine(null);
-    toast.success(t("toasts.plannerLineDeleted", { name: label || t("planner.lineFallbackName") }));
+    toastDeleted(t("toasts.plannerLineDeleted", { name: label || t("planner.lineFallbackName") }));
   };
 
   // A failed read is tried again on its own (`installQueryAutoRetry`): no
@@ -395,7 +404,7 @@ export function PlannerPage() {
             categories={categories}
             takenBy={categoryOwners(lines)}
             onSave={saveEntry}
-            onClose={() => setEditor(null)}
+            onClose={closeEditor}
           />
         )}
       </PageShell>
@@ -764,6 +773,7 @@ export function PlannerPage() {
               initialMonth={view === "month" ? viewMonth : undefined}
               billsInside={(month) => billsStillInside(line, (monthData?.view ?? plan).events, bills, month)}
               onEdit={() => {
+                way.from(() => setViewLine(line.id));
                 setViewLine(null);
                 openLineEditor(line);
               }}
@@ -794,7 +804,7 @@ export function PlannerPage() {
           takenBy={categoryOwners(lines)}
           onDelete={editor.draft.id && !editor.draft.categoryIds?.length ? () => deleteEntry(editor.mode, editor.draft.id!, editor.draft.label) : undefined}
           onSave={saveEntry}
-          onClose={() => setEditor(null)}
+          onClose={closeEditor}
         />
       )}
       {/* The income's own card, «Ήρθε» on it — the same as on «Έσοδα». */}

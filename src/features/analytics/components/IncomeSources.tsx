@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { Payee } from "../../transactions/transactionInsights";
+import columns from "../../../shared/css/WideColumns.module.css";
 import styles from "./css/Analytics.module.css";
 
 /**
@@ -18,7 +19,7 @@ export default function IncomeSources({ rows, total, formatCurrency }: { rows: P
   const top = rows[0]?.amount ?? 0;
 
   return (
-    <div className="d-flex flex-column gap-2">
+    <div className={columns.columns}>
       {rows.map((row) => {
         const share = total > 0 ? Math.round((row.amount / total) * 100) : 0;
         return (

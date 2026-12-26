@@ -4,6 +4,7 @@ import { goalPaid } from "../../shared/utils/moneyModel";
 import { categorySplit } from "../transactions/transactionInsights";
 import type { Bill, Transaction } from "../../shared/types/IndexTypes";
 import type { BudgetLine, PlannerEvent } from "./plannerUtils";
+import { round2 } from "../../shared/utils/rounding";
 
 // A budget line that knows what it pays for.
 //
@@ -12,8 +13,6 @@ import type { BudgetLine, PlannerEvent } from "./plannerUtils";
 // and charge the rest of the month what is left of it rather than a share of
 // the days — the 210 already spent has left the bank, and the balance the plan
 // starts from has already paid it.
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * What a record takes out of a limit: what a goal paid of it takes nothing —

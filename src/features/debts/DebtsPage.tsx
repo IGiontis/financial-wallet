@@ -32,6 +32,7 @@ import { toneChip } from "../../shared/utils/tone";
 import { localeUpperCase } from "../../shared/utils/upperCase";
 import { dateFormat } from "../../shared/utils/dates";
 import type { DebtWithStatus } from "../../shared/types/IndexTypes";
+import { toastDeleted } from "../../shared/feedback/toastDeleted";
 
 /**
  * Who you owe, and who owes you — «Ζυγαριά» (owner's pick, 2026-11-16).
@@ -358,7 +359,7 @@ function DebtsList() {
         stopSelecting();
       },
       succeeded: (done) => {
-        toast.success(t("debts.archiveDeleted", { count: done.debtIds.length }));
+        toastDeleted(t("debts.archiveDeleted", { count: done.debtIds.length }));
         if (done.skipped.length > 0) toast.info(t("debts.archiveSkipped", { count: done.skipped.length }));
       },
     });

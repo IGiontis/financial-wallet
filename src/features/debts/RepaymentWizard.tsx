@@ -4,7 +4,7 @@ import { FormFeedback, FormGroup, InputGroupText, Label, Modal, ModalBody, Modal
 import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { DateField } from "../../shared/components/DateField";
-import { parseISODay, toISODay, happenedDayError, formatRecordDay } from "../../shared/utils/dates";
+import { parseISODay, happenedDayError, formatDay, todayISO } from "../../shared/utils/dates";
 import { WizardSteps } from "../transactions/components/WizardSteps";
 import { MoneyMovedPicker } from "./MoneyMovedPicker";
 import { SpendNote } from "../accounts/SpendNote";
@@ -62,7 +62,7 @@ export default function RepaymentWizard({
 
   const [step, setStep] = useState<Step>(STEPS[0]);
   const [amount, setAmount] = useState(String(suggested));
-  const [date, setDate] = useState(() => toISODay(new Date()));
+  const [date, setDate] = useState(todayISO);
   // Did money move, and through which card: asked, never assumed — neither
   // tile starts chosen (`null`), and the card is not even the one the debt
   // itself went through (item 97a). «Όχι» is `undefined`: settled some other way.
@@ -143,7 +143,7 @@ export default function RepaymentWizard({
     // Settled with no money moved: said, never left out.
     { step: "card", title: cardName, sub: typeof account === "string" ? t(borrowed ? "debts.paidFrom" : "debts.paidInto") : undefined },
     ...(notes.trim() ? [{ step: "card" as const, title: `«${notes.trim()}»`, sub: t("debts.note") }] : []),
-    { step: "when", title: when ? formatRecordDay(when, i18n.resolvedLanguage ?? "en") : "—", sub: t("debts.when") },
+    { step: "when", title: when ? formatDay(when, i18n.resolvedLanguage ?? "en") : "—", sub: t("debts.when") },
   ];
 
   return (

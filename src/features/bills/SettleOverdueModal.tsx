@@ -8,6 +8,7 @@ import { billOverdue, getInstallmentCount, type MonthForecastItem } from "./bill
 import { FORM_MODAL, moneyToneHead } from "../../shared/components/formModal";
 import { DialogFooter } from "../../shared/components/DialogFooter";
 import { dateFormat } from "../../shared/utils/dates";
+import { round2 } from "../../shared/utils/rounding";
 
 interface SettleOverdueModalProps {
   bill: BillWithStatus;
@@ -43,7 +44,7 @@ export default function SettleOverdueModal({ bill, formatCurrency, onClose, onCo
   const dateFmt = dateFormat("day", i18n.resolvedLanguage ?? "en");
   const split = getInstallmentCount(bill) > 1;
   const chosen = items.filter((item) => !unticked.has(itemKey(item)));
-  const total = Math.round(chosen.reduce((sum, item) => sum + item.amount, 0) * 100) / 100;
+  const total = round2(chosen.reduce((sum, item) => sum + item.amount, 0));
 
   const toggle = (item: MonthForecastItem) =>
     setUnticked((previous) => {

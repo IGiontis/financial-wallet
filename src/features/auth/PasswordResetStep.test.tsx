@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import i18n from "../../i18n";
 import { LoginForm } from "./LoginForm";
+import { PasswordResetStep } from "./PasswordResetStep";
 import type { AuthActions } from "./authActions";
 import { RESET_COOLDOWN_SECONDS, resetCooldown } from "./passwordReset";
 
@@ -201,5 +202,44 @@ describe("the forgotten-password step", () => {
     } finally {
       await i18n.changeLanguage("en");
     }
+  });
+});
+
+// The step by itself, as the page and the demo's dialog place it.
+describe("the step on its own", () => {
+  const renderStep = (props: Partial<Parameters<typeof PasswordResetStep>[0]> = {}) => {
+    const onBack = vi.fn();
+    render(<PasswordResetStep actions={actions} initialEmail="maria@example.test" onBack={onBack} {...props} />);
+    return onBack;
+  };
+
+  it("is the page's own heading, and a smaller one under the dialog's title", () => {
+    renderStep();
+    expect(screen.getByRole("heading", { name: "Forgot your password?", level: 1 })).toBeInTheDocument();
+    cleanup();
+    renderStep({ showHeading: false });
+    expect(screen.getByRole("heading", { name: "Forgot your password?", level: 3 })).toBeInTheDocument();
+  });
+
+  it("hands the address back as it stands, without the spaces around it", async () => {
+    const onBack = renderStep({ initialEmail: "  maria@example.test " });
+    await userEvent.click(screen.getByRole("button", { name: "← Back to sign in" }));
+    expect(onBack).toHaveBeenCalledExactlyOnceWith("maria@example.test");
+    expect(sendPasswordReset).not.toHaveBeenCalled();
+  });
+
+  it("a press on «back» leaves the focus in the field, so no error moves the link away", async () => {
+    renderStep({ initialEmail: "maria@" });
+    const back = screen.getByRole("button", { name: "← Back to sign in" });
+    await userEvent.pointer({ keys: "[MouseLeft>]", target: back });
+    expect(screen.getByLabelText("Email")).toHaveFocus();
+    expect(screen.queryByText("Enter a valid email")).toBeNull();
+  });
+
+  it("opens still resting when a link went out a moment ago", () => {
+    resetCooldown.until = Date.now() + 20_000;
+    renderStep();
+    expect(sendButton()).toBeDisabled();
+    expect(sendButton()).toHaveTextContent(/^Send again in (20|19) s$/);
   });
 });

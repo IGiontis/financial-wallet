@@ -223,6 +223,9 @@ export const PAIRS: Pair[] = [
   ...["", "-hover", "-active"].map((step) => ({ fg: "on-success-solid", bg: `success-solid${step}`, mode: "dark" as Mode })),
   ...["", "-hover", "-active"].map((step) => ({ fg: "on-danger-solid", bg: `danger-solid${step}`, min: 4.5, why: OWNER })),
   ...["", "-hover", "-active"].map((step) => ({ fg: "on-warning-solid", bg: `warning-solid${step}` })),
+  // The phone's toast bar.
+  { fg: "on-success-solid", bg: "toast-good" },
+  { fg: "on-danger-solid", bg: "toast-bad", min: 4.5, why: OWNER },
 
   // Lettering on a solid of the text colour: the tooltip, the offline bar,
   // `.badge.bg-dark` and `.btn-dark` (page on text), `.badge.bg-secondary` and
@@ -353,6 +356,7 @@ export const REQUIRED_MODE_ROLES = [
   "success-solid", "success-solid-hover", "success-solid-active", "on-success-solid",
   "danger-solid", "danger-solid-hover", "danger-solid-active", "on-danger-solid",
   "warning-solid", "warning-solid-hover", "warning-solid-active", "on-warning-solid",
+  "toast-good", "toast-bad",
   "chart-income", "chart-expense", "chart-net",
 ]; // prettier-ignore
 

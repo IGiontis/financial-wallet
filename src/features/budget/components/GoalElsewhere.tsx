@@ -8,7 +8,7 @@ import { moneyToneHead } from "../../../shared/components/formModal";
 import { SkeletonRows } from "../../../shared/components/Skeletons";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
 import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
-import { formatRecordDay } from "../../../shared/utils/dates";
+import { formatDay } from "../../../shared/utils/dates";
 import { useBills } from "../../bills/useBills";
 import { useDebts } from "../../debts/useDebts";
 import { PLACE_KINDS, placesFor, type Place } from "../goalElsewhere";
@@ -38,7 +38,7 @@ export function GoalElsewhere({ goal, onBack, onSave, onClose }: { goal: Investm
     }
     if (place.kind === "bill") {
       const { amount, date, isLate } = place.next;
-      return date ? t(isLate ? "goalEnd.to.wasDue" : "goalEnd.to.due", { amount: format(amount), date: formatRecordDay(date, i18n.resolvedLanguage) }) : format(amount);
+      return date ? t(isLate ? "goalEnd.to.wasDue" : "goalEnd.to.due", { amount: format(amount), date: formatDay(date, i18n.resolvedLanguage) }) : format(amount);
     }
     return place.kind === "goal" ? t("goalEnd.to.missing", { amount: format(place.goal.remaining ?? 0) }) : t("goalEnd.to.invested", { amount: format(place.goal.totalSaved) });
   };

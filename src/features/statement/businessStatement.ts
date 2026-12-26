@@ -1,6 +1,7 @@
-import { firestoreToDate } from "../../shared/utils/dates";
+import { firestoreToDate, toISOMonth } from "../../shared/utils/dates";
 import { nameKey } from "../../shared/utils/nameMatch";
 import type { Business, BusinessEntry } from "../../shared/types/IndexTypes";
+import { toCents } from "../../shared/utils/rounding";
 
 // ─── «Κατάσταση δουλειάς» (owner's «Α», 2026-12-11) ──────────────────────────
 //
@@ -61,9 +62,6 @@ export interface BusinessStatementNames {
   unknownBusiness: string;
 }
 
-const cents = (amount: unknown) => (typeof amount === "number" && Number.isFinite(amount) ? Math.round(amount * 100) : 0);
-const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-
 /**
  * The period's statement of the closings of `businessId`, or of every business
  * when it is absent («Όλες»). `businesses` names the lines and the businesses.
@@ -92,12 +90,12 @@ export function buildBusinessStatement(entries: readonly Closing[], businesses: 
   for (const entry of scoped) {
     const business = byId.get(entry.businessId);
     const at = firestoreToDate(entry.date);
-    const month = months.get(monthKey(at)) ?? { start: new Date(at.getFullYear(), at.getMonth(), 1), turnover: 0, expenses: 0, days: 0 };
+    const month = months.get(toISOMonth(at)) ?? { start: new Date(at.getFullYear(), at.getMonth(), 1), turnover: 0, expenses: 0, days: 0 };
     month.days += 1;
     // A line named twice in one closing is one closing on it: summed, counted once.
     const seen = new Set<string>();
     for (const line of Array.isArray(entry.incomes) ? entry.incomes : []) {
-      const c = cents(line.amount);
+      const c = toCents(line.amount);
       month.turnover += c;
       const key = `in:${entry.businessId}:${line.lineId}`;
       const row = incomes.get(key);
@@ -106,7 +104,7 @@ export function buildBusinessStatement(entries: readonly Closing[], businesses: 
       seen.add(key);
     }
     for (const line of Array.isArray(entry.expenses) ? entry.expenses : []) {
-      const c = cents(line.amount);
+      const c = toCents(line.amount);
       month.expenses += c;
       const key = line.lineId ? `line:${entry.businessId}:${line.lineId}` : `once:${entry.businessId}:${nameKey(line.name ?? "")}`;
       const label = line.lineId ? lineName(business, line.lineId, "expenseLines") : line.name?.trim() || names.unnamed;
@@ -115,7 +113,7 @@ export function buildBusinessStatement(entries: readonly Closing[], businesses: 
       else add(expenses, key, label, business, c);
       seen.add(key);
     }
-    months.set(monthKey(at), month);
+    months.set(toISOMonth(at), month);
   }
 
   const lines = (rows: Map<string, Acc>): { lines: BusinessStatementLine[]; total: number } => {

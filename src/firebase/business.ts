@@ -4,7 +4,7 @@ import { noteDeleted, noteDeletions, noteRecreated, syncedList } from "./syncLis
 import { stillThere } from "./firestore";
 import { meterRead } from "../lib/readMeter";
 import { requireConnection } from "../shared/utils/offlinePolicy";
-import { cleanTextFields } from "../shared/utils/cleanText";
+import { cleanTextFields, cleanDocument } from "../shared/utils/cleanText";
 import { refuseFutureDates } from "../shared/utils/dates";
 import { BUSINESS_CATEGORY_ID } from "../shared/utils/categories";
 import { closingLineIds } from "../features/business/businessSummary";
@@ -35,14 +35,11 @@ const CLOSING_LINES_MAX = LINES_MAX;
 /** Firestore allows 500 writes in a batch; the app stops at 450, as `commitDeletes`. */
 const CHUNK = 450;
 
-/** Firestore rejects undefined values; user text is cleaned on the way, as everywhere. */
-const clean = (obj: Record<string, unknown>) => cleanTextFields(Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)));
-
 /** The incomes as stored: a line and an amount, nothing else. */
 const storedIncomes = (incomes: readonly BusinessIncome[]) => incomes.map((line) => ({ lineId: line.lineId, amount: line.amount }));
 /** The expenses as stored: a line or a one-off's name, the amount, a note if any; no undefined. */
 const storedExpenses = (expenses: readonly BusinessExpense[]) =>
-  expenses.map((line) => clean({ lineId: line.lineId || undefined, name: line.lineId ? undefined : line.name?.trim() || undefined, amount: line.amount, note: line.note?.trim() || undefined }));
+  expenses.map((line) => cleanDocument({ lineId: line.lineId || undefined, name: line.lineId ? undefined : line.name?.trim() || undefined, amount: line.amount, note: line.note?.trim() || undefined }));
 
 /** Every closing of the user. Read whole once per device, then only what changed — see `syncedList`. */
 export const getBusinessEntries = (userId: string) => syncedList<BusinessEntry>("businessEntries", userId);
@@ -57,7 +54,7 @@ export interface ClosingWrite {
 }
 
 /** What every personal record of a closing carries, whatever the form handed over. */
-const recordFields = (data: CreateTransactionDTO, entryId: string, businessId: string) => clean({ ...data, categoryId: BUSINESS_CATEGORY_ID, businessEntryId: entryId, businessId });
+const recordFields = (data: CreateTransactionDTO, entryId: string, businessId: string) => cleanDocument({ ...data, categoryId: BUSINESS_CATEGORY_ID, businessEntryId: entryId, businessId });
 
 /**
  * Saves a closing — new, or corrected — with its personal record, in ONE batch.
@@ -94,7 +91,7 @@ export async function saveClosing(userId: string, w: ClosingWrite) {
       updatedAt: serverTimestamp(),
     });
   } else {
-    batch.set(entryRef, { ...clean({ ...fields, notes: w.closing.notes?.trim() || undefined, accountId: w.closing.accountId, linkedTransactionId: w.personal?.id, userId }), ...stamp() });
+    batch.set(entryRef, { ...cleanDocument({ ...fields, notes: w.closing.notes?.trim() || undefined, accountId: w.closing.accountId, linkedTransactionId: w.personal?.id, userId }), ...stamp() });
   }
 
   let recreated = false;

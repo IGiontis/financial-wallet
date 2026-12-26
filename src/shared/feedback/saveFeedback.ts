@@ -4,6 +4,7 @@ import { MODAL_MS } from "../components/modalMotion";
 import { usePendingRecords } from "../hooks/usePendingRecords";
 import { captureDialog, claimDialog, fadeAway, flyInto, holdForList, likenessOnScreen } from "./dialogFlight";
 import { motionClass, noteLeaving, rowElement, useListMotion } from "./listMotion";
+import { prefersReducedMotion } from "../motion/reducedMotion";
 
 /** A card's flash (theme.css): a ring round it, a colour, nothing that moves. */
 export const CARD_FLASH = "card-flash";
@@ -86,8 +87,6 @@ export function onSaved(collection: string, listener: (id?: string) => void): ()
 
 /** How long the confetti stays on screen. */
 export const CONFETTI_MS = 1600;
-
-const prefersReducedMotion = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** The pieces' colours: roles, so they follow the theme and the colourway. */
 const CONFETTI_COLOURS = ["var(--brand)", "var(--income)", "var(--goal)", "var(--invest)", "var(--pending)"];

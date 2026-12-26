@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { FiEdit2 } from "react-icons/fi";
 import { DeleteButton } from "../../../shared/components/DeleteButton";
 import { useOfflineGuard } from "../../../shared/hooks/useOfflineGuard";
-import { firestoreToDate, formatRecordDay } from "../../../shared/utils/dates";
+import { firestoreToDate, formatDay } from "../../../shared/utils/dates";
 import type { Transaction } from "../../../shared/types/IndexTypes";
 import { useAccountList } from "../../accounts/useMoneyAccounts";
 import { storedCardName } from "../../accounts/accountsUtils";
@@ -54,7 +54,7 @@ export default function TransferSheet({
           rows={[
             { step: "from", title: name(out.accountId), sub: t("transactions.transfer.stepFrom") },
             { step: "to", title: name(inn?.accountId), sub: t("transactions.transfer.stepTo") },
-            { step: "date", title: formatRecordDay(firestoreToDate(out.date), i18n.resolvedLanguage ?? "en"), sub: t("common.date") },
+            { step: "date", title: formatDay(firestoreToDate(out.date), i18n.resolvedLanguage ?? "en"), sub: t("common.date") },
             ...(out.notes ? [{ step: "date", title: out.notes, sub: t("common.notes") }] : []),
           ]}
         >

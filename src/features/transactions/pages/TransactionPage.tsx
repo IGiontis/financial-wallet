@@ -21,7 +21,7 @@ import { categoryLabel } from "../../../shared/utils/categories";
 import { Skeleton, SkeletonCard, SkeletonHeading, SkeletonRows, SkeletonTable } from "../../../shared/components/Skeletons";
 import { PageWaiting } from "../../../shared/components/PageWaiting";
 import { noAnswerYet, usePageLoad } from "../../../shared/hooks/usePageLoad";
-import { firestoreToDate, dateFormat, startOfDay, formatRecordDay } from "../../../shared/utils/dates";
+import { firestoreToDate, dateFormat, startOfDay, formatDay, formatWeekdayDayYear } from "../../../shared/utils/dates";
 import { localeUpperCase } from "../../../shared/utils/upperCase";
 import { TransactionCalendar, MobileCalendar } from "../components/TransactionCalendar";
 import { tapDay } from "../dateRanges";
@@ -54,6 +54,8 @@ import { useSavedFlash } from "../../../shared/feedback/saveFeedback";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { SectionTabs } from "../../layout/SectionTabs";
 import { usePendingRecords } from "../../../shared/hooks/usePendingRecords";
+import { toastDeleted } from "../../../shared/feedback/toastDeleted";
+import { useWayBack } from "../../../shared/hooks/useWayBack";
 
 const PAGE_SIZE = 15;
 
@@ -319,7 +321,6 @@ function DayGroups({ transactions, categories, formatCurrency, onView, flashClas
   const { i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
   const weekdayFmt = dateFormat("weekdayShort", lang);
-  const dayLabel = (date: Date) => `${weekdayFmt.format(date)} ${formatRecordDay(date, lang)}`;
   const days = useMemo(() => {
     const groups: { key: string; date: Date; rows: Transaction[] }[] = [];
     for (const tx of transactions) {
@@ -337,10 +338,10 @@ function DayGroups({ transactions, categories, formatCurrency, onView, flashClas
       {days.map((day) => {
         const { net } = computeFilterTotals(day.rows);
         return (
-          <section key={day.key} className={styles.dayGroup} aria-label={dayLabel(day.date)}>
+          <section key={day.key} className={styles.dayGroup} aria-label={formatWeekdayDayYear(day.date, lang)}>
             <div className={styles.dayHead}>
               <span className={styles.dayName}>
-                <span className={styles.dayWeekday}>{weekdayFmt.format(day.date)}</span> {formatRecordDay(day.date, lang)}
+                <span className={styles.dayWeekday}>{weekdayFmt.format(day.date)}</span> {formatDay(day.date, lang)}
               </span>
               <span style={{ color: net > 0 ? "var(--color-income-text)" : net < 0 ? "var(--color-expense-text)" : undefined }}>
                 {net > 0 ? "+" : net < 0 ? "−" : ""}
@@ -447,6 +448,12 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
   }, [currentPage]);
 
   const [viewTransaction, setViewTransaction] = useState<Transaction | null>(null);
+  const way = useWayBack("transactions");
+  /** The record's own window gives way to its editor or the «are you sure» — cancelled there, it comes back. */
+  const leaveView = () => {
+    way.from(viewTransaction ? () => setViewTransaction(viewTransaction) : undefined);
+    setViewTransaction(null);
+  };
   // Which records are half of a linked set. The debts are read only once a
   // record is opened and only if nothing has loaded them — see `useRecordLocks`.
   const lockOf = useRecordLocks(!!(viewTransaction || editTransaction || deleteTransaction));
@@ -509,7 +516,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
     return answerOrLetGo((): Promise<unknown> => (pair.out && pair.in ? deleteTransferMutation.mutateAsync(tx.transferId!) : deleteMutation.mutateAsync(pair.out ?? pair.in ?? tx)), {
       records: halves.map((row) => ["transactions", row.id] as const),
       close,
-      succeeded: () => toast.success(t("transactions.deleteSuccess")),
+      succeeded: () => toastDeleted(t("transactions.deleteSuccess")),
       failed: () => toast.error(t("transactions.deleteFailed")),
     });
   };
@@ -520,8 +527,11 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
     // The whole row, not just its id: a bill's expense takes its payment with it.
     return answerOrLetGo(() => deleteMutation.mutateAsync(target), {
       records: [["transactions", target.id]],
-      close: () => setDeleteTransaction((open) => (open?.id === target.id ? null : open)),
-      succeeded: () => toast.success(t("transactions.deleteSuccess")),
+      close: () => {
+        way.done();
+        setDeleteTransaction((open) => (open?.id === target.id ? null : open));
+      },
+      succeeded: () => toastDeleted(t("transactions.deleteSuccess")),
       failed: () => toast.error(t("transactions.deleteFailed")),
     });
   };
@@ -763,10 +773,10 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
                     content and never shrink; the fields wrap to a second line when
                     the row runs out of room. */}
                 <div className="d-flex flex-wrap align-items-center gap-2">
-                  <div style={{ flex: "2 1 180px", minWidth: 0 }}>
-                    <SearchInput value={searchQuery} onChange={setSearchQuery} placeholder={t("transactions.searchPlaceholder")} size="sm" block />
+                  <div style={{ flex: "0 1 20rem", minWidth: 0 }}>
+                    <SearchInput value={searchQuery} onChange={setSearchQuery} placeholder={t("transactions.searchPlaceholder")} size="sm" />
                   </div>
-                  <div style={{ flex: "1 1 150px", minWidth: 0 }}>
+                  <div style={{ flex: "0 1 16rem", minWidth: 0 }}>
                     <CategorySelect
                       value={selectedCategory}
                       onChange={setSelectedCategory}
@@ -873,7 +883,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
                             return (
                               <tr key={tx.id} className={flashClass(tx.id)} style={{ cursor: "pointer" }} onClick={() => setViewTransaction(tx)}>
                                 <td className="ps-3" style={{ fontSize: "var(--fs-text)", color: "var(--color-text-secondary)" }}>
-                                  {formatRecordDay(firestoreToDate(tx.date), i18n.resolvedLanguage ?? "en")}
+                                  {formatDay(firestoreToDate(tx.date), i18n.resolvedLanguage ?? "en")}
                                 </td>
                                 {/* On a laptop the category sits under the payee: five columns did not fit beside the dates, and the amounts were cut off. */}
                                 <td style={{ fontWeight: 500 }}>
@@ -1028,7 +1038,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
           </div>
         )}
         <div className="mb-2">
-          <SearchInput value={searchQuery} onChange={setSearchQuery} placeholder={t("transactions.searchShort")} block />
+          <SearchInput value={searchQuery} onChange={setSearchQuery} placeholder={t("transactions.searchShort")} />
         </div>
         <div className="d-flex gap-2 align-items-center mb-3">
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -1070,7 +1080,10 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
       {transferEdit && (
         <TransferWizard
           initial={transferEdit === "new" ? undefined : transferEdit}
-          onClose={() => setTransferEdit(null)}
+          onClose={() => {
+            setTransferEdit(null);
+            way.back();
+          }}
           onBack={
             transferEdit === "new"
               ? () => {
@@ -1081,9 +1094,9 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
           }
         />
       )}
-      {editTransaction && <EditTransactionModal transaction={editTransaction} isOpen onClose={() => setEditTransaction(null)} categories={categories} onSubmit={handleUpdate} lock={lockOf(editTransaction)} />}
+      {editTransaction && <EditTransactionModal transaction={editTransaction} isOpen onClose={() => { setEditTransaction(null); way.back(); }} categories={categories} onSubmit={handleUpdate} lock={lockOf(editTransaction)} />}
       {deleteTransaction && (
-        <DeleteConfirmModal transaction={deleteTransaction} isDeleting={pending.busy("transactions", deleteTransaction.id)} onConfirm={handleDelete} onClose={() => setDeleteTransaction(null)} lock={lockOf(deleteTransaction)} />
+        <DeleteConfirmModal transaction={deleteTransaction} isDeleting={pending.busy("transactions", deleteTransaction.id)} onConfirm={handleDelete} onClose={() => { setDeleteTransaction(null); way.back(); }} lock={lockOf(deleteTransaction)} />
       )}
       {viewTransaction?.transferId && (
         <TransferSheet
@@ -1095,7 +1108,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
           onEdit={() => {
             if (isOrphanTransfer(viewTransaction)) return;
             setTransferEdit(transferDraft(viewTransaction));
-            setViewTransaction(null);
+            leaveView();
           }}
           onDelete={() => {
             // The sheet stays, locked, until the answer (7 s at most) — then closes.
@@ -1112,14 +1125,13 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
           formatCurrency={formatCurrency}
           lock={lockOf(viewTransaction)}
           onClose={() => setViewTransaction(null)}
-          // Handed on, not stacked: the record's own sheet gives way to the editor or the "are you sure".
           onEdit={() => {
             setEditTransaction(viewTransaction);
-            setViewTransaction(null);
+            leaveView();
           }}
           onDelete={() => {
             setDeleteTransaction(viewTransaction);
-            setViewTransaction(null);
+            leaveView();
           }}
         />
       )}

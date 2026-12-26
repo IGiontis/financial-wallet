@@ -1,6 +1,7 @@
 import { firestoreToDate, monthKey } from "../../shared/utils/dates";
 import { isSpending } from "../../shared/utils/moneyModel";
 import type { Transaction } from "../../shared/types/IndexTypes";
+import { round2 } from "../../shared/utils/rounding";
 
 // «Πώς πήγε μια κατηγορία»: the spending of the categories picked, month by
 // month over a stretch of up to a year, or year by year beyond that.
@@ -9,8 +10,6 @@ import type { Transaction } from "../../shared/types/IndexTypes";
 // counts as spending is the money model's (`isSpending`), so a category's month
 // here is the same figure as its line in the ledger: a transfer, a loan's money
 // or a goal deposit filed under «Σούπερ μάρκετ» is not groceries.
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** The stretches a month view can take. A year is as far as months stay readable. */
 export const TREND_SPANS = [3, 6, 12] as const;

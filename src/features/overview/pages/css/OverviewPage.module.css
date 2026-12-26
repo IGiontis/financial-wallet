@@ -325,6 +325,14 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* On a wide screen the figure stays beside its word, not at the other end of it. */
+@media (min-width: 992px) {
+  .inOutNet {
+    justify-content: flex-start;
+    gap: var(--space-3);
+  }
+}
+
 @media (max-width: 400px) {
   .inOutValue {
     font-size: var(--stat-tile-figure-size);

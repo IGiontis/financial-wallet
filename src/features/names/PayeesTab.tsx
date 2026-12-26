@@ -28,6 +28,7 @@ import { useRenamePayee } from "./useNameActions";
 import { SimilarPairs } from "./SimilarPairs";
 import styles from "./css/Names.module.css";
 import segmented from "../../shared/css/Segmented.module.css";
+import { toastDeleted } from "../../shared/feedback/toastDeleted";
 
 /** Rows drawn at a time; the next ones arrive as the end comes into view. */
 const PAGE = 40;
@@ -136,7 +137,7 @@ export function PayeesTab() {
       return answerOrLetGo(() => remove(row.name), {
         records: [["payees", row.key]],
         close: () => setDeleting(null),
-        succeeded: () => toast.success(t("toasts.payeeDeleted", { name: row.name })),
+        succeeded: () => toastDeleted(t("toasts.payeeDeleted", { name: row.name })),
         failed: () => toast.error(t("names.saveFailed")),
       });
     });
@@ -154,7 +155,7 @@ export function PayeesTab() {
 
       {/* The «+» is the header's, as on every page (NamesPage, 2026-12-09); the search has the row. */}
       <div className={styles.toolbar}>
-        <SearchInput value={query} onChange={setQuery} placeholder={t("names.payeeSearch")} ariaLabel={t("names.payeeSearch")} block />
+        <SearchInput value={query} onChange={setQuery} placeholder={t("names.payeeSearch")} ariaLabel={t("names.payeeSearch")} />
       </div>
 
       {load === "loading" ? (

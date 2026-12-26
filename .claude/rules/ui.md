@@ -95,6 +95,8 @@ every difference you can see.
      a row of an `ActionList` in the body — icon, word, a line saying what it does — delete last (`<DeleteButton row />`).
      With only delete and ONE more: no list, `remove` left, the other right.
    - **Delete always has its word** in a window; `iconOnly` is for a row of a dense list. **No «Κλείσιμο»** where the header has its ×.
+   - **Cancel or × in a window opened from another brings that one back** ([window:back]); done, all close: `useWayBack`. A page that swaps one
+     window for another without it is a bug.
    - Buttons of one footer are equally tall; Back / Cancel never wrap, Save takes the room left (hand them over bare, no `<div>`).
 15. **View-only vs actions**: a page or tab that only shows (e.g. a month overview) has no edit
     actions; actions live where the records are managed (owner, 2026-11-19).
@@ -194,7 +196,7 @@ side-by-side screenshots.
 - **Addresses carry no personal data** — MUST: a URL holds only page names, tabs and OPAQUE ids (Firestore document ids, or a hash of a name for things with no document, e.g. a debt person). Never a name, amount, email or description in a path or query: page views go to Analytics and links end up in history and screenshots.
 - **Viewing a record** opens a read-only view first; editing is a step from there.
 - **Every new / edit / delete shows a toast** when it is done — MUST, no exceptions (a delete
-  says what went, e.g. «Ο στόχος διαγράφηκε»). Toasts per `src/lib/toastDefaults.ts`.
+  says what went, e.g. «Ο στόχος διαγράφηκε», through `toastDeleted`). Toasts per `src/lib/toastDefaults.ts`.
 - **No change, no Save** — MUST: an edit form's Save stays disabled (with a short «Δεν άλλαξε
   τίποτα» hint) until a value really differs from what is stored — compared after trimming
   and normalising (numbers as numbers, dates as days), and going back to the original value
@@ -248,6 +250,10 @@ side-by-side screenshots.
 - **A row of filters is one height** — `--control-h` (shape.css, R63, owner 2026-12-15: «ίδιο ύψος τα search με τα
   υπόλοιπα»): `SearchInput`, a small select, a choice group (`Segmented`/`ViewSwitch`, items = it less the group's
   padding), the ‹ › of a period, a button beside them. Never a px height of a control's own in a filter row.
+- **Nothing stretched across a wide screen** (R69, owner 2026-12-26: «Στήλες»): rows and cards go side by side with `WideColumns.module.css`
+  (`columns`) — two on a laptop, three on a large screen; a page's search stops at 20rem (`SearchInput` without `block`), filters keep their own
+  width, a month's ‹ › stay by its name, and a figure sits beside its word, not at the far end of the page. A phone changes in nothing.
+  Look at 1366 and 1920. `wideScreens.test.ts`.
 - **Every corner names its KIND** (R21.1, the kit sheet approved 2026-12-20): `var(--radius-card)` (16) · `tile` (14) ·
   `button` / `field` (12) · `modal` (20) · `hero` (24) · `menu` · `popover` · `tooltip` · `icon` (10) · `cell` (8: a day or
   month in a grid) · `mark` (3: bars, fills, swatches) · `pill` / `chip` / `progress` · `round` · `choice` / `choice-item` — never
@@ -263,8 +269,8 @@ side-by-side screenshots.
   One red and one green, everywhere. A field's example text is `--placeholder` (≥ 4.5:1,
   plainly fainter than what is typed — owner's «Α», 2026-12-08): every placeholder, never `--text-2` or an opacity.
 - Money figures through the shared currency formatter; they never wrap; signs − out / + in.
-  Dates through the shared formatters in `shared/utils/dates.ts` (`formatDay`, `formatMonthYear` …) —
-  never an `Intl.DateTimeFormat` or `toLocaleDateString` of a screen's own.
+  **A date is «6 Σεπ 2026» / "6 Sep 2026"**, «6 Σεπ» where the year is plain, through the shared formatters in
+  `shared/utils/dates.ts` (`formatDay`, `formatDayShort`, `formatMonthYear` …) — never one of a screen's own.
   Never a typed «€» (the user's money may be $ or £): an input suffix is `currencySymbol` /
   `useCurrencyConverter().symbol`, a figure in a string is `{{amount}}` (`currency.test.ts`).
   **Every amount field is `MoneyInput`** (`docs/COMPONENTS.md`): the sign in a grey cell at the END of

@@ -48,7 +48,7 @@ function open(incomes: Income[], ctx: Partial<IncomeContext> = {}, canUndo = fal
   return does;
 }
 /** A section's own text, September written one way whatever the machine's calendar calls it. */
-const section = (name: string) => screen.getByRole("region", { name }).textContent!.replace(/Sept\b/g, "Sep");
+const section = (name: string) => screen.getByRole("region", { name }).textContent!;
 const menuOf = async (name: string) => {
   await userEvent.click(screen.getByRole("button", { name: `${name}: actions` }));
   return screen.getAllByRole("menuitem").map((item) => item.textContent);
@@ -129,7 +129,7 @@ describe("next month, in one line", () => {
     open([lessons, rent, salary]);
     const box = screen.getByText("October").parentElement!.parentElement!;
     expect(box).toHaveTextContent("October≈€2150.00");
-    expect(box).toHaveTextContent(/3 incomes · first: Rent, Mon,? 5 Oct 2026/);
+    expect(box).toHaveTextContent(/3 incomes · first: Rent, Mon 5 Oct 2026/);
   });
 });
 
@@ -148,7 +148,7 @@ describe("«Arrived» and the bank question", () => {
   it("a salary a bank update may already hold: the question, with the update's day, instead of the button", async () => {
     const { onBankAnswer } = open([salary], { lastReadingAt: new Date(2026, 8, 22, 9) });
     const ask = within(screen.getByRole("group", { name: "Salary: was it already in the bank?" }));
-    expect(ask.getByText(/the bank update of Tue,? 22 Sept? 2026 may already include it/)).toBeInTheDocument();
+    expect(ask.getByText(/the bank update of Tue 22 Sep 2026 may already include it/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Arrived: Salary" })).not.toBeInTheDocument();
     // Its day, the 30th, is still to come: «due», not «was due».
     expect(section("Expecting")).toContain("due 30 Sep 2026");

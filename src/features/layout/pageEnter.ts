@@ -12,8 +12,6 @@
  */
 export const PAGE_ENTER_MS = 120;
 
-export const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
-
 export function pageEnterFrames(reduced: boolean): Keyframe[] {
   return reduced
     ? [{ opacity: 0.5 }, { opacity: 1 }]
@@ -21,9 +19,4 @@ export function pageEnterFrames(reduced: boolean): Keyframe[] {
         { opacity: 0.5, top: "-0.25rem" },
         { opacity: 1, top: "0" },
       ];
-}
-
-/** Whether this device asks for less motion; false where it cannot be asked. */
-export function prefersReducedMotion(): boolean {
-  return typeof window !== "undefined" && !!window.matchMedia?.(REDUCED_MOTION_QUERY).matches;
 }

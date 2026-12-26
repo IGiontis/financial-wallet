@@ -135,7 +135,8 @@ function problems(data: DemoData, now: Date): string[] {
       if (days < 0 || days > 3) fail(`the soon bill is due in ${days} days`);
     } else if (urgency === "late" || urgency === "soon") fail(`bill ${status.id} is ${urgency}`);
   }
-  if (billsNeedingAttention(statuses, now) !== 2) fail(`${billsNeedingAttention(statuses, now)} bills need attention`);
+  // Two unpaid ones, whatever the day; a paid one joins them in the week before it comes round again.
+  if (billsNeedingAttention(statuses.filter((b) => !b.isPaidThisPeriod), now) !== 2) fail(`${billsNeedingAttention(statuses, now)} bills need attention`);
 
   // ── Incomes: a salary that has come, and nothing late ──
   const salary = incomesOf(data).find((i) => i.isSalary);

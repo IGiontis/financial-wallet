@@ -12,7 +12,7 @@ import { useFormChanged } from "../../shared/hooks/useFormChanged";
 import { useOfflineGuard } from "../../shared/hooks/useOfflineGuard";
 import { usePendingRecords } from "../../shared/hooks/usePendingRecords";
 import { useRunOnce } from "../../shared/hooks/useRunOnce";
-import { dateFormat, firestoreToDate, happenedDayError, parseISODay, toISODay } from "../../shared/utils/dates";
+import { dateFormat, firestoreToDate, happenedDayError, parseISODay, toISODay, todayISO } from "../../shared/utils/dates";
 import { answerOrLetGo } from "../../shared/utils/pendingRecords";
 import { asNumber } from "../../shared/utils/sameValues";
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
@@ -27,9 +27,9 @@ import { forgivenTag, loanSplits } from "./debtsUtils";
 import { moneyMovedName } from "./moneyMovedName";
 import { useDeleteRepayment, useUpdateRepayment } from "./useDebts";
 import styles from "./css/DebtsPage.module.css";
+import { toastDeleted } from "../../shared/feedback/toastDeleted";
 
 // The local calendar day: `toISOString()` is still yesterday in Greece until three in the morning.
-const today = () => toISODay(new Date());
 
 /** How many payments show before «Δες και τις N». One more than that is shown rather than asked for. */
 const LATEST = 3;
@@ -155,7 +155,6 @@ function PaymentPanel({
   );
 }
 
-
 /**
  * A debt's repayments, newest first: the last three, the rest on a tap, down to where it began. A bank loan's say what
  * of each came off the debt and what was interest, in words and on a thin bar. A tap on one opens its correction in
@@ -175,7 +174,7 @@ export function DebtPayments({ debt, formatCurrency, locale }: { debt: DebtWithS
   // One correction open at a time: two half-finished forms and no way to tell which Save is which.
   const [panel, setPanel] = useState<DebtPayment | null>(null);
   const [panelAmount, setPanelAmount] = useState("");
-  const [panelDate, setPanelDate] = useState(today);
+  const [panelDate, setPanelDate] = useState(todayISO);
   // Which card a repayment went through: an older one's own — or none at all, which it keeps unless one is chosen.
   const [panelAccount, setPanelAccount] = useState<string | undefined>("");
   const [panelNotes, setPanelNotes] = useState("");
@@ -186,7 +185,6 @@ export function DebtPayments({ debt, formatCurrency, locale }: { debt: DebtWithS
     panel ? { amount: panel.amount, date: toISODay(panel.date), account: cardAnswer(panel.accountId), notes: panel.notes } : undefined,
     { amount: asNumber(panelAmount), date: panelDate, account: cardAnswer(panelAccount), notes: panelNotes },
   );
-
 
   const dateFmt = dateFormat("day", locale);
   const shortFmt = dateFormat("dayShort", locale);
@@ -238,10 +236,9 @@ export function DebtPayments({ debt, formatCurrency, locale }: { debt: DebtWithS
       return answerOrLetGo(() => removeRepayment.mutateAsync({ paymentId, debtId: debt.id }), {
         records: [["debts", debt.id]],
         close: () => setPanel((open) => (open?.id === paymentId ? null : open)),
-        succeeded: () => toast.success(t("toasts.repaymentDeleted")),
+        succeeded: () => toastDeleted(t("toasts.repaymentDeleted")),
       });
     });
-
 
   return (
     <section className={styles.block} aria-labelledby={headId}>

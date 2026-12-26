@@ -29,7 +29,7 @@ import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter
 import { useFormChanged } from "../../../shared/hooks/useFormChanged";
 import { UnchangedHint } from "../../../shared/components/UnchangedHint";
 import { asNumber, asSet } from "../../../shared/utils/sameValues";
-import { formatRecordDay, monthKey, dateFormat } from "../../../shared/utils/dates";
+import { formatDay, monthKey, dateFormat } from "../../../shared/utils/dates";
 
 export interface EntryDraft {
   id?: string;
@@ -253,11 +253,11 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
     const v = stored;
     if (dated) {
       const first = oneOffDate(v.date ?? "");
-      const day = first ? formatRecordDay(first, lang) : "—";
+      const day = first ? formatDay(first, lang) : "—";
       if (!v.every) return day;
       const label = repeatLabel(v.every);
       const stop = oneOffDate(v.until ?? "");
-      return `${t(label.key, { count: label.count })} · ${t("planner.repeatFirstDate")} ${day}${stop ? ` · ${t("planner.seasonToOnly", { month: formatRecordDay(stop, lang) })}` : ""}`;
+      return `${t(label.key, { count: label.count })} · ${t("planner.repeatFirstDate")} ${day}${stop ? ` · ${t("planner.seasonToOnly", { month: formatDay(stop, lang) })}` : ""}`;
     }
     if (cadence === "monthly") return t("planner.cadence_monthly");
     const from = monthText(v.from, lang);
@@ -278,7 +278,7 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
     if (dated) {
       const first = oneOffDate(v.date ?? "");
       if (!first) return undefined;
-      if (cadence === "once") return t("planner.preview_onceDate", { date: formatRecordDay(first, lang), amount: money });
+      if (cadence === "once") return t("planner.preview_onceDate", { date: formatDay(first, lang), amount: money });
       if (cadence === "monthly") return t("planner.preview_monthlyDay", { day: first.getDate(), amount: money, year: times(12) });
       const months = monthsOfYear(v);
       if (months) return t("planner.preview_timesYear", { count: months.length, months: months.map(monthName).join(", "), amount: money });
@@ -304,7 +304,7 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
   })();
 
   const next = whenOk ? nextTimes(mode, stored, today) : [];
-  const nextText = next.length > 0 ? t("planner.preview_next", { dates: next.map((d) => (dated ? formatRecordDay(d, lang) : monthText(monthKey(d), lang))).join(", ") }) : undefined;
+  const nextText = next.length > 0 ? t("planner.preview_next", { dates: next.map((d) => (dated ? formatDay(d, lang) : monthText(monthKey(d), lang))).join(", ") }) : undefined;
 
   const amountLabel = t(cadence === "once" ? "planner.lineAmount" : cadence === "yearly" ? "planner.amount_yearly" : dated ? "planner.amount_each" : "planner.amount_monthly");
 

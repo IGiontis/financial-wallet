@@ -310,6 +310,22 @@ describe("what the buttons do", () => {
     expect(page.checkIns()).toEqual([FIRST, SECOND]);
   });
 
+  it("cancelled, its form gives the card's own window back; saved, or opened from the list, nothing comes back", async () => {
+    open();
+    await userEvent.click(card("Alpha"));
+    await press("Edit", screen.getByRole("dialog"));
+    await screen.findByLabelText("Name");
+    await press("Cancel");
+    expect(line(/^At the update/)).toBe("€1000.00");
+
+    await press("Edit", screen.getByRole("dialog"));
+    await retype(await screen.findByLabelText("Name"), "Alpha Bank");
+    await press(/^Next/);
+    await press(/^Next/);
+    await press("Save");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
   it("deleting asks first, and takes the card out of every reading", async () => {
     const page = open();
     expect(screen.queryByRole("button", { name: "Delete Cash" })).toBeNull();

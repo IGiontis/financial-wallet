@@ -32,7 +32,8 @@ import { FORM_MODAL, moneyToneHead } from "../../../shared/components/formModal"
 import { DialogFooter } from "../../../shared/components/DialogFooter";
 import { RequiredMark } from "../../../shared/components/RequiredMark";
 import { MoneyInput } from "../../../shared/components/MoneyInput";
-import { dayToDate, parseISODay, toISODay, isFutureDay, NOT_IN_FUTURE } from "../../../shared/utils/dates";
+import { dayToDate, parseISODay, isFutureDay, NOT_IN_FUTURE, todayISO } from "../../../shared/utils/dates";
+import { round2 } from "../../../shared/utils/rounding";
 
 // ─── Form shape ───────────────────────────────────────────────────────────────
 
@@ -133,7 +134,7 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
   // Greek time was still yesterday. Not `useToday`: with `enableReinitialize`
   // a day moving at midnight would wipe a half-filled form.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const today = useMemo(() => toISODay(new Date()), [isOpen]);
+  const today = useMemo(todayISO, [isOpen]);
 
   const formik = useFormik<TransactionFormValues>({
     enableReinitialize: true,
@@ -190,7 +191,7 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
 
   useEffect(() => {
     if (formik.values.showFuelDetails && formik.values.pricePerUnit !== "" && formik.values.quantity !== "") {
-      const total = Math.round(Number(formik.values.pricePerUnit) * Number(formik.values.quantity) * 100) / 100;
+      const total = round2(Number(formik.values.pricePerUnit) * Number(formik.values.quantity));
       formik.setFieldValue("amount", total);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

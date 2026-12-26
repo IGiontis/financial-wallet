@@ -3,14 +3,13 @@ import { goalHeadline, toDate } from "./goalDisplay";
 import { collected } from "../goalHolding";
 import type { InvestmentContribution, InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 import { matchesQuery, searchQuery } from "../../../shared/utils/search";
+import { round2 } from "../../../shared/utils/rounding";
 
 // The figures of the «Επισκόπηση» tab on both goal screens, worked out here
 // rather than in the page so they can be checked a second way in a test.
 //
 // Nothing here reads anything: the goals arrive with their stats, and the
 // contributions are the list `useInvestmentGoals` already holds for them.
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 // ─── Which goals each screen shows ──────────────────────────────────────────
 

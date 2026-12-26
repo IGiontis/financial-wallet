@@ -96,8 +96,14 @@ this file disagree, ask him — one of them is a bug.
   available again, or elsewhere (`[goal:elsewhere]`). His «Β» of the drawings (2026-12-25): the usual card with collected · spent · left.
   **An expense deleted while the goal goes on** gives its money back to the goal; once the goal is closed it is available (his «Α», 2026-12-25).
   **Its parts get a ✓ that writes the expense too** (his «Β» of the drawings, 2026-12-26: «το Β με το έξοδο»): a tap on a part asks how much it was and
-  whether that was all of it; what was paid stands beside what was planned, and under them whether what is left is enough. Offered where «+ Έξοδο» is. A goal «για ώρα ανάγκης» (`"aside"`) is a cushion:
+  whether that was all of it; what was paid stands beside what was planned, and under them whether what is left is enough. **From the first money on** (owner, 2026-12-26: 800 of 1.200 saved, 180 given for the hotel, 620 left and 400 still to
+  save): «+ Έξοδο» and the ✓ are there before the goal is full, and paying takes nothing off how far it has come nor adds to what it asks a month. A goal «για ώρα ανάγκης» (`"aside"`) is a cushion:
   never «done», what is taken is missing until it is put back, and it does not ask by itself.
+- **[goal:refund] A goal that did not happen asks what became of what it had paid** (owner, 2026-12-26, «Α» of three drawings): on deleting an open goal and on
+  «Δεν έγινε τελικά», one question, nothing picked: «Σου τα επέστρεψαν;» Όχι, χάθηκαν / Ναι, όλα / Μόνο μερικά (there, which and how much of each), and the day.
+  What came back leaves Transactions, on the day it was paid too, so that month's spending gets smaller; the card goes up with a line «Επιστροφή χρημάτων»
+  that is neither income nor spending. What was lost stays an expense. Closed as «δεν έγινε», the goal has the money again and lets it go with the rest.
+  Not asked: a goal already closed, the payments of a bill or a debt (their own pages), what someone else paid (its own question).
 - **[goal:elsewhere] A goal's money can go elsewhere** (2026-12-24, his «Β» of the drawings 2026-12-25; built in R78 Δ): to a debt, a
   bill, another goal or an investment, from ONE list of every place it can go, both when the goal is over and for what is left over
   in «Τελείωσε». To another goal or an investment it is neither spending nor income; to a debt or a bill it counts as an ordinary
@@ -109,15 +115,17 @@ this file disagree, ask him — one of them is a bug.
 - **Bills with custom intervals** (2026-08-03): `frequency` × `intervalCount` from `anchorDate`;
   period keys unchanged for interval 1.
 - **Answered ahead of the work** (owner, 2026-12-24, each picked of two or three; built with its ROADMAP number):
-  - **[debt:pay-many]** one payment over many debts closes the smallest first (R79); in steps with a review (his «Β» of three, 2026-12-25).
+  - **[debt:pay-many]** (built 2026-12-25, R79) one payment over many debts to the same person or bank, on what I owe with no interest: it closes the smallest
+    remaining first and the rest goes to the next one. Before saving, a tap leaves a debt out and the amount is shared again. In steps with a review (his «Β» of three, 2026-12-25).
   - **[bill:prepay]** (built 2026-12-25, R95) a bill can be paid for many periods at once — a year of rent, or chosen months or years, next to each other or
     not: ready lengths plus boxes to tap (his «Β» of three; rejected: Α from–to, Γ plus and minus). One expense, counted whole in the month it was paid (rejected:
     spread over the months); each period shows paid with its equal share. If the price rises midway, the paid months stay paid. Not for bills in instalments. Changing how often a bill paid
     ahead comes is allowed, with a warning that those payments will not match (2026-12-25).
   - **[salary:weekend]** (built 2026-12-25, R29) an income whose day falls on a weekend may be expected the Friday before: a choice on the income
     form, because some are paid on weekends too. It counts in the month its own day is in. An income already saved stays as it is until he changes it.
-  - **[date:format]** one form everywhere, «6 Σεπ 2026» / «6 Sep 2026» (R27).
-  - **[goal:delete-deposit]** one deposit can be deleted, from the goal's history, asked first; its amount is not edited (R43).
+  - **[date:format]** (built 2026-12-26, R27) one form everywhere, «6 Σεπ 2026» / «6 Sep 2026»: the day first. Gone: «06, Σεπτ 2026» and «16/11/2026».
+  - **[goal:delete-deposit]** one deposit can be deleted, from the goal's history, asked first; its amount is not edited (R43). Tapped, it opens as its own
+    window with «Διαγραφή» (owner's «Α» of two, 2026-12-26).
   - **[goal:on-track]** one line on a goal with a deadline: ahead or behind, and by how much — no chart (R23).
   - **[transaction:quick-add]** «+» starts with expense or income, as it does.
   - **[category:delete]** a category with records asks where they go, and says how many (R23).
@@ -149,7 +157,7 @@ this file disagree, ask him — one of them is a bug.
 
 - **[code:write-once] Nothing is written twice** (owner, 2026-12-25: «to not repeat ourselves, αν κάτι υπάρχει να μπει κάπου common και να
   τραβιέται από εκεί»): code, styles, texts and docs — the rule is CLAUDE.md, «Write it once». Until then it covered only what shows
-  on a screen. A test refuses a new copied function; the old copies go in R88.
+  on a screen. `writtenOnce.test.ts` refuses a copied function or a copied style rule of 6+ lines; the old copies are gone (R88, 2026-12-26).
 - **[tests:every-part] Every part has tests, and they are renewed with each change** (owner, 2026-12-24: «σε όλα τα κομμάτια
   θα πρέπει να έχουμε tests και έναν tester να τα ελέγχει και να τα ανανεώνει συνέχεια όταν αλλάζουμε κάτι»). The agent
   `tester` at the end of a change, `money-tester` for figures; `testedParts.test.ts` refuses a new part without a test.
@@ -422,6 +430,10 @@ this file disagree, ask him — one of them is a bug.
   a card); every new/edit/delete shows a toast; an action waits for its answer — buttons
   locked while it runs (he could press «delete goal» twice and saw an error for an action that
   had gone through), honest success/failure.
+- **[toast:phone] On a phone «saved» is a big filled bar at the bottom, above the «+»** (owner, 2026-12-26, «Α» of three drawings:
+  the old one at the top was not seen — «δεν πέφτει καν το μάτι πάνω εκεί»). Green for a save, red with a bin for a delete, red
+  for a failure. While a dialog or the «+»'s menu is open it is at the top, so it covers none of their buttons. A computer keeps
+  the card top-right, the owner's own wish of 2026-11-11.
 - **[forms:order] WHERE and WHEN before HOW MUCH** (2026-11-12 the card; the day added 2026-12-24, R82, «ναι και στη
   μέρα πριν το ποσό»): the card/cash is asked first, then the day, then the amount, and the review lists them so. Why
   the day: a payment of a day the last balance update has already counted takes nothing more from the card, so it must
@@ -573,11 +585,24 @@ this file disagree, ask him — one of them is a bug.
   delete leaves the edit forms and stays in the window that shows the record · a test catches a window that strays. The how:
   rule 15b. *Exception:* the Planner's form keeps its delete for figures that have no other window (one-off money, a line without
   categories). A form's footer: «‹ Πίσω» on one line, the save in the rest, all equally tall (same day, with the bill's form on a phone).
+- **[goal:card-buttons] The buttons of a goal's card are told apart by what they do** (owner, 2026-12-26: «τα 3 κουμπιά έχουν
+  ίδιο ακριβώς στυλ που δεν είναι σωστό»). Picked Α of three: the deposit filled, «Έξοδο» in the expense colour, «Ανάληψη» outlined,
+  «Ιστορικό» a word with no box; an icon on the last three. Rejected: Β the expense in the page's colour, Γ two buttons and the history as an icon on top.
+- **[bill:paid-next] A paid bill asks again a week before its next payment** (owner, 2026-12-26, R40): in «Θέλει εσένα» and in the
+  menu's number, as the reminder window already did; not one paid every week. On «Πάγια» it stays among the paid ones. The rule: `billAsks`.
+- **[layout:wide-screens] Big screens get columns, not a narrower page** (owner, 2026-12-26, R69: «Στήλες»). Picked Α of two: cards and rows
+  in 2–3 columns, the search about 320px, filters at their own width, the phone untouched. Rejected: Β the whole page narrower, in the middle. The how: `ui.md`.
+- **[investment:gain] What comes out of an investment beyond what was in it is gain** (owner, 2026-12-26, R42): what is in it never goes
+  below 0, and the next deposit counts whole (1.000 in, 1.200 out, 300 in: 300 in it, 200 gain). Its history shows the gain. Incomes do not change: the whole
+  withdrawal was income already. The how: `docs/DATA_FLOW.md`.
 - **[transactions:details] A transaction's details say each thing once** (owner's «Β», evolved, 2026-12-24: «έχουμε πολλές
   φορές την ίδια πληροφορία και στο κουτάκι και στο πάνω μέρος, θέλω πιο καθαρά»). The dialog's title is the kind, in its
   colour; name, category and amount on top, the day the first box («την ημερομηνία σε κουτάκι, ώστε να έχει χώρο για κάτι άλλο»); one coloured line to what it is tied to (a bill with the months it
   closes, a debt, a goal with how much it paid), which opens it; boxes only for the rest; «Το γέμισμα» for fuel; notes; at the foot
   what the same name adds up to that year («βάλε και τη γραμμή»), when there is more than one. The wizards' review step is the same piece.
+- **[window:back] «Ακύρωση» goes back to the window it was opened from** (owner, 2026-12-26, R108: «με την ακύρωση θα έπρεπε να συνεχίζει στο
+  προηγούμενο modal, όχι να κλείσουν και τα 2 … να το λύσουμε γενικά»). Cancel and × alike, one window at a time; saved or deleted, none comes
+  back; opened from the page itself, it closes to the page. `useWayBack`, on every page whose windows open one from another.
 - **[form:check] «Έλεγχος», the last step of every form, says the important first** (owner, 2026-12-25: «ο έλεγχος για όλα όσα έβαλες θα
   μπορούσε να είναι πιο ωραίο εμφανισιακά»; picked Α of three): the record and its main figure on top, with a short line saying what the
   figure is (rule 15c, 2026-11-19); on an edit «Τι αλλάζει», only what differs from what is stored; then a few grouped rows, a tap goes back to

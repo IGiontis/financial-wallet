@@ -7,7 +7,7 @@ import { useOfflineGuard } from "../../../shared/hooks/useOfflineGuard";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
 import { dateFormat } from "../../../shared/utils/dates";
 import { useMoneyAccounts } from "../../accounts/useMoneyAccounts";
-import { cardMoveLine, mainAccount, storedCardName } from "../../accounts/accountsUtils";
+import { deletionLines } from "./deletionLines";
 import { goalDeletion, goalHolding, ownSaved } from "../goalHolding";
 import { CheckLines, FormCheck } from "../../../shared/components/FormCheck";
 import { SkeletonRows } from "../../../shared/components/Skeletons";
@@ -15,6 +15,9 @@ import { goalLoans, type GoalLoan, type LoanAnswer } from "../goalLoans";
 import { useGoalLoans } from "../useGoalLoans";
 import type { CoveredErase } from "../../../firebase/firestore";
 import { RequiredMark } from "../../../shared/components/RequiredMark";
+import { withRefund, type GoalRefund } from "../goalRefund";
+import { GoalRefundFields } from "./GoalRefundFields";
+import { useGoalRefund } from "./useGoalRefund";
 import { useRunOnce } from "../../../shared/hooks/useRunOnce";
 
 /** What becomes of the loans of a goal that is deleted. */
@@ -28,6 +31,9 @@ export interface GoalEnding {
   /** Who those loans were with, and who is still owed — for the toast. */
   erasedNames?: string[];
   keptNames?: string[];
+  /** What it had paid and was given back: written with the delete (`refundRecords`), and how much — for the toast. */
+  refund?: GoalRefund;
+  refunded?: number;
 }
 
 /** Each person once, in the order asked. */
@@ -44,7 +50,9 @@ const names = (loans: GoalLoan[]) => [...new Set(loans.map((l) => l.person))];
  * their stored links): still owed — the debt and its expense stay — or owed no
  * more — the debt, its expense, its deposit and its cash records go with the
  * goal. A loan already partly paid back is not asked: it stays, and says so.
- * Nothing is chosen for you.
+ *
+ * What a goal still open had already paid is asked about too: given back, all or
+ * some, or lost (`GoalRefundFields`). Nothing is chosen for you.
  */
 export function GoalDeleteModal({ goal, isDeleting, onConfirm, onClose }: { goal: InvestmentGoalWithStats; isDeleting: boolean; onConfirm: (ending: GoalEnding) => void | Promise<unknown>; onClose: () => void }) {
   const { t, i18n } = useTranslation();
@@ -61,12 +69,13 @@ export function GoalDeleteModal({ goal, isDeleting, onConfirm, onClose }: { goal
   // handed to someone reads as money in the bank.
   const { accounts, latest, transactions, isLoading: accountsLoading } = useMoneyAccounts();
   const holding = useMemo(() => goalHolding(goal, transactions), [goal, transactions]);
-  const { cards, spendable } = useMemo(() => goalDeletion(goal.id, accounts, latest, transactions), [goal.id, accounts, latest, transactions]);
+  /** What it had already paid, if it did not happen after all: given back, or lost. */
+  const refund = useGoalRefund(goal);
   const inBanks = holding.inBanks > 0.005;
   // What someone else paid of it: every loan the goal links to, complete — the
   // debts list waited for, and any linked debt it lacks read from the server.
   const { debts, loading: loansLoading } = useGoalLoans(goal);
-  const moneyLoading = accountsLoading || loansLoading;
+  const moneyLoading = accountsLoading || loansLoading || refund.isLoading;
   const loans = useMemo(() => goalLoans(goal, debts, transactions), [goal, debts, transactions]);
   // Per loan, not per person: the same person's two loans may end differently
   // (one still owed, one typed twice by mistake). Nothing is chosen for you.
@@ -80,26 +89,25 @@ export function GoalDeleteModal({ goal, isDeleting, onConfirm, onClose }: { goal
       kept: loans.filter((l) => l.state !== "closed" && answers[l.debtId] !== "erase"),
     };
   }, [loans, answers]);
-  const held = goal.totalSaved > 0 || asked.length > 0;
+  const held = goal.totalSaved > 0 || asked.length > 0 || refund.asked;
   // A goal paid all by someone else has no money of yours to free.
   const ownHeld = ownSaved(goal) > 0.005;
 
   // Once the loans are known: only they are asked about.
   const [stageSet, setStage] = useState<"choose" | "review" | null>(null);
-  const stage = stageSet ?? (asked.length > 0 ? "choose" : "review");
+  const asks = asked.length > 0 || refund.asked;
+  const stage = stageSet ?? (asks ? "choose" : "review");
+  const { cards, spendable } = goalDeletion(goal.id, accounts, latest, transactions, stage === "review" ? withRefund(transactions, refund.records({ goalGoes: true })) : transactions);
   const [tried, setTried] = useState(false);
   const dayFmt = useMemo(() => dateFormat("dayShort", i18n.language === "el" ? "el-GR" : "en-GB"), [i18n.language]);
   // A person with two loans on the goal: each question names its day, so the two can be told apart.
   const twice = (l: GoalLoan) => loans.filter((o) => o.person === l.person).length > 1;
   const askOf = (l: GoalLoan) => t(twice(l) ? "goalDelete.askCoveredOn" : "goalDelete.askCovered", { who: l.person, amount: format(l.amount), date: dayFmt.format(l.date) });
 
-  // ── Card by card ──
-  const main = mainAccount(accounts);
-  const nameOf = (id: string) => storedCardName(id, accounts, t) ?? (main ? t("bills.pay.mainCard", { name: main.name }) : t("accounts.noCard"));
-
   const next = () => {
     setTried(true);
-    if (loansChosen) setStage("review");
+    refund.setTried(true);
+    if (loansChosen && refund.ready) setStage("review");
   };
 
   const name = (
@@ -108,7 +116,7 @@ export function GoalDeleteModal({ goal, isDeleting, onConfirm, onClose }: { goal
     </strong>
   );
 
-  const lineOf = ({ accountId, before, after }: (typeof cards)[number]) => ({ label: nameOf(accountId), ...(before === undefined || after === undefined ? { value: t("accounts.cardUnchanged") } : cardMoveLine(before, after, format, t)) });
+  const cardLines = deletionLines(cards, accounts, format, t);
 
   return (
     <Modal isOpen toggle={close} centered scrollable size={held ? undefined : "sm"} backdrop={working ? "static" : true} keyboard={!working}>
@@ -126,6 +134,11 @@ export function GoalDeleteModal({ goal, isDeleting, onConfirm, onClose }: { goal
                 {holding.holders.map((h) => t("goalDelete.heldByNote", { who: h.name, amount: format(h.amount) })).join(" · ")}
                 {inBanks && ` · ${t("goalDelete.inBanksNote", { amount: format(holding.inBanks) })}`}
               </p>
+            )}
+            {refund.asked && (
+              <div className="mb-3">
+                <GoalRefundFields refund={refund} />
+              </div>
             )}
             {/* What someone else paid: still owed, or owed no more — cancelled and refunded, or typed by mistake. */}
             {asked.map((l) => (
@@ -182,7 +195,7 @@ export function GoalDeleteModal({ goal, isDeleting, onConfirm, onClose }: { goal
             {/* Money someone held paid an expense on another card: without the goal's records the two cards part again. */}
             {cards.some((c) => c.before !== c.after) && (
               <div className="mt-3">
-                <CheckLines title={t("goalDelete.cardsChange")} lines={cards.map(lineOf)} />
+                <CheckLines title={t("goalDelete.cardsChange")} lines={cardLines} />
               </div>
             )}
           </>
@@ -207,8 +220,10 @@ export function GoalDeleteModal({ goal, isDeleting, onConfirm, onClose }: { goal
                       ...(l.expenseId ? [{ label: t("goalDelete.theExpense", { amount: format(l.amount) }), value: t(erase ? "goalDelete.erased" : "goalDelete.expenseStays") }] : []),
                     ];
                   }),
+                ...(refund.back > 0.005 ? [{ label: t("goalRefund.back"), value: format(refund.back) }] : []),
+                ...(refund.asked ? [{ label: t("goalRefund.left"), value: format(refund.lost) }] : []),
                 ...holding.holders.map((h) => ({ label: t("goalDelete.givesBack", { who: h.name }), value: format(h.amount) })),
-                ...cards.map(lineOf),
+                ...cardLines,
                 ...(inBanks ? [{ label: t("goalDelete.theMoney", { amount: format(holding.inBanks) }), value: t("goalDelete.backToSpendable") }] : []),
                 ...(ownHeld && spendable ? [{ label: t("goalDelete.spendable"), value: `${format(spendable.before)} → ${format(spendable.after)}` }] : []),
               ]}
@@ -220,7 +235,7 @@ export function GoalDeleteModal({ goal, isDeleting, onConfirm, onClose }: { goal
         {deleteGuard.locked && <p style={{ fontSize: "var(--fs-small)", color: "var(--color-text-secondary)", marginTop: 8, marginBottom: 0 }}>{deleteGuard.reason}</p>}
       </ModalBody>
       <ModalFooter className="justify-content-between">
-        {stage === "review" && asked.length > 0 ? (
+        {stage === "review" && asks ? (
           <ActionButton intent="back" onClick={() => setStage("choose")} disabled={working}>
             ‹ {t("common.back")}
           </ActionButton>
@@ -237,12 +252,13 @@ export function GoalDeleteModal({ goal, isDeleting, onConfirm, onClose }: { goal
           <ActionButton
             intent="destroy"
             aria-busy={working || undefined}
-            disabled={working || deleteGuard.locked || !loansChosen || moneyLoading}
+            disabled={working || deleteGuard.locked || !loansChosen || !refund.ready || moneyLoading}
             onClick={() =>
               void run(() =>
                 onConfirm({
                   ...(erased.length > 0 ? { erase: erased.map((l) => ({ debtId: l.debtId, ...(l.expenseId ? { expenseId: l.expenseId } : {}) })), erasedNames: names(erased) } : {}),
                   ...(kept.length > 0 ? { keptNames: names(kept) } : {}),
+                  ...(refund.back > 0.005 ? { refund: refund.records({ goalGoes: true }), refunded: refund.back } : {}),
                 }),
               )
             }

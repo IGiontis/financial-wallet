@@ -17,7 +17,7 @@ export const FREQUENT = { months: 3, min: 2, max: 6 } as const;
 
 /** A record the reader chose the category of themselves. */
 const pickedByHand = (tx: Transaction) =>
-  !tx.transferId && !tx.billId && !tx.incomeId && !tx.debtId && !tx.debtPart && !tx.businessEntryId && !tx.goalId && !tx.isGoalTransaction && !tx.isInvestmentTransaction;
+  !tx.transferId && !tx.refundId && !tx.billId && !tx.incomeId && !tx.debtId && !tx.debtPart && !tx.businessEntryId && !tx.goalId && !tx.isGoalTransaction && !tx.isInvestmentTransaction;
 
 /**
  * The ids of the categories of `type` picked most in the last `months` months

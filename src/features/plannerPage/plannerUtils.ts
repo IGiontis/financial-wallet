@@ -1,13 +1,14 @@
 import { addDays, addMonths, addYears, differenceInCalendarDays, differenceInCalendarMonths, endOfMonth, getDaysInMonth, startOfDay, startOfMonth } from "date-fns";
 import { createResolver, lookbackStart, movedInto, occurrenceKey, type Actuals, type PlannedOccurrence, type ResolvedOccurrence } from "./plannerActuals";
 import { planIncomes } from "./plannerIncomes";
-import { firestoreToDate, parseISODay } from "../../shared/utils/dates";
+import { firestoreToDate, parseISODay, monthNumber, clampDay } from "../../shared/utils/dates";
 import type { Income } from "../incomes/incomesUtils";
 import { currentRate, isLoan, loanPayoff, monthlyInstalment } from "../debts/debtsUtils";
 import { deadlinePace } from "../budget/investmentsUtils";
 import { lineSpentThisMonth } from "./lineSpending";
-import { currentPause, getDeadline, getGraceDays, getInstallmentCount, getPeriodDueDate, getPeriodKey, getPeriodStart, installmentAmount, installmentDueDates, isPausedOn, paidInstallments, shiftPeriodStart } from "../bills/billsUtils";
+import { billBorn, currentPause, getDeadline, getGraceDays, getInstallmentCount, getPeriodDueDate, getPeriodKey, getPeriodStart, installmentDueDates, isPausedOn, shiftPeriodStart, unpaidParts } from "../bills/billsUtils";
 import type { BillWithStatus, DebtWithStatus, InvestmentGoalWithStats } from "../../shared/types/IndexTypes";
+import { round2 } from "../../shared/utils/rounding";
 
 // The planner is a forward budget: what is going to arrive, what is going to
 // leave, over the next one to twelve months.
@@ -25,10 +26,8 @@ import type { BillWithStatus, DebtWithStatus, InvestmentGoalWithStats } from "..
 // every other regular income come from «Έσοδα», where the user typed them —
 // see `planIncomes`. The Planner keeps no copy of its own.
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
 /** Rounded and negated, without turning a zero row into `-0` and "−0,00 €". */
 const negate = (n: number) => (n === 0 ? 0 : -round2(n));
-const clampDay = (year: number, month: number, day: number) => new Date(year, month, Math.min(day, new Date(year, month + 1, 0).getDate()));
 
 // ─── Goals ───────────────────────────────────────────────────────────────────
 
@@ -226,16 +225,20 @@ export function horizonEnd(horizon: PlannerHorizon, now: Date = new Date()): Dat
  * month: 31 October, 30 November, 31 December, 28 or 29 February.
  */
 export function billOccurrences(bill: BillWithStatus, from: Date, to: Date): { date: Date; deadline: Date; amount?: number }[] {
-  const firstPeriod = getPeriodStart(bill, from);
-  if (!getPeriodDueDate(bill, firstPeriod)) return [];
+  const current = getPeriodStart(bill, from);
+  if (!getPeriodDueDate(bill, current)) return [];
 
   const occurrences: { date: Date; deadline: Date; amount?: number }[] = [];
   const installments = getInstallmentCount(bill);
+  // In parts, the last ones can fall inside the next period: a year due in November, in three, ends in January.
+  const firstPeriod = installments > 1 ? shiftPeriodStart(bill, current, -1) : current;
+  const born = billBorn(bill);
   const periodTotal = round2(bill.isVariableAmount ? (bill.averagePaidAmount ?? bill.amount) : bill.amount);
   // A generous cap: twelve months of a weekly bill is ~52. The loop must not
   // depend on the data being sane.
   for (let i = 0; i < 120; i++) {
-    const due = getPeriodDueDate(bill, shiftPeriodStart(bill, firstPeriod, i));
+    const start = shiftPeriodStart(bill, firstPeriod, i);
+    const due = getPeriodDueDate(bill, start);
     if (!due) break;
     const date = startOfDay(due);
     if (date > to) break;
@@ -256,10 +259,14 @@ export function billOccurrences(bill: BillWithStatus, from: Date, to: Date): { d
       // Paid in parts, so the plan has to expect the parts: charging a gym year
       // as one €360 hit in October would put a hole in a month that only ever
       // sees €120 leave.
-      const settledHere = paidInstallments(bill.payments, periodKey);
+      // Of the period before, only what lands from this month on — and nothing of one the bill was not there for.
+      const before = start < current;
+      if (before && start < born && !bill.payments.some((p) => p.periodKey === periodKey)) continue;
+      const unpaid = unpaidParts(bill, bill.payments, periodKey, periodTotal);
       installmentDueDates(bill, date).forEach((partDate, index) => {
-        if (settledHere.has(index) || partDate > to) return;
-        occurrences.push({ date: partDate, deadline: getDeadline(bill, partDate) ?? partDate, amount: installmentAmount(bill, periodTotal, index) });
+        const amount = unpaid.get(index);
+        if (!amount || partDate > to || (before && partDate < startOfMonth(from))) return;
+        occurrences.push({ date: partDate, deadline: getDeadline(bill, partDate) ?? partDate, amount });
       });
     }
   }
@@ -337,9 +344,6 @@ export function monthStart(value: string | undefined): Date | undefined {
   if (month < 0 || month > 11) return undefined;
   return new Date(Number(match[1]), month, 1);
 }
-
-/** "YYYY-MM" for a date, which is what the month inputs hand back. */
-export const toMonthKey = (date: Date): MonthKey => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
 
 /** A stretch of the window a line is charged over, as day offsets from today. */
 export interface LineRange {
@@ -631,8 +635,6 @@ export interface RateStretch {
   rate: number;
 }
 
-const monthIndex = (d: Date) => d.getFullYear() * 12 + d.getMonth();
-
 /**
  * What the bills still to be paid in a limit's categories take, month by month
  * (R59, owner, 2026-12-14: «το πάγιο μετράει μέσα στο όριο»).
@@ -654,7 +656,7 @@ function billsInsideLimit(line: BudgetLine, bills: BillWithStatus[], isOn: (id: 
     const amount = round2(bill.isVariableAmount ? (bill.averagePaidAmount ?? bill.amount) : bill.amount);
     for (const occurrence of billOccurrences(bill, today, endOfMonth(end))) {
       // A late one is paid now, as the plan has it.
-      const month = monthIndex(occurrence.date < today ? today : occurrence.date);
+      const month = monthNumber(occurrence.date < today ? today : occurrence.date);
       byMonth.set(month, round2((byMonth.get(month) ?? 0) + (occurrence.amount ?? amount)));
     }
   }
@@ -672,7 +674,7 @@ function withBillsInside(today: Date, range: LineRange, amount: number, bills: M
   for (let from = range.from; from <= range.to; ) {
     const day = addDays(today, from);
     const to = Math.min(differenceInCalendarDays(endOfMonth(day), today), range.to);
-    const rate = round2(Math.max(amount - (bills.get(monthIndex(day)) ?? 0), 0));
+    const rate = round2(Math.max(amount - (bills.get(monthNumber(day)) ?? 0), 0));
     const last = out[out.length - 1];
     if (last && last.amount === rate) last.to = to;
     else out.push({ from, to, amount: rate });
@@ -1225,7 +1227,7 @@ export function buildPlan({ bills, goals, lines = [], oneOffs = [], debts = [], 
     const restEnd = current ? Math.min(current.to, monthEnd) : -1;
     // Its bills not paid yet come out of what is left too: they are charged on their own days.
     const billsInside = billsInsideLimit(line, bills, isOn, today, end);
-    const leftThisMonth = current ? round2(Math.max(line.amount - spent! - (billsInside.get(monthIndex(today)) ?? 0), 0)) : 0;
+    const leftThisMonth = current ? round2(Math.max(line.amount - spent! - (billsInside.get(monthNumber(today)) ?? 0), 0)) : 0;
     const charged = seasons.flatMap((season) => {
       const from = season === current ? restEnd + 1 : season.from;
       return from > season.to ? [] : withBillsInside(today, { from, to: season.to }, line.amount, billsInside);
@@ -1428,7 +1430,7 @@ export function buildPlan({ bills, goals, lines = [], oneOffs = [], debts = [], 
     end,
     months: horizonMonths(horizon),
     days,
-    monthsCovered: Math.round(monthsCovered * 100) / 100,
+    monthsCovered: round2(monthsCovered),
     openingBalance: round2(openingBalance),
     rows,
     events,

@@ -8,11 +8,12 @@ import { localDeletePrefix, localGet, localSet } from "../lib/localStore";
 import { requireConnection } from "../shared/utils/offlinePolicy";
 import { debtEdit } from "../features/debts/debtsUtils";
 import { billPaidRecords } from "../features/bills/billPaid";
-import { withLessFromGoal, type GoalTie } from "../features/budget/goalSpending";
+import type { GoalRefund } from "../features/budget/goalRefund";
+import { isMirrorOf, mirrorOf, withLessFromGoal, type GoalTie } from "../features/budget/goalSpending";
 import type { GoalEndRecords, GoalMoneyRecords } from "../features/budget/goalEnd";
 import type { PlacedGoals, PlacingRecords } from "../features/budget/goalPlacing";
 import { firestoreToDate, refuseFutureDates } from "../shared/utils/dates";
-import { cleanText, cleanTextFields } from "../shared/utils/cleanText";
+import { cleanText, cleanTextFields, cleanDocument, isPlainObject } from "../shared/utils/cleanText";
 
 import type {
   Debt,
@@ -49,14 +50,6 @@ import { transferIds, type TransferRecord } from "../features/transactions/trans
 // Firestore rejects undefined values — strip them before every write. User text
 // (names, descriptions, notes …) is cleaned on the way: see `cleanTextFields`.
 
-const clean = (obj: Record<string, unknown>) => cleanTextFields(Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)));
-
-const isPlainObject = (v: unknown): v is Record<string, unknown> => {
-  if (v === null || typeof v !== "object") return false;
-  const proto = Object.getPrototypeOf(v);
-  return proto === Object.prototype || proto === null;
-};
-
 /**
  * A value with every `undefined` taken out at any depth — Firestore refuses one
  * anywhere in a document, nested maps and lists included. Dates, Timestamps and
@@ -80,6 +73,8 @@ export function withoutUndefinedDeep<T>(value: T): T {
  */
 export const forUpdate = (obj: object): Record<string, unknown> =>
   cleanTextFields(Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined).map(([k, v]) => [k, v === null ? deleteField() : withoutUndefinedDeep(v)])));
+
+type Write = (batch: ReturnType<typeof writeBatch>) => void;
 
 /** A query read from the server, counted by name while developing — see `readMeter`. */
 const readAll = async (label: string, q: Query) => {
@@ -122,7 +117,7 @@ const commitDeletes = async (refs: ReturnType<typeof doc>[]) => {
 export const createUser = async (uid: string, data: CreateUserDTO) => {
   const currency = data.currency ?? "EUR";
   await setDoc(doc(db, "users", uid), {
-    ...clean({ ...data }),
+    ...cleanDocument({ ...data }),
     id: uid,
     currency, // display currency — can be changed later
     baseCurrency: currency, // base currency — set once, never changes
@@ -146,7 +141,6 @@ export const updateUser = async (uid: string, data: UpdateUserDTO) => {
   });
 };
 
-
 /**
  * One key of the workspace, written on its own.
  *
@@ -169,7 +163,7 @@ export const createTransaction = async (userId: string, data: CreateTransactionD
   // Something that happened: never dated after today (`refuseFutureDates`).
   refuseFutureDates([data.date]);
   await setDoc(doc(db, "transactions", id), {
-    ...clean({ ...data, userId }),
+    ...cleanDocument({ ...data, userId }),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
@@ -248,7 +242,7 @@ export const updateTransaction = async (transactionId: string, data: UpdateTrans
   if (tie && (await stillThere("transactions", tie.withdrawalId))) {
     const { withdrawalId, ...fromGoal } = tie;
     const batch = writeBatch(db);
-    batch.update(doc(db, "transactions", transactionId), { ...firestoreData, ...clean(fromGoal) });
+    batch.update(doc(db, "transactions", transactionId), { ...firestoreData, ...cleanDocument(fromGoal) });
     batch.update(doc(db, "transactions", withdrawalId), { paidExpenseId: transactionId, updatedAt: serverTimestamp() });
     await batch.commit();
     return;
@@ -258,7 +252,7 @@ export const updateTransaction = async (transactionId: string, data: UpdateTrans
   // the Transactions screen corrects the payment with it, in the same batch.
   // The payment keeps only the amount and the day; its period is untouched,
   // exactly as when the day is changed from the Bills screen.
-  const paymentChanges = clean({ amount: data.amount, paidDate: data.date });
+  const paymentChanges = cleanDocument({ amount: data.amount, paidDate: data.date });
   if (!billPayment || Object.keys(paymentChanges).length === 0) {
     await updateDoc(doc(db, "transactions", transactionId), firestoreData);
     return;
@@ -277,13 +271,6 @@ export interface PaidByGoal {
   /** The withdrawal of an old pair, tied only as it is read (`pairOldGoalSpends`): nothing stored names it. */
   withdrawalId?: string;
 }
-
-/** Whether a mirrored record is the one this contribution was written with, by all it copied from it. */
-const isMirrorOf = (tx: Transaction, contribution: InvestmentContribution) =>
-  tx.isInvestmentTransaction === true &&
-  tx.contributionType === contribution.contributionType &&
-  tx.amount === contribution.amount &&
-  firestoreToDate(tx.date).getTime() === firestoreToDate(contribution.date).getTime();
 
 /**
  * What a goal still open paid of an expense: its withdrawals, each with its
@@ -405,7 +392,7 @@ export const getCategories = async (userId: string) => {
 // it out of everyone else's list — the seeded ones carry `userId: null`.
 export const createCategory = async (userId: string, data: CreateCategoryDTO) => {
   const ref = await addDoc(collection(db, "categories"), {
-    ...clean({ ...data, userId, isDefault: false }),
+    ...cleanDocument({ ...data, userId, isDefault: false }),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
@@ -434,7 +421,7 @@ export const createCategories = async (userId: string, data: Omit<CreateCategory
     // Under the id the screen already shows it with, when it has one (`newDocId`).
     const ref = ids[type] ? doc(db, "categories", ids[type]) : doc(collection(db, "categories"));
     batch.set(ref, {
-      ...clean({ ...data, type, userId, isDefault: false }),
+      ...cleanDocument({ ...data, type, userId, isDefault: false }),
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -503,7 +490,7 @@ export const countCategoryUsage = async (userId: string, categoryId: string): Pr
 
 export const createInvestmentGoal = async (userId: string, data: CreateInvestmentGoalDTO, isActive: boolean = true, id: string = newDocId("investmentGoals")) => {
   // Remove undefined fields — Firestore does not accept undefined
-  const cleaned = clean({ ...data, userId, isActive, isCompleted: false });
+  const cleaned = cleanDocument({ ...data, userId, isActive, isCompleted: false });
 
   // Under an id chosen up front, so the goal already on screen is the one saved — see `newDocId`.
   await setDoc(doc(db, "investmentGoals", id), {
@@ -607,15 +594,15 @@ const coveredErasure = async (userId: string, goalId: string, erase: CoveredEras
  * As `commitDeletes`, for records that must go together: each group whole in
  * one batch, never split across two. A group joins the current batch while it
  * fits under the chunk size, and opens the next one otherwise. `updates` go
- * with the first batch.
+ * with the first batch, and so does what is `added`.
  */
-const commitDeleteGroups = async (groups: ReturnType<typeof doc>[][], updates: { ref: ReturnType<typeof doc>; data: Record<string, unknown> }[] = []) => {
+const commitDeleteGroups = async (groups: ReturnType<typeof doc>[][], updates: { ref: ReturnType<typeof doc>; data: Record<string, unknown> }[] = [], added: Write[] = []) => {
   let pending: ReturnType<typeof doc>[] = [];
-  let changes = updates;
+  let changes: Write[] = [...updates.map(({ ref, data }): Write => (batch) => batch.update(ref, data)), ...added];
   const send = async () => {
     if (pending.length === 0) return;
     const batch = writeBatch(db);
-    changes.forEach(({ ref, data }) => batch.update(ref, data));
+    changes.forEach((write) => write(batch));
     changes = [];
     pending.forEach((ref) => batch.delete(ref));
     await batch.commit();
@@ -627,6 +614,13 @@ const commitDeleteGroups = async (groups: ReturnType<typeof doc>[][], updates: {
   }
   await send();
 };
+
+/** The records of money given back (`refundRecords`): what is new, and what changes. */
+const refundWrites = (userId: string, refund: GoalRefund): Write[] => [
+  ...refund.rows.map(({ id, data }): Write => (batch) => batch.set(doc(db, "transactions", id), { createdAt: serverTimestamp(), ...cleanDocument({ ...data, userId }), updatedAt: serverTimestamp() })),
+  ...refund.changes.map(({ id, data }): Write => (batch) => batch.update(doc(db, "transactions", id), { ...forUpdate(data), updatedAt: serverTimestamp() })),
+  ...refund.contributionChanges.map(({ id, data }): Write => (batch) => batch.update(doc(db, "investmentContributions", id), { ...forUpdate(data), updatedAt: serverTimestamp() })),
+];
 
 /** An expense that is no goal's any more. */
 const NOT_FROM_GOAL = () => forUpdate({ fromGoalId: null, fromGoalName: null, fromGoalAmount: null, goalPartId: null });
@@ -646,12 +640,15 @@ const NOT_FROM_GOAL = () => forUpdate({ fromGoalId: null, fromGoalName: null, fr
  * `userId` plus one field, which Firestore answers from its automatic
  * single-field indexes — the same shape as `countCategoryUsage`.
  *
+ * `refund`: what was given back of what it had paid (`refundRecords`).
+ *
  * Returns what went, so the caller can take the same rows out of its cache.
  */
-export const deleteInvestmentGoal = async (userId: string, goalId: string, erase: CoveredErase[] = []) => {
+export const deleteInvestmentGoal = async (userId: string, goalId: string, erase: CoveredErase[] = [], refund?: GoalRefund) => {
   // Not queued: see `offlinePolicy`. A deletion decided against an offline
   // copy of the account is the one write with nothing to undo it.
   requireConnection("delete");
+  if (refund) refuseFutureDates(refund.rows.filter((r) => r.data.refundPart === "in").map((r) => r.data.date));
   const ofGoal = (name: string) => query(collection(db, name), where("userId", "==", userId), where("goalId", "==", goalId));
   const [contributions, mirrors, paid, loans] = await Promise.all([
     getDocs(ofGoal("investmentContributions")),
@@ -660,9 +657,14 @@ export const deleteInvestmentGoal = async (userId: string, goalId: string, erase
     coveredErasure(userId, goalId, erase),
   ]);
 
-  // What was spent on the goal stays spent, as spending no goal paid.
+  // Deleted on another device since: the money it gave back would come in for nothing.
+  const givenBack = new Set(refund?.changes.map((c) => c.id));
+  const unseen = [...givenBack].filter((id) => !paid.docs.some((d) => d.id === id));
+  if ((await Promise.all(unseen.map((id) => readIfThere("transactions", id)))).some((d) => !d)) throw new Error("An expense given back is not there any more.");
+
+  // What was spent on the goal stays spent, as spending no goal paid. What was given back says so itself.
   const erased = new Set(loans.transactionIds);
-  const loosened = paid.docs.filter((d) => !erased.has(d.id));
+  const loosened = paid.docs.filter((d) => !erased.has(d.id) && !givenBack.has(d.id));
   // A repayment it made says so itself: left there, the debt's next sync would write it on its money again.
   const named = [...new Set(loosened.map((d) => (d.data() as Transaction).debtPaymentId).filter((id) => id !== undefined))];
   const repayments = (await Promise.all(named.map((id) => readIfThere("debtPayments", id)))).filter((d) => d !== undefined);
@@ -671,7 +673,7 @@ export const deleteInvestmentGoal = async (userId: string, goalId: string, erase
   // The goal last: see `commitDeletes`. A goal with up to ~220 contributions
   // goes in one batch, all or nothing; each loan taken back goes whole, in one
   // batch with the rest of its records (`commitDeleteGroups`).
-  await commitDeleteGroups([...loans.groups, ...mirrors.docs.map((d) => [d.ref]), ...contributions.docs.map((d) => [d.ref]), [doc(db, "investmentGoals", goalId)]], unpaid);
+  await commitDeleteGroups([...loans.groups, ...mirrors.docs.map((d) => [d.ref]), ...contributions.docs.map((d) => [d.ref]), [doc(db, "investmentGoals", goalId)]], unpaid, refund && refundWrites(userId, refund));
   const transactionIds = [...mirrors.docs.map((d) => d.id), ...loans.transactionIds];
   await noteDeletions(userId, { transactions: transactionIds, investmentContributions: contributions.docs.map((d) => d.id), investmentGoals: [goalId], debts: loans.debtIds });
 
@@ -682,17 +684,18 @@ export const deleteInvestmentGoal = async (userId: string, goalId: string, erase
  * What becomes of a goal's money (`goalSpendRecords`, `goalEndRecords`): the
  * withdrawals with their records, the new expenses, what the goal paid of ones
  * already written and, when it closes, the goal marked as ended — with the
- * repayment or the bill's payment its money made (`goalElsewhereRecords`). One
- * batch, all or none.
+ * repayment or the bill's payment its money made (`goalElsewhereRecords`), or what
+ * was given back of what it had paid (`refundRecords`). One batch, all or none.
  */
-export const writeGoalMoney = async (userId: string, goalId: string, { contributions, transactions, ties, parts, ended, debtPayments = [], billPayments = [] }: GoalMoneyRecords & Partial<GoalEndRecords>) => {
-  refuseFutureDates([...[...contributions, ...transactions, ...debtPayments].map((r) => r.data.date), ...billPayments.map((r) => r.data.paidDate)]);
+export const writeGoalMoney = async (userId: string, goalId: string, { contributions, transactions, ties, parts, ended, refund, debtPayments = [], billPayments = [] }: GoalMoneyRecords & Partial<GoalEndRecords>) => {
+  refuseFutureDates([...(refund?.rows ?? []).filter((r) => r.data.refundPart === "in").map((r) => r.data.date), ...[...contributions, ...transactions, ...debtPayments].map((r) => r.data.date), ...billPayments.map((r) => r.data.paidDate)]);
   const stamp = () => ({ createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
   const batch = writeBatch(db);
-  for (const { id, data } of contributions) batch.set(doc(db, "investmentContributions", id), { ...clean({ ...data, userId }), ...stamp() });
-  for (const { id, data } of transactions) batch.set(doc(db, "transactions", id), { ...clean({ ...data, userId }), ...stamp() });
-  for (const { id, data } of debtPayments) batch.set(doc(db, "debtPayments", id), { ...clean({ ...data, userId }), ...stamp() });
-  for (const { id, data } of billPayments) batch.set(doc(db, "billPayments", id), { ...clean({ ...data, userId }), ...stamp() });
+  if (refund) refundWrites(userId, refund).forEach((write) => write(batch));
+  for (const { id, data } of contributions) batch.set(doc(db, "investmentContributions", id), { ...cleanDocument({ ...data, userId }), ...stamp() });
+  for (const { id, data } of transactions) batch.set(doc(db, "transactions", id), { ...cleanDocument({ ...data, userId }), ...stamp() });
+  for (const { id, data } of debtPayments) batch.set(doc(db, "debtPayments", id), { ...cleanDocument({ ...data, userId }), ...stamp() });
+  for (const { id, data } of billPayments) batch.set(doc(db, "billPayments", id), { ...cleanDocument({ ...data, userId }), ...stamp() });
   for (const { id, ...fromGoal } of ties) batch.update(doc(db, "transactions", id), { ...fromGoal, updatedAt: serverTimestamp() });
   if (ended || parts) batch.update(doc(db, "investmentGoals", goalId), { ...(ended ? { ended } : {}), ...(parts ? { parts } : {}), updatedAt: serverTimestamp() });
   await batch.commit();
@@ -756,9 +759,8 @@ export const placeGoalMoney = async (userId: string, goalIds: string[], place: (
   const there = await Promise.all(asked.map((tie) => readIfThere("transactions", tie.expenseId)));
   const ties = asked.filter((_, i) => there[i]);
 
-  type Write = (batch: ReturnType<typeof writeBatch>) => void;
-  const add = (name: string, { id, data }: { id: string; data: object }): Write => (batch) => batch.set(doc(db, name, id), { ...clean({ ...data, userId }), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
-  const change = (name: string, id: string, fields: Record<string, unknown>): Write => (batch) => batch.update(doc(db, name, id), { ...clean(fields), updatedAt: serverTimestamp() });
+  const add = (name: string, { id, data }: { id: string; data: object }): Write => (batch) => batch.set(doc(db, name, id), { ...cleanDocument({ ...data, userId }), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  const change = (name: string, id: string, fields: Record<string, unknown>): Write => (batch) => batch.update(doc(db, name, id), { ...cleanDocument(fields), updatedAt: serverTimestamp() });
   const paidBy = new Map(ties.map((tie) => [tie.withdrawalId, tie.expenseId]));
   const writes = [
     ...written.contributions.map((row) => add("investmentContributions", row)),
@@ -799,20 +801,20 @@ export const createContributionWithTransaction = async (
 
   const contributionRef = doc(db, "investmentContributions", ids.contributionId);
   batch.set(contributionRef, {
-    ...clean({ ...contribution, paidExpenseId: expense ? ids.expenseId : undefined, userId }),
+    ...cleanDocument({ ...contribution, paidExpenseId: expense ? ids.expenseId : undefined, userId }),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
 
   const transactionRef = doc(db, "transactions", ids.transactionId);
   batch.set(transactionRef, {
-    ...clean({ ...transaction, userId }),
+    ...cleanDocument({ ...transaction, userId }),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
 
   if (expense && ids.expenseId) {
-    batch.set(doc(db, "transactions", ids.expenseId), { ...clean({ ...expense, userId }), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    batch.set(doc(db, "transactions", ids.expenseId), { ...cleanDocument({ ...expense, userId }), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
   }
 
   await batch.commit();
@@ -841,9 +843,9 @@ export const createCoveredFunding = async (
   refuseFutureDates([data.contribution.date, data.debt.date, data.expense.date]);
   const stamp = () => ({ createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
   const batch = writeBatch(db);
-  batch.set(doc(db, "investmentContributions", ids.contributionId), { ...clean({ ...data.contribution, userId, debtId: ids.debtId }), ...stamp() });
-  batch.set(doc(db, "debts", ids.debtId), { ...clean({ ...data.debt, userId, coveredExpenseId: ids.expenseId }), ...stamp() });
-  batch.set(doc(db, "transactions", ids.expenseId), { ...clean({ ...data.expense, userId }), ...stamp() });
+  batch.set(doc(db, "investmentContributions", ids.contributionId), { ...cleanDocument({ ...data.contribution, userId, debtId: ids.debtId }), ...stamp() });
+  batch.set(doc(db, "debts", ids.debtId), { ...cleanDocument({ ...data.debt, userId, coveredExpenseId: ids.expenseId }), ...stamp() });
+  batch.set(doc(db, "transactions", ids.expenseId), { ...cleanDocument({ ...data.expense, userId }), ...stamp() });
   await batch.commit();
   return ids;
 };
@@ -875,14 +877,7 @@ const lessFromGoal = async (expenseId: string | undefined, amount: number) => {
 };
 
 /**
- * Deletes one contribution and the transaction that mirrors it.
- *
- * Nothing stores which transaction that is, so it is recognised by what the
- * mirror copies from the contribution when both are written: the same `goalId`,
- * the same `contributionType`, the same amount and the same date to the
- * millisecond, on a record flagged `isInvestmentTransaction`. Of several alike
- * exactly one is deleted: the one that paid the same expense as the
- * contribution, then one that paid none.
+ * Deletes one contribution and the transaction that mirrors it (`mirrorOf`).
  *
  * A withdrawal that paid an expense takes its share off that expense too: it
  * stays, as spending no goal paid (`lessFromGoal`).
@@ -895,17 +890,12 @@ export const deleteContribution = async (userId: string, contribution: Investmen
   // copy of the account is the one write with nothing to undo it.
   requireConnection("delete");
   const candidates = await getDocs(query(collection(db, "transactions"), where("userId", "==", userId), where("goalId", "==", contribution.goalId)));
-  const alike = candidates.docs.filter((d) => isMirrorOf(d.data() as Transaction, contribution));
-  const paid = (d: (typeof alike)[number]) => (d.data() as Transaction).paidExpenseId;
-  // Two alike can be one move out of two places: the one kept where the contribution was goes first.
-  const place = ({ accountId = "", heldBy = "" }: Pick<Transaction, "accountId" | "heldBy">) => `${accountId}|${heldBy}`;
-  alike.sort((a, b) => Number(place(b.data() as Transaction) === place(contribution)) - Number(place(a.data() as Transaction) === place(contribution)));
-  const mirror = alike.find((d) => paid(d) === contribution.paidExpenseId) ?? alike.find((d) => !paid(d)) ?? alike[0];
+  const mirror = mirrorOf(contribution, candidates.docs.map((d) => ({ ...(d.data() as Transaction), id: d.id })));
 
-  const expense = await lessFromGoal((mirror?.data() as Transaction | undefined)?.paidExpenseId, contribution.amount);
+  const expense = await lessFromGoal(mirror?.paidExpenseId, contribution.amount);
   const batch = writeBatch(db);
   batch.delete(doc(db, "investmentContributions", contribution.id));
-  if (mirror) batch.delete(mirror.ref);
+  if (mirror) batch.delete(doc(db, "transactions", mirror.id));
   if (expense) batch.update(expense.ref, expense.data);
   await batch.commit();
   await noteDeletions(userId, { investmentContributions: [contribution.id], transactions: mirror ? [mirror.id] : [] });
@@ -923,7 +913,7 @@ export const createBill = async (userId: string, data: CreateBillDTO, id: string
   // meaningful on an edit, where it means "take the pause away".
   const { pause, startsOn, ...rest } = data;
   await setDoc(doc(db, "bills", id), {
-    ...clean({ ...rest, pause: pause ? clean({ ...pause }) : undefined, startsOn: startsOn || undefined, userId, isActive: rest.isActive ?? true }),
+    ...cleanDocument({ ...rest, pause: pause ? cleanDocument({ ...pause }) : undefined, startsOn: startsOn || undefined, userId, isActive: rest.isActive ?? true }),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
@@ -1003,8 +993,8 @@ export const markBillPaid = async (
   const amount = paidAmount ?? bill.amount;
 
   const { payment, expense } = billPaidRecords(bill, { periodKey, installmentIndex, amount, paidDate, accountId }, ids.transactionId);
-  batch.set(doc(db, "transactions", ids.transactionId), { ...clean({ ...expense, userId }), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
-  batch.set(doc(db, "billPayments", ids.paymentId), { ...clean({ ...payment, userId }), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  batch.set(doc(db, "transactions", ids.transactionId), { ...cleanDocument({ ...expense, userId }), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  batch.set(doc(db, "billPayments", ids.paymentId), { ...cleanDocument({ ...payment, userId }), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
 
   await batch.commit();
   return ids;
@@ -1050,17 +1040,17 @@ export const markBillCleared = async (
   const batch = writeBatch(db);
 
   batch.set(doc(db, "transactions", ids.transactionId), {
-    ...clean({ userId, amount, type: "expense", categoryId: bill.categoryId, date: paidDate, description: bill.name, billId: bill.id, accountId }),
+    ...cleanDocument({ userId, amount, type: "expense", categoryId: bill.categoryId, date: paidDate, description: bill.name, billId: bill.id, accountId }),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
 
   const clearing: CreateBillPaymentDTO = { billId: bill.id, periodKey, amount, paidDate, transactionId: ids.transactionId, covers: covered.map((c) => c.id), together };
-  batch.set(doc(db, "billPayments", ids.paymentId), { ...clean({ ...clearing, userId }), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  batch.set(doc(db, "billPayments", ids.paymentId), { ...cleanDocument({ ...clearing, userId }), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
 
   for (const c of covered) {
     const row: CreateBillPaymentDTO = { billId: bill.id, periodKey: c.periodKey, amount: 0, paidDate, coveredBy: ids.paymentId, together };
-    batch.set(doc(db, "billPayments", c.id), { ...clean({ ...row, userId }), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    batch.set(doc(db, "billPayments", c.id), { ...cleanDocument({ ...row, userId }), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
   }
 
   if (stopFrom) batch.update(doc(db, "bills", bill.id), { pause: { from: stopFrom }, updatedAt: serverTimestamp() });
@@ -1081,7 +1071,7 @@ export const markBillCleared = async (
 export const updateBillPayment = async (payment: { id: string; transactionId?: string }, changes: { amount?: number; paidDate?: Date }) => {
   refuseFutureDates([changes.paidDate]);
   const batch = writeBatch(db);
-  const fields = clean(changes);
+  const fields = cleanDocument(changes);
 
   batch.update(doc(db, "billPayments", payment.id), { ...fields, updatedAt: serverTimestamp() });
 
@@ -1089,7 +1079,7 @@ export const updateBillPayment = async (payment: { id: string; transactionId?: s
   if (payment.transactionId && (await stillThere("transactions", payment.transactionId))) {
     batch.update(doc(db, "transactions", payment.transactionId), {
       // The transaction calls the same day `date`; the payment calls it `paidDate`.
-      ...clean({ amount: changes.amount, date: changes.paidDate }),
+      ...cleanDocument({ amount: changes.amount, date: changes.paidDate }),
       updatedAt: serverTimestamp(),
     });
   }
@@ -1121,7 +1111,7 @@ export const markBillPeriodsSettled = async (
   const batch = writeBatch(db);
   for (const { id, ...payment } of payments) {
     const record: CreateBillPaymentDTO = payment;
-    batch.set(doc(db, "billPayments", id), { ...clean({ ...record, userId }), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    batch.set(doc(db, "billPayments", id), { ...cleanDocument({ ...record, userId }), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
   }
   await batch.commit();
 };
@@ -1143,7 +1133,6 @@ export const unmarkBillPaid = async (userId: string, payment: { id: string; tran
   await batch.commit();
   await noteDeletions(userId, { billPayments: [payment.id, ...covered], transactions: expenseId ? [expenseId] : [] });
 };
-
 
 /**
  * Whether a document a batch is about to delete or update is still there; one
@@ -1196,7 +1185,7 @@ export const createDebt = async (userId: string, data: CreateDebtDTO, id: string
   // The day the debt began: today or earlier. Its due date is a plan and may be later.
   refuseFutureDates([data.date]);
   await setDoc(doc(db, "debts", id), {
-    ...clean({ ...data, userId }),
+    ...cleanDocument({ ...data, userId }),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
@@ -1348,7 +1337,7 @@ export const deleteClosedDebts = async (userId: string, debtIds: string[]): Prom
 export const createDebtPayment = async (userId: string, data: CreateDebtPaymentDTO, id: string = newDocId("debtPayments")) => {
   refuseFutureDates([data.date]);
   await setDoc(doc(db, "debtPayments", id), {
-    ...clean({ ...data, userId }),
+    ...cleanDocument({ ...data, userId }),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
@@ -1400,7 +1389,7 @@ export const syncDebtCash = async (
   if (records.length === 0 && gone.length === 0) return;
   const batch = writeBatch(db);
   for (const { id, ...record } of records) {
-    batch.set(doc(db, "transactions", id), { ...clean({ ...record, userId }), updatedAt: serverTimestamp() });
+    batch.set(doc(db, "transactions", id), { ...cleanDocument({ ...record, userId }), updatedAt: serverTimestamp() });
   }
   for (const id of gone) batch.delete(doc(db, "transactions", id));
   await batch.commit();
@@ -1424,7 +1413,7 @@ export const saveTransfer = async (userId: string, records: TransferRecord[], cr
   refuseFutureDates(records.map((r) => r.date), { stored: storedDate });
   const batch = writeBatch(db);
   for (const { id, ...record } of records) {
-    batch.set(doc(db, "transactions", id), { ...clean({ ...record, userId }), createdAt: createdAt ?? serverTimestamp(), updatedAt: serverTimestamp() });
+    batch.set(doc(db, "transactions", id), { ...cleanDocument({ ...record, userId }), createdAt: createdAt ?? serverTimestamp(), updatedAt: serverTimestamp() });
   }
   await batch.commit();
 };
@@ -1609,8 +1598,9 @@ export const deleteAllUserData = async (userId: string): Promise<AccountWipe> =>
 // See `features/accounts/gapRecords`.
 
 /**
- * Writes every record the owner listed for one account's difference in one
- * batch: all of them or none, so the difference never closes by half. Each is
+ * Writes every record listed for one account's difference, or every repayment
+ * of one payment over many debts (`payManyWrites`), in one batch: all of them
+ * or none, so neither is ever left by half. Each is
  * the document its own form would write — expenses and incomes, both halves of
  * a transfer, a debt or repayment with the money it moved (written here rather
  * than by the debt's later sync, so nothing is left for a second write to
@@ -1631,19 +1621,19 @@ export const saveGapRecords = async (
   refuseFutureDates([...writes.transactions.map((r) => r.data.date), ...writes.transfers.map((r) => r.date), ...writes.debts.map((r) => r.data.date), ...writes.payments.map((r) => r.data.date)]);
   const batch = writeBatch(db);
   for (const { id, data } of writes.transactions) {
-    batch.set(doc(db, "transactions", id), { ...clean({ ...data, userId }), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    batch.set(doc(db, "transactions", id), { ...cleanDocument({ ...data, userId }), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
   }
   for (const { id, ...record } of writes.transfers) {
-    batch.set(doc(db, "transactions", id), { ...clean({ ...record, userId }), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    batch.set(doc(db, "transactions", id), { ...cleanDocument({ ...record, userId }), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
   }
   for (const { id, data } of writes.debts) {
-    batch.set(doc(db, "debts", id), { ...clean({ ...data, userId }), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    batch.set(doc(db, "debts", id), { ...cleanDocument({ ...data, userId }), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
   }
   for (const { id, data } of writes.payments) {
-    batch.set(doc(db, "debtPayments", id), { ...clean({ ...data, userId }), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    batch.set(doc(db, "debtPayments", id), { ...cleanDocument({ ...data, userId }), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
   }
   for (const { id, ...record } of writes.debtCash) {
-    batch.set(doc(db, "transactions", id), { ...clean({ ...record, userId }), updatedAt: serverTimestamp() });
+    batch.set(doc(db, "transactions", id), { ...cleanDocument({ ...record, userId }), updatedAt: serverTimestamp() });
   }
   await batch.commit();
 };
@@ -1684,8 +1674,8 @@ export const editCoveredDebt = async (
     ...(expense && covered.coveredExpenseId ? { coveredExpenseId: covered.coveredExpenseId } : {}),
     updatedAt: serverTimestamp(),
   });
-  if (contribution && covered.contribution) batch.update(doc(db, "investmentContributions", covered.contribution.id), { ...clean(covered.contribution.set), updatedAt: serverTimestamp() });
-  if (expense && covered.expense) batch.update(doc(db, "transactions", covered.expense.id), { ...clean(covered.expense.set), updatedAt: serverTimestamp() });
+  if (contribution && covered.contribution) batch.update(doc(db, "investmentContributions", covered.contribution.id), { ...cleanDocument(covered.contribution.set), updatedAt: serverTimestamp() });
+  if (expense && covered.expense) batch.update(doc(db, "transactions", covered.expense.id), { ...cleanDocument(covered.expense.set), updatedAt: serverTimestamp() });
   await batch.commit();
   return { contribution: contribution && !!covered.contribution, expense: expense && !!covered.expense };
 };

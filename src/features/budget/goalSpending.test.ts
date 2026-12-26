@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { pairOldGoalSpends, withLessFromGoal } from "./goalSpending";
+import { mirrorOf, pairOldGoalSpends, withLessFromGoal } from "./goalSpending";
 import { expectedByAccount, goalHeldTotal, readCheckIns, type MoneyAccount } from "../accounts/accountsUtils";
 import { FLOW_DEFICIT_ID, FLOW_FROM_GOALS_ID, FLOW_LEFTOVER_ID, moneyFlow, monthlyFlows, savingsRate, spendingWaterfall } from "../analytics/analyticsUtils";
 import { periodTotals } from "../analytics/dashboardUtils";
@@ -12,7 +12,7 @@ import { recordLock } from "../transactions/linkedRecords";
 import { transactionMonth } from "../transactions/transactionMonth";
 import { oneRowPerMove } from "../transactions/transfers";
 import { goalPaid } from "../../shared/utils/moneyModel";
-import type { Transaction } from "../../shared/types/IndexTypes";
+import type { InvestmentContribution, Transaction } from "../../shared/types/IndexTypes";
 
 // December 2026. The salary 1.450. A laptop of 1.000 bought with the goal
 // «Laptop», filled over the months before. 820 of everything else, 300 of it
@@ -227,6 +227,20 @@ describe("pairs written before they named each other", () => {
     const once = pairOldGoalSpends(read);
     expect(once.filter((t) => t.paidExpenseId === "old-exp")).toHaveLength(1);
     expect(pairOldGoalSpends(MONTH)).toBe(MONTH);
+  });
+});
+
+describe("the record that goes with a contribution", () => {
+  const date = new Date(2026, 9, 5);
+  const put = { id: "c", goalId: "g", amount: 100, contributionType: "deposit", date, accountId: "revolut" } as unknown as InvestmentContribution;
+  const row = (id: string, more: Partial<Transaction> = {}) => ({ id, goalId: "g", amount: 100, contributionType: "deposit", date, isInvestmentTransaction: true, ...more }) as unknown as Transaction;
+
+  it("of two alike, the one kept where the contribution was, whichever comes first", () => {
+    const rows = [row("a", { accountId: "eurobank" }), row("b", { accountId: "revolut" }), row("n", { accountId: "revolut", heldBy: "Nikos" })];
+    expect(mirrorOf(put, rows)?.id).toBe("b");
+    expect(mirrorOf(put, [...rows].reverse())?.id).toBe("b");
+    // An older one, written before cards were kept, still goes with it when it is the only one.
+    expect(mirrorOf(put, [row("old")])?.id).toBe("old");
   });
 });
 

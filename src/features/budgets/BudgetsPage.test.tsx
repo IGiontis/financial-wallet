@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterAll } from "vitest";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import i18n from "../../i18n";
@@ -114,6 +114,23 @@ describe("the budgets page", () => {
     await userEvent.click(screen.getByRole("button", { name: "Groceries: its months" }));
     const sheet = screen.getByRole("dialog");
     expect(within(sheet).getByText(/December 2026/)).toBeInTheDocument();
+  });
+});
+
+describe("the editor opened from a limit's months", () => {
+  const months = () => within(screen.getByRole("list", { name: "Budgets" })).getAllByRole("button")[0];
+
+  it("cancelled, gives the months back; opened from the list it gives nothing", async () => {
+    settings.set(PLANNER_KEYS.lines, [GROCERIES]);
+    renderPage();
+    await userEvent.click(months());
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Edit" }));
+    expect(screen.queryByText(/^By category$/)).toBeNull();
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close" }));
+    const sheet = await screen.findByRole("dialog");
+    expect(within(sheet).getByRole("button", { name: "Previous month" })).toBeInTheDocument();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 });
 

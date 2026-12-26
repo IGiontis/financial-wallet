@@ -4,6 +4,7 @@ import { buildPlan, type BudgetLine, type PlannerPlan } from "../plannerPage/pla
 import { monthlySalary } from "../../test/incomes";
 import { calculateMetrics } from "./overviewUtils";
 import { billsNeedingAttention, computeBillStatus, overdueBills } from "../bills/billsUtils";
+import { billAlerts } from "../bills/billAlerts";
 import { computeDebtStatus } from "../debts/debtsUtils";
 import type { Bill, BillPayment, Debt, InvestmentGoalWithStats, Transaction } from "../../shared/types/IndexTypes";
 
@@ -71,6 +72,18 @@ describe("attentionItems", () => {
     const behind = new Date(2026, 11, 15);
     expect(attentionItems([gym(behind)], [], behind).map((i) => [i.amount, i.late])).toEqual([[240, true]]);
     expect(overdueBills([gym(behind)], behind).total).toBe(360 - 120);
+  });
+
+  it("names a paid bill for its next payment, once that is within the week", () => {
+    // Rent on the 1st, September's paid; seen on 26 September, October's is five days off.
+    const rent = computeBillStatus(
+      { id: "r", userId: "u", name: "Rent", amount: 420, categoryId: "c", frequency: "monthly", dueDay: 1, isActive: true, anchorDate: new Date(2026, 0, 1), createdAt: new Date(2026, 0, 1), updatedAt: new Date(2026, 0, 1) } as Bill,
+      [...upToDate("r", 420), { id: "x", userId: "u", billId: "r", periodKey: "2026-09", amount: 420, paidDate: new Date(2026, 8, 1), createdAt: new Date(2026, 8, 1) }],
+      NOW,
+    );
+    expect(attentionItems([rent], [], NOW).map((i) => [i.name, i.days, i.amount, i.late])).toEqual([["Rent", 5, 420, false]]);
+    // The popup says the same day and amount.
+    expect(billAlerts([rent], NOW).map((a) => [a.days, a.amount, a.late])).toEqual([[5, 420, false]]);
   });
 
   it("is empty when nothing wants doing", () => {

@@ -9,6 +9,7 @@ import {
   installmentDueDates,
   MAX_ARREARS_LOOKBACK,
   paidInstallments,
+  unpaidParts,
   type PeriodOption,
 } from "./billsUtils";
 
@@ -86,13 +87,16 @@ export interface NextPayment {
 
 /** The first part of a period not paid yet; the last one when all of them are. */
 export function firstUnpaidPart(bill: BillWithStatus, periodKey: string): number {
-  const paid = paidInstallments(bill.payments, periodKey);
+  const paid = paidInstallments(bill, bill.payments, periodKey);
   const total = getInstallmentCount(bill);
   return Array.from({ length: total }, (_, i) => i).find((i) => !paid.has(i)) ?? total - 1;
 }
 
-/** What one part of a period is expected to cost. */
-export const partAmount = (bill: BillWithStatus, installmentIndex: number) => installmentAmount(bill, expectedAmount(bill), installmentIndex);
+/** What one part of a period asks for: its share, or less when the parts before it were paid over the odds. */
+export const partAmount = (bill: BillWithStatus, periodKey: string, installmentIndex: number) => {
+  const total = expectedAmount(bill);
+  return unpaidParts(bill, bill.payments, periodKey, total).get(installmentIndex) || installmentAmount(bill, total, installmentIndex);
+};
 
 /**
  * The payment a bill asks for next: the oldest overdue, else the first period from this one on that is neither paid nor
@@ -106,7 +110,7 @@ export function nextPayment(bill: BillWithStatus, periods: readonly PeriodOption
   const period = open ?? ahead.find((p) => !p.isPaid) ?? ahead[0] ?? periods[0];
   const installmentIndex = firstUnpaidPart(bill, period.key);
   const date = period.dueDate && (installmentDueDates(bill, period.dueDate)[installmentIndex] ?? period.dueDate);
-  return { periodKey: period.key, installmentIndex, amount: partAmount(bill, installmentIndex), date, isLate: false, owed: !!open };
+  return { periodKey: period.key, installmentIndex, amount: partAmount(bill, period.key, installmentIndex), date, isLate: false, owed: !!open };
 }
 
 /** The first period still to pay once `paid` are settled. */

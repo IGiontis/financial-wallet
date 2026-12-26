@@ -17,6 +17,7 @@ import { UnchangedHint } from "../../../shared/components/UnchangedHint";
 import { asNumber } from "../../../shared/utils/sameValues";
 import { currencySymbol } from "../../../shared/utils/currency";
 import { MoneyInput } from "../../../shared/components/MoneyInput";
+import { round2 } from "../../../shared/utils/rounding";
 
 // «Αυτή τη φορά…», from a row's ⋮: what can be said about one time only — it
 // comes on another day, with another amount, or not at all — as on the
@@ -94,7 +95,7 @@ export default function ThisTimeSheet({
             <MoneyInput size="sm" value={amountValue} onChange={setAmountValue} ariaLabel={t("incomes.card.otherAmount")} invalid={tried && !(typed > 0)}>
               <FormFeedback>{t(amountValue.trim() === "" ? "validation.amountRequired" : "validation.amountPositive")}</FormFeedback>
             </MoneyInput>
-            <ActionButton intent="save" size="sm" disabled={sameAmount} onClick={() => (typed > 0 ? say(sayAlso(override, { amount: Math.round((baseCurrency === displayCurrency ? typed : convertToBase(typed)) * 100) / 100 })) : setTried(true))}>
+            <ActionButton intent="save" size="sm" disabled={sameAmount} onClick={() => (typed > 0 ? say(sayAlso(override, { amount: round2(baseCurrency === displayCurrency ? typed : convertToBase(typed)) })) : setTried(true))}>
               {t("common.save")}
             </ActionButton>
           </div>

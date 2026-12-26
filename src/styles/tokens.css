@@ -117,6 +117,10 @@
   --warning-solid-hover: #eeac34;
   --warning-solid-active: #e9a92c;
   --on-warning-solid: #2b1a00;
+  /* The phone's toast bar: the one green and the one red, deep enough for
+     8:1 lettering (theme.css). */
+  --toast-good: #0a583b;
+  --toast-bad: #8f201c;
 
   --chart-income: #12855a;
   --chart-expense: #c4302b;
@@ -179,6 +183,8 @@
   --warning-solid-hover: #fddc72;
   --warning-solid-active: #fde68a;
   --on-warning-solid: #2b1d00;
+  --toast-good: #4ade80;
+  --toast-bad: #ff7b72;
 
   --chart-income: #4ade80;
   --chart-expense: #ff7b72;

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { FiEye, FiEyeOff, FiPlus } from "react-icons/fi";
 import { ViewSwitch } from "../../../shared/components/ViewSwitch";
 import styles from "../css/PlannerPage.module.css";
+import { round2 } from "../../../shared/utils/rounding";
 
 /** One line of the plan, ready to show. */
 export interface LedgerItem {
@@ -28,8 +29,6 @@ export interface LedgerItem {
 }
 
 type Side = "in" | "out";
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * «Τα ποσά σου» as a pair of scales: what comes in, what goes out, what is

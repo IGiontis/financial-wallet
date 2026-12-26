@@ -2,6 +2,7 @@ import { startOfMonth, subMonths } from "date-fns";
 import type { Transaction } from "../../shared/types/IndexTypes";
 import { endOfDay, firestoreToDate } from "../../shared/utils/dates";
 import { isEarning } from "../../shared/utils/moneyModel";
+import { round2 } from "../../shared/utils/rounding";
 
 // The salary as the records suggest it — never as the plan uses it.
 //
@@ -10,8 +11,6 @@ import { isEarning } from "../../shared/utils/moneyModel";
 // «Έσοδα», and this is only ever a suggestion: the Incomes page offers it as
 // «Μισθός 1.450 € γύρω στις 30 — τον προσθέτεις;», and the Planner, with no
 // incomes yet, says it found one and where to add it.
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 export interface SalaryPattern {
   /** Median of the recent occurrences — resistant to one unusual month. */

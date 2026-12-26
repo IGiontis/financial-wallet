@@ -8,6 +8,7 @@ import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter
 import { useNarrowScreen } from "../../../shared/hooks/useNarrowScreen";
 import { dayTone, type DayToneInput } from "../dayTone";
 import styles from "../css/CalendarPage.module.css";
+import monthNav from "../../../shared/css/MonthNav.module.css";
 import { dateFormat } from "../../../shared/utils/dates";
 
 // The month as the «Ημερολόγιο» page draws it — the header with its way to
@@ -103,10 +104,10 @@ export function MonthCalendar({ month, onMonthChange, now, first, last, titleAs:
   return (
     <>
       <div className={styles.head}>
-        <button type="button" className={styles.nav} onClick={() => goTo(addMonths(month, -1))} disabled={atStart} aria-label={t("calendar.prev")}>
+        <button type="button" className={monthNav.monthNav} onClick={() => goTo(addMonths(month, -1))} disabled={atStart} aria-label={t("calendar.prev")}>
           <FiChevronLeft aria-hidden />
         </button>
-        <div className={styles.title}>
+        <div className={monthNav.monthTitle}>
           {/* The title is the way to any month and year: it opens the grid of months. */}
           <MonthPicker
             value={month}
@@ -124,12 +125,12 @@ export function MonthCalendar({ month, onMonthChange, now, first, last, titleAs:
             }
           />
           {!thisMonth && (
-            <button type="button" className={styles.todayLink} onClick={() => goTo(startOfMonth(now))}>
+            <button type="button" className={monthNav.todayLink} onClick={() => goTo(startOfMonth(now))}>
               {t("calendar.today")}
             </button>
           )}
         </div>
-        <button type="button" className={styles.nav} onClick={() => goTo(addMonths(month, 1))} disabled={atEnd} aria-label={t("calendar.next")}>
+        <button type="button" className={monthNav.monthNav} onClick={() => goTo(addMonths(month, 1))} disabled={atEnd} aria-label={t("calendar.next")}>
           <FiChevronRight aria-hidden />
         </button>
       </div>

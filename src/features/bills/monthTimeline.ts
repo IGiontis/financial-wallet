@@ -1,6 +1,7 @@
 import { monthForecast } from "./billsUtils";
 import type { BillWithStatus } from "../../shared/types/IndexTypes";
 import { startOfDay } from "../../shared/utils/dates";
+import { round2 } from "../../shared/utils/rounding";
 
 // The month as it actually happens, in order.
 //
@@ -58,8 +59,6 @@ export interface MonthTimeline {
    */
   todayAt?: number;
 }
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** The given day of a month, pulled back to the last one when the month is short. */
 const dayWithin = (monthStart: Date, day: number) => {

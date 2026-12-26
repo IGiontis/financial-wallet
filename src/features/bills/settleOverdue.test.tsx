@@ -242,7 +242,7 @@ describe("paying a bill, step by step", () => {
     await next();
     await next();
     await userEvent.click(screen.getByRole("button", { name: /^Jul 2026/ }));
-    await userEvent.click(screen.getByRole("button", { name: /^Sept 2026/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Sep 2026/ }));
     await next();
     await next();
     await userEvent.click(screen.getByRole("button", { name: "Mark as paid" }));
