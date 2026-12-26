@@ -1,4 +1,4 @@
-import type { CreateBillPaymentDTO, CreateDebtPaymentDTO, CreateInvestmentContributionDTO, CreateTransactionDTO, GoalEnd, InvestmentGoalWithStats, Transaction } from "../../shared/types/IndexTypes";
+import type { CreateBillPaymentDTO, CreateDebtPaymentDTO, CreateInvestmentContributionDTO, CreateTransactionDTO, GoalEnd, GoalPart, InvestmentGoalWithStats, Transaction } from "../../shared/types/IndexTypes";
 import { isSpending } from "../../shared/utils/moneyModel";
 import { isAfterReading } from "../../shared/utils/balance";
 import { textKey } from "../../shared/utils/cleanText";
@@ -28,11 +28,14 @@ export type GoalEndAnswer =
   /** Spent bit by bit until now: what is left is free again. Gone elsewhere: `goalElsewhere.ts`. */
   | { how: "done"; date: Date };
 
-/** One expense, or some, out of a goal that goes on. */
-export type GoalSpendAnswer =
+/** One expense, or some, out of a goal that goes on; `part`: the one of its parts they paid,
+ * `counted` the expenses already in the goal's account, which only take the part's name. */
+export type GoalSpendAnswer = { part?: string; counted?: string[] } & (
+ 
   /** `holder`: who paid it, out of what they hold. Without one, the user, from `accountId`. */
   | { how: "spent"; date: Date; amount: number; description: string; accountId?: string; holder?: string; categoryId: string }
-  | Extract<GoalEndAnswer, { how: "written" }>;
+  | Extract<GoalEndAnswer, { how: "written" }>
+);
 
 /** Some of the goal's money, where it sits. */
 export interface Pot {
@@ -102,8 +105,10 @@ export interface GoalMoneyRecords {
   contributions: { id: string; data: CreateInvestmentContributionDTO & { paidExpenseId?: string } }[];
   /** The withdrawals as Transactions keeps them, and the new expenses. */
   transactions: { id: string; data: CreateTransactionDTO }[];
-  /** Expenses already written: what the goal paid of each. */
-  ties: { id: string; fromGoalId: string; fromGoalName: string; fromGoalAmount: number }[];
+  /** Expenses already written: what the goal paid of each, and for which of its parts. */
+  ties: ({ id: string } & Pick<Transaction, "fromGoalId" | "fromGoalName" | "fromGoalAmount" | "goalPartId">)[];
+  /** The goal's parts, when the payment ticks one. */
+  parts?: GoalPart[];
 }
 
 export interface GoalEndRecords extends GoalMoneyRecords {
@@ -290,7 +295,8 @@ export function goalEndRecords(
  */
 export function goalSpendRecords(goal: GoalOf, transactions: Transaction[], answer: GoalSpendAnswer, words: Words, newId: () => string, readAt?: Date): GoalMoneyRecords {
   const out = moneyOut(goal, transactions, words, newId, readAt);
-  if (answer.how === "written") out.payWritten(answer, true);
+  const itsOwn = answer.how === "written" ? answer.expenses.filter((tx) => answer.counted?.includes(tx.id)) : [];
+  if (answer.how === "written") out.payWritten({ ...answer, expenses: answer.expenses.filter((tx) => !itsOwn.includes(tx)) }, true);
   else {
     const { amount, description, categoryId, date } = answer;
     const held = answer.holder === undefined ? undefined : out.heldPots.filter((pot) => textKey(pot.heldBy ?? "") === textKey(answer.holder ?? ""));
@@ -298,7 +304,14 @@ export function goalSpendRecords(goal: GoalOf, transactions: Transaction[], answ
     const accountId = held ? held[0]?.accountId : answer.accountId;
     out.write({ amount, accountId, description, categoryId, date }, held ?? out.keptFor(accountId), true);
   }
-  return out.records();
+  const records = out.records();
+  if (!answer.part) return records;
+  const paid = { goalPartId: answer.part };
+  return {
+    ...records,
+    transactions: records.transactions.map((r) => (r.data.type === "expense" ? { ...r, data: { ...r.data, ...paid } } : r)),
+    ties: [...records.ties, ...itsOwn.map(({ id }) => ({ id }))].map((tie) => ({ ...tie, ...paid })),
+  };
 }
 
 /** Every expense that was the goal's, as they stand now: the ones that name it, and the ones closing it wrote or picked. */
@@ -317,9 +330,12 @@ export function goalSpent(goal: Pick<InvestmentGoalWithStats, "id" | "ended" | "
   return round2(goalExpenses(goal, transactions).reduce((sum, tx) => sum + Math.abs(tx.amount), 0));
 }
 
-/** The expenses a goal can be said to have paid already: plain ones, no other goal's, bill's or debt's — newest first. */
-export function payableExpenses(transactions: Transaction[], isLocked: (tx: Transaction) => boolean): Transaction[] {
+/**
+ * The expenses a goal can be said to have paid already: plain ones, no other goal's, bill's or debt's — newest first.
+ * `also`: more that can be picked, whatever they are.
+ */
+export function payableExpenses(transactions: Transaction[], isLocked: (tx: Transaction) => boolean, also: (tx: Transaction) => boolean = () => false): Transaction[] {
   return transactions
-    .filter((tx) => isSpending(tx) && !tx.fromGoalId && !tx.billId && !isLocked(tx))
+    .filter((tx) => isSpending(tx) && (also(tx) || (!tx.fromGoalId && !tx.billId && !isLocked(tx))))
     .sort((a, b) => firestoreToDate(b.date).getTime() - firestoreToDate(a.date).getTime());
 }

@@ -60,9 +60,10 @@ export function GoalSpentFields({ spent, onLeave }: { spent: GoalSpent; /** Clos
     if (!spent.canSave) return [];
     const paid = round2(spent.payRecords().contributions.reduce((sum, c) => sum + c.data.amount, 0));
     const left = format(round2(own - paid));
-    const rest = round2(total - paid);
+    const before = written ? round2(chosen.reduce((sum, tx) => (spent.counted(tx) ? sum + Math.abs(tx.amount) : sum), 0)) : 0;
+    const rest = round2(total - before - paid);
     return [
-      paid > 0.005 ? t("goalEnd.goalPays", { amount: format(paid), left }) : t("goalEnd.goalPaysNothing", { left }),
+      paid > 0.005 ? t("goalEnd.goalPays", { amount: format(paid), left }) : before > 0.005 ? t("goalEnd.goalPaidBefore", { amount: format(before) }) : t("goalEnd.goalPaysNothing", { left }),
       ...(rest > 0.005 ? [t("goalEnd.cardPays", { amount: format(rest) })] : []),
       ...(written ? heldWords() : [cardWords()]),
     ];
@@ -78,7 +79,7 @@ export function GoalSpentFields({ spent, onLeave }: { spent: GoalSpent; /** Clos
 
   return (
     <div className={styles.fields}>
-      <div>
+      {!spent.part && <div>
         <YesNoChoice
           question={t("goalEnd.askWritten")}
           required
@@ -90,7 +91,7 @@ export function GoalSpentFields({ spent, onLeave }: { spent: GoalSpent; /** Clos
           className="mb-0"
         />
         {missing(written === undefined, t("goalEnd.pickYesNo"))}
-      </div>
+      </div>}
 
       {written === true && (
         <div>
@@ -134,7 +135,7 @@ export function GoalSpentFields({ spent, onLeave }: { spent: GoalSpent; /** Clos
 
       {written === false && (
         <>
-          {goesOn && <WhatFor value={spent.what} onChange={spent.setWhat} missing={tried && !spent.what.trim()} />}
+          {goesOn && !spent.part && <WhatFor value={spent.what} onChange={spent.setWhat} missing={tried && !spent.what.trim()} />}
           {spent.asksPayer && (
             <div>
               <Label className="small fw-medium">
@@ -188,6 +189,20 @@ export function GoalSpentFields({ spent, onLeave }: { spent: GoalSpent; /** Clos
           </div>
           <SpendNote check={spend} onLeave={onLeave} />
         </>
+      )}
+
+      {/* A part's payment starts as a new expense; one already written is a tap away. */}
+      {spent.part && (
+        <button
+          type="button"
+          className="btn btn-link btn-sm p-0 text-start"
+          onClick={() => {
+            spent.setWritten(!written);
+            spent.setTried(false);
+          }}
+        >
+          {t(written ? "goals.partPay.asNew" : "goals.partPay.asWritten")}
+        </button>
       )}
 
       {says && (

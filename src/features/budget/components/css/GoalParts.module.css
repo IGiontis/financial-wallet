@@ -207,6 +207,121 @@
   margin-top: var(--space-1);
 }
 
+/* ── Paying them: the ✓, and what was paid beside what it was thought to cost ── */
+
+.payRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.tick {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-round);
+  background: var(--surface);
+  color: transparent;
+  transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease, color var(--motion-fast) ease;
+}
+
+button.tick:hover {
+  border-color: var(--color-income);
+}
+
+button.tick:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-offset);
+}
+
+.tick[aria-pressed="true"],
+.tick[data-done] {
+  border-color: var(--color-income);
+  background: var(--color-income);
+  color: var(--surface);
+}
+
+.payWords,
+.paySide {
+  display: grid;
+  min-width: 0;
+  font-size: var(--fs-small);
+  color: var(--text-2);
+}
+
+.payWords {
+  flex: 1 1 auto;
+}
+
+.payWords .itemName {
+  font-size: var(--fs-lead);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.paySide {
+  flex: 0 1 auto;
+  text-align: right;
+}
+
+.paySide .money {
+  font-size: var(--fs-lead);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.over {
+  color: var(--expense-text);
+}
+
+.under {
+  color: var(--income-text);
+}
+
+.pay {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-tile);
+  background: var(--page-inset);
+}
+
+.payAsk {
+  margin: 0;
+  font-weight: 600;
+}
+
+.payButtons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.paySome {
+  flex: 1 1 100%;
+}
+
+.payOther {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: var(--space-3) 0 0;
+  color: var(--text-2);
+}
+
+.stands {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-tile);
+  background: color-mix(in srgb, var(--color-goal) var(--tone-wash-strong), var(--surface));
+}
+
 /* ── On the card: the parts at a glance ───────────────────────────────────── */
 /* One thin bar cut into its parts, how many there are, and the eye — a single
    button that opens the sheet. */

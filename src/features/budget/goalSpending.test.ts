@@ -233,8 +233,8 @@ describe("pairs written before they named each other", () => {
 describe("withLessFromGoal", () => {
   it("takes a part, and at nothing left is an ordinary expense", () => {
     expect(withLessFromGoal(laptop, 400).fromGoalAmount).toBe(600);
-    const plain = withLessFromGoal(laptop, 1000);
-    expect(["fromGoalId", "fromGoalName", "fromGoalAmount"].some((k) => k in plain)).toBe(false);
+    const plain = withLessFromGoal({ ...laptop, goalPartId: "screen" }, 1000);
+    expect(["fromGoalId", "fromGoalName", "fromGoalAmount", "goalPartId"].some((k) => k in plain)).toBe(false);
     expect(goalPaid(plain)).toBe(0);
   });
 });

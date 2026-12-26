@@ -10,13 +10,14 @@ import type { Transaction } from "../../shared/types/IndexTypes";
 // happened, shown as one row (`oneRowPerMove`).
 
 /** An expense as it is once `amount` of what a goal paid of it is taken back; at nothing, an ordinary expense. */
-export function withLessFromGoal<T extends Pick<Transaction, "fromGoalId" | "fromGoalName" | "fromGoalAmount">>(expense: T, amount: number): T {
+export function withLessFromGoal<T extends Pick<Transaction, "fromGoalId" | "fromGoalName" | "fromGoalAmount" | "goalPartId">>(expense: T, amount: number): T {
   const left = round2((expense.fromGoalAmount ?? 0) - amount);
   if (left > 0.005) return { ...expense, fromGoalAmount: left };
   const plain = { ...expense };
   delete plain.fromGoalId;
   delete plain.fromGoalName;
   delete plain.fromGoalAmount;
+  delete plain.goalPartId;
   return plain;
 }
 

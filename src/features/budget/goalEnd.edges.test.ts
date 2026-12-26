@@ -90,8 +90,9 @@ import { transactionMonth } from "../transactions/transactionMonth";
 import { oneRowPerMove } from "../transactions/transfers";
 import { goalHeadline } from "./components/goalDisplay";
 import { goalsSummary } from "./components/goalOverview";
-import { goalEndRecords, goalExpenses, goalSpendRecords, goalSpent, type GoalEndAnswer, type GoalSpendAnswer } from "./goalEnd";
+import { goalEndRecords, goalExpenses, goalSpendRecords, goalSpent, payableExpenses, type GoalEndAnswer, type GoalSpendAnswer } from "./goalEnd";
 import { collected, goalDeletion } from "./goalHolding";
+import { payParts, stillToPay, withPartDone } from "./goalParts";
 import { pairOldGoalSpends, tieToWrite } from "./goalSpending";
 import { computeGoalStats } from "./investmentsUtils";
 import { investmentKeys, useGoalMoney, useReopenGoal } from "./useInvestments";
@@ -813,6 +814,67 @@ describe("the trip spent bit by bit", () => {
     await spend(hostel);
     // 700,05 of 1.000 put together, 299,95 to go — not 499,95 of it.
     expect([goal().percentageReached, goal().remaining, goal().status === "completed"]).toEqual([70.005, 299.95, false]);
+  });
+});
+
+describe("a payment for one of its parts", () => {
+  const PARTS = [
+    { id: "stay", label: "Stay", min: 150, max: 250 },
+    { id: "food", label: "Food", min: 200, max: 450.05 },
+  ];
+  beforeEach(() => {
+    seedTrip();
+    goalDoc({ parts: PARTS });
+  });
+  const paidOf = () => payParts(goal().parts!, goalExpenses(goal(), records()));
+
+  it("moves the same money as one for no part, and says which part it was", async () => {
+    await spend({ ...hostel, part: "stay" });
+    expect(money()).toEqual({ eurobank: 1546.57, revolut: -610.59, aside: 166.62, free: 769.36 });
+    expectMonth(at(1), [2000, 730.69, 200.1, 1469.41]);
+    expect(records().filter((r) => r.goalPartId).map((r) => [r.type, r.description, r.goalPartId])).toEqual([["expense", "hostel", "stay"]]);
+    expect(paidOf().rows.map((r) => [r.paid, r.done])).toEqual([[200.1, false], [0, false]]);
+  });
+
+  it("the ✓ is written with it, on that part alone", async () => {
+    await writeGoalMoney(U, "trip", { ...goalSpendRecords(goal(), records(), { ...hostel, part: "stay" }, WORDS, () => `pay-${++made}`), parts: withPartDone(PARTS, "stay", true) });
+    expect(goal().parts).toEqual([{ ...PARTS[0], done: true }, PARTS[1]]);
+    // 700,05 put together less 200,10: 499,95 left, for up to 450,05 of food.
+    expect([goal().totalSaved, stillToPay(paidOf().rows)]).toEqual([499.95, 450.05]);
+  });
+
+  it("an expense the goal had paid already only takes the part's name: no money moves twice", async () => {
+    await spend(hostel);
+    const [before, month] = [money(), screens(at(1))];
+    const saved = goal().totalSaved;
+    const out = await spend({ how: "written", date: at(22), expenses: [named("hostel")], part: "stay", counted: [named("hostel").id] });
+    expect([out.contributions, out.transactions]).toEqual([[], []]);
+    expect([money(), screens(at(1)), goal().totalSaved]).toEqual([before, month, saved]);
+    expect(named("hostel")).toMatchObject({ goalPartId: "stay", fromGoalId: "trip", fromGoalAmount: 200.1 });
+  });
+
+  it("offers the goal's own expenses that are of no part yet, and only to a part", async () => {
+    await spend(hostel);
+    await spend({ ...museum, part: "food" });
+    const offered = (goalId?: string) => payableExpenses(records(), () => false, goalId ? (r) => r.fromGoalId === goalId && !r.goalPartId : undefined).map((r) => r.description).sort();
+    expect(offered()).toEqual(["flights", "hotel"]);
+    expect(offered("trip")).toEqual(["flights", "hostel", "hotel"]);
+    expect(offered("another")).toEqual(["flights", "hotel"]);
+  });
+
+  it("deleted, its money is back in the goal and the part is not paid", async () => {
+    const before = money();
+    await spend({ ...hostel, part: "stay" });
+    await deleteExpense(named("hostel").id);
+    expect(money()).toEqual(before);
+    expect(paidOf()).toMatchObject({ rows: [{ paid: 0 }, { paid: 0 }], other: 0 });
+  });
+
+  it("the goal deleted, the expense stays and names no part", async () => {
+    await spend({ ...hostel, part: "stay" });
+    await deleteInvestmentGoal(U, "trip");
+    expect(named("hostel").amount).toBe(200.1);
+    expect(records().filter((r) => r.goalPartId || r.fromGoalId)).toEqual([]);
   });
 });
 

@@ -126,7 +126,7 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 ### `budget` — goals AND investments logic (despite the name)
 - Page `InvestmentsPage.tsx`; shared screen `components/GoalsWorkbench.tsx` (tabs: shared `PageTabs`, `useGoalTab.ts`), `GoalsOverview`, `GoalCard`/`InvestmentsShared`, `GoalStacks`, `GoalWizard`, `GoalDeleteModal`, `GoalEndModal` (what became of its money), `GoalElsewhere` + `GoalMove` (it goes to a debt, bill, goal or investment), `GoalExpenseModal` (one payment out of it), `GoalFilled` (opens it, in `MainLayout`).
 - What a goal is for (R84): `goalCategory.ts` (the category, where its spending is filed, the usual ones), `components/GoalWhyStep` (the question), `GoalWhyModal` (it alone, for an older goal), `useGoalWhy.ts` (the answer in words).
-- Forms `AddNewGoalModal.tsx`, `EditGoalModal.tsx` (their check: `components/GoalCheck`), `ContributionWizard.tsx`; parts `goalParts.ts`, `components/GoalPartsEditor.tsx`.
+- Forms `AddNewGoalModal.tsx`, `EditGoalModal.tsx` (their check: `components/GoalCheck`), `ContributionWizard.tsx`; parts `goalParts.ts`, `components/GoalPartsEditor.tsx`, `GoalPartsSheet` + `GoalPartsPay` (reading them, paying them).
 - Money a goal spent `goalSpending.ts` (the withdrawal and its expense), `goalHolding.ts` (who holds what), `goalEnd.ts` (spending from a goal, ending it), `goalElsewhere.ts` (its money going to a debt, bill, goal or investment), `goalPlacing.ts` (its money when the card that kept it is deleted), `investmentKeys.ts` (the query keys).
 - Hooks `useInvestments.ts`, `useCoveredLink.ts`, `useCoveredFunding.ts` (goal paid by a friend → debt).
 - Firebase `firestore.ts`; collections `investmentGoals`, `investmentContributions`, `transactions`, `debts`.

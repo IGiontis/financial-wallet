@@ -266,7 +266,7 @@ export function useGoalMoney() {
     const { contributions, transactions: written } = newRows(records, userId);
     const ties = new Map(records.ties.map(({ id, ...fromGoal }) => [id, fromGoal]));
     return {
-      goals: (rows: InvestmentGoal[]) => (records.ended ? rows.map((g) => (g.id === goalId ? { ...g, ended: records.ended } : g)) : rows),
+      goals: (rows: InvestmentGoal[]) => (records.ended || records.parts ? rows.map((g) => (g.id === goalId ? { ...g, ...(records.ended ? { ended: records.ended } : {}), ...(records.parts ? { parts: records.parts } : {}) } : g)) : rows),
       contributions: (rows: InvestmentContribution[]) => contributions.reduce((all, row) => upsertById(row)(all), rows),
       transactions: (rows: Transaction[]) =>
         written.reduce(

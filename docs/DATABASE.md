@@ -71,7 +71,7 @@ reasons are in `docs/DECISIONS.md`.
   - `goalId`, `goalName`, `isGoalTransaction`, `isInvestmentTransaction`, `contributionType`,
     `heldBy?` → mirror of an investmentContributions doc
   - `paidExpenseId?` (on a goal's withdrawal) → the expense it paid; that expense carries `fromGoalId`,
-    `fromGoalName`, `fromGoalAmount` (how much of it the goal paid, ≤ `amount`; 0 = the goal's, paid by the user alone) — as do a debt's rows and another goal's or an investment's deposit that a goal's money made. Older pairs have neither:
+    `fromGoalName`, `fromGoalAmount` (how much of it the goal paid, ≤ `amount`; 0 = the goal's, paid by the user alone), `goalPartId?` (which of its parts it was; also on what someone else paid for the goal) — as do a debt's rows and another goal's or an investment's deposit that a goal's money made. Older pairs have neither:
     tied as they are read (`pairOldGoalSpends`)
   - `transferId`, `transferPart` `"out" | "in"` → the other half, ids `xfer_<id>_out/_in`
   - `debtId`, `debtPaymentId?`, `debtPart` `"loan" | "principal" | "interest"` → debt cash,
@@ -118,7 +118,7 @@ reasons are in `docs/DECISIONS.md`.
 ### investmentGoals
 - One goal (savings) or investment.
 - Fields: `name`, `goalType` `"targeted" | "open_ended"`, `targetAmount?`, `targetPeriod?`,
-  `deadline?`, `planFrom?` "YYYY-MM-DD", `parts?` `GoalPart[]` (`{id,label,min,max}`, target
+  `deadline?`, `planFrom?` "YYYY-MM-DD", `parts?` `GoalPart[]` (`{id,label,min,max,done?}`, `done` = said to be paid whole; target
   = Σ max), `isActive`, `isCompleted`, `completedAt?`, `icon?`, `color?`, `notes?`,
   `categoryId?` (what it is for: an expense category's id, or `"aside"` = «Απλά στην άκρη», a cushion that refills; absent = never asked, and on investments),
   `ended?` `GoalEnd` (R78: what became of its money — `how` "spent" | "back" | "moved", `on` "YYYY-MM-DD", `saved`, `spent`, and the ids its

@@ -629,7 +629,7 @@ const commitDeleteGroups = async (groups: ReturnType<typeof doc>[][], updates: {
 };
 
 /** An expense that is no goal's any more. */
-const NOT_FROM_GOAL = () => forUpdate({ fromGoalId: null, fromGoalName: null, fromGoalAmount: null });
+const NOT_FROM_GOAL = () => forUpdate({ fromGoalId: null, fromGoalName: null, fromGoalAmount: null, goalPartId: null });
 
 /**
  * Deletes a goal with everything recorded against it: its contributions, and
@@ -685,7 +685,7 @@ export const deleteInvestmentGoal = async (userId: string, goalId: string, erase
  * repayment or the bill's payment its money made (`goalElsewhereRecords`). One
  * batch, all or none.
  */
-export const writeGoalMoney = async (userId: string, goalId: string, { contributions, transactions, ties, ended, debtPayments = [], billPayments = [] }: GoalMoneyRecords & Partial<GoalEndRecords>) => {
+export const writeGoalMoney = async (userId: string, goalId: string, { contributions, transactions, ties, parts, ended, debtPayments = [], billPayments = [] }: GoalMoneyRecords & Partial<GoalEndRecords>) => {
   refuseFutureDates([...[...contributions, ...transactions, ...debtPayments].map((r) => r.data.date), ...billPayments.map((r) => r.data.paidDate)]);
   const stamp = () => ({ createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
   const batch = writeBatch(db);
@@ -694,7 +694,7 @@ export const writeGoalMoney = async (userId: string, goalId: string, { contribut
   for (const { id, data } of debtPayments) batch.set(doc(db, "debtPayments", id), { ...clean({ ...data, userId }), ...stamp() });
   for (const { id, data } of billPayments) batch.set(doc(db, "billPayments", id), { ...clean({ ...data, userId }), ...stamp() });
   for (const { id, ...fromGoal } of ties) batch.update(doc(db, "transactions", id), { ...fromGoal, updatedAt: serverTimestamp() });
-  if (ended) batch.update(doc(db, "investmentGoals", goalId), { ended, updatedAt: serverTimestamp() });
+  if (ended || parts) batch.update(doc(db, "investmentGoals", goalId), { ...(ended ? { ended } : {}), ...(parts ? { parts } : {}), updatedAt: serverTimestamp() });
   await batch.commit();
 };
 
@@ -870,8 +870,8 @@ const lessFromGoal = async (expenseId: string | undefined, amount: number) => {
   if (!expenseId) return undefined;
   const snap = await readIfThere("transactions", expenseId);
   if (!snap) return undefined;
-  const { fromGoalId = null, fromGoalName = null, fromGoalAmount = null } = withLessFromGoal(snap.data() as Transaction, amount);
-  return { ref: doc(db, "transactions", expenseId), data: { ...forUpdate({ fromGoalId, fromGoalName, fromGoalAmount }), updatedAt: serverTimestamp() } };
+  const { fromGoalId = null, fromGoalName = null, fromGoalAmount = null, goalPartId = null } = withLessFromGoal(snap.data() as Transaction, amount);
+  return { ref: doc(db, "transactions", expenseId), data: { ...forUpdate({ fromGoalId, fromGoalName, fromGoalAmount, goalPartId }), updatedAt: serverTimestamp() } };
 };
 
 /**

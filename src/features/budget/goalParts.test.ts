@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { draftProblem, fillParts, partsFromDrafts, partsTotals } from "./goalParts";
+import { draftProblem, fillParts, partDraftsOf, partsFromDrafts, partsTotals, payParts, stillToPay, withPartDone } from "./goalParts";
 import type { GoalPart } from "../../shared/types/IndexTypes";
 
 // The ski trip: house 150–200, lift 50–90, travel 100–200, food 150–200.
@@ -81,5 +81,36 @@ describe("the demo trip", () => {
     for (const saved of [0, 300, 720, 920, 1000, 1200, 1500]) {
       expect(fillParts(TRIP, saved).reduce((s, f) => s + f.filled, 0)).toBe(Math.min(saved, 1200));
     }
+  });
+});
+
+describe("what was paid of each part", () => {
+  const paid = (amount: number, goalPartId?: string) => ({ amount, goalPartId });
+
+  it("each expense under its own part, the rest apart, and together all of them", () => {
+    const expenses = [paid(150.1, "house"), paid(30.2, "house"), paid(95, "lift"), paid(12.4), paid(7, "deleted-part")];
+    const { rows, other } = payParts(SKI, expenses);
+    expect(rows.map((r) => r.paid)).toEqual([180.3, 95, 0, 0]);
+    expect(other).toBe(19.4);
+    expect(sum([...rows.map((r) => r.paid), other])).toBe(sum(expenses.map((tx) => tx.amount)));
+  });
+
+  it("what may still be asked: each unpaid part's «έως» less what was given, and nothing of a paid one", () => {
+    const parts = withPartDone(SKI, "house", true);
+    const { rows } = payParts(parts, [paid(180, "house"), paid(50, "lift"), paid(230, "travel")]);
+    expect(rows.map((r) => r.done)).toEqual([true, false, false, false]);
+    // lift 90 − 50, travel is past its 200 already, food 200.
+    expect(stillToPay(rows)).toBe(240);
+  });
+
+  it("a ✓ whose expenses were deleted is a part not paid", () => {
+    expect(payParts(withPartDone(SKI, "lift", true), []).rows.some((r) => r.done)).toBe(false);
+  });
+
+  it("the ✓ comes off as if it had never been put on, and an edit of the parts keeps it", () => {
+    const ticked = withPartDone(SKI, "lift", true);
+    expect(ticked.filter((p) => p.done).map((p) => p.id)).toEqual(["lift"]);
+    expect(withPartDone(ticked, "lift", false)).toEqual(SKI);
+    expect(partsFromDrafts(partDraftsOf(ticked))).toEqual(ticked);
   });
 });

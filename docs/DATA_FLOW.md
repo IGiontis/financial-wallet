@@ -333,6 +333,9 @@ Lock kinds: `goal`, `debt`, `business` = fully locked; `transfer` = edited/delet
   What someone holds is touched only when they paid. What the goal paid stays in its progress: `spentSoFar` (`computeGoalStats`, from
   `paidExpenseId`), `collected` = `totalSaved` + it; `ownSaved` is what is left. Not for repeating goals nor a cushion (`"aside"`), where
   money taken is to be put back. What was spent, over the goal too: `goalSpent` (its expenses, whole).
+- **A part's ✓** (`GoalPartsPay`): the same payment, its expense carrying `goalPartId` and, when it was all of it, the goal's `parts` with `done` in the same
+  batch. What was paid of a part is worked out from its expenses (`payParts`), never stored. An expense already in the goal's account (`counted`: the
+  goal's own, or one someone else paid) only takes `goalPartId`: no money moves. Taking the ✓ off is one update of the goal.
 - **«Τελείωσε»**: `goalEndRecords` with `how: "done"` — frees what is left; `ended` lists only what the closing wrote (nothing, if all was spent).
 - **«Πάνε αλλού»** (DECISIONS `[goal:elsewhere]`): `goalElsewhereRecords` (`features/budget/goalElsewhere.ts`) → the same `writeGoalMoney`, one batch, no
   reads: all the goal's withdrawals (what does not go there is free again), `ended.how: "moved"` with `ended.to`, and the record the place writes anyway:

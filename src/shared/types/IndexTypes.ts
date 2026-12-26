@@ -174,6 +174,8 @@ export interface Transaction {
   fromGoalId?: string;
   fromGoalName?: string;
   fromGoalAmount?: number;
+  /** Which of that goal's parts it paid (`GoalPart.id`). */
+  goalPartId?: string;
   /** On this device only, never stored: the four fields above were worked out as the record was read (`pairOldGoalSpends`). */
   tiedOnRead?: true;
   /**
@@ -215,6 +217,7 @@ export interface CreateTransactionDTO {
   fromGoalId?: string;
   fromGoalName?: string;
   fromGoalAmount?: number;
+  goalPartId?: string;
   /** See `Transaction.debtId`, `debtPaymentId` and `debtPart`. */
   debtId?: string;
   debtPaymentId?: string;
@@ -340,6 +343,8 @@ export interface GoalPart {
   label: string;
   min: number;
   max: number;
+  /** Said to be paid whole (✓). What was paid is its expenses' (`Transaction.goalPartId`). */
+  done?: boolean;
 }
 
 export interface InvestmentGoal {

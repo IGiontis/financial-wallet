@@ -1466,7 +1466,7 @@ describe("a withdrawal and the expense it paid", () => {
       { goalId: "gL", amount: 1000, contributionType: "withdrawal", date: day(5) },
       { amount: 1000, type: "investment", categoryId: "", date: day(5), description: "Laptop", goalId: "gL", isGoalTransaction: true, isInvestmentTransaction: true, contributionType: "withdrawal", paidExpenseId: "e-laptop" },
       { contributionId: "c-out", transactionId: "t-out", expenseId: "e-laptop" },
-      { amount: 1000, type: "expense", categoryId: "tech", date: day(5), description: "Shop", fromGoalId: "gL", fromGoalName: "Laptop", fromGoalAmount: 1000 },
+      { amount: 1000, type: "expense", categoryId: "tech", date: day(5), description: "Shop", fromGoalId: "gL", fromGoalName: "Laptop", fromGoalAmount: 1000, goalPartId: "screen" },
     );
   const withdrawal = { id: "c-out", userId: "u1", goalId: "gL", amount: 1000, contributionType: "withdrawal", date: day(5) } as InvestmentContribution;
   const expense = () => fs.table("transactions").get("e-laptop") as unknown as Transaction | undefined;
@@ -1489,6 +1489,8 @@ describe("a withdrawal and the expense it paid", () => {
     expect(result).toEqual({ transactionId: "t-out", expenseId: "e-laptop" });
     expect(ids("transactions")).toEqual(["e-laptop"]);
     expect(calculateMetrics([expense()!]).netIncome).toBe(-1000);
+    // Nor for one of the goal's parts any more.
+    expect(expense()!.goalPartId ?? null).toBeNull();
   });
 
   it("the goal deleted: the same, and no field still names it", async () => {

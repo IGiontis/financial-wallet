@@ -424,6 +424,8 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 - `src/features/debts/repaymentLines.ts` — what a repayment does to a debt, as `CheckLines`: interest, off the debt, before and after. `RepaymentWizard`, `GoalMove`.
 - `src/features/budget/components/GoalExpenseModal.tsx` — «+ Έξοδο»: one payment out of a goal that goes on. Its questions are shared with the
   dialog above: `useGoalSpent` (answers, checks, the records they make; `goesOn`) + `GoalSpentFields`; the goal at the top `GoalOfDialog`.
+- `src/features/budget/components/GoalPartsSheet.tsx` — a goal's parts, from its card: how full each is or, once the money is being spent, `GoalPartsPay`
+  (the ✓, what was paid beside what was planned, and under the part tapped the same `GoalSpentFields` with `part`).
 - `src/features/budget/components/SpendCategory.tsx` — «Κατηγορία: … · Αλλαγή», the picker under it on a tap (goal spending).
 - `src/shared/hooks/useRunOnce.ts` — `const [run, running] = useRunOnce()`: a button's lock while its action runs.
   `run(action)` refuses a second call at once (a ref — a double-click lands before React draws `disabled`);

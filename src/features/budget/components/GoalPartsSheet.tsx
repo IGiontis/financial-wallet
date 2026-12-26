@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { Modal, ModalBody, ModalHeader } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { fillParts, partsTotals, type PartFill } from "../goalParts";
-import type { GoalPart } from "../../../shared/types/IndexTypes";
+import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
+import { GoalPartsPay } from "./GoalPartsPay";
 import styles from "./css/GoalParts.module.css";
 
 /**
@@ -25,17 +27,24 @@ const stateKey = ({ filled, reachedMin, full }: PartFill) =>
 /**
  * A goal's parts, opened from its card: a row each — its name and what it
  * holds of its «έως», its bar in two stages, its range and where it stands.
- * A view, so a tap outside closes it.
+ * Once its money is being spent (`spends`), or was (ended), what was paid of
+ * each instead. A tap outside closes it, unless a payment is being written.
  */
-export function GoalPartsSheet({ name, parts, saved, formatCurrency, onClose }: { name: string; parts: GoalPart[]; saved: number; formatCurrency: (n: number) => string; onClose: () => void }) {
+export function GoalPartsSheet({ goal, saved, spends = false, formatCurrency, onClose }: { goal: InvestmentGoalWithStats; saved: number; spends?: boolean; formatCurrency: (n: number) => string; onClose: () => void }) {
   const { t } = useTranslation();
+  const [open, setOpen] = useState<string>();
+  const parts = goal.parts ?? [];
   const totals = partsTotals(parts);
   const fills = fillParts(parts, saved);
 
   return (
-    <Modal isOpen toggle={onClose} centered scrollable>
-      <ModalHeader toggle={onClose}>{name}</ModalHeader>
+    <Modal isOpen toggle={onClose} backdrop={open ? "static" : true} centered scrollable>
+      <ModalHeader toggle={onClose}>{goal.name}</ModalHeader>
       <ModalBody>
+        {spends || (goal.ended && !goal.ended.to) ? (
+          <GoalPartsPay goal={goal} open={open} onOpen={spends ? setOpen : undefined} onLeave={onClose} formatCurrency={formatCurrency} />
+        ) : (
+          <>
         <div className={styles.summary}>
           <span className="text-body-secondary">{t("goals.partsSaved")}</span>
           <b className={styles.money}>
@@ -71,6 +80,8 @@ export function GoalPartsSheet({ name, parts, saved, formatCurrency, onClose }: 
         </ul>
         <p className={styles.legend}>{t("goals.partsFillRule")}</p>
         <p className={styles.legend}>{t("goals.partsLegend")}</p>
+          </>
+        )}
       </ModalBody>
     </Modal>
   );

@@ -95,7 +95,8 @@ this file disagree, ask him — one of them is a bug.
   over the goal comes off the card as an ordinary expense and still shows in the trip's account; for what is left over it asks:
   available again, or elsewhere (`[goal:elsewhere]`). His «Β» of the drawings (2026-12-25): the usual card with collected · spent · left.
   **An expense deleted while the goal goes on** gives its money back to the goal; once the goal is closed it is available (his «Α», 2026-12-25).
-  Ticks on goal parts are not built with it: drawings first (his «Α», 2026-12-25). A goal «για ώρα ανάγκης» (`"aside"`) is a cushion:
+  **Its parts get a ✓ that writes the expense too** (his «Β» of the drawings, 2026-12-26: «το Β με το έξοδο»): a tap on a part asks how much it was and
+  whether that was all of it; what was paid stands beside what was planned, and under them whether what is left is enough. Offered where «+ Έξοδο» is. A goal «για ώρα ανάγκης» (`"aside"`) is a cushion:
   never «done», what is taken is missing until it is put back, and it does not ask by itself.
 - **[goal:elsewhere] A goal's money can go elsewhere** (2026-12-24, his «Β» of the drawings 2026-12-25; built in R78 Δ): to a debt, a
   bill, another goal or an investment, from ONE list of every place it can go, both when the goal is over and for what is left over

@@ -717,7 +717,7 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
           onClose={() => setDetailsOpen(false)}
         />
       )}
-      {partsOpen && goal.parts && <GoalPartsSheet name={goal.name} parts={goal.parts} saved={inIt} formatCurrency={formatCurrency} onClose={() => setPartsOpen(false)} />}
+      {partsOpen && goal.parts && <GoalPartsSheet goal={goal} saved={inIt} spends={spends} formatCurrency={formatCurrency} onClose={() => setPartsOpen(false)} />}
     </Card>
   );
 }

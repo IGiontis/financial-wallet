@@ -1,4 +1,4 @@
-import type { GoalPart } from "../../shared/types/IndexTypes";
+import type { GoalPart, Transaction } from "../../shared/types/IndexTypes";
 
 // A goal built from parts: «Σπίτι 150–200, Lift 50–90, Μεταφορικά 100–200,
 // Φαγητό 150–200» instead of one figure nobody really knows. The target is the
@@ -15,12 +15,14 @@ export interface GoalPartDraft {
   label: string;
   min: string;
   max: string;
+  /** Carried through an edit — see `GoalPart.done`. */
+  done?: boolean;
 }
 
 export const newPartDraft = (): GoalPartDraft => ({ id: `part-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`, label: "", min: "", max: "" });
 
 export const partDraftsOf = (parts: GoalPart[] | undefined): GoalPartDraft[] =>
-  parts?.length ? parts.map((p) => ({ id: p.id, label: p.label, min: String(p.min), max: String(p.max) })) : [newPartDraft()];
+  parts?.length ? parts.map((p) => ({ id: p.id, label: p.label, min: String(p.min), max: String(p.max), ...(p.done ? { done: true } : {}) })) : [newPartDraft()];
 
 const num = (raw: string) => {
   const n = parseFloat(raw.replace(",", "."));
@@ -37,7 +39,7 @@ export function partsFromDrafts(drafts: GoalPartDraft[]): GoalPart[] {
     const max = num(d.max);
     if (!label || !(max > 0)) return [];
     const min = num(d.min);
-    return [{ id: d.id, label, min: round2(Number.isFinite(min) && min >= 0 ? Math.min(min, max) : max), max: round2(max) }];
+    return [{ id: d.id, label, min: round2(Number.isFinite(min) && min >= 0 ? Math.min(min, max) : max), max: round2(max), ...(d.done ? { done: true } : {}) }];
   });
 }
 
@@ -54,6 +56,36 @@ export function draftProblem(d: GoalPartDraft): "missing" | "minAboveMax" | unde
 export function partsTotals(parts: GoalPart[]): { min: number; max: number } {
   return { min: round2(parts.reduce((sum, p) => sum + p.min, 0)), max: round2(parts.reduce((sum, p) => sum + p.max, 0)) };
 }
+
+export interface PartPaid {
+  part: GoalPart;
+  /** What its expenses come to, whole. */
+  paid: number;
+  /** Ticked, with an expense to show for it: one whose expenses were deleted is not paid. */
+  done: boolean;
+}
+
+/** What the goal's expenses (`goalExpenses`) paid of each part, and what they paid of none of them. */
+export function payParts(parts: GoalPart[], expenses: Pick<Transaction, "amount" | "goalPartId">[]): { rows: PartPaid[]; other: number } {
+  const sum = (own: typeof expenses) => round2(own.reduce((total, tx) => total + Math.abs(tx.amount), 0));
+  const rows = parts.map((part) => {
+    const paid = sum(expenses.filter((tx) => tx.goalPartId === part.id));
+    return { part, paid, done: !!part.done && paid > 0.005 };
+  });
+  return { rows, other: sum(expenses.filter((tx) => !parts.some((part) => part.id === tx.goalPartId))) };
+}
+
+/** What the parts not paid yet may still ask, at their most. */
+export const stillToPay = (rows: PartPaid[]): number => round2(rows.reduce((sum, { part, paid, done }) => (done ? sum : sum + Math.max(part.max - paid, 0)), 0));
+
+/** The parts with the ✓ of one put on or taken off. */
+export const withPartDone = (parts: GoalPart[], id: string, done: boolean): GoalPart[] =>
+  parts.map((part) => {
+    if (part.id !== id) return part;
+    const { done: _was, ...plain } = part;
+    void _was;
+    return done ? { ...plain, done } : plain;
+  });
 
 export interface PartFill {
   part: GoalPart;
