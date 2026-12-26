@@ -215,6 +215,10 @@ export interface CreateTransactionDTO {
   fromGoalId?: string;
   fromGoalName?: string;
   fromGoalAmount?: number;
+  /** See `Transaction.debtId`, `debtPaymentId` and `debtPart`. */
+  debtId?: string;
+  debtPaymentId?: string;
+  debtPart?: DebtCashPart;
   /** See `Transaction.businessEntryId` and `businessId`. */
   businessEntryId?: string;
   businessId?: string;
@@ -371,8 +375,8 @@ export interface InvestmentGoal {
 
 /** How a goal ended, and the ids of what its ending wrote — what opening it again takes back. */
 export interface GoalEnd {
-  /** Spent, or its money available again. */
-  how: "spent" | "back";
+  /** Spent, its money available again, or gone elsewhere (`to`). */
+  how: "spent" | "back" | "moved";
   /** "YYYY-MM-DD". */
   on: string;
   /** The user's own money that was in it. */
@@ -383,6 +387,21 @@ export interface GoalEnd {
   transactionIds: string[];
   /** Every expense picked as already written, also one the goal's money did not reach: together they are what was spent. */
   tiedIds?: string[];
+  /** Only for "moved". */
+  to?: GoalEndTo;
+}
+
+/** Where the money of an ended goal went (`goalElsewhere.ts`). */
+export interface GoalEndTo {
+  kind: "debt" | "bill" | "goal" | "invest";
+  /** The debt, the bill, the other goal or the investment. */
+  id: string;
+  /** Its name then: said even after it is deleted. */
+  name: string;
+  /** What the goal gave to it; the rest of `saved` is available again. */
+  amount: number;
+  /** The repayment (`debtPayments`) or the bill's payment (`billPayments`). */
+  paymentId?: string;
 }
 
 export interface CreateInvestmentGoalDTO {
@@ -939,6 +958,10 @@ export interface DebtPayment {
   accountId?: string;
   /** Why, or how, in the user's words: «τα έδωσε στο χέρι». Read back in the history. */
   notes?: string;
+  /** Paid with a goal's money: which goal, and how much of it. Its money in Transactions carries it (`debtCashRecords`). */
+  fromGoalId?: string;
+  fromGoalName?: string;
+  fromGoalAmount?: number;
   createdAt: Date;
   /** Written from a bank reading on the reading's own day; its money carries it — see `Transaction.inReading`. */
   inReading?: boolean;
@@ -995,6 +1018,10 @@ export interface CreateDebtPaymentDTO {
   accountId?: string;
   /** See `DebtPayment.notes`. */
   notes?: string;
+  /** See `DebtPayment.fromGoalId`. */
+  fromGoalId?: string;
+  fromGoalName?: string;
+  fromGoalAmount?: number;
 }
 
 export interface DebtWithStatus extends Debt {

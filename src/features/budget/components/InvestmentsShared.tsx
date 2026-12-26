@@ -5,7 +5,7 @@
 // File location:  src/features/budget/investmentShared.tsx
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { FiCalendar, FiChevronRight, FiClock, FiDatabase, FiCornerUpLeft, FiCreditCard, FiEye, FiPause, FiPlay, FiTarget } from "react-icons/fi";
+import { FiCalendar, FiChevronRight, FiClock, FiDatabase, FiCornerUpLeft, FiCornerUpRight, FiCreditCard, FiEye, FiPause, FiPlay, FiTarget } from "react-icons/fi";
 import type { IconType } from "react-icons";
 import { Fragment, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Trans, useTranslation } from "react-i18next";
@@ -456,11 +456,11 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
         end
           ? {
               // Ended: where it went, in the place of what is left.
-              label: i18n.t(end.back ? "goalEnd.boxBack" : "goalEnd.boxSpent"),
-              value: formatCurrency(end.back ? (goal.ended?.saved ?? 0) : end.spent),
-              icon: end.back ? FiCornerUpLeft : FiCreditCard,
+              label: i18n.t(end.box.key),
+              value: formatCurrency(end.box.amount),
+              icon: end.box.key === "goalEnd.boxBack" ? FiCornerUpLeft : end.box.key === "goalEnd.boxMoved" ? FiCornerUpRight : FiCreditCard,
               tone: "brand",
-              level: Math.min(((end.back ? (goal.ended?.saved ?? 0) : end.spent) / (goal.targetAmount || 1)) * 100, 100),
+              level: Math.min((end.box.amount / (goal.targetAmount || 1)) * 100, 100),
             }
           : spends
           ? { label: i18n.t("goalEnd.boxSpent"), value: formatCurrency(spending.spent), icon: FiCreditCard, tone: "goal", level: shareOf(spending.spent, inIt) }

@@ -17,6 +17,7 @@ import { useAccountList } from "../accounts/useMoneyAccounts";
 import { signedMoney } from "../calendar/signedMoney";
 import { useCoveredLink } from "../budget/useCoveredLink";
 import { DeleteButton } from "../../shared/components/DeleteButton";
+import { SteadyScreens } from "../../shared/components/SteadyScreens";
 import { useOfflineGuard } from "../../shared/hooks/useOfflineGuard";
 import { useRunOnce } from "../../shared/hooks/useRunOnce";
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
@@ -253,6 +254,7 @@ export function DebtActionsSheet({
   // from a step goes back to the menu, from the menu out.
   return (
     <Modal isOpen toggle={form ? toMenu : close} backdrop={form ? "static" : true} keyboard={!removing} centered scrollable>
+      <SteadyScreens step={step} />
       {content}
     </Modal>
   );

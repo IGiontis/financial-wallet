@@ -2,7 +2,7 @@ import type { InvestmentContribution, InvestmentGoalWithStats, Transaction } fro
 import { goalInBank } from "../../shared/utils/balance";
 import { round2 } from "../../shared/utils/rounding";
 import { accountsWithout, freeByAccount, goalCardOf, goalHeldByAccount, goalHeldTotal, mainAccount, readCheckIns, withoutAccount, type BalanceCheckIn, type FreeMoney, type MoneyAccount } from "../accounts/accountsUtils";
-import { withdrawalMirror, type GoalMoneyRecords } from "./goalEnd";
+import { contributionMirror, type GoalMoneyRecords } from "./goalEnd";
 import { goalHolding } from "./goalHolding";
 import { tieToWrite, type GoalTie } from "./goalSpending";
 
@@ -102,7 +102,7 @@ export function placeGoals(
       if (part <= 0.005) continue;
       const data = { goalId: goal.id, amount: part, contributionType: "withdrawal" as const, date, notes: note, accountId };
       if (counted) placed.written.contributions.push({ id: newId(), data });
-      placed.written.transactions.push({ id: newId(), data: withdrawalMirror(goal, data) });
+      placed.written.transactions.push({ id: newId(), data: contributionMirror(goal, data) });
     }
   }
   return placed;

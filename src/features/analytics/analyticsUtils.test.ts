@@ -100,6 +100,9 @@ describe("monthlyFlows", () => {
     expect(march.expenses).toBe(300); // transfers are not spending
     expect(march.invested).toBe(500);
     expect(march.goals).toBe(100);
+    // Another goal's money, moved here, was put aside once already.
+    const moved = tx({ type: "investment", isInvestmentTransaction: true, isGoalTransaction: true, contributionType: "deposit", amount: 70, fromGoalId: "g2" });
+    expect(monthlyFlows([moved], new Date("2026-03-01"), new Date("2026-03-31"))[0].goals).toBe(0);
     expect(march.net).toBe(1750);
   });
 

@@ -14,6 +14,7 @@ import { useAccountList } from "../accounts/useMoneyAccounts";
 import { accountMissing, chosenAccount, mainAccount } from "../accounts/accountsUtils";
 import type { DebtWithStatus } from "../../shared/types/IndexTypes";
 import { previewRepayment } from "./debtsUtils";
+import { repaymentLines } from "./repaymentLines";
 import { useRecordRepayment } from "./useDebts";
 import styles from "./css/DebtsPage.module.css";
 import wiz from "../../shared/css/Wizard.module.css";
@@ -137,7 +138,6 @@ export default function RepaymentWizard({
       onClose();
     });
 
-  const left = (n: number) => (n > 0 ? t("debts.wizard.remains", { amount: formatCurrency(n) }) : t("debts.wizard.cleared"));
 
   const rows: CheckRow<Step>[] = [
     // Settled with no money moved: said, never left out.
@@ -236,16 +236,7 @@ export default function RepaymentWizard({
               {preview && (
                 <CheckLines
                   title={t("debts.wizard.effect")}
-                  lines={[
-                    ...(preview.interest > 0
-                      ? [
-                          { label: t("debts.wizard.toInterest"), value: formatCurrency(preview.interest) },
-                          { label: t("debts.wizard.toDebt"), value: formatCurrency(preview.principal) },
-                        ]
-                      : []),
-                    { label: t("debts.wizard.before"), value: formatCurrency(preview.remainingBefore) },
-                    { label: t("debts.wizard.after"), value: left(preview.remainingAfter), tone: preview.settles ? "income" : undefined },
-                  ]}
+                  lines={repaymentLines(preview, formatCurrency, t)}
                 />
               )}
               {preview?.overpays && <div className={wiz.wizNote}>{t("debts.wizard.overpays")}</div>}

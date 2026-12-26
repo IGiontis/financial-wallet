@@ -35,6 +35,10 @@ export interface DebtCashRecord {
   createdAt: Date;
   /** Carried from the debt or repayment written while reading the banks — see `Transaction.inReading`. */
   inReading?: boolean;
+  /** What a goal's money paid of it — see `DebtPayment.fromGoalId`. */
+  fromGoalId?: string;
+  fromGoalName?: string;
+  fromGoalAmount?: number;
 }
 
 export { DEBT_CATEGORY_ID, DEBT_INTEREST_CATEGORY_ID };
@@ -100,8 +104,11 @@ export function debtCashRecords(debt: DebtWithStatus, now: Date = new Date()): {
       createdAt: asDate(payment.createdAt, now),
       ...(payment.inReading ? { inReading: true } : {}),
     };
-    if (principal > 0) records.push({ ...base, id: debtCashIds.principal(payment.id), type: out, amount: principal, debtPart: "principal", categoryId: DEBT_CATEGORY_ID });
-    if (interest > 0) records.push({ ...base, id: debtCashIds.interest(payment.id), type: out, amount: interest, debtPart: "interest", categoryId: DEBT_INTEREST_CATEGORY_ID });
+    // What a goal gave goes to the interest first, the only part of a repayment that is spending.
+    const byGoal = Math.min(payment.fromGoalAmount ?? 0, amount);
+    const ofGoal = (paid: number) => (payment.fromGoalId && paid > 0.005 ? { fromGoalId: payment.fromGoalId, fromGoalName: payment.fromGoalName, fromGoalAmount: round2(paid) } : {});
+    if (principal > 0) records.push({ ...base, id: debtCashIds.principal(payment.id), type: out, amount: principal, debtPart: "principal", categoryId: DEBT_CATEGORY_ID, ...ofGoal(byGoal - Math.min(interest, byGoal)) });
+    if (interest > 0) records.push({ ...base, id: debtCashIds.interest(payment.id), type: out, amount: interest, debtPart: "interest", categoryId: DEBT_INTEREST_CATEGORY_ID, ...ofGoal(Math.min(interest, byGoal)) });
   }
 
   const wanted = new Set(records.map((r) => r.id));

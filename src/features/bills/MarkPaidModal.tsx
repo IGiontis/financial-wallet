@@ -22,9 +22,9 @@ import wiz from "../../shared/css/Wizard.module.css";
 import { CheckLines, FormCheck, type CheckRow } from "../../shared/components/FormCheck";
 import { useCategories } from "../transactions/hooks/useTransactions";
 import wizard from "../transactions/components/css/TransactionWizard.module.css";
-import { billOverdue, clearablePeriods, getInstallmentCount, getIntervalCount, getPeriodOptions, installmentAmount, MAX_ARREARS_LOOKBACK, paidInstallments } from "./billsUtils";
+import { clearablePeriods, expectedAmount, getInstallmentCount, getIntervalCount, getPeriodOptions, MAX_ARREARS_LOOKBACK } from "./billsUtils";
 import { periodCount, periodLabel, periodsLabel, spanOfKey } from "./billPeriodText";
-import { nextToPay, payablePeriods, stillToPay } from "./payPeriods";
+import { firstUnpaidPart, nextPayment, nextToPay, partAmount, payablePeriods, stillToPay } from "./payPeriods";
 import { PeriodPicks } from "./PeriodPicks";
 import { FORM_MODAL, moneyToneHead } from "../../shared/components/formModal";
 import { DialogFooter } from "../../shared/components/DialogFooter";
@@ -119,40 +119,19 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
     );
   // How many unpaid months one final bill could close — the offer to switch shows from two.
   const clearableCount = useMemo(() => clearablePeriods(bill).length, [bill]);
-  // Behind on anything, the oldest of it comes first. Utilities are settled
-  // oldest first, and a payment filed against this month instead left July
-  // to September overdue while the bill read as paid — the Overview's "€180
-  // late" row opened onto a form for October's €60. Only what is actually
-  // overdue is chosen for you this way: a past period that is merely unpaid
-  // and not late is still never picked.
-  const oldestOverdue = useMemo(() => (presetPeriodKey ? undefined : billOverdue(bill).items[0]), [bill, presetPeriodKey]);
-  // Otherwise the first period that still owes something — for a bill already
-  // settled this month that is next month, which is the whole point of opening
-  // this modal a second time.
-  // Only from the current period on: past ones are offered for back-filling,
-  // never chosen for you, or an unpaid month from March would quietly become
-  // the default in August. One in a pause asks for nothing, so it is passed over.
-  const defaultPeriodKey =
-    presetPeriodKey ?? oldestOverdue?.periodKey ?? (periods.find((p) => p.offset >= 0 && !p.isPaid && !p.isPaused) ?? periods.find((p) => p.offset >= 0 && !p.isPaid) ?? periods.find((p) => p.offset === 0) ?? periods[0]).key;
+  // The oldest overdue, else the first period that still asks for money — unless one was pressed on the grid.
+  const next = useMemo(() => (presetPeriodKey ? undefined : nextPayment(bill, periods)), [bill, periods, presetPeriodKey]);
+  const oldestOverdue = next?.isLate ? next : undefined;
+  const defaultPeriodKey = presetPeriodKey ?? next!.periodKey;
 
   const isVariable = !!bill.isVariableAmount;
-  // Suggest the average of past payments for variable bills — it's a better
-  // starting point than a stale estimate.
-  const periodTotal = isVariable ? (bill.averagePaidAmount ?? bill.amount) : bill.amount;
 
-  // Which part of the period this settles. Whatever the grid was pressed on,
-  // or else the first one still owed — never simply "the first", which would
-  // re-file a payment already made.
-  const settledForPeriod = paidInstallments(bill.payments, defaultPeriodKey);
-  const installmentIndex =
-    presetInstallmentIndex ??
-    oldestOverdue?.installmentIndex ??
-    Array.from({ length: installmentTotal }, (_, i) => i).find((i) => !settledForPeriod.has(i)) ??
-    installmentTotal - 1;
+  // Which part of the period this settles: the one pressed, or the first still owed.
+  const installmentIndex = presetInstallmentIndex ?? next?.installmentIndex ?? firstUnpaidPart(bill, defaultPeriodKey);
 
   // The overdue one at what it is owed for — the figure the late list showed
   // for it, which is the part's price unless an earlier part was overpaid.
-  const suggestedBase = oldestOverdue ? oldestOverdue.amount : installmentAmount(bill, periodTotal, installmentIndex);
+  const suggestedBase = oldestOverdue ? oldestOverdue.amount : partAmount(bill, installmentIndex);
   const suggestedInDisplay = cents(convert(suggestedBase));
 
   const validationSchema = useMemo(
@@ -348,8 +327,8 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
                   {t("bills.payingInstallment", {
                     index: installmentIndex + 1,
                     count: installmentTotal,
-                    amount: format(installmentAmount(bill, periodTotal, installmentIndex)),
-                    total: format(periodTotal),
+                    amount: format(partAmount(bill, installmentIndex)),
+                    total: format(expectedAmount(bill)),
                   })}
                 </Alert>
               )}

@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { SteadyScreens } from "./SteadyScreens";
 import { GROW_MS, useSteadyWindow } from "./steadyWindow";
 import { setMotionEffects } from "../hooks/useMotionEffects";
 
@@ -123,6 +124,28 @@ describe("the height of a window with steps", () => {
     expect(screen.getByTestId("body").scrollTop).toBe(200);
     rerender(<Window step="b" />);
     expect(screen.getByTestId("body").scrollTop).toBe(0);
+  });
+
+  it("is one floor for a form opened inside a window that has its own screens, and stays when the form goes", () => {
+    const Menu = ({ form }: { form: boolean }) => (
+      <div className="modal-dialog" data-testid="dialog">
+        <div className="modal-content" data-testid="window">
+          <SteadyScreens step={form ? "edit" : "menu"} />
+          <div className="modal-body" data-testid="body">
+            {form && <Rail step="a" />}
+          </div>
+        </div>
+      </div>
+    );
+    const { rerender } = render(<Menu form={false} />);
+    step(300);
+    rerender(<Menu form />);
+    step(500);
+    played[0].done();
+    rerender(<Menu form={false} />);
+    step(300);
+    expect(floor()).toBe(500);
+    expect(screen.getByTestId("dialog")).toHaveAttribute("data-steady");
   });
 
   it("gives the window back as it was when the steps leave it, and leaves a page alone", () => {

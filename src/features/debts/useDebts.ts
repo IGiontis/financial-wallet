@@ -192,7 +192,7 @@ export interface DebtPreview {
 const failed = (key: string) => () => toast.error(i18n.t(key));
 
 /** One debt worked out again from new fields and/or payments; the others as they are. */
-const reworked = (debtId: string, change: (debt: Debt, payments: DebtPayment[]) => { debt: Debt; payments: DebtPayment[] }) => (rows: DebtWithStatus[]) =>
+export const reworked = (debtId: string, change: (debt: Debt, payments: DebtPayment[]) => { debt: Debt; payments: DebtPayment[] }) => (rows: DebtWithStatus[]) =>
   rows.map((row) => {
     if (row.id !== debtId) return row;
     const next = change(debtFields(row), row.payments);

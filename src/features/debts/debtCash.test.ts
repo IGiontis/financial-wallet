@@ -147,3 +147,23 @@ describe("money that drifted from its debt", () => {
     expect(debtCashDrift([main], written, NOW).records).toEqual([]);
   });
 });
+
+describe("a repayment a goal paid", () => {
+  const goal = { fromGoalId: "g", fromGoalName: "Trip" };
+  const parts = (d: Debt, payment: DebtPayment) =>
+    debtCashRecords(status(d, [payment])).records.filter((r) => r.debtPaymentId).map((r) => [r.debtPart, r.amount, r.fromGoalAmount]);
+
+  it("between people: its one row carries what the goal gave", () => {
+    expect(parts(debt(), { ...pay("p", 300, new Date(2026, 1, 10), "eb"), ...goal, fromGoalAmount: 200 })).toEqual([["principal", 300, 200]]);
+  });
+
+  it("on a loan: the interest first, the rest of it off the debt, and never more than the repayment", () => {
+    const loan = debt({ interestRate: 12, termMonths: 12 });
+    const paid = pay("p", 300, new Date(2026, 1, 10), "eb");
+    // 31 days at 12% of 1.000 are 1.000 × 0,12 × 31 / 365 = 10,19.
+    expect(parts(loan, { ...paid, ...goal, fromGoalAmount: 200 })).toEqual([["principal", 289.81, 189.81], ["interest", 10.19, 10.19]]);
+    expect(parts(loan, { ...paid, ...goal, fromGoalAmount: 4 })).toEqual([["principal", 289.81, undefined], ["interest", 10.19, 4]]);
+    // Corrected to less than the goal had given.
+    expect(parts(loan, { ...paid, ...goal, fromGoalAmount: 900 })).toEqual([["principal", 289.81, 289.81], ["interest", 10.19, 10.19]]);
+  });
+});

@@ -90,3 +90,30 @@ describe("what a goal still open says of its spending", () => {
     expect([isCushion(rainy({})), isCushion(rainy({ ended: ended() })), isCushion(going())]).toEqual([true, false, false]);
   });
 });
+
+describe("a goal whose money went elsewhere", () => {
+  // 1.040 of the user's own: 900 to Nikos, 140 free again.
+  const moved = ended({ how: "moved", spent: 0, tiedIds: [], transactionIds: ["w", "debtpay_p"], to: { kind: "debt", id: "n", name: "Nikos", amount: 900, paymentId: "p" } });
+
+  it("says where it went, and what of it is available", () => {
+    expect(says(trip({ ended: moved, totalCovered: 0, totalSaved: 0 }))).toMatchObject({
+      back: false,
+      spent: 0,
+      chip: "↪ Went elsewhere",
+      box: { key: "goalEnd.boxMoved", amount: 900 },
+    });
+    expect(says(trip({ ended: moved }))?.account).toContain("€900.00 went to “Nikos”, €140.00 went back to available");
+  });
+
+  it("the repayment's own row is not something the goal bought", () => {
+    store.transactions = [{ ...expense("debtpay_p", 900), fromGoalId: "trip", fromGoalAmount: 900 }];
+    expect(says(trip({ ended: moved, totalCovered: 0 }))?.spent).toBe(0);
+  });
+
+  it("spent from first: done, with what was spent and where the rest went", () => {
+    store.transactions = [{ ...expense("hotel", 230), fromGoalId: "trip", fromGoalAmount: 200 }];
+    const end = says(trip({ ended: moved, totalCovered: 0 }));
+    expect(end).toMatchObject({ spent: 230, chip: "✓ Done", box: { key: "goalEnd.boxSpent", amount: 230 } });
+    expect(end?.account).toMatch(/spent €230\.00, €900\.00 went to “Nikos”/);
+  });
+});

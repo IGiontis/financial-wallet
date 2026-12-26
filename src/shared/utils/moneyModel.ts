@@ -41,6 +41,9 @@ export const isInvestmentContribution = (tx: Transaction) => !!tx.isInvestmentTr
 /** Money taken out of a goal — spent on it, or free again. Never income. */
 export const isGoalWithdrawal = (tx: Pick<Transaction, "isGoalTransaction" | "contributionType">) => !!tx.isGoalTransaction && tx.contributionType === "withdrawal";
 
+/** A deposit that is another goal's money, moved: put aside once already, so no stretch counts it as put aside again. */
+export const isFromOtherGoal = (tx: Pick<Transaction, "isGoalTransaction" | "contributionType" | "fromGoalId">) => !!tx.isGoalTransaction && tx.contributionType !== "withdrawal" && !!tx.fromGoalId;
+
 /** Real spending — what actually left your pocket for good. */
 export const isSpending = (tx: Transaction) => !isTransfer(tx) && !isMoneyMove(tx) && tx.type === "expense";
 

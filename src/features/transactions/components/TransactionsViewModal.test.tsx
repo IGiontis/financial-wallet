@@ -452,3 +452,25 @@ describe("its figures, to the cent", () => {
     expect(screen.queryByText(/BP in 2020/)).toBeNull();
   });
 });
+
+describe("what a goal's money made", () => {
+  it("a repayment and another goal's deposit say which goal; an ordinary one says nothing", () => {
+    const from = { fromGoalId: "g", fromGoalName: "Trip", fromGoalAmount: 10 };
+    const show = (extra: Partial<Transaction>) =>
+      render(
+        <MemoryRouter>
+          <TransactionViewModal transaction={row(extra)} categories={[]} formatCurrency={format} onClose={() => {}} />
+        </MemoryRouter>,
+      );
+    const debt = { debtId: "d", debtPaymentId: "p", debtPart: "principal" as const };
+    const deposit = { type: "investment" as const, isInvestmentTransaction: true, isGoalTransaction: true, contributionType: "deposit" as const, goalId: "g2" };
+    for (const kind of [debt, deposit]) {
+      const { unmount } = show({ ...kind, ...from });
+      expect(box("From the goal")).toHaveTextContent(/^Trip$/);
+      unmount();
+      show(kind).unmount();
+    }
+    show(debt);
+    expect(screen.queryByText("From the goal", { selector: "dt" })).toBeNull();
+  });
+});

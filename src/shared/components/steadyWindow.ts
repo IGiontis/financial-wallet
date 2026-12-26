@@ -7,7 +7,7 @@ export const GROW_MS = 240;
 /**
  * A window with steps stays where it is from the first step to the last ([wizard:height]): its top is fixed, its foot
  * goes down when a step needs the room and never comes back up while it is open. `WizardSteps` calls it, so every
- * wizard has it; a wizard laid out on a page has no window and is left alone.
+ * wizard has it, and `SteadyScreens` a window without a rail; a wizard laid out on a page has no window and is left alone.
  *
  * The height it has reached is `--steady-h`, a floor the CSS (index.css, `[data-steady]`) keeps within the screen.
  */
@@ -15,7 +15,8 @@ export function useSteadyWindow(rail: RefObject<HTMLElement | null>, step: strin
   useLayoutEffect(() => {
     const content = rail.current?.closest<HTMLElement>(".modal-content");
     const dialog = content?.closest<HTMLElement>(".modal-dialog");
-    if (!content || !dialog) return;
+    // A form opened inside a window that is already steady is part of it.
+    if (!content || !dialog || "steady" in dialog.dataset) return;
     dialog.dataset.steady = "";
 
     let reached = 0;
@@ -71,7 +72,7 @@ export function useSteadyWindow(rail: RefObject<HTMLElement | null>, step: strin
 
   // Each step opens at its top, whatever the one before was scrolled to.
   useEffect(() => {
-    const body = rail.current?.closest<HTMLElement>(".modal-body");
+    const body = rail.current?.closest(".modal-content")?.querySelector(".modal-body");
     if (body) body.scrollTop = 0;
   }, [rail, step]);
 }

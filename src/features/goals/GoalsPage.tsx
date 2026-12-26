@@ -24,9 +24,10 @@ import { useLocalStorage } from "../../shared/hooks/useLocalStorage";
 import type { GoalGroupBy } from "../budget/components/goalGrouping";
 import ContributionWizard from "../budget/ContributionWizard";
 import { GoalsOverview, type OverviewTile } from "../budget/components/GoalsOverview";
+import { cannotTakeBack } from "../budget/goalElsewhere";
 import { goalsSummary, monthlyMoves, nearestToDone, type GoalStatusOption } from "../budget/components/goalOverview";
 import { GoalWhyModal } from "../budget/components/GoalWhyModal";
-import { useCategories } from "../transactions/hooks/useTransactions";
+import { useCategories, useTransactions } from "../transactions/hooks/useTransactions";
 import AddNewGoalModal from "../budget/AddNewGoalModal";
 import EditGoalModal from "../budget/EditGoalModal";
 import { GoalEndModal } from "../budget/components/GoalEndModal";
@@ -96,6 +97,9 @@ export default function GoalsPage() {
   const deleteGoalMutation = useDeleteGoal();
   const reopenGoalMutation = useReopenGoal();
   const reopenGuard = useOfflineGuard("delete");
+  const { data: transactions = [] } = useTransactions({ fetch: false });
+  /** Its money went into another goal or an investment that no longer has it. */
+  const reopenStuck = reopenGoal ? cannotTakeBack(reopenGoal, goals, transactions) : undefined;
   // Records with an online-only action on its way (`answerOrLetGo`).
   const pending = usePendingRecords();
 
@@ -313,10 +317,10 @@ export default function GoalsPage() {
         <ConfirmSheet
           title={t("goalEnd.reopenTitle")}
           body={t("goalEnd.reopenBody", { name: reopenGoal.name, amount: formatCurrency(reopenGoal.ended.saved) })}
-          hint={reopenGoal.ended.how === "spent" ? t("goalEnd.reopenSpent") : undefined}
+          hint={reopenGoal.ended.to ? t(`goalEnd.to.${reopenGoal.ended.to.kind}Undone`, { name: reopenGoal.ended.to.name, amount: formatCurrency(reopenGoal.ended.to.amount) }) : reopenGoal.ended.how === "spent" ? t("goalEnd.reopenSpent") : undefined}
           confirmLabel={t("goalEnd.reopen")}
           busyLabel={t("goalEnd.reopening")}
-          lockedReason={reopenGuard.locked ? reopenGuard.reason : undefined}
+          lockedReason={reopenStuck ? t(`goalEnd.to.${reopenStuck}`, { name: reopenGoal.ended.to?.name }) : reopenGuard.locked ? reopenGuard.reason : undefined}
           onConfirm={() => handleReopen(reopenGoal)}
           onClose={() => setReopenGoal(null)}
         />

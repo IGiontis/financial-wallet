@@ -1,5 +1,16 @@
 import type { Bill, BillWithStatus } from "../../shared/types/IndexTypes";
-import { billOverdue, getIntervalCount, getPeriodOptions, MAX_ARREARS_LOOKBACK, type PeriodOption } from "./billsUtils";
+import {
+  billOverdue,
+  expectedAmount,
+  getInstallmentCount,
+  getIntervalCount,
+  getPeriodOptions,
+  installmentAmount,
+  installmentDueDates,
+  MAX_ARREARS_LOOKBACK,
+  paidInstallments,
+  type PeriodOption,
+} from "./billsUtils";
 
 // Which periods one payment can settle, and the ready lengths offered for them (`[bill:prepay]`).
 
@@ -58,6 +69,44 @@ export function readyRun(bill: Pick<Bill, "frequency" | "intervalCount">, option
     .slice(from, from + length / getIntervalCount(bill))
     .filter(stillToPay)
     .map((p) => p.key);
+}
+
+export interface NextPayment {
+  periodKey: string;
+  installmentIndex: number;
+  /** What it is expected to cost; for a bill whose amount changes, a starting point. */
+  amount: number;
+  /** When it falls due, if the bill says. */
+  date?: Date;
+  /** It is overdue, the oldest of it. */
+  isLate: boolean;
+  /** False when nothing on offer asks for money: all of it paid, or in a pause. */
+  owed: boolean;
+}
+
+/** The first part of a period not paid yet; the last one when all of them are. */
+export function firstUnpaidPart(bill: BillWithStatus, periodKey: string): number {
+  const paid = paidInstallments(bill.payments, periodKey);
+  const total = getInstallmentCount(bill);
+  return Array.from({ length: total }, (_, i) => i).find((i) => !paid.has(i)) ?? total - 1;
+}
+
+/** What one part of a period is expected to cost. */
+export const partAmount = (bill: BillWithStatus, installmentIndex: number) => installmentAmount(bill, expectedAmount(bill), installmentIndex);
+
+/**
+ * The payment a bill asks for next: the oldest overdue, else the first period from this one on that is neither paid nor
+ * in a pause. A past period that is unpaid but not owed is never chosen for the reader.
+ */
+export function nextPayment(bill: BillWithStatus, periods: readonly PeriodOption[] = payablePeriods(bill), now: Date = new Date()): NextPayment {
+  const late = billOverdue(bill, now).items[0];
+  if (late) return { periodKey: late.periodKey, installmentIndex: late.installmentIndex ?? firstUnpaidPart(bill, late.periodKey), amount: late.amount, date: late.date, isLate: true, owed: true };
+  const ahead = periods.filter((p) => p.offset >= 0);
+  const open = ahead.find((p) => !p.isPaid && !p.isPaused);
+  const period = open ?? ahead.find((p) => !p.isPaid) ?? ahead[0] ?? periods[0];
+  const installmentIndex = firstUnpaidPart(bill, period.key);
+  const date = period.dueDate && (installmentDueDates(bill, period.dueDate)[installmentIndex] ?? period.dueDate);
+  return { periodKey: period.key, installmentIndex, amount: partAmount(bill, installmentIndex), date, isLate: false, owed: !!open };
 }
 
 /** The first period still to pay once `paid` are settled. */

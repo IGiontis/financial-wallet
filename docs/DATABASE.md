@@ -71,7 +71,7 @@ reasons are in `docs/DECISIONS.md`.
   - `goalId`, `goalName`, `isGoalTransaction`, `isInvestmentTransaction`, `contributionType`,
     `heldBy?` → mirror of an investmentContributions doc
   - `paidExpenseId?` (on a goal's withdrawal) → the expense it paid; that expense carries `fromGoalId`,
-    `fromGoalName`, `fromGoalAmount` (how much of it the goal paid, ≤ `amount`; 0 = the goal's, paid by the user alone). Older pairs have neither:
+    `fromGoalName`, `fromGoalAmount` (how much of it the goal paid, ≤ `amount`; 0 = the goal's, paid by the user alone) — as do a debt's rows and another goal's or an investment's deposit that a goal's money made. Older pairs have neither:
     tied as they are read (`pairOldGoalSpends`)
   - `transferId`, `transferPart` `"out" | "in"` → the other half, ids `xfer_<id>_out/_in`
   - `debtId`, `debtPaymentId?`, `debtPart` `"loan" | "principal" | "interest"` → debt cash,
@@ -121,8 +121,8 @@ reasons are in `docs/DECISIONS.md`.
   `deadline?`, `planFrom?` "YYYY-MM-DD", `parts?` `GoalPart[]` (`{id,label,min,max}`, target
   = Σ max), `isActive`, `isCompleted`, `completedAt?`, `icon?`, `color?`, `notes?`,
   `categoryId?` (what it is for: an expense category's id, or `"aside"` = «Απλά στην άκρη», a cushion that refills; absent = never asked, and on investments),
-  `ended?` `GoalEnd` (R78: what became of its money — `how` "spent" | "back", `on` "YYYY-MM-DD", `saved`, `spent`, and the ids its
-  ending wrote or tied: `contributionIds`, `transactionIds`, `tiedIds?`; absent = still open).
+  `ended?` `GoalEnd` (R78: what became of its money — `how` "spent" | "back" | "moved", `on` "YYYY-MM-DD", `saved`, `spent`, and the ids its
+  ending wrote or tied: `contributionIds`, `transactionIds`, `tiedIds?`; `to?` where it went, `{kind: "debt" | "bill" | "goal" | "invest", id, name, amount, paymentId?}`; absent = still open).
 - Completion is derived on read; adding money writes no goal update.
 - Writers: `createInvestmentGoal`, `updateInvestmentGoal`, `deleteInvestmentGoal` (cascade),
   `writeGoalMoney`, `reopenInvestmentGoal`.
@@ -198,8 +198,8 @@ reasons are in `docs/DECISIONS.md`.
 ### debtPayments
 - One repayment against a debt.
 - Fields: `debtId`, `amount`, `date`, `accountId?` (absent = moved nothing), `notes?`,
-  `inReading?`.
-- Writers: `createDebtPayment`, `updateDebtPayment`, `deleteDebtPayment`, `deleteDebt`,
+  `inReading?`, `fromGoalId?` / `fromGoalName?` / `fromGoalAmount?` (paid by a closed goal's money; carried onto its rows by `debtCashRecords`).
+- Writers: `createDebtPayment`, `writeGoalMoney`, `updateDebtPayment`, `deleteDebtPayment`, `deleteDebt`,
   `deleteCoveredDebt`, `saveGapRecords`.
 - Query: `userId == + debtId ==` from the server (a goal's loan read by id, `getDebtsByIds`;
   a loan erased with its goal refuses if any exist). Equality-only → automatic indexes.

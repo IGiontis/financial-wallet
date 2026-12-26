@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { parseISODay } from "../../../shared/utils/dates";
 import { round2 } from "../../../shared/utils/rounding";
-import type { InvestmentGoalWithStats, Transaction } from "../../../shared/types/IndexTypes";
+import type { GoalEndTo, InvestmentGoalWithStats, Transaction } from "../../../shared/types/IndexTypes";
 import { useTransactions } from "../../transactions/hooks/useTransactions";
 import { PUT_ASIDE, PUT_ASIDE_ICON } from "../goalCategory";
 import { goalExpenses, goalSpent } from "../goalEnd";
@@ -27,14 +27,31 @@ export function useGoalEnd(goal: InvestmentGoalWithStats, formatCurrency: (n: nu
   const { ended } = goal;
   if (!ended) return undefined;
   const back = ended.how === "back";
+  const { to } = ended;
   // What someone else paid was spent the day they paid: in the account, as it is in what was put in.
   const spent = round2(goalSpent(goal, transactions) + (goal.totalCovered ?? 0));
   const saved = formatCurrency(goalHeadline(goal).saved);
+  const freed = to ? round2(ended.saved - to.amount) : 0;
+  /** Collected, spent if any, where the rest went, and what of it is available again. */
+  const wentTo = (it: GoalEndTo) =>
+    [
+      t("goalEnd.accountSaved", { saved }),
+      ...(spent > 0.005 ? [t("goalEnd.accountSpent", { spent: formatCurrency(spent) })] : []),
+      t("goalEnd.accountMoved", { amount: formatCurrency(it.amount), name: it.name }),
+      ...(freed > 0.005 ? [t("goalEnd.accountFreed", { amount: formatCurrency(freed) })] : []),
+    ].join(", ");
+  // The one figure its card shows for all that: what was spent, or else what left it another way.
+  const box = back
+    ? { key: "goalEnd.boxBack", amount: ended.saved }
+    : to && spent <= 0.005
+      ? { key: "goalEnd.boxMoved", amount: to.amount }
+      : { key: "goalEnd.boxSpent", amount: spent };
   return {
     back,
     spent,
-    chip: back ? `↩ ${t("goalEnd.notDone")}` : `✓ ${t("goalEnd.done")}`,
-    account: back ? t("goalEnd.accountBack", { saved, back: formatCurrency(ended.saved) }) : t("goalEnd.account", { saved, spent: formatCurrency(spent) }),
+    box,
+    chip: back ? `↩ ${t("goalEnd.notDone")}` : to && spent <= 0.005 ? `↪ ${t("goalEnd.moved")}` : `✓ ${t("goalEnd.done")}`,
+    account: to ? wentTo(to) : back ? t("goalEnd.accountBack", { saved, back: formatCurrency(ended.saved) }) : t("goalEnd.account", { saved, spent: formatCurrency(spent) }),
     closedOn: t("goalEnd.closedOn", { date: formatDate(parseISODay(ended.on) ?? undefined) }),
   };
 }

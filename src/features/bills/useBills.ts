@@ -5,6 +5,7 @@ import { useAuth } from "../../shared/hooks/useAuth";
 import { useToday } from "../../shared/hooks/useToday";
 import { getBills, createBill, updateBill, deleteBill, getBillPayments, markBillPaid, markBillCleared, markBillPeriodsSettled, unmarkBillPaid, updateBillPayment, newDocId } from "../../firebase/firestore";
 import { billsNeedingAttention, computeBillStatus, getInstallmentCount, type MonthForecastItem } from "./billsUtils";
+import { billPaidRecords } from "./billPaid";
 import { billKeys, byUrgency, editBills, editPayments, withoutPayment } from "./billCache";
 import { insertTransaction, setTransactionFields, transactionKeys } from "../transactions/hooks/useTransactions";
 import { confirmList, editList, idsFor, mergeFields, removeWhere, restoreList, upsertById, withoutUndefined, type ListSnapshot } from "../../lib/listCache";
@@ -186,32 +187,10 @@ export function useMarkBillPaid() {
   const rowsFor = (vars: MarkPaidVars) => {
     const { bill, paidDate, paidAmount, periodKey, installmentIndex, accountId } = vars;
     const { paymentId, transactionId } = idsOf(vars);
-    const amount = paidAmount ?? bill.amount;
     const now = new Date();
-    const payment = withoutUndefined({
-      id: paymentId,
-      userId,
-      billId: bill.id,
-      periodKey: periodKey ?? bill.currentPeriodKey,
-      installmentIndex,
-      amount,
-      paidDate,
-      transactionId,
-      createdAt: now,
-    }) as BillPayment;
-    const expense = withoutUndefined({
-      id: transactionId,
-      userId,
-      amount,
-      type: "expense",
-      categoryId: bill.categoryId,
-      date: paidDate,
-      description: bill.name,
-      billId: bill.id,
-      accountId,
-      createdAt: now,
-      updatedAt: now,
-    }) as Transaction;
+    const records = billPaidRecords(bill, { periodKey: periodKey ?? bill.currentPeriodKey, installmentIndex, amount: paidAmount ?? bill.amount, paidDate, accountId }, transactionId);
+    const payment = { ...withoutUndefined(records.payment), id: paymentId, userId, createdAt: now } as BillPayment;
+    const expense = { ...withoutUndefined(records.expense), id: transactionId, userId, createdAt: now, updatedAt: now } as Transaction;
     return { payment, expense };
   };
 

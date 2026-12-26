@@ -189,7 +189,7 @@ export function GoalDeleteModal({ goal, isDeleting, onConfirm, onClose }: { goal
             <p style={{ fontSize: "var(--fs-lead)", margin: 0 }}>
               <Trans i18nKey="investments.deleteConfirm" components={{ name }} />
             </p>
-            <p style={{ fontSize: "var(--fs-text)", color: "var(--color-text-secondary)", marginTop: 8, marginBottom: 0 }}>{t(goal.ended?.how === "spent" ? "goalDelete.endedWarning" : "investments.deleteWarning")}</p>
+            <p style={{ fontSize: "var(--fs-text)", color: "var(--color-text-secondary)", marginTop: 8, marginBottom: 0 }}>{t(goal.ended?.to ? "goalDelete.movedWarning" : goal.ended?.how === "spent" ? "goalDelete.endedWarning" : "investments.deleteWarning", { name: goal.ended?.to?.name })}</p>
             {/* Money someone held paid an expense on another card: without the goal's records the two cards part again. */}
             {cardLines.length > 0 && (
               <div className="mt-3">

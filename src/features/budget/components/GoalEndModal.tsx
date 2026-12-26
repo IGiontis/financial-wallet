@@ -6,8 +6,10 @@ import { ActionButton } from "../../../shared/buttons";
 import { ChoiceTiles } from "../../../shared/components/ChoiceTiles";
 import { DialogFooter } from "../../../shared/components/DialogFooter";
 import { FORM_MODAL, moneyToneHead } from "../../../shared/components/formModal";
+import { RequiredMark } from "../../../shared/components/RequiredMark";
 import { SkeletonRows } from "../../../shared/components/Skeletons";
-import { celebrateSave } from "../../../shared/feedback/saveFeedback";
+import { SteadyScreens } from "../../../shared/components/SteadyScreens";
+import { announceSaved, celebrateSave } from "../../../shared/feedback/saveFeedback";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
 import type { InvestmentGoalWithStats, UpdateInvestmentGoalDTO } from "../../../shared/types/IndexTypes";
 import { round2 } from "../../../shared/utils/rounding";
@@ -16,6 +18,8 @@ import { PUT_ASIDE, PUT_ASIDE_ICON } from "../goalCategory";
 import { goalExpenses, type GoalEndRecords } from "../goalEnd";
 import { useGoalMoney, useUpdateGoal } from "../useInvestments";
 import { GoalAccount } from "./GoalAccount";
+import { GoalElsewhere } from "./GoalElsewhere";
+import type { MovedMoney } from "./GoalMove";
 import { GoalOfDialog } from "./GoalOfDialog";
 import { GoalSpentFields } from "./GoalSpentFields";
 import { useGoalSpent } from "./useGoalSpent";
@@ -23,16 +27,17 @@ import styles from "./css/GoalEnd.module.css";
 
 const EditGoalModal = lazy(() => import("../EditGoalModal"));
 
-type View = "ask" | "spent" | "keep" | "back" | "raise" | "account";
+type View = "ask" | "spent" | "keep" | "back" | "raise" | "account" | "elsewhere";
 
 /**
  * A goal that filled — or that its owner calls done — asks what becomes of the
  * money (DECISIONS `[goal:done]`): spent (a new expense, or ones already
- * written), staying put, or available again. Only the user's own money: what
- * someone else paid was spent the day they paid.
+ * written), staying put, gone elsewhere (`GoalElsewhere`), or available again.
+ * Only the user's own money: what someone else paid was spent the day they paid.
  *
  * Full and spent from already, it opens on the account of that instead — unless
- * it has only just filled (`justFilled`).
+ * it has only just filled (`justFilled`). What is left over there is asked
+ * about too: available again, or elsewhere.
  *
  * Closing it, or «not yet», writes nothing: the card keeps a button for it.
  */
@@ -44,20 +49,30 @@ export function GoalEndModal({ goal, justFilled = false, onClose }: { goal: Inve
   const spent = useGoalSpent(goal);
   const { own, holding, isLoading, transactions, cardName, spend } = spent;
   const [opened, setView] = useState<View>();
+  /** Of the account: where what is left goes. */
+  const [leftGoes, setLeftGoes] = useState<"back" | "elsewhere">();
   const begun = (goal.spentSoFar ?? 0) > 0 || goalExpenses(goal, transactions).length > 0;
   const view = opened ?? (begun && !justFilled && (goal.isCompleted || own <= 0.005) ? "account" : "ask");
 
-  const done = (said: string) => {
+  const done = (said: string, milestone = false) => {
     toast.success(said);
-    celebrateSave({ kind: "edit", collection: "investmentGoals", id: goal.id });
+    celebrateSave({ kind: "edit", collection: "investmentGoals", id: goal.id, milestone });
     onClose();
   };
-  const save = (records: GoalEndRecords, said: string) => {
+  const save = (records: GoalEndRecords, said: string, milestone = false) => {
     void saveWithoutWaiting(goalMoney, { goalId: goal.id, records }, () => toast.error(t("goalEnd.failed")), [["investmentGoals", goal.id]]);
-    done(said);
+    done(said, milestone);
+  };
+  const saveMoved = ({ records, place, amount, settles }: MovedMoney) => {
+    save(records, t("goalEnd.doneMoved", { amount: format(amount), name: place.name }), settles);
+    // The other goal may have filled with it: `GoalFilled` asks about that one too.
+    if (place.kind === "goal") announceSaved("investmentGoals", place.id);
   };
 
+  const leftOver = own > 0.005;
   const submit = () => {
+    if (view === "account" && leftOver && !leftGoes) return spent.setTried(true);
+    if (view === "account" && leftOver && leftGoes === "elsewhere") return setView("elsewhere");
     if (view === "account") return save(spent.endWith({ how: "done", date: spent.today() }), t("goalEnd.doneAccount", { name: goal.name }));
     if (view === "back") return save(spent.endWith({ how: "back", date: spent.today() }), t("goalEnd.doneBack", { amount: format(own) }));
     if (!spent.canSave) return spent.setTried(true);
@@ -89,6 +104,15 @@ export function GoalEndModal({ goal, justFilled = false, onClose }: { goal: Inve
     );
   }
 
+  if (view === "elsewhere") {
+    return (
+      <Modal {...FORM_MODAL} isOpen toggle={onClose} centered scrollable>
+        <SteadyScreens step={view} />
+        <GoalElsewhere goal={goal} onBack={() => setView(leftGoes ? "account" : "ask")} onSave={saveMoved} onClose={onClose} />
+      </Modal>
+    );
+  }
+
   const full = goal.isCompleted;
   const writes = view === "spent" || view === "back" || view === "account";
   const saved = format(round2(own + (goal.spentSoFar ?? 0)));
@@ -107,6 +131,7 @@ export function GoalEndModal({ goal, justFilled = false, onClose }: { goal: Inve
 
   return (
     <Modal {...FORM_MODAL} isOpen toggle={onClose} centered scrollable>
+      <SteadyScreens step={view} />
       <ModalHeader className={moneyToneHead("goal")} toggle={onClose}>
         {t(titles[view])}
       </ModalHeader>
@@ -119,10 +144,15 @@ export function GoalEndModal({ goal, justFilled = false, onClose }: { goal: Inve
             <ChoiceTiles
               label={t("goalEnd.ask")}
               // Some of it was spent: giving the rest back is the end of it, account and all.
-              onOpen={(key: View) => setView(key === "back" && begun ? "account" : key)}
+              onOpen={(key: View) => {
+                if (key !== "back" || !begun) return setView(key);
+                setLeftGoes("back");
+                setView("account");
+              }}
               choices={[
                 { key: "spent" as View, icon: "💳", title: t("goalEnd.spent"), hint: t("goalEnd.spentHint") },
                 ...(full ? [{ key: "keep" as View, icon: "⏳", title: t("goalEnd.keep"), hint: t("goalEnd.keepHint") }] : []),
+                ...(leftOver ? [{ key: "elsewhere" as View, icon: "↪️", title: t("goalEnd.elsewhere"), hint: t("goalEnd.elsewhereHint") }] : []),
                 { key: "back" as View, icon: "↩️", title: t("goalEnd.back"), hint: t("goalEnd.backHint") },
               ]}
             />
@@ -155,7 +185,26 @@ export function GoalEndModal({ goal, justFilled = false, onClose }: { goal: Inve
         {view === "account" && !isLoading && (
           <>
             <GoalAccount goal={goal} transactions={transactions} />
-            {own > 0.005 && <div className={styles.note}>{freed}</div>}
+            {leftOver && (
+              <>
+                <p className={styles.ask}>
+                  {t("goalEnd.askLeft", { amount: format(own) })}
+                  <RequiredMark />
+                </p>
+                <ChoiceTiles
+                  label={t("goalEnd.askLeft", { amount: format(own) })}
+                  required
+                  value={leftGoes ?? null}
+                  onPick={setLeftGoes}
+                  choices={[
+                    { key: "back", icon: "↩️", title: t("goalEnd.back"), hint: t("goalEnd.backHint") },
+                    { key: "elsewhere", icon: "↪️", title: t("goalEnd.elsewhere"), hint: t("goalEnd.elsewhereHint") },
+                  ]}
+                />
+                {leftGoes === "back" && <div className={`${styles.note} mt-3`}>{freed}</div>}
+                {spent.tried && !leftGoes && <div className="invalid-feedback d-block">{t("goalEnd.pickLeft")}</div>}
+              </>
+            )}
           </>
         )}
       </ModalBody>
@@ -173,8 +222,8 @@ export function GoalEndModal({ goal, justFilled = false, onClose }: { goal: Inve
         }
       >
         {writes && (
-          <ActionButton intent="save" onClick={submit} disabled={isLoading || (view === "spent" && spend.blocked)}>
-            {t(view === "account" ? "goalEnd.close" : view === "back" ? "goalEnd.confirmBack" : "common.save")}
+          <ActionButton intent={view === "account" && leftOver && leftGoes === "elsewhere" ? "next" : "save"} onClick={submit} disabled={isLoading || (view === "spent" && spend.blocked)}>
+            {view === "account" && leftOver && leftGoes === "elsewhere" ? `${t("common.next")} ›` : t(view === "account" ? "goalEnd.close" : view === "back" ? "goalEnd.confirmBack" : "common.save")}
           </ActionButton>
         )}
       </DialogFooter>

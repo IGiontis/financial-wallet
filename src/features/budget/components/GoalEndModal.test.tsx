@@ -73,11 +73,11 @@ const saved = () => sent.end.mock.calls[0][0] as { goalId: string; records: Goal
 const yesNo = (name: RegExp) => userEvent.click(within(screen.getByRole("radiogroup", { name: /already recorded it/ })).getByRole("radio", { name }));
 
 describe("a goal that filled", () => {
-  it("asks, with three answers; «Not yet» writes nothing", async () => {
+  it("asks, with four answers; «Not yet» writes nothing", async () => {
     const onClose = open();
     expect(screen.getByRole("dialog")).toHaveTextContent("The goal is full");
     expect(screen.getByText("You saved €700.00")).toBeInTheDocument();
-    expect(within(screen.getByRole("group", { name: /What happens with the money/ })).getAllByRole("button")).toHaveLength(3);
+    expect(within(screen.getByRole("group", { name: /What happens with the money/ })).getAllByRole("button")).toHaveLength(4);
     expectNoErrors(screen.getByRole("dialog"));
     await press("Not yet");
     expect(onClose).toHaveBeenCalledOnce();
@@ -224,8 +224,14 @@ describe("a goal spent from already", () => {
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent("Is it over?");
     // 700 − 230 = 470 less; 30 of the hotel were the card's. What comes back is the 500 she holds.
-    for (const words of ["You saved €700.00", "You spent, 1 expense€230.00", "You spent less€470.00", "The goal did not pay €30.00", "Athanasia gives €500.00 back to Eurobank."]) expect(dialog).toHaveTextContent(words);
+    for (const words of ["You saved €700.00", "You spent, 1 expense€230.00", "You spent less€470.00", "The goal did not pay €30.00", "What happens with the €500.00?"]) expect(dialog).toHaveTextContent(words);
+    expectNoErrors(dialog);
+    // Nothing is picked for the reader.
+    await press("Close it");
+    expect(dialog).toHaveTextContent("Pick where what is left goes");
     expect(sent.end).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("radio", { name: /Back to available/ }));
+    expect(dialog).toHaveTextContent("Athanasia gives €500.00 back to Eurobank.");
     await press("Close it");
     const { records } = saved();
     expect(records.ended).toMatchObject({ how: "spent", saved: 500, spent: 0 });

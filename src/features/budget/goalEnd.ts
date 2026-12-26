@@ -1,4 +1,4 @@
-import type { CreateInvestmentContributionDTO, CreateTransactionDTO, GoalEnd, InvestmentGoalWithStats, Transaction } from "../../shared/types/IndexTypes";
+import type { CreateBillPaymentDTO, CreateDebtPaymentDTO, CreateInvestmentContributionDTO, CreateTransactionDTO, GoalEnd, InvestmentGoalWithStats, Transaction } from "../../shared/types/IndexTypes";
 import { isSpending } from "../../shared/utils/moneyModel";
 import { isAfterReading } from "../../shared/utils/balance";
 import { textKey } from "../../shared/utils/cleanText";
@@ -25,7 +25,7 @@ export type GoalEndAnswer =
   | { how: "written"; date: Date; expenses: Transaction[]; byCard?: string[] }
   /** Nothing of it was spent, and nothing will be. */
   | { how: "back"; date: Date }
-  /** Spent bit by bit until now: what is left is free again. */
+  /** Spent bit by bit until now: what is left is free again. Gone elsewhere: `goalElsewhere.ts`. */
   | { how: "done"; date: Date };
 
 /** One expense, or some, out of a goal that goes on. */
@@ -35,7 +35,7 @@ export type GoalSpendAnswer =
   | Extract<GoalEndAnswer, { how: "written" }>;
 
 /** Some of the goal's money, where it sits. */
-interface Pot {
+export interface Pot {
   amount: number;
   accountId?: string;
   heldBy?: string;
@@ -49,10 +49,12 @@ interface Piece extends Pot {
   date: Date;
   /** The last reading of the banks, on that same day, holds the expense: so it holds this too. */
   inReading?: boolean;
+  /** What its records say of themselves, when neither spent nor free again. */
+  notes?: string;
 }
 
 /** What an expense takes out of a pot: which expense, on which day and, when it is not the pot's own, on which card. */
-type TakenFor = Pick<Piece, "expenseId" | "date" | "inReading"> & { on?: { accountId?: string } };
+type TakenFor = Pick<Piece, "expenseId" | "date" | "inReading" | "notes"> & { on?: { accountId?: string } };
 
 const dayOf = (date: Date) => startOfDay(firestoreToDate(date)).getTime();
 
@@ -106,10 +108,17 @@ export interface GoalMoneyRecords {
 
 export interface GoalEndRecords extends GoalMoneyRecords {
   ended: GoalEnd;
+  /** The repayment or the bill's payment the money made (`goalElsewhere.ts`). */
+  debtPayments?: { id: string; data: CreateDebtPaymentDTO }[];
+  billPayments?: { id: string; data: CreateBillPaymentDTO }[];
 }
 
-/** A goal's withdrawal as Transactions keeps it: all its contribution says, and which goal it is. */
-export const withdrawalMirror = (goal: Pick<InvestmentGoalWithStats, "id" | "name">, { amount, date, notes, accountId, heldBy, paidExpenseId }: GoalMoneyRecords["contributions"][number]["data"]): CreateTransactionDTO => ({
+/** A deposit or a withdrawal as Transactions keeps it: all its contribution says, and which goal or investment it is. */
+export const contributionMirror = (
+  goal: Pick<InvestmentGoalWithStats, "id" | "name">,
+  { amount, date, notes, accountId, heldBy, paidExpenseId, contributionType }: GoalMoneyRecords["contributions"][number]["data"],
+  isGoalTransaction = true,
+): CreateTransactionDTO => ({
   amount,
   type: "investment",
   categoryId: "",
@@ -117,26 +126,26 @@ export const withdrawalMirror = (goal: Pick<InvestmentGoalWithStats, "id" | "nam
   description: goal.name,
   notes,
   isInvestmentTransaction: true,
-  isGoalTransaction: true,
+  isGoalTransaction,
   goalId: goal.id,
   goalName: goal.name,
-  contributionType: "withdrawal",
+  contributionType,
   accountId,
   heldBy,
   paidExpenseId,
 });
 
-type GoalOf = Pick<InvestmentGoalWithStats, "id" | "name" | "totalSaved" | "totalCovered">;
+export type GoalOf = Pick<InvestmentGoalWithStats, "id" | "name" | "totalSaved" | "totalCovered">;
 
 /** What the records say of themselves, in the user's language. */
-interface Words {
+export interface Words {
   spent: string;
   back: string;
   fromGoal: string;
 }
 
 /** The goal's money ready to be taken out, pot by pot, and what was taken as the records to write. */
-function moneyOut(goal: GoalOf, transactions: Transaction[], words: Words, newId: () => string, readAt?: Date) {
+export function moneyOut(goal: GoalOf, transactions: Transaction[], words: Words, newId: () => string, readAt?: Date) {
   const own = transactions.filter((tx) => tx.isGoalTransaction && tx.goalId === goal.id);
   const pots = goalPots(goal, transactions).map((pot) => ({
     ...pot,
@@ -214,12 +223,11 @@ function moneyOut(goal: GoalOf, transactions: Transaction[], words: Words, newId
   const records = (): GoalMoneyRecords => {
     const contributions: GoalMoneyRecords["contributions"] = [];
     const mirrors: GoalMoneyRecords["transactions"] = [];
-    for (const { amount, accountId, heldBy, recorded, expenseId, date, inReading } of pieces) {
-      const notes = expenseId ? words.spent : words.back;
+    for (const { amount, accountId, heldBy, recorded, expenseId, date, inReading, notes = expenseId ? words.spent : words.back } of pieces) {
       const data = { goalId: goal.id, amount, contributionType: "withdrawal" as const, date, notes, accountId, heldBy, paidExpenseId: expenseId };
       contributions.push({ id: newId(), data });
       if (!recorded) continue;
-      mirrors.push({ id: newId(), data: { ...withdrawalMirror(goal, data), ...(inReading ? { inReading } : {}) } });
+      mirrors.push({ id: newId(), data: { ...contributionMirror(goal, data), ...(inReading ? { inReading } : {}) } });
     }
 
     return { contributions, transactions: [...mirrors, ...expenses], ties };
@@ -295,8 +303,12 @@ export function goalSpendRecords(goal: GoalOf, transactions: Transaction[], answ
 
 /** Every expense that was the goal's, as they stand now: the ones that name it, and the ones closing it wrote or picked. */
 export function goalExpenses(goal: Pick<InvestmentGoalWithStats, "id" | "ended">, transactions: Transaction[]): Transaction[] {
-  const ids = new Set([...(goal.ended?.transactionIds ?? []), ...(goal.ended?.tiedIds ?? [])]);
-  return transactions.filter((tx) => (tx.fromGoalId === goal.id || ids.has(tx.id)) && isSpending(tx));
+  const { ended } = goal;
+  const written = new Set(ended?.transactionIds);
+  const picked = new Set(ended?.tiedIds);
+  // Gone elsewhere, what closing it wrote is where the money went, not what the goal was spent on.
+  const its = (tx: Transaction) => (written.has(tx.id) ? !ended?.to : tx.fromGoalId === goal.id || picked.has(tx.id));
+  return transactions.filter((tx) => its(tx) && isSpending(tx));
 }
 
 /** What was spent on the goal: its expenses, whole. Until Transactions are in, what its own records know. */

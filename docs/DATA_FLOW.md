@@ -334,8 +334,17 @@ Lock kinds: `goal`, `debt`, `business` = fully locked; `transfer` = edited/delet
   `paidExpenseId`), `collected` = `totalSaved` + it; `ownSaved` is what is left. Not for repeating goals nor a cushion (`"aside"`), where
   money taken is to be put back. What was spent, over the goal too: `goalSpent` (its expenses, whole).
 - **«Τελείωσε»**: `goalEndRecords` with `how: "done"` — frees what is left; `ended` lists only what the closing wrote (nothing, if all was spent).
+- **«Πάνε αλλού»** (DECISIONS `[goal:elsewhere]`): `goalElsewhereRecords` (`features/budget/goalElsewhere.ts`) → the same `writeGoalMoney`, one batch, no
+  reads: all the goal's withdrawals (what does not go there is free again), `ended.how: "moved"` with `ended.to`, and the record the place writes anyway:
+  - debt → a `debtPayments` doc carrying `fromGoal…` + its rows from `debtCashRecords`, which carry it on (interest first), so the debt's own sync writes the same;
+  - bill → `billPaidRecords` (payment + expense, as `markBillPaid`), the expense with `fromGoal…`; dearer than the goal: paid whole, the rest is the card's;
+  - another goal → a deposit in the same place (card or holder) for each withdrawal, mirrors with `fromGoal…`: no card moves; money with no mirror goes without one;
+  - investment → one deposit from the asked card, its mirror with `fromGoal…`.
+  What someone holds is used first and comes back on its own card. `isFromOtherGoal` (`moneyModel.ts`) keeps goal → goal out of the month's new deposits.
+  Undone from the debt, the bill or the other goal: the goal stays closed and the money is free, as with a deleted expense.
 - **Open it again**: `reopenInvestmentGoal`, online only — reads the goal's records by query, deletes those `ended` names,
-  unties the expenses it tied, removes `ended`; one log write.
+  unties the expenses it tied, removes `ended`; one log write. Gone elsewhere: also the payment or the deposits there, read by id first (one read each); a loan's
+  later interest is synced again. Refused (`cannotTakeBack`) when the other goal or investment is closed or no longer holds the money.
 - **Expenses already written:** each withdrawal is dated on the expense's own day (the day the goal held that much, if later —
   `dayItHad`), so the month and any bank reading since stay right; `inReading` when the last reading, that same day, holds the expense. What
   someone held left one card and the expense may be on another: the form asks whose money paid (`byCard`). Theirs → the withdrawal goes on
@@ -344,7 +353,7 @@ Lock kinds: `goal`, `debt`, `business` = fully locked; `transfer` = edited/delet
 - Locked: the mirror (`goal`), changed only from the goal.
 - Tests: `features/budget/useInvestments.test.tsx`, `firebase/firestore.test.ts`
   (deleteInvestmentGoal, deleteContribution, «a withdrawal and the expense it paid»), `goalSpending.test.ts` (one month on
-  every screen), `goalHolding.test.ts`, `goalEnd.test.ts` and `goalEnd.edges.test.ts` (ending, opening again, bit by bit, deleting an expense), `ContributionWizard.test.tsx`.
+  every screen), `goalHolding.test.ts`, `goalEnd.test.ts` and `goalEnd.edges.test.ts` (ending, opening again, bit by bit, deleting an expense), `goalElsewhere.test.ts` (every place: before, after, undone from each side), `ContributionWizard.test.tsx`.
 
 ### Goal paid by a friend ("covered")
 - Docs, one batch (`createCoveredFunding`, `firestore.ts:484`): `investmentContributions`

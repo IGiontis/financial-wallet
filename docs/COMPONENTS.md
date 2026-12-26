@@ -155,7 +155,8 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   click of a double-click on Delete/Save never opens the row now under the pointer (R12). A dialog that opens as
   another closes (view → its delete confirm) takes clicks at once. Nothing to add per dialog.
 - `src/shared/components/steadyWindow.ts` — `useSteadyWindow(rail, step)`: the window of a wizard keeps its top and only grows
-  ([wizard:height]); each step opens at its top. `WizardSteps` calls it — nothing to add per wizard. Styles: index.css, `[data-steady]`.
+  ([wizard:height]); each step opens at its top. `WizardSteps` calls it — nothing to add per wizard; a window that
+  goes from screen to screen without a rail puts `<SteadyScreens step={…} />` (`src/shared/components/SteadyScreens.tsx`) first inside its `<Modal>` (`GoalEndModal`, `DebtActionsSheet`). Styles: index.css, `[data-steady]`.
 - `src/features/transactions/components/WizardSteps.tsx` — the numbered step rail: `steps`, `current`,
   `onGo`, `label?`, `open?`, `large?`; also exports `TypeBadge`. Every add/record/edit wizard.
   Reference: `AddTransactionModal`, `AddDebtModal`, `ClosingWizard`. **Every step shows its word at
@@ -419,6 +420,8 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 - `src/features/budget/components/GoalEndModal.tsx` — «Τι γίνεται με τα λεφτά;» of a full (or finished) goal; `GoalFilled` (in `MainLayout`)
   opens it right after a save fills one, the card, the row's sheet and the menu any time. What a goal says of itself, ended: `useGoalEnd`; spent from, or a cushion: `useGoalSpending` — the same on card, row and sheet.
   Spent from and full, it opens on `GoalAccount` (collected, spent, less / exactly / more).
+  «Πάνε αλλού»: `GoalElsewhere` (one list of every place) → `GoalMove` (the card or a bill's amount only when unknown, then the check; its figures `useMoveMoney`).
+- `src/features/debts/repaymentLines.ts` — what a repayment does to a debt, as `CheckLines`: interest, off the debt, before and after. `RepaymentWizard`, `GoalMove`.
 - `src/features/budget/components/GoalExpenseModal.tsx` — «+ Έξοδο»: one payment out of a goal that goes on. Its questions are shared with the
   dialog above: `useGoalSpent` (answers, checks, the records they make; `goesOn`) + `GoalSpentFields`; the goal at the top `GoalOfDialog`.
 - `src/features/budget/components/SpendCategory.tsx` — «Κατηγορία: … · Αλλαγή», the picker under it on a tap (goal spending).

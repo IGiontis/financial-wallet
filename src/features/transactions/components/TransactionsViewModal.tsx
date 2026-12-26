@@ -116,6 +116,11 @@ export default function TransactionViewModal({ transaction: tx, records = NO_REC
     else facts.push({ label: t(isGoal ? "goalWizard.rowHeldIn" : comesIn ? "transactions.view.into" : "transactions.view.outOf"), value: account });
   }
 
+  // Where a goal's money went besides an expense: a repayment, another goal, an investment (`goalElsewhere.ts`).
+  if (tx.fromGoalId && (tx.debtId || tx.goalId)) facts.push({ label: t("transactions.view.fromGoal"), value: tx.fromGoalName ?? "" });
+  // Paid by a goal, the box above names the goal: its bill is said here.
+  if (goalPaid(tx) > 0 && tx.billId) facts.push({ label: t("transactions.view.forBill"), value: bills?.find((b) => b.id === tx.billId)?.name ?? tx.description });
+
   /** The months a bill's payment is for — several when it was a clearing one. */
   const billMonths = () => {
     const bill = bills?.find((b) => b.payments.some((p) => p.transactionId === tx.id));

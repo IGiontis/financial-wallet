@@ -93,11 +93,16 @@ this file disagree, ask him — one of them is a bug.
   built in R78 Γ): a full goal stays completed while its money is spent bit by bit, each payment one ordinary expense marked as
   from the goal, the card showing spent and left. «Τελείωσε» gives the account: less, exactly or more than was collected. What goes
   over the goal comes off the card as an ordinary expense and still shows in the trip's account; for what is left over it asks:
-  available again, or to another goal (the second comes with R78 Δ). His «Β» of the drawings (2026-12-25): the usual card with collected · spent · left; and for money
-  that goes elsewhere (R78 Δ) one list of every place it can go.
+  available again, or elsewhere (`[goal:elsewhere]`). His «Β» of the drawings (2026-12-25): the usual card with collected · spent · left.
   **An expense deleted while the goal goes on** gives its money back to the goal; once the goal is closed it is available (his «Α», 2026-12-25).
   Ticks on goal parts are not built with it: drawings first (his «Α», 2026-12-25). A goal «για ώρα ανάγκης» (`"aside"`) is a cushion:
   never «done», what is taken is missing until it is put back, and it does not ask by itself.
+- **[goal:elsewhere] A goal's money can go elsewhere** (2026-12-24, his «Β» of the drawings 2026-12-25; built in R78 Δ): to a debt, a
+  bill, another goal or an investment, from ONE list of every place it can go, both when the goal is over and for what is left over
+  in «Τελείωσε». To another goal or an investment it is neither spending nor income; to a debt or a bill it counts as an ordinary
+  repayment or payment does, marked as from the goal. His «ναι» (2026-12-26): a bill dearer than the goal is paid whole and the card asked adds the difference; a goal does not
+  open again when the other goal or the investment has closed or no longer holds the money; goal → goal is not a new deposit of the month; the day is
+  always today. How it is written and undone: DATA_FLOW.
 - **Goal parts with ranges** (2026-10-27): target = Σ «έως»; a deposit fills each «από» in
   order, then up to each «έως»; 👁 on the card. Single-amount goals are not migrated.
 - **Bills with custom intervals** (2026-08-03): `frequency` × `intervalCount` from `anchorDate`;
@@ -213,6 +218,7 @@ this file disagree, ask him — one of them is a bug.
   (≤ 8 s, then the page-load rule applies); only the part that needs data shows a skeleton. Lists the app
   always needs (categories, accounts) are warmed at start so this is almost never visible. *Don't:* a dead-looking
   button, or a modal that opens first and loads inside.
+- **[bill:dates] A bill keeps one date, when it falls due** (2026-12-26): not also when it arrives.
 - **[bill:clearing] A clearing bill is one payment on the latest month** (owner, 2026-11-26): water
   left to pile up, then ONE final figure. The whole amount is kept on ONE payment on the latest
   month with the one expense; the other months get a 0-row «καλύφθηκε από το εκκαθαριστικό», left
@@ -619,7 +625,8 @@ this file disagree, ask him — one of them is a bug.
 - **[wizard:height] A form's window only grows** (owner, 2026-12-25, R104: «συνέχεια μεγαλώνει και μικραίνει ανάλογα το βήμα»; picked
   «Α» of three, over one fixed height and over following each step): its title and steps stay where they opened, near the top of the
   screen; the buttons go down smoothly when a step needs the room and never come back up while it is open. A small step after a big
-  one has some empty room: accepted with the choice. Every wizard, through `WizardSteps` (`useSteadyWindow`).
+  one has some empty room: accepted with the choice. Every wizard, through `WizardSteps` (`useSteadyWindow`); windows with
+  screens but no rail through `SteadyScreens`.
 - **[form:next-always] «Επόμενο» / «Αποθήκευση» always shown and pressable** (owner, 2026-11-30, «συμφωνώ μαζί
   σου» to my recommendation — he had asked whether Next should appear only when everything is right):
   pressed with something missing, the form marks the field red with a line saying what it needs. Hidden, the

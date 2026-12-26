@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { computeBillStatus } from "./billsUtils";
-import { nextToPay, payablePeriods, readyLengths, readyRun } from "./payPeriods";
+import { nextPayment, nextToPay, payablePeriods, readyLengths, readyRun } from "./payPeriods";
 import type { Bill, BillPayment } from "../../shared/types/IndexTypes";
 
 const NOW = new Date(2026, 11, 25);
@@ -68,5 +68,27 @@ describe("what is next", () => {
     expect(nextToPay(options, ["2027-02"])?.key).toBe("2027-01");
     // A late one left out comes before all.
     expect(nextToPay(payablePeriods(make({}, YEAR_2026.slice(0, 10)), NOW), ["2026-12"])?.key).toBe("2026-11");
+  });
+});
+
+describe("the payment a bill asks for next", () => {
+  const next = (bill: ReturnType<typeof make>, now = NOW) => nextPayment(bill, payablePeriods(bill, now), now);
+
+  it("the oldest overdue one first; with none, the first ahead that is neither paid nor paused", () => {
+    expect(next(make({}, YEAR_2026.slice(0, 10)))).toMatchObject({ periodKey: "2026-11", amount: 500, isLate: true, owed: true });
+    expect(next(make({}, YEAR_2026))).toMatchObject({ periodKey: "2027-01", amount: 500, date: new Date(2027, 0, 5), isLate: false, owed: true });
+    expect(next(make({}, [...YEAR_2026, "2027-01"])).periodKey).toBe("2027-02");
+  });
+
+  it("in parts: the first not paid yet, at its own share and day", () => {
+    const now = new Date(2026, 2, 1);
+    const yearly = { frequency: "yearly", dueMonth: 3, dueDay: 10, amount: 100, installmentCount: 3, installmentIntervalMonths: 1 } as const;
+    // 100 in three: 33,33 · 33,33 · 33,34.
+    expect(next(make(yearly, [], now), now)).toMatchObject({ periodKey: "2026", installmentIndex: 0, amount: 33.33, date: new Date(2026, 3, 10) });
+  });
+
+  it("all of it paid ahead: nothing is owed", () => {
+    const every = payablePeriods(make(), NOW).map((p) => p.key);
+    expect(next(make({}, every)).owed).toBe(false);
   });
 });

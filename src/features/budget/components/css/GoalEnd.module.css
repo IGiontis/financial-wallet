@@ -100,3 +100,20 @@
 .account .verdict[data-verdict="more"] dd {
   color: var(--color-expense-text);
 }
+
+/* Every place the money can go: one list that scrolls by itself. */
+.places {
+  display: grid;
+  gap: var(--space-4);
+  max-height: min(52vh, 28rem);
+  padding-inline-end: var(--space-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.group {
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-text);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}

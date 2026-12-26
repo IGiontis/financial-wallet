@@ -1,6 +1,6 @@
 import { getDaysInMonth, startOfDay, startOfMonth, startOfWeek, subMonths } from "date-fns";
 import { firestoreToDate, monthKey, toISODay } from "../../shared/utils/dates";
-import { goalPaid, isEarning, isGoalContribution, isGoalWithdrawal, isInvestmentContribution, isMoneyMove, isSpending, isTransfer } from "../../shared/utils/moneyModel";
+import { goalPaid, isEarning, isFromOtherGoal, isGoalContribution, isGoalWithdrawal, isInvestmentContribution, isMoneyMove, isSpending, isTransfer } from "../../shared/utils/moneyModel";
 import type { Transaction } from "../../shared/types/IndexTypes";
 
 // Everything the Analytics page draws is derived here, from transactions the
@@ -118,7 +118,7 @@ export function monthlyFlows(transactions: Transaction[], from: Date | null, to:
     if (isMoneyMove(tx)) continue;
 
     if (isGoalContribution(tx)) {
-      if (!isGoalWithdrawal(tx)) month.goals += amount;
+      if (!isGoalWithdrawal(tx) && !isFromOtherGoal(tx)) month.goals += amount;
     } else if (isInvestmentContribution(tx)) {
       if (tx.contributionType === "withdrawal") month.income += amount;
       else month.invested += amount;
@@ -721,6 +721,7 @@ export function committedSplit(transactions: Transaction[], flows: MonthlyFlow[]
 
     // Bills are committed by contract, goal deposits by intention. Both are
     // decided ahead of the month rather than inside it.
+    if (isFromOtherGoal(tx)) continue;
     if (isGoalContribution(tx) && tx.contributionType !== "withdrawal") rows[at].committed += Math.abs(tx.amount);
     else if (isSpending(tx)) {
       if (tx.billId) rows[at].committed += Math.abs(tx.amount);

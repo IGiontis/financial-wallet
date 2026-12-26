@@ -18,8 +18,10 @@ import {
 } from "../../firebase/firestore";
 import { investmentKeys } from "./investmentKeys";
 import { computeGoalStats } from "./investmentsUtils";
-import { debtKeys } from "../debts/useDebts";
-import type { GoalEndRecords, GoalMoneyRecords } from "./goalEnd";
+import { billKeys, editPayments, withoutPayment } from "../bills/billCache";
+import { isLoan } from "../debts/debtsUtils";
+import { debtKeys, reworked, useDebtRefresh } from "../debts/useDebts";
+import { contributionMirror, type GoalEndRecords, type GoalMoneyRecords } from "./goalEnd";
 import { placeGoals, withPlaced, type GoalPlaces } from "./goalPlacing";
 import type { MoneyAccount } from "../accounts/accountsUtils";
 import { withLessFromGoal } from "./goalSpending";
@@ -28,7 +30,10 @@ export { investmentKeys } from "./investmentKeys";
 /** Thrown when a loan to take back with its goal turned out to have repayments — see `coveredErasure`. */
 export { CoveredRepaidError } from "../../firebase/firestore";
 import type {
+  BillPayment,
+  BillWithStatus,
   CreateInvestmentGoalDTO,
+  DebtPayment,
   DebtWithStatus,
   UpdateInvestmentGoalDTO,
   CreateInvestmentContributionDTO,
@@ -216,6 +221,9 @@ export function useDeleteGoal() {
       confirmList(queryClient, transactionKeys.all(userId), removeWhere<Transaction>((t) => t.goalId === goalId || gone.has(t.id)));
       // What it paid earlier is paid by nobody but you now.
       confirmList<Transaction>(queryClient, transactionKeys.all(userId), (rows) => rows.map((t) => (t.fromGoalId === goalId ? withLessFromGoal(t, t.fromGoalAmount ?? 0) : t)));
+      queryClient.setQueryData<DebtWithStatus[]>(debtKeys.all(userId), (debts) =>
+        debts?.map((d) => (d.payments.some((p) => p.fromGoalId === goalId) ? { ...d, payments: d.payments.map((p) => (p.fromGoalId === goalId ? withLessFromGoal(p, p.fromGoalAmount ?? 0) : p)) } : d)),
+      );
       forgetDebts(queryClient, userId, deleted?.debtIds);
     },
   });
@@ -250,8 +258,11 @@ export function useGoalMoney() {
   const queryClient = useQueryClient();
   const userId = currentUser?.uid ?? "";
 
-  /** The three lists as the write leaves them. */
+  /** The lists as the write leaves them; the bills and the debts only when the money went there. */
   const edits = ({ goalId, records }: GoalMoneyVars) => {
+    const now = new Date();
+    const billPayments = records.billPayments?.map(({ id, data }) => ({ ...withoutUndefined(data), id, userId, createdAt: now }) as BillPayment);
+    const repayment = records.debtPayments?.map(({ id, data }) => ({ ...withoutUndefined(data), id, userId, createdAt: now }) as DebtPayment)[0];
     const { contributions, transactions: written } = newRows(records, userId);
     const ties = new Map(records.ties.map(({ id, ...fromGoal }) => [id, fromGoal]));
     return {
@@ -262,6 +273,8 @@ export function useGoalMoney() {
           (all, row) => insertTransaction(row)(all),
           rows.map((tx) => (ties.has(tx.id) ? { ...tx, ...ties.get(tx.id) } : tx)),
         ),
+      bills: billPayments && editPayments((payments) => billPayments.reduce((all, row) => upsertById(row)(all), payments)),
+      debts: repayment && reworked(repayment.debtId, (debt, payments) => ({ debt, payments: upsertById(repayment)(payments) })),
     };
   };
 
@@ -276,18 +289,24 @@ export function useGoalMoney() {
         goals: await editList(queryClient, investmentKeys.goals(userId), edit.goals),
         contributions: await editList(queryClient, investmentKeys.contributions(userId), edit.contributions),
         transactions: await editList(queryClient, transactionKeys.all(userId), edit.transactions),
+        bills: edit.bills && (await editList<BillWithStatus>(queryClient, billKeys.all(userId), edit.bills)),
+        debts: edit.debts && (await editList<DebtWithStatus>(queryClient, debtKeys.all(userId), edit.debts)),
       };
     },
     onError: (_error, _vars, context) => {
       restoreList(queryClient, context?.goals);
       restoreList(queryClient, context?.contributions);
       restoreList(queryClient, context?.transactions);
+      restoreList(queryClient, context?.bills);
+      restoreList(queryClient, context?.debts);
     },
     onSuccess: (_done, _vars, context) => {
       if (!context) return;
       confirmList(queryClient, investmentKeys.goals(userId), context.edit.goals);
       confirmList(queryClient, investmentKeys.contributions(userId), context.edit.contributions);
       confirmList(queryClient, transactionKeys.all(userId), context.edit.transactions);
+      if (context.edit.bills) confirmList(queryClient, billKeys.all(userId), context.edit.bills);
+      if (context.edit.debts) confirmList(queryClient, debtKeys.all(userId), context.edit.debts);
     },
   });
 }
@@ -341,13 +360,15 @@ export function usePlaceGoalMoney() {
 }
 
 // ─── useReopenGoal ────────────────────────────────────────────────────────────
-// Takes the ending back — `reopenInvestmentGoal`. It deletes, so it waits for the
-// server, and the lists are edited once it has agreed.
+// Takes the ending back — `reopenInvestmentGoal`, with the repayment, the bill's payment or
+// the deposit the money had gone to. It deletes, so it waits for the server, and the lists
+// are edited once it has agreed.
 
 export function useReopenGoal() {
   const { currentUser } = useAuth();
   const queryClient = useQueryClient();
   const userId = currentUser?.uid ?? "";
+  const { sync } = useDebtRefresh();
 
   return useOnceMutation({
     onceBy: (vars: { goalId: string }) => vars.goalId,
@@ -360,6 +381,14 @@ export function useReopenGoal() {
       confirmList<Transaction>(queryClient, transactionKeys.all(userId), (rows) =>
         rows.filter((tx) => !written.has(tx.id)).map((tx) => (tied.has(tx.id) && tx.fromGoalId === goalId ? withLessFromGoal(tx, tx.fromGoalAmount ?? 0) : tx)),
       );
+      const { to } = ended;
+      if (to?.kind === "bill" && to.paymentId) confirmList(queryClient, billKeys.all(userId), editPayments(withoutPayment(to.paymentId)));
+      if (to?.kind === "debt") {
+        confirmList(queryClient, debtKeys.all(userId), reworked(to.id, (debt, payments) => ({ debt, payments: payments.filter((p) => p.id !== to.paymentId) })));
+        // On a loan the later repayments' interest is worked out again, as when a repayment is deleted.
+        const debt = queryClient.getQueryData<DebtWithStatus[]>(debtKeys.all(userId))?.find((d) => d.id === to.id);
+        if (debt && isLoan(debt) && debt.payments.length > 0) return sync(debt.id);
+      }
     },
   });
 }
@@ -387,22 +416,8 @@ const paidExpenseOf = ({ data, goalName, expense }: AddContributionVars): Create
   expense && { ...expense, fromGoalId: data.goalId, fromGoalName: goalName, fromGoalAmount: data.amount };
 
 /** The TransactionsPage entry a contribution is mirrored as. */
-const mirrorOf = ({ data, goalName, isGoalTransaction = false }: AddContributionVars, { expenseId }: AddContributionIds): CreateTransactionDTO => ({
-  amount: data.amount,
-  type: "investment",
-  categoryId: "",
-  date: data.date,
-  description: goalName,
-  notes: data.notes,
-  isInvestmentTransaction: true,
-  isGoalTransaction,
-  goalId: data.goalId,
-  goalName,
-  contributionType: data.contributionType,
-  accountId: data.accountId,
-  heldBy: data.heldBy,
-  paidExpenseId: expenseId,
-});
+const mirrorOf = ({ data, goalName, isGoalTransaction = false }: AddContributionVars, { expenseId }: AddContributionIds): CreateTransactionDTO =>
+  contributionMirror({ id: data.goalId, name: goalName }, { ...data, paidExpenseId: expenseId }, isGoalTransaction);
 
 /** One set of ids per save, shared by the optimistic rows and the write — see `idsFor`. */
 const contributionIds = new WeakMap<AddContributionVars, AddContributionIds>();
