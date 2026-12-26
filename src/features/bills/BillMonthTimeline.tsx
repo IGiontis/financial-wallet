@@ -5,6 +5,7 @@ import { dateFormat, formatMonthName } from "../../shared/utils/dates";
 import type { MonthTimeline } from "./monthTimeline";
 import styles from "./css/BillsPage.module.css";
 import { ROW_PENDING, usePendingRecords } from "../../shared/hooks/usePendingRecords";
+import { RollingFigure } from "../../shared/motion/RollingFigure";
 
 /**
  * The month in the order it happens: rent on the 1st against pay on the 28th is a very different month from the same
@@ -47,7 +48,7 @@ export default function BillMonthTimeline({
       <div className="stat-head d-flex justify-content-between align-items-baseline gap-2">
         <span>{formatMonthName(timeline.monthStart, locale)}</span>
         <span className={styles.yearAheadTotal} style={{ color: "var(--expense-text)" }}>
-          −{formatCurrency(timeline.out)}
+          −<RollingFigure>{formatCurrency(timeline.out)}</RollingFigure>
         </span>
       </div>
       <div className={styles.yearAheadHint}>{t("bills.timelineHint")}</div>

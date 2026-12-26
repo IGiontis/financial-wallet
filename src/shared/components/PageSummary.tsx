@@ -3,6 +3,7 @@ import { FiAlertTriangle, FiChevronRight } from "react-icons/fi";
 import { MonthColumns, type MonthColumn, type MonthMarks } from "./MonthColumns";
 import styles from "../css/PageSummary.module.css";
 import { RollingFigure } from "../motion/RollingFigure";
+import { useGrow } from "../motion/onArrival";
 
 /** The one line under the bar: what is late, or what comes next. */
 export interface SummaryLine {
@@ -46,6 +47,7 @@ export function PageSummary({
   tiles: SummaryTile[];
   ahead: { title: string; total: string; months: MonthColumn[]; formatCurrency: (n: number) => string; onOpen: (offset: number) => void; marks?: MonthMarks };
 }) {
+  const across = useGrow("across");
   const monthTitle = useId();
   const aheadTitle = useId();
 
@@ -63,7 +65,7 @@ export function PageSummary({
             <FiChevronRight className={styles.opens} aria-hidden />
           </button>
           <div className={styles.track} role="progressbar" aria-label={month.barLabel} aria-valuenow={Math.round(month.donePct)} aria-valuemin={0} aria-valuemax={100}>
-            <div className={styles.fill} style={{ width: `${Math.min(Math.max(month.donePct, 0), 100)}%` }} />
+            <div ref={across} className={styles.fill} style={{ width: `${Math.min(Math.max(month.donePct, 0), 100)}%` }} />
           </div>
         </div>
         {month.line && (

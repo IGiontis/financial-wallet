@@ -1,0 +1,18 @@
+.ring {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.ring > svg {
+  transform: rotate(-90deg);
+}
+
+.centre {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-weight: 650;
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+}

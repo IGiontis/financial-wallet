@@ -6,6 +6,7 @@ import { isActiveIncome, type Income, type IncomeYear, type MonthSummary, type S
 import type { IncomeFormats } from "../incomeText";
 import styles from "../css/IncomesPage.module.css";
 import { RollingFigure } from "../../../shared/motion/RollingFigure";
+import { useGrow } from "../../../shared/motion/onArrival";
 
 // "Has everything come?" is the question the list starts from, so the bar stands above it.
 
@@ -25,6 +26,7 @@ export function IncomeMonthCard({
   f: IncomeFormats;
   monthDate: Date;
 }) {
+  const across = useGrow("across");
   const { t } = useTranslation();
   const name = (id: string) => incomes.get(id)?.name ?? "—";
   const approx = (on: boolean) => (on ? "≈" : "");
@@ -46,11 +48,11 @@ export function IncomeMonthCard({
       ) : (
         <>
           <div className="d-flex align-items-baseline flex-wrap gap-2 mt-1 mb-2">
-            <span className={styles.bigAmount}>{formatCurrency(summary.arrived)}</span>
+            <span className={styles.bigAmount}><RollingFigure>{formatCurrency(summary.arrived)}</RollingFigure></span>
             <span className={styles.ofTotal}>{t("incomes.month.ofTotal", { total: `${approx(summary.approximate)}${formatCurrency(summary.total)}` })}</span>
           </div>
 
-          <div className={styles.bar} role="img" aria-label={t("incomes.month.barLabel", { arrived: formatCurrency(summary.arrived), total: formatCurrency(summary.total) })}>
+          <div ref={across} className={styles.bar} role="img" aria-label={t("incomes.month.barLabel", { arrived: formatCurrency(summary.arrived), total: formatCurrency(summary.total) })}>
             {summary.segments.map((segment) => (
               <span
                 key={`${segment.incomeId}-${segment.state}`}
@@ -79,7 +81,7 @@ export function IncomeMonthCard({
               <span key={`${segment.incomeId}-${segment.state}`} className={styles.legendItem}>
                 <span className={styles.legendDot} style={{ background: DOT[segment.state] }} aria-hidden />
                 {name(segment.incomeId)} {approx(segment.approximate)}
-                {formatCurrency(segment.amount)}
+                <RollingFigure>{formatCurrency(segment.amount)}</RollingFigure>
                 {segment.state === "arrived" ? " ✓" : segment.state === "ask" ? " ;" : ""}
               </span>
             ))}
@@ -117,7 +119,7 @@ export function IncomeMonthCard({
                 <span aria-hidden>=</span>
                 <span className={styles.sumTotal}>
                   {approx(summary.approximate)}
-                  {formatCurrency(summary.total)}
+                  <RollingFigure>{formatCurrency(summary.total)}</RollingFigure>
                 </span>
               </>
             )}

@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { use, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { ArrivalContext } from "./onArrival";
 import { slideIn } from "./slideIn";
 import { StepContext } from "./stepContext";
 
@@ -7,12 +8,16 @@ const INLINE_PX = 12;
 
 /**
  * What a ‹ › steps through (a month's figures, its calendar): forward it comes from the right, back from the left.
- * `at` is the step on show, any number that grows forward.
+ * `at` is the step on show, any number that grows forward. Only the first one counts its figures up: a press shows the next whole.
  */
 export function StepSlide({ at, inline = false, className, children }: { at: number; /** Words in a line: the month's name between its arrows. */ inline?: boolean; className?: string; children: ReactNode }) {
   const box = useRef<HTMLElement | null>(null);
   const Box = inline ? "span" : "div";
   const was = useRef(at);
+  const arrives = use(ArrivalContext);
+  const [first] = useState(at);
+  const [stepped, setStepped] = useState(false);
+  if (at !== first && !stepped) setStepped(true);
 
   useLayoutEffect(() => {
     const way = Math.sign(at - was.current);
@@ -23,9 +28,11 @@ export function StepSlide({ at, inline = false, className, children }: { at: num
 
   return (
     <StepContext value={at}>
-      <Box ref={(el: HTMLElement | null) => void (box.current = el)} className={inline ? `d-inline-block ${className ?? ""}` : className}>
-        {children}
-      </Box>
+      <ArrivalContext value={arrives && !stepped}>
+        <Box ref={(el: HTMLElement | null) => void (box.current = el)} className={inline ? `d-inline-block ${className ?? ""}` : className}>
+          {children}
+        </Box>
+      </ArrivalContext>
     </StepContext>
   );
 }

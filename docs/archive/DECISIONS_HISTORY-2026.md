@@ -204,3 +204,10 @@
     tabs and section sub-pages alike (Overview, Settings, Goals, Investments, Bills, Incomes,
     Names, Business). Never two rows: they scroll sideways when tight. *Don't:* bring back
     underline tabs or a second tab style.
+
+- 2026-12-26 — replaced in `[motion:arrival]` (R118, every page): **[motion:arrival] On the Overview and Statistics the figures count up and the charts are drawn** (owner, 2026-12-26, R117 —
+  «όλοι οι αριθμοί να γίνονται με count up … τα γραφήματα να μην είναι fixed, να ξεκινάνε οι γραμμές και να φτάνουν στο τέλος τους»).
+  Once, as each is first seen: from zero to its value, a bar from its foot or its left end, a line from its start (`Arrival`,
+  0,9 s). A change afterwards moves as everywhere ([motion:changes]). It plays where the device asks for less motion too (the
+  owner's PC does); «Κινούμενα εφέ: Όχι» stops it. A figure inside a sentence, a table or a tooltip stands still.
+  *Don't:* put it on other pages.

@@ -13,6 +13,7 @@ import { wholePercent } from "../../shared/utils/rounding";
 import { clearedPercent, currentRate, debtName, forgivenTag, isFloating, loanPayoff, loanReceipt, loanState, type ReceiptLine } from "./debtsUtils";
 import { moneyMovedName } from "./moneyMovedName";
 import styles from "./css/DebtsPage.module.css";
+import { RollingFigure } from "../../shared/motion/RollingFigure";
 
 export interface DebtActions {
   /** Record a repayment, the wizard opening on this figure. */
@@ -76,13 +77,13 @@ function Receipt({ debt, formatCurrency, locale }: { debt: DebtWithStatus; forma
             {/* The sign by the line, not the figure: nothing handed back is −0. */}
             <span>
               {line.key === "started" ? "" : line.key === "handedBack" || line.key === "forgiven" ? "− " : "+ "}
-              {formatCurrency(Math.abs(line.amount))}
+              <RollingFigure>{formatCurrency(Math.abs(line.amount))}</RollingFigure>
             </span>
           </div>
         ))}
         <div className={styles.receiptTotal}>
           <span>{t(borrowed ? "debts.leftToGive" : "debts.leftToGet")}</span>
-          <span>{formatCurrency(debt.remaining)}</span>
+          <span><RollingFigure>{formatCurrency(debt.remaining)}</RollingFigure></span>
         </div>
       </div>
       {terms.length > 0 && (

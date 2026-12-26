@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { amountTicks, moneyTickWith } from "../../features/analytics/components/chartTheme";
 import { dateFormat } from "../utils/dates";
 import styles from "../css/MonthColumns.module.css";
+import { useGrow } from "../motion/onArrival";
 
 export interface MonthColumn {
   /** First day of the month. */
@@ -22,6 +23,7 @@ export interface MonthMarks {
  * the month. This month is the full brand, the rest a lighter step of it.
  */
 export function MonthColumns({ months, formatCurrency, label, onOpen, marks }: { months: MonthColumn[]; formatCurrency: (n: number) => string; label: string; onOpen: (offset: number) => void; marks?: MonthMarks }) {
+  const up = useGrow("up");
   const { i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? "en";
   const narrow = dateFormat("monthNarrow", language);
@@ -51,7 +53,7 @@ export function MonthColumns({ months, formatCurrency, label, onOpen, marks }: {
           return (
           <button key={month.start.toISOString()} type="button" className={styles.column} title={name} aria-label={name} onClick={() => onOpen(offset)}>
             <span className={styles.room}>
-              <span className={`${styles.fill} ${offset === 0 ? styles.now : ""} ${mark ? styles[mark.tone] : ""}`} style={{ height: `${(month.total / top) * 100}%` }} />
+              <span ref={up} className={`${styles.fill} ${offset === 0 ? styles.now : ""} ${mark ? styles[mark.tone] : ""}`} style={{ height: `${(month.total / top) * 100}%` }} />
             </span>
             <span className={styles.name} aria-hidden>
               <span className={styles.narrow}>{narrow.format(month.start)}</span>

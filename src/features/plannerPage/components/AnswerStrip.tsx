@@ -4,6 +4,7 @@ import { FiCheckCircle, FiChevronUp, FiXCircle } from "react-icons/fi";
 import type { PaydayOutlook } from "../../overview/overviewTabs";
 import styles from "../css/PlannerPage.module.css";
 import { dateFormat, startOfDay } from "../../../shared/utils/dates";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
 
 interface AnswerStripProps {
   outlook: PaydayOutlook;
@@ -37,12 +38,12 @@ export function AnswerStrip({ outlook, endingBalance, end, scenario, onOpen, now
           <small className={styles.stripHeading} style={{ color: makesIt ? "var(--color-income-text)" : "var(--color-expense-text)" }}>
             {makesIt ? <FiCheckCircle size={13} aria-hidden /> : <FiXCircle size={13} aria-hidden />} {heading}
           </small>
-          <b style={{ color: outlook.left < 0 ? "var(--color-expense-text)" : undefined }}>{formatCurrency(outlook.left)}</b>
+          <b style={{ color: outlook.left < 0 ? "var(--color-expense-text)" : undefined }}><RollingFigure>{formatCurrency(outlook.left)}</RollingFigure></b>
           <small>{makesIt ? t("planner.stripEve", { date: dayDate.format(eve), perDay: formatCurrency(outlook.perDay) }) : dayDate.format(eve)}</small>
         </span>
         <span className={styles.stripCol}>
           <small className={styles.stripHeading}>{t("planner.endWith")}</small>
-          <b style={{ color: endingBalance < 0 ? "var(--color-expense-text)" : undefined }}>{formatCurrency(endingBalance)}</b>
+          <b style={{ color: endingBalance < 0 ? "var(--color-expense-text)" : undefined }}><RollingFigure>{formatCurrency(endingBalance)}</RollingFigure></b>
           <small>{t("planner.onDate", { date: dayDate.format(end) })}</small>
         </span>
         <FiChevronUp size={16} className="flex-shrink-0 text-body-secondary" aria-hidden />

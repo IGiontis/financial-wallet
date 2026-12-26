@@ -31,6 +31,8 @@ import { MoneyTile } from "../../../shared/components/MoneyTile";
 import { dateFormat } from "../../../shared/utils/dates";
 import { useToday } from "../../../shared/hooks/useToday";
 import { StepSlide } from "../../../shared/motion/StepSlide";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
+import { useGrow } from "../../../shared/motion/onArrival";
 
 type Span = "month" | "year";
 
@@ -42,6 +44,7 @@ const PAGE = 40;
  * a record to look at; changing it is the list's job («Όλες οι συναλλαγές»).
  */
 export function LedgerPage() {
+  const across = useGrow("across");
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
   const { format } = useCurrencyConverter();
@@ -177,7 +180,7 @@ export function LedgerPage() {
             <span className={styles.sideTitle}>{title}</span>
             {/* The line ends where the total beside it is: how it got there. */}
             <Sparkline className={styles.sideSpark} values={course.values} slots={course.slots} floor={0} area={false} dot tone={color} />
-            <span className={styles.sideTotal}>{format(total)}</span>
+            <span className={styles.sideTotal}><RollingFigure>{format(total)}</RollingFigure></span>
             <FiChevronDown aria-hidden className={`${styles.sideChevron} ${open ? styles.sideChevronOpen : ""}`} />
           </button>
         </h2>
@@ -192,10 +195,10 @@ export function LedgerPage() {
                     <span className={styles.catName}>
                       {icon} {name} <span className={styles.catCount}>· {c.count}</span>
                     </span>
-                    <span className={styles.catAmount}>{format(c.amount)}</span>
+                    <span className={styles.catAmount}><RollingFigure>{format(c.amount)}</RollingFigure></span>
                   </div>
                   <div className={styles.catTrack}>
-                    <span style={{ width: `${Math.max(c.share * 100, 2)}%`, background: color }} />
+                    <span ref={across} style={{ width: `${Math.max(c.share * 100, 2)}%`, background: color }} />
                   </div>
                 </button>
               );

@@ -5,6 +5,7 @@ import { FiEye, FiEyeOff } from "react-icons/fi";
 import type { DateFormat } from "../../../shared/utils/dates";
 import type { PlanRow } from "../plannerUtils";
 import styles from "../css/PlannerPage.module.css";
+import { useGrow } from "../../../shared/motion/onArrival";
 
 /** One fact about a row: what it is called, and its value. */
 export type RowFact = [label: string, value: string];
@@ -44,6 +45,7 @@ export function PlanRowSheet({
   onToggle: () => void;
   onClose: () => void;
 }) {
+  const across = useGrow("across");
   const { t } = useTranslation();
   const out = row.total < 0 || (row.total === 0 && row.kind !== "income" && row.source !== "income" && row.source !== "oneoff");
   const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${formatCurrency(Math.abs(n))}`;
@@ -74,7 +76,7 @@ export function PlanRowSheet({
         {share !== undefined && row.enabled && (
           <div className={styles.rowShare}>
             <div className={styles.rowShareBar} aria-hidden>
-              <span style={{ width: `${Math.min(Math.max(share, 0), 100)}%`, background: out ? "var(--color-expense)" : "var(--color-income)" }} />
+              <span ref={across} style={{ width: `${Math.min(Math.max(share, 0), 100)}%`, background: out ? "var(--color-expense)" : "var(--color-income)" }} />
             </div>
             <span>{t(out ? "planner.shareOfOut" : "planner.shareOfIn", { pct: Math.round(share) })}</span>
           </div>

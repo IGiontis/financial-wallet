@@ -5,6 +5,8 @@ import { FiEye, FiEyeOff, FiPlus } from "react-icons/fi";
 import { ViewSwitch } from "../../../shared/components/ViewSwitch";
 import styles from "../css/PlannerPage.module.css";
 import { round2 } from "../../../shared/utils/rounding";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
+import { useGrow } from "../../../shared/motion/onArrival";
 
 /** One line of the plan, ready to show. */
 export interface LedgerItem {
@@ -60,6 +62,7 @@ export function PlanLedger({
   /** The saved flash for a line just added or edited (`useSavedFlash`). */
   flash?: (id: string) => string;
 }) {
+  const across = useGrow("across");
   const { t } = useTranslation();
   const [side, setSide] = useState<Side>("in");
 
@@ -76,19 +79,19 @@ export function PlanLedger({
       <div className={styles.scaleFigures}>
         <div>
           <span className={styles.scaleLabel}>{t("planner.ledgerIn")}</span>
-          <span className={`${styles.scaleValue} ${styles.scaleIncome}`}>{signed(totalIn)}</span>
+          <span className={`${styles.scaleValue} ${styles.scaleIncome}`}><RollingFigure>{signed(totalIn)}</RollingFigure></span>
         </div>
         <div>
           <span className={styles.scaleLabel}>{t("planner.ledgerOut")}</span>
-          <span className={`${styles.scaleValue} ${styles.scaleExpense}`}>{signed(-totalOut)}</span>
+          <span className={`${styles.scaleValue} ${styles.scaleExpense}`}><RollingFigure>{signed(-totalOut)}</RollingFigure></span>
         </div>
         <div>
           <span className={styles.scaleLabel}>{t("planner.ledgerLeft")}</span>
-          <span className={`${styles.scaleValue} ${net < 0 ? styles.scaleExpense : ""}`}>{signed(net)}</span>
+          <span className={`${styles.scaleValue} ${net < 0 ? styles.scaleExpense : ""}`}><RollingFigure>{signed(net)}</RollingFigure></span>
         </div>
       </div>
       {/* In against out, as two lengths of one bar. */}
-      <div className={styles.scaleBar} aria-hidden>
+      <div ref={across} className={styles.scaleBar} aria-hidden>
         <span className={styles.scaleBarIn} style={{ width: `${scale > 0 ? (totalIn / scale) * 100 : 50}%` }} />
         <span className={styles.scaleBarOut} style={{ width: `${scale > 0 ? (totalOut / scale) * 100 : 50}%` }} />
       </div>
@@ -115,7 +118,7 @@ export function PlanLedger({
               <div className={styles.scaleHeading}>
                 <span>{group}</span>
                 <span className={styles.scaleHeadingRule} aria-hidden />
-                <span className={styles.scaleHeadingTotal}>{signed(sum(rows))}</span>
+                <span className={styles.scaleHeadingTotal}><RollingFigure>{signed(sum(rows))}</RollingFigure></span>
               </div>
             )}
             {/* A column of rows on a phone; from a laptop up, small boxes that wrap. */}
@@ -144,7 +147,7 @@ export function PlanLedger({
           {item.limit && (
             <span className={`${styles.scaleLimit} ${item.limit.spent > item.limit.of + 0.005 ? styles.scaleLimitOver : ""}`}>
               <span className={styles.scaleLimitTrack} aria-hidden>
-                <span style={{ width: `${item.limit.of > 0 ? Math.min((item.limit.spent / item.limit.of) * 100, 100) : 100}%` }} />
+                <span ref={across} style={{ width: `${item.limit.of > 0 ? Math.min((item.limit.spent / item.limit.of) * 100, 100) : 100}%` }} />
               </span>
               {item.limit.text}
             </span>

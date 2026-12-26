@@ -6,6 +6,7 @@ import type { Category } from "../../shared/types/IndexTypes";
 import { isHardDeadline, type MonthForecast, type MonthForecastItem } from "./billsUtils";
 import styles from "./css/BillsPage.module.css";
 import { dateFormat } from "../../shared/utils/dates";
+import { RollingFigure } from "../../shared/motion/RollingFigure";
 
 type ItemKind = "fixed" | "variable" | "paid" | "arrears";
 
@@ -47,7 +48,7 @@ function Section({ heading, items, kind, accent, renderItem, formatCurrency, cou
         </span>
         <span className={styles.sectionTotal} style={accent ? { color: accent } : undefined}>
           {kind === "variable" ? "≈ " : ""}
-          {formatCurrency(subtotal)}
+          <RollingFigure>{formatCurrency(subtotal)}</RollingFigure>
         </span>
       </div>
       <div className="d-flex flex-column" style={{ gap: 3 }}>
@@ -153,7 +154,7 @@ export default function MonthBreakdownModal({ title, forecast, arrears, category
                     {t("bills.fixedTotal")}
                     <span className={styles.forecastCount}>{t("bills.billCount", { count: forecast.fixedCount })}</span>
                   </span>
-                  <span className={styles.forecastValue}>{formatCurrency(forecast.fixed)}</span>
+                  <span className={styles.forecastValue}><RollingFigure>{formatCurrency(forecast.fixed)}</RollingFigure></span>
                 </div>
                 <div className={styles.forecastLine}>
                   <span className={styles.forecastLabel}>
@@ -163,11 +164,11 @@ export default function MonthBreakdownModal({ title, forecast, arrears, category
                     {t("bills.variableTotal")}
                     <span className={styles.forecastCount}>{t("bills.billCount", { count: forecast.variableCount })}</span>
                   </span>
-                  <span className={styles.forecastValue}>{formatCurrency(forecast.variable)}</span>
+                  <span className={styles.forecastValue}><RollingFigure>{formatCurrency(forecast.variable)}</RollingFigure></span>
                 </div>
                 <div className={`${styles.forecastLine} ${styles.forecastTotalLine}`}>
                   <span className={styles.forecastLabel}>{t("bills.approxTotal")}</span>
-                  <span className={styles.forecastTotal}>≈ {formatCurrency(forecast.total)}</span>
+                  <span className={styles.forecastTotal}>≈ <RollingFigure>{formatCurrency(forecast.total)}</RollingFigure></span>
                 </div>
                 {arrearsTotal > 0 && <div className={styles.forecastWarn}>⚠ {t("bills.arrearsNote", { amount: formatCurrency(arrearsTotal), count: arrears.length })}</div>}
                 {forecast.prepaid > 0 && <div className={styles.forecastNote}>⏩ {t("bills.prepaidNote", { amount: formatCurrency(forecast.prepaid), count: forecast.prepaidCount })}</div>}
@@ -184,7 +185,7 @@ export default function MonthBreakdownModal({ title, forecast, arrears, category
               <div className={`${styles.forecastCard} p-3 mb-3`} role="group" aria-label={t("bills.leftToPay")}>
                 <div className={styles.forecastLine}>
                   <span className={styles.forecastLabel}>{t("bills.monthAll")}</span>
-                  <span className={styles.forecastValue}>{formatCurrency(forecast.total + forecast.prepaid)}</span>
+                  <span className={styles.forecastValue}><RollingFigure>{formatCurrency(forecast.total + forecast.prepaid)}</RollingFigure></span>
                 </div>
                 <div className={styles.forecastLine}>
                   <span className={styles.forecastLabel}>
@@ -195,14 +196,14 @@ export default function MonthBreakdownModal({ title, forecast, arrears, category
                     <span className={styles.forecastCount}>{t("bills.billCount", { count: forecast.prepaidCount })}</span>
                   </span>
                   <span className={styles.forecastValue} style={{ color: "var(--color-income)" }}>
-                    {formatCurrency(forecast.prepaid)}
+                    <RollingFigure>{formatCurrency(forecast.prepaid)}</RollingFigure>
                   </span>
                 </div>
                 <div className={`${styles.forecastLine} ${styles.forecastTotalLine}`}>
                   <span className={styles.forecastLabel}>{t("bills.leftToPay")}</span>
                   <span className={styles.forecastTotal}>
                     {forecast.variableCount > 0 ? "≈ " : ""}
-                    {formatCurrency(forecast.total)}
+                    <RollingFigure>{formatCurrency(forecast.total)}</RollingFigure>
                   </span>
                 </div>
               </div>

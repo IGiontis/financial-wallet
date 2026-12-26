@@ -11,6 +11,7 @@ import { incomeEndText, incomeStartText, shortSchedule, statusTag, type IncomeFo
 import styles from "../css/IncomesPage.module.css";
 import { startOfDay } from "../../../shared/utils/dates";
 import { round2 } from "../../../shared/utils/rounding";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
 
 // «Περιμένεις» first, what is late at the top with its button; then «Ήρθαν», each with the day it came; then whatever is
 // not this month's.
@@ -129,7 +130,7 @@ export function IncomeList(props: ListProps) {
               {total !== undefined && (
                 <span className={`${styles.sectionTotal} ${section.tone}`}>
                   {approximate ? "≈" : ""}
-                  {formatCurrency(total)}
+                  <RollingFigure>{formatCurrency(total)}</RollingFigure>
                 </span>
               )}
             </div>
@@ -150,7 +151,7 @@ export function IncomeList(props: ListProps) {
             </span>
             <span className="fw-bold" style={{ fontVariantNumeric: "tabular-nums" }}>
               {nextMonth.approximate ? "≈" : ""}
-              {formatCurrency(nextMonth.total)}
+              <RollingFigure>{formatCurrency(nextMonth.total)}</RollingFigure>
             </span>
           </div>
           <div className="text-body-secondary" style={{ fontSize: "var(--fs-small)" }}>
@@ -178,7 +179,7 @@ export function IncomeList(props: ListProps) {
                       <span className={styles.lineName}>{income.name}</span>
                       <Tags tags={[{ icon: FiRepeat, text: shortSchedule(income, t, f), kind: "schedule" }]} />
                     </span>
-                    <span className={styles.lineAmount}>{formatCurrency(income.amount)}</span>
+                    <span className={styles.lineAmount}><RollingFigure>{formatCurrency(income.amount)}</RollingFigure></span>
                   </button>
                   <RowMenu label={t("incomes.actions.menu", { name: income.name })} className={styles.lineMenu} entries={lineMenu(income, t, props)} />
                 </div>

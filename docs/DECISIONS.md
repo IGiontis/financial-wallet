@@ -700,13 +700,13 @@ this file disagree, ask him — one of them is a bug.
   fainter 0.985. **‹ ›:** the month comes in from the side you go to (`StepSlide`); so do the steps of a wizard and what a page's tab shows. **Sorted or filtered:** the rows slide to their
   new places (`RowsShift`). **A refused «Next» or «Save»:** EVERY wrong field gives a small shake at EVERY press and says what it needs under it; the first has the focus (`wrongField.ts`, one file for every
   form, today's and later ones; owner: «να γίνει από common file ώστε και τα μελλοντικά να είναι σωστά»). The shake plays where the device asks for less motion too, as the owner's PC does. Ours, no npm package. Of the rest only a fade stays where the device asks for less motion; «Κινούμενα εφέ: Όχι»
-  stops them all. *Don't:* roll the figures of a list's rows.
-- **[motion:arrival] On the Overview and Statistics the figures count up and the charts are drawn** (owner, 2026-12-26, R117 —
-  «όλοι οι αριθμοί να γίνονται με count up … τα γραφήματα να μην είναι fixed, να ξεκινάνε οι γραμμές και να φτάνουν στο τέλος τους»).
-  Once, as each is first seen: from zero to its value, a bar from its foot or its left end, a line from its start (`Arrival`,
-  0,9 s). A change afterwards moves as everywhere ([motion:changes]). It plays where the device asks for less motion too (the
-  owner's PC does); «Κινούμενα εφέ: Όχι» stops it. A figure inside a sentence, a table or a tooltip stands still.
-  *Don't:* put it on other pages.
+  stops them all. *Don't:* roll the figures of a list of records.
+- **[motion:arrival] On every page the figures count up and the charts are drawn** (owner, 2026-12-26, R118: «να είναι common παντού σε όλη την εφαρμογή …
+  όπου έχουμε κάρτες μπήκαν / βγήκαν, και στις μελλοντικές»; first asked for the Overview and Statistics, R117). Once, as each is first seen: from zero to its
+  value, a bar from its foot or its left end, a line and a ring from their start (0,9 s). One place turns it on, `ArrivalContext` round the pages in
+  `MainLayout`, so a new page has it by itself. The month a ‹ › brings is whole at once, and a change moves as everywhere ([motion:changes]). It plays where the
+  device asks for less motion too (the owner's PC does); «Κινούμενα εφέ: Όχι» stops it. Still: the rows of a list of records, a form, a sentence, a table,
+  a tooltip, what follows the finger. The tanks of a goal's card move only with a save.
 
 - **[motion:welcome-bar] The welcome screen's bar slides even when the system asks for less motion** (owner,
   2026-12-07, R11 — «η μπάρα δεν κινείται στο PC»; his Windows asks for reduced motion, and the bar only blinked in

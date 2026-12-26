@@ -2,7 +2,7 @@ import { use, useEffect, useLayoutEffect, useRef, useState, type ReactNode } fro
 import { motionEffectsOn } from "../hooks/useMotionEffects";
 import { prefersReducedMotion } from "./reducedMotion";
 import { StepContext } from "./stepContext";
-import { ARRIVE_MS, ArrivalContext, whenSeen } from "./onArrival";
+import { ARRIVE_MS, useArrives, whenSeen } from "./onArrival";
 import { countable, countText } from "./countText";
 import styles from "../css/RollingFigure.module.css";
 
@@ -28,7 +28,7 @@ function nextReel(was: string, now: string, running: Reel | null): Reel | null {
 
 /**
  * A figure that changes while it is on screen: only the digits that are different turn over, from where they are if one is
- * already turning. On a page that brings its figures in (`Arrival`) it first counts up from zero, when it is seen. At rest it is
+ * already turning. In a page of the app it first counts up from zero, when it is seen (`useArrives`). At rest it is
  * the plain text, with nothing around it. Anything but a string is drawn as it is.
  */
 export function RollingFigure({ children }: { children: ReactNode }) {
@@ -37,7 +37,7 @@ export function RollingFigure({ children }: { children: ReactNode }) {
   const [seen, setSeen] = useState({ text, step });
   const [reel, setReel] = useState<Reel | null>(null);
   const box = useRef<HTMLSpanElement>(null);
-  const arrives = use(ArrivalContext);
+  const arrives = useArrives();
   const [counting, setCounting] = useState(() => arrives && countable(text));
   const counter = useRef<HTMLSpanElement>(null);
   const goal = useRef(text);

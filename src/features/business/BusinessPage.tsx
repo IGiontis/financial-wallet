@@ -32,6 +32,7 @@ import { useBusinessEntries, useBusinesses, useDeleteBusiness, useDeleteClosing 
 import ClosingWizard from "./ClosingWizard";
 import { RollingFigure } from "../../shared/motion/RollingFigure";
 import { StepSlide } from "../../shared/motion/StepSlide";
+import { useGrow } from "../../shared/motion/onArrival";
 // «Νέο κλείσιμο» (`/business/new`) rides in this page's chunk (`lazyRoutes`).
 export { NewClosingPage } from "./NewClosingPage";
 import BusinessWizard from "./BusinessWizard";
@@ -330,13 +331,13 @@ function BusinessScreen() {
                               <span className={styles.rowText}>
                                 {many && <span className={styles.rowBusiness}>{nameOf(entry)}</span>}
                                 <span className={styles.rowMeta}>
-                                  {t("business.turnover")} <span className={styles.rowFigure}>{formatCurrency(f.turnover)}</span>
+                                  {t("business.turnover")} <span className={styles.rowFigure}><RollingFigure>{formatCurrency(f.turnover)}</RollingFigure></span>
                                 </span>
                                 <span className={styles.rowMeta}>
-                                  {t("business.expenses")} <span className={styles.rowFigure}>{formatCurrency(f.expenses)}</span>
+                                  {t("business.expenses")} <span className={styles.rowFigure}><RollingFigure>{formatCurrency(f.expenses)}</RollingFigure></span>
                                 </span>
                               </span>
-                              <span className={`${styles.rowAmount} ${profitTone(f.profit, styles)}`}>{signed(f.profit, formatCurrency)}</span>
+                              <span className={`${styles.rowAmount} ${profitTone(f.profit, styles)}`}><RollingFigure>{signed(f.profit, formatCurrency)}</RollingFigure></span>
                             </button>
                             <RowMenu
                               label={t("business.rowActions", { name: label })}
@@ -583,6 +584,7 @@ function ExpensesByLine({
   hasAny: boolean;
   onOpenLine: (key: ExpenseLineTotal["key"], name: string) => void;
 }) {
+  const across = useGrow("across");
   const { t } = useTranslation();
   const rows = useMemo(() => monthByExpenseLine(entries, month), [entries, month]);
   const total = rows.reduce((s, r) => s + r.total, 0);
@@ -615,10 +617,10 @@ function ExpensesByLine({
                       <span className={goalStyles.nearPct}>{Math.round(pct)}%</span>
                     </span>
                     <span className={`${goalStyles.nearTrack} d-block`} aria-hidden>
-                      <span className={goalStyles.nearFill} style={{ width: `${pct}%` }} />
+                      <span ref={across} className={goalStyles.nearFill} style={{ width: `${pct}%` }} />
                     </span>
                     <span className={`${goalStyles.nearMoney} d-block`} aria-hidden>
-                      {formatCurrency(row.total)} · {t("business.timesCount", { count: row.count })}
+                      <RollingFigure>{formatCurrency(row.total)}</RollingFigure> · {t("business.timesCount", { count: row.count })}
                       <FiChevronRight size={13} className={styles.opens} />
                     </span>
                   </button>
@@ -680,10 +682,10 @@ function OverviewSheet({
             meta: (
               <>
                 <span className={styles.rowMeta}>
-                  {t("business.turnover")} <span className={styles.rowFigure}>{formatCurrency(f.turnover)}</span>
+                  {t("business.turnover")} <span className={styles.rowFigure}><RollingFigure>{formatCurrency(f.turnover)}</RollingFigure></span>
                 </span>
                 <span className={styles.rowMeta}>
-                  {t("business.expenses")} <span className={styles.rowFigure}>{formatCurrency(f.expenses)}</span>
+                  {t("business.expenses")} <span className={styles.rowFigure}><RollingFigure>{formatCurrency(f.expenses)}</RollingFigure></span>
                 </span>
               </>
             ),

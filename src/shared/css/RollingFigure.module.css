@@ -15,6 +15,18 @@
   display: flex;
 }
 
+/* On paper the figure is whole, wherever it was on its way. */
+@media print {
+  .under {
+    opacity: 1;
+  }
+
+  .reel,
+  .counter {
+    display: none;
+  }
+}
+
 /* A figure on its way up, over the room the whole one takes: nothing beside it moves while it counts. */
 .counter {
   position: absolute;

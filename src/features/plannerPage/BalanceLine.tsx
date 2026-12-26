@@ -4,6 +4,7 @@ import { calendarTicks, markerIndexes, nearestIndex, valueScale } from "./balanc
 import type { PointStep, ProjectionPoint } from "./plannerUtils";
 import styles from "./css/BalanceScrub.module.css";
 import { dateFormat } from "../../shared/utils/dates";
+import { useGrow } from "../../shared/motion/onArrival";
 
 // Room for the amounts on the right and the dates underneath.
 const PAD = { top: 10, right: 46, bottom: 24, left: 8 };
@@ -43,6 +44,7 @@ function BalanceLineBase({
   // useId's colons are fine in an id and not in a `url(#…)` reference.
   const gradientId = `balance-fill-${useId().replace(/[^\w-]/g, "")}`;
   const boxRef = useRef<HTMLDivElement>(null);
+  const across = useGrow("across");
   const [size, setSize] = useState(FALLBACK);
   const dragging = useRef(false);
   // A clicked mouse pins the day, so the pointer can go off to read the figures. Hovering only previews; Escape lets go.
@@ -236,39 +238,41 @@ function BalanceLineBase({
           </g>
         ))}
 
-        <polygon points={geometry.area} fill={`url(#${gradientId})`} />
-        <polyline points={geometry.line} fill="none" stroke={stroke} strokeWidth={2} strokeLinejoin="round" />
+        <g ref={across}>
+          <polygon points={geometry.area} fill={`url(#${gradientId})`} />
+          <polyline points={geometry.line} fill="none" stroke={stroke} strokeWidth={2} strokeLinejoin="round" />
 
-        {geometry.markers.map((index) => {
-          const point = points[index];
-          // Which way the balance went, not what the point holds: on a monthly
-          // line every point holds a pay day, and August's drop came out green.
-          const net = index > 0 ? point.balance - points[index - 1].balance : point.events.reduce((sum, e) => sum + e.amount, 0);
-          return (
+          {geometry.markers.map((index) => {
+            const point = points[index];
+            // Which way the balance went, not what the point holds: on a monthly
+            // line every point holds a pay day, and August's drop came out green.
+            const net = index > 0 ? point.balance - points[index - 1].balance : point.events.reduce((sum, e) => sum + e.amount, 0);
+            return (
+              <circle
+                key={`m-${point.date.getTime()}`}
+                cx={x(index)}
+                cy={y(point.balance)}
+                r={geometry.markers.length > 12 ? 3 : 3.5}
+                fill={point.balance < 0 ? "var(--color-expense)" : net > 0 ? "var(--color-income)" : "var(--bs-primary)"}
+                stroke="var(--color-surface)"
+                strokeWidth={1.5}
+                pointerEvents="none"
+              />
+            );
+          })}
+
+          {broke && (
             <circle
-              key={`m-${point.date.getTime()}`}
-              cx={x(index)}
-              cy={y(point.balance)}
-              r={geometry.markers.length > 12 ? 3 : 3.5}
-              fill={point.balance < 0 ? "var(--color-expense)" : net > 0 ? "var(--color-income)" : "var(--bs-primary)"}
+              cx={x(breaksOnIndex)}
+              cy={y(points[breaksOnIndex].balance)}
+              r={5}
+              fill="var(--color-expense)"
               stroke="var(--color-surface)"
-              strokeWidth={1.5}
+              strokeWidth={2}
               pointerEvents="none"
             />
-          );
-        })}
-
-        {broke && (
-          <circle
-            cx={x(breaksOnIndex)}
-            cy={y(points[breaksOnIndex].balance)}
-            r={5}
-            fill="var(--color-expense)"
-            stroke="var(--color-surface)"
-            strokeWidth={2}
-            pointerEvents="none"
-          />
-        )}
+          )}
+        </g>
 
         {/* Calendar labels, minus any the date pill would sit on. */}
         {geometry.ticks

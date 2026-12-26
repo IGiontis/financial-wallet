@@ -105,7 +105,7 @@
   display: flex;
   gap: 2px;
   height: 10px;
-  border-radius: var(--radius-round);
+  border-radius: var(--radius-progress);
   background: var(--color-background-secondary);
   overflow: hidden;
 }

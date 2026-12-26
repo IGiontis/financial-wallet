@@ -4,6 +4,8 @@ import type { BillWithStatus, Category } from "../../shared/types/IndexTypes";
 import { expectedAmount, getFrequencyLabel, getIntervalCount } from "./billsUtils";
 import { yearCostRanking } from "./yearCost";
 import styles from "./css/BillsPage.module.css";
+import { RollingFigure } from "../../shared/motion/RollingFigure";
+import { useGrow } from "../../shared/motion/onArrival";
 
 /**
  * Every running bill ranked by what it costs over the next twelve months, dearest first, each with its share of the year,
@@ -20,6 +22,7 @@ export default function BillYearCost({
   formatCurrency: (n: number) => string;
   onOpenBill: (bill: BillWithStatus) => void;
 }) {
+  const across = useGrow("across");
   const { t } = useTranslation();
   const { total, rows } = useMemo(() => yearCostRanking(bills), [bills]);
   const top = rows[0]?.yearly ?? 0;
@@ -30,7 +33,7 @@ export default function BillYearCost({
     <div className={styles.yearAhead}>
       <div className="stat-head d-flex justify-content-between align-items-baseline gap-2">
         <span>{t("bills.yearCostTitle")}</span>
-        <span className={styles.yearAheadTotal}>{formatCurrency(total)}</span>
+        <span className={styles.yearAheadTotal}><RollingFigure>{formatCurrency(total)}</RollingFigure></span>
       </div>
       <div className={styles.yearAheadHint}>{t("bills.yearCostHint")}</div>
 
@@ -62,11 +65,11 @@ export default function BillYearCost({
                           ` · ${t("bills.yearShare", { amount: formatCurrency(row.yearly / 12) })}`}
                       </span>
                       <span className={styles.costTrack} aria-hidden>
-                        <span className={styles.costFill} style={{ width: `${top > 0 ? (row.yearly / top) * 100 : 0}%` }} />
+                        <span ref={across} className={styles.costFill} style={{ width: `${top > 0 ? (row.yearly / top) * 100 : 0}%` }} />
                       </span>
                     </span>
                     <span className={styles.costFigure}>
-                      <strong>{formatCurrency(row.yearly)}</strong>
+                      <strong><RollingFigure>{formatCurrency(row.yearly)}</RollingFigure></strong>
                       <span className={styles.costShare}>{row.yearly === 0 ? t("bills.yearCostNone") : `${Math.round(row.share)}%`}</span>
                     </span>
                   </button>

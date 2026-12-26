@@ -116,7 +116,7 @@ function FilterSummary({ transactions, formatCurrency }: { transactions: Transac
         <span className={styles.summaryItem}>
           <span className={styles.summaryLabel}>{t("transactions.goalsPaid")}</span>
           <span className={styles.summaryValue} style={{ color: "var(--color-goal)" }}>
-            {formatCurrency(fromGoals)}
+            <RollingFigure>{formatCurrency(fromGoals)}</RollingFigure>
           </span>
         </span>
       )}
@@ -136,7 +136,7 @@ function FilterSummary({ transactions, formatCurrency }: { transactions: Transac
           <span className={styles.summaryLabel}>{t("transactions.net")}</span>
           <span className={styles.summaryValue} style={{ color: net >= 0 ? "var(--color-income)" : "var(--color-expense)" }}>
             {net >= 0 ? "+" : ""}
-            {formatCurrency(net)}
+            <RollingFigure>{formatCurrency(net)}</RollingFigure>
           </span>
         </span>
       )}

@@ -4,14 +4,20 @@ import { motionEffectsOn } from "../hooks/useMotionEffects";
 /** How long a page's figures take to count up and its charts to be drawn. */
 export const ARRIVE_MS = 900;
 
-/** Does the page around bring its figures and charts in (`Arrival`)? Elsewhere they are simply there. */
+/** Is this inside a page of the app (`MainLayout`), where what is new brings its figures and charts in? Elsewhere they are simply there. */
 export const ArrivalContext = createContext(false);
 
 /**
  * It plays where the device asks for less motion too: nothing crosses the screen, a number changes and a line is drawn. Only
  * «Κινούμενα εφέ: Όχι» stops it. False where the browser cannot tell when a thing is seen: a figure must never wait for ever.
  */
-export const canArrive = () => motionEffectsOn() && typeof IntersectionObserver === "function" && typeof HTMLElement.prototype.animate === "function";
+const canArrive = () => motionEffectsOn() && typeof IntersectionObserver === "function" && typeof HTMLElement.prototype.animate === "function";
+
+/** Asked once, as the thing is mounted: turned off afterwards, what was waiting to be seen must not wait for ever. */
+export function useArrives(): boolean {
+  const inside = use(ArrivalContext);
+  return useState(() => inside && canArrive())[0];
+}
 
 /** How much of a thing must be on screen for it to count as seen: at its first pixel it would play out below the edge. */
 const SEEN = 0.25;
@@ -43,6 +49,8 @@ const FROM = {
   up: { waits: { opacity: 0 }, from: { clipPath: "inset(100% 0 0 0)" }, to: { clipPath: "inset(0 0 0 0)" } },
   /** The empty circle over a ring of 100 (`stroke-dasharray="100 100"`, resting at an offset of −100): it draws back clockwise. */
   ring: { waits: { strokeDashoffset: "0" }, from: { strokeDashoffset: "0" }, to: { strokeDashoffset: "-100" } },
+  /** The filled part of a ring of 100, resting at an offset of what is missing (`ProgressRing`): it is drawn clockwise. */
+  arc: { waits: { opacity: 0 }, from: { strokeDashoffset: "100" }, to: {} },
 } satisfies Record<string, Shape>;
 
 const growing = ({ waits, from, to }: Shape) => (el: Element | null) => {
@@ -58,11 +66,11 @@ const growing = ({ waits, from, to }: Shape) => (el: Element | null) => {
   };
 };
 
-const GROW = { across: growing(FROM.across), up: growing(FROM.up), ring: growing(FROM.ring) };
+const GROW = { across: growing(FROM.across), up: growing(FROM.up), ring: growing(FROM.ring), arc: growing(FROM.arc) };
 
-/** The ref of a mark a page draws itself: `across` for a bar, `up` for a column, `ring` for a donut's cover. */
+/** The ref of a mark a page draws itself: `across` for a bar, `up` for a column, `ring` for a donut's cover, `arc` for a ring's own part. */
 export function useGrow(kind: keyof typeof FROM) {
-  return use(ArrivalContext) ? GROW[kind] : undefined;
+  return useArrives() ? GROW[kind] : undefined;
 }
 
 /**
@@ -70,7 +78,7 @@ export function useGrow(kind: keyof typeof FROM) {
  * drawn once, when the chart is first seen; new figures later change it in place. Its axes carry `includeHidden`, so they do not wait.
  */
 export function useDrawnChart() {
-  const arrives = use(ArrivalContext);
+  const arrives = useArrives();
   const [phase, setPhase] = useState<"waiting" | "drawing" | "drawn">(arrives ? "waiting" : "drawn");
   const ref = useCallback((el: HTMLDivElement | null) => {
     if (!el) return;

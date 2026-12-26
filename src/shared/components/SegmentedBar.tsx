@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import styles from "../css/SegmentedBar.module.css";
 import { prefersReducedMotion } from "../motion/reducedMotion";
+import { useGrow } from "../motion/onArrival";
 
 /** One thing a bar stands for: a bill of the month, an income, a planner line. */
 export interface BarSegment {
@@ -82,6 +83,7 @@ export function SegmentedBar({
   showPct?: boolean;
   className?: string;
 }) {
+  const across = useGrow("across");
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState<number | undefined>(undefined);
   useEffect(() => {
@@ -132,10 +134,10 @@ export function SegmentedBar({
             aria-valuemax={100}
             data-mode="single"
           >
-            <div className={styles.fill} style={{ width: `${Math.min(layout.donePct, 100)}%` }} />
+            <div ref={across} className={styles.fill} style={{ width: `${Math.min(layout.donePct, 100)}%` }} />
           </div>
         ) : (
-          <div className={`${styles.bar} ${toneClass}`} role="list" aria-label={label} data-mode="segments">
+          <div ref={across} className={`${styles.bar} ${toneClass}`} role="list" aria-label={label} data-mode="segments">
             {layout.parts.map((part) => {
               const words = describe(part);
               return (

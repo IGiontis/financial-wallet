@@ -6,6 +6,7 @@ import { formatMonthName } from "../../shared/utils/dates";
 import { MonthBars } from "../../shared/components/MonthBars";
 import styles from "./css/BillsPage.module.css";
 import { round2 } from "../../shared/utils/rounding";
+import { RollingFigure } from "../../shared/motion/RollingFigure";
 
 /**
  * The twelve months ahead, each as long as it is expensive. One markup, two layouts: full-width rows on a phone, columns
@@ -38,7 +39,7 @@ export default function BillYearAhead({
     <div className={styles.yearAhead}>
       <div className="stat-head d-flex justify-content-between align-items-baseline gap-2">
         <span>{t("bills.yearAheadTitle")}</span>
-        <span className={styles.yearAheadTotal}>{formatCurrency(total)}</span>
+        <span className={styles.yearAheadTotal}><RollingFigure>{formatCurrency(total)}</RollingFigure></span>
       </div>
       <div className={styles.yearAheadHint}>{t("bills.yearAheadHint")}</div>
 

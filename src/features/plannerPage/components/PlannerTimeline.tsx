@@ -11,6 +11,7 @@ import type { BillWithStatus } from "../../../shared/types/IndexTypes";
 import styles from "../css/PlannerPage.module.css";
 import { dateFormat, type DateFormat } from "../../../shared/utils/dates";
 import { round2 } from "../../../shared/utils/rounding";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
 
 /** Months listed before the rest wait behind a button — only past a year and a quarter, as in the chart. */
 const FIRST_MONTHS = 13;
@@ -216,7 +217,7 @@ function PlannerTimelineBase({ months, bills, breakingEvent, formatCurrency, dat
                 {otherYear && <small>{m.start.getFullYear()}</small>}
               </b>
               <b className={styles.monthEnd} style={{ color: m.close < 0 ? "var(--color-expense-text)" : undefined }}>
-                {formatCurrency(m.close)}
+                <RollingFigure>{formatCurrency(m.close)}</RollingFigure>
               </b>
               <span className={styles.monthChevron} aria-hidden>
                 <FiChevronRight size={15} />

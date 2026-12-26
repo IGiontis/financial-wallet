@@ -14,6 +14,7 @@ import { oneRowPerMove } from "../transactions/transfers";
 import styles from "./css/AccountsPage.module.css";
 import { DeleteButton } from "../../shared/components/DeleteButton";
 import { round2 } from "../../shared/utils/rounding";
+import { RollingFigure } from "../../shared/motion/RollingFigure";
 
 const SHOWN = 25;
 
@@ -65,7 +66,7 @@ export default function AccountSheet({
   const marker = readAt && readAmount !== undefined && (
     <div className={styles.readingMark} key="reading">
       <span>{t("accounts.readingMark", { date: dateFmt.format(readAt) })}</span>
-      <span className="fw-semibold">{formatCurrency(readAmount)}</span>
+      <span className="fw-semibold"><RollingFigure>{formatCurrency(readAmount)}</RollingFigure></span>
     </div>
   );
 
@@ -80,12 +81,12 @@ export default function AccountSheet({
         <dl className={styles.sum} style={{ borderTop: 0, paddingTop: 0 }}>
           <div>
             <dt>{t("accounts.holdsNowLabel")}</dt>
-            <dd>{formatCurrency(holds)}</dd>
+            <dd><RollingFigure>{formatCurrency(holds)}</RollingFigure></dd>
           </div>
           {readAt && readAmount !== undefined && (
             <div>
               <dt>{t("accounts.atReading", { date: dateFmt.format(readAt) })}</dt>
-              <dd>{formatCurrency(readAmount)}</dd>
+              <dd><RollingFigure>{formatCurrency(readAmount)}</RollingFigure></dd>
             </div>
           )}
           {readAt && (

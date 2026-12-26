@@ -3,12 +3,15 @@ import type { IncomeYear } from "../incomesUtils";
 import { useIncomeIcon } from "./incomeIconContext";
 import type { IncomeFormats } from "../incomeText";
 import styles from "../css/IncomesPage.module.css";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
+import { useGrow } from "../../../shared/motion/onArrival";
 
 /**
  * The twelve months from this one. The sum is written out under the figure (1.450×12 + … + 320×10), which explains why "a
  * month across the year" comes out under this month's total. To read, not to press: incomes are opened from the list.
  */
 export function IncomeYearCard({ year, formatCurrency, f }: { year: IncomeYear; formatCurrency: (n: number) => string; f: IncomeFormats }) {
+  const across = useGrow("across");
   const { t } = useTranslation();
   const iconOf = useIncomeIcon();
   const rows = year.rows.filter((r) => r.count > 0);
@@ -32,14 +35,14 @@ export function IncomeYearCard({ year, formatCurrency, f }: { year: IncomeYear; 
             <span className={styles.yearMuted}>{t("incomes.year.total")}</span>
             <span className={styles.yearAmount}>
               {approx}
-              {formatCurrency(year.total)}
+              <RollingFigure>{formatCurrency(year.total)}</RollingFigure>
             </span>
           </div>
           <div className="d-flex align-items-baseline justify-content-between gap-2 mt-1">
             <span className={styles.yearMuted}>{t("incomes.year.perMonth")}</span>
             <span className="fw-semibold tabular-nums">
               {approx}
-              {formatCurrency(year.perMonth)}
+              <RollingFigure>{formatCurrency(year.perMonth)}</RollingFigure>
             </span>
           </div>
 
@@ -54,11 +57,11 @@ export function IncomeYearCard({ year, formatCurrency, f }: { year: IncomeYear; 
                   </span>
                   <span className="flex-shrink-0 tabular-nums">
                     {row.approximate ? "≈" : ""}
-                    {formatCurrency(row.total)}
+                    <RollingFigure>{formatCurrency(row.total)}</RollingFigure>
                   </span>
                 </div>
                 <div className={styles.yearTrack}>
-                  <div className={styles.yearFill} style={{ width: `${top > 0 ? (row.total / top) * 100 : 0}%` }} />
+                  <div ref={across} className={styles.yearFill} style={{ width: `${top > 0 ? (row.total / top) * 100 : 0}%` }} />
                 </div>
               </div>
             ))}

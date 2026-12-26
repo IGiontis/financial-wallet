@@ -6,6 +6,8 @@ import { fillParts, partsTotals, type PartFill } from "../goalParts";
 import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 import { GoalPartsPay } from "./GoalPartsPay";
 import styles from "./css/GoalParts.module.css";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
+import { useGrow } from "../../../shared/motion/onArrival";
 
 /** A part's bar: solid up to its «από», lighter above it, the track up to its «έως». Shared by the sheet and the card. */
 export function PartStages({ min, max, filled }: { min: number; max: number; filled: number }) {
@@ -27,6 +29,7 @@ const stateKey = ({ filled, reachedMin, full }: PartFill) =>
  * being written.
  */
 export function GoalPartsSheet({ goal, saved, pays = false, formatCurrency, onClose }: { goal: InvestmentGoalWithStats; saved: number; pays?: boolean; formatCurrency: (n: number) => string; onClose: () => void }) {
+  const across = useGrow("across");
   const { t } = useTranslation();
   const [open, setOpen] = useState<string>();
   const [view, setView] = useState<"saving" | "paying">("saving");
@@ -62,7 +65,7 @@ export function GoalPartsSheet({ goal, saved, pays = false, formatCurrency, onCl
         <div className={styles.summary}>
           <span className="text-body-secondary">{t("goals.partsSaved")}</span>
           <b className={styles.money}>
-            {formatCurrency(Math.min(saved, totals.max))} / {formatCurrency(totals.max)}
+            <RollingFigure>{formatCurrency(Math.min(saved, totals.max))}</RollingFigure> / <RollingFigure>{formatCurrency(totals.max)}</RollingFigure>
           </b>
         </div>
         <p className={styles.summaryRange}>{t("goals.partRange", { min: formatCurrency(totals.min), max: formatCurrency(totals.max) })}</p>
@@ -75,10 +78,10 @@ export function GoalPartsSheet({ goal, saved, pays = false, formatCurrency, onCl
                 <div className={styles.itemHead}>
                   <span className={styles.itemName}>{part.label}</span>
                   <span className={styles.money}>
-                    {formatCurrency(filled)} / {formatCurrency(part.max)}
+                    <RollingFigure>{formatCurrency(filled)}</RollingFigure> / <RollingFigure>{formatCurrency(part.max)}</RollingFigure>
                   </span>
                 </div>
-                <div className={styles.bar} aria-hidden>
+                <div ref={across} className={styles.bar} aria-hidden>
                   <PartStages min={part.min} max={part.max} filled={filled} />
                   {part.min < part.max && <span className={styles.minMark} style={{ left: `${(part.min / part.max) * 100}%` }} />}
                 </div>

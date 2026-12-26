@@ -10,6 +10,7 @@ import type { BusinessEntry } from "../../shared/types/IndexTypes";
 import { closingFigures, monthCalendar, monthStart, type BusinessDay } from "./businessSummary";
 import { profitTone, signed } from "./businessFormat";
 import styles from "./css/Business.module.css";
+import { RollingFigure } from "../../shared/motion/RollingFigure";
 
 // The page's month, drawn with the «Ημερολόγιο» page's pieces (`MonthCalendar`): each day what its closings came to, signed;
 // the tiles are what reached the owner's own money — the profits that came in, the losses that went out. No reads of its own.
@@ -82,13 +83,13 @@ export function BusinessCalendar({
                       <span className={styles.rowText}>
                         {businessName && <span className={styles.rowBusiness}>{businessName(entry)}</span>}
                         <span className={styles.rowMeta}>
-                          {t("business.turnover")} <span className={styles.rowFigure}>{formatCurrency(f.turnover)}</span>
+                          {t("business.turnover")} <span className={styles.rowFigure}><RollingFigure>{formatCurrency(f.turnover)}</RollingFigure></span>
                         </span>
                         <span className={styles.rowMeta}>
-                          {t("business.expenses")} <span className={styles.rowFigure}>{formatCurrency(f.expenses)}</span>
+                          {t("business.expenses")} <span className={styles.rowFigure}><RollingFigure>{formatCurrency(f.expenses)}</RollingFigure></span>
                         </span>
                       </span>
-                      <span className={`${styles.rowAmount} ${profitTone(f.profit, styles)}`}>{signed(f.profit, formatCurrency)}</span>
+                      <span className={`${styles.rowAmount} ${profitTone(f.profit, styles)}`}><RollingFigure>{signed(f.profit, formatCurrency)}</RollingFigure></span>
                     </>
                   );
                   // Under the month a closing opens; in the day's dialog it only shows.

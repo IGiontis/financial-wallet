@@ -8,6 +8,7 @@ import PlanMonthRows from "./PlanMonthRows";
 import styles from "../css/PlannerPage.module.css";
 import { dateFormat } from "../../../shared/utils/dates";
 import { round2 } from "../../../shared/utils/rounding";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
 
 const VERDICT = {
   ok: { className: styles.verdictOk, Icon: FiCheckCircle, key: "planner.verdictOk" },
@@ -63,7 +64,7 @@ export function PeriodCard({ plan, scenario, formatCurrency, locale }: PeriodCar
       <div className={styles.endLabel}>{t("planner.endWith")}</div>
       <div className="d-flex align-items-baseline column-gap-2 flex-wrap">
         <span className={styles.endFigure} style={{ color: plan.endingBalance < 0 ? "var(--color-expense-text)" : undefined }}>
-          {formatCurrency(plan.endingBalance)}
+          <RollingFigure>{formatCurrency(plan.endingBalance)}</RollingFigure>
         </span>
         <span className="small text-body-secondary">{t("planner.onDate", { date: dayDate.format(plan.end) })}</span>
       </div>
@@ -81,11 +82,11 @@ export function PeriodCard({ plan, scenario, formatCurrency, locale }: PeriodCar
       <div className={styles.ledger}>
         <div className={styles.ledgerRow}>
           <span>{t(scenario ? "planner.scenarioIf" : "planner.openingBalance")}</span>
-          <span className={styles.ledgerValue}>{formatCurrency(plan.openingBalance)}</span>
+          <span className={styles.ledgerValue}><RollingFigure>{formatCurrency(plan.openingBalance)}</RollingFigure></span>
         </div>
         <div className={styles.ledgerRow}>
           <span>{salaries.length > 0 ? `${t("planner.moneyIn")} · ${t("planner.salaries", { count: salaries.length })}` : t("planner.moneyIn")}</span>
-          <span className={styles.ledgerValue}>{signed(plan.incomeTotal)}</span>
+          <span className={styles.ledgerValue}><RollingFigure>{signed(plan.incomeTotal)}</RollingFigure></span>
         </div>
         {salaries.length > 0 && otherIncome > 0 && (
           <p className={styles.ledgerParts}>
@@ -94,13 +95,13 @@ export function PeriodCard({ plan, scenario, formatCurrency, locale }: PeriodCar
         )}
         <div className={styles.ledgerRow}>
           <span>{t("planner.moneyOut")}</span>
-          <span className={styles.ledgerValue}>{signed(-plan.outgoingTotal)}</span>
+          <span className={styles.ledgerValue}><RollingFigure>{signed(-plan.outgoingTotal)}</RollingFigure></span>
         </div>
         {outParts.length > 0 && <p className={styles.ledgerParts}>{outParts.map(([name, amount]) => `${name} ${formatCurrency(amount)}`).join(" · ")}</p>}
         <div className={`${styles.ledgerRow} ${styles.ledgerEnd}`}>
           <span>{t("planner.endWith")}</span>
           <span className={styles.ledgerValue} style={{ color: plan.endingBalance < 0 ? "var(--color-expense-text)" : undefined }}>
-            {formatCurrency(plan.endingBalance)}
+            <RollingFigure>{formatCurrency(plan.endingBalance)}</RollingFigure>
           </span>
         </div>
       </div>

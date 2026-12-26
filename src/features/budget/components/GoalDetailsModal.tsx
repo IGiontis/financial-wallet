@@ -18,6 +18,7 @@ import { ownSaved } from "../goalHolding";
 import { wholePercent } from "../../../shared/utils/rounding";
 import { dateFormat } from "../../../shared/utils/dates";
 import { RollingFigure } from "../../../shared/motion/RollingFigure";
+import { ProgressRing } from "./ProgressRing";
 
 
 // The same reading the goal card makes (`GoalCard` in InvestmentsShared), for the sheet a list row opens.
@@ -179,25 +180,6 @@ function StatusChip({ summary }: { summary: GoalSummary }) {
   );
 }
 
-function ProgressRing({ pct, accent }: { pct: number; accent: string }) {
-  const size = 92;
-  const stroke = 9;
-  const radius = (size - stroke) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const filled = Math.max(0, Math.min(pct, 100)) / 100;
-  return (
-    <div className={styles.ring} style={{ width: size, height: size }}>
-      <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }} aria-hidden>
-        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={`color-mix(in srgb, var(${accent}) 20%, transparent)`} strokeWidth={stroke} />
-        {filled > 0 && (
-          <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={`var(${accent})`} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${circumference * filled} ${circumference}`} />
-        )}
-      </svg>
-      <span className={styles.ringCentre}>{wholePercent(pct)}%</span>
-    </div>
-  );
-}
-
 // ─── The sheet behind a list row ─────────────────────────────────────────────
 
 /**
@@ -271,7 +253,7 @@ export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDep
         </div>
 
         <div className={styles.hero}>
-          {summary.hasTarget && <ProgressRing pct={summary.pct} accent={summary.accent} />}
+          {summary.hasTarget && <ProgressRing pct={summary.pct} accent={summary.accent} size={92} stroke={9}><RollingFigure>{`${wholePercent(summary.pct)}%`}</RollingFigure></ProgressRing>}
           <div style={{ minWidth: 0 }}>
             <div className={styles.heroAmount}><RollingFigure>{formatCurrency(summary.saved)}</RollingFigure></div>
             <div className={styles.heroSub}>

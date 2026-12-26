@@ -29,6 +29,7 @@ import { toastDeleted } from "../../shared/feedback/toastDeleted";
 import { useWayBack } from "../../shared/hooks/useWayBack";
 import { RollingFigure } from "../../shared/motion/RollingFigure";
 import { StepSlide } from "../../shared/motion/StepSlide";
+import { useGrow } from "../../shared/motion/onArrival";
 
 /** How far back the months go — the same two years a limit's own sheet steps through. */
 const MONTHS_BACK = 24;
@@ -301,7 +302,7 @@ function LimitCard({ row, current, formatCurrency, className, onOpen }: { row: L
         <span className={styles.name}>{row.line.label}</span>
         <span className={`${styles.left} ${over ? styles.leftOver : styles.leftOk}`}>
           <span className={styles.leftLabel}>{over ? t("budgets.overLabel") : t(current ? "budgets.leftLabel" : "budgets.leftLabelPast")}</span>
-          {formatCurrency(Math.abs(row.left))}
+          <RollingFigure>{formatCurrency(Math.abs(row.left))}</RollingFigure>
         </span>
       </span>
       <Bar share={row.share} state={row.state} />
@@ -317,10 +318,11 @@ function LimitCard({ row, current, formatCurrency, className, onOpen }: { row: L
 }
 
 function Bar({ share, state, total = false }: { share: number; state: LimitState; total?: boolean }) {
+  const across = useGrow("across");
   const tone = state === "over" ? styles.fillOver : state === "near" ? styles.fillNear : total ? styles.fillTotal : styles.fillOk;
   return (
     <span className={styles.track} aria-hidden>
-      <span className={`${styles.fill} ${tone}`} style={{ width: `${Math.min(Math.max(share, 0), 1) * 100}%` }} />
+      <span ref={across} className={`${styles.fill} ${tone}`} style={{ width: `${Math.min(Math.max(share, 0), 1) * 100}%` }} />
     </span>
   );
 }

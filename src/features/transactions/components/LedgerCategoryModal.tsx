@@ -4,6 +4,7 @@ import type { Transaction } from "../../../shared/types/IndexTypes";
 import type { DateFormat } from "../../../shared/utils/dates";
 import type { LedgerCategory } from "../ledger";
 import styles from "../pages/css/Ledger.module.css";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
 
 interface LedgerCategoryModalProps {
   icon: string;
@@ -39,7 +40,7 @@ export default function LedgerCategoryModal({ icon, name, entry, period, tone, f
           <span>
             {t("ledger.count", { count: entry.count })} · {period}
           </span>
-          <strong style={{ color: tone }}>{formatCurrency(entry.amount)}</strong>
+          <strong style={{ color: tone }}><RollingFigure>{formatCurrency(entry.amount)}</RollingFigure></strong>
         </div>
         <div className={styles.catModalList}>
           {entry.rows.map((r) => {

@@ -13,6 +13,8 @@ import { useGoalEnd, useGoalSpending } from "./useGoalEnd";
 import type { InvestmentGoalStatus, InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 import { wholePercent } from "../../../shared/utils/rounding";
 import { startOfDay } from "../../../shared/utils/dates";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
+import { useGrow } from "../../../shared/motion/onArrival";
 
 // One line per goal, stacked: the same data and the same actions as the cards.
 
@@ -32,6 +34,7 @@ type RowActions = Omit<GoalCardProps, "goal"> & {
 // Memoised, now that the handlers above hold still: a row redraws when its own
 // goal changes and not because someone typed a letter in the search box.
 const GoalRow = memo(function GoalRow(props: RowActions & { goal: InvestmentGoalWithStats }) {
+  const across = useGrow("across");
   const { goal, formatCurrency, onAddDeposit, onPickWhy } = props;
   const { t } = useTranslation();
   // The row is the way in: tapped, it opens the goal's sheet, where every action is.
@@ -114,13 +117,13 @@ const GoalRow = memo(function GoalRow(props: RowActions & { goal: InvestmentGoal
           and the rest are in the sheet the row opens. */}
       <div className={styles.side}>
         <div className={styles.amount}>
-          {formatCurrency(saved)}
-          {target > 0 && <span> / {formatCurrency(target)}</span>}
+          <RollingFigure>{formatCurrency(saved)}</RollingFigure>
+          {target > 0 && <span> / <RollingFigure>{formatCurrency(target)}</RollingFigure></span>}
         </div>
         {target > 0 && (
           <div className={styles.bar}>
             <span className={styles.track}>
-              <span className={styles.fill} style={{ width: `${pct}%`, background: accent }} />
+              <span ref={across} className={styles.fill} style={{ width: `${pct}%`, background: accent }} />
             </span>
             <span className={styles.pct}>{wholePercent(pct)}%</span>
           </div>

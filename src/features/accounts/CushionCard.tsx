@@ -5,12 +5,14 @@ import { useBills } from "../bills/useBills";
 import { useDebts } from "../debts/useDebts";
 import { useToday } from "../../shared/hooks/useToday";
 import { committedMonthly, cushionLasts, cushionMonthly, EMERGENCY_MONTHS, emergencyTarget } from "./cushion";
+import { useGrow } from "../../shared/motion/onArrival";
 
 /**
  * «Μαξιλάρι ασφαλείας»: how long the money you can spend would carry the bills and the instalments. `available` is the
  * page's own «Διαθέσιμα» (no goal money in it), handed in so the two figures can never disagree.
  */
 export function CushionCard({ available, formatCurrency }: { available: number; formatCurrency: (n: number) => string }) {
+  const across = useGrow("across");
   const { t, i18n } = useTranslation();
   const { data: bills = [] } = useBills();
   const { data: debts = [] } = useDebts();
@@ -43,7 +45,9 @@ export function CushionCard({ available, formatCurrency }: { available: number; 
         <div className="fw-bold mb-2" style={{ fontSize: "var(--stat-figure-size)", color: share >= 1 ? "var(--color-income-text)" : undefined }}>
           {lastsText}
         </div>
-        <Progress value={share * 100} color="success" style={{ height: 6 }} aria-label={t("cushion.title")} />
+        <div ref={across}>
+          <Progress value={share * 100} color="success" style={{ height: 6 }} aria-label={t("cushion.title")} />
+        </div>
         <div className="small mt-1" style={{ fontVariantNumeric: "tabular-nums" }}>
           {t(share >= 1 ? "cushion.ofMet" : "cushion.of", { saved: formatCurrency(saved), target: formatCurrency(target), months: EMERGENCY_MONTHS })}
         </div>

@@ -531,12 +531,14 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   names a keyframe: it puts on a class, or draws with `el.animate`.
 - `src/shared/motion/RollingFigure.tsx` — `<RollingFigure>{formatCurrency(x)}</RollingFigure>` around every total, tile and
   balance ([motion:changes]): only the digits that changed turn over; at rest it is the plain text, with nothing around it.
-  Not on the rows of a list, nor on a figure typed in a form. Inside a `StepSlide` it stays still while the step slides
+  Not on the rows of a list of records, nor on a figure typed in a form. Inside a `StepSlide` it stays still while the step slides
   (`src/shared/motion/stepContext.ts`); outside one it turns at a month's step too. Its look: `src/shared/css/RollingFigure.module.css`.
-- `src/shared/motion/Arrival.tsx` — `<Arrival>` around the Overview and Statistics in the router ([motion:arrival]): inside it a `RollingFigure` counts
-  up from zero when first seen (`src/shared/motion/countText.ts`), and the hooks of `src/shared/motion/onArrival.ts` draw the rest: `useDrawnChart` for
-  Recharts (`ref={box}` on the container, `{...arriving}` on every `Bar` and `Line`), `useGrow("across" | "up" | "ring")` as the ref of a bar,
-  a column, a donut's cover. Outside it all of them are still. `Sparkline` does it itself.
+- `src/shared/motion/onArrival.ts` — how a page's figures and charts come in ([motion:arrival]). `ArrivalContext` is on round every page (`MainLayout`) and off
+  in what a `StepSlide` has stepped to. Inside it a `RollingFigure` counts up from zero when first seen (`src/shared/motion/countText.ts`), and a chart is drawn by
+  `useDrawnChart` for Recharts (`ref={box}` on the container, `{...arriving}` on every `Bar` and `Line`) or `useGrow("across" | "up" | "ring" | "arc")` as the ref
+  of a bar, a column, a donut's cover, a ring's own part. `Sparkline`, `SegmentedBar`, `HeroCard`, `PageSummary`, `MonthBars`, `MonthColumns` do it themselves.
+  `arrives.test.ts` fails on a bare amount or a bar without it, and names what stands still.
+- `src/features/budget/components/ProgressRing.tsx` — `<ProgressRing pct accent size stroke>`: how far a goal or an investment is, words in the middle.
 - `src/shared/motion/StepSlide.tsx` — `<StepSlide at={month.getTime()}>` around what a ‹ › steps through: forward from the
   right, back from the left; `inline` for the month's name between the arrows. The pickers, tiles and tabs stay outside it.
 - `src/shared/motion/wrongField.ts` — after a refused «Next» / «Save» / «Delete» every field marked wrong (`invalid`, or the common red line,

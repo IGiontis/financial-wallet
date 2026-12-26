@@ -1,6 +1,9 @@
 import { type CSSProperties } from "react";
 import styles from "../css/MonthBars.module.css";
 import { dateFormat } from "../utils/dates";
+import { useNarrowScreen } from "../hooks/useNarrowScreen";
+import { useGrow } from "../motion/onArrival";
+import { RollingFigure } from "../motion/RollingFigure";
 
 /** One month of a run, as a bar: what lands in it, and of that what is already behind you. */
 export interface MonthBar {
@@ -47,6 +50,9 @@ export function MonthBars({
   paidLegend?: string;
 }) {
   const monthFmt = dateFormat("monthShort", locale);
+  const lying = useNarrowScreen();
+  const across = useGrow("across");
+  const up = useGrow("up");
   const peak = months.reduce((most, month) => Math.max(most, month.total), 0);
   const anyPaid = months.some((month) => (month.paid ?? 0) > 0);
   // By the month, not the object: a caller may hand in copies with a title added.
@@ -67,9 +73,9 @@ export function MonthBars({
             <>
               <span className={styles.month}>{monthFmt.format(month.start)}</span>
               <span className={styles.track}>
-                <span className={styles.fill}>{paidShare > 0 && <span className={styles.paid} />}</span>
+                <span ref={lying ? across : up} className={styles.fill}>{paidShare > 0 && <span className={styles.paid} />}</span>
               </span>
-              <span className={styles.amount}>{month.total > 0 ? formatCurrency(month.total) : "—"}</span>
+              <span className={styles.amount}>{month.total > 0 ? <RollingFigure>{formatCurrency(month.total)}</RollingFigure> : "—"}</span>
             </>
           );
           return onOpen ? (

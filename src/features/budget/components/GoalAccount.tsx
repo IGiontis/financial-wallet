@@ -8,6 +8,7 @@ import { coveredShare, linkedDebtIds } from "../goalLoans";
 import { useGoalLoans } from "../useGoalLoans";
 import { spentCount } from "./useGoalEnd";
 import styles from "./css/GoalEnd.module.css";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
 
 const VERDICT = { less: "goalEnd.accLess", exact: "goalEnd.accExact", more: "goalEnd.accMore" };
 
@@ -40,48 +41,48 @@ export function GoalAccount({ goal, transactions, over = false }: { goal: Invest
         <dl className={styles.account}>
           <div>
             <dt>{t("goalEnd.accSaved")}</dt>
-            <dd>{format(round2(all - (goal.totalCovered ?? 0)))}</dd>
+            <dd><RollingFigure>{format(round2(all - (goal.totalCovered ?? 0)))}</RollingFigure></dd>
           </div>
           {repaid > 0.005 && (
             <div>
               <dt>{t(others.length > 0 ? "goalEnd.accRepaidSome" : "goalEnd.accRepaid")}</dt>
-              <dd>{format(repaid)}</dd>
+              <dd><RollingFigure>{format(repaid)}</RollingFigure></dd>
             </div>
           )}
           {unknown && (
             <div>
               <dt>{t("goalEnd.accOthers")}</dt>
-              <dd>{format(goal.totalCovered ?? 0)}</dd>
+              <dd><RollingFigure>{format(goal.totalCovered ?? 0)}</RollingFigure></dd>
             </div>
           )}
           {others.map(({ person, amount }) => (
             <div key={person}>
               <dt>{t("goalEnd.accOther", { who: person })}</dt>
-              <dd>{format(amount)}</dd>
+              <dd><RollingFigure>{format(amount)}</RollingFigure></dd>
             </div>
           ))}
           {!!goal.totalCovered && (
             <div className={styles.verdict}>
               <dt>{t("common.total")}</dt>
-              <dd>{format(all)}</dd>
+              <dd><RollingFigure>{format(all)}</RollingFigure></dd>
             </div>
           )}
           {own > 0.005 && (
             <div>
               <dt>{t("goalEnd.accSpent", { count: spentCount(goal, transactions) })}</dt>
-              <dd>{format(spent)}</dd>
+              <dd><RollingFigure>{format(spent)}</RollingFigure></dd>
             </div>
           )}
           {over && (
             <div className={styles.verdict} data-verdict={verdict}>
               <dt>{t(VERDICT[verdict])}</dt>
-              {verdict !== "exact" && <dd>{format(Math.abs(more))}</dd>}
+              {verdict !== "exact" && <dd><RollingFigure>{format(Math.abs(more))}</RollingFigure></dd>}
             </div>
           )}
           {left > 0.005 && (
             <div className={styles.left}>
               <dt>{t("goalEnd.accLeft")}</dt>
-              <dd>{format(left)}</dd>
+              <dd><RollingFigure>{format(left)}</RollingFigure></dd>
             </div>
           )}
         </dl>

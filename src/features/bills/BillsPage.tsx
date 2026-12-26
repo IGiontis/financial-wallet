@@ -97,6 +97,7 @@ import { toastDeleted } from "../../shared/feedback/toastDeleted";
 import { useWayBack } from "../../shared/hooks/useWayBack";
 import { round2 } from "../../shared/utils/rounding";
 import { RollingFigure } from "../../shared/motion/RollingFigure";
+import { useGrow } from "../../shared/motion/onArrival";
 
 // ─── Cash runway — how much, by when ─────────────────────────────────────────
 
@@ -124,7 +125,7 @@ function CashRunway({ checkpoints, formatCurrency, onOpen }: { checkpoints: Cash
           <button key={checkpoint.date.toISOString()} type="button" className={`${styles.runwayBox} ${styles.runwayBoxTappable}`} onClick={() => onOpen(index)}>
             <div className={styles.runwayDate}>{checkpoint.overdue ? t("bills.runwayNow") : t("bills.runwayBy", { date: dateFmt.format(checkpoint.date) })}</div>
             <div className={styles.runwayAmount} style={{ color }}>
-              {formatCurrency(checkpoint.cumulative)}
+              <RollingFigure>{formatCurrency(checkpoint.cumulative)}</RollingFigure>
             </div>
             <div className={styles.runwayNote}>
               {checkpoint.strictCount > 0 && <FiLock size={9} className="me-1" style={{ verticalAlign: "-1px", color: "var(--expense-text)" }} aria-hidden />}
@@ -177,7 +178,7 @@ function PeriodSummary({ breakdown, formatCurrency, onOpenBreakdown }: { breakdo
       </div>
 
       <div className="d-flex align-items-baseline flex-wrap gap-2 mb-1">
-        <span className={`${styles.bigAmount} ${settled ? styles.bigAmountSettled : ""}`}>{formatCurrency(settled ? totals.paid : totals.due)}</span>
+        <span className={`${styles.bigAmount} ${settled ? styles.bigAmountSettled : ""}`}><RollingFigure>{formatCurrency(settled ? totals.paid : totals.due)}</RollingFigure></span>
         {!settled && totals.total > 0 && (
           <span className="text-body-secondary" style={{ fontSize: "var(--fs-text)" }}>
             {t("bills.ofTotal", { total: formatCurrency(totals.total) })}
@@ -255,7 +256,7 @@ function NextMonthCard({ forecast, formatCurrency, onOpenBreakdown }: { forecast
           {t("bills.fixedTotal")}
           <span className={styles.forecastCount}>{t("bills.billCount", { count: forecast.fixedCount })}</span>
         </span>
-        <span className={styles.forecastValue}>{formatCurrency(forecast.fixed)}</span>
+        <span className={styles.forecastValue}><RollingFigure>{formatCurrency(forecast.fixed)}</RollingFigure></span>
       </div>
 
       <div className={styles.forecastLine}>
@@ -266,12 +267,12 @@ function NextMonthCard({ forecast, formatCurrency, onOpenBreakdown }: { forecast
           {t("bills.variableTotal")}
           <span className={styles.forecastCount}>{t("bills.billCount", { count: forecast.variableCount })}</span>
         </span>
-        <span className={styles.forecastValue}>{formatCurrency(forecast.variable)}</span>
+        <span className={styles.forecastValue}><RollingFigure>{formatCurrency(forecast.variable)}</RollingFigure></span>
       </div>
 
       <div className={`${styles.forecastLine} ${styles.forecastTotalLine}`}>
         <span className={styles.forecastLabel}>{t("bills.approxTotal")}</span>
-        <span className={styles.forecastTotal}>≈ {formatCurrency(forecast.total)}</span>
+        <span className={styles.forecastTotal}>≈ <RollingFigure>{formatCurrency(forecast.total)}</RollingFigure></span>
       </div>
 
       {/* Prepaying is what makes this figure move — say what came off it, or
@@ -293,6 +294,7 @@ function NextMonthCard({ forecast, formatCurrency, onOpenBreakdown }: { forecast
  * average of past income.
  */
 function WhatBillsLeave({ bills, formatCurrency }: { bills: BillWithStatus[]; formatCurrency: (n: number) => string }) {
+  const across = useGrow("across");
   const { t, i18n } = useTranslation();
   // The app's one day, as the page's own (`useToday`): at a new month, the new month's bills.
   const now = useToday();
@@ -328,15 +330,15 @@ function WhatBillsLeave({ bills, formatCurrency }: { bills: BillWithStatus[]; fo
             {monthName}
           </div>
           <div className={styles.leaveSum} title={approximate ? t("bills.approximate") : undefined}>
-            <strong>{formatCurrency(salary)}</strong> {t("bills.payLabel")} − <strong>{owed}</strong> {t("bills.billsLabel")}
+            <strong><RollingFigure>{formatCurrency(salary)}</RollingFigure></strong> {t("bills.payLabel")} − <strong>{owed}</strong> {t("bills.billsLabel")}
           </div>
         </div>
         <div className={styles.leaveAmount} style={{ color: overrun ? "var(--color-expense-text)" : "var(--color-income-text)" }}>
-          {formatCurrency(share.left)}
+          <RollingFigure>{formatCurrency(share.left)}</RollingFigure>
         </div>
       </div>
 
-      <div className={styles.leaveBar} role="img" aria-label={t("bills.whatBillsLeave")}>
+      <div ref={across} className={styles.leaveBar} role="img" aria-label={t("bills.whatBillsLeave")}>
         <div className={styles.leaveBarBills} style={{ width: `${Math.min(share.takenPct, 100)}%` }} />
         <div className={styles.leaveBarLeft} style={{ width: `${share.leftPct}%` }} />
       </div>
@@ -708,7 +710,7 @@ function StripLineRow({ line, formatCurrency, locale }: { line: StripLine; forma
           <span className={styles.stripLineAmount}>
             {" · "}
             {line.approx ? "~" : ""}
-            {formatCurrency(line.amount)}
+            <RollingFigure>{formatCurrency(line.amount)}</RollingFigure>
           </span>
         )}
       </span>
@@ -826,7 +828,7 @@ function BillStripCard({
         </span>
         <span className={`${styles.stripAmount} ${card.late ? styles.stripAmountLate : ""}`}>
           {card.approx ? "~" : ""}
-          {formatCurrency(card.amount)}
+          <RollingFigure>{formatCurrency(card.amount)}</RollingFigure>
         </span>
       </div>
 
@@ -994,6 +996,7 @@ function YearlyProjection({
   formatCurrency: (n: number) => string;
   onOpenCategory: (categoryId: string, label: string) => void;
 }) {
+  const across = useGrow("across");
   const { t } = useTranslation();
 
   const { total, categories } = useMemo(
@@ -1019,7 +1022,7 @@ function YearlyProjection({
             <span className={styles.yearlyMuted}>{t("bills.perYear")}</span>
             <span className={styles.yearlyAmount} title={approximate.yearly ? t("bills.approximate") : undefined}>
               {approximate.yearly ? "~" : ""}
-              {formatCurrency(total)}
+              <RollingFigure>{formatCurrency(total)}</RollingFigure>
             </span>
           </div>
 
@@ -1047,14 +1050,14 @@ function YearlyProjection({
                     {c.label}
                   </span>
                   <span className="flex-shrink-0 text-end tabular-nums">
-                    {formatCurrency(c.yearlyAmount)} <span className="fw-semibold">{Math.round(c.percentage)}%</span>
+                    <RollingFigure>{formatCurrency(c.yearlyAmount)}</RollingFigure> <span className="fw-semibold">{Math.round(c.percentage)}%</span>
                     <span className="d-block" style={{ fontSize: "var(--fs-caption)" }}>
                       {t("bills.avgPerMonth", { amount: formatCurrency(c.yearlyAmount / 12) })}
                     </span>
                   </span>
                 </div>
                 <div className={styles.yearlyTrack}>
-                  <div className={styles.yearlyFill} style={{ width: `${c.percentage}%` }} />
+                  <div ref={across} className={styles.yearlyFill} style={{ width: `${c.percentage}%` }} />
                 </div>
               </button>
             ))}
@@ -1488,7 +1491,7 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
                       </span>
                       {section.total !== undefined ? (
                         <span className={styles.listSectionTotal} style={{ color: section.tone }}>
-                          {formatCurrency(section.total)}
+                          <RollingFigure>{formatCurrency(section.total)}</RollingFigure>
                         </span>
                       ) : (
                         <span className={styles.listSectionCount}>{section.note}</span>

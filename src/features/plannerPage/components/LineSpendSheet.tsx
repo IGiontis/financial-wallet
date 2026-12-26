@@ -13,6 +13,7 @@ import { lineMonthRecords, lineMonthSpend } from "../lineSpending";
 import type { BudgetLine } from "../plannerUtils";
 import styles from "../css/PlannerPage.module.css";
 import { StepSlide } from "../../../shared/motion/StepSlide";
+import { useGrow } from "../../../shared/motion/onArrival";
 
 /** How far back the months go: two years of what a limit took is plenty to compare with. */
 const MONTHS_BACK = 24;
@@ -51,6 +52,7 @@ export function LineSpendSheet({
   /** The Planner's: what bills in its categories still take of a month not over yet — see `billsStillInside`. */
   billsInside?: (month: Date) => number;
 }) {
+  const across = useGrow("across");
   const { t } = useTranslation();
   const [month, setMonth] = useState(() => startOfMonth(initialMonth ?? now));
   const thisMonth = isSameMonth(month, now);
@@ -101,7 +103,7 @@ export function LineSpendSheet({
         <StepSlide at={month.getTime()}>
           <div>{t("planner.lineSpentOf", { spent: formatCurrency(spend.total), limit: formatCurrency(limit) })}</div>
           <div className={styles.lineSpendBar} aria-hidden>
-            <span style={{ width: `${share}%`, background: over ? "var(--expense-fill)" : "var(--income-fill)" }} />
+            <span ref={across} style={{ width: `${share}%`, background: over ? "var(--expense-fill)" : "var(--income-fill)" }} />
           </div>
           <div className="small text-body-secondary mb-3">
             {over

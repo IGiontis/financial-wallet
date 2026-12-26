@@ -13,6 +13,7 @@ import styles from "../css/IncomesPage.module.css";
 import { ActionList, ActionRow } from "../../../shared/components/ActionList";
 import { DeleteButton } from "../../../shared/components/DeleteButton";
 import { DialogFooter } from "../../../shared/components/DialogFooter";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
 
 // What an income is, to read: nothing in the body is a control. Changing it is «Επεξεργασία», and what is said about one
 // time lives on the row's ⋮ («Αυτή τη φορά…»). With a time to mark, «Ήρθε» has the foot to itself.
@@ -227,7 +228,7 @@ export default function IncomeCard({ income, statuses, expected, arrivals, accou
                     </span>
                   </span>
                   <span className="d-flex align-items-center gap-2">
-                    <span className={`${styles.factAmount} ${styles.amountArrived}`}>{formatCurrency(arrival.amount)}</span>
+                    <span className={`${styles.factAmount} ${styles.amountArrived}`}><RollingFigure>{formatCurrency(arrival.amount)}</RollingFigure></span>
                     {onUndoArrival && (
                       <ActionButton
                         intent="link"

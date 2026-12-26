@@ -59,6 +59,7 @@ import { useWayBack } from "../../shared/hooks/useWayBack";
 import { newId } from "../../shared/utils/newId";
 import { round2 } from "../../shared/utils/rounding";
 import { RollingFigure } from "../../shared/motion/RollingFigure";
+import { useGrow } from "../../shared/motion/onArrival";
 
 const HISTORY_SHOWN = 6;
 
@@ -80,6 +81,7 @@ const withoutBankFields = (account: MoneyAccount): MoneyAccount => {
  * checked against it here, and the difference is shown, never silently absorbed (`accountsUtils`).
  */
 export function AccountsPage() {
+  const across = useGrow("across");
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
   const { format: formatCurrency, baseCurrency } = useCurrencyConverter();
@@ -324,7 +326,7 @@ export function AccountsPage() {
               {latest && <div className="small text-body-secondary">{since > 0 ? t("accounts.sinceReading", { date: dayFmt.format(latest.at), count: since }) : t("accounts.nothingSince")}</div>}
 
               {positiveTotal > 0 && accounts.length > 1 && (
-                <div className={styles.shareBar} role="img" aria-label={accounts.map((a) => `${a.name} ${formatCurrency(expected[a.id] ?? 0)}`).join(", ")}>
+                <div ref={across} className={styles.shareBar} role="img" aria-label={accounts.map((a) => `${a.name} ${formatCurrency(expected[a.id] ?? 0)}`).join(", ")}>
                   {accounts.map((a) =>
                     (expected[a.id] ?? 0) > 0 ? <span key={a.id} style={{ width: `${((expected[a.id] ?? 0) / positiveTotal) * 100}%`, background: tones[a.id] }} /> : null,
                   )}
@@ -336,15 +338,15 @@ export function AccountsPage() {
                 <dl className={styles.sum}>
                   <div>
                     <dt>{t("accounts.sumBanks")}</dt>
-                    <dd>{formatCurrency(projected)}</dd>
+                    <dd><RollingFigure>{formatCurrency(projected)}</RollingFigure></dd>
                   </div>
                   <div>
                     <dt>{t("accounts.sumGoals")}</dt>
-                    <dd style={{ color: "var(--color-goal-text)" }}>−{formatCurrency(inGoals)}</dd>
+                    <dd style={{ color: "var(--color-goal-text)" }}>−<RollingFigure>{formatCurrency(inGoals)}</RollingFigure></dd>
                   </div>
                   <div className={styles.sumTotal}>
                     <dt>{t("accounts.sumAvailable")}</dt>
-                    <dd style={{ color: available < 0 ? "var(--color-expense-text)" : "var(--color-income-text)" }}>{formatCurrency(available)}</dd>
+                    <dd style={{ color: available < 0 ? "var(--color-expense-text)" : "var(--color-income-text)" }}><RollingFigure>{formatCurrency(available)}</RollingFigure></dd>
                   </div>
                 </dl>
               )}

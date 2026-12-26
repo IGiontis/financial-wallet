@@ -14,6 +14,7 @@ const INCOMES = [monthlySalary(1450, 30), monthlyIncome("bonus", "Bonus", 600, 2
 const money = (n: number) => `€${n.toFixed(2)}`;
 
 beforeAll(async () => {
+  window.matchMedia ??= ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as unknown as typeof window.matchMedia;
   await i18n.changeLanguage("en");
 });
 

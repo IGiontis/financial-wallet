@@ -9,6 +9,7 @@ import type { Transaction } from "../../../shared/types/IndexTypes";
 import { IncomeMonthSheet } from "./IncomeMonthSheet";
 import styles from "../css/IncomesPage.module.css";
 import { round2 } from "../../../shared/utils/rounding";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
 
 /**
  * What each month brings. The months with the most are green, the ones with the least amber, and both are named under the
@@ -45,7 +46,7 @@ export function IncomeMonthsAhead({
         <span id="incomes-ahead-title">{t("incomes.ahead.title")}</span>
         <span className="text-nowrap" style={{ fontVariantNumeric: "tabular-nums" }}>
           {approx}
-          {formatCurrency(total)}
+          <RollingFigure>{formatCurrency(total)}</RollingFigure>
         </span>
       </div>
 

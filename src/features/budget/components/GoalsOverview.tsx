@@ -7,6 +7,7 @@ import { Skeleton, SkeletonCard, SkeletonChartCard, SkeletonHeading, SkeletonRow
 import type { MonthMoves, NearItem } from "./goalOverview";
 import styles from "./css/GoalsWorkbench.module.css";
 import { RollingFigure } from "../../../shared/motion/RollingFigure";
+import { useGrow } from "../../../shared/motion/onArrival";
 
 // The «Επισκόπηση» tab: its boxes, the goals nearest their figure, and the money in, month by month, over the last year.
 
@@ -51,6 +52,7 @@ export function GoalsOverview({
   /** Under the blocks — the screen's own note, if it has one. */
   footer?: ReactNode;
 }) {
+  const across = useGrow("across");
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? "el";
 
@@ -132,10 +134,10 @@ export function GoalsOverview({
                         <span className={styles.nearPct}>{wholePercent(pct)}%</span>
                       </div>
                       <div className={styles.nearTrack} role="progressbar" aria-label={goal.name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={wholePercent(pct)}>
-                        <span className={styles.nearFill} style={{ width: `${pct}%` }} />
+                        <span ref={across} className={styles.nearFill} style={{ width: `${pct}%` }} />
                       </div>
                       <p className={styles.nearMoney}>
-                        {formatCurrency(saved)} / {formatCurrency(target)}
+                        <RollingFigure>{formatCurrency(saved)}</RollingFigure> / <RollingFigure>{formatCurrency(target)}</RollingFigure>
                       </p>
                     </li>
                   ))}

@@ -25,6 +25,7 @@ import { SpendNote } from "../accounts/SpendNote";
 import { useMoneyAccounts } from "../accounts/useMoneyAccounts";
 import { accountOf, mainAccount } from "../accounts/accountsUtils";
 import { useSpendCheck } from "../accounts/useSpendCheck";
+import { useGrow } from "../../shared/motion/onArrival";
 
 interface BillDetailModalProps {
   bill: BillWithStatus;
@@ -71,6 +72,7 @@ function Fact({ label, value, accent, sub }: { label: string; value: string; acc
 }
 
 export default function BillDetailModal({ bill, categoryLabel, formatCurrency, isBusy, onClose, onMarkPaid, onUndoPayment, onEditPayment, onDeletePayment, onPayPeriod, onSettleOverdue, onClear, onEdit, onDelete, onToggle }: BillDetailModalProps) {
+  const across = useGrow("across");
   const { t, i18n } = useTranslation();
   const { baseCurrency } = useCurrencyConverter();
   const freq = getFrequencyLabel(bill);
@@ -270,7 +272,7 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
 
             {/* Time left, not money put by — and labelled as such. */}
             <div style={{ height: 6, borderRadius: "var(--radius-pill)", background: "var(--color-border-tertiary)", overflow: "hidden" }}>
-              <div style={{ height: "100%", width: `${Math.round(fund.elapsed * 100)}%`, background: "var(--color-goal)", borderRadius: "var(--radius-mark)", transition: "width 0.3s ease" }} />
+              <div ref={across} style={{ height: "100%", width: `${Math.round(fund.elapsed * 100)}%`, background: "var(--color-goal)", borderRadius: "var(--radius-mark)", transition: "width 0.3s ease" }} />
             </div>
 
             <div className="text-body-secondary mt-2" style={{ fontSize: "var(--fs-small)" }}>

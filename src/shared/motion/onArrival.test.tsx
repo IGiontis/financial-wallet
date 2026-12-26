@@ -1,9 +1,9 @@
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MOTION_KEY } from "../hooks/useMotionEffects";
-import { Arrival } from "./Arrival";
-import { ARRIVE_MS, useDrawnChart, useGrow } from "./onArrival";
+import { ARRIVE_MS, ArrivalContext, useDrawnChart, useGrow } from "./onArrival";
 import { RollingFigure } from "./RollingFigure";
+import { StepSlide } from "./StepSlide";
 
 type Watch = (ratio: number) => void;
 let watched: Watch[] = [];
@@ -44,11 +44,11 @@ const pass = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
 const see = (ratio = 1) => act(() => watched.forEach((tell) => tell(ratio)));
 const counter = () => document.querySelector("p [aria-hidden]")?.textContent;
 const figure = (text: string) => (
-  <Arrival>
+  <ArrivalContext value>
     <p data-testid="p">
       <RollingFigure>{text}</RollingFigure>
     </p>
-  </Arrival>
+  </ArrivalContext>
 );
 
 describe("a figure that arrives", () => {
@@ -87,7 +87,7 @@ describe("a figure that arrives", () => {
     expect(document.querySelector("[data-strip]")).toBeNull();
   });
 
-  it("is simply there with «Κινούμενα εφέ» off, in a browser that cannot tell, and outside the two pages", () => {
+  it("is simply there with «Κινούμενα εφέ» off, in a browser that cannot tell, and outside the app's pages", () => {
     localStorage.setItem(MOTION_KEY, "off");
     const { unmount } = render(figure("800,00 €"));
     expect(screen.getByTestId("p").innerHTML).toBe("800,00 €");
@@ -101,13 +101,51 @@ describe("a figure that arrives", () => {
   });
 });
 
+describe("what a ‹ › brings", () => {
+  const month = (at: number, text: string, more?: string) => (
+    <ArrivalContext value>
+      <StepSlide at={at}>
+        <p data-testid="p">
+          <RollingFigure>{text}</RollingFigure>
+        </p>
+        {more && (
+          <p data-testid="new">
+            <RollingFigure>{more}</RollingFigure>
+          </p>
+        )}
+      </StepSlide>
+    </ArrivalContext>
+  );
+
+  it("the first month counts up; one stepped to is whole at once, back at the first too", () => {
+    const { rerender } = render(month(1, "800,00 €"));
+    expect(counter()).toBe("0,00 €");
+    see();
+    pass(ARRIVE_MS + 100);
+    rerender(month(2, "300,00 €", "5,00 €"));
+    expect(screen.getByTestId("p").innerHTML).toBe("300,00 €");
+    expect(screen.getByTestId("new").innerHTML).toBe("5,00 €");
+    rerender(month(1, "800,00 €"));
+    rerender(month(1, "800,00 €", "7,00 €"));
+    expect(screen.getByTestId("new").innerHTML).toBe("7,00 €");
+  });
+
+  it("stepped before a figure below was seen, it still counts to its end", () => {
+    const { rerender } = render(month(1, "800,00 €"));
+    rerender(month(2, "300,00 €"));
+    see();
+    pass(ARRIVE_MS + 100);
+    expect(screen.getByTestId("p").innerHTML).toBe("300,00 €");
+  });
+});
+
 describe("what a page draws", () => {
   function Bar() {
     return <i ref={useGrow("across")} />;
   }
 
   it("a bar of our own waits transparent until seen, then grows; gone, it lets go", () => {
-    const { unmount } = render(<Arrival><Bar /></Arrival>);
+    const { unmount } = render(<ArrivalContext value><Bar /></ArrivalContext>);
     // Never clipped while it waits: a browser would not count it as on screen, and it would wait for ever.
     expect(animate.mock.calls.map(([frames]) => frames)).toEqual([[{ opacity: 0 }, { opacity: 0 }]]);
     see();
@@ -127,7 +165,7 @@ describe("what a page draws", () => {
   }
 
   it("a chart hides its marks until seen, draws them once, and then changes in place", () => {
-    render(<Arrival><Chart /></Arrival>);
+    render(<ArrivalContext value><Chart /></ArrivalContext>);
     const chart = screen.getByTestId("chart");
     expect(chart).toHaveTextContent("true false");
     see();
@@ -138,7 +176,7 @@ describe("what a page draws", () => {
     expect(chart).toHaveTextContent("false false");
   });
 
-  it("a chart outside the two pages is simply there", () => {
+  it("a chart outside the app's pages is simply there", () => {
     render(<Chart />);
     expect(screen.getByTestId("chart")).toHaveTextContent("false false");
   });

@@ -7,6 +7,7 @@ import type { PlannerEvent } from "../plannerUtils";
 import type { SliceStep } from "../payCycles";
 import styles from "../css/PlannerPage.module.css";
 import { dateFormat } from "../../../shared/utils/dates";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
 
 /** The key colour of a step: the Overview's three outgoings, green for what arrives. */
 function keyColour(step: SliceStep): string | undefined {
@@ -96,7 +97,7 @@ export function CycleSteps({
               {close.label}
             </span>
           </span>
-          <span className={styles.stepAmount}>{formatCurrency(close.amount)}</span>
+          <span className={styles.stepAmount}><RollingFigure>{formatCurrency(close.amount)}</RollingFigure></span>
         </div>
       )}
 

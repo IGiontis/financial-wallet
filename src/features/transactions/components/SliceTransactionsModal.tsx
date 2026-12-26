@@ -5,6 +5,7 @@ import { FiChevronDown, FiChevronRight } from "react-icons/fi";
 import { firestoreToDate, dateFormat } from "../../../shared/utils/dates";
 import type { Transaction } from "../../../shared/types/IndexTypes";
 import styles from "./css/SliceTransactions.module.css";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
 
 interface SliceTransactionsModalProps {
   /** Null closes it. */
@@ -50,7 +51,7 @@ export default function SliceTransactionsModal({ title, transactions, total, cat
       <ModalBody className="pt-2">
         <div className="d-flex justify-content-between align-items-baseline mb-2" style={{ fontSize: "var(--fs-small)", color: "var(--color-text-secondary)" }}>
           <span>{t("transactions.transactionCount", { count: transactions.length })}</span>
-          <span style={{ fontVariantNumeric: "tabular-nums", fontWeight: 600 }}>{formatCurrency(total)}</span>
+          <span style={{ fontVariantNumeric: "tabular-nums", fontWeight: 600 }}><RollingFigure>{formatCurrency(total)}</RollingFigure></span>
         </div>
 
         {breakdown.length > 0 && (
@@ -61,7 +62,7 @@ export default function SliceTransactionsModal({ title, transactions, total, cat
                 <span className={styles.breakdownName}>
                   <span aria-hidden>{row.icon}</span> {row.name}
                 </span>
-                <span className={styles.breakdownAmount}>{formatCurrency(row.amount)}</span>
+                <span className={styles.breakdownAmount}><RollingFigure>{formatCurrency(row.amount)}</RollingFigure></span>
               </div>
             ))}
           </div>

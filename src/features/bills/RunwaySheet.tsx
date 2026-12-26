@@ -5,6 +5,7 @@ import { isHardDeadline, type CashCheckpoint } from "./billsUtils";
 import type { BillWithStatus } from "../../shared/types/IndexTypes";
 import styles from "./css/BillsPage.module.css";
 import { dateFormat } from "../../shared/utils/dates";
+import { RollingFigure } from "../../shared/motion/RollingFigure";
 
 interface RunwaySheetProps {
   /** The checkpoints the figure adds up — from the first through the one tapped. Empty closes it. */
@@ -51,7 +52,7 @@ export default function RunwaySheet({
               className={styles.runwayHeroAmount}
               style={{ color: late ? "var(--color-expense-text)" : undefined }}
             >
-              {formatCurrency(last.cumulative)}
+              <RollingFigure>{formatCurrency(last.cumulative)}</RollingFigure>
             </span>
             <span className={styles.runwayHeroNote}>
               {t("bills.runwayHeroNote", { count })}
@@ -77,7 +78,7 @@ export default function RunwaySheet({
                   {/* A day with more than one bill says what the day comes to. */}
                   {checkpoint.items.length > 1 && (
                     <span className={styles.runwayGroupTotal}>
-                      {formatCurrency(checkpoint.amount)}
+                      <RollingFigure>{formatCurrency(checkpoint.amount)}</RollingFigure>
                     </span>
                   )}
                 </div>

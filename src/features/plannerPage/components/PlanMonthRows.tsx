@@ -5,9 +5,12 @@ import { monthRows } from "../monthRows";
 import styles from "../css/PlannerPage.module.css";
 import { dateFormat } from "../../../shared/utils/dates";
 import { round2 } from "../../../shared/utils/rounding";
+import { RollingFigure } from "../../../shared/motion/RollingFigure";
+import { useGrow } from "../../../shared/motion/onArrival";
 
 /** One month to a row: where it starts and ends, what came in and went out as two bars on one shared length, and what it left. */
 export function PlanMonthRows({ periods, opening, formatCurrency, locale }: { periods: PlanPeriod[]; opening: number; formatCurrency: (n: number) => string; locale: string }) {
+  const across = useGrow("across");
   const { t } = useTranslation();
   const monthFmt = useMemo(() => dateFormat("monthYear", locale), [locale]);
   const shortFmt = useMemo(() => dateFormat("monthShort", locale), [locale]);
@@ -32,34 +35,34 @@ export function PlanMonthRows({ periods, opening, formatCurrency, locale }: { pe
             <div className={styles.flowRowHead}>
               <span className={styles.flowRowName}>{row.name}</span>
               <span className={styles.flowRowSpan}>
-                {formatCurrency(row.from)} → <strong style={{ color: row.to < 0 ? "var(--color-expense-text)" : undefined }}>{formatCurrency(row.to)}</strong>
+                <RollingFigure>{formatCurrency(row.from)}</RollingFigure> → <strong style={{ color: row.to < 0 ? "var(--color-expense-text)" : undefined }}><RollingFigure>{formatCurrency(row.to)}</RollingFigure></strong>
               </span>
             </div>
             {/* Two boxes of the same width whatever the digits; the figures shrink to fit rather than spill out. */}
             <div className={styles.flowAmounts}>
               <span className={`${styles.flowAmount} ${styles.flowAmountIn}`}>
-                <span>{signed(row.income)}</span>
+                <span><RollingFigure>{signed(row.income)}</RollingFigure></span>
               </span>
               <span className={`${styles.flowAmount} ${styles.flowAmountOut}`}>
-                <span>{signed(-row.outgoing)}</span>
+                <span><RollingFigure>{signed(-row.outgoing)}</RollingFigure></span>
               </span>
             </div>
             <div className={styles.flowRowBars}>
               <span>{t("planner.rowsIn")}</span>
               <span className={styles.flowRowTrack}>
-                <span className={styles.flowRowIn} style={{ width: `${(row.income / longest) * 100}%` }} />
+                <span ref={across} className={styles.flowRowIn} style={{ width: `${(row.income / longest) * 100}%` }} />
               </span>
-              <span className={styles.flowRowIncome}>{signed(row.income)}</span>
+              <span className={styles.flowRowIncome}><RollingFigure>{signed(row.income)}</RollingFigure></span>
 
               <span>{t("planner.rowsOut")}</span>
               <span className={styles.flowRowTrack}>
-                <span className={styles.flowRowOut} style={{ width: `${(row.outgoing / longest) * 100}%` }} />
+                <span ref={across} className={styles.flowRowOut} style={{ width: `${(row.outgoing / longest) * 100}%` }} />
               </span>
-              <span className={styles.flowRowExpense}>{signed(-row.outgoing)}</span>
+              <span className={styles.flowRowExpense}><RollingFigure>{signed(-row.outgoing)}</RollingFigure></span>
             </div>
             <p className={styles.flowRowLeft}>
               {left >= 0 ? t(row.quarter ? "planner.rowsLeftQuarter" : "planner.rowsLeft") : t(row.quarter ? "planner.rowsShortQuarter" : "planner.rowsShort")}{" "}
-              <span className={left >= 0 ? styles.flowRowIncome : styles.flowRowExpense}>{signed(left)}</span>
+              <span className={left >= 0 ? styles.flowRowIncome : styles.flowRowExpense}><RollingFigure>{signed(left)}</RollingFigure></span>
             </p>
           </section>
         );

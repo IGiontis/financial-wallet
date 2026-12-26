@@ -28,6 +28,7 @@ import { moneyMovedName } from "./moneyMovedName";
 import { useDeleteRepayment, useUpdateRepayment } from "./useDebts";
 import styles from "./css/DebtsPage.module.css";
 import { toastDeleted } from "../../shared/feedback/toastDeleted";
+import { useGrow } from "../../shared/motion/onArrival";
 
 // The local calendar day: `toISOString()` is still yesterday in Greece until three in the morning.
 
@@ -151,6 +152,7 @@ function PaymentPanel({
  * was interest. A tap on one opens its correction in place, with the delete inside it.
  */
 export function DebtPayments({ debt, formatCurrency, locale }: { debt: DebtWithStatus; formatCurrency: (n: number) => string; locale: string }) {
+  const across = useGrow("across");
   const { t } = useTranslation();
   const updateRepayment = useUpdateRepayment();
   const removeRepayment = useDeleteRepayment();
@@ -269,7 +271,7 @@ export function DebtPayments({ debt, formatCurrency, locale }: { debt: DebtWithS
                 {split && payment.amount > 0 && (
                   <>
                     <span className={styles.splitBar} aria-hidden>
-                      <span style={{ width: `${(split.principal / payment.amount) * 100}%` }} />
+                      <span ref={across} style={{ width: `${(split.principal / payment.amount) * 100}%` }} />
                     </span>
                     <span className={`${styles.paySplit} w-100`}>{t("debts.splitRow", { principal: formatCurrency(split.principal), interest: formatCurrency(split.interest) })}</span>
                   </>

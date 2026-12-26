@@ -29,6 +29,7 @@ import { useToday } from "../../shared/hooks/useToday";
 import { settingsTabPath } from "../settings/settingsTabs";
 import styles from "./css/Statement.module.css";
 import { findCategory } from "../../shared/utils/categories";
+import { RollingFigure } from "../../shared/motion/RollingFigure";
 import type { PdfStatement, PdfTable } from "./statementPdf";
 
 /**
@@ -358,7 +359,7 @@ export function StatementPage({ kind = "personal" }: { kind?: "personal" | "busi
                 {model.summary.map((item) => (
                   <div key={item.label} className={styles.figure}>
                     <div className={styles.figureLabel}>{item.label}</div>
-                    <div className={`${styles.figureValue} ${toneClass(item.value.tone)}`}>{item.value.text}</div>
+                    <div className={`${styles.figureValue} ${toneClass(item.value.tone)}`}><RollingFigure>{item.value.text}</RollingFigure></div>
                   </div>
                 ))}
               </div>

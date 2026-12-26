@@ -33,6 +33,8 @@ import { localeUpperCase } from "../../shared/utils/upperCase";
 import { dateFormat } from "../../shared/utils/dates";
 import type { DebtWithStatus } from "../../shared/types/IndexTypes";
 import { toastDeleted } from "../../shared/feedback/toastDeleted";
+import { RollingFigure } from "../../shared/motion/RollingFigure";
+import { useGrow } from "../../shared/motion/onArrival";
 
 /**
  * Who you owe, and who owes you: the scale, the order to attack the loans in, and the archive. Borrowed money is not income and
@@ -60,6 +62,7 @@ export function DebtsPage() {
 }
 
 function DebtsList() {
+  const across = useGrow("across");
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
   const { format: formatCurrency } = useCurrencyConverter();
@@ -190,12 +193,12 @@ function DebtsList() {
             <span className={styles.sideSub}>{row.label ?? t("debts.loanCount", { count: row.count })}</span>
             {/* How much of it is gone — principal repaid over what started it. */}
             <span className={styles.sideBar} aria-hidden>
-              <span style={{ width: `${row.cleared}%` }} />
+              <span ref={across} style={{ width: `${row.cleared}%` }} />
             </span>
           </span>
           <span className={styles.sideFigures}>
             <span className={styles.sideAmount} style={{ color: `var(--color-${tone}-text)` }}>
-              {formatCurrency(row.amount)}
+              <RollingFigure>{formatCurrency(row.amount)}</RollingFigure>
             </span>
             <span className={styles.sidePct}>{t("debts.receiptCleared", { percent: row.cleared })}</span>
           </span>
@@ -212,7 +215,7 @@ function DebtsList() {
       <section className={`${styles.card} ${styles.side} p-3 p-lg-4`} aria-labelledby={headId} data-tour={direction === "owe" ? "debts-people" : undefined}>
         <h2 id={headId} className={`stat-head ${styles.sideHead}`}>
           <span>{t(direction === "owe" ? "debts.sideOwe" : "debts.sideOwed")}</span>
-          <span className={styles.sideHeadFigure}>{formatCurrency(total)}</span>
+          <span className={styles.sideHeadFigure}><RollingFigure>{formatCurrency(total)}</RollingFigure></span>
         </h2>
         {rows.length === 0 ? (
           <p className={styles.sideEmpty}>{t(direction === "owe" ? "debts.filterEmptyOwe" : "debts.filterEmptyOwed")}</p>
@@ -242,23 +245,23 @@ function DebtsList() {
           <div className={styles.balanceOwe}>
             <span className={styles.balanceLabel}>{t("debts.youOwe")}</span>
             <span className={styles.balanceFigure} style={{ color: "var(--color-expense-text)" }}>
-              {formatCurrency(totals.owedByMe)}
+              <RollingFigure>{formatCurrency(totals.owedByMe)}</RollingFigure>
             </span>
           </div>
           <div className={styles.balanceNet}>
             <span className={styles.balanceLabel}>{t("debts.netShort")}</span>
             <span className={styles.balanceFigure} style={{ color: netTone }}>
-              {netText}
+              <RollingFigure>{netText}</RollingFigure>
             </span>
             <span className={styles.balanceNote}>{t(totals.net > 0 ? "debts.netAhead" : totals.net < 0 ? "debts.netBehind" : "debts.netEven")}</span>
           </div>
           <div className={styles.balanceOwed}>
             <span className={styles.balanceLabel}>{t("debts.balanceOwed")}</span>
             <span className={styles.balanceFigure} style={{ color: "var(--color-income-text)" }}>
-              {formatCurrency(totals.owedToMe)}
+              <RollingFigure>{formatCurrency(totals.owedToMe)}</RollingFigure>
             </span>
           </div>
-          <div className={styles.balanceBar} aria-hidden>
+          <div ref={across} className={styles.balanceBar} aria-hidden>
             {shares.owe > 0 && <span className={styles.balanceBarOwe} style={{ width: `${shares.owe}%` }} />}
             {shares.owed > 0 && <span className={styles.balanceBarOwed} style={{ width: `${shares.owed}%` }} />}
           </div>
@@ -298,7 +301,7 @@ function DebtsList() {
           </span>
         </span>
         <span className={styles.sideFigures}>
-          <span className={styles.sideAmount}>{formatCurrency(d.amount)}</span>
+          <span className={styles.sideAmount}><RollingFigure>{formatCurrency(d.amount)}</RollingFigure></span>
           <span className={styles.sidePct}>{t(borrowed ? "debts.took" : "debts.gave")}</span>
         </span>
       </>

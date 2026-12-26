@@ -26,50 +26,8 @@ import type { GoalFlash } from "./useGoalFlash";
 import { wholePercent } from "../../../shared/utils/rounding";
 import { dateFormat } from "../../../shared/utils/dates";
 import { RollingFigure } from "../../../shared/motion/RollingFigure";
-
-// The share of the target, read at a glance.
-
-function ProgressRing({ pct, accent, centre }: { pct: number; accent: string; centre: string }) {
-  const size = 74;
-  const stroke = 8;
-  const radius = (size - stroke) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const filled = Math.max(0, Math.min(pct, 100)) / 100;
-
-  return (
-    <div style={{ position: "relative", width: size, height: size, flexShrink: 0 }}>
-      <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }} aria-hidden>
-        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={`color-mix(in srgb, var(${accent}) var(--tone-track), transparent)`} strokeWidth={stroke} />
-        {filled > 0 && (
-          <circle
-            cx={size / 2}
-            cy={size / 2}
-            r={radius}
-            fill="none"
-            stroke={`var(${accent})`}
-            strokeWidth={stroke}
-            strokeLinecap="round"
-            strokeDasharray={`${circumference * filled} ${circumference}`}
-          />
-        )}
-      </svg>
-      <span
-        style={{
-          position: "absolute",
-          inset: 0,
-          display: "grid",
-          placeItems: "center",
-          fontSize: "var(--fs-lead)",
-          fontWeight: 650,
-          color: "var(--color-text-primary)",
-          fontVariantNumeric: "tabular-nums",
-        }}
-      >
-        {centre}
-      </span>
-    </div>
-  );
-}
+import { ProgressRing } from "./ProgressRing";
+import { useGrow } from "../../../shared/motion/onArrival";
 
 interface FigureProps {
   label: string;
@@ -179,11 +137,12 @@ function MoneyTile({ label, value, icon: Icon, tone, level, from, fx, playKey, s
 // One thin bar cut into the goal's parts, each as wide as its «έως», in the two stages of the sheet it opens.
 
 function PartsGlance({ goal, onOpen }: { goal: InvestmentGoalWithStats; onOpen: () => void }) {
+  const across = useGrow("across");
   const parts = goal.parts ?? [];
   const fills = fillParts(parts, goalHeadline(goal).saved);
   return (
     <button type="button" className={partStyles.glance} onClick={onOpen} aria-label={i18n.t("goals.partsShow", { name: goal.name })} title={i18n.t("goals.partsTitle")}>
-      <span className={partStyles.glanceBar} aria-hidden>
+      <span ref={across} className={partStyles.glanceBar} aria-hidden>
         {fills.map(({ part, filled }) => (
           <span key={part.id} className={partStyles.glanceSeg} style={{ flexGrow: part.max }}>
             <PartStages min={part.min} max={part.max} filled={filled} />
@@ -520,7 +479,7 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
       {/* ── The figure, and where it is going ─────────────────────────────── */}
       <CardBody style={{ padding: "14px 14px 10px", flex: "1 1 auto", display: "flex", flexDirection: "column", gap: 12 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-          {hasRing && <ProgressRing pct={ringPct} accent={accent} centre={`${wholePercent(ringPct)}%`} />}
+          {hasRing && <ProgressRing pct={ringPct} accent={accent} size={74} stroke={8}><RollingFigure>{`${wholePercent(ringPct)}%`}</RollingFigure></ProgressRing>}
           <div style={{ minWidth: 0, flex: 1 }}>
             {reachOnce ? null : (
               <>
@@ -535,7 +494,7 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
                     fontVariantNumeric: "tabular-nums",
                   }}
                 >
-                  {formatCurrency(heroAmount)}
+                  <RollingFigure>{formatCurrency(heroAmount)}</RollingFigure>
                 </p>
                 <p style={{ margin: "3px 0 0", fontSize: "var(--fs-text)", color: "var(--color-text-secondary)", fontVariantNumeric: "tabular-nums" }}>{heroSubtitle}</p>
               </>
