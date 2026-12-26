@@ -587,7 +587,8 @@ this file disagree, ask him — one of them is a bug.
   categories). A form's footer: «‹ Πίσω» on one line, the save in the rest, all equally tall (same day, with the bill's form on a phone).
 - **[goal:card-buttons] The buttons of a goal's card are told apart by what they do** (owner, 2026-12-26: «τα 3 κουμπιά έχουν
   ίδιο ακριβώς στυλ που δεν είναι σωστό»). Picked Α of three: the deposit filled, «Έξοδο» in the expense colour, «Ανάληψη» outlined,
-  «Ιστορικό» a word with no box; an icon on the last three. Rejected: Β the expense in the page's colour, Γ two buttons and the history as an icon on top.
+  «Ιστορικό» a dashed outline (the same day, instead of a word with no box: «να μην είναι έτσι στεγνό»); an icon on the last three.
+  The dashed look is the kit's own (`dashed`), for wherever it is needed. Rejected: Β the expense in the page's colour, Γ two buttons and the history as an icon on top.
 - **[bill:paid-next] A paid bill asks again a week before its next payment** (owner, 2026-12-26, R40): in «Θέλει εσένα» and in the
   menu's number, as the reminder window already did; not one paid every week. On «Πάγια» it stays among the paid ones. The rule: `billAsks`.
 - **[layout:wide-screens] Big screens get columns, not a narrower page** (owner, 2026-12-26, R69: «Στήλες»). Picked Α of two: cards and rows

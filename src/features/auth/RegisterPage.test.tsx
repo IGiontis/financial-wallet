@@ -30,8 +30,8 @@ const fillForm = async () => {
   await userEvent.type(screen.getByPlaceholderText("e.g. john_doe"), "maria_p");
   await userEvent.type(screen.getByPlaceholderText("you@example.com"), "maria@example.test");
   const [password, confirm] = screen.getAllByPlaceholderText("••••••••");
-  await userEvent.type(password, "secret123");
-  await userEvent.type(confirm, "secret123");
+  await userEvent.type(password, "not-a-real-one");
+  await userEvent.type(confirm, "not-a-real-one");
 };
 
 beforeAll(async () => {
@@ -61,7 +61,7 @@ describe("signing up", () => {
 
     await userEvent.click(screen.getByRole("checkbox"));
     await userEvent.click(screen.getByRole("button", { name: "Create your account" }));
-    expect(auth.registerWithEmail).toHaveBeenCalledWith("maria@example.test", "secret123");
+    expect(auth.registerWithEmail).toHaveBeenCalledWith("maria@example.test", "not-a-real-one");
     // The new account's profile, from what was typed — checked for first, so a
     // profile already there is never overwritten.
     await vi.waitFor(() => expect(store.createUser).toHaveBeenCalledWith("new-user", { email: "maria@example.test", username: "maria_p", firstName: "Maria", lastName: "Papa", locale: "en" }));

@@ -7,16 +7,9 @@
   transform: scale(0.97);
 }
 
-/* Told apart from the outlined ones beside it by having no box. */
-.quiet {
-  --bs-btn-color: var(--text-2);
-  --bs-btn-hover-color: var(--text);
-  --bs-btn-active-color: var(--text);
-  text-decoration: none;
-}
-
-.quiet:hover {
-  text-decoration: underline;
+/* A step lighter than the outlined ones beside it. */
+.dashed {
+  border-style: dashed;
 }
 
 .iconOnly {

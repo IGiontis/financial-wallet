@@ -54,11 +54,11 @@ describe("the demo's sign-in dialog", () => {
     openAuthDialog("login");
     const dialog = await screen.findByRole("dialog");
     await userEvent.type(within(dialog).getByLabelText("Email"), "maria@example.test");
-    await userEvent.type(within(dialog).getByLabelText("Password"), "secret123");
+    await userEvent.type(within(dialog).getByLabelText("Password"), "not-a-real-one");
     await userEvent.click(within(dialog).getByRole("button", { name: "Sign in" }));
 
     await waitFor(() => expect(signIn.enterRealApp).toHaveBeenCalledTimes(1));
-    expect(signIn.demoAuthActions.loginWithEmail).toHaveBeenCalledWith("maria@example.test", "secret123");
+    expect(signIn.demoAuthActions.loginWithEmail).toHaveBeenCalledWith("maria@example.test", "not-a-real-one");
     expect(signIn.enterRealApp).toHaveBeenCalledWith(undefined);
     expect(appAuth.loginWithEmail).not.toHaveBeenCalled();
     // On its way: no form left to press twice, and no closing it halfway.
@@ -110,8 +110,8 @@ describe("the demo's sign-in dialog", () => {
     await userEvent.type(within(dialog).getByPlaceholderText("e.g. john_doe"), "maria_p");
     await userEvent.type(within(dialog).getByPlaceholderText("you@example.com"), "maria@example.test");
     const [password, confirm] = within(dialog).getAllByPlaceholderText("••••••••");
-    await userEvent.type(password, "secret123");
-    await userEvent.type(confirm, "secret123");
+    await userEvent.type(password, "not-a-real-one");
+    await userEvent.type(confirm, "not-a-real-one");
     await userEvent.click(within(dialog).getByRole("checkbox"));
     await userEvent.click(within(dialog).getByRole("button", { name: "Create your account" }));
 

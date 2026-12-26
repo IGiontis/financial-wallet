@@ -29,7 +29,9 @@ const renderForm = (props: Partial<RegisterFormProps> = {}) =>
     </MemoryRouter>,
   );
 
-const GOOD = { "First name": "Maria", "Last name": "Papa", Username: "maria_p", Email: "maria@example.test", Password: "secret123", "Confirm password": "secret123" };
+// Said in words, so no scanner takes it for a real password.
+const TYPED = "not-a-real-one";
+const GOOD = { "First name": "Maria", "Last name": "Papa", Username: "maria_p", Email: "maria@example.test", Password: TYPED, "Confirm password": TYPED };
 const field = (label: string) => screen.getByLabelText(new RegExp(`^${label}`, "i"));
 const fill = (over: Partial<Record<keyof typeof GOOD, string>> = {}) => {
   for (const [label, value] of Object.entries({ ...GOOD, ...over })) fireEvent.change(field(label), { target: { value } });
@@ -66,7 +68,7 @@ describe("what the form refuses", () => {
     ["Username", "μαρία", "Only letters, numbers and underscores"],
     ["Email", "maria@", "Enter a valid email"],
     ["Password", "12345", "Password must be at least 6 characters"],
-    ["Confirm password", "secret124", "Passwords do not match"],
+    ["Confirm password", "not-the-same", "Passwords do not match"],
   ] as const)("%s «%s»: %s", async (label, value, words) => {
     renderForm();
     fill({ [label]: value });
@@ -85,7 +87,7 @@ describe("what it hands on", () => {
     await tick();
     await create();
     await waitFor(() => expect(onSignedIn).toHaveBeenCalledTimes(1));
-    expect(registerWithEmail).toHaveBeenCalledExactlyOnceWith("maria@example.test", "secret123");
+    expect(registerWithEmail).toHaveBeenCalledExactlyOnceWith("maria@example.test", TYPED);
     expect(onSignedIn).toHaveBeenCalledWith({
       kind: "profile",
       uid: "new-user",

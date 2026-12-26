@@ -503,9 +503,9 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 
 - `src/shared/buttons/ActionButton.tsx` (+ `ActionButton.module.css`, `index.ts`) — every button by what it DOES (R21.2):
   `intent` save · next · confirm · add (the brand, filled) · accent (the brand, outlined) · cancel · back · edit ·
-  secondary (outlined) · spend (outlined in the expense colour: money going out) · quiet (a word with no box: only read) · danger (outlined red) · destroy (filled red: the «yes, delete» of a question) · warning ·
+  secondary (outlined) · spend (outlined in the expense colour: money going out) · quiet (a dashed outline: only read) · danger (outlined red) · destroy (filled red: the «yes, delete» of a question) · warning ·
   caution (filled amber) · plain (light grey: a pager, a row's icon) · link; `size` sm · md · lg; `busy` (locked,
-  spinner and «Αποθήκευση…», width held); `iconOnly`. `index.ts` also hands out `DeleteButton` and `AddButton`. No page
+  spinner and «Αποθήκευση…», width held); `dashed` (any outlined one, in its own colour — for the lighter action beside others); `iconOnly`. `index.ts` also hands out `DeleteButton` and `AddButton`. No page
   draws a coloured Reactstrap `<Button>` (`buttonsFromKit.test.ts`); `forwardButtons.test.ts` reads the forward ones.
 
 ## A choice from a list

@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { render, screen } from "@testing-library/react";
 import i18n from "../../i18n";
 import { ActionButton } from "./ActionButton";
+import styles from "./ActionButton.module.css";
 
 beforeAll(async () => {
   await i18n.changeLanguage("en");
@@ -22,7 +23,24 @@ describe("ActionButton", () => {
     expect(screen.getByRole("button", { name: "Back" })).toHaveClass("btn-outline-secondary");
     expect(screen.getByRole("button", { name: "Remove" })).toHaveClass("btn-outline-danger");
     expect(screen.getByRole("button", { name: "Expense" })).toHaveClass("btn-outline-danger");
-    expect(screen.getByRole("button", { name: "History" })).toHaveClass("btn-link");
+    expect(screen.getByRole("button", { name: "History" })).toHaveClass("btn-outline-secondary", styles.dashed);
+  });
+
+  it("is dashed when asked, in its own colour, and never when it is filled", () => {
+    render(
+      <>
+        <ActionButton intent="accent" dashed>
+          Add one more
+        </ActionButton>
+        <ActionButton intent="save" dashed>
+          Save
+        </ActionButton>
+        <ActionButton intent="secondary">Plain</ActionButton>
+      </>,
+    );
+    expect(screen.getByRole("button", { name: "Add one more" })).toHaveClass("btn-outline-primary", styles.dashed);
+    expect(screen.getByRole("button", { name: "Save" })).not.toHaveClass(styles.dashed);
+    expect(screen.getByRole("button", { name: "Plain" })).not.toHaveClass(styles.dashed);
   });
 
   it("while busy is locked and says it is working, keeping its own word for its width", () => {
