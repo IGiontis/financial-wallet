@@ -211,3 +211,6 @@
   0,9 s). A change afterwards moves as everywhere ([motion:changes]). It plays where the device asks for less motion too (the
   owner's PC does); «Κινούμενα εφέ: Όχι» stops it. A figure inside a sentence, a table or a tooltip stands still.
   *Don't:* put it on other pages.
+
+- 2026-12-26 — replaced in `[statistics:month-bars]`: **[statistics:month-bars] «Πού πήγε ο μήνας» is bars in a row** (2026-11-24, Α over a doughnut): category, bar,
+  amount — the same reading on a phone and on a desktop. A category's row opens its transactions. Since then it was drawn as steps, from the income down to what was left.

@@ -533,8 +533,8 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   balance ([motion:changes]): only the digits that changed turn over; at rest it is the plain text, with nothing around it.
   Not on the rows of a list of records, nor on a figure typed in a form. Inside a `StepSlide` it stays still while the step slides
   (`src/shared/motion/stepContext.ts`); outside one it turns at a month's step too. Its look: `src/shared/css/RollingFigure.module.css`.
-- `src/shared/motion/onArrival.ts` — how a page's figures and charts come in ([motion:arrival]). `ArrivalContext` is on round every page (`MainLayout`) and off
-  in what a `StepSlide` has stepped to. Inside it a `RollingFigure` counts up from zero when first seen (`src/shared/motion/countText.ts`), and a chart is drawn by
+- `src/shared/motion/onArrival.ts` — how a page's figures and charts come in ([motion:arrival]). `PageArrival` (`src/shared/motion/PageArrival.tsx`, in `MainLayout`) turns
+  `ArrivalContext` on as a page opens and off in its other tabs and views (`data-view`); `StepSlide` turns it off in what it has stepped to. Inside it a `RollingFigure` counts up from zero when first seen (`src/shared/motion/countText.ts`), and a chart is drawn by
   `useDrawnChart` for Recharts (`ref={box}` on the container, `{...arriving}` on every `Bar` and `Line`) or `useGrow("across" | "up" | "ring" | "arc")` as the ref
   of a bar, a column, a donut's cover, a ring's own part. `Sparkline`, `SegmentedBar`, `HeroCard`, `PageSummary`, `MonthBars`, `MonthColumns` do it themselves.
   `arrives.test.ts` fails on a bare amount or a bar without it, and names what stands still.

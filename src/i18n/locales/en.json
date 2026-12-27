@@ -1362,11 +1362,18 @@
       "title": "Where the month went",
       "hint": "Income, then each big category taken off it, then what survived",
       "left": "Left after this",
-      "leftShort": "{{amount}} left",
       "leftover": "Left over",
       "otherCategories": "Everything else",
       "shortBy": "Short by",
-      "short": "From income to what was left"
+      "shared": "All the income, shared out",
+      "sharedGoals": "The income and what goals gave, shared out",
+      "shortNote": "{{amount}} more went out than came in",
+      "share": {
+        "expense": "Expenses",
+        "goals": "Goals",
+        "savings": "Investments",
+        "left": "Left over"
+      }
     },
     "expandChart": "See it bigger",
     "netWorth": {

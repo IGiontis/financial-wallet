@@ -75,9 +75,9 @@ function bareAmounts(text: string): string[] {
 }
 
 describe("every page arrives", () => {
-  it("they are inside the one ArrivalContext, round the layout's outlet", () => {
-    expect(read("features/layout/MainLayout.tsx")).toMatch(/<ArrivalContext value>\s*<Outlet \/>\s*<\/ArrivalContext>/);
-    expect(sources.filter((file) => /<ArrivalContext/.test(read(file))).sort()).toEqual(["features/layout/MainLayout.tsx", "shared/motion/StepSlide.tsx"]);
+  it("they are inside the one PageArrival, round the layout's outlet", () => {
+    expect(read("features/layout/MainLayout.tsx")).toMatch(/<PageArrival [^>]*>\s*<Outlet \/>\s*<\/PageArrival>/);
+    expect(sources.filter((file) => /<ArrivalContext/.test(read(file))).sort()).toEqual(["shared/motion/PageArrival.tsx", "shared/motion/StepSlide.tsx"]);
   });
 
   it("every Recharts bar and line is drawn by useDrawnChart", () => {

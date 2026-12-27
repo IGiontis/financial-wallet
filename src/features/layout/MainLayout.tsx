@@ -4,7 +4,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import { useLocalStorage } from "../../shared/hooks/useLocalStorage";
 import { useNarrowScreen } from "../../shared/hooks/useNarrowScreen";
 import { Container } from "reactstrap";
-import { ArrivalContext } from "../../shared/motion/onArrival";
+import { PageArrival } from "../../shared/motion/PageArrival";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
 import "./css/MainLayout.css";
@@ -133,16 +133,9 @@ export function MainLayout() {
                 minHeight: "100%",
               }}
             >
-              <div
-                className="page-outlet"
-                ref={outletRef}
-                style={{ flex: 1, position: "relative" }}
-              >
-                {/* Every page, and what opens from it, brings its figures and charts in. */}
-                <ArrivalContext value>
-                  <Outlet />
-                </ArrivalContext>
-              </div>
+              <PageArrival className="page-outlet" ref={outletRef} style={{ flex: 1, position: "relative" }}>
+                <Outlet />
+              </PageArrival>
               <AppFooter />
             </Container>
           </main>

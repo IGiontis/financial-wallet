@@ -285,3 +285,31 @@ export function spendingWaterfall(transactions: Transaction[], limit = 6): Water
   steps.push({ id: WATERFALL_LEFTOVER_ID, amount: balance, balance, kind: "result" });
   return steps;
 }
+
+export interface MonthShare {
+  kind: "expense" | "goals" | "savings" | "left";
+  amount: number;
+  /** Whole; together the shares make 100. */
+  percent: number;
+}
+
+/**
+ * The steps as parts of one whole: what there was to share out or, when more went out than that, all that went out
+ * (`short`: by how much).
+ */
+export function monthShares(steps: WaterfallStep[]): { shares: MonthShare[]; short: number } {
+  const taken = (kind: WaterfallStep["kind"]) => round2(steps.filter((s) => s.kind === kind && stepTakes(s)).reduce((sum, s) => sum + Math.abs(s.amount), 0));
+  const left = steps.find((s) => s.kind === "result")?.balance ?? 0;
+  const parts = [
+    { kind: "expense" as const, amount: taken("expense") },
+    { kind: "goals" as const, amount: taken("goals") },
+    { kind: "savings" as const, amount: taken("savings") },
+    { kind: "left" as const, amount: Math.max(left, 0) },
+  ].filter((part) => part.amount > 0);
+  const whole = parts.reduce((sum, part) => sum + part.amount, 0);
+  const exact = parts.map((part) => (part.amount / whole) * 100);
+  // Rounded down, then the points missing go to those that lost the most, so they add up to 100.
+  const missing = 100 - exact.reduce((sum, n) => sum + Math.floor(n), 0);
+  const first = new Set(exact.map((n, i) => ({ i, lost: n - Math.floor(n) })).sort((a, b) => b.lost - a.lost).slice(0, missing).map(({ i }) => i));
+  return { shares: parts.map((part, i) => ({ ...part, percent: Math.floor(exact[i]) + (first.has(i) ? 1 : 0) })), short: Math.max(-left, 0) };
+}

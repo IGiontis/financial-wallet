@@ -4,7 +4,7 @@ import { stepTakes, type MonthPace, type WaterfallStep } from "../analyticsUtils
 import type { Payee } from "../../transactions/transactionInsights";
 import { ChartDetails, DetailsTable, type DetailsColumn } from "./DetailsTable";
 import { amountWith, signedWith, weekdayNames } from "./chartTheme";
-import MonthWaterfall from "./MonthWaterfall";
+import MonthShares from "./MonthShares";
 import WeekdayChart from "./WeekdayChart";
 import MonthPaceChart from "./MonthPaceChart";
 import IncomeMonthsChart from "./IncomeMonthsChart";
@@ -29,7 +29,7 @@ function usePercent() {
 
 // ── Where the month went ─────────────────────────────────────────────────────
 
-export function WaterfallDetails({ steps, nameFor, formatCurrency }: { steps: WaterfallStep[]; nameFor: (id: string) => string; formatCurrency: Format }) {
+export function WaterfallDetails({ steps, nameFor, iconFor, formatCurrency }: { steps: WaterfallStep[]; nameFor: (id: string) => string; iconFor: (id: string) => string; formatCurrency: Format }) {
   const { t } = useTranslation();
   const percent = usePercent();
   const income = steps.find((s) => s.kind === "income")?.amount ?? 0;
@@ -48,7 +48,7 @@ export function WaterfallDetails({ steps, nameFor, formatCurrency }: { steps: Wa
   return (
     <ChartDetails
       note={t("analytics.waterfall.hint")}
-      extra={<MonthWaterfall steps={steps} nameFor={nameFor} formatCurrency={formatCurrency} />}
+      extra={<MonthShares steps={steps} nameFor={nameFor} iconFor={iconFor} formatCurrency={formatCurrency} />}
       tableTitle={t("analytics.details.table")}
       table={<DetailsTable rows={steps} rowKey={(r) => r.id} columns={columns} />}
     />

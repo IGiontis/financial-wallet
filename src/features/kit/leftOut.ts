@@ -6,6 +6,7 @@ export const LEFT_OUT: Record<string, string> = {
   "shared/components/TopbarTitle.tsx": "Ζει στην πάνω μπάρα, που θέλει σύνδεση.",
   "shared/components/ThemeSwitch.tsx": "Αλλάζει το θέμα που έχει σωσμένο η συσκευή.",
   "shared/components/UpdatePrompt.tsx": "Βγαίνει μόνο όταν περιμένει νέα έκδοση, και πιάνει όλη την εφαρμογή.",
+  "shared/motion/PageArrival.tsx": "Δεν ζωγραφίζει τίποτα: λέει αν η σελίδα ανοίγει τώρα, για να μετρήσουν τα ποσά της.",
   "features/accounts/AccountPicker.tsx": "Θέλει τους λογαριασμούς του χρήστη· η κάρτα του (BankCard) είναι στις «Κάρτες».",
   "features/categories/CategoryPicker.tsx": "Θέλει τις κατηγορίες του χρήστη.",
   "features/transactions/components/PayeeInput.tsx": "Θέλει τους δικαιούχους του χρήστη.",

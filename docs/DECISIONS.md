@@ -385,8 +385,11 @@ this file disagree, ask him — one of them is a bug.
   no `fullscreen`, on any dialog (`uiConventions.test.ts`; the last five went 2026-12-26). The category grid takes 46vh on a phone and 38vh from 576px up — lower on a
   laptop ON PURPOSE, because the same dialog in a shorter window would otherwise gain a second
   scrollbar beside the grid's.
-- **[statistics:month-bars] «Πού πήγε ο μήνας» is bars in a row** (2026-11-24, Α over a doughnut): category, bar,
-  amount — the same reading on a phone and on a desktop. A category's row opens its transactions.
+- **[statistics:month-bars] «Πού πήγε ο μήνας» is the income as one bar, shared out, over the categories** (owner's «Α» of three, 2026-12-26: «αυτό το chart δεν
+  μου αρέσει, βγάλ' το και βάλε άλλο», of the bars that each began where the last one ended). On top the whole: expenses, goals, investments, left, as
+  percentages that make 100; when more went out than came in, the whole is what went out and a line says how much more. Under it the categories,
+  largest first, icon, name, amount and a bar from the same start; one opens its transactions. *Don't:* bring back bars that start in the
+  middle, or a doughnut (rejected 2026-11-24).
 - **[statistics:tabs] Statistics is four tabs: Σύνοψη · Έξοδα · Έσοδα · Ροή** (owner's «Α», 2026-12-26; asked 2026-12-14: «υπερβολικά πολλά για μία
   σελίδα … να ξέρει τι θέλει να δει»). One period for all four, under the header. «Σύνοψη» opens with a few figures: spent per day, the
   dearest day, the weekday and the category with the most. Every chart with amounts has dashed guide lines. Four charts left: the «Πού πήγαν»
@@ -703,8 +706,9 @@ this file disagree, ask him — one of them is a bug.
   stops them all. *Don't:* roll the figures of a list of records.
 - **[motion:arrival] On every page the figures count up and the charts are drawn** (owner, 2026-12-26, R118: «να είναι common παντού σε όλη την εφαρμογή …
   όπου έχουμε κάρτες μπήκαν / βγήκαν, και στις μελλοντικές»; first asked for the Overview and Statistics, R117). Once, as each is first seen: from zero to its
-  value, a bar from its foot or its left end, a line and a ring from their start (0,9 s). One place turns it on, `ArrivalContext` round the pages in
-  `MainLayout`, so a new page has it by itself. The month a ‹ › brings is whole at once, and a change moves as everywhere ([motion:changes]). It plays where the
+  value, a bar from its foot or its left end, a line and a ring from their start (0,9 s). One place turns it on, `PageArrival` round the pages in
+  `MainLayout`, so a new page has it by itself. **Only as the page opens** (owner, 2026-12-27: «μόνο το initial θα έπρεπε να κάνει count up, όχι συνέχεια»): another tab or view
+  of it is whole at once, the first one too when gone back to; so is the month a ‹ › brings, and a change moves as everywhere ([motion:changes]). It plays where the
   device asks for less motion too (the owner's PC does); «Κινούμενα εφέ: Όχι» stops it. Still: the rows of a list of records, a form, a sentence, a table,
   a tooltip, what follows the finger. The tanks of a goal's card move only with a save.
 

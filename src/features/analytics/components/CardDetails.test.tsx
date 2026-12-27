@@ -21,7 +21,7 @@ describe("where the month went, in columns", () => {
       { id: "food", amount: -500, balance: 1500, kind: "expense" as const },
       { id: "__leftover__", amount: 1500, balance: 1500, kind: "result" as const },
     ];
-    render(<WaterfallDetails steps={steps} nameFor={(id) => id} formatCurrency={format} />);
+    render(<WaterfallDetails steps={steps} nameFor={(id) => id} iconFor={() => "🧾"} formatCurrency={format} />);
     const food = bodyRows()[1];
     expect(food).toHaveTextContent("−€500.00");
     expect(food).toHaveTextContent("25%");

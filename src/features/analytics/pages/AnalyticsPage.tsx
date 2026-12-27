@@ -49,7 +49,7 @@ import IncomeMonthsChart from "../components/IncomeMonthsChart";
 import { IncomesBillsCard } from "../components/IncomesBillsCard";
 import { Legend } from "../components/Legend";
 import MonthPaceChart from "../components/MonthPaceChart";
-import MonthWaterfall from "../components/MonthWaterfall";
+import MonthShares from "../components/MonthShares";
 import PayeeBars from "../components/PayeeBars";
 import { SpendingAtAGlance, SpendingPayments } from "../components/SpendingFigures";
 import { TwoWayCard } from "../components/TwoWayCard";
@@ -144,6 +144,11 @@ export function AnalyticsPage() {
     },
     [nameFor, t, waterfall],
   );
+
+  const iconFor = useCallback((id: string) => findCategory(categories, id)?.icon ?? "🧾", [categories]);
+  // What there was to share out: the income and, when goals gave some, that too.
+  const givenByGoals = waterfall.find((step) => step.id === WATERFALL_FROM_GOALS_ID);
+  const toShare = (givenByGoals ?? waterfall[0]).balance;
 
   // The records behind a category's bar, opened from it.
   const [picked, setPicked] = useState<string | null>(null);
@@ -250,14 +255,13 @@ export function AnalyticsPage() {
                 <ChartCard
                   auto
                   title={t("analytics.waterfall.title")}
-                  hint={`${t("analytics.waterfall.short")}. ${t("transactions.tapSliceToOpen")}`}
-                  // What is left is a net: signed, as every net on the page is.
-                  value={signedWith(formatCurrency)(waterfall.length > 0 ? waterfall[waterfall.length - 1].balance : 0)}
-                  valueTone={waterfall.length > 0 && waterfall[waterfall.length - 1].balance < 0 ? "expense" : "income"}
+                  hint={`${t(givenByGoals ? "analytics.waterfall.sharedGoals" : "analytics.waterfall.shared")}. ${t("transactions.tapSliceToOpen")}`}
+                  value={formatCurrency(toShare)}
+                  valueTone="income"
                   empty={waterfall.length <= 2 ? noData : undefined}
-                  details={{ content: <WaterfallDetails steps={waterfall} nameFor={waterfallLabel} formatCurrency={formatCurrency} /> }}
+                  details={{ content: <WaterfallDetails steps={waterfall} nameFor={waterfallLabel} iconFor={iconFor} formatCurrency={formatCurrency} /> }}
                 >
-                  <MonthWaterfall steps={waterfall} nameFor={waterfallLabel} formatCurrency={formatCurrency} compact onPick={setPicked} />
+                  <MonthShares steps={waterfall} nameFor={waterfallLabel} iconFor={iconFor} formatCurrency={formatCurrency} onPick={setPicked} />
                 </ChartCard>
                 {/* Together they are about as tall as the card beside them. */}
                 <div className={styles.stack}>

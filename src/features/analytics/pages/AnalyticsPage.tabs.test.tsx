@@ -120,10 +120,21 @@ describe("a category's bar", () => {
     expect(rows.reduce((sum, n) => sum + n, 0)).toBe(100);
   });
 
-  it("the income and what was left are not buttons: there is no category behind them", () => {
+  it("above the bars, the income shared out: what was spent and what is left, which make 100", () => {
     open("expenses");
-    expect(screen.queryByRole("button", { name: /^Income/ })).toBeNull();
+    const card = screen.getByText("Where the month went").closest("section")!;
+    // 2,000 in, 850 out.
+    expect(card).toHaveTextContent("€2000.00");
+    expect([...card.querySelectorAll("dl > div")].map((row) => row.textContent)).toEqual(["Expenses43%", "Left over57%"]);
     expect(screen.queryByRole("button", { name: /Left over/ })).toBeNull();
+  });
+
+  it("more out than in: it says how much more, and nothing is left", () => {
+    data.transactions = [tx("Pay", 500, 1, "salary", "income"), ...SPENT];
+    open("expenses");
+    const card = screen.getByText("Where the month went").closest("section")!;
+    expect(card).toHaveTextContent("€350.00 more went out than came in");
+    expect([...card.querySelectorAll("dl > div")].map((row) => row.textContent)).toEqual(["Expenses100%"]);
   });
 
   it("«Everything else» opens on all that has no bar of its own", async () => {

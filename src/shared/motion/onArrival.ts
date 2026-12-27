@@ -4,7 +4,7 @@ import { motionEffectsOn } from "../hooks/useMotionEffects";
 /** How long a page's figures take to count up and its charts to be drawn. */
 export const ARRIVE_MS = 900;
 
-/** Is this inside a page of the app (`MainLayout`), where what is new brings its figures and charts in? Elsewhere they are simply there. */
+/** Does what is new here bring its figures and charts in? In a page as it opens (`PageArrival`); elsewhere they are simply there. */
 export const ArrivalContext = createContext(false);
 
 /**

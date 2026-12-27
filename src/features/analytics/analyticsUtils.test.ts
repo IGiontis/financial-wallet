@@ -7,6 +7,7 @@ import {
   rangeStart,
   spendingDays,
   withinRange,
+  monthShares,
   spendingWaterfall,
   WATERFALL_INCOME_ID,
   WATERFALL_LEFTOVER_ID,
@@ -257,6 +258,53 @@ describe("spendingWaterfall", () => {
   it("ends below zero when the month did", () => {
     const rows = [tx({ amount: 100, type: "income", categoryId: "salary" }), tx({ amount: 250, categoryId: "rent" })];
     expect(spendingWaterfall(rows)[2].balance).toBe(-150);
+  });
+});
+
+describe("monthShares", () => {
+  const income = (amount: number) => tx({ amount, type: "income", categoryId: "salary" });
+  const spent = (amount: number, categoryId = "rent") => tx({ amount, categoryId });
+  const day = new Date(2026, 2, 5);
+  const of = (rows: Transaction[]) => monthShares(spendingWaterfall(rows));
+  const total = (list: number[]) => Math.round(list.reduce((sum, n) => sum + n, 0) * 100) / 100;
+
+  it("shares out the income: spent, goals, investments, left", () => {
+    expect(of([income(2000), spent(800), spent(400, "food"), deposit(300, day, true), deposit(200, day)])).toEqual({
+      shares: [
+        { kind: "expense", amount: 1200, percent: 60 },
+        { kind: "goals", amount: 300, percent: 15 },
+        { kind: "savings", amount: 200, percent: 10 },
+        { kind: "left", amount: 300, percent: 15 },
+      ],
+      short: 0,
+    });
+  });
+
+  it("more out than in: the whole is what went out, nothing is left, and it says how much more", () => {
+    expect(of([income(1000), spent(900), deposit(300, day)])).toEqual({
+      shares: [
+        { kind: "expense", amount: 900, percent: 75 },
+        { kind: "savings", amount: 300, percent: 25 },
+      ],
+      short: 200,
+    });
+  });
+
+  it("the percentages make 100, each a point at most from its own, and the amounts make what there was", () => {
+    for (let n = 1; n <= 300; n++) {
+      const rows = [income(n * 13.37), spent(n * 3.11), spent(n * 1.7, "food"), deposit(((n * 7) % 40) + 0.33, day, true), deposit((n * 11) % 25, day)];
+      const { shares, short } = of(rows);
+      const out = total(rows.slice(1).map((r) => r.amount));
+      const whole = Math.max(Math.round(rows[0].amount * 100) / 100, out);
+      expect(shares.reduce((sum, s) => sum + s.percent, 0)).toBe(100);
+      expect(Math.abs(total(shares.map((s) => s.amount)) - whole)).toBeLessThan(0.03);
+      for (const s of shares) expect(Math.abs(s.percent - (s.amount / whole) * 100)).toBeLessThan(1.01);
+      expect(Math.abs(short - Math.max(out - rows[0].amount, 0))).toBeLessThan(0.03);
+    }
+  });
+
+  it("nothing at all: no shares", () => {
+    expect(of([])).toEqual({ shares: [], short: 0 });
   });
 });
 

@@ -1,0 +1,137 @@
+/* The key is in two columns, or in four where they all fit. */
+.shares {
+  container-type: inline-size;
+}
+
+/* The whole of what came in, one piece per place it went. */
+.whole {
+  display: flex;
+  gap: 2px;
+  height: 1.375rem;
+  overflow: hidden;
+  border-radius: var(--radius-mark);
+}
+
+.part {
+  flex-basis: 0;
+  min-width: 2px;
+}
+
+.key {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-2) 0 var(--space-3);
+  font-size: var(--fs-small);
+}
+
+@container (min-width: 36rem) {
+  .key {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.keyItem {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.keyItem dt {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  font-weight: 400;
+}
+
+.keyItem dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.mark {
+  flex-shrink: 0;
+  width: 0.5625rem;
+  height: 0.5625rem;
+  border-radius: var(--radius-mark);
+}
+
+.short {
+  margin-bottom: var(--space-3);
+  font-size: var(--fs-small);
+  color: var(--color-expense-text);
+}
+
+.rows {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1.625rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px var(--space-2);
+  padding: var(--space-1) 0;
+  font-size: var(--fs-text);
+}
+
+/* A category's row, opening on its records. */
+.opens {
+  composes: hover-row from global;
+  width: 100%;
+  min-height: 2.75rem;
+  border: 0;
+  border-radius: var(--radius-mark);
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+
+.icon {
+  grid-row: span 2;
+  font-size: var(--fs-body);
+  line-height: 1;
+  text-align: center;
+}
+
+.name {
+  overflow-wrap: anywhere;
+}
+
+.amount {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.track {
+  grid-column: 2 / -1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-progress);
+  background: var(--color-background-secondary);
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-progress);
+}
+
+.kind_expense {
+  background: var(--color-expense);
+}
+
+.kind_goals {
+  background: var(--color-goal);
+}
+
+.kind_savings {
+  background: var(--color-invest);
+}
+
+.kind_left {
+  background: var(--color-income);
+}
