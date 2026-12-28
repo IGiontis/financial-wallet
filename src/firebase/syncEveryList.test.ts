@@ -328,11 +328,11 @@ afterEach(() => {
 });
 
 describe("a warm start reads only what changed", () => {
-  it("reads every list whole the first time, then only its changes query and the shared user document", async () => {
+  it("reads every list whole the first time, then only its changes query — the shared user document once each time", async () => {
     on(laptop);
     const cold = await start();
     expect(labels()).toEqual(
-      [...LISTS.map((n) => `${n} (whole)`), "categories (defaults)"].sort(),
+      ["users (sync)", ...LISTS.map((n) => `${n} (whole)`), "categories (defaults)"].sort(),
     );
     for (const name of LISTS) expect(cold[name]).toEqual(onServer(name));
     const coldReads = billed();

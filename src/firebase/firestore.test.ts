@@ -151,13 +151,8 @@ vi.mock("../shared/hooks/useAuth", () => ({ useAuth: () => ({ currentUser: { uid
 // only what reaches the collections matters.
 // `resets`: how many batches had gone at each `noteReset`.
 const noted = vi.hoisted(() => ({ deleted: [] as [string, string, string[]][], resets: [] as number[] }));
-vi.mock("./syncList", () => ({
-  syncedList: async () => [],
-  noteDeleted: async (userId: string, name: string, ids: string[]) => void noted.deleted.push([userId, name, ids]),
-  noteDeletions: async (userId: string, byList: Record<string, string[]>) => {
-    for (const [name, ids] of Object.entries(byList)) if (ids.length > 0) noted.deleted.push([userId, name, ids]);
-  },
-  noteRecreated: async () => {},
+vi.mock("./syncList", async () => ({
+  ...(await import("../test/syncListStub")).syncListStub((...gone) => void noted.deleted.push(gone)),
   noteReset: async () => void noted.resets.push(fs.batches.length),
 }));
 
@@ -921,8 +916,8 @@ describe("a bill payment whose expense is gone", () => {
     expect(ids("billPayments")).toEqual([]);
     expect(ids("transactions")).toEqual([]);
     expect(noted.deleted.slice(-2)).toEqual([
-      ["u1", "billPayments", ["p1"]],
       ["u1", "transactions", ["t-gone"]],
+      ["u1", "billPayments", ["p1"]],
     ]);
   });
 });
@@ -1610,8 +1605,8 @@ describe("deleteClosedDebts — the debts go, their money stays", () => {
     noted.deleted.length = 0;
     await deleteClosedDebts("u1", ["a", "b", "c"]);
     expect(noted.deleted).toEqual([
-      ["u1", "debts", ["a", "b", "c"]],
       ["u1", "debtPayments", ["pa1", "pa2", "pb1", "pc1"]],
+      ["u1", "debts", ["a", "b", "c"]],
     ]);
   });
 

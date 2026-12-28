@@ -14,7 +14,7 @@ If it does:
 1. **Type** in `src/shared/types/IndexTypes.ts`; every document carries `userId`,
    `createdAt`, `updatedAt` (delta sync needs `updatedAt` on every write).
 2. **Data file** `src/firebase/<name>.ts`, every call through `src/firebase/firestoreApi.ts`.
-   Reads through `syncedList(name, userId)`; deletes call `noteDeleted`. Batches name only
+   Reads through `syncedList(name, userId)`; deletes go through `commitLogged`. Batches name only
    documents known to exist (`stillThere`) — production rules fail the whole batch otherwise.
 3. **Account deletion**: add the name to `src/firebase/ownedCollections.ts`.
 4. **Demo**: in-memory data in `src/demo/fixtures.ts`; `fixtures.test.ts` must still pass.

@@ -9,10 +9,7 @@ export const DELETE_LOG_KEEP_MS = 60 * 24 * 60 * 60 * 1000;
 export const FULL_SYNC_EVERY_MS = 7 * 24 * 60 * 60 * 1000;
 /** Changes are asked for from a little before the cursor; the overlap is read twice and merged by id. */
 export const CURSOR_OVERLAP_MS = 60 * 1000;
-/**
- * A deletion is stamped by the device's clock, `updatedAt` by the server's. A document changed later than its deletion
- * by more than this was written again under the same id, and stays.
- */
+/** Deletions used to be stamped by the device's clock, a number; those still in the log count this much later, for a clock behind. */
 export const CLOCK_SKEW_MS = 2 * 60 * 1000;
 
 /** One deletion in the log on the user's document. */
@@ -20,7 +17,7 @@ export interface DeleteEntry {
   /** The collection. */
   c: string;
   id: string;
-  /** When, in milliseconds, by the deleting device's clock. */
+  /** A document last changed up to here is deleted; one changed later was written again under the same id, and stays. */
   at: number;
 }
 
@@ -33,16 +30,20 @@ export interface SyncState<T> {
   syncedAt: number;
   /** When the whole list was last read. */
   fullAt: number;
+  /** The last bulk clear this device has seen on the user document; 0 for none, absent when it has not looked yet. */
+  resetAt?: number;
 }
 
+/** `resetAt`: the last bulk clear the server knows of (0 for none), undefined when the server was not reached. */
 export function needsFullSync(state: SyncState<unknown> | undefined, now: number, resetAt?: number): boolean {
   if (!state || state.v !== SYNC_VERSION || !Array.isArray(state.rows)) return true;
-  if (now - state.fullAt > FULL_SYNC_EVERY_MS) return true;
+  // Far ahead of the clock too: written while the clock was wrong, it would put the whole read off for as long.
+  if (Math.abs(now - state.fullAt) > FULL_SYNC_EVERY_MS) return true;
   // Deletions older than the log keeps them may have been dropped from it.
   if (now - state.syncedAt > DELETE_LOG_KEEP_MS) return true;
-  // Another device cleared the data in bulk, which writes no log.
-  if (resetAt !== undefined && resetAt > state.fullAt) return true;
-  return false;
+  if (resetAt === undefined) return false;
+  // Another device cleared the data in bulk, which writes no log. Compared with the one seen before, as two clocks do not agree.
+  return resetAt !== (state.resetAt ?? 0);
 }
 
 /** The newest `updatedAt` among the rows, or 0. */
@@ -59,30 +60,44 @@ export function mergeChanges<T extends { id: string }>(rows: T[], changed: T[], 
   for (const entry of deletes) {
     if (entry.c !== collection) continue;
     const row = byId.get(entry.id);
-    if (row && updatedMs(row) <= entry.at + CLOCK_SKEW_MS) byId.delete(entry.id);
+    if (row && updatedMs(row) <= entry.at) byId.delete(entry.id);
   }
   return [...byId.values()];
 }
 
-/** A field of the log on the user document: one per deleted document, holding when, so writing the same id again can take it back out (`noteRecreated`). */
+/** A field of the log on the user document: one per deleted document, holding the server's time of it, so writing the same id again can take it back out (`commitLogged`). */
 export const logKey = (collection: string, id: string) => `${collection}__${id}`;
 
-/** The log read back as entries; anything malformed is skipped. */
+/** When the server stamped a deletion; undefined for an older entry, a number by some device's clock. */
+const stampedMs = (at: unknown): number | undefined => {
+  if (at instanceof Date) return at.getTime();
+  return typeof (at as { toMillis?: unknown } | null)?.toMillis === "function" ? (at as { toMillis: () => number }).toMillis() : undefined;
+};
+
+/** The log read back as entries. One the server has not stamped yet (`null`: a delete on its way, which may be refused) and anything malformed are skipped. */
 export function logEntries(log: unknown): DeleteEntry[] {
   if (!log || typeof log !== "object") return [];
   const entries: DeleteEntry[] = [];
-  for (const [key, at] of Object.entries(log as Record<string, unknown>)) {
+  for (const [key, value] of Object.entries(log as Record<string, unknown>)) {
     const split = key.indexOf("__");
-    if (split <= 0 || typeof at !== "number") continue;
+    const at = stampedMs(value) ?? (typeof value === "number" ? value + CLOCK_SKEW_MS : undefined);
+    if (split <= 0 || at === undefined) continue;
     entries.push({ c: key.slice(0, split), id: key.slice(split + 2), at });
   }
   return entries;
 }
 
-/** Keys of the log old enough to drop. */
+/** Keys of the log old enough to drop. A device whose clock is ahead goes by the newest deletion the server stamped, or it would drop them all. */
 export function expiredLogKeys(log: unknown, now: number): string[] {
   if (!log || typeof log !== "object") return [];
-  return Object.entries(log as Record<string, unknown>)
-    .filter(([, at]) => typeof at !== "number" || now - at > DELETE_LOG_KEEP_MS)
+  const entries = Object.entries(log as Record<string, unknown>);
+  const newest = Math.max(...entries.map(([, at]) => stampedMs(at) ?? 0));
+  const today = newest > 0 ? Math.min(now, newest) : now;
+  return entries
+    .filter(([, at]) => at !== null)
+    .filter(([, at]) => {
+      const when = stampedMs(at) ?? at;
+      return typeof when !== "number" || today - when > DELETE_LOG_KEEP_MS;
+    })
     .map(([key]) => key);
 }

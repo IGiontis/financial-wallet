@@ -624,7 +624,7 @@ Read/save paths and costs: `docs/DATA_FLOW.md`, `docs/DATABASE.md`, `.claude/rul
   `useAccessState` adds «unknown» while neither the account nor this device holds an answer — a failed read
   included, so a page that is on never says «δεν βρέθηκε» because a read failed (R14).
 - `src/lib/listCache.ts` — `editList` / `restoreList` / `upsertById` / `removeWhere`: patch a cached list on save,
-  never `invalidateQueries` a whole list. `src/firebase/syncList.ts` — `syncedList`, `noteDeleted`.
+  never `invalidateQueries` a whole list. `src/firebase/syncList.ts` — `syncedList`; `commitLogged`, the batch every delete goes through.
 - `src/shared/hooks/useNarrowScreen.ts` — `useNarrowScreen()` (< `sm`): turn anchored menus into sheets.
 - `src/shared/hooks/useDebounce.ts` — `useDebounce(value, ms)` for typing that drives heavy work.
 - `src/shared/hooks/useToday.ts` — `useToday()`: the app's ONE "now" for figures that turn on the day (bills late /

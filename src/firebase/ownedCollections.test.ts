@@ -26,7 +26,6 @@ const NAMED = [
   /\bnewDocId\(\s*["'`](\w+)["'`]/g,
   /\bsyncedList(?:<[^>]*>)?\(\s*["'`](\w+)["'`]/g,
   /\bstillThere\(\s*["'`](\w+)["'`]/g,
-  /\b(?:noteDeleted|noteRecreated|forgetLocally)\(\s*[\w.]+\s*,\s*["'`](\w+)["'`]/g,
 ];
 
 /** A collection named by a variable: only where the variable is one of the names above. */

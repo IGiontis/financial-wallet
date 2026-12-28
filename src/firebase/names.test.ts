@@ -44,7 +44,7 @@ const fs = vi.hoisted(() => {
 vi.mock("./firestoreApi", () => fs.api);
 vi.mock("./config", () => ({ db: {} }));
 const noted = vi.hoisted(() => ({ deleted: [] as [string, string, string[]][] }));
-vi.mock("./syncList", () => ({ noteDeleted: async (userId: string, name: string, ids: string[]) => void noted.deleted.push([userId, name, ids]) }));
+vi.mock("./syncList", async () => (await import("../test/syncListStub")).syncListStub((...gone) => void noted.deleted.push(gone)));
 
 const { WRITE_CHUNK, chunkOps, commitOps, mergeCategoriesEverywhere, renamePayeeEverywhere } = await import("./names");
 const { payeeRenameIds, savedAfterRename } = await import("../features/names/payeeNames");
@@ -72,7 +72,7 @@ describe("chunking", () => {
 
   it("commits 1 000 updates as three batches and writes each document once", async () => {
     for (let i = 0; i < 1000; i++) put("transactions", `t${i}`, { description: "x" });
-    const written = await commitOps(Array.from({ length: 1000 }, (_, i) => ({ kind: "update" as const, collection: "transactions" as const, id: `t${i}`, data: { description: "y" } })));
+    const written = await commitOps("u1", Array.from({ length: 1000 }, (_, i) => ({ kind: "update" as const, collection: "transactions" as const, id: `t${i}`, data: { description: "y" } })));
     expect(written).toBe(1000);
     expect(fs.batches.map((b) => b.length)).toEqual([450, 450, 100]);
     expect(new Set(named()).size).toBe(1000);
@@ -83,7 +83,7 @@ describe("chunking", () => {
   it("fails a whole batch on a missing document — the reason only existing ids are named", async () => {
     put("transactions", "a", {});
     await expect(
-      commitOps([
+      commitOps("u1", [
         { kind: "update", collection: "transactions", id: "a", data: { description: "y" } },
         { kind: "update", collection: "transactions", id: "gone", data: { description: "y" } },
       ]),

@@ -1,6 +1,6 @@
 import { doc, setDoc, getDoc, updateDoc, deleteDoc, collection, query, where, getDocs, addDoc, serverTimestamp, deleteField, writeBatch, getDocsFromServer, getDocFromServer, waitForPendingWrites, type Query } from "./firestoreApi";
 import { db } from "./config";
-import { noteDeleted, noteDeletions, noteRecreated, noteReset, syncedList } from "./syncList";
+import { commitLogged, noteReset, syncedList } from "./syncList";
 import { OWNED_COLLECTIONS, USERS_COLLECTION } from "./ownedCollections";
 import { beginAccountDeletion } from "./deletionGate";
 import { meterRead } from "../lib/readMeter";
@@ -84,14 +84,25 @@ export const newDocId = (collectionName: string) => doc(collection(db, collectio
 /** Firestore allows 500 writes per batch; stay clear of it. */
 const DELETE_CHUNK = 450;
 
+/** A delete, or an update of the fields given. */
+type WriteOp = { ref: ReturnType<typeof doc>; data?: Record<string, unknown> };
+
+const putOps = (ops: WriteOp[]) => (batch: ReturnType<typeof writeBatch>) => {
+  for (const op of ops) {
+    if (op.data) batch.update(op.ref, op.data);
+    else batch.delete(op.ref);
+  }
+};
+
 /**
- * Deletes in batches, in the order given; up to the chunk size it is one atomic batch. Beyond it, callers put the document
- * that makes the rest visible (the goal, say) last, so a failure part-way leaves it on screen to be deleted again.
+ * Writes in batches, in the order given; up to the chunk size it is one atomic batch. Beyond it, callers put the document
+ * that makes the rest visible (the goal, say) last, so a failure part-way leaves it on screen to be deleted again. No device
+ * is told of what goes (`commitLogged`): for deleting an account, and a bulk clear, which has its own word (`noteReset`).
  */
-const commitDeletes = async (refs: ReturnType<typeof doc>[]) => {
-  for (let i = 0; i < refs.length; i += DELETE_CHUNK) {
+const commitUnlogged = async (ops: WriteOp[]) => {
+  for (let i = 0; i < ops.length; i += DELETE_CHUNK) {
     const batch = writeBatch(db);
-    refs.slice(i, i + DELETE_CHUNK).forEach((ref) => batch.delete(ref));
+    putOps(ops.slice(i, i + DELETE_CHUNK))(batch);
     await batch.commit();
   }
 };
@@ -151,7 +162,7 @@ export const createTransaction = async (userId: string, data: CreateTransactionD
 
 /**
  * Every transaction of the user: read whole once per device, then only what changed (`syncedList`). Every delete below says
- * so through `noteDeleted`, or other devices would go on showing the record.
+ * so through `commitLogged`, or other devices would go on showing the record.
  */
 export const getTransactions = (userId: string) => syncedList<Transaction>("transactions", userId);
 
@@ -293,21 +304,14 @@ export const deleteTransaction = async (userId: string, transactionId: string, b
   // copy of the account is the one write with nothing to undo it.
   requireConnection("delete");
   const back = paidBy ? await withdrawalsFor(userId, transactionId, paidBy) : { contributionIds: [], transactionIds: [] };
-  if (!billPayment && back.contributionIds.length === 0) {
-    await deleteDoc(doc(db, "transactions", transactionId));
-    await noteDeleted(userId, "transactions", [transactionId]);
-    return back;
-  }
-
   const paymentIds = billPayment ? await billPaymentIdsFor(billPayment, transactionId) : [];
   // A clearing's expense deleted from the ledger takes the months it settled
   // with it, or they would stay «paid» with no money behind them.
   const covered = billPayment ? await coveredRowsFor(billPayment, paymentIds) : [];
   const gone = { transactions: [transactionId, ...back.transactionIds], billPayments: [...paymentIds, ...covered], investmentContributions: back.contributionIds };
-  const batch = writeBatch(db);
-  for (const [name, ids] of Object.entries(gone)) for (const id of ids) batch.delete(doc(db, name, id));
-  await batch.commit();
-  await noteDeletions(userId, gone);
+  await commitLogged(userId, (batch) => {
+    for (const [name, ids] of Object.entries(gone)) for (const id of ids) batch.delete(doc(db, name, id));
+  });
   return back;
 };
 
@@ -399,10 +403,9 @@ export const deleteCategories = async (userId: string, categoryIds: string[]) =>
   // Not queued: see `offlinePolicy`. A deletion decided against an offline
   // copy of the account is the one write with nothing to undo it.
   requireConnection("delete");
-  const batch = writeBatch(db);
-  for (const id of categoryIds) batch.delete(doc(db, "categories", id));
-  await batch.commit();
-  await noteDeleted(userId, "categories", categoryIds);
+  await commitLogged(userId, (batch) => {
+    for (const id of categoryIds) batch.delete(doc(db, "categories", id));
+  });
 };
 
 export const updateCategory = async (categoryId: string, data: UpdateCategoryDTO) => {
@@ -413,8 +416,7 @@ export const deleteCategory = async (userId: string, categoryId: string) => {
   // Not queued: see `offlinePolicy`. A deletion decided against an offline
   // copy of the account is the one write with nothing to undo it.
   requireConnection("delete");
-  await deleteDoc(doc(db, "categories", categoryId));
-  await noteDeleted(userId, "categories", [categoryId]);
+  await commitLogged(userId, (batch) => void batch.delete(doc(db, "categories", categoryId)));
 };
 
 // ─── INVESTMENT GOALS ─────────────────────────────────────────────────────────
@@ -503,23 +505,29 @@ const coveredErasure = async (userId: string, goalId: string, erase: CoveredEras
 };
 
 /**
- * As `commitDeletes`, for records that must go together: each group whole in one batch, joining the current one while it
- * fits under the chunk size. `updates` and `added` go with the first batch.
+ * Deletes records that must go together: each group whole in one batch, joining the current one while it fits under the chunk
+ * size. In the order given: the goal last, so a failure part-way leaves it on screen. `updates` and `added` go first, with the
+ * first batch.
  */
-const commitDeleteGroups = async (groups: ReturnType<typeof doc>[][], updates: { ref: ReturnType<typeof doc>; data: Record<string, unknown> }[] = [], added: Write[] = []) => {
+const commitDeleteGroups = async (userId: string, groups: ReturnType<typeof doc>[][], updates: { ref: ReturnType<typeof doc>; data: Record<string, unknown> }[] = [], added: Write[] = []) => {
   let pending: ReturnType<typeof doc>[] = [];
   let changes: Write[] = [...updates.map(({ ref, data }): Write => (batch) => batch.update(ref, data)), ...added];
   const send = async () => {
-    if (pending.length === 0) return;
-    const batch = writeBatch(db);
-    changes.forEach((write) => write(batch));
+    if (pending.length + changes.length === 0) return;
+    await commitLogged(userId, (batch) => {
+      changes.forEach((write) => write(batch));
+      pending.forEach((ref) => batch.delete(ref));
+    });
     changes = [];
-    pending.forEach((ref) => batch.delete(ref));
-    await batch.commit();
     pending = [];
   };
+  // More changes than a batch holds: the full ones go ahead, by themselves.
+  while (changes.length > DELETE_CHUNK) {
+    const ahead = changes.splice(0, DELETE_CHUNK);
+    await commitLogged(userId, (batch) => ahead.forEach((write) => write(batch)));
+  }
   for (const group of groups) {
-    if (pending.length + group.length > DELETE_CHUNK) await send();
+    if (changes.length + pending.length + group.length > DELETE_CHUNK) await send();
     pending.push(...group);
   }
   await send();
@@ -566,13 +574,11 @@ export const deleteInvestmentGoal = async (userId: string, goalId: string, erase
   const repayments = (await Promise.all(named.map((id) => readIfThere("debtPayments", id)))).filter((d) => d !== undefined);
   const unpaid = [...loosened, ...repayments].map((d) => ({ ref: d.ref, data: { ...NOT_FROM_GOAL(), updatedAt: serverTimestamp() } }));
 
-  // The goal last (`commitDeletes`). Up to ~220 contributions go in one batch, all or nothing; each erased loan goes whole in
+  // Up to ~220 contributions go in one batch, all or nothing; each erased loan goes whole in
   // one batch (`commitDeleteGroups`).
-  await commitDeleteGroups([...loans.groups, ...mirrors.docs.map((d) => [d.ref]), ...contributions.docs.map((d) => [d.ref]), [doc(db, "investmentGoals", goalId)]], unpaid, refund && refundWrites(userId, refund));
-  const transactionIds = [...mirrors.docs.map((d) => d.id), ...loans.transactionIds];
-  await noteDeletions(userId, { transactions: transactionIds, investmentContributions: contributions.docs.map((d) => d.id), investmentGoals: [goalId], debts: loans.debtIds });
+  await commitDeleteGroups(userId, [...loans.groups, ...mirrors.docs.map((d) => [d.ref]), ...contributions.docs.map((d) => [d.ref]), [doc(db, "investmentGoals", goalId)]], unpaid, refund && refundWrites(userId, refund));
 
-  return { contributionIds: contributions.docs.map((d) => d.id), transactionIds, debtIds: loans.debtIds };
+  return { contributionIds: contributions.docs.map((d) => d.id), transactionIds: [...mirrors.docs.map((d) => d.id), ...loans.transactionIds], debtIds: loans.debtIds };
 };
 
 /**
@@ -583,21 +589,19 @@ export const deleteInvestmentGoal = async (userId: string, goalId: string, erase
 export const writeGoalMoney = async (userId: string, goalId: string, { contributions, transactions, ties, parts, ended, refund, gone, debtPayments = [], billPayments = [] }: GoalMoneyRecords & Partial<GoalEndRecords>) => {
   refuseFutureDates([...(refund?.rows ?? []).filter((r) => r.data.refundPart === "in").map((r) => r.data.date), ...[...contributions, ...transactions, ...debtPayments].map((r) => r.data.date), ...billPayments.map((r) => r.data.paidDate)]);
   refuseFutureDates([...(refund?.changes ?? []), ...(refund?.contributionChanges ?? [])].map((c) => c.data.date ?? undefined));
-  const goes = !!gone && gone.contributionIds.length + gone.transactionIds.length > 0;
-  if (goes) requireConnection("delete");
+  if (gone && gone.contributionIds.length + gone.transactionIds.length > 0) requireConnection("delete");
   const stamp = () => ({ createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
-  const batch = writeBatch(db);
-  for (const id of gone?.contributionIds ?? []) batch.delete(doc(db, "investmentContributions", id));
-  for (const id of gone?.transactionIds ?? []) batch.delete(doc(db, "transactions", id));
-  if (refund) refundWrites(userId, refund).forEach((write) => write(batch));
-  for (const { id, data } of contributions) batch.set(doc(db, "investmentContributions", id), { ...cleanDocument({ ...data, userId }), ...stamp() });
-  for (const { id, data } of transactions) batch.set(doc(db, "transactions", id), { ...cleanDocument({ ...data, userId }), ...stamp() });
-  for (const { id, data } of debtPayments) batch.set(doc(db, "debtPayments", id), { ...cleanDocument({ ...data, userId }), ...stamp() });
-  for (const { id, data } of billPayments) batch.set(doc(db, "billPayments", id), { ...cleanDocument({ ...data, userId }), ...stamp() });
-  for (const { id, ...fromGoal } of ties) batch.update(doc(db, "transactions", id), { ...fromGoal, updatedAt: serverTimestamp() });
-  if (ended || parts) batch.update(doc(db, "investmentGoals", goalId), { ...(ended ? { ended } : {}), ...(parts ? { parts } : {}), updatedAt: serverTimestamp() });
-  await batch.commit();
-  if (goes) await noteDeletions(userId, { investmentContributions: gone.contributionIds, transactions: gone.transactionIds });
+  await commitLogged(userId, (batch) => {
+    for (const id of gone?.contributionIds ?? []) batch.delete(doc(db, "investmentContributions", id));
+    for (const id of gone?.transactionIds ?? []) batch.delete(doc(db, "transactions", id));
+    if (refund) refundWrites(userId, refund).forEach((write) => write(batch));
+    for (const { id, data } of contributions) batch.set(doc(db, "investmentContributions", id), { ...cleanDocument({ ...data, userId }), ...stamp() });
+    for (const { id, data } of transactions) batch.set(doc(db, "transactions", id), { ...cleanDocument({ ...data, userId }), ...stamp() });
+    for (const { id, data } of debtPayments) batch.set(doc(db, "debtPayments", id), { ...cleanDocument({ ...data, userId }), ...stamp() });
+    for (const { id, data } of billPayments) batch.set(doc(db, "billPayments", id), { ...cleanDocument({ ...data, userId }), ...stamp() });
+    for (const { id, ...fromGoal } of ties) batch.update(doc(db, "transactions", id), { ...fromGoal, updatedAt: serverTimestamp() });
+    if (ended || parts) batch.update(doc(db, "investmentGoals", goalId), { ...(ended ? { ended } : {}), ...(parts ? { parts } : {}), updatedAt: serverTimestamp() });
+  });
 };
 
 /**
@@ -625,14 +629,13 @@ export const reopenInvestmentGoal = async (userId: string, goalId: string, ended
   const transactionIds = [...found.map((d) => d.id).filter((id) => written.has(id)), ...unseen.filter((_, i) => loose[i])];
   const tied = paid.docs.filter((d) => ended.tiedIds?.includes(d.id));
 
-  const batch = writeBatch(db);
-  for (const id of contributionIds) batch.delete(doc(db, "investmentContributions", id));
-  for (const id of transactionIds) batch.delete(doc(db, "transactions", id));
-  for (const id of paymentIds) batch.delete(doc(db, paymentsOf, id));
-  for (const d of tied) batch.update(d.ref, { ...NOT_FROM_GOAL(), updatedAt: serverTimestamp() });
-  batch.update(doc(db, "investmentGoals", goalId), { ...forUpdate({ ended: null }), updatedAt: serverTimestamp() });
-  await batch.commit();
-  await noteDeletions(userId, { investmentContributions: contributionIds, transactions: transactionIds, ...(payment ? { [paymentsOf]: paymentIds } : {}) });
+  await commitLogged(userId, (batch) => {
+    for (const id of contributionIds) batch.delete(doc(db, "investmentContributions", id));
+    for (const id of transactionIds) batch.delete(doc(db, "transactions", id));
+    for (const id of paymentIds) batch.delete(doc(db, paymentsOf, id));
+    for (const d of tied) batch.update(d.ref, { ...NOT_FROM_GOAL(), updatedAt: serverTimestamp() });
+    batch.update(doc(db, "investmentGoals", goalId), { ...forUpdate({ ended: null }), updatedAt: serverTimestamp() });
+  });
   return { contributionIds, transactionIds, paymentIds };
 };
 
@@ -772,12 +775,11 @@ export const deleteContribution = async (userId: string, contribution: Investmen
   const mirror = mirrorOf(contribution, candidates.docs.map((d) => ({ ...(d.data() as Transaction), id: d.id })));
 
   const expense = await lessFromGoal(mirror?.paidExpenseId, contribution.amount);
-  const batch = writeBatch(db);
-  batch.delete(doc(db, "investmentContributions", contribution.id));
-  if (mirror) batch.delete(doc(db, "transactions", mirror.id));
-  if (expense) batch.update(expense.ref, expense.data);
-  await batch.commit();
-  await noteDeletions(userId, { investmentContributions: [contribution.id], transactions: mirror ? [mirror.id] : [] });
+  await commitLogged(userId, (batch) => {
+    batch.delete(doc(db, "investmentContributions", contribution.id));
+    if (mirror) batch.delete(doc(db, "transactions", mirror.id));
+    if (expense) batch.update(expense.ref, expense.data);
+  });
   return { transactionId: mirror?.id ?? null, ...(expense ? { expenseId: expense.ref.id } : {}) };
 };
 
@@ -818,11 +820,9 @@ export const deleteBill = async (userId: string, billId: string) => {
   // copy of the account is the one write with nothing to undo it.
   requireConnection("delete");
   const payments = await readAll("billPayments (bill deletion)", query(collection(db, "billPayments"), where("userId", "==", userId), where("billId", "==", billId)));
-  const paymentIds = payments.docs.map((d) => d.id);
-  // The bill last: see `commitDeletes`. Up to ~450 payments go with it in one batch.
-  await commitDeletes([...payments.docs.map((d) => d.ref), doc(db, "bills", billId)]);
-  await noteDeletions(userId, { bills: [billId], billPayments: paymentIds });
-  return { paymentIds };
+  // Up to ~450 payments go with it in one batch.
+  await commitDeleteGroups(userId, [...payments.docs.map((d) => [d.ref]), [doc(db, "bills", billId)]]);
+  return { paymentIds: payments.docs.map((d) => d.id) };
 };
 
 // ─── BILL PAYMENTS ────────────────────────────────────────────────────────────
@@ -958,12 +958,11 @@ export const unmarkBillPaid = async (userId: string, payment: { id: string; tran
   // (`markBillCleared`). Not told which: one read of the payment says, before it goes.
   const covers = payment.covers ?? ((await readIfThere("billPayments", payment.id))?.data().covers as string[] | undefined);
   const covered = await coveredStillThere(covers);
-  const batch = writeBatch(db);
-  if (expenseId) batch.delete(doc(db, "transactions", expenseId));
-  batch.delete(doc(db, "billPayments", payment.id));
-  for (const id of covered) batch.delete(doc(db, "billPayments", id));
-  await batch.commit();
-  await noteDeletions(userId, { billPayments: [payment.id, ...covered], transactions: expenseId ? [expenseId] : [] });
+  await commitLogged(userId, (batch) => {
+    if (expenseId) batch.delete(doc(db, "transactions", expenseId));
+    batch.delete(doc(db, "billPayments", payment.id));
+    for (const id of covered) batch.delete(doc(db, "billPayments", id));
+  });
 };
 
 /**
@@ -1043,24 +1042,10 @@ export const deleteDebt = async (userId: string, debtId: string, repaymentIds: s
   // copy of the account is the one write with nothing to undo it.
   requireConnection("delete");
   const paymentIds = await allStillThere("debtPayments", repaymentIds);
-  const batch = writeBatch(db);
-  for (const id of paymentIds) batch.delete(doc(db, "debtPayments", id));
-  batch.delete(doc(db, "debts", debtId));
-  await batch.commit();
-  await noteDeletions(userId, { debtPayments: paymentIds, debts: [debtId] });
-};
-
-/** A delete, or an update of the fields given. */
-type WriteOp = { ref: ReturnType<typeof doc>; data?: Record<string, unknown> };
-
-const sendWrites = async (ops: WriteOp[]) => {
-  if (ops.length === 0) return;
-  const batch = writeBatch(db);
-  for (const op of ops) {
-    if (op.data) batch.update(op.ref, op.data);
-    else batch.delete(op.ref);
-  }
-  await batch.commit();
+  await commitLogged(userId, (batch) => {
+    for (const id of paymentIds) batch.delete(doc(db, "debtPayments", id));
+    batch.delete(doc(db, "debts", debtId));
+  });
 };
 
 /** What `deleteClosedDebts` did — every count from the documents the server had. */
@@ -1123,20 +1108,18 @@ export const deleteClosedDebts = async (userId: string, debtIds: string[]): Prom
 
   let pending: WriteOp[] = [];
   for (const group of groups) {
-    if (pending.length + group.length > DELETE_CHUNK) {
-      await sendWrites(pending);
+    if (pending.length > 0 && pending.length + group.length > DELETE_CHUNK) {
+      await commitLogged(userId, putOps(pending));
       pending = [];
     }
     if (group.length > DELETE_CHUNK) {
       // Rare (hundreds of repayments): its own batches, the debt in the last.
-      for (let i = 0; i < group.length; i += DELETE_CHUNK) await sendWrites(group.slice(i, i + DELETE_CHUNK));
+      for (let i = 0; i < group.length; i += DELETE_CHUNK) await commitLogged(userId, putOps(group.slice(i, i + DELETE_CHUNK)));
       continue;
     }
     pending.push(...group);
   }
-  await sendWrites(pending);
-
-  if (done.debtIds.length > 0) await noteDeletions(userId, { debts: done.debtIds, debtPayments: done.paymentIds });
+  if (pending.length > 0) await commitLogged(userId, putOps(pending));
   return done;
 };
 
@@ -1166,8 +1149,7 @@ export const deleteDebtPayment = async (userId: string, paymentId: string) => {
   // Not queued: see `offlinePolicy`. A deletion decided against an offline
   // copy of the account is the one write with nothing to undo it.
   requireConnection("delete");
-  await deleteDoc(doc(db, "debtPayments", paymentId));
-  await noteDeleted(userId, "debtPayments", [paymentId]);
+  await commitLogged(userId, (batch) => void batch.delete(doc(db, "debtPayments", paymentId)));
 };
 
 /**
@@ -1188,15 +1170,14 @@ export const syncDebtCash = async (
   const there = existed ?? (await Promise.all(remove.map(async (id) => ((await readIfThere("transactions", id)) ? [id] : [])))).flat();
   const gone = there.filter((id) => remove.includes(id));
   if (records.length === 0 && gone.length === 0) return;
-  const batch = writeBatch(db);
-  for (const { id, ...record } of records) {
-    batch.set(doc(db, "transactions", id), { ...cleanDocument({ ...record, userId }), updatedAt: serverTimestamp() });
-  }
-  for (const id of gone) batch.delete(doc(db, "transactions", id));
-  await batch.commit();
-  // The ids are fixed, so one deleted earlier can be written again now: its
-  // deletion comes out of the log, or other devices would drop it.
-  await Promise.all([noteRecreated(userId, "transactions", records.map((r) => r.id)), noteDeleted(userId, "transactions", gone)]);
+  const write = (batch: ReturnType<typeof writeBatch>) => {
+    for (const { id, ...record } of records) {
+      batch.set(doc(db, "transactions", id), { ...cleanDocument({ ...record, userId }), updatedAt: serverTimestamp() });
+    }
+    for (const id of gone) batch.delete(doc(db, "transactions", id));
+  };
+  // The ids are fixed, so one deleted earlier can be written again now.
+  await commitLogged(userId, write, { transactions: records.map((r) => r.id) });
 };
 
 // ─── TRANSFERS ────────────────────────────────────────────────────────────────
@@ -1215,16 +1196,15 @@ export const saveTransfer = async (userId: string, records: TransferRecord[], cr
   await batch.commit();
 };
 
-/** Deletes both halves, and tells the user's other devices — see `noteDeleted`. */
+/** Deletes both halves. */
 export const deleteTransfer = async (userId: string, transferId: string) => {
   // Not queued: see `offlinePolicy`.
   requireConnection("delete");
   const ids = transferIds(transferId);
-  const batch = writeBatch(db);
-  batch.delete(doc(db, "transactions", ids.out));
-  batch.delete(doc(db, "transactions", ids.in));
-  await batch.commit();
-  await noteDeleted(userId, "transactions", [ids.out, ids.in]);
+  await commitLogged(userId, (batch) => {
+    batch.delete(doc(db, "transactions", ids.out));
+    batch.delete(doc(db, "transactions", ids.in));
+  });
 };
 
 // Starting over without losing the account. Narrower than `deleteAllUserData` on purpose: the profile and the user's own
@@ -1338,7 +1318,7 @@ export const resetUserData = async (userId: string, scope: ResetScope): Promise<
   // A bulk clear writes no deletion log: every device reads its lists whole instead. Told before the first batch as well as
   // after the last, so a clear that stops between them (refused, or the app closed) leaves no device showing what went.
   await noteReset(userId);
-  for (let i = 0; i < ops.length; i += DELETE_CHUNK) await sendWrites(ops.slice(i, i + DELETE_CHUNK));
+  await commitUnlogged(ops);
   await noteReset(userId);
 
   return refs.length + (scope.budgets ? await clearLimits(userId) : 0);
@@ -1408,7 +1388,7 @@ export const deleteAllUserData = async (userId: string): Promise<AccountWipe> =>
     if (refs.length > 0) {
       if (sweep === 0) wipe.deleted += refs.length;
       else wipe.leftovers += refs.length;
-      await commitDeletes(refs);
+      await commitUnlogged(refs.map((ref) => ({ ref })));
       continue;
     }
     // The collections are empty: now the profile.
@@ -1510,17 +1490,11 @@ export const deleteCoveredDebt = async (userId: string, debtId: string, repaymen
     covered.contributionId ? stillThere("investmentContributions", covered.contributionId) : false,
     covered.expenseId ? stillThere("transactions", covered.expenseId) : false,
   ]);
-  const batch = writeBatch(db);
-  for (const id of paymentIds) batch.delete(doc(db, "debtPayments", id));
-  if (contribution) batch.delete(doc(db, "investmentContributions", covered.contributionId!));
-  if (expense) batch.delete(doc(db, "transactions", covered.expenseId!));
-  batch.delete(doc(db, "debts", debtId));
-  await batch.commit();
-  await noteDeletions(userId, {
-    debtPayments: paymentIds,
-    debts: [debtId],
-    investmentContributions: contribution ? [covered.contributionId!] : [],
-    transactions: expense ? [covered.expenseId!] : [],
+  await commitLogged(userId, (batch) => {
+    for (const id of paymentIds) batch.delete(doc(db, "debtPayments", id));
+    if (contribution) batch.delete(doc(db, "investmentContributions", covered.contributionId!));
+    if (expense) batch.delete(doc(db, "transactions", covered.expenseId!));
+    batch.delete(doc(db, "debts", debtId));
   });
   return { contributionId: contribution ? covered.contributionId : undefined, expenseId: expense ? covered.expenseId : undefined };
 };

@@ -27,7 +27,7 @@ Check, and report each finding with path:line, what is wrong, and the fix:
    other controls while it runs — nothing may run twice, the dialog may not close mid-way, and
    no error may appear for something that went through. Check the code uses the mutation's
    pending/success/error state.
-4. **Data**: Firestore through the facade, `updatedAt`/`noteDeleted`, batches name existing
+4. **Data**: Firestore through the facade, `updatedAt`/`commitLogged`, batches name existing
    docs only, demo data present, linked money together.
 5. **Money**: is every new figure tested a second, independent way?
 5b. **Leftovers**: code, CSS, locale keys or tests the change made unused but did not remove.

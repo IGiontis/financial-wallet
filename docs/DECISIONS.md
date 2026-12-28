@@ -743,6 +743,9 @@ this file disagree, ask him — one of them is a bug.
   N μέρες»), one card per limit (what is left, a bar, «από», «~€/μέρα»); tapping a limit opens its months. The SAME
   lines as the planner — no second store; «+» opens the planner's line form. Rejected: Β six months of columns per
   limit (breaks «one period with ‹ ›»), Γ tank tiles (too little room for the figures).
+- **[sync:plan] First the sync's faults, then a cheaper weekly check** (owner, 2026-12-28, after two analysts he asked for argued it out: «ναι
+  προχώρα με τον συγχρονισμό»). The weekly whole read stays for 3–4 weeks while it records what it corrects, beside a trial `count()`; if
+  the count finds the same, it takes the weekly place and a whole read comes every 60 days. Steps: ROADMAP R35.
 - **[reset:ties] «Χρέη» and «Δουλειά» are two choices of their own in «Καθαρισμός δεδομένων»** (owner, 2026-12-28: «ναι πρόσθεσε
   Χρέη και Δουλειά»). While one of the two, or the transactions, stays, what they moved on the cards stays too, and the row says
   so: cleared without the transactions, their money is an ordinary record (as a debt deleted from «Αρχείο»); the transactions

@@ -27,8 +27,10 @@ const server = vi.hoisted(() => ({
 vi.mock("../../demo/memoryFirestore", async (original) => {
   const real = await original<typeof import("../../demo/memoryFirestore")>();
   const denied = () => Object.assign(new Error("PERMISSION_DENIED"), { code: "permission-denied" });
-  const send = async (ops: string[], go: () => Promise<void>) => {
-    if (ops.every((op) => op.includes(" users/"))) return go();
+  const send = async (all: string[], go: () => Promise<void>) => {
+    // The deletion log travels in the same batch; its own tests are in `firebase/syncFaults.test.ts`.
+    const ops = all.filter((op) => !op.includes(" users/"));
+    if (ops.length === 0) return go();
     await server.gate;
     const missing = ops.some((op) => {
       const [kind, path] = op.split(" ");
@@ -50,7 +52,7 @@ vi.mock("../../demo/memoryFirestore", async (original) => {
       const ops: string[] = [];
       return {
         set: (ref: Ref, data: unknown) => (ops.push(`set ${ref.path}`), batch.set(ref, data)),
-        update: (ref: Ref, data: unknown) => (ops.push(`update ${ref.path}`), batch.update(ref, data)),
+        update: (ref: Ref, ...data: [unknown]) => (ops.push(`update ${ref.path}`), batch.update(ref, ...data)),
         delete: (ref: Ref) => (ops.push(`delete ${ref.path}`), batch.delete(ref)),
         commit: () => send(ops, () => batch.commit()),
       };

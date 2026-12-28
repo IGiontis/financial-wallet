@@ -1,6 +1,6 @@
 import { collection, deleteField, doc, getDocsFromServer, query, serverTimestamp, writeBatch, where } from "./firestoreApi";
 import { db } from "./config";
-import { noteDeleted, noteDeletions, noteRecreated, syncedList } from "./syncList";
+import { commitLogged, syncedList } from "./syncList";
 import { stillThere } from "./firestore";
 import { meterRead } from "../lib/readMeter";
 import { requireConnection } from "../shared/utils/offlinePolicy";
@@ -17,7 +17,7 @@ import type { BusinessEntry, BusinessEntryInput, BusinessExpense, BusinessIncome
 
 /** The most incomes and expenses one closing keeps — the rules' limit. */
 const CLOSING_LINES_MAX = LINES_MAX;
-/** Firestore allows 500 writes in a batch; the app stops at 450, as `commitDeletes`. */
+/** Firestore allows 500 writes in a batch; the app stops at 450. */
 const CHUNK = 450;
 
 /** The incomes as stored: a line and an amount, nothing else. */
@@ -53,7 +53,6 @@ export async function saveClosing(userId: string, w: ClosingWrite) {
   const previous = w.editing?.previousTransactionId;
   const there = previous ? await stillThere("transactions", previous) : false;
   const stamp = () => ({ createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
-  const batch = writeBatch(db);
 
   const fields = {
     businessId: w.closing.businessId,
@@ -63,60 +62,53 @@ export async function saveClosing(userId: string, w: ClosingWrite) {
     lineIds: closingLineIds(w.closing),
   };
   const entryRef = doc(db, "businessEntries", w.entryId);
-  if (w.editing) {
-    batch.update(entryRef, {
-      ...fields,
-      notes: w.closing.notes?.trim() ? cleanTextFields({ notes: w.closing.notes }).notes : deleteField(),
-      accountId: w.closing.accountId ? w.closing.accountId : deleteField(),
-      linkedTransactionId: w.personal ? w.personal.id : deleteField(),
-      updatedAt: serverTimestamp(),
-    });
-  } else {
-    batch.set(entryRef, { ...cleanDocument({ ...fields, notes: w.closing.notes?.trim() || undefined, accountId: w.closing.accountId, linkedTransactionId: w.personal?.id, userId }), ...stamp() });
-  }
+  const { personal } = w;
+  const kept = !!personal && !!w.editing && there && previous === personal.id;
+  const recreated = !!personal && !!w.editing && !there && previous === personal.id;
+  const removed = previous && there && previous !== personal?.id ? previous : undefined;
 
-  let recreated = false;
-  let removed: string | undefined;
-  if (w.personal) {
-    const data = recordFields(w.personal.data, w.entryId, w.closing.businessId);
-    const txRef = doc(db, "transactions", w.personal.id);
-    if (w.editing && there && previous === w.personal.id) {
-      batch.update(txRef, { ...data, notes: w.personal.data.notes ? data.notes : deleteField(), accountId: w.personal.data.accountId ? data.accountId : deleteField(), updatedAt: serverTimestamp() });
+  const write = (batch: ReturnType<typeof writeBatch>) => {
+    if (w.editing) {
+      batch.update(entryRef, {
+        ...fields,
+        notes: w.closing.notes?.trim() ? cleanTextFields({ notes: w.closing.notes }).notes : deleteField(),
+        accountId: w.closing.accountId ? w.closing.accountId : deleteField(),
+        linkedTransactionId: personal ? personal.id : deleteField(),
+        updatedAt: serverTimestamp(),
+      });
     } else {
-      batch.set(txRef, { ...data, userId, ...stamp() });
-      recreated = !!w.editing && previous === w.personal.id;
+      batch.set(entryRef, { ...cleanDocument({ ...fields, notes: w.closing.notes?.trim() || undefined, accountId: w.closing.accountId, linkedTransactionId: personal?.id, userId }), ...stamp() });
     }
-  }
-  if (previous && there && previous !== w.personal?.id) {
-    batch.delete(doc(db, "transactions", previous));
-    removed = previous;
-  }
-
-  await batch.commit();
-  if (recreated) await noteRecreated(userId, "transactions", [w.personal!.id]);
-  if (removed) await noteDeleted(userId, "transactions", [removed]);
+    if (personal) {
+      const data = recordFields(personal.data, w.entryId, w.closing.businessId);
+      const txRef = doc(db, "transactions", personal.id);
+      if (kept) batch.update(txRef, { ...data, notes: personal.data.notes ? data.notes : deleteField(), accountId: personal.data.accountId ? data.accountId : deleteField(), updatedAt: serverTimestamp() });
+      else batch.set(txRef, { ...data, userId, ...stamp() });
+    }
+    if (removed) batch.delete(doc(db, "transactions", removed));
+  };
+  await commitLogged(userId, write, recreated ? { transactions: [personal.id] } : undefined);
   return { recreated, removedTransactionId: removed };
 }
 
 /**
  * Deletes a closing and, when still there, its personal record, in one batch (read first: deleting a missing document fails
- * the whole batch in production). Both go to the sync's log in ONE write. Returns whether the record went too.
+ * the whole batch in production). Returns whether the record went too.
  */
 export async function deleteClosing(userId: string, entryId: string, transactionId: string | undefined) {
   requireConnection("delete");
   const there = !!transactionId && (await stillThere("transactions", transactionId));
-  const batch = writeBatch(db);
-  batch.delete(doc(db, "businessEntries", entryId));
-  if (there) batch.delete(doc(db, "transactions", transactionId!));
-  await batch.commit();
-  await noteDeletions(userId, { businessEntries: [entryId], transactions: there ? [transactionId!] : [] });
+  await commitLogged(userId, (batch) => {
+    batch.delete(doc(db, "businessEntries", entryId));
+    if (there) batch.delete(doc(db, "transactions", transactionId!));
+  });
   return { transactionId: there ? transactionId : undefined };
 }
 
 /**
  * Deletes a business's closings and their personal records, as the SERVER has them now, so a batch never names a document already
- * gone. Pairs are never split; the log is written once, also when a later batch fails. The caller removes the business itself, on
- * the user document, LAST. Costs one read and one delete per document, and one log write.
+ * gone. Pairs are never split. The caller removes the business itself, on
+ * the user document, LAST. Costs one read and one delete per document, and one log write per batch.
  */
 export async function deleteBusinessRecords(userId: string, businessId: string) {
   requireConnection("delete");
@@ -144,26 +136,23 @@ export async function deleteBusinessRecords(userId: string, businessId: string) 
 
   const done = { businessEntries: [] as string[], transactions: [] as string[] };
   try {
-    let batch = writeBatch(db);
     let pending: (typeof groups)[number] = [];
     const commit = async () => {
       if (pending.length === 0) return;
-      await batch.commit();
+      await commitLogged(userId, (batch) => {
+        for (const op of pending) batch.delete(op.ref);
+      });
       for (const op of pending) done[op.col].push(op.id);
-      batch = writeBatch(db);
       pending = [];
     };
     for (const group of groups) {
       if (pending.length + group.length > CHUNK) await commit();
-      for (const op of group) batch.delete(op.ref);
       pending.push(...group);
     }
     await commit();
   } catch (err) {
     // What did go is told to the caller with the error, so the screen drops those rows too.
     throw Object.assign(err instanceof Error ? err : new Error(String(err)), { deleted: done });
-  } finally {
-    if (done.businessEntries.length + done.transactions.length > 0) await noteDeletions(userId, done);
   }
   return done;
 }

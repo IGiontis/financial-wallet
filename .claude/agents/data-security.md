@@ -14,7 +14,7 @@ Read first: `CLAUDE.md` → `.claude/rules/firestore.md` → `docs/DATABASE.md` 
 
 What you check or design:
 - **Cost**: reads/writes per use and per day for a typical user; prefer the user doc and loaded
-  queries; delta sync (`updatedAt` on every write, `noteDeleted` on every delete); indexes needed.
+  queries; delta sync (`updatedAt` on every write, `commitLogged` for every delete); indexes needed.
 - **Batch safety**: production rules refuse update/delete of a missing document and fail the
   whole batch — every batch must name only documents known to exist. The emulator hides this.
 - **Linked money** written in one batch and deleted together.

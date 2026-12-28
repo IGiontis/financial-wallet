@@ -51,7 +51,7 @@ vi.mock("firebase/firestore", () => ({
   deleteField: () => "DELETE_FIELD",
 }));
 vi.mock("../../firebase/config", () => ({ db: {} }));
-vi.mock("../../firebase/syncList", () => ({ syncedList: async () => [], noteDeleted: async () => {}, noteDeletions: async () => {}, noteRecreated: async () => {}, noteReset: async () => {} }));
+vi.mock("../../firebase/syncList", async () => (await import("../../test/syncListStub")).syncListStub());
 
 import { createContributionWithTransaction, deleteContribution, deleteInvestmentGoal, deleteTransaction, writeGoalMoney, reopenInvestmentGoal, updateTransaction } from "../../firebase/firestore";
 import type { InvestmentContribution, InvestmentGoalWithStats, Transaction } from "../../shared/types/IndexTypes";

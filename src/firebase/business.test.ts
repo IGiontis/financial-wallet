@@ -127,15 +127,7 @@ vi.mock("./config", () => ({ db: {} }));
 // The delta sync's own bookkeeping is tested in `deltaSync.test.ts`; here
 // only what reaches the collections matters.
 const noted = vi.hoisted(() => ({ deleted: [] as [string, string, string[]][] }));
-vi.mock("./syncList", () => ({
-  syncedList: async () => [],
-  noteDeleted: async (userId: string, name: string, ids: string[]) => void noted.deleted.push([userId, name, ids]),
-  noteDeletions: async (userId: string, byList: Record<string, string[]>) => {
-    for (const [name, ids] of Object.entries(byList)) if (ids.length > 0) noted.deleted.push([userId, name, ids]);
-  },
-  noteRecreated: async () => {},
-  noteReset: async () => {},
-}));
+vi.mock("./syncList", async () => (await import("../test/syncListStub")).syncListStub((...gone) => void noted.deleted.push(gone)));
 
 
 

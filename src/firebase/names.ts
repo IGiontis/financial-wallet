@@ -1,12 +1,12 @@
-import { doc, serverTimestamp, writeBatch } from "./firestoreApi";
+import { doc, serverTimestamp } from "./firestoreApi";
 import { db } from "./config";
-import { noteDeleted } from "./syncList";
+import { commitLogged } from "./syncList";
 import { requireConnection } from "../shared/utils/offlinePolicy";
 import { cleanLine, cleanTextFields } from "../shared/utils/cleanText";
 
 // Renames and merges that touch many records. In every batch here: ≤ 450 operations, committed in order; only documents
 // known to exist are named (the live rules refuse an update of a missing one and fail the WHOLE batch; the emulator hides
-// this); every updated record gets a new `updatedAt` for the delta sync, and a deletion is noted (`noteDeleted`).
+// this); every updated record gets a new `updatedAt` for the delta sync, and a deletion is logged (`commitLogged`).
 
 /** Firestore allows 500 operations per batch; stay clear of it. */
 export const WRITE_CHUNK = 450;
@@ -45,16 +45,16 @@ export function chunkOps<T>(ops: readonly T[], size: number = WRITE_CHUNK): T[][
  * Commits the ops in order, a batch at a time. Callers put what makes the rest visible last (the category, after its records
  * have moved), so a failure part-way can be run again. Returns how many documents were written.
  */
-export async function commitOps(ops: readonly NamesOp[]): Promise<number> {
+export async function commitOps(userId: string, ops: readonly NamesOp[]): Promise<number> {
   let written = 0;
   for (const chunk of chunkOps(ops)) {
-    const batch = writeBatch(db);
-    for (const op of chunk) {
-      const ref = refOf(op);
-      if (op.kind === "delete") batch.delete(ref);
-      else batch.update(ref, { ...cleanTextFields(op.data), updatedAt: serverTimestamp() });
-    }
-    await batch.commit();
+    await commitLogged(userId, (batch) => {
+      for (const op of chunk) {
+        const ref = refOf(op);
+        if (op.kind === "delete") batch.delete(ref);
+        else batch.update(ref, { ...cleanTextFields(op.data), updatedAt: serverTimestamp() });
+      }
+    });
     written += chunk.length;
   }
   return written;
@@ -69,7 +69,7 @@ export async function renamePayeeEverywhere(userId: string, transactionIds: read
   const description = cleanLine(to);
   const ops: NamesOp[] = transactionIds.map((id) => ({ kind: "update", collection: "transactions", id, data: { description } }));
   if (savedPayees) ops.push({ kind: "update", collection: "users", id: userId, data: { savedPayees } });
-  return commitOps(ops);
+  return commitOps(userId, ops);
 }
 
 export interface CategoryMergeWrite {
@@ -96,7 +96,5 @@ export async function mergeCategoriesEverywhere(userId: string, plan: CategoryMe
 
   for (const id of plan.deleteIds) ops.push({ kind: "delete", collection: "categories", id });
 
-  const written = await commitOps(ops);
-  await noteDeleted(userId, "categories", [...plan.deleteIds]);
-  return written;
+  return commitOps(userId, ops);
 }

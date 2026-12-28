@@ -240,9 +240,10 @@ Keyed by the uid (no `userId` field). Read by `getUser` (`firestore.ts:101`) and
 - `savedPayees?: string[]` — `usePayees`, `renamePayeeEverywhere` (`names.ts`).
 - Legacy `openingBalance` / `openingBalanceDate` may remain on old docs; nothing reads them.
 - Sync bookkeeping (`syncList.ts:23`):
-  - `syncDeletes` — map `"<collection>__<id>"` → ms of deletion; kept 60 days, pruned on read;
-    `noteRecreated` removes a key when a fixed id is written again.
-  - `syncResetAt` — ms of the last bulk reset; forces whole reads on every device.
+  - `syncDeletes` — map `"<collection>__<id>"` → the server's time of the deletion (a number, by a device's clock, in
+    entries written before 2026-12-29); kept 60 days, pruned on read;
+    `commitLogged` writes a key in the delete's own batch, and removes it when a fixed id is written again.
+  - `syncResetAt` — ms of the last bulk reset; a device that sees another one than last time reads its lists whole.
 - `workspace` — map of per-user settings, one dotted field per key
   (`saveWorkspaceValue`, `firestore.ts:122`), via `useWorkspaceSetting`
   (`src/shared/hooks/useWorkspaceSetting.ts`); localStorage is its device cache. Keys:
@@ -359,8 +360,8 @@ themselves are on `users/{uid}` (already allowed). The page is off by default
 - **The local emulator runs without rules** and hides this; so does the demo's in-memory store
   (`src/demo/memoryFirestore.ts:28`). Tests simulate it with `rules.strictDeletes`
   (`src/firebase/firestore.test.ts`, `business.test.ts`).
-- **Batches ≤ 450 ops** (Firestore allows 500): `commitDeletes` (`firestore.ts:78`),
-  `commitOps` (`names.ts`). Beyond one chunk, the parent (goal, bill, category) goes last.
+- **Batches ≤ 450 ops** (Firestore allows 500): `commitUnlogged`, `commitDeleteGroups` (`firestore.ts`),
+  `commitOps` (`names.ts`); a delete's log entry is one more. Beyond one chunk, the parent (goal, bill, category) goes last.
 - **Account deletion must cover every collection** the app writes: `OWNED_COLLECTIONS`
   (`ownedCollections.ts:17`); `ownedCollections.test.ts` scans the source for every literal
   collection name and fails if one is missing. Flow: `deleteMyAccount`
@@ -376,5 +377,5 @@ themselves are on `users/{uid}` (already allowed). The page is off by default
   (transactions; bills+billPayments; goals+contributions; debts+debtPayments; businessEntries; budgets + the limits among `planner-lines`; own categories), with
   `noteReset` before the first batch and after the last (2 writes), so one that stops half-way leaves no device showing what went. Debts or closings without the
   transactions (or the other way round): their money stays, `heldTransactions` / `untied` (DECISIONS [reset:ties]); one read a debt and list, one a business.
-- Writing a field the rules do not allow on the user doc fails silently for the sync log
-  (`noteDeletions` catches); devices then catch up at the weekly whole read.
+- The sync log is in the delete's batch (`commitLogged`): refused by the rules, or with no user document, the delete goes once
+  more without it and the console says so; other devices then catch up at the weekly whole read.

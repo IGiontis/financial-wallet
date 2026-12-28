@@ -260,12 +260,18 @@ both sides of the save:
   everywhere), and the toast comes with the answer.
 - «Ήρθε» undone (`useUndoArrival(arrival, close)`): waits for every delete (same 7 s rule), then takes the
   word back; a failure leaves the time «ήρθε» and says so.
-- After the batch: `noteDeleted(uid, name, ids)` or, for several lists, `noteDeletions(uid,
-  {name: ids})` — ONE write to `users/{uid}.syncDeletes.<name>__<id>` and the rows leave this
-  device's copy (`syncList.ts:133–154`). Every delete path must call it, or other devices keep
-  the row until their weekly whole read.
-- Fixed ids written again (debt cash, a business record re-created) call `noteRecreated` so no
-  device drops them.
+- **Every delete goes through `commitLogged(uid, write, recreated?)`** (`syncList.ts`): it sees what the batch deletes and puts the
+  log — ONE write to `users/{uid}.syncDeletes.<name>__<id>` — in the SAME batch, so a record is never gone without its entry,
+  even if the app closes that moment. Then the rows leave this device's copy. An entry's time is the server's, as `updatedAt` is,
+  so no device's clock decides what is deleted; not stamped yet, it counts for nothing. Only an account's deletion and a bulk reset go unlogged.
+- Fixed ids written again (debt cash, a business record re-created) are named in `recreated`: their entry leaves the log in the
+  same batch, so no device drops them.
+- **A row the server has not taken yet** (`hasPendingWrites`) is shown but never kept in the device's copy: refused, the right
+  amount is back at the next read. A whole read that meets one keeps the row the copy had, and its older cursor; one that meets a
+  delete on its way leaves the copy as it was.
+- **Clocks**: a whole read dated over a week ahead counts as old; resets are compared as «another one than I saw», not by time (a
+  copy that never looked reads whole once if there has been any).
+  Tests of all this: `src/firebase/syncFaults.test.ts`.
 - Bulk reset (`resetUserData`) writes no log; `noteReset` stamps `syncResetAt`, before the first batch and after the last → every
   device reads whole.
 - Only name docs known to exist in a batch (see DATABASE.md Traps, `stillThere`).
@@ -290,7 +296,7 @@ with it open they are corrected and the goal's withdrawal with them (below). It 
 - Write: `saveTransfer` one batch of two `set`s (`firestore.ts:875`); an edit rewrites the same
   two ids, keeping `createdAt`. Hook `useSaveTransfer` (`hooks/useTransfers.ts`), form
   `TransferWizard`.
-- Delete: `deleteTransfer` deletes both in one batch + `noteDeleted` (`firestore.ts:884`). If
+- Delete: `deleteTransfer` deletes both in one logged batch. If
   one half is already gone the batch is refused; `TransactionPage.tsx:494` deletes an orphan
   half alone with `deleteTransaction`.
 - List shows one row per transfer (`oneRowPerMove`): the half it left by; among one card's records, that card's own half.
@@ -410,8 +416,7 @@ with it open they are corrected and the goal's withdrawal with them (below). It 
     deleted from «Χρέη» meanwhile is skipped; one with repayments on the server throws
     `CoveredRepaidError` (nothing written; the page re-reads the debts and says so); a debt of
     another goal throws. Each loan's records go whole in one batch (`commitDeleteGroups`,
-    ≤ 450), the goal last. One `noteDeletions` for everything (`debts`, `transactions`,
-    `investmentContributions`, `investmentGoals`). Cost per erased loan: ~4 reads, 3 deletes.
+    ≤ 450), the goal last. One log write a batch. Cost per erased loan: ~4 reads, 3 deletes.
   - Old «Ακυρώθηκε» debts (`forgiven.refund`) written before 2026-11-13 stay as they are and
     still show «Ακυρώθηκε» on «Χρέη»; nothing writes `refund: true` any more
     (`cancelCoveredDebt` / `useCancelCoveredDebts` removed — the goal delete was their only caller).
@@ -432,8 +437,8 @@ with it open they are corrected and the goal's withdrawal with them (below). It 
   (`features/debts/debtCash.ts`)
 - **Two writes, not one batch**: the debt/repayment is saved, then `useDebtRefresh().sync`
   re-reads debts and calls `syncDebtCash(uid, records, remove, existed)` (`firestore.ts:843`):
-  `set` every wanted record, delete only `existed` ids, then `noteRecreated` +
-  `noteDeleted`. `existed` = the ids on the cached list, corrected by what `preview` noted (`onServerOf`): the save edits
+  `set` every wanted record, delete only `existed` ids, the log in the same
+  batch. `existed` = the ids on the cached list, corrected by what `preview` noted (`onServerOf`): the save edits
   the screen first, so a record it took off is still on the server and one it put there is not yet. With the transactions not
   loaded it is not passed, and the server is asked (one read an id). A failure of the second write is a warning toast (`debts.moneyLater`), healed
   by `useHealDebtCash` (`debtCashDrift`) once per Debts visit (`useDebts.ts`, `DebtsPage.tsx`) — never a record marked `debtKept`.
@@ -447,7 +452,7 @@ with it open they are corrected and the goal's withdrawal with them (below). It 
   skipped and nothing of it named. Writes per debt, together in one batch (≤ 450 a batch; a debt bigger than a batch goes
   alone in several, the debt doc last): delete the repayments and the debt; UPDATE each cash record `debtKept: true` (and
   `updatedAt`); UPDATE a friend's goal deposit to drop `debtId` (the deposit stays with the goal). The covered expense is not
-  touched. One `noteDeletions` (`debts`, `debtPayments`). Every document is still one write — the batch saves round trips,
+  touched. One log write a batch. Every document is still one write — the batch saves round trips,
   not writes. Nothing a card or a total adds up to moves: the cash keeps `debtId`/`debtPart` (`isDebtTransfer` counts it the
   same); `recordLock` no longer locks a `debtKept` record (an ordinary, editable record now); `debtCashDrift` / `useHealDebtCash`
   never rewrite or remove one. The confirmation says how many debts and repayment records go and how many money records stay
@@ -553,7 +558,7 @@ with it open they are corrected and the goal's withdrawal with them (below). It 
   «🏪 Δουλειά»), description «Κέρδος · <business>» / «Ζημιά · <business>»; `saveClosing`
   forces the category and `businessId` again. No `categories` document is ever written.
 - Edit: the previous record is read (`stillThere`): there → updated (type may flip, business
-  and description follow the closing); gone → re-`set` under its id + `noteRecreated`; no longer
+  and description follow the closing); gone → re-`set` under its id (`recreated`); no longer
   wanted → deleted only if there.
 - Delete a closing: `deleteClosing` — entry + record (if there) in one batch, one log write.
 - Delete a business: `deleteBusinessRecords` — `userId == + businessId ==` read FROM THE SERVER

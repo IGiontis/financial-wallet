@@ -1,4 +1,4 @@
-import { collection, deleteField, doc, FieldPath, getDoc, getDocs, query, Timestamp, updateDoc, where, type DocumentData, type DocumentSnapshot } from "./firestoreApi";
+import { collection, deleteField, doc, FieldPath, getDoc, getDocs, query, serverTimestamp, Timestamp, updateDoc, where, writeBatch, type DocumentData, type DocumentSnapshot } from "./firestoreApi";
 import { db } from "./config";
 import { localDeletePrefix, localGet, localSet } from "../lib/localStore";
 import { meterRead } from "../lib/readMeter";
@@ -32,6 +32,9 @@ function readUser(userId: string, now: number) {
   return userRead.promise;
 }
 
+/** Deletes of this session: how many are on their way, and a number that moves when one starts or ends. */
+const deletes = { running: 0, turn: 0 };
+
 /** Timestamps become Dates: the store on the device keeps plain values, and every reader takes either. */
 function plain(value: unknown): unknown {
   if (value instanceof Timestamp) return value.toDate();
@@ -49,39 +52,45 @@ const updatedMs = (row: object) => {
 
 const errorCode = (err: unknown) => (err && typeof err === "object" && "code" in err ? String((err as { code: unknown }).code) : "");
 
-/** `updateDoc` with any number of field paths, which its signature spreads out. */
-function updateFields(userId: string, pairs: [FieldPath, unknown][]) {
-  if (pairs.length === 0) return Promise.resolve();
-  const [[field, value], ...rest] = pairs;
-  return updateDoc(doc(db, "users", userId), field, value, ...rest.flat());
-}
-
 /**
  * Every document of `name` that belongs to the user. Whole the first time on a device; after that, the device's copy plus what
  * changed on the server since, usually nothing, which costs one read.
  */
 export async function syncedList<T extends { id: string }>(name: string, userId: string, now: number = Date.now()): Promise<T[]> {
   const toRow = (d: { id: string; data: () => DocumentData }) => ({ id: d.id, ...(plain(d.data()) as object) }) as T;
+  // Written on this device and not yet taken by the server, which may refuse it: shown, never kept as the server's word.
+  const pending = (d: { metadata?: { hasPendingWrites: boolean } }) => !!d.metadata?.hasPendingWrites;
+  const { turn } = deletes;
   const state = await localGet<SyncState<T>>(stateKey(userId, name));
+  const userSnap = await readUser(userId, now).catch(() => undefined);
+  const resetSeen = userSnap?.data()?.[RESET_FIELD];
+  const resetAt = !userSnap || userSnap.metadata?.fromCache ? undefined : typeof resetSeen === "number" ? resetSeen : 0;
 
   if (state && !noIndex.has(name)) {
-    const userSnap = await readUser(userId, now).catch(() => undefined);
     const fields = (userSnap?.data() ?? {}) as Record<string, unknown>;
     const log = fields[LOG_FIELD];
     pruneLog(userId, log, now);
-    const resetAt = typeof fields[RESET_FIELD] === "number" ? (fields[RESET_FIELD] as number) : undefined;
 
     if (!needsFullSync(state, now, resetAt)) {
       try {
         const since = Timestamp.fromMillis(Math.max(state.cursor - CURSOR_OVERLAP_MS, 0));
         const snap = await getDocs(query(collection(db, name), where("userId", "==", userId), where("updatedAt", ">", since)));
         meterRead(`${name} (changes)`, snap.size, snap.metadata.fromCache);
-        const changed = snap.docs.map(toRow);
-        const rows = mergeChanges(state.rows, changed, logEntries(log), name, updatedMs);
+        const merged = (docs: typeof snap.docs) => mergeChanges(state.rows, docs.map(toRow), logEntries(log), name, updatedMs);
+        const rows = merged(snap.docs);
         // Offline the answer came from the device's cache: shown, but not
         // taken as the server's word, so nothing is moved forward.
         if (!snap.metadata.fromCache) {
-          await localSet(stateKey(userId, name), { ...state, rows, cursor: Math.max(state.cursor, newestUpdate(changed, updatedMs)), syncedAt: now } satisfies SyncState<T>);
+          const confirmed = snap.docs.filter((d) => !pending(d));
+          // With a row waiting, what the server holds of it may be older than the rest: the cursor stays, and it is asked for again.
+          const waiting = confirmed.length < snap.docs.length;
+          await localSet(stateKey(userId, name), {
+            ...state,
+            rows: waiting ? merged(confirmed) : rows,
+            cursor: waiting ? state.cursor : Math.max(state.cursor, newestUpdate(confirmed.map(toRow), updatedMs)),
+            syncedAt: now,
+            ...(resetAt === undefined ? {} : { resetAt }),
+          } satisfies SyncState<T>);
         }
         return rows;
       } catch (err) {
@@ -106,56 +115,86 @@ export async function syncedList<T extends { id: string }>(name: string, userId:
     throw Object.assign(new Error(`[sync] ${name}: no answer yet — offline, and never read on this device.`), { code: NO_ANSWER_YET });
   }
   const rows = snap.docs.map(toRow);
-  if (!snap.metadata.fromCache) {
-    await localSet(stateKey(userId, name), { v: SYNC_VERSION, rows, cursor: newestUpdate(rows, updatedMs), syncedAt: now, fullAt: now } satisfies SyncState<T>);
+  // A delete on its way is not in the answer, though the server may refuse it: no copy is taken from one read in the meantime.
+  const deleting = deletes.running > 0 || deletes.turn !== turn || !!userSnap?.metadata?.hasPendingWrites;
+  // What the server holds of a row with a write on its way is not known either: the copy keeps the row it had, and its older
+  // cursor, so the next read asks for it. With no copy before, none is taken.
+  const waiting = snap.docs.some(pending);
+  const before = state && state.v === SYNC_VERSION && Array.isArray(state.rows) ? state : undefined;
+  if (!snap.metadata.fromCache && !deleting && (!waiting || before)) {
+    const had = new Map(before?.rows.map((row) => [row.id, row]));
+    const kept = waiting ? snap.docs.flatMap((d) => (pending(d) ? (had.get(d.id) ?? []) : toRow(d))) : rows;
+    const cursor = newestUpdate(kept, updatedMs);
+    await localSet(stateKey(userId, name), {
+      v: SYNC_VERSION,
+      rows: kept,
+      cursor: waiting && before ? Math.min(cursor, before.cursor) : cursor,
+      syncedAt: now,
+      fullAt: now,
+      ...(resetAt === undefined ? {} : { resetAt }),
+    } satisfies SyncState<T>);
   }
   return rows;
 }
 
 /** Drops log entries past their keeping time. Best effort: a failure only leaves them for next time. */
 function pruneLog(userId: string, log: unknown, now: number) {
-  const expired = expiredLogKeys(log, now);
-  void updateFields(
-    userId,
-    expired.map((key) => [new FieldPath(LOG_FIELD, key), deleteField()]),
-  ).catch(() => {});
+  const [first, ...rest] = expiredLogKeys(log, now).map((key) => new FieldPath(LOG_FIELD, key));
+  if (first) void updateDoc(doc(db, "users", userId), first, deleteField(), ...rest.flatMap((field) => [field, deleteField()])).catch(() => {});
 }
+
+type Batch = ReturnType<typeof writeBatch>;
+
+/** The batch refused for its log alone: the rules, no user document, or a document that can hold no more. */
+const LOG_REFUSED = new Set(["permission-denied", "not-found", "invalid-argument"]);
 
 /**
- * After a delete has gone through: tells the user's other devices, through the log, and takes the rows out of this device's
- * copy. Best effort: if the log cannot be written, other devices catch up at their next whole read, within a week.
+ * Commits what `write` puts in a batch, with every deletion in it told to the user's other devices: the log on the user
+ * document goes in the SAME batch, so a record is never gone without its entry. Every delete goes through here. `recreated`:
+ * ids written again under a fixed id, whose old deletion leaves the log. Refused with the log, it goes once without it
+ * (`write` runs again): the delete matters more, and other devices catch up at their next whole read.
  */
-export async function noteDeleted(userId: string, name: string, ids: string[]) {
-  await noteDeletions(userId, { [name]: ids });
-}
+export async function commitLogged(userId: string, write: (batch: Batch) => void, recreated: Record<string, string[]> = {}) {
+  const build = () => {
+    const batch = writeBatch(db);
+    const gone = new Map<string, string[]>();
+    const remove = batch.delete.bind(batch);
+    batch.delete = (ref) => {
+      gone.set(ref.parent.id, [...(gone.get(ref.parent.id) ?? []), ref.id]);
+      return remove(ref);
+    };
+    write(batch);
+    return { batch, gone };
+  };
 
-/** `noteDeleted` for a delete that took documents of several lists, in ONE write to the user document. */
-export async function noteDeletions(userId: string, byList: Record<string, string[]>) {
-  const lists = Object.entries(byList).filter(([, ids]) => ids.length > 0);
-  if (!userId || lists.length === 0) return;
-  const at = Date.now();
-  userRead = undefined;
-  await Promise.all([
-    updateFields(
-      userId,
-      lists.flatMap(([name, ids]) => ids.map((id): [FieldPath, unknown] => [new FieldPath(LOG_FIELD, logKey(name, id)), at])),
-    ).catch(() => {}),
-    ...lists.map(([name, ids]) => forgetLocally(userId, name, ids)),
-  ]);
-}
+  const { batch, gone } = build();
+  const logged = (names: Iterable<[string, string[]]>, value: () => unknown) => [...names].flatMap(([name, ids]) => ids.map((id): [string, unknown] => [logKey(name, id), value()]));
+  const entries = [...logged(Object.entries(recreated), deleteField), ...logged(gone, serverTimestamp)];
+  if (entries.length === 0) {
+    await batch.commit();
+    return;
+  }
 
-/** Documents written again under a deleted id (a debt's records have fixed ids) leave the log, so no device drops them. */
-export async function noteRecreated(userId: string, name: string, ids: string[]) {
-  if (!userId || ids.length === 0) return;
-  userRead = undefined;
-  await updateFields(
-    userId,
-    ids.map((id) => [new FieldPath(LOG_FIELD, logKey(name, id)), deleteField()]),
-  ).catch(() => {});
+  const [[key, value], ...rest] = entries;
+  batch.update(doc(db, "users", userId), new FieldPath(LOG_FIELD, key), value, ...rest.flatMap(([k, v]) => [new FieldPath(LOG_FIELD, k), v]));
+  deletes.running++;
+  deletes.turn++;
+  try {
+    await batch.commit().catch(async (err: unknown) => {
+      if (!LOG_REFUSED.has(errorCode(err))) throw err;
+      await build().batch.commit();
+      console.warn("[sync] The deletion log was refused; other devices catch up at their next whole read.", err);
+    });
+  } finally {
+    deletes.running--;
+    deletes.turn++;
+    userRead = undefined;
+  }
+  await Promise.all([...gone].map(([name, ids]) => forgetLocally(userId, name, ids)));
 }
 
 /** Takes rows out of this device's copy of a list. */
-export async function forgetLocally(userId: string, name: string, ids: string[]) {
+async function forgetLocally(userId: string, name: string, ids: string[]) {
   const key = stateKey(userId, name);
   const state = await localGet<SyncState<{ id: string }>>(key);
   if (!state || !Array.isArray(state.rows)) return;
