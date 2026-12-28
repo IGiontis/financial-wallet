@@ -6,7 +6,7 @@ import { PageShell } from "../../shared/components/PageShell";
 import { PageHeader } from "../../shared/components/PageHeader";
 import { PageTabs } from "../../shared/components/PageTabs";
 import { PageWaiting } from "../../shared/components/PageWaiting";
-import { HeroCard } from "../../shared/components/HeroCard";
+import { HeroCard, HeroSkeleton } from "../../shared/components/HeroCard";
 import { ActionButton } from "../../shared/buttons";
 import { Skeleton, SkeletonTabs } from "../../shared/components/Skeletons";
 import { useSavedFlash } from "../../shared/feedback/saveFeedback";
@@ -74,7 +74,7 @@ export function DebtPersonPage() {
         <div className={styles.panel} aria-busy>
           <div className={styles.inside}>
             <div className={styles.insideCol}>
-              <Skeleton height={148} style={{ borderRadius: "var(--radius-hero)" }} />
+              <HeroSkeleton />
               <Skeleton height={44} style={{ borderRadius: "var(--radius-button)" }} />
             </div>
             <div className={styles.block}>

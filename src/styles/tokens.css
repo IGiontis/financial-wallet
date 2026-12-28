@@ -188,6 +188,10 @@
   --brand-edge: #8eaee2;
   --hero-dark: #0e3070;
   --hero-light: #1c4a96;
+  --hero-plan-dark: #3f2f08;
+  --hero-plan-light: #604810;
+  --hero-holdings-dark: #471a6e;
+  --hero-holdings-light: #622499;
   --on-hero: #f8fafc;
   --link: #133c86;
   --link-rgb: 19, 60, 134;
@@ -274,6 +278,10 @@
   --brand-edge: #4f6f9f;
   --hero-dark: #0b2556;
   --hero-light: #1c4a96;
+  --hero-plan-dark: #3f2f08;
+  --hero-plan-light: #604810;
+  --hero-holdings-dark: #471a6e;
+  --hero-holdings-light: #622499;
   --on-hero: #f8fafc;
   --link: #b5d1fc;
   --link-rgb: 181, 209, 252;
@@ -358,6 +366,10 @@
   --brand-edge: #b0a37a;
   --hero-dark: #1c1709;
   --hero-light: #5c4b22;
+  --hero-plan-dark: #3a2d12;
+  --hero-plan-light: #5e4a20;
+  --hero-holdings-dark: #5e1f42;
+  --hero-holdings-light: #7b2956;
   --on-hero: #f8fafc;
   --link: #4a3d18;
   --link-rgb: 74, 61, 24;
@@ -438,6 +450,10 @@
   --brand-edge: #7a705a;
   --hero-dark: #141109;
   --hero-light: #5a4920;
+  --hero-plan-dark: #3a2d12;
+  --hero-plan-light: #5e4a20;
+  --hero-holdings-dark: #5e1f42;
+  --hero-holdings-light: #7b2956;
   --on-hero: #f8fafc;
   --link: #e6d4a0;
   --link-rgb: 230, 212, 160;
@@ -530,4 +546,16 @@
 :root[data-nav-style][data-bs-theme="dark"][data-shell-group="holdings"],
 :where(:root[data-nav-style][data-bs-theme="dark"][data-shell-group="holdings"]) .app-shell {
   --shell-mid: var(--shell-holdings-night);
+}
+
+/* The hero card (HeroCard.tsx) in the page's group's colour, where a page of that group has one; elsewhere the colourway's own.
+   Its own pair and not the shell's, which is lighter than the card's lettering allows (≥ 8:1, contrast.test.ts). */
+:root[data-nav-style][data-bs-theme][data-shell-group="plan"] {
+  --hero-dark: var(--hero-plan-dark);
+  --hero-light: var(--hero-plan-light);
+}
+
+:root[data-nav-style][data-bs-theme][data-shell-group="holdings"] {
+  --hero-dark: var(--hero-holdings-dark);
+  --hero-light: var(--hero-holdings-light);
 }

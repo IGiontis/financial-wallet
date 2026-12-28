@@ -3,6 +3,7 @@ import { Card, CardBody } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { FiCheckCircle, FiXCircle } from "react-icons/fi";
+import { HeroCard, HeroNote } from "../../../shared/components/HeroCard";
 import { Skeleton } from "../../../shared/components/Skeletons";
 import type { PaydayOutlook } from "../overviewTabs";
 import { OUTGOING_COLOURS } from "./paydayParts";
@@ -226,11 +227,17 @@ export function PaydayCard({
     return (
       <div ref={cardRef} className={`row g-3 mb-3 ${className ?? ""}`}>
         <div className="col-12 col-lg-5 d-flex flex-column gap-3">
-          {/* The page's one strong card in the light theme — see `.heroMoney`. */}
           {/* The demo's tour points at these two (see `demo/guidedTour`); only the Overview splits. */}
-          <Card className={`mb-0 ${around ? "" : "flex-grow-1"} ${styles.heroMoney}`} data-tour="overview-money">
-            <CardBody className="p-3 p-sm-4">{money}</CardBody>
-          </Card>
+          <HeroCard
+            className={`${around ? "" : "flex-grow-1"} ${styles.heroMoney}`}
+            data-tour="overview-money"
+            label={label}
+            action={action}
+            value={isLoading ? <Skeleton width={180} /> : formatCurrency(figure)}
+          >
+            {origin !== undefined && <HeroNote>{isLoading ? <Skeleton width={200} /> : origin}</HeroNote>}
+            {between}
+          </HeroCard>
           {around?.underMoney}
         </div>
         <div className="col-12 col-lg-7 d-flex flex-column gap-3">

@@ -3,6 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import i18n from "../../../i18n";
 import type { PaydayOutlook } from "../overviewTabs";
 import { PaydayAnswer, PaydayCard } from "./PaydayCard";
+import { hero } from "../../../test/heroCard";
 
 // The verdict, the figure and what it is made of. Every sum on the card is added up again here from what is printed.
 
@@ -160,7 +161,8 @@ describe("the card around it", () => {
 
   it("in two cards: the money in one, the answer in the other", () => {
     const { container } = renderCard({ split: true });
-    const [own, answer] = [...container.querySelectorAll<HTMLElement>(".card")];
+    const own = hero();
+    const answer = container.querySelector<HTMLElement>(".card")!;
     expect(own).toHaveTextContent("Your money€1000.00From your banks");
     expect(own).not.toHaveTextContent("You make it");
     expect(within(answer).getByText("You make it to payday")).toBeInTheDocument();

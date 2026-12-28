@@ -143,6 +143,9 @@ function resolve(expr: string, cw: string, mode: Mode): RGBA {
 
 // ─── The pairs ────────────────────────────────────────────────────────────────
 
+/** The hero card's gradients: the colourway's own, a page group's, owed to you, by you. */
+const HEROES = ["hero", "hero-plan", "hero-holdings", "hero-income", "hero-expense"];
+
 interface Pair {
   fg: string;
   bg: string;
@@ -189,12 +192,7 @@ export const PAIRS: Pair[] = [
   { fg: "link", bg: "brand-soft" },
   { fg: "on-brand-soft", bg: "brand-soft" },
   // The hero card's figures, on both ends of its gradient.
-  { fg: "on-hero", bg: "hero-dark" },
-  { fg: "on-hero", bg: "hero-light" },
-  { fg: "on-hero", bg: "hero-income-dark" },
-  { fg: "on-hero", bg: "hero-income-light" },
-  { fg: "on-hero", bg: "hero-expense-dark" },
-  { fg: "on-hero", bg: "hero-expense-light" },
+  ...HEROES.flatMap((hero) => [{ fg: "on-hero", bg: `${hero}-dark` }, { fg: "on-hero", bg: `${hero}-light` }]),
   { fg: "on-neutral-soft", bg: "neutral-soft" },
   { fg: "on-neutral-soft", bg: "surface" },
   { fg: "on-neutral-soft", bg: "page" },
@@ -320,7 +318,7 @@ export const REQUIRED_ROLES = [
   "link", "link-hover", "focus", "neutral-soft", "on-neutral-soft",
   "shell-mid", ...["standing", "daily", "plan", "holdings"].flatMap((g) => [`shell-${g}-day`, `shell-${g}-night`]), "shell-text", "shell-text-2", "shell-rule", "shell-hover", "shell-current", "shell-on-current",
   "shell-accent", "shell-focus", "shell-logo", "shell-on-logo", "shell-badge", "shell-on-badge", "shell-badge-warn", "shell-on-badge-warn",
-  "fab-dark", "fab-light", "on-fab", "hero-dark", "hero-light", "on-hero",
+  "fab-dark", "fab-light", "on-fab", "hero-dark", "hero-light", "hero-plan-dark", "hero-plan-light", "hero-holdings-dark", "hero-holdings-light", "on-hero",
 ]; // prettier-ignore
 
 /** Defined once per mode, shared by every colourway. */
@@ -489,7 +487,7 @@ describe("the brand and the meanings", () => {
 describe("the «+» and the hero card's gradient", () => {
   it.each(COLOURWAYS.flatMap((cw) => MODES.map((m) => [cw, m] as const)))("%s / %s: the «+» runs dark to light too", (cw, mode) => {
     expect(luminance(resolve("fab-dark", cw, mode))).toBeLessThan(luminance(resolve("fab-light", cw, mode)));
-    for (const hero of ["hero", "hero-income", "hero-expense"]) expect(luminance(resolve(`${hero}-dark`, cw, mode)), hero).toBeLessThan(luminance(resolve(`${hero}-light`, cw, mode)));
+    for (const hero of HEROES) expect(luminance(resolve(`${hero}-dark`, cw, mode)), hero).toBeLessThan(luminance(resolve(`${hero}-light`, cw, mode)));
   });
 });
 

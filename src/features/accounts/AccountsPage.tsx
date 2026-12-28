@@ -6,6 +6,7 @@ import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { FiAlertTriangle, FiCheckCircle, FiEdit2, FiPlus, FiRefreshCw, FiRepeat, FiTrash2, FiTrendingUp, FiX } from "react-icons/fi";
 
+import { HeroCard, HeroLines, HeroNote, HeroSkeleton } from "../../shared/components/HeroCard";
 import { PageShell } from "../../shared/components/PageShell";
 import { Skeleton, SkeletonCard, SkeletonHeading, SkeletonRows } from "../../shared/components/Skeletons";
 import { PageWaiting } from "../../shared/components/PageWaiting";
@@ -58,8 +59,6 @@ import { toastDeleted } from "../../shared/feedback/toastDeleted";
 import { useWayBack } from "../../shared/hooks/useWayBack";
 import { newId } from "../../shared/utils/newId";
 import { round2 } from "../../shared/utils/rounding";
-import { RollingFigure } from "../../shared/motion/RollingFigure";
-import { useGrow } from "../../shared/motion/onArrival";
 
 const HISTORY_SHOWN = 6;
 
@@ -81,7 +80,6 @@ const withoutBankFields = (account: MoneyAccount): MoneyAccount => {
  * checked against it here, and the difference is shown, never silently absorbed (`accountsUtils`).
  */
 export function AccountsPage() {
-  const across = useGrow("across");
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
   const { format: formatCurrency, baseCurrency } = useCurrencyConverter();
@@ -148,17 +146,9 @@ export function AccountsPage() {
         <PageHeader title={t("accounts.title")} subtitle={t("accounts.subtitle")} addLabel={t("accounts.addTitle")} onAdd={() => undefined} addDisabled />
         <Row className="g-3" aria-busy>
           <Col lg={7}>
-            <Card className="mb-3">
-              <CardBody className="p-3 p-sm-4">
-                <Skeleton height={14} width="40%" />
-                <Skeleton height={34} width="55%" style={{ marginTop: 8 }} />
-                <Skeleton height={11} width="70%" style={{ marginTop: 6 }} />
-                <Skeleton height={10} style={{ marginTop: 14 }} />
-                <div className="mt-3">
-                  <SkeletonRows count={3} icon={false} />
-                </div>
-              </CardBody>
-            </Card>
+            <div className="mb-3">
+              <HeroSkeleton />
+            </div>
             <Card>
               <CardBody className="p-3 p-sm-4">
                 <Skeleton height={14} width="30%" />
@@ -271,7 +261,6 @@ export function AccountsPage() {
   };
 
   const history = readings.map((r, i) => ({ r, i })).reverse();
-  const positiveTotal = accounts.reduce((sum, a) => sum + Math.max(0, expected[a.id] ?? 0), 0);
 
   if (accounts.length === 0) {
     return (
@@ -318,40 +307,23 @@ export function AccountsPage() {
 
       <Row className="g-3">
         <Col lg={7}>
-          {/* ── The total ── */}
-          <Card className="mb-3">
-            <CardBody className="p-3 p-sm-4">
-              <div className="stat-head">{latest && since === 0 ? t("accounts.totalRead", { date: dayFmt.format(latest.at) }) : t("accounts.totalNow")}</div>
-              <div className={styles.total}><RollingFigure>{formatCurrency(projected)}</RollingFigure></div>
-              {latest && <div className="small text-body-secondary">{since > 0 ? t("accounts.sinceReading", { date: dayFmt.format(latest.at), count: since }) : t("accounts.nothingSince")}</div>}
-
-              {positiveTotal > 0 && accounts.length > 1 && (
-                <div ref={across} className={styles.shareBar} role="img" aria-label={accounts.map((a) => `${a.name} ${formatCurrency(expected[a.id] ?? 0)}`).join(", ")}>
-                  {accounts.map((a) =>
-                    (expected[a.id] ?? 0) > 0 ? <span key={a.id} style={{ width: `${((expected[a.id] ?? 0) / positiveTotal) * 100}%`, background: tones[a.id] }} /> : null,
-                  )}
-                </div>
-              )}
-
-              {/* Goals' money is in these banks too but is not to spend: what the rest of the app calls "money you have" is less it. */}
-              {inGoals !== 0 && (
-                <dl className={styles.sum}>
-                  <div>
-                    <dt>{t("accounts.sumBanks")}</dt>
-                    <dd><RollingFigure>{formatCurrency(projected)}</RollingFigure></dd>
-                  </div>
-                  <div>
-                    <dt>{t("accounts.sumGoals")}</dt>
-                    <dd style={{ color: "var(--color-goal-text)" }}>−<RollingFigure>{formatCurrency(inGoals)}</RollingFigure></dd>
-                  </div>
-                  <div className={styles.sumTotal}>
-                    <dt>{t("accounts.sumAvailable")}</dt>
-                    <dd style={{ color: available < 0 ? "var(--color-expense-text)" : "var(--color-income-text)" }}><RollingFigure>{formatCurrency(available)}</RollingFigure></dd>
-                  </div>
-                </dl>
-              )}
-            </CardBody>
-          </Card>
+          {/* What can be spent, as the Overview says it: the goals' money is in these banks too, and is taken off. */}
+          <HeroCard
+            className="mb-3"
+            label={t("accounts.sumAvailable")}
+            value={formatCurrency(available)}
+            percent={inGoals > 0 && projected > 0 ? (available / projected) * 100 : undefined}
+          >
+            {inGoals !== 0 && (
+              <HeroLines
+                rows={[
+                  { key: "banks", label: t("accounts.sumBanks"), value: formatCurrency(projected) },
+                  { key: "goals", label: t("accounts.sumGoals"), value: formatCurrency(inGoals), less: true },
+                ]}
+              />
+            )}
+            {latest && <HeroNote>{since > 0 ? t("accounts.sinceReading", { date: dayFmt.format(latest.at), count: since }) : t("accounts.totalRead", { date: dayFmt.format(latest.at) })}</HeroNote>}
+          </HeroCard>
 
           {/* ── The accounts, as the cards in your wallet ── */}
           <Card className="mb-3">

@@ -2,6 +2,7 @@ import { wholePercent } from "../../../shared/utils/rounding";
 import { useCallback, useMemo, type CSSProperties, type ReactNode } from "react";
 import { Card, CardBody, Col, Row } from "reactstrap";
 import { useTranslation } from "react-i18next";
+import { HeroSkeleton } from "../../../shared/components/HeroCard";
 import { MonthBars, type MonthBarTone } from "../../../shared/components/MonthBars";
 import { MoneyTile, MoneyTiles, MoneyTilesSkeleton, type MoneyTileProps } from "../../../shared/components/MoneyTile";
 import { SkeletonCard, SkeletonChartCard, SkeletonHeading, SkeletonRows } from "../../../shared/components/Skeletons";
@@ -17,6 +18,7 @@ export type OverviewTile = Pick<MoneyTileProps, "tone" | "icon"> & { label: stri
 
 export function GoalsOverview({
   loading,
+  hero,
   tiles,
   nearTitle,
   nearEmpty,
@@ -27,6 +29,8 @@ export function GoalsOverview({
   footer,
 }: {
   loading: boolean;
+  /** The screen's one big card, with the tiles beside it from `lg` up. */
+  hero?: ReactNode;
   tiles: OverviewTile[];
   nearTitle: string;
   nearEmpty: string;
@@ -58,11 +62,21 @@ export function GoalsOverview({
   const putIn = moves.reduce((sum, month) => sum + month.deposits, 0);
   const takenOut = moves.reduce((sum, month) => sum + month.withdrawals, 0);
 
+  const beside = (card: ReactNode, boxes: ReactNode) =>
+    hero ? (
+      <Row className="g-3 mb-3">
+        <Col lg={7}>{card}</Col>
+        <Col lg={5}>{boxes}</Col>
+      </Row>
+    ) : (
+      <div className="mb-3">{boxes}</div>
+    );
+
   if (loading) {
     return (
       // The tiles in their own grid, then «Nearly there» and «Over time» as cards.
       <div aria-busy>
-        <MoneyTilesSkeleton className="mb-3" />
+        {beside(<HeroSkeleton />, <MoneyTilesSkeleton count={tiles.length} across={hero ? 2 : 4} />)}
         <Row className="g-3">
           <Col xl={5} className="d-flex">
             <SkeletonCard className="w-100">
@@ -80,11 +94,14 @@ export function GoalsOverview({
 
   return (
     <>
-      <MoneyTiles className="mb-3">
-        {tiles.map((tile) => (
-          <MoneyTile key={tile.label} {...tile} />
-        ))}
-      </MoneyTiles>
+      {beside(
+        hero,
+        <MoneyTiles across={hero ? 2 : 4} className="h-100">
+          {tiles.map((tile) => (
+            <MoneyTile key={tile.label} {...tile} />
+          ))}
+        </MoneyTiles>,
+      )}
 
       <Row className="g-3">
         <Col xl={5} className="d-flex">

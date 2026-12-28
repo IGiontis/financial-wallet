@@ -70,8 +70,10 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 ## Tabs & in-page views
 
 - `src/shared/components/HeroCard.tsx` (+ `src/shared/css/HeroCard.module.css`) — a page's ONE hero (the kit sheet): `label`,
-  `value`, `percent` (a bar), a word at each end under it, on the colourway's gradient (`--hero-dark` → `--hero-light`,
-  `--on-hero` ≥ 8:1 on both), or with `tone` on the green / red one (`--hero-income-*`, `--hero-expense-*`). Never two on a page, no buttons on it. The inside of a debt.
+  `value`, `percent` (a bar), a word at each end under it, `action` (a link beside the label), `children`: `HeroLines` (what the figure is made of), `HeroNote`. Its
+  gradient (`--hero-dark` → `--hero-light`, `--on-hero` ≥ 8:1 on both) is the page's by itself: `--hero-plan-*`, `--hero-holdings-*` by `data-shell-group`, elsewhere the
+  colourway's ([hero:pages]); with `tone` the green / red one (`--hero-income-*`, `--hero-expense-*`). `HeroSkeleton` while loading. Never two on a page, no buttons on it. Overview, Banks,
+  Goals' overview, the inside of a debt.
 - `src/shared/components/MoneyTile.tsx` — THE figure tile, on every page ([tiles:money]): `label`, `value`, `sub`, `tone` (`income` / `expense` → wash + edge, none
   → white; a net: `toneOfNet`, `utils/tone.ts`), `ink` (a state colours the figure alone), `icon` top right or `corner` (an eye), `to` / `onOpen` (the whole tile
   opens, with a «›»), `pending`, `children` (`MoneyTileRows`, a small chart). `MoneyTiles` is their row, `MoneyTilesSkeleton` the row loading. Styles: `src/shared/css/MoneyTile.module.css`.
@@ -481,7 +483,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   chip's style. Not hand-mixed tints.
 - index.css «Tones» / «Chips» — `var(--{tone}-wash|edge|chip)`; `.tone-tile` + `.tone-tile-income|expense` for a
   total in its meaning's colour (DebtsPage, MonthCalendar).
-- `src/features/budget/components/GoalsOverview.tsx` — overview tab of Goals and Investments: its `MoneyTiles` + "nearest" list + `MonthBars`. Business
+- `src/features/budget/components/GoalsOverview.tsx` — overview tab of Goals and Investments: `hero` (Goals' big card), its `MoneyTiles` + "nearest" list + `MonthBars`. Business
   reuses `GoalsWorkbench.module.css` `.nearList` for «Πού πήγαν τα έξοδα», each line a `<button>` (`Business.module.css` `.lineButton`, a «›»); what it opens is a
   read-only sheet of the records behind the figure, adding up to it — `LedgerCategoryModal` (ledger), `BusinessListSheet` (business).
 - `src/shared/utils/moneyModel.ts` — what counts as in/out: `isSpending`, `isEarning`, `isTransfer`,

@@ -1,35 +1,7 @@
 /* Only what Bootstrap has no piece for. Nothing below 11.5px. */
 
-/* ── The total ────────────────────────────────────────────────────────────── */
-/* The number, and under it a bar cut into each account's share in the rows' own colours, so the list is its key. */
-
-.total {
-  font-size: var(--stat-figure-size);
-  font-weight: var(--stat-figure-weight);
-  line-height: 1.1;
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-text-primary);
-}
-
-.shareBar {
-  display: flex;
-  gap: 3px;
-  height: 10px;
-  margin: 0.75rem 0 0.25rem;
-  overflow: hidden;
-  border-radius: var(--radius-pill);
-  background: var(--color-background-secondary);
-}
-
-.shareBar span {
-  display: block;
-  min-width: 4px;
-  height: 100%;
-}
-
-/* The sum under the total: real money, less what is set aside, is what you can
-   spend. Right-aligned figures so the subtraction reads down a column. */
+/* A card's window: what it held at the update and what was written since. Right-aligned figures, so the sum reads down a
+   column. */
 .sum {
   margin: 0.75rem 0 0;
   padding-top: 0.625rem;
@@ -54,24 +26,6 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.sumTotal {
-  margin-top: 3px;
-  border-top: 1px solid var(--color-border-tertiary);
-}
-
-/* Over a Bootstrap padding utility: an app `!important` lives in this layer
-   (index.css, «Cascade layers»). */
-@layer app-important {
-  .sumTotal {
-    padding-top: 6px !important;
-  }
-}
-
-.sumTotal dt {
-  color: var(--color-text-primary);
-  font-weight: 600;
 }
 
 /* ── Accounts ─────────────────────────────────────────────────────────────── */

@@ -552,67 +552,47 @@ a.attentionName {
   color: var(--color-text-primary);
 }
 
-/* «Λεφτά που έχεις» in the light theme: filled with the strong accent, the one strong thing on the page. The dark theme
-   keeps its card, where the figure already stands out. */
-/* `background-color` itself: index.css paints every `.card` with `--color-surface` directly. */
-:global([data-bs-theme="light"]) .heroMoney {
-  --bs-card-bg: var(--color-accent-strong);
-  --bs-card-border-color: var(--color-accent-strong);
-  background-color: var(--color-accent-strong);
-  border-color: var(--color-accent-strong);
-  color: var(--on-brand);
-}
-
-:global([data-bs-theme="light"]) .heroMoney .heroHead {
-  border-bottom-color: color-mix(in srgb, var(--on-brand) 25%, transparent);
-}
-
+/* «Λεφτά που έχεις», the page's hero card (HeroCard): what sits on its gradient takes its lettering. */
 /* Over `.text-body-secondary` (`!important`): app `!important`s live in this
    layer (index.css, «Cascade layers»). */
 @layer app-important {
-  :global([data-bs-theme="light"]) .heroMoney .heroLabel,
-  :global([data-bs-theme="light"]) .heroMoney :global(.text-body-secondary) {
-    color: color-mix(in srgb, var(--on-brand) 78%, var(--color-accent-strong)) !important;
+  .heroMoney :global(.text-body-secondary) {
+    color: inherit !important;
   }
 }
 
-:global([data-bs-theme="light"]) .heroMoney .strip {
-  border-color: color-mix(in srgb, var(--on-brand) 22%, transparent);
-  background: color-mix(in srgb, var(--on-brand) 10%, transparent);
-  color: var(--on-brand);
+.heroMoney .strip {
+  border-color: color-mix(in srgb, var(--on-hero) 22%, transparent);
+  background: color-mix(in srgb, var(--on-hero) 10%, transparent);
+  color: var(--on-hero);
 }
 
-:global([data-bs-theme="light"]) .heroMoney .stripStale {
-  /* A light amber on the brand fill: the warning colour, softened toward the lettering. */
+.heroMoney .stripStale {
+  /* A light amber: the warning colour, softened toward the lettering. */
   border-color: color-mix(in srgb, var(--warning-solid) 55%, transparent);
   background: color-mix(in srgb, var(--warning-solid) 14%, transparent);
-  color: color-mix(in srgb, var(--warning-solid) 45%, var(--on-brand));
+  color: color-mix(in srgb, var(--warning-solid) 45%, var(--on-hero));
 }
 
-:global([data-bs-theme="light"]) .heroMoney :global(.btn-outline-secondary) {
-  --bs-btn-color: var(--on-brand);
-  --bs-btn-border-color: color-mix(in srgb, var(--on-brand) 40%, transparent);
-  --bs-btn-hover-color: var(--color-accent-strong);
-  --bs-btn-hover-bg: var(--on-brand);
-  --bs-btn-hover-border-color: var(--on-brand);
-  --bs-btn-active-color: var(--color-accent-strong);
-  --bs-btn-active-bg: var(--color-accent-soft);
+.heroMoney :global(.btn-outline-secondary) {
+  --bs-btn-color: var(--on-hero);
+  --bs-btn-border-color: color-mix(in srgb, var(--on-hero) 40%, transparent);
+  --bs-btn-hover-color: var(--hero-dark);
+  --bs-btn-hover-bg: var(--on-hero);
+  --bs-btn-hover-border-color: var(--on-hero);
+  --bs-btn-active-color: var(--hero-dark);
+  --bs-btn-active-bg: var(--on-hero);
 }
 
-:global([data-bs-theme="light"]) .heroMoney :focus-visible {
-  outline-color: var(--on-brand);
+.heroMoney :focus-visible {
+  outline-color: var(--on-hero);
 }
 
-/* Under «Λεφτά που έχεις»: the banks, less the goals, adding up to the figure; then the month so far. Colours inherited, so
-   it reads on the light theme's filled card and the dark theme's plain one. */
+/* Under «Λεφτά που έχεις»: the banks, less the goals, adding up to the figure; then the month so far. */
 .breakdown {
   margin-top: 12px;
   font-size: var(--fs-text);
   font-variant-numeric: tabular-nums;
-}
-
-.breakdownList {
-  margin: 0;
 }
 
 .breakdownRow {
@@ -620,36 +600,6 @@ a.attentionName {
   justify-content: space-between;
   gap: 12px;
   padding: 3px 0;
-}
-
-.breakdownRow dt {
-  font-weight: 500;
-}
-
-.breakdownRow dd {
-  margin: 0;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-/* Quiet by colour, not by opacity: a see-through figure took its money colour
-   with it, and the month's in and out read as grey. */
-.breakdownQuiet {
-  opacity: 0.82;
-}
-
-.monthIn {
-  color: var(--color-income-text);
-}
-
-.monthOut {
-  color: var(--color-expense-text);
-}
-
-/* On the light theme's brand-filled card the lettering is the card's own. */
-:global([data-bs-theme="light"]) .heroMoney .monthIn,
-:global([data-bs-theme="light"]) .heroMoney .monthOut {
-  color: inherit;
 }
 
 .breakdownMonth {

@@ -5,6 +5,8 @@ import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import i18n from "../../i18n";
 import GoalsPage from "./GoalsPage";
+import { hero, heroBar, heroFigure } from "../../test/heroCard";
+import { tileOf } from "../../test/moneyTile";
 import TransactionViewModal from "../transactions/components/TransactionsViewModal";
 import type { InvestmentContribution, InvestmentGoal, Transaction } from "../../shared/types/IndexTypes";
 
@@ -197,5 +199,26 @@ describe("a goal that has ended", () => {
     expect(api.reopenInvestmentGoal).not.toHaveBeenCalled();
     // The goal's window is back, still closed: in it and on the card.
     await waitFor(() => expect(screen.getAllByText("You saved €1000.00 and spent €950.00")).toHaveLength(2));
+  });
+});
+
+describe("the overview's big card", () => {
+  it("what the running goals hold, how far along they are and what is left, the other two figures beside it", async () => {
+    open("/goals?tab=overview");
+    await waitFor(() => expect(heroFigure()).toBe("€450.00"));
+    // From the deposits: 50 + 400 of two goals of 1.000.
+    expect(50 + 400).toBe(450);
+    expect(hero()).toHaveTextContent(/^Put in€450\.00in 2 active goals€1550\.00 left$/);
+    expect(heroBar()).toBeCloseTo((450 / 2000) * 100, 6);
+    expect(tileOf("Active")).toHaveTextContent(/2/);
+    expect(document.querySelectorAll("[class*=_tiles_] > *")).toHaveLength(2);
+  });
+
+  it("no goal running: zero and no bar", async () => {
+    api.getInvestmentGoals.mockResolvedValue([]);
+    api.getAllContributions.mockResolvedValue([]);
+    open("/goals?tab=overview");
+    await waitFor(() => expect(heroFigure()).toBe("€0.00"));
+    expect(heroBar()).toBeUndefined();
   });
 });

@@ -1,5 +1,5 @@
 
-import { FiCalendar, FiClock, FiTarget, FiTrendingUp } from "react-icons/fi";
+import { FiCalendar, FiTarget } from "react-icons/fi";
 import { useCallback, useMemo, useState } from "react";
 import { useGoalFlash } from "../budget/components/useGoalFlash";
 import { Col, Row } from "reactstrap";
@@ -32,6 +32,7 @@ import { useAllContributions, useInvestmentGoals, useCreateGoal, useAddContribut
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
 import { answerOrLetGo } from "../../shared/utils/pendingRecords";
 import { toast } from "react-toastify";
+import { HeroCard } from "../../shared/components/HeroCard";
 import { PageShell } from "../../shared/components/PageShell";
 import { noAnswerYet, usePageLoad } from "../../shared/hooks/usePageLoad";
 import { isSavingsGoal } from "../budget/goalKinds";
@@ -211,8 +212,6 @@ export default function GoalsPage() {
   const moves = useMemo(() => monthlyMoves(contributions, new Set(mine.map((g) => g.id))), [contributions, mine]);
 
   const tiles: OverviewTile[] = [
-    { label: t("goals.ovSaved"), value: formatCurrency(summary.saved), sub: t("goals.ovSavedSub", { count: summary.active }), tone: "income", icon: FiTrendingUp },
-    { label: t("goals.ovLeft"), value: formatCurrency(summary.remaining), sub: t("goals.toReachAll"), icon: FiClock },
     { label: t("goals.ovActive"), value: String(summary.active), sub: t("goals.ovOnTrack", { count: summary.onTrack }), icon: FiTarget },
     { label: t("goals.ovMonth"), value: formatCurrency(summary.monthly), sub: t("goals.acrossAllGoals"), icon: FiCalendar },
   ];
@@ -238,6 +237,16 @@ export default function GoalsPage() {
         overview={
           <GoalsOverview
             loading={load === "loading"}
+            hero={
+              <HeroCard
+                className="h-100"
+                label={t("goals.ovSaved")}
+                value={formatCurrency(summary.saved)}
+                percent={summary.saved + summary.remaining > 0 ? (summary.saved / (summary.saved + summary.remaining)) * 100 : undefined}
+                start={t("goals.ovSavedSub", { count: summary.active })}
+                end={t("goals.ovLeft", { amount: formatCurrency(summary.remaining) })}
+              />
+            }
             tiles={tiles}
             nearTitle={t("goals.nearTitle")}
             nearEmpty={t("goals.nearEmpty")}

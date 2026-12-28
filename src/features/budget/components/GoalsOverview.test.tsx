@@ -109,3 +109,16 @@ describe("the boxes", () => {
     expect(container).not.toHaveTextContent(/€|Saved|No goal|No moves|Paused/);
   });
 });
+
+describe("the big card", () => {
+  it("stands before the boxes, and its place is kept while loading", () => {
+    const { container, unmount } = renderOverview({ hero: <p>Put in so far</p> });
+    expect(screen.getByText("Put in so far").compareDocumentPosition(tileOf("Saved")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    unmount();
+    const waiting = renderOverview({ hero: <p>Put in so far</p>, loading: true });
+    expect(waiting.container).not.toHaveTextContent("Put in so far");
+    // As many boxes waiting as will come.
+    expect(waiting.container.querySelectorAll("[class*=_tiles_] > *")).toHaveLength(TILES.length);
+    expect(container).toBeEmptyDOMElement();
+  });
+});

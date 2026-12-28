@@ -20,4 +20,12 @@ describe("the shell's group colours", () => {
       });
     }
   }
+
+  for (const group of ["plan", "holdings"]) {
+    it(`«${group}»: the hero card takes its colour too, day and night`, () => {
+      const rule = rules.find((r) => r.selectors.includes(`:root[data-nav-style][data-bs-theme][data-shell-group="${group}"]`));
+      expect(rule?.body).toContain(`--hero-dark: var(--hero-${group}-dark)`);
+      expect(rule?.body).toContain(`--hero-light: var(--hero-${group}-light)`);
+    });
+  }
 });

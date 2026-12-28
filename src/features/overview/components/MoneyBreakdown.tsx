@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { HeroLines } from "../../../shared/components/HeroCard";
 import styles from "../pages/css/OverviewPage.module.css";
 import { RollingFigure } from "../../../shared/motion/RollingFigure";
 
@@ -40,32 +41,21 @@ export function MoneyBreakdown({
   return (
     <div className={styles.breakdown}>
       {addsUp && (
-        <dl className={styles.breakdownList} aria-label={t("overview.heroWhere")}>
-          {accounts.map((account) => (
-            <div key={account.id} className={styles.breakdownRow}>
-              <dt>{account.name}</dt>
-              <dd><RollingFigure>{formatCurrency(account.amount)}</RollingFigure></dd>
-            </div>
-          ))}
-          {inGoals > 0 && (
-            <div className={`${styles.breakdownRow} ${styles.breakdownQuiet}`}>
-              <dt>{t("overview.heroLessGoals")}</dt>
-              <dd>−<RollingFigure>{formatCurrency(inGoals)}</RollingFigure></dd>
-            </div>
-          )}
-        </dl>
+        <HeroLines
+          label={t("overview.heroWhere")}
+          rows={[
+            ...accounts.map((account) => ({ key: account.id, label: account.name, value: formatCurrency(account.amount) })),
+            ...(inGoals > 0 ? [{ key: "goals", label: t("overview.heroLessGoals"), value: formatCurrency(inGoals), less: true }] : []),
+          ]}
+        />
       )}
       {month && (
         <div className={`${styles.breakdownRow} ${styles.breakdownMonth}`}>
           <span>{month.label}</span>
           <span>
-            <span className={styles.monthIn}>
-              <span className="visually-hidden">{t("overview.heroMonthIn")} </span>+<RollingFigure>{formatCurrency(month.income)}</RollingFigure>
-            </span>
+            <span className="visually-hidden">{t("overview.heroMonthIn")} </span>+<RollingFigure>{formatCurrency(month.income)}</RollingFigure>
             <span aria-hidden> / </span>
-            <span className={styles.monthOut}>
-              <span className="visually-hidden">, {t("overview.heroMonthOut")} </span>−<RollingFigure>{formatCurrency(month.expenses)}</RollingFigure>
-            </span>
+            <span className="visually-hidden">, {t("overview.heroMonthOut")} </span>−<RollingFigure>{formatCurrency(month.expenses)}</RollingFigure>
           </span>
         </div>
       )}

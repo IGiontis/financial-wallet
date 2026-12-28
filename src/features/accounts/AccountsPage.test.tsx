@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { toast } from "react-toastify";
 import i18n from "../../i18n";
+import { hero, heroBar, heroFigure } from "../../test/heroCard";
 import { AccountsPage } from "./AccountsPage";
 import { ACCOUNTS_KEY, CHECK_INS_KEY, type BalanceCheckIn, type MoneyAccount } from "./accountsUtils";
 import { workspaceKeys } from "../../shared/hooks/useWorkspaceSetting";
@@ -103,8 +104,6 @@ function open({ accounts = ACCOUNTS, checkIns = [FIRST, SECOND] }: { accounts?: 
   return { ...view, accounts: () => held<MoneyAccount[]>(ACCOUNTS_KEY), checkIns: () => held<BalanceCheckIn[]>(CHECK_INS_KEY) };
 }
 const press = (name: string | RegExp, within_?: HTMLElement) => userEvent.click((within_ ? within(within_) : screen).getByRole("button", { name }));
-/** The big figure at the top. */
-const total = () => document.querySelector("[class*=_total_]")?.textContent;
 const card = (name: string) => screen.getByRole("button", { name: `Open ${name}` });
 /** A line of a sum («Of which set aside…  −€450.00»), by its words. */
 const line = (words: string | RegExp) => screen.getByText(words, { selector: "dt" }).nextElementSibling?.textContent;
@@ -134,11 +133,11 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("the figures", () => {
-  it("the total is the last reading and what was written since, and the cards add up to it", () => {
+  it("the banks' sum is the last reading and what was written since, and the cards add up to it", () => {
     open();
     // 1.080 − 25,90 − 3,50; the transfer and the goal's money are still in there.
     expect(1080 - 25.9 - 3.5).toBeCloseTo(1050.6, 10);
-    expect(total()).toBe("€1050.60");
+    expect(line("Banks & cash")).toBe("€1050.60");
     expect(card("Alpha")).toHaveTextContent("€874.10");
     expect(card("Cash")).toHaveTextContent("€176.50");
     expect(874.1 + 176.5).toBeCloseTo(1050.6, 10);
@@ -148,33 +147,36 @@ describe("the figures", () => {
 
   it("money set aside in goals is in the banks and not to spend", () => {
     open();
-    expect(line("Banks & cash")).toBe("€1050.60");
     expect(line("Of which set aside in goals")).toBe("−€450.00");
     // From the reading's own free money: (1.080 − 300) − 25,90 − 150 − 3,50, as 1.050,60 − 450.
     expect(780 - 25.9 - 150 - 3.5).toBeCloseTo(1050.6 - 450, 10);
-    expect(line("Available to spend")).toBe("€600.60");
+    expect(hero()).toHaveTextContent(/^Available to spend€600\.60/);
+    expect(heroFigure()).toBe("€600.60");
+    // The bar: what can be spent out of what is there, 57,17%.
+    expect(heroBar()).toBeCloseTo(100 - (450 / 1050.6) * 100, 6);
   });
 
-  it("no goal money: no sum, there is nothing to take off", () => {
+  it("no goal money: all of it can be spent, with no sum and no bar", () => {
     store.transactions = RECORDS.filter((r) => !r.isGoalTransaction);
     open();
-    expect(total()).toBe("€1050.60");
-    expect(screen.queryByText("Available to spend")).toBeNull();
+    expect(heroFigure()).toBe("€1050.60");
+    expect(hero()).toHaveTextContent(/^Available to spend/);
+    expect(within(hero()).queryByRole("term")).toBeNull();
+    expect(heroBar()).toBeUndefined();
   });
 
   it("nothing written since: the total is as read", () => {
     store.transactions = [];
     open();
-    expect(total()).toBe("€1080.00");
+    expect(heroFigure()).toBe("€1080.00");
     expect(screen.getByText("As read on Wed 30 Dec")).toBeInTheDocument();
-    expect(screen.getByText("Nothing written down since")).toBeInTheDocument();
   });
 
   it("a card no reading has read says so, and adds nothing to the total", () => {
     open({ accounts: [...ACCOUNTS, { id: "rev", name: "Revolut", kind: "bank" }] });
     expect(card("Revolut")).toHaveTextContent("not read yet");
     expect(card("Alpha")).toHaveTextContent("estimate");
-    expect(total()).toBe("€1050.60");
+    expect(line("Banks & cash")).toBe("€1050.60");
   });
 
   it("after a week without a reading, asks for one", () => {
@@ -203,7 +205,7 @@ describe("what the last reading found", () => {
     expect(screen.queryByText(FOUND)).toBeNull();
     expect(page.checkIns()).toEqual([FIRST, { ...SECOND, acceptedGap: -42.4 }]);
     expect(history()[0]).toContain("€42.40 without a record");
-    expect(total()).toBe("€1050.60");
+    expect(line("Banks & cash")).toBe("€1050.60");
   });
 
   it("a figure typed wrong is corrected: the difference goes and the total moves by it", async () => {
@@ -215,7 +217,7 @@ describe("what the last reading found", () => {
     expect(page.checkIns()).toEqual([FIRST, { ...SECOND, amounts: { alpha: 1042.4, cash: 80 } }]);
     expect(screen.getByText("The update on Wed 30 Dec matched what you wrote down ✓")).toBeInTheDocument();
     // 1.050,60 + 42,40.
-    expect(total()).toBe("€1093.00");
+    expect(line("Banks & cash")).toBe("€1093.00");
   });
 
   it("more than was written: came in unrecorded", () => {
@@ -239,7 +241,7 @@ describe("what the last reading found", () => {
     await press("Remove it");
     expect(page.checkIns()).toEqual([FIRST]);
     // 960 + 162,40 − 25,90 − 3,50.
-    expect(total()).toBe("€1093.00");
+    expect(line("Banks & cash")).toBe("€1093.00");
     expect(screen.getByText("From the update on Sun 20 Dec, plus 5 records since")).toBeInTheDocument();
   });
 
@@ -264,7 +266,7 @@ describe("what the buttons do", () => {
     expect(page.checkIns()).toHaveLength(3);
     expect(page.checkIns()[2]).toMatchObject({ at: NOW.toISOString(), amounts: { alpha: 874.1, cash: 176.5 } });
     expect(screen.getByText("As read on Tue 5 Jan")).toBeInTheDocument();
-    expect(total()).toBe("€1050.60");
+    expect(line("Banks & cash")).toBe("€1050.60");
     expect(history()[0]).toContain("✓ all written down");
   });
 
@@ -283,7 +285,7 @@ describe("what the buttons do", () => {
     expect(added).toMatchObject({ name: "Revolut", kind: "bank", main: false, belowZero: false });
     expect(page.checkIns()[2].amounts).toEqual({ alpha: 874.1, cash: 176.5, [added.id]: 200.25 });
     // 1.050,60 + 200,25.
-    expect(total()).toBe("€1250.85");
+    expect(line("Banks & cash")).toBe("€1250.85");
     expect(history()[0]).toBe("€1250.85Tue 5 Jannew: Revolut");
     // The other cards keep their figures: the new reading starts from them.
     await waitFor(() => expect(card("Alpha")).toHaveTextContent("€874.10"));
@@ -342,10 +344,10 @@ describe("what the buttons do", () => {
     ]);
     // Alpha stays where it was, 1.000 − 25,90 − 100: neither the 100 that reached Cash nor its coffee come to it.
     expect(card("Alpha")).toHaveTextContent("€874.10");
-    expect(total()).toBe("€874.10");
+    expect(line("Banks & cash")).toBe("€874.10");
     // 450 of it in the goal.
     expect(line(/Of which set aside/)).toBe("−€450.00");
-    expect(screen.getByText("€424.10")).toBeInTheDocument();
+    expect(heroFigure()).toBe("€424.10");
     // Supermarket, the transfer's own half, the goal — not the coffee.
     expect(screen.getByText("From the update on Wed 30 Dec, plus 3 records since")).toBeInTheDocument();
     // 900 + 162,40 expected on Alpha, 1.000 read.
@@ -366,7 +368,7 @@ describe("what the buttons do", () => {
     expect(page.accounts()).toEqual([{ ...ACCOUNTS[1], main: true }]);
     // Cash keeps its own 80 + 100 − 3,50: nothing of Alpha's comes to it.
     expect(card("Cash")).toHaveTextContent("€176.50");
-    expect(total()).toBe("€176.50");
+    expect(heroFigure()).toBe("€176.50");
   });
 
   it("offline, nothing can be deleted or undone", async () => {
@@ -539,7 +541,7 @@ describe("the first visit", () => {
     expect(alpha).toMatchObject({ name: "Alpha", kind: "bank", main: true });
     expect(wallet).toMatchObject({ name: "Cash", kind: "cash", main: false });
     expect(page.checkIns().map((c) => c.amounts)).toEqual([{ [alpha.id]: 300, [wallet.id]: 1250.5 }]);
-    expect(total()).toBe("€1550.50");
+    expect(line("Banks & cash")).toBe("€1550.50");
   });
 
   it("a row with a name and no amount is not saved", async () => {

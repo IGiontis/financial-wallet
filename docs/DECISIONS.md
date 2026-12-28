@@ -735,6 +735,10 @@ this file disagree, ask him — one of them is a bug.
   lines as the planner — no second store; «+» opens the planner's line form. Rejected: Β six months of columns per
   limit (breaks «one period with ‹ ›»), Γ tank tiles (too little room for the figures).
 
+- **[hero:pages] The page's one big card wears the page's own colour** (owner, 2026-12-28, R22: «το χρώμα της σελίδας», Α of three). Purple on «Τράπεζες &
+  μετρητά», gold-brown on «Στόχοι» → «Επισκόπηση», blue on the Overview's «Λεφτά που έχεις», day and night; a debt keeps its red or green. On the banks the big
+  figure is what can be spent, the one the Overview shows; the sum of the banks and what is in goals stand under it. On the goals it is what was put in, with what
+  is left at the end of its bar, in place of two tiles. Rejected: Β blue on every page, Γ white cards as they were. The other pages have none: no single figure is what they are about.
 - **[charts:look] Every chart has one look** (owner, 2026-12-28, R22: «to A»). A soft colour under the chart's ONE main line and a dot on today; full columns,
   rounded at their end; the same axis (short exact amounts: «2,55k €»), dashed guides and card under the pointer everywhere, the Overview's cash flow too. Several
   lines of equal weight get no colour under them. Rejected: Β the last amount written on the chart. The pieces: `src/shared/charts/` (COMPONENTS).
@@ -744,7 +748,7 @@ this file disagree, ask him — one of them is a bug.
   fainter 0.985. **‹ ›:** the month comes in from the side you go to (`StepSlide`); so do the steps of a wizard and what a page's tab shows. **Sorted or filtered:** the rows slide to their
   new places (`RowsShift`). **A refused «Next» or «Save»:** EVERY wrong field gives a small shake at EVERY press and says what it needs under it; the first has the focus (`wrongField.ts`, one file for every
   form, today's and later ones; owner: «να γίνει από common file ώστε και τα μελλοντικά να είναι σωστά»). The shake plays where the device asks for less motion too, as the owner's PC does. Ours, no npm package. Of the rest only a fade stays where the device asks for less motion; «Κινούμενα εφέ: Όχι»
-  stops them all. *Don't:* roll the figures of a list of records.
+  stops them all. A squash or an overshoot only on a small ✓ or press; ease-out coming in, ease-in going; no motion blur. *Don't:* roll the figures of a list of records.
 - **[motion:arrival] On every page the figures count up and the charts are drawn** (owner, 2026-12-26, R118: «να είναι common παντού σε όλη την εφαρμογή …
   όπου έχουμε κάρτες μπήκαν / βγήκαν, και στις μελλοντικές»; first asked for the Overview and Statistics, R117). Once, as each is first seen: from zero to its
   value, a bar from its foot or its left end, a line and a ring from their start (0,9 s). One place turns it on, `PageArrival` round the pages in

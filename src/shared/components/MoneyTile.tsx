@@ -121,7 +121,7 @@ export function MoneyTiles({ across = 4, narrow = false, className = "", childre
 }
 
 /** The row while its page loads. */
-export function MoneyTilesSkeleton({ count = 4, ...row }: { count?: number; className?: string }) {
+export function MoneyTilesSkeleton({ count = 4, ...row }: { count?: number; across?: 2 | 3 | 4; className?: string }) {
   return (
     <MoneyTiles {...row}>
       {Array.from({ length: count }, (_, i) => (
