@@ -1,5 +1,5 @@
-import type { InvestmentGoal, InvestmentContribution, InvestmentGoalWithStats, InvestmentGoalStatus } from "../../shared/types/IndexTypes";
-import { firestoreToDate as toDate, monthNumber, startOfDay } from "../../shared/utils/dates";
+import type { GoalPlace, InvestmentGoal, InvestmentContribution, InvestmentGoalWithStats, InvestmentGoalStatus } from "../../shared/types/IndexTypes";
+import { firestoreToDate as toDate, monthNumber, parseISODay, startOfDay } from "../../shared/utils/dates";
 import { cleanLine, textKey } from "../../shared/utils/cleanText";
 import { floorCents, round2 } from "../../shared/utils/rounding";
 import { PUT_ASIDE } from "./goalCategory";
@@ -116,6 +116,23 @@ export function deadlinePace(remaining: number, deadline: Date, savedThisMonth =
   const perMonth = nearest * (monthsLeft - 1) > owed ? floorCents(owed / (monthsLeft - 1)) : nearest;
   const thisMonth = Math.min(Math.max(round2(owed - perMonth * (monthsLeft - 1)), 0), owed);
   return { monthsLeft, perMonth, thisMonth };
+}
+
+/**
+ * Where a goal with a deadline should be by now: level over the months from its start — the month it was made, or its later
+ * `planFrom` — to the deadline's. Behind is short of the months gone by; ahead is past this month's share too, which has until
+ * the month's end to come in. `should` is the figure `gap` is measured from: the months gone by, or this month's end.
+ */
+export function goalPlace(goal: Pick<InvestmentGoal, "createdAt" | "planFrom">, target: number, collected: number, deadline: Date, now: Date = new Date()): GoalPlace {
+  const plan = goal.planFrom ? parseISODay(goal.planFrom) : null;
+  const first = Math.max(monthNumber(toDate(goal.createdAt)), plan ? monthNumber(plan) : 0);
+  const months = Math.max(monthNumber(deadline) - first + 1, 1);
+  const by = (gone: number) => round2((target * Math.min(Math.max(gone, 0), months)) / months);
+
+  const gone = monthNumber(now) - first;
+  const [due, soon] = [by(gone), by(gone + 1)];
+  if (collected < due) return { should: due, gap: round2(collected - due), collected };
+  return { should: soon, gap: Math.max(round2(collected - soon), 0), collected };
 }
 
 /** What the goal paid of expenses while it ran — not what closing it wrote, which `ended` keeps. */
@@ -322,18 +339,15 @@ function goalStats(goal: InvestmentGoal, contributions: InvestmentContribution[]
   }
 
   let status: InvestmentGoalStatus | undefined;
+  let place: GoalPlace | undefined;
 
   // Compared to the cent: 256.02 + 333.33 + 410.65 is a completed €1,000 goal,
   // whatever the float sum says.
   if (collected >= round2(targetAmount)) {
     status = "completed";
-  } else if (monthlyRequired !== undefined) {
-    const createdAt = toDate(goal.createdAt);
-    const monthsSinceStart = Math.max(Math.ceil((now.getFullYear() - createdAt.getFullYear()) * 12 + (now.getMonth() - createdAt.getMonth())), 1);
-    const avgMonthly = round2(collected / monthsSinceStart);
-    if (avgMonthly > monthlyRequired) status = "ahead";
-    else if (avgMonthly === monthlyRequired) status = "on_track";
-    else status = "behind";
+  } else if (goal.deadline) {
+    place = goalPlace(goal, targetAmount, collected, toDate(goal.deadline), now);
+    status = place.gap > 0 ? "ahead" : place.gap < 0 ? "behind" : "on_track";
   }
 
   return {
@@ -349,6 +363,7 @@ function goalStats(goal: InvestmentGoal, contributions: InvestmentContribution[]
     yearlyRequired,
     currentPeriodSaved,
     status,
+    ...(place && { place }),
     contributionCount,
     withdrawalCount,
     lastContributionDate,

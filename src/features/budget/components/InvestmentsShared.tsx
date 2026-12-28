@@ -13,6 +13,7 @@ import { useRunOnce } from "../../../shared/hooks/useRunOnce";
 import { usePendingRecords } from "../../../shared/hooks/usePendingRecords";
 import i18n from "../../../i18n";
 import { CoveredMark } from "./CoveredMark";
+import { GoalPlace } from "./GoalPlace";
 import { ownSaved } from "../goalHolding";
 import { daysSinceContribution, formatDate, getGoalTypeLabel, getStatusConfig, goalHeadline, perWeek, projectedFinish, savingPace, toDate, toGo } from "./goalDisplay";
 import { canSpendFrom, hasMoneyToEnd, useGoalEnd, useGoalSpending } from "./useGoalEnd";
@@ -518,6 +519,8 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
             )}
           </div>
         </div>
+
+        <GoalPlace goal={goal} formatCurrency={formatCurrency} />
 
         {goal.notes && <p style={{ fontSize: "var(--fs-small)", color: "var(--color-text-secondary)", fontStyle: "italic", margin: 0 }}>{goal.notes}</p>}
 

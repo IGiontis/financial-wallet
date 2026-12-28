@@ -435,6 +435,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 - `src/features/debts/PayManyWizard.tsx` — one payment over many debts: card → amount and day → where it goes (`ChoiceTiles`, a tap leaves one out) → check. Opened by an outlined button under the person's hero.
 - `src/features/budget/components/GoalExpenseModal.tsx` — «+ Έξοδο», and a part's ✓ (`row`): one payment out of a goal that goes on, in two steps (its check: `GoalExpenseCheck`). Its questions are shared with the
   dialog above: `useGoalSpent` (answers, checks, the records they make; `goesOn`) + `GoalSpentFields`; the goal at the top `GoalOfDialog`.
+- `src/features/budget/components/GoalPlace.tsx` — `GoalPlace`: the bar of a goal with a deadline, with its mark ([goal:on-track]); figures from `goalPlace` in `investmentsUtils.ts`.
 - `src/features/budget/components/GoalPartsSheet.tsx` — a goal's parts, from its card: how full each is or, once it is full, `GoalPartsPay`; before that a switch between the two, from the goal's first money (`canSpendFrom`, `useGoalEnd.ts`)
   (the ✓, what was paid beside what was planned). A part tapped opens `GoalExpenseModal`; one with a ✓, `GoalPartPaidModal`: what was paid and what of it to change.
 - `src/features/budget/components/GoalPaysLines.tsx` — on a check: what the goal has, pays and keeps, and what the user adds. `GoalExpenseCheck`, `EditTransactionModal`.

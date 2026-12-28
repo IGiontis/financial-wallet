@@ -14,6 +14,7 @@ import styles from "./css/GoalDetails.module.css";
 import { useGoalWhy } from "./useGoalWhy";
 import { canSpendFrom, hasMoneyToEnd, useGoalEnd, useGoalSpending } from "./useGoalEnd";
 import { CoveredMark } from "./CoveredMark";
+import { GoalPlace } from "./GoalPlace";
 import { ownSaved } from "../goalHolding";
 import { wholePercent } from "../../../shared/utils/rounding";
 import { dateFormat } from "../../../shared/utils/dates";
@@ -278,6 +279,8 @@ export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDep
             )}
           </div>
         </div>
+
+        <GoalPlace goal={goal} formatCurrency={formatCurrency} className="mt-3" />
 
         {!end && <div className={styles.figures}>
           {figures.map((figure, index) => (

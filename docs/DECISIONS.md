@@ -156,7 +156,9 @@ this file disagree, ask him — one of them is a bug.
   - **[date:format]** (built 2026-12-26, R27) one form everywhere, «6 Σεπ 2026» / «6 Sep 2026»: the day first. Gone: «06, Σεπτ 2026» and «16/11/2026».
   - **[goal:delete-deposit]** one deposit can be deleted, from the goal's history, asked first; its amount is not edited (R43). Tapped, it opens as its own
     window with «Διαγραφή» (owner's «Α» of two, 2026-12-26).
-  - **[goal:on-track]** one line on a goal with a deadline: ahead or behind, and by how much — no chart (R23).
+  - **[goal:on-track]** (built 2026-12-28, R125) a goal with a deadline shows a bar with a mark where it should be by now, and how much it is ahead or behind
+    (owner's «Γ» of three; rejected: Α a line of words, Β the amount on the sign). Its sign follows the same rule (`goalPlace`): level over the months from its
+    start — the month it was made, or its later «from when» — to the deadline's; this month's share has until the month's end. So a new goal is not behind.
   - **[transaction:quick-add]** «+» starts with expense or income, as it does.
   - **[category:delete]** a category with records asks where they go, and says how many (R23).
   - **[category:presets]** each user may rename, re-icon or hide the ready ones, for himself only (R23). Per-user overrides, shared defaults untouched

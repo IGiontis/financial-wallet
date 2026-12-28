@@ -241,6 +241,13 @@ export interface GoalPart {
   done?: boolean;
 }
 
+/** Where a goal should be by now, and how far from it what it has collected is: above zero ahead, below it behind. */
+export interface GoalPlace {
+  should: number;
+  gap: number;
+  collected: number;
+}
+
 export interface InvestmentGoal {
   id: string;
   userId: string;
@@ -255,8 +262,8 @@ export interface InvestmentGoal {
   targetPeriod?: TargetPeriod;
   deadline?: Date;
   /**
-   * "YYYY-MM-DD": the day the user means to start putting money in. Read by the Planner only: it asks nothing of the goal
-   * before that month, and spreads what is left from then to the deadline.
+   * "YYYY-MM-DD": the day the user means to start putting money in. The Planner asks nothing of the goal
+   * before that month, and spreads what is left from then to the deadline; the goal is not behind before it (`goalPlace`).
    */
   planFrom?: string;
   /** What the target is made of, in the order they fill. Absent: one figure. */
@@ -394,6 +401,8 @@ export interface InvestmentGoalWithStats extends InvestmentGoal {
   yearlyRequired?: number;
   monthsLeft?: number;
   status?: InvestmentGoalStatus;
+  /** Only a running goal with a deadline that is not full yet. */
+  place?: GoalPlace;
   lastContributionDate?: Date;
   contributionCount: number;
   withdrawalCount: number;

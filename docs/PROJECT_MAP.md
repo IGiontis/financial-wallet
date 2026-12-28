@@ -131,7 +131,7 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 - Money a goal spent `goalSpending.ts` (the withdrawal and its expense), `goalHolding.ts` (who holds what), `goalEnd.ts` (spending from a goal, ending it), `goalExpenseEdit.ts` (an expense it paid, corrected), `goalElsewhere.ts` (its money going to a debt, bill, goal or investment), `goalRefund.ts` (what it had paid, given back), `goalPlacing.ts` (its money when the card that kept it is deleted), `investmentKeys.ts` (the query keys).
 - Hooks `useInvestments.ts`, `useCoveredLink.ts`, `useCoveredFunding.ts` (goal paid by a friend → debt).
 - Firebase `firestore.ts`; collections `investmentGoals`, `investmentContributions`, `transactions`, `debts`.
-- Tests `investmentsUtils.test.ts`, `goalParts.test.ts`, `goalHolding.test.ts`, `goalEnd.test.ts`, `goalElsewhere.test.ts`, `goalRefund.test.ts`, `goalPlacing.test.ts`, `goalSpending.test.ts`, `coveredLink.test.ts`, `GoalWizards.test.tsx`, `components/GoalsWorkbench.test.tsx`.
+- Tests `investmentsUtils.test.ts`, `goalPlace.test.ts`, `goalParts.test.ts`, `goalHolding.test.ts`, `goalEnd.test.ts`, `goalElsewhere.test.ts`, `goalRefund.test.ts`, `goalPlacing.test.ts`, `goalSpending.test.ts`, `coveredLink.test.ts`, `GoalWizards.test.tsx`, `components/GoalsWorkbench.test.tsx`.
 
 ### `goals` — «Στόχοι» page only
 - `GoalsPage.tsx` is the only file; everything else imports from `../budget/`.

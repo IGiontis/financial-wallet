@@ -1,0 +1,95 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { InvestmentContribution, InvestmentGoal } from "../../shared/types/IndexTypes";
+import { computeGoalStats, goalPlace } from "./investmentsUtils";
+
+// €1,200 made on 20 January 2026 for 10 December 2026: twelve months, €100 each, written out by hand.
+
+const day = (year: number, month: number, date: number) => new Date(year, month - 1, date);
+const made = { createdAt: day(2026, 1, 20) };
+const deadline = day(2026, 12, 10);
+const at = (now: Date, collected: number, goal: Pick<InvestmentGoal, "createdAt" | "planFrom"> = made) => goalPlace(goal, 1200, collected, deadline, now);
+
+describe("where a goal should be by now", () => {
+  it("asks nothing in the month it is made: a new goal is not behind", () => {
+    expect(at(day(2026, 1, 20), 0)).toEqual({ should: 100, gap: 0, collected: 0 });
+    expect(at(day(2026, 1, 31), 0).gap).toBe(0);
+    expect(at(day(2026, 2, 1), 0)).toEqual({ should: 100, gap: -100, collected: 0 });
+  });
+
+  it("halfway it should have half, with this month's share still to come", () => {
+    const july = day(2026, 7, 15);
+    expect(at(july, 480)).toEqual({ should: 600, gap: -120, collected: 480 });
+    for (const collected of [600, 650, 700]) expect(at(july, collected)).toEqual({ should: 700, gap: 0, collected });
+    expect(at(july, 820)).toEqual({ should: 700, gap: 120, collected: 820 });
+  });
+
+  it("this month's share, put in as asked, never makes it ahead", () => {
+    for (let month = 1; month <= 12; month++) {
+      expect(at(day(2026, month, 28), 100 * (month - 1)).gap).toBe(0);
+      expect(at(day(2026, month, 28), 100 * month).gap).toBe(0);
+      expect(at(day(2026, month, 28), 100 * month + 0.01).gap).toBe(0.01);
+      if (month > 1) expect(at(day(2026, month, 28), 100 * (month - 1) - 0.01).gap).toBe(-0.01);
+    }
+  });
+
+  it("starting later, it is not behind before its first month, and is level from there", () => {
+    const later = { ...made, planFrom: "2026-09-15" };
+    expect(at(day(2026, 7, 15), 0, later)).toEqual({ should: 0, gap: 0, collected: 0 });
+    expect(at(day(2026, 9, 1), 0, later)).toEqual({ should: 300, gap: 0, collected: 0 });
+    expect(at(day(2026, 11, 1), 500, later)).toEqual({ should: 600, gap: -100, collected: 500 });
+  });
+
+  it("past its deadline, or with one before its start, it should have it all", () => {
+    expect(at(day(2027, 3, 1), 900)).toEqual({ should: 1200, gap: -300, collected: 900 });
+    expect(goalPlace({ createdAt: day(2026, 5, 1) }, 1200, 900, day(2026, 2, 1), day(2026, 5, 2))).toEqual({ should: 1200, gap: 0, collected: 900 });
+    expect(goalPlace({ createdAt: day(2026, 5, 1) }, 1200, 900, day(2026, 2, 1), day(2026, 6, 2)).gap).toBe(-300);
+  });
+
+  it("any goal, against its slices added up one by one", () => {
+    let seed = 7;
+    const pick = (to: number) => (seed = (seed * 48271) % 2147483647) % to;
+    for (let i = 0; i < 3000; i++) {
+      const target = 1 + pick(2_000_000) / 100;
+      const [start, length, gone] = [pick(24), 1 + pick(40), pick(45)];
+      const collected = Math.round(pick(Math.round(target * 100))) / 100;
+      const place = goalPlace({ createdAt: day(2025, 1 + start, 1 + pick(28)) }, target, collected, day(2025, start + length, 5), day(2025, 1 + start + gone, 1 + pick(28)));
+      let [due, soon] = [0, 0];
+      for (let month = 0; month < length; month++) {
+        if (month < gone) due += target / length;
+        if (month <= gone) soon += target / length;
+      }
+      const expected = collected < due - 0.005 ? collected - due : Math.max(collected - soon, 0);
+      expect(Math.abs(place.gap - expected)).toBeLessThan(0.011);
+    }
+  });
+});
+
+describe("the sign on the goal says the same", () => {
+  beforeEach(() => void vi.useFakeTimers({ now: day(2026, 7, 15) }));
+  afterEach(() => void vi.useRealTimers());
+
+  const goal = (over: Partial<InvestmentGoal> = {}): InvestmentGoal =>
+    ({ id: "g", userId: "u", name: "Σίφνος", goalType: "targeted", targetAmount: 1200, deadline, isActive: true, isCompleted: false, ...made, updatedAt: made.createdAt, ...over }) as InvestmentGoal;
+  const put = (amount: number, date = day(2026, 3, 3)): InvestmentContribution => ({ id: `${amount}`, userId: "u", goalId: "g", amount, contributionType: "deposit", date, createdAt: date }) as InvestmentContribution;
+
+  it.each([
+    [480, "behind", -120],
+    [600, "on_track", 0],
+    [820, "ahead", 120],
+  ] as const)("%s € collected: %s", (amount, status, gap) => {
+    expect(computeGoalStats(goal(), [put(amount)])).toMatchObject({ status, place: { gap, collected: amount } });
+  });
+
+  it("what it put in this month counts: 500 before and 100 now is on track", () => {
+    expect(computeGoalStats(goal(), [put(500), put(100, day(2026, 7, 2))]).status).toBe("on_track");
+  });
+
+  it("made today with nothing in it, it is on track", () => {
+    expect(computeGoalStats(goal({ createdAt: day(2026, 7, 15) }), []).status).toBe("on_track");
+  });
+
+  it("no place for one that is full, or has no deadline", () => {
+    expect(computeGoalStats(goal(), [put(1200)]).place).toBeUndefined();
+    expect(computeGoalStats(goal({ deadline: undefined }), [put(100)]).place).toBeUndefined();
+  });
+});
