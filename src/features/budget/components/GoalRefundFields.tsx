@@ -25,6 +25,7 @@ export function GoalRefundFields({ refund }: { refund: GoalRefundAsk }) {
       value={typed[id] ?? ""}
       onChange={(value) => setTyped({ ...typed, [id]: value })}
       invalid={tried && wrong.includes(id)}
+      wrong={wrong.includes(id)}
       placeholder={single ? undefined : String(paid)}
       ariaLabel={t("goalRefund.howMuchOf", { name })}
     >

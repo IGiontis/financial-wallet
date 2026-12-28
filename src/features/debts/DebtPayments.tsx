@@ -103,7 +103,7 @@ function PaymentPanel({
       </div>
       {/* Two fields to a row: at 375px a third squeezes the amount out of sight. */}
       <div className={styles.paymentFields}>
-        <MoneyInput size="sm" min={0} currency={baseCurrency} value={amount} invalid={((tried || amount !== "") && !amountValid) || spend.blocked} onChange={onAmount} ariaLabel={t("common.amount")} required>
+        <MoneyInput size="sm" min={0} currency={baseCurrency} value={amount} invalid={(tried && !amountValid) || spend.blocked} wrong={!amountValid} onChange={onAmount} ariaLabel={t("common.amount")} required>
           {!amountValid && <FormFeedback>{t(amount === "" ? "validation.amountRequired" : "validation.amountPositive")}</FormFeedback>}
         </MoneyInput>
         {/* The app's own calendar, not the browser's, which looks different on every phone. */}

@@ -265,7 +265,8 @@
    1. everywhere, `break-word`: a word breaks only when it alone is wider than its box, and layouts keep their minimum widths;
    2. titles and tabs, whose boxes must shrink, also get `anywhere` and hyphenation (follows <html lang>), in `:where()` so
    that rule 3 always wins;
-   3. a money figure never splits: anything marked tabular, nowrap or named for an amount wraps only at its spaces. */
+   3. a money figure never splits: anything marked tabular, nowrap or named for an amount wraps only at its spaces, and its
+   digits are all as wide, so it never shifts as it changes. */
 
 @layer theme {
   body {
@@ -286,6 +287,7 @@
     overflow-wrap: normal;
     word-break: normal;
     hyphens: manual;
+    font-variant-numeric: tabular-nums;
   }
 }
 

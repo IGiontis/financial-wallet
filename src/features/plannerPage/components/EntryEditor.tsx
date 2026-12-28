@@ -529,7 +529,7 @@ export function EntryEditor({ mode: givenMode, draft, formatCurrency, categories
                   <RequiredMark />
                 </Label>
                 {/* Planner lines are kept in the base currency, like every stored amount here. */}
-                <MoneyInput id="entry-amount" required min={0} currency={baseCurrency} value={value.amount} invalid={tried && !amountOk} onChange={(amount) => set({ amount })}>
+                <MoneyInput id="entry-amount" required min={0} currency={baseCurrency} value={value.amount} invalid={tried && !amountOk} wrong={!amountOk} onChange={(amount) => set({ amount })}>
                   <FormFeedback>{t("planner.wizard_amountNeeded")}</FormFeedback>
                 </MoneyInput>
                 {!dated && <p className={styles.fieldHint}>{t(perMonth ? "planner.perMonthHint" : "planner.amount_spreadMonth")}</p>}

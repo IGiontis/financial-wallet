@@ -104,7 +104,7 @@
   border-radius: var(--radius-tile);
   background: var(--surface);
   animation: global(tree-leaf-in) 0.28s cubic-bezier(0.2, 0.7, 0.3, 1) both;
-  animation-delay: calc(min(var(--i, 0), 12) * 30ms);
+  animation-delay: calc(min(var(--i, 0), 5) * 40ms);
 }
 
 /* The branch from the leaf to the trunk. */

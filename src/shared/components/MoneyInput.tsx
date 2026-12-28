@@ -1,6 +1,7 @@
-import type { CSSProperties, FocusEventHandler, ReactNode } from "react";
+import { useState, type CSSProperties, type FocusEventHandler, type ReactNode } from "react";
 import { Input, InputGroup, InputGroupText } from "reactstrap";
 import { useCurrencyConverter } from "../hooks/useCurrencyConverter";
+import { afterPress } from "../utils/afterPress";
 import { currencySymbol } from "../utils/currency";
 import styles from "../css/MoneyInput.module.css";
 import { DecimalInput } from "./DecimalInput";
@@ -21,6 +22,8 @@ export interface MoneyInputProps {
   /** `"number"` (default): a figure, handed to the form with a dot (`DecimalInput`). `"text"`: free text for a form that reads it with `parseAmount` («1.234,56»). */
   type?: "number" | "text";
   invalid?: boolean;
+  /** The figure as it stands will not do. Said once the field is left with something typed, without waiting for «Next»; an empty one waits for `invalid`. */
+  wrong?: boolean;
   placeholder?: string;
   autoFocus?: boolean;
   readOnly?: boolean;
@@ -51,6 +54,7 @@ export function MoneyInput({
   currency,
   type = "number",
   invalid,
+  wrong,
   placeholder = "0,00",
   autoFocus,
   readOnly,
@@ -66,6 +70,12 @@ export function MoneyInput({
 }: MoneyInputProps) {
   const { displayCurrency } = useCurrencyConverter();
   const sign = currencySymbol(currency ?? displayCurrency);
+  const [left, setLeft] = useState(false);
+  const typed = String(value).trim() !== "";
+  const change = (text: string) => {
+    setLeft(false);
+    onChange(text);
+  };
   const shared = {
     id,
     name,
@@ -75,19 +85,22 @@ export function MoneyInput({
     readOnly,
     disabled,
     placeholder,
-    invalid,
+    invalid: invalid || (!!wrong && left && typed),
     className: inputClassName,
     style: inputStyle,
-    onBlur,
+    onBlur: () => {
+      if (typed) afterPress(() => setLeft(true));
+      onBlur?.();
+    },
     onFocus,
   };
   return (
     <InputGroup size={size} className={`${styles.group} ${className}`}>
       {type === "number" ? (
         // Takes «3,44» and «3.44» alike, on every phone (`DecimalInput`).
-        <DecimalInput {...shared} value={value} onChange={onChange} allowNegative={min === null || min < 0} />
+        <DecimalInput {...shared} value={value} onChange={change} allowNegative={min === null || min < 0} />
       ) : (
-        <Input {...shared} type="text" inputMode="decimal" autoComplete="off" value={value} onChange={(e) => onChange(e.target.value)} />
+        <Input {...shared} type="text" inputMode="decimal" autoComplete="off" value={value} onChange={(e) => change(e.target.value)} />
       )}
       <InputGroupText className={styles.sign} title={currency ?? displayCurrency}>
         {sign}

@@ -127,7 +127,7 @@ export function GoalMove({ goal, place, onBack, onSave, onClose, onStep, foot }:
                   {t("goalEnd.to.askPrice")}
                   <RequiredMark />
                 </Label>
-                <MoneyInput id="goal-move-price" required min={0} value={move.price} onChange={answer(move.setPrice)} invalid={tried && !!priceError}>
+                <MoneyInput id="goal-move-price" required min={0} value={move.price} onChange={answer(move.setPrice)} invalid={tried && !!priceError} wrong={!!priceError}>
                   <FormFeedback>{priceError && t(priceError)}</FormFeedback>
                 </MoneyInput>
               </div>

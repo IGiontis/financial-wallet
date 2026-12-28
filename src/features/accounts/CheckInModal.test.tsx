@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEventBase from "@testing-library/user-event";
 import i18n from "../../i18n";
 import CheckInModal from "./CheckInModal";
@@ -125,9 +125,11 @@ describe("what it refuses", () => {
     expect(onSave).toHaveBeenCalledExactlyOnceWith({ alpha: 1842.3, cash: 75 });
   });
 
-  it("words instead of a figure turn red as they are typed, and are not saved", async () => {
+  it("words instead of a figure turn red as the field is left, and are not saved", async () => {
     const { onSave } = open();
     await retype(/Cash/, "about 80");
+    expect(box(/Cash/)).not.toHaveClass("is-invalid");
+    fireEvent.blur(box(/Cash/));
     expect(box(/Cash/)).toHaveClass("is-invalid");
     expect(box(/Cash/).closest(".input-group")).toHaveTextContent(i18n.t("validation.amountNumber"));
     await save();

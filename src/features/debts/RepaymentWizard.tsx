@@ -170,7 +170,7 @@ export default function RepaymentWizard({
                 {t("common.amount")}
               </Label>
               {/* A debt is kept in the base currency; the amount is typed in it. */}
-              <MoneyInput id="repay-amount" required autoFocus min={0} currency={baseCurrency} value={amount} invalid={(tried && !amountOk) || spend.blocked} onChange={setAmount}>
+              <MoneyInput id="repay-amount" required autoFocus min={0} currency={baseCurrency} value={amount} invalid={(tried && !amountOk) || spend.blocked} wrong={!amountOk} onChange={setAmount}>
                 <InputGroupText>{t("debts.of", { amount: formatCurrency(debt.remaining) })}</InputGroupText>
                 {!amountOk && <FormFeedback>{t("debts.wizard.amountNeeded")}</FormFeedback>}
               </MoneyInput>

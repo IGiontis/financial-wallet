@@ -191,6 +191,8 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   Next/Save was refused there. Not one global `submitted` flag.
 - `src/shared/utils/typedBlur.ts` — `typedBlur(formik.handleBlur)`: a blur counts as touched only once
   something was typed (no red on open).
+- `src/shared/utils/afterPress.ts` — `afterPress(then)`: what a field shows as it is left waits for the press that left it, or the line would push the
+  pressed button away and lose the tap (`MoneyInput`).
 - `src/shared/utils/validationMessage.ts` — `validationMessage(msg, t)`: render a Yup message stored as an
   i18n key (`"validation.maxChars|40"`).
 - `src/shared/utils/cleanText.ts` — `cleanText` (multi-line), `cleanLine` (one line), `textKey` (compare key),
@@ -305,7 +307,8 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   the compact ones too: where a row is too narrow for name + two amounts, the amounts take their own line
   (`GoalPartsEditor`, the payment correction in `BillDetailModal` — owner's pick «Β», 2026-11-30). The group WRAPS so its feedback line drops under the
   number (an empty one takes no room) and an invalid box shows no «!» icon — it hid the figure
-  (2026-11-30). Styles: `src/shared/css/MoneyInput.module.css`.
+  (2026-11-30). **`wrong`** = the figure as it stands will not do: said when the field is left with something typed; `invalid` is for the refused
+  «Next» and what must be said as it is typed. Styles: `src/shared/css/MoneyInput.module.css`.
 - `src/shared/utils/currency.ts` — THE currency sign: `currencySymbol(code)` → «€» / «$» / «£» for an input's
   suffix or a decorative money sign (`useCurrencyConverter().symbol` = the display currency's);
   `currencyLabel` (Settings picker); `MONEY_MARKS` (strip signs/codes before parsing, used by `parseAmount`).

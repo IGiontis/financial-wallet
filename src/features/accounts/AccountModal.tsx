@@ -241,7 +241,7 @@ export default function AccountModal({
                     {t("accounts.holdsNow")}
                     <RequiredMark />
                   </Label>
-                  <MoneyInput id="account-amount" required type="text" currency={baseCurrency} value={amount} invalid={touched && !amountOk} onChange={setAmount}>
+                  <MoneyInput id="account-amount" required type="text" currency={baseCurrency} value={amount} invalid={touched && !amountOk} wrong={!amountOk} onChange={setAmount}>
                     <FormFeedback>{t("accounts.wizard.amountNeeded")}</FormFeedback>
                   </MoneyInput>
                   <div className="form-text">{t("accounts.holdsNowHint")}</div>

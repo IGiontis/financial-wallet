@@ -412,7 +412,7 @@ export default function ContributionWizard({
                   {t("common.amount")}
                   <RequiredMark />
                 </Label>
-                <MoneyInput id="contribution-amount" required autoFocus min={0} value={amount} disabled={full} invalid={tried && (!!amountError || overFree)} onChange={setAmount}>
+                <MoneyInput id="contribution-amount" required autoFocus min={0} value={amount} disabled={full} invalid={tried && (!!amountError || overFree)} wrong={!!amountError || overFree} onChange={setAmount}>
                   {!deposit && <InputGroupText>{t("goalWizard.of", { amount: format(available) })}</InputGroupText>}
                   <FormFeedback>{amountError}</FormFeedback>
                 </MoneyInput>

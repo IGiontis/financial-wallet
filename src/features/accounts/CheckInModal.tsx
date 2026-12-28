@@ -93,7 +93,6 @@ export default function CheckInModal({
         {accounts.map((account) => {
           const raw = values[account.id] ?? "";
           const value = parseAmount(raw);
-          const bad = (tried || raw.trim() !== "") && value === undefined;
           const change = value !== undefined && expected[account.id] !== undefined ? round2(value - expected[account.id]) : 0;
           return (
             <div key={account.id} className={styles.row}>
@@ -145,7 +144,8 @@ export default function CheckInModal({
                 type="text"
                 currency={baseCurrency}
                 value={raw}
-                invalid={bad}
+                invalid={tried && value === undefined}
+                wrong={value === undefined}
                 onFocus={(e) => e.currentTarget.select()}
                 onChange={(typed) => setValues((v) => ({ ...v, [account.id]: typed }))}
               >

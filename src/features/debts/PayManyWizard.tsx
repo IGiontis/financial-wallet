@@ -159,7 +159,7 @@ export default function PayManyWizard({
                   <RequiredMark />
                 </Label>
                 {/* A debt is kept in the base currency; the amount is typed in it. */}
-                <MoneyInput id="pay-many-amount" required autoFocus currency={baseCurrency} value={amount} invalid={(tried("amount") && !amountOk) || whole.over > 0 || spend.blocked} onChange={setAmount}>
+                <MoneyInput id="pay-many-amount" required autoFocus currency={baseCurrency} value={amount} invalid={(tried("amount") && !amountOk) || whole.over > 0 || spend.blocked} wrong={!amountOk} onChange={setAmount}>
                   <InputGroupText>{t("debts.of", { amount: formatCurrency(whole.owedBefore) })}</InputGroupText>
                   {!amountOk ? <FormFeedback>{t("debts.wizard.amountNeeded")}</FormFeedback> : whole.over > 0 && <FormFeedback>{t("debts.payMany.overAll", { amount: formatCurrency(whole.over) })}</FormFeedback>}
                 </MoneyInput>

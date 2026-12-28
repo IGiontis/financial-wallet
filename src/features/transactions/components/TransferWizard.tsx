@@ -278,8 +278,8 @@ export default function TransferWizard({
                 {t("common.amount")}
                 <RequiredMark />
               </Label>
-              <MoneyInput id="transfer-amount" required min={0} autoFocus currency={baseCurrency} value={amount} invalid={(tried && problem === "amount") || spend.blocked} onChange={setAmount}>
-                {problem === "amount" && <FormFeedback>{t("transactions.transfer.amountNeeded")}</FormFeedback>}
+              <MoneyInput id="transfer-amount" required min={0} autoFocus currency={baseCurrency} value={amount} invalid={(tried && problem === "amount") || spend.blocked} wrong={!(value > 0)} onChange={setAmount}>
+                {!(value > 0) && <FormFeedback>{t("transactions.transfer.amountNeeded")}</FormFeedback>}
               </MoneyInput>
               <SpendNote check={spend} onLeave={onClose} />
             </FormGroup>

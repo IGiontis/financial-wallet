@@ -117,7 +117,7 @@ export default function OccurrenceSheet({
           {open && (
             <ActionRow icon={<FiEdit3 />} label={t("planner.occOtherAmount")} expanded={editing === "amount"} onClick={() => setEditing(editing === "amount" ? null : "amount")}>
               <div className="d-flex gap-2">
-                <MoneyInput type="text" currency={baseCurrency} placeholder={String(expectedAmount).replace(".", ",")} value={amount} onChange={setAmount} inputStyle={{ fontSize: 16 }} ariaLabel={t("planner.occOtherAmount")} invalid={tried && !(parsedAmount !== undefined && parsedAmount > 0)}>
+                <MoneyInput type="text" currency={baseCurrency} placeholder={String(expectedAmount).replace(".", ",")} value={amount} onChange={setAmount} inputStyle={{ fontSize: 16 }} ariaLabel={t("planner.occOtherAmount")} invalid={tried && !(parsedAmount !== undefined && parsedAmount > 0)} wrong={!(parsedAmount !== undefined && parsedAmount > 0)}>
                   <FormFeedback>{t(amount.trim() === "" ? "validation.amountRequired" : "validation.amountPositive")}</FormFeedback>
                 </MoneyInput>
                 <ActionButton intent="save" disabled={sameAmount} onClick={() => (parsedAmount !== undefined && parsedAmount > 0 ? onSave(keep({ amount: parsedAmount })) : setTried(true))}>

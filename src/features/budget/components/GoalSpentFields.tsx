@@ -150,7 +150,7 @@ export function GoalSpentFields({ spent, onLeave }: { spent: GoalSpent; /** Clos
                 {t("goalEnd.price")}
                 <RequiredMark />
               </Label>
-              <MoneyInput id="goal-end-price" required min={0} value={spent.price} onChange={spent.setPrice} invalid={tried && !!spent.priceError}>
+              <MoneyInput id="goal-end-price" required min={0} value={spent.price} onChange={spent.setPrice} invalid={tried && !!spent.priceError} wrong={!!spent.priceError}>
                 <FormFeedback>{spent.priceError && t(spent.priceError.key, { amount: format(spent.priceError.amount ?? 0) })}</FormFeedback>
               </MoneyInput>
             </div>

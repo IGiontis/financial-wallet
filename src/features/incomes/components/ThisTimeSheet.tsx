@@ -88,7 +88,7 @@ export default function ThisTimeSheet({
 
         {mode === "amount" && (
           <div className="d-flex gap-2 align-items-start">
-            <MoneyInput size="sm" value={amountValue} onChange={setAmountValue} ariaLabel={t("incomes.card.otherAmount")} invalid={tried && !(typed > 0)}>
+            <MoneyInput size="sm" value={amountValue} onChange={setAmountValue} ariaLabel={t("incomes.card.otherAmount")} invalid={tried && !(typed > 0)} wrong={!(typed > 0)}>
               <FormFeedback>{t(amountValue.trim() === "" ? "validation.amountRequired" : "validation.amountPositive")}</FormFeedback>
             </MoneyInput>
             <ActionButton intent="save" size="sm" disabled={sameAmount} onClick={() => (typed > 0 ? say(sayAlso(override, { amount: round2(baseCurrency === displayCurrency ? typed : convertToBase(typed)) })) : setTried(true))}>

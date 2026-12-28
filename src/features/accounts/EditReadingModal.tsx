@@ -94,7 +94,7 @@ export default function EditReadingModal({
                 type="text"
                 currency={baseCurrency}
                 value={raw}
-                invalid={(tried || raw.trim() !== "") && value === undefined}
+                invalid={tried && value === undefined} wrong={value === undefined}
                 onFocus={(e) => e.currentTarget.select()}
                 onChange={(typed) => setValues((v) => ({ ...v, [account.id]: typed }))}
               >

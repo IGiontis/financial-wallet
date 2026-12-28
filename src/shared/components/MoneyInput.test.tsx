@@ -1,7 +1,8 @@
+import { useState } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { FormFeedback, Label } from "reactstrap";
 import { MoneyInput } from "./MoneyInput";
 
@@ -22,6 +23,61 @@ const field = (props: Partial<Parameters<typeof MoneyInput>[0]> = {}) =>
       <MoneyInput id="amount" value="" onChange={() => {}} {...props} />
     </>,
   );
+
+describe("a figure that will not do", () => {
+  const Form = ({ invalid }: { invalid?: boolean }) => {
+    const [value, setValue] = useState("");
+    return <MoneyInput id="amount" ariaLabel="Amount" value={value} onChange={setValue} invalid={invalid} wrong={!(Number(value) > 0)} />;
+  };
+  const box = () => screen.getByLabelText("Amount");
+  const type = (value: string) => fireEvent.change(box(), { target: { value } });
+
+  it("is said when the field is left, not while it is typed", () => {
+    render(<Form />);
+    type("0");
+    expect(box()).not.toHaveClass("is-invalid");
+    fireEvent.blur(box());
+    expect(box()).toHaveClass("is-invalid");
+    // Typed again, it waits again: «0» on the way to «0,5» is no mistake.
+    type("");
+    type("0");
+    expect(box()).not.toHaveClass("is-invalid");
+    type("0.5");
+    fireEvent.blur(box());
+    expect(box()).not.toHaveClass("is-invalid");
+  });
+
+  it("left by pressing a button, it waits for the press to end: a line that moves the button would lose the tap", async () => {
+    render(<Form />);
+    type("0");
+    fireEvent.mouseDown(document.body);
+    fireEvent.blur(box());
+    expect(box()).not.toHaveClass("is-invalid");
+    fireEvent.mouseUp(document.body);
+    expect(box()).not.toHaveClass("is-invalid");
+    await waitFor(() => expect(box()).toHaveClass("is-invalid"));
+  });
+
+  it("left empty it waits for the form", () => {
+    const { rerender } = render(<Form />);
+    fireEvent.blur(box());
+    expect(box()).not.toHaveClass("is-invalid");
+    rerender(<Form invalid />);
+    expect(box()).toHaveClass("is-invalid");
+  });
+
+  it("no form waits for «Next» to say it: an amount with a red of its own gives `wrong`, or checks as it is left", () => {
+    // Rows whose one message is under the whole list, shown at «Next».
+    const LISTS = ["AccountsPage.tsx", "ClosingWizard.tsx"];
+    const files = (dir: string): string[] => readdirSync(dir).flatMap((name) => (statSync(join(dir, name)).isDirectory() ? files(join(dir, name)) : /(?<!\.test)\.tsx$/.test(name) ? [join(dir, name)] : []));
+    const late = files("src/features").flatMap((file) =>
+      [...readFileSync(file, "utf8").matchAll(/<MoneyInput\b[\s\S]*?\n?\s*\/?>(?=\s*(?:\n|<|\{))/g)]
+        .filter(([tag]) => /invalid=\{[^\n]*\b(tried|touched)\b/.test(tag) && !/\b(wrong|onBlur)=/.test(tag))
+        .map(() => file),
+    );
+    expect(late.filter((file) => !LISTS.some((name) => file.endsWith(name)))).toEqual([]);
+  });
+});
 
 describe("MoneyInput", () => {
   it("shows the display currency's sign when no currency is given", () => {

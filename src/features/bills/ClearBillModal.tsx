@@ -191,7 +191,7 @@ export default function ClearBillModal({ bill, onClose, onConfirm }: ClearBillMo
                 {t("bills.clear.amountLabel")}
                 <RequiredMark />
               </Label>
-              <MoneyInput id="clear-amount" required autoFocus value={amount} onChange={setAmount} invalid={(tried("amount") && !amountOk) || spend.blocked}>
+              <MoneyInput id="clear-amount" required autoFocus value={amount} onChange={setAmount} invalid={(tried("amount") && !amountOk) || spend.blocked} wrong={!amountOk}>
                 <div className="invalid-feedback">{t("validation.amountPositive")}</div>
               </MoneyInput>
               <div className="form-text">{t("bills.clear.estimateHint", { amount: format(estimate), count: chosen.length })}</div>

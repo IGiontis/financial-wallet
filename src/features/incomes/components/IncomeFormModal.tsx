@@ -263,8 +263,8 @@ export default function IncomeFormModal({ draft: initial, isEdit, startStep, cat
                     {draft.variable ? t("incomes.form.estimatedAmount") : t("common.amount")}
                     <RequiredMark />
                   </Label>
-                  <MoneyInput id="income-amount" required value={draft.amount} onChange={(v) => set("amount", v)} invalid={!!errors.amount}>
-                    <FormFeedback>{error("amount")}</FormFeedback>
+                  <MoneyInput id="income-amount" required value={draft.amount} onChange={(v) => set("amount", v)} invalid={!!errors.amount} wrong={!(Number(draft.amount) > 0)}>
+                    <FormFeedback>{error("amount") ?? t("validation.amountPositive")}</FormFeedback>
                   </MoneyInput>
                 </div>
               </div>

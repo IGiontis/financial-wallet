@@ -285,8 +285,8 @@ export default function GapRecordSheet({
                   {t("common.amount")}
                   <RequiredMark />
                 </Label>
-                <MoneyInput id="gap-amount" required type="text" currency={baseCurrency} value={draft.amount} invalid={!!wrong("accounts.gap.needAmount")} onChange={(amount) => setDraft({ ...draft, amount })} onFocus={(e) => e.currentTarget.select()}>
-                  <FormFeedback>{wrong("accounts.gap.needAmount")}</FormFeedback>
+                <MoneyInput id="gap-amount" required type="text" currency={baseCurrency} value={draft.amount} invalid={!!wrong("accounts.gap.needAmount")} wrong={!((parseAmount(draft.amount) ?? 0) > 0)} onChange={(amount) => setDraft({ ...draft, amount })} onFocus={(e) => e.currentTarget.select()}>
+                  <FormFeedback>{t("accounts.gap.needAmount")}</FormFeedback>
                 </MoneyInput>
               </FormGroup>
 

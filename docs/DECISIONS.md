@@ -687,6 +687,8 @@ this file disagree, ask him — one of them is a bug.
   reader does not know there is a next step; grey, he does not know what is missing — the goal-parts bug of
   the same day was exactly that. Exception: a single-pick step keeps Next grey until picked.
 
+- **[form:amount-left] An amount that will not do is said when its field is left** (R22, 2026-12-28; the approved motion notes of 2026-12-20): not while it is
+  typed, not only at «Next». Left empty, it waits for «Next». `MoneyInput`'s `wrong`; `MoneyInput.test.tsx` refuses a form without it.
 - **[form:tap-moves-on] Transactions move on with the tap; every other form waits for Next** (owner,
   2026-12-02 — he reversed R01 for the transaction forms only: «στις συναλλαγές τελικά πρέπει όταν πατάει να
   προχωράει απευθείας… γιατί είναι γρήγορα transactions»). New / edit transaction: tapping the kind, the

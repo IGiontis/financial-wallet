@@ -207,6 +207,7 @@ export default function ArrivedSheet({ income, status, options, expected, readin
               value={amount}
               onChange={setAmount}
               invalid={touched && !!amountError}
+              wrong={!!amountError}
             >
               <FormFeedback>{amountError && t(amountError)}</FormFeedback>
             </MoneyInput>
