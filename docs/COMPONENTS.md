@@ -654,6 +654,7 @@ Read/save paths and costs: `docs/DATA_FLOW.md`, `docs/DATABASE.md`, `.claude/rul
   |---|---|---|
   | `formatDay` | 16 Νοε 2026 / 16 Nov 2026 | every date with its year: rows, reviews, toasts, documents, the date fields |
   | `formatDayShort` | 16 Νοε / 16 Nov | where the year is plain from the page, chart ticks by day |
+  | `formatDayNear` | 16 Νοε · 16 Νοε 2025 | a list that may reach another year: the year only when it is not this one |
   | `formatWeekdayDay` · `formatWeekdayDayYear` | Δευ 16 Νοε (2026) | day-by-day lists, plans |
   | `formatDayMonthWeekday` | Δευτέρα 16 Νοεμβρίου | page subtitles, a day's title |
   | `formatMonthYear` | Νοέμβριος 2026 | month titles (Greek nominative) |

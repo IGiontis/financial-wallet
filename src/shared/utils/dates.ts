@@ -287,6 +287,9 @@ const show = (look: DateLook) => (date: Date, language: string | undefined) => d
 export const formatDay = show("day");
 /** «16 Νοε» / "16 Nov". */
 export const formatDayShort = show("dayShort");
+/** «16 Νοε», and «16 Νοε 2025» when it is not this year: lists that may reach another one. */
+export const formatDayNear = (date: Date, language: string | undefined, now: Date = new Date()) =>
+  (date.getFullYear() === now.getFullYear() ? formatDayShort : formatDay)(date, language);
 /** «Δευ 16 Νοε» / "Mon 16 Nov". */
 export const formatWeekdayDay = show("weekdayDay");
 /** «Δευ 16 Νοε 2026» / "Mon 16 Nov 2026". */

@@ -3,7 +3,7 @@ import { format } from "date-fns";
 import { firestoreToDate, firestoreToDateOrUndefined, parseISODay, parseISOMonth, toISODay, toISOMonth } from "./dates";
 import { FutureDateError, happenedDayError, happenedLimit, isFutureDay, NOT_IN_FUTURE, refuseFutureDates } from "./dates";
 import {
-  DATE_LOOKS, dateFormat, daysBetween, endOfDay, formatDay, formatDayMonthWeekday, formatDayShort, formatDayShortTime, formatMonthName, formatMonthOf,
+  DATE_LOOKS, dateFormat, daysBetween, endOfDay, formatDay, formatDayMonthWeekday, formatDayNear, formatDayShort, formatDayShortTime, formatMonthName, formatMonthOf,
   formatMonthYear, formatMonthYearCompact, formatMonthYearShort, formatRelativeDays, formatTime, formatWeekdayDay, formatWeekdayDayYear, isToday, monthKey,
   PICKER_DAY, PICKER_MONTH, pickerLocale, sameDay, startOfDay, today as todayOf, tomorrow, type DateLook,
 } from "./dates";
@@ -304,5 +304,15 @@ describe("the shared date looks", () => {
     expect([0, 1, -1, 3, -3].map((n) => formatRelativeDays(n, "en"))).toEqual(["today", "tomorrow", "yesterday", "in 3 days", "3 days ago"]);
     expect(formatRelativeDays(0, "el")).toBe("σήμερα");
     expect(formatRelativeDays(1, "el")).toBe("αύριο");
+  });
+});
+
+describe("formatDayNear", () => {
+  const now = new Date(2026, 0, 2, 0, 30);
+  it("leaves the year out within this one, and writes it for any other, two days away or two years", () => {
+    expect(formatDayNear(new Date(2026, 11, 31), "el", now)).toBe("31 Δεκ");
+    expect(formatDayNear(new Date(2025, 11, 31, 23, 59), "el", now)).toBe("31 Δεκ 2025");
+    expect(formatDayNear(new Date(2027, 0, 1), "en", now)).toBe("1 Jan 2027");
+    expect(formatDayNear(new Date(2024, 0, 2), "en", now)).toBe("2 Jan 2024");
   });
 });

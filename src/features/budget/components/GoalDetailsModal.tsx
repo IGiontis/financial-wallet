@@ -37,7 +37,7 @@ interface GoalSummary {
   target: number;
   pct: number;
   hasTarget: boolean;
-  /** "Deadline 15 Nov 2026 · 2 months left", or the kind of goal. */
+  /** "Deadline 15 Nov 2026 · 2 months with this one", or the kind of goal. */
   subtitle: string;
   /** The one line worth reading: where the pace lands, or how this period stands. */
   note?: { text: string; tone?: string };

@@ -122,7 +122,7 @@ describe("a longer window", () => {
     show(planOf({ horizon: 6 }));
     await goTo(0);
     await userEvent.keyboard("{End}");
-    expect(readout().getByText(formatDayShort(new Date(2027, 2, 31), "en"))).toBeInTheDocument();
+    expect(readout().getByText("31 Mar 2027")).toBeInTheDocument();
   });
 
   it("names a month by its name, and a day it goes under by its date", async () => {

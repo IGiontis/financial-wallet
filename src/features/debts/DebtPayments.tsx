@@ -12,7 +12,7 @@ import { useFormChanged } from "../../shared/hooks/useFormChanged";
 import { useOfflineGuard } from "../../shared/hooks/useOfflineGuard";
 import { usePendingRecords } from "../../shared/hooks/usePendingRecords";
 import { useRunOnce } from "../../shared/hooks/useRunOnce";
-import { dateFormat, firestoreToDate, happenedDayError, parseISODay, toISODay, todayISO } from "../../shared/utils/dates";
+import { dateFormat, formatDayNear, firestoreToDate, happenedDayError, parseISODay, toISODay, todayISO } from "../../shared/utils/dates";
 import { answerOrLetGo } from "../../shared/utils/pendingRecords";
 import { asNumber } from "../../shared/utils/sameValues";
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
@@ -179,7 +179,6 @@ export function DebtPayments({ debt, formatCurrency, locale }: { debt: DebtWithS
   );
 
   const dateFmt = dateFormat("day", locale);
-  const shortFmt = dateFormat("dayShort", locale);
   const borrowed = debt.direction === "owed_by_me";
   const splits = loanSplits(debt);
   const folds = debt.payments.length > LATEST + 1;
@@ -256,7 +255,7 @@ export function DebtPayments({ debt, formatCurrency, locale }: { debt: DebtWithS
             <li key={payment.id}>
               <button type="button" className={styles.payRow} onClick={() => openEdit(payment)} aria-expanded={open} disabled={pending}>
                 <span className={styles.payWhen}>
-                  <span>{shortFmt.format(firestoreToDate(payment.date))}</span>
+                  <span>{formatDayNear(firestoreToDate(payment.date), locale)}</span>
                   <span className={styles.payHow}>
                     {payment.accountId === undefined ? <FiSlash size={11} aria-hidden /> : borrowed ? <FiArrowUpRight size={11} aria-hidden /> : <FiArrowDownLeft size={11} aria-hidden />}
                     {moneyMovedName(payment.accountId, accounts, t)}

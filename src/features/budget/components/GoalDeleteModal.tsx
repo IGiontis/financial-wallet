@@ -5,7 +5,7 @@ import { Trans, useTranslation } from "react-i18next";
 import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 import { useOfflineGuard } from "../../../shared/hooks/useOfflineGuard";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
-import { dateFormat } from "../../../shared/utils/dates";
+import { formatDayNear } from "../../../shared/utils/dates";
 import { useMoneyAccounts } from "../../accounts/useMoneyAccounts";
 import { deletionLines } from "./deletionLines";
 import { goalDeletion, goalHolding, ownSaved } from "../goalHolding";
@@ -88,10 +88,9 @@ export function GoalDeleteModal({ goal, isDeleting, onConfirm, onClose }: { goal
   const stage = stageSet ?? (asks ? "choose" : "review");
   const { cards, spendable } = goalDeletion(goal.id, accounts, latest, transactions, stage === "review" ? withRefund(transactions, refund.records({ goalGoes: true })) : transactions);
   const [tried, setTried] = useState(false);
-  const dayFmt = useMemo(() => dateFormat("dayShort", i18n.language === "el" ? "el-GR" : "en-GB"), [i18n.language]);
   // A person with two loans on the goal: each question names its day, so the two can be told apart.
   const twice = (l: GoalLoan) => loans.filter((o) => o.person === l.person).length > 1;
-  const askOf = (l: GoalLoan) => t(twice(l) ? "goalDelete.askCoveredOn" : "goalDelete.askCovered", { who: l.person, amount: format(l.amount), date: dayFmt.format(l.date) });
+  const askOf = (l: GoalLoan) => t(twice(l) ? "goalDelete.askCoveredOn" : "goalDelete.askCovered", { who: l.person, amount: format(l.amount), date: formatDayNear(l.date, i18n.language) });
 
   const next = () => {
     setTried(true);

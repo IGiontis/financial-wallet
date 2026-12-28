@@ -5,6 +5,8 @@ import { MemoryRouter } from "react-router-dom";
 import i18n from "../../../i18n";
 import { GoalCard } from "./InvestmentsShared";
 import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
+import { deadlinePace } from "../investmentsUtils";
+import { relativeToNow } from "./goalDisplay";
 import { celebrateSave } from "../../../shared/feedback/saveFeedback";
 import { PLAY_MS, pourSize } from "./tankPlay";
 
@@ -105,6 +107,17 @@ describe("a goal card", () => {
   it("has no eye on a goal of one figure", () => {
     renderCard({ ...SKI, parts: undefined } as InvestmentGoalWithStats);
     expect(screen.queryByRole("button", { name: /The parts of/ })).toBeNull();
+  });
+
+  it("counts the months it can still be paid in, this one too, and says so", () => {
+    const now = new Date(2026, 11, 28);
+    const months = (deadline: Date) => deadlinePace(410, deadline, 0, now).monthsLeft;
+    const { rerender } = renderCard({ ...SKI, deadline: new Date(2027, 6, 15), monthsLeft: months(new Date(2027, 6, 15)) } as InvestmentGoalWithStats);
+    // December to July: eight months to pay in, the day itself seven away — as the list says it.
+    expect(screen.getByText(/· 8 months with this one$/)).toBeInTheDocument();
+    expect(relativeToNow(new Date(2027, 6, 15), now)).toBe("in 7 months");
+    rerender(card({ ...SKI, deadline: new Date(2026, 11, 30), monthsLeft: months(new Date(2026, 11, 30)) } as InvestmentGoalWithStats));
+    expect(screen.getByText(/· this month only$/)).toBeInTheDocument();
   });
 
   it("opens the goal's details from its deadline", async () => {

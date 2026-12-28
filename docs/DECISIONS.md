@@ -161,8 +161,11 @@ this file disagree, ask him — one of them is a bug.
   - **[salary:weekend]** (built 2026-12-25, R29) an income whose day falls on a weekend may be expected the Friday before: a choice on the income
     form, because some are paid on weekends too. It counts in the month its own day is in. An income already saved stays as it is until he changes it.
   - **[date:format]** (built 2026-12-26, R27) one form everywhere, «6 Σεπ 2026» / «6 Sep 2026»: the day first. Gone: «06, Σεπτ 2026» and «16/11/2026».
+    A list that may reach another year leaves out only this one's (`formatDayNear`): a debt's payments, the planner's line.
   - **[goal:delete-deposit]** one deposit can be deleted, from the goal's history, asked first; its amount is not edited (R43). Tapped, it opens as its own
     window with «Διαγραφή» (owner's «Α» of two, 2026-12-26).
+  - **[goal:months-left]** (owner, 2026-12-28) the card counts the months it can still be paid in, this one too, and says so: «8 μήνες μαζί με αυτόν»; the list
+    says how far the day is, «σε 7 μήνες».
   - **[goal:on-track]** (built 2026-12-28, R125) a goal with a deadline shows a bar with a mark where it should be by now, and how much it is ahead or behind
     (owner's «Γ» of three; rejected: Α a line of words, Β the amount on the sign). Its sign follows the same rule (`goalPlace`): level over the months from its
     start — the month it was made, or its later «from when» — to the deadline's; this month's share has until the month's end. So a new goal is not behind.

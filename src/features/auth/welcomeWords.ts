@@ -1,4 +1,4 @@
-import { daysBetween, formatRelativeDays, formatDayShort, formatDay } from "../../shared/utils/dates";
+import { daysBetween, formatRelativeDays, formatDayNear } from "../../shared/utils/dates";
 // In Greek a name said to someone takes the vocative. Only the regular masculine endings change: -ας → -α, -ης → -η, -ος →
 // -ο when stressed on the last but one (Νίκος → Νίκο), -ε when stressed earlier (Αλέξανδρος → Αλέξανδρε). Anything else
 // (women's names, Latin letters, an -ος whose stress cannot be read) is said as it was typed.
@@ -50,5 +50,5 @@ export function greekVocative(name: string): string {
 export function lastOpenWords(previous: Date, now: Date, lang: string): string {
   const days = daysBetween(previous, now);
   if (days < 7) return formatRelativeDays(-Math.max(days, 0), lang);
-  return previous.getFullYear() !== now.getFullYear() ? formatDay(previous, lang) : formatDayShort(previous, lang);
+  return formatDayNear(previous, lang, now);
 }

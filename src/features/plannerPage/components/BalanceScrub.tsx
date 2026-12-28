@@ -1,11 +1,11 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getDaysInMonth, isSameDay } from "date-fns";
 import { Modal, ModalBody, ModalHeader } from "reactstrap";
 import { BalanceLine } from "../BalanceLine";
 import type { PlannerPlan } from "../plannerUtils";
 import styles from "../css/BalanceScrub.module.css";
-import { dateFormat } from "../../../shared/utils/dates";
+import { formatDayNear, formatMonthYear } from "../../../shared/utils/dates";
 import { useToday } from "../../../shared/hooks/useToday";
 
 /**
@@ -22,8 +22,7 @@ export function BalanceScrub({ plan, formatCurrency, locale }: { plan: PlannerPl
   const [allEvents, setAllEvents] = useState(false);
   const select = useCallback((index: number) => setSelected(index), []);
 
-  const dateFmt = useMemo(() => dateFormat("dayShort", locale), [locale]);
-  const periodFmt = useMemo(() => dateFormat(plan.pointStep === "month" ? "monthYear" : "dayShort", locale), [locale, plan.pointStep]);
+  const dayOf = (date: Date) => formatDayNear(date, locale, today);
 
   // A window that changes shape (a new horizon) leaves an old index behind.
   const point = selected >= 0 && selected < plan.points.length ? plan.points[selected] : undefined;
@@ -32,10 +31,9 @@ export function BalanceScrub({ plan, formatCurrency, locale }: { plan: PlannerPl
   // A point that stands for a whole month is named by the month, a week by the
   // day it closes; a single day by its date.
   const pointLabel = (date: Date) => {
-    if (plan.pointStep === "day") return dateFmt.format(date);
-    if (plan.pointStep === "month" && getDaysInMonth(date) === date.getDate()) return periodFmt.format(date);
-    if (plan.pointStep === "week" && !isSameDay(date, plan.end)) return t("planner.weekTo", { date: periodFmt.format(date) });
-    return dateFmt.format(date);
+    if (plan.pointStep === "month" && getDaysInMonth(date) === date.getDate()) return formatMonthYear(date, locale);
+    if (plan.pointStep === "week" && !isSameDay(date, plan.end)) return t("planner.weekTo", { date: dayOf(date) });
+    return dayOf(date);
   };
 
   // Biggest first, since only a couple fit above the line.
@@ -94,8 +92,8 @@ export function BalanceScrub({ plan, formatCurrency, locale }: { plan: PlannerPl
       />
 
       <div className={styles.heroAxis}>
-        <span>{isSameDay(plan.start, today) ? t("planner.today") : dateFmt.format(plan.start)}</span>
-        <span>{dateFmt.format(plan.end)}</span>
+        <span>{isSameDay(plan.start, today) ? t("planner.today") : dayOf(plan.start)}</span>
+        <span>{dayOf(plan.end)}</span>
       </div>
 
       {/* Everything on the day, to read: a view, so a tap outside closes it. */}
