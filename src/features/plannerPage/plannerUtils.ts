@@ -6,7 +6,7 @@ import type { Income } from "../incomes/incomesUtils";
 import { currentRate, isLoan, loanPayoff, monthlyInstalment } from "../debts/debtsUtils";
 import { deadlinePace } from "../budget/investmentsUtils";
 import { daysOfLimit, keptOfLimit, lineSpentThisMonth } from "./lineSpending";
-import { billBorn, currentPause, expectedAmount, getDeadline, getGraceDays, getInstallmentCount, getPeriodDueDate, getPeriodKey, getPeriodStart, installmentDueDates, isPausedOn, owedNowItems, shiftPeriodStart, unpaidParts } from "../bills/billsUtils";
+import { billBorn, currentPause, expectedAmount, getDeadline, getGraceDays, getInstallmentCount, getPeriodDueDate, getPeriodKey, getPeriodStart, installmentDueDates, isPausedOn, owedNowItems, periodRan, shiftPeriodStart, unpaidParts } from "../bills/billsUtils";
 import type { BillWithStatus, DebtWithStatus, InvestmentGoalWithStats } from "../../shared/types/IndexTypes";
 import { round2 } from "../../shared/utils/rounding";
 
@@ -169,7 +169,7 @@ export function billOccurrences(bill: BillWithStatus, from: Date, to: Date): { d
 
     const periodKey = getPeriodKey(bill, date);
     // Nothing of a period the bill was not there for.
-    if (start < current && start < born && !bill.payments.some((p) => p.periodKey === periodKey)) continue;
+    if (start < current && !periodRan(bill, start, born)) continue;
     const unpaid = unpaidParts(bill, bill.payments, periodKey, periodTotal);
     installmentDueDates(bill, date).forEach((partDate, index) => {
       const amount = unpaid.get(index);

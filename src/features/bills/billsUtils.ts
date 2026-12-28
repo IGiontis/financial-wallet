@@ -1,4 +1,4 @@
-import { addDays, addMonths, addWeeks, addYears, differenceInCalendarMonths, differenceInCalendarWeeks, getISOWeek, getISOWeekYear, startOfWeek } from "date-fns";
+import { addDays, addMonths, addWeeks, addYears, differenceInCalendarMonths, differenceInCalendarWeeks, getISOWeek, getISOWeekYear, startOfMonth, startOfWeek } from "date-fns";
 import type { Bill, BillFrequency, BillPause, BillPayment, BillWithStatus } from "../../shared/types/IndexTypes";
 import { firestoreToDate, parseISOMonth, startOfDay, daysBetween, toISODay, monthNumber } from "../../shared/utils/dates";
 import { round2 } from "../../shared/utils/rounding";
@@ -269,26 +269,31 @@ export function yearlyPauseMonths(pause: Pick<BillPause, "from" | "to" | "months
   return Array.from({ length }, (_, i) => (from.getMonth() + i) % 12).sort((a, b) => a - b);
 }
 
-/** The first month a bill is charged, as a month number — see `Bill.startsOn`. */
-function startMonth(bill: Pick<Bill, "startsOn">): number | undefined {
-  const start = bill.startsOn ? parseISOMonth(bill.startsOn) : undefined;
-  return start ? monthNumber(start) : undefined;
+/** What says when a bill is charged; a plain pause (an income's) has no cycle of its own. */
+type Charged = Pick<Bill, "pause" | "startsOn"> & Partial<Pick<Bill, "frequency" | "intervalCount" | "anchorDate" | "createdAt">>;
+
+/** The first day a bill can be charged: its `startsOn`, or where the first cycle of a bill every N periods begins if that is later. */
+function chargedFrom({ startsOn, frequency, intervalCount, anchorDate, createdAt }: Charged): Date | undefined {
+  const start = startsOn ? (parseISOMonth(startsOn) ?? undefined) : undefined;
+  if (!frequency || !anchorDate || getIntervalCount({ intervalCount }) === 1) return start;
+  const cycle = getPeriodStart({ frequency, intervalCount, anchorDate, createdAt: createdAt ?? anchorDate }, firestoreToDate(anchorDate));
+  return start && start > cycle ? start : cycle;
 }
 
-/** The month a bill starts in, when that is still ahead of `now`. */
-export function startsLater(bill: Pick<Bill, "startsOn">, now: Date = new Date()): Date | undefined {
-  const start = startMonth(bill);
-  return start !== undefined && start > monthNumber(now) ? monthFromNumber(start) : undefined;
+/** The day a bill starts, when that is still ahead of `now`. */
+export function startsLater(bill: Charged, now: Date = new Date()): Date | undefined {
+  const start = chargedFrom(bill);
+  return start && start > now ? start : undefined;
 }
 
 /**
- * True when the bill is not charged in the month `date` falls in: paused, or before it starts (`startsOn`). Nothing before
+ * True when the bill is not charged in the month `date` falls in: paused, or before it starts (`chargedFrom`). Nothing before
  * the pause's `from` is ever paused, yearly or not, so setting one today cannot erase a winter that was owed.
  */
-export function isPausedOn(bill: Pick<Bill, "pause" | "startsOn">, date: Date): boolean {
+export function isPausedOn(bill: Charged, date: Date): boolean {
   const month = monthNumber(date);
-  const start = startMonth(bill);
-  if (start !== undefined && month < start) return true;
+  const start = chargedFrom(bill);
+  if (start && date < start) return true;
 
   const bounds = pauseBounds(bill.pause);
   if (!bounds) return false;
@@ -328,7 +333,7 @@ export function firstUnpausedDue(bill: Bill, due: Date): Date | undefined {
  * months with one of its six payments in the pause is five sixths.
  */
 export function chargedShare(bill: Bill, now: Date = new Date()): number {
-  if (!pauseBounds(bill.pause) && startMonth(bill) === undefined) return 1;
+  if (!pauseBounds(bill.pause) && !startsLater(bill, now)) return 1;
 
   const windowStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const windowEnd = new Date(now.getFullYear(), now.getMonth() + 12, 1);
@@ -390,7 +395,7 @@ export function currentPause(bill: Pick<Bill, "pause">, now: Date = new Date()):
 }
 
 /** Off right now or not begun: paused, stopped for good, or starting in a later month, as opposed to merely coming up. */
-export function isStoppedNow(bill: Pick<Bill, "pause" | "startsOn">, now: Date = new Date()): boolean {
+export function isStoppedNow(bill: Charged, now: Date = new Date()): boolean {
   const state = currentPause(bill, now)?.state;
   return state === "paused" || state === "ended" || !!startsLater(bill, now);
 }
@@ -663,7 +668,7 @@ export function computeBillStatus(bill: Bill, allPayments: BillPayment[], now: D
  * and only then is it asked whether that month is charged. One that never comes back has no next payment.
  */
 function withPause(bill: Bill, status: BillWithStatus, now: Date): BillWithStatus {
-  if (!bill.pause && !bill.startsOn) return status;
+  if (!bill.pause && !chargedFrom(bill)) return status;
 
   const currentDue = getPeriodDueDate(bill, now) ?? getPeriodStart(bill, now);
   const currentPaused = !status.isPaidThisPeriod && isPausedOn(bill, currentDue);
@@ -1086,7 +1091,7 @@ export function monthForecast(bills: BillWithStatus[], now: Date = new Date(), m
 
       // The look-back is for a period that really ran. One from before the bill
       // existed was never owed — unless something was paid for it, which is a fact.
-      const beforeBill = i === 0 && start < born && paidParts.size === 0;
+      const beforeBill = i === 0 && !periodRan(bill, start, born);
 
       // Each part on its own date. A bill paid in one go has one part, on the
       // period's due date, exactly as before.
@@ -1148,7 +1153,7 @@ export const MAX_ARREARS_LOOKBACK = 12;
 /**
  * Every unpaid period, or unpaid part, that has come round by today. `owedFrom` "deadline": the deadline has gone
  * (overdue); "due" adds what is due today or in its grace window, on the same walk, so nothing is counted twice. Bounded by
- * the bill's own start as well as the lookback, or it would invent periods that never existed.
+ * the bill's own start (`periodRan`) as well as the lookback, or it would invent periods that never existed.
  */
 function unpaidItems(bills: BillWithStatus[], now: Date, maxPeriodsBack: number, owedFrom: "deadline" | "due"): MonthForecastItem[] {
   const today = startOfDay(now);
@@ -1161,9 +1166,10 @@ function unpaidItems(bills: BillWithStatus[], now: Date, maxPeriodsBack: number,
 
     const total = expectedAmount(bill);
     const born = billBorn(bill);
+    const added = startOfMonth(firestoreToDate(bill.createdAt ?? bill.anchorDate));
 
     let start = getPeriodStart(bill, now);
-    for (let i = 0; i <= maxPeriodsBack && start >= born; i++) {
+    for (let i = 0; i <= maxPeriodsBack && periodRan(bill, start, born); i++) {
       const periodKey = getPeriodKey(bill, start);
       const due = getPeriodDueDate(bill, start) ?? start;
 
@@ -1176,6 +1182,8 @@ function unpaidItems(bills: BillWithStatus[], now: Date, maxPeriodsBack: number,
         installmentDueDates(bill, due).forEach((date, index) => {
           const amount = unpaid.get(index) ?? 0;
           const deadline = getDeadline(bill, date) ?? date;
+          // Of a period from before the bill, only the parts since the month it was added: the rest were simply not recorded.
+          if (start < born && date < added) return;
           const owed = owedFrom === "deadline" ? deadline < today : date <= today;
           if (owed && amount > 0) items.push({ bill, periodKey, date, installmentIndex: index, amount, isPaid: false, isVariable: !!bill.isVariableAmount });
         });
@@ -1459,6 +1467,14 @@ export function billBorn(bill: BillWithStatus): Date {
   const anchored = getPeriodStart(bill, firestoreToDate(bill.anchorDate ?? bill.createdAt));
   const added = getPeriodStart(bill, firestoreToDate(bill.createdAt ?? bill.anchorDate));
   return added > anchored ? added : anchored;
+}
+
+/**
+ * Whether the period that opens on `start` can be asked for: not from before the bill (`billBorn`), unless something was paid
+ * for it — a year in parts, added after the first ones, still owes the last.
+ */
+export function periodRan(bill: BillWithStatus, start: Date, born: Date): boolean {
+  return start >= born || bill.payments.some((p) => p.periodKey === getPeriodKey(bill, start));
 }
 
 /**

@@ -572,6 +572,9 @@ this file disagree, ask him — one of them is a bug.
   the chart too («Ακριβότερος: …», «Φθηνότερος: …»), never by colour alone; nothing marked when every month is equal.
 - **[percent:full] 100% only when it is full** (2026-12-25, he agreed to the proposal, R92): a goal's or a debt's percent is cut,
   never rounded up — 99.6% reads 99% everywhere. Shares of a whole (categories, business lines) are still rounded.
+- **[bills:first-cycle] Nothing is asked before a bill's first cycle, and an unpaid last part stays owed** (owner, 2026-12-28, R124: «ναι» to both proposals). A bill every
+  N periods with «Έναρξη από» ahead reads as one that starts later until then (`chargedFrom`). A year in parts added after some were paid keeps asking for the
+  parts due from the month it was added; the ones before it, not recorded, are no debt.
 - **[bills:late-count] Late bills are counted in payments** (2026-12-25, he agreed to the proposal, R91): one bill two months late is
   «2 πληρωμές», in the heading as in the note.
 - **[tiles:money] «Μπήκαν · Βγήκαν · Καθαρό» wear their meaning** (owner, 2026-12-15, R64, with a photo; picked «Α» of
