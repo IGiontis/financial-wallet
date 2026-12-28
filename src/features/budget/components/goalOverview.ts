@@ -46,6 +46,20 @@ export function filterGoals(goals: InvestmentGoalWithStats[], option: GoalStatus
     .sort((a, b) => Number(!a.isActive) - Number(!b.isActive) || createdTime(b) - createdTime(a) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
+// ─── The year filter ────────────────────────────────────────────────────────
+
+/** «2028», the year a goal is due in; `none` without a deadline. */
+const goalYear = (g: InvestmentGoalWithStats): string => toDate(g.deadline)?.getFullYear().toString() ?? "none";
+
+/** The years `goals` are due in, soonest first and the ones without a deadline last; none when they would all be under one. */
+export function goalYears(goals: InvestmentGoalWithStats[]): string[] {
+  const years = [...new Set(goals.map(goalYear))].sort();
+  return years.length > 1 ? years : [];
+}
+
+/** The goals due in `year`; all of them for one that none of them is in. */
+export const inYear = (goals: InvestmentGoalWithStats[], year: string) => (goalYears(goals).includes(year) ? goals.filter((g) => goalYear(g) === year) : goals);
+
 // ─── The savings goals' tiles ───────────────────────────────────────────────
 
 export interface GoalsSummary {

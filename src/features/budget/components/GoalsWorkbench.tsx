@@ -9,11 +9,12 @@ import { SkeletonCardGrid, SkeletonRows } from "../../../shared/components/Skele
 import { PageWaiting } from "../../../shared/components/PageWaiting";
 import type { PageLoad } from "../../../shared/hooks/usePageLoad";
 import { PageTabs } from "../../../shared/components/PageTabs";
+import { ViewSwitch } from "../../../shared/components/ViewSwitch";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { pageTabIds } from "../../../shared/utils/pageTabIds";
 import { GoalPickMenu } from "./GoalPickMenu";
 import { GROUP_BY_OPTIONS } from "./goalGrouping";
-import { countByStatus, filterGoals, type GoalStatusOption } from "./goalOverview";
+import { countByStatus, filterGoals, goalYears, inYear, type GoalStatusOption } from "./goalOverview";
 import { GOAL_TABS, useGoalTab, type GoalTab } from "./useGoalTab";
 import styles from "./css/GoalsWorkbench.module.css";
 import type { GoalGroupBy } from "./goalGrouping";
@@ -30,10 +31,11 @@ const TAB_LABEL: Record<GoalTab, string> = {
 };
 const TAB_ICON: Record<GoalTab, IconType> = { overview: FiPieChart, cards: FiGrid, list: FiList };
 
-/** What a tab of goals keeps of its own: what is typed and which status. */
+/** What a tab of goals keeps of its own: what is typed, which status and which year. */
 interface BrowseState {
   search: string;
   status: string;
+  year: string;
 }
 
 export interface GoalsWorkbenchProps {
@@ -85,7 +87,7 @@ export function GoalsWorkbench({
   const { t } = useTranslation();
   const base = useId();
   const [tab, setTab] = useGoalTab(screen);
-  const start: BrowseState = { search: "", status: statuses[0]?.id ?? "" };
+  const start: BrowseState = { search: "", status: statuses[0]?.id ?? "", year: "all" };
   const [browse, setBrowse] = useState<Record<Exclude<GoalTab, "overview">, BrowseState>>({ cards: start, list: start });
 
   const counts = useMemo(() => countByStatus(goals, statuses), [goals, statuses]);
@@ -109,7 +111,10 @@ export function GoalsWorkbench({
     const state = browse[which];
     const set = (patch: Partial<BrowseState>) => setBrowse((prev) => ({ ...prev, [which]: { ...prev[which], ...patch } }));
     const option = statuses.find((s) => s.id === state.status) ?? statuses[0];
-    const shown = filterGoals(goals, option, state.search);
+    const kept = option ? goals.filter(option.test) : goals;
+    const years = goalYears(kept);
+    const year = years.includes(state.year) ? state.year : "all";
+    const shown = filterGoals(inYear(kept, year), undefined, state.search);
     const searching = state.search.trim().length > 0;
     const narrowed = option !== statuses[0];
 
@@ -126,6 +131,16 @@ export function GoalsWorkbench({
               <GoalPickMenu label={t("goals.groupBy")} value={groupBy} options={groupPicks} onChange={(by) => onGroupBy(by as GoalGroupBy)} icon={FiLayers} compact />
             )}
           </div>
+          {years.length > 0 && load !== "loading" && (
+            <ViewSwitch
+              className={styles.years}
+              label={t("goals.yearLabel")}
+              stackOnPhone
+              options={[{ id: "all", label: t("goals.yearAll") }, ...years.map((id) => ({ id, label: id === "none" ? t("goals.yearNone") : id }))]}
+              value={year}
+              onChange={(picked) => set({ year: picked })}
+            />
+          )}
           {searching && <p className={styles.results}>{t("investments.showingResults", { count: shown.length })}</p>}
         </div>
 
@@ -136,7 +151,7 @@ export function GoalsWorkbench({
             <SkeletonRows count={6} />
           )
         ) : shown.length > 0 ? (
-          <RowsShift by={`${option?.id ?? ""}|${state.search}|${groupBy}`}>{which === "cards" ? renderCards(shown, option?.id ?? "") : renderList(shown)}</RowsShift>
+          <RowsShift by={`${option?.id ?? ""}|${year}|${state.search}|${groupBy}`}>{which === "cards" ? renderCards(shown, option?.id ?? "") : renderList(shown)}</RowsShift>
         ) : searching || narrowed ? (
           <div className={styles.empty}>
             <p className="fw-medium mb-2">{searching ? t("investments.noResultsFor", { query: state.search.trim() }) : t("goals.noneWithStatus", { status: option?.label ?? "" })}</p>

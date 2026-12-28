@@ -27,7 +27,7 @@ function Where() {
   return <output data-testid="where">{location.search}</output>;
 }
 
-const renderAt = (url = "/goals") =>
+const renderAt = (url = "/goals", goals = GOALS) =>
   render(
     <MemoryRouter initialEntries={[url]}>
       <GoalsWorkbench
@@ -36,7 +36,7 @@ const renderAt = (url = "/goals") =>
         subtitle=""
         addLabel="New goal"
         onAdd={() => {}}
-        goals={GOALS}
+        goals={goals}
         load="ready"
         statuses={STATUSES}
         overview={<p>the overview</p>}
@@ -58,6 +58,28 @@ beforeAll(async () => {
   await i18n.changeLanguage("en");
 });
 beforeEach(() => localStorage.clear());
+
+describe("the year filter", () => {
+  const DATED = [g("a", "Trip", { deadline: new Date(2027, 6, 10) }), g("b", "Car", { deadline: new Date(2028, 0, 1) }), g("c", "House"), g("d", "Phone", { deadline: new Date(2027, 1, 1), isCompleted: true })];
+  const years = () => within(screen.getByRole("group", { name: "Year they are due" })).getAllByRole("button").map((b) => b.textContent);
+  const pick = (name: string) => userEvent.click(within(screen.getByRole("group", { name: "Year they are due" })).getByRole("button", { name }));
+
+  it("keeps the goals of one year, on its own tab", async () => {
+    renderAt("/goals?tab=cards", DATED);
+    expect(years()).toEqual(["All", "2027", "2028", "No deadline"]);
+    await pick("2027");
+    expect(names("cards").sort()).toEqual(["Phone", "Trip"]);
+    await pick("No deadline");
+    expect(names("cards")).toEqual(["House"]);
+    await userEvent.click(screen.getByRole("tab", { name: "List" }));
+    expect(names("list")).toHaveLength(4);
+  });
+
+  it("is not there when every goal is under one", () => {
+    renderAt("/goals?tab=cards");
+    expect(screen.queryByRole("group", { name: "Year they are due" })).toBeNull();
+  });
+});
 
 describe("the goal screen's tabs", () => {
   it("opens on the overview the first time, and says so in the address", () => {

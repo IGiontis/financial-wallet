@@ -18,6 +18,10 @@
   min-width: 0;
 }
 
+.years {
+  margin-top: var(--space-2);
+}
+
 @media (min-width: 768px) {
   .search {
     flex: 0 1 20rem;

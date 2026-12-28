@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { computeGoalStats } from "../investmentsUtils";
-import { countByStatus, filterGoals, goalsSummary, investmentRunning, investmentsSummary, isRecurringGoal, monthlyMoves, nearestToDone, type GoalStatusOption } from "./goalOverview";
+import { countByStatus, filterGoals, goalYears, goalsSummary, inYear, investmentRunning, investmentsSummary, isRecurringGoal, monthlyMoves, nearestToDone, type GoalStatusOption } from "./goalOverview";
 import type { InvestmentContribution, InvestmentGoal, InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 
 // Each figure is built from real contributions through the screen's own `computeGoalStats` and checked against the raw
@@ -23,6 +23,27 @@ const goal = (over: Partial<InvestmentGoal>): InvestmentGoal =>
 
 const withStats = (goals: InvestmentGoal[], moves: InvestmentContribution[]): InvestmentGoalWithStats[] =>
   goals.map((g) => computeGoalStats(g, moves.filter((c) => c.goalId === g.id))).map((g) => (g.status === "completed" ? { ...g, isCompleted: true } : g));
+
+describe("the year filter", () => {
+  const due = (id: string, deadline?: Date) => goal({ id, deadline }) as InvestmentGoalWithStats;
+  const goals = [due("house"), due("car", new Date(2028, 0, 1)), due("trip", new Date(2027, 11, 31, 23, 59)), due("ski", new Date(2027, 0, 1))];
+  const ids = (year: string) => inYear(goals, year).map((g) => g.id);
+
+  it("offers each year once, soonest first, the ones without a deadline last", () => {
+    expect(goalYears(goals)).toEqual(["2027", "2028", "none"]);
+  });
+
+  it("every goal is under one year, and only one", () => {
+    expect([ids("2027"), ids("2028"), ids("none")]).toEqual([["trip", "ski"], ["car"], ["house"]]);
+    expect(ids("all")).toHaveLength(4);
+  });
+
+  it("nothing to pick from when all are in one, and a year that emptied shows them all", () => {
+    expect(goalYears(goals.slice(2))).toEqual([]);
+    expect(goalYears([])).toEqual([]);
+    expect(ids("2031")).toHaveLength(4);
+  });
+});
 
 // ─── The savings goals ──────────────────────────────────────────────────────
 

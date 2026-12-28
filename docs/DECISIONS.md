@@ -412,9 +412,9 @@ this file disagree, ask him — one of them is a bug.
   σελίδα … να ξέρει τι θέλει να δει»). One period for all four, under the header. «Σύνοψη» opens with a few figures: spent per day, the
   dearest day, the weekday and the category with the most. Every chart with amounts has dashed guide lines. Four charts left: the «Πού πήγαν»
   donut, «Στον χρόνο», «Κάθε κατηγορία χωριστά», «Πού πήγαν τα λεφτά». *Don't:* bring them back, or put everything on one page again.
-- **[goal:year] Goals carry their year as a chip, with a year filter above the list** (2026-11-24, Α over
+- **[goal:year] A year filter above the goals, cards and list** (built 2026-12-28, R126; 2026-11-24, Α over
   sections per year): one list stays one list; the Planner groups by year on its own. A goal's year comes from its deadline
-  (2026-11-19: chip «Στόχος 2028», no new field; an optional year only for goals without a deadline); the PLANNER groups goals
+  (2026-11-19: no new field), which the card shows with its year; the ones without a deadline are a choice of their own; the PLANNER groups goals
   under their year (sub-groups 2026 · 2027 · 2028 …).
 - **[look:colourways] Two colourways only**: blue (default) and black & gold; each light and dark. Normal, not
   desaturated colours. Never pure white or black (warm off-white; dark grey, not near-black).
