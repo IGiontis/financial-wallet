@@ -695,6 +695,7 @@ export function PlannerPage() {
               onClose={() => setViewLine(null)}
               initialMonth={view === "month" ? viewMonth : undefined}
               billsInside={(month) => billsStillInside(line, (monthData?.view ?? plan).events, bills, month)}
+              kept={plan.rows.find((row) => row.id === line.id && row.enabled)?.kept}
               onEdit={() => {
                 way.from(() => setViewLine(line.id));
                 setViewLine(null);

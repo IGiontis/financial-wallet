@@ -4,7 +4,7 @@ import { ActionButton } from "../../../shared/buttons";
 import { DeleteButton } from "../../../shared/components/DeleteButton";
 import { DialogFooter } from "../../../shared/components/DialogFooter";
 import { useTranslation } from "react-i18next";
-import { addMonths, isSameMonth, startOfMonth } from "date-fns";
+import { addMonths, differenceInCalendarDays, endOfMonth, isSameMonth, startOfMonth } from "date-fns";
 import { FiChevronDown, FiChevronLeft, FiChevronRight, FiEdit2 } from "react-icons/fi";
 import { categoryLabel } from "../../../shared/utils/categories";
 import type { Category, Transaction } from "../../../shared/types/IndexTypes";
@@ -36,6 +36,7 @@ export function LineSpendSheet({
   onClose,
   initialMonth,
   billsInside,
+  kept,
 }: {
   line: BudgetLine;
   categories: Category[];
@@ -51,6 +52,8 @@ export function LineSpendSheet({
   initialMonth?: Date;
   /** The Planner's: what bills in its categories still take of a month not over yet — see `billsStillInside`. */
   billsInside?: (month: Date) => number;
+  /** The Planner's: what the plan still keeps of it for the rest of this month (`PlanRow.kept`). */
+  kept?: number;
 }) {
   const across = useGrow("across");
   const { t } = useTranslation();
@@ -67,6 +70,8 @@ export function LineSpendSheet({
   const limit = line.amount;
   const over = spend.total > limit + 0.005;
   const left = Math.max(limit - spend.total, 0);
+  // What the plan keeps nothing for: it is more than the days to come would take.
+  const freed = left - unpaidBills - (kept ?? 0);
   const share = limit > 0 ? Math.min((spend.total / limit) * 100, 100) : 0;
   const byId = new Map(categories.map((c) => [c.id, c]));
   const records = useMemo(() => lineMonthRecords(line, transactions, month), [line, transactions, month]);
@@ -110,6 +115,9 @@ export function LineSpendSheet({
               ? t("planner.lineOverBy", { amount: formatCurrency(spend.total - limit) })
               : t(thisMonth || toCome ? "planner.lineLeftThisMonth" : "planner.lineLeftThen", { amount: formatCurrency(left) })}
             {unpaidBills > 0 && <div>{t("planner.lineBillsInside", { amount: formatCurrency(unpaidBills) })}</div>}
+            {thisMonth && kept !== undefined && left - unpaidBills > 0.005 && (
+              <div>{freed > 0.005 ? t("planner.lineFreed", { kept: formatCurrency(kept), freed: formatCurrency(freed), count: differenceInCalendarDays(endOfMonth(now), now) + 1 }) : t("planner.lineKept")}</div>
+            )}
           </div>
 
           <ul className={styles.lineSpendList} aria-label={t("planner.lineByCategory")}>

@@ -5,7 +5,7 @@ import { firestoreToDate, parseISODay, monthNumber, clampDay } from "../../share
 import type { Income } from "../incomes/incomesUtils";
 import { currentRate, isLoan, loanPayoff, monthlyInstalment } from "../debts/debtsUtils";
 import { deadlinePace } from "../budget/investmentsUtils";
-import { lineSpentThisMonth } from "./lineSpending";
+import { keptOfLimit, lineSpentThisMonth } from "./lineSpending";
 import { billBorn, currentPause, getDeadline, getGraceDays, getInstallmentCount, getPeriodDueDate, getPeriodKey, getPeriodStart, installmentDueDates, isPausedOn, shiftPeriodStart, unpaidParts } from "../bills/billsUtils";
 import type { BillWithStatus, DebtWithStatus, InvestmentGoalWithStats } from "../../shared/types/IndexTypes";
 import { round2 } from "../../shared/utils/rounding";
@@ -208,8 +208,8 @@ export interface BudgetLine {
   /** A yearly season's months, 0–11, which need not touch. When present `to` is not read, and `from` is where it begins. */
   months?: number[];
   /**
-   * The categories it pays for, which make it a limit: the rest of the month is charged only what is left of it
-   * (`lineSpentThisMonth`), and a bill in one of them is paid out of it (`withBillsInside`). Absent or empty: a plain rate.
+   * The categories it pays for, which make it a limit: the rest of the month is charged only what is still kept of it
+   * (`keptOfLimit`), and a bill in one of them is paid out of it (`withBillsInside`). Absent or empty: a plain rate.
    */
   categoryIds?: string[];
 }
@@ -505,6 +505,8 @@ export interface PlanRow {
   each?: number;
   /** A budget line with categories: what this month has spent under them, against its `perMonth`. */
   spent?: number;
+  /** The same line: what the plan still keeps for the rest of this month (`keptOfLimit`). */
+  kept?: number;
   /** The income marked «ο μισθός μου». */
   pay?: boolean;
   /** Why a row costs nothing in this window: the row stays, or the bill would look as if it had gone missing. */
@@ -875,6 +877,7 @@ export function buildPlan({ bills, goals, lines = [], oneOffs = [], debts = [], 
   // What each line with categories has spent this month — from the records the
   // plan is checked against, so the Planner and the Overview read the same.
   const spentOn = actuals ? lineSpentThisMonth(costLines, actuals.transactions, today) : new Map<string, number>();
+  const billsPaidOn = actuals ? lineSpentThisMonth(costLines, actuals.transactions.filter((tx) => tx.billId), today) : new Map<string, number>();
   // The last day of the month we are in, as an offset into the walk.
   const monthEnd = differenceInCalendarDays(endOfMonth(today), today);
   const daysThisMonth = getDaysInMonth(today);
@@ -884,13 +887,13 @@ export function buildPlan({ bills, goals, lines = [], oneOffs = [], debts = [], 
     // One stretch, or one per winter for a season that comes back every year.
     const seasons = lineRanges(line, today, days);
     const spent = spentOn.get(line.id);
-    // A limit running this month: the rest of the month is charged what is left of it (250 with 210 spent is 40), nothing
-    // once it is used up. Seasons are whole months, so one running today starts at offset 0.
+    // A limit running this month: the rest of the month is charged what is kept of it, nothing once it is used up. Seasons
+    // are whole months, so one running today starts at offset 0.
     const current = spent !== undefined ? seasons.find((season) => season.from === 0) : undefined;
     const restEnd = current ? Math.min(current.to, monthEnd) : -1;
     // Its bills not paid yet come out of what is left too: they are charged on their own days.
     const billsInside = billsInsideLimit(line, bills, isOn, today, end);
-    const leftThisMonth = current ? round2(Math.max(line.amount - spent! - (billsInside.get(monthNumber(today)) ?? 0), 0)) : 0;
+    const kept = current ? keptOfLimit({ limit: line.amount, spent: spent!, billsPaid: billsPaidOn.get(line.id) ?? 0, billsToPay: billsInside.get(monthNumber(today)) ?? 0, daysLeft: restEnd + 1, daysInMonth: daysThisMonth }) : 0;
     const charged = seasons.flatMap((season) => {
       const from = season === current ? restEnd + 1 : season.from;
       return from > season.to ? [] : withBillsInside(today, { from, to: season.to }, line.amount, billsInside);
@@ -898,7 +901,7 @@ export function buildPlan({ bills, goals, lines = [], oneOffs = [], debts = [], 
 
     // A season entirely outside the horizon costs nothing here, and says so
     // with a note rather than vanishing from the list.
-    const total = enabled ? negate(round2(leftThisMonth + charged.reduce((sum, part) => sum + part.amount * monthsBetween(today, part.from, part.to), 0))) : 0;
+    const total = enabled ? negate(round2(kept + charged.reduce((sum, part) => sum + part.amount * monthsBetween(today, part.from, part.to), 0))) : 0;
 
     rows.push({
       id: line.id,
@@ -908,7 +911,7 @@ export function buildPlan({ bills, goals, lines = [], oneOffs = [], debts = [], 
       perMonth: -line.amount,
       kind: "expense",
       // Only for a month it runs in: a season still to come has spent nothing of its own.
-      ...(current ? { spent } : {}),
+      ...(current ? { spent, kept } : {}),
       note: seasons.length ? undefined : "outofseason",
       enabled,
     });
@@ -920,8 +923,8 @@ export function buildPlan({ bills, goals, lines = [], oneOffs = [], debts = [], 
       stretches.push({ rowId: line.id, from, to, rate: -rate });
     };
     // The walk spreads a monthly rate over the month's days; the rest of this
-    // month's is the one that lands exactly what is left over the days that are left.
-    if (current) run(0, restEnd, (leftThisMonth * daysThisMonth) / (restEnd + 1));
+    // month's is the one that lands exactly what is kept over the days that are left.
+    if (current) run(0, restEnd, (kept * daysThisMonth) / (restEnd + 1));
     for (const part of charged) run(part.from, part.to, part.amount);
   }
 

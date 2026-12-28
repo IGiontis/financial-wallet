@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEventBase from "@testing-library/user-event";
 import i18n from "../../../i18n";
 import { LineSpendSheet } from "./LineSpendSheet";
@@ -151,6 +151,23 @@ describe("the month it shows", () => {
     await userEvent.click(step("Previous month"));
     await userEvent.click(step("Previous month"));
     expect(screen.getByText("You spent €10.00 of €300.00")).toBeInTheDocument();
+  });
+
+  it("says what the Planner still keeps of what is left, and what it has let go — adding up to it, for this month only", async () => {
+    const daysToCome = 30 - NOW.getDate() + 1;
+    // Of the 300 left, 65 wait for bills: 100 kept and 135 let go.
+    open([], { kept: 100, billsInside: () => 65 });
+    expect(screen.getByText("The Planner still keeps €100.00, the share of the " + daysToCome + " days left this month. The other €135.00 is let go.")).toBeInTheDocument();
+    await userEvent.click(step("Previous month"));
+    expect(screen.queryByText(/The Planner/)).toBeNull();
+  });
+
+  it("says all of it is kept while none is let go, and nothing where no plan is read", () => {
+    open([], { kept: 300 });
+    expect(screen.getByText(/The Planner keeps all of it/)).toBeInTheDocument();
+    cleanup();
+    open([]);
+    expect(screen.queryByText(/The Planner/)).toBeNull();
   });
 
   it("says the bills still waiting inside the limit — of this month, never of one gone", async () => {

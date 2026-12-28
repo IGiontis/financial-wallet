@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { categoryOwners, lineMonthSpend, lineSpentThisMonth, spentByCategory } from "./lineSpending";
+import { categoryOwners, keptOfLimit, lineMonthSpend, lineSpentThisMonth, spentByCategory } from "./lineSpending";
 import { buildPlan, THIS_MONTH, type BudgetLine } from "./plannerUtils";
 import type { Transaction } from "../../shared/types/IndexTypes";
 
@@ -132,5 +132,70 @@ describe("how many times", () => {
     ]);
     // A second way: the records themselves, in the month and of the line's categories.
     expect(twice.filter((x) => x.date >= new Date(2026, 9, 1) && ["groceries", "dining"].includes(x.categoryId)).length).toBe(3);
+  });
+});
+
+describe("what a limit still keeps (keptOfLimit)", () => {
+  const kept = (over: Partial<Parameters<typeof keptOfLimit>[0]>) => keptOfLimit({ limit: 300, spent: 0, billsPaid: 0, billsToPay: 0, daysLeft: 30, daysInMonth: 30, ...over });
+
+  it("on the first day keeps all that is left, on the last one day's share, in months of 28 to 31 days", () => {
+    for (const daysInMonth of [28, 29, 30, 31]) {
+      expect(kept({ daysInMonth, daysLeft: daysInMonth })).toBe(300);
+      expect(kept({ daysInMonth, daysLeft: daysInMonth, spent: 0.01 })).toBe(299.99);
+    }
+    // 300 ÷ 28, ÷ 29, ÷ 30, ÷ 31.
+    expect([28, 29, 30, 31].map((daysInMonth) => kept({ daysInMonth, daysLeft: 1 }))).toEqual([10.71, 10.34, 10, 9.68]);
+    // On the last day with less than that left, what is left.
+    expect(kept({ daysLeft: 1, spent: 296.5 })).toBe(3.5);
+  });
+
+  it("keeps nothing of a limit of zero, one used up or one passed", () => {
+    expect(kept({ limit: 0 })).toBe(0);
+    expect(kept({ limit: 0, spent: 12.4 })).toBe(0);
+    expect(kept({ spent: 300 })).toBe(0);
+    expect(kept({ spent: 300.01 })).toBe(0);
+    expect(kept({ spent: 1000, daysLeft: 1 })).toBe(0);
+  });
+
+  it("holds to the cent", () => {
+    expect(kept({ limit: 0.01 })).toBe(0.01);
+    expect(kept({ limit: 0.01, daysLeft: 14 })).toBe(0); // 0,0047
+    expect(kept({ limit: 0.01, daysLeft: 16 })).toBe(0.01); // 0,0053
+    expect(kept({ limit: 99.99, spent: 33.33, daysLeft: 20 })).toBe(66.66); // both ways: 99,99 − 33,33 and 99,99 × 20 ÷ 30
+    expect(kept({ limit: 0.3, spent: 0.1 })).toBe(0.2);
+  });
+
+  it("sets its bills apart, paid or not: only the rest is let go", () => {
+    // 200 with a 60 € bill, 15 days of 30 to come: half of the 140 beside it, before it is paid and after.
+    expect(kept({ limit: 200, billsToPay: 60, daysLeft: 15 })).toBe(70);
+    expect(kept({ limit: 200, billsPaid: 60, spent: 60, daysLeft: 15 })).toBe(70);
+    // One of 60 paid, one of 40 waiting: half of 100.
+    expect(kept({ limit: 200, billsPaid: 60, spent: 60, billsToPay: 40, daysLeft: 15 })).toBe(50);
+    // 90 more spent beside them: 10 are left.
+    expect(kept({ limit: 200, billsPaid: 60, spent: 150, billsToPay: 40, daysLeft: 15 })).toBe(10);
+  });
+
+  it("keeps nothing beside bills as dear as the limit, or dearer", () => {
+    for (const bills of [200, 200.01, 240]) {
+      expect(kept({ limit: 200, billsToPay: bills })).toBe(0);
+      expect(kept({ limit: 200, billsPaid: bills, spent: bills })).toBe(0);
+    }
+    expect(kept({ limit: 200, billsPaid: 120, spent: 120, billsToPay: 120 })).toBe(0);
+  });
+
+  it("is what a day's share, set aside once for each day to come, adds up to until the money runs out", () => {
+    for (const daysInMonth of [28, 29, 30, 31])
+      for (const [limit, billsPaid, billsToPay, other] of [[300, 0, 0, 0], [300, 0, 0, 171.3], [333.33, 45.5, 0, 80], [250, 0, 99.99, 12.01], [80, 50, 40, 0], [120, 20, 30, 95]])
+        for (let daysLeft = 1; daysLeft <= daysInMonth; daysLeft++) {
+          const free = limit - billsPaid - billsToPay;
+          let purse = Math.max(free - other, 0);
+          let aside = 0;
+          for (let day = 0; day < daysLeft; day++) {
+            const share = Math.min(Math.max(free, 0) / daysInMonth, purse);
+            aside += share;
+            purse -= share;
+          }
+          expect(Math.abs(keptOfLimit({ limit, spent: billsPaid + other, billsPaid, billsToPay, daysLeft, daysInMonth }) - aside)).toBeLessThan(0.0051);
+        }
   });
 });

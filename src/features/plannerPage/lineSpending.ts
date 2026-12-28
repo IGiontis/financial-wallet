@@ -6,8 +6,8 @@ import type { Bill, Transaction } from "../../shared/types/IndexTypes";
 import type { BudgetLine, PlannerEvent } from "./plannerUtils";
 import { round2 } from "../../shared/utils/rounding";
 
-// A budget line linked to the categories it covers is a limit as well as a rate: the rest of this month is charged what
-// is left of it, not a share of the days, as what is already spent has left the balance the plan starts from.
+// A budget line linked to the categories it covers is a limit as well as a rate: what is already spent has left the balance
+// the plan starts from, so the rest of this month is charged only what is still kept of it (`keptOfLimit`).
 
 /** What a record takes out of a limit; what a goal paid of it takes nothing. Undefined when nothing is left. */
 function chargedToLimit(tx: Transaction): Transaction | undefined {
@@ -44,6 +44,16 @@ export function lineSpentThisMonth(lines: Pick<BudgetLine, "id" | "categoryIds">
   if (tracked.length === 0) return new Map();
   const spent = spentByCategory(transactions, startOfMonth(now), endOfMonth(now));
   return new Map(tracked.map((line) => [line.id, round2((line.categoryIds ?? []).reduce((sum, id) => sum + (spent.get(id) ?? 0), 0))]));
+}
+
+/**
+ * What a limit still keeps of the plan's money for the rest of the month: what is left of it, but never more than the share of
+ * the days to come, so what is not spent is let go a little every day. Its bills are apart: theirs is not free to go.
+ */
+export function keptOfLimit({ limit, spent, billsPaid, billsToPay, daysLeft, daysInMonth }: { limit: number; spent: number; /** Of `spent`. */ billsPaid: number; billsToPay: number; /** Today among them. */ daysLeft: number; daysInMonth: number }): number {
+  const left = limit - spent - billsToPay;
+  const share = ((limit - billsPaid - billsToPay) * daysLeft) / daysInMonth;
+  return round2(Math.max(Math.min(left, share), 0));
 }
 
 /** Which line has each category, so one category is never counted by two lines. */

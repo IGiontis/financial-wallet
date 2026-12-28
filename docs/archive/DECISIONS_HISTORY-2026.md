@@ -14,6 +14,18 @@
   device asks for less motion too (the owner's PC does); «Κινούμενα εφέ: Όχι» stops it. Still: the rows of a list of records, a form, a sentence, a table,
   a tooltip, what follows the finger. The tanks of a goal's card move only with a save.
 
+## [planner:limit] — το όριο έμενε κρατημένο όλο ως το τέλος του μήνα, αντικαταστάθηκε 2026-12-27
+
+- **[planner:limit] Allocation merged into the Planner** (2026-10-19, option B). A Planner line with categories
+  is a **limit**: rest of the month = max(limit − spent − its bills still to pay, 0). `/allocation` → `/planner`.
+  *Don't:* bring back a separate budgeting screen. **A bill in a limit's category is paid out of the limit** (owner,
+  2026-12-14, R59: «συμφωνώ» to Α of three): every month the limit and its bills cost the more of the two, before
+  the bill is paid as after — it used to cost limit + bill until paid, and the chart jumped up on payment. Bills
+  switched off take nothing from it. «Προϋπολογισμοί» are unchanged (a paid bill is spending there, as before); the
+  limit's window in the Planner says what of it waits for bills. Under the limit the chart rises when the month turns
+  (until then the whole limit stays set aside); past it, it falls at once. Rejected: Β limits leave bills out, Γ a
+  note only. Both pages read the app's one day (`useToday`), so «~€/μέρα» and the plan move on at midnight.
+
 ## [motion:changes] — «όχι μέτρημα στην άφιξη της σελίδας», αντικαταστάθηκε 2026-12-26 από το `[motion:arrival]`
 
 - *Don't:* roll the figures of a list's rows, or count up on the page's arrival.

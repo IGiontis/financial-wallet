@@ -82,14 +82,14 @@ export function rowsBetween(plan: PlannerPlan, from: number, to: number, totals?
     side((v) => v > 0, totals.in, 1);
     side((v) => v < 0, totals.out, -1);
   }
-  return plan.rows.map(({ spent, ...row }, index) => {
+  return plan.rows.map(({ spent, kept, ...row }, index) => {
     const entry = byRow.get(row.id);
     return {
       ...row,
       total: cut[index],
       ...(row.occurrences !== undefined ? { occurrences: entry?.count ?? 0 } : {}),
-      // What a limit has spent is this month's: a stretch that starts after today has spent nothing yet.
-      ...(spent !== undefined && from === 0 ? { spent } : {}),
+      // What a limit has spent and keeps is this month's: a stretch that starts after today has neither.
+      ...(spent !== undefined && from === 0 ? { spent, kept } : {}),
     };
   });
 }
