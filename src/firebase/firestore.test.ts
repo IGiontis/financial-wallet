@@ -476,7 +476,8 @@ describe("updateTransaction", () => {
 
     await updateTransaction("t-coffee", { amount: 4 });
 
-    expect(fs.batches).toHaveLength(0);
+    // One write in all: the record's own.
+    expect(fs.batches.map((writes) => writes.length)).toEqual([1]);
     expect(fs.table("transactions").get("t-coffee")).toMatchObject({ amount: 4 });
     expect(fs.table("billPayments").get("p1")).toMatchObject({ amount: 80 });
   });

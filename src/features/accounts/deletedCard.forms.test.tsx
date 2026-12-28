@@ -11,7 +11,7 @@ import ClosingWizard from "../business/ClosingWizard";
 import { DebtPayments } from "../debts/DebtPayments";
 import { computeDebtStatus } from "../debts/debtsUtils";
 import { transferRecords, type TransferRecord } from "../transactions/transfers";
-import { expectedByAccount, readCheckIns, type BalanceCheckIn, type MoneyAccount } from "./accountsUtils";
+import { expectedByAccount, readCheckIns, withCounted, type BalanceCheckIn, type CountedChange, type MoneyAccount } from "./accountsUtils";
 import type { Business, BusinessEntry, Category, Debt, DebtPayment, Transaction, UpdateTransactionDTO } from "../../shared/types/IndexTypes";
 
 // An old record whose card was deleted, corrected: it keeps that card unless another is chosen, so no living card's
@@ -81,7 +81,7 @@ beforeEach(() => {
 
 describe("a transaction", () => {
   const edit = () => {
-    const onSubmit = vi.fn<(id: string, data: UpdateTransactionDTO) => Promise<void>>(async () => {});
+    const onSubmit = vi.fn<(id: string, data: UpdateTransactionDTO, counted?: CountedChange) => Promise<void>>(async () => {});
     render(
       <MemoryRouter>
         <EditTransactionModal transaction={coffee} isOpen onClose={() => {}} categories={[food]} onSubmit={onSubmit} />
@@ -105,7 +105,7 @@ describe("a transaction", () => {
     await press(i18n.t("transactions.confirmAndSave"));
 
     expect(onSubmit.mock.calls[0][1]).toMatchObject({ amount: 45, accountId: "cash" });
-    expect(state.setCheckIns).not.toHaveBeenCalled();
+    expect(onSubmit.mock.calls[0][2]).toBeUndefined();
     // The other way: the cards, worked out with the record as it was and as it was saved.
     expect(cards([{ ...coffee, amount: 45 }])).toEqual(cards([coffee]));
     expect(cards([coffee]).alpha).toBe(500);
@@ -119,7 +119,10 @@ describe("a transaction", () => {
     expect(screen.getByRole("dialog")).toHaveTextContent("€470.00");
     await press(i18n.t("transactions.confirmAndSave"));
     expect(onSubmit.mock.calls[0][1]).toMatchObject({ amount: 30, accountId: "alpha" });
-    expect((state.setCheckIns.mock.calls[0][0] as BalanceCheckIn[])[0].amounts).toEqual({ alpha: 470, rev: 250 });
+    // The reading goes with the record, in its write.
+    const counted = onSubmit.mock.calls[0][2]!;
+    expect(withCounted(counted, state.checkIns as BalanceCheckIn[])[0].amounts).toEqual({ alpha: 470, rev: 250 });
+    expect(state.setCheckIns).not.toHaveBeenCalled();
   });
 });
 
