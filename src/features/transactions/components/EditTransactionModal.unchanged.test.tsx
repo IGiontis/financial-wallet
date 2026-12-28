@@ -9,6 +9,7 @@ import type { Transaction, UpdateTransactionDTO } from "../../../shared/types/In
 // «No change, no Save»: a transaction opened and read back offers nothing to save; a real change does; changing it back offers
 // nothing again.
 
+vi.mock("../../budget/useGoalExpenseEdit", () => ({ useGoalExpenseEdit: () => ({ loading: false, open: false, byHolder: false }) }));
 vi.mock("../hooks/usePayees", () => ({ usePayees: () => ({ payees: ["Coffee Island"] }) }));
 vi.mock("../hooks/useTransactions", () => ({ useTransactions: () => ({ data: [] }) }));
 vi.mock("../../../shared/hooks/useCurrencyConverter", () => ({

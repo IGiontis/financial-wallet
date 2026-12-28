@@ -10,6 +10,7 @@ import type { LockState } from "../hooks/useRecordLocks";
 // The expense of a goal a friend paid is one of three records that say the same thing (the goal's deposit, the debt, the
 // expense). Edited here, its amount, date, card and type stay the debt's; the payee and the notes are its own.
 
+vi.mock("../../budget/useGoalExpenseEdit", () => ({ useGoalExpenseEdit: () => ({ loading: false, open: false, byHolder: false }) }));
 vi.mock("../hooks/usePayees", () => ({ usePayees: () => ({ payees: ["Ski centre"] }) }));
 vi.mock("../hooks/useTransactions", () => ({ useTransactions: () => ({ data: [] }) }));
 // A display currency other than the base: the ordinary path converts the

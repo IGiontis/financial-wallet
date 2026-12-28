@@ -11,6 +11,7 @@ import type { Transaction, UpdateTransactionDTO } from "../../../shared/types/In
 // The edit form opens on the day the list shows: a record at local midnight in Greece read in UTC (`toISOString()`) is the day
 // BEFORE. Run on Greek time with a fixed clock: Mon 26 Oct 2026, 12:00, the day after the clocks went back.
 
+vi.mock("../../budget/useGoalExpenseEdit", () => ({ useGoalExpenseEdit: () => ({ loading: false, open: false, byHolder: false }) }));
 vi.mock("../hooks/usePayees", () => ({ usePayees: () => ({ payees: [] }) }));
 vi.mock("../hooks/useTransactions", () => ({ useTransactions: () => ({ data: [] }) }));
 vi.mock("../../../shared/hooks/useCurrencyConverter", () => ({

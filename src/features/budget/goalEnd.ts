@@ -104,6 +104,8 @@ export interface GoalMoneyRecords {
   ties: ({ id: string } & Pick<Transaction, "fromGoalId" | "fromGoalName" | "fromGoalAmount" | "goalPartId">)[];
   /** The goal's parts, when the payment ticks one. */
   parts?: GoalPart[];
+  /** Withdrawals a corrected expense no longer needs (`goalExpenseEdit.ts`). */
+  gone?: { contributionIds: string[]; transactionIds: string[] };
 }
 
 export interface GoalEndRecords extends GoalMoneyRecords {

@@ -103,9 +103,19 @@ this file disagree, ask him — one of them is a bug.
   available again, or elsewhere (`[goal:elsewhere]`). His «Β» of the drawings (2026-12-25): the usual card with collected · spent · left.
   **An expense deleted while the goal goes on** gives its money back to the goal; once the goal is closed it is available (his «Α», 2026-12-25).
   **Its parts get a ✓ that writes the expense too** (his «Β» of the drawings, 2026-12-26: «το Β με το έξοδο»): a tap on a part asks how much it was and
-  whether that was all of it; what was paid stands beside what was planned, and under them whether what is left is enough. **From the first money on** (owner, 2026-12-26: 800 of 1.200 saved, 180 given for the hotel, 620 left and 400 still to
+  whether that was all of it; what was paid stands beside what was planned, and under them whether what is left is enough. The ✓
+  opens the same form as «+ Έξοδο» (`[goal:expense-form]`). **From the first money on** (owner, 2026-12-26: 800 of 1.200 saved, 180 given for the hotel, 620 left and 400 still to
   save): «+ Έξοδο» and the ✓ are there before the goal is full, and paying takes nothing off how far it has come nor adds to what it asks a month. A goal «για ώρα ανάγκης» (`"aside"`) is a cushion:
   never «done», what is taken is missing until it is put back, and it does not ask by itself.
+- **[goal:expense-form] «+ Έξοδο» has two steps, Στοιχεία · Έλεγχος, and a part's ✓ opens the same form** (owner, 2026-12-26: «να υπάρχει preview στο τέλος,
+  άρα 2 βήματα»; 2026-12-27: «μπερδεύουν λίγο τα λόγια»). It asks whether the expense is in Transactions already (it is picked from the list, those of
+  another part with its name beside them, or written now), where it was paid from, when, how much and, for a part, whether that was all of it.
+- **[goal:tick-again] A ✓ pressed again asks, it never just goes** (owner, 2026-12-27: «κάτι που θα έπρεπε να έχει question»; «κάνε αυτό που προτείνεις» to Α). It shows
+  what was paid and four answers: I wrote something wrong (the expense opens to be corrected), I will pay more for it (only the ✓ goes), it wasn't for this (it goes to
+  another part, or none), delete (the money goes back to the goal).
+- **[goal:expense-edit] An expense a goal paid can be corrected: amount, day, card, all of it** (owner, 2026-12-26: «κάνω λάθος σε ημερομηνία ή ποσό … στο edit
+  δεν μπορώ να τα κάνω»), from Transactions or from the part's ✓. The goal pays it again as corrected, up to what it has; the rest is the card's. Once the goal is closed
+  only its words change, until the goal is opened again; what a bill, a debt or the business holds is still changed on its own page.
 - **[goal:end-steps] «Τι έγιναν τα λεφτά;» goes in steps, with all the goal gathered first** (owner, 2026-12-26, R112: «να έχει wizard για να ξέρω πόσα έχει
   συνολικά»; «Α» of three drawings): Τι έγιναν · Στοιχεία · Έλεγχος. The first shows what was saved, the total and what is still put aside, with the
   answers under it; the last a sum that adds up and what is written. «Πίσω στα διαθέσιμα» has nothing to fill in, so it goes from the first to the check.

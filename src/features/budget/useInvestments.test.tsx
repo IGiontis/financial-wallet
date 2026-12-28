@@ -2,7 +2,9 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { investmentKeys, useAddContribution, useDeleteContribution, useDeleteGoal, useInvestmentGoals } from "./useInvestments";
+import { investmentKeys, useAddContribution, useDeleteContribution, useDeleteGoal, useGoalMoney, useInvestmentGoals } from "./useInvestments";
+import { goalExpenseEdit } from "./goalExpenseEdit";
+import { computeGoalStats } from "./investmentsUtils";
 import { transactionKeys, useTransactions } from "../transactions/hooks/useTransactions";
 import { goalHeldTotal } from "../accounts/accountsUtils";
 import { goalPaid } from "../../shared/utils/moneyModel";
@@ -31,6 +33,7 @@ const api = vi.hoisted(() => ({
   updateCategories: vi.fn(),
   deleteCategories: vi.fn(),
   newDocId: vi.fn(),
+  writeGoalMoney: vi.fn(),
 }));
 
 vi.mock("../../firebase/firestore", () => api);
@@ -202,5 +205,96 @@ describe("useDeleteContribution", () => {
     expect(contributions()?.map((x) => x.id)).not.toContain("c-a2");
     expect(txs()?.map((t) => t.id)).not.toContain("t-a2");
     expect(heldVsSaved(result.current.goals.data)).toEqual({ held: 500, saved: 500 });
+  });
+});
+
+// By hand: goal A holds 500; a tent of 120 is paid out of it on the 6th.
+describe("useGoalMoney — an expense the goal paid, corrected", () => {
+  let made = 0;
+  const tent = () => txs()!.find((t) => t.id === "tent")!;
+  const correction = (data: { amount: number; date?: Date }) => {
+    const ofA = contributions()!.filter((c) => c.goalId === "gA");
+    const form = { type: "expense" as const, categoryId: "travel", description: "Tent", notes: null, ...data };
+    return { goalId: "gA", records: goalExpenseEdit(computeGoalStats(goal("gA"), ofA), ofA, txs()!, tent(), form, { words: { spent: "spent", back: "back", fromGoal: "" }, newId: () => `made-${++made}` }).records };
+  };
+  /** What the goal has, as the page and as the banks say it (goal B's 200 off), what the tent cost and the goal paid of it. */
+  const say = (goals: { id: string; totalSaved: number }[]) => [goals.find((g) => g.id === "gA")!.totalSaved, goalHeldTotal(txs()!) - 200, tent().amount, goalPaid(tent())];
+
+  beforeEach(async () => {
+    made = 0;
+    const [seeded, rows] = [await api.getAllContributions(), await api.getTransactions()] as [InvestmentContribution[], Transaction[]];
+    const paid = { userId: "u1", amount: 120, date: day(6), createdAt: day(6), updatedAt: day(6) };
+    seeded.push({ ...paid, id: "c-tent", goalId: "gA", contributionType: "withdrawal", paidExpenseId: "tent" });
+    rows.push(
+      { ...paid, id: "t-tent", type: "investment", categoryId: "", description: "gA", isInvestmentTransaction: true, isGoalTransaction: true, goalId: "gA", goalName: "gA", contributionType: "withdrawal", paidExpenseId: "tent" },
+      { ...paid, id: "tent", type: "expense", categoryId: "travel", description: "Tent", fromGoalId: "gA", fromGoalName: "gA", fromGoalAmount: 120 },
+    );
+    api.getAllContributions.mockImplementation(() => Promise.resolve(seeded)).mockClear();
+    api.getTransactions.mockImplementation(() => Promise.resolve(rows)).mockClear();
+  });
+
+  it("corrected again while the first is still being written: both are, and the last is what is shown", async () => {
+    const landed: (() => void)[] = [];
+    api.writeGoalMoney.mockImplementation(() => new Promise<void>((resolve) => landed.push(resolve)));
+    const { result } = await mountWith(useGoalMoney);
+    expect(say(result.current.goals.data)).toEqual([380, 380, 120, 120]);
+
+    const calls: Promise<unknown>[] = [];
+    const vars = correction({ amount: 100 });
+    // The very same press twice is one.
+    await act(async () => void calls.push(result.current.mutation.mutateAsync(vars), result.current.mutation.mutateAsync(vars)));
+    await settle();
+    expect(say(result.current.goals.data)).toEqual([400, 400, 100, 100]);
+
+    // Neither adds a record: nothing but the call itself tells them apart.
+    await act(async () => void calls.push(result.current.mutation.mutateAsync(correction({ amount: 75.5 }))));
+    await settle();
+    expect(api.writeGoalMoney.mock.calls.map(([, , records]) => records.refund.changes[0].data.amount)).toEqual([100, 75.5]);
+
+    await act(async () => {
+      landed.forEach((land) => land());
+      await Promise.all(calls);
+    });
+    await settle();
+    // 500 − 75,50.
+    expect(say(result.current.goals.data)).toEqual([424.5, 424.5, 75.5, 75.5]);
+    expectNoRefetch();
+  });
+
+  it("given another day, the list stays newest first", async () => {
+    const { result } = await mountWith(useGoalMoney);
+    api.writeGoalMoney.mockResolvedValue(undefined);
+    for (const date of [new Date(2020, 0, 5), new Date()]) {
+      await act(async () => void (await result.current.mutation.mutateAsync(correction({ amount: 100, date }))));
+      const days = txs()!.map((tx) => (tx.date as Date).getTime());
+      expect(txs()!.find((tx) => tx.id === "tent")!.date).toEqual(date);
+      expect(days).toEqual([...days].sort((a, b) => b - a));
+    }
+  });
+
+  it("a withdrawal no longer needed leaves both lists at once, and is back when the write is refused", async () => {
+    const { result } = await mountWith(useGoalMoney);
+    const { records } = correction({ amount: 100 });
+    const without = { ...records, refund: { ...records.refund, changes: records.refund.changes.slice(0, 1), contributionChanges: [] }, gone: { contributionIds: ["c-tent"], transactionIds: ["t-tent"] } };
+    const before = { contributions: contributions(), txs: txs() };
+    let refuse!: (error: Error) => void;
+    api.writeGoalMoney.mockImplementation(() => new Promise((_, reject) => (refuse = reject)));
+    api.getAllContributions.mockImplementation(() => new Promise(() => {}));
+    api.getTransactions.mockImplementation(() => new Promise(() => {}));
+
+    let attempt!: Promise<unknown>;
+    await act(async () => void (attempt = result.current.mutation.mutateAsync({ goalId: "gA", records: without }).catch(() => {})));
+    await settle();
+    expect(contributions()!.map((c) => c.id)).not.toContain("c-tent");
+    expect(txs()!.map((t) => t.id)).not.toContain("t-tent");
+    // 500 again, both ways.
+    expect(say(result.current.goals.data).slice(0, 2)).toEqual([500, 500]);
+
+    await act(async () => {
+      refuse(new Error("permission-denied"));
+      await attempt;
+    });
+    expect(contributions()).toEqual(before.contributions);
+    expect(txs()).toEqual(before.txs);
   });
 });

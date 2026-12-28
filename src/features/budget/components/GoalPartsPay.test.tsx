@@ -36,6 +36,8 @@ vi.mock("../../transactions/hooks/useTransactions", () => ({
   useTransactions: () => ({ data: store.transactions }),
   useCategories: () => ({ data: [{ id: "travel", name: "Travel", type: "expense", icon: "✈️", isDefault: true, userId: null }] }),
   useCreateCategoryScope: () => ({ mutate: vi.fn() }),
+  useUpdateTransaction: () => ({}),
+  useDeleteTransaction: () => ({}),
 }));
 
 const day = new Date(2026, 9, 15, 10);
@@ -72,7 +74,16 @@ const open = (goal = trip, pays = true) =>
 const row = (name: string) => screen.getByText(name).closest("li")!;
 const tick = (name: string) => screen.getByRole("button", { name: `Paid: ${name}` });
 const press = (name: RegExp | string) => userEvent.click(screen.getByRole("button", { name }));
-const price = () => screen.getByRole("textbox", { name: /How much was it/ });
+const price = () => screen.getByRole("textbox", { name: /How much did you pay/ });
+/** The form of a part, from its first question: a new expense, or one from the list. */
+const answer = (question: RegExp, name: RegExp) => userEvent.click(within(screen.getByRole("radiogroup", { name: question })).getByRole("radio", { name }));
+const fresh = () => answer(/already in Transactions/, /^No/);
+const fromList = () => answer(/already in Transactions/, /^Yes/);
+const all = (yes: boolean) => answer(/Is this all of it/, yes ? /^Yes/ : /^No/);
+const save = async () => {
+  await press(/^Next/);
+  await press("Save");
+};
 const written = () => (sent.write.mock.calls[0][0] as { records: GoalMoneyRecords }).records;
 const stands = () => screen.getAllByRole("status").at(-1)!;
 
@@ -89,19 +100,22 @@ describe("a goal still filling, with money that can pay something", () => {
     // 1.360 up to, less the ferry's 160 and the 90 of the food: 1.110. 1.110 − 572 = 538.
     expect(stands()).toHaveTextContent("€572.00 left in the goal. For what is not paid yet you expect up to €1110.00: €538.00 short.");
     await userEvent.click(tick("Rooms"));
+    await fresh();
     await press(/^Revolut/);
     await userEvent.type(price(), "180");
-    await press("I paid some, more to come");
+    await all(false);
+    await save();
     expect(written().transactions.filter((r) => r.data.type === "expense").map((r) => r.data)).toMatchObject([{ amount: 180, goalPartId: "rooms", fromGoalAmount: 180 }]);
   });
 
-  it("back to «Saving», a payment half written is let go", async () => {
+  it("«Cancel» on a payment comes back to the parts, still on «Paying»", async () => {
     open(filling);
     await press("Paying");
     await userEvent.click(tick("Rooms"));
-    await press("Saving");
-    await press("Paying");
-    expect(screen.queryByRole("textbox", { name: /How much was it/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Paying" })).toBeNull();
+    await press("Cancel");
+    expect(tick("Rooms")).toBeInTheDocument();
+    expect(sent.write).not.toHaveBeenCalled();
   });
 
   it("with nothing to pay from, only what is being saved", () => {
@@ -123,37 +137,49 @@ describe("a goal's parts while its money is spent", () => {
   it("a tap asks how much; paid whole writes the expense and the ✓ together", async () => {
     open();
     await userEvent.click(tick("Rooms"));
+    await fresh();
     expect(price()).toHaveAttribute("aria-invalid", "false");
-    await press("All paid");
+    await press(/^Next/);
     expect(price()).toHaveAttribute("aria-invalid", "true");
-    expect(sent.write).not.toHaveBeenCalled();
+    expect(screen.getByText("Pick Yes or No")).toBeInTheDocument();
     await press(/^Revolut/);
     await userEvent.type(price(), "640,50");
-    await press("All paid");
+    await all(true);
+    await press(/^Next/);
+    expect(sent.write).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toHaveTextContent("All paidRooms");
+    expect(screen.getByRole("group", { name: "Goal “Trip”" })).toHaveTextContent("It has€972.00It pays−€640.50Left in the goal€331.50");
+    await press("Save");
     expect(written().transactions.filter((r) => r.data.type === "expense").map((r) => r.data)).toMatchObject([{ description: "Rooms", amount: 640.5, accountId: "revolut", goalPartId: "rooms", fromGoalId: "trip", fromGoalAmount: 640.5 }]);
     expect(written().contributions.map((c) => c.data.amount)).toEqual([640.5]);
     expect(written().parts?.map((p) => !!p.done)).toEqual([true, true, false]);
     expect(sent.toast).toHaveBeenCalledWith("«Rooms» is paid");
     // The question is over.
-    expect(screen.queryByRole("textbox", { name: /How much was it/ })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: /How much did you pay/ })).toBeNull();
   });
 
   it("paid in part: the expense alone, no ✓", async () => {
     open();
     await userEvent.click(tick("Rooms"));
+    await fresh();
     await press(/^Revolut/);
     await userEvent.type(price(), "200");
-    await press("I paid some, more to come");
+    await all(false);
+    await save();
     expect(written().parts).toBeUndefined();
     expect(written().transactions.some((r) => r.data.goalPartId === "rooms")).toBe(true);
-    expect(sent.toast).toHaveBeenCalledWith("€200.00 written for «Rooms»");
+    expect(sent.toast).toHaveBeenCalledWith("Expense of €200.00 recorded for “Rooms”");
   });
 
-  it("nothing more to give: only the ✓ — and a tap on a ✓ takes it off", async () => {
+  it("nothing more to give: only the ✓ — and a ✓ pressed again asks before it goes", async () => {
     open();
     await userEvent.click(tick("Food"));
-    await press("All paid");
+    expect(screen.getByRole("dialog")).toHaveTextContent("You have already paid €90.00.");
+    await press("That was all, put the ✓");
     await userEvent.click(tick("Ship"));
+    expect(screen.getByRole("dialog")).toHaveTextContent("All paid: €138.00");
+    expect(sent.write).toHaveBeenCalledTimes(1);
+    await press(/I will pay more for it/);
     const parts = sent.write.mock.calls.map(([vars]) => (vars as { data: { parts: { id: string; done?: boolean }[] } }).data.parts.filter((p) => p.done).map((p) => p.id));
     expect(parts).toEqual([["ship", "food"], []]);
   });
@@ -163,12 +189,16 @@ describe("a goal's parts while its money is spent", () => {
     open({ ...trip, totalSaved: 872, spentSoFar: 328 } as InvestmentGoalWithStats);
     expect(screen.getByText("Other expenses of the goal").parentElement).toHaveTextContent("€100.00");
     await userEvent.click(tick("Rooms"));
-    await press("I have already written it in my expenses");
-    // The goal's own come first.
-    expect(screen.getAllByRole("checkbox").map((c) => c.textContent)).toEqual([expect.stringContaining("hostel"), expect.stringContaining("coffee")]);
+    await fromList();
+    // The goal's own come first, with the part of those that have one.
+    expect(screen.getAllByRole("checkbox").map((c) => c.textContent)).toEqual([expect.stringContaining("hostel"), expect.stringMatching(/ferry.*in “Ship”/), expect.stringMatching(/tavern.*in “Food”/), expect.stringContaining("coffee")]);
     await userEvent.click(screen.getByRole("checkbox", { name: /hostel/ }));
+    await all(false);
+    await press(/^Next/);
     expect(screen.getByText(/The €100.00 already counted in the goal/)).toBeInTheDocument();
-    await press("I paid some, more to come");
+    // No sum of the goal's money: none of it moves.
+    expect(screen.queryByRole("group", { name: "Goal “Trip”" })).toBeNull();
+    await press("Save");
     expect([written().contributions, written().transactions]).toEqual([[], []]);
     expect(written().ties).toEqual([{ id: "hostel", goalPartId: "rooms" }]);
   });
@@ -188,9 +218,10 @@ describe("a goal's parts while its money is spent", () => {
     expect(screen.getByText("You paid back a loan for it, for no part yet").parentElement).toHaveTextContent("€60.00");
     expect(screen.getByText("Paid by others, for no part yet").parentElement).toHaveTextContent("€100.00");
     await userEvent.click(tick("Rooms"));
-    await press("I have already written it in my expenses");
+    await fromList();
     await userEvent.click(screen.getByRole("checkbox", { name: /nikos/ }));
-    await press("I paid some, more to come");
+    await all(false);
+    await save();
     expect(written()).toEqual({ contributions: [], transactions: [], ties: [{ id: "nikos", goalPartId: "rooms" }] });
     again.unmount();
     store.transactions = store.transactions.map((tx) => ((tx as Transaction).id === "nikos" ? { ...(tx as Transaction), goalPartId: "rooms" } : tx));
@@ -231,7 +262,7 @@ describe("a goal's parts while its money is spent", () => {
     expect(within(screen.getByRole("list", { name: "The parts" })).queryAllByRole("button")).toEqual([]);
     view.unmount();
     // The same on its own, without the window: no line about what is left either.
-    render(<GoalPartsPay goal={closed} onLeave={() => {}} formatCurrency={money} />);
+    render(<GoalPartsPay goal={closed} formatCurrency={money} />);
     expect(screen.queryByRole("status")).toBeNull();
     expect(within(screen.getByRole("list", { name: "The parts" })).queryAllByRole("button")).toEqual([]);
   });

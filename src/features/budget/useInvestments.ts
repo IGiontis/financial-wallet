@@ -45,7 +45,7 @@ import type {
   CreateTransactionDTO,
   Transaction,
 } from "../../shared/types/IndexTypes";
-import { insertTransaction, transactionKeys } from "../transactions/hooks/useTransactions";
+import { byNewestFirst, insertTransaction, transactionKeys } from "../transactions/hooks/useTransactions";
 import { confirmList, editList, idsFor, mergeFields, removeWhere, restoreList, upsertById, withoutUndefined, type ListSnapshot } from "../../lib/listCache";
 import { sameAsStored } from "../../shared/utils/sameValues";
 
@@ -259,11 +259,16 @@ export function useGoalMoney() {
     const ties = new Map(records.ties.map(({ id, ...fromGoal }) => [id, fromGoal]));
     return {
       goals: (rows: InvestmentGoal[]) => (records.ended || records.parts ? rows.map((g) => (g.id === goalId ? { ...g, ...(records.ended ? { ended: records.ended } : {}), ...(records.parts ? { parts: records.parts } : {}) } : g)) : rows),
-      contributions: (rows: InvestmentContribution[]) => contributions.reduce((all, row) => upsertById(row)(all), contributionsWithRefund(rows, records.refund)),
+      contributions: (rows: InvestmentContribution[]) => contributions.reduce((all, row) => upsertById(row)(all), contributionsWithRefund(rows, records.refund)).filter((row) => !records.gone?.contributionIds.includes(row.id)),
       transactions: (rows: Transaction[]) =>
         written.reduce(
           (all, row) => insertTransaction(row)(all),
-          withRefund(rows, records.refund, userId).map((tx) => (ties.has(tx.id) ? { ...tx, ...ties.get(tx.id) } : tx)),
+          // In order again: a correction can change a day and add nothing.
+          byNewestFirst(
+            withRefund(rows, records.refund, userId)
+              .filter((tx) => !records.gone?.transactionIds.includes(tx.id))
+              .map((tx) => (ties.has(tx.id) ? { ...tx, ...ties.get(tx.id) } : tx)),
+          ),
         ),
       bills: billPayments && editPayments((payments) => billPayments.reduce((all, row) => upsertById(row)(all), payments)),
       debts: repayment && reworked(repayment.debtId, (debt, payments) => ({ debt, payments: upsertById(repayment)(payments) })),
@@ -271,8 +276,12 @@ export function useGoalMoney() {
   };
 
   return useOnceMutation({
-    // A goal closes once; its payments are each their own.
-    onceBy: ({ goalId, records }: GoalMoneyVars) => (records.ended ? goalId : [goalId, ...records.transactions, ...records.ties].map((r) => (typeof r === "string" ? r : r.id)).join()),
+    // A goal closes once; its payments are each their own, and one may be corrected again and again.
+    onceBy: (vars: GoalMoneyVars) => {
+      const { goalId, records } = vars;
+      if (records.ended) return goalId;
+      return records.refund ? sameCall(vars) : [goalId, ...[...records.transactions, ...records.ties].map((r) => r.id)].join();
+    },
     mutationFn: ({ goalId, records }: GoalMoneyVars) => writeGoalMoney(userId, goalId, records),
     onMutate: async (vars) => {
       const edit = edits(vars);

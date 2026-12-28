@@ -265,4 +265,22 @@ describe("what can be given back", () => {
     expect(goalHeldTotal(rows)).toBe(720);
     expect(goalExpenses({ id: "g" }, rows).map((r) => r.amount)).toEqual([80]);
   });
+
+  it("the same pair, its words changed before: its contribution names nothing yet, and the goal gets back what was given back", () => {
+    const paid: Paid = { id: "hotel", amount: 180, goal: 180, card: "A", date: day(11, 10), back: 0 };
+    const { transactions, contributions } = life([paid]);
+    const loose = contributions.map(({ paidExpenseId: _p, ...c }) => c as InvestmentContribution);
+    // 800 put in, 180 of it paid: 800 − 80 with 100 back, all 800 with 180 back.
+    for (const [back, saved, spent] of [[100, 720, 80], [180, 800, 0]]) {
+      const refund = refundRecords(GOAL, transactions, { date: day(12, 1), returned: { hotel: back } }, { label: "Back", cardFor, newId, contributions: loose });
+      const rows = withRefund(transactions, refund);
+      const after = contributionsWithRefund(loose, refund);
+      expect(statsOf(after)).toMatchObject({ totalSaved: saved, spentSoFar: spent });
+      expect(goalHeldTotal(rows)).toBe(saved);
+      // As if only what was lost had ever been paid.
+      expect(statsOf(after)).toEqual(statsOf(life(onlyLost([{ ...paid, back }])).contributions));
+      // The goal that did not go ahead lets go of all of it.
+      expect(goalEndRecords(computeGoalStats(GOAL, countedContributions(after)), rows, { how: "back", date: day(12, 26) }, WORDS, newId).ended.saved).toBe(saved);
+    }
+  });
 });

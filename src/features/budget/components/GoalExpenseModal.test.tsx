@@ -12,7 +12,7 @@ import { expectNoErrors } from "../../../test/noEarlyErrors";
 // The money itself is `goalEnd.edges.test.ts`; here, what is asked, what it says it will do, and what is sent.
 
 const sent = vi.hoisted(() => ({ write: vi.fn(), toast: vi.fn() }));
-vi.mock("../useInvestments", async (original) => ({ ...(await original<typeof import("../useInvestments")>()), useGoalMoney: () => ({}) }));
+vi.mock("../useInvestments", async (original) => ({ ...(await original<typeof import("../useInvestments")>()), useGoalMoney: () => ({}), useUpdateGoal: () => ({}) }));
 vi.mock("../../../shared/utils/saveWithoutWaiting", () => ({ saveWithoutWaiting: async (_m: unknown, vars: unknown) => void sent.write(vars) }));
 vi.mock("react-toastify", () => ({ toast: { success: sent.toast, error: vi.fn() } }));
 vi.mock("../../../shared/hooks/useCurrencyConverter", () => ({
@@ -61,13 +61,14 @@ function open(goal = trip) {
   return onClose;
 }
 const press = (name: RegExp | string) => userEvent.click(screen.getByRole("button", { name }));
-const save = () => press("Save");
+const next = () => press(/^Next/);
+const back = () => press(/Back/);
 const records = () => (sent.write.mock.calls[0][0] as { goalId: string; records: GoalMoneyRecords }).records;
-const written = (name: RegExp) => userEvent.click(within(screen.getByRole("radiogroup", { name: /already recorded it/ })).getByRole("radio", { name }));
+const written = (name: RegExp) => userEvent.click(within(screen.getByRole("radiogroup", { name: /already in Transactions/ })).getByRole("radio", { name }));
 const says = () => screen.getByRole("status");
 const what = (text: string) => fireEvent.change(screen.getByPlaceholderText(i18n.t("goalEnd.whatForExample")), { target: { value: text } });
 const price = async (text: string) => {
-  const field = screen.getByLabelText(/How much was it/);
+  const field = screen.getByLabelText(/How much did you pay/);
   await userEvent.clear(field);
   await userEvent.type(field, text);
 };
@@ -78,12 +79,12 @@ describe("a new expense out of the goal", () => {
     open();
     expect(screen.getByRole("dialog")).toHaveTextContent("€700.00 left");
     expectNoErrors(screen.getByRole("dialog"));
-    await save();
+    await next();
     expect(screen.getByText("Pick Yes or No")).toBeInTheDocument();
     await written(/^No/);
     expectNoErrors(screen.getByRole("dialog"));
-    await save();
-    for (const missing of ["Write what it was for", "Pick who paid", "Write how much it was"]) expect(screen.getByText(missing)).toBeInTheDocument();
+    await next();
+    for (const missing of ["Write what it was for", "Pick who paid", "Write how much you paid"]) expect(screen.getByText(missing)).toBeInTheDocument();
     expect(sent.write).not.toHaveBeenCalled();
     // Closing a goal offers all that was saved; one payment does not.
     expect(screen.queryByRole("button", { name: /What I saved/ })).toBeNull();
@@ -96,12 +97,20 @@ describe("a new expense out of the goal", () => {
     await who(/^Me/);
     await press(/Revolut/);
     await price("120,50");
+    await next();
     // 700 − 120,50 = 579,50
     expect(says()).toHaveTextContent("The goal pays €120.50 and keeps €579.50. €120.50 leaves Revolut.");
+    // It adds up line by line too, and nothing is written yet.
+    const sum = screen.getByRole("group", { name: "Goal “Trip”" });
+    expect(sum).toHaveTextContent("It has€700.00It pays−€120.50Left in the goal€579.50");
+    expect(sent.write).not.toHaveBeenCalled();
+    await back();
     await price("250");
+    await next();
     // Revolut kept 200 of it; Athanasia's 500 are not touched.
     expect(says()).toHaveTextContent("The goal pays €200.00 and keeps €500.00. The other €50.00 is your own expense, outside the goal. €250.00 leaves Revolut.");
-    await save();
+    expect(screen.getByRole("group", { name: "Goal “Trip”" })).toHaveTextContent("It has€700.00It pays−€200.00Left in the goal€500.00Your own money, outside the goal€50.00");
+    await press("Save");
     expect(records().transactions.filter((r) => r.data.type === "expense").map((r) => r.data)).toMatchObject([{ description: "Hostel", amount: 250, accountId: "revolut", categoryId: "travel", fromGoalId: "trip", fromGoalAmount: 200 }]);
     expect("ended" in records()).toBe(false);
     expect(sent.toast).toHaveBeenCalledWith("Expense of €250.00 recorded for “Trip”");
@@ -115,12 +124,13 @@ describe("a new expense out of the goal", () => {
     await who(/Athanasia.*Out of the €500\.00 they hold/);
     expect(screen.queryByText("What did you pay with?")).toBeNull();
     await price("500,01");
-    await save();
+    await next();
     expect(screen.getByText("They hold €500.00: write up to that")).toBeInTheDocument();
     expect(sent.write).not.toHaveBeenCalled();
     await price("80");
+    await next();
     expect(says()).toHaveTextContent("The goal pays €80.00 and keeps €620.00. No card changes: the money had already left.");
-    await save();
+    await press("Save");
     expect(records().transactions.map((r) => [r.data.type, r.data.amount, r.data.heldBy, r.data.accountId])).toEqual([["investment", 80, "Athanasia", "eurobank"], ["expense", 80, undefined, "eurobank"]]);
   });
 
@@ -140,7 +150,7 @@ describe("a new expense out of the goal", () => {
     await press(/Revolut/);
     await price("5000");
     expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^Next/ })).toBeDisabled();
   });
 });
 
@@ -149,21 +159,24 @@ describe("one already recorded", () => {
     store.transactions = [...store.transactions, paid("Hotel", 300, "eurobank")];
     open();
     await written(/^Yes/);
-    await save();
+    await next();
     expect(screen.getByText("Pick at least one expense")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("checkbox", { name: /Hotel/ }));
     const asks = screen.getByRole("radiogroup", { name: /“Hotel”, €300\.00: was it paid with the money Athanasia held/ });
+    await next();
     expect(screen.queryByRole("status")).toBeNull();
-    await save();
     expect(sent.write).not.toHaveBeenCalled();
 
     await userEvent.click(within(asks).getByRole("radio", { name: "No, from Eurobank" }));
+    await next();
     // Only the 200 kept can have paid it; hers stay with her.
     expect(says()).toHaveTextContent("The goal pays €200.00 and keeps €500.00. The other €100.00 is your own expense");
     expect(says()).not.toHaveTextContent("Athanasia");
-    await userEvent.click(within(asks).getByRole("radio", { name: "Yes" }));
+    await back();
+    await userEvent.click(within(screen.getByRole("radiogroup", { name: /was it paid with the money Athanasia held/ })).getByRole("radio", { name: "Yes" }));
+    await next();
     expect(says()).toHaveTextContent("The goal pays €300.00 and keeps €400.00. The €300.00 that Athanasia held is not counted a second time on Eurobank.");
-    await save();
+    await press("Save");
     expect(records().ties).toEqual([{ id: "Hotel", fromGoalId: "trip", fromGoalName: "Trip", fromGoalAmount: 300 }]);
     expect(records().transactions.some((r) => r.data.type === "expense")).toBe(false);
   });
@@ -173,8 +186,9 @@ describe("one already recorded", () => {
     open({ ...trip, totalSaved: 0, spentSoFar: 700 });
     await written(/^Yes/);
     await userEvent.click(screen.getByRole("checkbox", { name: /Taxi/ }));
+    await next();
     expect(says()).toHaveTextContent("The goal pays none of it and keeps €0.00. The other €12.00 is your own expense, outside the goal.");
-    await save();
+    await press("Save");
     expect(records()).toMatchObject({ contributions: [], transactions: [], ties: [{ id: "Taxi", fromGoalAmount: 0 }] });
   });
 });
@@ -183,5 +197,5 @@ it("nothing is asked, or saved, before the account's records are in", () => {
   store.isLoading = true;
   open();
   expect(screen.queryByRole("radiogroup")).toBeNull();
-  expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: /^Next/ })).toBeDisabled();
 });

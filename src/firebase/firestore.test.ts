@@ -8,18 +8,20 @@ import type { InvestmentContribution, InvestmentGoal, Transaction } from "../sha
 import { OWNED_COLLECTIONS } from "./ownedCollections";
 import { ACCOUNT_DELETING, endAccountDeletion } from "./deletionGate";
 import { createCategories, createUser, saveWorkspaceValue } from "./firestore";
-import { createContributionWithTransaction, createTransaction, deleteAllUserData,deleteBill, deleteContribution, deleteInvestmentGoal, deleteTransaction, deleteTransfer, markBillCleared, markBillPaid, syncDebtCash, unmarkBillPaid, updateBillPayment, updateTransaction } from "./firestore";
+import { createContributionWithTransaction, createTransaction, deleteAllUserData,deleteBill, deleteContribution, deleteInvestmentGoal, deleteTransaction, deleteTransfer, markBillCleared, markBillPaid, syncDebtCash, unmarkBillPaid, updateBillPayment, updateTransaction, writeGoalMoney } from "./firestore";
 import type { DebtCashRecord } from "../features/debts/debtCash";
 import { allDebtCashIds, debtCashRecords } from "../features/debts/debtCash";
 import { CoveredRepaidError, createCoveredFunding, deleteClosedDebts, deleteCoveredDebt, getDebtsByIds, type CoveredErase } from "./firestore";
 import { computeDebtStatus, debtsByPerson } from "../features/debts/debtsUtils";
 import { coveredFundingVars } from "../features/budget/coveredFunding";
 import { goalLoans } from "../features/budget/goalLoans";
+import { pairOldGoalSpends, tieToWrite } from "../features/budget/goalSpending";
 import type { Debt, DebtPayment } from "../shared/types/IndexTypes";
 import { createElement, type ReactNode } from "react";
 import { act, renderHook } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { investmentKeys, useDeleteGoal } from "../features/budget/useInvestments";
+import { goalExpenseEdit, movedToPart } from "../features/budget/goalExpenseEdit";
+import { investmentKeys, useDeleteGoal, useGoalMoney } from "../features/budget/useInvestments";
 
 // What these pin down is what gets *deleted together*: a goal with its contributions and their mirrored transactions, a
 // bill's expense with its payment, an account with every collection of the user's. Whatever is left behind keeps counting.
@@ -1482,5 +1484,165 @@ describe("a withdrawal and the expense it paid", () => {
     await deleteContribution("u1", withdrawal);
     expect(ids("transactions")).toEqual([]);
     expect(ids("investmentContributions")).toEqual([]);
+  });
+});
+
+// ─── An expense a goal paid, corrected ───────────────────────────────────────
+// By hand: 300 set aside on Eurobank and 200 on Revolut; a laptop of 250 paid on the 5th from Eurobank, all by the goal's 300 there.
+
+describe("writeGoalMoney — an expense a goal paid, corrected", () => {
+  const ACCOUNTS: MoneyAccount[] = [
+    { id: "eb", name: "Eurobank", kind: "bank", main: true },
+    { id: "rev", name: "Revolut", kind: "bank" },
+  ];
+  const CHECK_IN: BalanceCheckIn = { id: "ci", at: new Date(2026, 5, 1, 12).toISOString(), amounts: { eb: 1000, rev: 500 } };
+  const GOAL = { id: "gL", userId: "u1", name: "Laptop", goalType: "targeted" } as InvestmentGoal;
+  const list = () => ({ contributions: rows<InvestmentContribution>("investmentContributions"), transactions: rows<Transaction>("transactions") });
+  let made = 0;
+  const correction = (data: { amount: number; date?: Date; accountId?: string }, { contributions, transactions } = list()) => {
+    const expense = transactions.find((t) => t.id === "laptop")!;
+    const form = { type: "expense" as const, categoryId: "tech", description: "Shop", notes: null, accountId: expense.accountId, ...data };
+    return goalExpenseEdit(computeGoalStats(GOAL, contributions), contributions, transactions, expense, form, { words: { spent: "spent", back: "back", fromGoal: "" }, newId: () => `made-${++made}` }).records;
+  };
+  /** [the goal's saved, its spent, set aside, Eurobank, Revolut, June's spending, of it the goal's]. */
+  const figures = ({ contributions, transactions } = list()) => {
+    const goal = computeGoalStats(GOAL, contributions);
+    const cards = expectedByAccount(ACCOUNTS, readCheckIns([CHECK_IN], ACCOUNTS, transactions).at(-1)!, transactions);
+    const june = calculateMetrics(transactions);
+    return [goal.totalSaved, goal.spentSoFar ?? 0, goalHeldTotal(transactions), cards.eb, cards.rev, june.totalExpenses, june.fromGoals];
+  };
+  const write = (records: Parameters<typeof writeGoalMoney>[2]) => writeGoalMoney("u1", "gL", records);
+  const added = (col: string) => ids(col).filter((id) => id.startsWith("made"));
+
+  beforeEach(() => {
+    made = 0;
+    noted.deleted.length = 0;
+    fs.rules.strictDeletes = true;
+    put("investmentGoals", "gL", { userId: "u1", name: "Laptop", goalType: "targeted", createdAt: day(1) });
+    const record = (id: string, amount: number, contributionType: "deposit" | "withdrawal", d: number, accountId: string, paidExpenseId?: string) => {
+      const paid = paidExpenseId ? { paidExpenseId } : {};
+      put("investmentContributions", `c-${id}`, { userId: "u1", goalId: "gL", amount, contributionType, date: day(d), accountId, ...paid });
+      put("transactions", `t-${id}`, { userId: "u1", amount, type: "investment", categoryId: "", date: day(d), description: "Laptop", goalId: "gL", goalName: "Laptop", isGoalTransaction: true, isInvestmentTransaction: true, contributionType, accountId, ...paid });
+    };
+    record("eb", 300, "deposit", 2, "eb");
+    record("rev", 200, "deposit", 3, "rev");
+    record("out", 250, "withdrawal", 5, "eb", "laptop");
+    put("transactions", "laptop", { userId: "u1", amount: 250, type: "expense", categoryId: "tech", date: day(5), description: "Shop", notes: "wrong", accountId: "eb", fromGoalId: "gL", fromGoalName: "Laptop", fromGoalAmount: 250, metadata: { fuelType: "x" } });
+  });
+
+  it("one batch: what is there changed in place, one more added, one too many deleted and told to the other devices", async () => {
+    // 500 − 250; Eurobank 1.000 − 250.
+    expect(figures()).toEqual([250, 250, 250, 750, 500, 250, 250]);
+
+    // 420: Eurobank's 300 and 120 of Revolut's part. Revolut itself pays nothing.
+    await write(correction({ amount: 420 }));
+    expect(figures()).toEqual([80, 420, 80, 580, 500, 420, 420]);
+    const [second] = added("investmentContributions");
+    const [itsMirror] = added("transactions");
+    expect(fs.batches.map((ops) => ops.map(([kind, r]) => `${kind} ${r.id}`).sort())).toEqual([[`set ${second}`, `set ${itsMirror}`, "update c-out", "update laptop", "update t-out"].sort()]);
+    expect(noted.deleted).toEqual([]);
+    // The note cleared and the fuel details went.
+    expect(fs.table("transactions").get("laptop")).toEqual({ userId: "u1", amount: 420, type: "expense", categoryId: "tech", date: day(5), description: "Shop", accountId: "eb", fromGoalId: "gL", fromGoalName: "Laptop", fromGoalAmount: 420, updatedAt: "SERVER_TIME" });
+    for (const col of ["transactions", "investmentContributions"]) for (const row of rows<Data>(col)) expect(Object.values(row)).not.toContain(null);
+
+    // 90, on the 8th: one withdrawal is enough.
+    await write(correction({ amount: 90, date: day(8) }));
+    expect(figures()).toEqual([410, 90, 410, 910, 500, 90, 90]);
+    expect(fs.batches).toHaveLength(2);
+    expect(ids("investmentContributions")).toEqual(["c-eb", "c-out", "c-rev"]);
+    expect(ids("transactions")).toEqual(["laptop", "t-eb", "t-out", "t-rev"]);
+    expect(["laptop", "t-out"].map((id) => fs.table("transactions").get(id)!.date)).toEqual([day(8), day(8)]);
+    expect(noted.deleted).toEqual([["u1", "investmentContributions", [second]], ["u1", "transactions", [itsMirror]]]);
+  });
+
+  it("offline: a change in place is written, one that deletes is refused whole", async () => {
+    await write(correction({ amount: 420 }));
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    await expect(write(correction({ amount: 90 }))).rejects.toThrow(/connection/);
+    expect(figures()).toEqual([80, 420, 80, 580, 500, 420, 420]);
+    // 400: both withdrawals still needed.
+    await write(correction({ amount: 400 }));
+    expect(figures()).toEqual([100, 400, 100, 600, 500, 400, 400]);
+  });
+
+  it("deleted meanwhile on another device: nothing is written", async () => {
+    await write(correction({ amount: 420 }));
+    const stale = correction({ amount: 90 });
+    fs.table("investmentContributions").delete(added("investmentContributions")[0]);
+    const before = structuredClone([...fs.table("transactions")]);
+    await expect(write(stale)).rejects.toMatchObject({ code: "permission-denied" });
+    expect([...fs.table("transactions")]).toEqual(before);
+    expect(noted.deleted).toEqual([]);
+  });
+
+  it("no day still to come, of the expense or of a withdrawal alone", async () => {
+    const ahead = new Date(Date.now() + 3 * 24 * 3600e3);
+    const records = correction({ amount: 90 });
+    const late = <T extends { data: object }>(changes: T[], i: number) => changes.map((c, at) => (at === i ? { ...c, data: { ...c.data, date: ahead } } : c));
+    const { refund } = records;
+    for (const bad of [{ ...refund, changes: late(refund.changes, 0) }, { ...refund, changes: late(refund.changes, 1) }, { ...refund, contributionChanges: late(refund.contributionChanges, 0) }])
+      await expect(write({ ...records, refund: bad })).rejects.toThrow();
+    expect(fs.batches).toHaveLength(0);
+    expect(figures()).toEqual([250, 250, 250, 750, 500, 250, 250]);
+  });
+
+  it("an old pair, tied by a change of its words: deleted, or corrected and deleted, the goal has all its money back once", async () => {
+    const old = () => {
+      for (const [col, id] of [["investmentContributions", "c-out"], ["transactions", "t-out"]]) delete fs.table(col).get(id)!.paidExpenseId;
+      const plain = Object.fromEntries(Object.entries({ ...fs.table("transactions").get("laptop")!, notes: "Από τον στόχο «Laptop»" }).filter(([k]) => !k.startsWith("fromGoal")));
+      put("transactions", "laptop", plain);
+    };
+    const seeded = () => structuredClone({ contributions: [...fs.table("investmentContributions")], transactions: [...fs.table("transactions")] });
+    const start = seeded();
+    for (const correctedFirst of [false, true]) {
+      for (const [id, data] of start.contributions) put("investmentContributions", id, { ...data });
+      for (const [id, data] of start.transactions) put("transactions", id, { ...data });
+      old();
+      await updateTransaction("laptop", { amount: 250, type: "expense", categoryId: "tech", description: "Shop", notes: "for work", accountId: "eb" }, undefined, tieToWrite(pairOldGoalSpends(list().transactions), "laptop"));
+      expect([fs.table("transactions").get("t-out")!.paidExpenseId, fs.table("investmentContributions").get("c-out")!.paidExpenseId]).toEqual(["laptop", undefined]);
+      if (correctedFirst) {
+        await write(correction({ amount: 420 }));
+        expect(figures()).toEqual([80, 420, 80, 580, 500, 420, 420]);
+      }
+      await deleteTransaction("u1", "laptop", undefined, { goalId: "gL" });
+      // The two deposits alone: 500 saved, both cards as they were read, nothing spent.
+      expect(figures()).toEqual([500, 0, 500, 1000, 500, 0, 0]);
+      expect([ids("investmentContributions"), ids("transactions")]).toEqual([["c-eb", "c-rev"], ["t-eb", "t-rev"]]);
+    }
+  });
+
+  it("for another part of the goal: one field, no figure", async () => {
+    const before = figures();
+    await write(movedToPart("laptop", "screen"));
+    expect([fs.table("transactions").get("laptop")!.goalPartId, figures()]).toEqual(["screen", before]);
+    await write(movedToPart("laptop", null));
+    expect("goalPartId" in fs.table("transactions").get("laptop")!).toBe(false);
+  });
+
+  it("from the screen (useGoalMoney): after each correction the lists on the device are the ones on the server", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } } });
+    const keys = { contributions: investmentKeys.contributions("u1"), transactions: ["transactions", "u1"] };
+    client.setQueryData(keys.contributions, rows("investmentContributions"));
+    client.setQueryData(keys.transactions, rows("transactions"));
+    client.setQueryData(investmentKeys.goals("u1"), rows("investmentGoals"));
+    const wrapper = ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children);
+    const { result } = renderHook(() => useGoalMoney(), { wrapper });
+    const shown = () => ({ contributions: client.getQueryData<InvestmentContribution[]>(keys.contributions)!, transactions: client.getQueryData<Transaction[]>(keys.transactions)! });
+    const plain = (all: { id: string }[]) => all.map((row) => Object.fromEntries(Object.entries(row).filter(([k]) => k !== "createdAt" && k !== "updatedAt"))).sort((a, b) => String(a.id).localeCompare(String(b.id)));
+
+    const steps: [Parameters<typeof correction>[0], number[]][] = [
+      [{ amount: 420 }, [80, 420, 80, 580, 500, 420, 420]],
+      [{ amount: 90, date: day(8) }, [410, 90, 410, 910, 500, 90, 90]],
+      // 600 on Revolut: the goal's 500, and 100 of its own.
+      [{ amount: 600, accountId: "rev" }, [0, 500, 0, 1000, -100, 600, 500]],
+      [{ amount: 250, accountId: "eb", date: day(5) }, [250, 250, 250, 750, 500, 250, 250]],
+    ];
+    for (const [data, by] of steps) {
+      await act(async () => void (await result.current.mutateAsync({ goalId: "gL", records: correction(data, shown()) })));
+      expect(figures(shown())).toEqual(by);
+      expect(figures()).toEqual(by);
+      expect(plain(shown().contributions)).toEqual(plain(rows("investmentContributions")));
+      expect(plain(shown().transactions)).toEqual(plain(rows("transactions")));
+    }
   });
 });

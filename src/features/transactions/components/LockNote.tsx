@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { FiArrowRight, FiLock } from "react-icons/fi";
+import { FiArrowRight, FiLock, FiTarget } from "react-icons/fi";
 import type { LockState } from "../hooks/useRecordLocks";
 
 /**
@@ -23,19 +23,22 @@ export function LockNote({ state, onLeave, deleting = false }: { state: LockStat
         <span className="text-body-secondary">{t("transactions.businessLocked")}</span>
       </div>
     );
-  if (lock?.kind === "goalPaid")
+  if (lock?.kind === "goalPaid") {
+    const free = lock.ownMoney && lock.goalOpen;
+    const why = free ? "transactions.lockGoalPaidMoves" : lock.ownMoney && lock.goalOpen === false ? "transactions.lockGoalPaidClosed" : "transactions.lockGoalPaidWhy";
     return (
       <div className="small mt-3 mb-0 d-flex flex-column gap-1" role="note">
         <span className="d-inline-flex align-items-center gap-1 fw-semibold">
-          <FiLock size={13} aria-hidden />
+          {free ? <FiTarget size={13} aria-hidden /> : <FiLock size={13} aria-hidden />}
           {t("transactions.lockGoalPaid", { name: lock.goal })}
         </span>
         <span className="text-body-secondary">
-          {!deleting && `${t("transactions.lockGoalPaidWhy")} `}
+          {!deleting && `${t(why)} `}
           {t(lock.goalOpen === undefined ? "transactions.lockGoalPaidDeleteEither" : lock.goalOpen ? "transactions.lockGoalPaidDeleteOpen" : "transactions.lockGoalPaidDelete")}
         </span>
       </div>
     );
+  }
   if (!lock || (lock.kind !== "covered" && lock.kind !== "debt")) return null;
 
   const why =

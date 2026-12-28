@@ -18,6 +18,7 @@ const CATEGORIES = [
   { id: "pay", name: "Salary", icon: "💼", type: "income" },
 ] as Category[];
 
+vi.mock("../../budget/useGoalExpenseEdit", () => ({ useGoalExpenseEdit: () => ({ loading: false, open: false, byHolder: false }) }));
 vi.mock("../hooks/usePayees", () => ({ usePayees: () => ({ payees: [] }) }));
 vi.mock("../hooks/useTransactions", () => ({ useTransactions: () => ({ data: [] }) }));
 vi.mock("../../../shared/hooks/useCurrencyConverter", () => ({

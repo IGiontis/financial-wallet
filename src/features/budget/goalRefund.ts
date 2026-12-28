@@ -33,6 +33,26 @@ const sameMove = (a: Pick<InvestmentContribution, "amount" | "contributionType" 
   a.contributionType === tx.contributionType && a.amount === tx.amount && firestoreToDate(a.date).getTime() === firestoreToDate(tx.date).getTime();
 
 /**
+ * What a goal paid of one expense: each withdrawal, with its record in Transactions where there is one. `claimed`: the
+ * records already some other expense's.
+ */
+export function goalPaymentsOf(goal: Pick<GoalOf, "id">, expenseId: string, contributions: InvestmentContribution[], transactions: Transaction[], claimed = new Set<string>()): { c: InvestmentContribution; mirror?: Transaction }[] {
+  const mirrors = transactions.filter((tx) => tx.isGoalTransaction && tx.goalId === goal.id && tx.contributionType === "withdrawal" && tx.paidExpenseId === expenseId);
+  const pair = (c: InvestmentContribution) => {
+    const mirror = mirrors.find((tx) => !claimed.has(tx.id) && sameMove(c, tx));
+    if (mirror) claimed.add(mirror.id);
+    claimed.add(c.id);
+    return { c, mirror };
+  };
+  const ofGoal = contributions.filter((c) => c.goalId === goal.id && c.contributionType === "withdrawal" && !c.refundId);
+  const pairs = ofGoal.filter((c) => c.paidExpenseId === expenseId).map(pair);
+  // A pair from before the two named each other: its contribution is known by its figures (`pairOldGoalSpends`), also after a
+  // change of the expense's words has tied its two records in Transactions.
+  for (const c of ofGoal) if (!c.paidExpenseId && !claimed.has(c.id) && mirrors.some((tx) => !claimed.has(tx.id) && sameMove(c, tx))) pairs.push(pair(c));
+  return pairs;
+}
+
+/**
  * What a refund writes. `cardFor`: the card a refund goes back to, for the one that paid. `contributions`: the goal's own;
  * without them the goal is being deleted, all its records with it, and only the expenses change.
  */
@@ -63,19 +83,7 @@ export function refundRecords(
     if (contributions) {
       let keep = lost;
       let freed = 0;
-      const mirrors = transactions.filter((tx) => tx.isGoalTransaction && tx.goalId === goal.id && tx.contributionType === "withdrawal" && tx.paidExpenseId === expense.id);
-      const claim = (c: InvestmentContribution) => {
-        const mirror = mirrors.find((tx) => !claimed.has(tx.id) && sameMove(c, tx));
-        if (mirror) claimed.add(mirror.id);
-        return mirror;
-      };
-      const ofGoal = contributions.filter((c) => c.goalId === goal.id && c.contributionType === "withdrawal" && !c.refundId);
-      const pairs = ofGoal.filter((c) => c.paidExpenseId === expense.id).map((c) => ({ c, mirror: claim(c) }));
-      // A pair from before the two named each other: its contribution is known by its figures (`pairOldGoalSpends`).
-      for (const c of ofGoal) if (!c.paidExpenseId && !claimed.has(c.id) && mirrors.some((tx) => tx.tiedOnRead && !claimed.has(tx.id) && sameMove(c, tx))) pairs.push({ c, mirror: claim(c) });
-
-      for (const { c, mirror } of pairs) {
-        claimed.add(c.id);
+      for (const { c, mirror } of goalPaymentsOf(goal, expense.id, contributions, transactions, claimed)) {
         const kept = round2(Math.min(c.amount, keep));
         const gone = round2(c.amount - kept);
         keep = round2(keep - kept);

@@ -430,10 +430,12 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   `GoalEndModal`'s «Δεν έγινε τελικά».
 - `src/features/debts/repaymentLines.ts` — what a repayment does to a debt, as `CheckLines`: interest, off the debt, before and after. `RepaymentWizard`, `GoalMove`.
 - `src/features/debts/PayManyWizard.tsx` — one payment over many debts: card → amount and day → where it goes (`ChoiceTiles`, a tap leaves one out) → check. Opened by an outlined button under the person's hero.
-- `src/features/budget/components/GoalExpenseModal.tsx` — «+ Έξοδο»: one payment out of a goal that goes on. Its questions are shared with the
+- `src/features/budget/components/GoalExpenseModal.tsx` — «+ Έξοδο», and a part's ✓ (`row`): one payment out of a goal that goes on, in two steps (its check: `GoalExpenseCheck`). Its questions are shared with the
   dialog above: `useGoalSpent` (answers, checks, the records they make; `goesOn`) + `GoalSpentFields`; the goal at the top `GoalOfDialog`.
 - `src/features/budget/components/GoalPartsSheet.tsx` — a goal's parts, from its card: how full each is or, once it is full, `GoalPartsPay`; before that a switch between the two, from the goal's first money (`canSpendFrom`, `useGoalEnd.ts`)
-  (the ✓, what was paid beside what was planned, and under the part tapped the same `GoalSpentFields` with `part`).
+  (the ✓, what was paid beside what was planned). A part tapped opens `GoalExpenseModal`; one with a ✓, `GoalPartPaidModal`: what was paid and what of it to change.
+- `src/features/budget/components/GoalPaysLines.tsx` — on a check: what the goal has, pays and keeps, and what the user adds. `GoalExpenseCheck`, `EditTransactionModal`.
+- `src/features/transactions/components/DeleteTransactionModal.tsx` — «Να σβηστεί;» for a transaction, wherever it is asked; what it and `EditTransactionModal` do with the answer: `useTransactionChanges`.
 - `src/features/budget/components/SpendCategory.tsx` — «Κατηγορία: … · Αλλαγή», the picker under it on a tap (goal spending).
 - `src/shared/hooks/useWayBack.ts` — `const way = useWayBack(collection)`: a window that gives way to another. `way.from(reopen)` when leaving it, `way.back()` in the
   next one's `onClose` (cancelled: the one before opens again, step by step), `way.done()` where a delete closes it; a save (`celebrateSave`) of that collection is heard by itself.
@@ -716,7 +718,7 @@ Places that do not use the shared piece today. Do not copy them; fix one when yo
 3. **Hand-rolled confirm dialogs** (no shared confirm; `ConfirmSheet` is the one to reuse/extract):
    `src/features/bills/BillsPage.tsx:1762`, `src/features/accounts/DeleteAccountModal.tsx`,
    `src/features/budget/components/InvestmentsShared.tsx:665` (`DeleteConfirmModal`),
-   `src/features/transactions/pages/TransactionPage.tsx:208` (another `DeleteConfirmModal`).
+   `src/features/transactions/components/DeleteTransactionModal.tsx`.
 4. **Local currency formatting** — fixed 2026-11-16 (the transaction wizards, `ArrivedSheet`,
    `FuelDetailsPanel` now use `format(n, displayCurrency)`). `fuelTypes.ts` `formatUnitPrice` keeps its own
    3-decimal pump price, in the user's currency — legitimately different.
@@ -743,7 +745,7 @@ Places that do not use the shared piece today. Do not copy them; fix one when yo
 11. **Inline px/hard values** — `src/features/categories/FuelDetailsPanel.tsx` (`padding: "8px 12px"`) instead of
     `--space-*`.
 12. **Footers still laid out by hand** (`ModalFooter` instead of `DialogFooter`) — the questions («Ακύρωση» + the red one:
-    `BillsPage`, `InvestmentsShared` `DeleteConfirmModal`, `TransactionPage`, `ConfirmSheet`, `GoalDeleteModal`,
+    `BillsPage`, `InvestmentsShared` `DeleteConfirmModal`, `DeleteTransactionModal`, `ConfirmSheet`, `GoalDeleteModal`,
     `CategoryMergeModal`, `BusinessesTab`, `CategoryManager`, `PayeesTab`, the Settings sheets), and `CheckInModal`,
     `EditReadingModal` (two-row by design), `CustomRangeModal`, `HorizonPicker`, `PlanRowSheet`, `WelcomeTour`. None breaks
     rule 15b; move them to `DialogFooter` when you touch them.

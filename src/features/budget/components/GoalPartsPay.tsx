@@ -1,74 +1,17 @@
 import { useMemo } from "react";
 import { FiCheck } from "react-icons/fi";
-import { toast } from "react-toastify";
 import { useTranslation } from "react-i18next";
-import { ActionButton } from "../../../shared/buttons";
-import { SkeletonRows } from "../../../shared/components/Skeletons";
-import type { GoalPart, InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
+import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 import { round2 } from "../../../shared/utils/rounding";
-import { saveWithoutWaiting } from "../../../shared/utils/saveWithoutWaiting";
 import { useTransactions } from "../../transactions/hooks/useTransactions";
 import { goalExpenses, goalSpent } from "../goalEnd";
 import { ownSaved } from "../goalHolding";
 import { coveredShare, goalLoans } from "../goalLoans";
-import { payParts, stillToPay, withPartDone, type PartPaid } from "../goalParts";
+import { payParts, stillToPay, type PartPaid } from "../goalParts";
 import { useGoalLoans } from "../useGoalLoans";
-import { useGoalMoney, useUpdateGoal } from "../useInvestments";
-import { GoalSpentFields } from "./GoalSpentFields";
-import { useGoalSpent } from "./useGoalSpent";
 import styles from "./css/GoalParts.module.css";
 
 type Format = (n: number) => string;
-
-/** The ✓ of a part put on or taken off, with no money written. */
-function useTick(goal: InvestmentGoalWithStats) {
-  const { t } = useTranslation();
-  const update = useUpdateGoal();
-  return (part: GoalPart, done: boolean) => {
-    void saveWithoutWaiting(update, { goalId: goal.id, data: { parts: withPartDone(goal.parts ?? [], part.id, done) } }, () => toast.error(t("goals.partPay.failed")), [["investmentGoals", goal.id]]);
-    toast.success(t(done ? "goals.partPay.doneWhole" : "goals.partPay.undone", { name: part.label }));
-  };
-}
-
-/** «Πόσο έκανε;», under the part it is asked for: an expense the goal pays, and whether it was all of it. */
-function PartPayment({ goal, row, covered, formatCurrency, onDone, onLeave }: { goal: InvestmentGoalWithStats; row: PartPaid; covered: string[]; formatCurrency: Format; onDone: () => void; onLeave: () => void }) {
-  const { t } = useTranslation();
-  const { part, paid } = row;
-  const goalMoney = useGoalMoney();
-  const tick = useTick(goal);
-  const spent = useGoalSpent(goal, { goesOn: true, part, covered });
-  const { isLoading, spend } = spent;
-
-  const save = (whole: boolean) => {
-    // Paid in instalments before, and nothing more to write: only the ✓.
-    if (whole && paid > 0.005 && !spent.written && !spent.price.trim()) {
-      tick(part, true);
-      return onDone();
-    }
-    if (!spent.canSave) return spent.setTried(true);
-    void saveWithoutWaiting(goalMoney, { goalId: goal.id, records: spent.payRecords(whole) }, () => toast.error(t("goalEnd.expenseFailed")), [["investmentGoals", goal.id]]);
-    toast.success(whole ? t("goals.partPay.doneWhole", { name: part.label }) : t("goals.partPay.doneSome", { name: part.label, amount: formatCurrency(spent.total) }));
-    onDone();
-  };
-
-  return (
-    <div className={styles.pay} role="group" aria-label={t("goals.partPay.ask", { name: part.label })}>
-      <p className={styles.payAsk}>{t("goals.partPay.ask", { name: part.label })}</p>
-      {isLoading ? <SkeletonRows count={2} icon={false} /> : <GoalSpentFields spent={spent} onLeave={onLeave} />}
-      <div className={styles.payButtons}>
-        <ActionButton intent="cancel" size="sm" onClick={onDone}>
-          {t("common.cancel")}
-        </ActionButton>
-        <ActionButton intent="save" size="sm" onClick={() => save(true)} disabled={isLoading || spend.blocked}>
-          {t("goals.partPay.whole")}
-        </ActionButton>
-        <ActionButton intent="secondary" size="sm" className={styles.paySome} onClick={() => save(false)} disabled={isLoading || spend.blocked}>
-          {t("goals.partPay.some")}
-        </ActionButton>
-      </div>
-    </div>
-  );
-}
 
 /** Whether the money left covers what is still to be paid or, once everything is, how it came out. */
 function useWhereItStands(goal: InvestmentGoalWithStats, rows: PartPaid[], spent: number, formatCurrency: Format) {
@@ -86,12 +29,11 @@ function useWhereItStands(goal: InvestmentGoalWithStats, rows: PartPaid[], spent
 
 /**
  * A goal's parts once its money is being spent: what each was thought to cost, what was paid of it, ✓ for those paid
- * whole. `open`: the part whose payment is being written; without `onOpen` it only shows.
+ * whole. `onOpen`: a part pressed, with the expenses others paid for the goal; without it the list only shows.
  */
-export function GoalPartsPay({ goal, open, onOpen, onLeave, formatCurrency }: { goal: InvestmentGoalWithStats; open?: string; onOpen?: (partId: string | undefined) => void; onLeave: () => void; formatCurrency: Format }) {
+export function GoalPartsPay({ goal, onOpen, formatCurrency }: { goal: InvestmentGoalWithStats; onOpen?: (row: PartPaid, covered: string[]) => void; formatCurrency: Format }) {
   const { t } = useTranslation();
   const { data: transactions = [] } = useTransactions({ fetch: false });
-  const tick = useTick(goal);
   const { debts } = useGoalLoans(goal);
   const loans = useMemo(() => goalLoans(goal, debts, transactions), [goal, debts, transactions]);
   /** The expenses someone else paid for the goal. */
@@ -131,9 +73,9 @@ export function GoalPartsPay({ goal, open, onOpen, onLeave, formatCurrency }: { 
                     type="button"
                     className={styles.tick}
                     aria-pressed={done}
-                    aria-expanded={done ? undefined : open === part.id}
+                    aria-haspopup="dialog"
                     aria-label={t("goals.partPay.tick", { name: part.label })}
-                    onClick={() => (done ? tick(part, false) : onOpen(open === part.id ? undefined : part.id))}
+                    onClick={() => onOpen(row, covered)}
                   >
                     <FiCheck aria-hidden />
                   </button>
@@ -151,7 +93,6 @@ export function GoalPartsPay({ goal, open, onOpen, onLeave, formatCurrency }: { 
                   <span>{verdict(row)}</span>
                 </span>
               </div>
-              {onOpen && open === part.id && !done && <PartPayment goal={goal} row={row} covered={covered} formatCurrency={formatCurrency} onDone={() => onOpen(undefined)} onLeave={onLeave} />}
             </li>
           );
         })}

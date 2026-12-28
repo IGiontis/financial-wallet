@@ -36,6 +36,7 @@ vi.mock("../../shared/hooks/useCurrencyConverter", () => ({
 vi.mock("../transactions/hooks/usePayees", () => ({ usePayees: () => ({ payees: [] }) }));
 vi.mock("../transactions/hooks/useTransactions", () => ({ useTransactions: () => ({ data: state.transactions }), useCategories: () => ({ data: [] }) }));
 vi.mock("../budget/useInvestments", () => ({ useInvestmentGoals: () => ({ data: [] }) }));
+vi.mock("../budget/useGoalExpenseEdit", () => ({ useGoalExpenseEdit: () => ({ loading: false, open: false, byHolder: false }) }));
 vi.mock("../budget/useCoveredFunding", () => ({ useCoveredFunding: () => ({ mutate: vi.fn() }) }));
 vi.mock("../budget/useCoveredLink", () => ({ useCoveredLink: () => ({ link: undefined, goalName: undefined, ready: true }) }));
 const saved = vi.hoisted(() => ({ transfer: vi.fn(), payment: vi.fn(), debt: vi.fn(), closing: vi.fn() }));

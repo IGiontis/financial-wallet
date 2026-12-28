@@ -63,7 +63,7 @@ export function useCategories() {
 // No refetch after a save: on the free tier it is the expensive half (`listCache`). The row is on screen under the id it will keep;
 // once the write lands the list is only marked stale, and the server's copy arrives with the next natural refresh.
 
-const byNewestFirst = (rows: Transaction[]) => [...rows].sort((a, b) => firestoreToDate(b.date).getTime() - firestoreToDate(a.date).getTime());
+export const byNewestFirst = (rows: Transaction[]) => [...rows].sort((a, b) => firestoreToDate(b.date).getTime() - firestoreToDate(a.date).getTime());
 
 /**
  * Adds a row, or replaces the one with its id, keeping the list newest first. Also used for the expenses and deposits other screens

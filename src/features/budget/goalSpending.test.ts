@@ -121,8 +121,8 @@ describe("a laptop a goal paid", () => {
     expect(rows.reduce((sum, r) => sum + r.amount, 0)).toBe(spent.total);
   });
 
-  it("its money is locked, its words are not", () => {
-    expect(recordLock(laptop, new Map())).toEqual({ kind: "goalPaid", goal: "Laptop", payeeLocked: false });
+  it("its money is its own to change, once its goal is known to be open", () => {
+    expect(recordLock(laptop, new Map())).toEqual({ kind: "goalPaid", goal: "Laptop", goalOpen: undefined, ownMoney: true, payeeLocked: false });
   });
 });
 

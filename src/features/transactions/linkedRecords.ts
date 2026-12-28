@@ -1,5 +1,6 @@
 import { coveredExpenses } from "../budget/coveredLink";
 import { goalPaid } from "../../shared/utils/moneyModel";
+import { goalExpenseEditable } from "../budget/goalExpenseEdit";
 import type { Debt, InvestmentGoal, Transaction } from "../../shared/types/IndexTypes";
 
 // One half of a linked set is not changed or deleted on its own from the Transactions page: the other half would say something else
@@ -7,15 +8,15 @@ import type { Debt, InvestmentGoal, Transaction } from "../../shared/types/Index
 
 /**
  * Why a record can't be changed freely here. `covered` (a friend paid it toward a goal): only payee and notes are its own, the payee
- * not when the debt finds it by its figures. `goalPaid`: payee, category and notes are; deleted, its money is back in a goal still
- * open (`goalOpen`; undefined while the goals aren't in), else free. An expense its goal paid none of is an ordinary one.
+ * not when the debt finds it by its figures. `goalPaid`: payee, category and notes are, and while its goal is open (`goalOpen`;
+ * undefined while the goals aren't in) its money too, if no bill holds it (`ownMoney`); deleted, its money is back in a goal still open, else free. An expense its goal paid none of is an ordinary one.
  */
 export type RecordLock =
   | { kind: "goal" }
   | { kind: "transfer"; transferId: string }
   | { kind: "debt"; debtId: string; person?: string }
   | { kind: "covered"; debtId: string; person: string; payeeLocked: boolean }
-  | { kind: "goalPaid"; goal: string; goalOpen?: boolean; payeeLocked: false }
+  | { kind: "goalPaid"; goal: string; goalOpen?: boolean; ownMoney: boolean; payeeLocked: false }
   | { kind: "business"; entryId: string };
 
 export interface CoveredExpense {
@@ -49,7 +50,7 @@ export function recordLock(tx: Transaction, covered: Map<string, CoveredExpense>
   // A debt's money kept when the debt was deleted from «Αρχείο» is an ordinary record now.
   if (tx.debtId && !tx.debtKept) return { kind: "debt", debtId: tx.debtId, person: debts.find((d) => d.id === tx.debtId)?.person };
   if (tx.businessEntryId) return { kind: "business", entryId: tx.businessEntryId };
-  if (goalPaid(tx) > 0) return { kind: "goalPaid", goal: tx.fromGoalName ?? "", goalOpen: goals && goals.some((g) => g.id === tx.fromGoalId && !g.ended), payeeLocked: false };
+  if (goalPaid(tx) > 0) return { kind: "goalPaid", goal: tx.fromGoalName ?? "", goalOpen: goals && goals.some((g) => g.id === tx.fromGoalId && !g.ended), ownMoney: goalExpenseEditable(tx), payeeLocked: false };
   const c = covered.get(tx.id);
   if (c) return { kind: "covered", debtId: c.debtId, person: c.person, payeeLocked: !c.named };
   return undefined;

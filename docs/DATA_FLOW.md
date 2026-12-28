@@ -279,7 +279,8 @@ Transactions page their transaction half is locked: `recordLock` / `isFullyLocke
 `["debts", uid]` query) and explained by `LockNote`
 (`features/transactions/components/LockNote.tsx`) with a link to where it is changed.
 Lock kinds: `goal`, `debt`, `business` = fully locked; `transfer` = edited/deleted as a pair;
-`covered` = amount/date/card/type follow the debt; `goalPaid` = they follow the goal's withdrawal, but it can be deleted.
+`covered` = amount/date/card/type follow the debt; `goalPaid` = with the goal closed, or a bill's (`ownMoney` false), they stay as written;
+with it open they are corrected and the goal's withdrawal with them (below). It can be deleted.
 
 ### Transfers (between your own accounts)
 - Docs: two `transactions`, `xfer_<id>_out` (expense on `from`) and `xfer_<id>_in` (income on
@@ -337,9 +338,13 @@ Lock kinds: `goal`, `debt`, `business` = fully locked; `transfer` = edited/delet
   What someone holds is touched only when they paid. What the goal paid stays in its progress: `spentSoFar` (`computeGoalStats`, from
   `paidExpenseId`), `collected` = `totalSaved` + it; `ownSaved` is what is left. Not for repeating goals nor a cushion (`"aside"`), where
   money taken is to be put back. What was spent, over the goal too: `goalSpent` (its expenses, whole).
-- **A part's ✓** (`GoalPartsPay`): the same payment, its expense carrying `goalPartId` and, when it was all of it, the goal's `parts` with `done` in the same
+- **Correct an expense a goal paid** (DECISIONS `[goal:expense-edit]`): `goalExpenseEdit` (`features/budget/goalExpenseEdit.ts`), pure, written by `writeGoalMoney` in one batch. What the
+  goal gave goes back in and it pays the expense again as it is now: the withdrawals already written, and their contributions, are changed in place, one more is added, one too
+  many deleted (`gone`: only then a connection is needed). Bank readings that had seen them are corrected with the expense (`moved`, `adjustCheckInsForEdit`). Only words changed →
+  an ordinary `updateTransaction`. The form's hook is `useGoalExpenseEdit`; nothing more is read, the goals and contributions being the lists on the device.
+- **A part's ✓** (`GoalPartsPay` → `GoalExpenseModal`): the same payment, its expense carrying `goalPartId` and, when it was all of it, the goal's `parts` with `done` in the same
   batch. What was paid of a part is worked out from its expenses (`payParts`), never stored. An expense already in the goal's account (`counted`: the
-  goal's own, or one someone else paid) only takes `goalPartId`: no money moves. Taking the ✓ off is one update of the goal.
+  goal's own, or one someone else paid) only takes `goalPartId`: no money moves. Taking the ✓ off is one update of the goal; another part for the expense, one of the expense (`movedToPart`), and of the goal when a ✓ goes with it.
 - **«Τελείωσε»**: `goalEndRecords` with `how: "done"` — frees what is left; `ended` lists only what the closing wrote (nothing, if all was spent).
 - **«Σου τα επέστρεψαν;»** (DECISIONS `[goal:refund]`): `refundRecords` (`features/budget/goalRefund.ts`), pure, written in the same batch as the delete (`deleteInvestmentGoal(…, refund)`)
   or the closing (`writeGoalMoney`, `records.refund`), both through `refundWrites`. The expense is never deleted: a bank reading may have seen the money gone, and without it those days

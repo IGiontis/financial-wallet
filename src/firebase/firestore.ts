@@ -579,12 +579,17 @@ export const deleteInvestmentGoal = async (userId: string, goalId: string, erase
 /**
  * What becomes of a goal's money (`goalSpendRecords`, `goalEndRecords`), in one batch, all or none: the withdrawals with
  * their records, the new expenses, what the goal paid of existing ones, its end when it closes, the repayment or bill payment
- * its money made (`goalElsewhereRecords`), and what was given back (`refundRecords`).
+ * its money made (`goalElsewhereRecords`), what was given back (`refundRecords`) or corrected (`goalExpenseEdit`).
  */
-export const writeGoalMoney = async (userId: string, goalId: string, { contributions, transactions, ties, parts, ended, refund, debtPayments = [], billPayments = [] }: GoalMoneyRecords & Partial<GoalEndRecords>) => {
+export const writeGoalMoney = async (userId: string, goalId: string, { contributions, transactions, ties, parts, ended, refund, gone, debtPayments = [], billPayments = [] }: GoalMoneyRecords & Partial<GoalEndRecords>) => {
   refuseFutureDates([...(refund?.rows ?? []).filter((r) => r.data.refundPart === "in").map((r) => r.data.date), ...[...contributions, ...transactions, ...debtPayments].map((r) => r.data.date), ...billPayments.map((r) => r.data.paidDate)]);
+  refuseFutureDates([...(refund?.changes ?? []), ...(refund?.contributionChanges ?? [])].map((c) => c.data.date ?? undefined));
+  const goes = !!gone && gone.contributionIds.length + gone.transactionIds.length > 0;
+  if (goes) requireConnection("delete");
   const stamp = () => ({ createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
   const batch = writeBatch(db);
+  for (const id of gone?.contributionIds ?? []) batch.delete(doc(db, "investmentContributions", id));
+  for (const id of gone?.transactionIds ?? []) batch.delete(doc(db, "transactions", id));
   if (refund) refundWrites(userId, refund).forEach((write) => write(batch));
   for (const { id, data } of contributions) batch.set(doc(db, "investmentContributions", id), { ...cleanDocument({ ...data, userId }), ...stamp() });
   for (const { id, data } of transactions) batch.set(doc(db, "transactions", id), { ...cleanDocument({ ...data, userId }), ...stamp() });
@@ -593,6 +598,7 @@ export const writeGoalMoney = async (userId: string, goalId: string, { contribut
   for (const { id, ...fromGoal } of ties) batch.update(doc(db, "transactions", id), { ...fromGoal, updatedAt: serverTimestamp() });
   if (ended || parts) batch.update(doc(db, "investmentGoals", goalId), { ...(ended ? { ended } : {}), ...(parts ? { parts } : {}), updatedAt: serverTimestamp() });
   await batch.commit();
+  if (goes) await noteDeletions(userId, { investmentContributions: gone.contributionIds, transactions: gone.transactionIds });
 };
 
 /**

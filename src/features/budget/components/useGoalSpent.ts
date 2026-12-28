@@ -31,7 +31,9 @@ export function useGoalSpent(goal: InvestmentGoalWithStats, { goesOn = false, pa
   const { data: categories = [] } = useCategories();
   const lockOf = useRecordLocks(true);
 
-  const [written, setWritten] = useState<boolean | undefined>(part ? false : undefined);
+  const [written, setWritten] = useState<boolean>();
+  /** For a part: is this all of it? */
+  const [whole, setWhole] = useState<boolean>();
   const [picked, setPicked] = useState<string[]>([]);
   /** Per expense: did the money someone holds pay it? */
   const [byHolder, setByHolder] = useState<Record<string, boolean>>({});
@@ -57,9 +59,12 @@ export function useGoalSpent(goal: InvestmentGoalWithStats, { goesOn = false, pa
   /** In the goal's account already: said to be a part's, it moves no money. */
   const counted = useCallback((tx: Transaction) => !!part && (tx.fromGoalId === goal.id || !!covered?.includes(tx.id)), [part, goal.id, covered]);
   const expenses = useMemo(() => {
-    const found = payableExpenses(transactions, (tx) => !!lockOf(tx).lock, (tx) => counted(tx) && !tx.goalPartId);
-    return [...found.filter(counted), ...found.filter((tx) => !counted(tx))];
+    const found = payableExpenses(transactions, (tx) => !!lockOf(tx).lock, counted);
+    const order = (tx: Transaction) => (!counted(tx) ? 2 : tx.goalPartId ? 1 : 0);
+    return found.sort((a, b) => order(a) - order(b));
   }, [transactions, lockOf, counted]);
+  /** The part of the goal an expense was said to be for. */
+  const partOf = (tx: Transaction) => (counted(tx) ? goal.parts?.find((p) => p.id === tx.goalPartId)?.label : undefined);
   const chosen = expenses.filter((tx) => picked.includes(tx.id));
   // Closing, an expense on the holder's own card comes to the same either way. A goal that goes on must know who still holds what.
   const asked = chosen.filter((tx) => !counted(tx) && holding.holders.some((h) => goesOn || cardOf(h.accountId) !== cardOf(tx.accountId)));
@@ -85,7 +90,7 @@ export function useGoalSpent(goal: InvestmentGoalWithStats, { goesOn = false, pa
           : undefined;
   const cardMissing = asksCard && accountMissing(accounts, account);
   const canSave =
-    written === undefined
+    written === undefined || (!!part && whole === undefined)
       ? false
       : written
         ? chosen.length > 0 && answered
@@ -98,10 +103,11 @@ export function useGoalSpent(goal: InvestmentGoalWithStats, { goesOn = false, pa
   /** What closing the goal with this answer writes. `from`: the goal and Transactions as they are once something else is written. */
   const endWith = (answer: GoalEndAnswer, from = { goal, transactions }) => goalEndRecords(from.goal, from.transactions, answer, words, id, latest?.at);
   const asNew = () => ({ how: "spent" as const, date: when!, amount: paidNow, accountId: from || undefined, categoryId: category });
-  /** What a payment out of a goal that goes on writes; only once the answers are enough (`canSave`). `whole`: with it, its part is paid. */
-  const payRecords = (whole = false) => ({
+  /** What a payment out of a goal that goes on writes; only once the answers are enough (`canSave`). */
+  const payRecords = () => ({
     ...goalSpendRecords(goal, transactions, { ...(written ? asWritten() : { ...asNew(), description: what.trim(), holder: holder?.name }), part: part?.id, counted: chosen.filter(counted).map((tx) => tx.id) }, words, id, latest?.at),
-    ...(part && whole ? { parts: withPartDone(goal.parts ?? [], part.id, true) } : {}),
+    // A ✓ left from an expense since deleted goes too.
+    ...(part && (whole || part.done) ? { parts: withPartDone(goal.parts ?? [], part.id, !!whole) } : {}),
   });
   /** What closing it with these answers writes; the same. */
   const closeRecords = () => endWith(written ? asWritten() : asNew());
@@ -122,9 +128,9 @@ export function useGoalSpent(goal: InvestmentGoalWithStats, { goesOn = false, pa
   };
 
   return {
-    goesOn, part, counted, isLoading, accounts, transactions, categories, expenses, chosen, asked, holding, own, held, total, fromCard, from, cardName, spend, canSave, payRecords, closeRecords, endWith, today, heldLines,
+    goesOn, part, counted, partOf, isLoading, accounts, transactions, categories, expenses, chosen, asked, holding, own, held, total, fromCard, from, cardName, spend, canSave, payRecords, closeRecords, endWith, today, heldLines,
     asksPayer, asksCard, dayError, priceError, tried, setTried,
-    written, setWritten, picked, setPicked, byHolder, setByHolder, payer, setPayer, what, setWhat, account, setAccount, day, setDay, price, setPrice, category, setCategory: setPickedCategory,
+    written, setWritten, whole, setWhole, picked, setPicked, byHolder, setByHolder, payer, setPayer, what, setWhat, account, setAccount, day, setDay, price, setPrice, category, setCategory: setPickedCategory,
   };
 }
 

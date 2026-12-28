@@ -17,7 +17,6 @@ import { SpendNote } from "../../accounts/SpendNote";
 import { PayeeInput } from "../../transactions/components/PayeeInput";
 import { usePayees } from "../../transactions/hooks/usePayees";
 import { SpendCategory } from "./SpendCategory";
-import { spentWords } from "./spentWords";
 import { ME, type GoalSpent } from "./useGoalSpent";
 import styles from "./css/GoalEnd.module.css";
 
@@ -39,7 +38,7 @@ function WhatFor({ value, onChange, missing }: { value: string; onChange: (name:
   );
 }
 
-/** The questions of `useGoalSpent`: already written, or a new expense, and in words what the answers do to the money. */
+/** The questions of `useGoalSpent`: already written, or a new expense. What the answers do to the money, the form's check says. */
 export function GoalSpentFields({ spent, onLeave }: { spent: GoalSpent; /** Closes the dialog, on the way to a card's page. */ onLeave: () => void }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
@@ -51,12 +50,10 @@ export function GoalSpentFields({ spent, onLeave }: { spent: GoalSpent; /** Clos
   const found = expenses.filter((tx) => picked.includes(tx.id) || matchesQuery([tx.description, tx.notes ?? ""], query));
   const shown = all ? found : found.slice(0, SHOWN);
   const missing = (show: boolean, words: string) => tried && show && <div className="invalid-feedback d-block">{words}</div>;
-  // Closing the goal, the check says it (`GoalEndCheck`).
-  const says = goesOn ? spentWords(spent, format, t) : "";
 
   return (
     <div className={styles.fields}>
-      {!spent.part && <div>
+      <div>
         <YesNoChoice
           question={t("goalEnd.askWritten")}
           required
@@ -65,10 +62,12 @@ export function GoalSpentFields({ spent, onLeave }: { spent: GoalSpent; /** Clos
             spent.setWritten(yes);
             spent.setTried(false);
           }}
+          yesHint={t("goalEnd.writtenHint")}
+          noHint={t("goalEnd.newHint")}
           className="mb-0"
         />
         {missing(written === undefined, t("goalEnd.pickYesNo"))}
-      </div>}
+      </div>
 
       {written === true && (
         <div>
@@ -82,7 +81,7 @@ export function GoalSpentFields({ spent, onLeave }: { spent: GoalSpent; /** Clos
               label={t("goalEnd.which")}
               values={picked}
               onPick={(id) => spent.setPicked(picked.includes(id) ? picked.filter((p) => p !== id) : [...picked, id])}
-              choices={shown.map((tx) => ({ key: tx.id, title: tx.description || "—", hint: formatDay(tx.date, lang), side: format(Math.abs(tx.amount)) }))}
+              choices={shown.map((tx) => ({ key: tx.id, title: tx.description || "—", hint: [formatDay(tx.date, lang), spent.partOf(tx) && t("goals.partPay.inPart", { name: spent.partOf(tx) })].filter(Boolean).join(" · "), side: format(Math.abs(tx.amount)) }))}
             />
           </div>
           {found.length === 0 && <p className="small text-body-secondary mb-0">{t("goalEnd.noExpenses")}</p>}
@@ -168,23 +167,18 @@ export function GoalSpentFields({ spent, onLeave }: { spent: GoalSpent; /** Clos
         </>
       )}
 
-      {/* A part's payment starts as a new expense; one already written is a tap away. */}
-      {spent.part && (
-        <button
-          type="button"
-          className="btn btn-link btn-sm p-0 text-start"
-          onClick={() => {
-            spent.setWritten(!written);
-            spent.setTried(false);
-          }}
-        >
-          {t(written ? "goals.partPay.asNew" : "goals.partPay.asWritten")}
-        </button>
-      )}
-
-      {says && (
-        <div className={styles.note} role="status">
-          {says}
+      {spent.part && written !== undefined && (
+        <div>
+          <YesNoChoice
+            question={t("goals.partPay.askWhole", { name: spent.part.label })}
+            required
+            value={spent.whole}
+            onChange={spent.setWhole}
+            yesHint={t("goals.partPay.wholeHint")}
+            noHint={t("goals.partPay.someHint")}
+            className="mb-0"
+          />
+          {missing(spent.whole === undefined, t("goalEnd.pickYesNo"))}
         </div>
       )}
     </div>

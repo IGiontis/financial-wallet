@@ -93,7 +93,7 @@ const check = () => document.querySelector("[data-form-check]") as HTMLElement;
 const sum = () => [...within(check()).getByRole("group", { name: "The goal's money" }).querySelectorAll("[class*=line]")].map((row) => [...row.children].map((c) => c.textContent).join(": "));
 const save = () => press("Save");
 const saved = () => sent.end.mock.calls[0][0] as { goalId: string; records: GoalEndRecords };
-const yesNo = (name: RegExp) => userEvent.click(within(screen.getByRole("radiogroup", { name: /already recorded it/ })).getByRole("radio", { name }));
+const yesNo = (name: RegExp) => userEvent.click(within(screen.getByRole("radiogroup", { name: /already in Transactions/ })).getByRole("radio", { name }));
 
 describe("a goal that filled", () => {
   it("asks in steps, with all it gathered and four answers, none picked; «Not yet» writes nothing", async () => {
@@ -150,11 +150,11 @@ describe("a goal that filled", () => {
     open();
     await answer(/I spent it/);
     await yesNo(/^No/);
-    await userEvent.type(screen.getByLabelText(/How much was it/), "620");
+    await userEvent.type(screen.getByLabelText(/How much did you pay/), "620");
     await press(/Back/);
     expect(screen.getAllByRole("radio").filter((a) => a.getAttribute("aria-checked") === "true")).toEqual([]);
     await answer(/I spent it/);
-    expect(screen.getByLabelText(/How much was it/)).toHaveValue("620");
+    expect(screen.getByLabelText(/How much did you pay/)).toHaveValue("620");
   });
 });
 
@@ -162,14 +162,14 @@ describe("«I spent it»", () => {
   it("a new expense: says what leaves the card and what had left already, then sends it once", async () => {
     const onClose = open();
     await answer(/I spent it/);
-    expect(screen.queryByLabelText(/How much was it/)).toBeNull();
+    expect(screen.queryByLabelText(/How much did you pay/)).toBeNull();
     // Next with nothing answered says what is missing.
     await next();
     expect(screen.getByText("Pick Yes or No")).toBeInTheDocument();
     await yesNo(/^No/);
     expectNoErrors(screen.getByRole("dialog"));
     await next();
-    expect(screen.getByText("Write how much it was")).toBeInTheDocument();
+    expect(screen.getByText("Write how much you paid")).toBeInTheDocument();
     expect(sent.end).not.toHaveBeenCalled();
 
     await userEvent.click(screen.getByRole("button", { name: /Revolut/ }));
@@ -195,14 +195,14 @@ describe("«I spent it»", () => {
     await answer(/I spent it/);
     await yesNo(/^No/);
     await userEvent.click(screen.getByRole("button", { name: /Revolut/ }));
-    await userEvent.type(screen.getByLabelText(/How much was it/), "620,50");
+    await userEvent.type(screen.getByLabelText(/How much did you pay/), "620,50");
     await next();
     // 700 − 620,50.
     expect(sum()).toEqual(["You had put aside: €700.00", "You spent: −€620.50", "Back to available: €79.50"]);
     expect(screen.getByRole("status")).toHaveTextContent("The €79.50 left over goes back to available.");
     await press(/Back/);
-    await userEvent.clear(screen.getByLabelText(/How much was it/));
-    await userEvent.type(screen.getByLabelText(/How much was it/), "710");
+    await userEvent.clear(screen.getByLabelText(/How much did you pay/));
+    await userEvent.type(screen.getByLabelText(/How much did you pay/), "710");
     await next();
     // 700 + 10 − 710.
     expect(sum()).toEqual(["You had put aside: €700.00", "You add, outside the goal: €10.00", "You spent: −€710.00", "Back to available: €0.00"]);
@@ -240,7 +240,7 @@ describe("«I spent it»", () => {
     await save();
     expect([sent.end.mock.calls.length, onClose.mock.calls.length]).toEqual([0, 0]);
     expect(check()).toBeNull();
-    expect(screen.getByRole("radiogroup", { name: /already recorded it/ })).toBeInTheDocument();
+    expect(screen.getByRole("radiogroup", { name: /already in Transactions/ })).toBeInTheDocument();
   });
 
   it("already recorded on another card than the holder's: asks whose money paid it, says what each card does, and will not save unanswered", async () => {

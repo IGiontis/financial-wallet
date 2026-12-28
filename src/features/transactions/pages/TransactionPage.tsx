@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
-import { Row, Col, Card, CardBody, Table, Badge, Modal, ModalHeader, ModalBody, ModalFooter } from "reactstrap";
+import { Row, Col, Card, CardBody, Table, Badge } from "reactstrap";
 import { ActionButton } from "../../../shared/buttons";
 import { FiEdit2, FiGitCommit, FiList, FiTrendingDown, FiTrendingUp, FiUsers } from "react-icons/fi";
 import { MoneyTile } from "../../../shared/components/MoneyTile";
@@ -9,14 +9,14 @@ import { MoneyTree, type TreeDay, type TreeLeaf } from "../../../shared/componen
 import { useLocalStorage } from "../../../shared/hooks/useLocalStorage";
 import { toast } from "react-toastify";
 import type { Transaction, Category } from "../../../shared/types/IndexTypes";
-import { useTransactions, useCategories, useCreateTransaction, useUpdateTransaction, useDeleteTransaction } from "../hooks/useTransactions";
+import { useTransactions, useCategories, useCreateTransaction, useDeleteTransaction } from "../hooks/useTransactions";
 import { useTranslation } from "react-i18next";
 import { toneChip } from "../../../shared/utils/tone";
 import { useDebounce } from "../../../shared/hooks/useDebounce";
 import { SearchInput } from "../../../shared/components/SearchInput";
 import { SelectField } from "../../../shared/components/SelectField";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
-import type { CreateTransactionDTO, UpdateTransactionDTO } from "../../../shared/types/IndexTypes";
+import type { CreateTransactionDTO } from "../../../shared/types/IndexTypes";
 import { categoryLabel } from "../../../shared/utils/categories";
 import { Skeleton, SkeletonCard, SkeletonHeading, SkeletonRows, SkeletonTable } from "../../../shared/components/Skeletons";
 import { PageWaiting } from "../../../shared/components/PageWaiting";
@@ -31,13 +31,13 @@ import TransferSheet from "../components/TransferSheet";
 import { useDeleteTransfer } from "../hooks/useTransfers";
 import { oneRowPerMove, transferOf } from "../transfers";
 import EditTransactionModal from "../components/EditTransactionModal";
+import { DeleteTransactionModal } from "../components/DeleteTransactionModal";
+import { useTransactionChanges } from "../hooks/useTransactionChanges";
 import TransactionViewModal from "../components/TransactionsViewModal";
 import styles from "./css/TransactionPage.module.css";
 import { saveWithoutWaiting } from "../../../shared/utils/saveWithoutWaiting";
 import { answerOrLetGo } from "../../../shared/utils/pendingRecords";
 import { PageShell } from "../../../shared/components/PageShell";
-import { useOfflineGuard } from "../../../shared/hooks/useOfflineGuard";
-import { useRunOnce } from "../../../shared/hooks/useRunOnce";
 import { useToday } from "../../../shared/hooks/useToday";
 import { DeleteButton } from "../../../shared/components/DeleteButton";
 import { goalPaid, isDebtTransfer, isGoalWithdrawal, isMoneyMove } from "../../../shared/utils/moneyModel";
@@ -47,9 +47,8 @@ import { searchQuery as foldSearch } from "../../../shared/utils/search";
 import { useSearchNames } from "../hooks/useSearchNames";
 import { TransactionsCalendarTab } from "../components/TransactionsCalendarTab";
 import { findCategory } from "../../../shared/utils/categories";
-import { useRecordLocks, type LockState } from "../hooks/useRecordLocks";
+import { useRecordLocks } from "../hooks/useRecordLocks";
 import { isFullyLocked } from "../linkedRecords";
-import { LockNote } from "../components/LockNote";
 import { useSavedFlash } from "../../../shared/feedback/saveFeedback";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { SectionTabs } from "../../layout/SectionTabs";
@@ -170,41 +169,6 @@ function CategorySelect({ value, onChange, categories }: { value: string; onChan
       value={value}
       onChange={onChange}
     />
-  );
-}
-
-function DeleteConfirmModal({ transaction, isDeleting, onConfirm, onClose, lock }: { transaction: Transaction; isDeleting: boolean; onConfirm: () => void | Promise<unknown>; onClose: () => void; lock?: LockState }) {
-  const { t } = useTranslation();
-  const deleteGuard = useOfflineGuard("delete");
-  // Half of a linked set goes only with the rest of it, from where it was written.
-  const held = !!lock?.pending || (!!lock?.lock && lock.lock.kind !== "goalPaid");
-  // Runs once; nothing here closes or presses again until the delete answers.
-  const [run, running] = useRunOnce();
-  const working = running || isDeleting;
-  const close = () => {
-    if (!working) onClose();
-  };
-
-  return (
-    <Modal isOpen toggle={close} centered size="sm" backdrop={working ? "static" : true} keyboard={!working}>
-      <ModalHeader toggle={working ? undefined : close}>{t("transactions.deleteTransaction")}</ModalHeader>
-      <ModalBody>
-        <p style={{ fontSize: "var(--fs-lead)", margin: 0 }}>
-          {t("transactions.deleteConfirm", { defaultValue: "Are you sure you want to delete {{name}}?", name: transaction.description })}
-        </p>
-        <p style={{ fontSize: "var(--fs-text)", color: "var(--color-text-secondary)", marginTop: 8, marginBottom: 0 }}>{t("transactions.deleteUndoneWarning", { defaultValue: "This cannot be undone." })}</p>
-        {deleteGuard.locked && <p style={{ fontSize: "var(--fs-small)", color: "var(--color-text-secondary)", marginTop: 8, marginBottom: 0 }}>{deleteGuard.reason}</p>}
-        <LockNote state={lock} onLeave={close} deleting />
-      </ModalBody>
-      <ModalFooter>
-        <ActionButton intent="cancel" onClick={close} disabled={working}>
-          {t("common.cancel")}
-        </ActionButton>
-        <ActionButton intent="destroy" onClick={() => void run(onConfirm)} disabled={working || deleteGuard.locked || held} aria-busy={working || undefined}>
-          {working ? t("common.deleting") : t("common.delete")}
-        </ActionButton>
-      </ModalFooter>
-    </Modal>
   );
 }
 
@@ -444,7 +408,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
   const { format: formatCurrency } = useCurrencyConverter();
 
   const createMutation = useCreateTransaction();
-  const updateMutation = useUpdateTransaction();
+  const { update, remove } = useTransactionChanges();
   const deleteMutation = useDeleteTransaction();
   const deleteTransferMutation = useDeleteTransfer();
   // Records with an online-only action on its way (`answerOrLetGo`).
@@ -454,9 +418,6 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
   // `saveWithoutWaiting`. A rejection arrives as a toast instead.
   const handleCreate = (data: CreateTransactionDTO): Promise<void> =>
     saveWithoutWaiting(createMutation, data, () => toast.error(t("transactions.saveFailed")));
-
-  const handleUpdate = (transactionId: string, data: UpdateTransactionDTO): Promise<void> =>
-    saveWithoutWaiting(updateMutation, { transactionId, data }, () => toast.error(t("transactions.updateFailed")));
 
   // A transfer is corrected as the pair it is, never one half at a time.
   const transferDraft = (tx: Transaction): TransferDraft => {
@@ -495,15 +456,9 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
   const handleDelete = () => {
     if (!deleteTransaction) return;
     const target = deleteTransaction;
-    // The whole row, not just its id: a bill's expense takes its payment with it.
-    return answerOrLetGo(() => deleteMutation.mutateAsync(target), {
-      records: [["transactions", target.id]],
-      close: () => {
-        way.done();
-        setDeleteTransaction((open) => (open?.id === target.id ? null : open));
-      },
-      succeeded: () => toastDeleted(t("transactions.deleteSuccess")),
-      failed: () => toast.error(t("transactions.deleteFailed")),
+    return remove(target, () => {
+      way.done();
+      setDeleteTransaction((open) => (open?.id === target.id ? null : open));
     });
   };
 
@@ -1054,9 +1009,9 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
           }
         />
       )}
-      {editTransaction && <EditTransactionModal transaction={editTransaction} isOpen onClose={() => { setEditTransaction(null); way.back(); }} categories={categories} onSubmit={handleUpdate} lock={lockOf(editTransaction)} />}
+      {editTransaction && <EditTransactionModal transaction={editTransaction} isOpen onClose={() => { setEditTransaction(null); way.back(); }} categories={categories} onSubmit={update} lock={lockOf(editTransaction)} />}
       {deleteTransaction && (
-        <DeleteConfirmModal transaction={deleteTransaction} isDeleting={pending.busy("transactions", deleteTransaction.id)} onConfirm={handleDelete} onClose={() => { setDeleteTransaction(null); way.back(); }} lock={lockOf(deleteTransaction)} />
+        <DeleteTransactionModal transaction={deleteTransaction} isDeleting={pending.busy("transactions", deleteTransaction.id)} onConfirm={handleDelete} onClose={() => { setDeleteTransaction(null); way.back(); }} lock={lockOf(deleteTransaction)} />
       )}
       {viewTransaction?.transferId && (
         <TransferSheet

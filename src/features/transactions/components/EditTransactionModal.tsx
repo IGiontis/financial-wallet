@@ -39,6 +39,9 @@ import { useFormChanged } from "../../../shared/hooks/useFormChanged";
 import { sameValues } from "../../../shared/utils/sameValues";
 import { UnchangedHint } from "../../../shared/components/UnchangedHint";
 import { round2 } from "../../../shared/utils/rounding";
+import { goalPaid } from "../../../shared/utils/moneyModel";
+import { useGoalExpenseEdit } from "../../budget/useGoalExpenseEdit";
+import { GoalPaysLines } from "../../budget/components/GoalPaysLines";
 
 // ─── Form shape ───────────────────────────────────────────────────────────────
 
@@ -110,7 +113,8 @@ interface EditTransactionModalProps {
   onSubmit: (transactionId: string, data: UpdateTransactionDTO) => Promise<void>;
   /**
    * Half of a linked set — see `useRecordLocks`. The expense of a goal a friend paid keeps its amount, date, card and type from the
-   * debt: only the payee (when the debt names the expense), the category and the notes change here.
+   * debt: only the payee (when the debt names the expense), the category and the notes change here. One a goal still open paid
+   * changes whole, and the goal with it.
    */
   lock?: LockState;
 }
@@ -133,10 +137,13 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
   // The card step is there only when there are cards on the Banks & cash page.
   const accounts = useAccountList();
   // Its money is written with another record, a debt's or a goal's: only its words change here.
-  const covered = lock?.lock?.kind === "covered" || lock?.lock?.kind === "goalPaid" ? lock.lock : undefined;
-  // Not known yet whether the debts hold this one: nothing is saved until it is.
-  const checking = !!lock?.pending;
-  const withCards = accounts.length > 0 && !covered;
+  // Except an expense a goal still open paid: the goal pays it again as corrected.
+  const paidByGoal = lock?.lock?.kind === "goalPaid" ? lock.lock : undefined;
+  const goalEdit = useGoalExpenseEdit(transaction, !!paidByGoal?.ownMoney);
+  const covered = lock?.lock?.kind === "covered" ? lock.lock : goalEdit.open ? undefined : paidByGoal;
+  // Not known yet whether the debts, or a goal still open, hold this one: nothing is saved until it is.
+  const checking = !!lock?.pending || goalEdit.loading;
+  const withCards = accounts.length > 0 && !covered && !goalEdit.byHolder;
   const steps: readonly Step[] = useMemo(() => (withCards ? STEPS : STEPS.filter((s) => s !== "account")), [withCards]);
   const afterCategory: Step = withCards ? "account" : "details";
   // The card is required: an older record that names none is asked for one, and the error shows only once Next was pressed without
@@ -150,6 +157,11 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
 
   const displayAmount = baseCurrency === displayCurrency ? transaction.amount : round2(convert(transaction.amount));
   const editableType = (transaction.type === "investment" ? "expense" : transaction.type) as "income" | "expense";
+
+  /** An amount left as it was is the stored one, to the cent. */
+  const inBase = (amount: number | "") => (Number(amount) === displayAmount ? transaction.amount : baseCurrency === displayCurrency ? Number(amount) : convertToBase(Number(amount)));
+  /** What a change of its money does to the goal that paid it; nothing when only its words change. */
+  const goalPays = (data: UpdateTransactionDTO) => (goalEdit.open && (data.amount !== transaction.amount || !!data.date || (data.accountId ?? undefined) !== transaction.accountId) ? goalEdit.edit(data) : undefined);
 
   const storedDate = toDayField(transaction.date);
   const validationSchema = useMemo(() => validationSchemaFor(storedDate), [storedDate]);
@@ -180,7 +192,7 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
       // The card as it will be written: chosen, or the only place there is.
       const accountId = withCards ? cardFor(values.accountId) : values.accountId;
       try {
-        const amountInBase = baseCurrency === displayCurrency ? (values.amount as number) : convertToBase(values.amount as number);
+        const amountInBase = inBase(values.amount);
         const metadata: FuelMetadata | undefined = values.showFuelDetails
           ? {
               fuelType: values.fuelType as FuelType,
@@ -212,13 +224,18 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
               accountId: accountId || null,
             };
 
-        await onSubmit(transaction.id, data);
+        const paid = goalPays(data);
+        if (paid) await goalEdit.save(paid, () => toast.error(t("transactions.updateFailed")));
+        else await onSubmit(transaction.id, data);
         // Once the record is saved: the readings that already counted it, corrected with it — unless switched off on the check step. A
         // covered expense's money didn't move, so there is nothing to correct.
         if (adjustReading && !covered) {
-          const amount = baseCurrency === displayCurrency ? Number(values.amount) : convertToBase(Number(values.amount));
-          const changed = { ...transaction, amount, date: dayToDate(values.date), accountId: accountId || undefined };
-          const corrected = adjustCheckInsForEdit(checkIns, moneyAccounts, transaction, changed);
+          const changed = { ...transaction, amount: amountInBase, date: dayToDate(values.date), accountId: accountId || undefined };
+          // The goal's own records with it: one it gains or loses is corrected from nothing, or to nothing.
+          const corrected = (paid?.moved ?? []).reduce(
+            (readings, { was, is }) => adjustCheckInsForEdit(readings, moneyAccounts, was, is ?? { ...was, amount: 0 }),
+            adjustCheckInsForEdit(checkIns, moneyAccounts, transaction, changed),
+          );
           if (corrected !== checkIns) setCheckIns(corrected);
         }
         toast.success(t("transactions.updatedSuccess", { name: values.description }));
@@ -237,11 +254,16 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
   // Can the card carry the CHANGE? What this expense already takes from the card it is still on is given back first; moved to
   // another card, the whole amount leaves that one.
   const onSameAccount = (transaction.accountId ?? "") === cardFor(formik.values.accountId);
-  const spend = useSpendCheck(
-    formik.values.type === "expense" ? cardFor(formik.values.accountId) : undefined,
-    baseCurrency === displayCurrency ? Number(formik.values.amount) : convertToBase(Number(formik.values.amount)),
-    { already: transaction.type === "expense" && onSameAccount ? transaction.amount : 0 },
-  );
+  const typed = inBase(formik.values.amount);
+  const preview =
+    typed > 0 && !formik.errors.date && formik.values.date
+      ? goalPays({ amount: typed, date: formik.values.date === storedDate ? undefined : dayToDate(formik.values.date), accountId: (withCards ? cardFor(formik.values.accountId) : transaction.accountId) || null })
+      : undefined;
+  // Paid by someone who held it, only what is above their money is the card's.
+  const held = goalEdit.byHolder ? { now: preview?.pays ?? goalPaid(transaction), before: goalPaid(transaction) } : { now: 0, before: 0 };
+  const spend = useSpendCheck(formik.values.type === "expense" ? cardFor(formik.values.accountId) : undefined, round2(typed - held.now), {
+    already: transaction.type === "expense" && onSameAccount ? round2(transaction.amount - held.before) : 0,
+  });
 
   // «No change, no Save»: compared with what the form opened with. With fuel details on, the amount is price × quantity (recomputed
   // as the form opens), so those two are what count, not the rounded total.
@@ -376,7 +398,7 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
               {t("transactions.wizard.fillDetails")}
               <TypeBadge type={formik.values.type} />
             </p>
-            {(covered || checking) && (
+            {(covered || checking || goalEdit.open) && (
               <div className="mb-3">
                 <LockNote state={lock} onLeave={handleClose} />
               </div>
@@ -514,7 +536,8 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
             formatAmount={formatAmount}
             currency={displayCurrency}
             lead={
-              !covered && (
+              !covered &&
+              !goalEdit.byHolder && (
                 <ReviewCard
                   accountId={formik.values.accountId}
                   income={formik.values.type === "income"}
@@ -527,7 +550,7 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
                           original: transaction,
                           changed: {
                             ...transaction,
-                            amount: baseCurrency === displayCurrency ? Number(formik.values.amount) : convertToBase(Number(formik.values.amount)),
+                            amount: typed,
                             date: dayToDate(formik.values.date),
                             accountId: cardFor(formik.values.accountId) || undefined,
                           },
@@ -537,6 +560,11 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
               )
             }
           />
+        )}
+        {step === "review" && preview && goalEdit.goal && (
+          <div className="mt-3">
+            <GoalPaysLines name={goalEdit.goal.name} left={preview.left} pays={preview.pays} amount={typed} />
+          </div>
         )}
       </ModalBody>
 

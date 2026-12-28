@@ -272,31 +272,6 @@ button.tick:focus-visible {
   color: var(--income-text);
 }
 
-.pay {
-  display: grid;
-  gap: var(--space-3);
-  margin-top: var(--space-3);
-  padding: var(--space-3);
-  border-radius: var(--radius-tile);
-  background: var(--page-inset);
-}
-
-.payAsk {
-  margin: 0;
-  font-weight: 600;
-}
-
-.payButtons {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.paySome {
-  flex: 1 1 100%;
-}
-
 .payOther {
   display: flex;
   justify-content: space-between;
