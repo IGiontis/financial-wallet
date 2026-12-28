@@ -260,8 +260,8 @@ Keyed by the uid (no `userId` field). Read by `getUser` (`firestore.ts:101`) and
     when its day falls on a weekend; absent = on its own day; never on a weekly one).
   - Banks & cash: `money-accounts`, `balance-check-ins`
     (`src/features/accounts/accountsUtils.ts:59`). An account: `id`, `name`, `kind` (bank|cash), `color?`, `main?`
-    (no longer asked — still read for old uncarded records), `belowZero?` + `belowZeroLimit?` (R16, 2026-12-08: a
-    card that may go below zero, and how far, positive; banks only; absent = «Όχι»). A check-in (`BalanceCheckIn`): `id`, `at`, `amounts`,
+    (no longer asked — still read for old uncarded records), `belowZero?` + `belowZeroLimit?` (a
+    Credit card, which may go below zero, and how far, positive; banks only; absent = Debit). A check-in (`BalanceCheckIn`): `id`, `at`, `amounts`,
     `acceptedGap?`, and what corrections of a record's day did to it: `letGo?` (ids moved past it), `tookIn?` (by id, what it had of one moved
     before it) — written by `adjustCheckInsForEdit` alone.
   - Bill alerts: `bill-alerts`, `bill-alerts-reach`, `bill-alerts-scope`,

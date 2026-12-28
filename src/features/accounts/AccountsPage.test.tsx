@@ -279,7 +279,7 @@ describe("what the buttons do", () => {
     await userEvent.type(within(dialog).getByLabelText("Name"), "Revolut");
     await press(/^Next/, dialog);
     await userEvent.type(within(dialog).getByLabelText("Holds now"), "200,25");
-    await userEvent.click(within(dialog).getByRole("radio", { name: /^No/ }));
+    await userEvent.click(within(dialog).getByRole("radio", { name: /^Debit/ }));
     await press(/^Next/, dialog);
     await press("Save", dialog);
 

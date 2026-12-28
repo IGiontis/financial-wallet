@@ -36,8 +36,8 @@ describe("adding an account", () => {
     expect(current()).toMatch(/Details/); // what it holds is asked
     await userEvent.type(screen.getByLabelText("Holds now"), "1.500,50");
     await userEvent.click(screen.getByRole("button", { name: /purple/i }));
-    // «Can it go below 0?» is asked of a card, and must be answered.
-    await userEvent.click(screen.getByRole("radio", { name: /^No/ }));
+    // Debit or Credit is asked of a card, and must be answered.
+    await userEvent.click(screen.getByRole("radio", { name: /^Debit/ }));
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     await next();
     expect(current()).toMatch(/Review/);
@@ -75,47 +75,50 @@ describe("adding an account", () => {
     expect(onSave).toHaveBeenCalledWith({ name: "Wallet", kind: "cash", amount: 0, color: undefined });
   });
 
-  it("a card: «below 0?» starts unanswered and Next asks for it", async () => {
+  it("a card: Debit or Credit starts unanswered, each says what it is, and Next asks for one", async () => {
     render(<AccountModal baseCurrency="EUR" onSave={() => {}} onClose={() => {}} />);
     await userEvent.type(screen.getByLabelText("Name"), "Revolut");
     await next();
     await userEvent.type(screen.getByLabelText("Holds now"), "10");
-    expect(screen.getByRole("radio", { name: /^Yes/ })).toHaveAttribute("aria-checked", "false");
-    expect(screen.getByRole("radio", { name: /^No/ })).toHaveAttribute("aria-checked", "false");
-    expect(screen.queryByText("Pick Yes or No")).toBeNull();
+    expect(screen.getByRole("radiogroup", { name: "What card is it?" })).toHaveAttribute("aria-required", "true");
+    expect(screen.getByRole("radio", { name: /^Debit\s*You spend only what it holds\.$/ })).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByRole("radio", { name: /^Credit\s*You spend now and pay later\.$/ })).toHaveAttribute("aria-checked", "false");
+    // The limit is a credit card's.
+    expect(screen.queryByLabelText(/Card limit/)).toBeNull();
+    expect(screen.queryByText("Pick Debit or Credit")).toBeNull();
     await next();
     expect(current()).toMatch(/Details/);
-    expect(screen.getByText("Pick Yes or No")).toBeInTheDocument();
+    expect(screen.getByText("Pick Debit or Credit")).toBeInTheDocument();
   });
 
-  it("«Yes» with a limit of 1.500: saved as down to −1,500, said so on the review", async () => {
+  it("Credit with a limit of 1.500: saved as down to −1,500, said so on the review", async () => {
     const onSave = vi.fn();
     render(<AccountModal baseCurrency="EUR" onSave={onSave} onClose={() => {}} />);
     await userEvent.type(screen.getByLabelText("Name"), "Visa");
     await next();
     await userEvent.type(screen.getByLabelText("Holds now"), "0");
-    await userEvent.click(screen.getByRole("radio", { name: /^Yes/ }));
-    await userEvent.type(screen.getByLabelText("Limit below 0"), "1.500");
+    await userEvent.click(screen.getByRole("radio", { name: /^Credit/ }));
+    await userEvent.type(screen.getByLabelText(/Card limit/), "1.500");
     await next();
-    expect(checkRows().map(([answer]) => answer)).toContain("Can go below 0, down to −€1500.00");
+    expect(checkRows().map(([answer]) => answer)).toContain("Credit: can go below 0, down to −€1500.00");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(onSave).toHaveBeenCalledWith({ name: "Visa", kind: "bank", amount: 0, color: "blue", belowZero: true, belowZeroLimit: 1500 });
   });
 
-  it("«Yes» with no limit: saved without one; a limit that is not above 0 is refused", async () => {
+  it("Credit with no limit: saved without one; a limit that is not above 0 is refused", async () => {
     const onSave = vi.fn();
     render(<AccountModal baseCurrency="EUR" onSave={onSave} onClose={() => {}} />);
     await userEvent.type(screen.getByLabelText("Name"), "Visa");
     await next();
     await userEvent.type(screen.getByLabelText("Holds now"), "0");
-    await userEvent.click(screen.getByRole("radio", { name: /^Yes/ }));
-    await userEvent.type(screen.getByLabelText("Limit below 0"), "0");
+    await userEvent.click(screen.getByRole("radio", { name: /^Credit/ }));
+    await userEvent.type(screen.getByLabelText(/Card limit/), "0");
     await next();
     expect(current()).toMatch(/Details/);
     expect(screen.getByText("Type an amount above 0, or leave it empty.")).toBeInTheDocument();
-    await userEvent.clear(screen.getByLabelText("Limit below 0"));
+    await userEvent.clear(screen.getByLabelText(/Card limit/));
     await next();
-    expect(checkRows().map(([answer]) => answer)).toContain("Can go below 0, no limit");
+    expect(checkRows().map(([answer]) => answer)).toContain("Credit: can go below 0, no limit");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(onSave).toHaveBeenCalledWith({ name: "Visa", kind: "bank", amount: 0, color: "blue", belowZero: true });
   });
@@ -129,7 +132,7 @@ describe("editing an account", () => {
     render(<AccountModal account={account} defaultColor="teal" baseCurrency="EUR" onSave={onSave} onClose={() => {}} />);
     await userEvent.click(screen.getByRole("button", { name: /Details/ }));
     expect(screen.queryByText(/main/i)).toBeNull();
-    expect(screen.getByRole("radio", { name: /^No/ })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("radio", { name: /^Debit/ })).toHaveAttribute("aria-checked", "true");
     await userEvent.click(screen.getByRole("button", { name: /Review/ }));
     // Nothing changed: nothing to save.
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
@@ -137,10 +140,28 @@ describe("editing an account", () => {
     await userEvent.type(screen.getByLabelText("Name"), " Pro");
     await userEvent.click(screen.getByRole("button", { name: /Review/ }));
     expect(checkChanges()).toEqual([["Name", "Eurobank", "Eurobank Pro"]]);
-    // «No» is an answer that matters: the card never goes below zero.
-    expect(checkRows().map(([answer]) => answer)).toContain("Never goes below 0");
+    // Debit is an answer that matters: the card never goes below zero.
+    expect(checkRows().map(([answer]) => answer)).toContain("Debit: never goes below 0");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(onSave).toHaveBeenCalledWith({ name: "Eurobank Pro", kind: "bank", amount: undefined, color: "teal", belowZero: false });
+  });
+
+  it("a debit card made credit: the check says what changes, and it may go below 0 from then on; back to debit, the limit is not kept", async () => {
+    const onSave = vi.fn();
+    render(<AccountModal account={account} defaultColor="teal" baseCurrency="EUR" onSave={onSave} onClose={() => {}} />);
+    await userEvent.click(screen.getByRole("button", { name: /Details/ }));
+    await userEvent.click(screen.getByRole("radio", { name: /^Credit/ }));
+    await userEvent.type(screen.getByLabelText(/Card limit/), "1500");
+    await userEvent.click(screen.getByRole("button", { name: /Review/ }));
+    expect(checkChanges()).toEqual([["Card type", "Debit", "Credit, limit €1500.00"]]);
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ belowZero: true, belowZeroLimit: 1500 }));
+
+    await userEvent.click(screen.getByRole("button", { name: /Details/ }));
+    await userEvent.click(screen.getByRole("radio", { name: /^Debit/ }));
+    expect(screen.queryByLabelText(/Card limit/)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /Review/ }));
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
   });
 
   it("a card from before the question is asked it on its next edit", async () => {
@@ -150,7 +171,7 @@ describe("editing an account", () => {
     await userEvent.click(screen.getByRole("button", { name: /Review/ }));
     // Sent back to «Details», where the question waits.
     expect(current()).toMatch(/Details/);
-    expect(screen.getByText("Pick Yes or No")).toBeInTheDocument();
+    expect(screen.getByText("Pick Debit or Credit")).toBeInTheDocument();
     expect(onSave).not.toHaveBeenCalled();
   });
 
@@ -213,14 +234,14 @@ describe("the name check", () => {
 });
 
 describe("the account form's required fields", () => {
-  it("a new card: its name, what it holds and «below 0?» — the kind and the colour always have an answer", async () => {
+  it("a new card: its name, what it holds and Debit or Credit — the kind and the colour always have an answer", async () => {
     render(<AccountModal baseCurrency="EUR" onSave={() => {}} onClose={() => {}} />);
     const dialog = screen.getByRole("dialog");
     expect(markedLabels(dialog)).toEqual(["Name"]);
     expect(screen.getByLabelText("Name")).toHaveAttribute("aria-required", "true");
     await userEvent.type(screen.getByLabelText("Name"), "Revolut");
     await next();
-    expect(markedLabels(dialog)).toEqual(["Holds now", "Can this card go below 0?"]);
+    expect(markedLabels(dialog)).toEqual(["Holds now", "What card is it?"]);
     expect(screen.getByLabelText("Holds now")).toHaveAttribute("aria-required", "true");
     expect(screen.getByRole("radiogroup")).toHaveAttribute("aria-required", "true");
   });

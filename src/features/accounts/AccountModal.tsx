@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { FiCreditCard } from "react-icons/fi";
+import { IoWalletOutline } from "react-icons/io5";
 import { FormFeedback, FormGroup, Input, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
 import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
@@ -11,7 +13,7 @@ import { FormCheck, type CheckRow } from "../../shared/components/FormCheck";
 import { changedAnswers, type Answer } from "../../shared/utils/changedAnswers";
 import { FORM_MODAL } from "../../shared/components/formModal";
 import { DialogFooter } from "../../shared/components/DialogFooter";
-import { YesNoChoice } from "../../shared/components/YesNoChoice";
+import { ChoiceTiles } from "../../shared/components/ChoiceTiles";
 import { WizardSteps } from "../transactions/components/WizardSteps";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { useStepTried } from "../../shared/hooks/useStepTried";
@@ -135,8 +137,7 @@ export default function AccountModal({
 
   const shownName = name.trim() || (kind === "bank" ? t("accounts.namePlaceholderBank") : t("accounts.kindCash"));
   const kindText = (a: Shown) => t(a.kind === "bank" ? "accounts.kindBank" : "accounts.kindCash");
-  const belowZeroText = (a: Shown) =>
-    a.belowZero === undefined ? "" : !a.belowZero ? t("common.no") : a.limit !== undefined ? t("accounts.belowZeroYesLimit", { limit: formatCurrency(a.limit) }) : t("accounts.belowZeroYesNoLimit");
+  const cardTypeText = (a: Shown) => (a.belowZero === undefined ? "" : !a.belowZero ? t("accounts.debit") : a.limit !== undefined ? t("accounts.creditUpTo", { limit: formatCurrency(a.limit) }) : t("accounts.credit"));
   const answers: Answer<Shown>[] = [
     { label: t("accounts.name"), of: (a) => a.name, say: (a) => a.name.trim() },
     { label: t("accounts.kind"), of: (a) => a.kind, say: kindText },
@@ -144,7 +145,7 @@ export default function AccountModal({
     ...(kind === "bank" && account?.kind === "bank"
       ? [
           { label: t("accounts.cardColor"), of: (a: Shown) => a.color, say: (a: Shown) => t(`accounts.color.${a.color}`) },
-          { label: t("accounts.belowZeroRow"), of: (a: Shown) => [a.belowZero ?? null, a.limit ?? null], say: belowZeroText },
+          { label: t("accounts.cardType"), of: (a: Shown) => [a.belowZero ?? null, a.limit ?? null], say: cardTypeText },
         ]
       : []),
   ];
@@ -248,21 +249,35 @@ export default function AccountModal({
                 </FormGroup>
               )}
 
-              {/* A card only: cash is never below zero. «Ναι» reveals the optional limit in the same step. */}
+              {/* A card only: cash is never below zero. «Credit» goes below, and reveals its optional limit in the same step. */}
               {kind === "bank" && (
                 <>
-                  <YesNoChoice required question={t("accounts.belowZeroQuestion")} value={belowZero} onChange={setBelowZero} yesHint={t("accounts.belowZeroYesHint")} noHint={t("accounts.belowZeroNoHint")} className="mb-0">
+                  <p className="small fw-medium mb-2">
+                    {t("accounts.cardTypeQuestion")}
+                    <RequiredMark />
+                  </p>
+                  <ChoiceTiles
+                    label={t("accounts.cardTypeQuestion")}
+                    required
+                    value={belowZero === undefined ? null : belowZero ? "credit" : "debit"}
+                    onPick={(type) => setBelowZero(type === "credit")}
+                    choices={[
+                      { key: "debit", icon: <IoWalletOutline />, title: t("accounts.debit"), hint: t("accounts.debitHint") },
+                      { key: "credit", icon: <FiCreditCard />, title: t("accounts.credit"), hint: t("accounts.creditHint") },
+                    ]}
+                  />
+                  {belowZero && (
                     <FormGroup className="mt-3 mb-0">
                       <Label for="account-below-limit" className="small fw-medium">
-                        {t("accounts.belowZeroLimit")}
+                        {t("accounts.creditLimit")}
                       </Label>
                       <MoneyInput id="account-below-limit" type="text" currency={baseCurrency} value={limitText} invalid={!limitOk} onChange={setLimitText}>
                         <FormFeedback>{t("accounts.belowZeroLimitBad")}</FormFeedback>
                       </MoneyInput>
                       <div className="form-text">{t("accounts.belowZeroLimitHint")}</div>
                     </FormGroup>
-                  </YesNoChoice>
-                  {touched && belowZero === undefined && <div className="invalid-feedback d-block">{t("validation.answerYesNo")}</div>}
+                  )}
+                  {touched && belowZero === undefined && <div className="invalid-feedback d-block">{t("accounts.pickCardType")}</div>}
                 </>
               )}
             </>

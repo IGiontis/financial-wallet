@@ -52,8 +52,11 @@ this file disagree, ask him — one of them is a bug.
   the main card's name. Goal money that was kept in it: he is asked where it is now, goal by goal (his «Β» of the drawings, 2026-12-25:
   «έτσι μπορούμε ξεχωριστά να τα κάνουμε και πιο σωστά»): on another card (no balance changes, only what is set aside and free
   there) or «Δεν τα έχω» (out of the goal, no expense, no income). Nothing is pre-selected. The last card there is asks nothing: the goals keep their money.
+- **[account:type] A card is Debit or Credit, not a question about 0** (owner, 2026-12-28: «σαν ερώτηση δεν μου αρέσει … Credit Debit και από κάτω
+  να λέει τι είναι η κάθε μία»; «Α» of three: two tiles one under the other, each with one line; Β two buttons with both lines under
+  them, Γ two tiles side by side). Credit goes below 0 and may have a limit; stored as before (`belowZero`).
 - **[account:empty] A card or cash with nothing to give is grey where money leaves** (owner, 2026-12-25: «όταν κάποια κάρτα ή τα
-  μετρητά είναι 0,00 να είναι disabled και γκρι»). Open all the same: a card that «can go below 0» and is not at its limit, one whose
+  μετρητά είναι 0,00 να είναι disabled και γκρι»). Open all the same: a Credit card that is not at its limit, one whose
   balance was never read, the card a corrected record was paid from. For a forgotten older payment (his «Α»), a line under the cards
   opens the grey ones; the amount still refuses a day the last update has not counted. A goal deposit goes by the free money. Money
   coming in: every one is open.
@@ -379,8 +382,7 @@ this file disagree, ask him — one of them is a bug.
   three, 2026-12-24, R85: «το κουμπί να μας πάει στη σελίδα … σε θέση που να μην μπορεί να πατηθεί κατά λάθος και φύγει άθελά του»):
   pressed, it asks first — «Φεύγεις από εδώ και ό,τι έγραψες δεν θα κρατηθεί», «Μείνε» / «Στην κάρτα» — and opens
   «Τράπεζες & μετρητά» with the update on that card. There, when the payment will still be taken off, a line says to add it to
-  what the bank shows if it has already left. Rejected: Β a button at the top right, beside the ×; Γ a step of its own. **A card answered «Μπορεί να πάει κάτω
-  από το 0;» = «Ναι»** (asked on the card form in place of «κύρια τράπεζα;», banks only, unanswered = «Όχι») is not
+  what the bank shows if it has already left. Rejected: Β a button at the top right, beside the ×; Γ a step of its own. **A Credit card** (`[account:type]`; unanswered = Debit) is not
   refused: a note says where it lands («θα πάει στο −120 €»), and with its optional limit (e.g. 1.500) it is refused
   only past −1.500. Rejected: Α a plain yes/no with no limit, Γ yes with no note at all. **«Κύρια τράπεζα»** is no
   longer asked or badged (owner, 2026-11-23); the stored `main` is still READ for old records with no card — no
