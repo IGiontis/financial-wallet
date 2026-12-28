@@ -6,25 +6,35 @@ import { ArrivalContext } from "./onArrival";
 const pageOf = (pathname: string) => (pathname.split("/").length > 3 ? pathname : pathname.split("/")[1]);
 
 /**
- * The box of the pages. A page opened brings its figures and charts in; another tab or view of it is whole at once. What a
- * press opens afterwards, a window say, comes in again.
+ * The box of the pages. A page brings its figures and charts in as it opens, and each tab and view of it the first time it
+ * is opened; gone back to, they are whole at once, until the page is left. What a press opens, a window say, comes in.
  */
 export function PageArrival({ ref, children, ...box }: HTMLAttributes<HTMLDivElement> & { ref?: Ref<HTMLDivElement> }) {
   const { pathname, search } = useLocation();
   const tab = new URLSearchParams(search).get("tab");
-  const [at, setAt] = useState({ pathname, tab, arrives: true });
+  const here = `${pathname}?${tab ?? ""}`;
+  /** `seen`: the tabs and views opened since the page was. */
+  const [at, setAt] = useState({ pathname, tab, seen: [here], arrives: true });
 
   if (at.pathname !== pathname || at.tab !== tab) {
-    const samePage = pageOf(at.pathname) === pageOf(pathname);
+    const seen = pageOf(at.pathname) === pageOf(pathname) ? at.seen : [];
     // The page writing its own tab in the address, as it opens, is no change of tab.
     const sameTab = at.pathname === pathname && (at.tab === null || tab === null);
-    setAt({ pathname, tab, arrives: samePage ? sameTab && at.arrives : true });
+    setAt({ pathname, tab, seen: [...seen, here], arrives: sameTab ? at.arrives : !seen.includes(here) });
   }
 
-  // Every tab and every option of a `ViewSwitch` carries `data-view`.
+  // Every tab and every option of a `ViewSwitch` carries `data-view`. A tab with an address is settled again above.
   const onClickCapture = (event: MouseEvent) => {
-    const arrives = !(event.target as Element).closest("[data-view]");
-    setAt((now) => (now.arrives === arrives ? now : { ...now, arrives }));
+    const pressed = (event.target as Element).closest("[data-view]");
+    if (!pressed) return setAt((now) => (now.arrives ? now : { ...now, arrives: true }));
+    const strip = pressed.parentElement!;
+    const nameOf = (option: Element) => `${here} ${strip.getAttribute("aria-label")}/${option.getAttribute("data-view")}`;
+    const shown = [...strip.querySelectorAll('[aria-pressed="true"], [aria-selected="true"]')].map(nameOf);
+    const opened = nameOf(pressed);
+    setAt((now) => {
+      const seen = [...now.seen, ...shown];
+      return { ...now, seen: [...seen, opened], arrives: !seen.includes(opened) };
+    });
   };
 
   return (

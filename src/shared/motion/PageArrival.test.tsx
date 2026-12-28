@@ -1,20 +1,32 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { createPortal } from "react-dom";
-import { use } from "react";
+import { use, useState } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ArrivalContext } from "./onArrival";
 import { PageArrival } from "./PageArrival";
+
+function Views({ label, ids }: { label: string; ids: string[] }) {
+  const [on, setOn] = useState(ids[0]);
+  return (
+    <div role="group" aria-label={label}>
+      {ids.map((id) => (
+        <button key={id} data-view={id} aria-pressed={on === id} onClick={() => setOn(id)}>
+          <span>{`${label} ${id}`}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function Page() {
   return (
     <>
       <output data-testid="arrives">{String(use(ArrivalContext))}</output>
-      <button data-view="cards">
-        <span>cards</span>
-      </button>
+      <Views label="Layout" ids={["list", "cards"]} />
+      <Views label="Totals" ids={["list", "sum"]} />
       <button>open</button>
-      {createPortal(<button data-view="week">week</button>, document.body)}
+      {createPortal(<Views label="Window" ids={["day", "week"]} />, document.body)}
     </>
   );
 }
@@ -26,7 +38,12 @@ const openAt = (path: string) => {
 const to = (path: string) => act(() => router.navigate(path));
 const arrives = () => screen.getByTestId("arrives").textContent;
 
-describe("a page brings its figures in only as it opens", () => {
+const press = (words: string) => {
+  fireEvent.click(screen.getByText(words));
+  return arrives();
+};
+
+describe("a page brings its figures in as it opens, and each tab of it the first time", () => {
   beforeEach(() => document.body.replaceChildren());
 
   it("writing its own tab in the address is still its opening", async () => {
@@ -34,51 +51,86 @@ describe("a page brings its figures in only as it opens", () => {
     expect(arrives()).toBe("true");
     await to("/goals?tab=active");
     expect(arrives()).toBe("true");
-  });
-
-  it("another tab is whole at once, and so is the first one gone back to", async () => {
-    openAt("/analytics?tab=summary");
-    await to("/analytics?tab=income");
-    expect(arrives()).toBe("false");
-    await to("/analytics?tab=summary");
+    await to("/goals?tab=cards");
+    expect(arrives()).toBe("true");
+    await to("/goals?tab=active");
     expect(arrives()).toBe("false");
   });
 
-  it("so is a tab with an address of its own", async () => {
+  it("each tab once: gone back to, it is whole, however many times", async () => {
+    openAt("/bills?tab=summary");
+    const said: Record<string, (string | null)[]> = {};
+    for (const tab of ["month", "summary", "all", "month", "all", "summary"]) {
+      await to(`/bills?tab=${tab}`);
+      (said[tab] ??= []).push(arrives());
+    }
+    expect(said).toEqual({ month: ["true", "false"], summary: ["false", "false"], all: ["true", "false"] });
+  });
+
+  it("all of them again once the page has been left", async () => {
+    openAt("/bills?tab=summary");
+    await to("/bills?tab=month");
+    await to("/incomes?tab=summary");
+    for (const tab of ["month", "summary"]) {
+      await to(`/bills?tab=${tab}`);
+      expect(arrives()).toBe("true");
+    }
+    await to("/bills?tab=month");
+    expect(arrives()).toBe("false");
+  });
+
+  it("a tab with an address of its own is a tab like the others", async () => {
     openAt("/incomes");
     await to("/incomes/record");
-    expect(arrives()).toBe("false");
-    await to("/incomes/record?tab=x");
-    expect(arrives()).toBe("false");
+    expect(arrives()).toBe("true");
     await to("/incomes");
+    expect(arrives()).toBe("false");
+    await to("/incomes/record");
     expect(arrives()).toBe("false");
   });
 
-  it("another page of the menu comes in, and a person's or a loan's page too", async () => {
-    openAt("/incomes");
-    await to("/incomes/all");
-    await to("/bills");
+  it("a person's or a loan's page is one of its own", async () => {
+    openAt("/debts?tab=people");
+    await to("/debts/person/a?tab=loans");
     expect(arrives()).toBe("true");
-    await to("/bills/all");
+    await to("/debts/person/a?tab=history");
+    expect(arrives()).toBe("true");
+    await to("/debts/person/a?tab=loans");
     expect(arrives()).toBe("false");
     await to("/debts?tab=people");
     expect(arrives()).toBe("true");
-    await to("/debts/person/a");
-    expect(arrives()).toBe("true");
-    await to("/debts/person/a?tab=history");
-    await to("/debts/person/a?tab=loans");
-    expect(arrives()).toBe("false");
-    await to("/");
-    expect(arrives()).toBe("true");
   });
 
-  it("another view of the same tab is whole, in a window too; what a press opens afterwards comes in", () => {
+  it("so with the views of a tab, the one on show as it opened too", () => {
     openAt("/planner");
-    fireEvent.click(screen.getByText("cards"));
+    expect(press("Layout cards")).toBe("true");
+    expect(press("Layout list")).toBe("false");
+    expect(press("Layout cards")).toBe("false");
+    // Another strip's view of the same name is another view.
+    expect(press("Totals sum")).toBe("true");
+    expect(press("Totals list")).toBe("false");
+    // The one already on brings nothing.
+    expect(press("Window day")).toBe("false");
+    expect(press("Window week")).toBe("true");
+  });
+
+  it("a view opened in one tab is still new in another", async () => {
+    openAt("/planner?tab=a");
+    press("Layout cards");
+    await to("/planner?tab=b");
+    press("Layout list");
+    expect(press("Layout cards")).toBe("false");
+    await to("/planner?tab=c");
+    expect(press("Layout list")).toBe("true");
+  });
+
+  it("what a press opens comes in, in a tab gone back to as well", async () => {
+    openAt("/planner?tab=a");
+    await to("/planner?tab=b");
+    await to("/planner?tab=a");
     expect(arrives()).toBe("false");
-    fireEvent.click(screen.getByText("open"));
-    expect(arrives()).toBe("true");
-    fireEvent.click(screen.getByText("week"));
+    expect(press("open")).toBe("true");
+    await to("/planner?tab=b");
     expect(arrives()).toBe("false");
   });
 });

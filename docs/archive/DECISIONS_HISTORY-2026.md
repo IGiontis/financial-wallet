@@ -4,6 +4,16 @@
 αυτούσιο, με το κλειδί του θέματος και την ημερομηνία που αντικαταστάθηκε. Τα πιο νέα πάνω.
 Οι agents ΔΕΝ διαβάζουν αυτό το αρχείο ολόκληρο, μόνο το ψάχνουν όταν ο Ηλίας ρωτήσει για το παρελθόν.
 
+## [motion:arrival] — μετρούσαν μόνο στο πρώτο tab, όσο άνοιγε η σελίδα, αντικαταστάθηκε 2026-12-28
+
+- **[motion:arrival] On every page the figures count up and the charts are drawn** (owner, 2026-12-26, R118: «να είναι common παντού σε όλη την εφαρμογή …
+  όπου έχουμε κάρτες μπήκαν / βγήκαν, και στις μελλοντικές»; first asked for the Overview and Statistics, R117). Once, as each is first seen: from zero to its
+  value, a bar from its foot or its left end, a line and a ring from their start (0,9 s). One place turns it on, `PageArrival` round the pages in
+  `MainLayout`, so a new page has it by itself. **Only as the page opens** (owner, 2026-12-27: «μόνο το initial θα έπρεπε να κάνει count up, όχι συνέχεια»): another tab or view
+  of it is whole at once, the first one too when gone back to; so is the month a ‹ › brings, and a change moves as everywhere ([motion:changes]). It plays where the
+  device asks for less motion too (the owner's PC does); «Κινούμενα εφέ: Όχι» stops it. Still: the rows of a list of records, a form, a sentence, a table,
+  a tooltip, what follows the finger. The tanks of a goal's card move only with a save.
+
 ## [motion:changes] — «όχι μέτρημα στην άφιξη της σελίδας», αντικαταστάθηκε 2026-12-26 από το `[motion:arrival]`
 
 - *Don't:* roll the figures of a list's rows, or count up on the page's arrival.

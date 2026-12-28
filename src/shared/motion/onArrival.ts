@@ -1,10 +1,10 @@
-import { createContext, use, useCallback, useEffect, useState } from "react";
+import { createContext, use, useCallback, useEffect, useInsertionEffect, useRef, useState } from "react";
 import { motionEffectsOn } from "../hooks/useMotionEffects";
 
 /** How long a page's figures take to count up and its charts to be drawn. */
 export const ARRIVE_MS = 900;
 
-/** Does what is new here bring its figures and charts in? In a page as it opens (`PageArrival`); elsewhere they are simply there. */
+/** Does what is new here bring its figures and charts in? In a page as it opens, and each tab of it the first time (`PageArrival`); elsewhere they are simply there. */
 export const ArrivalContext = createContext(false);
 
 /**
@@ -70,7 +70,14 @@ const GROW = { across: growing(FROM.across), up: growing(FROM.up), ring: growing
 
 /** The ref of a mark a page draws itself: `across` for a bar, `up` for a column, `ring` for a donut's cover, `arc` for a ring's own part. */
 export function useGrow(kind: keyof typeof FROM) {
-  return useArrives() ? GROW[kind] : undefined;
+  // Asked as each mark is put on the page, not once: a tab's bars can come and go in a page that stays.
+  const arrives = use(ArrivalContext);
+  const now = useRef(arrives);
+  // Before the refs of the same render are attached.
+  useInsertionEffect(() => {
+    now.current = arrives;
+  }, [arrives]);
+  return useCallback((el: Element | null) => (now.current && canArrive() ? GROW[kind](el) : undefined), [kind]);
 }
 
 /**

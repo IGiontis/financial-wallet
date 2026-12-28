@@ -164,6 +164,30 @@ describe("what a page draws", () => {
     return <div ref={box} data-testid="chart">{`${arriving.hide} ${arriving.isAnimationActive}`}</div>;
   }
 
+  it("in a page that stays, each tab's bar is asked as it appears: whole when its tab is gone back to", () => {
+    const Page = ({ tab }: { tab: string }) => {
+      const across = useGrow("across");
+      return tab === "with" ? <i ref={across} /> : null;
+    };
+    const page = (tab: string, arrives: boolean) => (
+      <ArrivalContext value={arrives}>
+        <Page tab={tab} />
+      </ArrivalContext>
+    );
+    const { rerender } = render(page("without", true));
+    const opened = (tab: string, arrives: boolean) => {
+      rerender(page(tab, arrives));
+      return watched.length;
+    };
+    expect(opened("with", true)).toBe(1);
+    // The same bar, drawn again with the page, is not asked again.
+    expect(opened("with", false)).toBe(1);
+    expect(opened("without", true)).toBe(0);
+    expect(opened("with", false)).toBe(0);
+    expect(opened("without", false)).toBe(0);
+    expect(opened("with", true)).toBe(1);
+  });
+
   it("a chart hides its marks until seen, draws them once, and then changes in place", () => {
     render(<ArrivalContext value><Chart /></ArrivalContext>);
     const chart = screen.getByTestId("chart");
