@@ -31,6 +31,26 @@ const figures = () => ["In", "Out", "Left"].map((label) => screen.getByText(labe
 const toOut = () => userEvent.click(screen.getByRole("button", { name: /^Out · / }));
 const row = (name: string) => screen.getByText(name).closest<HTMLElement>("[class*=_scaleRow_]")!;
 
+describe("a group in parts", () => {
+  const goal = (id: string, total: number, part: string) => item(id, id, total, { group: "Goals", part });
+  const parts = () => [...document.querySelectorAll("[class*=_scalePart_]")].map((p) => p.textContent);
+
+  it("names each part with its own sum, and they add up to the group's", async () => {
+    open(IN, [...OUT, goal("Trip", -100.1, "2027"), goal("Ski", -50, "2027"), goal("Car", -200.2, "2028")]);
+    await toOut();
+    expect(parts()).toEqual(["2027−€150.10", "2028−€200.20"]);
+    expect(screen.getByRole("region", { name: "Goals" }).querySelector("[class*=_scaleHeading_]")).toHaveTextContent("Goals−€350.30");
+    expect(within(screen.getByRole("region", { name: "Goals" })).getAllByRole("switch")).toHaveLength(3);
+  });
+
+  it("names none when there is only one", async () => {
+    open(IN, [goal("Trip", -100, "2027"), goal("Ski", -50, "2027")]);
+    await toOut();
+    expect(parts()).toEqual([]);
+    expect(screen.getAllByRole("switch")).toHaveLength(2);
+  });
+});
+
 describe("the three figures", () => {
   it("are the rows' own sums, whichever side is shown", async () => {
     open();

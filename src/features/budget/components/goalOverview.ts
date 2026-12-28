@@ -49,7 +49,7 @@ export function filterGoals(goals: InvestmentGoalWithStats[], option: GoalStatus
 // ─── The year filter ────────────────────────────────────────────────────────
 
 /** «2028», the year a goal is due in; `none` without a deadline. */
-const goalYear = (g: InvestmentGoalWithStats): string => toDate(g.deadline)?.getFullYear().toString() ?? "none";
+export const goalYear = (g: InvestmentGoalWithStats): string => toDate(g.deadline)?.getFullYear().toString() ?? "none";
 
 /** The years `goals` are due in, soonest first and the ones without a deadline last; none when they would all be under one. */
 export function goalYears(goals: InvestmentGoalWithStats[]): string[] {

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { FiEye, FiEyeOff, FiPlus } from "react-icons/fi";
@@ -14,6 +14,8 @@ export interface LedgerItem {
   label: string;
   /** Where it comes from, on the money-out side: «Πάγια», «Δικά μου»… */
   group?: string;
+  /** A part of that group, «2027» for the goals due then: named only when the group has more than one. */
+  part?: string;
   /** Signed total across the window; zero while it is off. */
   total: number;
   enabled: boolean;
@@ -111,7 +113,7 @@ export function PlanLedger({
 
       <div>
         {items.length === 0 && side === "out" && <p className={styles.scaleEmpty}>{t("planner.ledgerEmptyOut")}</p>}
-        {groupsOf(items).map(({ group, rows }) => (
+        {runsOf(items, "group").map(({ name: group, rows }) => (
           <section key={group ?? "-"} aria-label={group}>
             {/* A title, a rule and the group's own total, then its rows: «Πάγια ─── −317,98 €». */}
             {group && (
@@ -122,7 +124,17 @@ export function PlanLedger({
               </div>
             )}
             {/* A column of rows on a phone; from a laptop up, small boxes that wrap. */}
-            <div className={styles.scaleCards}>{rows.map(renderItem)}</div>
+            {runsOf(rows, "part").map(({ name, rows: own }, _, parts) => (
+              <Fragment key={name ?? "-"}>
+                {name && parts.length > 1 && (
+                  <div className={styles.scalePart}>
+                    <span>{name}</span>
+                    <span className={styles.scaleHeadingTotal}><RollingFigure>{signed(sum(own))}</RollingFigure></span>
+                  </div>
+                )}
+                <div className={styles.scaleCards}>{own.map(renderItem)}</div>
+              </Fragment>
+            ))}
           </section>
         ))}
         {side === "in" && inFooter}
@@ -194,13 +206,13 @@ export function PlanLedger({
   }
 }
 
-/** Rows in runs of the same group, in the order the groups first appear. */
-function groupsOf(items: LedgerItem[]): { group?: string; rows: LedgerItem[] }[] {
-  const runs: { group?: string; rows: LedgerItem[] }[] = [];
+/** Rows in runs of the same group, or part of one, in the order they first appear. */
+function runsOf(items: LedgerItem[], by: "group" | "part"): { name?: string; rows: LedgerItem[] }[] {
+  const runs: { name?: string; rows: LedgerItem[] }[] = [];
   for (const item of items) {
-    const run = runs.find((r) => r.group === item.group);
+    const run = runs.find((r) => r.name === item[by]);
     if (run) run.rows.push(item);
-    else runs.push({ group: item.group, rows: [item] });
+    else runs.push({ name: item[by], rows: [item] });
   }
   return runs;
 }

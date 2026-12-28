@@ -19,6 +19,7 @@ import { goalHeldTotal, projectedTotal } from "../accounts/accountsUtils";
 import { currentBalance } from "../../shared/utils/balance";
 import { useInvestmentGoals } from "../budget/useInvestments";
 import { collected } from "../budget/goalHolding";
+import { goalYear } from "../budget/components/goalOverview";
 import { useBills } from "../bills/useBills";
 import { useDebts } from "../debts/useDebts";
 import { plannableDebts, receivableDebts } from "../debts/debtsUtils";
@@ -450,9 +451,17 @@ export function PlannerPage() {
     ...owedBackRows.map((row) => ledgerItem(row, t("debts.plannerGroupIn"))),
   ];
 
+  // Soonest due first, the ones without a deadline last («none» sorts after any year).
+  const goalsByYear = goalRows
+    .map((row) => {
+      const goal = goals.find((g) => g.id === row.id);
+      return { row, year: goal ? goalYear(goal) : "none" };
+    })
+    .sort((a, b) => a.year.localeCompare(b.year));
+
   const ledgerOut: LedgerItem[] = [
     ...billRows.map((row) => ledgerItem(row, t("planner.groupBills"))),
-    ...goalRows.map((row) => ledgerItem(row, t("planner.groupGoals"))),
+    ...goalsByYear.map(({ row, year }) => ({ ...ledgerItem(row, t("planner.groupGoals")), part: year === "none" ? t("goals.yearNone") : year })),
     ...debtRows.map((row) => ledgerItem(row, t("debts.plannerGroup"))),
     ...budgetRows.map((row) => {
       const line = lines.find((l) => l.id === row.id);

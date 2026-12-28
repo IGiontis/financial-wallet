@@ -960,6 +960,17 @@ span.scaleOpen {
   margin-top: 2px;
 }
 
+/* A part of a group: «2027» under «Στόχοι». */
+.scalePart {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0 6px;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
 .scaleHeadingRule {
   flex: 1;
   height: 1px;
