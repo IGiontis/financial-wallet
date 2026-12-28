@@ -43,6 +43,8 @@ this file disagree, ask him — one of them is a bug.
   *Why:* he forgets to log things; a per-account ledger breaks more the more must be logged.
   *Don't:* rebuild as a ledger; if per-account tracking is wanted, grow into "optional account
   on transactions".
+  **A record's day moved past a reading and back leaves the reading as it was read** (owner, 2026-12-28, R121: «κάνε αυτό που προτείνεις», Α of two), whichever
+  side it started from: the reading remembers what the correction changed. Balances typed again forget it. Rejected: Β leave it until the next reading.
 - **[account:deleted] The records of a deleted card change no other card** (owner, 2026-12-25: «να μην πειράζουν καμία
   άλλη κάρτα»). They stay in the lists and the statistics as they are; no balance, total, reading or spend check counts
   them. Of a transfer, the living card's half still counts. A record that names no card keeps counting on the main one.

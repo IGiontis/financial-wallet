@@ -9,7 +9,7 @@ import ReviewCard from "./ReviewCard";
 
 const READ_AT = new Date(2026, 9, 5, 20, 0);
 const spent = { id: "t1", userId: "u", type: "expense", amount: 100, categoryId: "c", description: "Shop", date: new Date(2026, 9, 6), createdAt: new Date(2026, 9, 6, 10), updatedAt: new Date(2026, 9, 6, 10), accountId: "revolut" } as Transaction;
-const state = vi.hoisted(() => ({ transactions: [] as Transaction[] }));
+const state = vi.hoisted(() => ({ transactions: [] as Transaction[], checkIn: {} as { letGo?: string[]; amounts?: Record<string, number> } }));
 
 vi.mock("./useMoneyAccounts", () => ({
   useMoneyAccounts: () => ({
@@ -17,7 +17,7 @@ vi.mock("./useMoneyAccounts", () => ({
       { id: "revolut", name: "Revolut", kind: "bank" },
       { id: "eurobank", name: "Eurobank", kind: "bank", main: true },
     ],
-    latest: { at: READ_AT, total: 3000, checkIn: { id: "r1", at: READ_AT.toISOString(), amounts: { revolut: 1000, eurobank: 2000 } } },
+    latest: { at: READ_AT, total: 3000, checkIn: { id: "r1", at: READ_AT.toISOString(), amounts: { revolut: 1000, eurobank: 2000 }, ...state.checkIn } },
     transactions: state.transactions,
   }),
 }));
@@ -62,5 +62,19 @@ describe("the review card", () => {
 
     render(<ReviewCard accountId="revolut" income={false} editing={editing} adjust={{ on: false, onChange: () => {} }} />);
     expect(screen.getByText(/the balance doesn’t move/)).toBeInTheDocument();
+  });
+
+  it("for an edit that brings back a day once moved past the reading: the reading takes it again", () => {
+    // Read at 1.000 with the 100 in it; moved past it, the reading became 1.100 and the card still has 1.000.
+    state.checkIn = { amounts: { revolut: 1100, eurobank: 2000 }, letGo: ["t1"] };
+    state.transactions = [spent];
+    const editing = { original: spent, changed: { ...spent, amount: 80, date: new Date(2026, 9, 4) } };
+    const { unmount } = render(<ReviewCard accountId="revolut" income={false} editing={editing} adjust={{ on: true, onChange: () => {} }} />);
+    expect(screen.getByText("€1020.00")).toBeInTheDocument();
+    unmount();
+    // The reading left alone holds 1.100, with nothing taken after it.
+    render(<ReviewCard accountId="revolut" income={false} editing={editing} adjust={{ on: false, onChange: () => {} }} />);
+    expect(screen.getByText("€1100.00")).toBeInTheDocument();
+    state.checkIn = {};
   });
 });

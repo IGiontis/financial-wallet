@@ -4,7 +4,7 @@ import { isAfterReading } from "../../shared/utils/balance";
 import { useTranslation } from "react-i18next";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { useMoneyAccounts } from "./useMoneyAccounts";
-import { accountOf, chosenAccount, expectedByAccount, mainAccount, realDelta, storedCardName } from "./accountsUtils";
+import { accountOf, adjustCheckInsForEdit, chosenAccount, expectedByAccount, mainAccount, readingFollows, realDelta, storedCardName } from "./accountsUtils";
 import { accountFinishes } from "./accountTones";
 import { BankCard } from "./BankCard";
 import { dateFormat } from "../../shared/utils/dates";
@@ -67,18 +67,18 @@ export default function ReviewCard({
 
   const now = holds[account.id];
   let after: number | undefined;
-  // The last reading already counted the record being edited.
-  const counted = !!editing && !!latest && !isAfterReading(editing.original, latest.at);
+  const counted = !!editing && !!latest && readingFollows(latest.checkIn, editing.original);
   const changes = !!editing && (realDelta(editing.original) !== realDelta(editing.changed) || accountOf(editing.original, accounts, main) !== accountOf(editing.changed, accounts, main));
-  const kept = counted && changes && adjust?.on === false;
   if (editing && now !== undefined) {
-    const out = accountOf(editing.original, accounts, main) === account.id ? realDelta(editing.original) : 0;
-    // The new version counts if it lands after the reading, or the reading is corrected to hold it.
-    const lands = accountOf(editing.changed, accounts, main) === account.id && (isAfterReading(editing.changed, latest!.at) || (counted && adjust?.on !== false));
-    after = kept ? now : round2(now - out + (lands ? realDelta(editing.changed) : 0));
+    // The reading as it will be, then each version if it comes after it.
+    const [reading] = counted && adjust?.on === false ? [latest!.checkIn] : adjustCheckInsForEdit([latest!.checkIn], accounts, editing.original, editing.changed);
+    const since = (tx: Transaction) => (accountOf(tx, accounts, main) === account.id && isAfterReading(tx, latest!.at) ? realDelta(tx) : 0);
+    after = round2(now + (reading.amounts[account.id] ?? 0) - (latest!.checkIn.amounts[account.id] ?? 0) - since(editing.original) + since(editing.changed));
   } else if (now !== undefined && delta !== undefined) {
     after = round2(now + delta);
   }
+
+  const kept = counted && changes && adjust?.on === false && after === now;
 
   return (
     <div className="d-flex align-items-center gap-3 mt-3">

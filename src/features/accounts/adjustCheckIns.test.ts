@@ -78,3 +78,60 @@ describe("an edit the readings never counted", () => {
     expect(adjustCheckInsForEdit(checkIns, accounts, spent(), spent({ amount: 80 }))).toBe(checkIns);
   });
 });
+
+// 1.000 was read with the 100 in it. Wherever its day goes, the card has 1.000: the money left once.
+describe("a day moved past the reading, and back", () => {
+  const read = [reading({ revolut: 1000, eurobank: 2000 })];
+  const past = (over: Partial<Transaction> = {}) => spent({ date: new Date(2026, 9, 7), ...over });
+  /** Corrected step by step, each from the version before it, as the form does. */
+  const through = (checkIns: BalanceCheckIn[], ...versions: Transaction[]) =>
+    versions.slice(1).reduce((all, version, i) => adjustCheckInsForEdit(all, accounts, versions[i], version), checkIns);
+
+  it("the reading is as it was read, with nothing left behind, however many times", () => {
+    expect(through(read, spent(), past(), spent())).toEqual(read);
+    expect(through(read, spent(), past(), past({ description: "Other" }), spent(), past(), spent({ date: new Date(2026, 9, 2) }))).toEqual(read);
+  });
+
+  it("the card is right at every step, each version worked out from what it was before the 100", () => {
+    const amounts = [100, 80, 140.35];
+    const cards = ["revolut", "eurobank"];
+    const versions = amounts.flatMap((amount) => cards.flatMap((accountId) => [spent({ amount, accountId }), past({ amount, accountId })]));
+    const without: Record<string, number> = { revolut: 1100, eurobank: 2000 };
+    for (const a of versions)
+      for (const b of versions)
+        for (const c of versions) {
+          const after = through(read, spent(), a, b, c);
+          const now = holds(after, c);
+          for (const id of cards) expect(now[id]).toBeCloseTo(without[id] - (c.accountId === id ? c.amount : 0), 2);
+        }
+  });
+
+  it("two readings: each remembers for itself", () => {
+    const two = [read[0], reading({ revolut: 900, eurobank: 2000 }, "2026-10-08T17:00:00.000Z")];
+    const moved = through(two, spent(), past());
+    expect(moved.map((c) => [c.amounts.revolut, c.letGo])).toEqual([[1100, ["t1"]], [900, undefined]]);
+    expect(through(moved, past(), spent())).toEqual(two);
+  });
+
+  it("another record coming before the reading takes nothing of it", () => {
+    const moved = through(read, spent(), past());
+    const other = past({ id: "t2", amount: 30 });
+    const [after] = adjustCheckInsForEdit(moved, accounts, other, spent({ id: "t2", amount: 30 }));
+    expect([after.amounts, after.letGo, Object.keys(after.tookIn!)]).toEqual([moved[0].amounts, ["t1"], ["t2"]]);
+  });
+
+  it("a record written after the reading, its day then put right: the figure read already had it, until it is moved back", () => {
+    const [put] = through(read, past(), spent());
+    expect(put).toEqual({ ...read[0], tookIn: { t1: { accountId: "revolut", delta: -100 } } });
+    expect(through(read, past(), spent(), past())).toEqual(read);
+    // Corrected while it was there, amount and card: 1.100 without it, so 1.100 and 1.960; then as read again.
+    const corrected = spent({ amount: 40, accountId: "eurobank" });
+    expect(through(read, past(), spent(), corrected)[0].amounts).toEqual({ revolut: 1100, eurobank: 1960 });
+    expect(through(read, past(), spent(), corrected, past({ amount: 55 }))).toEqual(read);
+  });
+
+  it("moved back onto a card the reading never held: only the mark goes", () => {
+    const one = [reading({ revolut: 1000 })];
+    expect(through(one, spent(), past(), spent({ accountId: "eurobank" }))).toEqual([reading({ revolut: 1100 })]);
+  });
+});

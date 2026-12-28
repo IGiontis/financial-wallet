@@ -37,7 +37,14 @@ export interface BalanceCheckIn {
    * exactly this; a record that changes it brings the finding back.
    */
   acceptedGap?: number;
+  /** Records it had counted whose day was since moved past it, by id: one moved back is taken out of it again. */
+  letGo?: string[];
+  /** Records whose day was moved before it only later, by id: what the figure read had of each, given back if it moves past again. */
+  tookIn?: Record<string, { accountId: string; delta: number }>;
 }
+
+/** Whether a correction of a record is a correction of the reading too: it counts it, or did before its day was moved past it. */
+export const readingFollows = (checkIn: BalanceCheckIn, tx: Transaction): boolean => !isAfterReading(tx, checkInDate(checkIn)) || !!checkIn.letGo?.includes(tx.id);
 
 /** Whether a reading's difference is the one already accepted. */
 export const gapAccepted = (reading: { checkIn: BalanceCheckIn; unlogged?: number }) =>
@@ -419,22 +426,45 @@ export function pendingByAccount(accounts: MoneyAccount[], latest: CheckInReadin
 /**
  * Readings corrected for an edited record: 100 changed to 80 gives the card 20 back, even when a reading was taken after
  * the record. Each reading that counted the record has the old version taken out and the new one put in, if it counts that
- * too. Earlier readings, accounts a reading never held and deleted cards stay. Same array when nothing changes.
+ * too. One whose day comes before the reading only now was in the figure read all along. Either is remembered (`letGo`,
+ * `tookIn`), so a day moved back leaves the figure as it was read. Accounts a reading never held and deleted cards stay. Same
+ * array when nothing changes.
  */
 export function adjustCheckInsForEdit(checkIns: BalanceCheckIn[], accounts: MoneyAccount[], original: Transaction, changed: Transaction): BalanceCheckIn[] {
   const main = mainAccount(accounts);
   const from = accountOf(original, accounts, main);
   const to = accountOf(changed, accounts, main);
+  const { id } = original;
   let touched = false;
   const next = checkIns.map((checkIn) => {
-    const at = new Date(checkIn.at);
-    if (isAfterReading(original, at)) return checkIn;
+    const { letGo = [], tookIn = {}, ...rest } = checkIn;
+    const at = checkInDate(checkIn);
+    const wasIn = !isAfterReading(original, at);
+    const isIn = !isAfterReading(changed, at);
+    const left = letGo.includes(id);
+    if (!wasIn && !isIn) return checkIn;
+
     const amounts = { ...checkIn.amounts };
-    if (from && from in amounts) amounts[from] = round2(amounts[from] - realDelta(original));
-    if (to && to in amounts && !isAfterReading(changed, at)) amounts[to] = round2(amounts[to] + realDelta(changed));
-    if (Object.keys(amounts).every((id) => amounts[id] === checkIn.amounts[id])) return checkIn;
+    const add = (account: string | undefined, delta: number) => {
+      if (account && account in amounts) amounts[account] = round2(amounts[account] + delta);
+    };
+    let out = letGo;
+    let took = tookIn;
+    if (wasIn) add(from, -realDelta(original));
+    if (isIn && (wasIn || left)) add(to, realDelta(changed));
+    if (left && isIn) out = letGo.filter((other) => other !== id);
+    if (wasIn && !isIn) {
+      const { [id]: had, ...others } = tookIn;
+      took = others;
+      if (had) add(had.accountId, had.delta);
+      else if (from && from in amounts && realDelta(original) !== 0) out = [...letGo, id];
+    }
+    if (!wasIn && !left && to && to in amounts && realDelta(changed) !== 0) took = { ...tookIn, [id]: { accountId: to, delta: realDelta(changed) } };
+
+    const marks = { ...(out.length ? { letGo: out } : {}), ...(Object.keys(took).length ? { tookIn: took } : {}) };
+    if (out === letGo && Object.keys(took).length === Object.keys(tookIn).length && Object.keys(amounts).every((key) => amounts[key] === checkIn.amounts[key])) return checkIn;
     touched = true;
-    return { ...checkIn, amounts };
+    return { ...rest, amounts, ...marks };
   });
   return touched ? next : checkIns;
 }

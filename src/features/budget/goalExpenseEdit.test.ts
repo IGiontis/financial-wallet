@@ -192,16 +192,18 @@ function expectLife(lists: Lists, life: Life) {
 }
 
 /**
- * (b) The cards. A reading that had seen the expense gets it back and loses it as it is now, if it still saw it; one that had
- * not stands as read. Then what each card shows today, and what every reading finds missing.
+ * (b) The cards. A reading that had seen the expense gets it back and loses it as it is now, if it still saw it; one it was moved
+ * past loses it again when it comes back; one it came before only later stands as read, and does again when it leaves. Then what each card shows today, and what every reading finds missing.
  */
 function expectCards(lists: Lists, checkIns: BalanceCheckIn[], before: { life: Life; checkIns: BalanceCheckIn[] }, life: Life, id: string) {
   const [was, is] = [before.life, life].map((l) => l.pays.find((p) => p.id === id)!);
   const cents = (c: BalanceCheckIn, card: string) => Math.round(c.amounts[card] * 100);
   const should = before.checkIns.map((c) => {
     const at = new Date(c.at);
-    if (!saw(at, was)) return c.amounts;
-    return Object.fromEntries(CARDS.map((card) => [card, euros(cents(c, card) + (was.card === card ? offCard(was) : 0) - (is.card === card && saw(at, is) ? offCard(is) : 0))]));
+    if (!saw(at, was) && !c.letGo?.includes(id)) return c.amounts;
+    // The expense's own, and what someone else handed over for it.
+    const had = saw(at, is) ? [] : Object.entries(c.tookIn ?? {}).filter(([of]) => of === id || of.startsWith(`out-${id}-`)).map(([, piece]) => piece);
+    return Object.fromEntries(CARDS.map((card) => [card, euros(cents(c, card) + sum(had.filter((piece) => piece.accountId === card).map((piece) => Math.round(piece.delta * 100))) + (was.card === card && saw(at, was) ? offCard(was) : 0) - (is.card === card && saw(at, is) ? offCard(is) : 0))]));
   });
   expect(checkIns.map((c) => c.amounts)).toEqual(should);
 
@@ -452,8 +454,7 @@ describe("corrected again", () => {
       const there = check(life, lists, read(life, READINGS), "hotel", change);
       const back = check(there.life, there.lists, there.checkIns, "hotel", { amount: 18000, card: "A", date: day(11, 10) });
       expect(back.lists).toEqual(lists);
-      // A reading the expense was moved past stands as read from then on, as for any expense (`expectCards`).
-      if (!change.date) expect(back.checkIns.map((c) => c.amounts)).toEqual(read(life, READINGS).map((c) => c.amounts));
+      expect(back.checkIns).toEqual(read(life, READINGS));
     }
   });
 
