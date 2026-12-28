@@ -1,29 +1,17 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useRunOnce } from "../../shared/hooks/useRunOnce";
-import { FormFeedback, FormGroup, Label, Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
+import { Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
 import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { FORM_MODAL } from "../../shared/components/formModal";
 import { WizardSteps } from "../transactions/components/WizardSteps";
 import { categoryLabel } from "../../shared/utils/categories";
-import { similarName } from "../../shared/utils/nameMatch";
 import type { CategoryGroup } from "../../shared/utils/categoryNames";
-import { groupKey, mergeTargets, movedCount, planCategoryMerge, type CategoryMergePlan, type MergeSources } from "./categoryMerge";
-import { RequiredMark } from "../../shared/components/RequiredMark";
-import { SelectField } from "../../shared/components/SelectField";
+import { CategoryRecords, CategoryTargetField, useCategoryTarget } from "./CategoryTarget";
+import { groupKey, movedCount, type CategoryMergePlan, type MergeSources } from "./categoryMerge";
 
 const STEPS = ["into", "review"] as const;
 type Step = (typeof STEPS)[number];
-
-/** The kinds a merge moves, in the order the review names them. */
-const KINDS = ["transactions", "bills", "incomes", "plannerLines", "goals"] as const;
-const KIND_KEY: Record<(typeof KINDS)[number], string> = {
-  transactions: "categories.usageTransactions",
-  bills: "categories.usageBills",
-  incomes: "categories.usageIncomes",
-  plannerLines: "categories.usagePlannerLines",
-  goals: "categories.usageGoals",
-};
 
 interface Props {
   /** The category that goes. Always one of the user's own. */
@@ -60,24 +48,12 @@ export function CategoryMergeModal({ drop, into, groups, sources, counts, locked
   const label = (g: CategoryGroup) => `${g.icon ?? ""} ${categoryLabel(g.name, t)}`.trim();
   const dropLabel = label(drop);
 
-  // Similar names first, then the rest by name.
-  const choices = useMemo(
-    () =>
-      groups
-        .filter((g) => mergeTargets(drop.members, g.members) !== null)
-        .sort((a, b) => Number(similarName(categoryLabel(b.name, t), categoryLabel(drop.name, t))) - Number(similarName(categoryLabel(a.name, t), categoryLabel(drop.name, t))) || categoryLabel(a.name, t).localeCompare(categoryLabel(b.name, t))),
-    [groups, drop, t],
-  );
-  const keep = choices.find((g) => groupKey(g) === keepKey) ?? null;
-  const pairs = useMemo(() => (keep ? mergeTargets(drop.members, keep.members) : null), [keep, drop.members]);
-  const plan = useMemo(() => (pairs ? planCategoryMerge(pairs, sources) : null), [pairs, sources]);
+  const { choices, keep, plan } = useCategoryTarget(drop, groups, sources, keepKey);
 
   // The caller says how it went (toast); a failure leaves this open, as it was, to try again.
   const save = () => {
     if (plan) void run(() => onMerge(plan));
   };
-
-  const groupTxCount = (g: CategoryGroup) => g.members.reduce((sum, m) => sum + (counts.get(m.id) ?? 0), 0);
 
   return (
     <Modal {...FORM_MODAL} isOpen toggle={close} keyboard={!saving} centered>
@@ -101,25 +77,7 @@ export function CategoryMergeModal({ drop, into, groups, sources, counts, locked
                 {t("names.mergeNoTarget", { name: dropLabel })}
               </p>
             ) : (
-              <FormGroup className="mb-0">
-                <Label className="small fw-medium" for="category-merge-into">
-                  {t("names.mergeIntoLabel", { name: dropLabel })}
-                  <RequiredMark />
-                </Label>
-                <SelectField
-                  id="category-merge-into"
-                  label={t("names.mergeIntoLabel", { name: dropLabel })}
-                  required
-                  options={[
-                    { value: "", label: t("names.pickOne") },
-                    ...choices.map((g) => ({ value: groupKey(g), label: categoryLabel(g.name, t), icon: g.icon, hint: t("names.records", { count: groupTxCount(g) }) })),
-                  ]}
-                  value={keepKey}
-                  invalid={touched && !keep}
-                  onChange={setKeepKey}
-                />
-                <FormFeedback>{t("names.pickOneError")}</FormFeedback>
-              </FormGroup>
+              <CategoryTargetField id="category-merge-into" label={t("names.mergeIntoLabel", { name: dropLabel })} error={t("names.pickOneError")} choices={choices} counts={counts} value={keepKey} invalid={touched && !keep} onChange={setKeepKey} />
             ))}
 
           {step === "review" && keep && plan && (
@@ -132,11 +90,7 @@ export function CategoryMergeModal({ drop, into, groups, sources, counts, locked
               ) : (
                 <>
                   <p className="mb-1">{t("names.categoryMoves")}</p>
-                  <ul className="mb-2 ps-3">
-                    {KINDS.filter((kind) => plan.moves[kind] > 0).map((kind) => (
-                      <li key={kind}>{t(KIND_KEY[kind], { count: plan.moves[kind] })}</li>
-                    ))}
-                  </ul>
+                  <CategoryRecords of={plan.moves} />
                 </>
               )}
               <p className="mb-0 text-body-secondary">{t("names.categoryMergeDeletes", { name: dropLabel })}</p>

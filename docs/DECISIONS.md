@@ -160,7 +160,8 @@ this file disagree, ask him — one of them is a bug.
     (owner's «Γ» of three; rejected: Α a line of words, Β the amount on the sign). Its sign follows the same rule (`goalPlace`): level over the months from its
     start — the month it was made, or its later «from when» — to the deadline's; this month's share has until the month's end. So a new goal is not behind.
   - **[transaction:quick-add]** «+» starts with expense or income, as it does.
-  - **[category:delete]** a category with records asks where they go, and says how many (R23).
+  - **[category:delete]** (built 2026-12-28, R128) a category with records asks where they go, all to one, and says how many: one dialog with what that does under the
+    choice (owner's Α of three; rejected: Β two steps, Γ another place for each kind). Past months move with them. With no category of the same sides it is kept.
   - **[category:presets]** each user may rename, re-icon or hide the ready ones, for himself only (R23). Per-user overrides, shared defaults untouched
     (2026-11-19, proposed + agreed): stored on his user doc (0 reads); hiding one with records asks where to move them. The shared default docs
     are NOT edited (he dropped the «Ψώνια» icon change — users change icons themselves).

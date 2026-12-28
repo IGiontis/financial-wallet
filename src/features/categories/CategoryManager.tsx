@@ -1,8 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useRunOnce } from "../../shared/hooks/useRunOnce";
 import { celebrateSave, joinFlash, useSavedFlash } from "../../shared/feedback/saveFeedback";
-import { Alert, Modal, ModalHeader, ModalBody, ModalFooter } from "reactstrap";
-import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import { Skeleton, SkeletonRows } from "../../shared/components/Skeletons";
@@ -24,7 +22,7 @@ import { useWorkspaceSetting } from "../../shared/hooks/useWorkspaceSetting";
 import { PLANNER_KEYS, cleanLines } from "../plannerPage/plannerInputs";
 import type { BudgetLine } from "../plannerPage/plannerUtils";
 import CategoryModal from "./CategoryModal";
-import { categoryUsage, totalUsage, type CategoryUsage } from "./categoryUsage";
+import { CategoryDeleteModal } from "./CategoryDeleteModal";
 import { typesToAdd } from "./categoryScope";
 import { useOfflineGuard } from "../../shared/hooks/useOfflineGuard";
 import { useLoadMore } from "../../shared/hooks/useLoadMore";
@@ -33,6 +31,7 @@ import { SearchInput } from "../../shared/components/SearchInput";
 import { RowMenu, type RowMenuEntry } from "../../shared/components/RowMenu";
 import { CategoryMergeModal } from "../names/CategoryMergeModal";
 import { SimilarPairs } from "../names/SimilarPairs";
+import { recordsOf } from "../names/CategoryTarget";
 import { groupKey, mergeTargets, type CategoryMergePlan } from "../names/categoryMerge";
 import { useMergeCategories } from "../names/useNameActions";
 import styles from "../names/css/Names.module.css";
@@ -47,15 +46,12 @@ const COLUMNS: { scope: CategoryScope; label: string }[] = [
   { scope: "both", label: "names.colBoth" },
 ];
 
-/** The kinds of record the delete dialog names, in the order it names them. */
-const USAGE_KINDS: (keyof CategoryUsage)[] = ["transactions", "bills", "incomes", "plannerLines", "goals"];
-
 /** Rows drawn at a time; the next ones arrive as the end comes into view. */
 const PAGE = 40;
 
 /**
  * Everything that can point at a category, from what the app already holds, with no read. `ready` once each list has
- * arrived: counting against one still on its way would let a category in use be deleted. `stored` carries the incomes and
+ * arrived: counting against one still on its way would leave records behind. `stored` carries the incomes and
  * Planner lines as stored, for a merge to rewrite.
  */
 function useUsageSources() {
@@ -77,7 +73,7 @@ function useUsageSources() {
 
 /**
  * Every category with how many transactions each carries. The user's own can be edited (one write: a record keeps the id,
- * not the name), merged, or deleted while nothing uses them; the built-in ones are shared documents, listed to read and to
+ * not the name), merged, or deleted — its records moved to another first; the built-in ones are shared documents, listed to read and to
  * merge into. Listed by group, so a category that works both ways is one row.
  */
 export default function CategoryManager() {
@@ -117,7 +113,7 @@ export default function CategoryManager() {
     for (const tx of sources.transactions) if (tx.categoryId) map.set(tx.categoryId, (map.get(tx.categoryId) ?? 0) + 1);
     return map;
   }, [sources.transactions]);
-  const countOf = (g: CategoryGroup) => g.members.reduce((sum, m) => sum + (counts.get(m.id) ?? 0), 0);
+  const countOf = (g: CategoryGroup) => recordsOf(g, counts);
 
   // Two rows that look like one, where one of them could go into the other.
   const pairs = useMemo(
@@ -138,28 +134,19 @@ export default function CategoryManager() {
   // A new name is checked against the list: not before it has come.
   usePageAdd(t("categories.new"), () => load === "ready" && setCreating(true));
 
-  // Both halves of a «both» at once: a pair is deleted together, so it is in
-  // use if either half is.
-  const usage = useMemo(() => (deleteTarget && usageReady ? categoryUsage(deleteTarget.members.map((m) => m.id), sources) : null), [deleteTarget, usageReady, sources]);
-  const inUse = usage !== null && totalUsage(usage) > 0;
-
   // Delete and merge are online only: the dialog is locked for 7 s at most, then lets go, and the category stays disabled
   // until the answer, which the toast says (`answerOrLetGo`).
-  const [runDelete, deleting] = useRunOnce();
-  const confirmDelete = () =>
-    runDelete(() => {
-      if (!deleteTarget || usage === null || inUse) return;
-      const group = deleteTarget;
-      const ids = group.members.map((m) => m.id);
-      return answerOrLetGo(() => deleteCategory.mutateAsync(ids), {
-        records: ids.map((id) => ["categories", id] as const),
-        close: () => setDeleteTarget((open) => (open && groupKey(open) === groupKey(group) ? null : open)),
-        succeeded: () => toastDeleted(t("toasts.categoryDeleted", { name: label(group) })),
-        failed: () => toast.error(t("toasts.categoryDeleteFailed")),
-      });
+  const remove = (group: CategoryGroup, plan?: CategoryMergePlan) => {
+    const ids = group.members.map((m) => m.id);
+    return answerOrLetGo((): Promise<unknown> => (plan ? mergeCategories.mutateAsync(plan) : deleteCategory.mutateAsync(ids)), {
+      records: [...ids, ...Object.values(plan?.pairs ?? {})].map((id) => ["categories", id] as const),
+      close: () => setDeleteTarget((open) => (open && groupKey(open) === groupKey(group) ? null : open)),
+      succeeded: () => {
+        if (plan) celebrateSave({ kind: "edit", collection: "categories", id: Object.values(plan.pairs)[0] });
+        toastDeleted(t("toasts.categoryDeleted", { name: label(group) }));
+      },
+      failed: () => toast.error(t("toasts.categoryDeleteFailed")),
     });
-  const closeDelete = () => {
-    if (!deleting) setDeleteTarget(null);
   };
 
   const merge = (plan: CategoryMergePlan) =>
@@ -359,43 +346,20 @@ export default function CategoryManager() {
         />
       )}
 
-      <Modal isOpen={!!deleteTarget} toggle={closeDelete} backdrop={deleting ? "static" : true} keyboard={!deleting} centered>
-        <ModalHeader toggle={deleting ? undefined : closeDelete}>{t("categories.deleteTitle")}</ModalHeader>
-        <ModalBody>
-          {usage === null ? (
-            <Skeleton height={14} count={2} />
-          ) : inUse ? (
-            /* Refused rather than cascaded: deleting would leave those records with a category that no longer resolves. */
-            <Alert color="warning" className="mb-0" style={{ fontSize: "var(--fs-text)" }} data-testid="category-in-use">
-              <p className="mb-1">{t("categories.deleteUsedBy", { name: deleteTarget ? label(deleteTarget) : "" })}</p>
-              <ul className="mb-2 ps-3">
-                {USAGE_KINDS.filter((kind) => usage[kind] > 0).map((kind) => (
-                  <li key={kind}>{t(`categories.usage${kind[0].toUpperCase()}${kind.slice(1)}`, { count: usage[kind] })}</li>
-                ))}
-              </ul>
-              <p className="mb-0">{t("categories.deleteUsedHint")}</p>
-            </Alert>
-          ) : (
-            <p className="mb-0" style={{ fontSize: "var(--fs-lead)" }}>
-              {t("categories.deleteConfirm", { name: deleteTarget ? label(deleteTarget) : "" })}
-              {deleteTarget?.scope === "both" && <span className="d-block text-body-secondary mt-1" style={{ fontSize: "var(--fs-small)" }}>{t("categories.deleteBothNote")}</span>}
-            </p>
-          )}
-        </ModalBody>
-        {/* Refused: nothing to answer, the × closes it. */}
-        {!inUse && (
-          <ModalFooter>
-            <ActionButton intent="cancel" onClick={closeDelete} disabled={deleting}>
-              {t("common.cancel")}
-            </ActionButton>
-            {usage !== null && (
-              <ActionButton intent="destroy" onClick={() => void confirmDelete()} disabled={deleting || deleteGuard.locked} title={deleteGuard.reason} aria-busy={deleting || undefined}>
-                {deleting ? t("common.deleting") : t("common.delete")}
-              </ActionButton>
-            )}
-          </ModalFooter>
-        )}
-      </Modal>
+      {deleteTarget && (
+        <CategoryDeleteModal
+          drop={deleteTarget}
+          groups={groups}
+          sources={usageReady ? sources : null}
+          stored={stored}
+          counts={counts}
+          locked={deleteGuard.locked}
+          lockReason={deleteGuard.reason}
+          onClose={() => setDeleteTarget(null)}
+          onDelete={() => remove(deleteTarget)}
+          onMove={(plan) => remove(deleteTarget, plan)}
+        />
+      )}
     </>
   );
 }

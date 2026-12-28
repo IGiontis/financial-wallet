@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "../../i18n";
 import CategoryManager from "./CategoryManager";
 import { PageAddProvider } from "../../shared/components/PageAddProvider";
 import { useCurrentPageAdd } from "../../shared/hooks/usePageAdd";
+import { pickFrom } from "../../test/selectField";
 
 // The «+» is the page header's (NamesPage): here, a stand-in for it.
 function HeaderAdd() {
@@ -13,8 +14,8 @@ function HeaderAdd() {
 }
 import type { Category } from "../../shared/types/IndexTypes";
 
-// Widening a one-sided category to «both» (the missing half created, the existing one only updated), and refusing to delete
-// one that records still use, counted from what the app already holds, named by kind.
+// Widening a one-sided category to «both» (the missing half created, the existing one only updated), and moving the
+// records of a deleted one, counted from what the app already holds, named by kind.
 
 const own = (id: string, name: string, type: "income" | "expense"): Category => ({ id, name, type, userId: "u1", isDefault: false, icon: "🎲" }) as Category;
 
@@ -140,7 +141,7 @@ describe("CategoryManager — widening", () => {
 });
 
 describe("CategoryManager — deleting", () => {
-  it("blocks a category still in use, naming each kind with its count", async () => {
+  it("with nowhere to move its records it is kept, and each kind is named with its count", async () => {
     state.categories = [own("bet-x", "Betting", "expense"), own("bet-i", "Betting", "income")];
     state.transactions = [{ categoryId: "bet-x" }, { categoryId: "bet-i" }, { categoryId: "other" }];
     state.bills = [{ categoryId: "bet-x" }];
@@ -157,6 +158,7 @@ describe("CategoryManager — deleting", () => {
     expect(blocked).toHaveTextContent("1 income");
     expect(blocked).toHaveTextContent("1 Planner line");
     expect(blocked).toHaveTextContent("2 goals");
+    expect(blocked).toHaveTextContent("Make one first.");
     const dialog = screen.getByRole("dialog");
     // Nothing to answer: only the ×.
     expect(within(dialog).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Close"]);
@@ -171,6 +173,21 @@ describe("CategoryManager — deleting", () => {
     await fromMenu(user, "Delete");
     expect(screen.getByTestId("category-in-use")).toHaveTextContent("1 goal");
     expect(within(screen.getByRole("dialog")).queryByRole("button", { name: "Delete" })).toBeNull();
+  });
+
+  it("moves its records to the one chosen, then deletes it: one call, with both", async () => {
+    state.categories = [own("bet-x", "Betting", "expense"), own("fun", "Fun", "expense")];
+    state.transactions = [{ id: "t1", categoryId: "bet-x" }, { id: "t2", categoryId: "fun" }];
+    const user = userEvent.setup();
+    render(<CategoryManager />);
+    await fromMenu(user, "Delete");
+    const dialog = screen.getByRole("dialog");
+    await pickFrom(within(dialog).getByRole("combobox"), /Fun/);
+    await user.click(within(dialog).getByRole("button", { name: "Move and delete" }));
+    expect(state.merge).toHaveBeenCalledTimes(1);
+    expect(state.merge.mock.calls[0][0]).toMatchObject({ pairs: { "bet-x": "fun" }, transactions: [{ id: "t1", to: "fun" }], deleteIds: ["bet-x"] });
+    expect(state.remove).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it.each([

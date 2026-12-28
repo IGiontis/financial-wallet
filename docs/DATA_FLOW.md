@@ -582,7 +582,7 @@ with it open they are corrected and the goal's withdrawal with them (below). It 
 - Tests: `features/incomes/IncomesPage.test.tsx`, `useSalaryIncome.test.tsx`.
 
 ### Names: payee rename, category merge
-- `renamePayeeEverywhere`, `mergeCategoriesEverywhere` (`src/firebase/names.ts`): update every
+- `renamePayeeEverywhere`, `mergeCategoriesEverywhere` (`src/firebase/names.ts`; a category deleted with records in it too): update every
   record id held on the device (a category's goals too), ≤ 450 per batch, the user doc / dropped categories LAST.
   Bulk/delete → online only. Tests: `firebase/names.test.ts`.
 

@@ -112,8 +112,8 @@ reasons are in `docs/DECISIONS.md`.
 - Read: `getCategories` (`firestore.ts:244`) = own via `syncedList("categories")` + defaults
   (`isDefault == true`, cached 7 days); merged and de-duplicated by `type-name`. Key
   `["categories", uid]`.
-- A category in use is not deleted (`categoryUsage.ts` counts the lists already on the device; `CategoryManager` refuses); merging moves the
-  records first (`mergeCategoriesEverywhere`, `names.ts`).
+- A category in use (`categoryUsage.ts` counts the lists already on the device) is deleted only after its records are moved, as in a merge
+  (`mergeCategoriesEverywhere`, `names.ts`): one write a record.
 
 ### investmentGoals
 - One goal (savings) or investment.
