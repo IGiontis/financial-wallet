@@ -1,5 +1,6 @@
 import { memo, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { compactNumber } from "../analytics/components/chartTheme";
+import { compactNumber } from "../../shared/charts/chartTheme";
+import { FadeFill } from "../../shared/charts/FadeFill";
 import { calendarTicks, markerIndexes, nearestIndex, valueScale } from "./balanceLineScale";
 import type { PointStep, ProjectionPoint } from "./plannerUtils";
 import styles from "./css/BalanceScrub.module.css";
@@ -10,9 +11,6 @@ import { useGrow } from "../../shared/motion/onArrival";
 const PAD = { top: 10, right: 46, bottom: 24, left: 8 };
 // Until the box has been measured — and in tests, where nothing is laid out.
 const FALLBACK = { width: 320, height: 190 };
-// "5k", not "5.0k": the scale's amounts are round by construction, and the
-// crosshair's is a glance — the exact figure is printed above the chart.
-const short = (value: number) => compactNumber(value).replace(/\.0(?=[kM])/, "");
 
 /**
  * The running balance to the end of the window, read by dragging along it; the crosshair snaps to the nearest point.
@@ -162,7 +160,7 @@ function BalanceLineBase({
     const d = selected.date;
     const monthEnd = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() === d.getDate();
     const dateText = pointStep === "month" && monthEnd ? monthPillFmt.format(d) : pillFmt.format(d);
-    const valueText = short(selected.balance);
+    const valueText = compactNumber(selected.balance);
     const dateWidth = Math.max(dateText.length * 6.4 + 14, 46);
     const valueWidth = Math.max(valueText.length * 6.6 + 12, 40);
     const dateX = Math.min(Math.max(cx - dateWidth / 2, PAD.left), plotRight - dateWidth);
@@ -214,10 +212,7 @@ function BalanceLineBase({
         onPointerCancel={() => (dragging.current = false)}
       >
         <defs>
-          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={stroke} stopOpacity={0.28} />
-            <stop offset="100%" stopColor={stroke} stopOpacity={0.02} />
-          </linearGradient>
+          <FadeFill id={gradientId} color={stroke} />
         </defs>
 
         {/* Labelled on the right, where a thumb holding the phone does not cover them. */}
@@ -233,7 +228,7 @@ function BalanceLineBase({
               strokeDasharray={tick === 0 ? "4 3" : undefined}
             />
             <text x={plotRight + 6} y={y(tick) + 4} className={styles.chartTick}>
-              {short(tick)}
+              {compactNumber(tick)}
             </text>
           </g>
         ))}

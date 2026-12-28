@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { stepTakes, type MonthPace, type WaterfallStep } from "../analyticsUtils";
 import type { Payee } from "../../transactions/transactionInsights";
 import { ChartDetails, DetailsTable, type DetailsColumn } from "./DetailsTable";
-import { amountWith, signedWith, weekdayNames } from "./chartTheme";
+import { amountWith, signedWith, weekdayNames } from "../../../shared/charts/chartTheme";
 import MonthShares from "./MonthShares";
 import WeekdayChart from "./WeekdayChart";
 import MonthPaceChart from "./MonthPaceChart";

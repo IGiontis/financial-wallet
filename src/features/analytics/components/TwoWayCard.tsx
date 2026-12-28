@@ -11,7 +11,7 @@ import { RollingFigure } from "../../../shared/motion/RollingFigure";
 import { ChartCard } from "./ChartCard";
 import { ChartDetails, DetailsTable, type DetailsColumn } from "./DetailsTable";
 import { Legend } from "./Legend";
-import { signedWith } from "./chartTheme";
+import { signedWith } from "../../../shared/charts/chartTheme";
 import TwoWayChart, { type TwoWayPoint } from "./TwoWayChart";
 import segmented from "../../../shared/css/Segmented.module.css";
 import styles from "./css/Analytics.module.css";

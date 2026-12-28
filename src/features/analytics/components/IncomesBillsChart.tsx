@@ -3,8 +3,8 @@ import { Bar, CartesianGrid, Cell, ComposedChart, Line, ReferenceLine, Responsiv
 import { useDrawnChart } from "../../../shared/motion/onArrival";
 import { useTranslation } from "react-i18next";
 import type { IncomesBillsMonth } from "../incomesVsBills";
-import { AXIS_TICK, CURSOR_FILL, GRID_STROKE, GUIDE_LINES, moneyAxis, signedWith } from "./chartTheme";
-import { TooltipRow, TooltipShell } from "./TooltipShell";
+import { COLUMN, CURSOR_FILL, GRID_STROKE, GUIDE_LINES, PERIOD_AXIS, moneyAxis, signedWith } from "../../../shared/charts/chartTheme";
+import { TooltipRow, TooltipShell } from "../../../shared/charts/TooltipShell";
 
 export interface IncomesBillsPoint extends IncomesBillsMonth {
   label: string;
@@ -50,16 +50,16 @@ export default function IncomesBillsChart({ data, formatCurrency, compact }: { d
           {hatch(BILLS, "out")}
         </defs>
         <CartesianGrid {...GUIDE_LINES} />
-        <XAxis dataKey="label" tick={AXIS_TICK} axisLine={false} tickLine={false} dy={6} interval={compact ? "preserveStartEnd" : 0} minTickGap={4} />
+        <XAxis dataKey="label" {...PERIOD_AXIS} interval={compact ? "preserveStartEnd" : 0} minTickGap={4} />
         <YAxis {...moneyAxis(formatCurrency)} />
         <Tooltip content={<IncomesBillsTooltip formatCurrency={formatCurrency} />} cursor={CURSOR_FILL} />
         <ReferenceLine y={0} stroke={GRID_STROKE} />
-        <Bar dataKey="income" maxBarSize={22} radius={[3, 3, 0, 0]} {...arriving}>
+        <Bar dataKey="income" {...COLUMN} maxBarSize={22} {...arriving}>
           {data.map((row) => (
             <Cell key={row.key} fill={row.source === "scheduled" ? `url(#${id}-in)` : INCOME} stroke={INCOME} strokeWidth={row.source === "scheduled" ? 1 : 0} />
           ))}
         </Bar>
-        <Bar dataKey="bills" maxBarSize={22} radius={[3, 3, 0, 0]} {...arriving}>
+        <Bar dataKey="bills" {...COLUMN} maxBarSize={22} {...arriving}>
           {data.map((row) => (
             <Cell key={row.key} fill={row.source === "scheduled" ? `url(#${id}-out)` : BILLS} stroke={BILLS} strokeWidth={row.source === "scheduled" ? 1 : 0} />
           ))}

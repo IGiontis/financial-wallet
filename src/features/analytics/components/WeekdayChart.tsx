@@ -2,8 +2,8 @@ import { useMemo } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useDrawnChart } from "../../../shared/motion/onArrival";
 import { useTranslation } from "react-i18next";
-import { AXIS_TICK, CURSOR_FILL, GUIDE_LINES, moneyAxis, weekdayNames } from "./chartTheme";
-import { TooltipRow, TooltipShell } from "./TooltipShell";
+import { COLUMN, CURSOR_FILL, GUIDE_LINES, PERIOD_AXIS, moneyAxis, weekdayNames } from "../../../shared/charts/chartTheme";
+import { TooltipRow, TooltipShell } from "../../../shared/charts/TooltipShell";
 
 interface Point {
   day: string;
@@ -44,14 +44,14 @@ export default function WeekdayChart({ totals, formatCurrency, locale }: { total
     <ResponsiveContainer ref={box} width="100%" height="100%" debounce={200}>
       <BarChart data={data} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} barCategoryGap="22%">
         <CartesianGrid {...GUIDE_LINES} />
-        <XAxis dataKey="day" tick={AXIS_TICK} axisLine={false} tickLine={false} dy={4} interval={0} />
+        <XAxis dataKey="day" {...PERIOD_AXIS} interval={0} />
         <YAxis {...moneyAxis(formatCurrency)} />
         <Tooltip content={<WeekdayTooltip formatCurrency={formatCurrency} />} cursor={CURSOR_FILL} />
-        <Bar dataKey="amount" radius={[3, 3, 0, 0]} {...arriving}>
+        <Bar dataKey="amount" {...COLUMN} {...arriving}>
           {data.map((point) => (
             // The heaviest day carries full strength so it reads at a glance;
             // the rest stay muted rather than competing with it.
-            <Cell key={point.day} fill="var(--color-expense)" fillOpacity={point.peak ? 0.9 : 0.35} />
+            <Cell key={point.day} fill="var(--color-expense)" fillOpacity={point.peak ? 1 : 0.35} />
           ))}
         </Bar>
       </BarChart>

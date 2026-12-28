@@ -10,7 +10,7 @@ import type { OccurrenceOverride } from "../../plannerPage/plannerActuals";
 import { incomesBillsYears, incomesVsBills, type IncomesBillsMonth } from "../incomesVsBills";
 import { ChartCard } from "./ChartCard";
 import { ChartDetails, DetailsTable, type DetailsColumn } from "./DetailsTable";
-import { signedWith } from "./chartTheme";
+import { signedWith } from "../../../shared/charts/chartTheme";
 import IncomesBillsChart, { type IncomesBillsPoint } from "./IncomesBillsChart";
 import styles from "./css/Analytics.module.css";
 import { dateFormat } from "../../../shared/utils/dates";

@@ -31,7 +31,6 @@ const STILL: Record<string, string> = {
   "features/debts/RateExplainer.tsx": "a table",
   "features/incomes/components/IncomeMonthSheet.tsx": "a list's rows and their sum",
   "features/incomes/components/ThisTimeSheet.tsx": "a sentence",
-  "features/overview/components/CashFlowChart.tsx": "the chart's tooltip",
   "features/plannerPage/components/BalanceScrub.tsx": "it follows the finger",
   "features/plannerPage/components/BalanceSheet.tsx": "a list's rows",
   "features/plannerPage/components/LineSpendSheet.tsx": "a list's rows",

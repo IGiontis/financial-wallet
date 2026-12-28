@@ -1,8 +1,8 @@
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useDrawnChart } from "../../../shared/motion/onArrival";
 import { useTranslation } from "react-i18next";
-import { AXIS_TICK, GRID_STROKE, GUIDE_LINES, moneyAxis, signedWith } from "./chartTheme";
-import { TooltipRow, TooltipShell } from "./TooltipShell";
+import { CURSOR_LINE, GUIDE_LINES, PERIOD_AXIS, moneyAxis, signedWith } from "../../../shared/charts/chartTheme";
+import { TooltipRow, TooltipShell } from "../../../shared/charts/TooltipShell";
 import type { TwoWayBucket } from "../twoWay";
 
 export interface TwoWayPoint extends TwoWayBucket {
@@ -42,9 +42,9 @@ export default function TwoWayChart({ data, running, formatCurrency }: { data: T
     <ResponsiveContainer ref={box} width="100%" height="100%" debounce={200}>
       <LineChart data={data} margin={{ top: 8, right: 10, left: 0, bottom: 0 }}>
         <CartesianGrid {...GUIDE_LINES} />
-        <XAxis dataKey="label" tick={AXIS_TICK} axisLine={false} tickLine={false} dy={6} interval="preserveStartEnd" minTickGap={14} />
+        <XAxis dataKey="label" {...PERIOD_AXIS} minTickGap={14} />
         <YAxis {...moneyAxis(formatCurrency)} />
-        <Tooltip content={<TwoWayTooltip running={running} formatCurrency={formatCurrency} />} cursor={{ stroke: GRID_STROKE }} />
+        <Tooltip content={<TwoWayTooltip running={running} formatCurrency={formatCurrency} />} cursor={CURSOR_LINE} />
         <Line type="monotone" dataKey={inKey} stroke="var(--color-income)" strokeWidth={2} dot={dot("inCount", "var(--color-income)")} activeDot={{ r: 4 }} {...arriving} />
         <Line type="monotone" dataKey={outKey} stroke="var(--color-expense)" strokeWidth={2} dot={dot("outCount", "var(--color-expense)")} activeDot={{ r: 4 }} {...arriving} />
       </LineChart>

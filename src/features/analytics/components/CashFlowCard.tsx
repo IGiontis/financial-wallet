@@ -1,13 +1,12 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { Transaction } from "../../../shared/types/IndexTypes";
-import { useNarrowScreen } from "../../../shared/hooks/useNarrowScreen";
 import { groupByMonth, groupByWeek, leftOf, type ChartDataPoint } from "../../overview/overviewUtils";
 import CashFlowChart from "../../overview/components/CashFlowChart";
 import { CashFlowLegend } from "../../overview/components/CashFlowLegend";
 import { ChartCard } from "./ChartCard";
 import { ChartDetails, DetailsTable, type DetailsColumn } from "./DetailsTable";
-import { signedWith } from "./chartTheme";
+import { signedWith } from "../../../shared/charts/chartTheme";
 import { Legend } from "./Legend";
 import { dateFormat, endOfDay } from "../../../shared/utils/dates";
 import { round2 } from "../../../shared/utils/rounding";
@@ -19,7 +18,6 @@ const CHART_HEIGHT = 280;
 export function CashFlowCard({ transactions, from, now, single, formatCurrency, noData, fixed }: { transactions: Transaction[]; from: Date | null; now: Date; single: boolean; formatCurrency: (n: number) => string; noData: string; /** This month's fixed income and bills — see `useFixedMonth`. Drawn only over months, not weeks. */ fixed?: { income: number; bills: number } }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
-  const narrow = useNarrowScreen();
 
   const data = useMemo(() => {
     // To the end of today: `now` is the app's one reading of the day (`useToday`), and a record written after it is still this week's.
@@ -85,7 +83,7 @@ export function CashFlowCard({ transactions, from, now, single, formatCurrency, 
         ),
       }}
     >
-      <CashFlowChart data={data} formatCurrency={formatCurrency} compact={narrow} fixed={marks} />
+      <CashFlowChart data={data} formatCurrency={formatCurrency} fixed={marks} />
     </ChartCard>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { amountTicks } from "./components/chartTheme";
+import { amountTicks } from "../../shared/charts/chartTheme";
 import {
   averageSavingsRate,
   monthPace,

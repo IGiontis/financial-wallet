@@ -43,7 +43,7 @@ import { IncomeMonthsDetails, IncomeSourcesDetails, PaceDetails, WaterfallDetail
 import { CashFlowCard } from "../components/CashFlowCard";
 import { CategoryTrendCard } from "../components/CategoryTrendCard";
 import { ChartCard } from "../components/ChartCard";
-import { signedWith, weekdayNames } from "../components/chartTheme";
+import { signedWith, weekdayNames } from "../../../shared/charts/chartTheme";
 import { DashboardKpis } from "../components/DashboardKpis";
 import IncomeMonthsChart from "../components/IncomeMonthsChart";
 import { IncomesBillsCard } from "../components/IncomesBillsCard";

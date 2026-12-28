@@ -24,11 +24,7 @@ const renderChart = (data: ChartDataPoint[], props: Partial<Parameters<typeof Ca
 /** The bars drawn, by the colour that says what they are. */
 const bars = (container: HTMLElement) => [...container.querySelectorAll(".recharts-bar path")].map((p) => p.getAttribute("fill"));
 const height = (container: HTMLElement, fill: string) => {
-  const d = container.querySelector(`.recharts-bar path[fill="${fill}"]`)!.getAttribute("d")!;
-  // The straight side and the rounded corner on top of it.
-  const [, radius] = d.match(/a([\d.]+)/)!;
-  const [, side] = d.match(/ v([\d.]+) h/)!;
-  return Number(radius) + Number(side);
+  return Number(container.querySelector(`.recharts-bar path[fill="${fill}"]`)!.getAttribute("height"));
 };
 const ticks = (container: HTMLElement) => [...container.querySelectorAll(".recharts-yAxis-tick-labels text")].map((t) => t.textContent);
 /** What the first group of bars says under the pointer, a row at a time. */
@@ -62,15 +58,9 @@ describe("the bars", () => {
 });
 
 describe("the scale", () => {
-  it("in full on a wide screen, short on a phone", () => {
-    const data = [point("Sep", { income: 2000 })];
-    expect(ticks(renderChart(data))).toEqual(["€0.00", "€500.00", "€1000.00", "€1500.00", "€2000.00"]);
-    expect(ticks(renderChart(data, { compact: true }))).toEqual(["0", "500", "1.0k", "1.5k", "2.0k"]);
-  });
-
-  it("tens of thousands without a decimal, millions with one", () => {
-    expect(ticks(renderChart([point("Sep", { income: 40_000 })], { compact: true }))).toEqual(["0", "10k", "20k", "30k", "40k"]);
-    expect(ticks(renderChart([point("Sep", { income: 2_000_000 })], { compact: true }))).toEqual(["0", "500k", "1.0M", "1.5M", "2.0M"]);
+  it("short round amounts with the currency, on every screen", () => {
+    expect(ticks(renderChart([point("Sep", { income: 1800 })]))).toEqual(["€0", "€600", "€1.2k", "€1.8k"]);
+    expect(ticks(renderChart([point("Sep", { income: 30_000 })]))).toEqual(["€0", "€10k", "€20k", "€30k"]);
   });
 });
 
@@ -81,7 +71,7 @@ describe("the month's fixed part", () => {
   it("a line for the income and one for the bills, in view even above every bar", () => {
     const container = renderChart(data, { fixed: { income: 1700, bills: 620 } });
     expect(lines(container)).toEqual(["var(--color-income)", "var(--color-expense)"]);
-    expect(parseFloat(ticks(container).at(-1)!.slice(1))).toBeGreaterThanOrEqual(1700);
+    expect(parseFloat(ticks(container).at(-1)!.slice(1)) * 1000).toBeGreaterThanOrEqual(1700);
   });
 
   it("none for what is not there, none for bars that are not months", () => {
@@ -104,7 +94,7 @@ describe("under the pointer", () => {
     ]);
   });
 
-  it("income and expenses always, the rest only when there is some; a loss has no plus", async () => {
-    expect(await pointAt(renderChart([point("Aug 2026", { expenses: 320 })]))).toEqual(["Aug 2026", "Income€0.00", "Expenses€320.00", "Money left€-320.00"]);
+  it("income and expenses always, the rest only when there is some; a loss with a true minus", async () => {
+    expect(await pointAt(renderChart([point("Aug 2026", { expenses: 320 })]))).toEqual(["Aug 2026", "Income€0.00", "Expenses€320.00", "Money left−€320.00"]);
   });
 });

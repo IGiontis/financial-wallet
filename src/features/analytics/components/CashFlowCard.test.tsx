@@ -8,7 +8,6 @@ import type { Transaction } from "../../../shared/types/IndexTypes";
 // card counts weeks up to `now`; a record written at 23:00 the same day is still this week's.
 
 vi.mock("../../overview/components/CashFlowChart", () => ({ default: () => null }));
-vi.mock("../../../shared/hooks/useNarrowScreen", () => ({ useNarrowScreen: () => false }));
 
 let n = 0;
 const spent = (amount: number, date: Date): Transaction =>

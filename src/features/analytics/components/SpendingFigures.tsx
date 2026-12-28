@@ -5,7 +5,7 @@ import { dateFormat, formatDay } from "../../../shared/utils/dates";
 import { categorySplit, compareWithPrevious, computeStats, spanInDays } from "../../transactions/transactionInsights";
 import type { SpendingDays } from "../analyticsUtils";
 import { ChartCard } from "./ChartCard";
-import { signedPercent, weekdayNames } from "./chartTheme";
+import { signedPercent, weekdayNames } from "../../../shared/charts/chartTheme";
 import { FigureRows } from "./FigureRows";
 
 type Format = (n: number) => string;

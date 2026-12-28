@@ -26,6 +26,15 @@ export function TooltipShell({ title, children }: { title?: ReactNode; children:
   );
 }
 
+/** The line the others come to, under a rule. */
+export function TooltipTotal({ label, value }: { label: ReactNode; value: ReactNode }) {
+  return (
+    <div style={{ borderTop: "1px solid color-mix(in srgb, var(--color-tooltip-text) 18%, transparent)", marginTop: 6, paddingTop: 6 }}>
+      <TooltipRow label={label} value={value} />
+    </div>
+  );
+}
+
 export function TooltipRow({ color, label, value }: { color?: string; label: ReactNode; value: ReactNode }) {
   return (
     <div className="d-flex justify-content-between align-items-center gap-3" style={{ marginBottom: 3 }}>

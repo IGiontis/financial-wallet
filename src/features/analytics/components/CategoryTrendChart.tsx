@@ -1,8 +1,8 @@
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useDrawnChart } from "../../../shared/motion/onArrival";
 import { useTranslation } from "react-i18next";
-import { AXIS_TICK, CURSOR_FILL, GRID_STROKE, GUIDE_LINES, moneyAxis, seriesColor, seriesDash } from "./chartTheme";
-import { TooltipRow, TooltipShell } from "./TooltipShell";
+import { COLUMN, CURSOR_FILL, CURSOR_LINE, GUIDE_LINES, PERIOD_AXIS, moneyAxis, seriesColor, seriesDash } from "../../../shared/charts/chartTheme";
+import { TooltipRow, TooltipShell } from "../../../shared/charts/TooltipShell";
 
 export interface TrendPoint {
   key: string;
@@ -39,7 +39,7 @@ export default function CategoryTrendChart({ data, series, bars, formatCurrency 
   const axes = (
     <>
       <CartesianGrid {...GUIDE_LINES} />
-      <XAxis dataKey="label" tick={AXIS_TICK} axisLine={false} tickLine={false} dy={6} interval="preserveStartEnd" minTickGap={10} />
+      <XAxis dataKey="label" {...PERIOD_AXIS} minTickGap={10} />
       <YAxis {...moneyAxis(formatCurrency)} />
     </>
   );
@@ -51,13 +51,13 @@ export default function CategoryTrendChart({ data, series, bars, formatCurrency 
           {axes}
           <Tooltip content={<TrendTooltip series={series} formatCurrency={formatCurrency} />} cursor={CURSOR_FILL} />
           {series.map((s, i) => (
-            <Bar key={s.id} dataKey={s.id} name={s.name} fill={seriesColor(i)} fillOpacity={0.85} maxBarSize={34} radius={[3, 3, 0, 0]} {...arriving} />
+            <Bar key={s.id} dataKey={s.id} name={s.name} fill={seriesColor(i)} {...COLUMN} {...arriving} />
           ))}
         </BarChart>
       ) : (
         <LineChart data={data} margin={{ top: 8, right: 10, left: 0, bottom: 0 }}>
           {axes}
-          <Tooltip content={<TrendTooltip series={series} formatCurrency={formatCurrency} />} cursor={{ stroke: GRID_STROKE }} />
+          <Tooltip content={<TrendTooltip series={series} formatCurrency={formatCurrency} />} cursor={CURSOR_LINE} />
           {series.map((s, i) => (
             <Line
               key={s.id}

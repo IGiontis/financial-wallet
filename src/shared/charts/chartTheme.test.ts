@@ -71,29 +71,29 @@ describe("compactNumber", () => {
     expect(compactNumber(12.4)).toBe("12");
   });
 
-  it("shortens thousands, with a decimal only while it still says something", () => {
-    expect(compactNumber(1000)).toBe("1.0k");
-    expect(compactNumber(1250)).toBe("1.3k");
-    expect(compactNumber(9999)).toBe("10.0k");
+  it("shortens thousands, with the decimals an axis needs and no more", () => {
+    expect(compactNumber(1000)).toBe("1k");
+    expect(compactNumber(1250)).toBe("1.25k");
+    expect(compactNumber(9999)).toBe("10k");
     expect(compactNumber(10000)).toBe("10k");
-    expect(compactNumber(14500)).toBe("15k");
+    expect(compactNumber(14500)).toBe("14.5k");
   });
 
   it("shortens millions", () => {
-    expect(compactNumber(1_000_000)).toBe("1.0M");
-    expect(compactNumber(2_450_000)).toBe("2.5M");
+    expect(compactNumber(1_000_000)).toBe("1M");
+    expect(compactNumber(2_450_000)).toBe("2.45M");
   });
 
   it("does not label a millions figure as thousands", () => {
-    // 999,999 rounded to whole thousands is 1000k, which is a million wearing
-    // the wrong suffix.
-    expect(compactNumber(999_999)).toBe("1.0M");
-    expect(compactNumber(-999_999)).toBe("-1.0M");
+    // Rounded as thousands it would read 1000k.
+    expect(compactNumber(999_999)).toBe("1M");
+    expect(compactNumber(999_990)).toBe("999.99k");
+    expect(compactNumber(-999_999)).toBe("-1M");
   });
 
   it("keeps the minus sign on the way down", () => {
     expect(compactNumber(-1500)).toBe("-1.5k");
-    expect(compactNumber(-2_450_000)).toBe("-2.5M");
+    expect(compactNumber(-2_450_000)).toBe("-2.45M");
   });
 });
 
@@ -166,7 +166,7 @@ describe("moneyTickWith — the € axis on the Statistics charts", () => {
     for (const v of [0, 7, 450, 999, 1000, 1234, 9_950, 12_345, 250_000]) {
       const text = moneyTickWith(en)(v).replace("€", "");
       const parsed = text.endsWith("k") ? Number(text.slice(0, -1)) * 1000 : Number(text);
-      expect(Math.abs(parsed - v)).toBeLessThanOrEqual(v >= 10_000 ? 500 : v >= 1000 ? 50 : 0.5);
+      expect(Math.abs(parsed - v)).toBeLessThanOrEqual(v >= 1000 ? 5 : 0.5);
     }
   });
 });

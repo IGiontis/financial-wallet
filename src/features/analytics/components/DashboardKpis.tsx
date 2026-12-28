@@ -5,7 +5,7 @@ import { FiPercent, FiRepeat, FiTrendingDown, FiTrendingUp } from "react-icons/f
 import { MoneyTile, MoneyTiles } from "../../../shared/components/MoneyTile";
 import { toneOfNet } from "../../../shared/utils/tone";
 import { percentChange, type PeriodTotals } from "../dashboardUtils";
-import { signedWith } from "./chartTheme";
+import { signedWith } from "../../../shared/charts/chartTheme";
 import styles from "./css/Dashboard.module.css";
 import { round2 } from "../../../shared/utils/rounding";
 

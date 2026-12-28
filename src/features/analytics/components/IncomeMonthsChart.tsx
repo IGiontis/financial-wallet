@@ -1,8 +1,8 @@
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useDrawnChart } from "../../../shared/motion/onArrival";
 import { useTranslation } from "react-i18next";
-import { AXIS_TICK, CURSOR_FILL, GUIDE_LINES, moneyAxis, signedWith } from "./chartTheme";
-import { TooltipRow, TooltipShell } from "./TooltipShell";
+import { COLUMN, CURSOR_FILL, GUIDE_LINES, PERIOD_AXIS, moneyAxis, signedWith } from "../../../shared/charts/chartTheme";
+import { TooltipRow, TooltipShell } from "../../../shared/charts/TooltipShell";
 
 export interface IncomeMonth {
   label: string;
@@ -37,12 +37,12 @@ export default function IncomeMonthsChart({ data, average, fixed, formatCurrency
     <ResponsiveContainer ref={box} width="100%" height="100%" debounce={200}>
       <BarChart data={data} margin={{ top: 5, right: 8, left: 0, bottom: 0 }}>
         <CartesianGrid {...GUIDE_LINES} />
-        <XAxis dataKey="label" tick={AXIS_TICK} axisLine={false} tickLine={false} dy={6} interval="preserveStartEnd" minTickGap={12} />
+        <XAxis dataKey="label" {...PERIOD_AXIS} minTickGap={12} />
         <YAxis {...moneyAxis(formatCurrency)} />
         <Tooltip content={<IncomeTooltip average={average} formatCurrency={formatCurrency} />} cursor={CURSOR_FILL} />
-        <Bar dataKey="income" fill="var(--color-income)" fillOpacity={0.85} maxBarSize={34} radius={[3, 3, 0, 0]} {...arriving}>
+        <Bar dataKey="income" fill="var(--color-income)" {...COLUMN} {...arriving}>
           {data.map((row) => (
-            <Cell key={row.label} fillOpacity={row.running ? 0.4 : 0.85} />
+            <Cell key={row.label} fillOpacity={row.running ? 0.4 : 1} />
           ))}
         </Bar>
         {/* Drawn after the bars so it reads on top of them — it is the thing

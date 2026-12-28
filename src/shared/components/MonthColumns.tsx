@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { amountTicks, moneyTickWith } from "../../features/analytics/components/chartTheme";
+import { amountTicks, moneyTickWith } from "../charts/chartTheme";
 import { dateFormat } from "../utils/dates";
 import styles from "../css/MonthColumns.module.css";
 import { useGrow } from "../motion/onArrival";

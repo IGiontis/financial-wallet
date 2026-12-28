@@ -735,6 +735,9 @@ this file disagree, ask him — one of them is a bug.
   lines as the planner — no second store; «+» opens the planner's line form. Rejected: Β six months of columns per
   limit (breaks «one period with ‹ ›»), Γ tank tiles (too little room for the figures).
 
+- **[charts:look] Every chart has one look** (owner, 2026-12-28, R22: «to A»). A soft colour under the chart's ONE main line and a dot on today; full columns,
+  rounded at their end; the same axis (short exact amounts: «2,55k €»), dashed guides and card under the pointer everywhere, the Overview's cash flow too. Several
+  lines of equal weight get no colour under them. Rejected: Β the last amount written on the chart. The pieces: `src/shared/charts/` (COMPONENTS).
 - **[motion:changes] What changes on screen moves to its new state** (owner, 2026-12-26, R48 — «ναι σε όλα», picked on a sheet he
   could press; Α each time). **Figures:** only the digits that changed turn over (`RollingFigure`); rejected Β the whole figure
   counting up, Γ a fade. **A press:** a clear give, 0.95 on every button, 0.98 on a card (`theme.css`, one place); rejected the

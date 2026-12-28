@@ -1,4 +1,4 @@
-import { dateFormat } from "../../../shared/utils/dates";
+import { dateFormat } from "../utils/dates";
 // Shared chart styling. Deliberately free of recharts imports so the card
 // shells and legends can render while the chart bundle is still loading.
 
@@ -24,6 +24,12 @@ export const AXIS_TICK = { fontSize: 11, fill: "var(--color-text-secondary)" } a
 export const GRID_STROKE = "var(--color-border-tertiary)";
 /** The dashed lines across a chart at each amount of its axis, spread onto recharts' <CartesianGrid>: every chart has them. */
 export const GUIDE_LINES = { strokeDasharray: "3 3", stroke: GRID_STROKE, vertical: false } as const;
+/** The axis of days or months under a chart, spread onto recharts' <XAxis>; what a chart asks for itself goes after it. */
+export const PERIOD_AXIS = { tick: AXIS_TICK, axisLine: false, tickLine: false, dy: 6, interval: "preserveStartEnd" } as const;
+/** A column of money: rounded at its end, never wider than a thumb. Spread onto every recharts <Bar>. */
+export const COLUMN = { radius: [5, 5, 0, 0] as [number, number, number, number], maxBarSize: 34 };
+/** What the pointer is on, in a chart of lines. */
+export const CURSOR_LINE = { stroke: GRID_STROKE } as const;
 export const CURSOR_FILL = { fill: "color-mix(in srgb, var(--color-text-secondary) 10%, transparent)", radius: 4 } as const;
 
 /** The weekdays' names, Monday first. Anchored on Monday 5 Jan 2026: deriving them from today would rotate the labels daily. */
@@ -32,20 +38,13 @@ export function weekdayNames(locale: string, length: "short" | "long" = "short")
   return Array.from({ length: 7 }, (_, i) => fmt.format(new Date(2026, 0, 5 + i)).replace(".", ""));
 }
 
-/** 1200 → "1.2k". Keeps a Y axis narrow enough to survive a phone. */
+/** 1200 → "1.2k", 2550 → "2.55k". Narrow enough for a phone's axis, and exact for the round steps an axis marks. */
 export function compactNumber(value: number): string {
   const abs = Math.abs(value);
-  const millions = (n: number) => `${(n / 1_000_000).toFixed(1)}M`;
-  if (abs >= 1_000_000) return millions(value);
-
-  if (abs >= 1_000) {
-    const digits = abs >= 10_000 ? 0 : 1;
-    const thousands = Number((value / 1_000).toFixed(digits));
-    // 999,999 rounds to "1000k" at whole thousands, which is a millions figure
-    // wearing a thousands suffix.
-    return Math.abs(thousands) >= 1000 ? millions(value) : `${thousands.toFixed(digits)}k`;
-  }
-
+  const short = (n: number) => String(Number(n.toFixed(2)));
+  // From 999,995 up two decimals of a thousand would read "1000k".
+  if (abs >= 999_995) return `${short(value / 1_000_000)}M`;
+  if (abs >= 1_000) return `${short(value / 1_000)}k`;
   return String(Math.round(value));
 }
 

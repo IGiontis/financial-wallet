@@ -471,8 +471,10 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   A figure already in display currency: `format(n, displayCurrency)`.
   Never `new Intl.NumberFormat(..., {style:"currency"})` or `toFixed` for money on screen.
 - `src/features/calendar/signedMoney.ts` — `signedMoney(n, format)` → «+70,00 €» / «−25,98 €»; `signOf`.
-- `src/features/analytics/components/chartTheme.ts` — chart axes/ticks/series: `compactNumber`, `moneyAxis`,
-  `amountTicks`, `signedWith`, `seriesColor`, `AXIS_TICK`; `<CartesianGrid {...GUIDE_LINES} />` in every chart with amounts. Every Recharts chart.
+- `src/shared/charts/` — what every Recharts chart is made of. `chartTheme.ts`: `<CartesianGrid {...GUIDE_LINES} />`, `<XAxis {...PERIOD_AXIS} />`,
+  `<YAxis {...moneyAxis(format)} />`, `<Bar {...COLUMN} />`, the pointer (`CURSOR_FILL` columns, `CURSOR_LINE` lines), `seriesColor`, `amountTicks`, `compactNumber`,
+  `signedWith`. `TooltipShell.tsx`: the card under the pointer (`TooltipShell`, `TooltipRow`, `TooltipTotal` for what the rows come to). `FadeFill.tsx`: the soft colour
+  under a chart's ONE main line; never under several lines.
 - `src/features/analytics/components/FigureRows.tsx` — a card's few figures: word left, figure and a small note under it right.
 - `src/features/analytics/components/PayeeBars.tsx` — names with their amount and a bar, the largest first; `noteFor` writes the grey note beside it.
 - `src/shared/utils/tone.ts` — `Tone` (income/expense/goal/invest/pending) and `toneChip(tone, strong?)`: a
@@ -725,30 +727,28 @@ Places that do not use the shared piece today. Do not copy them; fix one when yo
 4. **Local currency formatting** — fixed 2026-11-16 (the transaction wizards, `ArrivedSheet`,
    `FuelDetailsPanel` now use `format(n, displayCurrency)`). `fuelTypes.ts` `formatUnitPrice` keeps its own
    3-decimal pump price, in the user's currency — legitimately different.
-5. **Copied number helpers** — `src/features/overview/components/CashFlowChart.tsx:157` has its own
-   `compactNumber` (use `chartTheme.compactNumber`).
-6. **Month ‹ › steppers hand-rolled** — `MonthCalendar.tsx:104` is the reference; the shared `MonthNav` (Business,
+5. **Month ‹ › steppers hand-rolled** — `MonthCalendar.tsx:104` is the reference; the shared `MonthNav` (Business,
     Budgets) is the one to use for a page; copies still at `src/features/transactions/pages/LedgerPage.tsx:207`,
     `src/features/plannerPage/components/PlannerPeriod.tsx` (+ a month and a year to pick),
     `src/features/incomes/components/IncomeCalendar.tsx:135`,
     `src/features/transactions/components/TransactionCalendar.tsx:376`,
     `src/features/analytics/components/CategoryTrendCard.tsx:93`, `src/features/analytics/components/IncomesBillsCard.tsx:49`,
     `src/features/plannerPage/components/LineSpendSheet.tsx:87`, `src/features/calendar/components/MoneyTimeline.tsx:168`.
-7. **reactstrap Dropdown** — `src/features/plannerPage/components/PlannerPaydayCard.tsx`
+6. **reactstrap Dropdown** — `src/features/plannerPage/components/PlannerPaydayCard.tsx`
     (`UncontrolledDropdown`); `RowMenu.tsx` explains why Popper misplaces menus in this app.
-8. **Switches inside forms** (rule: YES/NO tiles) — `src/features/accounts/ReviewCard.tsx:101` («adjust
+7. **Switches inside forms** (rule: YES/NO tiles) — `src/features/accounts/ReviewCard.tsx:101` («adjust
     reading» switch on a wizard's review step). Settings toggles (`BillAlertSetting.tsx:131`) and
     `TwoWayCard.tsx:157` are page controls, not forms.
-9. **Weekday as `<select>`** — `src/features/bills/AddBillModal.tsx:617` and
+8. **Weekday as `<select>`** — `src/features/bills/AddBillModal.tsx:617` and
     `src/features/incomes/components/IncomeFormModal.tsx:314`: no shared weekday picker (the day-of-month one is
     `DayPicker`); a candidate for `Segmented`.
-10. **Inline px/hard values** — `src/features/categories/FuelDetailsPanel.tsx` (`padding: "8px 12px"`) instead of
+9. **Inline px/hard values** — `src/features/categories/FuelDetailsPanel.tsx` (`padding: "8px 12px"`) instead of
     `--space-*`.
-11. **Footers still laid out by hand** (`ModalFooter` instead of `DialogFooter`) — the questions («Ακύρωση» + the red one:
+10. **Footers still laid out by hand** (`ModalFooter` instead of `DialogFooter`) — the questions («Ακύρωση» + the red one:
     `BillsPage`, `InvestmentsShared` `DeleteConfirmModal`, `DeleteTransactionModal`, `ConfirmSheet`, `GoalDeleteModal`,
     `CategoryMergeModal`, `BusinessesTab`, `CategoryManager`, `PayeesTab`, the Settings sheets), and `CheckInModal`,
     `EditReadingModal` (two-row by design), `CustomRangeModal`, `HorizonPicker`, `PlanRowSheet`, `WelcomeTour`. None breaks
     rule 15b; move them to `DialogFooter` when you touch them.
-12. **An underline strip as a filter** — `src/features/budget/components/GoalHistory.tsx`
+11. **An underline strip as a filter** — `src/features/budget/components/GoalHistory.tsx`
     (`HistoryTabBar`, «Όλες · Καταθέσεις · Αναλήψεις» in a goal's history dialog): inline-styled underline
     buttons, no tab roles. A one-of-many filter, so `Segmented.module.css` (or `ViewSwitch`), not `PageTabs`.

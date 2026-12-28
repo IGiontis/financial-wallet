@@ -69,8 +69,7 @@ const CHART = "a chart library's own prop (Recharts tick, ECharts): drawn as an 
 
 /** file → how many numeric `fontSize`s it keeps, and why. */
 const TSX_ALLOWED: Record<string, { count: number; why: string }> = {
-  "src/features/analytics/components/chartTheme.ts": { count: 1, why: CHART },
-  "src/features/overview/components/CashFlowChart.tsx": { count: 2, why: CHART },
+  "src/shared/charts/chartTheme.ts": { count: 1, why: CHART },
   "src/features/accounts/AccountsPage.tsx": { count: 1, why: INPUT },
   "src/features/plannerPage/components/OccurrenceSheet.tsx": { count: 1, why: INPUT },
   "src/features/bills/BillsPage.tsx": { count: 1, why: ICON },

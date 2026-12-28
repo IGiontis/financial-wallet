@@ -11,7 +11,7 @@ import { monthlyTrend, spendingCategories, trendYears, yearlyTrend, TREND_SPANS,
 import { ChartCard } from "./ChartCard";
 import { ChartDetails, DetailsTable, type DetailsColumn } from "./DetailsTable";
 import { Legend } from "./Legend";
-import { seriesColor } from "./chartTheme";
+import { seriesColor } from "../../../shared/charts/chartTheme";
 import CategoryTrendChart, { type TrendPoint } from "./CategoryTrendChart";
 import segmented from "../../../shared/css/Segmented.module.css";
 import styles from "./css/Analytics.module.css";

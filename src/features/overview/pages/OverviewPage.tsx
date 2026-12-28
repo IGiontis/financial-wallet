@@ -625,13 +625,7 @@ export const OverviewPage = () => {
                 </div>
               ) : (
                 <Suspense fallback={<ChartSkeleton />}>
-                  {/* Compact axis on phones, full currency labels from sm up */}
-                  <div className="d-sm-none">
-                    <CashFlowChart data={chartData} formatCurrency={formatCurrency} compact />
-                  </div>
-                  <div className="d-none d-sm-block">
-                    <CashFlowChart data={chartData} formatCurrency={formatCurrency} />
-                  </div>
+                  <CashFlowChart data={chartData} formatCurrency={formatCurrency} />
                 </Suspense>
               )}
             </CardBody>
