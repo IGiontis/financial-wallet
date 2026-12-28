@@ -7,6 +7,7 @@ import i18n from "../../../i18n";
 import type { Category, Transaction } from "../../../shared/types/IndexTypes";
 import { LedgerPage } from "./LedgerPage";
 import { BUSINESS_CATEGORY_ID } from "../../../shared/utils/categories";
+import { tileFigure, tileOf } from "../../../test/moneyTile";
 
 // «Βιβλίο κινήσεων», opened: the page itself, not only the sums behind it —
 // the category filter once threw before the page could draw at all.
@@ -148,7 +149,7 @@ describe("the ledger page", () => {
           <LedgerPage />
         </MemoryRouter>,
       );
-      const sum = (label: string) => screen.getByText(label, { selector: "span" }).nextElementSibling!.textContent;
+      const sum = tileFigure;
       await pickFrom(screen.getByLabelText("Category"), /Business/);
       expect(screen.getByLabelText("Category")).toHaveTextContent("Business");
       expect(screen.getByText("Profit · Pharmacy")).toBeInTheDocument();
@@ -180,7 +181,7 @@ describe("the ledger page", () => {
       </MemoryRouter>,
     );
     const kinds = screen.getByRole("group", { name: "Kind" });
-    const sum = (label: string) => screen.getByText(label, { selector: "span" }).nextElementSibling!.textContent;
+    const sum = tileFigure;
     expect(within(kinds).getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
 
     await userEvent.click(within(kinds).getByRole("button", { name: "Income" }));
@@ -209,7 +210,7 @@ describe("the ledger left open overnight", () => {
       vi.setSystemTime(at);
       document.dispatchEvent(new Event("visibilitychange"));
     });
-  const perDay = () => screen.getByText("Spent per day").nextElementSibling;
+  const perDay = () => tileOf("Spent per day").children[1];
   const renderPage = () =>
     render(
       <MemoryRouter>

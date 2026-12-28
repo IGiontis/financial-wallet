@@ -6,12 +6,14 @@ import type { TFunction } from "i18next";
 import type { IconType } from "react-icons";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FiBriefcase, FiCalendar, FiChevronRight, FiEdit2, FiEye, FiList, FiPieChart, FiTrash2 } from "react-icons/fi";
+import { FiBriefcase, FiCalendar, FiChevronRight, FiEdit2, FiEye, FiList, FiPieChart, FiRepeat, FiTrash2, FiTrendingDown, FiTrendingUp } from "react-icons/fi";
 import { PageShell } from "../../shared/components/PageShell";
 import { PageHeader } from "../../shared/components/PageHeader";
 import { PageTabs } from "../../shared/components/PageTabs";
 import { RowMenu } from "../../shared/components/RowMenu";
 import { InfoLegend } from "../../shared/components/InfoLegend";
+import { MoneyTile, MoneyTiles, MoneyTilesSkeleton } from "../../shared/components/MoneyTile";
+import { toneOfNet } from "../../shared/utils/tone";
 import { Skeleton, SkeletonCard, SkeletonHeading, SkeletonRows } from "../../shared/components/Skeletons";
 import { useSavedFlash } from "../../shared/feedback/saveFeedback";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
@@ -121,15 +123,7 @@ function BusinessOverviewSkeleton({ monthNav }: { monthNav?: ReactNode }) {
     <div aria-busy>
       {monthNav ?? <Skeleton height={40} className="mb-3" style={{ borderRadius: "var(--radius-button)" }} />}
       <Skeleton height={14} width="60%" className="mb-3" />
-      <div className={`${goalStyles.overviewTiles} mb-3`}>
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className={goalStyles.overviewTile}>
-            <Skeleton height={11} width="55%" />
-            <Skeleton height={24} width="75%" style={{ marginTop: 6 }} />
-            <Skeleton height={10} width="50%" style={{ marginTop: 6 }} />
-          </div>
-        ))}
-      </div>
+      <MoneyTilesSkeleton className="mb-3" />
       <SkeletonCard>
         <SkeletonHeading sub={false} />
         <SkeletonRows count={4} icon={false} />
@@ -503,65 +497,27 @@ function BusinessDialogs({
   return null;
 }
 
-const EDGE = { income: "var(--color-income)", expense: "var(--color-expense)" } as const;
-
-/** The month's figures — turnover, expenses, profit, and how many days — as the Goals overview draws its tiles: label and sign, figure, a line under it, a tone edge. «Μέρες» opens into the month's days. */
+/** The month's figures — turnover, expenses, profit, and how many days. «Μέρες» opens into the month's days; a month with none has nothing to open. */
 function MonthTiles({ summary, lossDays, formatCurrency, onOpenDays }: { summary: BusinessMonth; lossDays: number; formatCurrency: (n: number) => string; onOpenDays: () => void }) {
   const { t } = useTranslation();
   const loss = Math.round(summary.profit * 100) < 0;
   const share = summary.turnover > 0 ? Math.round((summary.expenses / summary.turnover) * 100) : null;
   const perDay = summary.days > 0 ? round2(summary.turnover / summary.days) : null;
-  const body = (label: ReactNode, icon: ReactNode, figure: string, sub: ReactNode, figureClass = "") => (
-    <>
-      <span className={goalStyles.overviewTileHead}>
-        <span className={goalStyles.overviewTileLabel}>{label}</span>
-        {icon}
-      </span>
-      <span className={`${goalStyles.overviewFigure} ${figureClass}`}><RollingFigure>{figure}</RollingFigure></span>
-      <span className={goalStyles.overviewTileSub}>{sub}</span>
-    </>
-  );
-  const tile = (label: ReactNode, icon: ReactNode, figure: string, sub: string, edge: string, figureClass = "") => (
-    <div className={goalStyles.overviewTile} style={{ "--edge": edge } as CSSProperties}>
-      {body(label, icon, figure, sub, figureClass)}
-    </div>
-  );
-  const hasDays = summary.days > 0;
+  const daysSub = t("business.lossDays", { count: lossDays });
   return (
-    <div className={goalStyles.overviewTiles}>
-      {tile(t("business.turnover"), <span aria-hidden>💶</span>, formatCurrency(summary.turnover), perDay === null ? "—" : t("business.turnoverPerDay", { amount: formatCurrency(perDay) }), EDGE.income)}
-      {tile(t("business.expenses"), <span aria-hidden>🧾</span>, formatCurrency(summary.expenses), share === null ? "—" : t("business.expensesShare", { pct: share }), EDGE.expense)}
-      {tile(
-        t(loss ? "business.loss" : "business.profit"),
-        <span aria-hidden>{loss ? "📉" : "📈"}</span>,
-        signed(summary.profit, formatCurrency),
-        t("business.profitSub"),
-        loss ? EDGE.expense : EDGE.income,
-        profitTone(summary.profit, styles),
-      )}
-      {/* The days open into their list: a button with the tile's own look. A month with none has nothing to open. */}
-      {hasDays ? (
-        <button
-          type="button"
-          className={`${goalStyles.overviewTile} ${styles.tileButton}`}
-          style={{ "--edge": "var(--bs-primary)" } as CSSProperties}
-          onClick={onOpenDays}
-          aria-label={`${t("business.tabDays")}: ${summary.days}, ${t("business.lossDays", { count: lossDays })}. ${t("business.daysOpen")}`}
-        >
-          {body(
-            t("business.tabDays"),
-            <span aria-hidden>📅</span>,
-            String(summary.days),
-            <>
-              {t("business.lossDays", { count: lossDays })}
-              <FiChevronRight size={14} className={styles.opens} aria-hidden />
-            </>,
-          )}
-        </button>
-      ) : (
-        tile(t("business.tabDays"), <span aria-hidden>📅</span>, String(summary.days), t("business.lossDays", { count: lossDays }), "var(--bs-primary)")
-      )}
-    </div>
+    <MoneyTiles className="mb-3">
+      <MoneyTile label={t("business.turnover")} value={formatCurrency(summary.turnover)} tone="income" icon={FiTrendingUp} sub={perDay === null ? "—" : t("business.turnoverPerDay", { amount: formatCurrency(perDay) })} />
+      <MoneyTile label={t("business.expenses")} value={formatCurrency(summary.expenses)} tone="expense" icon={FiTrendingDown} sub={share === null ? "—" : t("business.expensesShare", { pct: share })} />
+      <MoneyTile label={t(loss ? "business.loss" : "business.profit")} value={signed(summary.profit, formatCurrency)} tone={toneOfNet(summary.profit)} icon={FiRepeat} sub={t("business.profitSub")} />
+      <MoneyTile
+        label={t("business.tabDays")}
+        value={String(summary.days)}
+        icon={FiCalendar}
+        sub={daysSub}
+        onOpen={summary.days > 0 ? onOpenDays : undefined}
+        openLabel={`${t("business.tabDays")}: ${summary.days}, ${daysSub}. ${t("business.daysOpen")}`}
+      />
+    </MoneyTiles>
   );
 }
 

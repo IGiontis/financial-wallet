@@ -6,7 +6,7 @@ import type { Transaction } from "../../../shared/types/IndexTypes";
 import { PageShell } from "../../../shared/components/PageShell";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { SectionTabs } from "../../layout/SectionTabs";
-import { Skeleton, SkeletonCard, SkeletonHeading, SkeletonRows } from "../../../shared/components/Skeletons";
+import { SkeletonCard, SkeletonHeading, SkeletonRows } from "../../../shared/components/Skeletons";
 import { PageWaiting } from "../../../shared/components/PageWaiting";
 import { noAnswerYet, usePageLoad } from "../../../shared/hooks/usePageLoad";
 import { SearchInput } from "../../../shared/components/SearchInput";
@@ -27,7 +27,8 @@ import { buildLedger, ledgerCourse, LEDGER_SIDES, type LedgerCategory, type Ledg
 import { Sparkline } from "../../../shared/components/Sparkline";
 import segmented from "../../../shared/css/Segmented.module.css";
 import styles from "./css/Ledger.module.css";
-import { MoneyTile } from "../../../shared/components/MoneyTile";
+import { MoneyTile, MoneyTiles, MoneyTilesSkeleton } from "../../../shared/components/MoneyTile";
+import { toneOfNet } from "../../../shared/utils/tone";
 import { dateFormat } from "../../../shared/utils/dates";
 import { useToday } from "../../../shared/hooks/useToday";
 import { StepSlide } from "../../../shared/motion/StepSlide";
@@ -274,22 +275,14 @@ export function LedgerPage() {
 
       {/* The stretch in four figures. */}
       {isLoading ? (
-        // The four figures in their own grid, as bars — the strip's columns, not a generic row.
-        <div className={styles.sums} aria-busy>
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className={styles.sum}>
-              <Skeleton height={11} width="55%" />
-              <Skeleton height={20} width="75%" style={{ marginTop: 4 }} />
-            </div>
-          ))}
-        </div>
+        <MoneyTilesSkeleton className="mb-3" />
       ) : load === "waiting" ? null : (
-      <div className={styles.sums}>
+      <MoneyTiles className="mb-3">
         <MoneyTile label={t("ledger.in")} value={format(ledger.in)} tone="income" icon={FiTrendingUp} />
         <MoneyTile label={t("ledger.out")} value={format(ledger.out)} sub={ledger.fromGoals > 0 ? t("transactions.goalsPaidOf", { amount: format(ledger.fromGoals) }) : undefined} tone="expense" icon={FiTrendingDown} />
-        <MoneyTile label={t("ledger.net")} value={signed(ledger.net)} tone={ledger.net > 0 ? "income" : ledger.net < 0 ? "expense" : undefined} icon={FiRepeat} />
+        <MoneyTile label={t("ledger.net")} value={signed(ledger.net)} tone={toneOfNet(ledger.net)} icon={FiRepeat} />
         <MoneyTile label={t("ledger.perDay")} value={format(ledger.perDay)} sub={t("ledger.count", { count: ledger.count })} />
-      </div>
+      </MoneyTiles>
       )}
 
       <StepSlide at={(picked ?? current).getTime()} className={styles.body}>

@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { FiAlertTriangle, FiChevronRight } from "react-icons/fi";
+import { MoneyTile } from "./MoneyTile";
 import { MonthColumns, type MonthColumn, type MonthMarks } from "./MonthColumns";
 import styles from "../css/PageSummary.module.css";
 import { RollingFigure } from "../motion/RollingFigure";
@@ -79,23 +80,9 @@ export function PageSummary({
       </section>
 
       <div className={styles.tiles}>
-        {tiles.map((tile) => {
-          const body = (
-            <>
-              <span className={styles.tileLabel}>{tile.label}</span>{" "}
-              <span className={styles.tileValue}><RollingFigure>{tile.value}</RollingFigure></span>
-            </>
-          );
-          return tile.onOpen ? (
-            <button key={tile.label} type="button" className={`${styles.tile} ${styles.tilePressable}`} onClick={tile.onOpen}>
-              {body}
-            </button>
-          ) : (
-            <div key={tile.label} className={styles.tile}>
-              {body}
-            </div>
-          );
-        })}
+        {tiles.map((tile) => (
+          <MoneyTile key={tile.label} {...tile} />
+        ))}
       </div>
 
       <section className={styles.card} aria-labelledby={aheadTitle}>

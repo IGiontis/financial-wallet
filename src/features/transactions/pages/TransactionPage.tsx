@@ -3,7 +3,7 @@ import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { Row, Col, Card, CardBody, Table, Badge } from "reactstrap";
 import { ActionButton } from "../../../shared/buttons";
 import { FiEdit2, FiGitCommit, FiList, FiTrendingDown, FiTrendingUp, FiUsers } from "react-icons/fi";
-import { MoneyTile } from "../../../shared/components/MoneyTile";
+import { MoneyTile, MoneyTiles } from "../../../shared/components/MoneyTile";
 import { ViewSwitch } from "../../../shared/components/ViewSwitch";
 import { MoneyTree, type TreeDay, type TreeLeaf } from "../../../shared/components/MoneyTree";
 import { useLocalStorage } from "../../../shared/hooks/useLocalStorage";
@@ -242,10 +242,10 @@ function MobileSummary({ transactions, formatCurrency }: { transactions: Transac
   const { earned, spent, fromGoals, net, count } = useMemo(() => computeFilterTotals(transactions), [transactions]);
   return (
     <div className="mb-3" data-tour="transactions-list">
-      <div className={styles.sumBoxes}>
+      <MoneyTiles across={2}>
         <MoneyTile label={t("transactions.totalSpent")} value={formatCurrency(spent)} sub={fromGoals > 0 ? t("transactions.goalsPaidOf", { amount: formatCurrency(fromGoals) }) : undefined} tone="expense" icon={FiTrendingDown} />
         <MoneyTile label={t("transactions.totalEarned")} value={formatCurrency(earned)} tone="income" icon={FiTrendingUp} />
-      </div>
+      </MoneyTiles>
       <div className={styles.sumLine}>
         <span>
           {t("transactions.net")}{" "}

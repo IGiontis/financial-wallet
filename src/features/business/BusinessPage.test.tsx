@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import i18n from "../../i18n";
 import BusinessPage from "./BusinessPage";
 import type { Business, BusinessEntry } from "../../shared/types/IndexTypes";
+import { tileFigure, tileTone } from "../../test/moneyTile";
 
 // The month shown turns with the calendar (`useToday`) when it was the one we are in — and a month picked stays.
 
@@ -77,5 +78,22 @@ describe("«Business» left open overnight", () => {
     // Before midnight October was the last; now November is reachable.
     await userEvent.click(screen.getByRole("button", { name: "Next month" }));
     expect(month()).toBe("November 2026");
+  });
+});
+
+describe("the month's figures", () => {
+  it("turnover in, expenses out, the profit on its own side, and the days open their list", async () => {
+    vi.setSystemTime(NIGHT);
+    renderPage();
+    expect(["Turnover", "Expenses", "Profit"].map((label) => [tileFigure(label), tileTone(label)])).toEqual([["€200.00", "income"], ["€0.00", "expense"], ["+€200.00", "income"]]);
+    await userEvent.click(screen.getByRole("button", { name: /^Days: 1, / }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("€200.00");
+  });
+
+  it("a month with no closing: nothing on either side, and no list to open", () => {
+    vi.setSystemTime(MORNING);
+    renderPage();
+    expect([tileFigure("Days"), tileTone("Profit")]).toEqual(["0", undefined]);
+    expect(screen.queryByRole("button", { name: /^Days: / })).toBeNull();
   });
 });

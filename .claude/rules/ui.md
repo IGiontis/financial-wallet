@@ -40,8 +40,7 @@ every difference you can see.
    `SectionTabs` (link tabs, each page its own address, counts on the tab). The header holds
    that ONE row; what a page shows inside itself (views, «Απλό · Κανονικό · Αναλυτικό») goes
    below the header, in the page — never a second row in the band.
-3. Tiles, cards, rows, chips: reuse an existing page's components/classes (`tone-tile`,
-   `GoalsOverview` tiles, `.stat-head`, `RowMenu`, `InfoLegend`) — no new look for the same
+3. Tiles, cards, rows, chips: reuse an existing page's components/classes (`MoneyTile` for a figure, `.stat-head`, `RowMenu`, `InfoLegend`) — no new look for the same
    thing. **Clickable cards/rows use the shared hover** (owner, 2026-11-17): `composes: hover-card` /
    `hover-row from global` (theme.css) — calm brand wash (+ edge on a card), the same on keyboard focus;
    never an ad-hoc `:hover` background or border of a page's own.

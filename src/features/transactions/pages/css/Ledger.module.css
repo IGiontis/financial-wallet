@@ -77,25 +77,6 @@
   min-width: 0;
 }
 
-/* ── The four figures ── */
-
-.sums {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
-  margin-bottom: 1rem;
-}
-
-.sum {
-  display: flex;
-  flex-direction: column;
-  padding: 0.6rem var(--space-3);
-  border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-tile);
-  background: var(--color-surface);
-  min-width: 0;
-}
-
 /* ── List and side ── */
 
 .body {
@@ -443,10 +424,6 @@
 }
 
 @media (min-width: 576px) {
-  .sums {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
   .kinds {
     flex: 0 0 auto;
   }

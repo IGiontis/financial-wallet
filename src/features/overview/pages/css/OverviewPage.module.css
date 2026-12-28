@@ -100,31 +100,6 @@
   }
 }
 
-/* Four or five digits do not need a card's padding. It is theirs rather than Bootstrap's, so two rules of equal weight do
-   not race. */
-.stat {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  height: 100%;
-  padding: 0.7rem 0.85rem;
-}
-
-.statLabel {
-  font-size: var(--stat-tile-label-size);
-  font-weight: 650;
-  color: var(--color-text-secondary);
-  margin-bottom: 3px;
-}
-
-.statValue {
-  white-space: nowrap;
-  font-size: var(--stat-tile-figure-size);
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.15;
-}
-
 /* Income against outgoings on one rule, so "net" is shown as well as stated. */
 .split {
   display: flex;
@@ -342,17 +317,7 @@
   font-weight: 700;
 }
 
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
 @media (min-width: 992px) {
-  .tiles {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
   /* Two columns on a wide screen; the lead panel of each tab spans both. */
   .stack {
     display: grid;
@@ -363,72 +328,6 @@
   .stack > :first-child {
     grid-column: 1 / -1;
   }
-}
-
-/* «Σύνοψη» on a wide screen: three figures over the pay-day card. */
-.figures {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.tile {
-  composes: hover-card from global;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-height: 96px;
-  padding: var(--space-3);
-  border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-tile);
-  background: var(--color-surface);
-  color: inherit;
-  text-decoration: none;
-}
-
-.tileLabel {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: var(--stat-tile-label-size);
-  font-weight: var(--stat-label-weight);
-  color: var(--color-text-primary);
-}
-
-.tileValue {
-  font-size: var(--stat-tile-figure-size);
-  font-weight: var(--stat-figure-weight);
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-
-.tileSub {
-  font-size: var(--fs-small);
-  color: var(--color-text-secondary);
-}
-
-/* The parts of a tile's figure, one per line, the amount to the right. */
-.tileRows {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid var(--color-border-tertiary);
-}
-
-.tileRow {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: var(--fs-small);
-  color: var(--color-text-secondary);
-  font-variant-numeric: tabular-nums;
-}
-
-.tileRow > :last-child {
-  font-weight: 600;
-  white-space: nowrap;
 }
 
 .spendBar {

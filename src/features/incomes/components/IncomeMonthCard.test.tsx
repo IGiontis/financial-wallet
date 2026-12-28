@@ -5,6 +5,7 @@ import type { Transaction } from "../../../shared/types/IndexTypes";
 import { makeFormats } from "../incomeText";
 import { incomeYear, monthSummary, resolveIncomes, type Income, type IncomeContext } from "../incomesUtils";
 import { IncomeMonthCard, IncomeTiles } from "./IncomeMonthCard";
+import { tileFigure } from "../../../test/moneyTile";
 
 // «Has everything come?»: the figure, the bar, and the sum written out under it.
 
@@ -97,7 +98,7 @@ describe("the two tiles", () => {
   it("one that has stopped is not among the active, and is said", () => {
     tiles([rent, income("gone", "Gone", 100, 1, { pause: { from: "2026-08" } })]);
     expect(screen.queryByText("all running")).not.toBeInTheDocument();
-    expect(screen.getByText("Active").nextElementSibling).toHaveTextContent(/^1$/);
+    expect(tileFigure("Active")).toBe("1");
     expect(screen.getByText("1 has stopped")).toBeInTheDocument();
   });
 });

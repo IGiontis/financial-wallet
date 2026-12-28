@@ -72,9 +72,9 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 - `src/shared/components/HeroCard.tsx` (+ `src/shared/css/HeroCard.module.css`) — a page's ONE hero (the kit sheet): `label`,
   `value`, `percent` (a bar), a word at each end under it, on the colourway's gradient (`--hero-dark` → `--hero-light`,
   `--on-hero` ≥ 8:1 on both), or with `tone` on the green / red one (`--hero-income-*`, `--hero-expense-*`). Never two on a page, no buttons on it. The inside of a debt.
-- `src/shared/components/MoneyTile.tsx` — one money figure as a tile (R64, owner's «Α»): `label`, `value`, `tone`
-  (`income` → soft green wash + edge, `expense` → soft red, none → the card's white), `icon` (top right, in the tone's
-  colour), `sub`. «Μπήκαν · Βγήκαν · Καθαρό» in the ledger and the transactions list. Styles: `src/shared/css/MoneyTile.module.css`.
+- `src/shared/components/MoneyTile.tsx` — THE figure tile, on every page ([tiles:money]): `label`, `value`, `sub`, `tone` (`income` / `expense` → wash + edge, none
+  → white; a net: `toneOfNet`, `utils/tone.ts`), `ink` (a state colours the figure alone), `icon` top right or `corner` (an eye), `to` / `onOpen` (the whole tile
+  opens, with a «›»), `pending`, `children` (`MoneyTileRows`, a small chart). `MoneyTiles` is their row, `MoneyTilesSkeleton` the row loading. Styles: `src/shared/css/MoneyTile.module.css`.
 - `src/shared/components/ChoiceSlides.tsx` — mounted once in `MainLayout`: every choice group in a page or a dialog
   (`Segmented.module.css` `.group`, `ViewSwitch` `.switch`) slides its chosen mark to the new option (R65, owner
   2026-12-15: «θέλουν animation … σε όλα αυτά»). It finds the groups itself — a new group needs no code; one
@@ -479,12 +479,9 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   chip's style. Not hand-mixed tints.
 - index.css «Tones» / «Chips» — `var(--{tone}-wash|edge|chip)`; `.tone-tile` + `.tone-tile-income|expense` for a
   total in its meaning's colour (DebtsPage, MonthCalendar).
-- `src/features/budget/components/GoalsOverview.tsx` — overview tab: `OverviewTile[]` (`label`, `value`,
-  `sub`, `tone` edge, `icon`) + "nearest" list + `MonthBars`. Tiles for any page's overview; Business
-  reuses its classes (`GoalsWorkbench.module.css .overviewTile*`, `.nearList` for «Πού πήγαν τα έξοδα»).
-  A tile or a line that opens a list is a `<button>` with the same classes + `Business.module.css`
-  `.tileButton` / `.lineButton` and a «›» (`.opens`); what it opens is a read-only sheet of the records
-  behind the figure, adding up to it — `LedgerCategoryModal` (ledger), `BusinessListSheet` (business).
+- `src/features/budget/components/GoalsOverview.tsx` — overview tab of Goals and Investments: its `MoneyTiles` + "nearest" list + `MonthBars`. Business
+  reuses `GoalsWorkbench.module.css` `.nearList` for «Πού πήγαν τα έξοδα», each line a `<button>` (`Business.module.css` `.lineButton`, a «›»); what it opens is a
+  read-only sheet of the records behind the figure, adding up to it — `LedgerCategoryModal` (ledger), `BusinessListSheet` (business).
 - `src/shared/utils/moneyModel.ts` — what counts as in/out: `isSpending`, `isEarning`, `isTransfer`,
   `isMoneyMove`, `goalPaid` / `sumGoalPaid` (what a goal paid of an expense: net = in − out + it)… Every total. `src/shared/utils/balance.ts` — current balance from a reading
   (`currentBalance`, `affectsBalance`; `ofDeletedCard`: a deleted card's record counts in none); `src/shared/hooks/useOpeningBalance.ts` supplies the opening figure.
@@ -730,31 +727,28 @@ Places that do not use the shared piece today. Do not copy them; fix one when yo
    3-decimal pump price, in the user's currency — legitimately different.
 5. **Copied number helpers** — `src/features/overview/components/CashFlowChart.tsx:157` has its own
    `compactNumber` (use `chartTheme.compactNumber`).
-6. **Two overview-tile looks** — `src/features/overview/components/OverviewTabs.tsx:371` (`OverviewTile`,
-    `TileGrid`, own classes) vs `GoalsOverview`'s `OverviewTile`; `src/features/business/BusinessPage.tsx`
-    (`MonthTiles`) rebuilds the Goals tile markup from `GoalsWorkbench.module.css`. No shared `Tile` component yet.
-7. **Month ‹ › steppers hand-rolled** — `MonthCalendar.tsx:104` is the reference; the shared `MonthNav` (Business,
+6. **Month ‹ › steppers hand-rolled** — `MonthCalendar.tsx:104` is the reference; the shared `MonthNav` (Business,
     Budgets) is the one to use for a page; copies still at `src/features/transactions/pages/LedgerPage.tsx:207`,
     `src/features/plannerPage/components/PlannerPeriod.tsx` (+ a month and a year to pick),
     `src/features/incomes/components/IncomeCalendar.tsx:135`,
     `src/features/transactions/components/TransactionCalendar.tsx:376`,
     `src/features/analytics/components/CategoryTrendCard.tsx:93`, `src/features/analytics/components/IncomesBillsCard.tsx:49`,
     `src/features/plannerPage/components/LineSpendSheet.tsx:87`, `src/features/calendar/components/MoneyTimeline.tsx:168`.
-8. **reactstrap Dropdown** — `src/features/plannerPage/components/PlannerPaydayCard.tsx`
+7. **reactstrap Dropdown** — `src/features/plannerPage/components/PlannerPaydayCard.tsx`
     (`UncontrolledDropdown`); `RowMenu.tsx` explains why Popper misplaces menus in this app.
-9. **Switches inside forms** (rule: YES/NO tiles) — `src/features/accounts/ReviewCard.tsx:101` («adjust
+8. **Switches inside forms** (rule: YES/NO tiles) — `src/features/accounts/ReviewCard.tsx:101` («adjust
     reading» switch on a wizard's review step). Settings toggles (`BillAlertSetting.tsx:131`) and
     `TwoWayCard.tsx:157` are page controls, not forms.
-10. **Weekday as `<select>`** — `src/features/bills/AddBillModal.tsx:617` and
+9. **Weekday as `<select>`** — `src/features/bills/AddBillModal.tsx:617` and
     `src/features/incomes/components/IncomeFormModal.tsx:314`: no shared weekday picker (the day-of-month one is
     `DayPicker`); a candidate for `Segmented`.
-11. **Inline px/hard values** — `src/features/categories/FuelDetailsPanel.tsx` (`padding: "8px 12px"`) instead of
+10. **Inline px/hard values** — `src/features/categories/FuelDetailsPanel.tsx` (`padding: "8px 12px"`) instead of
     `--space-*`.
-12. **Footers still laid out by hand** (`ModalFooter` instead of `DialogFooter`) — the questions («Ακύρωση» + the red one:
+11. **Footers still laid out by hand** (`ModalFooter` instead of `DialogFooter`) — the questions («Ακύρωση» + the red one:
     `BillsPage`, `InvestmentsShared` `DeleteConfirmModal`, `DeleteTransactionModal`, `ConfirmSheet`, `GoalDeleteModal`,
     `CategoryMergeModal`, `BusinessesTab`, `CategoryManager`, `PayeesTab`, the Settings sheets), and `CheckInModal`,
     `EditReadingModal` (two-row by design), `CustomRangeModal`, `HorizonPicker`, `PlanRowSheet`, `WelcomeTour`. None breaks
     rule 15b; move them to `DialogFooter` when you touch them.
-13. **An underline strip as a filter** — `src/features/budget/components/GoalHistory.tsx`
+12. **An underline strip as a filter** — `src/features/budget/components/GoalHistory.tsx`
     (`HistoryTabBar`, «Όλες · Καταθέσεις · Αναλήψεις» in a goal's history dialog): inline-styled underline
     buttons, no tab roles. A one-of-many filter, so `Segmented.module.css` (or `ViewSwitch`), not `PageTabs`.

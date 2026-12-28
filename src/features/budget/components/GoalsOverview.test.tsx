@@ -4,6 +4,8 @@ import i18n from "../../../i18n";
 import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 import type { MonthMoves } from "./goalOverview";
 import { GoalsOverview, type OverviewTile } from "./GoalsOverview";
+import { FiTarget, FiTrendingUp } from "react-icons/fi";
+import { tileOf, tileTone } from "../../../test/moneyTile";
 
 // The three blocks as they are read: the boxes, the goals nearest their figure, the year's moves.
 
@@ -13,8 +15,8 @@ const goal = (id: string, name: string, icon?: string) => ({ id, name, icon }) a
 const year = (moves: Record<number, [deposits: number, withdrawals: number]>): MonthMoves[] =>
   Array.from({ length: 12 }, (_, i) => ({ start: new Date(2025, 10 + i, 1), deposits: moves[i]?.[0] ?? 0, withdrawals: moves[i]?.[1] ?? 0 }));
 const TILES: OverviewTile[] = [
-  { label: "Saved", value: "€1,200.00", sub: "in 2 goals", tone: "goal", icon: "💰" },
-  { label: "Still to go", value: "€800.00", tone: "neutral", icon: "🎯" },
+  { label: "Saved", value: "€1,200.00", sub: "in 2 goals", tone: "income", icon: FiTrendingUp },
+  { label: "Still to go", value: "€800.00", icon: FiTarget },
 ];
 
 const renderOverview = (props: Partial<Parameters<typeof GoalsOverview>[0]> = {}) =>
@@ -95,8 +97,9 @@ describe("the goals nearest their figure", () => {
 describe("the boxes", () => {
   it("each figure under its name, with its line where there is one", () => {
     renderOverview({ footer: <p>Paused goals are left out.</p> });
-    expect(screen.getByText("Saved").closest("div")!.parentElement).toHaveTextContent("Saved💰€1,200.00in 2 goals");
-    expect(screen.getByText("Still to go").closest("div")!.parentElement).toHaveTextContent(/^Still to go🎯€800\.00$/);
+    expect(tileOf("Saved")).toHaveTextContent(/^Saved €1,200\.00 in 2 goals$/);
+    expect(tileOf("Still to go")).toHaveTextContent(/^Still to go €800\.00$/);
+    expect([tileTone("Saved"), tileTone("Still to go")]).toEqual(["income", undefined]);
     expect(screen.getByText("Paused goals are left out.")).toBeInTheDocument();
   });
 

@@ -6,6 +6,7 @@ import i18n from "../../i18n";
 import BillsPage from "./BillsPage";
 import { amountDueNext, computeBillStatus, monthForecast, overdueBills } from "./billsUtils";
 import type { Bill, BillPayment, BillWithStatus } from "../../shared/types/IndexTypes";
+import { tileOf } from "../../test/moneyTile";
 
 // The two headings over the list, and the late list, on the real page: read off what is rendered and checked against the
 // rows beneath and against the functions the rest of the page is built on.
@@ -266,7 +267,7 @@ describe("«Σύνοψη»", () => {
     const year = 180 + 360 + 480 + 300;
     const ahead = screen.getByRole("region", { name: "The next 12 months" });
     expect(within(ahead).getByText(`€${year.toFixed(2)}`)).toBeInTheDocument();
-    expect(screen.getByText("Average month").nextElementSibling).toHaveTextContent(`€${(year / 12).toFixed(2)}`);
+    expect(tileOf("Average month")).toHaveTextContent(`€${(year / 12).toFixed(2)}`);
     const columns = within(ahead).getAllByRole("button");
     expect(columns).toHaveLength(12);
     // A second way: the twelve columns' own figures.

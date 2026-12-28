@@ -21,50 +21,10 @@
 
 /* ── Quick stats row ──────────────────────────────────────────────────────── */
 
-.statBox {
-  height: 100%;
-  padding: 0.625rem 0.5rem;
-  text-align: center;
-  border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-tile);
-  background: var(--color-surface);
-}
-
-/* A stat that opens something: the same box, but it says so. */
-.statBoxTappable {
-  composes: hover-card from global;
-  width: 100%;
-  cursor: pointer;
-  transition:
-    border-color 0.15s,
-    background-color 0.15s;
-}
-
-.statValue {
-  font-size: var(--stat-tile-figure-size);
-  font-weight: 700;
-  line-height: 1.2;
-  font-variant-numeric: tabular-nums;
-  /* Long currency values shouldn't blow out the box on narrow screens */
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .statLabel {
   font-size: var(--stat-tile-label-size);
   color: var(--color-text-secondary);
   margin-top: 1px;
-}
-
-/* Secondary detail line — context without another box */
-.statSub {
-  font-size: var(--fs-caption);
-  color: var(--color-text-secondary);
-  margin-top: 2px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* ── Next-month forecast ──────────────────────────────────────────────────── */

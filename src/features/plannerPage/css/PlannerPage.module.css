@@ -628,52 +628,14 @@
 }
 
 /* ── The four tiles at the top ───────────────────────────────────────────── */
-/* Four figures, each a way into its working. Two by two on a phone, four
-   across once the column is wide enough for "5.374,92 €" at this size. */
 
 .tiles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
-  margin: 0.75rem 0 1rem;
-}
-
-@media (min-width: 1200px) {
-  .tiles {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-.tile {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  min-width: 0;
-  padding: 0.6rem var(--space-3);
-  border: 1px solid var(--color-border-tertiary);
-  border-radius: var(--radius-tile);
-  background: var(--color-background-secondary);
-  color: inherit;
-  text-align: left;
-}
-
-/* The label and the eye share the top line. */
-.tileHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.25rem;
-  width: 100%;
+  margin: var(--space-3) 0 var(--space-4);
 }
 
 /* Pulled into the tile's corner, so it adds no height to the tile. */
 .tileEye {
   margin: -6px -8px -6px 0;
-}
-
-/* A figure of your own, not the money you have: dashed, as the card it opens. */
-.tileScenario {
-  border-style: dashed;
 }
 
 .tileLabel {
@@ -694,11 +656,6 @@
   font-weight: var(--stat-figure-weight);
   line-height: 1.3;
   font-variant-numeric: tabular-nums;
-}
-
-.tileSub {
-  font-size: var(--fs-small);
-  color: var(--color-text-secondary);
 }
 
 /* The phone's top (`PlannerGlance`): two figures, the line's shape, and the way to the whole of it. */

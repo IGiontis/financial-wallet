@@ -17,7 +17,7 @@ const NOW = new Date(2026, 8, 26, 12); // Saturday 26 September
 const money = (n: number) => `€${n.toFixed(2)}`;
 const show = (panel: ReactNode) => render(<MemoryRouter>{panel}</MemoryRouter>);
 /** The words in an element; a skeleton's bars hold an invisible character. */
-const words = (el: Element) => el.textContent?.replace(/\u200c/g, "");
+const words = (el: Element) => el.textContent?.replace(/\u200c/g, "").trim();
 const links = () => screen.getAllByRole("link").map((a) => [words(a), a.getAttribute("href")]);
 /** A list of names and figures, as printed. */
 const lines = (list: HTMLElement) => within(list).getAllByRole("term").map((dt) => [dt.textContent, dt.nextElementSibling?.textContent]);
@@ -230,7 +230,7 @@ describe("the position", () => {
 describe("the tiles", () => {
   it("one a page, its figure and the lines under it", () => {
     show(<TileGrid tiles={[{ to: "/debts", label: "Debts", value: "+€200.00", sub: "in your favour", rows: [{ label: "You owe", value: "€300.00" }, { label: "Owed to you", value: "€500.00" }] }]} />);
-    expect(links()).toEqual([["Debts+€200.00in your favourYou owe€300.00Owed to you€500.00", "/debts"]]);
+    expect(links()).toEqual([["Debts +€200.00 in your favourYou owe€300.00Owed to you€500.00", "/debts"]]);
   });
 
   it("one still on its way claims nothing, and is a way there all the same", () => {

@@ -4,9 +4,12 @@ import { lazy, Suspense, useMemo, useState, useTransition } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardBody, Progress } from "reactstrap";
 import { useTranslation } from "react-i18next";
-import { FiActivity, FiBell, FiCalendar, FiPieChart, FiTrendingUp } from "react-icons/fi";
+import { FiActivity, FiBell, FiCalendar, FiPieChart, FiRepeat, FiTrendingDown, FiTrendingUp } from "react-icons/fi";
 import type { IconType } from "react-icons";
 import { Skeleton, SkeletonRows } from "../../../shared/components/Skeletons";
+import { MoneyTile } from "../../../shared/components/MoneyTile";
+import { toneOfNet } from "../../../shared/utils/tone";
+import { PAGE_ICONS } from "../../../shared/utils/pageIcons";
 import { PageWaiting } from "../../../shared/components/PageWaiting";
 import { noAnswerYet, usePageLoad } from "../../../shared/hooks/usePageLoad";
 import { useTransactions } from "../../transactions/hooks/useTransactions";
@@ -361,13 +364,13 @@ export const OverviewPage = () => {
   const goalProgress = goalsProgress(goals);
   // What this month's bills have already had paid — the same figure as «πληρωμένα» on the Bills page.
   const billsPaid = monthForecast(bills, now, 0).prepaid;
-  const billsRows = billsPaid > 0.005 ? [{ label: t("overview.tileBillsPaid"), value: formatCurrency(billsPaid), tone: "var(--color-income-text)" }] : undefined;
+  const billsRows = billsPaid > 0.005 ? [{ label: t("overview.tileBillsPaid"), value: formatCurrency(billsPaid), ink: "var(--color-income-text)" }] : undefined;
 
   const tiles: OverviewTile[] = [
     late.bills.length > 0
-      ? { to: "/bills/pay", label: t("nav.bills"), value: t("overview.tileLate", { count: late.bills.length }), sub: formatCurrency(late.total), tone: "var(--color-expense-text)", rows: billsRows, pending: billsPending }
-      : { to: "/bills", label: t("nav.bills"), value: t("overview.allClearShort"), sub: t("overview.tileNothingLate"), tone: "var(--color-income-text)", rows: billsRows, pending: billsPending },
-    { to: "/transactions", label: t("nav.transactions"), value: formatCurrency(thisMonth.totalExpenses), sub: t("overview.soFarThisMonth") },
+      ? { to: "/bills/pay", label: t("nav.bills"), value: t("overview.tileLate", { count: late.bills.length }), sub: formatCurrency(late.total), ink: "var(--color-expense-text)", rows: billsRows, pending: billsPending }
+      : { to: "/bills", label: t("nav.bills"), value: t("overview.allClearShort"), sub: t("overview.tileNothingLate"), ink: "var(--color-income-text)", rows: billsRows, pending: billsPending },
+    { to: "/transactions", label: t("nav.transactions"), value: formatCurrency(thisMonth.totalExpenses), sub: t("overview.soFarThisMonth"), tone: "expense" },
     // Only with a debt still open. The net is what you would be left with if everything were settled today.
     ...(openDebts.owedByMe > 0 || openDebts.owedToMe > 0
       ? [
@@ -376,21 +379,21 @@ export const OverviewPage = () => {
             label: t("nav.debts"),
             value: `${openDebts.net > 0 ? "+" : openDebts.net < 0 ? "−" : ""}${formatCurrency(Math.abs(openDebts.net))}`,
             sub: t(openDebts.net >= 0 ? "overview.tileDebtNetIn" : "overview.tileDebtNetOut"),
-            tone: openDebts.net > 0 ? "var(--color-income-text)" : openDebts.net < 0 ? "var(--color-expense-text)" : undefined,
+            tone: openDebts.net > 0 ? ("income" as const) : openDebts.net < 0 ? ("expense" as const) : undefined,
             rows: [
-              { label: t("overview.tileDebtOwe"), value: formatCurrency(openDebts.owedByMe), tone: openDebts.owedByMe > 0 ? "var(--color-expense-text)" : undefined },
-              { label: t("overview.tileDebtLent"), value: formatCurrency(openDebts.owedToMe), tone: openDebts.owedToMe > 0 ? "var(--color-income-text)" : undefined },
+              { label: t("overview.tileDebtOwe"), value: formatCurrency(openDebts.owedByMe), ink: openDebts.owedByMe > 0 ? "var(--color-expense-text)" : undefined },
+              { label: t("overview.tileDebtLent"), value: formatCurrency(openDebts.owedToMe), ink: openDebts.owedToMe > 0 ? "var(--color-income-text)" : undefined },
             ],
           },
         ]
       : []),
     goalProgress.target > 0
-      ? { to: "/goals", label: t("nav.goals"), value: `${goalProgress.percent}%`, sub: t("overview.tileGoalsOf", { saved: formatCurrency(goalProgress.saved), target: formatCurrency(goalProgress.target) }), tone: "var(--color-goal)", pending: goalsPending }
-      : { to: "/goals", label: t("nav.goals"), value: formatCurrency(lastPosition?.saved ?? 0), sub: t("overview.tileSaved"), tone: "var(--color-invest)", pending: goalsPending },
+      ? { to: "/goals", label: t("nav.goals"), value: `${goalProgress.percent}%`, sub: t("overview.tileGoalsOf", { saved: formatCurrency(goalProgress.saved), target: formatCurrency(goalProgress.target) }), pending: goalsPending }
+      : { to: "/goals", label: t("nav.goals"), value: formatCurrency(lastPosition?.saved ?? 0), sub: t("overview.tileSaved"), pending: goalsPending },
     // The net position takes the debts off: without them it would be a different, wrong figure.
     { to: "/analytics", label: t("nav.analytics"), value: formatCurrency(lastPosition?.net ?? balance), sub: t("overview.netPosition"), pending: debtsPending },
-    { to: "/incomes", label: t("nav.incomes"), value: formatCurrency(thisMonth.totalIncome), sub: t("overview.tileCameIn") },
-    { to: "/investments", label: t("nav.investments"), value: `${investedThisMonth >= 0 ? "+" : "−"}${formatCurrency(Math.abs(investedThisMonth))}`, sub: t("overview.tileInvestedMonth"), tone: "var(--color-invest)" },
+    { to: "/incomes", label: t("nav.incomes"), value: formatCurrency(thisMonth.totalIncome), sub: t("overview.tileCameIn"), tone: "income" },
+    { to: "/investments", label: t("nav.investments"), value: `${investedThisMonth >= 0 ? "+" : "−"}${formatCurrency(Math.abs(investedThisMonth))}`, sub: t("overview.tileInvestedMonth") },
   ];
 
   // Loading, the page keeps its own frame (the header, the tabs, the open tab's panels), with bars where the figures will be.
@@ -399,13 +402,13 @@ export const OverviewPage = () => {
   const change = netChange(position);
   // The wide screen's three, over the pay-day card. What the money card says there (what there is) is not said twice.
   const figures: OverviewTile[] = [
-    { to: "/incomes", label: t("overview.cameIn"), value: formatCurrency(thisMonth.totalIncome), sub: t("overview.soFarThisMonth"), tone: "var(--color-income-text)" },
+    { to: "/incomes", label: t("overview.cameIn"), value: formatCurrency(thisMonth.totalIncome), sub: t("overview.soFarThisMonth"), tone: "income" },
     {
       to: "/transactions",
       label: t("overview.wentOut"),
       value: formatCurrency(thisMonth.totalExpenses),
       sub: thisMonth.fromGoals > 0 ? t("transactions.goalsPaidOf", { amount: formatCurrency(thisMonth.fromGoals) }) : t("overview.soFarThisMonth"),
-      tone: "var(--color-expense-text)",
+      tone: "expense",
     },
     {
       to: "/analytics",
@@ -503,7 +506,7 @@ export const OverviewPage = () => {
                           {(goalsLoad !== "ready" || activeGoals.length > 0) && goalsGlance}
                         </>
                       ),
-                      overAnswer: <TileGrid className={styles.figures} tiles={whileLoading(figures)} />,
+                      overAnswer: <TileGrid across={3} tiles={whileLoading(figures)} />,
                       underAnswer: loading ? (
                         <PanelSkeleton>
                           <SkeletonRows count={4} icon={false} />
@@ -583,68 +586,26 @@ export const OverviewPage = () => {
       {/* Unequal tiles: the figure that answers "am I all right" takes four times the area of the ones that qualify it. */}
       <div className={styles.bento} style={{ opacity: isPending ? 0.5 : 1, transition: "opacity 0.2s" }}>
 
-        <Card className="mb-0">
-          <CardBody className={styles.stat}>
-            <span className={styles.statLabel}>{t("overview.totalIncome")}</span>
-            <span className={styles.statValue} style={{ color: "var(--color-income-text)" }}>
-              <RollingFigure>{formatCurrency(metrics.totalIncome)}</RollingFigure>
+        <MoneyTile label={t("overview.totalIncome")} value={formatCurrency(metrics.totalIncome)} tone="income" icon={FiTrendingUp} />
+        <MoneyTile
+          label={t("overview.totalExpenses")}
+          value={formatCurrency(metrics.totalExpenses)}
+          sub={metrics.fromGoals > 0 ? t("transactions.goalsPaidOf", { amount: formatCurrency(metrics.fromGoals) }) : undefined}
+          tone="expense"
+          icon={FiTrendingDown}
+        />
+        <MoneyTile className={styles.wide} label={t("overview.netIncome")} value={formatCurrency(metrics.netIncome)} tone={toneOfNet(metrics.netIncome)} icon={FiRepeat}>
+          {/* The same two figures as one line: "net" is a subtraction, shown. */}
+          {metrics.totalIncome + metrics.totalExpenses > 0 && (
+            <span ref={across} className={styles.split} aria-hidden>
+              <span style={{ width: `${(metrics.totalExpenses / (metrics.totalIncome + metrics.totalExpenses)) * 100}%`, background: "var(--color-expense)" }} />
+              <span style={{ width: `${(metrics.totalIncome / (metrics.totalIncome + metrics.totalExpenses)) * 100}%`, background: "var(--color-income)" }} />
             </span>
-          </CardBody>
-        </Card>
-
-        <Card className="mb-0">
-          <CardBody className={styles.stat}>
-            <span className={styles.statLabel}>{t("overview.totalExpenses")}</span>
-            <span className={styles.statValue} style={{ color: "var(--color-expense-text)" }}>
-              <RollingFigure>{formatCurrency(metrics.totalExpenses)}</RollingFigure>
-            </span>
-            {metrics.fromGoals > 0 && <span className="small text-body-secondary">{t("transactions.goalsPaidOf", { amount: formatCurrency(metrics.fromGoals) })}</span>}
-          </CardBody>
-        </Card>
-
-        <Card className={`${styles.wide} mb-0`}>
-          <CardBody className={styles.stat}>
-            <span className={styles.statLabel}>{t("overview.netIncome")}</span>
-            <span className={styles.statValue} style={{ color: metrics.netIncome >= 0 ? "var(--color-income-text)" : "var(--color-expense-text)" }}>
-              <RollingFigure>{formatCurrency(metrics.netIncome)}</RollingFigure>
-            </span>
-            {/* The same two figures again as one rule: "net" is a subtraction,
-                and a subtraction is easier to believe when you can see it. */}
-            {metrics.totalIncome + metrics.totalExpenses > 0 && (
-              <span ref={across} className={styles.split} aria-hidden>
-                <span style={{ width: `${(metrics.totalExpenses / (metrics.totalIncome + metrics.totalExpenses)) * 100}%`, background: "var(--color-expense)" }} />
-                <span style={{ width: `${(metrics.totalIncome / (metrics.totalIncome + metrics.totalExpenses)) * 100}%`, background: "var(--color-income)" }} />
-              </span>
-            )}
-          </CardBody>
-        </Card>
-
-        <Card className="mb-0">
-          <CardBody className={styles.stat}>
-            <span className={styles.statLabel}>{t("overview.invested")}</span>
-            <span className={styles.statValue} style={{ color: "var(--color-invest)" }}>
-              <RollingFigure>{formatCurrency(totalInvestments)}</RollingFigure>
-            </span>
-          </CardBody>
-        </Card>
-
-        <Card className="mb-0">
-          <CardBody className={styles.stat}>
-            <span className={styles.statLabel}>{t("overview.goalSavings")}</span>
-            <span className={styles.statValue} style={{ color: "var(--color-goal)" }}>
-              <RollingFigure>{formatCurrency(goalSavings)}</RollingFigure>
-            </span>
-          </CardBody>
-        </Card>
-
-        <Card className={`${styles.wide} mb-0`}>
-          <CardBody className={styles.stat}>
-            <span className={styles.statLabel}>{t("overview.moneyLeft")}</span>
-            <span className={styles.statValue} style={{ color: moneyLeft >= 0 ? "var(--color-income-text)" : "var(--color-expense-text)" }}>
-              <RollingFigure>{formatCurrency(moneyLeft)}</RollingFigure>
-            </span>
-          </CardBody>
-        </Card>
+          )}
+        </MoneyTile>
+        <MoneyTile label={t("overview.invested")} value={formatCurrency(totalInvestments)} icon={PAGE_ICONS["/investments"]} />
+        <MoneyTile label={t("overview.goalSavings")} value={formatCurrency(goalSavings)} icon={PAGE_ICONS["/goals"]} />
+        <MoneyTile className={styles.wide} label={t("overview.moneyLeft")} value={formatCurrency(moneyLeft)} tone={toneOfNet(moneyLeft)} icon={PAGE_ICONS["/accounts"]} />
 
         <Card className={`${styles.full} mb-0`}>
             <CardBody className="p-3 p-sm-4">

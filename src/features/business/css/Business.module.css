@@ -320,9 +320,7 @@
 
 /* ── The overview's figures that open a list ──────────────────────────────── */
 
-/* The «Μέρες» tile and each «Πού πήγαν τα έξοδα» line are buttons: the tile's
-   (or the line's) own look, nothing a button adds, and a way to tell they open. */
-.tileButton,
+/* Each «Πού πήγαν τα έξοδα» line is a button: the line's own look, nothing a button adds, and a way to tell it opens. */
 .lineButton {
   composes: hover-row from global;
   width: 100%;
@@ -331,11 +329,6 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
-}
-
-.tileButton {
-  composes: hover-card from global;
-  transition: border-color var(--motion-fast) ease, background-color var(--motion-fast) ease;
 }
 
 .lineButton {

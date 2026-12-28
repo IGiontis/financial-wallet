@@ -9,13 +9,13 @@ import type { PaydayOutlook } from "../../overview/overviewTabs";
 import type { PlannerPlan } from "../plannerUtils";
 import { PlannerPeriod, type PlannerPeriodProps, type PlannerView } from "./PlannerPeriod";
 import { QuestionsLine } from "./QuestionsLine";
+import { MoneyTile, MoneyTiles } from "../../../shared/components/MoneyTile";
 import { ZoomButton } from "../../../shared/components/ChartZoom";
 import { BalanceScrub } from "./BalanceScrub";
 import BalanceSheet from "./BalanceSheet";
 import MonthFlowSheet from "./MonthFlowSheet";
 import styles from "../css/PlannerPage.module.css";
 import { dateFormat, startOfDay } from "../../../shared/utils/dates";
-import { RollingFigure } from "../../../shared/motion/RollingFigure";
 import { StepSlide } from "../../../shared/motion/StepSlide";
 
 /** Which sheet a tile opens: the pay-day answer in full, or the whole period. */
@@ -102,8 +102,8 @@ export function PlannerTiles({ plan, outlook, horizon, onHorizon, scenario, ques
   const monthTiles: { key: string; label: string; value: string; color?: string; flow?: "in" | "out" }[] = monthData
     ? [
         { key: "start", label: t(isSameMonth(month, now) ? "planner.monthFromToday" : "planner.monthStart"), value: formatCurrency(monthData.slice.carried), color: red(monthData.slice.carried) },
-        { key: "in", label: t("planner.monthIn"), value: `+${formatCurrency(monthData.in)}`, color: "var(--color-income-text)", flow: "in" },
-        { key: "out", label: t("planner.monthOut"), value: `−${formatCurrency(monthData.out)}`, color: undefined, flow: "out" },
+        { key: "in", label: t("planner.monthIn"), value: `+${formatCurrency(monthData.in)}`, flow: "in" },
+        { key: "out", label: t("planner.monthOut"), value: `−${formatCurrency(monthData.out)}`, flow: "out" },
         { key: "end", label: t("planner.monthEnd"), value: formatCurrency(monthData.slice.close), color: red(monthData.slice.close) },
       ]
     : [];
@@ -140,42 +140,42 @@ export function PlannerTiles({ plan, outlook, horizon, onHorizon, scenario, ques
 
         {isMonth ? (
           <StepSlide at={month.getTime()}>
-            <div className={styles.tiles}>
+            <MoneyTiles narrow className={styles.tiles}>
               {monthTiles.map((tile) => (
-                <div key={tile.key} className={styles.tile}>
-                  <span className={styles.tileHead}>
-                    <span className={styles.tileLabel}>{tile.label}</span>
-                    {tile.flow && <ZoomButton onClick={() => setFlow(tile.flow!)} label={t("planner.tileOpen", { label: tile.label, value: tile.value })} className={styles.tileEye} />}
-                  </span>
-                  <span className={styles.tileValue} style={{ color: tile.color }}>
-                    <RollingFigure>{tile.value}</RollingFigure>
-                  </span>
-                </div>
+                <MoneyTile
+                  key={tile.key}
+                  label={tile.label}
+                  value={tile.value}
+                  tone={tile.flow && (tile.flow === "in" ? "income" : "expense")}
+                  ink={tile.color}
+                  corner={tile.flow && <ZoomButton onClick={() => setFlow(tile.flow!)} label={t("planner.tileOpen", { label: tile.label, value: tile.value })} className={styles.tileEye} />}
+                />
               ))}
-            </div>
+            </MoneyTiles>
             <p className="small text-body-secondary mt-2 mb-0">
               {t("planner.monthLowest", { amount: formatCurrency(monthData!.slice.lowest), date: dayDate.format(monthData!.slice.lowestOn) })}
             </p>
           </StepSlide>
         ) : (
-        <div className={styles.tiles}>
+        <MoneyTiles narrow className={styles.tiles}>
           {tiles.map((tile) => (
             // The eye opens the working, as on every chart: the tile itself is a figure to read.
-            <div key={tile.key} className={`${styles.tile} ${tile.scenario ? styles.tileScenario : ""}`}>
-              <span className={styles.tileHead}>
-                <span className={styles.tileLabel}>
-                  {tile.icon && <span style={{ color: tile.iconColor }}>{tile.icon}</span>}
+            <MoneyTile
+              key={tile.key}
+              label={
+                <>
+                  {tile.icon && <span style={{ color: tile.iconColor }}>{tile.icon} </span>}
                   {tile.label}
-                </span>
-                {tile.sheet && <ZoomButton onClick={() => onOpen(tile.sheet!)} label={t("planner.tileOpen", { label: tile.label, value: tile.value })} className={styles.tileEye} />}
-              </span>
-              <span className={styles.tileValue} style={{ color: tile.color }}>
-                <RollingFigure>{tile.value}</RollingFigure>
-              </span>
-              <span className={styles.tileSub}>{tile.sub}</span>
-            </div>
+                </>
+              }
+              value={tile.value}
+              ink={tile.color}
+              sub={tile.sub}
+              dashed={tile.scenario}
+              corner={tile.sheet && <ZoomButton onClick={() => onOpen(tile.sheet!)} label={t("planner.tileOpen", { label: tile.label, value: tile.value })} className={styles.tileEye} />}
+            />
           ))}
-        </div>
+        </MoneyTiles>
         )}
 
         <div className={styles.chartHead}>

@@ -588,11 +588,11 @@ this file disagree, ask him — one of them is a bug.
   parts due from the month it was added; the ones before it, not recorded, are no debt.
 - **[bills:late-count] Late bills are counted in payments** (2026-12-25, he agreed to the proposal, R91): one bill two months late is
   «2 πληρωμές», in the heading as in the note.
-- **[tiles:money] «Μπήκαν · Βγήκαν · Καθαρό» wear their meaning** (owner, 2026-12-15, R64, with a photo; picked «Α» of
-  three): a soft wash of green (in) or red (out) with an edge in it and a small icon top right; the net takes its sign's
-  colour; a figure with no side (per day) stays white. One piece, `MoneyTile`. The Overview's «Μπήκαν / Βγήκαν τον
+- **[tiles:money] Every page's figures sit in ONE tile, and wear their meaning** (owner, 2026-12-15, R64, «Α» of three; on every page since 2026-12-28, R22,
+  «Α» of three, «συνέχισε με το προτεινόμενο»): a soft wash of green (in) or red (out) with an edge in it and a small icon top right; the net takes its sign's
+  colour; a figure with no side (per day, a count, a goal) stays white, and a state (late, below zero) colours the figure alone. One piece, `MoneyTile`. The Overview's «Μπήκαν / Βγήκαν τον
   μήνα» is one card with a bar between the two, not tiles, and stays. Rejected: Β a coloured left edge, Γ a top line
-  as the goals' tiles.
+  as the goals' tiles had; R22: Β a big icon at the left, Γ no icon. Not the filling tiles inside a goal's card, nor the bank cards.
 - **[filters:height] Every control in a row of filters is one height** (owner, 2026-12-15, R63, with a photo: «ίδιο ύψος τα
   search με τα υπόλοιπα»): `--control-h` (shape.css, 38px — Bootstrap's own field height) for the search, a small
   select, a choice group, the ‹ › of a period and a button beside them. Before: 31 to 44px in one row.
@@ -657,6 +657,8 @@ this file disagree, ask him — one of them is a bug.
   `.stat-head`. **Never truncate** a name or a deadline. No tabs inside sheets.
 - **[overview:view-only] The Overview is view-only**: no buttons or modals there; rows link to their page, a goal to
   its moves there. The one window is «Επιλογή»'s months: it chooses what is shown and changes nothing.
+- **[overview:made-of] «Περιουσία» keeps its lines** («Από τι αποτελείται»; owner, 2026-12-28, R34, «συμφωνώ» to keeping them): they add up to «Καθαρή θέση»,
+  and «Σύνοψη» does not show them.
 - **[overview:wide] On a computer (from 1200px) «Σύνοψη» is two columns** (owner, 2026-12-28, R24: Α of three, «αλλά θα ήθελα από εκεί να βλέπω και σε όλες
   τις κάρτες μου και μετρητά πόσα λεφτά έχω απευθείας, όπως το έχουμε τώρα»). Left: the money card with every bank and the cash, what wants doing, the
   goals. Right: in, out and net position, «Βγαίνεις ως τον μισθό», where the money went. The small tiles stay for narrower screens, which did not change.

@@ -67,6 +67,9 @@ export function CardsTab() {
             <MoneyTile label="Καθαρό" value={format(490.89)} />
           </div>
           <div className="col-6">
+            <MoneyTile label="Επόμενος μήνας" value={format(581.01)} sub="Ανοίγει" onOpen={nothing} />
+          </div>
+          <div className="col-6">
             <div className="tone-tile tone-tile-income p-2 h-100">
               <div className="small">Σου χρωστάνε</div>
               <strong>{format(250)}</strong>

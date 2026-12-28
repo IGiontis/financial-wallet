@@ -13,6 +13,7 @@ import { computeBillStatus } from "../bills/billsUtils";
 import type { CheckInReading } from "../accounts/accountsUtils";
 import type { Bill, InvestmentGoalWithStats, Transaction } from "../../shared/types/IndexTypes";
 import { dateFormat, type DateLook } from "../../shared/utils/dates";
+import { tileFigure, tileOf, tileTone } from "../../test/moneyTile";
 
 // Whole pages with many clicks can miss the 5 s default under a full parallel run.
 vi.setConfig({ testTimeout: 20_000 });
@@ -150,7 +151,7 @@ describe("the four tiles", () => {
     renderPage();
     // 1.000 now; 94,35 on the eve of pay, the Overview's figure; the lowest
     // the line goes is that same evening; 1.000 + 4.350 − 2.755 at the end.
-    const tile = (label: string) => screen.getByText(label).closest("[class*=_tile_]")!;
+    const tile = tileOf;
     expect(tile("You have")).toHaveTextContent("€1000.00");
     expect(screen.getByRole("button", { name: `Until payday: €${overviewAnswer().left.toFixed(2)}, details` })).toBeInTheDocument();
     expect(tile("Lowest point")).toHaveTextContent("€94.35");
@@ -222,7 +223,7 @@ describe("the pay-day sheet", () => {
     settings.set("planner-opening", "1500");
     renderPage();
     // The tile says it is a figure of your own before anything is opened.
-    expect(screen.getByText("If you had").closest("[class*=_tile_]")).toHaveTextContent("€1500.00");
+    expect(tileOf("If you had")).toHaveTextContent("€1500.00");
     // Changed where it is worked out: the pay-day sheet, behind the pay-day tile.
     await userEvent.click(screen.getByRole("button", { name: /^Until payday: .*details$/ }));
 
@@ -542,8 +543,9 @@ describe("the scales at the top of «Τα ποσά σου»", () => {
     await userEvent.click(screen.getByRole("button", { name: "Month" }));
     await userEvent.click(screen.getByRole("button", { name: "Next month" }));
     // November: 1.450 + 400 in; out the bills 515, the goal 100 and 300 of one's own.
-    const tileIn = screen.getByText("Coming in").closest("[class*=_tile_]")!.children[1].textContent;
-    const tileOut = screen.getByText("Going out").closest("[class*=_tile_]")!.children[1].textContent;
+    const tileIn = tileFigure("Coming in");
+    const tileOut = tileFigure("Going out");
+    expect([tileTone("Coming in"), tileTone("Going out")]).toEqual(["income", "expense"]);
     expect(tileIn).toBe("+€1850.00");
     expect(tileOut).toBe("−€915.00");
     // A second way: the scales add up the rows under them, now cut to the month.
@@ -836,7 +838,7 @@ describe("a budget line with categories", () => {
 });
 
 describe("«Month» on the card", () => {
-  const tile = (label: string) => screen.getByText(label).closest("[class*=_tile_]")!.children[1].textContent!;
+  const tile = tileFigure;
   const amount = (text: string) => (text.startsWith("−") ? -1 : 1) * Number(text.replace(/[^d.]/g, ""));
 
   it("shows one month: what it starts with, what comes and goes, what it ends with — adding up", async () => {

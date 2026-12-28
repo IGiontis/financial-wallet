@@ -2,6 +2,8 @@ import { toneChip } from "../../../shared/utils/tone";
 import { Skeleton, SkeletonRows } from "../../../shared/components/Skeletons";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { MoneyTile, MoneyTileRows, MoneyTiles } from "../../../shared/components/MoneyTile";
+import { pageIconFor } from "../../../shared/utils/pageIcons";
 import { Badge, Card, CardBody } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { FiArrowDownLeft, FiArrowUpRight, FiCheckCircle, FiChevronRight } from "react-icons/fi";
@@ -387,55 +389,24 @@ export interface OverviewTile {
   label: string;
   value: string;
   sub: string;
-  tone?: string;
+  tone?: "income" | "expense";
+  ink?: string;
   /** Lines under the figure that add up to it — "you owe 300", "owed to you 500". */
-  rows?: { label: string; value: string; tone?: string }[];
-  /** What the figure is counted from has not come yet: a bar, never a «0,00 €» or an «all clear» that is not true. */
+  rows?: { label: string; value: string; ink?: string }[];
+  /** What the figure is counted from has not come yet. */
   pending?: boolean;
 }
 
 /** One tile per part of the app, each with the one figure that matters there. */
-export function TileGrid({ tiles, className = styles.tiles }: { tiles: OverviewTile[]; className?: string }) {
+export function TileGrid({ tiles, across }: { tiles: OverviewTile[]; across?: 3 | 4 }) {
   return (
-    <div className={className} data-tour="overview-tiles">
-      {tiles.map((tile) => (
-        <Link key={tile.to} to={tile.to} className={styles.tile} aria-busy={tile.pending || undefined}>
-          <span className={styles.tileLabel}>
-            {tile.label}
-            <FiChevronRight size={14} aria-hidden />
-          </span>
-          {tile.pending ? (
-            <>
-              <span className={styles.tileValue}>
-                <Skeleton width="60%" />
-              </span>
-              <span className={styles.tileSub}>
-                <Skeleton width="80%" />
-              </span>
-            </>
-          ) : (
-            <>
-              <span className={styles.tileValue} style={{ color: tile.tone }}>
-                <RollingFigure>{tile.value}</RollingFigure>
-              </span>
-              <span className={styles.tileSub}>{tile.sub}</span>
-            </>
-          )}
-          {tile.rows && !tile.pending && (
-            <span className={styles.tileRows}>
-              {tile.rows.map((row) => (
-                <span key={row.label} className={styles.tileRow}>
-                  <span>{row.label}</span>
-                  <span style={{ color: row.tone }}>
-                    <RollingFigure>{row.value}</RollingFigure>
-                  </span>
-                </span>
-              ))}
-            </span>
-          )}
-        </Link>
+    <MoneyTiles across={across} data-tour="overview-tiles">
+      {tiles.map(({ rows, ...tile }) => (
+        <MoneyTile key={tile.to} {...tile} icon={pageIconFor(tile.to)}>
+          {rows && <MoneyTileRows rows={rows} />}
+        </MoneyTile>
       ))}
-    </div>
+    </MoneyTiles>
   );
 }
 
@@ -498,12 +469,7 @@ export function OverviewTabSkeleton({ tab }: { tab: "today" | "month" | "positio
         </div>
         <div className={styles.bento}>
           {Array.from({ length: 6 }, (_, i) => (
-            <Card key={i} className="mb-0">
-              <CardBody className={styles.stat}>
-                <Skeleton height={11} width="55%" />
-                <Skeleton height={22} width="75%" style={{ marginTop: 6 }} />
-              </CardBody>
-            </Card>
+            <MoneyTile key={i} label={<Skeleton width="4rem" />} pending />
           ))}
         </div>
         <div className="mt-3">{panel("chart", <Skeleton height={280} style={{ borderRadius: "var(--radius-tile)" }} />)}</div>

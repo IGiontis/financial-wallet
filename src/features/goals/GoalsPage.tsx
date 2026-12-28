@@ -1,4 +1,5 @@
 
+import { FiCalendar, FiClock, FiTarget, FiTrendingUp } from "react-icons/fi";
 import { useCallback, useMemo, useState } from "react";
 import { useGoalFlash } from "../budget/components/useGoalFlash";
 import { Col, Row } from "reactstrap";
@@ -210,10 +211,10 @@ export default function GoalsPage() {
   const moves = useMemo(() => monthlyMoves(contributions, new Set(mine.map((g) => g.id))), [contributions, mine]);
 
   const tiles: OverviewTile[] = [
-    { label: t("goals.ovSaved"), value: formatCurrency(summary.saved), sub: t("goals.ovSavedSub", { count: summary.active }), tone: "income", icon: "💰" },
-    { label: t("goals.ovLeft"), value: formatCurrency(summary.remaining), sub: t("goals.toReachAll"), tone: "goal", icon: "⏳" },
-    { label: t("goals.ovActive"), value: String(summary.active), sub: t("goals.ovOnTrack", { count: summary.onTrack }), tone: "invest", icon: "🎯" },
-    { label: t("goals.ovMonth"), value: formatCurrency(summary.monthly), sub: t("goals.acrossAllGoals"), tone: "brand", icon: "📅" },
+    { label: t("goals.ovSaved"), value: formatCurrency(summary.saved), sub: t("goals.ovSavedSub", { count: summary.active }), tone: "income", icon: FiTrendingUp },
+    { label: t("goals.ovLeft"), value: formatCurrency(summary.remaining), sub: t("goals.toReachAll"), icon: FiClock },
+    { label: t("goals.ovActive"), value: String(summary.active), sub: t("goals.ovOnTrack", { count: summary.onTrack }), icon: FiTarget },
+    { label: t("goals.ovMonth"), value: formatCurrency(summary.monthly), sub: t("goals.acrossAllGoals"), icon: FiCalendar },
   ];
 
   const newGoalButton = (

@@ -9,6 +9,7 @@ import { computeDebtStatus } from "../../debts/debtsUtils";
 import type { Bill, Debt, Transaction } from "../../../shared/types/IndexTypes";
 import { readCheckIns, type CheckInReading } from "../../accounts/accountsUtils";
 import { monthlyIncome, monthlySalary } from "../../../test/incomes";
+import { tileFigure, tileTone } from "../../../test/moneyTile";
 
 // The overview's tabs, on the real page. Each restates figures other pages own, so each is checked against a second route:
 // the balance less the bills before pay day, by hand; the position against what was put in; the month's two figures
@@ -223,6 +224,9 @@ describe("the overview", () => {
     const panel = screen.getByRole("tabpanel");
     expect(within(panel).getByText("Total income")).toBeInTheDocument();
     expect(within(panel).getByRole("button", { name: "This month" })).toBeInTheDocument();
+    // September: 150 in, 309,45 out — the net is on the side of what went out.
+    expect(["Total income", "Total expenses", "Net income", "Invested"].map(tileTone)).toEqual(["income", "expense", "expense", undefined]);
+    expect(tileFigure("Net income")).toMatch(/159\.45/);
   });
 
   it("shows the net position: cash less what is owed", async () => {

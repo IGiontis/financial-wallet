@@ -8,6 +8,7 @@ import { personKey, personPath } from "./debtSides";
 import { clearedPercent, computeDebtStatus, debtsByPerson, loanPayoff, loanSplits, loanState, payoffSaving } from "./debtsUtils";
 import { extraRange } from "./DebtWhatIf";
 import type { Debt, DebtPayment, DebtWithStatus } from "../../shared/types/IndexTypes";
+import { tileOf } from "../../test/moneyTile";
 
 // What can go wrong with money here: the right loan in front, payments newest first with the loan's own split, a payment button
 // that fills in the figure actually due, a correction that writes what was typed, a delete only once a payment has been opened,
@@ -603,7 +604,7 @@ describe("one debt, whole (R77)", () => {
     const off = [...loanSplits(debt)!.values()].reduce((sum, x) => sum + x.principal, 0);
     expect(clearedPercent(debt)).toBeLessThanOrEqual((off / 6000) * 100 + 0.01);
     expect(hero).toHaveTextContent(/ends \w+ 20\d\d/);
-    expect(screen.getByText("Payments left").nextSibling).toHaveTextContent(String(loanPayoff(debt)!.months));
+    expect(tileOf("Payments left")).toHaveTextContent(String(loanPayoff(debt)!.months));
   });
 
   it("says what it is for under a person's name, and not twice under its own", () => {

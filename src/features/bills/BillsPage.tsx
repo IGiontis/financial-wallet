@@ -1,3 +1,4 @@
+import { MoneyTile, MoneyTiles, type MoneyTileProps } from "../../shared/components/MoneyTile";
 import { useMemo, useState } from "react";
 import { celebrateSave, useSavedFlash } from "../../shared/feedback/saveFeedback";
 import { Badge, Col, Row, Modal, ModalHeader, ModalBody, ModalFooter } from "reactstrap";
@@ -399,67 +400,44 @@ function QuickStats({
 
   const nextValue = nextDeadline ? dateFormat("dayShort", i18n.resolvedLanguage ?? "en").format(nextDeadline) : "—";
   const nextSub = nextBill ? nextBill.name : t("bills.allSettled");
-  const nextColor = nextDays === undefined ? "var(--color-text-secondary)" : nextDays < 0 ? "var(--expense-text)" : nextDays <= 5 ? "var(--goal-text)" : "var(--color-text-primary)";
+  const nextInk = nextDays === undefined || nextDays > 5 ? undefined : nextDays < 0 ? "var(--expense-text)" : "var(--goal-text)";
 
-  const stats = [
+  const stats: (MoneyTileProps & { label: string })[] = [
     {
       value: String(overdueCount),
       label: t("bills.overdueCount"),
-      color: overdueCount > 0 ? "var(--expense-text)" : "var(--color-text-primary)",
+      icon: FiAlertCircle,
+      ink: overdueCount > 0 ? "var(--expense-text)" : undefined,
       sub: overdueCount > 0 ? formatCurrency(overdue.total) : t("bills.noneLate"),
       // "Three late" is a headline; which three is what you act on.
-      onClick: overdueCount > 0 ? onOpenOverdue : undefined,
+      onOpen: overdueCount > 0 ? onOpenOverdue : undefined,
     },
-    { value: nextValue, label: t("bills.nextUp"), color: nextColor, sub: nextSub, onClick: nextBill ? onOpenNext : undefined },
+    { value: nextValue, label: t("bills.nextUp"), icon: FiCalendar, ink: nextInk, sub: nextSub, onOpen: nextBill ? onOpenNext : undefined },
     {
       // A tilde, because neither figure is firm: variable bills carry an estimate, and anything not billed monthly is an average.
       value: `${approximate.monthly ? "~" : ""}${formatCurrency(avgMonthly)}`,
       label: t("bills.avgMonthly"),
-      // The link blue, which is tuned per theme: Bootstrap's #0d6efd measures
-      // 3.39:1 on the dark stat box.
-      color: "var(--color-link)",
+      icon: FiBarChart2,
       sub: t("bills.perYearShort", { amount: `${approximate.yearly ? "~" : ""}${formatCurrency(avgMonthly * 12)}` }),
       title: approximate.monthly ? t("bills.approximate") : undefined,
     },
     {
       value: String(active.length - stopped),
       label: t("bills.totalActive"),
-      color: "var(--color-invest-text)",
+      icon: FiList,
       sub: stopped + (bills.length - active.length) > 0 ? t("bills.pausedCount", { count: stopped + (bills.length - active.length) }) : t("bills.allRunning"),
       // The one stat with an obvious follow-up question: which ones?
-      onClick: active.length > 0 ? onOpenActive : undefined,
+      onOpen: active.length > 0 ? onOpenActive : undefined,
     },
   ];
 
   return (
     <>
-      <Row className="g-2 mb-2">
-        {stats.map((s) => {
-          const body = (
-            <>
-              <div className={styles.statValue} style={{ color: s.color }}>
-                <RollingFigure>{s.value}</RollingFigure>
-              </div>
-              <div className={styles.statLabel}>{s.label}</div>
-              <div className={styles.statSub}>{s.sub}</div>
-            </>
-          );
-
-          return (
-            <Col xs={6} lg={3} key={s.label}>
-              {s.onClick ? (
-                <button type="button" className={`${styles.statBox} ${styles.statBoxTappable}`} title={s.title} onClick={s.onClick}>
-                  {body}
-                </button>
-              ) : (
-                <div className={styles.statBox} title={s.title}>
-                  {body}
-                </div>
-              )}
-            </Col>
-          );
-        })}
-      </Row>
+      <MoneyTiles className="mb-2">
+        {stats.map((tile) => (
+          <MoneyTile key={tile.label} {...tile} />
+        ))}
+      </MoneyTiles>
       <WhatBillsLeave bills={bills} formatCurrency={formatCurrency} />
     </>
   );

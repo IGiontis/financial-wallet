@@ -3,7 +3,8 @@ import { useCallback, useMemo, type CSSProperties, type ReactNode } from "react"
 import { Card, CardBody, Col, Row } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { MonthBars, type MonthBarTone } from "../../../shared/components/MonthBars";
-import { Skeleton, SkeletonCard, SkeletonChartCard, SkeletonHeading, SkeletonRows } from "../../../shared/components/Skeletons";
+import { MoneyTile, MoneyTiles, MoneyTilesSkeleton, type MoneyTileProps } from "../../../shared/components/MoneyTile";
+import { SkeletonCard, SkeletonChartCard, SkeletonHeading, SkeletonRows } from "../../../shared/components/Skeletons";
 import type { MonthMoves, NearItem } from "./goalOverview";
 import styles from "./css/GoalsWorkbench.module.css";
 import { RollingFigure } from "../../../shared/motion/RollingFigure";
@@ -11,24 +12,8 @@ import { useGrow } from "../../../shared/motion/onArrival";
 
 // The «Επισκόπηση» tab: its boxes, the goals nearest their figure, and the money in, month by month, over the last year.
 
-/** A box at the top: one figure, what it is, and a line under it. */
-export interface OverviewTile {
-  label: string;
-  value: string;
-  sub?: string;
-  /** The colour of its top edge — a meaning, never the figure's own colour. */
-  tone: "goal" | "income" | "expense" | "invest" | "brand" | "neutral";
-  icon: string;
-}
-
-const TONE_EDGE: Record<OverviewTile["tone"], string> = {
-  goal: "var(--color-goal)",
-  income: "var(--color-income)",
-  expense: "var(--color-expense)",
-  invest: "var(--color-invest)",
-  brand: "var(--bs-primary)",
-  neutral: "var(--border)",
-};
+/** A tile at the top: one figure, what it is, and a line under it. */
+export type OverviewTile = Pick<MoneyTileProps, "tone" | "icon"> & { label: string; value: string; sub?: string };
 
 export function GoalsOverview({
   loading,
@@ -77,15 +62,7 @@ export function GoalsOverview({
     return (
       // The tiles in their own grid, then «Nearly there» and «Over time» as cards.
       <div aria-busy>
-        <div className={styles.overviewTiles}>
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className={styles.overviewTile}>
-              <Skeleton height={11} width="55%" />
-              <Skeleton height={22} width="75%" style={{ marginTop: 6 }} />
-              <Skeleton height={10} width="50%" style={{ marginTop: 6 }} />
-            </div>
-          ))}
-        </div>
+        <MoneyTilesSkeleton className="mb-3" />
         <Row className="g-3">
           <Col xl={5} className="d-flex">
             <SkeletonCard className="w-100">
@@ -103,18 +80,11 @@ export function GoalsOverview({
 
   return (
     <>
-      <div className={styles.overviewTiles}>
+      <MoneyTiles className="mb-3">
         {tiles.map((tile) => (
-          <div key={tile.label} className={styles.overviewTile} style={{ "--edge": TONE_EDGE[tile.tone] } as CSSProperties}>
-            <div className={styles.overviewTileHead}>
-              <p className={styles.overviewTileLabel}>{tile.label}</p>
-              <span aria-hidden>{tile.icon}</span>
-            </div>
-            <p className={styles.overviewFigure}><RollingFigure>{tile.value}</RollingFigure></p>
-            {tile.sub && <p className={styles.overviewTileSub}>{tile.sub}</p>}
-          </div>
+          <MoneyTile key={tile.label} {...tile} />
         ))}
-      </div>
+      </MoneyTiles>
 
       <Row className="g-3">
         <Col xl={5} className="d-flex">

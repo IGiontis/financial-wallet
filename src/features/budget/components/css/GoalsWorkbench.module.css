@@ -90,64 +90,6 @@
 
 /* ── «Επισκόπηση» ─────────────────────────────────────────────────────────── */
 
-/* The boxes wrap onto as many rows as the width needs — two on a phone, four
-   on a laptop — rather than scrolling sideways out of sight. */
-.overviewTiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
-  gap: var(--space-3);
-  margin-bottom: var(--space-3);
-}
-
-@media (max-width: 575.98px) {
-  .overviewTiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.overviewTile {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border-soft);
-  border-top: 3px solid var(--edge, var(--border));
-  border-radius: var(--radius-tile);
-  background: var(--surface);
-}
-
-.overviewTileHead {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.overviewTileLabel {
-  min-width: 0;
-  margin: 0;
-  font-size: var(--stat-tile-label-size);
-  font-weight: 600;
-  color: var(--text);
-}
-
-.overviewFigure {
-  margin: 0;
-  font-size: var(--stat-tile-figure-size);
-  font-weight: 650;
-  line-height: 1.2;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.overviewTileSub {
-  margin: 0;
-  font-size: var(--fs-small);
-  color: var(--text-2);
-}
-
 .overviewCard {
   border-color: var(--border-soft);
   border-radius: var(--radius-card);

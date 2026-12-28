@@ -6,6 +6,7 @@ import { DebtInside } from "./DebtInside";
 import { computeDebtStatus } from "./debtsUtils";
 import { markPending, resetPendingRecords } from "../../shared/utils/pendingRecords";
 import type { Debt, DebtPayment } from "../../shared/types/IndexTypes";
+import { tileOf } from "../../test/moneyTile";
 
 // One debt, whole: what is left, the one thing to do, how the amount comes out
 // and, closed, how it closed. (Its payments are DebtPersonPage's tests.)
@@ -39,7 +40,7 @@ const addsUp = () => {
   expect(rows.slice(0, -1).reduce((sum, [, n]) => sum + n, 0)).toBe(rows.at(-1)![1]);
   return rows;
 };
-const tile = (label: string) => screen.getAllByText(label)[0].parentElement!;
+const tile = tileOf;
 
 beforeAll(async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -104,7 +105,7 @@ describe("a bank's loan", () => {
     expect(exact.toFixed(2)).toBe("516.40");
     expect(tile("Payment")).toHaveTextContent("€516.40");
     expect(tile("Payments left")).toHaveTextContent("12");
-    expect(tile("Rate")).toHaveTextContent("6%Fixed");
+    expect(tile("Rate")).toHaveTextContent("6% Fixed");
     // A year on.
     expect(screen.getByRole("article")).toHaveTextContent("ends Sep 2027");
     await userEvent.click(screen.getByRole("button", { name: "Pay back €516.40" }));
@@ -129,7 +130,7 @@ describe("a bank's loan", () => {
 
   it("a floating one names its two parts, and the months with no interest", () => {
     open({ ...LOAN, rateType: "floating", baseRate: 2.35, margin: 1.4, interestRate: 3.75, interestFreeMonths: 3 });
-    expect(tile("Rate")).toHaveTextContent("3.75%Floating");
+    expect(tile("Rate")).toHaveTextContent("3.75% Floating");
     expect(screen.getByText("Paid over").nextSibling).toHaveTextContent("12 months");
     expect(screen.getByText("Interest-free").nextSibling).toHaveTextContent("3 months");
     expect(screen.getByText("Yearly interest").nextSibling).toHaveTextContent("2.35% index + 1.4% margin");

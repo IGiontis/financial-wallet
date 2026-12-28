@@ -9,6 +9,7 @@ import type { Category, Transaction } from "../../shared/types/IndexTypes";
 import type { Income } from "./incomesUtils";
 import IncomesPage from "./IncomesPage";
 import { draftToIncome, incomeToDraft } from "./incomeForm";
+import { tileFigure } from "../../test/moneyTile";
 
 // Whole pages, many clicks each: under a full parallel run the 5 s default is missed now and then.
 vi.setConfig({ testTimeout: 20_000 });
@@ -256,7 +257,7 @@ describe("«Σύνοψη» (R57)", () => {
     const read = (text: string) => Number(text.replace(/[^\d,]/g, "").replace(",", "."));
     expect(year).toBe(26240);
     expect(within(ahead).getByText(/^≈ 26\.240,00\s?€$/)).toBeInTheDocument();
-    expect(read(screen.getByText("Μέσος μήνας").nextElementSibling!.textContent!)).toBeCloseTo(year / 12, 2);
+    expect(read(tileFigure("Μέσος μήνας"))).toBeCloseTo(year / 12, 2);
     expect(screen.getByRole("button", { name: /^Οκτώβριος ≈ 2\.240,00/ })).toBeInTheDocument();
     const columns = within(ahead).getAllByRole("button");
     expect(columns.reduce((sum, c) => sum + read(c.getAttribute("aria-label")!), 0)).toBeCloseTo(year, 2);

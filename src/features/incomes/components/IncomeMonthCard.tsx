@@ -1,5 +1,6 @@
+import { FiList, FiTrendingUp } from "react-icons/fi";
+import { MoneyTile, MoneyTiles } from "../../../shared/components/MoneyTile";
 import { Fragment } from "react";
-import { Col, Row } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { currentPause } from "../../bills/billsUtils";
 import { isActiveIncome, type Income, type IncomeYear, type MonthSummary, type SegmentState } from "../incomesUtils";
@@ -144,23 +145,14 @@ export function IncomeTiles({ year, incomes, formatCurrency, now }: { year: Inco
   }).length;
 
   return (
-    <Row className="g-2 mb-3">
-      <Col xs={6}>
-        <div className={styles.statBox}>
-          <div className={styles.statLabel}>{t("incomes.tiles.perMonth")}</div>
-          <div className={styles.statValue}>
-            <RollingFigure>{`${year.approximate ? "≈" : ""}${formatCurrency(year.perMonth)}`}</RollingFigure>
-          </div>
-          <div className={styles.statSub}>{t("incomes.tiles.perMonthSub")}</div>
-        </div>
-      </Col>
-      <Col xs={6}>
-        <div className={styles.statBox}>
-          <div className={styles.statLabel}>{t("incomes.tiles.active")}</div>
-          <div className={styles.statValue}>{active.length}</div>
-          <div className={styles.statSub}>{withPause > 0 ? t("incomes.tiles.withPause", { count: withPause }) : stopped > 0 ? t("incomes.tiles.stopped", { count: stopped }) : t("incomes.tiles.allRunning")}</div>
-        </div>
-      </Col>
-    </Row>
+    <MoneyTiles across={2} className="mb-3">
+      <MoneyTile label={t("incomes.tiles.perMonth")} value={`${year.approximate ? "≈" : ""}${formatCurrency(year.perMonth)}`} tone="income" icon={FiTrendingUp} sub={t("incomes.tiles.perMonthSub")} />
+      <MoneyTile
+        label={t("incomes.tiles.active")}
+        value={String(active.length)}
+        icon={FiList}
+        sub={withPause > 0 ? t("incomes.tiles.withPause", { count: withPause }) : stopped > 0 ? t("incomes.tiles.stopped", { count: stopped }) : t("incomes.tiles.allRunning")}
+      />
+    </MoneyTiles>
   );
 }

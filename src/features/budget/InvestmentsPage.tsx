@@ -1,5 +1,6 @@
 // Recurring and open-ended (tracking) investments.
 
+import { FiAlertTriangle, FiCalendar, FiRepeat, FiTarget, FiTrendingUp } from "react-icons/fi";
 import { useCallback, useMemo, useState } from "react";
 import { useGoalFlash } from "./components/useGoalFlash";
 import { Col, Row } from "reactstrap";
@@ -146,34 +147,31 @@ export default function InvestmentsPage() {
   const periodValue = (period: PeriodTotals) =>
     period.count === 0 ? "—" : period.due === 0 ? t("investments.allCovered") : `${formatCurrency(period.paid)} / ${formatCurrency(period.due)}`;
   const tiles: OverviewTile[] = [
-    { label: t("investments.totalSaved"), value: formatCurrency(summary.totalSaved), sub: t("investments.allTimeAcross"), tone: "income", icon: "📈" },
+    { label: t("investments.totalSaved"), value: formatCurrency(summary.totalSaved), sub: t("investments.allTimeAcross"), tone: "income", icon: FiTrendingUp },
     {
       label: t("investments.monthlyTarget"),
       value: periodValue(summary.monthly),
       sub: summary.monthly.due === 0 && summary.monthly.count > 0 ? t("investments.creditCoversMonth") : t("investments.paidThisMonth"),
-      tone: "brand",
-      icon: "📅",
+      icon: FiCalendar,
     },
     {
       label: t("investments.recurring"),
       value: String(summary.recurring),
       sub: summary.recurring === 1 ? t("investments.activeGoal") : t("investments.activeGoals"),
-      tone: "invest",
-      icon: "🔁",
+      icon: FiRepeat,
     },
     {
       label: t("investments.yearlyTarget"),
       value: periodValue(summary.yearly),
       sub: summary.yearly.due === 0 && summary.yearly.count > 0 ? t("investments.creditCoversYear") : t("investments.paidThisYear"),
-      tone: "goal",
-      icon: "📆",
+      icon: FiTarget,
     },
   ];
   // One box for where the recurring ones stand together, and none when level.
   if (summary.net < 0) {
-    tiles.push({ label: t("investments.behind"), value: formatCurrency(Math.abs(summary.net)), sub: t("investments.goalsInArrears", { count: summary.behindCount }), tone: "expense", icon: "⚠️" });
+    tiles.push({ label: t("investments.behind"), value: formatCurrency(Math.abs(summary.net)), sub: t("investments.goalsInArrears", { count: summary.behindCount }), tone: "expense", icon: FiAlertTriangle });
   } else if (summary.net > 0) {
-    tiles.push({ label: t("investments.ahead"), value: formatCurrency(summary.net), sub: t("investments.netAcrossGoals", { count: summary.recurring }), tone: "income", icon: "🚀" });
+    tiles.push({ label: t("investments.ahead"), value: formatCurrency(summary.net), sub: t("investments.netAcrossGoals", { count: summary.recurring }), tone: "income", icon: FiTrendingUp });
   }
 
   const newButton = (

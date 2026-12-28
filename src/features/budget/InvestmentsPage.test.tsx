@@ -8,6 +8,7 @@ import InvestmentsPage from "./InvestmentsPage";
 import { investmentKeys } from "./useInvestments";
 import TransactionViewModal from "../transactions/components/TransactionsViewModal";
 import type { InvestmentContribution, InvestmentGoal, Transaction } from "../../shared/types/IndexTypes";
+import { tileFigure, tileTone } from "../../test/moneyTile";
 
 // From an investment's deposit to the investment: «Επενδύσεις» opens on its moves.
 
@@ -76,6 +77,15 @@ describe("the investment a deposit asked for", () => {
     expect((await screen.findAllByText("Every month")).length).toBeGreaterThan(0);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+});
+
+it("behind on the monthly one, a tile of its own says by how much, on the side of what goes out", async () => {
+  open("i1", { pathname: "/investments", search: "?tab=overview" });
+  await screen.findByText("Behind", { selector: "[class*=_label_]" });
+  // 50 a month and only June's put in: whole fifties, as many as the months since.
+  const behind = Number(tileFigure("Behind").replace(/[^\d.]/g, ""));
+  expect([behind > 0, behind % 50]).toEqual([true, 0]);
+  expect(tileTone("Behind")).toBe("expense");
 });
 
 it("the delete question, cancelled, gives the investment's window back", async () => {
