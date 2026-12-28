@@ -410,7 +410,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   (theme.css: faded, no presses); `writing` (any write, a save not yet acknowledged too) → what the Overview's
   clickable items check. `useSavedFlash` already adds `.row-pending`, so a list that lights its saves needs
   nothing more; goal cards/rows add it themselves (`useGoalFlash` is the flash alone).
-- `src/shared/components/DeleteButton.tsx` — every delete: asks first (`what` names it in the question);
+- `src/shared/components/DeleteButton.tsx` — every delete: asks first (`what` names it in the question; `question` is the whole of it, where the amount, the day or what goes with it must be said);
   `opensConfirm` when the page opens its own fuller confirm (cascades); `row` (+ `line`) = the last row of an `ActionList`;
   `iconOnly` only in a row of a dense list. In the window that shows the record, not in its form (rule 15b).
   **Runs once**: return `answerOrLetGo(() => remove.mutateAsync(id), {…})` from `onClick` and the question stays

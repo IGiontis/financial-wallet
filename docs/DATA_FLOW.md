@@ -120,7 +120,7 @@ doc and fail the whole batch → an error toast for a goal that was gone (reprod
     cache back + the `onFailure` toast (hung off the write's own promise, so it is said after the dialog has
     gone). Batched linked writes (bill payment, goal deposit/withdrawal, covered funding, repayment, gap
     records, business closing, transfer, «Ήρθε») included.
-  - **Online-only** (deletes, bulk, reset, merges, rename everywhere, business delete, closing a goal, «Ήρθε»
+  - **Online-only** (deletes, a bill payment undone, bulk, reset, merges, rename everywhere, business delete, closing a goal, «Ήρθε»
     undone): `answerOrLetGo(work, { records, succeeded, failed, close })` (`shared/utils/pendingRecords.ts`) —
     the dialog stays locked while it runs, **7 s at most** (`LET_GO_MS`): then it closes with the info toast
     `toasts.stillRunning` («Συνεχίζει — θα σου πούμε μόλις γίνει»), the records stay marked pending (rows
@@ -266,8 +266,8 @@ both sides of the save:
   the row until their weekly whole read.
 - Fixed ids written again (debt cash, a business record re-created) call `noteRecreated` so no
   device drops them.
-- Bulk reset (`resetUserData`) writes no log; `noteReset` stamps `syncResetAt` → every device
-  reads whole.
+- Bulk reset (`resetUserData`) writes no log; `noteReset` stamps `syncResetAt`, before the first batch and after the last → every
+  device reads whole.
 - Only name docs known to exist in a batch (see DATABASE.md Traps, `stillThere`).
 
 ## Linked money — the dangerous part
@@ -434,9 +434,10 @@ with it open they are corrected and the goal's withdrawal with them (below). It 
   re-reads debts and calls `syncDebtCash(uid, records, remove, existed)` (`firestore.ts:843`):
   `set` every wanted record, delete only `existed` ids, then `noteRecreated` +
   `noteDeleted`. `existed` = the ids on the cached list, corrected by what `preview` noted (`onServerOf`): the save edits
-  the screen first, so a record it took off is still on the server and one it put there is not yet. A failure of the second write is a warning toast (`debts.moneyLater`), healed
+  the screen first, so a record it took off is still on the server and one it put there is not yet. With the transactions not
+  loaded it is not passed, and the server is asked (one read an id). A failure of the second write is a warning toast (`debts.moneyLater`), healed
   by `useHealDebtCash` (`debtCashDrift`) once per Debts visit (`useDebts.ts`, `DebtsPage.tsx`) — never a record marked `debtKept`.
-- Delete an OPEN debt (Ενέργειες on its page, typed by mistake): `deleteDebt` — repayments + debt in one batch, then
+- Delete an OPEN debt (Ενέργειες on its page, typed by mistake): `deleteDebt` — repayments (those still there, one read each) + debt in one batch, then
   `clear(allDebtCashIds(...))` removes the cash (a covered one: `deleteCoveredDebt`, deposit + expense with it).
 - **Delete CLOSED debts («Αρχείο», one or many — owner 2026-11-17: the money is kept, no choice)**:
   `deleteClosedDebts(userId, debtIds)` (`firestore.ts`; hook `useDeleteClosedDebts`, run once by the ids, returned to

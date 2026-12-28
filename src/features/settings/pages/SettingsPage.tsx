@@ -67,6 +67,8 @@ const errorCode = (err: unknown): string => (typeof err === "object" && err !== 
 
 const getErrorKey = (code: string): string => {
   switch (code) {
+    case "auth/network-request-failed":
+      return "errors.offline";
     case "auth/wrong-password":
     case "auth/invalid-credential":
       return "errors.wrongPassword";

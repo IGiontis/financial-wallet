@@ -125,6 +125,25 @@ describe("a bill paid for thirteen months at once", () => {
     await userEvent.click(within(ask).getByRole("button", { name: "Undo payment" }));
     expect(page.undo).toHaveBeenCalledWith(expect.objectContaining({ paymentId: "pre", transactionId: "tx" }));
   });
+
+  it("with no connection it is neither deleted nor undone, and both say why", async () => {
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    const why = i18n.t("common.offlineDelete");
+    try {
+      const dialog = await openBill();
+      const last = () => within(dialog).getAllByRole("button", { name: "Delete" }).at(-1)!;
+      await userEvent.click(last());
+      expect(dialog.querySelector("#payment-pre")).toHaveTextContent(why);
+      expect(last()).toBeDisabled();
+      await userEvent.click(within(dialog).getByRole("button", { name: "Undo payment" }));
+      const ask = (await screen.findByText("Undo payment?")).closest("[role=dialog]") as HTMLElement;
+      expect(ask).toHaveTextContent(why);
+      expect(within(ask).getByRole("button", { name: "Undo payment" })).toBeDisabled();
+      expect(page.undo).not.toHaveBeenCalled();
+    } finally {
+      online.mockRestore();
+    }
+  });
 });
 
 describe("saving it from the page", () => {

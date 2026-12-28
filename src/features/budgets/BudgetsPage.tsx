@@ -16,6 +16,7 @@ import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { celebrateSave, sendOff, useSavedFlash } from "../../shared/feedback/saveFeedback";
 import { useCategories, useTransactions } from "../transactions/hooks/useTransactions";
 import { cleanLines, lineFromDraft, PLANNER_KEYS } from "../plannerPage/plannerInputs";
+import { isLimit } from "../plannerPage/limits";
 import { categoryOwners } from "../plannerPage/lineSpending";
 import type { BudgetLine } from "../plannerPage/plannerUtils";
 import EntryEditor, { type EntryDraft } from "../plannerPage/components/EntryEditor";
@@ -58,7 +59,7 @@ export function BudgetsPage() {
   const allLines = useMemo(() => cleanLines(storedLines), [storedLines]);
   const lines = useMemo(() => allLines.filter((l) => l.kind !== "income"), [allLines]);
   const view = useMemo(() => budgetMonth(lines, transactions, month, now), [lines, transactions, month, now]);
-  const hasLimits = lines.some((l) => (l.categoryIds?.length ?? 0) > 0);
+  const hasLimits = lines.some(isLimit);
   const flash = useSavedFlash("plannerLines", useMemo(() => lines.map((l) => l.id), [lines]), "card");
 
   const [editor, setEditor] = useState<EntryDraft | null>(null);

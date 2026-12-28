@@ -37,6 +37,8 @@ const validationSchema = Yup.object({
 
 const getErrorKey = (code: string): string => {
   switch (code) {
+    case "auth/network-request-failed":
+      return "errors.offline";
     case "auth/email-already-in-use":
       return "errors.emailInUse";
     case "auth/invalid-email":

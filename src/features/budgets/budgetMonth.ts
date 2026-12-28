@@ -1,5 +1,6 @@
 import { addMonths, differenceInCalendarDays, endOfMonth, isSameMonth, startOfMonth } from "date-fns";
 import type { Transaction } from "../../shared/types/IndexTypes";
+import { isLimit } from "../plannerPage/limits";
 import { lineMonthSpend } from "../plannerPage/lineSpending";
 import { lineRanges, MAX_REPEAT_MONTHS, type BudgetLine } from "../plannerPage/plannerUtils";
 import { round2 } from "../../shared/utils/rounding";
@@ -69,7 +70,7 @@ export function budgetMonth(lines: BudgetLine[], transactions: Transaction[], mo
   const daysLeft = current ? differenceInCalendarDays(endOfMonth(now), now) + 1 : undefined;
 
   const rows: LimitRow[] = running
-    .filter((line) => (line.categoryIds?.length ?? 0) > 0)
+    .filter(isLimit)
     .map((line) => {
       const limit = round2(line.amount);
       const spent = lineMonthSpend(line, transactions, month).total;
@@ -93,7 +94,7 @@ export function budgetMonth(lines: BudgetLine[], transactions: Transaction[], mo
     spent,
     left: round2(limit - spent),
     ...(daysLeft ? { daysLeft } : {}),
-    unmeasured: running.filter((line) => (line.categoryIds?.length ?? 0) === 0),
+    unmeasured: running.filter((line) => !isLimit(line)),
     elsewhere: lines
       .filter((line) => line.kind !== "income" && !lineRunsIn(line, month))
       .map((line) => ({ line, status: runsAfter(line, month) ? ("later" as const) : ("ended" as const) })),

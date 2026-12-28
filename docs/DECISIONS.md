@@ -741,6 +741,8 @@ this file disagree, ask him — one of them is a bug.
   N μέρες»), one card per limit (what is left, a bar, «από», «~€/μέρα»); tapping a limit opens its months. The SAME
   lines as the planner — no second store; «+» opens the planner's line form. Rejected: Β six months of columns per
   limit (breaks «one period with ‹ ›»), Γ tank tiles (too little room for the figures).
+- **[budgets:clear] Clearing «Προϋπολογισμοί» in Settings takes the limits off both pages** (owner, 2026-12-28: «κάνε αυτό που
+  προτείνεις»): the planner's lines with categories go, the rest of the plan stays, and the switch says so.
 
 - **[hero:pages] The page's one big card wears the page's own colour** (owner, 2026-12-28, R22: «το χρώμα της σελίδας», Α of three). Purple on «Τράπεζες &
   μετρητά», gold-brown on «Στόχοι» → «Επισκόπηση», blue on the Overview's «Λεφτά που έχεις», day and night; a debt keeps its red or green. On the banks the big

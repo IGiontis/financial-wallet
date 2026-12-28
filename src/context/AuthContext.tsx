@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { type User } from "firebase/auth";
 import { onAuthStateChange } from "../firebase/auth";
 import { AuthContext } from "./authContextValue";
-import { rememberKnownDevice, rememberSession } from "../lib/sessionHint";
+import { claimDevice, rememberKnownDevice, rememberSession } from "../lib/sessionHint";
 import { isDemo } from "../demo/demoMode";
 import { demoUser } from "../demo/demoUser";
 
@@ -19,6 +19,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Firebase calls this immediately on startup with the current user
     // and again every time the user logs in or out
     const unsubscribe = onAuthStateChange((user) => {
+      // Before anything reads what the browser holds.
+      if (user) claimDevice(user.uid);
       rememberSession(!!user);
       // Kept through a session that ends by itself (the next visit opens on the
       // sign-in form, not the demo); only «Αποσύνδεση» takes it away (`rememberSignedOut`).

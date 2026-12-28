@@ -1689,6 +1689,11 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
                   ? t("bills.ahead.undoConfirm", { periods: periodsLabel(undoTarget.bill.frequency, settledSpans(undoTarget.bill, undoTarget.payment, undoTarget.bill.payments), t, i18n.resolvedLanguage ?? "en") })
                   : undoTarget.payment.transactionId ? t("bills.undoConfirmExpense") : t("bills.undoConfirmNoExpense")}
               </p>
+              {deleteGuard.locked && (
+                <p className="mb-0 mt-2" style={{ fontSize: "var(--fs-small)", color: "var(--color-text-secondary)" }}>
+                  {deleteGuard.reason}
+                </p>
+              )}
             </>
           )}
         </ModalBody>
@@ -1704,7 +1709,7 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
               way.done();
               setUndoTarget(null);
             }}
-            disabled={!undoTarget}
+            disabled={!undoTarget || deleteGuard.locked}
           >
             {t("bills.undoPayment")}
           </ActionButton>

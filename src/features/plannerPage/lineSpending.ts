@@ -5,6 +5,7 @@ import { categorySplit } from "../transactions/transactionInsights";
 import type { Bill, Transaction } from "../../shared/types/IndexTypes";
 import type { BudgetLine, PlannerEvent } from "./plannerUtils";
 import { round2 } from "../../shared/utils/rounding";
+import { isLimit } from "./limits";
 
 // A budget line linked to the categories it covers is a limit as well as a rate: what is already spent has left the balance
 // the plan starts from, so the rest of this month is charged only what is still kept of it (`keptOfLimit`).
@@ -40,7 +41,7 @@ export function spentByCategory(transactions: Transaction[], from: Date, to: Dat
  * none is not listed: 0 would read as "nothing spent".
  */
 export function lineSpentThisMonth(lines: Pick<BudgetLine, "id" | "categoryIds">[], transactions: Transaction[], now: Date): Map<string, number> {
-  const tracked = lines.filter((line) => (line.categoryIds?.length ?? 0) > 0);
+  const tracked = lines.filter(isLimit);
   if (tracked.length === 0) return new Map();
   const spent = spentByCategory(transactions, startOfMonth(now), endOfMonth(now));
   return new Map(tracked.map((line) => [line.id, round2((line.categoryIds ?? []).reduce((sum, id) => sum + (spent.get(id) ?? 0), 0))]));

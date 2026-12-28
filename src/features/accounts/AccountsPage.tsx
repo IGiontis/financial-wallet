@@ -419,7 +419,7 @@ export function AccountsPage() {
                 </div>
                 {confirmUndo && (
                   <Alert color="warning" className="small py-2 mb-2">
-                    <div className="mb-2">{t("accounts.undoConfirm")}</div>
+                    <div className="mb-2">{t("accounts.undoConfirm", { date: dayFmt.format(history[0].r.at), amount: formatCurrency(history[0].r.total) })}</div>
                     <div className="d-flex gap-2">
                       <ActionButton intent="cancel" size="sm" onClick={() => setConfirmUndo(false)}>
                         {t("common.cancel")}

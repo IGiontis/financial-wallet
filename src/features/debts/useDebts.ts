@@ -74,10 +74,10 @@ export function useDebtRefresh() {
   return useMemo(() => {
     const key = transactionKeys.all(userId);
     const onServer = onServerFor(queryClient);
-    /** Of these ids, the ones this device knows the server holds; all of them when the list is not loaded. */
+    /** Of these ids, the ones this device knows the server holds; undefined when the list is not loaded (`syncDebtCash` asks). */
     const existing = (ids: string[]) => {
       const rows = queryClient.getQueryData<Transaction[]>(key);
-      return rows ? ids.filter((id) => onServer.get(id) ?? rows.some((row) => row.id === id)) : ids;
+      return rows && ids.filter((id) => onServer.get(id) ?? rows.some((row) => row.id === id));
     };
     /** The written records in, the removed ones out — the list as the server now holds it. */
     const patchTransactions = (records: DebtCashRecord[], removed: string[]) => {

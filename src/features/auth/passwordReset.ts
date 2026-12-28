@@ -47,7 +47,7 @@ export function resetOutcome(err: unknown): ResetOutcome {
     case "auth/too-many-requests":
       return { kind: "alert", key: "errors.tooManyRequests" };
     case "auth/network-request-failed":
-      return { kind: "alert", key: "auth.reset.offline" };
+      return { kind: "alert", key: "errors.offline" };
     default:
       return { kind: "alert", key: "errors.generic" };
   }

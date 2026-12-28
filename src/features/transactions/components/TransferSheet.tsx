@@ -61,7 +61,7 @@ export default function TransferSheet({
         {editBlocked && <p className="small text-body-secondary mt-2 mb-0">{editBlocked}</p>}
       </ModalBody>
       {/* The delete takes whichever halves are there. */}
-      <DialogFooter remove={<DeleteButton onClick={onDelete} what={out.description} disabled={deleteGuard.locked} title={deleteGuard.reason} />}>
+      <DialogFooter remove={<DeleteButton onClick={onDelete} what={out.description} question={inn && t("transactions.transfer.deleteAsk", { name: out.description })} disabled={deleteGuard.locked} title={deleteGuard.reason} />}>
         <ActionButton intent="confirm" onClick={onEdit} disabled={!!editBlocked}>
           <FiEdit2 size={14} className="me-1" aria-hidden />
           {t("common.edit")}

@@ -48,6 +48,7 @@ function PaymentPanel({
   onSave,
   onCancel,
   onDelete,
+  deleteQuestion,
   account,
   onAccount,
   income,
@@ -78,6 +79,8 @@ function PaymentPanel({
   onSave: () => void;
   onCancel: () => void;
   onDelete?: () => void;
+  /** What the delete asks: the payment as stored, not as typed. */
+  deleteQuestion?: string;
 }) {
   const { t } = useTranslation();
   const { baseCurrency } = useCurrencyConverter();
@@ -133,7 +136,7 @@ function PaymentPanel({
         </ActionButton>
         {/* Asks first («Διαγραφή;»), on the page — the one dialog there is. */}
         {onDelete && (
-          <DeleteButton size="sm" onClick={onDelete} disabled={deleteGuard.locked} title={deleteGuard.reason} />
+          <DeleteButton size="sm" onClick={onDelete} question={deleteQuestion} disabled={deleteGuard.locked} title={deleteGuard.reason} />
         )}
         {/* A cross rather than a word: at 375px "Cancel" beside the other two
             fell onto a line of its own. Tapping the row again closes it too. */}
@@ -286,6 +289,7 @@ export function DebtPayments({ debt, formatCurrency, locale }: { debt: DebtWithS
                   onSave={savePanel}
                   onCancel={() => setPanel(null)}
                   onDelete={deletePanelPayment}
+                  deleteQuestion={t(payment.accountId === undefined ? "debts.deletePaymentAsk" : "debts.deletePaymentAskCard", { amount: formatCurrency(payment.amount), date: dateFmt.format(firestoreToDate(payment.date)) })}
                   account={panelAccount}
                   onAccount={setPanelAccount}
                   notes={panelNotes}

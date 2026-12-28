@@ -27,6 +27,8 @@ const validationSchema = Yup.object({
 
 const getErrorKey = (code: string): string => {
   switch (code) {
+    case "auth/network-request-failed":
+      return "errors.offline";
     case "auth/user-not-found":
     case "auth/wrong-password":
     case "auth/invalid-credential":

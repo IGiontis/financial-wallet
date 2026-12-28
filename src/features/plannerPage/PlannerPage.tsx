@@ -58,6 +58,7 @@ import PlannerTimeline from "./components/PlannerTimeline";
 import OccurrenceSheet from "./components/OccurrenceSheet";
 import type { OccurrenceOverride, ResolvedOccurrence } from "./plannerActuals";
 import { answerUnconfirmed, cleanLines, cleanOneOffs, cleanOverrides, cleanSkipped, lineFromDraft, newLineId as newId, PLANNER_KEYS, withOverride } from "./plannerInputs";
+import { isLimit } from "./limits";
 import PlanLedger, { type LedgerItem } from "./components/PlanLedger";
 import EntryEditor, { type EntryDraft, type EntryMode } from "./components/EntryEditor";
 import { usePageAdd } from "../../shared/hooks/usePageAdd";
@@ -459,7 +460,7 @@ export function PlannerPage({ view: page }: { view: PlannerPageView }) {
     ...debtRows.map((row) => ledgerItem(row, t("debts.plannerGroup"))),
     ...budgetRows.map((row) => {
       const line = lines.find((l) => l.id === row.id);
-      return (line?.categoryIds?.length ?? 0) > 0
+      return isLimit(line)
         ? ledgerItem(row, t("planner.groupMine"), () => setViewLine(row.id), t("planner.viewEntry", { name: row.label }))
         : ledgerItem(row, t("planner.groupMine"), editHandler(row), t("planner.editEntry"));
     }),

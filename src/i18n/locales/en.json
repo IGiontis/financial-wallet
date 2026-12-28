@@ -155,7 +155,6 @@
       "againIn": "Send again in {{count}} s",
       "sent": "If there is an account with this email, a link to set a new password is on its way. Check your spam folder too.",
       "googleHint": "If you signed in with Google, you have no password here — press “{{google}}”.",
-      "offline": "No internet connection. Try again once you're online.",
       "back": "← Back to sign in"
     },
     "splash": {
@@ -1241,6 +1240,7 @@
     "loanMove": "Loan",
     "loanMark": "loan money",
     "transfer": {
+      "deleteAsk": "The whole transfer “{{name}}” will be deleted, on both cards. This can't be undone.",
       "title": "Transfer",
       "editTitle": "Edit transfer",
       "badge": "Transfer",
@@ -2224,7 +2224,7 @@
     "resetGoals": "Goals and investments",
     "resetGoalsHint": "Goals, investment goals and their contributions",
     "resetBudgets": "Budgets",
-    "resetBudgetsHint": "Your monthly budget limits",
+    "resetBudgetsHint": "Your monthly limits, in the Planner too. The rest of the plan stays",
     "resetCategories": "My own categories",
     "resetCategoriesHint": "Only the ones you created — the built-in list stays",
     "resetKeeps": "Your account, profile, preferences and the built-in categories are always kept.",
@@ -2331,6 +2331,7 @@
     "planFromAfterDeadline": "The start has to come before the deadline."
   },
   "errors": {
+    "offline": "No internet connection. Try again once you're online.",
     "invalidCredentials": "Invalid email or password.",
     "tooManyRequests": "Too many attempts. Please try again later.",
     "accountDisabled": "This account has been disabled.",
@@ -2459,6 +2460,8 @@
     "business": "Business"
   },
   "debts": {
+    "deletePaymentAsk": "The {{amount}} payment of {{date}} will be deleted. This can't be undone.",
+    "deletePaymentAskCard": "The {{amount}} payment of {{date}} will be deleted, with its movement on the card. This can't be undone.",
     "title": "Debts & loans",
     "subtitle": "What you owe and what is owed to you, loans included",
     "add": "Record a loan",
@@ -2827,7 +2830,7 @@
     "notRead": "not read yet",
     "history": "Updates",
     "undoLatest": "Undo the last one",
-    "undoConfirm": "Remove the last update? The balance goes back to counting from the one before.",
+    "undoConfirm": "Remove the update of {{date}} ({{amount}})? The balance goes back to counting from the one before.",
     "undoYes": "Remove it",
     "historyFirst": "first update",
     "historyAdded": "new: {{name}}",

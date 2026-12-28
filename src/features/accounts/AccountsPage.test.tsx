@@ -237,6 +237,8 @@ describe("what the last reading found", () => {
   it("undone, everything counts from the one before", async () => {
     const page = open();
     await press("Undo the last one");
+    // Which one goes, by its day and its total: 1.000 + 80 of the second.
+    expect(screen.getByText(/^Remove the update of .+ \(€[\d.]+\)\?/)).toHaveTextContent(history()[0].match(/€[\d.]+/)![0]);
     expect(page.checkIns()).toHaveLength(2);
     await press("Remove it");
     expect(page.checkIns()).toEqual([FIRST]);

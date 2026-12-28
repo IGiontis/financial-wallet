@@ -347,13 +347,15 @@ themselves are on `users/{uid}` (already allowed). The page is off by default
 
 - **Production rules refuse update/delete of a document that does not exist, and that fails
   the WHOLE batch.** Only name documents known to exist. The guard is `stillThere`
-  (`firestore.ts:724`): one `getDoc`, "unsure (offline)" counts as there. Used by
-  `billPaymentIdsFor`, `updateBillPayment`, `unmarkBillPaid`, `editCoveredDebt`,
+  (`firestore.ts`): one read, "unsure (offline)" counts as there. **A READ of a missing document is refused too**
+  (`permission-denied`: read and delete share one condition), so every existence check goes through `readIfThere`, which takes
+  that answer as «gone»; never a bare `getDoc` + `exists()`. Used by
+  `billPaymentIdsFor`, `deleteDebt` (its repayments), `updateBillPayment`, `unmarkBillPaid`, `editCoveredDebt`,
   `deleteCoveredDebt`, `saveClosing`, `deleteClosing`. Cascades read their children from the
   server by query instead (`deleteBill`, `deleteInvestmentGoal`, `reopenInvestmentGoal`, `placeGoalMoney`); a
   covered loan erased with its goal is read by id + query first (`coveredErasure`), and a read
   error stops the delete rather than counting as there.
-  `syncDebtCash` deletes only the ids passed as `existed` (`firestore.ts:843`).
+  `syncDebtCash` deletes only the ids passed as `existed`; not passed (the list has not loaded), it asks the server, one read each.
 - **The local emulator runs without rules** and hides this; so does the demo's in-memory store
   (`src/demo/memoryFirestore.ts:28`). Tests simulate it with `rules.strictDeletes`
   (`src/firebase/firestore.test.ts`, `business.test.ts`).
@@ -371,7 +373,7 @@ themselves are on `users/{uid}` (already allowed). The page is off by default
   `businessEntries`) counts as empty — nobody could have written there — so it can't sink the
   deletion (`ownedOnServer`, tested in `firestore.test.ts`); any other error still stops it.
 - Settings → reset (`resetUserData`, `firestore.ts:925`) is narrower: only the chosen groups
-  (transactions; bills+billPayments; goals+contributions; budgets; own categories), then
-  `noteReset`. It does not touch debts, debtPayments or businessEntries.
+  (transactions; bills+billPayments; goals+contributions; budgets + the limits among `planner-lines`; own categories), with
+  `noteReset` before the first batch and after the last (2 writes), so one that stops half-way leaves no device showing what went. It does not touch debts, debtPayments or businessEntries.
 - Writing a field the rules do not allow on the user doc fails silently for the sync log
   (`noteDeletions` catches); devices then catch up at the weekly whole read.

@@ -197,6 +197,7 @@ describe("half of a linked set, on the Transactions screen", () => {
 
     await user.click(within(rowOf("To savings")).getByRole("button", { name: /^delete/i }));
     // The button's own "are you sure", then both halves by their transfer id.
+    expect(screen.getByRole("dialog")).toHaveTextContent("The whole transfer “To savings” will be deleted, on both cards.");
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: i18n.t("common.delete") }));
 
     expect(mocks.deleteTransfer).toHaveBeenCalledWith("tr1");
@@ -208,6 +209,7 @@ describe("half of a linked set, on the Transactions screen", () => {
     renderPage();
 
     await user.click(within(rowOf("Old move")).getByRole("button", { name: /^delete/i }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("“Old move” will be deleted for good.");
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: i18n.t("common.delete") }));
 
     expect(mocks.deleteTransfer).not.toHaveBeenCalled();

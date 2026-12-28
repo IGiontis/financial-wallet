@@ -20,7 +20,7 @@ const fs = vi.hoisted(() => {
   const store = new Map<string, Map<string, Data>>();
   const batches: Op[][] = [];
   let auto = 0;
-  // As the security rules do: deleting a missing document is refused, and fails the whole batch with it.
+  // As the security rules do: a missing document has no owner, so deleting it is refused, with its whole batch, and so is reading it.
   const rules = { strictDeletes: false };
   const serverReads: string[] = [];
   const hooks: { afterServerRead?: (col: string) => void; pendingWrites?: () => void; beforeCommit?: (ops: Op[]) => void } = {};
@@ -70,7 +70,10 @@ const fs = vi.hoisted(() => {
           .map(([id, d]) => ({ id, ref: ref(q.col, id), data: () => d }));
         return { docs, size: docs.length };
       },
-      getDoc: async (r: Ref) => ({ exists: () => table(r.col).has(r.id), data: () => table(r.col).get(r.id) }),
+      getDoc: async (r: Ref) => {
+        if (rules.strictDeletes && !table(r.col).has(r.id)) throw Object.assign(new Error("PERMISSION_DENIED"), { code: "permission-denied" });
+        return { exists: () => table(r.col).has(r.id), data: () => table(r.col).get(r.id) };
+      },
       // The server's answer: the same store here. `serverReads` lets a test
       // act between one read and the next, as another device would.
       getDocsFromServer: async (q: { col: string; filters: { field: string; value: unknown }[] }) => {

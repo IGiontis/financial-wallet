@@ -8,6 +8,7 @@ import { localDeletePrefix, localGet, localSet } from "../lib/localStore";
 import { requireConnection } from "../shared/utils/offlinePolicy";
 import { debtEdit } from "../features/debts/debtsUtils";
 import { billPaidRecords } from "../features/bills/billPaid";
+import { isLimit, LINES_KEY } from "../features/plannerPage/limits";
 import type { GoalRefund } from "../features/budget/goalRefund";
 import { isMirrorOf, mirrorOf, withLessFromGoal, type GoalTie } from "../features/budget/goalSpending";
 import type { GoalEndRecords, GoalMoneyRecords } from "../features/budget/goalEnd";
@@ -173,12 +174,14 @@ const billPaymentIdsFor = async ({ userId, paymentId }: BillPaymentLink, transac
   return snap.docs.map((d) => d.id);
 };
 
-/** The covered rows of a clearing that are still there — never a delete of a missing one (it fails the batch). */
-const coveredStillThere = async (ids: string[] | undefined): Promise<string[]> => {
-  if (!ids?.length) return [];
-  const present = await Promise.all(ids.map(async (id) => ((await stillThere("billPayments", id)) ? id : null)));
-  return present.filter((id): id is string => id !== null);
+/** Of these ids, the ones still there — never a delete of a missing one (it fails the batch). One read each. */
+const allStillThere = async (name: string, ids: string[]): Promise<string[]> => {
+  const present = await Promise.all(ids.map((id) => stillThere(name, id)));
+  return ids.filter((_, i) => present[i]);
 };
+
+/** The covered rows of a clearing that are still there. */
+const coveredStillThere = (ids: string[] | undefined) => allStillThere("billPayments", ids ?? []);
 
 /**
  * The rows a clearing settled, for the payments deleted with its expense: from the device's copy when it has one, else read
@@ -188,9 +191,8 @@ const coveredRowsFor = async (link: BillPaymentLink, paymentIds: string[]): Prom
   if (link.covers) return coveredStillThere(link.covers);
   const lists = await Promise.all(
     paymentIds.map(async (id) => {
-      const snap = await getDoc(doc(db, "billPayments", id));
-      const covers = snap.exists() ? (snap.data().covers as string[] | undefined) : undefined;
-      return coveredStillThere(covers);
+      const payment = await readIfThere("billPayments", id);
+      return coveredStillThere(payment?.data().covers as string[] | undefined);
     }),
   );
   return lists.flat();
@@ -469,11 +471,7 @@ const coveredErasure = async (userId: string, goalId: string, erase: CoveredEras
   const groups: ReturnType<typeof doc>[][] = [];
   const debtIds: string[] = [];
   const transactionIds: string[] = [];
-  const read = async (name: string, id: string) => {
-    const snap = await getDoc(doc(db, name, id));
-    meterRead(name, 1, !!snap.metadata?.fromCache);
-    return snap.exists() ? (snap.data() as Record<string, unknown>) : undefined;
-  };
+  const read = async (name: string, id: string) => (await readIfThere(name, id))?.data() as Record<string, unknown> | undefined;
   const ofDebt = (name: string, debtId: string) => readAll(name, query(collection(db, name), where("userId", "==", userId), where("debtId", "==", debtId)));
   const found = await Promise.all(
     erase.map(async ({ debtId, expenseId }) => {
@@ -744,6 +742,7 @@ const readIfThere = async (name: string, id: string) => {
     if (err?.code === "permission-denied") return undefined;
     throw err;
   });
+  meterRead(name, 1, !!snap?.metadata?.fromCache);
   return snap?.exists() ? snap : undefined;
 };
 
@@ -951,11 +950,12 @@ export const markBillPeriodsSettled = async (
 };
 
 export const unmarkBillPaid = async (userId: string, payment: { id: string; transactionId?: string; covers?: string[] }) => {
+  requireConnection("delete");
   // The expense may be gone already: naming it, the rules refuse the delete and the whole batch with it.
   const expenseId = payment.transactionId && (await stillThere("transactions", payment.transactionId)) ? payment.transactionId : undefined;
   // A clearing takes the periods it settled with it, checked row by row, since another device may have deleted one
   // (`markBillCleared`). Not told which: one read of the payment says, before it goes.
-  const covers = payment.covers ?? (await getDoc(doc(db, "billPayments", payment.id)).then((snap) => (snap.exists() ? (snap.data().covers as string[] | undefined) : undefined)));
+  const covers = payment.covers ?? ((await readIfThere("billPayments", payment.id))?.data().covers as string[] | undefined);
   const covered = await coveredStillThere(covers);
   const batch = writeBatch(db);
   if (expenseId) batch.delete(doc(db, "transactions", expenseId));
@@ -966,14 +966,12 @@ export const unmarkBillPaid = async (userId: string, payment: { id: string; tran
 };
 
 /**
- * Whether a document a batch is about to delete or update is still there; one read. Unsure (offline, no cached copy) counts
- * as there.
+ * Whether a document a batch is about to delete or update is still there; one read (`readIfThere`). Unsure (offline, no cached
+ * copy) counts as there.
  */
 export const stillThere = async (collectionName: string, id: string) => {
   try {
-    const snap = await getDoc(doc(db, collectionName, id));
-    meterRead(collectionName, 1, !!snap.metadata?.fromCache);
-    return snap.exists();
+    return (await readIfThere(collectionName, id)) !== undefined;
   } catch {
     return true;
   }
@@ -995,9 +993,8 @@ export const getDebtPayments = (userId: string) => syncedList<DebtPayment>("debt
 export const getDebtsByIds = async (userId: string, debtIds: string[]): Promise<{ debts: Debt[]; payments: DebtPayment[] }> => {
   const found = await Promise.all(
     debtIds.map(async (id) => {
-      const snap = await getDoc(doc(db, "debts", id));
-      meterRead("debts", 1, !!snap.metadata?.fromCache);
-      if (!snap.exists()) return { debt: undefined, payments: [] as DebtPayment[] };
+      const snap = await readIfThere("debts", id);
+      if (!snap) return { debt: undefined, payments: [] as DebtPayment[] };
       const payments = await readAll("debtPayments", query(collection(db, "debtPayments"), where("userId", "==", userId), where("debtId", "==", id)));
       return { debt: { ...(snap.data() as Omit<Debt, "id">), id }, payments: payments.docs.map((d) => ({ ...(d.data() as Omit<DebtPayment, "id">), id: d.id })) };
     }),
@@ -1039,11 +1036,12 @@ export const editDebt = async (debtId: string, next: CreateDebtDTO, storedDate?:
   });
 };
 
-/** Deleting a loan takes its repayments with it — they mean nothing alone. */
-export const deleteDebt = async (userId: string, debtId: string, paymentIds: string[]) => {
+/** Deleting a loan takes its repayments with it — they mean nothing alone. Of `repaymentIds` (the device's list), those still there. */
+export const deleteDebt = async (userId: string, debtId: string, repaymentIds: string[]) => {
   // Not queued: see `offlinePolicy`. A deletion decided against an offline
   // copy of the account is the one write with nothing to undo it.
   requireConnection("delete");
+  const paymentIds = await allStillThere("debtPayments", repaymentIds);
   const batch = writeBatch(db);
   for (const id of paymentIds) batch.delete(doc(db, "debtPayments", id));
   batch.delete(doc(db, "debts", debtId));
@@ -1080,9 +1078,7 @@ export const deleteClosedDebts = async (userId: string, debtIds: string[]): Prom
   const ofDebt = (name: string, debtId: string) => readAll(name, query(collection(db, name), where("userId", "==", userId), where("debtId", "==", debtId)));
   const found = await Promise.all(
     [...new Set(debtIds)].map(async (debtId) => {
-      const snap = await getDoc(doc(db, "debts", debtId));
-      meterRead("debts", 1, !!snap.metadata?.fromCache);
-      if (!snap.exists()) return { debtId, there: false as const };
+      if (!(await readIfThere("debts", debtId))) return { debtId, there: false as const };
       const [payments, cash, deposits] = await Promise.all([ofDebt("debtPayments", debtId), ofDebt("transactions", debtId), ofDebt("investmentContributions", debtId)]);
       return { debtId, there: true as const, payments, cash, deposits };
     }),
@@ -1183,11 +1179,12 @@ export const syncDebtCash = async (
   remove: string[],
   /**
    * Of `remove`, the ones that actually exist: the only ones deleted and told to other devices. Most of `remove` was never
-   * written (a repayment with no interest has no interest record).
+   * written (a repayment with no interest has no interest record). Not known: asked of the server, one read each.
    */
-  existed: string[] = remove,
+  existed?: string[],
 ) => {
-  const gone = existed.filter((id) => remove.includes(id));
+  const there = existed ?? (await Promise.all(remove.map(async (id) => ((await readIfThere("transactions", id)) ? [id] : [])))).flat();
+  const gone = there.filter((id) => remove.includes(id));
   if (records.length === 0 && gone.length === 0) return;
   const batch = writeBatch(db);
   for (const { id, ...record } of records) {
@@ -1237,6 +1234,7 @@ export interface ResetScope {
   bills?: boolean;
   /** Goals and the contributions recorded against them. */
   goals?: boolean;
+  /** The limits: the planner's lines with categories, and the old `budgets` collection. The rest of the plan stays. */
   budgets?: boolean;
   /** The user's own categories. Off by default; the defaults are never touched. */
   categories?: boolean;
@@ -1251,7 +1249,19 @@ const RESET_COLLECTIONS: Record<keyof ResetScope, string[]> = {
   categories: ["categories"],
 };
 
-/** Deletes the chosen collections for one user and returns how many documents went. An empty scope deletes nothing. */
+/**
+ * Takes the limits out of the planner's lines; returns how many went. The list is written even when empty: with no key in the
+ * account, a device would hand its own copy up again (`useWorkspaceSetting`).
+ */
+const clearLimits = async (userId: string): Promise<number> => {
+  const stored = (await getUser(userId))?.workspace?.[LINES_KEY];
+  if (!Array.isArray(stored)) return 0;
+  const kept = stored.filter((line) => !isLimit(line));
+  if (kept.length < stored.length) await saveWorkspaceValue(userId, LINES_KEY, kept);
+  return stored.length - kept.length;
+};
+
+/** Deletes what is chosen for one user and returns how many records went. An empty scope deletes nothing. */
 export const resetUserData = async (userId: string, scope: ResetScope): Promise<number> => {
   // Not queued: see `offlinePolicy`. A deletion decided against an offline
   // copy of the account is the one write with nothing to undo it.
@@ -1268,6 +1278,9 @@ export const resetUserData = async (userId: string, scope: ResetScope): Promise<
     )
   ).flat();
 
+  // A bulk clear writes no deletion log: every device reads its lists whole instead. Told before the first batch as well as
+  // after the last, so a clear that stops between them (refused, or the app closed) leaves no device showing what went.
+  await noteReset(userId);
   // Firestore allows max 500 writes per batch — commit in chunks
   const CHUNK = 450;
   for (let i = 0; i < refs.length; i += CHUNK) {
@@ -1275,10 +1288,9 @@ export const resetUserData = async (userId: string, scope: ResetScope): Promise<
     refs.slice(i, i + CHUNK).forEach((ref) => batch.delete(ref));
     await batch.commit();
   }
-  // A bulk clear writes no deletion log; every device reads its lists whole instead.
   await noteReset(userId);
 
-  return refs.length;
+  return refs.length + (scope.budgets ? await clearLimits(userId) : 0);
 };
 
 // Removes every document of a user before their sign-in is deleted, while they are still authenticated. The whole flow is
@@ -1436,13 +1448,14 @@ export const editCoveredDebt = async (
 
 /**
  * Deletes a debt that paid part of a goal, with its repayments, the goal's deposit and the expense: left alone, the goal would
- * count money nobody paid. The last two only if they are there (read first): deleting a missing document fails the whole
- * batch. Returns which of them went.
+ * count money nobody paid. Each only if it is there (read first): deleting a missing document fails the whole batch. Returns
+ * which of the last two went.
  */
-export const deleteCoveredDebt = async (userId: string, debtId: string, paymentIds: string[], covered: { contributionId?: string; expenseId?: string }) => {
+export const deleteCoveredDebt = async (userId: string, debtId: string, repaymentIds: string[], covered: { contributionId?: string; expenseId?: string }) => {
   // Not queued: see `offlinePolicy`, as `deleteDebt`.
   requireConnection("delete");
-  const [contribution, expense] = await Promise.all([
+  const [paymentIds, contribution, expense] = await Promise.all([
+    allStillThere("debtPayments", repaymentIds),
     covered.contributionId ? stillThere("investmentContributions", covered.contributionId) : false,
     covered.expenseId ? stillThere("transactions", covered.expenseId) : false,
   ]);

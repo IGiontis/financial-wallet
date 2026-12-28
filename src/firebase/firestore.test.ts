@@ -11,7 +11,7 @@ import { createCategories, createUser, saveWorkspaceValue } from "./firestore";
 import { createContributionWithTransaction, createTransaction, deleteAllUserData,deleteBill, deleteContribution, deleteInvestmentGoal, deleteTransaction, deleteTransfer, markBillCleared, markBillPaid, syncDebtCash, unmarkBillPaid, updateBillPayment, updateTransaction, writeGoalMoney } from "./firestore";
 import type { DebtCashRecord } from "../features/debts/debtCash";
 import { allDebtCashIds, debtCashRecords } from "../features/debts/debtCash";
-import { CoveredRepaidError, createCoveredFunding, deleteClosedDebts, deleteCoveredDebt, getDebtsByIds, type CoveredErase } from "./firestore";
+import { CoveredRepaidError, createCoveredFunding, deleteClosedDebts, deleteCoveredDebt, deleteDebt, getDebtsByIds, resetUserData, type CoveredErase } from "./firestore";
 import { computeDebtStatus, debtsByPerson } from "../features/debts/debtsUtils";
 import { coveredFundingVars } from "../features/budget/coveredFunding";
 import { goalLoans } from "../features/budget/goalLoans";
@@ -38,7 +38,7 @@ const fs = vi.hoisted(() => {
   const store = new Map<string, Map<string, Data>>();
   const batches: Op[][] = [];
   let auto = 0;
-  // As the security rules do: deleting a missing document is refused, and fails the whole batch with it.
+  // As the security rules do: a missing document has no owner, so deleting it is refused, with its whole batch, and so is reading it.
   const rules = { strictDeletes: false, deniedCollections: new Set<string>() };
   const serverReads: string[] = [];
   const hooks: { afterServerRead?: (col: string) => void; pendingWrites?: () => void } = {};
@@ -89,7 +89,10 @@ const fs = vi.hoisted(() => {
           .map(([id, d]) => ({ id, ref: ref(q.col, id), data: () => d }));
         return { docs, size: docs.length };
       },
-      getDoc: async (r: Ref) => ({ exists: () => table(r.col).has(r.id), data: () => table(r.col).get(r.id) }),
+      getDoc: async (r: Ref) => {
+        if (rules.strictDeletes && !table(r.col).has(r.id)) throw Object.assign(new Error("PERMISSION_DENIED"), { code: "permission-denied" });
+        return { exists: () => table(r.col).has(r.id), data: () => table(r.col).get(r.id) };
+      },
       // The server's answer: the same store here. `serverReads` lets a test
       // act between one read and the next, as another device would.
       getDocsFromServer: async (q: { col: string; filters: { field: string; value: unknown }[] }) => {
@@ -144,7 +147,8 @@ vi.mock("./config", () => ({ db: {} }));
 vi.mock("../shared/hooks/useAuth", () => ({ useAuth: () => ({ currentUser: { uid: "u1" } }) }));
 // The delta sync's own bookkeeping is tested in `deltaSync.test.ts`; here
 // only what reaches the collections matters.
-const noted = vi.hoisted(() => ({ deleted: [] as [string, string, string[]][] }));
+// `resets`: how many batches had gone at each `noteReset`.
+const noted = vi.hoisted(() => ({ deleted: [] as [string, string, string[]][], resets: [] as number[] }));
 vi.mock("./syncList", () => ({
   syncedList: async () => [],
   noteDeleted: async (userId: string, name: string, ids: string[]) => void noted.deleted.push([userId, name, ids]),
@@ -152,7 +156,7 @@ vi.mock("./syncList", () => ({
     for (const [name, ids] of Object.entries(byList)) if (ids.length > 0) noted.deleted.push([userId, name, ids]);
   },
   noteRecreated: async () => {},
-  noteReset: async () => {},
+  noteReset: async () => void noted.resets.push(fs.batches.length),
 }));
 
 
@@ -897,6 +901,12 @@ describe("a bill payment whose expense is gone", () => {
     expect(noted.deleted.slice(notedBefore)).toEqual([["u1", "billPayments", ["p1"]]]);
   });
 
+  it("is not undone without a connection: like every delete, it waits", async () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    await expect(unmarkBillPaid("u1", payment)).rejects.toThrow(/connection/);
+    expect(ids("billPayments")).toEqual(["p1"]);
+  });
+
   it("is corrected without touching the missing expense", async () => {
     await updateBillPayment(payment, { amount: 223 });
     expect(fs.table("billPayments").get("p1")).toMatchObject({ amount: 223 });
@@ -991,11 +1001,113 @@ describe("syncDebtCash", () => {
     expect(ids("transactions")).toEqual(["debtpay_p9"]);
   });
 
+  it("not told which exist (the list has not loaded), finds out: the money is written, and only what is there is deleted", async () => {
+    fs.rules.strictDeletes = true;
+    put("transactions", "debtpay_p1", { userId: "u1", amount: 150, type: "income" });
+    await syncDebtCash("u1", [record("debtpay_p2", 100)], ["debtpay_p1", "debtint_p1", "debtint_p2"]);
+
+    expect(ids("transactions")).toEqual(["debtpay_p2"]);
+    expect(noted.deleted.at(-1)).toEqual(["u1", "transactions", ["debtpay_p1"]]);
+  });
+
   it("never deletes an id it was told exists but was not asked to remove", async () => {
     put("transactions", "t-coffee", { userId: "u1", amount: 3 });
     await syncDebtCash("u1", [], ["debtint_p1"], ["t-coffee"]);
     expect(ids("transactions")).toEqual(["t-coffee"]);
     expect(fs.batches).toHaveLength(0);
+  });
+});
+
+describe("deleting a debt whose repayment another device already deleted", () => {
+  beforeEach(() => {
+    fs.rules.strictDeletes = true;
+    noted.deleted.length = 0;
+    put("debts", "d1", { userId: "u1", person: "Maria", amount: 300 });
+    put("debtPayments", "r1", { userId: "u1", debtId: "d1", amount: 50 });
+    put("debtPayments", "r-other", { userId: "u1", debtId: "d2", amount: 9 });
+  });
+
+  it("the debt and what is left of it go; the missing repayment is not named", async () => {
+    await deleteDebt("u1", "d1", ["r1", "r-gone"]);
+
+    expect(ids("debts")).toEqual([]);
+    expect(ids("debtPayments")).toEqual(["r-other"]);
+    expect(fs.batches).toHaveLength(1);
+    expect(noted.deleted).toEqual([["u1", "debtPayments", ["r1"]], ["u1", "debts", ["d1"]]]);
+  });
+
+  it("the same for one that paid part of a goal, its deposit and expense with it", async () => {
+    put("investmentContributions", "c1", { userId: "u1", debtId: "d1", amount: 300 });
+    put("transactions", "e1", { userId: "u1", amount: 300, type: "expense" });
+
+    await deleteCoveredDebt("u1", "d1", ["r1", "r-gone"], { contributionId: "c1", expenseId: "e1" });
+
+    expect(ids("debts")).toEqual([]);
+    expect(ids("debtPayments")).toEqual(["r-other"]);
+    expect(ids("investmentContributions")).toEqual([]);
+    expect(ids("transactions")).toEqual([]);
+    expect(fs.batches).toHaveLength(1);
+    expect(noted.deleted).toContainEqual(["u1", "debtPayments", ["r1"]]);
+  });
+});
+
+describe("clearing the budgets", () => {
+  const GROCERIES = { id: "a", label: "Groceries", amount: 300, kind: "expense", categoryIds: ["food"] };
+  const FUN = { id: "b", label: "Fun", amount: 80, kind: "expense", categoryIds: ["fun", "out"] };
+  const PARKING = { id: "c", label: "Parking", amount: 40, kind: "expense" };
+  const NO_CATEGORY = { id: "d", label: "Cash", amount: 20, kind: "expense", categoryIds: [] };
+  const lines = () => (fs.table("users").get("u1") as Record<string, unknown>)["workspace.planner-lines"];
+  const plan = (stored: unknown[]) => put("users", "u1", { workspace: { "planner-lines": stored, "planner-opening": "900" } });
+
+  it("takes the limits out of the planner's lines, and nothing else of the plan", async () => {
+    plan([GROCERIES, PARKING, FUN, NO_CATEGORY]);
+    put("budgets", "old", { userId: "u1" });
+    expect(await resetUserData("u1", { budgets: true })).toBe(3);
+    expect(lines()).toEqual([PARKING, NO_CATEGORY]);
+    expect(ids("budgets")).toEqual([]);
+    expect(fs.table("users").get("u1")).toMatchObject({ workspace: { "planner-opening": "900" } });
+  });
+
+  it("with nothing but limits, an empty list is written: a missing one would come back from a device", async () => {
+    plan([GROCERIES, FUN]);
+    expect(await resetUserData("u1", { budgets: true })).toBe(2);
+    expect(lines()).toEqual([]);
+  });
+
+  it("not chosen, or with no limits: the plan is not written", async () => {
+    plan([GROCERIES]);
+    await resetUserData("u1", { transactions: true, bills: true, goals: true, categories: true });
+    expect(lines()).toBeUndefined();
+    plan([PARKING]);
+    expect(await resetUserData("u1", { budgets: true })).toBe(0);
+    expect(lines()).toBeUndefined();
+  });
+});
+
+describe("resetUserData", () => {
+  beforeEach(() => {
+    noted.resets.length = 0;
+    for (let i = 0; i < 600; i++) put("transactions", `t${i}`, { userId: "u1", amount: 1 });
+    put("transactions", "t-theirs", { userId: "u2", amount: 1 });
+  });
+
+  it("tells every device before the first batch and after the last", async () => {
+    expect(await resetUserData("u1", { transactions: true })).toBe(600);
+    expect(ids("transactions")).toEqual(["t-theirs"]);
+    // Stopped anywhere between (refused, or the app closed), what did go is not shown for another week.
+    expect(noted.resets).toEqual([0, 2]);
+  });
+
+  it("refused half-way, every device has still been told to read its lists again", async () => {
+    fs.rules.strictDeletes = true;
+    const push = fs.batches.push.bind(fs.batches);
+    // Another device deletes one of the rest while the first batch goes.
+    vi.spyOn(fs.batches, "push").mockImplementationOnce((...sent) => (fs.table("transactions").delete("t599"), push(...sent)));
+
+    await expect(resetUserData("u1", { transactions: true })).rejects.toThrow(/PERMISSION_DENIED/);
+
+    expect(ids("transactions")).toHaveLength(150);
+    expect(noted.resets).toEqual([0]);
   });
 });
 

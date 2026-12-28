@@ -109,6 +109,7 @@ describe("a failure", () => {
     ["auth/email-already-in-use", "An account with this email already exists."],
     ["auth/invalid-email", "Enter a valid email"],
     ["auth/weak-password", "Password should be at least 6 characters."],
+    ["auth/network-request-failed", "No internet connection. Try again once you're online."],
     ["auth/internal-error", "Something went wrong. Please try again."],
   ])("%s is said above the form, which can be sent again", async (code, words) => {
     registerWithEmail.mockRejectedValueOnce(failure(code));

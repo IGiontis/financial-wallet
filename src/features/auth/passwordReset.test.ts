@@ -47,7 +47,7 @@ describe("resetOutcome", () => {
   it("puts a bad address on the field, the rest above the form", () => {
     expect(resetOutcome(err("auth/invalid-email"))).toEqual({ kind: "field", key: "validation.emailInvalid" });
     expect(resetOutcome(err("auth/too-many-requests"))).toEqual({ kind: "alert", key: "errors.tooManyRequests" });
-    expect(resetOutcome(err("auth/network-request-failed"))).toEqual({ kind: "alert", key: "auth.reset.offline" });
+    expect(resetOutcome(err("auth/network-request-failed"))).toEqual({ kind: "alert", key: "errors.offline" });
     expect(resetOutcome(new Error("boom"))).toEqual({ kind: "alert", key: "errors.generic" });
   });
 });

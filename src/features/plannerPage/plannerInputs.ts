@@ -2,6 +2,7 @@ import { oneOffDate, type BudgetLine, type OneOff } from "./plannerUtils";
 import type { OccurrenceOverride, ResolvedOccurrence } from "./plannerActuals";
 import { parseISODay, toISODay } from "../../shared/utils/dates";
 import { withoutUndefined } from "../../lib/listCache";
+import { LINES_KEY } from "./limits";
 import type { EntryDraft } from "./components/EntryEditor";
 
 // The planner's own figures on the user document. Every screen that reads them goes through here, so a line the Planner
@@ -12,7 +13,7 @@ export const PLANNER_KEYS = {
   horizon: "planner-horizon",
   opening: "planner-opening",
   openingSource: "planner-opening-source",
-  lines: "planner-lines",
+  lines: LINES_KEY,
   oneOffs: "planner-oneoffs",
   skip: "planner-skip",
   occurrences: "planner-occurrences",

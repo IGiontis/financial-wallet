@@ -361,10 +361,12 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
                         : p.covers?.length
                         ? t("bills.clear.deleteConfirm", { count: p.covers.length })
                         : t(p.transactionId ? "bills.deletePaymentConfirm" : "bills.deletePaymentNoTxConfirm")}
+                      {deleteGuard.locked && <span className="d-block text-body-secondary">{deleteGuard.reason}</span>}
                     </span>
                     <ActionButton
                       intent="destroy"
                       size="sm"
+                      disabled={deleteGuard.locked}
                       onClick={() => {
                         onDeletePayment(p);
                         setConfirmingDelete(null);

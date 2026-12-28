@@ -107,6 +107,22 @@ export function forgetAccountStorage() {
   }
 }
 
+const DEVICE_OWNER = "auth:device-owner";
+
+/**
+ * Someone is signed in: what this browser keeps is theirs. Another person's, left by a session that ended by itself, goes
+ * first — or `useWorkspaceSetting` would save it into the new account.
+ */
+export function claimDevice(uid: string) {
+  try {
+    const owner = localStorage.getItem(DEVICE_OWNER);
+    if (owner && owner !== uid) forgetAccountStorage();
+    localStorage.setItem(DEVICE_OWNER, uid);
+  } catch {
+    // Storage blocked: nothing of anyone's is kept in it.
+  }
+}
+
 // The name for «Καλώς ήρθες πίσω, <name>» (`WelcomeSplash`), shown before Firebase says who is signed in: the one the
 // profile had last time, kept as it is read anyway, so it costs no read. With it, the last open, for «Τελευταία είσοδος».
 

@@ -29,6 +29,8 @@ interface DeleteButtonProps {
   ariaLabel?: string;
   /** What is being deleted, named in the question: «Διαγραφή του «Φαγητό»;». */
   what?: string;
+  /** The whole question, where the name alone does not say what goes: the amount, the day, what goes with it. Before `what`. */
+  question?: string;
   /** The click opens the page's own "are you sure", one that says more (what else goes with it), so this one does not ask again. */
   opensConfirm?: boolean;
   className?: string;
@@ -40,7 +42,7 @@ interface DeleteButtonProps {
  * Unless the click opens the page's own confirmation (`opensConfirm`), it asks first. It runs once: until the delete
  * answers, nothing in the question can be pressed — the rules refuse a second batch naming documents already deleted.
  */
-export function DeleteButton({ onClick, label, row = false, line, iconOnly = false, size, disabled, busy = false, title, ariaLabel, what, opensConfirm = false, className, style }: DeleteButtonProps) {
+export function DeleteButton({ onClick, label, row = false, line, iconOnly = false, size, disabled, busy = false, title, ariaLabel, what, question, opensConfirm = false, className, style }: DeleteButtonProps) {
   const { t } = useTranslation();
   const [asking, setAsking] = useState(false);
   const [run, running] = useRunOnce();
@@ -83,7 +85,7 @@ export function DeleteButton({ onClick, label, row = false, line, iconOnly = fal
         // cannot be closed: no ×, no Esc, no tap outside.
         <Modal isOpen={asking} toggle={close} centered size="sm" zIndex={1080} backdrop={working ? "static" : true} keyboard={!working}>
           <ModalHeader toggle={working ? undefined : close}>{t("common.deleteConfirmTitle")}</ModalHeader>
-          <ModalBody style={{ fontSize: "var(--fs-lead)" }}>{what ? t("common.deleteConfirmNamed", { name: what }) : t("common.deleteConfirmBody")}</ModalBody>
+          <ModalBody style={{ fontSize: "var(--fs-lead)" }}>{question ?? (what ? t("common.deleteConfirmNamed", { name: what }) : t("common.deleteConfirmBody"))}</ModalBody>
           <ModalFooter>
             <Button color="secondary" outline onClick={close} disabled={working}>
               {t("common.cancel")}

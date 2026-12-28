@@ -59,6 +59,11 @@ vi.mock("../../demo/memoryFirestore", async (original) => {
   type Ref = { path: string };
   return {
     ...real,
+    getDoc: async (ref: Ref) => {
+      const snap = await real.getDoc(ref);
+      if (!snap.exists() && !ref.path.startsWith("users/")) throw denied();
+      return snap;
+    },
     setDoc: (ref: Ref, data: unknown) => send([`set ${ref.path}`], () => real.setDoc(ref, data)),
     updateDoc: (ref: Ref, ...rest: [unknown, ...unknown[]]) => send([`update ${ref.path}`], () => real.updateDoc(ref, ...rest)),
     deleteDoc: (ref: Ref) => send([`delete ${ref.path}`], () => real.deleteDoc(ref)),
@@ -814,13 +819,23 @@ describe("putting drifted money right on a visit (useHealDebtCash)", () => {
 });
 
 describe("with the transactions not loaded yet", () => {
+  it("a repayment is saved with its money, which names no record the server does not hold", async () => {
+    const { result } = renderHook(() => ({ debts: useDebts(), record: useRecordRepayment() }), { wrapper });
+    await waitFor(() => expect(result.current.debts.isSuccess).toBe(true));
+    await act(async () => { await result.current.record.mutateAsync({ debtId: "nikos", amount: 100, date: NOW, accountId: "cash" }); });
+    expect(debtOnScreen("nikos")?.remaining).toBe(200);
+    expect(toasts.warning).not.toHaveBeenCalled();
+    // Cash: −303,50 + 100.
+    expect(moved(stored("transactions"))).toEqual({ ...START, cash: -203.5 });
+  });
   it("a repayment is saved; its money, if refused, is said and written by the next visit", async () => {
-    // The device cannot know which records exist, so it names the interest one too — missing, and refused with the batch.
+    server.refuse = (ops) => ops.some((op) => op.includes("transactions/"));
     const { result } = renderHook(() => ({ debts: useDebts(), record: useRecordRepayment() }), { wrapper });
     await waitFor(() => expect(result.current.debts.isSuccess).toBe(true));
     await act(async () => { await result.current.record.mutateAsync({ debtId: "nikos", amount: 100, date: NOW, accountId: "cash" }); });
     expect(debtOnScreen("nikos")?.remaining).toBe(200);
     expect(toasts.warning).toHaveBeenCalledTimes(1);
+    server.refuse = undefined;
     renderHook(() => useHealDebtCash(useDebts(), useTransactions()), { wrapper });
     // Cash: −303,50 + 100.
     await waitFor(() => expect(moved(stored("transactions"))).toEqual({ ...START, cash: -203.5 }));
