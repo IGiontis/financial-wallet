@@ -16,7 +16,7 @@ vi.mock("../../../shared/hooks/useCurrencyConverter", () => ({
   useCurrencyConverter: () => ({ format: (n: number, c?: string) => new Intl.NumberFormat("en", { style: "currency", currency: c ?? "EUR" }).format(n), baseCurrency: "EUR", displayCurrency: "EUR", convert: (n: number) => n, convertToBase: (n: number) => n }),
 }));
 vi.mock("../../accounts/useMoneyAccounts", () => ({
-  useMoneyAccounts: () => ({ accounts: [], checkIns: [], setCheckIns: vi.fn() }),
+  useMoneyAccounts: () => ({ accounts: [], checkIns: [] }),
   useAccountList: () => [{ id: "eb", name: "Eurobank", kind: "bank", main: true }],
 }));
 vi.mock("../../accounts/AccountPicker", () => ({ default: () => <p>card picker</p> }));

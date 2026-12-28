@@ -242,6 +242,10 @@ both sides of the save:
 - **Workspace values** (accounts, planner lines, incomes, businesses, check-ins …) are written whole per key
   (`saveWorkspaceValue`): a field left off an entry is gone from the server too. Nested `undefined` is stripped
   (`withoutUndefinedDeep`) — Firestore would refuse the whole write for it — and a value of `undefined` deletes the key.
+- **An expense a bank reading had counted, corrected**: the form hands the change (`CountedChange`: each record as it was and as it is) to the save, only when a reading
+  on the device had counted it. `updateTransaction` / `writeGoalMoney` read the user document (one read), work the readings out on it (`withCounted`,
+  `adjustCheckInsForEdit`), so one another device took since is kept, and write them in the record's own batch. On screen at once, back on a refusal
+  (`features/accounts/countedReadings.ts`). Tests: `countedReadings.test.tsx`, `adjustCheckIns.test.ts`, `EditTransactionModal.goal.test.tsx`.
 - **Rules**: the live `validDoc` checks only the fields present (types, sizes, ≤ 80 fields), so deleting a field
   passes; production already deleted fields this way before (a pause, a forgiveness, a card, a goal's parts).
   `type` and `amount` are never cleared.
@@ -349,7 +353,7 @@ with it open they are corrected and the goal's withdrawal with them (below). It 
   money taken is to be put back. What was spent, over the goal too: `goalSpent` (its expenses, whole).
 - **Correct an expense a goal paid** (DECISIONS `[goal:expense-edit]`): `goalExpenseEdit` (`features/budget/goalExpenseEdit.ts`), pure, written by `writeGoalMoney` in one batch. What the
   goal gave goes back in and it pays the expense again as it is now: the withdrawals already written, and their contributions, are changed in place, one more is added, one too
-  many deleted (`gone`: only then a connection is needed). Bank readings that had seen them are corrected with the expense (`moved`, `adjustCheckInsForEdit`). Only words changed →
+  many deleted (`gone`: only then a connection is needed). Bank readings that had seen them are corrected with the expense, in the same batch (`moved`, see the Workspace values above). Only words changed →
   an ordinary `updateTransaction`. The form's hook is `useGoalExpenseEdit`; nothing more is read, the goals and contributions being the lists on the device.
 - **A part's ✓** (`GoalPartsPay` → `GoalExpenseModal`): the same payment, its expense carrying `goalPartId` and, when it was all of it, the goal's `parts` with `done` in the same
   batch. What was paid of a part is worked out from its expenses (`payParts`), never stored. An expense already in the goal's account (`counted`: the

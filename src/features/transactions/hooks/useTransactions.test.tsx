@@ -180,7 +180,7 @@ describe("useUpdateTransaction", () => {
     expect(row).not.toHaveProperty("accountId");
     expect(cached()).toHaveLength(3);
     // Not a bill's expense: no payment to correct.
-    expect(api.updateTransaction).toHaveBeenCalledWith("t-fuel", { amount: 65, description: "BP", accountId: null }, undefined, undefined);
+    expect(api.updateTransaction).toHaveBeenCalledWith("t-fuel", { amount: 65, description: "BP", accountId: null }, undefined, undefined, undefined);
   });
 
   it("sends the tie of an old expense a goal paid with its edit — and none for any other", async () => {
@@ -191,9 +191,9 @@ describe("useUpdateTransaction", () => {
     api.updateTransaction.mockResolvedValue(undefined);
     const { result } = await mountWith(useUpdateTransaction);
     await act(() => result.current.mutation.mutateAsync({ transactionId: "t-spent", data: { notes: "Hotel" } }));
-    expect(api.updateTransaction).toHaveBeenLastCalledWith("t-spent", { notes: "Hotel" }, undefined, { withdrawalId: "t-out", fromGoalId: "g1", fromGoalName: "Trip", fromGoalAmount: 700 });
+    expect(api.updateTransaction).toHaveBeenLastCalledWith("t-spent", { notes: "Hotel" }, undefined, { withdrawalId: "t-out", fromGoalId: "g1", fromGoalName: "Trip", fromGoalAmount: 700 }, undefined);
     await act(() => result.current.mutation.mutateAsync({ transactionId: "t-coffee", data: { notes: "x" } }));
-    expect(api.updateTransaction).toHaveBeenLastCalledWith("t-coffee", { notes: "x" }, undefined, undefined);
+    expect(api.updateTransaction).toHaveBeenLastCalledWith("t-coffee", { notes: "x" }, undefined, undefined, undefined);
   });
 
   it("puts the row back when the write fails", async () => {
@@ -364,7 +364,7 @@ describe("a bill's expense", () => {
 
     await act(() => result.current.mutation.mutateAsync({ transactionId: "t-power", data: { amount: 95, date: day(12) } }));
 
-    expect(api.updateTransaction).toHaveBeenCalledWith("t-power", { amount: 95, date: day(12) }, { userId: "u1", paymentId: "p1" }, undefined);
+    expect(api.updateTransaction).toHaveBeenCalledWith("t-power", { amount: 95, date: day(12) }, { userId: "u1", paymentId: "p1" }, undefined, undefined);
     expect(bills()?.[0].payments[0]).toMatchObject({ id: "p1", amount: 95, paidDate: day(12), periodKey: payment.periodKey });
     expect(bills()?.[0].isPaidThisPeriod).toBe(true);
   });

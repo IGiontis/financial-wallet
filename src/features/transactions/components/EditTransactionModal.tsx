@@ -19,7 +19,7 @@ import { accountMissing, chosenAccount } from "../../accounts/accountsUtils";
 import { SpendNote } from "../../accounts/SpendNote";
 import { useSpendCheck } from "../../accounts/useSpendCheck";
 import { useStepTried } from "../../../shared/hooks/useStepTried";
-import { adjustCheckInsForEdit } from "../../accounts/accountsUtils";
+import { withCounted, type CountedChange } from "../../accounts/accountsUtils";
 import { usePayees } from "../hooks/usePayees";
 import { useTransactions } from "../hooks/useTransactions";
 import { frequentCategoryIds } from "../../categories/frequentCategories";
@@ -112,7 +112,8 @@ interface EditTransactionModalProps {
   isOpen: boolean;
   onClose: () => void;
   categories: Category[];
-  onSubmit: (transactionId: string, data: UpdateTransactionDTO) => Promise<void>;
+  /** `counted`: the bank readings that had counted the record are corrected in the same write. */
+  onSubmit: (transactionId: string, data: UpdateTransactionDTO, counted?: CountedChange) => Promise<void>;
   /**
    * Half of a linked set — see `useRecordLocks`. The expense of a goal a friend paid keeps its amount, date, card and type from the
    * debt: only the payee (when the debt names the expense), the category and the notes change here. One a goal still open paid
@@ -134,7 +135,7 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
   const { format, convert, convertToBase, baseCurrency, displayCurrency } = useCurrencyConverter();
   // An edit is read as a correction of the money too: 100 made 80 gives the
   // card 20 back, even past a bank reading — see `adjustCheckInsForEdit`.
-  const { accounts: moneyAccounts, checkIns, setCheckIns } = useMoneyAccounts();
+  const { accounts: moneyAccounts, checkIns } = useMoneyAccounts();
   const [adjustReading, setAdjustReading] = useState(true);
   // The card step is there only when there are cards on the Banks & cash page.
   const accounts = useAccountList();
@@ -227,19 +228,20 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
             };
 
         const paid = goalPays(data);
-        if (paid) await goalEdit.save(paid, () => toast.error(t("transactions.updateFailed")));
-        else await onSubmit(transaction.id, data);
-        // Once the record is saved: the readings that already counted it, corrected with it — unless switched off on the check step. A
-        // covered expense's money didn't move, so there is nothing to correct.
-        if (adjustReading && !covered) {
-          const changed = { ...transaction, amount: amountInBase, date: dayToDate(values.date), accountId: accountId || undefined };
-          // The goal's own records with it: one it gains or loses is corrected from nothing, or to nothing.
-          const corrected = (paid?.moved ?? []).reduce(
-            (readings, { was, is }) => adjustCheckInsForEdit(readings, moneyAccounts, was, is ?? { ...was, amount: 0 }),
-            adjustCheckInsForEdit(checkIns, moneyAccounts, transaction, changed),
-          );
-          if (corrected !== checkIns) setCheckIns(corrected);
-        }
+        // The readings that already counted it are corrected with it, unless switched off on the check step. A covered expense's money
+        // didn't move, so there is nothing to correct.
+        const change: CountedChange = {
+          accounts: moneyAccounts,
+          moves: [
+            { was: transaction, is: { ...transaction, type: values.type, amount: amountInBase, date: dayToDate(values.date), accountId: accountId || undefined } },
+            // The goal's own records with it: one it gains or loses is corrected from nothing, or to nothing.
+            ...(paid?.moved ?? []).map(({ was, is }) => ({ was, is: is ?? { ...was, amount: 0 } })),
+          ],
+        };
+        // Named only when one did count it: most corrections cost no read.
+        const counted = adjustReading && !covered && withCounted(change, checkIns) !== checkIns ? change : undefined;
+        if (paid) await goalEdit.save(paid, () => toast.error(t("transactions.updateFailed")), counted);
+        else await onSubmit(transaction.id, data, counted);
         toast.success(t("transactions.updatedSuccess", { name: values.description }));
         celebrateSave({ kind: "edit", collection: "transactions", id: transaction.id });
         resetForm();

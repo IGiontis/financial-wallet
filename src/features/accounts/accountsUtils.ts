@@ -469,6 +469,16 @@ export function adjustCheckInsForEdit(checkIns: BalanceCheckIn[], accounts: Mone
   return touched ? next : checkIns;
 }
 
+/** Records being corrected whose bank readings are corrected with them: each as it was and as it becomes. */
+export interface CountedChange {
+  accounts: MoneyAccount[];
+  moves: { was: Transaction; is: Transaction }[];
+}
+
+/** The readings with the whole change in them (`adjustCheckInsForEdit`); the same list when none had counted it. */
+export const withCounted = ({ accounts, moves }: CountedChange, readings: BalanceCheckIn[]): BalanceCheckIn[] =>
+  moves.reduce((all, { was, is }) => adjustCheckInsForEdit(all, accounts, was, is), readings);
+
 /** How many records since the last reading each account carries. */
 export function recordsSinceByAccount(accounts: MoneyAccount[], latest: CheckInReading | undefined, transactions: Transaction[]): Record<string, number> {
   const result: Record<string, number> = {};

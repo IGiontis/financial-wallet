@@ -7,6 +7,7 @@ import { queuedWritesLanded } from "./queuedWrites";
 import { meterRead } from "../lib/readMeter";
 import { localDeletePrefix, localGet, localSet } from "../lib/localStore";
 import { requireConnection } from "../shared/utils/offlinePolicy";
+import { CHECK_INS_KEY, withCounted, type BalanceCheckIn, type CountedChange } from "../features/accounts/accountsUtils";
 import { debtEdit } from "../features/debts/debtsUtils";
 import { billPaidRecords } from "../features/bills/billPaid";
 import { isLimit, LINES_KEY } from "../features/plannerPage/limits";
@@ -142,9 +143,23 @@ export const updateUser = async (uid: string, data: UpdateUserDTO) => {
  * whatever another screen had changed in between.
  */
 export const saveWorkspaceValue = async (uid: string, key: string, value: unknown) => {
-  // The whole value replaces the stored one, so a field the screen took off an entry goes from the server too. A nested
-  // `undefined` is how a screen says «none», and Firestore would refuse the whole write for it: left out instead.
-  await updateDoc(doc(db, "users", uid), { [`workspace.${key}`]: cleanTextFields(withoutUndefinedDeep(value)) ?? deleteField(), updatedAt: serverTimestamp() });
+  await updateDoc(doc(db, "users", uid), workspaceField(key, value));
+};
+
+// The whole value replaces the stored one, so a field the screen took off an entry goes from the server too. A nested
+// `undefined` is how a screen says «none», and Firestore would refuse the whole write for it: left out instead.
+const workspaceField = (key: string, value: unknown) => ({ [`workspace.${key}`]: cleanTextFields(withoutUndefinedDeep(value)) ?? deleteField(), updatedAt: serverTimestamp() });
+
+/**
+ * The bank readings that had counted a record being corrected, corrected with it, for the batch that corrects the record: apart, a
+ * save that is refused or a closed app would leave one without the other. Worked out on the account's own copy (one read), so a
+ * reading another device took since is not lost. Undefined when none had counted it.
+ */
+const correctedReadings = async (userId: string, counted: CountedChange | undefined): Promise<BalanceCheckIn[] | undefined> => {
+  const stored = counted && (await getUser(userId))?.workspace?.[CHECK_INS_KEY];
+  if (!counted || !Array.isArray(stored)) return undefined;
+  const corrected = withCounted(counted, stored);
+  return corrected === stored ? undefined : corrected;
 };
 
 // ─── TRANSACTIONS ─────────────────────────────────────────────────────────────
@@ -211,7 +226,7 @@ const coveredRowsFor = async (link: BillPaymentLink, paymentIds: string[]): Prom
   return lists.flat();
 };
 
-export const updateTransaction = async (transactionId: string, data: UpdateTransactionDTO, billPayment?: BillPaymentLink, tie?: GoalTie) => {
+export const updateTransaction = async (transactionId: string, data: UpdateTransactionDTO, billPayment?: BillPaymentLink, tie?: GoalTie, counted?: { userId: string; change: CountedChange }) => {
   // A new day must be today or earlier; a day left as it is is not sent (undefined).
   refuseFutureDates([data.date]);
   // `forUpdate`: undefined leaves a field as stored, `null` takes it off. Except the fuel details: the form always speaks for
@@ -222,29 +237,27 @@ export const updateTransaction = async (transactionId: string, data: UpdateTrans
     updatedAt: serverTimestamp(),
   };
 
+  const batch = writeBatch(db);
+  const readings = counted && (await correctedReadings(counted.userId, counted.change));
+  if (counted && readings) batch.update(doc(db, "users", counted.userId), workspaceField(CHECK_INS_KEY, readings));
+
   // An old expense a goal paid: the two records name each other from now on, so the new words cannot part them.
   if (tie && (await stillThere("transactions", tie.withdrawalId))) {
     const { withdrawalId, ...fromGoal } = tie;
-    const batch = writeBatch(db);
     batch.update(doc(db, "transactions", transactionId), { ...firestoreData, ...cleanDocument(fromGoal) });
     batch.update(doc(db, "transactions", withdrawalId), { paidExpenseId: transactionId, updatedAt: serverTimestamp() });
     await batch.commit();
-    return;
+    return readings;
   }
 
   // The mirror image of `updateBillPayment`: correcting a bill's expense corrects its payment in the same batch. Only the amount
   // and the day; its period is untouched.
   const paymentChanges = cleanDocument({ amount: data.amount, paidDate: data.date });
-  if (!billPayment || Object.keys(paymentChanges).length === 0) {
-    await updateDoc(doc(db, "transactions", transactionId), firestoreData);
-    return;
-  }
-
-  const paymentIds = await billPaymentIdsFor(billPayment, transactionId);
-  const batch = writeBatch(db);
+  const paymentIds = billPayment && Object.keys(paymentChanges).length > 0 ? await billPaymentIdsFor(billPayment, transactionId) : [];
   batch.update(doc(db, "transactions", transactionId), firestoreData);
   for (const id of paymentIds) batch.update(doc(db, "billPayments", id), { ...paymentChanges, updatedAt: serverTimestamp() });
   await batch.commit();
+  return readings;
 };
 
 /** The goal that paid an expense. */
@@ -586,12 +599,14 @@ export const deleteInvestmentGoal = async (userId: string, goalId: string, erase
  * their records, the new expenses, what the goal paid of existing ones, its end when it closes, the repayment or bill payment
  * its money made (`goalElsewhereRecords`), what was given back (`refundRecords`) or corrected (`goalExpenseEdit`).
  */
-export const writeGoalMoney = async (userId: string, goalId: string, { contributions, transactions, ties, parts, ended, refund, gone, debtPayments = [], billPayments = [] }: GoalMoneyRecords & Partial<GoalEndRecords>) => {
+export const writeGoalMoney = async (userId: string, goalId: string, { contributions, transactions, ties, parts, ended, refund, gone, debtPayments = [], billPayments = [] }: GoalMoneyRecords & Partial<GoalEndRecords>, counted?: CountedChange) => {
   refuseFutureDates([...(refund?.rows ?? []).filter((r) => r.data.refundPart === "in").map((r) => r.data.date), ...[...contributions, ...transactions, ...debtPayments].map((r) => r.data.date), ...billPayments.map((r) => r.data.paidDate)]);
   refuseFutureDates([...(refund?.changes ?? []), ...(refund?.contributionChanges ?? [])].map((c) => c.data.date ?? undefined));
   if (gone && gone.contributionIds.length + gone.transactionIds.length > 0) requireConnection("delete");
   const stamp = () => ({ createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  const readings = await correctedReadings(userId, counted);
   await commitLogged(userId, (batch) => {
+    if (readings) batch.update(doc(db, "users", userId), workspaceField(CHECK_INS_KEY, readings));
     for (const id of gone?.contributionIds ?? []) batch.delete(doc(db, "investmentContributions", id));
     for (const id of gone?.transactionIds ?? []) batch.delete(doc(db, "transactions", id));
     if (refund) refundWrites(userId, refund).forEach((write) => write(batch));
@@ -602,6 +617,7 @@ export const writeGoalMoney = async (userId: string, goalId: string, { contribut
     for (const { id, ...fromGoal } of ties) batch.update(doc(db, "transactions", id), { ...fromGoal, updatedAt: serverTimestamp() });
     if (ended || parts) batch.update(doc(db, "investmentGoals", goalId), { ...(ended ? { ended } : {}), ...(parts ? { parts } : {}), updatedAt: serverTimestamp() });
   });
+  return readings;
 };
 
 /**

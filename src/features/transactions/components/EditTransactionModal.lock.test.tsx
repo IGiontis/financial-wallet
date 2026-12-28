@@ -18,9 +18,9 @@ vi.mock("../hooks/useTransactions", () => ({ useTransactions: () => ({ data: [] 
 vi.mock("../../../shared/hooks/useCurrencyConverter", () => ({
   useCurrencyConverter: () => ({ format: (n: number, c?: string) => new Intl.NumberFormat("en", { style: "currency", currency: c ?? "EUR" }).format(n), baseCurrency: "EUR", displayCurrency: "USD", convert: (n: number) => n * 1.0837, convertToBase: (n: number) => n / 1.0837 }),
 }));
-const setCheckIns = vi.fn();
 vi.mock("../../accounts/useMoneyAccounts", () => ({
-  useMoneyAccounts: () => ({ accounts: [], checkIns: [], setCheckIns }),
+  // A reading that had counted it.
+  useMoneyAccounts: () => ({ accounts: [{ id: "eb", name: "Eurobank", kind: "bank", main: true }], checkIns: [{ id: "r", at: "2026-10-20T10:00:00.000Z", amounts: { eb: 900 } }] }),
   useAccountList: () => [{ id: "eb", name: "Eurobank", kind: "bank", main: true }],
 }));
 vi.mock("../../accounts/AccountPicker", () => ({ default: () => <p>card picker</p> }));
@@ -37,7 +37,7 @@ beforeAll(async () => {
 });
 
 async function saveWithNote(lock: LockState) {
-  const onSubmit = vi.fn<(id: string, data: UpdateTransactionDTO) => Promise<void>>(async () => {});
+  const onSubmit = vi.fn<(id: string, data: UpdateTransactionDTO, counted?: unknown) => Promise<void>>(async () => {});
   const user = userEvent.setup();
   render(
     <MemoryRouter>
@@ -63,7 +63,7 @@ describe("editing a goal's covered expense", () => {
     const onSubmit = await saveWithNote(lockOf(false));
 
     expect(onSubmit).toHaveBeenCalledOnce();
-    const [id, data] = onSubmit.mock.calls[0];
+    const [id, data, counted] = onSubmit.mock.calls[0];
     expect(id).toBe("t-ski");
     // Exactly the stored figure, not 550.37 → USD → EUR.
     expect(data.amount).toBe(550.37);
@@ -75,7 +75,7 @@ describe("editing a goal's covered expense", () => {
     expect(data.description).toBe("Ski trip");
     expect(data.notes).toBe("lift pass");
     // The money didn't move: no bank reading is corrected.
-    expect(setCheckIns).not.toHaveBeenCalled();
+    expect(counted).toBeUndefined();
   });
 
   it("keeps the payee too when the debt finds the expense only by its figures", async () => {

@@ -23,6 +23,8 @@ import { confirmList, editList, idsFor, mergeFields, removeWhere, restoreList, u
 import { pairOldGoalSpends, tieToWrite } from "../../budget/goalSpending";
 import { investmentKeys } from "../../budget/investmentKeys";
 import { billKeys, editPayments, paymentFor, paymentIdFor } from "../../bills/billCache";
+import type { BalanceCheckIn, CountedChange } from "../../accounts/accountsUtils";
+import { settleReadings, showReadings } from "../../accounts/countedReadings";
 import { sameAsStored } from "../../../shared/utils/sameValues";
 
 // ─── Query keys ───────────────────────────────────────────────────────────────
@@ -148,6 +150,7 @@ export function useCreateTransaction() {
 interface UpdateContext {
   transactions: ListSnapshot<Transaction>;
   bills?: ListSnapshot<BillWithStatus>;
+  readings: ReturnType<typeof showReadings>;
 }
 
 export function useUpdateTransaction() {
@@ -162,28 +165,32 @@ export function useUpdateTransaction() {
     return row?.billId ? { userId, paymentId: paymentIdFor(queryClient, userId, transactionId) } : undefined;
   };
 
-  return useOnceMutation<void, Error, { transactionId: string; data: UpdateTransactionDTO }, UpdateContext>({
+  return useOnceMutation<BalanceCheckIn[] | undefined, Error, { transactionId: string; data: UpdateTransactionDTO; counted?: CountedChange }, UpdateContext>({
     onceBy: sameCall,
     // Nothing is written when the stored row already says all of it. Compared as `updateTransaction` writes it: an undefined field is
     // left as stored, but `metadata` always is written — taken off when the edit has none.
     unchangedWhen: ({ transactionId, data }) =>
       sameAsStored(queryClient.getQueryData<Transaction[]>(key)?.find((r) => r.id === transactionId), { ...withoutUndefined(data), metadata: data.metadata }),
-    mutationFn: ({ transactionId, data }) => updateTransaction(transactionId, data, billLinkFor(transactionId), tieToWrite(queryClient.getQueryData<Transaction[]>(key) ?? [], transactionId)),
+    mutationFn: ({ transactionId, data, counted }) =>
+      updateTransaction(transactionId, data, billLinkFor(transactionId), tieToWrite(queryClient.getQueryData<Transaction[]>(key) ?? [], transactionId), counted && { userId, change: counted }),
 
-    onMutate: async ({ transactionId, data }) => {
+    onMutate: async ({ transactionId, data, counted }) => {
       const isBillExpense = !!billLinkFor(transactionId);
       return {
         transactions: await editList(queryClient, key, mergeTransaction(transactionId, data)),
         bills: isBillExpense ? await editList(queryClient, billKeys.all(userId), syncPayment(transactionId, data)) : undefined,
+        readings: showReadings(queryClient, userId, counted),
       };
     },
 
     onError: (_err, _vars, context) => {
       restoreList(queryClient, context?.transactions);
       restoreList(queryClient, context?.bills);
+      settleReadings(queryClient, userId, context?.readings, undefined);
     },
 
-    onSuccess: (_void, { transactionId, data }, context) => {
+    onSuccess: (readings, { transactionId, data }, context) => {
+      settleReadings(queryClient, userId, context?.readings, readings);
       confirmList(queryClient, key, mergeTransaction(transactionId, data));
       if (context?.bills) confirmList(queryClient, billKeys.all(userId), syncPayment(transactionId, data));
     },

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useAuth } from "./useAuth";
 import { getUser, saveWorkspaceValue } from "../../firebase/firestore";
 import { exchangeRateKeys } from "./useCurrencyConverter";
@@ -80,6 +80,13 @@ export function resetWorkspaceDeviceCache() {
   generation += 1;
 }
 onDemoReseed(resetWorkspaceDeviceCache);
+
+/** A value on screen and on this device, with no write of its own: the account gets it from whoever calls. */
+export function keepWorkspaceValue(queryClient: QueryClient, userId: string, key: string, value: unknown) {
+  writeCache(key, value);
+  writtenAt.set(key, Date.now());
+  queryClient.setQueryData<Record<string, unknown>>(workspaceKeys.all(userId), (old) => ({ ...(old ?? {}), [key]: value }));
+}
 
 /** The whole workspace object for the signed-in user. */
 export function useWorkspace() {
@@ -196,9 +203,7 @@ export function useWorkspaceSetting<T>(key: string, initial: T): [T, (value: T |
 
       // The screen and this device change now; the account catches up once the
       // typing, or the dragging, stops.
-      writeCache(key, resolved);
-      writtenAt.set(key, Date.now());
-      queryClient.setQueryData<Record<string, unknown>>(workspaceKeys.all(userId), (old) => ({ ...(old ?? {}), [key]: resolved }));
+      keepWorkspaceValue(queryClient, userId, key, resolved);
 
       if (!userId) return;
       if (timer.current) clearTimeout(timer.current);

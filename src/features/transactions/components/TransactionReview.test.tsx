@@ -25,7 +25,7 @@ vi.mock("../../../shared/hooks/useCurrencyConverter", () => ({
   useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}`, baseCurrency: "EUR", displayCurrency: "EUR", convert: (n: number) => n, convertToBase: (n: number) => n }),
 }));
 vi.mock("../../accounts/useMoneyAccounts", () => ({
-  useMoneyAccounts: () => ({ accounts: [], checkIns: [], setCheckIns: vi.fn() }),
+  useMoneyAccounts: () => ({ accounts: [], checkIns: [] }),
   useAccountList: () => [{ id: "eb", name: "Eurobank", kind: "bank", main: true }],
 }));
 vi.mock("../../accounts/AccountPicker", () => ({ default: ({ onChoose }: { onChoose: (id: string) => void }) => <button onClick={() => onChoose("eb")}>pick Eurobank</button> }));

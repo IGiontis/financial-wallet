@@ -23,7 +23,8 @@ import { isLoan } from "../debts/debtsUtils";
 import { debtKeys, reworked, useDebtRefresh } from "../debts/useDebts";
 import { contributionMirror, type GoalEndRecords, type GoalMoneyRecords } from "./goalEnd";
 import { placeGoals, withPlaced, type GoalPlaces } from "./goalPlacing";
-import type { MoneyAccount } from "../accounts/accountsUtils";
+import type { CountedChange, MoneyAccount } from "../accounts/accountsUtils";
+import { settleReadings, showReadings } from "../accounts/countedReadings";
 import { contributionsWithRefund, countedContributions, withRefund, type GoalRefund } from "./goalRefund";
 import { withLessFromGoal } from "./goalSpending";
 
@@ -243,6 +244,8 @@ function newRows(records: Pick<GoalMoneyRecords, "contributions" | "transactions
 interface GoalMoneyVars {
   goalId: string;
   records: GoalMoneyRecords & Partial<GoalEndRecords>;
+  /** The correction of an expense the goal paid: the bank readings that counted it, corrected with it. */
+  counted?: CountedChange;
 }
 
 export function useGoalMoney() {
@@ -282,7 +285,7 @@ export function useGoalMoney() {
       if (records.ended) return goalId;
       return records.refund ? sameCall(vars) : [goalId, ...[...records.transactions, ...records.ties].map((r) => r.id)].join();
     },
-    mutationFn: ({ goalId, records }: GoalMoneyVars) => writeGoalMoney(userId, goalId, records),
+    mutationFn: ({ goalId, records, counted }: GoalMoneyVars) => writeGoalMoney(userId, goalId, records, counted),
     onMutate: async (vars) => {
       const edit = edits(vars);
       return {
@@ -292,17 +295,20 @@ export function useGoalMoney() {
         transactions: await editList(queryClient, transactionKeys.all(userId), edit.transactions),
         bills: edit.bills && (await editList<BillWithStatus>(queryClient, billKeys.all(userId), edit.bills)),
         debts: edit.debts && (await editList<DebtWithStatus>(queryClient, debtKeys.all(userId), edit.debts)),
+        readings: showReadings(queryClient, userId, vars.counted),
       };
     },
     onError: (_error, _vars, context) => {
+      settleReadings(queryClient, userId, context?.readings, undefined);
       restoreList(queryClient, context?.goals);
       restoreList(queryClient, context?.contributions);
       restoreList(queryClient, context?.transactions);
       restoreList(queryClient, context?.bills);
       restoreList(queryClient, context?.debts);
     },
-    onSuccess: (_done, _vars, context) => {
+    onSuccess: (readings, _vars, context) => {
       if (!context) return;
+      settleReadings(queryClient, userId, context.readings, readings);
       confirmList(queryClient, investmentKeys.goals(userId), context.edit.goals);
       confirmList(queryClient, investmentKeys.contributions(userId), context.edit.contributions);
       confirmList(queryClient, transactionKeys.all(userId), context.edit.transactions);
