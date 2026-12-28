@@ -62,7 +62,6 @@ import {
   unmarkBillPaid,
   deleteInvestmentGoal,
   deleteDebt,
-  deleteCoveredDebt,
   deleteTransaction,
   writeGoalMoney,
   reopenInvestmentGoal,
@@ -581,8 +580,8 @@ describe("cascading deletes leave nothing stale", () => {
     );
 
     await deleteInvestmentGoal(U, "g1");
-    await deleteDebt(U, "d1", ["r1", "r2"]);
-    await deleteCoveredDebt(U, "d2", ["r3"], {
+    await deleteDebt(U, "d1");
+    await deleteDebt(U, "d2", {
       contributionId: "cov",
       expenseId: "t-cov",
     });
@@ -672,7 +671,7 @@ describe("cascading deletes leave nothing stale", () => {
         .length;
     const usersBefore = memoryCollection("users").u1.syncDeletes;
     expect(usersBefore).toBeUndefined();
-    await deleteDebt(U, "d1", ["r1", "r2"]);
+    await deleteDebt(U, "d1");
     expect(syncDeletes()).toBe(3);
   });
 });

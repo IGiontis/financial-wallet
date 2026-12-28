@@ -11,7 +11,7 @@ import type { Transaction } from "../../../shared/types/IndexTypes";
 // A goal or investment deposit here mirrors a contribution that lives on its goal: deleted alone, the goal would still count it, so
 // it is deleted from its goal. A bill's expense can be deleted here, and the whole row goes to the delete so its payment goes too.
 
-const mocks = vi.hoisted(() => ({ transactions: [] as Transaction[], deleteMutate: vi.fn(), deleteTransfer: vi.fn() }));
+const mocks = vi.hoisted(() => ({ transactions: [] as Transaction[], deleteMutate: vi.fn(), deleteTransfer: vi.fn(), offline: false }));
 
 // What the screen says after a delete — success only when it went, once.
 const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }));
@@ -33,7 +33,7 @@ vi.mock("../components/TransferWizard", () => ({ default: () => null }));
 vi.mock("../components/TransferSheet", () => ({ default: () => null }));
 vi.mock("../hooks/usePayees", () => ({ usePayees: () => ({ payees: [], isReady: true, add: vi.fn(), rename: vi.fn(), remove: vi.fn() }) }));
 vi.mock("../../../shared/hooks/useCurrencyConverter", () => ({ useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}` }) }));
-vi.mock("../../../shared/hooks/useOfflineGuard", () => ({ useOfflineGuard: () => ({ locked: false, reason: "" }) }));
+vi.mock("../../../shared/hooks/useOfflineGuard", () => ({ useOfflineGuard: () => (mocks.offline ? { locked: true, reason: "waits for a connection" } : { locked: false, reason: undefined }) }));
 // The calendar, the modals and the insights are not what this checks.
 vi.mock("../components/TransactionCalendar", () => ({ TransactionCalendar: () => null, MobileCalendar: () => null }));
 vi.mock("../components/AddTransactionModal", () => ({ default: () => null }));
@@ -69,6 +69,7 @@ beforeAll(async () => {
 beforeEach(() => {
   mocks.deleteMutate.mockReset();
   mocks.deleteTransfer.mockReset();
+  mocks.offline = false;
   toasts.success.mockClear();
   toasts.error.mockClear();
   mocks.transactions = [bread, power, holiday, etf];
@@ -202,6 +203,14 @@ describe("half of a linked set, on the Transactions screen", () => {
 
     expect(mocks.deleteTransfer).toHaveBeenCalledWith("tr1");
     expect(mocks.deleteMutate).not.toHaveBeenCalled();
+  });
+
+  it("offline a transfer's delete waits, and says why", () => {
+    mocks.offline = true;
+    renderPage();
+    const del = within(rowOf("To savings")).getByRole("button", { name: /^delete/i });
+    expect(del).toBeDisabled();
+    expect(del).toHaveAttribute("title", "waits for a connection");
   });
 
   it("deletes what is left of a broken transfer as the one record it is — the pair's batch would be refused", async () => {

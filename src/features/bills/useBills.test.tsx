@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -221,6 +221,28 @@ describe("useUnmarkBillPaid", () => {
 
     expect(bills()).toEqual(before.bills);
     expect(txs()).toEqual(before.txs);
+  });
+});
+
+describe("useUnmarkBillPaid when the signal drops", () => {
+  afterEach(() => void window.dispatchEvent(new Event("online")));
+
+  it("is refused and put back at once, never kept for later", async () => {
+    // As the app's own client, whose saves go to Firestore offline too.
+    client.setDefaultOptions({ ...client.getDefaultOptions(), mutations: { retry: false, networkMode: "always" } });
+    api.unmarkBillPaid.mockRejectedValue(new Error("offline"));
+    const { result } = await mountWith(useUnmarkBillPaid);
+    const before = bill("b2")?.payments;
+    act(() => void window.dispatchEvent(new Event("offline")));
+
+    act(() => result.current.mutation.mutate({ paymentId: "p-gym", transactionId: "t-gym" }));
+    await settle();
+    expect(api.unmarkBillPaid).toHaveBeenCalledOnce();
+    expect(bill("b2")?.payments).toEqual(before);
+
+    act(() => void window.dispatchEvent(new Event("online")));
+    await settle();
+    expect(api.unmarkBillPaid).toHaveBeenCalledOnce();
   });
 });
 

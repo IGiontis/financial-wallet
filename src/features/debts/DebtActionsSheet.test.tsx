@@ -175,7 +175,7 @@ describe("deleting an open debt", () => {
     expect(dialog).toHaveTextContent("So does the €550.00 expense written when they paid.");
     expect(within(screen.getByRole("alert")).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Revolut: went out −€550.00 · 1 record"]);
     await press("Delete");
-    expect(api.remove).toHaveBeenCalledExactlyOnceWith({ debtId: "d1", paymentIds: ["p1"], covered: { contributionId: "c1", expenseId: "x1" } });
+    expect(api.remove).toHaveBeenCalledExactlyOnceWith({ debtId: "d1", covered: { contributionId: "c1", expenseId: "x1" } });
   });
 
   it("done: said, closed, and the page told", async () => {

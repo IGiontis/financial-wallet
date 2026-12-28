@@ -47,4 +47,14 @@ describe("a gap's records in the demo", () => {
     expect(transactions.filter((r) => r.inReading).map((r) => r.amount)).toEqual([8]);
     expect(await rowsOf("debts")).toEqual([expect.objectContaining({ person: "Νίκος", amount: 50, accountId: "euro", direction: "owed_to_me" })]);
   });
+
+  it("with a repayment of a debt deleted on another device, none is written", async () => {
+    const payment = { id: "p1", data: { debtId: "gone", amount: 20, date: new Date(2026, 10, 2), accountId: "euro" } };
+    const writes = { transactions: [], transfers: [], debts: [], payments: [payment], debtCash: [] };
+    await expect(saveGapRecords("demo", writes)).rejects.toBeDefined();
+    expect(await rowsOf("debtPayments")).toEqual([]);
+    resetMemoryFirestore({ debts: { gone: { userId: "demo", person: "Νίκος", amount: 50 } } });
+    await saveGapRecords("demo", writes);
+    expect(await rowsOf("debtPayments")).toEqual([expect.objectContaining({ debtId: "gone", amount: 20 })]);
+  });
 });

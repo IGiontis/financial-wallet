@@ -29,6 +29,8 @@ Collections, fields, indexes and rules are in `docs/DATABASE.md`; the standing r
      `userId == uid && updatedAt > cursor − 60 s`; merges by id, drops logged deletions
      (`mergeChanges`), saves the copy;
   3. else, or on any error: reads the list whole and stores it.
+  A queued write has no `updatedAt` yet, so the changes query misses it: online, the queue goes first (`queuedWrites.ts`, 3 s at
+  most); offline or past that, the queued documents are laid on the rows from Firestore's cache — shown, never kept in the copy.
   An answer `fromCache` (offline) is shown but never advances the cursor. A whole read that comes
   back `fromCache` AND empty is not taken as «the list is empty»: the device copy is returned if
   there is one, otherwise it fails with `NO_ANSWER_YET` (offline on a device that never read the
@@ -164,7 +166,8 @@ doc and fail the whole batch → an error toast for a goal that was gone (reprod
   (e.g. `goals.depositFailed`, `transactions.saveFailed`). Errors toast 6 s
   (`lib/toastDefaults.ts`).
 - Offline: additive saves queue in Firestore's disk cache and survive app close
-  (`OfflineAction "entry"`, `shared/utils/offlinePolicy.ts`).
+  (`OfflineAction "entry"`, `shared/utils/offlinePolicy.ts`): the app's query client hands every write to Firestore at once
+  (`networkMode: "always"`, `queryClient.ts`). A delete is refused instead (below).
 - Every write is confirmed in the UI before it goes: the wizard's review step for new records,
   a before → after summary for edits, `DeleteButton` (`shared/components/DeleteButton.tsx`)
   for deletes, with counts for cascades.
@@ -263,7 +266,7 @@ both sides of the save:
 - **Every delete goes through `commitLogged(uid, write, recreated?)`** (`syncList.ts`): it sees what the batch deletes and puts the
   log — ONE write to `users/{uid}.syncDeletes.<name>__<id>` — in the SAME batch, so a record is never gone without its entry,
   even if the app closes that moment. Then the rows leave this device's copy. An entry's time is the server's, as `updatedAt` is,
-  so no device's clock decides what is deleted; not stamped yet, it counts for nothing. Only an account's deletion and a bulk reset go unlogged.
+  so no device's clock decides what is deleted; not stamped yet, it is never kept in the copy; offline the row is only not shown (`deletesOnTheirWay`). Only an account's deletion and a bulk reset go unlogged.
 - Fixed ids written again (debt cash, a business record re-created) are named in `recreated`: their entry leaves the log in the
   same batch, so no device drops them.
 - **A row the server has not taken yet** (`hasPendingWrites`) is shown but never kept in the device's copy: refused, the right
@@ -386,9 +389,7 @@ with it open they are corrected and the goal's withdrawal with them (below). It 
   debt form. Ids fixed up front (`useCoveredFunding`); the contribution, the expense AND the
   debt are put in their lists on screen at once (the debt too since 2026-11-13), under the
   mutation key `coveredFundingKey`.
-- Then a SECOND write: `sync(debtId)` writes the debt's loan record `debt_<debtId>` on the
-  main account, which cancels the expense there — no card moves. A failure is healed by
-  `useHealDebtCash` on the next Debts visit.
+- The debt's loan record `debt_<debtId>` on the main account goes in the same batch and cancels the expense there — no card moves.
 - Edit: `editCoveredDebt` — debt + contribution + expense in one batch, each read first with
   `stillThere` (`firestore.ts:1106`); the plan from `coveredEdit` (`coveredLink.ts:142`).
 - Deleting the goal — two answers per LOAN (owner, 2026-11-13; `GoalDeleteModal`, choice tiles,
@@ -420,8 +421,7 @@ with it open they are corrected and the goal's withdrawal with them (below). It 
   - Old «Ακυρώθηκε» debts (`forgiven.refund`) written before 2026-11-13 stay as they are and
     still show «Ακυρώθηκε» on «Χρέη»; nothing writes `refund: true` any more
     (`cancelCoveredDebt` / `useCancelCoveredDebts` removed — the goal delete was their only caller).
-- Delete: `deleteCoveredDebt` — repayments + contribution + expense + debt, the two links only
-  if `stillThere` (`firestore.ts:1141`).
+- Delete: `deleteDebt` with `covered`: the deposit and the expense go in the debt's own batch, if they are still there.
 - Locked: the expense (`covered`; payee locked when the debt does not name it — older debts
   found it by figures, `coveredExpenses` in `coveredLink.ts:46`).
 - Tests: `goalLoans.test.ts`, `useGoalLoans.test.tsx`, `components/GoalDeleteModal.test.tsx`
@@ -435,15 +435,20 @@ with it open they are corrected and the goal's withdrawal with them (below). It 
   `debtint_<paymentId>` (interest) — only when the debt/repayment names a card
   (`accountId`, `""` = main). Loan + principal are transfers; interest is spending/income.
   (`features/debts/debtCash.ts`)
-- **Two writes, not one batch**: the debt/repayment is saved, then `useDebtRefresh().sync`
-  re-reads debts and calls `syncDebtCash(uid, records, remove, existed)` (`firestore.ts:843`):
-  `set` every wanted record, delete only `existed` ids, the log in the same
-  batch. `existed` = the ids on the cached list, corrected by what `preview` noted (`onServerOf`): the save edits
+- **One batch**: a save carries its cash with it (`cashFor` → `commitWithDebtCash`, `firestore.ts`): `set` only the
+  records the save adds or changes (`changedCash`), so a list another device has changed since writes nothing over it. All or none:
+  the app closed right after, even offline, leaves neither without the other. What the save takes away (`existed` ids only)
+  goes in a second batch queued with it: a record already gone elsewhere is refused there, without taking the save along. A repayment
+  and those deletes also touch the debt's `updatedAt` (`onlyWith`, one write; a correction names the repayment too): with it
+  gone they are refused whole. Then `useDebtRefresh().sync` re-reads the debts and writes (`syncDebtCash`) only what the debt, as the
+  server holds it, says otherwise: interest another device's repayment changed, or the money of one deleted there or refused. `existed` = the ids on the cached list, corrected by what `preview` noted (`onServerOf`): the save edits
   the screen first, so a record it took off is still on the server and one it put there is not yet. With the transactions not
-  loaded it is not passed, and the server is asked (one read an id). A failure of the second write is a warning toast (`debts.moneyLater`), healed
+  loaded the save goes alone, the cash follows in `sync`, and the server is asked what is there (one read an id). A failure of that later write is a warning toast (`debts.moneyLater`), healed
   by `useHealDebtCash` (`debtCashDrift`) once per Debts visit (`useDebts.ts`, `DebtsPage.tsx`) — never a record marked `debtKept`.
-- Delete an OPEN debt (Ενέργειες on its page, typed by mistake): `deleteDebt` — repayments (those still there, one read each) + debt in one batch, then
-  `clear(allDebtCashIds(...))` removes the cash (a covered one: `deleteCoveredDebt`, deposit + expense with it).
+- Delete an OPEN debt (Ενέργειες on its page, typed by mistake): `deleteDebt` reads the debt, its repayments and its cash from the server
+  (`userId + debtId`, so another device's too) and deletes them in one batch, but for money marked `debtKept`; a covered one's deposit and
+  expense go with it. Over 450 documents: a repayment with its money at a time, the debt last. The lists follow with no read.
+- Delete a repayment: `deleteDebtPayment` — it, its cash and the later interest worked out again, in one batch (`cashWithout`).
 - **Delete CLOSED debts («Αρχείο», one or many — owner 2026-11-17: the money is kept, no choice)**:
   `deleteClosedDebts(userId, debtIds)` (`firestore.ts`; hook `useDeleteClosedDebts`, run once by the ids, returned to
   `answerOrLetGo` — 7 s let-go, rows pending, one toast with the count, a second «already deleted elsewhere» one if any were
@@ -462,13 +467,14 @@ with it open they are corrected and the goal's withdrawal with them (below). It 
   `DebtsPage.overview.test.tsx`.
 - Locked: every cash record (`debt`), changed on «Χρέη & δάνεια».
 - Bank-reading gap records may create debts / repayments / their cash in ONE batch
-  (`saveGapRecords`, `firestore.ts`), and so does one payment over many debts — there debt cash is not a second write.
+  (`saveGapRecords`, `firestore.ts`), and so does one payment over many debts.
 - **One payment over many debts** (`PayManyWizard`, `payMany.ts`): only `owed_by_me`, open, with no interest (`payableTogether`),
   two or more with the same person. `splitPayment` fills the smallest remaining first (same amount: the older first); more than
   they need is refused. `payManyWrites` makes an ordinary repayment + its `debtpay_` row (`repaymentCash`) for each debt that got
-  money, saved by `useSaveGapRecords`: 2 writes a debt, no reads before, then the debts' changes. Nothing ties them together
+  money, saved by `useSaveGapRecords`: 3 writes a debt (`onlyWith`), no reads before, then the debts' changes. Nothing ties them together
   afterwards: each is corrected or deleted alone.
 - Tests: `features/debts/payMany.test.ts`, `useDebts.test.tsx` (the batch, refusal, against one by one, undo of one),
+  `debtsTwoDevices.test.tsx` and `firebase/offlineSaves.test.tsx` (another device, the app closed, no connection),
   `features/debts/debtCash.test.ts`, `firebase/firestore.test.ts` (syncDebtCash),
   `debtsUtils.test.ts`, `features/accounts/gapRecords.test.ts`, `firebase/syncEveryList.test.ts`.
 

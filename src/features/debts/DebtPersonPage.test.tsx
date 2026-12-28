@@ -762,7 +762,7 @@ describe("«Ενέργειες»: one dialog, its forms steps inside it", () => 
     expect(screen.getByText(i18n.t("debts.deleteLoanConfirm"))).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
     // Rent's two repayments go with it (r2 80 + r1 120 — the 200 handed back).
-    expect(spies.removeDebt).toHaveBeenCalledWith({ debtId: "rent", paymentIds: ["r2", "r1"], covered: { contributionId: undefined, expenseId: undefined } });
+    expect(spies.removeDebt).toHaveBeenCalledWith({ debtId: "rent", covered: { contributionId: undefined, expenseId: undefined } });
   });
 
   it("warns in red, card by card, that an open debt's money goes with it (R05)", async () => {

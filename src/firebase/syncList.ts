@@ -1,8 +1,9 @@
-import { collection, deleteField, doc, FieldPath, getDoc, getDocs, query, serverTimestamp, Timestamp, updateDoc, where, writeBatch, type DocumentData, type DocumentSnapshot } from "./firestoreApi";
+import { collection, deleteField, doc, FieldPath, getDoc, getDocs, getDocsFromCache, query, serverTimestamp, Timestamp, updateDoc, where, writeBatch, type DocumentData, type DocumentSnapshot } from "./firestoreApi";
 import { db } from "./config";
+import { queuedWritesLanded } from "./queuedWrites";
 import { localDeletePrefix, localGet, localSet } from "../lib/localStore";
 import { meterRead } from "../lib/readMeter";
-import { CURSOR_OVERLAP_MS, expiredLogKeys, logEntries, logKey, mergeChanges, needsFullSync, newestUpdate, SYNC_VERSION, type SyncState } from "../lib/deltaSync";
+import { CURSOR_OVERLAP_MS, deletesOnTheirWay, expiredLogKeys, logEntries, logKey, mergeChanges, needsFullSync, newestUpdate, SYNC_VERSION, type SyncState } from "../lib/deltaSync";
 
 // The rules are in `lib/deltaSync.ts`; this part talks to Firestore and the device's store. Asking for changes filters on
 // `userId` and `updatedAt`, which needs a composite index per collection: without it Firestore refuses the query, the list is
@@ -12,6 +13,9 @@ const stateKey = (userId: string, name: string) => `sync:${userId}:${name}`;
 
 /** The `code` of the error `syncedList` fails with when, offline, it has no answer at all for a list never read on this device. */
 export const NO_ANSWER_YET = "no-answer-yet";
+
+/** How long a list lets this device's queued writes go first. */
+const QUEUED_FIRST_MS = 3000;
 
 /** Collections whose changes query was refused for want of an index, this session. */
 const noIndex = new Set<string>();
@@ -62,6 +66,10 @@ export async function syncedList<T extends { id: string }>(name: string, userId:
   const pending = (d: { metadata?: { hasPendingWrites: boolean } }) => !!d.metadata?.hasPendingWrites;
   const { turn } = deletes;
   const state = await localGet<SyncState<T>>(stateKey(userId, name));
+  // The changes query cannot find a document still queued: its `updatedAt` is the server's to give. So the queue goes first, and
+  // what has not gone (offline, a slow line) is taken from the device, before the query: answered in between, it is in both.
+  const landed = !state || noIndex.has(name) || (navigator.onLine && (await queuedWritesLanded(QUEUED_FIRST_MS)));
+  const queued = landed ? [] : await queuedRows(name, userId, toRow);
   const userSnap = await readUser(userId, now).catch(() => undefined);
   const resetSeen = userSnap?.data()?.[RESET_FIELD];
   const resetAt = !userSnap || userSnap.metadata?.fromCache ? undefined : typeof resetSeen === "number" ? resetSeen : 0;
@@ -83,7 +91,7 @@ export async function syncedList<T extends { id: string }>(name: string, userId:
         if (!snap.metadata.fromCache) {
           const confirmed = snap.docs.filter((d) => !pending(d));
           // With a row waiting, what the server holds of it may be older than the rest: the cursor stays, and it is asked for again.
-          const waiting = confirmed.length < snap.docs.length;
+          const waiting = queued.length > 0 || confirmed.length < snap.docs.length;
           await localSet(stateKey(userId, name), {
             ...state,
             rows: waiting ? merged(confirmed) : rows,
@@ -92,7 +100,10 @@ export async function syncedList<T extends { id: string }>(name: string, userId:
             ...(resetAt === undefined ? {} : { resetAt }),
           } satisfies SyncState<T>);
         }
-        return rows;
+        if (landed) return rows;
+        // Shown only, never kept in the copy: the server may still refuse them.
+        const leaving = deletesOnTheirWay(log, name);
+        return mergeChanges(rows, queued, [], name, updatedMs).filter((row) => !leaving.has(row.id));
       } catch (err) {
         // No index yet: read it whole, as before. Anything else also falls
         // back to the whole read rather than leaving the screen empty.
@@ -135,6 +146,12 @@ export async function syncedList<T extends { id: string }>(name: string, userId:
     } satisfies SyncState<T>);
   }
   return rows;
+}
+
+/** The documents of `name` this device has saved and the server has not answered yet, from Firestore's own cache: no billed read. */
+async function queuedRows<T>(name: string, userId: string, toRow: (d: { id: string; data: () => DocumentData }) => T): Promise<T[]> {
+  const held = await getDocsFromCache(query(collection(db, name), where("userId", "==", userId))).catch(() => undefined);
+  return (held?.docs ?? []).filter((d) => d.metadata.hasPendingWrites).map((d) => toRow({ id: d.id, data: () => d.data({ serverTimestamps: "estimate" }) }));
 }
 
 /** Drops log entries past their keeping time. Best effort: a failure only leaves them for next time. */

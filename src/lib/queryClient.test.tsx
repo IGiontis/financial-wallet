@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import { QueryClientProvider, useMutation, useQuery } from "@tanstack/react-query";
 import { queryClient } from "./queryClient";
+import { requireConnection } from "../shared/utils/offlinePolicy";
 
 // The free plan pays for every load, so when the app's own client loads again is what is checked here. The later,
 // silent tries of a failed load are `queryAutoRetry.test.tsx`.
@@ -104,5 +105,59 @@ describe("queryClient", () => {
     await wait(10_000);
     expect(screen.getByRole("button", { name: "not saved" })).toBeInTheDocument();
     expect(save).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("the signal drops while the app is open", () => {
+  const signal = (online: boolean) => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(online);
+    window.dispatchEvent(new Event(online ? "online" : "offline"));
+  };
+  /** The app is open, the signal drops, and then the button is pressed. */
+  const pressOffline = (write: () => Promise<unknown>) => {
+    function Save() {
+      const { mutate, isError } = useMutation({ mutationFn: write });
+      return (
+        <button type="button" onClick={() => mutate()}>
+          {isError ? "refused" : "save"}
+        </button>
+      );
+    }
+    render(
+      <QueryClientProvider client={queryClient}>
+        <Save />
+      </QueryClientProvider>,
+    );
+    act(() => signal(false));
+    act(() => screen.getByRole("button").click());
+  };
+  afterEach(() => {
+    signal(true);
+    vi.restoreAllMocks();
+  });
+
+  // Firestore's own queue is on the disk; a write kept back in memory goes with the app when it is closed.
+  it("a save still reaches Firestore at once, whose queue outlives the app", async () => {
+    // Offline a Firestore write stays unanswered.
+    const write = vi.fn(() => new Promise<void>(() => {}));
+    pressOffline(write);
+    await wait(1);
+    expect(write).toHaveBeenCalledOnce();
+    act(() => signal(true));
+    await wait(10_000);
+    expect(write).toHaveBeenCalledOnce();
+  });
+
+  it("a delete that waits for a connection is refused there and then, and does not run by itself hours later", async () => {
+    const deleted = vi.fn();
+    pressOffline(async () => {
+      requireConnection("delete");
+      deleted();
+    });
+    await wait(1001);
+    expect(screen.getByRole("button", { name: "refused" })).toBeInTheDocument();
+    act(() => signal(true));
+    await wait(10_000);
+    expect(deleted).not.toHaveBeenCalled();
   });
 });

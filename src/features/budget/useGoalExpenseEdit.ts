@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { newDocId } from "../../firebase/firestore";
 import type { Transaction, UpdateTransactionDTO } from "../../shared/types/IndexTypes";
+import { requireConnection } from "../../shared/utils/offlinePolicy";
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
 import { useMoneyAccounts } from "../accounts/useMoneyAccounts";
 import { goalExpenseEdit, paidByHolder, type GoalExpenseEdit } from "./goalExpenseEdit";
@@ -32,6 +33,10 @@ export function useGoalExpenseEdit(expense: Transaction, wanted: boolean) {
     /** Someone who held the goal's money paid it: no card of the user's is behind it. */
     byHolder: !!goal && paidByHolder(expense, transactions),
     edit,
-    save: ({ records }: GoalExpenseEdit, failed: () => void) => saveWithoutWaiting(goalMoney, { goalId: goal!.id, records }, failed, [["investmentGoals", goal!.id]]),
+    save: ({ records }: GoalExpenseEdit, failed: () => void) => {
+      // Refused here, before the form goes on to correct the bank readings for a change that is not written (`writeGoalMoney`).
+      if (records.gone && records.gone.contributionIds.length + records.gone.transactionIds.length > 0) requireConnection("delete");
+      return saveWithoutWaiting(goalMoney, { goalId: goal!.id, records }, failed, [["investmentGoals", goal!.id]]);
+    },
   };
 }

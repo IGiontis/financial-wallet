@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { CLOCK_SKEW_MS, DELETE_LOG_KEEP_MS, expiredLogKeys, FULL_SYNC_EVERY_MS, logEntries, logKey, mergeChanges, needsFullSync, newestUpdate, SYNC_VERSION, type SyncState } from "./deltaSync";
+import { CLOCK_SKEW_MS, DELETE_LOG_KEEP_MS, deletesOnTheirWay, expiredLogKeys, FULL_SYNC_EVERY_MS, logEntries, logKey, mergeChanges, needsFullSync, newestUpdate, SYNC_VERSION, type SyncState } from "./deltaSync";
 
 // What can go wrong here is money shown that no longer exists (a delete that never arrives) or money missing that does
 // (a record dropped as deleted when it was written again).
@@ -138,5 +138,13 @@ describe("the deletion log on the user's document", () => {
   it("a device a year ahead drops only what is old next to the newest deletion", () => {
     const year = T0 + 365 * 86_400_000;
     expect(expiredLogKeys({ old: at(-DELETE_LOG_KEEP_MS - 1), t1: at(0), t2: at(-86_400_000), byClock: T0 }, year)).toEqual(["old"]);
+  });
+});
+
+describe("deletes on their way", () => {
+  it("are the ones the server has not stamped yet, of that collection alone", () => {
+    const log = { [logKey("transactions", "a__b")]: null, [logKey("transactions", "stamped")]: new Date(), [logKey("transactions", "old")]: 5, [logKey("debts", "c")]: null };
+    expect([...deletesOnTheirWay(log, "transactions")]).toEqual(["a__b"]);
+    expect(deletesOnTheirWay(undefined, "transactions").size).toBe(0);
   });
 });

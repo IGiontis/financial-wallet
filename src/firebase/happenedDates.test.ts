@@ -133,6 +133,7 @@ describe("debts: creation, repayments, forgiveness", () => {
   });
 
   it("a repayment after today is refused; today is accepted", async () => {
+    resetMemoryFirestore({ debts: { d1: { userId: "u1", ...debt(today) } } });
     await expect(api.createDebtPayment("u1", { debtId: "d1", amount: 10, date: nextWeek })).rejects.toBeInstanceOf(FutureDateError);
     expect(count("debtPayments")).toBe(0);
     await api.createDebtPayment("u1", { debtId: "d1", amount: 10, date: today }, "p1");

@@ -9,7 +9,6 @@ import {
   createDebt,
   createDebtPayment,
   deleteClosedDebts,
-  deleteCoveredDebt,
   deleteDebt,
   deleteDebtPayment,
   editCoveredDebt,
@@ -20,11 +19,12 @@ import {
   syncDebtCash,
   updateDebt,
   updateDebtPayment,
+  type DebtCash,
 } from "../../firebase/firestore";
 import { setTransactionFields, transactionKeys } from "../transactions/hooks/useTransactions";
 import { investmentKeys } from "../budget/useInvestments";
 import { isEmptyEdit, type CoveredEdit } from "../budget/coveredLink";
-import { allDebtCashIds, debtCashDrift, debtCashIds, debtCashRecords, type DebtCashRecord } from "./debtCash";
+import { changedCash, debtCashDrift, debtCashRecords, repaymentCashIds, type DebtCashRecord } from "./debtCash";
 import { confirmList, editList, idsFor, mergeFields, removeWhere, restoreList, withoutUndefined, type ListSnapshot } from "../../lib/listCache";
 import { computeDebtStatus, debtEdit, debtFields } from "./debtsUtils";
 import type { CreateDebtDTO, CreateDebtPaymentDTO, Debt, DebtPayment, DebtWithStatus, InvestmentContribution, Transaction, UpdateDebtDTO } from "../../shared/types/IndexTypes";
@@ -44,6 +44,9 @@ const onServerFor = (queryClient: QueryClient) => {
   return held;
 };
 
+/** The money a save's debt moves, worked out when it goes on screen and written with it: by the save's variables. */
+const cashOf = new WeakMap<object, DebtCash>();
+
 /** Loans and their repayments in one query: a loan without its repayments has no balance. */
 export function useDebts() {
   const { currentUser } = useAuth();
@@ -62,9 +65,10 @@ export function useDebts() {
 }
 
 /**
- * Ends every write here: the debts are refreshed and the money they moved is rewritten from the debt as it now stands
- * (`debtCashRecords`), on screen in place — re-reading the list would cost every record again. A failure here is said, not thrown:
- * the debt is already saved, and thrown it would be saved twice. `useHealDebtCash` puts the money right later.
+ * A save takes the money its debt moves along in its own batch (`cashFor`). This ends every write here: the debts are refreshed,
+ * and the money is written again only if the debt, as the server now holds it, says something else (`debtCashRecords`), on screen
+ * in place — re-reading the list would cost every record again. A failure here is said, not thrown: the debt is already saved,
+ * and thrown it would be saved twice. `useHealDebtCash` puts the money right later.
  */
 export function useDebtRefresh() {
   const { currentUser } = useAuth();
@@ -102,13 +106,16 @@ export function useDebtRefresh() {
     };
     /**
      * The save on screen before the server has it (`saveWithoutWaiting`): the debts list edited, and the money the debt moves put in
-     * the transaction list as the sync after the save will write it. Both lists come back for `undo` if the write is refused.
+     * the transaction list as the save (`vars`) will write it. Both lists come back for `undo` if the write is refused.
      */
-    const preview = async (edit: (debts: DebtWithStatus[]) => DebtWithStatus[], debtId: string): Promise<DebtPreview> => {
+    const preview = async (vars: object, edit: (debts: DebtWithStatus[]) => DebtWithStatus[], debtId: string): Promise<DebtPreview> => {
+      const before = storedDebt(queryClient, userId, debtId);
       const debts = await editList<DebtWithStatus>(queryClient, debtKeys.all(userId), edit);
-      const debt = queryClient.getQueryData<DebtWithStatus[]>(debtKeys.all(userId))?.find((d) => d.id === debtId);
+      const debt = storedDebt(queryClient, userId, debtId);
       if (!debt) return { debts };
-      const { records, remove } = debtCashRecords(debt);
+      const { records: all, remove } = debtCashRecords(debt);
+      // Only what the save writes goes on screen: a record that had drifted must still be seen by `heal`.
+      const records = changedCash(all, before ? debtCashRecords(before).records : []);
       const gone = new Set(remove);
       const written = new Map(records.map((record) => [record.id, { ...record, userId, updatedAt: new Date() } as unknown as Transaction]));
       const rows = queryClient.getQueryData<Transaction[]>(key);
@@ -117,8 +124,32 @@ export function useDebtRefresh() {
       const changes = rows ? [...remove.filter((id) => shownNow.has(id)), ...records.map((r) => r.id).filter((id) => !shownNow.has(id))] : [];
       const noted = changes.filter((id) => !onServer.has(id));
       for (const id of noted) onServer.set(id, shownNow.has(id));
+      // The transactions not loaded: what is there to delete is not known, and the money follows the save (`sync`).
+      const existed = existing(remove);
+      if (existed) cashOf.set(vars, { userId, debtId, records, gone: existed, all });
       const transactions = await editList<Transaction>(queryClient, key, (rows) => [...rows.filter((row) => !gone.has(row.id) && !written.has(row.id)), ...written.values()]);
-      return { debts, transactions, noted };
+      return { debts, transactions, noted: [...noted, ...records.map((r) => r.id), ...(existed ?? [])] };
+    };
+    /** The money to write with a save. From here the server counts as holding it: this device's writes land in the order they are sent. */
+    const cashFor = (vars: object) => {
+      const cash = cashOf.get(vars);
+      for (const record of cash?.records ?? []) onServer.set(record.id, true);
+      for (const id of cash?.gone ?? []) onServer.set(id, false);
+      return cash;
+    };
+    /** The money to write with the delete of a repayment: its own gone, the later interest worked out again. Unknown until both lists are loaded. */
+    const cashWithout = (vars: { paymentId: string; debtId: string }) => {
+      const debt = storedDebt(queryClient, userId, vars.debtId);
+      if (!debt) return undefined;
+      const { records, remove } = debtCashRecords(computeDebtStatus(debtFields(debt), debt.payments.filter((p) => p.id !== vars.paymentId)));
+      const existed = existing([...remove, ...repaymentCashIds(vars.paymentId)]);
+      if (existed) cashOf.set(vars, { userId, debtId: vars.debtId, records: changedCash(records, debtCashRecords(debt).records), gone: existed, all: records });
+      return cashFor(vars);
+    };
+    /** That delete was refused: what the server holds is what the list says again. */
+    const keptAfterAll = (vars: object) => {
+      const cash = cashOf.get(vars);
+      for (const id of cash ? [...cash.records.map((record) => record.id), ...cash.gone] : []) onServer.delete(id);
     };
     const undo = (shown: DebtPreview | undefined) => {
       for (const id of shown?.noted ?? []) onServer.delete(id);
@@ -128,27 +159,35 @@ export function useDebtRefresh() {
     return {
       userId,
       preview,
+      cashFor,
+      cashWithout,
+      keptAfterAll,
       undo,
       refresh: () => void queryClient.invalidateQueries({ queryKey: debtKeys.all(userId) }),
-      /** Re-reads the debts, then writes this one's money again, clearing `alsoRemove` with it. */
-      sync: async (debtId: string, alsoRemove: string[] = []) => {
+      /** Re-reads the debts, then writes this one's money, clearing `alsoRemove` with it — unless `cash`, written with the save, already says the same. */
+      sync: async (debtId: string, { alsoRemove = [], cash }: { alsoRemove?: string[]; cash?: DebtCash } = {}) => {
+        for (const id of cash ? [...cash.records.map((record) => record.id), ...cash.gone] : []) onServer.delete(id);
         try {
           const debts = await queryClient.fetchQuery<DebtWithStatus[]>({ queryKey: debtKeys.all(userId), staleTime: 0 });
           const debt = debts.find((d) => d.id === debtId);
           const { records, remove } = debt ? debtCashRecords(debt) : { records: [], remove: [] };
-          await write(records, [...new Set([...remove, ...alsoRemove])]);
+          if (!cash) {
+            await write(records, [...remove, ...alsoRemove]);
+            return;
+          }
+          // Money of a repayment that turned out not to be there: deleted elsewhere, or itself refused. With the whole debt gone none is
+          // touched: whoever deleted it said whether its money stays.
+          const wanted = new Set(records.map((record) => record.id));
+          const orphans = debt ? cash.all.map((record) => record.id).filter((id) => !wanted.has(id)) : [];
+          // Whether these are on the server is not known here: it is asked, one read each.
+          const unsure = [...orphans, ...(cash.left ? cash.gone.filter((id) => !wanted.has(id)) : [])];
+          const changed = changedCash(records, cash.all);
+          await syncDebtCash(userId, changed, unsure);
+          const written = new Set([...cash.records, ...changed].map((record) => record.id));
+          patchTransactions(records.filter((record) => written.has(record.id)), [...remove, ...alsoRemove, ...orphans]);
         } catch (error) {
           moneyLater(error);
         }
-      },
-      /** The debt is gone: everything it and its repayments wrote goes with it. */
-      clear: async (ids: string[]) => {
-        try {
-          await write([], ids);
-        } catch (error) {
-          moneyLater(error);
-        }
-        void queryClient.invalidateQueries({ queryKey: debtKeys.all(userId) });
       },
       /** Puts back whatever has drifted from what the debts say — see `debtCashDrift`. */
       heal: async (debts: DebtWithStatus[], transactions: Transaction[]) => {
@@ -188,17 +227,17 @@ const debtIds = new WeakMap<CreateDebtDTO, string>();
 const paymentIds = new WeakMap<CreateDebtPaymentDTO, string>();
 
 export function useCreateDebt() {
-  const { userId, sync, preview, undo } = useDebtRefresh();
+  const { userId, sync, preview, cashFor, undo } = useDebtRefresh();
   const idOf = (data: CreateDebtDTO) => idsFor(debtIds, data, () => newDocId("debts"));
   return useOnceMutation<string, Error, CreateDebtDTO, DebtPreview>({
     onceBy: sameCall,
-    mutationFn: (data) => createDebt(userId, data, idOf(data)),
+    mutationFn: (data) => createDebt(userId, data, idOf(data), cashFor(data)),
     onMutate: (data) => {
       const now = new Date();
       const debt = { ...withoutUndefined(data), id: idOf(data), userId, createdAt: now, updatedAt: now } as Debt;
-      return preview((rows) => [...rows.filter((row) => row.id !== debt.id), computeDebtStatus(debt, [])], debt.id);
+      return preview(data, (rows) => [...rows.filter((row) => row.id !== debt.id), computeDebtStatus(debt, [])], debt.id);
     },
-    onSuccess: (id) => sync(id),
+    onSuccess: (id, data) => sync(id, { cash: cashOf.get(data) }),
     onError: (_error, _data, shown) => {
       undo(shown);
       failed("debts.saveFailed")();
@@ -214,15 +253,15 @@ const sameCard = (stored: string | null | undefined, given: string | null | unde
 
 export function useUpdateDebt() {
   const queryClient = useQueryClient();
-  const { userId, sync, preview, undo } = useDebtRefresh();
+  const { userId, sync, preview, cashFor, undo } = useDebtRefresh();
   return useOnceMutation<void, Error, { debtId: string; data: UpdateDebtDTO }, DebtPreview>({
     onceBy: sameCall,
     // The debt as stored already says all of it: nothing is written. As
     // `updateDebt` writes it: undefined is left as stored, `forgiven: null` takes it off.
     unchangedWhen: ({ debtId, data }) => sameAsStored(storedDebt(queryClient, userId, debtId), withoutUndefined(data)),
-    mutationFn: ({ debtId, data }) => updateDebt(debtId, data),
-    onMutate: ({ debtId, data }) => preview(reworked(debtId, (debt, payments) => ({ debt: updated(debt, data), payments })), debtId),
-    onSuccess: (_, { debtId }) => sync(debtId),
+    mutationFn: (vars) => updateDebt(vars.debtId, vars.data, cashFor(vars)),
+    onMutate: (vars) => preview(vars, reworked(vars.debtId, (debt, payments) => ({ debt: updated(debt, vars.data), payments })), vars.debtId),
+    onSuccess: (_, vars) => sync(vars.debtId, { cash: cashOf.get(vars) }),
     onError: (_error, _vars, shown) => {
       undo(shown);
       failed("debts.saveFailed")();
@@ -236,7 +275,7 @@ export function useUpdateDebt() {
  */
 export function useEditDebt() {
   const queryClient = useQueryClient();
-  const { userId, sync, preview, undo } = useDebtRefresh();
+  const { userId, sync, preview, cashFor, undo } = useDebtRefresh();
   return useOnceMutation<void, Error, { debtId: string; data: CreateDebtDTO; covered?: CoveredEdit; /** The debt's day as stored: kept, it may stay even if in the future (`refuseFutureDates`). Read by the form, before the screen is patched. */ storedDate?: Date }, DebtPreview & { contributions?: ListSnapshot<InvestmentContribution>; expense?: ListSnapshot<Transaction> }>({
     onceBy: sameCall,
     // The loan as stored already says all of it, and its goal's money has nothing to correct: nothing is written.
@@ -249,9 +288,11 @@ export function useEditDebt() {
     },
     // On screen at once, as `editDebt` will write it: the form's fields set, the ones it now leaves empty taken off (`debtEdit`), a
     // goal's deposit and expense corrected with it. All put back if the write is refused.
-    onMutate: async ({ debtId, data, covered }) => {
+    onMutate: async (vars) => {
+      const { debtId, data, covered } = vars;
       const { set, clear } = debtEdit(data);
       const shown = await preview(
+        vars,
         reworked(debtId, (debt, payments) => {
           const next = { ...debt, ...set, updatedAt: new Date() } as Record<string, unknown>;
           for (const field of clear) delete next[field];
@@ -268,12 +309,13 @@ export function useEditDebt() {
       const expense = covered.expense ? await editList(queryClient, transactionKeys.all(userId), setTransactionFields(covered.expense.id, covered.expense.set)) : undefined;
       return { ...shown, contributions, expense };
     },
-    mutationFn: async ({ debtId, data, covered, storedDate }) => {
+    mutationFn: async (vars) => {
+      const { debtId, data, covered, storedDate } = vars;
       if (!covered || isEmptyEdit(covered)) {
-        await editDebt(debtId, data, storedDate);
+        await editDebt(debtId, data, storedDate, cashFor(vars));
         return;
       }
-      const wrote = await editCoveredDebt(debtId, data, covered, storedDate);
+      const wrote = await editCoveredDebt(debtId, data, covered, storedDate, cashFor(vars));
       const now = new Date();
       if (wrote.contribution && covered.contribution) {
         const { id, set } = covered.contribution;
@@ -281,7 +323,7 @@ export function useEditDebt() {
       }
       if (wrote.expense && covered.expense) confirmList(queryClient, transactionKeys.all(userId), setTransactionFields(covered.expense.id, covered.expense.set));
     },
-    onSuccess: (_, { debtId }) => sync(debtId),
+    onSuccess: (_, vars) => sync(vars.debtId, { cash: cashOf.get(vars) }),
     onError: (_error, _vars, shown) => {
       restoreList(queryClient, shown?.expense);
       restoreList(queryClient, shown?.contributions);
@@ -291,22 +333,19 @@ export function useEditDebt() {
   });
 }
 
-/** Deleting a loan. One that paid part of a goal brings `covered`: its deposit and expense go with it (`deleteCoveredDebt`). */
+/** Deleting a loan, with its repayments and their money. One that paid part of a goal brings `covered`: its deposit and expense go too. */
 export function useDeleteDebt() {
   const queryClient = useQueryClient();
-  const { userId, clear } = useDebtRefresh();
+  const { userId } = useDebtRefresh();
   return useOnceMutation({
     onceBy: (vars: { debtId: string }) => vars.debtId,
-    mutationFn: async ({ debtId, paymentIds, covered }: { debtId: string; paymentIds: string[]; covered?: { contributionId?: string; expenseId?: string } }) => {
-      if (!covered?.contributionId && !covered?.expenseId) {
-        await deleteDebt(userId, debtId, paymentIds);
-        return;
-      }
-      const gone = await deleteCoveredDebt(userId, debtId, paymentIds, covered);
-      if (gone.contributionId) confirmList(queryClient, investmentKeys.contributions(userId), removeWhere<InvestmentContribution>((c) => c.id === gone.contributionId));
-      if (gone.expenseId) confirmList(queryClient, transactionKeys.all(userId), removeWhere<Transaction>((t) => t.id === gone.expenseId));
+    mutationFn: ({ debtId, covered }: { debtId: string; covered?: { contributionId?: string; expenseId?: string } }) => deleteDebt(userId, debtId, covered),
+    onSuccess: ({ transactionIds, contributionId }, { debtId }) => {
+      const gone = new Set(transactionIds);
+      confirmList<DebtWithStatus>(queryClient, debtKeys.all(userId), removeWhere<DebtWithStatus>((d) => d.id === debtId));
+      if (gone.size > 0) confirmList<Transaction>(queryClient, transactionKeys.all(userId), removeWhere<Transaction>((t) => gone.has(t.id)));
+      if (contributionId) confirmList(queryClient, investmentKeys.contributions(userId), removeWhere<InvestmentContribution>((c) => c.id === contributionId));
     },
-    onSuccess: (_, { debtId, paymentIds }) => clear(allDebtCashIds(debtId, paymentIds)),
     onError: failed("debts.deleteFailed"),
   });
 }
@@ -343,18 +382,18 @@ export function useDeleteClosedDebts() {
 }
 
 export function useRecordRepayment() {
-  const { userId, sync, preview, undo } = useDebtRefresh();
+  const { userId, sync, preview, cashFor, undo } = useDebtRefresh();
   const idOf = (data: CreateDebtPaymentDTO) => idsFor(paymentIds, data, () => newDocId("debtPayments"));
   return useOnceMutation<string, Error, CreateDebtPaymentDTO, DebtPreview>({
     onceBy: sameCall,
-    mutationFn: (data) => createDebtPayment(userId, data, idOf(data)),
+    mutationFn: (data) => createDebtPayment(userId, data, idOf(data), cashFor(data)),
     // The debt on screen with the repayment in, and the money it moves.
     onMutate: (data) => {
       const now = new Date();
       const payment = { ...withoutUndefined(data), id: idOf(data), userId, createdAt: now, updatedAt: now } as DebtPayment;
-      return preview(reworked(data.debtId, (debt, payments) => ({ debt, payments: [...payments.filter((p) => p.id !== payment.id), payment] })), data.debtId);
+      return preview(data, reworked(data.debtId, (debt, payments) => ({ debt, payments: [...payments.filter((p) => p.id !== payment.id), payment] })), data.debtId);
     },
-    onSuccess: (_, data) => sync(data.debtId),
+    onSuccess: (_, data) => sync(data.debtId, { cash: cashOf.get(data) }),
     onError: (_error, _data, shown) => {
       undo(shown);
       failed("debts.saveFailed")();
@@ -362,20 +401,23 @@ export function useRecordRepayment() {
   });
 }
 
-/** Deleting a repayment: its own records go, and the loan's later interest is worked out again. */
+/** Deleting a repayment: its own records go with it, and the loan's later interest is worked out again. */
 export function useDeleteRepayment() {
-  const { userId, sync } = useDebtRefresh();
+  const { userId, sync, cashWithout, keptAfterAll } = useDebtRefresh();
   return useOnceMutation({
     onceBy: (vars: { paymentId: string }) => vars.paymentId,
-    mutationFn: ({ paymentId }: { paymentId: string; debtId: string }) => deleteDebtPayment(userId, paymentId),
-    onSuccess: (_, { paymentId, debtId }) => sync(debtId, [debtCashIds.principal(paymentId), debtCashIds.interest(paymentId)]),
-    onError: failed("debts.deleteFailed"),
+    mutationFn: (vars: { paymentId: string; debtId: string }) => deleteDebtPayment(userId, vars.paymentId, cashWithout(vars)),
+    onSuccess: (_, vars) => sync(vars.debtId, { alsoRemove: repaymentCashIds(vars.paymentId), cash: cashOf.get(vars) }),
+    onError: (_error, vars) => {
+      keptAfterAll(vars);
+      failed("debts.deleteFailed")();
+    },
   });
 }
 
 export function useUpdateRepayment() {
   const queryClient = useQueryClient();
-  const { userId, sync, preview, undo } = useDebtRefresh();
+  const { userId, sync, preview, cashFor, undo } = useDebtRefresh();
   return useOnceMutation<void, Error, { paymentId: string; debtId: string; amount: number; date: Date; accountId?: string | null; notes?: string | null; /** The repayment's day as stored — see `useEditDebt`. */ storedDate?: Date }, DebtPreview>({
     onceBy: sameCall,
     // The repayment as stored already says all of it: nothing is written.
@@ -384,10 +426,15 @@ export function useUpdateRepayment() {
       // `undefined` here means «left as it is» — only what is given is compared.
       return (accountId === undefined || sameCard(stored?.accountId, accountId)) && sameAsStored(stored, withoutUndefined({ amount, date, accountId, notes }));
     },
-    mutationFn: ({ paymentId, amount, date, accountId, notes, storedDate }) => updateDebtPayment(paymentId, { amount, date, accountId, notes }, storedDate),
+    mutationFn: (vars) => {
+      const { paymentId, amount, date, accountId, notes, storedDate } = vars;
+      return updateDebtPayment(paymentId, { amount, date, accountId, notes }, storedDate, cashFor(vars));
+    },
     // As `updateDebtPayment` writes it: `accountId: null` and an empty note take them off.
-    onMutate: ({ paymentId, debtId, amount, date, accountId, notes }) =>
-      preview(
+    onMutate: (vars) => {
+      const { paymentId, debtId, amount, date, accountId, notes } = vars;
+      return preview(
+        vars,
         reworked(debtId, (debt, payments) => ({
           debt,
           payments: payments.map((p) => {
@@ -403,8 +450,9 @@ export function useUpdateRepayment() {
           }),
         })),
         debtId,
-      ),
-    onSuccess: (_, { debtId }) => sync(debtId),
+      );
+    },
+    onSuccess: (_, vars) => sync(vars.debtId, { cash: cashOf.get(vars) }),
     onError: (_error, _vars, shown) => {
       undo(shown);
       failed("debts.saveFailed")();

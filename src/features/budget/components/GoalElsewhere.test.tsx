@@ -53,8 +53,9 @@ const goal = (id: string, more: Partial<InvestmentGoalWithStats> = {}) =>
   ({ id, name: id, userId: "u", icon: "✈️", goalType: "targeted", targetPeriod: "custom", targetAmount: 700, totalSaved: 700, isCompleted: true, isActive: true, ...more }) as InvestmentGoalWithStats;
 const trip = goal("Trip");
 const debt = (id: string, amount: number, more: Partial<Debt> = {}) => computeDebtStatus({ id, userId: "u", person: id, direction: "owed_by_me", amount, date: day, createdAt: day, updatedAt: day, ...more } as Debt, []);
+// Due today, whatever the day: a fixed one would be late for the rest of its month.
 const bill = (id: string, amount: number, more: Partial<Bill> = {}) =>
-  computeBillStatus({ id, userId: "u", name: id, amount, categoryId: "home", frequency: "monthly", dueDay: 28, isActive: true, createdAt: new Date(), updatedAt: new Date(), ...more } as Bill, [] as BillPayment[]);
+  computeBillStatus({ id, userId: "u", name: id, amount, categoryId: "home", frequency: "monthly", dueDay: new Date().getDate(), isActive: true, createdAt: new Date(), updatedAt: new Date(), ...more } as Bill, [] as BillPayment[]);
 
 beforeAll(async () => {
   window.matchMedia ??= ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as unknown as typeof window.matchMedia;

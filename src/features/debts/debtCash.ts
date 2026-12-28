@@ -5,10 +5,11 @@ import type { DebtCashPart, DebtPayment, DebtWithStatus } from "../../shared/typ
 import { computeDebtStatus, isLoan, loanSplits } from "./debtsUtils";
 import { DEBT_CATEGORY_ID, DEBT_INTEREST_CATEGORY_ID } from "../../shared/utils/categories";
 import { round2 } from "../../shared/utils/rounding";
+import { sameValues } from "../../shared/utils/sameValues";
 
 // The money a debt moves through a card (`accountId`, "" for the main account): the sum and each repayment are transfers —
 // nothing earned or spent (`isDebtTransfer`); a loan's interest is a second record, a real cost or, on money lent, income.
-// Derived, never edited by hand: `syncDebtCash` writes this list under fixed ids after every change, so it needs no reads.
+// Derived, never edited by hand: written under fixed ids together with the debt's own save (`commitWithDebtCash`), so it needs no reads.
 
 /** Every transaction a debt's money is written as, ready to save. */
 export interface DebtCashRecord {
@@ -40,9 +41,12 @@ export const debtCashIds = {
   interest: (paymentId: string) => `debtint_${paymentId}`,
 };
 
-/** Every id a debt and these repayments could have written — the ones to clear on delete. */
+/** The ids a repayment could have written. */
+export const repaymentCashIds = (paymentId: string) => [debtCashIds.principal(paymentId), debtCashIds.interest(paymentId)];
+
+/** Every id a debt and these repayments could have written. */
 export function allDebtCashIds(debtId: string, paymentIds: string[]): string[] {
-  return [debtCashIds.loan(debtId), ...paymentIds.flatMap((id) => [debtCashIds.principal(id), debtCashIds.interest(id)])];
+  return [debtCashIds.loan(debtId), ...paymentIds.flatMap(repaymentCashIds)];
 }
 
 const asDate = (value: unknown, fallback: Date) => (value ? firestoreToDate(value as Date) : fallback);
@@ -116,11 +120,18 @@ export function repaymentCash(debt: DebtWithStatus, added: readonly DebtPayment[
   return debtCashRecords(computeDebtStatus(debt, [...debt.payments, ...added], now), now).records.filter((r) => r.debtPaymentId && fresh.has(r.debtPaymentId));
 }
 
+/** Of a debt's money after a change, what was not there `before` or was otherwise: the only records the change may write. */
+export function changedCash(after: DebtCashRecord[], before: DebtCashRecord[]): DebtCashRecord[] {
+  const had = new Map(before.map((record) => [record.id, record]));
+  const told = (record: DebtCashRecord | undefined) => ({ ...record, createdAt: undefined });
+  return after.filter((record) => !sameValues(told(had.get(record.id)), told(record)));
+}
+
 const DEBT_CASH_ID = /^debt(pay|int)?_/;
 
 /**
- * Where the transactions on hand have drifted from what the debts say, and the writes that put them back: a debt and its money
- * are two writes (`syncDebtCash`), and a signal lost between them leaves the second undone. No reads. Compared on side, amount,
+ * Where the transactions on hand have drifted from what the debts say (a save made from an old list, a delete that was refused),
+ * and the writes that put them back. No reads. Compared on side, amount,
  * card, day, part; a transaction whose debt is gone is removed, unless its money was kept (`debtKept`).
  */
 export function debtCashDrift(debts: DebtWithStatus[], transactions: Pick<TransactionLike, "id" | "type" | "amount" | "accountId" | "date" | "debtId" | "debtPart" | "debtKept">[], now: Date = new Date()): { records: DebtCashRecord[]; remove: string[] } {

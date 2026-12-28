@@ -8,7 +8,7 @@ vi.mock("../demo/demoMode", async (original) => ({ ...(await original<object>())
 
 const batch = vi.hoisted(() => ({ set: vi.fn(), update: vi.fn(), delete: vi.fn(), commit: vi.fn(async () => {}) }));
 const sdk = vi.hoisted(() => {
-  const names = ["collection", "doc", "query", "where", "getDoc", "getDocs", "getCountFromServer", "getDocsFromServer", "getDocFromServer"] as const;
+  const names = ["collection", "doc", "query", "where", "getDoc", "getDocs", "getCountFromServer", "getDocsFromServer", "getDocFromServer", "getDocsFromCache"] as const;
   const later = ["waitForPendingWrites", "terminate", "clearIndexedDbPersistence", "setDoc", "addDoc", "updateDoc", "deleteDoc"] as const;
   return { names, later, calls: {} as Record<string, ReturnType<typeof vi.fn>> };
 });

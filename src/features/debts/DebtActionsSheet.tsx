@@ -184,7 +184,6 @@ export function DebtActionsSheet({
                         () =>
                           removeDebt.mutateAsync({
                             debtId: debt.id,
-                            paymentIds: debt.payments.map((p) => p.id),
                             covered: { contributionId: deletingLink.link?.contribution?.id, expenseId: deletingLink.link?.expense?.id },
                           }),
                         {

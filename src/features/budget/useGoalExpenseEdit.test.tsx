@@ -106,4 +106,21 @@ describe("useGoalExpenseEdit", () => {
     await act(async () => {});
     expect(failed).toHaveBeenCalledTimes(1);
   });
+
+  it("offline, a change that takes one of its withdrawals away is refused before anything is sent; one that changes them is not", async () => {
+    // The hotel's 180 came out in two: 100 and 80, both on card A. At 50 one withdrawal is enough.
+    const parts = [mirror("in", 500, "deposit", 1), mirror("out", 100, "withdrawal", 5, { paidExpenseId: "hotel" }), mirror("out2", 80, "withdrawal", 5, { paidExpenseId: "hotel" })];
+    on.contributions = parts.map(({ id, amount, date, contributionType, accountId, paidExpenseId }) => ({ id: `c-${id}`, goalId: "g", amount, date, contributionType, accountId, paidExpenseId, ...stamps }));
+    on.money = { ...on.money, transactions: [...parts, hotel] };
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    const twoIntoOne = hook().edit(form({ amount: 50 }));
+    expect(twoIntoOne.records.gone).toEqual({ contributionIds: ["c-out2"], transactionIds: ["out2"] });
+    expect(() => hook().save(twoIntoOne, vi.fn())).toThrow("needs a connection");
+    expect(on.send).not.toHaveBeenCalled();
+    seed();
+    const { save, edit } = hook();
+    await act(() => save(edit(form({ amount: 200 })), vi.fn()));
+    expect(on.send).toHaveBeenCalledOnce();
+    vi.restoreAllMocks();
+  });
 });

@@ -84,20 +84,19 @@ describe("a covered debt in the demo", () => {
   it("deleted: the goal's deposit and the expense go with it, the rest stays", async () => {
     const before = read();
     const count = { c: before.contributions.length, t: before.transactions.length };
-    const gone = await api.deleteCoveredDebt("demo", DEBT, [], { contributionId: before.link?.contribution?.id, expenseId: before.link?.expense?.id });
-    expect(gone).toEqual({ contributionId: before.link?.contribution?.id, expenseId: before.link?.expense?.id });
+    const gone = await api.deleteDebt("demo", DEBT, { contributionId: before.link?.contribution?.id, expenseId: before.link?.expense?.id });
+    expect(gone).toEqual({ contributionId: before.link?.contribution?.id, transactionIds: [`debt_${DEBT}`, before.link?.expense?.id] });
     const after = rows<Debt>("debts");
     expect(after.some((d) => d.id === DEBT)).toBe(false);
     expect(rows("investmentContributions")).toHaveLength(count.c - 1);
-    // The loan's own record is cleared by the debts' sync after, as for any debt.
-    expect(rows("transactions")).toHaveLength(count.t - 1);
+    expect(rows("transactions")).toHaveLength(count.t - 2);
   });
 
   it("deleting names only what is there: an expense already gone does not fail the batch", async () => {
     const before = read();
     await deleteDoc(doc(null, "transactions", before.link!.expense!.id));
-    const gone = await api.deleteCoveredDebt("demo", DEBT, [], { contributionId: before.link?.contribution?.id, expenseId: before.link?.expense?.id });
-    expect(gone.expenseId).toBeUndefined();
+    const gone = await api.deleteDebt("demo", DEBT, { contributionId: before.link?.contribution?.id, expenseId: before.link?.expense?.id });
+    expect(gone.transactionIds).toEqual([`debt_${DEBT}`]);
     expect(rows<Debt>("debts").some((d) => d.id === DEBT)).toBe(false);
   });
 });

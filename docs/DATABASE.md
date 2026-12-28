@@ -139,7 +139,7 @@ reasons are in `docs/DECISIONS.md`.
   `contributionType` + `amount` + same `date` ms + `isInvestmentTransaction`
   (`deleteContribution`, `firestore.ts:511`). A `coveredBy` contribution has no mirror.
 - Writers: `createContributionWithTransaction`, `createCoveredFunding`, `deleteContribution`,
-  `editCoveredDebt`, `deleteCoveredDebt`, goal delete/close, `placeGoalMoney` (`accountId`, a deleted card's goal money).
+  `editCoveredDebt`, `deleteDebt` (a covered one), goal delete/close, `placeGoalMoney` (`accountId`, a deleted card's goal money).
 - Read: `syncedList("investmentContributions")`, all at once (no N+1);
   `useAllContributions`, key `["investments", uid, "contributions"]`.
 
@@ -187,7 +187,7 @@ reasons are in `docs/DECISIONS.md`.
   a friend), `forgiven?` `{date, amount, note?, refund?}` (`refund` is no longer written since
   2026-11-13 — older ones still read «Ακυρώθηκε»), `inReading?`.
 - Writers: `createDebt` (addDoc), `updateDebt`, `editDebt`, `editCoveredDebt`,
-  `deleteDebt`, `deleteCoveredDebt`, `createCoveredFunding`, `deleteInvestmentGoal`
+  `deleteDebt`, `createCoveredFunding`, `deleteInvestmentGoal`
   (`erase`), `getDebtsByIds` (read by id),
   `saveGapRecords` (`firestore.ts:745–1161`).
 - Read: `syncedList("debts")` + `syncedList("debtPayments")` together, `useDebts`
@@ -200,7 +200,7 @@ reasons are in `docs/DECISIONS.md`.
 - Fields: `debtId`, `amount`, `date`, `accountId?` (absent = moved nothing), `notes?`,
   `inReading?`, `fromGoalId?` / `fromGoalName?` / `fromGoalAmount?` (paid by a closed goal's money; carried onto its rows by `debtCashRecords`).
 - Writers: `createDebtPayment`, `writeGoalMoney`, `updateDebtPayment`, `deleteDebtPayment`, `deleteDebt`,
-  `deleteCoveredDebt`, `saveGapRecords`.
+  `saveGapRecords`.
 - Query: `userId == + debtId ==` from the server (a goal's loan read by id, `getDebtsByIds`;
   a loan erased with its goal refuses if any exist). Equality-only → automatic indexes.
 
@@ -351,9 +351,9 @@ themselves are on `users/{uid}` (already allowed). The page is off by default
   (`firestore.ts`): one read, "unsure (offline)" counts as there. **A READ of a missing document is refused too**
   (`permission-denied`: read and delete share one condition), so every existence check goes through `readIfThere`, which takes
   that answer as «gone»; never a bare `getDoc` + `exists()`. Used by
-  `billPaymentIdsFor`, `deleteDebt` (its repayments), `updateBillPayment`, `unmarkBillPaid`, `editCoveredDebt`,
-  `deleteCoveredDebt`, `saveClosing`, `deleteClosing`. Cascades read their children from the
-  server by query instead (`deleteBill`, `deleteInvestmentGoal`, `reopenInvestmentGoal`, `placeGoalMoney`); a
+  `billPaymentIdsFor`, `updateBillPayment`, `unmarkBillPaid`, `editCoveredDebt`,
+  `saveClosing`, `deleteClosing`. Cascades read their children from the
+  server by query instead (`deleteBill`, `deleteDebt`, `deleteInvestmentGoal`, `reopenInvestmentGoal`, `placeGoalMoney`); a
   covered loan erased with its goal is read by id + query first (`coveredErasure`), and a read
   error stops the delete rather than counting as there.
   `syncDebtCash` deletes only the ids passed as `existed`; not passed (the list has not loaded), it asks the server, one read each.

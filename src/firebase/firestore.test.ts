@@ -10,9 +10,9 @@ import { ACCOUNT_DELETING, endAccountDeletion } from "./deletionGate";
 import { createCategories, createUser, saveWorkspaceValue } from "./firestore";
 import { createContributionWithTransaction, createTransaction, deleteAllUserData,deleteBill, deleteContribution, deleteInvestmentGoal, deleteTransaction, deleteTransfer, markBillCleared, markBillPaid, syncDebtCash, unmarkBillPaid, updateBillPayment, updateTransaction, writeGoalMoney } from "./firestore";
 import type { DebtCashRecord } from "../features/debts/debtCash";
-import { allDebtCashIds, debtCashDrift, debtCashRecords } from "../features/debts/debtCash";
+import { debtCashDrift, debtCashRecords } from "../features/debts/debtCash";
 import { recordLock } from "../features/transactions/linkedRecords";
-import { CoveredRepaidError, createCoveredFunding, deleteClosedDebts, deleteCoveredDebt, deleteDebt, getDebtsByIds, resetUserData, type CoveredErase } from "./firestore";
+import { CoveredRepaidError, createCoveredFunding, deleteClosedDebts, deleteDebt, getDebtsByIds, resetUserData, type CoveredErase } from "./firestore";
 import { computeDebtStatus, debtsByPerson } from "../features/debts/debtsUtils";
 import { coveredFundingVars } from "../features/budget/coveredFunding";
 import { goalLoans } from "../features/budget/goalLoans";
@@ -988,8 +988,17 @@ describe("syncDebtCash", () => {
 
     expect(ids("transactions")).toEqual(["debtpay_p2"]);
     expect(fs.table("transactions").get("debtpay_p2")).toMatchObject({ userId: "u1", amount: 100 });
-    expect(fs.batches[0].filter(([kind]) => kind === "delete").map(([, r]) => r.id)).toEqual(["debtpay_p1"]);
+    expect(fs.batches.flat().filter(([kind]) => kind === "delete").map(([, r]) => r.id)).toEqual(["debtpay_p1"]);
     expect(noted.deleted.at(-1)).toEqual(["u1", "transactions", ["debtpay_p1"]]);
+  });
+
+  it("a delete refused because its record is gone never sends the amounts a second time", async () => {
+    fs.rules.strictDeletes = true;
+    put("transactions", "debtpay_p1", { userId: "u1", amount: 150, type: "income" });
+    await syncDebtCash("u1", [record("debtpay_p2", 100)], ["debtpay_p1", "debtint_p1"], ["debtpay_p1", "debtint_p1"]);
+
+    expect(ids("transactions")).toEqual(["debtpay_p2"]);
+    expect(fs.batches.flat().filter(([kind]) => kind === "set").map(([, r]) => r.id)).toEqual(["debtpay_p2"]);
   });
 
   it("writes the new money even when nothing it might replace exists", async () => {
@@ -1025,7 +1034,7 @@ describe("deleting a debt whose repayment another device already deleted", () =>
   });
 
   it("the debt and what is left of it go; the missing repayment is not named", async () => {
-    await deleteDebt("u1", "d1", ["r1", "r-gone"]);
+    await deleteDebt("u1", "d1");
 
     expect(ids("debts")).toEqual([]);
     expect(ids("debtPayments")).toEqual(["r-other"]);
@@ -1033,11 +1042,20 @@ describe("deleting a debt whose repayment another device already deleted", () =>
     expect(noted.deleted).toEqual([["u1", "debtPayments", ["r1"]], ["u1", "debts", ["d1"]]]);
   });
 
+  it("its money goes with it, but for a record kept on purpose", async () => {
+    put("transactions", "debt_d1", { userId: "u1", debtId: "d1", debtPart: "loan", amount: 300, type: "income" });
+    put("transactions", "debtpay_r1", { userId: "u1", debtId: "d1", debtPaymentId: "r1", debtPart: "principal", amount: 50, type: "expense" });
+    put("transactions", "debtpay_kept", { userId: "u1", debtId: "d1", debtPaymentId: "kept", debtPart: "principal", amount: 20, type: "expense", debtKept: true });
+    expect(await deleteDebt("u1", "d1")).toEqual({ transactionIds: ["debt_d1", "debtpay_r1"], contributionId: undefined });
+    expect(ids("transactions")).toEqual(["debtpay_kept"]);
+    expect(fs.batches).toHaveLength(1);
+  });
+
   it("the same for one that paid part of a goal, its deposit and expense with it", async () => {
     put("investmentContributions", "c1", { userId: "u1", debtId: "d1", amount: 300 });
     put("transactions", "e1", { userId: "u1", amount: 300, type: "expense" });
 
-    await deleteCoveredDebt("u1", "d1", ["r1", "r-gone"], { contributionId: "c1", expenseId: "e1" });
+    await deleteDebt("u1", "d1", { contributionId: "c1", expenseId: "e1" });
 
     expect(ids("debts")).toEqual([]);
     expect(ids("debtPayments")).toEqual(["r-other"]);
@@ -1292,9 +1310,8 @@ describe("a goal someone paid for, deleted with its loans (2+ loans)", () => {
     put("debtPayments", "p-g1", { userId: "u1", debtId: "g1", amount: 50, date: day(8), accountId: "rev" });
     await writeCash("g1");
     put("transactions", "t-coffee", { userId: "u1", amount: 3, type: "expense", categoryId: "food", date: day(9), description: "Coffee", accountId: "eb" });
-    // Eleni's, deleted from «Χρέη» as that page does: debt + deposit + expense, then its cash.
-    await deleteCoveredDebt("u1", "l1", [], { contributionId: "c-l1", expenseId: "e-l1" });
-    await syncDebtCash("u1", [], allDebtCashIds("l1", []), ["debt_l1"]);
+    // Eleni's, deleted from «Χρέη» as that page does: debt, deposit, expense and its cash.
+    await deleteDebt("u1", "l1", { contributionId: "c-l1", expenseId: "e-l1" });
     fs.batches.length = 0;
     noted.deleted.length = 0;
     fs.rules.strictDeletes = true;

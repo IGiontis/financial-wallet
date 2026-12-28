@@ -100,7 +100,7 @@ describe("a loan with interest", () => {
   });
 });
 
-// Each debt write is two writes; a lost signal between them leaves the money wrong until something writes it again.
+// A save made from an old list, or a delete that was refused, leaves the money wrong until something writes it again:
 // `debtCashDrift` is that something.
 
 describe("money that drifted from its debt", () => {

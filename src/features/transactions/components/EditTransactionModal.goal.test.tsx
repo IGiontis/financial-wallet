@@ -82,6 +82,21 @@ describe("an expense a goal paid, while the goal is open", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
+  it("refused for want of a connection: the form stays open with what was typed", async () => {
+    goal.save.mockImplementationOnce(() => {
+      throw new Error("This action needs a connection: delete");
+    });
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    const { onClose } = open();
+    await press(/^Next/);
+    await press(/^Next/);
+    await type("150");
+    await press(i18n.t("transactions.reviewChanges"));
+    await press(i18n.t("transactions.confirmAndSave"));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole("group", { name: "Goal “Trip”" })).toHaveTextContent("€150.00");
+  });
+
   it("only its words change: an ordinary save, and nothing said of the goal", async () => {
     const { onSubmit } = open();
     await press(/^Next/);

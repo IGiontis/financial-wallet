@@ -1,5 +1,6 @@
 import { installQueryAutoRetry } from "./queryAutoRetry";
 import { QueryClient } from "@tanstack/react-query";
+import { OfflineActionError } from "../shared/utils/offlinePolicy";
 
 // Firestore bills per document read and the app runs on the free tier. Every mutation updates the queries it affects, so
 // all a refetch can pick up is a change made on *another* device.
@@ -25,7 +26,10 @@ export const queryClient = new QueryClient({
       refetchOnReconnect: true,
     },
     mutations: {
-      retry: 1,
+      // Once more, but not what the app itself refuses with no connection: that goes back on screen at once.
+      retry: (failures, error) => failures < 1 && !(error instanceof OfflineActionError),
+      // Offline too: Firestore keeps the write on the disk, while one held back here is lost when the app closes.
+      networkMode: "always",
     },
   },
 });

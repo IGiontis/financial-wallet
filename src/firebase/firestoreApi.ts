@@ -19,6 +19,8 @@ export const where = routed(() => sdk.where, memory.where);
 
 export const getDoc = routed(() => sdk.getDoc, memory.getDoc);
 export const getDocs = routed(() => sdk.getDocs, memory.getDocs);
+/** The device's cache only: never a read that is billed. The demo has only the one store. */
+export const getDocsFromCache = routed(() => sdk.getDocsFromCache, memory.getDocs);
 export const getCountFromServer = routed(() => sdk.getCountFromServer, memory.getCountFromServer);
 // The server's answer or an error, never the device's cache: what the account deletion sweeps must be what is really there.
 // The demo has only the one store.

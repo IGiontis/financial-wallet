@@ -1,8 +1,9 @@
-import { doc, setDoc, getDoc, updateDoc, deleteDoc, collection, query, where, getDocs, addDoc, serverTimestamp, deleteField, writeBatch, getDocsFromServer, getDocFromServer, waitForPendingWrites, type Query } from "./firestoreApi";
+import { doc, setDoc, getDoc, updateDoc, deleteDoc, collection, query, where, getDocs, addDoc, serverTimestamp, deleteField, writeBatch, getDocsFromServer, getDocFromServer, type Query } from "./firestoreApi";
 import { db } from "./config";
 import { commitLogged, noteReset, syncedList } from "./syncList";
 import { OWNED_COLLECTIONS, USERS_COLLECTION } from "./ownedCollections";
 import { beginAccountDeletion } from "./deletionGate";
+import { queuedWritesLanded } from "./queuedWrites";
 import { meterRead } from "../lib/readMeter";
 import { localDeletePrefix, localGet, localSet } from "../lib/localStore";
 import { requireConnection } from "../shared/utils/offlinePolicy";
@@ -475,10 +476,9 @@ const coveredErasure = async (userId: string, goalId: string, erase: CoveredEras
   const debtIds: string[] = [];
   const transactionIds: string[] = [];
   const read = async (name: string, id: string) => (await readIfThere(name, id))?.data() as Record<string, unknown> | undefined;
-  const ofDebt = (name: string, debtId: string) => readAll(name, query(collection(db, name), where("userId", "==", userId), where("debtId", "==", debtId)));
   const found = await Promise.all(
     erase.map(async ({ debtId, expenseId }) => {
-      const [debt, payments, cash, expense] = await Promise.all([read("debts", debtId), ofDebt("debtPayments", debtId), ofDebt("transactions", debtId), expenseId ? read("transactions", expenseId) : undefined]);
+      const [debt, payments, cash, expense] = await Promise.all([read("debts", debtId), ofDebt(userId, "debtPayments", debtId), ofDebt(userId, "transactions", debtId), expenseId ? read("transactions", expenseId) : undefined]);
       return { debtId, expenseId, debt, payments, cash, expense };
     }),
   );
@@ -719,21 +719,22 @@ export const createContributionWithTransaction = async (
 
 /**
  * Someone paid part of a goal for you: the contribution, the debt and the expense (dated the day they paid), in one batch. The
- * contribution has no mirror: no money of yours moved. `syncDebtCash` writes the debt's cash record straight after, and
- * `useHealDebtCash` mends a failure there. Ids are chosen up front, so saving again writes the same three documents.
+ * contribution has no mirror: no money of yours moved. `cash`: the debt's own money, in the same batch. Ids are chosen up front,
+ * so saving again writes the same documents.
  */
 export const createCoveredFunding = async (
   userId: string,
   ids: { contributionId: string; debtId: string; expenseId: string },
   data: { contribution: CreateInvestmentContributionDTO; debt: CreateDebtDTO; expense: CreateTransactionDTO },
+  cash?: DebtCash,
 ) => {
   refuseFutureDates([data.contribution.date, data.debt.date, data.expense.date]);
   const stamp = () => ({ createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
-  const batch = writeBatch(db);
-  batch.set(doc(db, "investmentContributions", ids.contributionId), { ...cleanDocument({ ...data.contribution, userId, debtId: ids.debtId }), ...stamp() });
-  batch.set(doc(db, "debts", ids.debtId), { ...cleanDocument({ ...data.debt, userId, coveredExpenseId: ids.expenseId }), ...stamp() });
-  batch.set(doc(db, "transactions", ids.expenseId), { ...cleanDocument({ ...data.expense, userId }), ...stamp() });
-  await batch.commit();
+  await commitWithDebtCash((batch) => {
+    batch.set(doc(db, "investmentContributions", ids.contributionId), { ...cleanDocument({ ...data.contribution, userId, debtId: ids.debtId }), ...stamp() });
+    batch.set(doc(db, "debts", ids.debtId), { ...cleanDocument({ ...data.debt, userId, coveredExpenseId: ids.expenseId }), ...stamp() });
+    batch.set(doc(db, "transactions", ids.expenseId), { ...cleanDocument({ ...data.expense, userId }), ...stamp() });
+  }, cash);
   return ids;
 };
 
@@ -1002,50 +1003,160 @@ export const getDebtsByIds = async (userId: string, debtIds: string[]): Promise<
   return { debts: found.flatMap((f) => (f.debt ? [f.debt] : [])), payments: found.flatMap((f) => f.payments) };
 };
 
-/** `id` comes from `newDocId` when the caller has already shown the debt under it. */
-export const createDebt = async (userId: string, data: CreateDebtDTO, id: string = newDocId("debts")) => {
+/** The transactions a save of a debt moves (`debtCashRecords`): those it adds or changes, and the written ones that go. */
+export interface DebtCash {
+  userId: string;
+  debtId: string;
+  records: DebtCashRecord[];
+  gone: string[];
+  /** All the debt's money as the save leaves it. */
+  all: DebtCashRecord[];
+  /** Set by the save when `gone` could not be deleted: the save stands, and they are still to go. */
+  left?: boolean;
+}
+
+/** In a batch that must not land without this document: the rules refuse the update of a missing one, and the whole batch with it. */
+const onlyWith = (batch: ReturnType<typeof writeBatch>, name: "debts" | "debtPayments", id: string) => void batch.update(doc(db, name, id), { updatedAt: serverTimestamp() });
+
+const putDebtCash = (batch: ReturnType<typeof writeBatch>, userId: string, records: DebtCashRecord[]) => {
+  for (const { id, ...record } of records) {
+    batch.set(doc(db, "transactions", id), { ...cleanDocument({ ...record, userId }), updatedAt: serverTimestamp() });
+  }
+};
+
+/**
+ * A batch of a debt's money that deletes `gone` too. Refused, one of them may be gone already: the server is asked, and it goes
+ * again with what is still there.
+ */
+const commitDebtCash = async (userId: string, put: (batch: ReturnType<typeof writeBatch>) => void, gone: string[], written: string[] = []) => {
+  const commit = (ids: string[]) =>
+    commitLogged(
+      userId,
+      (batch) => {
+        put(batch);
+        for (const id of ids) batch.delete(doc(db, "transactions", id));
+      },
+      // The ids are fixed, so one deleted earlier can be written again now.
+      { transactions: written },
+    );
+  try {
+    await commit(gone);
+  } catch (err) {
+    const there = (err as { code?: string })?.code === "permission-denied" ? await allStillThere("transactions", gone) : gone;
+    if (there.length === gone.length) throw err;
+    if (there.length + written.length > 0) await commit(there);
+  }
+};
+
+/**
+ * A debt's own write with the money it moves on the cards (`cash`), all or none: the app closed in between, neither would be
+ * there without the other. The records it takes away go in a second batch, queued with the first: one of them may be gone
+ * already, and that refusal must not take the save with it. With no `cash` the caller writes the money after (`syncDebtCash`).
+ * `paymentId`: the repayment the save corrects, without which neither batch may land.
+ */
+const commitWithDebtCash = async (write: (batch: ReturnType<typeof writeBatch>) => void, cash?: DebtCash, paymentId?: string) => {
+  if (!cash) {
+    const batch = writeBatch(db);
+    write(batch);
+    await batch.commit();
+    return;
+  }
+  const { userId, debtId, records, gone } = cash;
+  const saved = commitDebtCash(
+    userId,
+    (batch) => {
+      write(batch);
+      putDebtCash(batch, userId, records);
+    },
+    [],
+    records.map((r) => r.id),
+  );
+  // Only while the debt is there: one deleted on another device may have left its money on purpose (`debtKept`). The save stands
+  // without this, and what is `left` is tried again after it (`useDebtRefresh`).
+  const clear = (batch: ReturnType<typeof writeBatch>) => {
+    onlyWith(batch, "debts", debtId);
+    if (paymentId) onlyWith(batch, "debtPayments", paymentId);
+  };
+  const cleared = gone.length > 0 && commitDebtCash(userId, clear, gone).catch(() => void (cash.left = true));
+  await saved;
+  await cleared;
+};
+
+/** `id` comes from `newDocId` when the caller has already shown the debt under it. `cash`: see `commitWithDebtCash`. */
+export const createDebt = async (userId: string, data: CreateDebtDTO, id: string = newDocId("debts"), cash?: DebtCash) => {
   // The day the debt began: today or earlier. Its due date is a plan and may be later.
   refuseFutureDates([data.date]);
-  await setDoc(doc(db, "debts", id), {
-    ...cleanDocument({ ...data, userId }),
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  });
+  await commitWithDebtCash(
+    (batch) =>
+      void batch.set(doc(db, "debts", id), {
+        ...cleanDocument({ ...data, userId }),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }),
+    cash,
+  );
   return id;
 };
 
-export const updateDebt = async (debtId: string, data: UpdateDebtDTO) => {
+export const updateDebt = async (debtId: string, data: UpdateDebtDTO, cash?: DebtCash) => {
   // A forgiveness is dated the day it was given: today or earlier.
   refuseFutureDates([data.forgiven?.date]);
   // `forgiven: null` takes a forgiveness back — see `forUpdate`.
-  await updateDoc(doc(db, "debts", debtId), {
-    ...forUpdate(data),
-    updatedAt: serverTimestamp(),
-  });
+  await commitWithDebtCash((batch) => void batch.update(doc(db, "debts", debtId), { ...forUpdate(data), updatedAt: serverTimestamp() }), cash);
 };
 
 /** Saves the loan form over an existing loan. Unlike `updateDebt`, fields the form leaves empty are removed (`debtEdit`). */
-export const editDebt = async (debtId: string, next: CreateDebtDTO, storedDate?: Date) => {
+export const editDebt = async (debtId: string, next: CreateDebtDTO, storedDate?: Date, cash?: DebtCash) => {
   // The day it began: today or earlier — or the day it already had, kept.
   refuseFutureDates([next.date], { stored: storedDate });
   const { set, clear } = debtEdit(next);
-  await updateDoc(doc(db, "debts", debtId), {
-    ...cleanTextFields(set),
-    ...Object.fromEntries(clear.map((field) => [field, deleteField()])),
-    updatedAt: serverTimestamp(),
-  });
+  await commitWithDebtCash(
+    (batch) =>
+      void batch.update(doc(db, "debts", debtId), {
+        ...cleanTextFields(set),
+        ...Object.fromEntries(clear.map((field) => [field, deleteField()])),
+        updatedAt: serverTimestamp(),
+      }),
+    cash,
+  );
 };
 
-/** Deleting a loan takes its repayments with it — they mean nothing alone. Of `repaymentIds` (the device's list), those still there. */
-export const deleteDebt = async (userId: string, debtId: string, repaymentIds: string[]) => {
+/** The records of a debt in `name`, as the server holds them: those made on another device too. */
+const ofDebt = (userId: string, name: string, debtId: string) => readAll(name, query(collection(db, name), where("userId", "==", userId), where("debtId", "==", debtId)));
+
+/** What `deleteDebt` took, for the lists on the device. */
+export interface DebtDeleted {
+  transactionIds: string[];
+  contributionId?: string;
+}
+
+/**
+ * Deletes a debt with its repayments and all the money they moved on the cards, read from the server, so only documents that are
+ * there are named: all or none (a debt too big for one batch goes a repayment at a time, itself last). Money kept on purpose
+ * (`debtKept`) stays. `covered`: the deposit and the expense of a debt that paid part of a goal, which without it would count
+ * money nobody paid.
+ */
+export const deleteDebt = async (userId: string, debtId: string, covered: { contributionId?: string; expenseId?: string } = {}): Promise<DebtDeleted> => {
   // Not queued: see `offlinePolicy`. A deletion decided against an offline
   // copy of the account is the one write with nothing to undo it.
   requireConnection("delete");
-  const paymentIds = await allStillThere("debtPayments", repaymentIds);
-  await commitLogged(userId, (batch) => {
-    for (const id of paymentIds) batch.delete(doc(db, "debtPayments", id));
-    batch.delete(doc(db, "debts", debtId));
-  });
+  const [debt, payments, cash, contribution, expense] = await Promise.all([
+    readIfThere("debts", debtId),
+    ofDebt(userId, "debtPayments", debtId),
+    ofDebt(userId, "transactions", debtId),
+    covered.contributionId ? readIfThere("investmentContributions", covered.contributionId) : undefined,
+    covered.expenseId ? readIfThere("transactions", covered.expenseId) : undefined,
+  ]);
+  const money = cash.docs.filter((d) => !d.data().debtKept);
+  const moneyOf = (paymentId?: string) => money.filter((d) => d.data().debtPaymentId === paymentId).map((d) => d.ref);
+  const known = new Set(payments.docs.map((d) => d.id));
+  // Money of a repayment that is gone already goes with the debt itself.
+  const rest = money.filter((d) => !known.has(d.data().debtPaymentId as string)).map((d) => d.ref);
+  if (contribution) rest.push(doc(db, "investmentContributions", covered.contributionId!));
+  if (expense) rest.push(doc(db, "transactions", covered.expenseId!));
+  if (debt) rest.push(doc(db, "debts", debtId));
+  await commitDeleteGroups(userId, [...payments.docs.map((d) => [d.ref, ...moneyOf(d.id)]), rest]);
+  return { transactionIds: [...money.map((d) => d.id), ...(expense ? [covered.expenseId!] : [])], contributionId: contribution && covered.contributionId };
 };
 
 /** What `deleteClosedDebts` did — every count from the documents the server had. */
@@ -1071,11 +1182,10 @@ export interface ClosedDebtsDeleted {
 export const deleteClosedDebts = async (userId: string, debtIds: string[]): Promise<ClosedDebtsDeleted> => {
   // Not queued: see `offlinePolicy`, as `deleteDebt`.
   requireConnection("delete");
-  const ofDebt = (name: string, debtId: string) => readAll(name, query(collection(db, name), where("userId", "==", userId), where("debtId", "==", debtId)));
   const found = await Promise.all(
     [...new Set(debtIds)].map(async (debtId) => {
       if (!(await readIfThere("debts", debtId))) return { debtId, there: false as const };
-      const [payments, cash, deposits] = await Promise.all([ofDebt("debtPayments", debtId), ofDebt("transactions", debtId), ofDebt("investmentContributions", debtId)]);
+      const [payments, cash, deposits] = await Promise.all([ofDebt(userId, "debtPayments", debtId), ofDebt(userId, "transactions", debtId), ofDebt(userId, "investmentContributions", debtId)]);
       return { debtId, there: true as const, payments, cash, deposits };
     }),
   );
@@ -1124,38 +1234,49 @@ export const deleteClosedDebts = async (userId: string, debtIds: string[]): Prom
 };
 
 /** `id` comes from `newDocId` when the caller has already shown the repayment under it. */
-export const createDebtPayment = async (userId: string, data: CreateDebtPaymentDTO, id: string = newDocId("debtPayments")) => {
+export const createDebtPayment = async (userId: string, data: CreateDebtPaymentDTO, id: string = newDocId("debtPayments"), cash?: DebtCash) => {
   refuseFutureDates([data.date]);
-  await setDoc(doc(db, "debtPayments", id), {
-    ...cleanDocument({ ...data, userId }),
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  });
+  await commitWithDebtCash((batch) => {
+    batch.set(doc(db, "debtPayments", id), {
+      ...cleanDocument({ ...data, userId }),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    onlyWith(batch, "debts", data.debtId);
+  }, cash);
   return id;
 };
 
 /** Correcting a repayment typed wrong: the amount, the day, or both. */
 /** `accountId: null` takes the card off — a repayment that moved no money. An empty note is taken off too. */
-export const updateDebtPayment = async (paymentId: string, data: { amount: number; date: Date; accountId?: string | null; notes?: string | null }, storedDate?: Date) => {
+export const updateDebtPayment = async (paymentId: string, data: { amount: number; date: Date; accountId?: string | null; notes?: string | null }, storedDate?: Date, cash?: DebtCash) => {
   // Today or earlier — or the day it already had, kept.
   refuseFutureDates([data.date], { stored: storedDate });
   const account = data.accountId === null ? { accountId: deleteField() } : data.accountId !== undefined ? { accountId: data.accountId } : {};
   const note = data.notes ? cleanText(data.notes) : data.notes;
   const notes = note === undefined ? {} : note ? { notes: note } : { notes: deleteField() };
-  await updateDoc(doc(db, "debtPayments", paymentId), { amount: data.amount, date: data.date, ...account, ...notes, updatedAt: serverTimestamp() });
+  await commitWithDebtCash((batch) => void batch.update(doc(db, "debtPayments", paymentId), { amount: data.amount, date: data.date, ...account, ...notes, updatedAt: serverTimestamp() }), cash, paymentId);
 };
 
-export const deleteDebtPayment = async (userId: string, paymentId: string) => {
+/** `cash`: the money that goes with it, and the later interest worked out again, in the same batch. */
+export const deleteDebtPayment = async (userId: string, paymentId: string, cash?: DebtCash) => {
   // Not queued: see `offlinePolicy`. A deletion decided against an offline
   // copy of the account is the one write with nothing to undo it.
   requireConnection("delete");
-  await commitLogged(userId, (batch) => void batch.delete(doc(db, "debtPayments", paymentId)));
+  await commitDebtCash(
+    userId,
+    (batch) => {
+      batch.delete(doc(db, "debtPayments", paymentId));
+      if (cash) putDebtCash(batch, userId, cash.records);
+    },
+    cash?.gone ?? [],
+    cash?.records.map((r) => r.id),
+  );
 };
 
 /**
  * Makes the transactions a debt writes match what it should write (`debtCashRecords`). Fixed ids, so writes only: the wanted
- * ones set again whole, and of the rest only the ones that exist deleted, since the rules refuse to delete a missing document
- * and one refused delete fails the whole batch.
+ * ones set again whole, and of the rest only the ones that exist deleted (`commitDebtCash`).
  */
 export const syncDebtCash = async (
   userId: string,
@@ -1170,14 +1291,11 @@ export const syncDebtCash = async (
   const there = existed ?? (await Promise.all(remove.map(async (id) => ((await readIfThere("transactions", id)) ? [id] : [])))).flat();
   const gone = there.filter((id) => remove.includes(id));
   if (records.length === 0 && gone.length === 0) return;
-  const write = (batch: ReturnType<typeof writeBatch>) => {
-    for (const { id, ...record } of records) {
-      batch.set(doc(db, "transactions", id), { ...cleanDocument({ ...record, userId }), updatedAt: serverTimestamp() });
-    }
-    for (const id of gone) batch.delete(doc(db, "transactions", id));
-  };
-  // The ids are fixed, so one deleted earlier can be written again now.
-  await commitLogged(userId, write, { transactions: records.map((r) => r.id) });
+  // Apart, so a delete that is refused and tried again never sends amounts a later save has changed.
+  await Promise.all([
+    records.length > 0 && commitDebtCash(userId, (batch) => putDebtCash(batch, userId, records), [], records.map((r) => r.id)),
+    gone.length > 0 && commitDebtCash(userId, () => {}, gone),
+  ]);
 };
 
 // ─── TRANSFERS ────────────────────────────────────────────────────────────────
@@ -1372,9 +1490,7 @@ export const deleteAllUserData = async (userId: string): Promise<AccountWipe> =>
   requireConnection("delete");
   beginAccountDeletion(userId);
 
-  let waited: ReturnType<typeof setTimeout> | undefined;
-  await Promise.race([waitForPendingWrites(db).catch(() => {}), new Promise<void>((resolve) => (waited = setTimeout(resolve, QUEUED_WRITES_WAIT_MS)))]);
-  clearTimeout(waited);
+  await queuedWritesLanded(QUEUED_WRITES_WAIT_MS);
 
   const wipe: AccountWipe = { deleted: 0, leftovers: 0, profile: false };
   const profile = doc(db, USERS_COLLECTION, userId);
@@ -1408,7 +1524,7 @@ export const deleteAllUserData = async (userId: string): Promise<AccountWipe> =>
 /**
  * Writes every record of one account's difference, or every repayment of one payment over many debts (`payManyWrites`), in
  * one batch, all or none. Each is the document its own form would write; a debt's money is written here, not by its later
- * sync. Sets only, so the rules have nothing to refuse.
+ * sync. A repayment of a debt deleted on another device refuses them all (`onlyWith`).
  */
 export const saveGapRecords = async (
   userId: string,
@@ -1435,9 +1551,9 @@ export const saveGapRecords = async (
   for (const { id, data } of writes.payments) {
     batch.set(doc(db, "debtPayments", id), { ...cleanDocument({ ...data, userId }), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
   }
-  for (const { id, ...record } of writes.debtCash) {
-    batch.set(doc(db, "transactions", id), { ...cleanDocument({ ...record, userId }), updatedAt: serverTimestamp() });
-  }
+  const created = new Set(writes.debts.map(({ id }) => id));
+  for (const debtId of new Set(writes.payments.map(({ data }) => data.debtId))) if (!created.has(debtId)) onlyWith(batch, "debts", debtId);
+  putDebtCash(batch, userId, writes.debtCash);
   await batch.commit();
 };
 
@@ -1457,6 +1573,7 @@ export const editCoveredDebt = async (
     coveredExpenseId?: string;
   },
   storedDate?: Date,
+  cash?: DebtCash,
 ) => {
   refuseFutureDates([next.date], { stored: storedDate });
   const { set, clear } = debtEdit(next);
@@ -1464,37 +1581,16 @@ export const editCoveredDebt = async (
     covered.contribution ? stillThere("investmentContributions", covered.contribution.id) : false,
     covered.expense || covered.coveredExpenseId ? stillThere("transactions", covered.expense?.id ?? covered.coveredExpenseId!) : false,
   ]);
-  const batch = writeBatch(db);
-  batch.update(doc(db, "debts", debtId), {
-    ...cleanTextFields(set),
-    ...Object.fromEntries(clear.map((field) => [field, deleteField()])),
-    ...(expense && covered.coveredExpenseId ? { coveredExpenseId: covered.coveredExpenseId } : {}),
-    updatedAt: serverTimestamp(),
-  });
-  if (contribution && covered.contribution) batch.update(doc(db, "investmentContributions", covered.contribution.id), { ...cleanDocument(covered.contribution.set), updatedAt: serverTimestamp() });
-  if (expense && covered.expense) batch.update(doc(db, "transactions", covered.expense.id), { ...cleanDocument(covered.expense.set), updatedAt: serverTimestamp() });
-  await batch.commit();
+  await commitWithDebtCash((batch) => {
+    batch.update(doc(db, "debts", debtId), {
+      ...cleanTextFields(set),
+      ...Object.fromEntries(clear.map((field) => [field, deleteField()])),
+      ...(expense && covered.coveredExpenseId ? { coveredExpenseId: covered.coveredExpenseId } : {}),
+      updatedAt: serverTimestamp(),
+    });
+    if (contribution && covered.contribution) batch.update(doc(db, "investmentContributions", covered.contribution.id), { ...cleanDocument(covered.contribution.set), updatedAt: serverTimestamp() });
+    if (expense && covered.expense) batch.update(doc(db, "transactions", covered.expense.id), { ...cleanDocument(covered.expense.set), updatedAt: serverTimestamp() });
+  }, cash);
   return { contribution: contribution && !!covered.contribution, expense: expense && !!covered.expense };
 };
 
-/**
- * Deletes a debt that paid part of a goal, with its repayments, the goal's deposit and the expense: left alone, the goal would
- * count money nobody paid. Each only if it is there (read first): deleting a missing document fails the whole batch. Returns
- * which of the last two went.
- */
-export const deleteCoveredDebt = async (userId: string, debtId: string, repaymentIds: string[], covered: { contributionId?: string; expenseId?: string }) => {
-  // Not queued: see `offlinePolicy`, as `deleteDebt`.
-  requireConnection("delete");
-  const [paymentIds, contribution, expense] = await Promise.all([
-    allStillThere("debtPayments", repaymentIds),
-    covered.contributionId ? stillThere("investmentContributions", covered.contributionId) : false,
-    covered.expenseId ? stillThere("transactions", covered.expenseId) : false,
-  ]);
-  await commitLogged(userId, (batch) => {
-    for (const id of paymentIds) batch.delete(doc(db, "debtPayments", id));
-    if (contribution) batch.delete(doc(db, "investmentContributions", covered.contributionId!));
-    if (expense) batch.delete(doc(db, "transactions", covered.expenseId!));
-    batch.delete(doc(db, "debts", debtId));
-  });
-  return { contributionId: contribution ? covered.contributionId : undefined, expenseId: expense ? covered.expenseId : undefined };
-};

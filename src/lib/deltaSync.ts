@@ -87,6 +87,13 @@ export function logEntries(log: unknown): DeleteEntry[] {
   return entries;
 }
 
+/** The documents of `collection` with a delete on its way: in the log, not stamped by the server yet. */
+export function deletesOnTheirWay(log: unknown, collection: string): Set<string> {
+  const prefix = logKey(collection, "");
+  const waiting = Object.entries((log ?? {}) as Record<string, unknown>).filter(([key, at]) => at === null && key.startsWith(prefix));
+  return new Set(waiting.map(([key]) => key.slice(prefix.length)));
+}
+
 /** Keys of the log old enough to drop. A device whose clock is ahead goes by the newest deletion the server stamped, or it would drop them all. */
 export function expiredLogKeys(log: unknown, now: number): string[] {
   if (!log || typeof log !== "object") return [];

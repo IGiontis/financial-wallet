@@ -30,6 +30,7 @@ import AddTransactionModal from "../components/AddTransactionModal";
 import TransferWizard, { type TransferDraft } from "../components/TransferWizard";
 import TransferSheet from "../components/TransferSheet";
 import { useDeleteTransfer } from "../hooks/useTransfers";
+import { useOfflineGuard } from "../../../shared/hooks/useOfflineGuard";
 import { oneRowPerMove, transferOf } from "../transfers";
 import EditTransactionModal from "../components/EditTransactionModal";
 import { DeleteTransactionModal } from "../components/DeleteTransactionModal";
@@ -412,6 +413,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
   const { update, remove } = useTransactionChanges();
   const deleteMutation = useDeleteTransaction();
   const deleteTransferMutation = useDeleteTransfer();
+  const deleteGuard = useOfflineGuard("delete");
   // Records with an online-only action on its way (`answerOrLetGo`).
   const pending = usePendingRecords();
 
@@ -899,7 +901,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
                                             </ActionButton>
                                             {tx.transferId ? (
                                               // Asks first, as the transfer's own sheet does, and takes both halves.
-                                              <DeleteButton iconOnly size="sm" what={tx.description} question={orphan ? undefined : t("transactions.transfer.deleteAsk", { name: tx.description })} title={t("transactions.lockTransferRow")} onClick={() => deleteTransfer(tx, () => undefined)} />
+                                              <DeleteButton iconOnly size="sm" what={tx.description} question={orphan ? undefined : t("transactions.transfer.deleteAsk", { name: tx.description })} disabled={deleteGuard.locked} title={deleteGuard.reason ?? t("transactions.lockTransferRow")} onClick={() => deleteTransfer(tx, () => undefined)} />
                                             ) : (
                                               <DeleteButton opensConfirm iconOnly size="sm" disabled={noDelete} title={why} onClick={() => setDeleteTransaction(tx)} />
                                             )}

@@ -17,6 +17,7 @@ this file disagree, ask him — one of them is a bug.
   for the whole project, no Cloud Functions. Every feature says what it costs in reads and
   writes; reuse loaded queries; per-user settings on the user doc (`useWorkspaceSetting`);
   never poll. *Why:* real users on a free tier; 3 users once burned 12–15K reads/day.
+  **Every choice is made for thousands of users** (owner, 2026-12-28), though there are 10–20 today: a cost is worked out per user and day, times thousands.
   *Don't:* add a collection, a listener or a periodic read without counting it.
 - **[data:rules-console] Security rules live in the Firebase console**, not in the repo (2026-07). A new
   collection is dead until he pastes its `match` block. *Don't:* add a `firestore.rules` file.

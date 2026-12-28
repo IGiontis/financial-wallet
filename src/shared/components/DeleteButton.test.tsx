@@ -24,6 +24,15 @@ describe("the delete button", () => {
     expect(onClick).toHaveBeenCalledOnce();
   });
 
+  it("opened with Enter and Enter pressed again: still asking, nothing deleted", async () => {
+    const onClick = vi.fn();
+    render(<DeleteButton onClick={onClick} what="Food" />);
+    screen.getByRole("button", { name: "Delete" }).focus();
+    await userEvent.keyboard("{Enter}{Enter}");
+    expect(screen.getByText("Delete?")).toBeInTheDocument();
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
   it("deletes nothing when the question is cancelled", async () => {
     const onClick = vi.fn();
     render(<DeleteButton onClick={onClick} />);
