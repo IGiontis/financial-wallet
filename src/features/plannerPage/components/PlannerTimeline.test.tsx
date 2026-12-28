@@ -187,7 +187,15 @@ describe("what a payment says about itself", () => {
 
   it("a bill whose day has gone is due now", async () => {
     open({ bills: [billOf({ dueDay: 20 })] });
-    expect(rowsOf(await openMonth("September 2026"))[1]).toEqual(["now", `Rent${STRICT}`, "−€400.00"]);
+    expect(rowsOf(await openMonth("September 2026"))[1]).toEqual(["now", `Rent${STRICT}4 days late · was due ${short(8, 20)}`, "−€400.00"]);
+  });
+
+  it("a bill two periods behind is there twice, each late from its last day of grace, with no word of waiting", async () => {
+    const AUG = new Date(2026, 7, 1);
+    open({ bills: [billOf({ dueDay: 10, graceDays: 5, anchorDate: AUG, createdAt: AUG } as Partial<Bill>)] });
+    const late = rowsOf(await openMonth("September 2026")).filter((row) => row[1].startsWith("Rent"));
+    const days = (month: number) => Math.round((new Date(2026, 8, NOW.getDate()).getTime() - new Date(2026, month, 15).getTime()) / 86_400_000);
+    expect(late).toEqual([7, 8].map((month) => ["now", `Rent${days(month)} days late · was due ${short(month, 15)}`, "−€400.00"]));
   });
 
   it("pay that is late is held on now, saying by how much", async () => {

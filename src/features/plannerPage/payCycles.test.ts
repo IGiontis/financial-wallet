@@ -17,10 +17,11 @@ import type { Bill, InvestmentGoalWithStats, Transaction } from "../../shared/ty
 
 const NOW = new Date(2026, 8, 30, 12);
 const JAN = new Date(2026, 0, 1);
+const SEP = new Date(2026, 8, 1);
 
 const bill = (id: string, name: string, amount: number, extra: Partial<Bill>, paidKey: string) =>
   computeBillStatus(
-    { id, userId: "u", name, amount, categoryId: "c", frequency: "monthly", isActive: true, anchorDate: JAN, createdAt: JAN, updatedAt: JAN, ...extra } as Bill,
+    { id, userId: "u", name, amount, categoryId: "c", frequency: "monthly", isActive: true, anchorDate: SEP, createdAt: SEP, updatedAt: JAN, ...extra } as Bill,
     // This period's is already paid, as it was in the mockup: nothing of
     // September's is owed on the 30th.
     [{ id: `${id}-paid`, userId: "u", billId: id, periodKey: paidKey, amount, paidDate: JAN, createdAt: JAN }],

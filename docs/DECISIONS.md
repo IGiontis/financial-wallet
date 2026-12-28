@@ -73,6 +73,8 @@ this file disagree, ask him — one of them is a bug.
   not let go. Bills switched off take nothing from it. «Προϋπολογισμοί» are unchanged (a paid bill is spending there, and all that is left of the limit
   shows); the limit's window in the Planner says what of it waits for bills. Rejected: Β limits leave bills out, Γ a note only. Both pages read the
   app's one day (`useToday`), so «~€/μέρα» and the plan move on at midnight.
+- **[planner:late-bills] An unpaid bill stays in the Planner until it is paid** (owner, 2026-12-28, R122: «συνέχισε» to the proposal): each unpaid period the
+  Bills page shows as owed counts here once, held on today, whichever month it is of (`owedNowItems`). The Overview's «ως την πληρωμή» reads the same plan.
 - **[planner:owed-back] Planner counts money owed back** on its due date (owed_to_me debts); undated ones are listed,
   counted nowhere; late ones held on today.
 - **[goal:friend-paid] Goal paid by a friend** (2026-10-19): the expense is recorded when the friend pays, with no

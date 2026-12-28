@@ -105,9 +105,11 @@ describe("a year of rent paid at once reads as twelve months paid one by one", (
 
   it("in the planner: nothing of 2027 is asked for again", () => {
     const end = new Date(2028, 1, 28);
-    const days = billOccurrences(together, NOW, end).map((o) => o.date);
+    // Added in December: nothing older is owed.
+    const daysOf = (bill: typeof together) => billOccurrences({ ...bill, createdAt: NOW }, NOW, end).map((o) => o.date);
+    const days = daysOf(together);
     expect(days).toEqual([new Date(2028, 0, 5), new Date(2028, 1, 5)]);
-    expect(days).toEqual(billOccurrences(oneByOne, NOW, end).map((o) => o.date));
+    expect(days).toEqual(daysOf(oneByOne));
   });
 
   it("with a discount: 5.700 is 475 a month, and still the one expense of 5.700", () => {
@@ -159,7 +161,7 @@ describe("paused, scattered and longer periods", () => {
 
   it("paid ahead while in a pause: next is after the paid ones, not when the pause ends", () => {
     // The summer house: off November to March, April to June already paid.
-    const bill = computeBillStatus(rent({ pause: { from: "2026-11", to: "2027-03" } }), prepaid(months(2027, 4, 6), 1500), NOW);
+    const bill = computeBillStatus(rent({ pause: { from: "2026-11", to: "2027-03" }, createdAt: NOW }), prepaid(months(2027, 4, 6), 1500), NOW);
     expect(bill).toMatchObject({ isPaidThisPeriod: false, outstandingAmount: 0, paidAheadCount: 3, paidThrough: new Date(2027, 5, 30), nextDueDate: new Date(2027, 6, 5) });
     expect(billOccurrences(bill, NOW, new Date(2027, 7, 30)).map((o) => o.date)).toEqual([new Date(2027, 6, 5), new Date(2027, 7, 5)]);
   });

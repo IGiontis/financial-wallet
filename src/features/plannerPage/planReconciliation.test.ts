@@ -114,7 +114,7 @@ describe("the list on the left and the line on the right", () => {
 
       expect(Math.min(plan.surplus, plan.shortfall)).toBe(0);
       expect(plan.surplus - plan.shortfall).toBeCloseTo(plan.net, 2);
-      expect(plan.verdict === "short").toBe(plan.shortfall > 0);
+      expect(plan.verdict === "short").toBe(plan.endingBalance < 0);
       if (plan.verdict === "ok") expect(plan.dip).toBe(0);
     }
   });

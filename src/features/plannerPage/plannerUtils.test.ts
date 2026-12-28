@@ -31,7 +31,7 @@ const bill = (overrides: Partial<BillWithStatus> = {}): BillWithStatus =>
     categoryId: "c1",
     frequency: "monthly",
     isActive: true,
-    createdAt: new Date(2026, 0, 1),
+    createdAt: new Date(2026, 7, 1),
     updatedAt: new Date(2026, 0, 1),
     currentPeriodKey: "2026-08",
     isPaidThisPeriod: false,
@@ -411,7 +411,7 @@ describe("the verdict reads the running balance, money in hand included", () => 
   // Wednesday 1 October 2026: one month is October alone. Rent 1,000 on the
   // 5th and power 407 on the 8th; pay of 1,800 on the 25th — 393 to the good.
   const october = new Date(2026, 9, 1, 9);
-  const bills = [bill({ name: "Rent", amount: 1000, dueDay: 5 }), bill({ name: "Power", amount: 407, dueDay: 8 })];
+  const bills = [bill({ name: "Rent", amount: 1000, dueDay: 5, createdAt: october }), bill({ name: "Power", amount: 407, dueDay: 8, createdAt: october })];
   const run = (openingBalance: number, pay = 1800) => buildPlan({ bills, goals: [], incomes: [monthlySalary(pay, 25)], openingBalance, horizon: 1, now: october });
 
   /** The verdict worked out from the drawn line itself — a daily line at one month. */
@@ -493,8 +493,8 @@ describe("the verdict reads the running balance, money in hand included", () => 
 
   it("finds the lowest day on a month's own last day — leap February, plain February, the year end", () => {
     const pay = [monthlySalary(1000, 1)];
-    const card = [bill({ name: "Card", amount: 900, dueDay: 31 })];
-    const at = (now: Date, openingBalance: number) => buildPlan({ bills: card, goals: [], incomes: pay, openingBalance, horizon: 1, now });
+    const card = (createdAt: Date) => [bill({ name: "Card", amount: 900, dueDay: 31, createdAt })];
+    const at = (now: Date, openingBalance: number) => buildPlan({ bills: card(now), goals: [], incomes: pay, openingBalance, horizon: 1, now });
 
     // 15 Feb 2028, one month → 31 Mar. 100 − 900 (29 Feb) = −800; +1,000 (1 Mar)
     // = 200; − 900 (31 Mar) = −700. Ends under: short, deepest on the 29th.

@@ -77,7 +77,7 @@ function PlannerTimelineBase({ months, bills, breakingEvent, formatCurrency, dat
             {tappable && <FiChevronRight size={12} className="ms-1" style={{ verticalAlign: "-1px" }} aria-hidden />}
           </span>
           {/* Only bills with real grace, naming the last day: "can wait" without a date is nothing to plan around. */}
-          {event.graceDays !== undefined && event.graceDays > 0 && event.deadline && (
+          {!event.late && event.graceDays !== undefined && event.graceDays > 0 && event.deadline && (
             <span className={styles.eventNote}>{t("planner.canWaitUntil", { date: dateFmt.format(event.deadline), count: event.graceDays })}</span>
           )}
           {event.late && event.expected && (

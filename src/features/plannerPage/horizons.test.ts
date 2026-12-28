@@ -33,8 +33,8 @@ const bill = (overrides: Partial<BillWithStatus> = {}): BillWithStatus =>
     categoryId: "c1",
     frequency: "monthly",
     isActive: true,
-    createdAt: new Date(2026, 0, 1),
     anchorDate: new Date(2026, 0, 1),
+    createdAt: new Date(2026, 7, 1),
     updatedAt: new Date(2026, 0, 1),
     currentPeriodKey: "2026-08",
     isPaidThisPeriod: false,
@@ -869,7 +869,7 @@ describe("the same date reads the same however far ahead you look", () => {
     // October too, and October's last day must not move when the view widens.
     const lastOfSeptember = new Date(2026, 8, 30, 9);
     const octoberEnd = (horizon: number) => {
-      const plan = buildPlan({ ...input, now: lastOfSeptember, horizon });
+      const plan = buildPlan({ ...input, bills: tight.map((b) => ({ ...b, createdAt: new Date(2026, 8, 1) })), now: lastOfSeptember, horizon });
       return plan.points.find((p) => p.date.toDateString() === new Date(2026, 9, 31).toDateString())?.balance;
     };
 
@@ -881,7 +881,7 @@ describe("the same date reads the same however far ahead you look", () => {
     expect(byHand).toBe(-325);
     for (const horizon of [1, 3, 6, 12, 36]) expect(octoberEnd(horizon), `${horizon} months`).toBe(byHand);
     // At one month it is the last day, so it is also where the plan ends.
-    expect(buildPlan({ ...input, now: lastOfSeptember, horizon: 1 }).endingBalance).toBe(byHand);
+    expect(buildPlan({ ...input, bills: tight.map((b) => ({ ...b, createdAt: new Date(2026, 8, 1) })), now: lastOfSeptember, horizon: 1 }).endingBalance).toBe(byHand);
   });
 
   it("keeps a month's dip on the line even when sampling by month", () => {
@@ -1097,7 +1097,8 @@ describe("a loan whose instalment this month is already paid", () => {
 
 describe("billOccurrences for a bill due on the 29th to the 31st", () => {
   const eom = (dueDay: number, over: Partial<BillWithStatus> = {}) => bill({ id: "eom", name: "Κάρτα", dueDay, ...over });
-  const datesOf = (b: BillWithStatus, from: Date, to: Date) => billOccurrences(b, from, to).map((o) => o.date);
+  /** Of a bill added that day: nothing of an earlier month is owed. */
+  const datesOf = (b: BillWithStatus, from: Date, to: Date) => billOccurrences({ ...b, createdAt: from }, from, to).map((o) => o.date);
 
   it("lands on each month's own last day, seen from a 30-day month", () => {
     expect(datesOf(eom(31), new Date(2026, 8, 29), new Date(2027, 1, 28))).toEqual([
@@ -1167,7 +1168,7 @@ describe("billOccurrences for a bill due on the 29th to the 31st", () => {
 
   it("charges the plan on those days, and the same total", () => {
     // Six months from 29 Sep close on 31 Mar: September to March is seven month ends.
-    const plan = buildPlan({ bills: [eom(31, { amount: 50 })], goals: [], horizon: 6, now: new Date(2026, 8, 29, 10) });
+    const plan = buildPlan({ bills: [eom(31, { amount: 50, createdAt: new Date(2026, 8, 29) })], goals: [], horizon: 6, now: new Date(2026, 8, 29, 10) });
 
     expect(plan.events.filter((e) => e.kind === "bill").map((e) => e.date.getDate())).toEqual([30, 31, 30, 31, 31, 28, 31]);
     expect(plan.billsTotal).toBe(7 * 50);

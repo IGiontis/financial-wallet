@@ -49,7 +49,7 @@ const tx = (id: string, type: "income" | "expense", amount: number, date: Date):
   ({ id, userId: "u", type, amount, categoryId: "c", description: id, date, createdAt: date, updatedAt: date }) as unknown as Transaction;
 
 const bill = (id: string, name: string, amount: number, dueDay: number) =>
-  computeBillStatus({ id, userId: "u", name, amount, categoryId: "c", frequency: "monthly", dueDay, isActive: true, anchorDate: new Date(2026, 0, 1), createdAt: new Date(2026, 0, 1), updatedAt: new Date(2026, 0, 1) } as Bill, [], NOW);
+  computeBillStatus({ id, userId: "u", name, amount, categoryId: "c", frequency: "monthly", dueDay, isActive: true, anchorDate: new Date(2026, 8, 1), createdAt: new Date(2026, 8, 1), updatedAt: new Date(2026, 8, 1) } as Bill, [], NOW);
 
 const Where = () => <p data-testid="where">{useLocation().search}</p>;
 const Went = () => {

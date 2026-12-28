@@ -215,7 +215,7 @@ describe("made-up lives, day by day: two limits, bills, a plain line and a seaso
     ];
     const payments = paidBills.map((b) => ({ id: `p${b.id}`, userId: "u", billId: b.id, periodKey: monthKey(0), amount: b.paid, paidDate: date(b.paidOn!) })) as unknown as BillPayment[];
     const bills = l.bills.map((b) =>
-      computeBillStatus({ id: b.id, userId: "u", name: b.id, amount: b.amount, categoryId: "home", frequency: "monthly", isActive: true, dueDay: b.dueDay, createdAt: new Date(2026, 0, 1), anchorDate: new Date(2026, 0, 1), updatedAt: new Date(2026, 0, 1) } as Bill, payments, date(day)),
+      computeBillStatus({ id: b.id, userId: "u", name: b.id, amount: b.amount, categoryId: "home", frequency: "monthly", isActive: true, dueDay: b.dueDay, createdAt: date(1), anchorDate: date(1), updatedAt: date(1) } as Bill, payments, date(day)),
     );
     const lines: BudgetLine[] = [
       { id: "food", label: "food", amount: l.food, kind: "expense", categoryIds: ["groceries", "dining"] },
@@ -334,7 +334,7 @@ describe("a bill inside a limit's categories is paid out of the limit", () => {
   const home: BudgetLine = { id: "home", label: "Σπίτι", amount: 200, kind: "expense", categoryIds: ["home"] };
   const NOW = nov(10);
   const bill = (over: Partial<BillWithStatus> = {}): BillWithStatus =>
-    ({ id: "net", userId: "u", name: "Ίντερνετ", amount: 60, categoryId: "home", frequency: "monthly", isActive: true, dueDay: 20, createdAt: new Date(2026, 0, 1), anchorDate: new Date(2026, 0, 1), updatedAt: new Date(2026, 0, 1), currentPeriodKey: "2026-11", isPaidThisPeriod: false, payments: [], monthlyEquivalent: 60, ...over }) as BillWithStatus;
+    ({ id: "net", userId: "u", name: "Ίντερνετ", amount: 60, categoryId: "home", frequency: "monthly", isActive: true, dueDay: 20, createdAt: new Date(2026, 10, 1), anchorDate: new Date(2026, 10, 1), updatedAt: new Date(2026, 10, 1), currentPeriodKey: "2026-11", isPaidThisPeriod: false, payments: [], monthlyEquivalent: 60, ...over }) as BillWithStatus;
   const at = (date: Date, amount: number, categoryId = "home"): Transaction => ({ ...spend(amount, date), id: `${categoryId}${date.getTime()}${amount}`, categoryId });
 
   const planWith = (bills: BillWithStatus[], transactions: Transaction[] = [], over: { horizon?: number; line?: BudgetLine; skip?: string[]; opening?: number } = {}) =>
@@ -421,7 +421,7 @@ describe("a bill inside a limit's categories is paid out of the limit", () => {
   });
 
   it("takes it only in the months it falls in: a bill every three months", () => {
-    const water = bill({ id: "water", amount: 90, frequency: "monthly", intervalCount: 3, dueDay: 15, anchorDate: new Date(2026, 11, 1), createdAt: new Date(2026, 11, 1) });
+    const water = bill({ id: "water", amount: 90, frequency: "monthly", intervalCount: 3, dueDay: 15 });
     const plan = planWith([water], [], { horizon: 5 });
     const perMonth = planMonths(plan).slice(0, 5).map((m) => round2(m.lines));
     const billed = planMonths(plan).slice(0, 5).map((m) => round2(m.bills));

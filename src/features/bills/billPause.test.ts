@@ -288,7 +288,7 @@ describe("the calendar", () => {
 describe("the planner", () => {
   it("plans no payments in the months off", () => {
     const now = new Date(2026, 9, 20);
-    const status = computeBillStatus(makeBill({ pause: WINTER }), [paid("2026-10", new Date(2026, 9, 4))], now);
+    const status = computeBillStatus(makeBill({ pause: WINTER }), paidThrough(2026, 9), now);
 
     const dates = billOccurrences(status, now, new Date(2027, 5, 30)).map((o) => `${o.date.getFullYear()}-${o.date.getMonth() + 1}`);
     expect(dates).toEqual(["2027-4", "2027-5", "2027-6"]);
@@ -296,7 +296,7 @@ describe("the planner", () => {
 
   it("says why a bill has nothing in the window, instead of calling it paid", () => {
     const now = new Date(2026, 9, 20);
-    const status = computeBillStatus(makeBill({ pause: MOVED }), [], now);
+    const status = computeBillStatus(makeBill({ pause: MOVED }), paidThrough(2026, 7), now);
 
     const plan = buildPlan({ bills: [status], goals: [], incomes: [], horizon: 3, now });
     expect(plan.rows.find((row) => row.id === "b1")?.note).toBe("paused");

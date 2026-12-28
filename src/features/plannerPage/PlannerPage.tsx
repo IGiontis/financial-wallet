@@ -506,7 +506,7 @@ export function PlannerPage() {
         if (row.source === "goal") return e.goalId === row.id;
         return false;
       })
-      .map((e) => ({ date: e.date, amount: e.amount, late: e.late }));
+      .map((e) => ({ date: (e.late && e.expected) || e.date, amount: e.amount, late: e.late }));
 
   /** Its part of everything on its own side of the plan, in percent. */
   const rowShare = (row: PlanRow): number | undefined => {

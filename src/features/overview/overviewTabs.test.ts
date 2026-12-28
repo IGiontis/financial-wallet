@@ -97,7 +97,7 @@ describe("paydayOutlook", () => {
   const TODAY = new Date(2026, 8, 10, 9, 30);
   const billOn = (id: string, name: string, amount: number, dueDay: number) =>
     computeBillStatus(
-      { id, userId: "u", name, amount, categoryId: "c", frequency: "monthly", dueDay, isActive: true, anchorDate: new Date(2026, 0, 1), createdAt: new Date(2026, 0, 1), updatedAt: new Date(2026, 0, 1) } as Bill,
+      { id, userId: "u", name, amount, categoryId: "c", frequency: "monthly", dueDay, isActive: true, anchorDate: new Date(2026, 8, 1), createdAt: new Date(2026, 8, 1), updatedAt: new Date(2026, 8, 1) } as Bill,
       [],
       TODAY,
     );

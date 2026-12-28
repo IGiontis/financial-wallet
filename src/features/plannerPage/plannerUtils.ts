@@ -6,7 +6,7 @@ import type { Income } from "../incomes/incomesUtils";
 import { currentRate, isLoan, loanPayoff, monthlyInstalment } from "../debts/debtsUtils";
 import { deadlinePace } from "../budget/investmentsUtils";
 import { keptOfLimit, lineSpentThisMonth } from "./lineSpending";
-import { billBorn, currentPause, getDeadline, getGraceDays, getInstallmentCount, getPeriodDueDate, getPeriodKey, getPeriodStart, installmentDueDates, isPausedOn, shiftPeriodStart, unpaidParts } from "../bills/billsUtils";
+import { billBorn, currentPause, expectedAmount, getDeadline, getGraceDays, getInstallmentCount, getPeriodDueDate, getPeriodKey, getPeriodStart, installmentDueDates, isPausedOn, owedNowItems, shiftPeriodStart, unpaidParts } from "../bills/billsUtils";
 import type { BillWithStatus, DebtWithStatus, InvestmentGoalWithStats } from "../../shared/types/IndexTypes";
 import { round2 } from "../../shared/utils/rounding";
 
@@ -137,22 +137,26 @@ export function horizonEnd(horizon: PlannerHorizon, now: Date = new Date()): Dat
 // ─── Recurring bills in the window ───────────────────────────────────────────
 
 /**
- * Every time a bill falls due between `from` and `to`, stepped by its own period so custom intervals stay aligned. The
- * day is clamped afresh in each month: stepped from the date before, a bill due on the 31st would stay on the 30th.
+ * Every payment a bill asks for up to `to`: what is owed on `from` first, whichever period it is of (`owedNowItems`, as the
+ * Bills page has it), then each later one on its day. Stepped by its own period, so custom intervals stay aligned; the day is
+ * clamped afresh in each month: stepped from the date before, a bill due on the 31st would stay on the 30th.
  */
-export function billOccurrences(bill: BillWithStatus, from: Date, to: Date): { date: Date; deadline: Date; amount?: number }[] {
+export function billOccurrences(bill: BillWithStatus, from: Date, to: Date): { date: Date; deadline: Date; amount: number }[] {
   const current = getPeriodStart(bill, from);
   if (!getPeriodDueDate(bill, current)) return [];
 
-  const occurrences: { date: Date; deadline: Date; amount?: number }[] = [];
-  const installments = getInstallmentCount(bill);
-  // In parts, the last ones can fall inside the next period: a year due in November, in three, ends in January.
-  const firstPeriod = installments > 1 ? shiftPeriodStart(bill, current, -1) : current;
+  const occurrences: { date: Date; deadline: Date; amount: number }[] = [];
+  const add = (date: Date, amount: number) => void occurrences.push({ date, deadline: getDeadline(bill, date) ?? date, amount });
+  // A part whose money came with an earlier one is listed as owed at 0 €: nothing to plan.
+  for (const { date, amount } of owedNowItems(bill, from)) if (amount) add(date, amount);
+
+  const periodTotal = round2(expectedAmount(bill));
   const born = billBorn(bill);
-  const periodTotal = round2(bill.isVariableAmount ? (bill.averagePaidAmount ?? bill.amount) : bill.amount);
-  // A generous cap: twelve months of a weekly bill is ~52. The loop must not
+  // In parts, the last ones can fall inside the next period: a year due in November, in three, ends in January.
+  const firstPeriod = getInstallmentCount(bill) > 1 ? shiftPeriodStart(bill, current, -1) : current;
+  // A generous cap: a weekly bill over the longest view is ~160. The loop must not
   // depend on the data being sane.
-  for (let i = 0; i < 120; i++) {
+  for (let i = 0; i < 200; i++) {
     const start = shiftPeriodStart(bill, firstPeriod, i);
     const due = getPeriodDueDate(bill, start);
     if (!due) break;
@@ -164,22 +168,13 @@ export function billOccurrences(bill: BillWithStatus, from: Date, to: Date): { d
     if (isPausedOn(bill, date)) continue;
 
     const periodKey = getPeriodKey(bill, date);
-
-    // No lower bound beyond "unpaid": skipping an occurrence because its date has passed would drop the bill you are late on.
-    if (installments === 1) {
-      if (!bill.payments.some((p) => p.periodKey === periodKey)) occurrences.push({ date, deadline: getDeadline(bill, date) ?? date });
-    } else {
-      // Paid in parts, so the plan expects the parts, not one €360 hit in October.
-      // Of the period before, only what lands from this month on — and nothing of one the bill was not there for.
-      const before = start < current;
-      if (before && start < born && !bill.payments.some((p) => p.periodKey === periodKey)) continue;
-      const unpaid = unpaidParts(bill, bill.payments, periodKey, periodTotal);
-      installmentDueDates(bill, date).forEach((partDate, index) => {
-        const amount = unpaid.get(index);
-        if (!amount || partDate > to || (before && partDate < startOfMonth(from))) return;
-        occurrences.push({ date: partDate, deadline: getDeadline(bill, partDate) ?? partDate, amount });
-      });
-    }
+    // Nothing of a period the bill was not there for.
+    if (start < current && start < born && !bill.payments.some((p) => p.periodKey === periodKey)) continue;
+    const unpaid = unpaidParts(bill, bill.payments, periodKey, periodTotal);
+    installmentDueDates(bill, date).forEach((partDate, index) => {
+      const amount = unpaid.get(index);
+      if (amount && partDate > from && partDate <= to) add(partDate, amount);
+    });
   }
 
   return occurrences;
@@ -456,11 +451,10 @@ function billsInsideLimit(line: BudgetLine, bills: BillWithStatus[], isOn: (id: 
   if (covered.size === 0) return byMonth;
   for (const bill of bills) {
     if (!bill.isActive || !covered.has(bill.categoryId) || !isOn(bill.id)) continue;
-    const amount = round2(bill.isVariableAmount ? (bill.averagePaidAmount ?? bill.amount) : bill.amount);
     for (const occurrence of billOccurrences(bill, today, endOfMonth(end))) {
       // A late one is paid now, as the plan has it.
       const month = monthNumber(occurrence.date < today ? today : occurrence.date);
-      byMonth.set(month, round2((byMonth.get(month) ?? 0) + (occurrence.amount ?? amount)));
+      byMonth.set(month, round2((byMonth.get(month) ?? 0) + occurrence.amount));
     }
   }
   return byMonth;
@@ -674,10 +668,8 @@ export function buildPlan({ bills, goals, lines = [], oneOffs = [], debts = [], 
 
   for (const bill of bills.filter((b) => b.isActive)) {
     const occurrences = billOccurrences(bill, today, end);
-    const amount = round2(bill.isVariableAmount ? (bill.averagePaidAmount ?? bill.amount) : bill.amount);
     const enabled = isOn(bill.id);
-    // Instalments carry their own figure; everything else costs the period total.
-    const windowTotal = occurrences.reduce((sum, o) => sum + (o.amount ?? amount), 0);
+    const windowTotal = occurrences.reduce((sum, o) => sum + o.amount, 0);
 
     rows.push({
       id: bill.id,
@@ -685,7 +677,7 @@ export function buildPlan({ bills, goals, lines = [], oneOffs = [], debts = [], 
       label: bill.name,
       total: enabled ? negate(windowTotal) : 0,
       occurrences: occurrences.length,
-      perMonth: negate(amount),
+      perMonth: negate(round2(expectedAmount(bill))),
       // Listed even at zero, or the plan looks as if it forgot the bill. One switched off for the whole window says "paused",
       // as "paid" would be a lie.
       note: occurrences.length > 0 ? undefined : currentPause(bill, today)?.state === "paused" || currentPause(bill, today)?.state === "ended" ? "paused" : getPeriodDueDate(bill, today) ? "paid" : "undated",
@@ -698,13 +690,15 @@ export function buildPlan({ bills, goals, lines = [], oneOffs = [], debts = [], 
       events.push({
         kind: "bill",
         label: bill.name,
-        amount: -(occurrence.amount ?? amount),
+        amount: -occurrence.amount,
         // On the due date, not the deadline: the last possible day would flatter the answer. Anything already past lands on day one.
         date: overdue ? today : occurrence.date,
         billId: bill.id,
         overdue,
         graceDays: getGraceDays(bill),
         deadline: occurrence.deadline,
+        // In its days of grace it is owed but not late; past them, late from the deadline, as Bills and the Overview count it.
+        ...(occurrence.deadline < today ? { late: true, expected: occurrence.deadline } : {}),
       });
     }
   }

@@ -84,7 +84,7 @@ describe("the line under a tight verdict", () => {
       frequency: "monthly",
       isActive: true,
       anchorDate: new Date(2026, 0, 1),
-      createdAt: new Date(2026, 0, 1),
+      createdAt: new Date(2026, 8, 1),
       updatedAt: new Date(2026, 0, 1),
       currentPeriodKey: "2026-09",
       isPaidThisPeriod: true,

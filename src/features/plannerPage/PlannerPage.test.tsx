@@ -23,8 +23,9 @@ vi.setConfig({ testTimeout: 20_000 });
 
 const NOW = new Date(2026, 8, 30, 12);
 const JAN = new Date(2026, 0, 1);
+const SEP = new Date(2026, 8, 1);
 
-const data = vi.hoisted(() => ({ transactions: [] as Transaction[], latest: undefined as unknown, created: [] as unknown[], goals: undefined as unknown[] | undefined, categories: [] as unknown[] }));
+const data = vi.hoisted(() => ({ transactions: [] as Transaction[], latest: undefined as unknown, created: [] as unknown[], goals: undefined as unknown[] | undefined, bills: undefined as unknown[] | undefined, categories: [] as unknown[] }));
 // What the page saves, kept so it is read back on the next render and so a
 // test can look at what an answer wrote.
 const settings = vi.hoisted(() => new Map<string, unknown>());
@@ -38,9 +39,9 @@ vi.mock("../transactions/hooks/useTransactions", () => ({
   // The card's «Αναίρεση» deletes through this.
   useDeleteTransaction: () => ({ mutate: vi.fn() }),
 }));
-// [GOAL] unless a test puts its own goals here.
+// [GOAL] and BILLS unless a test puts its own here.
 vi.mock("../budget/useInvestments", () => ({ useInvestmentGoals: () => ({ data: data.goals ?? [GOAL], isLoading: false }) }));
-vi.mock("../bills/useBills", () => ({ useBills: () => ({ data: BILLS, isLoading: false }) }));
+vi.mock("../bills/useBills", () => ({ useBills: () => ({ data: data.bills ?? BILLS, isLoading: false }) }));
 vi.mock("../debts/useDebts", () => ({ useDebts: () => ({ data: [] }) }));
 vi.mock("../../shared/hooks/useOpeningBalance", () => ({
   useOpeningBalance: () => ({ opening: { amount: 1000, date: new Date(2026, 8, 29), at: new Date(2026, 8, 29, 20) }, anchors: [], source: "readings", isLoading: false }),
@@ -71,7 +72,7 @@ vi.mock("../../shared/hooks/useWorkspaceSetting", async () => {
 
 const paidBill = (id: string, name: string, amount: number, dueDay: number) =>
   computeBillStatus(
-    { id, userId: "u", name, amount, categoryId: "c", frequency: "monthly", dueDay, isActive: true, anchorDate: JAN, createdAt: JAN, updatedAt: JAN } as Bill,
+    { id, userId: "u", name, amount, categoryId: "c", frequency: "monthly", dueDay, isActive: true, anchorDate: SEP, createdAt: SEP, updatedAt: JAN } as Bill,
     [{ id: `${id}-sep`, userId: "u", billId: id, periodKey: "2026-09", amount, paidDate: JAN, createdAt: JAN }],
     NOW,
   );
@@ -138,6 +139,7 @@ beforeEach(() => {
   data.transactions = [payOnThe25th];
   data.latest = READING;
   data.categories = [];
+  data.bills = undefined;
   watching = undefined;
 });
 
@@ -603,6 +605,22 @@ describe("a row the app keeps", () => {
 
     await userEvent.click(within(sheet).getByRole("button", { name: "Take it out of the plan" }));
     expect(settings.get("planner-skip")).toEqual(["power"]);
+  });
+});
+
+describe("a bill left unpaid", () => {
+  it("its sheet lists the days it was due, marked late, then those to come, adding up to its figure", async () => {
+    const AUG = new Date(2026, 7, 1);
+    data.bills = [computeBillStatus({ id: "power", userId: "u", name: "Power", amount: 65, categoryId: "c", frequency: "monthly", dueDay: 5, isActive: true, anchorDate: AUG, createdAt: AUG, updatedAt: AUG } as Bill, [], NOW)];
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: /^Out/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Power: details" }));
+    const sheet = within(screen.getByRole("dialog"));
+    const day = (month: number, look: DateLook = "weekdayDayYear") => en(look).format(new Date(2026, month, 5));
+    // August and September owed; October, November and December to come: 5 × 65 = 325.
+    expect(sheet.getAllByRole("listitem").map((row) => row.textContent)).toEqual([`${day(7)}late−€65.00`, `${day(8)}late−€65.00`, `${day(9)}−€65.00`, `${day(10)}−€65.00`, `${day(11)}−€65.00`]);
+    expect(sheet.getByText("−€325.00")).toBeInTheDocument();
+    expect(sheet.getByText(/^Next$/).parentElement).toHaveTextContent(day(9, "dayShort"));
   });
 });
 
