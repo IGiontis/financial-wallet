@@ -76,9 +76,11 @@ export const newLineId = () => `l${Date.now().toString(36)}${Math.random().toStr
 
 /**
  * A monthly line as stored: the one way a line is written, from the Planner or from Budgets. Undefined rather than ""
- * for an unset end, so a line with no season stores nothing. `fallbackName` stands in for a missing name.
+ * for an unset end, so a line with no season stores nothing. `fallbackName` stands in for a missing name. A new line keeps
+ * the day it is written; one of `lines` corrected keeps its own.
  */
-export function lineFromDraft(draft: EntryDraft, fallbackName: string): BudgetLine {
+export function lineFromDraft(draft: EntryDraft, fallbackName: string, lines: BudgetLine[], today: Date): BudgetLine {
+  const since = draft.id ? lines.find((line) => line.id === draft.id)?.since : toISODay(today);
   return {
     id: draft.id ?? newLineId(),
     label: draft.label || fallbackName,
@@ -90,5 +92,6 @@ export function lineFromDraft(draft: EntryDraft, fallbackName: string): BudgetLi
     ...(draft.from && draft.yearly && draft.until ? { until: draft.until } : {}),
     ...(draft.from && draft.yearly && draft.months?.length ? { months: draft.months } : {}),
     ...(draft.categoryIds?.length ? { categoryIds: draft.categoryIds } : {}),
+    ...(since ? { since } : {}),
   };
 }

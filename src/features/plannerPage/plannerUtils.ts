@@ -5,7 +5,7 @@ import { firestoreToDate, parseISODay, monthNumber, clampDay } from "../../share
 import type { Income } from "../incomes/incomesUtils";
 import { currentRate, isLoan, loanPayoff, monthlyInstalment } from "../debts/debtsUtils";
 import { deadlinePace } from "../budget/investmentsUtils";
-import { keptOfLimit, lineSpentThisMonth } from "./lineSpending";
+import { daysOfLimit, keptOfLimit, lineSpentThisMonth } from "./lineSpending";
 import { billBorn, currentPause, expectedAmount, getDeadline, getGraceDays, getInstallmentCount, getPeriodDueDate, getPeriodKey, getPeriodStart, installmentDueDates, isPausedOn, owedNowItems, shiftPeriodStart, unpaidParts } from "../bills/billsUtils";
 import type { BillWithStatus, DebtWithStatus, InvestmentGoalWithStats } from "../../shared/types/IndexTypes";
 import { round2 } from "../../shared/utils/rounding";
@@ -207,6 +207,8 @@ export interface BudgetLine {
    * (`keptOfLimit`), and a bill in one of them is paid out of it (`withBillsInside`). Absent or empty: a plain rate.
    */
   categoryIds?: string[];
+  /** "YYYY-MM-DD", the day it was written: in that month a limit counts from then on (`daysOfLimit`). Absent on older lines. */
+  since?: string;
 }
 
 // ─── Seasons ────────────────────────────────────────────────────────────────
@@ -887,7 +889,7 @@ export function buildPlan({ bills, goals, lines = [], oneOffs = [], debts = [], 
     const restEnd = current ? Math.min(current.to, monthEnd) : -1;
     // Its bills not paid yet come out of what is left too: they are charged on their own days.
     const billsInside = billsInsideLimit(line, bills, isOn, today, end);
-    const kept = current ? keptOfLimit({ limit: line.amount, spent: spent!, billsPaid: billsPaidOn.get(line.id) ?? 0, billsToPay: billsInside.get(monthNumber(today)) ?? 0, daysLeft: restEnd + 1, daysInMonth: daysThisMonth }) : 0;
+    const kept = current ? keptOfLimit({ limit: line.amount, spent: spent!, billsPaid: billsPaidOn.get(line.id) ?? 0, billsToPay: billsInside.get(monthNumber(today)) ?? 0, daysLeft: restEnd + 1, daysCounted: daysOfLimit(line, today) }) : 0;
     const charged = seasons.flatMap((season) => {
       const from = season === current ? restEnd + 1 : season.from;
       return from > season.to ? [] : withBillsInside(today, { from, to: season.to }, line.amount, billsInside);

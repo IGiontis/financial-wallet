@@ -308,7 +308,7 @@ export function PlannerPage() {
       celebrateSave({ kind: draft.id ? "edit" : "new", collection: "plannerLines", id: entry.id });
       toast.success(t(draft.id ? "toasts.plannerLineUpdated" : "toasts.plannerLineAdded", { name: entry.label }));
     } else {
-      const entry = lineFromDraft(draft, t("planner.lineFallbackName"));
+      const entry = lineFromDraft(draft, t("planner.lineFallbackName"), allLines, now);
       // Through the whole stored list, so the old income lines kept there are written back as they are.
       setLines(draft.id ? allLines.map((l) => (l.id === draft.id ? entry : l)) : [...allLines, entry]);
       celebrateSave({ kind: draft.id ? "edit" : "new", collection: "plannerLines", id: entry.id });

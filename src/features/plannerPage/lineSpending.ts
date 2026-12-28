@@ -1,5 +1,5 @@
-import { endOfMonth, startOfMonth } from "date-fns";
-import { firestoreToDate } from "../../shared/utils/dates";
+import { differenceInCalendarDays, endOfMonth, isSameMonth, startOfMonth } from "date-fns";
+import { firestoreToDate, parseISODay } from "../../shared/utils/dates";
 import { goalPaid } from "../../shared/utils/moneyModel";
 import { categorySplit } from "../transactions/transactionInsights";
 import type { Bill, Transaction } from "../../shared/types/IndexTypes";
@@ -46,13 +46,21 @@ export function lineSpentThisMonth(lines: Pick<BudgetLine, "id" | "categoryIds">
   return new Map(tracked.map((line) => [line.id, round2((line.categoryIds ?? []).reduce((sum, id) => sum + (spent.get(id) ?? 0), 0))]));
 }
 
+/** The days of today's month a limit is shared over: all of them, or from the day it was written when that is in this month. */
+export function daysOfLimit(line: Pick<BudgetLine, "since">, today: Date): number {
+  const written = parseISODay(line.since ?? "");
+  const first = written && isSameMonth(written, today) && written <= today ? written : startOfMonth(today);
+  return differenceInCalendarDays(endOfMonth(today), first) + 1;
+}
+
 /**
  * What a limit still keeps of the plan's money for the rest of the month: what is left of it, but never more than the share of
  * the days to come, so what is not spent is let go a little every day. Its bills are apart: theirs is not free to go.
+ * `daysCounted` is the month's days, or for a limit written during it the days from that one on (`daysOfLimit`).
  */
-export function keptOfLimit({ limit, spent, billsPaid, billsToPay, daysLeft, daysInMonth }: { limit: number; spent: number; /** Of `spent`. */ billsPaid: number; billsToPay: number; /** Today among them. */ daysLeft: number; daysInMonth: number }): number {
+export function keptOfLimit({ limit, spent, billsPaid, billsToPay, daysLeft, daysCounted }: { limit: number; spent: number; /** Of `spent`. */ billsPaid: number; billsToPay: number; /** Today among them. */ daysLeft: number; daysCounted: number }): number {
   const left = limit - spent - billsToPay;
-  const share = ((limit - billsPaid - billsToPay) * daysLeft) / daysInMonth;
+  const share = ((limit - billsPaid - billsToPay) * daysLeft) / daysCounted;
   return round2(Math.max(Math.min(left, share), 0));
 }
 

@@ -136,15 +136,15 @@ describe("how many times", () => {
 });
 
 describe("what a limit still keeps (keptOfLimit)", () => {
-  const kept = (over: Partial<Parameters<typeof keptOfLimit>[0]>) => keptOfLimit({ limit: 300, spent: 0, billsPaid: 0, billsToPay: 0, daysLeft: 30, daysInMonth: 30, ...over });
+  const kept = (over: Partial<Parameters<typeof keptOfLimit>[0]>) => keptOfLimit({ limit: 300, spent: 0, billsPaid: 0, billsToPay: 0, daysLeft: 30, daysCounted: 30, ...over });
 
   it("on the first day keeps all that is left, on the last one day's share, in months of 28 to 31 days", () => {
-    for (const daysInMonth of [28, 29, 30, 31]) {
-      expect(kept({ daysInMonth, daysLeft: daysInMonth })).toBe(300);
-      expect(kept({ daysInMonth, daysLeft: daysInMonth, spent: 0.01 })).toBe(299.99);
+    for (const daysCounted of [28, 29, 30, 31]) {
+      expect(kept({ daysCounted, daysLeft: daysCounted })).toBe(300);
+      expect(kept({ daysCounted, daysLeft: daysCounted, spent: 0.01 })).toBe(299.99);
     }
     // 300 ÷ 28, ÷ 29, ÷ 30, ÷ 31.
-    expect([28, 29, 30, 31].map((daysInMonth) => kept({ daysInMonth, daysLeft: 1 }))).toEqual([10.71, 10.34, 10, 9.68]);
+    expect([28, 29, 30, 31].map((daysCounted) => kept({ daysCounted, daysLeft: 1 }))).toEqual([10.71, 10.34, 10, 9.68]);
     // On the last day with less than that left, what is left.
     expect(kept({ daysLeft: 1, spent: 296.5 })).toBe(3.5);
   });
@@ -184,18 +184,18 @@ describe("what a limit still keeps (keptOfLimit)", () => {
   });
 
   it("is what a day's share, set aside once for each day to come, adds up to until the money runs out", () => {
-    for (const daysInMonth of [28, 29, 30, 31])
+    for (const daysCounted of [28, 29, 30, 31])
       for (const [limit, billsPaid, billsToPay, other] of [[300, 0, 0, 0], [300, 0, 0, 171.3], [333.33, 45.5, 0, 80], [250, 0, 99.99, 12.01], [80, 50, 40, 0], [120, 20, 30, 95]])
-        for (let daysLeft = 1; daysLeft <= daysInMonth; daysLeft++) {
+        for (let daysLeft = 1; daysLeft <= daysCounted; daysLeft++) {
           const free = limit - billsPaid - billsToPay;
           let purse = Math.max(free - other, 0);
           let aside = 0;
           for (let day = 0; day < daysLeft; day++) {
-            const share = Math.min(Math.max(free, 0) / daysInMonth, purse);
+            const share = Math.min(Math.max(free, 0) / daysCounted, purse);
             aside += share;
             purse -= share;
           }
-          expect(Math.abs(keptOfLimit({ limit, spent: billsPaid + other, billsPaid, billsToPay, daysLeft, daysInMonth }) - aside)).toBeLessThan(0.0051);
+          expect(Math.abs(keptOfLimit({ limit, spent: billsPaid + other, billsPaid, billsToPay, daysLeft, daysCounted }) - aside)).toBeLessThan(0.0051);
         }
   });
 });

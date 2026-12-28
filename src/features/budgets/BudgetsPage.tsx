@@ -70,7 +70,7 @@ export function BudgetsPage() {
     setEditor({ id: line.id, label: line.label, amount: String(line.amount), from: line.from, to: line.to, yearly: line.yearly, until: line.until, months: line.months, categoryIds: line.categoryIds });
 
   const save = (draft: EntryDraft) => {
-    const entry = lineFromDraft(draft, t("planner.lineFallbackName"));
+    const entry = lineFromDraft(draft, t("planner.lineFallbackName"), allLines, now);
     setLines(draft.id ? allLines.map((l) => (l.id === draft.id ? entry : l)) : [...allLines, entry]);
     celebrateSave({ kind: draft.id ? "edit" : "new", collection: "plannerLines", id: entry.id });
     toast.success(t(draft.id ? "toasts.plannerLineUpdated" : "toasts.plannerLineAdded", { name: entry.label }));

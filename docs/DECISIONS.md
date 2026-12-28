@@ -69,6 +69,7 @@ this file disagree, ask him — one of them is a bug.
   έχει interaction ο user, θέλω να γίνεται αυτόματα, μέρα με τη μέρα λίγο να αλλάζει»; Β of two): the rest of the month keeps what is left of the limit, never
   more than its share of the days to come (`keptOfLimit`). Nothing spent, the chart rises each day; spent as fast as the days go, it stays put; past the
   limit it falls at once. The limit's window says how much is still kept. Not picked: Α a button «Τελείωσα για αυτόν τον μήνα».
+  A limit written during a month shares it from that day on, not from the 1st (owner, 2026-12-28, R123: «συνέχισε» to Α): 200 € written on 27 December keeps all 200 that day.
   **A bill in a limit's category is paid out of the limit** (owner, 2026-12-14, R59: «συμφωνώ» to Α of three): before it is paid as after, and its own money is
   not let go. Bills switched off take nothing from it. «Προϋπολογισμοί» are unchanged (a paid bill is spending there, and all that is left of the limit
   shows); the limit's window in the Planner says what of it waits for bills. Rejected: Β limits leave bills out, Γ a note only. Both pages read the
