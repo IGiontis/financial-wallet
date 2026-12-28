@@ -206,7 +206,15 @@ export const router = createBrowserRouter([
                 path: "planner",
                 element: (
                   <Suspense fallback={<PageLoader />}>
-                    <PlannerPage />
+                    <PlannerPage view="amounts" />
+                  </Suspense>
+                ),
+              },
+              {
+                path: "planner/months",
+                element: (
+                  <Suspense fallback={<PageLoader />}>
+                    <PlannerPage view="months" />
                   </Suspense>
                 ),
               },

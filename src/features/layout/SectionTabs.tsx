@@ -1,11 +1,11 @@
 import { useTranslation } from "react-i18next";
-import { FiBook, FiCalendar, FiCheckSquare, FiCreditCard, FiList, FiPieChart, FiSliders } from "react-icons/fi";
+import { FiBook, FiCalendar, FiCheckSquare, FiCreditCard, FiList, FiPieChart, FiRepeat, FiSliders } from "react-icons/fi";
 import { PageTabs, type PageTabLink } from "../../shared/components/PageTabs";
 import { useBillsNeedingAttention } from "../bills/useBills";
 import { useIncomesNeedingAttention } from "../incomes/useIncomes";
 
 /** The sections whose pages are tabs in the page header rather than entries under the menu item. */
-export type Section = "transactions" | "incomes" | "bills" | "calendar";
+export type Section = "transactions" | "incomes" | "bills" | "planner" | "calendar";
 
 /**
  * A section's pages as the header's tabs, each still its own address, so a link, «back» and a bookmark land on the right
@@ -40,6 +40,13 @@ export function SectionTabs({ section }: { section: Section }) {
         { to: "/bills/pay", label: t("bills.pagePay"), icon: FiCheckSquare, badge: billsDue, badgeLabel: t("bills.dueCount", { count: billsDue }) },
         { to: "/bills/manage", label: t("bills.pageManage"), icon: FiSliders },
         { to: "/bills/all", label: t("bills.pageAll"), icon: FiList },
+      ],
+    },
+    planner: {
+      label: t("nav.planner"),
+      links: [
+        { to: "/planner", label: t("planner.pageAmounts"), icon: FiRepeat },
+        { to: "/planner/months", label: t("planner.pageMonths"), icon: FiCalendar },
       ],
     },
     calendar: {

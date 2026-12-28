@@ -1,5 +1,5 @@
 import { differenceInCalendarDays, endOfMonth, getDaysInMonth, isSameMonth, startOfMonth } from "date-fns";
-import { planMonths, type PlanSlice } from "./payCycles";
+import { planMonths, sliceFlows, type PlanSlice } from "./payCycles";
 import { MAX_HORIZON_MONTHS, THIS_MONTH, horizonEnd, type PlanRow, type PlannerEvent, type PlannerHorizon, type PlannerPlan, type ProjectionPoint } from "./plannerUtils";
 import { round2 } from "../../shared/utils/rounding";
 
@@ -117,12 +117,12 @@ export function planMonth(plan: PlannerPlan, month: Date): PlanMonth | undefined
   }
 
   const firstDay = differenceInCalendarDays(slice.start, startOfMonth(slice.start)) + 1;
+  const flows = sliceFlows(slice);
   return {
     slice,
-    rows: rowsBetween(plan, slice.from, slice.to, { in: round2(slice.pay + slice.incoming), out: round2(slice.bills + slice.commitments + slice.lines) }),
+    rows: rowsBetween(plan, slice.from, slice.to, flows),
     monthsCovered: round2((getDaysInMonth(slice.start) - firstDay + 1) / getDaysInMonth(slice.start)),
-    in: round2(slice.pay + slice.incoming),
-    out: round2(slice.bills + slice.commitments + slice.lines),
+    ...flows,
     view: {
       ...plan,
       start: slice.start,

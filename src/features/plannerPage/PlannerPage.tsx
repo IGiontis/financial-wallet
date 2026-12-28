@@ -6,7 +6,7 @@ import { Link, useNavigate } from "react-router-dom";
 import IncomeQuickView from "../incomes/components/IncomeQuickView";
 import { Col, Modal, ModalBody, ModalHeader, Row } from "reactstrap";
 import { useTranslation } from "react-i18next";
-import { Skeleton, SkeletonCard, SkeletonHeading, SkeletonRows } from "../../shared/components/Skeletons";
+import { Skeleton, SkeletonCard, SkeletonRows } from "../../shared/components/Skeletons";
 import { PageWaiting } from "../../shared/components/PageWaiting";
 import { noAnswerYet, usePageLoad } from "../../shared/hooks/usePageLoad";
 
@@ -24,7 +24,7 @@ import { useBills } from "../bills/useBills";
 import { useDebts } from "../debts/useDebts";
 import { plannableDebts, receivableDebts } from "../debts/debtsUtils";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
-import { useLocalStorage } from "../../shared/hooks/useLocalStorage";
+import { useNarrowScreen } from "../../shared/hooks/useNarrowScreen";
 import { useWorkspaceMissing, useWorkspaceSetting } from "../../shared/hooks/useWorkspaceSetting";
 import { useDeclinedSalaries, useIncomeList } from "../incomes/useIncomes";
 import { isActiveIncome, salarySuggestion } from "../incomes/incomesUtils";
@@ -48,10 +48,11 @@ import PlannerPaydayCard, { type PaydaySteps } from "./components/PlannerPaydayC
 import PeriodCard from "./components/PeriodCard";
 import AnswerStrip from "./components/AnswerStrip";
 import PlannerTiles, { type PlannerSheet } from "./components/PlannerTiles";
+import PlannerGlance from "./components/PlannerGlance";
 import PlanRowSheet, { type RowDate, type RowFact } from "./components/PlanRowSheet";
 import LineSpendSheet from "./components/LineSpendSheet";
 import { horizonForMonth, monthRange, planMonth } from "./planMonthView";
-import type { PlannerView } from "./components/PlannerTiles";
+import type { PlannerView } from "./components/PlannerPeriod";
 import UnconfirmedQuestion from "./components/UnconfirmedQuestion";
 import PlannerTimeline from "./components/PlannerTimeline";
 import OccurrenceSheet from "./components/OccurrenceSheet";
@@ -61,7 +62,7 @@ import PlanLedger, { type LedgerItem } from "./components/PlanLedger";
 import EntryEditor, { type EntryDraft, type EntryMode } from "./components/EntryEditor";
 import { usePageAdd } from "../../shared/hooks/usePageAdd";
 import { useToday } from "../../shared/hooks/useToday";
-import { ViewSwitch } from "../../shared/components/ViewSwitch";
+import { SectionTabs } from "../layout/SectionTabs";
 import { PageHeader } from "../../shared/components/PageHeader";
 import styles from "./css/PlannerPage.module.css";
 import { PageShell } from "../../shared/components/PageShell";
@@ -70,13 +71,15 @@ import { toastDeleted } from "../../shared/feedback/toastDeleted";
 import { useWayBack } from "../../shared/hooks/useWayBack";
 
 
+/** Its two pages, the header's tabs: the amounts it is made of, and what they make of each month. */
+export type PlannerPageView = "amounts" | "months";
 
 /**
  * A forward budget: what arrives and what leaves over the months ahead. Nothing is inferred from past spending: bills
  * and goals are commitments, money in is what the user typed on «Έσοδα», the rest is their own estimate, and every row
  * can be switched off.
  */
-export function PlannerPage() {
+export function PlannerPage({ view: page }: { view: PlannerPageView }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
 
@@ -126,9 +129,8 @@ export function PlannerPage() {
   const [sheet, setSheet] = useState<PlannerSheet | null>(null);
   const [rowSheet, setRowSheet] = useState<string | null>(null);
   const navigate = useNavigate();
-  // Which half of the planner a phone is looking at. On a laptop both are on
-  // screen at once and this is ignored — see the two `d-lg-block` below.
-  const [pane, setPane] = useLocalStorage<"numbers" | "months">("planner-pane", "months");
+  // Under a laptop's width the page is one column, and its top the small one.
+  const compact = useNarrowScreen("(max-width: 991.98px)");
 
   const horizon = asHorizon(storedHorizon);
   // Memoised because it feeds the plan: a fresh object each render would rebuild the projection on every keystroke.
@@ -344,7 +346,9 @@ export function PlannerPage() {
           addLabel={t("planner.addAmount")}
           onAdd={addEntry}
           addDisabled={plannerMissing}
-        />
+        >
+          <SectionTabs section="planner" />
+        </PageHeader>
         <PageWaiting />
         {editor && (
           <EntryEditor
@@ -362,37 +366,20 @@ export function PlannerPage() {
   }
   if (load === "loading") {
     return (
-      // Loading: the page's own header and its two panes as bars, on a phone only the one the switch names.
+      // Loading: the page's own header, its top and the tab's list as bars.
       <PageShell>
-        <PageHeader title={t("planner.title")} subtitle={dateFormat("dayMonthWeekday", lang).format(now)} addLabel={t("planner.addAmount")} onAdd={addEntry} addDisabled />
+        <PageHeader title={t("planner.title")} subtitle={dateFormat("dayMonthWeekday", lang).format(now)} addLabel={t("planner.addAmount")} onAdd={addEntry} addDisabled>
+          <SectionTabs section="planner" />
+        </PageHeader>
         <Row className="g-3" aria-busy>
           <Col xs={12} lg={7}>
-            <SkeletonCard className="mb-3">
+            <SkeletonCard>
               <Skeleton height={14} width="35%" />
               <Skeleton height={36} width="55%" style={{ marginTop: 6 }} />
               <Skeleton height={120} style={{ marginTop: 12 }} />
             </SkeletonCard>
-            <div className="d-lg-none mb-3">
-              <ViewSwitch
-                block
-                label={t("planner.paneLabel")}
-                value={pane}
-                onChange={setPane}
-                options={[
-                  { id: "months", label: t("planner.paneMonths") },
-                  { id: "numbers", label: t("planner.paneNumbers") },
-                ]}
-              />
-            </div>
-            <div className={pane === "months" ? "" : "d-none d-lg-block"}>
-              <SkeletonCard>
-                <SkeletonHeading width="45%" />
-                <SkeletonRows count={4} icon={false} />
-              </SkeletonCard>
-            </div>
           </Col>
-          <Col xs={12} lg={5} className={pane === "numbers" ? "" : "d-none d-lg-block"}>
-            <div className={`${styles.label} d-none d-lg-block mb-2`}>{t("planner.paneNumbers")}</div>
+          <Col xs={12} lg={5}>
             <SkeletonCard>
               <SkeletonRows count={6} icon={false} />
             </SkeletonCard>
@@ -401,6 +388,9 @@ export function PlannerPage() {
       </PageShell>
     );
   }
+
+  // The same figures at both widths: whole beside the list, or small over it with the whole one tap away.
+  const Top = compact ? PlannerGlance : PlannerTiles;
 
   /** "Dec — Apr · every year", for a line that only runs part of the year (`lineWhenLabel`, shared with Budgets). */
   const seasonLabel = (line: BudgetLine | undefined) => lineWhenLabel(line, t, lang);
@@ -551,11 +541,13 @@ export function PlannerPage() {
         subtitle={dateFormat("dayMonthWeekday", lang).format(now)}
         addLabel={t("planner.addAmount")}
         onAdd={addEntry}
-      />
+      >
+        <SectionTabs section="planner" />
+      </PageHeader>
 
       <Row className="g-3">
         <Col xs={12} lg={7}>
-          <PlannerTiles
+          <Top
             cardRef={setCardElement}
             plan={plan}
             outlook={outlook}
@@ -574,23 +566,10 @@ export function PlannerPage() {
             months={monthBounds}
             monthData={monthData}
           />
+        </Col>
 
-          {/* On a phone the two panes switch, or the figures would sit below the whole timeline. No "both" tab, for that reason;
-             from lg up they stand side by side and the switch is gone. */}
-          <div className="d-lg-none mb-3">
-            <ViewSwitch
-              block
-              label={t("planner.paneLabel")}
-              value={pane}
-              onChange={setPane}
-              options={[
-                { id: "months", label: t("planner.paneMonths") },
-                { id: "numbers", label: t("planner.paneNumbers") },
-              ]}
-            />
-          </div>
-
-          <div className={pane === "months" ? "" : "d-none d-lg-block"}>
+        <Col xs={12} lg={5}>
+          {page === "months" ? (
             <PlannerTimeline
               months={months}
               bills={bills}
@@ -602,43 +581,38 @@ export function PlannerPage() {
               settled={settled}
               onOccurrence={setOpenOccurrence}
             />
-          </div>
-        </Col>
-
-        <Col xs={12} lg={5} className={pane === "numbers" ? "" : "d-none d-lg-block"}>
-          {/* On a phone the switch above names this pane; side by side it needs its own. */}
-          <div className={`${styles.label} d-none d-lg-block mb-2`}>{t("planner.paneNumbers")}</div>
-          {/* «Τα ποσά σου» as scales: what comes in, what goes out, what is
-              left, then one side at a time — see `PlanLedger`. */}
-          <div className="card px-3 px-lg-4 py-3">
-            <PlanLedger
-              flash={planFlash}
-              inItems={ledgerIn}
-              outItems={ledgerOut}
-              months={monthsShown}
-              monthsLabel={monthsLabel}
-              formatCurrency={formatCurrency}
-              onToggle={toggleRow}
-              onAddIn={() => setEditor({ mode: "oneoff", draft: { label: "", amount: "", date: "" } })}
-              onAddOut={() => setEditor({ mode: "line", draft: { label: "", amount: "" } })}
-              inFooter={
-                activeIncomes.length === 0 ? (
-                  // No incomes, no money in: the salary the records suggest is a suggestion only, the plan is never built on a guess.
-                  <div className={`${styles.rowLine} flex-column align-items-start py-2`}>
-                    <span className={styles.rowTitle}>{t("planner.noIncomes")}</span>
-                    {suggestion && <span className={styles.rowHint}>{t("planner.foundSalary", { amount: formatCurrency(suggestion.pattern.amount), day: suggestion.pattern.dayOfMonth })}</span>}
-                    <Link to="/incomes/record" className={`${styles.linkButton} mt-1`}>
-                      {t("planner.addOnIncomes")}
+          ) : (
+            // «Τα ποσά σου» as scales: what comes in, what goes out, what is left, then one side at a time — see `PlanLedger`.
+            <div className="card px-3 px-lg-4 py-3">
+              <PlanLedger
+                flash={planFlash}
+                inItems={ledgerIn}
+                outItems={ledgerOut}
+                months={monthsShown}
+                monthsLabel={monthsLabel}
+                formatCurrency={formatCurrency}
+                onToggle={toggleRow}
+                onAddIn={() => setEditor({ mode: "oneoff", draft: { label: "", amount: "", date: "" } })}
+                onAddOut={() => setEditor({ mode: "line", draft: { label: "", amount: "" } })}
+                inFooter={
+                  activeIncomes.length === 0 ? (
+                    // No incomes, no money in: the salary the records suggest is a suggestion only, the plan is never built on a guess.
+                    <div className={`${styles.rowLine} flex-column align-items-start py-2`}>
+                      <span className={styles.rowTitle}>{t("planner.noIncomes")}</span>
+                      {suggestion && <span className={styles.rowHint}>{t("planner.foundSalary", { amount: formatCurrency(suggestion.pattern.amount), day: suggestion.pattern.dayOfMonth })}</span>}
+                      <Link to="/incomes/record" className={`${styles.linkButton} mt-1`}>
+                        {t("planner.addOnIncomes")}
+                      </Link>
+                    </div>
+                  ) : (
+                    <Link to="/incomes/record" className={`${styles.linkButton} my-2 d-inline-block`}>
+                      {t("planner.changeOnIncomes")}
                     </Link>
-                  </div>
-                ) : (
-                  <Link to="/incomes/record" className={`${styles.linkButton} my-2 d-inline-block`}>
-                    {t("planner.changeOnIncomes")}
-                  </Link>
-                )
-              }
-            />
-          </div>
+                  )
+                }
+              />
+            </div>
+          )}
         </Col>
       </Row>
 

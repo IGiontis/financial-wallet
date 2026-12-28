@@ -39,7 +39,7 @@ Defined in `src/lib/router.tsx`. Lazy components: `src/lib/lazyRoutes.ts`; chunk
 (shared with the idle prefetch): `src/lib/pageChunks.ts`. Sidebar: `navGroups` in
 `src/features/layout/Sidebar.tsx` — groups Standing («Where you stand»), Daily, Plan,
 Holdings («What you own & owe»). An entry with `children` is a parent: it opens its child
-routes instead of being a link itself (Names, Business). Transactions, Incomes, Bills and
+routes instead of being a link itself (Names, Business). Transactions, Incomes, Bills, Planner and
 Calendar are ONE entry each; their pages are the header's tabs (`features/layout/SectionTabs.tsx`). Guards and route redirects: `src/lib/routeGuards.tsx` (`NamesRedirect`).
 
 | Path | Page component (file) | Chunk | Sidebar (group › parent) | Query / params |
@@ -69,7 +69,8 @@ Calendar are ONE entry each; their pages are the header's tabs (`features/layout
 | `/incomes/record` | `IncomesPage view="record"` | `incomes` | Daily › Incomes (header tab «Record (badge)») | — |
 | `/incomes/manage` | `IncomesPage view="manage"` | `incomes` | Daily › Incomes (header tab «Manage») | — |
 | `/incomes/all` | `IncomesPage view="all"` | `incomes` | Daily › Incomes (header tab «All») | — |
-| `/planner` | `PlannerPage` (`features/plannerPage/PlannerPage.tsx`) | `planner` | Plan › Planner | in-page `ViewSwitch` (state only) |
+| `/planner` | `PlannerPage view="amounts"` (`features/plannerPage/PlannerPage.tsx`) | `planner` | Plan › Planner (header tab «In / Out») | in-page `ViewSwitch` (state only) |
+| `/planner/months` | `PlannerPage view="months"` | `planner` | Plan › Planner (header tab «Months») | same |
 | `/budgets` | `BudgetsPage` (`features/budgets/BudgetsPage.tsx`) | `budgets` | Plan › Budgets | — (one month, `MonthNav`) |
 | `/calendar` | default export of `features/calendar/CalendarPage.tsx` | `calendar` | Plan › Calendar (header tab «Calendar») | — |
 | `/calendar/transactions` | `TransactionsPage view="calendar"` (`features/transactions/pages/TransactionPage.tsx`) — «Ημερολόγιο συναλλαγών» | `transactions` | Plan › Calendar (header tab «Transactions calendar») | — |
@@ -179,7 +180,7 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 - Not in a production build: `import.meta.env.DEV` in `src/lib/router.tsx`. Tests `KitPage.test.tsx`, `kitLook.test.ts`, `kitShowsAll.test.ts` (a shared piece neither drawn nor in `leftOut.ts` fails).
 
 ### `layout` — the frame around every signed-in page
-- `SectionTabs.tsx` — a section's pages as the page header's link tabs (Transactions, Incomes, Bills, Calendar).
+- `SectionTabs.tsx` — a section's pages as the page header's link tabs (Transactions, Incomes, Bills, Planner, Calendar).
 - `MainLayout.tsx` (mounts `Sidebar`, `Topbar`, `AppFooter`, `AddFab`, `BillAlertPopup`, `GoalFilled`, `TourGate`, `NavPendingBar`, `PageAddProvider`; starts the idle prefetch).
 - `Sidebar.tsx` (nav groups), `Topbar.tsx` (theme toggle, `LanguageToggle`, demo badge), `usePendingNav.ts`, `useProfile.ts`, `pageEnter.ts`, `useShellGroup.ts` (the shell in the page's menu-group colour, spreading from the tap).
 - Tests `MainLayout.test.tsx`, `AddFab.test.tsx`, `NavPendingBar.test.tsx`.
@@ -211,7 +212,7 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
   own: the Planner's limit lines (`planner-lines`, written through `lineFromDraft`), what each spent from `lineMonthSpend`.
 
 ### `plannerPage` — «Θα τα βγάλω;», the planner (Allocation merged in)
-- Page `PlannerPage.tsx`; `components/PlanMonthRows`, `PlannerTimeline`, `EntryEditor`, `MonthFlowSheet`, `PlannerTiles`, `HorizonPicker`; `BalanceLine.tsx` at the root.
+- Page `PlannerPage.tsx` (two routes = two views, the header's tabs via `SectionTabs`): the top is `components/PlannerTiles`, on a phone the small `PlannerGlance` that opens it (`PlannerPeriod`, `QuestionsLine` in both); `PlanLedger` on «In / Out», `PlannerTimeline` (a box a month) on «Months»; `PlanMonthRows`, `EntryEditor`, `MonthFlowSheet`, `HorizonPicker`; `BalanceLine.tsx` at the root.
 - Inputs `plannerInputs.ts` (`PLANNER_KEYS`, on the user doc; `lineFromDraft` — the one way a line is written, also by Budgets); no hook file — reads other features' hooks.
 - Logic `lineWhen.ts` (`lineWhenLabel`: when a line runs, in words — the Planner's rows and Budgets), `plannerUtils.ts`, `plannerActuals.ts`, `payCycles.ts`, `lineSpending.ts`, `planDays.ts`, `allocationMigration.ts`; tests next to each, `planReconciliation.test.ts`.
 

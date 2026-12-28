@@ -1864,7 +1864,6 @@
     "stepDays_other": "{{count}} days",
     "stepMineIn": "Mine, coming in",
     "stepLeft": "Left",
-    "monthsTitle": "Balance at the end of each month",
     "stripToPay": "To pay day",
     "stripToMonthEnd": "To the month’s end",
     "stripEve": "{{date}} · ≈{{perDay}}/day",
@@ -1924,7 +1923,6 @@
     "seasonFromOnly": "from {{month}}",
     "seasonToOnly": "until {{month}}",
     "paneNumbers": "Your numbers",
-    "paneMonths": "Month by month",
     "note_later": "you start putting money in after this period",
     "lineCategoriesShort": "Categories",
     "lineCategoriesNone": "None — a plain amount, not a limit",
@@ -2001,7 +1999,7 @@
     "monthLinesIn": "Coming in, through the month",
     "monthMoves": "Every move",
     "monthBeforePayOn": "The evening before pay ({{date}}): {{amount}}",
-    "monthOpen": "{{month}}: ends on {{amount}}, details",
+    "monthOpen": "{{month}}: ends on {{amount}}, coming in {{in}}, going out {{out}}, details",
     "wizard_when": "When",
     "wizard_amountNeeded": "Enter an amount above 0",
     "wizard_nameNeeded": "Type a name.",
@@ -2152,7 +2150,11 @@
     "lineByCategory": "By category",
     "dayEnds": "At the end of the day",
     "periodEnds": "At the end of the stretch",
-    "paneLabel": "What the page shows"
+    "pageAmounts": "In / Out",
+    "pageMonths": "Months",
+    "glanceLowest": "Lowest: {{amount}}",
+    "glanceBig": "Bigger",
+    "monthAtEnd": "at the end"
   },
   "settings": {
     "title": "Settings",

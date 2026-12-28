@@ -64,6 +64,15 @@ describe("a section's pages as the header's tabs", () => {
     expect(lit()).toEqual(["/transactions"]);
   });
 
+  it("Planner: the amounts and the months", () => {
+    at("/planner/months", "planner");
+    expect(shown()).toEqual([
+      ["In / Out", "/planner"],
+      ["Months", "/planner/months"],
+    ]);
+    expect(lit()).toEqual(["/planner/months"]);
+  });
+
   it("Calendar: the two calendars, the transactions one lit on its own page", () => {
     at("/calendar/transactions", "calendar");
     expect(shown()).toEqual([

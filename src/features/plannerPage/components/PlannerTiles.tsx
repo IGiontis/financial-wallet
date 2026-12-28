@@ -1,57 +1,45 @@
 import { useState, type ReactNode, type Ref } from "react";
 import { useTranslation } from "react-i18next";
-import { addMonths, isSameMonth } from "date-fns";
-import { FiAlertTriangle, FiCalendar, FiCheckCircle, FiChevronLeft, FiChevronRight, FiClock, FiXCircle } from "react-icons/fi";
+import { isSameMonth } from "date-fns";
+import { FiAlertTriangle, FiCalendar, FiCheckCircle, FiClock, FiXCircle } from "react-icons/fi";
 import type { PlanMonth } from "../planMonthView";
 import { ViewSwitch } from "../../../shared/components/ViewSwitch";
-import { SelectField } from "../../../shared/components/SelectField";
 
 import type { PaydayOutlook } from "../../overview/overviewTabs";
-import type { PlannerHorizon, PlannerPlan } from "../plannerUtils";
-import HorizonPicker from "./HorizonPicker";
+import type { PlannerPlan } from "../plannerUtils";
+import { PlannerPeriod, type PlannerPeriodProps, type PlannerView } from "./PlannerPeriod";
+import { QuestionsLine } from "./QuestionsLine";
 import { ZoomButton } from "../../../shared/components/ChartZoom";
 import { BalanceScrub } from "./BalanceScrub";
 import BalanceSheet from "./BalanceSheet";
 import MonthFlowSheet from "./MonthFlowSheet";
 import styles from "../css/PlannerPage.module.css";
-import { dateFormat, formatMonthName, startOfDay } from "../../../shared/utils/dates";
+import { dateFormat, startOfDay } from "../../../shared/utils/dates";
 import { RollingFigure } from "../../../shared/motion/RollingFigure";
 import { StepSlide } from "../../../shared/motion/StepSlide";
 
 /** Which sheet a tile opens: the pay-day answer in full, or the whole period. */
 export type PlannerSheet = "payday" | "period" | "questions";
 
-/** The whole window, as the horizon sets it; or one calendar month of it. */
-export type PlannerView = "range" | "month";
-
-interface PlannerTilesProps {
+export interface PlannerTilesProps extends PlannerPeriodProps {
   plan: PlannerPlan;
   outlook: PaydayOutlook;
-  horizon: PlannerHorizon;
-  onHorizon: (horizon: PlannerHorizon) => void;
   /** Counting from a figure of your own: the first tile says so. */
   scenario: boolean;
   /** Pay the plan is waiting to be told about. */
   questions: number;
   onOpen: (sheet: PlannerSheet) => void;
-  now: Date;
   formatCurrency: (n: number) => string;
-  locale: string;
   cardRef?: Ref<HTMLDivElement>;
-  view: PlannerView;
   onView: (view: PlannerView) => void;
-  /** The month shown in «Μήνας», its first day. */
-  month: Date;
-  onMonth: (month: Date) => void;
-  /** The months that can be shown: this one to the farthest a plan reaches. */
-  months: { first: Date; last: Date };
   /** The month's figures and line; undefined while the plan for it is not there. */
   monthData?: PlanMonth;
+  /** Inside a window of its own (`PlannerGlance`), so with no card around it. */
+  bare?: boolean;
 }
 
-
 /** The Planner at a glance: four figures and the line between them. A tile's eye opens the working behind it. */
-export function PlannerTiles({ plan, outlook, horizon, onHorizon, scenario, questions, onOpen, now, formatCurrency, locale, cardRef, view, onView, month, onMonth, months, monthData }: PlannerTilesProps) {
+export function PlannerTiles({ plan, outlook, horizon, onHorizon, scenario, questions, onOpen, now, formatCurrency, locale, cardRef, view, onView, month, onMonth, months, monthData, bare = false }: PlannerTilesProps) {
   const { t } = useTranslation();
   // The eye on the line: every day something lands, and what is left after it.
   const [chartOpen, setChartOpen] = useState(false);
@@ -119,17 +107,11 @@ export function PlannerTiles({ plan, outlook, horizon, onHorizon, scenario, ques
         { key: "end", label: t("planner.monthEnd"), value: formatCurrency(monthData.slice.close), color: red(monthData.slice.close) },
       ]
     : [];
-  const monthFmt = dateFormat("monthYear", locale);
-  const monthNames = Array.from({ length: 12 }, (_, m) => formatMonthName(new Date(2024, m, 1), locale));
-  const years = Array.from({ length: months.last.getFullYear() - months.first.getFullYear() + 1 }, (_, i) => months.first.getFullYear() + i);
-  const [picking, setPicking] = useState(false);
-  /** Kept inside the months a plan can show. */
-  const clampMonth = (m: Date) => (m < months.first ? months.first : m > months.last ? months.last : m);
   const shown = isMonth ? monthData!.view : plan;
 
   return (
-    <section ref={cardRef} className="card mb-3" aria-label={t("planner.glance")} data-tour="planner-glance">
-      <div className="card-body p-3 p-sm-4">
+    <section ref={cardRef} className={bare ? undefined : "card"} aria-label={t("planner.glance")} data-tour={bare ? undefined : "planner-glance"}>
+      <div className={bare ? undefined : "card-body p-3 p-sm-4"}>
         {/* «Διάστημα» the window the horizon sets, «Μήνας» one month of it, any month up to the farthest a plan reaches. */}
         <div className="mb-2">
           <ViewSwitch
@@ -144,50 +126,17 @@ export function PlannerTiles({ plan, outlook, horizon, onHorizon, scenario, ques
           />
         </div>
 
-        {view === "range" ? (
-          <>
-            <div className="d-flex justify-content-between align-items-center gap-2">
-              <span className={styles.label}>{t("planner.wholePeriod")}</span>
-              <span className="small text-body-secondary">
-                {shortDate.format(plan.start)} – {dayDate.format(plan.end)}
-              </span>
-            </div>
-            <HorizonPicker horizon={horizon} onChange={onHorizon} now={now} locale={locale} />
-          </>
-        ) : (
-          <div className={styles.monthNav}>
-            <button type="button" className={styles.monthStep} onClick={() => onMonth(clampMonth(addMonths(month, -1)))} disabled={month <= months.first} aria-label={t("planner.monthPrev")}>
-              <FiChevronLeft aria-hidden />
-            </button>
-            {picking ? (
-              // Straight to any month: a year away is twelve taps of ‹ ›.
-              <span className={styles.monthPick}>
-                <SelectField inline label={t("planner.monthPickMonth")} options={monthNames.map((name, m) => ({ value: m, label: name }))} value={month.getMonth()} onChange={(m) => onMonth(clampMonth(new Date(month.getFullYear(), m, 1)))} />
-                <SelectField inline label={t("planner.monthPickYear")} options={years.map((y) => ({ value: y, label: String(y) }))} value={month.getFullYear()} onChange={(y) => onMonth(clampMonth(new Date(y, month.getMonth(), 1)))} />
-                <button type="button" className="btn btn-sm btn-primary" onClick={() => setPicking(false)}>
-                  {t("common.done")}
-                </button>
-              </span>
-            ) : (
-              <button type="button" className={styles.monthName} onClick={() => setPicking(true)} aria-label={t("planner.monthPick", { month: monthFmt.format(month) })}>
-                <StepSlide inline at={month.getTime()}>
-                  {monthFmt.format(month)}
-                </StepSlide>
-              </button>
-            )}
-            <button type="button" className={styles.monthStep} onClick={() => onMonth(clampMonth(addMonths(month, 1)))} disabled={month >= months.last} aria-label={t("planner.monthNext")}>
-              <FiChevronRight aria-hidden />
-            </button>
+        {view === "range" && (
+          <div className="d-flex justify-content-between align-items-center gap-2">
+            <span className={styles.label}>{t("planner.wholePeriod")}</span>
+            <span className="small text-body-secondary">
+              {shortDate.format(plan.start)} – {dayDate.format(plan.end)}
+            </span>
           </div>
         )}
+        <PlannerPeriod view={view} horizon={horizon} onHorizon={onHorizon} month={month} onMonth={onMonth} months={months} now={now} locale={locale} />
 
-        {questions > 0 && (
-          <button type="button" className={styles.questionsLine} onClick={() => onOpen("questions")}>
-            <FiAlertTriangle size={14} aria-hidden />
-            <span className="flex-grow-1 text-start">{t("planner.questionsWaiting", { count: questions })}</span>
-            <FiChevronRight size={14} aria-hidden />
-          </button>
-        )}
+        <QuestionsLine count={questions} onOpen={() => onOpen("questions")} />
 
         {isMonth ? (
           <StepSlide at={month.getTime()}>

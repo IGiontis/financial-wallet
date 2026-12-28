@@ -100,7 +100,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
     `GoalsWorkbench`, `OverviewPage`; `SettingsPage` (each tab its own route, `onChange` navigates).
   - link tabs — `label`, `links: {to,label,icon,badge?,badgeTone?,badgeLabel?}[]`: child routes as tabs (`NavLink end`),
     a count beside a tab's word. `AddRound` (same file): a header's add beside the tabs — a round «+» in the group colour, its words as name and hover title (R73 «Γ»). Used by `features/layout/SectionTabs.tsx` — `<SectionTabs section="bills" |
-    "incomes" | "transactions" | "calendar" />` in a page's `PageHeader`: the section's pages as the header's
+    "incomes" | "transactions" | "planner" | "calendar" />` in a page's `PageHeader`: the section's pages as the header's
     tabs (owner, 2026-12-04), with the due / waiting counts on «Πληρωμές» / «Εισπράξεις».
   Optional `data-tour` for the guided tour. Styles: `src/shared/css/PageTabs.module.css`.
 - `src/shared/hooks/usePageTab.ts` — `usePageTab(tabs, first, storageKey)` → `[tab, choose]`: the open tab in
@@ -735,7 +735,7 @@ Places that do not use the shared piece today. Do not copy them; fix one when yo
     (`MonthTiles`) rebuilds the Goals tile markup from `GoalsWorkbench.module.css`. No shared `Tile` component yet.
 7. **Month ‹ › steppers hand-rolled** — `MonthCalendar.tsx:104` is the reference; the shared `MonthNav` (Business,
     Budgets) is the one to use for a page; copies still at `src/features/transactions/pages/LedgerPage.tsx:207`,
-    `src/features/plannerPage/components/PlannerTiles.tsx:174` (+ a month `<select>` at :179),
+    `src/features/plannerPage/components/PlannerPeriod.tsx` (+ a month and a year to pick),
     `src/features/incomes/components/IncomeCalendar.tsx:135`,
     `src/features/transactions/components/TransactionCalendar.tsx:376`,
     `src/features/analytics/components/CategoryTrendCard.tsx:93`, `src/features/analytics/components/IncomesBillsCard.tsx:49`,

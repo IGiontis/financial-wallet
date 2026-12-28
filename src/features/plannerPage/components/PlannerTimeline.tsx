@@ -6,11 +6,10 @@ import { daysLate, type ResolvedOccurrence } from "../plannerActuals";
 
 import { isHardDeadline } from "../../bills/billsUtils";
 import type { PlannerEvent } from "../plannerUtils";
-import { sliceSteps, type PlanSlice, type SliceStep } from "../payCycles";
+import { sliceFlows, sliceSteps, type PlanSlice } from "../payCycles";
 import type { BillWithStatus } from "../../../shared/types/IndexTypes";
 import styles from "../css/PlannerPage.module.css";
-import { dateFormat, type DateFormat } from "../../../shared/utils/dates";
-import { round2 } from "../../../shared/utils/rounding";
+import { dateFormat, formatMonthName, type DateFormat } from "../../../shared/utils/dates";
 import { RollingFigure } from "../../../shared/motion/RollingFigure";
 
 /** Months listed before the rest wait behind a button — only past a year and a quarter, as in the chart. */
@@ -33,7 +32,7 @@ interface PlannerTimelineProps {
   onOccurrence?: (key: string) => void;
 }
 
-/** Month by month: the balance each month ends on, with its working in a sheet on a tap. What already happened folds to one line. */
+/** «Μήνες»: a box a month — what comes in, what goes out, what is left at its end — with every move in a sheet on a tap. What already happened folds to one box. */
 function PlannerTimelineBase({ months, bills, breakingEvent, formatCurrency, dateFmt, locale, today, settled = [], onOccurrence }: PlannerTimelineProps) {
   const { t } = useTranslation();
   // The month whose sheet is open, by its first day's offset — or the list of what already happened.
@@ -42,7 +41,6 @@ function PlannerTimelineBase({ months, bills, breakingEvent, formatCurrency, dat
 
   const formats = useMemo(
     () => ({
-      month: dateFormat("monthShort", locale),
       monthLong: dateFormat("monthYear", locale),
       day: dateFormat("weekdayDay", locale),
     }),
@@ -142,9 +140,7 @@ function PlannerTimelineBase({ months, bills, breakingEvent, formatCurrency, dat
     // Rows that land on the closing figure to the cent; the two totals are theirs.
     const steps = sliceSteps(month);
     const moves = steps.filter((step) => step.kind !== "carried");
-    const total = (side: SliceStep[]) => round2(side.reduce((sum, step) => sum + Math.abs(step.amount), 0));
-    const came = total(moves.filter((step) => step.amount > 0));
-    const went = total(moves.filter((step) => step.amount < 0));
+    const { in: came, out: went } = sliceFlows(month);
     const first = month.from === 0;
     const stats: [string, string, string | undefined][] = [
       [t("planner.moneyIn"), signed(came), came > 0 ? "var(--color-income-text)" : undefined],
@@ -183,49 +179,43 @@ function PlannerTimelineBase({ months, bills, breakingEvent, formatCurrency, dat
   };
 
   return (
-    <div className="card p-3 mb-3">
-      <span className={styles.label}>{t("planner.monthsTitle")}</span>
+    <div className={styles.monthBoxes}>
+      {settled.length > 0 && (
+        <button type="button" className={styles.monthBox} onClick={() => setOpened("done")}>
+          <span className={styles.monthBoxName}>{t("planner.doneTitle")}</span>
+          <b className={styles.monthBoxEnd}>{settled.length}</b>
+          <FiChevronRight className={styles.monthBoxChevron} size={15} aria-hidden />
+        </button>
+      )}
 
-      {/* Rows on a phone; from a laptop up, small bubbles side by side — the
-          month and its figure together, not a screen's width apart. */}
-      <div className={styles.monthBubbles}>
-        {/* What already happened near today, folded to one line. */}
-        {settled.length > 0 && (
-          <button type="button" className={styles.monthRow} onClick={() => setOpened("done")}>
-            <span className={`${styles.monthName} ${styles.monthDone}`}>{t("planner.doneTitle")}</span>
-            <b className={styles.monthEnd}>{settled.length}</b>
-            <span className={styles.monthChevron} aria-hidden>
-              <FiChevronRight size={15} />
-            </span>
-          </button>
-        )}
-
-        {shown.map((m) => {
-          // Another year's month carries its year beside it: "Jan 27" alone
-          // reads as the 27th of January.
-          const otherYear = m.start.getFullYear() !== today.getFullYear();
-          return (
-            <button
-              key={m.from}
-              type="button"
-              className={styles.monthRow}
-              onClick={() => setOpened(m.from)}
-              aria-label={t("planner.monthOpen", { month: formats.monthLong.format(m.start), amount: formatCurrency(m.close) })}
-            >
-              <b className={styles.monthName}>
-                {formats.month.format(m.start)}
-                {otherYear && <small>{m.start.getFullYear()}</small>}
-              </b>
-              <b className={styles.monthEnd} style={{ color: m.close < 0 ? "var(--color-expense-text)" : undefined }}>
-                <RollingFigure>{formatCurrency(m.close)}</RollingFigure>
-              </b>
-              <span className={styles.monthChevron} aria-hidden>
-                <FiChevronRight size={15} />
+      {shown.map((m) => {
+        const flows = sliceFlows(m);
+        return (
+          <button
+            key={m.from}
+            type="button"
+            className={styles.monthBox}
+            onClick={() => setOpened(m.from)}
+            aria-label={t("planner.monthOpen", { month: formats.monthLong.format(m.start), amount: formatCurrency(m.close), in: signed(flows.in), out: signed(-flows.out) })}
+          >
+            {/* Another year's month carries its year. */}
+            <b className={styles.monthBoxName}>{m.start.getFullYear() === today.getFullYear() ? formatMonthName(m.start, locale) : formats.monthLong.format(m.start)}</b>
+            <b className={styles.monthBoxEnd} style={{ color: m.close < 0 ? "var(--color-expense-text)" : undefined }}>
+              <RollingFigure>{formatCurrency(m.close)}</RollingFigure>
+            </b>
+            <span className={styles.monthBoxFlows}>
+              <span className={styles.flowRowIncome}>
+                <RollingFigure>{signed(flows.in)}</RollingFigure>
               </span>
-            </button>
-          );
-        })}
-      </div>
+              <span className={styles.flowRowExpense}>
+                <RollingFigure>{signed(-flows.out)}</RollingFigure>
+              </span>
+            </span>
+            <span className={styles.monthBoxNote}>{t("planner.monthAtEnd")}</span>
+            <FiChevronRight className={styles.monthBoxChevron} size={15} aria-hidden />
+          </button>
+        );
+      })}
 
       {months.length > shown.length && (
         <button type="button" className={styles.cycleMore} onClick={() => setShowAll(true)}>

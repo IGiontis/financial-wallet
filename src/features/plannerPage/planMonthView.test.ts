@@ -80,6 +80,18 @@ describe("one month of the plan — November 2027", () => {
   });
 });
 
+describe("a month whose cents do not divide", () => {
+  // 200 a month in with no day and 100 out, from 24 September: + 46,67 − 23,33 is 23,34, and the balance ends on 1.023,33.
+  it("adds up all the same, its rows too: the stray cent is in what goes out", () => {
+    const now = new Date(2026, 8, 24, 12);
+    const plan = buildPlan({ bills: [], goals: [], lines: [{ ...OWN, amount: 100 }], incomes: [undatedIncome("spread", "Odd jobs", 200)], openingBalance: 1000, horizon: THIS_MONTH, now });
+    const month = planMonth(plan, new Date(2026, 8, 1))!;
+    expect([month.in, month.out, month.slice.close]).toEqual([46.67, 23.34, 1023.33]);
+    expect(cents(1000 + month.in - month.out)).toBe(1023.33);
+    expect(cents(month.rows.reduce((sum, row) => sum + row.total, 0))).toBe(23.33);
+  });
+});
+
 describe("this month", () => {
   it("starts from today, with the money there is today", () => {
     const month = planMonth(planTo(THIS_MONTH), new Date(2026, 9, 1))!;

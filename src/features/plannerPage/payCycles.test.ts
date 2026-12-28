@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { buildPlan, type BudgetLine, type PlanInput, type PlannerPlan } from "./plannerUtils";
 import type { Actuals } from "./plannerActuals";
 import { monthlySalary, undatedIncome } from "../../test/incomes";
-import { payCycles, planMonths, sliceSteps, type PlanSlice } from "./payCycles";
+import { payCycles, planMonths, sliceFlows, sliceSteps, type PlanSlice } from "./payCycles";
 import { paydayOutlook } from "../overview/overviewTabs";
 import { computeBillStatus } from "../bills/billsUtils";
 import type { Bill, InvestmentGoalWithStats, Transaction } from "../../shared/types/IndexTypes";
@@ -353,6 +353,18 @@ describe("the list behind each figure", () => {
         const total = cents(sliceSteps(slice).reduce((s, step) => s + step.amount, 0));
         expect(total, slice.start.toDateString()).toBe(slice.close);
       }
+    });
+
+    it(`what it starts with, plus what comes in, less what goes out, is the closing figure — ${name}`, () => {
+      for (const slice of [...payCycles(plan), ...planMonths(plan)]) {
+        const flows = sliceFlows(slice);
+        expect(Math.min(flows.in, flows.out)).toBeGreaterThanOrEqual(0);
+        expect(cents(slice.carried + flows.in - flows.out), slice.start.toDateString()).toBe(slice.close);
+      }
+      // The months cover the window once: together they are the whole of it.
+      const all = planMonths(plan).map(sliceFlows);
+      const sum = (side: "in" | "out") => all.reduce((total, flows) => total + flows[side], 0);
+      expect(cents(plan.openingBalance + sum("in") - sum("out"))).toBe(plan.endingBalance);
     });
   }
 });

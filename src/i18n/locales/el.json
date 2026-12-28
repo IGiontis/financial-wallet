@@ -1898,7 +1898,6 @@
     "seasonFromOnly": "από {{month}}",
     "seasonToOnly": "έως {{month}}",
     "paneNumbers": "Τα ποσά σου",
-    "paneMonths": "Μήνα με μήνα",
     "note_later": "ξεκινάς να βάζεις λεφτά μετά από αυτό το διάστημα",
     "lineCategoriesShort": "Κατηγορίες",
     "lineCategoriesNone": "Καμία — απλό ποσό, όχι όριο",
@@ -1960,7 +1959,6 @@
     "stepDays_other": "{{count}} μέρες",
     "stepMineIn": "Δικά μου έσοδα",
     "stepLeft": "Μένουν",
-    "monthsTitle": "Υπόλοιπο στο τέλος κάθε μήνα",
     "stripToPay": "Ως τον μισθό",
     "stripToMonthEnd": "Ως το τέλος του μήνα",
     "stripEve": "{{date}} · ≈{{perDay}}/μέρα",
@@ -2001,7 +1999,7 @@
     "monthLinesIn": "Μπαίνουν, μέσα στον μήνα",
     "monthMoves": "Κάθε κίνηση",
     "monthBeforePayOn": "Το βράδυ πριν τον μισθό ({{date}}): {{amount}}",
-    "monthOpen": "{{month}}: τέλος μήνα {{amount}}, λεπτομέρειες",
+    "monthOpen": "{{month}}: τέλος μήνα {{amount}}, μπαίνουν {{in}}, βγαίνουν {{out}}, λεπτομέρειες",
     "wizard_when": "Πότε",
     "wizard_amountNeeded": "Γράψε ένα ποσό μεγαλύτερο από 0",
     "wizard_nameNeeded": "Γράψε ένα όνομα.",
@@ -2152,7 +2150,11 @@
     "lineByCategory": "Ανά κατηγορία",
     "dayEnds": "Στο τέλος της μέρας",
     "periodEnds": "Στο τέλος του διαστήματος",
-    "paneLabel": "Τι δείχνει η σελίδα"
+    "pageAmounts": "Μπαίνουν / Βγαίνουν",
+    "pageMonths": "Μήνες",
+    "glanceLowest": "Χαμηλότερο: {{amount}}",
+    "glanceBig": "Μεγάλο",
+    "monthAtEnd": "στο τέλος"
   },
   "settings": {
     "title": "Ρυθμίσεις",

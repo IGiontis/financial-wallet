@@ -12,7 +12,7 @@ import { SALARY_ID, monthlyIncome, monthlySalary, undatedIncome } from "../../..
 import { dateFormat, formatDayShort, formatWeekdayDay } from "../../../shared/utils/dates";
 import type { Bill } from "../../../shared/types/IndexTypes";
 
-// «Balance at the end of each month»: a row a month, and its every move on a tap.
+// «Months»: a box a month, and its every move on a tap.
 // Thursday 24 September 2026: 1.000 in hand, pay of 1.450 on the 30th, rent of 400 on the 28th, 300 a month of one's own.
 
 const userEvent = userEventBase.setup({ delay: null });
@@ -65,22 +65,28 @@ const value = (text: string) => (text.startsWith("−") ? -1 : 1) * Number(text.
 const STRICT = "Must be paid on the day — no grace period";
 const cents = (n: number) => Math.round(n * 100) / 100;
 
-describe("a row a month", () => {
+describe("a box a month", () => {
   it("says where each ends, and the last where the plan does", () => {
     const { plan } = open();
     expect(months().map((b) => b.getAttribute("aria-label"))).toEqual([
-      "September 2026: ends on €1980.00, details", // 1.000 + 1.450 − 400 − 7 × 10
-      "October 2026: ends on €2730.00, details", // and + 1.450 − 400 − 300 a month
-      "November 2026: ends on €3480.00, details",
-      "December 2026: ends on €4230.00, details",
+      "September 2026: ends on €1980.00, coming in +€1450.00, going out −€470.00, details", // 1.000 + 1.450 − 400 − 7 × 10
+      "October 2026: ends on €2730.00, coming in +€1450.00, going out −€700.00, details", // and + 1.450 − 400 − 300 a month
+      "November 2026: ends on €3480.00, coming in +€1450.00, going out −€700.00, details",
+      "December 2026: ends on €4230.00, coming in +€1450.00, going out −€700.00, details",
     ]);
     expect(plan.endingBalance).toBe(4230);
+  });
+
+  it("shows what came, what went and what is left at its end", () => {
+    open();
+    expect([...months()[1].children].map((el) => el.textContent)).toEqual(["October", "€2730.00", "+€1450.00−€700.00", "at the end", ""]);
+    expect(1980 + 1450 - 700).toBe(2730);
   });
 
   it("another year's month carries its year", () => {
     open({ horizon: 4 });
     const row = months().at(-1)!;
-    expect(row).toHaveTextContent(/^Jan2027/);
+    expect(row).toHaveTextContent(/^January 2027/);
     expect(months()[0]).not.toHaveTextContent("2026");
   });
 

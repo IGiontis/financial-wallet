@@ -75,7 +75,7 @@ const ROUTE_HEADS: { path: string; title: string; subtitle?: string; add?: boole
   { path: "/business", title: "business.title", subtitle: "business.subtitle", add: true, tabs: true },
   { path: "/business/manage", title: "business.tabBusinesses", subtitle: "business.manageSubtitle", add: true },
   { path: "/business/new", title: "nav.newClosing", subtitle: "business.newClosingSubtitle" },
-  { path: "/planner", title: "planner.title", add: true },
+  { path: "/planner", title: "planner.title", add: true, tabs: true },
   { path: "/budgets", title: "budgets.title", subtitle: "budgets.subtitle", add: true },
   { path: "/calendar", title: "nav.calendarPlanned", subtitle: "calendar.scope", tabs: true },
   { path: "/calendar/transactions", title: "nav.transactionsCalendar", subtitle: "transactions.calendarSubtitle", tabs: true },

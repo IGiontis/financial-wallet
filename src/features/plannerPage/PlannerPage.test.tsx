@@ -3,7 +3,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import i18n from "../../i18n";
-import { PlannerPage } from "./PlannerPage";
+import { PlannerPage, type PlannerPageView } from "./PlannerPage";
 import { buildPlan, type BudgetLine } from "./plannerUtils";
 import { horizonForMonth, planMonth } from "./planMonthView";
 import { incomeOccurrenceKey } from "../incomes/incomesUtils";
@@ -41,6 +41,8 @@ vi.mock("../transactions/hooks/useTransactions", () => ({
 }));
 // [GOAL] and BILLS unless a test puts its own here.
 vi.mock("../budget/useInvestments", () => ({ useInvestmentGoals: () => ({ data: data.goals ?? [GOAL], isLoading: false }) }));
+// The section's tabs in the header have their own test (`SectionTabs.test.tsx`).
+vi.mock("../layout/SectionTabs", () => ({ SectionTabs: () => null }));
 vi.mock("../bills/useBills", () => ({ useBills: () => ({ data: data.bills ?? BILLS, isLoading: false }) }));
 vi.mock("../debts/useDebts", () => ({ useDebts: () => ({ data: [] }) }));
 vi.mock("../../shared/hooks/useOpeningBalance", () => ({
@@ -99,10 +101,10 @@ const money = /^[+−]?€-?\d+\.\d\d$/;
 const asEuro = (n: number) => `€${n.toFixed(2)}`;
 const sumOf = (texts: string[]) => Math.round(texts.reduce((sum, text) => sum + (text.startsWith("−") ? -1 : 1) * Number(text.replace(/[^\d.]/g, "")), 0) * 100) / 100;
 
-const renderPage = () =>
+const renderPage = (view: PlannerPageView = "amounts") =>
   render(
     <MemoryRouter>
-      <PlannerPage />
+      <PlannerPage view={view} />
     </MemoryRouter>,
   );
 
@@ -624,9 +626,57 @@ describe("a bill left unpaid", () => {
   });
 });
 
+describe("the two pages", () => {
+  const boxes = () => screen.queryAllByRole("button", { name: /: ends on .*, details$/ });
+
+  it("«In / Out» has the amounts and no months, «Months» the months and no amounts, under the same top", () => {
+    const { unmount } = renderPage("amounts");
+    expect(screen.getByRole("button", { name: /^Out/ })).toBeInTheDocument();
+    expect(boxes()).toHaveLength(0);
+    const top = screen.getByRole("region", { name: "At a glance" }).textContent;
+    unmount();
+
+    renderPage("months");
+    expect(screen.queryByRole("button", { name: /^Out/ })).toBeNull();
+    expect(boxes().length).toBeGreaterThan(1);
+    expect(screen.getByRole("region", { name: "At a glance" }).textContent).toBe(top);
+  });
+
+  it("the months' in and out add up to the period's: 1.000 + 4.350 − 2.755 = 2.595", () => {
+    renderPage("months");
+    const said = boxes().map((box) => box.getAttribute("aria-label")!.match(/coming in \+?€([\d.]+), going out −?€([\d.]+)/)!);
+    const sum = (n: 1 | 2) => Math.round(said.reduce((total, figures) => total + Number(figures[n]), 0) * 100) / 100;
+    expect([sum(1), sum(2)]).toEqual([4350, 2755]);
+  });
+});
+
+describe("on a phone", () => {
+  let wide: typeof window.matchMedia;
+  beforeEach(() => {
+    wide = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ ...wide(query), matches: query.includes("max-width: 991.98px") })) as typeof window.matchMedia;
+  });
+  afterEach(() => {
+    window.matchMedia = wide;
+  });
+
+  it.each(["amounts", "months"] as const)("the top of «%s» is two figures and the lowest, the pay day behind «Bigger»", async (view) => {
+    renderPage(view);
+    const top = within(screen.getByRole("region", { name: "At a glance" }));
+    expect(top.getByText("You have").nextElementSibling).toHaveTextContent("€1000.00");
+    expect(top.getByText("You end with").nextElementSibling).toHaveTextContent("€2595.00");
+    expect(top.getByText("Lowest: €94.35")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Until payday: / })).toBeNull();
+
+    await userEvent.click(top.getByRole("button", { name: "Bigger" }));
+    await openPayday();
+    expect(screen.getByText("You make it to payday")).toBeInTheDocument();
+  });
+});
+
 describe("month by month", () => {
   it("lists each month as its end figure, and opens it as every move adding up to that figure", async () => {
-    renderPage();
+    renderPage("months");
     const months = screen.getAllByRole("button", { name: /: ends on .*, details$/ });
     expect(months.length).toBeGreaterThan(1);
     // The last month ends where the whole period does.
@@ -818,7 +868,7 @@ describe("adding a figure", () => {
     render(
       <MemoryRouter initialEntries={["/planner"]}>
         <PageAddProvider>
-          <PlannerPage />
+          <PlannerPage view="amounts" />
           <AddFab />
         </PageAddProvider>
       </MemoryRouter>,

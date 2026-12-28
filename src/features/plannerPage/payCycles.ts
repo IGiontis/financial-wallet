@@ -226,3 +226,10 @@ export function sliceSteps(slice: PlanSlice): SliceStep[] {
   if (fractional && total !== slice.close) fractional.amount = cents(fractional.amount + slice.close - total);
   return steps;
 }
+
+/** What comes in and goes out over a slice, both positive: what it starts with, plus the one, less the other, is its closing figure. */
+export function sliceFlows(slice: PlanSlice): { in: number; out: number } {
+  const moves = sliceSteps(slice).filter((step) => step.kind !== "carried");
+  const side = (sign: 1 | -1) => cents(moves.reduce((sum, step) => sum + Math.max(sign * step.amount, 0), 0));
+  return { in: side(1), out: side(-1) };
+}
