@@ -359,4 +359,35 @@ describe("old pairs that look alike", () => {
     expectScreens(today.transactions.map((r) => ({ ...r.data, id: r.id, userId: "u1", createdAt: at(10), updatedAt: at(10) }) as Transaction), [0, 800, 300, -500]);
     expectScreens(pairOldGoalSpends(closed), [0, 800, 300, -500]);
   });
+
+  it("four hundred records on few days, cards and amounts: the same pairs as looking at every expense for every withdrawal", () => {
+    let seed = 11;
+    const pick = (n: number) => (seed = (seed * 16807) % 2147483647) % n;
+    const goals = ["Laptop", "Trip"];
+    const list = Array.from({ length: 400 }, (_, i) => {
+      const goal = goals[pick(2)];
+      const [amount, date, accountId] = [[50, 80][pick(2)], at(1 + pick(6)), ["eb", "nbg", undefined][pick(3)]];
+      return pick(4) === 0
+        ? goalTx(`o${i}`, amount, date, "withdrawal", goal, { accountId })
+        : tx(`e${i}`, amount, date, { accountId, ...[{ notes: note(goal) }, { description: goal }, { notes: "other" }][pick(3)] });
+    });
+
+    // Worked out the long way: surest tie first, over every withdrawal, the first free expense of the list.
+    const pairs = new Map<string, string>();
+    const rules = [
+      (e: Transaction, o: Transaction) => e.amount === o.amount && e.notes === note(o.goalName!),
+      (e: Transaction, o: Transaction) => e.amount === o.amount && !e.notes && e.description === o.goalName,
+      (e: Transaction, o: Transaction) => e.amount > o.amount && e.notes === note(o.goalName!),
+    ];
+    for (const rule of rules)
+      for (const o of list.filter((r) => r.id.startsWith("o") && !pairs.has(r.id))) {
+        const taken = new Set(pairs.values());
+        const e = list.find((r) => r.id.startsWith("e") && !taken.has(r.id) && (r.date as Date).getTime() === (o.date as Date).getTime() && r.accountId === o.accountId && rule(r, o));
+        if (e) pairs.set(o.id, e.id);
+      }
+    const read = pairOldGoalSpends(list);
+    expect(pairs.size).toBeGreaterThan(40);
+    expect(new Map(read.filter((r) => r.paidExpenseId).map((r) => [r.id, r.paidExpenseId]))).toEqual(pairs);
+    expect(read.filter((r) => r.fromGoalId).map((r) => r.id).sort()).toEqual([...pairs.values()].sort());
+  });
 });

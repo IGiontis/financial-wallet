@@ -18,7 +18,7 @@ import { celebrateSave, useSavedFlash } from "../../shared/feedback/saveFeedback
 import { nameKey, similarPairs } from "../../shared/utils/nameMatch";
 import { useTransactions } from "../transactions/hooks/useTransactions";
 import { usePayees } from "../transactions/hooks/usePayees";
-import { matchesQuery } from "../../shared/utils/search";
+import { matchesQuery, searchQuery } from "../../shared/utils/search";
 import { MatchedName } from "../transactions/components/PayeeInput";
 import { linkedRecordIds, payeeRows, type PayeeRow } from "./payeeNames";
 import { useBills } from "../bills/useBills";
@@ -71,7 +71,10 @@ export function PayeesTab() {
   const debts = useDebts();
   const linked = useMemo(() => linkedRecordIds(bills.data ?? [], debts.data ?? [], records), [bills.data, debts.data, records]);
   const rows = useMemo(() => payeeRows(payees, records, linked), [payees, records, linked]);
-  const found = useMemo(() => (query.trim() ? rows.filter((r) => matchesQuery(r.name, query)) : rows), [rows, query]);
+  const found = useMemo(() => {
+    const search = searchQuery(query);
+    return search.blank ? rows : rows.filter((r) => matchesQuery(r.name, search));
+  }, [rows, query]);
   const pairs = useMemo(() => similarPairs(rows, (r) => [r.name]), [rows]);
   // «Διπλοί»: every name that sits in one of the «Πιθανά διπλά» pairs.
   const twins = useMemo(() => new Set(pairs.flatMap(([a, b]) => [a.key, b.key])), [pairs]);

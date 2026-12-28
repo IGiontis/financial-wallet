@@ -58,9 +58,7 @@ const notesFor = (goalName: string) => [`Από τον στόχο «${goalName}�
 
 const sameAmount = (a: Transaction, b: Transaction) => Math.abs(Math.abs(a.amount) - Math.abs(b.amount)) < 0.005;
 
-const sameDayAndCard = (a: Transaction, b: Transaction) =>
-  (a.accountId ?? "") === (b.accountId ?? "") &&
-  startOfDay(firestoreToDate(a.date)).getTime() === startOfDay(firestoreToDate(b.date)).getTime();
+const dayAndCard = (tx: Transaction) => `${startOfDay(firestoreToDate(tx.date)).getTime()}|${tx.accountId ?? ""}`;
 
 /**
  * Pairs whose records do not name each other, tied as they are read (`tiedOnRead`), nothing written: a withdrawal and an
@@ -71,7 +69,9 @@ export function pairOldGoalSpends(transactions: Transaction[]): Transaction[] {
   const loose = transactions.filter((tx) => isGoalWithdrawal(tx) && !tx.paidExpenseId && tx.goalName);
   if (loose.length === 0) return transactions;
 
-  const expenses = transactions.filter((tx) => isSpending(tx) && !tx.fromGoalId);
+  // Each withdrawal looks only at its own day and card: this runs on every read, over every record.
+  const expenses = new Map<string, Transaction[]>(loose.map((out) => [dayAndCard(out), []]));
+  for (const tx of transactions) if (isSpending(tx) && !tx.fromGoalId) expenses.get(dayAndCard(tx))?.push(tx);
   const changed = new Map<string, Transaction>();
   const says = (e: Transaction, out: Transaction) => notesFor(out.goalName!).includes(textKey(e.notes ?? ""));
   const named = (e: Transaction, out: Transaction) =>
@@ -85,7 +85,7 @@ export function pairOldGoalSpends(transactions: Transaction[]): Transaction[] {
   for (const tied of ties)
     for (const out of loose) {
       if (changed.has(out.id)) continue;
-      const expense = expenses.find((e) => !changed.has(e.id) && sameDayAndCard(e, out) && tied(e, out));
+      const expense = expenses.get(dayAndCard(out))?.find((e) => !changed.has(e.id) && tied(e, out));
       if (!expense) continue;
       changed.set(expense.id, { ...expense, fromGoalId: out.goalId, fromGoalName: out.goalName, fromGoalAmount: Math.abs(out.amount), tiedOnRead: true });
       changed.set(out.id, { ...out, paidExpenseId: expense.id, tiedOnRead: true });

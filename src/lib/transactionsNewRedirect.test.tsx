@@ -31,7 +31,7 @@ function Where() {
 }
 
 describe("the old «Νέα συναλλαγή» address", () => {
-  it("redirects to the transactions list with the new-transaction dialog open", () => {
+  it("redirects to the transactions list with the new-transaction dialog open", async () => {
     const element = routeElement(router.routes, "transactions/new");
     expect(element).toBeTruthy();
     render(
@@ -46,6 +46,6 @@ describe("the old «Νέα συναλλαγή» address", () => {
       </MemoryRouter>,
     );
     expect(screen.getByTestId("where").textContent).toBe("/transactions?quick=expense");
-    expect(screen.getByRole("dialog", { name: "transaction form" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "transaction form" })).toBeInTheDocument();
   });
 });

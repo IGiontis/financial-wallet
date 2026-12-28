@@ -69,7 +69,7 @@ describe("the «+»", () => {
     const onAdd = renderAt("/goals");
     await userEvent.click(await screen.findByRole("button", { name: "What do you want to add?" }));
     await userEvent.click(screen.getByRole("menuitem", { name: /New transaction/ }));
-    expect(screen.getByRole("dialog", { name: "transaction form" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "transaction form" })).toBeInTheDocument();
     expect(onAdd).not.toHaveBeenCalled();
   });
 
@@ -92,15 +92,15 @@ describe("the «+»", () => {
   it("opens a new transaction everywhere else, from which a transfer is one tap away", async () => {
     renderAt("/bills");
     await userEvent.click(screen.getByRole("button", { name: "Add transaction" }));
-    expect(screen.getByRole("dialog", { name: "transaction form" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "transaction form" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "transfer" }));
-    expect(screen.getByRole("dialog", { name: "transfer form" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "transfer form" })).toBeInTheDocument();
     expect(screen.queryByRole("dialog", { name: "transaction form" })).toBeNull();
   });
 
-  it("opens the transaction form straight from the app icon's shortcut", () => {
+  it("opens the transaction form straight from the app icon's shortcut", async () => {
     renderAt("/?quick=expense");
-    expect(screen.getByRole("dialog", { name: "transaction form" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "transaction form" })).toBeInTheDocument();
   });
 
   // Before the account's data has come there is nothing to press.

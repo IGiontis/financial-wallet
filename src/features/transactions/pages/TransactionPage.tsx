@@ -43,7 +43,7 @@ import { useToday } from "../../../shared/hooks/useToday";
 import { DeleteButton } from "../../../shared/components/DeleteButton";
 import { goalPaid, isDebtTransfer, isGoalWithdrawal, isMoneyMove } from "../../../shared/utils/moneyModel";
 import { computeFilterTotals } from "../filterTotals";
-import { categoryChoices, matchesSearch, type CategoryChoice } from "../transactionFilter";
+import { byDayThenWritten, categoryChoices, matchesSearch, type CategoryChoice } from "../transactionFilter";
 import { searchQuery as foldSearch } from "../../../shared/utils/search";
 import { useSearchNames } from "../hooks/useSearchNames";
 import { TransactionsCalendarTab } from "../components/TransactionsCalendarTab";
@@ -499,7 +499,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
   const searchNames = useSearchNames();
 
   // A transfer is listed once, by the half that left: its pair is one move, not money both spent and earned.
-  const transactionsWithDates = useMemo(() => oneRowPerMove(transactions).map((tx) => ({ tx, date: firestoreToDate(tx.date), createdAt: firestoreToDate(tx.createdAt) })), [transactions]);
+  const datedTransactions = useMemo(() => byDayThenWritten(oneRowPerMove(transactions)), [transactions]);
 
   const filteredTransactions = useMemo(() => {
     const fromMid = fromDate ? startOfDay(fromDate).getTime() : null;
@@ -508,8 +508,8 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
     // Investment records are shown under «Investments» (`resolveCategory`); the choice holding it keeps them.
     const keepsInvestments = !!chosen && categories.some((c) => seededName(c) === "Investments" && chosen.ids.includes(c.id));
     const search = foldSearch(debouncedSearch);
-    return transactionsWithDates
-      .filter(({ tx, date }) => {
+    return datedTransactions
+      .filter(({ tx, day }) => {
         // What the row shows is what it is found by: its category's name, a business's name, «Κέρδος».
         const matchSearch = matchesSearch(tx, search, resolveCategory(tx, categories), searchNames);
         const matchCat =
@@ -517,22 +517,14 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
           (selectedCategory === "income" && tx.type === "income" && !tx.transferId) ||
           (selectedCategory === "expense" && tx.type === "expense" && !tx.transferId) ||
           (tx.isInvestmentTransaction ? keepsInvestments : !!chosen?.ids.includes(tx.categoryId));
-        const txMid = startOfDay(date).getTime();
         let matchDate = true;
-        if (fromMid !== null && toMid !== null) matchDate = txMid >= fromMid && txMid <= toMid;
-        else if (fromMid !== null) matchDate = txMid >= fromMid;
-        else if (toMid !== null) matchDate = txMid <= toMid;
+        if (fromMid !== null && toMid !== null) matchDate = day >= fromMid && day <= toMid;
+        else if (fromMid !== null) matchDate = day >= fromMid;
+        else if (toMid !== null) matchDate = day <= toMid;
         return matchSearch && matchCat && matchDate;
       })
-      // Newest day first, and within a day newest first by when it was written down. By the day, not the date's full time: the hours some
-      // records carry are noise (UTC midnight, an import's evening) and would make the order within a day look random.
-      .sort((a, b) => {
-        const d = startOfDay(b.date).getTime() - startOfDay(a.date).getTime();
-        if (d !== 0) return d;
-        return (b.createdAt.getTime() || 0) - (a.createdAt.getTime() || 0);
-      })
       .map(({ tx }) => tx);
-  }, [transactionsWithDates, debouncedSearch, selectedCategory, fromDate, toDate, categories, categoryChoiceList, searchNames]);
+  }, [datedTransactions, debouncedSearch, selectedCategory, fromDate, toDate, categories, categoryChoiceList, searchNames]);
 
   // Whenever the filter changes, back to page 1 — the only place that resets it. State adjusted during render, not in an effect, to
   // avoid an extra render pass (react.dev, "You Might Not Need an Effect").

@@ -45,6 +45,7 @@ lives: `docs/PROJECT_MAP.md`. Shared UI pieces: `docs/COMPONENTS.md`. Data: `doc
 ## Routing and code splitting
 
 - Every page is lazy: `src/lib/lazyRoutes.ts` wraps the functions in `src/lib/pageChunks.ts` (the ONE list of page chunks).
+- The «+» button's transaction and transfer forms are lazy too (`features/layout/AddFab.tsx`): out of the first download, in with the idle prefetch.
 - A new page: add its chunk to `pageChunks` (and `APP_PAGES` for prefetch), its lazy component to `lazyRoutes.ts`, its route to `router.tsx`, its row to `PROJECT_MAP.md`.
 - Idle prefetch: `src/lib/prefetchPages.ts` — `startPagePrefetch()` loads `APP_PAGES` one by one when idle; skipped on Save-Data / 2G (`prefetchAllowed`); `prefetchPath()` on pointer-enter of a sidebar link. Code only — no Firestore read.
 - Library chunks: `build.rolldownOptions.output.codeSplitting.groups` in `vite.config.ts` (firebase, react, query, i18n, recharts, datepicker, forms, one chunk per locale …).

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import i18n from "../../i18n";
-import { buildSearchNames, categoryChoices, matchesSearch } from "./transactionFilter";
+import { buildSearchNames, byDayThenWritten, categoryChoices, matchesSearch } from "./transactionFilter";
 import { computeFilterTotals } from "./filterTotals";
 import { buildLedger } from "./ledger";
 import { closingFigures, personalRecord } from "../business/businessSummary";
@@ -164,5 +164,22 @@ describe("the search", () => {
 
   it("a blank search finds everything", () => {
     expect(found("  ")).toHaveLength(RECORDS.length);
+  });
+});
+
+describe("the order of the list", () => {
+  const at = (id: string, date: Date, createdAt?: Date) => ({ id, date, createdAt }) as Transaction;
+
+  it("newest day first, then by when it was written — the hours of the date itself count for nothing", () => {
+    const list = [
+      at("evening, written first", new Date(2026, 9, 5, 21), new Date(2026, 9, 5, 8)),
+      at("older day", new Date(2026, 9, 4, 23), new Date(2026, 9, 9)),
+      at("morning, written last", new Date(2026, 9, 5, 2), new Date(2026, 9, 6, 9)),
+      at("newest day", new Date(2026, 9, 7), new Date(2026, 9, 1)),
+    ];
+    const read = byDayThenWritten(list);
+    expect(read.map((r) => r.tx.id)).toEqual(["newest day", "morning, written last", "evening, written first", "older day"]);
+    expect(read.map((r) => r.day)).toEqual([7, 5, 5, 4].map((d) => day(d).getTime()));
+    expect(list[0].id).toBe("evening, written first");
   });
 });

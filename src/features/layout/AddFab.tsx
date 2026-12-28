@@ -1,17 +1,19 @@
-import { createElement, useState } from "react";
+import { createElement, lazy, Suspense, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import { FiCreditCard, FiPlus, FiPlusCircle, FiX } from "react-icons/fi";
 import { pageGroupFor, pageIconFor } from "../../shared/utils/pageIcons";
-import AddTransactionModal from "../transactions/components/AddTransactionModal";
-import TransferWizard from "../transactions/components/TransferWizard";
 import { useCategories, useCreateTransaction } from "../transactions/hooks/useTransactions";
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
 import { useCurrentPageAdd } from "../../shared/hooks/usePageAdd";
 import { useDataReady } from "../../shared/hooks/useDataReady";
 import type { CreateTransactionDTO } from "../../shared/types/IndexTypes";
 import styles from "./css/AddFab.module.css";
+
+// Not in the first download: the forms arrive with the idle prefetch (the Transactions page holds both), or on the first tap.
+const AddTransactionModal = lazy(() => import("../transactions/components/AddTransactionModal"));
+const TransferWizard = lazy(() => import("../transactions/components/TransferWizard"));
 
 /** The address the app icon's shortcut opens: any page, with this asking for a new transaction. */
 export const ADD_PARAM = "quick";
@@ -41,6 +43,7 @@ export function AddFab() {
 
   // From the shortcut on the app icon: open for as long as the address asks; closing takes the question off it.
   const fromShortcut = new URLSearchParams(search).get(ADD_PARAM) === "expense" && ready;
+  const dialog = open ?? (fromShortcut ? "transaction" : null);
   const close = () => {
     setOpen(null);
     if (fromShortcut) navigate(pathname, { replace: true });
@@ -103,8 +106,12 @@ export function AddFab() {
       >
         {asking ? <FiX aria-hidden /> : <FiPlus aria-hidden />}
       </button>
-      {(open === "transaction" || (fromShortcut && open === null)) && <TransactionDialog onClose={close} onPickTransfer={() => setOpen("transfer")} />}
-      {open === "transfer" && <TransferWizard onClose={close} onBack={() => setOpen("transaction")} />}
+      {/* Mounted with the form: one always there would hold back the redirect that opens it (`/transactions/new`) until the form is in. */}
+      {dialog && (
+        <Suspense fallback={null}>
+          {dialog === "transaction" ? <TransactionDialog onClose={close} onPickTransfer={() => setOpen("transfer")} /> : <TransferWizard onClose={close} onBack={() => setOpen("transaction")} />}
+        </Suspense>
+      )}
     </>
   );
 }

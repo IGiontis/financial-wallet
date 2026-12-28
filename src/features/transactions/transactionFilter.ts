@@ -2,6 +2,7 @@ import { matchesQuery, searchQuery, type SearchQuery } from "../../shared/utils/
 import type { TFunction } from "i18next";
 import { BUSINESS_CATEGORY_ID, VIRTUAL_CATEGORIES, categoryLabel } from "../../shared/utils/categories";
 import type { Transaction } from "../../shared/types/IndexTypes";
+import { firestoreToDate, startOfDay } from "../../shared/utils/dates";
 
 // One rule for every screen that filters or searches records. The category filter has one entry per name, and offers the categories
 // with no document (`VIRTUAL_CATEGORIES`) only when some record is under them; a form for a NEW record never does. The search looks
@@ -44,6 +45,22 @@ export function categoryChoices(categories: readonly CategoryLike[], transaction
     .filter((v) => used.has(v.id))
     .map((v) => ({ value: v.id, name: v.name, icon: v.icon, ids: [v.id] }));
   return [...byName.values(), ...virtual].sort((a, b) => label(a.name).localeCompare(label(b.name)));
+}
+
+/** A record with its day (midnight, as a number), worked out once for the whole list. */
+export interface DatedTransaction {
+  tx: Transaction;
+  day: number;
+}
+
+/**
+ * Newest day first, and within a day newest first by when it was written down. By the day, not the date's full time: the hours
+ * some records carry are noise (UTC midnight, an import's evening) and would make the order within a day look random.
+ */
+export function byDayThenWritten(transactions: readonly Transaction[]): DatedTransaction[] {
+  return transactions
+    .map((tx) => ({ tx, day: startOfDay(firestoreToDate(tx.date)).getTime(), written: firestoreToDate(tx.createdAt).getTime() || 0 }))
+    .sort((a, b) => b.day - a.day || b.written - a.written);
 }
 
 /** Every name a record answers to in the search, in any language. */
