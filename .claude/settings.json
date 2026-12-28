@@ -11,7 +11,21 @@
       "Read(./.env.*.local)",
       "Edit(./.env)",
       "Edit(./.env.local)",
-      "Edit(./.env.*.local)"
+      "Edit(./.env.*.local)",
+      "mcp__plugin_firebase_firebase__firestore_add_document",
+      "mcp__plugin_firebase_firebase__firestore_update_document",
+      "mcp__plugin_firebase_firebase__firestore_delete_document",
+      "mcp__plugin_firebase_firebase__firestore_update_database",
+      "mcp__plugin_firebase_firebase__firestore_delete_database",
+      "mcp__plugin_firebase_firebase__firestore_delete_backup",
+      "mcp__plugin_firebase_firebase__auth_update_user",
+      "mcp__plugin_firebase_firebase__firebase_deploy",
+      "Bash(*firestore:delete*)",
+      "Bash(*firebase deploy*)",
+      "Bash(*firebase-tools* deploy*)",
+      "PowerShell(*firestore:delete*)",
+      "PowerShell(*firebase deploy*)",
+      "PowerShell(*firebase-tools* deploy*)"
     ]
   }
 }

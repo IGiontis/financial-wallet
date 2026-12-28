@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import "../../i18n";
@@ -100,6 +100,15 @@ describe("the «+»", () => {
 
   it("opens the transaction form straight from the app icon's shortcut", async () => {
     renderAt("/?quick=expense");
+    expect(await screen.findByRole("dialog", { name: "transaction form" })).toBeInTheDocument();
+  });
+
+  // It would sit on that page's own «Next»; the shortcut's form still opens over it.
+  it("is not on «New closing», which is a form itself, though the shortcut still opens the transaction form there", async () => {
+    renderAt("/business/new");
+    expect(screen.queryByRole("button")).toBeNull();
+    cleanup();
+    renderAt("/business/new?quick=expense");
     expect(await screen.findByRole("dialog", { name: "transaction form" })).toBeInTheDocument();
   });
 

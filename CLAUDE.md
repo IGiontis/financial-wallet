@@ -18,8 +18,8 @@ exploring the tree; open code to confirm a detail, not to discover what exists.
 - **Do not commit or push** — the owner does that. Leave changes in the working tree.
 - **One ROADMAP task at a time, then stop** (owner, 2026-11-30): when a task is done and verified,
   tell him in plain words what changed and ask whether he commits before the next one starts.
-- **Never change production data** without his explicit OK for that change. Reading it to
-  check something is fine.
+- **Never change production data** without his explicit OK for that change (the Firebase tools that write or deploy are locked in
+  `.claude/settings.json`). Reading it to check something is fine.
 - **Money logic is tested hard**: every figure reconciled a second, independent way. Ask
   before changing how money is stored or counted.
 - **Anything visible: show 2–3 rendered options first** and let him pick (skill `mockups`).
@@ -74,37 +74,40 @@ only when the same brief has been written three times.
 
 ## Keeping the map true — part of every change
 
-- A change is not done until the docs it touched are updated **in the same change**: new
-  route/folder → `PROJECT_MAP`; new or changed shared piece → `COMPONENTS`; new field,
-  collection, index, rule or linked write → `DATABASE` / `DATA_FLOW`; anything the owner
-  decides → `DECISIONS`, dated, with the why; a new request → `ROADMAP` in its place; a
-  finished item → deleted from `ROADMAP` + one dated line at the top of
-  `docs/archive/DONE-<year>.md`.
+- A change is not done until the docs it touched are updated **in the same change**: new route/folder → `PROJECT_MAP`; new or changed shared
+  piece → `COMPONENTS`; new field, collection, index, rule or linked write → `DATABASE` / `DATA_FLOW`; anything the owner decides →
+  `DECISIONS`, dated, with the why; a new request → `ROADMAP` in its place; a finished item → deleted from `ROADMAP` + one dated line at the
+  top of `docs/archive/DONE-<year>.md`.
 - `src/test/docsMap.test.ts` fails when a shared file, a collection or a route is missing from
   the map. Fix the map, never the test.
 - **Docs hold the CURRENT truth, not the history.** A new decision on a topic REPLACES the old one in the same place (never a second entry beside it); the replaced text moves to `docs/archive/DECISIONS_HISTORY-<year>.md`. Every decision carries a topic key, e.g. `[button:actions]`, and exactly one ACTIVE entry per key (`src/test/decisionKeys.test.ts` enforces it). Same for `.claude/rules/ui.md`: one rule per topic, edited in place.
 - **`docs/archive/` is never read whole** — search it (Grep) only when the owner asks about the
   past. One file per year; `src/test/docsSize.test.ts` caps the files so none grows into a token sink.
-- **Never reconstruct why an old decision was taken**: a reason the owner did not give is an
-  invented one. Record only his words, dated; when the why is unknown, write «why: not
-  recorded» and ask him.
+- **Never reconstruct why an old decision was taken**: a reason the owner did not give is an invented one. Record only the owner's words,
+  dated; when the why is unknown, write «why: not recorded» and ask.
 - If the map and the code disagree, the code is the truth — fix the map, and tell the owner
   if it looks like a bug.
 
 ## Impact first — tell the owner what else a change touches (owner, 2026-11-19)
 
-- Before building a change, list what else it affects: other pages that show the same data,
-  stored data or fields, totals and money figures, the planner/overview/statistics, the demo,
-  an earlier decision in DECISIONS.md. If anything outside the request is affected, tell him
-  in plain words — «αυτό επηρεάζει εκείνο» — with 2–3 ways to handle it and your
-  recommendation, and wait for his choice. Agents report such impacts instead of deciding.
+- Before building a change, list what else it affects: other pages with the same data, stored fields, totals, the planner/overview/statistics,
+  the demo, an earlier decision. If anything outside the request is affected, say so in plain words — «αυτό επηρεάζει εκείνο» — with 2–3 ways
+  to handle it and your recommendation, and wait for the owner's choice. Agents report such impacts instead of deciding.
+
+## A straight opinion before a weighty idea (owner, 2026-12-28)
+
+- For a new feature or a change to money, stored data or many pages — the owner's idea or your own; never a colour, a wording or a fix.
+- **Look first** (does the app do it already, does `DECISIONS.md` say otherwise, what does it cost), then three lines, once, before building:
+  «συμφωνώ», «συμφωνώ με αλλαγή» or «διαφωνώ» · the main reason · what you would do instead. Nothing to point at → say it is only an opinion.
+  Never an invented objection, never agreement out of politeness. **Your own proposal says its weak point too.**
+- Money, stored data or hard to undo: ask an independent agent as well, without saying whose idea it is or what you think.
+- The owner decides, and it is not opened again unless something new turns up.
 
 ## Clean up as you go — part of every change (owner, 2026-11-17)
 
-- When a change replaces or reshapes something, remove what it leaves behind IN THE SAME
-  CHANGE: unused components, hooks, utils, CSS classes/modules, locale keys (el AND en), tests
-  of removed code, dead routes/redirects no one needs, stale docs lines. Grep for every import
-  and use before deleting; never delete what something else still uses. `src/test/unused.test.ts` fails on a function,
+- When a change replaces or reshapes something, remove what it leaves behind IN THE SAME CHANGE: unused components, hooks, utils, CSS,
+  locale keys (el AND en), tests of removed code, dead routes, stale docs lines. Grep for every use before deleting; never delete what something
+  else still uses. `src/test/unused.test.ts` fails on a function,
   file, class, CSS variable or word nothing uses: remove it, never add it to the list of what is kept to get past.
 - Only the code your change touched or orphaned — no unrelated sweeping refactors.
 - **Comments: current, short, only where needed** (owner, 2026-12-15): a comment says what the code

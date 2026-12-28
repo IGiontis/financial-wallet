@@ -18,10 +18,13 @@ const TransferWizard = lazy(() => import("../transactions/components/TransferWiz
 /** The address the app icon's shortcut opens: any page, with this asking for a new transaction. */
 export const ADD_PARAM = "quick";
 
+/** A page that is itself a form: its own Back and Next sit where the «+» would. */
+const FORM_PAGES = new Set(["/business/new"]);
+
 /**
- * The «+» on every page. On a page with an add of its own (`usePageAdd`) it asks first, in a small menu: the page's new,
- * then a new transaction; elsewhere it opens the income/expense form at once. Also opened by the app icon's shortcut and
- * the old «Νέα συναλλαγή» address (`?quick=expense`).
+ * The «+» on every page that is not a form itself (`FORM_PAGES`). On a page with an add of its own (`usePageAdd`) it asks
+ * first, in a small menu: the page's new, then a new transaction; elsewhere it opens the income/expense form at once. The
+ * form is also opened by the app icon's shortcut and the old «Νέα συναλλαγή» address (`?quick=expense`), on any page.
  */
 export function AddFab() {
   const { t } = useTranslation();
@@ -92,20 +95,22 @@ export function AddFab() {
           </div>
         </>
       )}
-      <button
-        type="button"
-        className={`${styles.fab} ${group ? styles.grouped : ""}`}
-        style={groupColour}
-        onClick={() => (asking ? stopAsking() : pageAdd ? setAskingOn(pathname) : setOpen("transaction"))}
-        aria-label={label}
-        title={label}
-        disabled={!ready}
-        aria-haspopup={pageAdd ? "menu" : undefined}
-        aria-expanded={pageAdd ? asking : undefined}
-        data-tour="quick-expense"
-      >
-        {asking ? <FiX aria-hidden /> : <FiPlus aria-hidden />}
-      </button>
+      {!FORM_PAGES.has(pathname) && (
+        <button
+          type="button"
+          className={`${styles.fab} ${group ? styles.grouped : ""}`}
+          style={groupColour}
+          onClick={() => (asking ? stopAsking() : pageAdd ? setAskingOn(pathname) : setOpen("transaction"))}
+          aria-label={label}
+          title={label}
+          disabled={!ready}
+          aria-haspopup={pageAdd ? "menu" : undefined}
+          aria-expanded={pageAdd ? asking : undefined}
+          data-tour="quick-expense"
+        >
+          {asking ? <FiX aria-hidden /> : <FiPlus aria-hidden />}
+        </button>
+      )}
       {/* Mounted with the form: one always there would hold back the redirect that opens it (`/transactions/new`) until the form is in. */}
       {dialog && (
         <Suspense fallback={null}>

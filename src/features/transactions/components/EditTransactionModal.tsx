@@ -43,6 +43,7 @@ import { round2 } from "../../../shared/utils/rounding";
 import { goalPaid } from "../../../shared/utils/moneyModel";
 import { useGoalExpenseEdit } from "../../budget/useGoalExpenseEdit";
 import { GoalPaysLines } from "../../budget/components/GoalPaysLines";
+import fieldPair from "../../../shared/css/FieldPair.module.css";
 
 // ─── Form shape ───────────────────────────────────────────────────────────────
 
@@ -406,7 +407,7 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
             )}
 
             {/* ── Amount + Date ── */}
-            <Row className="g-3">
+            <Row className={`g-3 ${fieldPair.pair}`}>
               <Col xs={6}>
                 <FormGroup className="mb-0">
                   <Label style={{ fontSize: "var(--fs-text)", fontWeight: 500 }}>

@@ -1,6 +1,7 @@
 import { Badge, Input } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { FiEdit2, FiTrash2 } from "react-icons/fi";
+import { RowMenu } from "./RowMenu";
 import styles from "../css/ManageList.module.css";
 
 export interface ManageItem {
@@ -26,7 +27,7 @@ export interface ManageGroup {
   items: ManageItem[];
 }
 
-/** «Διαχείριση»: no amounts and nothing to pay — each row says when it comes and whether it is off, opens the edit, and can be deleted. */
+/** «Διαχείριση»: no amounts and nothing to pay — each row says when it comes and whether it is off, and opens the edit; its ⋮ edits and deletes. */
 export function ManageList({
   groups,
   hint,
@@ -92,19 +93,13 @@ export function ManageList({
                         />
                       </span>
                     )}
-                    <button type="button" className={styles.btn} onClick={() => onEdit(item.id)} aria-label={t("manage.editName", { name: item.name })} title={t("manage.edit")}>
-                      <FiEdit2 size={15} aria-hidden />
-                    </button>
-                    <button
-                      type="button"
-                      className={`${styles.btn} ${styles.delete}`}
-                      onClick={() => onDelete(item.id)}
-                      disabled={deleteLocked}
-                      aria-label={t("manage.deleteName", { name: item.name })}
-                      title={deleteLocked ? deleteReason : t("manage.delete")}
-                    >
-                      <FiTrash2 size={15} aria-hidden />
-                    </button>
+                    <RowMenu
+                      label={t("common.rowActions", { name: item.name })}
+                      entries={[
+                        { label: t("common.edit"), icon: <FiEdit2 aria-hidden />, onSelect: () => onEdit(item.id) },
+                        { label: t("common.delete"), icon: <FiTrash2 aria-hidden />, danger: true, disabled: deleteLocked, reason: deleteReason, onSelect: () => onDelete(item.id) },
+                      ]}
+                    />
                   </li>
                 ))}
               </ul>

@@ -35,6 +35,7 @@ import { RequiredMark } from "../../../shared/components/RequiredMark";
 import { MoneyInput } from "../../../shared/components/MoneyInput";
 import { dayToDate, parseISODay, isFutureDay, NOT_IN_FUTURE, todayISO } from "../../../shared/utils/dates";
 import { round2 } from "../../../shared/utils/rounding";
+import fieldPair from "../../../shared/css/FieldPair.module.css";
 
 // ─── Form shape ───────────────────────────────────────────────────────────────
 
@@ -391,7 +392,7 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
             </p>
 
             {/* ── Amount + Date ── */}
-            <Row className="g-3">
+            <Row className={`g-3 ${fieldPair.pair}`}>
               <Col xs={6}>
                 <FormGroup className="mb-0">
                   <Label style={{ fontSize: "var(--fs-text)", fontWeight: 500 }}>{t("common.amount")}

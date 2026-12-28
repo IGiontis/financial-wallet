@@ -64,6 +64,7 @@
 
 /* Rows share the height that is left. */
 .grid {
+  container-type: inline-size;
   flex: 1 1 auto;
   min-height: 0;
   display: grid;
@@ -119,20 +120,25 @@
   white-space: nowrap;
 }
 
-/* The figure fits a phone's cell without its currency; a desktop's has room for it. */
-.withCurrency {
+/* The figure fits a narrow cell without its sign and currency; the month's own width says when there is room for them, as the
+   sidebar takes some of the screen's. */
+.withCurrency,
+.signMark {
   display: none;
 }
 
-@media (min-width: 576px) {
-  .withCurrency {
+@container (min-width: 40rem) {
+  .withCurrency,
+  .signMark {
     display: inline;
   }
 
   .plain {
     display: none;
   }
+}
 
+@media (min-width: 576px) {
   .num {
     font-size: var(--fs-text);
   }
@@ -226,11 +232,8 @@
 }
 
 .sheetName {
-  overflow: hidden;
   font-size: var(--fs-lead);
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .sheetState {
@@ -388,8 +391,10 @@
 
 /* ── The figure as a chip ──────────────────────────────────────────────────── */
 /* On a solid ground of its own, above everything in the cell, so the lines of a struck-through day stop at its edge
-   instead of running through the digits. */
+   instead of running through the digits. Centred: a figure wider than the room between the paddings uses both of them. */
 .net {
+  display: flex;
+  justify-content: center;
   position: relative;
   z-index: 1;
   max-width: 100%;
@@ -422,17 +427,6 @@
     padding: 0 var(--space-1);
     font-size: var(--fs-caption);
     letter-spacing: -0.03em;
-  }
-}
-
-/* On a phone the chip's colour carries the sign, and the room goes to the digits. */
-.signMark {
-  display: none;
-}
-
-@media (min-width: 576px) {
-  .signMark {
-    display: inline;
   }
 }
 

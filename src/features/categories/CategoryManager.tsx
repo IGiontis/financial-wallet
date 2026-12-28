@@ -369,7 +369,7 @@ export default function CategoryManager() {
                         {usageReady ? t("names.records", { count: countOf(group) }) : "…"}
                         {!own && <span className="d-block">{t("names.builtInTag")}</span>}
                       </span>
-                      <RowMenu label={t("names.rowActions", { name: label(group) })} entries={own ? entries(group) : readyEntries(group)} />
+                      <RowMenu label={t("common.rowActions", { name: label(group) })} entries={own ? entries(group) : readyEntries(group)} />
                     </li>
                   );
                 }}

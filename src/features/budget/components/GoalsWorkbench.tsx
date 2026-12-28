@@ -135,7 +135,6 @@ export function GoalsWorkbench({
             <ViewSwitch
               className={styles.years}
               label={t("goals.yearLabel")}
-              stackOnPhone
               options={[{ id: "all", label: t("goals.yearAll") }, ...years.map((id) => ({ id, label: id === "none" ? t("goals.yearNone") : id }))]}
               value={year}
               onChange={(picked) => set({ year: picked })}

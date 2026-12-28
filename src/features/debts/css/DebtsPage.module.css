@@ -928,10 +928,17 @@ button.payRow[aria-expanded="true"] {
   cursor: pointer;
 }
 
+/* Three across, each never narrower than its figure and its longest word: on a small phone the last goes under the others. */
 .facts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+.facts > div {
+  flex: 1 1 calc((100% - 2 * var(--space-2)) / 3);
+  width: auto;
+  min-width: min-content;
 }
 
 .debtCards {

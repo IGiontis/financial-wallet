@@ -279,7 +279,7 @@ side-by-side screenshots.
   both work, on every phone, and with no digit yet the form holds nothing, never NaN — never `type="number"` for decimals (iOS refuses the comma; owner, 2026-11-30).
   **Every search is `SearchInput` + `matchesQuery`** (`shared/utils/search.ts`): accents, case and
   Greeklish never matter, the same in every box (owner, 2026-11-30).
-  Long words in labels wrap. Never truncate a name or a deadline.
+  Long words in labels wrap. Never truncate a name or a deadline (`narrowScreens.test.ts`).
 - **What changes moves** ([motion:changes]): a total or a tile in `RollingFigure`, what a ‹ › steps in `StepSlide` (`WizardSteps` and `PageTabs` do it for a wizard's steps and a page's tabs), a list sorted or
   filtered in `RowsShift`. **On every page it also arrives**, once for each tab, the first time it is opened ([motion:arrival]): every new figure of a card, a tile or a heading goes in `RollingFigure`, a Recharts chart takes
   `useDrawnChart`, a bar of our own `useGrow` (`arrives.test.ts`). The press of a button or a card is theme.css's — never a `:active` scale of a component's own.

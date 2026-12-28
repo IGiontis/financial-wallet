@@ -215,7 +215,7 @@ export function PayeesTab() {
                         </span>
                         <span className={styles.cardMeta}>{t("names.records", { count: row.count })}</span>
                       </span>
-                      <RowMenu label={t("names.rowActions", { name: row.name })} entries={entries(row)} />
+                      <RowMenu label={t("common.rowActions", { name: row.name })} entries={entries(row)} />
                     </span>
                     {row.saved && (
                       <span className={styles.cardFoot}>

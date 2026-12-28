@@ -15,6 +15,7 @@ import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter
 import { parseISODay } from "../../../shared/utils/dates";
 import { firstGrapheme } from "../../../shared/utils/categoryNames";
 import { iconProblem } from "../../../shared/utils/iconText";
+import fieldPair from "../../../shared/css/FieldPair.module.css";
 
 // The steps of the goal and investment wizards (new and edit). Each modal keeps its own Formik form and its own save.
 
@@ -59,7 +60,7 @@ export function GoalTargetStep({ form, partsField, withDeadline, formatCurrency 
           {partsField.usingParts && <GoalPartsEditor drafts={partsField.drafts} onChange={partsField.setDrafts} formatCurrency={formatCurrency} showErrors={partsField.showErrors} />}
         </FormGroup>
       )}
-      <Row className="g-3">
+      <Row className={`g-3 ${fieldPair.pair}`}>
         {/* Given in parts, the parts above are the amount. */}
         {!(withDeadline && partsField.usingParts) && (
           <Col xs={6}>

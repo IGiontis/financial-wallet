@@ -34,6 +34,7 @@ import { UnchangedHint } from "../../shared/components/UnchangedHint";
 import { sameValues } from "../../shared/utils/sameValues";
 import { BillCheck } from "./BillCheck";
 import { BILL_STEPS, billComparable, draftBill, instalmentsOf, maxInstalments, pauseFromValues, type BillFormValues } from "./billForm";
+import fieldPair from "../../shared/css/FieldPair.module.css";
 
 type Step = (typeof BILL_STEPS)[number];
 
@@ -335,8 +336,8 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
 
           {step === "amount" && (
             <>
-              {/* Half each: at 320px a 5/12 column breaks «Εκτιμώμενο ποσό» onto two lines and squeezes the number beside its «€». */}
-              <Row className="g-2 mb-3">
+              {/* Half each: a 5/12 column breaks «Εκτιμώμενο ποσό» onto two lines on a phone. */}
+              <Row className={`g-2 mb-3 ${fieldPair.pair}`}>
                 <Col xs={6}>
                   <FormGroup className="mb-0">
                     <Label className="small fw-medium" for="bill-amount">

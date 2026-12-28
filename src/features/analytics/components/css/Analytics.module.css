@@ -39,8 +39,10 @@
   box-shadow: var(--shadow-sm);
 }
 
+/* On the narrowest phones the figure drops under a title it would squeeze. */
 .cardHead {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem;
@@ -48,6 +50,7 @@
 }
 
 .cardHeadText {
+  flex: 1 1 7rem;
   min-width: 0;
 }
 
@@ -68,6 +71,7 @@
 
 /* The headline figure and the magnify button, as one block on the right. */
 .cardMeta {
+  margin-inline-start: auto;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -335,6 +339,14 @@
 }
 
 /* ── Names with their amounts (PayeeBars) ─────────────────────────────────── */
+
+/* The name keeps room for its longest word: with less than that, the words after the amount wrap first. */
+.payeeHead {
+  display: grid;
+  grid-template-columns: minmax(min-content, 1fr) minmax(0, max-content);
+  gap: var(--space-2);
+  font-size: var(--fs-small);
+}
 
 /* A payee's name wraps rather than trailing off: it is the row's whole point. */
 .payeeName {

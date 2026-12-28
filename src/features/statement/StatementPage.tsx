@@ -367,11 +367,12 @@ export function StatementPage({ kind = "personal" }: { kind?: "personal" | "busi
               {model.tables.map((table) => (
                 <Fragment key={table.title}>
                   <h3 className={styles.sectionTitle}>{table.title}</h3>
-                  <table className={styles.table}>
+                  {/* The roles said outright: on a narrow phone the rows are laid out as boxes, and Safari then drops them. */}
+                  <table className={styles.table} role="table">
                     <thead>
-                      <tr>
+                      <tr role="row">
                         {table.columns.map((column, i) => (
-                          <th key={column} className={i > 0 ? styles.num : undefined}>
+                          <th key={column} role="columnheader" className={i > 0 ? styles.num : undefined}>
                             {column}
                           </th>
                         ))}
@@ -379,9 +380,9 @@ export function StatementPage({ kind = "personal" }: { kind?: "personal" | "busi
                     </thead>
                     <tbody>
                       {table.rows.map((row, r) => (
-                        <tr key={r} className={row.total ? styles.totalRow : undefined}>
+                        <tr key={r} role="row" className={row.total ? styles.totalRow : undefined}>
                           {row.cells.map((cell, i) => (
-                            <td key={i} className={`${i > 0 ? styles.num : ""} ${toneClass(cell.tone)}`}>
+                            <td key={i} role="cell" className={`${i > 0 ? styles.num : ""} ${toneClass(cell.tone)}`}>
                               {cell.text}
                             </td>
                           ))}

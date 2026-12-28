@@ -25,6 +25,8 @@ export interface RowMenuItem {
   label: string;
   onSelect: () => void;
   disabled?: boolean;
+  /** Why, when it is disabled. */
+  reason?: string;
   /** Drawn in the expense colour — delete, and nothing else so far. */
   danger?: boolean;
   icon?: ReactNode;
@@ -106,7 +108,7 @@ export function RowMenu({
       <button
         type="button"
         ref={anchor.setReference}
-        className={`${styles.toggle} ${className ?? ""}`}
+        className={`${styles.toggle} ${children ? "" : styles.dots} ${className ?? ""}`}
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -138,6 +140,7 @@ export function RowMenu({
                     }}
                     tabIndex={activeIndex === at ? 0 : -1}
                     disabled={entry.disabled}
+                    title={entry.disabled ? entry.reason : undefined}
                     className={`${styles.item} ${entry.danger ? styles.danger : ""}`}
                     {...getItemProps({
                       onClick() {

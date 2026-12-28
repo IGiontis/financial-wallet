@@ -13,9 +13,9 @@ export default function PayeeBars({ rows, tone, noteFor, formatCurrency }: { row
     <div className={columns.columns}>
       {rows.map((row) => (
         <div key={row.name}>
-          <div className="d-flex justify-content-between gap-2 mb-1" style={{ fontSize: "var(--fs-small)" }}>
+          <div className={`${styles.payeeHead} mb-1`}>
             <span className={styles.payeeName}>{row.name}</span>
-            <span className="flex-shrink-0">
+            <span className="text-end">
               <span className="fw-semibold" style={{ fontVariantNumeric: "tabular-nums" }}>
                 <RollingFigure>{formatCurrency(row.amount)}</RollingFigure>
               </span>

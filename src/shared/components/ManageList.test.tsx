@@ -45,16 +45,18 @@ describe("ManageList", () => {
     expect(gym).toHaveTextContent("Paused");
   });
 
-  it("the row and its pencil open the edit, the bin asks to delete — of that one, and never both", async () => {
+  it("the row and its ⋮ open the edit, the ⋮ asks to delete — of that one, and never both", async () => {
     const calls = open();
-    const [row, pencil] = screen.getAllByRole("button", { name: "Edit: Power" });
-    await userEvent.click(row);
+    await userEvent.click(screen.getByRole("button", { name: "Edit: Power" }));
     expect(calls.onEdit).toHaveBeenCalledExactlyOnceWith("power");
     calls.onEdit.mockClear();
-    await userEvent.click(pencil);
+    await userEvent.click(screen.getByRole("button", { name: "Actions for “Power”" }));
+    expect(calls.onEdit).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Edit" }));
     expect(calls.onEdit).toHaveBeenCalledExactlyOnceWith("power");
     expect(calls.onDelete).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole("button", { name: "Delete: Gym" }));
+    await userEvent.click(screen.getByRole("button", { name: "Actions for “Gym”" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
     expect(calls.onDelete).toHaveBeenCalledExactlyOnceWith("gym");
     expect(calls.onEdit).toHaveBeenCalledTimes(1);
   });
@@ -80,12 +82,15 @@ describe("ManageList", () => {
     expect(screen.queryByRole("switch")).toBeNull();
   });
 
-  it("offline the bins are shut and say why, and editing still works", async () => {
+  it("offline deleting is shut and says why, and editing still works", async () => {
     const calls = open({ deleteLocked: true, deleteReason: "Needs a connection" });
-    const bin = screen.getByRole("button", { name: "Delete: Rent" });
+    await userEvent.click(screen.getByRole("button", { name: "Actions for “Rent”" }));
+    const bin = screen.getByRole("menuitem", { name: "Delete" });
     expect(bin).toBeDisabled();
     expect(bin).toHaveAttribute("title", "Needs a connection");
-    await userEvent.click(screen.getAllByRole("button", { name: "Edit: Rent" })[0]);
+    await userEvent.click(bin);
+    expect(calls.onDelete).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Edit" }));
     expect(calls.onEdit).toHaveBeenCalledWith("rent");
   });
 });

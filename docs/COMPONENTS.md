@@ -53,7 +53,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   `addLabel`/`onAdd` and `PageTabs` inside it, overview/cards/list, `empty`). Use for another goal-like screen.
 - `src/shared/hooks/usePageAdd.ts` — `usePageAdd(label, onAdd)`: tell the floating «+»
   (`src/features/layout/AddFab.tsx`) what this page adds; same words as the page's `AddButton`. With one
-  registered, the «+» opens a menu «Τι θες να προσθέσεις;» — this label first, then «Νέα συναλλαγή» (R47).
+  registered, the «+» opens a menu «Τι θες να προσθέσεις;» — this label first, then «Νέα συναλλαγή» (R47). A page that is itself a form has no «+» (`FORM_PAGES` in `AddFab`).
   `src/shared/components/PageAddProvider.tsx` provides it (app shell only).
 - `src/shared/hooks/useDataReady.ts` — `useDataReady()`: the account's records, categories and user document have
   all answered (R51). Worked out once by `src/shared/components/DataReadyProvider.tsx` in `MainLayout` (no read of
@@ -76,7 +76,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   Goals' overview, the inside of a debt.
 - `src/shared/components/MoneyTile.tsx` — THE figure tile, on every page ([tiles:money]): `label`, `value`, `sub`, `tone` (`income` / `expense` → wash + edge, none
   → white; a net: `toneOfNet`, `utils/tone.ts`), `ink` (a state colours the figure alone), `icon` top right or `corner` (an eye), `to` / `onOpen` (the whole tile
-  opens, with a «›»), `pending`, `children` (`MoneyTileRows`, a small chart). `MoneyTiles` is their row, `MoneyTilesSkeleton` the row loading. Styles: `src/shared/css/MoneyTile.module.css`.
+  opens, with a «›»), `pending`, `children` (`MoneyTileRows`, a small chart). `MoneyTiles` is their row (`narrow`: beside a side column, four across only from 1200px), `MoneyTilesSkeleton` the row loading. Styles: `src/shared/css/MoneyTile.module.css`.
 - `src/shared/components/ChoiceSlides.tsx` — mounted once in `MainLayout`: every choice group in a page or a dialog
   (`Segmented.module.css` `.group`, `ViewSwitch` `.switch`) slides its chosen mark to the new option (R65, owner
   2026-12-15: «θέλουν animation … σε όλα αυτά»). It finds the groups itself — a new group needs no code; one
@@ -261,7 +261,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   `units`, `onChange`); `carryEvery`, `EVERY_MAX`. Bills, incomes, planner lines.
 - `src/shared/components/DayPicker.tsx` — day of month 1–31 as a 7-column grid (`value`, `onChange`,
   `clearable`). Not a 31-row `<select>`. Styles: `src/shared/components/css/DayPicker.module.css`.
-- `src/shared/components/ThemeSwitch.tsx` — `ThemeSwitch` (Light/Dark/Auto).
+- `src/shared/components/ThemeSwitch.tsx` — `ThemeSwitch` (Light/Dark/Auto; on a phone each icon above its word).
   Settings and sidebar only.
 
 ## Fields (dates, money, names, required mark)
@@ -327,13 +327,13 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 - `src/shared/components/RowMenu.tsx` — the ⋮ menu on a row: `label`, `entries: RowMenuItem[]` (`danger`
   for delete) with
   `MENU_DIVIDER`. Floating UI, not reactstrap `Dropdown` (Popper misplaces it here). `disabled` + `title` shut
-  the whole menu (the account menu before the data has come, R51).
+  the whole menu (the account menu before the data has come, R51). The bare ⋮ is 20px to see, 40px to press.
   Styles: `src/shared/css/RowMenu.module.css`.
 - `src/features/budget/components/GoalPickMenu.tsx` — «Όλοι ▾»: a small button opening a one-of-many
   choice under it (`label`, `value`, `options: {id,label,count?}[]`, `onChange`, `icon`, `compact`), built on
   `RowMenu` (✓ on the chosen; the toggle's name says the current choice). A filter that applies to a whole page or toolbar. Reference:
   `GoalsWorkbench` (status, group by), `BusinessPage` («Όλες οι δουλειές ▾», `?business=`).
-- `src/shared/components/ManageList.tsx` — «Διαχείριση»: grouped names with edit, bin, optional on/off
+- `src/shared/components/ManageList.tsx` — «Διαχείριση»: grouped names, a tap opens the edit; optional on/off and the ⋮ (`RowMenu`: edit, delete)
   (`groups`, `onEdit`, `onDelete`, `onToggle`, `flash`). Bills/Incomes manage tabs, categories.
   Styles: `src/shared/css/ManageList.module.css`.
 - `src/shared/hooks/useLoadMore.ts` — `useLoadMore(total, page, resetKey)` → `{ limit, hasMore, more,
@@ -596,7 +596,8 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   Budgets. Styles: `src/shared/css/MonthNav.module.css` (the Calendar's month and the bills' period draw with them too).
 - Shared style pieces, taken with `composes`: `src/shared/css/ChoiceSlide.module.css` (`slides`: the mark under a choice — `Segmented`, `ViewSwitch`) ·
   `src/shared/css/WideColumns.module.css` (`columns`: rows and cards side by side from 992px, `--column-min` what one needs) · `src/shared/css/StepButton.module.css` (`step`: the small ‹ › of a card's or list's period — Statistics, «Κινήσεις») · `src/shared/css/SummaryPanel.module.css` (`card` at rest,
-  `figure`, `section` + `sectionTotal` of a list — Bills, Incomes).
+  `figure`, `section` + `sectionTotal` of a list — Bills, Incomes) · `src/shared/css/FieldPair.module.css` (`pair`, on a form's `Row`: an amount and the
+  field beside it, one under the other below 360px).
 - `src/shared/components/MonthBars.tsx` — a run of months as bars (`MonthBar[]`, tone) — Bills, Incomes,
   GoalsOverview; `src/shared/utils/monthExtremes.ts` picks the highs/lows. Styles: `src/shared/css/MonthBars.module.css`.
 - `src/shared/components/PageSummary.tsx` — «Σύνοψη» of Πάγια and Έσοδα (R57): the month card (one figure, a bar, ONE line:

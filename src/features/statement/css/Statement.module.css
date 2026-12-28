@@ -1,6 +1,7 @@
 /* The on-screen preview follows the app's theme; the printed page does not (see the print block). */
 
 .sheet {
+  container-type: inline-size;
   max-width: 780px;
   margin: 0 auto;
   color: var(--color-text-primary);
@@ -112,6 +113,10 @@
   white-space: nowrap;
 }
 
+.table th.num {
+  text-align: right;
+}
+
 .totalRow td {
   font-weight: 700;
   border-top: 2px solid var(--color-border-primary);
@@ -121,6 +126,63 @@
 .emptyNote {
   font-size: var(--fs-text);
   color: var(--color-text-secondary);
+}
+
+/* A sheet too narrow for its columns: each row's name on a line of its own, its figures under it — three side by side, or
+   two by two where there are four ([input:narrow-rows]). */
+@media screen {
+  @container (max-width: 22rem) {
+    .table tr {
+      display: flex;
+      flex-wrap: wrap;
+      padding-block: 0.375rem;
+      border-bottom: 1px solid var(--color-border-tertiary);
+    }
+
+    .table thead tr {
+      border-bottom-color: var(--color-border-primary);
+    }
+
+    .table tr > * {
+      flex: 1 1 0;
+      width: auto;
+      padding: 0 var(--space-1);
+      border: 0;
+      text-align: right;
+    }
+
+    .table tr > :first-child {
+      flex: 0 0 100%;
+      text-align: left;
+    }
+
+    .table .totalRow {
+      border-top: 2px solid var(--color-border-primary);
+      border-bottom: 0;
+    }
+  }
+
+  @container (max-width: 30rem) {
+    .table tr:has(> :nth-child(5)) {
+      display: flex;
+      flex-wrap: wrap;
+      padding-block: 0.375rem;
+      border-bottom: 1px solid var(--color-border-tertiary);
+    }
+
+    .table tr:has(> :nth-child(5)) > * {
+      flex: 0 0 50%;
+      width: auto;
+      padding: 0 var(--space-1);
+      border: 0;
+      text-align: right;
+    }
+
+    .table tr:has(> :nth-child(5)) > :first-child {
+      flex: 0 0 100%;
+      text-align: left;
+    }
+  }
 }
 
 /* ── Printing ─────────────────────────────────────────────────────────────── */

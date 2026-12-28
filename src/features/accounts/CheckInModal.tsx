@@ -95,14 +95,13 @@ export default function CheckInModal({
           const value = parseAmount(raw);
           const change = value !== undefined && expected[account.id] !== undefined ? round2(value - expected[account.id]) : 0;
           return (
-            <div key={account.id} className={styles.row}>
+            <div key={account.id} className={`${styles.row} ${styles.reading}`}>
               <span className={styles.tile} style={{ ["--tone" as string]: tones[account.id] }} aria-hidden>
                 {ACCOUNT_ICON[account.kind]}
               </span>
-              <div className="flex-grow-1" style={{ minWidth: 0 }}>
+              <div style={{ flex: "1 1 0", minWidth: 0 }}>
               <label htmlFor={`read-${account.id}`} className="d-block">
                 {/* Every place is read: the check-in saves only with all of them filled in. */}
-                {/* The star outside the name's ellipsis, so a long name cannot hide it. */}
                 <span className="d-flex align-items-baseline">
                   <span className={styles.name}>{account.name}</span>
                   <RequiredMark />

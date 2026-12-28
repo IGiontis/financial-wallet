@@ -105,11 +105,8 @@
 }
 
 .name {
-  display: block;
+  min-width: 0;
   font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .note {
@@ -129,6 +126,18 @@
 .readInput {
   width: 140px;
   flex-shrink: 0;
+}
+
+/* On a phone the amount takes its own line, under the name ([input:narrow-rows]). */
+@media (max-width: 575.98px) {
+  .reading {
+    flex-wrap: wrap;
+  }
+
+  .readInput {
+    flex: 0 0 calc(100% - 40px - 0.75rem);
+    margin-left: auto;
+  }
 }
 
 /* 16px, not smaller: below that iOS zooms the page in on focus. */

@@ -18,6 +18,17 @@
   min-width: 0;
 }
 
+/* The narrowest phones: beside two menus no room is left to type in, so they go under the search. */
+@media (max-width: 359.98px) {
+  .toolbar:has(> :nth-child(3)) {
+    flex-wrap: wrap;
+  }
+
+  .toolbar:has(> :nth-child(3)) .search {
+    flex-basis: 100%;
+  }
+}
+
 .years {
   margin-top: var(--space-2);
 }

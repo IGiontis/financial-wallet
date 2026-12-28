@@ -38,7 +38,6 @@ describe("the incomes' manage list", () => {
     const names = (region: string) =>
       within(screen.getByRole("region", { name: region }))
         .getAllByRole("button", { name: /^Edit: / })
-        .filter((_, i) => i % 2 === 0)
         .map((b) => b.getAttribute("aria-label"));
     expect(names("Active")).toEqual(["Edit: Rent", "Edit: Salary", "Edit: Tutoring"]);
     expect(names("Inactive")).toEqual(["Edit: Old job"]);
@@ -47,7 +46,7 @@ describe("the incomes' manage list", () => {
 
   it("says when each comes, marks the salary, and tags what is not running", () => {
     renderList();
-    const row = (name: string) => screen.getAllByRole("button", { name: `Edit: ${name}` })[0];
+    const row = (name: string) => screen.getByRole("button", { name: `Edit: ${name}` });
     expect(row("Salary")).toHaveTextContent("every month on the 30");
     expect(row("Salary")).toHaveTextContent("Salary");
     expect(row("Rent")).toHaveTextContent(/paused until Oct/);
@@ -57,9 +56,11 @@ describe("the incomes' manage list", () => {
 
   it("opens the edit and hands the bin's income on to be asked about", async () => {
     const { onEdit, onDelete } = renderList();
-    await userEvent.click(screen.getAllByRole("button", { name: "Edit: Rent" })[1]);
+    await userEvent.click(screen.getByRole("button", { name: "Actions for “Rent”" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Edit" }));
     expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({ id: "r" }));
-    await userEvent.click(screen.getByRole("button", { name: "Delete: Old job" }));
+    await userEvent.click(screen.getByRole("button", { name: "Actions for “Old job”" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
     expect(onDelete).toHaveBeenCalledWith(expect.objectContaining({ id: "x" }));
   });
 

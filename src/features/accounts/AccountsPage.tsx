@@ -125,6 +125,8 @@ export function AccountsPage() {
   const [fixing, setFixing] = useState<CheckInReading | null>(null);
 
   const dayFmt = dateFormat("weekdayDay", lang);
+  // On a card there is no room for the weekday.
+  const cardDayFmt = dateFormat("dayShort", lang);
   const expected = useMemo(() => expectedByAccount(accounts, latest, transactions), [accounts, latest, transactions]);
   // What each of those figures is made of, listed under the account while reading the banks.
   const pending = useMemo(() => pendingByAccount(accounts, latest, transactions), [accounts, latest, transactions]);
@@ -347,7 +349,7 @@ export function AccountsPage() {
               <div className={cardStyles.grid}>
                 {accounts.map((account) => {
                   const moved = (touched[account.id] ?? 0) > 0;
-                  const note = moved ? t("accounts.estimatedShort") : latest && account.id in latest.checkIn.amounts ? dayFmt.format(latest.at) : t("accounts.notRead");
+                  const note = moved ? t("accounts.estimatedShort") : latest && account.id in latest.checkIn.amounts ? cardDayFmt.format(latest.at) : t("accounts.notRead");
                   return (
                     <div key={account.id} className={`position-relative ${pendingClass("accounts", account.id)}`} aria-busy={busy("accounts", account.id) || undefined}>
                       <BankCard

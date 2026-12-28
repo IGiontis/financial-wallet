@@ -1,5 +1,6 @@
 {
   "common": {
+    "rowActions": "Actions for “{{name}}”",
     "prevMonth": "Previous month",
     "nextMonth": "Next month",
     "pickMonth": "pick a month",
@@ -3539,10 +3540,7 @@
     "ofMet": "{{saved}} — more than the {{target}} needed for {{months}} months"
   },
   "manage": {
-    "edit": "Edit",
-    "delete": "Delete",
     "editName": "Edit: {{name}}",
-    "deleteName": "Delete: {{name}}",
     "noDay": "no set day",
     "weekday": "every {{day}}",
     "dayOfMonth": "day {{day}} of the month",
@@ -3797,7 +3795,6 @@
     "records_other": "{{count}} transactions",
     "savedTag": "in suggestions",
     "builtInTag": "built-in",
-    "rowActions": "Actions for “{{name}}”",
     "more": "Show more ({{count}})",
     "rename": "Rename",
     "renameTitle": "Rename payee",
@@ -3868,7 +3865,6 @@
     "monthEmpty": "No closings this month.",
     "noExpensesThisMonth": "No expenses this month.",
     "dayLabel": "{{weekday}} {{day}}",
-    "rowActions": "Actions for «{{name}}»",
     "view": "View",
     "step_day": "Day",
     "step_expenses": "Expenses",

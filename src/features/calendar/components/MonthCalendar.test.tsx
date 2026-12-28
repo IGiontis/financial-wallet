@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEventBase from "@testing-library/user-event";
 import { useState } from "react";
 import i18n from "../../../i18n";
@@ -124,6 +124,17 @@ describe("a day's square", () => {
     money.rate = 2;
     open();
     expect(figure(3, "plain")).toBe("1k");
+  });
+
+  it("on a phone never more than three digits, or the last falls off the square", () => {
+    money.rate = 8.5;
+    open();
+    expect(figure(3, "plain")).toBe("4.25k"); // 4,250
+    expect(figure(25, "plain")).toBe("12.3k"); // 12,330.10
+    cleanup();
+    money.rate = 100;
+    open();
+    expect(figure(25, "plain")).toBe("145k"); // 145,060
   });
 });
 

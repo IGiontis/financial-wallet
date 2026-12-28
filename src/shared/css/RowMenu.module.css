@@ -13,6 +13,21 @@
   cursor: pointer;
 }
 
+/* The bare ⋮ is small to look at, not to press: a 40px target, more of it to the right, away from the row's own button. */
+.dots {
+  position: relative;
+}
+
+.dots::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(50% + 2px);
+  width: max(100%, 2.5rem);
+  height: max(100%, 2.5rem);
+  transform: translate(-50%, -50%);
+}
+
 .toggle:hover {
   color: var(--color-text-primary);
 }

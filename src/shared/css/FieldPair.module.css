@@ -1,0 +1,8 @@
+/* Two fields side by side in a form's `Row`, an amount among them: below 360px one under the other, or the amount shows only
+   four or five of its digits beside its currency. */
+
+@media (max-width: 359.98px) {
+  .pair > * {
+    width: 100%;
+  }
+}

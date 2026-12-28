@@ -334,7 +334,7 @@ function BusinessScreen() {
                               <span className={`${styles.rowAmount} ${profitTone(f.profit, styles)}`}><RollingFigure>{signed(f.profit, formatCurrency)}</RollingFigure></span>
                             </button>
                             <RowMenu
-                              label={t("business.rowActions", { name: label })}
+                              label={t("common.rowActions", { name: label })}
                               entries={[
                                 { label: t("business.view"), icon: <FiEye size={14} aria-hidden />, onSelect: () => setOpen({ kind: "view", entry }) },
                                 { label: t("common.edit"), icon: <FiEdit2 size={14} aria-hidden />, onSelect: () => edit(entry) },

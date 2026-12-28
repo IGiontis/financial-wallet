@@ -75,12 +75,11 @@ export default function EditReadingModal({
           const value = parseAmount(raw);
           const moved = value !== undefined ? round2(value - amounts[account.id]) : 0;
           return (
-            <div key={account.id} className={styles.row}>
+            <div key={account.id} className={`${styles.row} ${styles.reading}`}>
               <span className={styles.tile} style={{ ["--tone" as string]: tones[account.id] }} aria-hidden>
                 {ACCOUNT_ICON[account.kind]}
               </span>
-              <label htmlFor={`fix-${account.id}`} className="flex-grow-1" style={{ minWidth: 0 }}>
-                {/* The star outside the name's ellipsis, so a long name cannot hide it. */}
+              <label htmlFor={`fix-${account.id}`} style={{ flex: "1 1 0", minWidth: 0 }}>
                 <span className="d-flex align-items-baseline">
                   <span className={styles.name}>{account.name}</span>
                   <RequiredMark />

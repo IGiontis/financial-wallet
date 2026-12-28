@@ -58,7 +58,7 @@ export function BusinessesTab({ businesses, entries, onAdd, onEdit, onDelete }: 
                   <p className="small text-body-secondary mb-0">{t("business.closingsCount", { count: closings.get(business.id) ?? 0 })}</p>
                 </div>
                 <RowMenu
-                  label={t("business.rowActions", { name: business.name })}
+                  label={t("common.rowActions", { name: business.name })}
                   entries={[
                     { label: t("common.edit"), icon: <FiEdit2 size={14} aria-hidden />, disabled: settingsGuard.locked, onSelect: () => onEdit(business) },
                     { label: t("common.delete"), icon: <FiTrash2 size={14} aria-hidden />, danger: true, disabled: deleteGuard.locked, onSelect: () => onDelete(business) },

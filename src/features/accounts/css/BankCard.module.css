@@ -11,6 +11,8 @@
   aspect-ratio: 1.586;
   padding: var(--space-2) var(--space-3);
   overflow: hidden;
+  /* Clips as `hidden` does, but lets a card with a two-line name grow past its shape instead of losing its foot. */
+  overflow: clip;
   border: 0;
   border-radius: var(--radius-card);
   background: var(--card);
@@ -82,21 +84,27 @@ button.card:focus-visible {
 }
 
 .top,
+/* The note beside the amount, or under it where both do not fit. */
 .bottom {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 0 6px;
   min-width: 0;
 }
 
+/* Two lines at most; the padding keeps a one-line name as tall as the rest of the card's text. */
 .name {
+  display: -webkit-box;
   min-width: 0;
+  padding-block: 0.15em;
   overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   font-size: var(--fs-text);
   font-weight: 800;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.2;
   text-shadow: 0 1px 1px color-mix(in srgb, var(--shadow-ink) 18%, transparent);
 }
 
@@ -273,7 +281,7 @@ button.card:focus-visible {
 
 .none .name {
   text-shadow: none;
-  white-space: normal;
+  -webkit-line-clamp: none;
 }
 
 .noneHint {
@@ -321,6 +329,11 @@ button.card:focus-visible {
   aspect-ratio: 1.9;
   padding: var(--space-2) 10px;
   border-radius: var(--radius-card);
+}
+
+/* Narrower: three across at 375px leave ten letters a line. */
+.compact .name {
+  -webkit-line-clamp: 3;
 }
 
 .compact .amount {

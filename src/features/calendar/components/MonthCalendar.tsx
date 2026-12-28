@@ -75,15 +75,15 @@ export function MonthCalendar({ month, onMonthChange, now, first, last, titleAs:
   const monthTitle = useMemo(() => dateFormat("monthYear", lang).format(month), [lang, month]);
   const dayTitle = useMemo(() => dateFormat("dayMonthWeekday", lang), [lang]);
   const weekdays = useMemo(() => Array.from({ length: 7 }, (_, i) => dateFormat("weekdayNarrow", lang).format(new Date(2024, 0, 1 + i))), [lang]);
-  // Whole euros in a cell, signed. A phone's cell is about 48px: no currency there, and thousands as 1,45k. The cents are the
-  // sheet's.
+  // Whole euros in a cell, signed. A phone's cell is about 48px: no currency there, and thousands in three digits — 1,45k,
+  // 12,3k. The cents are the sheet's.
   const withCurrency = (n: number) => formatCurrency(Math.round(Math.abs(n))).replace(/[.,]00(?!\d)/, "");
   const plain = useMemo(() => {
     const whole = new Intl.NumberFormat(lang, { maximumFractionDigits: 0 });
-    const thousands = new Intl.NumberFormat(lang, { maximumFractionDigits: 2 });
+    const thousands = new Intl.NumberFormat(lang, { maximumSignificantDigits: 3 });
     return (net: number) => {
       const n = Math.abs(convert(net));
-      return n >= 1000 ? `${thousands.format(Math.round(n / 10) / 100)}k` : whole.format(n);
+      return n >= 1000 ? `${thousands.format(n / 1000)}k` : whole.format(n);
     };
   }, [lang, convert]);
 

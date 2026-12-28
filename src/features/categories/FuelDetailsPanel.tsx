@@ -9,6 +9,7 @@ import { RequiredMark } from "../../shared/components/RequiredMark";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { MoneyInput } from "../../shared/components/MoneyInput";
 import { SelectField } from "../../shared/components/SelectField";
+import fieldPair from "../../shared/css/FieldPair.module.css";
 
 interface FuelDetailsPanelProps {
   fuelType: FuelType | "";
@@ -92,7 +93,7 @@ export function FuelDetailsPanel({ fuelType, pricePerUnit, quantity, odometer, p
       </Row>
 
       {/* Price per unit + Quantity */}
-      <Row className="g-3 mt-0">
+      <Row className={`g-3 mt-0 ${fieldPair.pair}`}>
         <Col xs={6}>
           <FormGroup className="mb-0">
             <Label style={{ fontSize: "var(--fs-text)", fontWeight: 500 }}>

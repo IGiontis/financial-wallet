@@ -1,5 +1,6 @@
 {
   "common": {
+    "rowActions": "Ενέργειες για «{{name}}»",
     "prevMonth": "Προηγούμενος μήνας",
     "nextMonth": "Επόμενος μήνας",
     "pickMonth": "διάλεξε μήνα",
@@ -766,7 +767,7 @@
     "startsInMonths_one": "σε {{count}} μήνα",
     "startsInMonths_other": "σε {{count}} μήνες",
     "colEachTime": "Κάθε φορά",
-    "stripPrevious": "Προηγούμενος",
+    "stripPrevious": "Προηγού\u00adμενος",
     "stripNoDate": "Χωρίς ημερομηνία",
     "stripUnpaid": "Απλήρωτος",
     "stripPaid": "Πληρώθηκε",
@@ -1517,7 +1518,7 @@
     "allTimeAcross": "συνολικά σε όλα",
     "monthlyTarget": "Μηνιαίος στόχος",
     "yearlyTarget": "Ετήσιος στόχος",
-    "recurring": "Επαναλαμβανόμενα",
+    "recurring": "Επαναλαμ\u00adβανόμενα",
     "tracking": "Παρακολούθηση",
     "activeGoal": "ενεργός στόχος",
     "activeGoals": "ενεργοί στόχοι",
@@ -3539,10 +3540,7 @@
     "ofMet": "{{saved}} — πάνω από τα {{target}} που χρειάζονται για {{months}} μήνες"
   },
   "manage": {
-    "edit": "Επεξεργασία",
-    "delete": "Διαγραφή",
     "editName": "Επεξεργασία: {{name}}",
-    "deleteName": "Διαγραφή: {{name}}",
     "noDay": "χωρίς μέρα",
     "weekday": "κάθε {{day}}",
     "dayOfMonth": "στις {{day}} του μήνα",
@@ -3797,7 +3795,6 @@
     "records_other": "{{count}} κινήσεις",
     "savedTag": "στις προτάσεις",
     "builtInTag": "έτοιμη",
-    "rowActions": "Ενέργειες για «{{name}}»",
     "more": "Δείξε κι άλλους ({{count}})",
     "rename": "Μετονομασία",
     "renameTitle": "Μετονομασία δικαιούχου",
@@ -3868,7 +3865,6 @@
     "monthEmpty": "Κανένα κλείσιμο αυτόν τον μήνα.",
     "noExpensesThisMonth": "Κανένα έξοδο αυτόν τον μήνα.",
     "dayLabel": "{{weekday}} {{day}}",
-    "rowActions": "Ενέργειες για «{{name}}»",
     "view": "Προβολή",
     "step_day": "Μέρα",
     "step_expenses": "Έξοδα",

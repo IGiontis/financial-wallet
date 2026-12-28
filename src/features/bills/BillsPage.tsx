@@ -433,7 +433,7 @@ function QuickStats({
 
   return (
     <>
-      <MoneyTiles className="mb-2">
+      <MoneyTiles narrow className="mb-2">
         {stats.map((tile) => (
           <MoneyTile key={tile.label} {...tile} />
         ))}
@@ -1462,7 +1462,8 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
                     className={`mb-3 ${section.key === "later" || section.key === "stopped" ? styles.sectionResting : ""}`}
                     data-tour={section.key === "outstanding" ? "bills-outstanding" : undefined}
                   >
-                    <div className={styles.listSection}>
+                    {/* A note drops under its title where the two do not fit; a total stays beside it. */}
+                    <div className={`${styles.listSection} ${section.total === undefined ? "flex-wrap row-gap-0" : ""}`}>
                       <span className={styles.listSectionTitle} style={{ color: section.tone }}>
                         {section.title}
                         <span className={styles.listSectionCount}>{t("bills.billCount", { count: section.bills.length })}</span>

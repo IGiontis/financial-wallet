@@ -34,7 +34,7 @@ const open = (businesses: Business[], entries = ENTRIES) => {
 };
 const card = (name: string) => screen.getByRole("heading", { name }).closest("li")!;
 const menu = async (name: string) => {
-  await userEvent.click(screen.getByRole("button", { name: `Actions for «${name}»` }));
+  await userEvent.click(screen.getByRole("button", { name: `Actions for “${name}”` }));
   return within(await screen.findByRole("menu"));
 };
 

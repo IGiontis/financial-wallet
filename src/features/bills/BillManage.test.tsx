@@ -41,7 +41,6 @@ describe("the bills' manage list", () => {
     const names = (region: string) =>
       within(screen.getByRole("region", { name: region }))
         .getAllByRole("button", { name: /^Edit: / })
-        .filter((_, i) => i % 2 === 0)
         .map((b) => b.getAttribute("aria-label"));
     // The running ones by name, then the ones resting this period (paused, not begun), by name.
     expect(names("Active")).toEqual(["Edit: Car insurance", "Edit: Cleaner", "Edit: Netflix", "Edit: Gym", "Edit: Later"]);
@@ -52,7 +51,7 @@ describe("the bills' manage list", () => {
 
   it("says when each falls, and tags whatever is not running", () => {
     renderList();
-    const row = (name: string) => screen.getAllByRole("button", { name: `Edit: ${name}` })[0];
+    const row = (name: string) => screen.getByRole("button", { name: `Edit: ${name}` });
     expect(row("Netflix")).toHaveTextContent("Monthly · day 20 of the month");
     expect(row("Car insurance")).toHaveTextContent(/Yearly · 10 Mar/);
     expect(row("Cleaner")).toHaveTextContent("Weekly · every Monday");
@@ -63,14 +62,15 @@ describe("the bills' manage list", () => {
     expect(row("Old phone")).toHaveTextContent(/^🎬Old phoneMonthly · day 20 of the month$/);
   });
 
-  it("opens the edit from the row or the pencil, and hands the bin's bill on to be asked about", async () => {
+  it("opens the edit from the row or its ⋮, and hands the bill to delete on to be asked about", async () => {
     const { onEdit, onDelete } = renderList();
-    const [rowButton, pencil] = screen.getAllByRole("button", { name: "Edit: Netflix" });
-    await userEvent.click(rowButton);
-    await userEvent.click(pencil);
+    await userEvent.click(screen.getByRole("button", { name: "Edit: Netflix" }));
+    await userEvent.click(screen.getByRole("button", { name: "Actions for “Netflix”" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Edit" }));
     expect(onEdit).toHaveBeenCalledTimes(2);
     expect(onEdit.mock.calls.every(([b]) => b.id === "n")).toBe(true);
-    await userEvent.click(screen.getByRole("button", { name: "Delete: Gym" }));
+    await userEvent.click(screen.getByRole("button", { name: "Actions for “Gym”" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
     expect(onDelete).toHaveBeenCalledWith(expect.objectContaining({ id: "g" }));
   });
 
@@ -84,11 +84,11 @@ describe("the bills' manage list", () => {
     expect(onToggle).toHaveBeenLastCalledWith(expect.objectContaining({ id: "o" }), true);
   });
 
-  it("keeps the bins shut while deleting is locked, saying why", () => {
+  it("keeps deleting shut while it is locked, saying why", async () => {
     renderList({ deleteLocked: true, deleteReason: "Offline" });
-    for (const bin of screen.getAllByRole("button", { name: /^Delete: / })) {
-      expect(bin).toBeDisabled();
-      expect(bin).toHaveAttribute("title", "Offline");
-    }
+    await userEvent.click(screen.getByRole("button", { name: "Actions for “Gym”" }));
+    const bin = screen.getByRole("menuitem", { name: "Delete" });
+    expect(bin).toBeDisabled();
+    expect(bin).toHaveAttribute("title", "Offline");
   });
 });
