@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { PaydayOutlook } from "../overviewTabs";
@@ -26,6 +26,7 @@ export default function OverviewHero({
   bankStrip,
   accounts = [],
   month,
+  around,
 }: {
   balance: number;
   source?: "readings";
@@ -41,14 +42,17 @@ export default function OverviewHero({
   bankStrip?: ReactNode;
   /** Each bank and the cash as they stand now — only when the figure comes from the banks. */
   accounts?: AccountFigure[];
-  /** The month so far, in and out. */
+  /** The month so far, in and out; left out where `around` says it. */
   month?: { label: string; income: number; expenses: number; fromGoals: number };
+  /** The wide screen's other cards (`PaydayCard`). */
+  around?: ComponentProps<typeof PaydayCard>["around"];
 }) {
   const { t } = useTranslation();
 
   return (
     <PaydayCard
       split
+      around={around}
       label={t("overview.currentBalance")}
       figure={balance}
       origin={moneyOrigin(t, { source, banks, inGoals, formatCurrency })}

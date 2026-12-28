@@ -6,7 +6,7 @@ import { Badge, Card, CardBody } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { FiArrowDownLeft, FiArrowUpRight, FiCheckCircle, FiChevronRight } from "react-icons/fi";
 import { Sparkline } from "../../../shared/components/Sparkline";
-import type { AttentionItem, PositionParts } from "../overviewTabs";
+import { netChange, type AttentionItem, type PositionParts } from "../overviewTabs";
 import type { NetWorthPoint } from "../../analytics/netWorthUtils";
 import { daysLate, type ResolvedOccurrence } from "../../plannerPage/plannerActuals";
 import type { IncomeStatus } from "../../incomes/incomesUtils";
@@ -310,9 +310,7 @@ export function PositionPanel({ series, parts, formatCurrency, locale }: { serie
   const now = series[series.length - 1];
   if (!now || !parts) return <Panel>{t("overview.noPosition")}</Panel>;
 
-  const before = series.length > 1 ? series[series.length - 2] : undefined;
-  const change = before ? round2(now.net - before.net) : undefined;
-  const monthName = before ? formatMonthOf(before.start, locale) : "";
+  const change = netChange(series);
 
   const rows: { label: string; value: number; color: string }[] = [
     // The Banks page's «Τράπεζες & μετρητά» and the goals' share of it; before any reading, only what the records say can be
@@ -333,9 +331,9 @@ export function PositionPanel({ series, parts, formatCurrency, locale }: { serie
         <div className={styles.verdictValue} style={{ color: now.net >= 0 ? "var(--color-text-primary)" : "var(--color-expense-text)" }}>
           <RollingFigure>{formatCurrency(now.net)}</RollingFigure>
         </div>
-        {change !== undefined && (
-          <div className="small" style={{ color: change >= 0 ? "var(--color-income-text)" : "var(--color-expense-text)" }}>
-            {change >= 0 ? "▲" : "▼"} <RollingFigure>{formatCurrency(Math.abs(change))}</RollingFigure> {t("overview.sinceMonth", { month: monthName })}
+        {change && (
+          <div className="small" style={{ color: change.amount >= 0 ? "var(--color-income-text)" : "var(--color-expense-text)" }}>
+            {change.amount >= 0 ? "▲" : "▼"} <RollingFigure>{formatCurrency(Math.abs(change.amount))}</RollingFigure> {t("overview.sinceMonth", { month: formatMonthOf(change.since, locale) })}
           </div>
         )}
         {series.length > 1 && (
@@ -397,9 +395,9 @@ export interface OverviewTile {
 }
 
 /** One tile per part of the app, each with the one figure that matters there. */
-export function TileGrid({ tiles }: { tiles: OverviewTile[] }) {
+export function TileGrid({ tiles, className = styles.tiles }: { tiles: OverviewTile[]; className?: string }) {
   return (
-    <div className={styles.tiles} data-tour="overview-tiles">
+    <div className={className} data-tour="overview-tiles">
       {tiles.map((tile) => (
         <Link key={tile.to} to={tile.to} className={styles.tile} aria-busy={tile.pending || undefined}>
           <span className={styles.tileLabel}>
@@ -474,16 +472,23 @@ export function SpendingPanel({ parts, total, formatCurrency }: { parts: { label
   );
 }
 
+/** A `Panel` whose rows have not come yet: a bar for its title, then its own bars. */
+export function PanelSkeleton({ children }: { children: ReactNode }) {
+  return (
+    <Panel>
+      <Skeleton height={16} width="35%" style={{ marginBottom: 10 }} />
+      {children}
+    </Panel>
+  );
+}
+
 /**
  * A tab while the records are still coming: its own panels with bars where the figures will be, so the page does not
- * change shape. «Όλα» needs none: its hero and tiles draw themselves loading (`isLoading`, a tile's `pending`).
+ * change shape. «Σύνοψη» needs none: its cards draw themselves loading (`isLoading`, a tile's `pending`, `PanelSkeleton`).
  */
 export function OverviewTabSkeleton({ tab }: { tab: "today" | "month" | "position" | "flow" }) {
   const panel = (key: string, body: ReactNode) => (
-    <Panel key={key}>
-      <Skeleton height={16} width="35%" style={{ marginBottom: 10 }} />
-      {body}
-    </Panel>
+    <PanelSkeleton key={key}>{body}</PanelSkeleton>
   );
   if (tab === "flow")
     return (

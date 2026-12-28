@@ -167,6 +167,7 @@ export function PaydayCard({
   className,
   cardRef,
   split = false,
+  around,
 }: {
   label: ReactNode;
   figure: number;
@@ -190,6 +191,8 @@ export function PaydayCard({
   cardRef?: Ref<HTMLDivElement>;
   /** Two cards side by side from `lg` up, one over the other below it. The Planner's sheet has no width for it. */
   split?: boolean;
+  /** Split only: more cards in the two columns, under the money's and over and under the answer's. */
+  around?: { underMoney: ReactNode; overAnswer: ReactNode; underAnswer: ReactNode };
 }) {
   const money = (
     <>
@@ -222,17 +225,20 @@ export function PaydayCard({
   if (split) {
     return (
       <div ref={cardRef} className={`row g-3 mb-3 ${className ?? ""}`}>
-        <div className="col-12 col-lg-5 d-flex">
+        <div className="col-12 col-lg-5 d-flex flex-column gap-3">
           {/* The page's one strong card in the light theme — see `.heroMoney`. */}
           {/* The demo's tour points at these two (see `demo/guidedTour`); only the Overview splits. */}
-          <Card className={`mb-0 w-100 ${styles.heroMoney}`} data-tour="overview-money">
+          <Card className={`mb-0 ${around ? "" : "flex-grow-1"} ${styles.heroMoney}`} data-tour="overview-money">
             <CardBody className="p-3 p-sm-4">{money}</CardBody>
           </Card>
+          {around?.underMoney}
         </div>
-        <div className="col-12 col-lg-7 d-flex">
-          <Card className="mb-0 w-100" data-tour="overview-payday">
+        <div className="col-12 col-lg-7 d-flex flex-column gap-3">
+          {around?.overAnswer}
+          <Card className={`mb-0 ${around ? "" : "flex-grow-1"}`} data-tour="overview-payday">
             <CardBody className="p-3 p-sm-4">{isLoading ? <Skeleton height={60} /> : answer}</CardBody>
           </Card>
+          {around?.underAnswer}
         </div>
       </div>
     );

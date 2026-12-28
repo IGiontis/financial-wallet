@@ -654,6 +654,10 @@ this file disagree, ask him — one of them is a bug.
   `.stat-head`. **Never truncate** a name or a deadline. No tabs inside sheets.
 - **[overview:view-only] The Overview is view-only**: no buttons or modals there; rows link to their page, a goal to
   its moves there. The one window is «Επιλογή»'s months: it chooses what is shown and changes nothing.
+- **[overview:wide] On a computer (from 1200px) «Σύνοψη» is two columns** (owner, 2026-12-28, R24: Α of three, «αλλά θα ήθελα από εκεί να βλέπω και σε όλες
+  τις κάρτες μου και μετρητά πόσα λεφτά έχω απευθείας, όπως το έχουμε τώρα»). Left: the money card with every bank and the cash, what wants doing, the
+  goals. Right: in, out and net position, «Βγαίνεις ως τον μισθό», where the money went. The small tiles stay for narrower screens, which did not change.
+  Rejected: Β today's page with a «Εκκρεμή» column, Γ no tabs, everything on one page.
 - **[page:skeleton] The skeleton shows at most 8 seconds** (agreed 2026-11-12 at ~20 s; the owner chose 8 s on
   2026-11-16 — one constant, `SKELETON_MAX_MS` in `src/shared/hooks/usePageLoad.ts`). He saw
   pages keep their loading skeleton for ever. After the 8 s the page shows its natural state:

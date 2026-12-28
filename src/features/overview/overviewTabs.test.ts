@@ -1,11 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { attentionItems, goalsProgress, paydayOutlook, spendingByCategory } from "./overviewTabs";
+import { attentionItems, goalsProgress, netChange, paydayOutlook, spendingByCategory } from "./overviewTabs";
 import { buildPlan, type BudgetLine, type PlannerPlan } from "../plannerPage/plannerUtils";
 import { monthlySalary } from "../../test/incomes";
 import { calculateMetrics } from "./overviewUtils";
 import { billsNeedingAttention, computeBillStatus, overdueBills } from "../bills/billsUtils";
 import { billAlerts } from "../bills/billAlerts";
 import { computeDebtStatus } from "../debts/debtsUtils";
+import type { NetWorthPoint } from "../analytics/netWorthUtils";
 import type { Bill, BillPayment, Debt, InvestmentGoalWithStats, Transaction } from "../../shared/types/IndexTypes";
 
 // Read against the pages they summarise: the "what wants doing" list must count the same bills as the menu's badge, and
@@ -250,6 +251,19 @@ describe("spendingByCategory", () => {
       ["fuel", 96],
       [null, 120],
     ]);
+  });
+});
+
+describe("netChange", () => {
+  const point = (month: number, net: number) => ({ start: new Date(2026, month, 1), net }) as unknown as NetWorthPoint;
+
+  it("is the last month against the one before, dated the one before", () => {
+    expect(netChange([point(6, 900), point(7, 2200), point(8, 2040.55)])).toEqual({ amount: -159.45, since: new Date(2026, 7, 1) });
+  });
+
+  it("has nothing to say with one month, or none", () => {
+    expect(netChange([point(8, 100)])).toBeUndefined();
+    expect(netChange([])).toBeUndefined();
   });
 });
 

@@ -205,6 +205,13 @@ export function goalsProgress(goals: InvestmentGoalWithStats[]): { saved: number
  * Goal money is subtracted once and counted nowhere else; investments stay beside the net. Before the first reading there
  * is one line, «Διαθέσιμα», from the records, and every goal is beside the net.
  */
+/** How the net position moved since the month before closed; nothing with one month only. */
+export function netChange(series: NetWorthPoint[]): { amount: number; since: Date } | undefined {
+  const now = series.at(-1);
+  const before = series.at(-2);
+  return now && before ? { amount: round2(now.net - before.net), since: before.start } : undefined;
+}
+
 export interface PositionParts {
   /** In banks and cash now — the Banks page's total. Absent before the first reading. */
   banks?: number;

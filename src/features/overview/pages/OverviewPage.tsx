@@ -15,7 +15,7 @@ import { collected } from "../../budget/goalHolding";
 import { isSavingsGoal } from "../../budget/goalKinds";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
 import { wholePercent, round2 } from "../../../shared/utils/rounding";
-import { firestoreToDate, dateFormat, endOfDay } from "../../../shared/utils/dates";
+import { firestoreToDate, dateFormat, endOfDay, formatMonthOf } from "../../../shared/utils/dates";
 import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 import {
   calculateMetrics,
@@ -48,16 +48,17 @@ import { usePageTab } from "../../../shared/hooks/usePageTab";
 import { PageTabs } from "../../../shared/components/PageTabs";
 import { pageTabIds } from "../../../shared/utils/pageTabIds";
 import { currentBalance } from "../../../shared/utils/balance";
+import { useNarrowScreen } from "../../../shared/hooks/useNarrowScreen";
 import { useToday } from "../../../shared/hooks/useToday";
 import { netWorthSeries } from "../../analytics/netWorthUtils";
 import { monthTimeline } from "../../bills/monthTimeline";
 import { monthForecast, overdueBills } from "../../bills/billsUtils";
 import BillMonthTimeline from "../../bills/BillMonthTimeline";
 import { ROW_PENDING, usePendingRecords } from "../../../shared/hooks/usePendingRecords";
-import { attentionItems, goalsProgress, positionParts, spendingByCategory } from "../overviewTabs";
+import { attentionItems, goalsProgress, netChange, positionParts, spendingByCategory } from "../overviewTabs";
 import { useCategories } from "../../transactions/hooks/useTransactions";
 import { categoryLabel } from "../../../shared/utils/categories";
-import { AttentionList, MonthInOut, OverviewTabSkeleton, Panel, PositionPanel, SpendingPanel, TileGrid, TodayPanel, type OverviewTile } from "../components/OverviewTabs";
+import { AttentionList, MonthInOut, OverviewTabSkeleton, Panel, PanelSkeleton, PositionPanel, SpendingPanel, TileGrid, TodayPanel, type OverviewTile } from "../components/OverviewTabs";
 import { PageShell } from "../../../shared/components/PageShell";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { findCategory } from "../../../shared/utils/categories";
@@ -115,6 +116,9 @@ export const OverviewPage = () => {
   // In the address (`?tab=`) like every page's tabs; a first visit opens on
   // everything at a glance, after that on the last tab chosen on this device.
   const [tab, setTab] = usePageTab<OverviewTab>(TAB_IDS, "all", "overview-tab");
+
+  // «Σύνοψη» as a grid: from here up its three figures fit beside the money card with the menu open.
+  const wide = !useNarrowScreen("(max-width: 1199.98px)");
 
   const [selectedPeriod, setSelectedPeriod] = useState<TimePeriod>("current_month");
   const [isPending, startTransition] = useTransition();
@@ -280,11 +284,7 @@ export const OverviewPage = () => {
   };
 
   const goalsGlance = (
-        <Card className="mb-0">
-            <CardBody className="p-3 p-sm-4">
-              <p className="fw-medium mb-1" style={{ fontSize: "var(--fs-lead)" }}>
-                {t("overview.activeGoals")}
-              </p>
+        <Panel title={t("overview.activeGoals")}>
               <p className="small text-body-secondary mb-3">{t("overview.goalsAtAGlance")}</p>
 
               {goalsLoad === "loading" ? (
@@ -328,7 +328,7 @@ export const OverviewPage = () => {
                           <span className="flex-shrink-0" style={{ fontSize: 16 }}>
                             {goal.icon ?? "💰"}
                           </span>
-                          <p className="fw-medium text-truncate text-body-emphasis mb-0" style={{ fontSize: "var(--fs-text)", minWidth: 0 }}>
+                          <p className="fw-medium text-body-emphasis mb-0" style={{ fontSize: "var(--fs-text)", minWidth: 0, overflowWrap: "anywhere" }}>
                             {goal.name}
                           </p>
                         </div>
@@ -355,8 +355,7 @@ export const OverviewPage = () => {
                   })}
                 </div>
               )}
-            </CardBody>
-        </Card>
+        </Panel>
   );
 
   const goalProgress = goalsProgress(goals);
@@ -394,6 +393,30 @@ export const OverviewPage = () => {
     { to: "/investments", label: t("nav.investments"), value: `${investedThisMonth >= 0 ? "+" : "−"}${formatCurrency(Math.abs(investedThisMonth))}`, sub: t("overview.tileInvestedMonth"), tone: "var(--color-invest)" },
   ];
 
+  // Loading, the page keeps its own frame (the header, the tabs, the open tab's panels), with bars where the figures will be.
+  const loading = load === "loading";
+
+  const change = netChange(position);
+  // The wide screen's three, over the pay-day card. What the money card says there (what there is) is not said twice.
+  const figures: OverviewTile[] = [
+    { to: "/incomes", label: t("overview.cameIn"), value: formatCurrency(thisMonth.totalIncome), sub: t("overview.soFarThisMonth"), tone: "var(--color-income-text)" },
+    {
+      to: "/transactions",
+      label: t("overview.wentOut"),
+      value: formatCurrency(thisMonth.totalExpenses),
+      sub: thisMonth.fromGoals > 0 ? t("transactions.goalsPaidOf", { amount: formatCurrency(thisMonth.fromGoals) }) : t("overview.soFarThisMonth"),
+      tone: "var(--color-expense-text)",
+    },
+    {
+      to: "/analytics",
+      label: t("overview.netPosition"),
+      value: formatCurrency(lastPosition?.net ?? balance),
+      sub: change ? `${change.amount >= 0 ? "▲" : "▼"} ${formatCurrency(Math.abs(change.amount))} ${t("overview.sinceMonth", { month: formatMonthOf(change.since, locale) })}` : "",
+      pending: debtsPending,
+    },
+  ];
+  const whileLoading = (list: OverviewTile[]) => (loading ? list.map((tile) => ({ ...tile, pending: true })) : list);
+
   const attentionList = (
     <AttentionList
       items={attention}
@@ -415,8 +438,6 @@ export const OverviewPage = () => {
       </PageShell>
     );
   }
-  // Loading, the page keeps its own frame (the header, the tabs, the open tab's panels), with bars where the figures will be.
-  const loading = load === "loading";
 
 
   return (
@@ -455,7 +476,7 @@ export const OverviewPage = () => {
         />
       </PageHeader>
 
-      {/* Nothing is shown on two tabs. "All" is the answer and the way to every page; "Today" what needs doing and what moved;
+      {/* Nothing is shown on two tabs, but for a wide screen's «Σύνοψη», which gathers what the others lead with. "All" is the answer and the way to every page; "Today" what needs doing and what moved;
          "The month" its in and out and its bills in order; "Position" what you are worth and your goals. */}
       {tab === "all" && (
         <div className={styles.allStack} {...panelProps("all")}>
@@ -468,14 +489,38 @@ export const OverviewPage = () => {
               banks={banksNow}
               inGoals={inGoals}
               accounts={accountFigures}
-              month={monthSoFar}
+              month={wide ? undefined : monthSoFar}
+              around={
+                wide
+                  ? {
+                      underMoney: loading ? (
+                        <PanelSkeleton>
+                          <SkeletonRows count={3} />
+                        </PanelSkeleton>
+                      ) : (
+                        <>
+                          {attentionList}
+                          {(goalsLoad !== "ready" || activeGoals.length > 0) && goalsGlance}
+                        </>
+                      ),
+                      overAnswer: <TileGrid className={styles.figures} tiles={whileLoading(figures)} />,
+                      underAnswer: loading ? (
+                        <PanelSkeleton>
+                          <SkeletonRows count={4} icon={false} />
+                        </PanelSkeleton>
+                      ) : (
+                        <SpendingPanel parts={spending.parts} total={spending.total} formatCurrency={formatCurrency} />
+                      ),
+                    }
+                  : undefined
+              }
               outlook={outlook}
               now={now}
               formatCurrency={formatCurrency}
               locale={locale}
             />
           </div>
-          <TileGrid tiles={loading ? tiles.map((tile) => ({ ...tile, pending: true })) : tiles} />
+          {!wide && <TileGrid tiles={whileLoading(tiles)} />}
         </div>
       )}
 

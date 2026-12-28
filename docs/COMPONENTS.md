@@ -347,7 +347,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 - **A page never changes its frame while it loads** (owner, R52, 2026-12-14: «τα skeletons δεν αντικατοπτρίζουν αυτό
   που έρχεται»): its loading branch draws the REAL `PageHeader` — title, subtitle, «+» (`addDisabled`), its tabs /
   `SectionTabs` / view switch on the open one — and only the open tab's body as bars, in the page's own grid and
-  cards (or the real pieces with `isLoading` / `pending`, as the Overview's hero and tiles). The route loader
+  cards (or the real pieces with `isLoading` / `pending`, as the Overview's hero and tiles; `PanelSkeleton` for its `Panel`). The route loader
   (`PageLoader`, `src/lib/routeGuards.tsx`) draws the band each page will draw from `ROUTE_HEADS` (a new page adds
   its line). To look at them: `localStorage["debug:hold-skeleton"] = "page"` or `"route"` and reload — dev only
   (`src/shared/utils/devSkeletonHold.ts`).

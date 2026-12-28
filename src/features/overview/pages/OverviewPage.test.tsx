@@ -39,7 +39,8 @@ vi.mock("../../../shared/hooks/useWorkspaceSetting", () => ({
   useWorkspaceSetting: (key: string, initial: unknown) => [key === "incomes" ? stored.incomes : initial, (value: unknown) => saved.set(key, value)],
 }));
 vi.mock("../../debts/useDebts", () => ({ useDebts: () => ({ data: data.debts }) }));
-vi.mock("../../../shared/hooks/useOpeningBalance", () => ({ useOpeningBalance: () => ({ opening: undefined, anchors: [], source: undefined, isLoading: false }) }));
+const opening = vi.hoisted(() => ({ source: undefined as "readings" | undefined }));
+vi.mock("../../../shared/hooks/useOpeningBalance", () => ({ useOpeningBalance: () => ({ opening: undefined, anchors: [], source: opening.source, isLoading: false }) }));
 vi.mock("../../accounts/useMoneyAccounts", () => ({ useMoneyAccounts: () => ({ accounts: data.accounts, readings: data.readings, latest: data.readings.at(-1), setCheckIns: vi.fn() }) }));
 vi.mock("../../../shared/hooks/useCurrencyConverter", () => ({
   useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}`, convert: (n: number) => n, baseCurrency: "EUR", displayCurrency: "EUR" }),
@@ -68,13 +69,18 @@ const renderPage = (at = "/") =>
 beforeAll(async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(NOW);
-  window.matchMedia ??= ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as unknown as typeof window.matchMedia;
   await i18n.changeLanguage("en");
 });
 
 afterAll(() => vi.useRealTimers());
 
+// The page asks one width of its own: under 1200px «Summary» is the phone's, from there up the grid.
+const screenIs = (width: "narrow" | "wide") => {
+  window.matchMedia = ((query: string) => ({ matches: width === "narrow" && query === "(max-width: 1199.98px)", media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as unknown as typeof window.matchMedia;
+};
+
 beforeEach(() => {
+  screenIs("narrow");
   localStorage.removeItem("overview-tab");
   saved.clear();
   stored.incomes = [monthlySalary(1700, 28)];
@@ -88,6 +94,7 @@ beforeEach(() => {
   data.bills = [bill("water", "Water", 68.4, 20), bill("phone", "Phone", 25, 30)];
   data.readings = [];
   data.accounts = [];
+  opening.source = undefined;
   data.debts = [
     computeDebtStatus({ id: "loan", userId: "u", person: "Nikos", direction: "owed_by_me", label: "Rent loan", amount: 300, date: new Date(2026, 5, 1), dueDate: new Date(2026, 8, 30), createdAt: new Date(2026, 5, 1), updatedAt: new Date(2026, 5, 1) } as Debt, [], NOW),
   ];
@@ -459,5 +466,109 @@ describe("a record from later today", () => {
     await userEvent.click(screen.getByRole("tab", { name: /^Month$/ }));
     // By hand: 309,45 + 40 = 349,45 — as what went out, and as its one category.
     expect(within(screen.getByRole("tabpanel")).getAllByText("€349.45")).toHaveLength(2);
+  });
+});
+
+describe("«Summary» on a wide screen", () => {
+  beforeEach(() => screenIs("wide"));
+
+  const accounts = [
+    { id: "eb", name: "Eurobank", kind: "bank" as const, main: true },
+    { id: "cash", name: "Cash", kind: "cash" as const },
+  ];
+  /** Two accounts read today, after every record: 1800 and 540,55, the 2340,55 the records come to. */
+  const withBanks = () => {
+    data.readings = readCheckIns([{ id: "a", at: new Date(2026, 8, 26, 10).toISOString(), amounts: { eb: 1800, cash: 540.55 } }], accounts, data.transactions) as CheckInReading[];
+    data.accounts = accounts;
+    opening.source = "readings";
+  };
+  const tile = (name: RegExp) => within(screen.getByRole("tabpanel")).getByRole("link", { name });
+
+  it("leads with three figures, each its other tab's own, in the place of the small tiles", async () => {
+    renderPage();
+    // By hand: 150 in and 309,45 out in September; 2340,55 in hand less the 300 owed.
+    expect(3000 - 500 + 150 - 309.45 - 300).toBeCloseTo(2040.55, 2);
+    expect(tile(/In this month/)).toHaveTextContent("€150.00");
+    expect(tile(/In this month/)).toHaveAttribute("href", "/incomes");
+    expect(tile(/Out this month/)).toHaveTextContent("€309.45");
+    expect(tile(/Out this month/)).toHaveAttribute("href", "/transactions");
+    // August closed on 3000 − 500 − 300 = 2200: down 159,45 since.
+    expect(150 - 309.45).toBeCloseTo(-159.45, 2);
+    expect(tile(/Net position/)).toHaveTextContent("€2040.55");
+    expect(tile(/Net position/)).toHaveTextContent("▼ €159.45 since the end of August");
+    expect(tile(/Net position/)).toHaveAttribute("href", "/analytics");
+    expect(within(screen.getByRole("tabpanel")).queryByRole("link", { name: /Investments/ })).toBeNull();
+
+    await userEvent.click(screen.getByRole("tab", { name: /Net worth/ }));
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("▼ €159.45 since the end of August");
+  });
+
+  it("shows what wants doing and where the money went beside the answer", () => {
+    renderPage();
+    const panel = screen.getByRole("tabpanel");
+    expect(within(panel).getByText("You make it to payday")).toBeInTheDocument();
+    expect(within(panel).getByRole("link", { name: /Water/ })).toHaveAttribute("href", "/bills/pay");
+    expect(within(panel).getByText("🛒 Groceries")).toBeInTheDocument();
+  });
+
+  it("keeps every bank and the cash with its amount in the money card, and the month in the tiles only", () => {
+    withBanks();
+    const amounts = () =>
+      within(screen.getByRole("tabpanel").querySelector("[data-tour=overview-money]") as HTMLElement)
+        .getAllByRole("term")
+        .map((term) => [term.textContent, term.nextElementSibling?.textContent]);
+    const page = renderPage();
+    expect(amounts()).toEqual([
+      ["Eurobank", "€1800.00"],
+      ["Cash", "€540.55"],
+    ]);
+    expect(screen.queryByText("This month")).toBeNull();
+    page.unmount();
+
+    // The phone's card has the same lines, and the month under them.
+    screenIs("narrow");
+    renderPage();
+    expect(amounts()).toEqual([
+      ["Eurobank", "€1800.00"],
+      ["Cash", "€540.55"],
+    ]);
+    expect(screen.getByText("This month")).toBeInTheDocument();
+  });
+
+  it("has the goals only when there are some", () => {
+    const page = renderPage();
+    expect(screen.queryByText("Active goals")).toBeNull();
+    page.unmount();
+    data.goals = [{ id: "trip", name: "Trip", goalType: "targeted", targetAmount: 1000, totalSaved: 400, percentageReached: 40, isActive: true, isCompleted: false }];
+    try {
+      renderPage();
+      expect(screen.getByText("Active goals")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Trip/ })).toHaveTextContent("40%");
+    } finally {
+      data.goals = [];
+    }
+  });
+
+  it("nothing spent yet: no empty «where it went»", () => {
+    data.transactions = data.transactions.filter((record) => record.type === "income" || record.id === "rent-aug");
+    renderPage();
+    expect(tile(/Out this month/)).toHaveTextContent("€0.00");
+    expect(screen.queryByText("Where it went this month")).toBeNull();
+  });
+
+  it("while the records are coming every card holds its place, and nothing is claimed", () => {
+    data.transactions = undefined as unknown as Transaction[];
+    renderPage();
+    const panel = screen.getByRole("tabpanel");
+    expect(tile(/In this month/)).toHaveAttribute("aria-busy", "true");
+    expect(panel).not.toHaveTextContent("€");
+    expect(within(panel).queryByText(/All clear|Needs attention|Where it went/)).toBeNull();
+  });
+
+  it("the net position waits for the debts", () => {
+    data.debts = undefined as unknown as unknown[];
+    renderPage();
+    expect(tile(/Net position/)).toHaveAttribute("aria-busy", "true");
+    expect(tile(/Out this month/)).toHaveTextContent("€309.45");
   });
 });
