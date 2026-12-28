@@ -10,7 +10,8 @@ import { ACCOUNT_DELETING, endAccountDeletion } from "./deletionGate";
 import { createCategories, createUser, saveWorkspaceValue } from "./firestore";
 import { createContributionWithTransaction, createTransaction, deleteAllUserData,deleteBill, deleteContribution, deleteInvestmentGoal, deleteTransaction, deleteTransfer, markBillCleared, markBillPaid, syncDebtCash, unmarkBillPaid, updateBillPayment, updateTransaction, writeGoalMoney } from "./firestore";
 import type { DebtCashRecord } from "../features/debts/debtCash";
-import { allDebtCashIds, debtCashRecords } from "../features/debts/debtCash";
+import { allDebtCashIds, debtCashDrift, debtCashRecords } from "../features/debts/debtCash";
+import { recordLock } from "../features/transactions/linkedRecords";
 import { CoveredRepaidError, createCoveredFunding, deleteClosedDebts, deleteCoveredDebt, deleteDebt, getDebtsByIds, resetUserData, type CoveredErase } from "./firestore";
 import { computeDebtStatus, debtsByPerson } from "../features/debts/debtsUtils";
 import { coveredFundingVars } from "../features/budget/coveredFunding";
@@ -84,6 +85,7 @@ const fs = vi.hoisted(() => {
       query: (col: { col: string }, ...filters: { field: string; value: unknown }[]) => ({ col: col.col, filters }),
       where: (field: string, _op: string, value: unknown) => ({ field, value }),
       getDocs: async (q: { col: string; filters: { field: string; value: unknown }[] }) => {
+        if (rules.deniedCollections.has(q.col)) throw Object.assign(new Error("PERMISSION_DENIED"), { code: "permission-denied" });
         const docs = [...table(q.col).entries()]
           .filter(([, d]) => q.filters.every((f) => d[f.field] === f.value))
           .map(([id, d]) => ({ id, ref: ref(q.col, id), data: () => d }));
@@ -1048,6 +1050,110 @@ describe("deleting a debt whose repayment another device already deleted", () =>
     expect(ids("transactions")).toEqual([]);
     expect(fs.batches).toHaveLength(1);
     expect(noted.deleted).toContainEqual(["u1", "debtPayments", ["r1"]]);
+  });
+});
+
+describe("clearing debts and closings", () => {
+  const mine = (col: string, id: string, data: Data = {}) => put(col, id, { userId: "u1", ...data });
+  const row = (id: string) => fs.table("transactions").get(id);
+  /** What each card holds: every record in or out of it, added up by hand. */
+  const cards = () => {
+    const sum: Record<string, number> = {};
+    for (const tx of fs.table("transactions").values()) if (tx.userId === "u1") sum[String(tx.accountId)] = (sum[String(tx.accountId)] ?? 0) + (tx.type === "income" ? 1 : -1) * Number(tx.amount);
+    return sum;
+  };
+  const DAY = new Date(2026, 10, 3);
+
+  beforeEach(() => {
+    fs.rules.strictDeletes = true;
+    mine("transactions", "coffee", { type: "expense", amount: 4, accountId: "eb" });
+    // Lent by Nikos on a card, 30 given back.
+    mine("debts", "d1", { person: "Nikos", amount: 100, accountId: "eb" });
+    mine("debtPayments", "p1", { debtId: "d1", amount: 30, accountId: "eb" });
+    mine("transactions", "debt_d1", { type: "income", amount: 100, accountId: "eb", debtId: "d1", debtPart: "loan" });
+    mine("transactions", "debtpay_p1", { type: "expense", amount: 30, accountId: "eb", debtId: "d1", debtPart: "principal" });
+    // Kept earlier, when its debt was deleted from «Αρχείο».
+    mine("transactions", "debt_old", { type: "income", amount: 7, accountId: "eb", debtId: "old", debtKept: true });
+    // Maria paid 50 of the goal «Sifnos»: her deposit, the debt, its money in and the hotel out. An older one names no expense.
+    mine("investmentGoals", "g1", { name: "Sifnos" });
+    for (const [n, named] of [["2", true], ["3", false]] as const) {
+      mine("debts", `d${n}`, { person: "Maria", amount: 50, date: DAY, forGoalId: "g1", accountId: "", ...(named ? { coveredExpenseId: `hotel${n}` } : {}) });
+      mine("transactions", `debt_d${n}`, { type: "income", amount: 50, accountId: "", debtId: `d${n}`, debtPart: "loan" });
+      mine("transactions", `hotel${n}`, { type: "expense", amount: 50, accountId: "", date: DAY, description: "Sifnos" });
+      mine("investmentContributions", `c${n}`, { goalId: "g1", debtId: `d${n}`, coveredBy: "Maria", amount: 50 });
+    }
+    mine("businessEntries", "e1", { businessId: "b1", linkedTransactionId: "profit" });
+    mine("transactions", "profit", { type: "income", amount: 320, accountId: "eb", categoryId: "business", businessEntryId: "e1", businessId: "b1" });
+    // Another person's.
+    put("debts", "theirs", { userId: "u2" });
+    put("transactions", "debt_theirs", { userId: "u2", debtId: "theirs", debtPart: "loan" });
+  });
+
+  it("without the transactions: no card moves, and what the debts moved is an ordinary record", async () => {
+    const before = cards();
+    // 100 − 30 + 7 + 320 − 4 on the one, 50 − 50 twice on the other.
+    expect(before).toEqual({ eb: 393, "": 0 });
+    // d1, d2, d3 and p1.
+    expect(await resetUserData("u1", { debts: true })).toBe(4);
+    expect(ids("debts")).toEqual(["theirs"]);
+    expect(ids("debtPayments")).toEqual([]);
+    expect(cards()).toEqual(before);
+    for (const id of ["debt_d1", "debtpay_p1", "debt_d2", "debt_d3"]) expect(recordLock(row(id) as unknown as Transaction, new Map())).toBeUndefined();
+    expect(row("debt_theirs")).not.toHaveProperty("debtKept");
+    // The goal keeps the deposit and who paid it, tied to no debt.
+    expect(fs.table("investmentContributions").get("c2")).toMatchObject({ amount: 50, coveredBy: "Maria" });
+    expect(fs.table("investmentContributions").get("c2")).not.toHaveProperty("debtId");
+    // The closing is not touched.
+    expect(row("profit")).toMatchObject({ businessEntryId: "e1" });
+  });
+
+  it("the Debts page finds nothing to put right afterwards", async () => {
+    await resetUserData("u1", { debts: true });
+    const rows = [...fs.table("transactions")].map(([id, d]) => ({ ...d, id }) as unknown as Transaction).filter((tx) => tx.userId === "u1");
+    expect(debtCashDrift([], rows)).toEqual({ records: [], remove: [] });
+  });
+
+  it("only the transactions: what a debt or a closing wrote stays with it, the expense a friend paid too", async () => {
+    // The coffee, and the money kept from the debt that is gone.
+    expect(await resetUserData("u1", { transactions: true })).toBe(2);
+    expect(ids("transactions")).toEqual(["debt_d1", "debt_d2", "debt_d3", "debt_theirs", "debtpay_p1", "hotel2", "hotel3", "profit"].sort());
+    expect(cards()).toEqual({ eb: 390, "": 0 });
+    expect(row("debt_d1")).not.toHaveProperty("debtKept");
+  });
+
+  it("only the closings: the profit stays on its card, tied to nothing; the debts are not touched", async () => {
+    const before = cards();
+    expect(await resetUserData("u1", { business: true })).toBe(1);
+    expect(ids("businessEntries")).toEqual([]);
+    expect(cards()).toEqual(before);
+    expect(row("profit")).toMatchObject({ amount: 320, categoryId: "business" });
+    expect(row("profit")).not.toHaveProperty("businessEntryId");
+    expect(row("profit")).not.toHaveProperty("businessId");
+    expect(ids("debts")).toEqual(["d1", "d2", "d3", "theirs"]);
+  });
+
+  it("everything: nothing of theirs is left, and another person's is", async () => {
+    await resetUserData("u1", { transactions: true, goals: true, debts: true, business: true });
+    for (const col of ["transactions", "debts", "debtPayments", "businessEntries", "investmentGoals", "investmentContributions"]) expect([...fs.table(col).values()].filter((d) => d.userId === "u1")).toEqual([]);
+    expect(ids("debts")).toEqual(["theirs"]);
+  });
+
+  it("untied before anything goes: stopped after the first batch, no debt is gone with its money still tied", async () => {
+    for (let i = 0; i < 460; i++) {
+      mine("debtPayments", `x${i}`, { debtId: "d1", amount: 1, accountId: "eb" });
+      mine("transactions", `debtpay_x${i}`, { type: "expense", amount: 1, accountId: "eb", debtId: "d1", debtPart: "principal" });
+    }
+    const push = fs.batches.push.bind(fs.batches);
+    vi.spyOn(fs.batches, "push").mockImplementationOnce((...sent) => (fs.table("debtPayments").delete("p1"), push(...sent)));
+    await expect(resetUserData("u1", { debts: true })).rejects.toThrow(/PERMISSION_DENIED/);
+    expect(ids("debts")).toEqual(["d1", "d2", "d3", "theirs"]);
+  });
+
+  it("with no rules in the console for the closings, the rest is still cleared", async () => {
+    fs.rules.deniedCollections.add("businessEntries");
+    expect(await resetUserData("u1", { debts: true, business: true })).toBe(4);
+    fs.rules.deniedCollections.add("debts");
+    await expect(resetUserData("u1", { debts: true })).rejects.toThrow(/PERMISSION_DENIED/);
   });
 });
 

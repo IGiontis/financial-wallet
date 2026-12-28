@@ -180,8 +180,13 @@ describe("the demo never reaches Firebase", () => {
     ]);
     await data.deleteTransfer(uid, "t");
     expect(await data.resetUserData(uid, { transactions: true })).toBeGreaterThan(100);
-    expect(memoryCollection("transactions")).toEqual({});
+    // What stays belongs to a debt or a closing that stays; cleared too, they leave nothing.
+    const debts = Object.values(memoryCollection("debts"));
+    const strays = Object.entries(memoryCollection("transactions")).filter(([id, tx]) => !tx.debtId && !tx.businessEntryId && !debts.some((debt) => debt.coveredExpenseId === id));
+    expect(strays).toEqual([]);
     expect(memoryCollection("debts")).toHaveProperty(debtId);
+    await data.resetUserData(uid, { transactions: true, debts: true, business: true });
+    for (const name of ["transactions", "debts", "debtPayments", "businessEntries"]) expect(memoryCollection(name)).toEqual({});
     expect(sdk.calls).toEqual([]);
   });
 

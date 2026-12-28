@@ -12,6 +12,9 @@ import { resetUserData, type ResetScope } from "../../../firebase/firestore";
 import { useOfflineGuard } from "../../../shared/hooks/useOfflineGuard";
 import { FORM_MODAL } from "../../../shared/components/formModal";
 import { RequiredMark } from "../../../shared/components/RequiredMark";
+import { useHasAccess } from "../../../shared/hooks/useHasAccess";
+import { useWorkspaceSetting } from "../../../shared/hooks/useWorkspaceSetting";
+import { BUSINESSES_KEY } from "../../business/businessKeys";
 import { toastDeleted } from "../../../shared/feedback/toastDeleted";
 
 /** Order shown in the dialog; every switch names exactly what it clears. */
@@ -19,6 +22,8 @@ const SCOPE_ITEMS: { key: keyof ResetScope; labelKey: string; hintKey: string }[
   { key: "transactions", labelKey: "settings.resetTransactions", hintKey: "settings.resetTransactionsHint" },
   { key: "bills", labelKey: "settings.resetBills", hintKey: "settings.resetBillsHint" },
   { key: "goals", labelKey: "settings.resetGoals", hintKey: "settings.resetGoalsHint" },
+  { key: "debts", labelKey: "settings.resetDebts", hintKey: "settings.resetDebtsHint" },
+  { key: "business", labelKey: "settings.resetBusiness", hintKey: "settings.resetBusinessHint" },
   { key: "budgets", labelKey: "settings.resetBudgets", hintKey: "settings.resetBudgetsHint" },
   { key: "categories", labelKey: "settings.resetCategories", hintKey: "settings.resetCategoriesHint" },
 ];
@@ -36,7 +41,7 @@ export default function ResetDataSection() {
   const queryClient = useQueryClient();
 
   const [open, setOpen] = useState(false);
-  const [scope, setScope] = useState<ResetScope>({ transactions: true, bills: true, goals: true, budgets: true, categories: false });
+  const [scope, setScope] = useState<ResetScope>({ transactions: true, bills: true, goals: true, debts: true, business: true, budgets: true, categories: false });
   const [confirmText, setConfirmText] = useState("");
   // Runs once (a ref, before the button is drawn disabled); the dialog is locked meanwhile.
   const [runOnce, busy] = useRunOnce();
@@ -46,7 +51,12 @@ export default function ResetDataSection() {
   const [error, setError] = useState("");
   const [deleted, setDeleted] = useState<number | null>(null);
 
-  const anySelected = SCOPE_ITEMS.some((item) => scope[item.key]);
+  const [businesses] = useWorkspaceSetting<unknown[]>(BUSINESSES_KEY, []);
+  const businessOn = useHasAccess("business");
+  const hasBusiness = businessOn || businesses.length > 0;
+  const items = SCOPE_ITEMS.filter((item) => item.key !== "business" || hasBusiness);
+
+  const anySelected = items.some((item) => scope[item.key]);
   // Typing the word is the brake. This cannot be undone and there is no export,
   // so a single click is too cheap for what it destroys.
   const confirmed = confirmText.trim().toUpperCase() === CONFIRM_WORD;
@@ -65,7 +75,7 @@ export default function ResetDataSection() {
     runOnce(() => {
       if (!currentUser || !anySelected || !confirmed) return;
       setError("");
-      return answerOrLetGo(() => resetUserData(currentUser.uid, scope), {
+      return answerOrLetGo(() => resetUserData(currentUser.uid, { ...scope, business: hasBusiness && scope.business }), {
         succeeded: (count) => {
           // Everything on screen was built from what just went, so the whole cache is dropped. Not waited for: the reads behind it
           // are the server's to answer.
@@ -109,7 +119,7 @@ export default function ResetDataSection() {
               <p style={{ fontSize: "var(--fs-text)" }}>{t("settings.resetChoose")}</p>
 
               <div className="d-flex flex-column gap-2 mb-3">
-                {SCOPE_ITEMS.map((item) => (
+                {items.map((item) => (
                   <label
                     key={item.key}
                     className="d-flex align-items-start gap-2 px-2 py-2"
@@ -128,6 +138,12 @@ export default function ResetDataSection() {
                       <span className="d-block text-body-secondary" style={{ fontSize: "var(--fs-small)" }}>
                         {t(item.hintKey)}
                       </span>
+                      {/* One of the two stays, and with it the money they share. */}
+                      {(item.key === "debts" || item.key === "business") && !!scope[item.key] !== !!scope.transactions && (
+                        <span className="d-block" style={{ fontSize: "var(--fs-small)" }}>
+                          {t("settings.resetMoneyStays")}
+                        </span>
+                      )}
                     </span>
                   </label>
                 ))}

@@ -1,6 +1,7 @@
 import { startOfMonth, subMonths } from "date-fns";
 import type { Transaction } from "../../shared/types/IndexTypes";
 import { endOfDay, firestoreToDate } from "../../shared/utils/dates";
+import { BUSINESS_CATEGORY_ID } from "../../shared/utils/categories";
 import { isEarning } from "../../shared/utils/moneyModel";
 import { round2 } from "../../shared/utils/rounding";
 
@@ -35,7 +36,7 @@ export function detectSalary(transactions: Transaction[], now: Date = new Date()
 
   const biggestPerMonth = new Map<string, { amount: number; day: number }>();
   for (const tx of transactions) {
-    if (!isEarning(tx) || tx.businessEntryId) continue;
+    if (!isEarning(tx) || tx.categoryId === BUSINESS_CATEGORY_ID) continue;
     const date = firestoreToDate(tx.date);
     if (date < earliest || date > latest) continue;
 

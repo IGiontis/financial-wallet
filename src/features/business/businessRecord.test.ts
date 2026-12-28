@@ -159,6 +159,12 @@ describe("a shop's profits are no salary", () => {
     expect(detectSalary(profits, now)).toBeUndefined();
   });
 
+  it("nor what is kept of them when the closings are cleared, tied to no closing", () => {
+    const kept = profits.map((tx) => ({ ...tx, businessEntryId: undefined, businessId: undefined }));
+    expect(salarySuggestion(kept, now)).toBeUndefined();
+    expect(detectSalary(kept, now)).toBeUndefined();
+  });
+
   it("nor do they hide or change a real one", () => {
     const pay = [9, 10].map((m) => ({ ...profits[0], id: `p${m}`, businessEntryId: undefined, businessId: undefined, categoryId: "pay", amount: 300, date: new Date(2026, m, 27) }));
     // A profit of the same 300, in September: the salary still starts in October.

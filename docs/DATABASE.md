@@ -373,7 +373,8 @@ themselves are on `users/{uid}` (already allowed). The page is off by default
   `businessEntries`) counts as empty — nobody could have written there — so it can't sink the
   deletion (`ownedOnServer`, tested in `firestore.test.ts`); any other error still stops it.
 - Settings → reset (`resetUserData`, `firestore.ts:925`) is narrower: only the chosen groups
-  (transactions; bills+billPayments; goals+contributions; budgets + the limits among `planner-lines`; own categories), with
-  `noteReset` before the first batch and after the last (2 writes), so one that stops half-way leaves no device showing what went. It does not touch debts, debtPayments or businessEntries.
+  (transactions; bills+billPayments; goals+contributions; debts+debtPayments; businessEntries; budgets + the limits among `planner-lines`; own categories), with
+  `noteReset` before the first batch and after the last (2 writes), so one that stops half-way leaves no device showing what went. Debts or closings without the
+  transactions (or the other way round): their money stays, `heldTransactions` / `untied` (DECISIONS [reset:ties]); one read a debt and list, one a business.
 - Writing a field the rules do not allow on the user doc fails silently for the sync log
   (`noteDeletions` catches); devices then catch up at the weekly whole read.

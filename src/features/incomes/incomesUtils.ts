@@ -1,6 +1,7 @@
 import { addDays, addMonths, differenceInCalendarDays, endOfMonth, startOfDay, startOfMonth, subMonths } from "date-fns";
 import type { BillPause, Category, CreateTransactionDTO, Transaction } from "../../shared/types/IndexTypes";
 import { endOfDay, firestoreToDate, parseISODay, parseISOMonth, toISODay, toISOMonth, monthNumber, clampDay } from "../../shared/utils/dates";
+import { BUSINESS_CATEGORY_ID } from "../../shared/utils/categories";
 import { categoryAliases, normalizeCategoryName } from "../../shared/utils/categoryNames";
 import { offeredCategories, seededName } from "../../shared/utils/categoryPresets";
 import { isPausedOn } from "../bills/billsUtils";
@@ -994,7 +995,7 @@ export const salarySignature = (pattern: Pick<SalaryPattern, "amount" | "dayOfMo
  * for that amount and day.
  */
 export function salarySuggestion(transactions: Transaction[], now: Date, declined: readonly string[] = []): SalarySuggestion | undefined {
-  const untagged = transactions.filter((tx) => !tx.incomeId && !tx.businessEntryId);
+  const untagged = transactions.filter((tx) => !tx.incomeId && tx.categoryId !== BUSINESS_CATEGORY_ID);
   const pattern = detectSalary(untagged, now);
   if (!pattern) return undefined;
   const signature = salarySignature(pattern);

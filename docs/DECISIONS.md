@@ -741,6 +741,10 @@ this file disagree, ask him — one of them is a bug.
   N μέρες»), one card per limit (what is left, a bar, «από», «~€/μέρα»); tapping a limit opens its months. The SAME
   lines as the planner — no second store; «+» opens the planner's line form. Rejected: Β six months of columns per
   limit (breaks «one period with ‹ ›»), Γ tank tiles (too little room for the figures).
+- **[reset:ties] «Χρέη» and «Δουλειά» are two choices of their own in «Καθαρισμός δεδομένων»** (owner, 2026-12-28: «ναι πρόσθεσε
+  Χρέη και Δουλειά»). While one of the two, or the transactions, stays, what they moved on the cards stays too, and the row says
+  so: cleared without the transactions, their money is an ordinary record (as a debt deleted from «Αρχείο»); the transactions
+  cleared without them, their movements stay, with the expense a friend paid for a goal. «Δουλειά» shows only to who has one.
 - **[budgets:clear] Clearing «Προϋπολογισμοί» in Settings takes the limits off both pages** (owner, 2026-12-28: «κάνε αυτό που
   προτείνεις»): the planner's lines with categories go, the rest of the plan stays, and the switch says so.
 

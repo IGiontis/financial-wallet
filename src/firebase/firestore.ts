@@ -9,6 +9,7 @@ import { requireConnection } from "../shared/utils/offlinePolicy";
 import { debtEdit } from "../features/debts/debtsUtils";
 import { billPaidRecords } from "../features/bills/billPaid";
 import { isLimit, LINES_KEY } from "../features/plannerPage/limits";
+import { coveredExpenses } from "../features/budget/coveredLink";
 import type { GoalRefund } from "../features/budget/goalRefund";
 import { isMirrorOf, mirrorOf, withLessFromGoal, type GoalTie } from "../features/budget/goalSpending";
 import type { GoalEndRecords, GoalMoneyRecords } from "../features/budget/goalEnd";
@@ -1049,8 +1050,18 @@ export const deleteDebt = async (userId: string, debtId: string, repaymentIds: s
   await noteDeletions(userId, { debtPayments: paymentIds, debts: [debtId] });
 };
 
-/** One write of `deleteClosedDebts`: a delete, or an update of the fields given. */
-type DebtWriteOp = { ref: ReturnType<typeof doc>; data?: Record<string, unknown> };
+/** A delete, or an update of the fields given. */
+type WriteOp = { ref: ReturnType<typeof doc>; data?: Record<string, unknown> };
+
+const sendWrites = async (ops: WriteOp[]) => {
+  if (ops.length === 0) return;
+  const batch = writeBatch(db);
+  for (const op of ops) {
+    if (op.data) batch.update(op.ref, op.data);
+    else batch.delete(op.ref);
+  }
+  await batch.commit();
+};
 
 /** What `deleteClosedDebts` did — every count from the documents the server had. */
 export interface ClosedDebtsDeleted {
@@ -1085,13 +1096,13 @@ export const deleteClosedDebts = async (userId: string, debtIds: string[]): Prom
   );
 
   const done: ClosedDebtsDeleted = { debtIds: [], paymentIds: [], keptTransactionIds: [], unlinkedContributionIds: [], skipped: [] };
-  const groups: DebtWriteOp[][] = [];
+  const groups: WriteOp[][] = [];
   for (const item of found) {
     if (!item.there) {
       done.skipped.push(item.debtId);
       continue;
     }
-    const group: DebtWriteOp[] = [];
+    const group: WriteOp[] = [];
     for (const d of item.cash.docs) {
       group.push({ ref: d.ref, data: { debtKept: true, updatedAt: serverTimestamp() } });
       done.keptTransactionIds.push(d.id);
@@ -1110,29 +1121,20 @@ export const deleteClosedDebts = async (userId: string, debtIds: string[]): Prom
     groups.push(group);
   }
 
-  let pending: DebtWriteOp[] = [];
-  const send = async (ops: DebtWriteOp[]) => {
-    if (ops.length === 0) return;
-    const batch = writeBatch(db);
-    for (const op of ops) {
-      if (op.data) batch.update(op.ref, op.data);
-      else batch.delete(op.ref);
-    }
-    await batch.commit();
-  };
+  let pending: WriteOp[] = [];
   for (const group of groups) {
     if (pending.length + group.length > DELETE_CHUNK) {
-      await send(pending);
+      await sendWrites(pending);
       pending = [];
     }
     if (group.length > DELETE_CHUNK) {
       // Rare (hundreds of repayments): its own batches, the debt in the last.
-      for (let i = 0; i < group.length; i += DELETE_CHUNK) await send(group.slice(i, i + DELETE_CHUNK));
+      for (let i = 0; i < group.length; i += DELETE_CHUNK) await sendWrites(group.slice(i, i + DELETE_CHUNK));
       continue;
     }
     pending.push(...group);
   }
-  await send(pending);
+  await sendWrites(pending);
 
   if (done.debtIds.length > 0) await noteDeletions(userId, { debts: done.debtIds, debtPayments: done.paymentIds });
   return done;
@@ -1234,6 +1236,10 @@ export interface ResetScope {
   bills?: boolean;
   /** Goals and the contributions recorded against them. */
   goals?: boolean;
+  /** Debts and their repayments. */
+  debts?: boolean;
+  /** The closings of every business; the businesses themselves stay. */
+  business?: boolean;
   /** The limits: the planner's lines with categories, and the old `budgets` collection. The rest of the plan stays. */
   budgets?: boolean;
   /** The user's own categories. Off by default; the defaults are never touched. */
@@ -1245,6 +1251,9 @@ const RESET_COLLECTIONS: Record<keyof ResetScope, string[]> = {
   transactions: ["transactions"],
   bills: ["bills", "billPayments"],
   goals: ["investmentGoals", "investmentContributions"],
+  // The debts last: one without its repayments would read as unpaid.
+  debts: ["debtPayments", "debts"],
+  business: ["businessEntries"],
   budgets: ["budgets"],
   categories: ["categories"],
 };
@@ -1261,6 +1270,39 @@ const clearLimits = async (userId: string): Promise<number> => {
   return stored.length - kept.length;
 };
 
+/**
+ * The transactions a debt or a closing that stays has written: they stay with it, or the debt would write them again
+ * (`debtCashDrift`) and the closing would have no record. With a debt that paid a goal, the expense it paid.
+ */
+const heldTransactions = async (userId: string, scope: ResetScope, transactions: Transaction[]): Promise<Set<string>> => {
+  const held = new Set<string>();
+  if (!scope.business) for (const tx of transactions) if (tx.businessEntryId) held.add(tx.id);
+  if (scope.debts) return held;
+  for (const tx of transactions) if (tx.debtId && !tx.debtKept) held.add(tx.id);
+  const mine = async <T>(name: string) => (await readAll(name, query(collection(db, name), where("userId", "==", userId)))).docs.map((d) => ({ ...d.data(), id: d.id }) as T);
+  const covered = (await mine<Debt>("debts")).filter((debt) => debt.forGoalId);
+  // One that does not name its expense is found by the goal's name.
+  const goals = covered.some((debt) => !debt.coveredExpenseId) ? await mine<InvestmentGoal>("investmentGoals") : [];
+  for (const id of coveredExpenses(covered, transactions, (debt) => goals.find((goal) => goal.id === debt.forGoalId)?.name).values()) if (id) held.add(id);
+  return held;
+};
+
+/**
+ * What a cleared debt or closing leaves behind when the transactions stay: its money, now an ordinary record, so no balance or
+ * month moves (as `deleteClosedDebts`); and a friend's deposit in a goal that stays, without its debt.
+ */
+const untied = async (userId: string, scope: ResetScope, debtIds: string[], businessIds: string[]): Promise<Required<WriteOp>[]> => {
+  const linked = async (name: string, field: string, ids: string[], data: Record<string, unknown>) =>
+    (await Promise.all(ids.map((id) => readAll(name, query(collection(db, name), where("userId", "==", userId), where(field, "==", id)))))).flatMap((snap) => snap.docs.map((d) => ({ ref: d.ref, data: { ...data, updatedAt: serverTimestamp() } })));
+  return (
+    await Promise.all([
+      scope.transactions ? [] : linked("transactions", "debtId", debtIds, { debtKept: true }),
+      scope.transactions ? [] : linked("transactions", "businessId", businessIds, { businessEntryId: deleteField(), businessId: deleteField() }),
+      scope.goals ? [] : linked("investmentContributions", "debtId", debtIds, { debtId: deleteField() }),
+    ])
+  ).flat();
+};
+
 /** Deletes what is chosen for one user and returns how many records went. An empty scope deletes nothing. */
 export const resetUserData = async (userId: string, scope: ResetScope): Promise<number> => {
   // Not queued: see `offlinePolicy`. A deletion decided against an offline
@@ -1269,25 +1311,34 @@ export const resetUserData = async (userId: string, scope: ResetScope): Promise<
   const names = (Object.keys(RESET_COLLECTIONS) as (keyof ResetScope)[]).filter((k) => scope[k]).flatMap((k) => RESET_COLLECTIONS[k]);
   if (names.length === 0) return 0;
 
-  const refs = (
-    await Promise.all(
-      names.map(async (name) => {
-        const snap = await getDocs(query(collection(db, name), where("userId", "==", userId)));
-        return snap.docs.map((d) => d.ref);
-      }),
-    )
-  ).flat();
+  const found = await Promise.all(
+    names.map(async (name) => {
+      const { docs } = await readAll(name, query(collection(db, name), where("userId", "==", userId))).catch((err: { code?: string }) => {
+        // Closings are refused whole while the console has no rules for them, and then there are none (`ownedOnServer`).
+        if (name === "businessEntries" && err?.code === "permission-denied") return { docs: [] };
+        throw err;
+      });
+      return { name, docs };
+    }),
+  );
+  const of = (name: string) => found.find((f) => f.name === name)?.docs ?? [];
+  const held = scope.transactions ? await heldTransactions(userId, scope, of("transactions").map((d) => ({ ...d.data(), id: d.id }) as Transaction)) : new Set<string>();
+  const refs = found.flatMap(({ name, docs }) => (name === "transactions" ? docs.filter((d) => !held.has(d.id)) : docs).map((d) => d.ref));
+  // Untied before the debts go: found without them, their money would be taken off the cards.
+  const ops: WriteOp[] = [
+    ...(await untied(
+      userId,
+      scope,
+      of("debts").map((d) => d.id),
+      [...new Set(of("businessEntries").map((d) => String(d.data().businessId)))],
+    )),
+    ...refs.map((ref) => ({ ref })),
+  ];
 
   // A bulk clear writes no deletion log: every device reads its lists whole instead. Told before the first batch as well as
   // after the last, so a clear that stops between them (refused, or the app closed) leaves no device showing what went.
   await noteReset(userId);
-  // Firestore allows max 500 writes per batch — commit in chunks
-  const CHUNK = 450;
-  for (let i = 0; i < refs.length; i += CHUNK) {
-    const batch = writeBatch(db);
-    refs.slice(i, i + CHUNK).forEach((ref) => batch.delete(ref));
-    await batch.commit();
-  }
+  for (let i = 0; i < ops.length; i += DELETE_CHUNK) await sendWrites(ops.slice(i, i + DELETE_CHUNK));
   await noteReset(userId);
 
   return refs.length + (scope.budgets ? await clearLimits(userId) : 0);

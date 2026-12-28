@@ -11,6 +11,8 @@ import ResetDataSection from "./ResetDataSection";
 
 const store = vi.hoisted(() => ({ resetUserData: vi.fn() }));
 vi.mock("../../../firebase/firestore", () => store);
+const account = vi.hoisted(() => ({ settings: {} as Record<string, unknown> }));
+vi.mock("../../../shared/hooks/useWorkspaceSetting", () => ({ useWorkspaceSetting: (key: string, initial: unknown) => [account.settings[key] ?? initial, vi.fn()], useWorkspaceMissing: () => false }));
 vi.mock("../../../shared/hooks/useAuth", () => ({ useAuth: () => ({ currentUser: { uid: "u1" } }) }));
 vi.mock("react-toastify", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
@@ -37,6 +39,7 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   client = new QueryClient();
+  account.settings = { "business-on": true };
   store.resetUserData.mockReset().mockResolvedValue(12);
   vi.clearAllMocks();
 });
@@ -49,7 +52,7 @@ describe("what goes", () => {
   it("everything entered, but one's own categories only if ticked", async () => {
     renderSection();
     await open();
-    expect(screen.getAllByRole("checkbox").map((b) => (b as HTMLInputElement).checked)).toEqual([true, true, true, true, false]);
+    expect(screen.getAllByRole("checkbox").map((b) => (b as HTMLInputElement).checked)).toEqual([true, true, true, true, true, true, false]);
     expect(box(/^My own categories/)).not.toBeChecked();
     expect(screen.getByText("Your account, profile, preferences and the built-in categories are always kept.")).toBeInTheDocument();
   });
@@ -63,13 +66,45 @@ describe("what goes", () => {
     await userEvent.type(word(), "RESET");
     await userEvent.click(clear());
 
-    expect(store.resetUserData).toHaveBeenCalledExactlyOnceWith("u1", { transactions: true, bills: false, goals: true, budgets: true, categories: true });
+    expect(store.resetUserData).toHaveBeenCalledExactlyOnceWith("u1", { transactions: true, bills: false, goals: true, debts: true, business: true, budgets: true, categories: true });
     expect(await within(dialog).findByText("Done — 12 records removed.")).toBeInTheDocument();
     // Every list on screen was built from what went.
     expect(refetch).toHaveBeenCalledWith();
     // Nothing left to press but the ×.
     expect(screen.queryByRole("button", { name: "Clear selected" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+  });
+});
+
+describe("debts and the business", () => {
+  const STAYS = "What they moved on your cards stays in Transactions.";
+
+  it("says what stays, whenever only one of the two goes", async () => {
+    renderSection();
+    await open();
+    expect(screen.queryByText(STAYS)).toBeNull();
+    await userEvent.click(box(/^Debts/));
+    expect(box(/^Debts/).closest("label")).toHaveTextContent(STAYS);
+    expect(box(/^Business/).closest("label")).not.toHaveTextContent(STAYS);
+    // Now the debts stay and so do the transactions; the closings go alone.
+    await userEvent.click(box(/^Transactions/));
+    expect(box(/^Debts/).closest("label")).not.toHaveTextContent(STAYS);
+    expect(box(/^Business/).closest("label")).toHaveTextContent(STAYS);
+  });
+
+  it("the business is asked about only by who has one, even with its page switched off", async () => {
+    account.settings = {};
+    const { unmount } = renderSection();
+    await open();
+    expect(screen.queryByRole("checkbox", { name: /^Business/ })).toBeNull();
+    fireEvent.change(word(), { target: { value: "RESET" } });
+    await userEvent.click(clear());
+    expect(store.resetUserData).toHaveBeenCalledWith("u1", expect.objectContaining({ debts: true, business: false }));
+    unmount();
+    account.settings = { businesses: [{ id: "b1" }] };
+    renderSection();
+    await open();
+    expect(box(/^Business/)).toBeChecked();
   });
 });
 
@@ -87,7 +122,7 @@ describe("what holds it back", () => {
   it("nothing ticked: says so, even with the word", async () => {
     renderSection();
     await open();
-    for (const name of [/^Transactions/, /^Bills/, /^Goals/, /^Budgets/]) await userEvent.click(box(name));
+    for (const name of [/^Transactions/, /^Bills/, /^Goals/, /^Debts/, /^Business/, /^Budgets/]) await userEvent.click(box(name));
     fireEvent.change(word(), { target: { value: "RESET" } });
     expect(screen.getByText("Pick at least one thing to clear.")).toBeInTheDocument();
     expect(clear()).toBeDisabled();
