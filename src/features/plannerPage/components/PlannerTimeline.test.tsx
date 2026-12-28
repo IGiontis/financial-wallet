@@ -5,6 +5,7 @@ import i18n from "../../../i18n";
 import { PlannerTimeline } from "./PlannerTimeline";
 import { buildPlan, type PlanInput } from "../plannerUtils";
 import { planMonths } from "../payCycles";
+import type { MoneySoFar } from "../planMonthView";
 import type { OccurrenceOverride } from "../plannerActuals";
 import { computeBillStatus } from "../../bills/billsUtils";
 import { incomeOccurrenceKey } from "../../incomes/incomesUtils";
@@ -33,7 +34,7 @@ afterAll(() => {
   vi.useRealTimers();
 });
 
-function open(over: Partial<PlanInput> = {}, overrides: Record<string, OccurrenceOverride> = {}, tappable = true) {
+function open(over: Partial<PlanInput> = {}, overrides: Record<string, OccurrenceOverride> = {}, tappable = true, soFar?: MoneySoFar) {
   const bills = over.bills ?? [billOf({})];
   const plan = buildPlan({ goals: [], lines: [OWN], incomes: [monthlySalary(1450, 30, { start: "2026-09" })], openingBalance: 1000, horizon: 3, now: NOW, actuals: { transactions: [], debts: [], overrides }, ...over, bills });
   const onOccurrence = vi.fn();
@@ -46,6 +47,7 @@ function open(over: Partial<PlanInput> = {}, overrides: Record<string, Occurrenc
       dateFmt={dateFormat("dayShort", "en")}
       locale="en"
       today={NOW}
+      soFar={soFar}
       settled={plan.occurrences.filter((o) => o.status === "received" || o.status === "skipped")}
       onOccurrence={tappable ? onOccurrence : undefined}
     />,
@@ -54,7 +56,7 @@ function open(over: Partial<PlanInput> = {}, overrides: Record<string, Occurrenc
 }
 const months = () => screen.getAllByRole("button", { name: /: ends on .*, details$/ });
 const openMonth = async (name: string) => {
-  await userEvent.click(screen.getByRole("button", { name: new RegExp(`^${name}: ends on`) }));
+  await userEvent.click(screen.getByRole("button", { name: new RegExp(`^${name}(, from today)?: ends on`) }));
   return within(screen.getByRole("dialog"));
 };
 type Sheet = ReturnType<typeof within>;
@@ -69,7 +71,7 @@ describe("a box a month", () => {
   it("says where each ends, and the last where the plan does", () => {
     const { plan } = open();
     expect(months().map((b) => b.getAttribute("aria-label"))).toEqual([
-      "September 2026: ends on €1980.00, coming in +€1450.00, going out −€470.00, details", // 1.000 + 1.450 − 400 − 7 × 10
+      "September 2026, from today: ends on €1980.00, coming in +€1450.00, going out −€470.00, details", // 1.000 + 1.450 − 400 − 7 × 10
       "October 2026: ends on €2730.00, coming in +€1450.00, going out −€700.00, details", // and + 1.450 − 400 − 300 a month
       "November 2026: ends on €3480.00, coming in +€1450.00, going out −€700.00, details",
       "December 2026: ends on €4230.00, coming in +€1450.00, going out −€700.00, details",
@@ -81,6 +83,19 @@ describe("a box a month", () => {
     open();
     expect([...months()[1].children].map((el) => el.textContent)).toEqual(["October", "€2730.00", "+€1450.00−€700.00", "at the end", ""]);
     expect(1980 + 1450 - 700).toBe(2730);
+  });
+
+  it("the month under way counts from today, and says beside it what already came and went", async () => {
+    open({}, {}, true, { in: 2550, out: 1180.5 });
+    const [september, october] = months();
+    expect(september).toHaveTextContent("September from today");
+    expect(september).toHaveTextContent("Already came +€2550.00Already went −€1180.50");
+    expect(september).toHaveAccessibleDescription(/Already came \+€2550\.00/);
+    // Not in its figures: 1.000 + 1.450 − 400 − 7 × 10, as without it.
+    expect(september).toHaveTextContent("€1980.00");
+    expect(october).not.toHaveTextContent(/Already|from today/);
+
+    expect((await openMonth("September 2026")).getByText("It is already in the money you have.")).toBeInTheDocument();
   });
 
   it("another year's month carries its year", () => {

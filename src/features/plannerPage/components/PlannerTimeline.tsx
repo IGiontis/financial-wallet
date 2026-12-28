@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from "react";
+import { memo, useId, useMemo, useState } from "react";
 import { Modal, ModalBody, ModalHeader } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { FiChevronRight, FiLock } from "react-icons/fi";
@@ -7,6 +7,8 @@ import { daysLate, type ResolvedOccurrence } from "../plannerActuals";
 import { isHardDeadline } from "../../bills/billsUtils";
 import type { PlannerEvent } from "../plannerUtils";
 import { sliceFlows, sliceSteps, type PlanSlice } from "../payCycles";
+import type { MoneySoFar } from "../planMonthView";
+import SoFar from "./SoFar";
 import type { BillWithStatus } from "../../../shared/types/IndexTypes";
 import styles from "../css/PlannerPage.module.css";
 import { dateFormat, formatMonthName, type DateFormat } from "../../../shared/utils/dates";
@@ -26,6 +28,8 @@ interface PlannerTimelineProps {
   dateFmt: DateFormat;
   locale: string;
   today: Date;
+  /** What the month under way has already brought and taken; absent when there is nothing, or the plan starts from a figure of your own. */
+  soFar?: MoneySoFar;
   /** What already came, or will not, near today — listed first, and struck through. */
   settled?: ResolvedOccurrence[];
   /** Opens one salary, instalment or one-off, to say what happened to it. */
@@ -33,11 +37,12 @@ interface PlannerTimelineProps {
 }
 
 /** «Μήνες»: a box a month — what comes in, what goes out, what is left at its end — with every move in a sheet on a tap. What already happened folds to one box. */
-function PlannerTimelineBase({ months, bills, breakingEvent, formatCurrency, dateFmt, locale, today, settled = [], onOccurrence }: PlannerTimelineProps) {
+function PlannerTimelineBase({ months, bills, breakingEvent, formatCurrency, dateFmt, locale, today, soFar, settled = [], onOccurrence }: PlannerTimelineProps) {
   const { t } = useTranslation();
   // The month whose sheet is open, by its first day's offset — or the list of what already happened.
   const [opened, setOpened] = useState<number | "done" | null>(null);
   const [showAll, setShowAll] = useState(false);
+  const soFarId = useId();
 
   const formats = useMemo(
     () => ({
@@ -160,6 +165,7 @@ function PlannerTimelineBase({ months, bills, breakingEvent, formatCurrency, dat
             </div>
           ))}
         </div>
+        {first && soFar && <SoFar soFar={soFar} note formatCurrency={formatCurrency} />}
         {month.beforePay && (
           <p className="small text-body-secondary mt-2 mb-0">
             {t("planner.monthBeforePayOn", { date: formats.day.format(month.beforePay.on), amount: formatCurrency(month.beforePay.balance) })}
@@ -196,10 +202,14 @@ function PlannerTimelineBase({ months, bills, breakingEvent, formatCurrency, dat
             type="button"
             className={styles.monthBox}
             onClick={() => setOpened(m.from)}
-            aria-label={t("planner.monthOpen", { month: formats.monthLong.format(m.start), amount: formatCurrency(m.close), in: signed(flows.in), out: signed(-flows.out) })}
+            aria-label={t(m.from === 0 ? "planner.monthOpenFromToday" : "planner.monthOpen", { month: formats.monthLong.format(m.start), amount: formatCurrency(m.close), in: signed(flows.in), out: signed(-flows.out) })}
+            aria-describedby={m.from === 0 && soFar ? soFarId : undefined}
           >
             {/* Another year's month carries its year. */}
-            <b className={styles.monthBoxName}>{m.start.getFullYear() === today.getFullYear() ? formatMonthName(m.start, locale) : formats.monthLong.format(m.start)}</b>
+            <span>
+              <b className={styles.monthBoxName}>{m.start.getFullYear() === today.getFullYear() ? formatMonthName(m.start, locale) : formats.monthLong.format(m.start)}</b>
+              {m.from === 0 && <span className={styles.monthBoxFrom}> {t("planner.boxFromToday")}</span>}
+            </span>
             <b className={styles.monthBoxEnd} style={{ color: m.close < 0 ? "var(--color-expense-text)" : undefined }}>
               <RollingFigure>{formatCurrency(m.close)}</RollingFigure>
             </b>
@@ -212,6 +222,11 @@ function PlannerTimelineBase({ months, bills, breakingEvent, formatCurrency, dat
               </span>
             </span>
             <span className={styles.monthBoxNote}>{t("planner.monthAtEnd")}</span>
+            {m.from === 0 && soFar && (
+              <span id={soFarId} className={styles.monthBoxSoFar}>
+                <SoFar soFar={soFar} formatCurrency={formatCurrency} />
+              </span>
+            )}
             <FiChevronRight className={styles.monthBoxChevron} size={15} aria-hidden />
           </button>
         );

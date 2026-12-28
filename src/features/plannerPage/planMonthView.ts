@@ -1,7 +1,10 @@
 import { differenceInCalendarDays, endOfMonth, getDaysInMonth, isSameMonth, startOfMonth } from "date-fns";
 import { planMonths, sliceFlows, type PlanSlice } from "./payCycles";
 import { MAX_HORIZON_MONTHS, THIS_MONTH, horizonEnd, type PlanRow, type PlannerEvent, type PlannerHorizon, type PlannerPlan, type ProjectionPoint } from "./plannerUtils";
+import { calculateMetrics, filterTransactions } from "../overview/overviewUtils";
+import { endOfDay } from "../../shared/utils/dates";
 import { round2 } from "../../shared/utils/rounding";
+import type { Transaction } from "../../shared/types/IndexTypes";
 
 /** The shortest horizon whose window reaches the end of `month`; undefined past the longest window there is. */
 export function horizonForMonth(month: Date, now: Date): PlannerHorizon | undefined {
@@ -134,6 +137,19 @@ export function planMonth(plan: PlannerPlan, month: Date): PlanMonth | undefined
       lowestOn: slice.lowestOn,
     },
   };
+}
+
+/** What the records brought and took over some days, both positive. */
+export interface MoneySoFar {
+  in: number;
+  out: number;
+}
+
+/** What came and went from `from` to the end of today, as the Overview counts its month; nothing when neither did. */
+export function moneySoFar(transactions: Transaction[], from: Date, now: Date): MoneySoFar | undefined {
+  const { totalIncome, totalExpenses } = calculateMetrics(filterTransactions(transactions, { start: from, end: endOfDay(now) }));
+  const soFar = { in: round2(totalIncome), out: round2(totalExpenses) };
+  return soFar.in > 0 || soFar.out > 0 ? soFar : undefined;
 }
 
 /** The first month the window holds, and the last a plan can reach. */

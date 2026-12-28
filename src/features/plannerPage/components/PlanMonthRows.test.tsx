@@ -1,5 +1,6 @@
-import { describe, it, expect, beforeAll } from "vitest";
+import { describe, it, expect, beforeAll, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
+import { formatDayShort } from "../../../shared/utils/dates";
 import i18n from "../../../i18n";
 import PlanMonthRows from "./PlanMonthRows";
 import { monthRows } from "../monthRows";
@@ -37,6 +38,7 @@ describe("monthRows", () => {
   it("calls a quarter a quarter", () => {
     const [row] = monthRows([{ key: "2027-Q2", start: new Date(2027, 3, 1), income: 4200, outgoing: 3900, balance: 1500 }], 1200, (p) => p.key);
     expect(row.quarter).toBe(true);
+    expect([row.start, row.end]).toEqual([new Date(2027, 3, 1), new Date(2027, 5, 30)]);
   });
 });
 
@@ -47,15 +49,39 @@ describe("the rows on screen", () => {
     expect(october).toHaveTextContent("€232.23 → €1168.23");
     expect(october).toHaveTextContent("+€1700.00");
     expect(october).toHaveTextContent("−€764.00");
-    expect(within(october).getByText(/Left over this month/)).toHaveTextContent("Left over this month +€936.00");
+    // The first is the month under way: counted from today, and it says so.
+    expect(october).toHaveTextContent(`From today to ${formatDayShort(new Date(2026, 9, 31), "en")}`);
+    expect(within(october).getByText(/Left over/)).toHaveTextContent("Left over from today on +€936.00");
     expect(1700 - 764).toBe(936);
 
     const november = screen.getByRole("region", { name: "November 2026" });
     expect(november).toHaveTextContent("€1168.23 → €1223.19");
+    expect(november).not.toHaveTextContent("From today");
+    expect(within(november).getByText(/Left over/)).toHaveTextContent("Left over this month +€54.96");
+    expect(round2(1400 - 1345.04)).toBe(54.96);
   });
 
-  it("says plainly when a month spent more than it brought in", () => {
+  it("the month under way says what already came and went, apart from what is still to come", () => {
+    const soFarSince = vi.fn(() => ({ in: 2550, out: 1180.5 }));
+    render(<PlanMonthRows periods={periods} opening={232.23} soFarSince={soFarSince} formatCurrency={fmt} locale="en" />);
+    const [october, november] = screen.getAllByRole("region");
+    expect(october).toHaveTextContent("Already came +€2550.00");
+    expect(october).toHaveTextContent("Already went −€1180.50");
+    expect(october).toHaveTextContent("It is already in the money you have.");
+    // The month's own figures are as they were.
+    expect(october).toHaveTextContent("€232.23 → €1168.23");
+    expect(within(october).getByText(/Left over/)).toHaveTextContent("+€936.00");
+    expect(november).not.toHaveTextContent("Already");
+    expect(soFarSince.mock.calls).toEqual([[new Date(2026, 9, 1)]]);
+  });
+
+  it("with nothing yet this month says nothing about it", () => {
+    render(<PlanMonthRows periods={periods} opening={232.23} soFarSince={() => undefined} formatCurrency={fmt} locale="en" />);
+    expect(screen.queryByText(/Already/)).toBeNull();
+  });
+
+  it("says plainly when a month spends more than it brings in", () => {
     render(<PlanMonthRows periods={[{ key: "2026-12", start: new Date(2026, 11, 1), income: 1400, outgoing: 1900, balance: 723.19 }]} opening={1223.19} formatCurrency={fmt} locale="en" />);
-    expect(screen.getByText(/More went out than came in/)).toHaveTextContent("−€500.00");
+    expect(screen.getByText(/More goes out than comes in/)).toHaveTextContent("−€500.00");
   });
 });

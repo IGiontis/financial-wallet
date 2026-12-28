@@ -51,7 +51,7 @@ import PlannerTiles, { type PlannerSheet } from "./components/PlannerTiles";
 import PlannerGlance from "./components/PlannerGlance";
 import PlanRowSheet, { type RowDate, type RowFact } from "./components/PlanRowSheet";
 import LineSpendSheet from "./components/LineSpendSheet";
-import { horizonForMonth, monthRange, planMonth } from "./planMonthView";
+import { horizonForMonth, moneySoFar, monthRange, planMonth } from "./planMonthView";
 import type { PlannerView } from "./components/PlannerPeriod";
 import UnconfirmedQuestion from "./components/UnconfirmedQuestion";
 import PlannerTimeline from "./components/PlannerTimeline";
@@ -219,6 +219,10 @@ export function PlannerPage({ view: page }: { view: PlannerPageView }) {
     if (first.pay > 0) return { steps: [{ kind: "carried", amount: outlook.start, date: first.start }], days: 1, close: { date: first.start, amount: outlook.left }, nextPay: first.payEvents[0] };
     return { steps: sliceSteps(first), days: first.days, close: { date: first.end, amount: first.close }, nextPay: second?.kind === "pay" ? second.payEvents[0] : undefined };
   }, [cardPlan, outlook]);
+
+  // Said beside the money you have, which holds it already; with a figure of your own there is no such money to speak of.
+  const soFarSince = useMemo(() => (fromBanks ? (from: Date) => moneySoFar(transactions, from, now) : undefined), [fromBanks, transactions, now]);
+  const monthSoFar = useMemo(() => soFarSince?.(startOfMonth(now)), [soFarSince, now]);
 
   const settled = useMemo(() => plan.occurrences.filter((o) => o.status === "received" || o.status === "skipped"), [plan.occurrences]);
   // Left out of the plan until answered, so asked where the plan is read —
@@ -578,6 +582,7 @@ export function PlannerPage({ view: page }: { view: PlannerPageView }) {
               dateFmt={dateFmt}
               locale={lang}
               today={now}
+              soFar={monthSoFar}
               settled={settled}
               onOccurrence={setOpenOccurrence}
             />
@@ -649,7 +654,7 @@ export function PlannerPage({ view: page }: { view: PlannerPageView }) {
           {t("planner.wholePeriod")}
         </ModalHeader>
         <ModalBody>
-          <PeriodCard plan={plan} scenario={!fromBanks} formatCurrency={formatCurrency} locale={lang} />
+          <PeriodCard plan={plan} soFarSince={soFarSince} scenario={!fromBanks} formatCurrency={formatCurrency} locale={lang} />
         </ModalBody>
       </Modal>
       {/* Answered one by one; with none left there is nothing to show. */}

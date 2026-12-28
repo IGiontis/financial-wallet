@@ -329,7 +329,8 @@ describe("the whole period", () => {
       // The figures in order: in and out in the two boxes, again by the bars, then what it left.
       const [inBox, outBox, inText, outText, leftText] = within(month)
         .getAllByText(/^[+−]?€[\d,]+\.\d\d$/)
-        .filter((el) => el.tagName !== "STRONG")
+        // Not where it starts and ends, nor what already came and went.
+        .filter((el) => el.tagName !== "STRONG" && !el.closest("[class*=_soFar_]"))
         .map((el) => el.textContent ?? "");
       expect([inBox, outBox]).toEqual([inText, outText]);
       expect(fromText).toBe(`€${balance.toFixed(2)}`);
@@ -341,6 +342,26 @@ describe("the whole period", () => {
       expect(Math.round((sumOf([toText]) - sumOf([fromText])) * 100) / 100).toBe(left);
     }
     expect(balance).toBe(2595);
+  });
+
+  it("pay that already came is said on its month, apart from what is still to come", async () => {
+    renderPage();
+    await openPeriod();
+    const september = within(screen.getByRole("dialog")).getByRole("region", { name: "September 2026" });
+    // The 1.450 of the 30th came on the 25th: in the 1.000 in hand, so September brings nothing more.
+    expect(september).toHaveTextContent("Already came +€1450.00");
+    expect(september).toHaveTextContent("Coming in€0.00");
+    expect(september).toHaveTextContent("€1000.00 →");
+  });
+
+  it("counted from a figure of your own, nothing is said of what came: it is not in that figure", async () => {
+    settings.set("planner-opening-source", "manual");
+    settings.set("planner-opening", "500");
+    renderPage();
+    await openPeriod();
+    const september = within(screen.getByRole("dialog")).getByRole("region", { name: "September 2026" });
+    expect(september).not.toHaveTextContent("Already");
+    expect(september).toHaveTextContent(/From today to/);
   });
 
   it("draws the balance as a line you scrub, and names the day under the finger", async () => {
@@ -689,6 +710,7 @@ describe("month by month", () => {
       // The second way: what it starts with, plus every row, lands on its last row.
       const amounts = within(sheet)
         .getAllByText(money)
+        .filter((el) => !el.closest("[class*=_soFar_]"))
         .map((el) => el.textContent ?? "")
         // Past the three figures at the top: in, out, the end.
         .slice(3);

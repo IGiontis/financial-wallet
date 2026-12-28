@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import { FiAlertTriangle, FiCheckCircle, FiClock } from "react-icons/fi";
 
@@ -18,6 +18,8 @@ const VERDICT = {
 
 interface PeriodCardProps {
   plan: PlannerPlan;
+  /** For the month under way (`PlanMonthRows`). */
+  soFarSince?: ComponentProps<typeof PlanMonthRows>["soFarSince"];
   /** Counting from a figure of your own: the ledger's first line says so. */
   scenario: boolean;
   formatCurrency: (n: number) => string;
@@ -29,7 +31,7 @@ interface PeriodCardProps {
  * the subtraction that gives the figure. What the months add on their own is only a sentence that names what it leaves out.
  * The sheet behind the planner's tiles, which hold the horizon and the balance line.
  */
-export function PeriodCard({ plan, scenario, formatCurrency, locale }: PeriodCardProps) {
+export function PeriodCard({ plan, soFarSince, scenario, formatCurrency, locale }: PeriodCardProps) {
   const { t } = useTranslation();
   const periods = useMemo(() => planPeriods(plan), [plan]);
   const shortDate = useMemo(() => dateFormat("dayShort", locale), [locale]);
@@ -108,7 +110,7 @@ export function PeriodCard({ plan, scenario, formatCurrency, locale }: PeriodCar
 
       <div className={`${styles.label} mt-4`}>{t("planner.flowTitle")}</div>
       <p className="small text-body-secondary mb-0">{t("planner.flowHint")}</p>
-      <PlanMonthRows periods={periods} opening={plan.openingBalance} formatCurrency={formatCurrency} locale={locale} />
+      <PlanMonthRows periods={periods} opening={plan.openingBalance} soFarSince={soFarSince} formatCurrency={formatCurrency} locale={locale} />
     </section>
   );
 }

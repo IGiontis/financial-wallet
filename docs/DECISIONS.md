@@ -80,6 +80,9 @@ this file disagree, ask him — one of them is a bug.
   «Μπαίνουν / Βγαίνουν» (the amounts and their actions) and «Μήνες» (a box a month: in, out, what is left at its end; a tap opens its moves). On a phone
   the top is small — the period, «Έχεις», «Καταλήγεις με», the line's shape, the lowest — and «Μεγάλο» opens the four figures, the big chart and «Διάστημα / Μήνας».
   From a laptop up the whole top stays on the left and the tab's list is on the right. Rejected: Β today's top over the two tabs, Γ a third tab «Εικόνα».
+- **[planner:so-far] The month under way says what already came and went, apart from what is still to come** (owner, 2026-12-28, R131: December showed no «Μπήκαν» though
+  the pay and the bonus had come; «ναι συμφωνώ απόλυτα» to Α of two). The plan counts from today and that money is already in «Λεφτά που έχεις», so it is said beside
+  the month's figures, never added to them (`moneySoFar`, the Overview's own count). The rows say «Μπαίνουν / Βγαίνουν», «από σήμερα». Not with a figure of your own. Rejected: Β only the words.
 - **[planner:late-bills] An unpaid bill stays in the Planner until it is paid** (owner, 2026-12-28, R122: «συνέχισε» to the proposal): each unpaid period the
   Bills page shows as owed counts here once, held on today, whichever month it is of (`owedNowItems`). The Overview's «ως την πληρωμή» reads the same plan.
 - **[planner:owed-back] Planner counts money owed back** on its due date (owed_to_me debts); undated ones are listed,

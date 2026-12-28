@@ -406,6 +406,41 @@
   font-variant-numeric: tabular-nums;
 }
 
+.monthBoxFrom {
+  color: var(--color-text-secondary);
+  font-size: var(--fs-small);
+}
+
+.monthBoxSoFar {
+  grid-area: 3 / 1 / 4 / 3;
+  font-size: var(--fs-small);
+}
+
+/* What the month under way already brought and took. */
+.soFar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  margin-top: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--fs-text);
+}
+
+.monthBoxSoFar .soFar {
+  margin-top: 0;
+  font-size: inherit;
+}
+
+.soFarNote {
+  flex-basis: 100%;
+  font-size: var(--fs-small);
+}
+
+.fromToday {
+  margin: var(--space-2) 0 0;
+  font-weight: 600;
+}
+
 .monthBoxNote {
   grid-area: 2 / 2;
   color: var(--color-text-secondary);

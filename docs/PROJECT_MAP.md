@@ -213,7 +213,7 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
   own: the Planner's limit lines (`planner-lines`, written through `lineFromDraft`), what each spent from `lineMonthSpend`.
 
 ### `plannerPage` — «Θα τα βγάλω;», the planner (Allocation merged in)
-- Page `PlannerPage.tsx` (two routes = two views, the header's tabs via `SectionTabs`): the top is `components/PlannerTiles`, on a phone the small `PlannerGlance` that opens it (`PlannerPeriod`, `QuestionsLine` in both); `PlanLedger` on «In / Out», `PlannerTimeline` (a box a month) on «Months»; `PlanMonthRows`, `EntryEditor`, `MonthFlowSheet`, `HorizonPicker`; `BalanceLine.tsx` at the root.
+- Page `PlannerPage.tsx` (two routes = two views, the header's tabs via `SectionTabs`): the top is `components/PlannerTiles`, on a phone the small `PlannerGlance` that opens it (`PlannerPeriod`, `QuestionsLine` in both); `PlanLedger` on «In / Out», `PlannerTimeline` (a box a month) on «Months»; `PlanMonthRows`, `SoFar` (what the month under way already brought and took), `EntryEditor`, `MonthFlowSheet`, `HorizonPicker`; `BalanceLine.tsx` at the root.
 - Inputs `plannerInputs.ts` (`PLANNER_KEYS`, on the user doc; `lineFromDraft` — the one way a line is written, also by Budgets); no hook file — reads other features' hooks.
 - Logic `lineWhen.ts` (`lineWhenLabel`: when a line runs, in words — the Planner's rows and Budgets), `plannerUtils.ts`, `plannerActuals.ts`, `payCycles.ts`, `lineSpending.ts`, `planDays.ts`, `allocationMigration.ts`; tests next to each, `planReconciliation.test.ts`.
 

@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { addMonths, endOfMonth, getDaysInMonth } from "date-fns";
 import { buildPlan, horizonEnd, MAX_HORIZON_MONTHS, THIS_MONTH, type BudgetLine, type PlanInput } from "./plannerUtils";
 import { planMonths } from "./payCycles";
-import { apportion, horizonForMonth, monthFlows, monthRange, planMonth, rowsBetween } from "./planMonthView";
+import { apportion, horizonForMonth, moneySoFar, monthFlows, monthRange, planMonth, rowsBetween } from "./planMonthView";
 import { monthlySalary, undatedIncome } from "../../test/incomes";
 import { computeBillStatus } from "../bills/billsUtils";
 import type { Bill, Transaction } from "../../shared/types/IndexTypes";
@@ -21,6 +21,42 @@ const planTo = (horizon: number, over: Partial<PlanInput> = {}) =>
   buildPlan({ bills: [RENT], goals: [], lines: [OWN], incomes: [monthlySalary(1450, 30)], openingBalance: 1000, horizon, now: NOW, actuals: { transactions: [], debts: [], overrides: {} }, ...over });
 
 const NOV_2027 = new Date(2027, 10, 1);
+
+describe("what the month already brought and took", () => {
+  const OCT = new Date(2026, 9, 1);
+  const record = (type: "income" | "expense", amount: number, date: Date, extra: Partial<Transaction> = {}) =>
+    ({ id: `${type}-${amount}`, userId: "u", type, amount, categoryId: "c", description: "", date, createdAt: date, updatedAt: date, ...extra }) as Transaction;
+  const salary = record("income", 1450.1, new Date(2026, 9, 20), { incomeId: "salary", incomeDue: "2026-10-30" });
+  const gift = record("income", 850.2, new Date(2026, 9, 21));
+  const shop = record("expense", 60.35, new Date(2026, 9, 1));
+
+  it("is every record from the 1st to the end of today, the pay and the gift together", () => {
+    const later = record("expense", 9.4, new Date(2026, 9, 23, 21));
+    const others = [record("income", 7, new Date(2026, 8, 30, 23, 59)), record("expense", 5, new Date(2026, 9, 24))];
+    expect(moneySoFar([salary, gift, shop, later, ...others], OCT, NOW)).toEqual({ in: 2300.3, out: 69.75 });
+    expect([cents(1450.1 + 850.2), cents(60.35 + 9.4)]).toEqual([2300.3, 69.75]);
+  });
+
+  it("a move between one's own banks neither came nor went", () => {
+    const move = { transferId: "m" };
+    expect(moneySoFar([record("expense", 200, OCT, move), record("income", 200, OCT, move)], OCT, NOW)).toBeUndefined();
+  });
+
+  it("is nothing before the first record", () => {
+    expect(moneySoFar([], OCT, NOW)).toBeUndefined();
+  });
+
+  it("is counted once: the pay that came is in the money you have, and no longer in what is to come", () => {
+    // 1.000 before it; with it, 2.450,10 in hand and October's pay settled.
+    const before = planTo(THIS_MONTH, { incomes: [monthlySalary(1450, 30, { start: "2026-10" })] });
+    const after = planTo(THIS_MONTH, { openingBalance: 2450.1, incomes: [monthlySalary(1450, 30, { start: "2026-10" })], actuals: { transactions: [salary], debts: [], overrides: {} } });
+    expect(planMonth(before, OCT)!.in).toBe(1450);
+    expect(planMonth(after, OCT)!.in).toBe(0);
+    expect(moneySoFar([salary], OCT, NOW)!.in).toBe(1450.1);
+    // It ends where it would have, but for the ten cents more that came.
+    expect(cents(after.endingBalance - before.endingBalance)).toBe(0.1);
+  });
+});
 
 describe("the plan a month needs", () => {
   it("is the shortest window that reaches the month's last day", () => {
