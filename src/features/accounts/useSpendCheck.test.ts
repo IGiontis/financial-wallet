@@ -99,3 +99,21 @@ describe("what the page of the card is told", () => {
     expect(expectedByAccount(accounts, readCheckIns([checkIn], accounts, [written]).at(-1), [written])).toEqual({ eb: 25 });
   });
 });
+
+describe("an income turned into an expense", () => {
+  const income = (day: number) => ({ ...old(day, "eb"), type: "income" }) as ReplacedRecord & Transaction;
+  const spent = (amount: number, day: number) => expectedByAccount(accounts, latest, [{ ...income(day), type: "expense", amount }]).eb;
+
+  it("what it gave the card leaves too, with the new amount", () => {
+    // The card shows 300 + 200 = 500; without the income 300 are left to spend.
+    expect(check("eb", 300, 13, income(13)).blocked).toBe(false);
+    expect(spent(300, 13)).toBe(0);
+    expect(check("eb", 340, 13, income(13))).toMatchObject({ blocked: true, holds: 300, short: 40 });
+    expect(spent(340, 13)).toBe(-40);
+  });
+
+  it("an income the reading had counted is in the figure read: nothing to take off", () => {
+    expect(check("eb", 300, 13, income(10)).blocked).toBe(false);
+    expect(check("eb", 301, 13, income(10))).toMatchObject({ blocked: true, holds: 300, short: 1 });
+  });
+});

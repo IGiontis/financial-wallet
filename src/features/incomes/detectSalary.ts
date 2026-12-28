@@ -24,7 +24,8 @@ const median = (values: number[]): number => {
 
 /**
  * Finds the recurring salary by taking the largest income in each recent month and checking it repeats: a salary is almost
- * always the biggest thing that arrives. Undefined from a single month: one payment is not a pattern.
+ * always the biggest thing that arrives. A business's profits are never one. Undefined from a single month: one payment is not a
+ * pattern.
  */
 export function detectSalary(transactions: Transaction[], now: Date = new Date(), lookbackMonths = 4): SalaryPattern | undefined {
   const earliest = startOfMonth(subMonths(now, lookbackMonths));
@@ -33,7 +34,8 @@ export function detectSalary(transactions: Transaction[], now: Date = new Date()
   const latest = endOfDay(now);
 
   const biggestPerMonth = new Map<string, { amount: number; day: number }>();
-  for (const tx of transactions.filter(isEarning)) {
+  for (const tx of transactions) {
+    if (!isEarning(tx) || tx.businessEntryId) continue;
     const date = firestoreToDate(tx.date);
     if (date < earliest || date > latest) continue;
 

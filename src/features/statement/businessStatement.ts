@@ -2,6 +2,7 @@ import { firestoreToDate, toISOMonth } from "../../shared/utils/dates";
 import { nameKey } from "../../shared/utils/nameMatch";
 import type { Business, BusinessEntry } from "../../shared/types/IndexTypes";
 import { toCents } from "../../shared/utils/rounding";
+import { closingDays } from "../business/businessSummary";
 
 // The business statement: a period's closings (`from`–`to`, both inclusive) of one business or all.
 //   turnover = Σ incomes · expenses = Σ expenses (lines and one-offs) · profit = turnover − expenses
@@ -35,7 +36,7 @@ export interface BusinessStatement {
   turnover: number;
   expenses: number;
   profit: number;
-  /** How many closings — the days that were closed. */
+  /** On how many days there was a closing (`closingDays`). */
   days: number;
   incomeLines: BusinessStatementLine[];
   expenseLines: BusinessStatementLine[];
@@ -65,7 +66,7 @@ export function buildBusinessStatement(entries: readonly Closing[], businesses: 
   type Acc = { key: string; label: string; business?: string; cents: number; count: number };
   const incomes = new Map<string, Acc>();
   const expenses = new Map<string, Acc>();
-  const months = new Map<string, { start: Date; turnover: number; expenses: number; days: number }>();
+  const months = new Map<string, { start: Date; turnover: number; expenses: number; entries: Closing[] }>();
   const add = (rows: Map<string, Acc>, key: string, label: string, business: Business | undefined, amount: number) => {
     const row = rows.get(key) ?? { key, label, ...(many ? { business: business?.name ?? names.unknownBusiness } : {}), cents: 0, count: 0 };
     row.cents += amount;
@@ -76,8 +77,7 @@ export function buildBusinessStatement(entries: readonly Closing[], businesses: 
   for (const entry of scoped) {
     const business = byId.get(entry.businessId);
     const at = firestoreToDate(entry.date);
-    const month = months.get(toISOMonth(at)) ?? { start: new Date(at.getFullYear(), at.getMonth(), 1), turnover: 0, expenses: 0, days: 0 };
-    month.days += 1;
+    const month = months.get(toISOMonth(at)) ?? { start: new Date(at.getFullYear(), at.getMonth(), 1), turnover: 0, expenses: 0, entries: [] };
     // A line named twice in one closing is one closing on it: summed, counted once.
     const seen = new Set<string>();
     for (const line of Array.isArray(entry.incomes) ? entry.incomes : []) {
@@ -99,6 +99,7 @@ export function buildBusinessStatement(entries: readonly Closing[], businesses: 
       else add(expenses, key, label, business, c);
       seen.add(key);
     }
+    month.entries.push(entry);
     months.set(toISOMonth(at), month);
   }
 
@@ -118,12 +119,12 @@ export function buildBusinessStatement(entries: readonly Closing[], businesses: 
     turnover: inSide.total / 100,
     expenses: outSide.total / 100,
     profit: (inSide.total - outSide.total) / 100,
-    days: scoped.length,
+    days: closingDays(scoped),
     incomeLines: inSide.lines,
     expenseLines: outSide.lines,
     months: [...months.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([key, m]) => ({ key, start: m.start, turnover: m.turnover / 100, expenses: m.expenses / 100, profit: (m.turnover - m.expenses) / 100, days: m.days })),
+      .map(([key, m]) => ({ key, start: m.start, turnover: m.turnover / 100, expenses: m.expenses / 100, profit: (m.turnover - m.expenses) / 100, days: closingDays(m.entries) })),
   };
 }
 

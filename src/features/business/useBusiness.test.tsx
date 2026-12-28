@@ -265,6 +265,31 @@ describe("correcting a closing", () => {
     expect(onScreen().find((r) => r.id === "t-nov30")?.businessId).toBe("stall");
   });
 
+  it("onto another card: the first gives the profit back, the second takes it", async () => {
+    const { action } = await mount(useSaveClosing);
+    await act(() => action().mutateAsync(save({ ...NOV30, accountId: "cash" }, editing("nov30", "t-nov30"))));
+    expect(server.writes).toEqual([["update businessEntries/nov30", "update transactions/t-nov30"]]);
+    // Cash: −104,20 + 448,10; Eurobank holds nothing of it.
+    bothSay({ cash: 343.9 });
+    monthTwice(day(2026, 11, 1), 448.1);
+  });
+
+  it("with its card taken off: neither the closing nor its record names one any more", async () => {
+    const { action } = await mount(useSaveClosing);
+    await act(() => action().mutateAsync(save({ ...NOV30, accountId: undefined }, editing("nov30", "t-nov30"))));
+    expect(memoryCollection("businessEntries").nov30).not.toHaveProperty("accountId");
+    expect(memoryCollection("transactions")["t-nov30"]).not.toHaveProperty("accountId");
+    bothSay({ main: 448.1, cash: -104.2 });
+  });
+
+  it("from the year's last day to the next one's first: the loss changes year with it", async () => {
+    const { action } = await mount(useSaveClosing);
+    await act(() => action().mutateAsync(save({ ...DEC31, date: day(2027, 1, 1) }, { ...editing("dec31", "t-dec31"), storedDate: DEC31.date })));
+    bothSay(START);
+    monthTwice(DECEMBER, 49.5); // −100,70 + 150,20
+    monthTwice(day(2027, 1, 1), -150.2);
+  });
+
   it("whose record was deleted on another device writes it again under its id", async () => {
     const { action } = await mount(useSaveClosing);
     const { deleteDoc, doc } = await import("../../demo/memoryFirestore");
@@ -311,6 +336,18 @@ describe("deleting a closing", () => {
     await act(() => action().mutateAsync({ id: "stall", linkedTransactionId: "t-stall" }));
     expect(server.writes).toEqual([["delete businessEntries/stall"]]);
     bothSay({ eurobank: 448.1, cash: -153.7 });
+  });
+
+  it("one of two of the same business on the same day: the other keeps its own record", async () => {
+    const { action } = await mount(() => ({ add: useSaveClosing(), remove: useDeleteClosing() }));
+    // 40,40 − 10,15 = 30,25 beside the day's loss of 150,20.
+    await act(() => action().add.mutateAsync(save(closingOf("pharmacy", DEC31.date, [40.4], [10.15], "cash"))));
+    bothSay({ eurobank: 448.1, cash: -73.95 });
+    monthTwice(DECEMBER, -70.45);
+    await act(() => action().remove.mutateAsync({ id: "dec31", linkedTransactionId: "t-dec31" }));
+    // −73,95 + 150,20.
+    bothSay({ eurobank: 448.1, cash: 76.25 });
+    monthTwice(DECEMBER, 79.75);
   });
 
   it("refused: the closing and its money both stay", async () => {

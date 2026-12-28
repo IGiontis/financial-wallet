@@ -6,8 +6,9 @@ import { useMoneyAccounts } from "./useMoneyAccounts";
 import { accountOf, mainAccount, spendCheck, type BalanceWay, type SpendVerdict } from "./accountsUtils";
 import { round2 } from "../../shared/utils/rounding";
 
-/** The record a correction replaces: what it took, from where, and when. */
+/** The record a correction replaces: what it took from an account (or, an income, gave it), and when. */
 export interface ReplacedRecord {
+  type?: Transaction["type"];
   accountId?: string;
   amount: number;
   date: Date;
@@ -30,7 +31,7 @@ export function useSpendCheck(
   }: {
     /** The day the money left: one the last balance update has already counted takes nothing more. */
     day?: Date | null;
-    /** A correction: the record as it stands. What it already takes from the same account is given back first. */
+    /** A correction: the record as it stands. What it takes from the same account is given back first, what it gives it is taken off. */
     replaces?: ReplacedRecord;
     /** For a correction that moves the readings too (`adjustCheckInsForEdit`): what the record takes from this account now. */
     already?: number;
@@ -40,7 +41,7 @@ export function useSpendCheck(
   // By value: a form makes these anew on every render.
   const dayAt = day?.getTime();
   const oldAccount = replaces?.accountId;
-  const oldAmount = replaces?.amount ?? 0;
+  const oldAmount = replaces ? (replaces.type === "income" ? -replaces.amount : replaces.amount) : 0;
   const oldDay = replaces ? firestoreToDate(replaces.date).getTime() : undefined;
   const writtenAt = replaces?.createdAt ? firestoreToDate(replaces.createdAt).getTime() : undefined;
   const inReading = replaces?.inReading;

@@ -216,7 +216,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 - `src/features/accounts/useEmptyCards.ts` + `EmptyCardsLine.tsx` — which places are grey where money leaves, and the line under them (inside
   `AccountPicker` already; the transfer's own cards use them directly). `replaces`: the corrected record; `BankCard disabled` is the look.
 - `src/features/accounts/useSpendCheck.ts` + `SpendNote.tsx` — «can the account give it?» under every amount that takes money out
-  (rule 22): `useSpendCheck(accountId, amountInBase, { day, replaces })` → `blocked` for Next/Save, `<SpendNote check onLeave>` for the words (`onLeave` closes the dialog).
+  (rule 22): `useSpendCheck(accountId, amountInBase, { day, replaces })` (`replaces`: the record corrected, an income's money taken off) → `blocked` for Next/Save, `<SpendNote check onLeave>` for the words (`onLeave` closes the dialog).
 - `cardMoveLine` + `countedByReading` (`accountsUtils.ts`) — a card before → after on a form's check, or «δεν αλλάζει» and why where the last reading holds it already.
 - `src/features/accounts/SpendRefusal.tsx` — the red box of a refused amount: its words (children), «Πήγαινε στην κάρτα ›» and the question before
   it leaves (`SpendNote` draws it; the goal wizard passes its own `way`). Opens `/accounts` with the update on that account (`useArrivedId`).

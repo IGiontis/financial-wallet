@@ -425,11 +425,11 @@ describe("the month's figures from what was written", () => {
     const novRecords = personal.filter((t) => new Date(t.date).getMonth() === 10);
     const signedCents = (rows: Transaction[]) => rows.reduce((s, t) => s + (t.type === "income" ? 1 : -1) * Math.round(t.amount * 100), 0);
     // By hand — pharmacy: 800 + 640,50 + 120 = 1.560,50 in; 540 + 210,25 + 380 = 1.130,25 out; 430,25.
-    expect(monthSummary(forBusiness(entries, PH), nov)).toEqual({ turnover: 1560.5, expenses: 1130.25, profit: 430.25, days: 3 });
+    expect(monthSummary(forBusiness(entries, PH), nov)).toEqual({ turnover: 1560.5, expenses: 1130.25, profit: 430.25, closings: 3, days: 3 });
     // Market: 50 + 310,40 = 360,40 in; 50 + 205,60 = 255,60 out; 104,80.
-    expect(monthSummary(forBusiness(entries, MK), nov)).toEqual({ turnover: 360.4, expenses: 255.6, profit: 104.8, days: 2 });
-    // «Όλες»: 1.920,90 in; 1.385,85 out; 535,05; 5 days.
-    expect(monthSummary(entries, nov)).toEqual({ turnover: 1920.9, expenses: 1385.85, profit: 535.05, days: 5 });
+    expect(monthSummary(forBusiness(entries, MK), nov)).toEqual({ turnover: 360.4, expenses: 255.6, profit: 104.8, closings: 2, days: 2 });
+    // «Όλες»: 1.920,90 in; 1.385,85 out; 535,05; 5 closings on 5 days.
+    expect(monthSummary(entries, nov)).toEqual({ turnover: 1920.9, expenses: 1385.85, profit: 535.05, closings: 5, days: 5 });
     // A second way: the personal records, incomes in and expenses out, hold exactly each profit; the zero day wrote nothing.
     expect(novRecords).toHaveLength(4);
     expect(signedCents(novRecords)).toBe(53505);

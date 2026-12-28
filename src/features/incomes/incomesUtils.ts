@@ -989,11 +989,12 @@ export interface SalarySuggestion {
 export const salarySignature = (pattern: Pick<SalaryPattern, "amount" | "dayOfMonth">) => `${pattern.amount}@${pattern.dayOfMonth}`;
 
 /**
- * The salary the records suggest: `detectSalary` over the records nobody has tagged, since one written by «Ήρθε» belongs to
- * an income that exists. Nothing is saved until the user says yes; a «Όχι» is remembered for that amount and day.
+ * The salary the records suggest: `detectSalary` over the records that may be one: not what «Ήρθε» wrote, which
+ * belongs to an income that exists, nor a business's profits. Nothing is saved until the user says yes; a «Όχι» is remembered
+ * for that amount and day.
  */
 export function salarySuggestion(transactions: Transaction[], now: Date, declined: readonly string[] = []): SalarySuggestion | undefined {
-  const untagged = transactions.filter((tx) => !tx.incomeId);
+  const untagged = transactions.filter((tx) => !tx.incomeId && !tx.businessEntryId);
   const pattern = detectSalary(untagged, now);
   if (!pattern) return undefined;
   const signature = salarySignature(pattern);

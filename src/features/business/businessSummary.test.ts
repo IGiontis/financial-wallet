@@ -25,10 +25,12 @@ function byHand(entries: BusinessEntry[], month: Date, businessId?: string) {
   let walk = 0;
   let turnover = 0;
   let spent = 0;
-  let days = 0;
+  let closings = 0;
+  const days: string[] = [];
   for (const e of entries) {
     if (toISODay(e.date).slice(0, 7) !== key || (businessId && e.businessId !== businessId)) continue;
-    days++;
+    closings++;
+    if (!days.includes(toISODay(e.date))) days.push(toISODay(e.date));
     for (const l of e.incomes) {
       walk += Math.round(l.amount * 100);
       turnover += Math.round(l.amount * 100);
@@ -38,7 +40,7 @@ function byHand(entries: BusinessEntry[], month: Date, businessId?: string) {
       spent += Math.round(l.amount * 100);
     }
   }
-  return { turnover: turnover / 100, expenses: spent / 100, profit: walk / 100, days };
+  return { turnover: turnover / 100, expenses: spent / 100, profit: walk / 100, closings, days: days.length };
 }
 
 const nov = new Date(2026, 10, 1);
@@ -117,11 +119,11 @@ describe("monthSummary, one business and «Όλες»", () => {
 
   it("adds each business's November up, by hand", () => {
     // Pharmacy: turnover 800 + 640,50 + 120 = 1.560,50; expenses 540 + 210,25 + 380 = 1.130,25; profit 430,25.
-    expect(monthSummary(forBusiness(rows, PH), nov)).toEqual({ turnover: 1560.5, expenses: 1130.25, profit: 430.25, days: 3 });
+    expect(monthSummary(forBusiness(rows, PH), nov)).toEqual({ turnover: 1560.5, expenses: 1130.25, profit: 430.25, closings: 3, days: 3 });
     // Market: turnover 310,40 + 90 = 400,40; expenses 205,60 + 150 = 355,60; profit 44,80.
-    expect(monthSummary(forBusiness(rows, MK), nov)).toEqual({ turnover: 400.4, expenses: 355.6, profit: 44.8, days: 2 });
-    // «Όλες»: 1.560,50 + 400,40 = 1.960,90; 1.130,25 + 355,60 = 1.485,85; 430,25 + 44,80 = 475,05; 5 days.
-    expect(monthSummary(forBusiness(rows, undefined), nov)).toEqual({ turnover: 1960.9, expenses: 1485.85, profit: 475.05, days: 5 });
+    expect(monthSummary(forBusiness(rows, MK), nov)).toEqual({ turnover: 400.4, expenses: 355.6, profit: 44.8, closings: 2, days: 2 });
+    // «Όλες»: 1.560,50 + 400,40 = 1.960,90; 1.130,25 + 355,60 = 1.485,85; 430,25 + 44,80 = 475,05; 5 closings, two of them on the 4th.
+    expect(monthSummary(forBusiness(rows, undefined), nov)).toEqual({ turnover: 1960.9, expenses: 1485.85, profit: 475.05, closings: 5, days: 4 });
   });
 
   it("matches the walk by hand, and «Όλες» is the businesses added together", () => {
@@ -132,11 +134,11 @@ describe("monthSummary, one business and «Όλες»", () => {
 
   it("goes negative for a month of losses", () => {
     const losing = [closing(MK, new Date(2026, 10, 2), [inc("sales", 100)], [out("produce", 300)]), closing(MK, new Date(2026, 10, 3), [inc("sales", 50)], [once("Πρόστιμο", 75.5)])];
-    expect(monthSummary(losing, nov)).toEqual({ turnover: 150, expenses: 375.5, profit: -225.5, days: 2 });
+    expect(monthSummary(losing, nov)).toEqual({ turnover: 150, expenses: 375.5, profit: -225.5, closings: 2, days: 2 });
   });
 
   it("is all zeros for an empty month, and for a month with closings only around it", () => {
-    const zero = { turnover: 0, expenses: 0, profit: 0, days: 0 };
+    const zero = { turnover: 0, expenses: 0, profit: 0, closings: 0, days: 0 };
     expect(monthSummary([], nov)).toEqual(zero);
     expect(monthSummary([closing(PH, new Date(2026, 9, 31, 23, 59, 59, 999), [inc("t", 10)]), closing(PH, new Date(2026, 11, 1), [inc("t", 10)])], nov)).toEqual(zero);
   });
@@ -148,7 +150,7 @@ describe("monthSummary, one business and «Όλες»", () => {
     const all = [lastOfDec, firstOfJan, lastOfFeb];
     expect(monthSummary(all, new Date(2026, 11, 15)).turnover).toBe(1);
     expect(monthSummary(all, new Date(2027, 0, 31)).turnover).toBe(2);
-    expect(monthSummary(all, new Date(2027, 1, 1))).toEqual({ turnover: 4, expenses: 8, profit: -4, days: 1 });
+    expect(monthSummary(all, new Date(2027, 1, 1))).toEqual({ turnover: 4, expenses: 8, profit: -4, closings: 1, days: 1 });
     expect(inMonth(lastOfDec, new Date(2027, 0, 1))).toBe(false);
     expect(inMonth(firstOfJan, new Date(2026, 11, 1))).toBe(false);
     for (const month of [new Date(2026, 11, 1), new Date(2027, 0, 1), new Date(2027, 1, 1), new Date(2027, 2, 1)]) expect(monthSummary(all, month)).toEqual(byHand(all, month));
@@ -157,7 +159,7 @@ describe("monthSummary, one business and «Όλες»", () => {
   it("takes dates as Firestore hands them back (a Timestamp-like object, or a date string)", () => {
     const ts = { toDate: () => new Date(2026, 10, 5) } as unknown as Date;
     const got = [closing(PH, ts, [inc("t", 20)], [out("x", 5)]), closing(PH, "2026-11-06T10:00:00" as unknown as Date, [inc("t", 7)])];
-    expect(monthSummary(got, nov)).toEqual({ turnover: 27, expenses: 5, profit: 22, days: 2 });
+    expect(monthSummary(got, nov)).toEqual({ turnover: 27, expenses: 5, profit: 22, closings: 2, days: 2 });
   });
 
   it("reconciles every figure of a year of invented closings of three businesses a second way", () => {
@@ -185,7 +187,7 @@ describe("monthSummary, one business and «Όλες»", () => {
       expect(each.reduce((s, m) => s + Math.round(m.turnover * 100), 0)).toBe(Math.round(all.turnover * 100));
       expect(each.reduce((s, m) => s + Math.round(m.expenses * 100), 0)).toBe(Math.round(all.expenses * 100));
       expect(each.reduce((s, m) => s + Math.round(m.profit * 100), 0)).toBe(Math.round(all.profit * 100));
-      expect(each.reduce((s, m) => s + m.days, 0)).toBe(all.days);
+      expect(each.reduce((s, m) => s + m.closings, 0)).toBe(all.closings);
       // The bars add up to the tile, expense by expense — all and each.
       const bars = monthByExpenseLine(year, at);
       expect(bars.reduce((s, b) => s + Math.round(b.total * 100), 0)).toBe(Math.round(all.expenses * 100));
@@ -197,7 +199,7 @@ describe("monthSummary, one business and «Όλες»", () => {
         return s + (move ? (move.type === "income" ? 1 : -1) * Math.round(move.amount * 100) : 0);
       }, 0);
       expect(moved).toBe(Math.round(all.profit * 100));
-      days += all.days;
+      days += all.closings;
     }
     expect(days).toBe(year.length);
   });
@@ -363,7 +365,8 @@ describe("monthCalendar", () => {
       const m = byHand(rows, at);
       expect(Math.round(totals.in * 100) - Math.round(totals.out * 100)).toBe(Math.round(m.profit * 100));
       expect([...days.values()].reduce((s, d) => s + Math.round(d.profit * 100), 0)).toBe(Math.round(m.profit * 100));
-      expect([...days.values()].reduce((s, d) => s + d.entries.length, 0)).toBe(m.days);
+      expect([...days.values()].reduce((s, d) => s + d.entries.length, 0)).toBe(m.closings);
+      expect(days.size).toBe(m.days);
       // The personal records, as written: incomes are «in», expenses «out».
       const key = toISODay(at).slice(0, 7);
       const moves = rows.filter((r) => toISODay(r.date).slice(0, 7) === key).map((r) => personalMove(closingFigures(r).profit)).filter((x) => x !== null);

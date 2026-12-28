@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildBusinessStatement, yearsWithClosings } from "./businessStatement";
-import { closingFigures } from "../business/businessSummary";
+import { closingFigures, forBusiness, monthByExpenseLine, monthSummary } from "../business/businessSummary";
 import type { Business, BusinessEntry } from "../../shared/types/IndexTypes";
 
 // Every figure here is checked a second way: by hand in a comment, and against the
@@ -119,6 +119,35 @@ describe("buildBusinessStatement — all of them", () => {
   it("says nothing was closed rather than inventing zeros", () => {
     const none = buildBusinessStatement(ENTRIES, [pharmacy, market], new Date(2025, 0, 1), new Date(2025, 11, 31, 23, 59, 59, 999), undefined, NAMES);
     expect(none).toMatchObject({ days: 0, turnover: 0, expenses: 0, profit: 0, incomeLines: [], expenseLines: [], months: [] });
+  });
+});
+
+describe("the statement of a month against the Business page's month", () => {
+  it("the same turnover, expenses, profit, days and expense lines, for each business and for all, over a year of invented closings", () => {
+    let seed = 23;
+    const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+    const cent = (most: number) => (1 + Math.floor(rand() * most)) / 100;
+    const year = Array.from({ length: 300 }, () => {
+      const at = new Date(2026, Math.floor(rand() * 12), 1 + Math.floor(rand() * 31), rand() < 0.2 ? 0 : 23, rand() < 0.5 ? 0 : 59);
+      const paid = () => (rand() < 0.3 ? { name: rand() < 0.5 ? "Καφέδες" : " καφεδες", amount: cent(900) } : { lineId: rand() < 0.5 ? "stock" : "old", amount: cent(40000) });
+      return rand() < 0.6
+        ? closing("b-ph", at, [{ lineId: "till", amount: cent(60000) }, { lineId: "eopyy", amount: cent(20000) }], [paid(), paid(), paid()])
+        : closing("b-mk", at, [{ lineId: "sales", amount: cent(50000) }], rand() < 0.5 ? [] : [{ lineId: "stall", amount: cent(60000) }]);
+    });
+    let closings = 0;
+    for (let month = 0; month < 12; month++)
+      for (const id of ["b-ph", "b-mk", undefined]) {
+        const mine = forBusiness(year, id);
+        const s = buildBusinessStatement(year, [pharmacy, market], new Date(2026, month, 1), new Date(2026, month + 1, 0, 23, 59, 59, 999), id, NAMES);
+        const { closings: held, ...page } = monthSummary(mine, new Date(2026, month, 1));
+        expect({ turnover: s.turnover, expenses: s.expenses, profit: s.profit, days: s.days }).toEqual(page);
+        const amounts = (rows: number[]) => rows.sort((a, b) => a - b);
+        expect(amounts(s.expenseLines.map((l) => l.amount))).toEqual(amounts(monthByExpenseLine(mine, new Date(2026, month, 1)).map((l) => l.total)));
+        expect(s.months.reduce((sum, m) => sum + m.days, 0)).toBe(page.days);
+        if (!id) closings += held;
+      }
+    // Every closing fell in one month, the first and last minutes of each included.
+    expect(closings).toBe(year.filter((e) => e.date.getFullYear() === 2026).length);
   });
 });
 

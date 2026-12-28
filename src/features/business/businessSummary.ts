@@ -1,4 +1,4 @@
-import { firestoreToDate } from "../../shared/utils/dates";
+import { firestoreToDate, toISODay } from "../../shared/utils/dates";
 import { nameKey } from "../../shared/utils/nameMatch";
 import { BUSINESS_CATEGORY_ID } from "../../shared/utils/categories";
 import type { BusinessEntry, BusinessEntryInput, BusinessExpense, BusinessIncome, CreateTransactionDTO } from "../../shared/types/IndexTypes";
@@ -29,6 +29,8 @@ export function closingFigures(entry: Partial<Pick<BusinessEntry, "incomes" | "e
 
 export interface BusinessMonth extends ClosingFigures {
   /** How many closings the month holds. */
+  closings: number;
+  /** On how many days: two businesses closed on the same one are one day. */
   days: number;
 }
 
@@ -53,18 +55,19 @@ export function monthEntries<T extends Pick<BusinessEntry, "date"> & Partial<Pic
     .sort((a, b) => firestoreToDate(b.date).getTime() - firestoreToDate(a.date).getTime() || (b.createdAt ? firestoreToDate(b.createdAt).getTime() : 0) - (a.createdAt ? firestoreToDate(a.createdAt).getTime() : 0));
 }
 
-/** The month's three figures — the sums of its closings — and how many there were. */
+/** On how many different days these closings are. */
+export const closingDays = (entries: readonly Pick<BusinessEntry, "date">[]) => new Set(entries.map((e) => toISODay(e.date))).size;
+
+/** The month's three figures — the sums of its closings — how many there were, and on how many days. */
 export function monthSummary(entries: readonly Closing[], month: Date): BusinessMonth {
   let turnover = 0;
   let expenses = 0;
-  let days = 0;
-  for (const entry of entries) {
-    if (!inMonth(entry, month)) continue;
+  const inside = entries.filter((entry) => inMonth(entry, month));
+  for (const entry of inside) {
     turnover += sumCents(incomesOf(entry));
     expenses += sumCents(expensesOf(entry));
-    days += 1;
   }
-  return { turnover: turnover / 100, expenses: expenses / 100, profit: (turnover - expenses) / 100, days };
+  return { turnover: turnover / 100, expenses: expenses / 100, profit: (turnover - expenses) / 100, closings: inside.length, days: closingDays(inside) };
 }
 
 export interface ExpenseLineTotal {
@@ -121,7 +124,7 @@ export function expenseLineClosings<T extends Closing & Pick<BusinessEntry, "bus
   return out;
 }
 
-/** The days of a month that closed at a loss: their profit under 0, to the cent. */
+/** How many of these closings were at a loss: their profit under 0, to the cent. */
 export const lossDays = (entries: readonly Pick<BusinessEntry, "incomes" | "expenses">[]) => entries.filter((e) => toCents(closingFigures(e).profit) < 0).length;
 
 /** What a day's profit does to the owner's own money: an income of the profit, an expense of the loss, or nothing at 0. */

@@ -193,10 +193,14 @@ this file disagree, ask him — one of them is a bug.
   them; the search also matches the category's name in Greek and English, the business's current
   name and «Κέρδος»/«Ζημιά», accents aside. Never offered when writing a NEW record: only the
   business page writes them. *Don't:* add «Δουλειά» to the category pickers of the forms.
-- **[business:overview] The business overview opens up** (2026-11-13, his description): the «Μέρες» tile lists the
-  month's closing days (date, business in «Όλες», profit or loss, a loss marked in words); each
+- **[business:overview] The business overview opens up** (2026-11-13, his description): the «Κλεισίματα» tile lists the
+  month's closings (date, business in «Όλες», profit or loss, a loss marked in words); each
   «Πού πήγαν τα έξοδα» line lists the closings it came from, adding up to the bar. Read-only
-  sheets; each row opens the closing's view.
+  sheets; each row opens the closing's view. «≈ τη μέρα» divides by days, not closings: two businesses closed on one day are one day
+  (owner, 2026-12-28, R39, «ναι διόρθωσε και τα 7»); so do the statement's «Ημέρες με κλείσιμο».
+- **[business:correction] A corrected closing keeps what was not touched** (owner, 2026-12-28, R39). An amount left as it was stays to the cent in another
+  currency too; a line the business has no trace of keeps its amount, as «Γραμμή που δεν υπάρχει πια». A profit turned into a loss is weighed whole on its card:
+  the old profit leaves with the loss. A profit only made smaller is not checked. «Επόμενο» stops at the amounts while the card is short. A shop's profits are never offered as a salary.
 
 - **[code:write-once] Nothing is written twice** (owner, 2026-12-25: «to not repeat ourselves, αν κάτι υπάρχει να μπει κάπου common και να
   τραβιέται από εκεί»): code, styles, texts and docs — the rule is CLAUDE.md, «Write it once». Until then it covered only what shows

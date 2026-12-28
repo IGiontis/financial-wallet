@@ -497,7 +497,7 @@ function BusinessDialogs({
   return null;
 }
 
-/** The month's figures — turnover, expenses, profit, and how many days. «Μέρες» opens into the month's days; a month with none has nothing to open. */
+/** The month's figures — turnover, expenses, profit, and how many closings. «Κλεισίματα» opens into the month's days; a month with none has nothing to open. */
 function MonthTiles({ summary, lossDays, formatCurrency, onOpenDays }: { summary: BusinessMonth; lossDays: number; formatCurrency: (n: number) => string; onOpenDays: () => void }) {
   const { t } = useTranslation();
   const loss = Math.round(summary.profit * 100) < 0;
@@ -510,12 +510,12 @@ function MonthTiles({ summary, lossDays, formatCurrency, onOpenDays }: { summary
       <MoneyTile label={t("business.expenses")} value={formatCurrency(summary.expenses)} tone="expense" icon={FiTrendingDown} sub={share === null ? "—" : t("business.expensesShare", { pct: share })} />
       <MoneyTile label={t(loss ? "business.loss" : "business.profit")} value={signed(summary.profit, formatCurrency)} tone={toneOfNet(summary.profit)} icon={FiRepeat} sub={t("business.profitSub")} />
       <MoneyTile
-        label={t("business.tabDays")}
-        value={String(summary.days)}
+        label={t("statement.closings")}
+        value={String(summary.closings)}
         icon={FiCalendar}
         sub={daysSub}
-        onOpen={summary.days > 0 ? onOpenDays : undefined}
-        openLabel={`${t("business.tabDays")}: ${summary.days}, ${daysSub}. ${t("business.daysOpen")}`}
+        onOpen={summary.closings > 0 ? onOpenDays : undefined}
+        openLabel={`${t("statement.closings")}: ${summary.closings}, ${daysSub}. ${t("business.daysOpen")}`}
       />
     </MoneyTiles>
   );

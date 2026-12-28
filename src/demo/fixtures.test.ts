@@ -228,7 +228,7 @@ describe("demoData", () => {
       for (const l of e.incomes) walk += Math.round(l.amount * 100);
       for (const l of e.expenses) walk -= Math.round(l.amount * 100);
     }
-    return { turnover, out, walk, days: mine.length };
+    return { turnover, out, walk, closings: mine.length, days: new Set(mine.map((e) => toISODay(e.date))).size };
   };
 
   it.each([new Date(2026, 9, 28, 17, 40), new Date(2026, 10, 10, 22, 0)])("runs two businesses on «Δουλειά» whose figures reconcile a second way, and whose profit reaches the owner's money (%s)", (when) => {
@@ -248,12 +248,13 @@ describe("demoData", () => {
 
     const months = [...new Set(data.businessEntries.map((e) => toISODay(e.date).slice(0, 7)))].map((key) => new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1));
     let losses = 0;
-    let days = 0;
+    let closings = 0;
     for (const month of months) {
       const key = toISODay(month).slice(0, 7);
       // «Όλες»: the page's tiles.
       const all = monthSummary(data.businessEntries, month);
       const hand = byHand(data, key);
+      expect(all.closings).toBe(hand.closings);
       expect(all.days).toBe(hand.days);
       expect(Math.round(all.turnover * 100)).toBe(hand.turnover);
       expect(Math.round(all.expenses * 100)).toBe(hand.out);
@@ -262,12 +263,12 @@ describe("demoData", () => {
       const each = businesses.map((b) => monthSummary(forBusiness(data.businessEntries, b.id), month));
       businesses.forEach((b, i) => {
         const h = byHand(data, key, b.id);
-        expect([Math.round(each[i].turnover * 100), Math.round(each[i].expenses * 100), Math.round(each[i].profit * 100), each[i].days]).toEqual([h.turnover, h.out, h.walk, h.days]);
+        expect([Math.round(each[i].turnover * 100), Math.round(each[i].expenses * 100), Math.round(each[i].profit * 100), each[i].closings]).toEqual([h.turnover, h.out, h.walk, h.closings]);
       });
       expect(each.reduce((s, m) => s + Math.round(m.turnover * 100), 0)).toBe(hand.turnover);
       expect(each.reduce((s, m) => s + Math.round(m.expenses * 100), 0)).toBe(hand.out);
       expect(each.reduce((s, m) => s + Math.round(m.profit * 100), 0)).toBe(hand.walk);
-      expect(each.reduce((s, m) => s + m.days, 0)).toBe(hand.days);
+      expect(each.reduce((s, m) => s + m.closings, 0)).toBe(hand.closings);
       // «Πού πήγαν τα έξοδα»: the bars add up to the tile, for all and for each.
       expect(monthByExpenseLine(data.businessEntries, month).reduce((s, b) => s + Math.round(b.total * 100), 0)).toBe(hand.out);
       for (const b of businesses) expect(monthByExpenseLine(forBusiness(data.businessEntries, b.id), month).reduce((s, r) => s + Math.round(r.total * 100), 0)).toBe(byHand(data, key, b.id).out);
@@ -280,9 +281,9 @@ describe("demoData", () => {
       expect(personal.every((t) => t.categoryId === BUSINESS_CATEGORY_ID && t.accountId === DEMO_IDS.accounts.main && (t.type === "income" || t.type === "expense"))).toBe(true);
       expect(data.categories.some((c) => c.id === BUSINESS_CATEGORY_ID)).toBe(false);
       losses += personal.filter((t) => t.type === "expense").length;
-      days += all.days;
+      closings += all.closings;
     }
-    expect(days).toBe(data.businessEntries.length);
+    expect(closings).toBe(data.businessEntries.length);
     // Some days close at a loss — the pharmacy's rent and tax days, the rained-off market — and come out of her money.
     expect(losses).toBeGreaterThanOrEqual(2);
     expect(data.businessEntries.some((e) => e.businessId === businesses[1].id && closingFigures(e).profit < 0)).toBe(true);

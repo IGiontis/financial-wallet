@@ -58,6 +58,8 @@ interface OneOff {
   name: string;
   amount: string;
   note?: string;
+  /** What it holds in the closing being corrected. */
+  stored?: number;
 }
 
 const parse = (text: string) => parseFloat(text.replace(",", "."));
@@ -65,12 +67,15 @@ const parse = (text: string) => parseFloat(text.replace(",", "."));
 const amountOk = (text: string) => text.trim() === "" || (Number.isFinite(parse(text)) && parse(text) >= 0 && parse(text) <= AMOUNT_MAX);
 const amountOf = (text: string) => (text.trim() === "" || !amountOk(text) ? 0 : parse(text));
 const blankOneOff = (o: OneOff) => !o.name.trim() && !o.amount.trim();
-const oneOffOk = (o: OneOff) => blankOneOff(o) || (!!cleanLine(o.name) && amountOk(o.amount) && amountOf(o.amount) > 0);
 
-/** The lines a closing of `business` offers: the ones on it now, and — for a correction — any taken off since that this closing names. */
-function linesFor(business: Business | undefined, kind: "incomeLines" | "expenseLines", named: readonly (string | undefined)[]): BusinessLine[] {
+/**
+ * The lines a closing of `business` offers: the ones on it now and, for a correction, every other this closing names. One the
+ * business has no trace of is called `gone`, so its amount is never lost on a save.
+ */
+function linesFor(business: Business | undefined, kind: "incomeLines" | "expenseLines", named: readonly string[], gone: string): BusinessLine[] {
   if (!business) return [];
-  return business[kind].filter((l) => !l.removed || named.includes(l.id));
+  const unknown = [...new Set(named)].filter((id) => !business[kind].some((l) => l.id === id));
+  return [...business[kind].filter((l) => !l.removed || named.includes(l.id)), ...unknown.map((id) => ({ id, name: gone }))];
 }
 
 /**
@@ -110,7 +115,13 @@ export default function ClosingWizard({
   const editing = !!entry;
   const linked = editing ? transactions?.find((tx) => tx.id === entry.linkedTransactionId) : undefined;
   const shown = (n: number) => String(round2(convert(n)));
-  const base = (n: number) => round2(baseCurrency === displayCurrency ? n : convertToBase(n));
+  /** A field in the base currency, to the cent. Left as it was it is the stored amount: there and back through a rate can lose a cent. */
+  const inBase = (text: string, stored?: number) => {
+    const typed = amountOf(text);
+    if (stored !== undefined && typed === round2(convert(stored))) return stored;
+    return round2(baseCurrency === displayCurrency ? typed : convertToBase(typed));
+  };
+  const oneOffOk = (o: OneOff) => blankOneOff(o) || (!!cleanLine(o.name) && amountOk(o.amount) && inBase(o.amount, o.stored) > 0);
   const single = businesses.length === 1;
 
   const [step, setStep] = useState<Step>(editing ? "review" : "day");
@@ -118,21 +129,18 @@ export default function ClosingWizard({
   const [date, setDate] = useState(editing ? toISODay(entry.date) : toISODay(new Date()));
   const [notes, setNotes] = useState(editing ? (entry.notes ?? "") : "");
   // Every amount by its line's id, as typed; nothing typed for a line is 0.
-  const [amounts, setAmounts] = useState<Record<string, string>>(() => {
-    const typed: Record<string, string> = {};
-    for (const l of [...(entry?.incomes ?? []), ...(entry?.expenses ?? [])]) if ("lineId" in l && l.lineId) typed[l.lineId] = shown(l.amount);
-    return typed;
-  });
-  const [oneOffs, setOneOffs] = useState<OneOff[]>(() => (entry?.expenses ?? []).filter((l) => !l.lineId).map((l, i) => ({ key: i, name: l.name ?? "", amount: shown(l.amount), note: l.note })));
+  const [storedAmounts] = useState(() => new Map([...(entry?.incomes ?? []), ...(entry?.expenses ?? [])].flatMap((l) => (l.lineId ? [[l.lineId, l.amount] as const] : []))));
+  const [amounts, setAmounts] = useState<Record<string, string>>(() => Object.fromEntries([...storedAmounts].map(([id, amount]) => [id, shown(amount)])));
+  const [oneOffs, setOneOffs] = useState<OneOff[]>(() => (entry?.expenses ?? []).filter((l) => !l.lineId).map((l, i) => ({ key: i, name: l.name ?? "", amount: shown(l.amount), note: l.note, stored: l.amount })));
   const storedAccount = editing ? (linked?.accountId ?? entry.accountId) : undefined;
   const [account, setAccount] = useState(storedAccount ?? "");
 
   // ── What has been typed, checked ──
   const business = businessOf(businesses, businessId);
-  const named = [...(entry?.incomes ?? []).map((l) => l.lineId), ...(entry?.expenses ?? []).map((l) => l.lineId)];
-  const keepNamed = editing && entry.businessId === businessId ? named : [];
-  const incomeLines = linesFor(business, "incomeLines", keepNamed);
-  const expenseLines = linesFor(business, "expenseLines", keepNamed);
+  const same = editing && entry.businessId === businessId ? entry : undefined;
+  const namedIn = (lines: readonly { lineId?: string }[] | undefined) => (lines ?? []).flatMap((l) => l.lineId ?? []);
+  const incomeLines = linesFor(business, "incomeLines", namedIn(same?.incomes), t("business.lineGone"));
+  const expenseLines = linesFor(business, "expenseLines", namedIn(same?.expenses), t("business.lineGone"));
   const when = parseISODay(date);
   // A day that was closed: today or earlier — a corrected closing may keep the day it had.
   const dateError = happenedDayError(date, new Date(), editing ? toISODay(entry.date) : undefined);
@@ -141,10 +149,12 @@ export default function ClosingWizard({
   const expenseFieldsOk = expenseLines.every((l) => amountOk(typedOf(l.id))) && oneOffs.every(oneOffOk);
   const notesOfLine = new Map((entry?.expenses ?? []).filter((l) => l.lineId && l.note).map((l) => [l.lineId!, l.note!]));
 
-  const incomes: BusinessIncome[] = incomeLines.filter((l) => amountOf(typedOf(l.id)) > 0).map((l) => ({ lineId: l.id, amount: base(amountOf(typedOf(l.id))) }));
+  // Rounded first: what comes to no cent is no line.
+  const paidOn = (lines: BusinessLine[]) => lines.map((l) => ({ lineId: l.id, amount: inBase(typedOf(l.id), storedAmounts.get(l.id)) })).filter((l) => l.amount > 0);
+  const incomes: BusinessIncome[] = paidOn(incomeLines);
   const expenses: BusinessExpense[] = [
-    ...expenseLines.filter((l) => amountOf(typedOf(l.id)) > 0).map((l) => ({ lineId: l.id, amount: base(amountOf(typedOf(l.id))), ...(notesOfLine.get(l.id) ? { note: notesOfLine.get(l.id) } : {}) })),
-    ...oneOffs.filter((o) => !blankOneOff(o) && oneOffOk(o)).map((o) => ({ name: cleanLine(o.name), amount: base(amountOf(o.amount)), ...(o.note ? { note: o.note } : {}) })),
+    ...paidOn(expenseLines).map((l) => ({ ...l, ...(notesOfLine.get(l.lineId) ? { note: notesOfLine.get(l.lineId) } : {}) })),
+    ...oneOffs.filter((o) => !blankOneOff(o) && oneOffOk(o)).map((o) => ({ name: cleanLine(o.name), amount: inBase(o.amount, o.stored), ...(o.note ? { note: o.note } : {}) })),
   ];
   const anyAmount = incomes.length + expenses.length > 0;
   const tooMany = incomes.length > CLOSING_LINES_MAX || expenses.length > CLOSING_LINES_MAX;
@@ -156,11 +166,11 @@ export default function ClosingWizard({
   // a profit puts money on it and takes nothing.
   const spend = useSpendCheck(move?.type === "expense" ? written : undefined, move?.amount ?? 0, {
     day: when,
-    replaces: linked?.type === "expense" ? linked : undefined,
+    replaces: linked,
   });
   const accountGap = !!move && accountMissing(accounts, account, storedAccount);
   const dayOk = !!when && !dateError && !!business;
-  const ready = dayOk && incomesOk && expensesOk && !accountGap;
+  const ready = dayOk && incomesOk && expensesOk && !accountGap && !spend.blocked;
   // Asked before the amounts, the card is needed whenever there is one to pick — unless the amounts are already in and the day
   // came to zero: then nothing moves and nothing is asked.
   const accountStepOk = !accountGap && (!!move || anyAmount || accounts.length === 0 || !accountMissing(accounts, account, storedAccount));
@@ -168,7 +178,7 @@ export default function ClosingWizard({
   const index = STEPS.indexOf(step);
   const goTo = (target: Step) => {
     // Each step before the target, in the order they are asked.
-    const ok: Record<Step, boolean> = { day: dayOk, account: accountStepOk, incomes: incomesOk, expenses: expensesOk, review: true };
+    const ok: Record<Step, boolean> = { day: dayOk, account: accountStepOk, incomes: incomesOk, expenses: expensesOk && !spend.blocked, review: true };
     const blocked = STEPS.slice(0, STEPS.indexOf(target)).find((s) => !ok[s]);
     if (blocked) {
       mark(blocked);
@@ -417,7 +427,7 @@ export default function ClosingWizard({
                           required
                           placeholder={t("business.amountPlaceholder")}
                           value={o.amount}
-                          invalid={bad && !(amountOk(o.amount) && amountOf(o.amount) > 0)}
+                          invalid={bad && !(amountOk(o.amount) && inBase(o.amount, o.stored) > 0)}
                           onChange={(amount) => setOneOff(o.key, { amount })}
                         />
                       </li>

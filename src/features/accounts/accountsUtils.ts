@@ -311,7 +311,7 @@ export function spendCheck(
   amount: number,
   /**
    * What the record being edited has ALREADY taken from that account: given back before the new amount is weighed, so
-   * 100 € changed to 101 € asks for one euro more.
+   * 100 € changed to 101 € asks for one euro more. Below zero for an income turned into an expense: its money leaves too.
    */
   already = 0,
   /** The day the money left, and when that was written down (nothing: now). Not given: it moves the balance. */
