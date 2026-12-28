@@ -10,6 +10,7 @@ import type { Category } from "../../shared/types/IndexTypes";
 import { newCategoryIds, useCreateCategoryScope } from "../transactions/hooks/useTransactions";
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
 import CategoryModal from "./CategoryModal";
+import { useCategoryPresets } from "./useCategoryPresets";
 
 interface NewCategoryButtonProps {
   categories: Category[];
@@ -30,6 +31,7 @@ export default function NewCategoryButton({ categories, type, onCreated, size, t
   const [open, setOpen] = useState(false);
   const { currentUser } = useAuth();
   const createCategory = useCreateCategoryScope();
+  const { change: changePresets } = useCategoryPresets();
   // Runs once and waits for the server: no second category from a second press.
   const [run, creating] = useRunOnce();
 
@@ -64,7 +66,10 @@ export default function NewCategoryButton({ categories, type, onCreated, size, t
           onUseExisting={(existing) => {
             setOpen(false);
             const pick = existing.type === type ? existing : categories.find((c) => c.type === type && sameName(c.name, existing.name));
-            if (pick) onCreated(pick);
+            if (!pick) return;
+            // Hidden, and now wanted: back on the lists.
+            if (pick.hidden) changePresets([pick.id], { hidden: undefined });
+            onCreated(pick);
           }}
           onSubmit={(values) =>
             void run(() => {

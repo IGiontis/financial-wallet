@@ -10,6 +10,7 @@ import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 // The question alone, for a goal that has no answer to it.
 
 vi.mock("react-toastify", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("../../categories/useCategoryPresets", () => ({ useCategoryPresets: () => ({ presets: {}, change: vi.fn() }) }));
 vi.mock("../../transactions/hooks/useTransactions", () => ({
   useCategories: () => ({ data: [{ id: "travel", name: "Travel", type: "expense", icon: "✈️" }, { id: "rent", name: "Rent", type: "expense", icon: "🏠" }] }),
   useCreateCategoryScope: () => ({ mutateAsync: vi.fn() }),

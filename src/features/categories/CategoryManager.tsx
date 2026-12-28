@@ -6,9 +6,11 @@ import { toast } from "react-toastify";
 import { Skeleton, SkeletonRows } from "../../shared/components/Skeletons";
 import { PageWaiting } from "../../shared/components/PageWaiting";
 import { noAnswerYet, usePageLoad } from "../../shared/hooks/usePageLoad";
-import { FiEdit2, FiGitMerge, FiTrash2 } from "react-icons/fi";
-import { categoryAliases, groupCategories, type CategoryGroup, type CategoryScope } from "../../shared/utils/categoryNames";
+import { FiChevronDown, FiEdit2, FiEyeOff, FiGitMerge, FiRotateCcw, FiTrash2 } from "react-icons/fi";
+import { ActionButton } from "../../shared/buttons";
+import { categoryAliases, findScopeDuplicates, groupCategories, type CategoryGroup, type CategoryScope } from "../../shared/utils/categoryNames";
 import { categoryLabel } from "../../shared/utils/categories";
+import { canHide, seededName } from "../../shared/utils/categoryPresets";
 import { similarPairs } from "../../shared/utils/nameMatch";
 import { newCategoryIds, useCategories, useCreateCategoryScope, useUpdateCategoryGroup, useDeleteCategoryGroup, useTransactions } from "../transactions/hooks/useTransactions";
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
@@ -24,6 +26,8 @@ import type { BudgetLine } from "../plannerPage/plannerUtils";
 import CategoryModal from "./CategoryModal";
 import { CategoryDeleteModal } from "./CategoryDeleteModal";
 import { typesToAdd } from "./categoryScope";
+import { categoryUsage, totalUsage } from "./categoryUsage";
+import { useCategoryPresets } from "./useCategoryPresets";
 import { useOfflineGuard } from "../../shared/hooks/useOfflineGuard";
 import { useLoadMore } from "../../shared/hooks/useLoadMore";
 import { usePageAdd } from "../../shared/hooks/usePageAdd";
@@ -73,8 +77,8 @@ function useUsageSources() {
 
 /**
  * Every category with how many transactions each carries. The user's own can be edited (one write: a record keeps the id,
- * not the name), merged, or deleted — its records moved to another first; the built-in ones are shared documents, listed to read and to
- * merge into. Listed by group, so a category that works both ways is one row.
+ * not the name), merged, or deleted — its records moved to another first. The ready ones are shared documents: a new name, a new
+ * icon or hiding one is this user's alone (`useCategoryPresets`), and the hidden ones wait at the end. Listed by group, so a category that works both ways is one row.
  */
 export default function CategoryManager() {
   const { t } = useTranslation();
@@ -87,18 +91,25 @@ export default function CategoryManager() {
   const updateCategory = useUpdateCategoryGroup();
   const deleteCategory = useDeleteCategoryGroup();
   const mergeCategories = useMergeCategories();
+  const { change: changePresets } = useCategoryPresets();
   const deleteGuard = useOfflineGuard("delete");
   const { ready: usageReady, sources, stored } = useUsageSources();
 
   const [editing, setEditing] = useState<CategoryGroup | null>(null);
   const [creating, setCreating] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<CategoryGroup | null>(null);
+  const [showHidden, setShowHidden] = useState(false);
   const [merging, setMerging] = useState<{ drop: CategoryGroup; into?: CategoryGroup } | null>(null);
   const [query, setQuery] = useState("");
 
   const label = (g: CategoryGroup) => categoryLabel(g.name, t);
-  const groups = useMemo(() => groupCategories(categories).sort((a, b) => categoryLabel(a.name, t).localeCompare(categoryLabel(b.name, t))), [categories, t]);
-  const shown = useMemo(() => (query.trim() ? groups.filter((g) => matchesQuery([categoryLabel(g.name, t), g.name], query)) : groups), [groups, query, t]);
+  const all = useMemo(() => groupCategories(categories).sort((a, b) => categoryLabel(a.name, t).localeCompare(categoryLabel(b.name, t))), [categories, t]);
+  const isHidden = (g: CategoryGroup) => g.members.every((m) => m.hidden);
+  const groups = useMemo(() => all.filter((g) => !isHidden(g)), [all]);
+  // A renamed one is found by what it was, too.
+  const found = useMemo(() => (query.trim() ? all.filter((g) => matchesQuery([categoryLabel(g.name, t), g.name, ...g.members.map((m) => categoryLabel(seededName(m), t))], query)) : all), [all, query, t]);
+  const shown = useMemo(() => found.filter((g) => !isHidden(g)), [found]);
+  const hidden = useMemo(() => found.filter(isHidden), [found]);
   // Phones show one column at a time, picked by the chips; wide screens all three.
   const [kind, setKind] = useState<CategoryScope>("expense");
   const byScope = useMemo(() => {
@@ -128,7 +139,7 @@ export default function CategoryManager() {
 
   // The category just made, edited or merged into lights once its dialog has gone.
   const categoryFlash = useSavedFlash("categories", useMemo(() => groups.flatMap((g) => g.members.map((m) => m.id)), [groups]));
-  const defaultCount = categories.filter((c) => c.isDefault).length;
+  const defaultCount = categories.filter((c) => c.isDefault && !c.hidden).length;
   const hasOwn = categories.some((c) => !c.isDefault);
 
   // A new name is checked against the list: not before it has come.
@@ -147,6 +158,41 @@ export default function CategoryManager() {
       },
       failed: () => toast.error(t("toasts.categoryDeleteFailed")),
     });
+  };
+
+  const hide = (group: CategoryGroup) => {
+    changePresets(group.members.map((m) => m.id), { hidden: true });
+    toast.success(t("toasts.categoryHidden", { name: label(group) }));
+  };
+  const unhide = (group: CategoryGroup) => {
+    changePresets(group.members.map((m) => m.id), { hidden: undefined });
+    celebrateSave({ kind: "edit", collection: "categories", id: group.members[0].id });
+  };
+
+  /** Hides a ready one that has records, once they have moved. */
+  const moveAndHide = (group: CategoryGroup, plan: CategoryMergePlan) =>
+    answerOrLetGo(() => mergeCategories.mutateAsync(plan), {
+      records: Object.entries(plan.pairs).flat().map((id) => ["categories", id] as const),
+      close: () => setDeleteTarget((open) => (open && groupKey(open) === groupKey(group) ? null : open)),
+      succeeded: () => {
+        celebrateSave({ kind: "edit", collection: "categories", id: Object.values(plan.pairs)[0] });
+        hide(group);
+      },
+      failed: () => toast.error(t("names.saveFailed")),
+    });
+
+  /** Nothing in it: hidden at once, and one press brings it back. With records, asks where they go first. */
+  const askHide = (group: CategoryGroup) => (totalUsage(categoryUsage(group.members.map((m) => m.id), sources)) === 0 ? hide(group) : setDeleteTarget(group));
+
+  /** A ready one back to its own name and icon, unless another category has taken the name meanwhile. */
+  const restore = (group: CategoryGroup) => {
+    const ids = group.members.map((m) => m.id);
+    const name = categoryLabel(seededName(group.members[0]), t);
+    const taken = findScopeDuplicates(name, group.scope, categories.filter((c) => !ids.includes(c.id)))[0];
+    if (taken) return void toast.error(t("categories.duplicateWarning", { name: `${taken.icon ?? ""} ${categoryLabel(taken.name, t)}`.trim() }));
+    changePresets(ids, { name: undefined, icon: undefined });
+    celebrateSave({ kind: "edit", collection: "categories", id: ids[0] });
+    toast.success(t("toasts.categoryUpdated", { name }));
   };
 
   const merge = (plan: CategoryMergePlan) =>
@@ -190,20 +236,40 @@ export default function CategoryManager() {
   const saveEdit = (group: CategoryGroup, values: { name: string; icon: string; scope: CategoryScope }) =>
     runEdit(() => {
       const fields = { name: values.name, icon: values.icon };
+      const own = group.members.filter((m) => !m.isDefault).map((m) => m.id);
       const missing = typesToAdd(group.scope, values.scope);
       const failed = () => toast.error(t("toasts.categorySaveFailed"));
-      void saveWithoutWaiting(updateCategory, { categoryIds: group.members.map((m) => m.id), data: fields }, failed);
+      if (own.length > 0) void saveWithoutWaiting(updateCategory, { categoryIds: own, data: fields }, failed);
+      // Its own name again is no change of name: it goes on following the language.
+      for (const ready of group.members.filter((m) => m.isDefault))
+        changePresets([ready.id], {
+          name: values.name === categoryLabel(seededName(ready), t) ? undefined : values.name,
+          icon: values.icon === (ready.seed ? ready.seed.icon : ready.icon) ? undefined : values.icon,
+        });
       for (const type of missing) void saveWithoutWaiting(createCategory, { name: fields.name, icon: fields.icon, scope: type }, failed);
       celebrateSave({ kind: "edit", collection: "categories", id: group.members[0]?.id });
       toast.success(t("toasts.categoryUpdated", { name: values.name }));
       setEditing(null);
     });
 
+  const readyEntries = (group: CategoryGroup): RowMenuEntry[] => [
+    { label: t("categories.editReady"), icon: <FiEdit2 aria-hidden />, onSelect: () => setEditing(group) },
+    ...(group.members.some((m) => m.seed) ? [{ label: t("categories.restore"), icon: <FiRotateCcw aria-hidden />, onSelect: () => restore(group) }] : []),
+    // Not before every list has come: what uses it decides whether it asks.
+    ...(group.members.every(canHide) ? [{ label: t("categories.hide"), icon: <FiEyeOff aria-hidden />, disabled: !usageReady, onSelect: () => askHide(group) }] : []),
+  ];
+
   const entries = (group: CategoryGroup): RowMenuEntry[] => [
     { label: t("common.edit"), icon: <FiEdit2 aria-hidden />, onSelect: () => setEditing(group) },
     { label: t("names.mergeInto"), icon: <FiGitMerge aria-hidden />, onSelect: () => setMerging({ drop: group }) },
     { label: t("common.delete"), icon: <FiTrash2 aria-hidden />, danger: true, onSelect: () => setDeleteTarget(group) },
   ];
+
+  /** What a renamed ready one was called, for its row; undefined when its name is its own. */
+  const wasCalled = (group: CategoryGroup) => {
+    const was = group.members.find((m) => m.seed && m.seed.name !== m.name);
+    return was && categoryLabel(seededName(was), t);
+  };
 
   // Loading: the intro and the search as they will be, then the three columns of rows (one on a phone, under the bar of
   // kinds).
@@ -236,6 +302,8 @@ export default function CategoryManager() {
       </>
     );
 
+  const hiddenOpen = showHidden || !!query.trim();
+
   return (
     <>
       <p className={styles.intro}>{t("names.categoriesIntro")}</p>
@@ -262,7 +330,7 @@ export default function CategoryManager() {
         />
       )}
 
-      {shown.length === 0 ? (
+      {found.length === 0 ? (
         <p className="text-body-secondary mb-0" style={{ fontSize: "var(--fs-text)" }}>
           {t("names.noMatch")}
         </p>
@@ -287,17 +355,21 @@ export default function CategoryManager() {
               <CategoryColumn key={col.scope} id={`categories-col-${col.scope}`} title={t(col.label)} items={byScope[col.scope]} chosen={kind === col.scope} resetKey={query}>
                 {(group) => {
                   const own = group.members.every((m) => !m.isDefault);
+                  const was = wasCalled(group);
                   return (
                     <li key={groupKey(group)} className={`${styles.row} ${joinFlash(group.members.map((m) => categoryFlash(m.id)))}`}>
                       <span className={styles.icon} aria-hidden>
                         {group.icon ?? "🧾"}
                       </span>
-                      <span className={styles.name}>{label(group)}</span>
+                      <span className={styles.name}>
+                        {label(group)}
+                        {was && <span className={styles.was}>{t("categories.was", { name: was })}</span>}
+                      </span>
                       <span className={styles.meta}>
                         {usageReady ? t("names.records", { count: countOf(group) }) : "…"}
                         {!own && <span className="d-block">{t("names.builtInTag")}</span>}
                       </span>
-                      {own ? <RowMenu label={t("names.rowActions", { name: label(group) })} entries={entries(group)} /> : <span className={styles.menuSpace} aria-hidden />}
+                      <RowMenu label={t("names.rowActions", { name: label(group) })} entries={own ? entries(group) : readyEntries(group)} />
                     </li>
                   );
                 }}
@@ -305,6 +377,36 @@ export default function CategoryManager() {
             ))}
           </RowsShift>
         </>
+      )}
+
+      {hidden.length > 0 && (
+        <section className={styles.hidden}>
+          {/* A search that finds a hidden one opens them. */}
+          <button type="button" className={styles.hiddenHead} aria-expanded={hiddenOpen} onClick={() => setShowHidden(!showHidden)}>
+            <FiEyeOff aria-hidden />
+            <span>{t("categories.hiddenTitle")}</span>
+            <span className={styles.columnCount}>{hidden.length}</span>
+            <FiChevronDown aria-hidden className={styles.hiddenArrow} />
+          </button>
+          {hiddenOpen && (
+            <ul className={`${styles.list} ${styles.hiddenRows}`} aria-label={t("categories.hiddenTitle")}>
+              {hidden.map((group) => (
+                <li key={groupKey(group)} className={styles.row}>
+                  <span className={styles.icon} aria-hidden>
+                    {group.icon ?? "🧾"}
+                  </span>
+                  <span className={styles.name}>
+                    {label(group)}
+                    <span className={styles.was}>{t(COLUMNS.find((col) => col.scope === group.scope)!.label)}</span>
+                  </span>
+                  <ActionButton type="button" intent="secondary" size="sm" aria-label={t("categories.unhideNamed", { name: label(group) })} onClick={() => unhide(group)}>
+                    {t("categories.unhide")}
+                  </ActionButton>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       )}
 
       {creating && (
@@ -325,7 +427,7 @@ export default function CategoryManager() {
         <CategoryModal
           existing={categories}
           scope={editing.scope}
-          category={editing}
+          category={editing.members.some((m) => m.isDefault) ? { ...editing, name: label(editing) } : editing}
           isSaving={savingEdit}
           onClose={() => setEditing(null)}
           onSubmit={(values) => void saveEdit(editing, values)}
@@ -349,6 +451,7 @@ export default function CategoryManager() {
       {deleteTarget && (
         <CategoryDeleteModal
           drop={deleteTarget}
+          hiding={deleteTarget.members.every((m) => m.isDefault)}
           groups={groups}
           sources={usageReady ? sources : null}
           stored={stored}
@@ -356,8 +459,12 @@ export default function CategoryManager() {
           locked={deleteGuard.locked}
           lockReason={deleteGuard.reason}
           onClose={() => setDeleteTarget(null)}
-          onDelete={() => remove(deleteTarget)}
-          onMove={(plan) => remove(deleteTarget, plan)}
+          onDelete={async () => {
+            if (!deleteTarget.members.every((m) => m.isDefault)) return remove(deleteTarget);
+            hide(deleteTarget);
+            setDeleteTarget(null);
+          }}
+          onMove={(plan) => (plan.deleteIds.length === 0 ? moveAndHide(deleteTarget, plan) : remove(deleteTarget, plan))}
         />
       )}
     </>

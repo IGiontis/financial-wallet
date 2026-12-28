@@ -73,8 +73,8 @@ export async function renamePayeeEverywhere(userId: string, transactionIds: read
 }
 
 export interface CategoryMergeWrite {
-  /** dropped id → kept id: the category documents deleted at the end. */
-  pairs: Record<string, string>;
+  /** The category documents deleted at the end; none when a ready category is hidden. */
+  deleteIds: readonly string[];
   /** Records to move, each known to exist, with the category it moves to. */
   transactions: readonly { id: string; to: string }[];
   bills: readonly { id: string; to: string }[];
@@ -94,10 +94,9 @@ export async function mergeCategoriesEverywhere(userId: string, plan: CategoryMe
     ...plan.goals.map((m): NamesOp => ({ kind: "update", collection: "investmentGoals", id: m.id, data: { categoryId: m.to } })),
   ];
 
-  const deleteIds = Object.keys(plan.pairs);
-  for (const id of deleteIds) ops.push({ kind: "delete", collection: "categories", id });
+  for (const id of plan.deleteIds) ops.push({ kind: "delete", collection: "categories", id });
 
   const written = await commitOps(ops);
-  await noteDeleted(userId, "categories", deleteIds);
+  await noteDeleted(userId, "categories", [...plan.deleteIds]);
   return written;
 }

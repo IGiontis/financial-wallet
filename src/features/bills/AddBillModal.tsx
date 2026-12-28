@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { firestoreToDate, dateFormat, formatMonthName, toISOMonth } from "../../shared/utils/dates";
 import { validationMessage } from "../../shared/utils/validationMessage";
 import { categoryLabel } from "../../shared/utils/categories";
+import { offeredCategories } from "../../shared/utils/categoryPresets";
 import { chargedShare, getIntervalCount, monthlyEquivalent, yearlyPauseMonths } from "./billsUtils";
 import { lastPaidAhead, paidThroughLabel } from "./billPeriodText";
 import { MonthPicks } from "../../shared/components/MonthRunGrid";
@@ -368,7 +369,7 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
                       required
                       options={[
                         { value: "", label: t("bills.selectCategory") },
-                        ...[...expenseCategories].sort((a, b) => a.name.localeCompare(b.name)).map((c) => ({ value: c.id, label: categoryLabel(c.name, t), icon: c.icon })),
+                        ...offeredCategories(expenseCategories, [formik.values.categoryId]).sort((a, b) => a.name.localeCompare(b.name)).map((c) => ({ value: c.id, label: categoryLabel(c.name, t), icon: c.icon })),
                       ]}
                       value={formik.values.categoryId}
                       onChange={(categoryId) => formik.setFieldValue("categoryId", categoryId)}

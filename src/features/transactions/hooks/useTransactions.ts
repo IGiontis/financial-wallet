@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { sameCall, useOnceMutation } from "../../../shared/hooks/useOnceMutation";
 import { useAuth } from "../../../shared/hooks/useAuth";
@@ -16,6 +17,8 @@ import {
 } from "../../../firebase/firestore";
 import type { Transaction, Category, CreateTransactionDTO, UpdateTransactionDTO, UpdateCategoryDTO, BillWithStatus, InvestmentContribution, InvestmentGoal, TransactionType } from "../../../shared/types/IndexTypes";
 import { scopeTypes, type CategoryScope } from "../../../shared/utils/categoryNames";
+import { applyPresets } from "../../../shared/utils/categoryPresets";
+import { useCategoryPresets } from "../../categories/useCategoryPresets";
 import { confirmList, editList, idsFor, mergeFields, removeWhere, restoreList, upsertById, withoutUndefined, type ListEdit, type ListSnapshot } from "../../../lib/listCache";
 import { pairOldGoalSpends, tieToWrite } from "../../budget/goalSpending";
 import { investmentKeys } from "../../budget/investmentKeys";
@@ -51,12 +54,16 @@ export function useTransactions({ fetch = true }: { fetch?: boolean } = {}) {
 export function useCategories() {
   const { currentUser } = useAuth();
   const userId = currentUser?.uid ?? "";
+  // The list held is as stored; what this user changed on the ready ones is laid over it here, for every screen.
+  const { presets } = useCategoryPresets();
+  const select = useCallback((rows: Category[]) => applyPresets(rows, presets), [presets]);
 
   return useQuery<Category[]>({
     queryKey: transactionKeys.categories(userId),
     enabled: !!userId,
     queryFn: () => getCategories(userId),
     staleTime: 1000 * 60 * 10,
+    select,
   });
 }
 

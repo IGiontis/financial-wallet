@@ -26,6 +26,7 @@ import { frequentCategoryIds } from "../../categories/frequentCategories";
 import { frequentPayees, recentPayees } from "../payeeStore";
 import { FuelDetailsPanel } from "../../categories/FuelDetailsPanel";
 import CategoryPicker from "../../categories/CategoryPicker";
+import { seededName } from "../../../shared/utils/categoryPresets";
 import { TransactionReview } from "./TransactionReview";
 import { TypeBadge, WizardSteps } from "./WizardSteps";
 import styles from "./css/TransactionWizard.module.css";
@@ -152,7 +153,7 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
   const cardMissing = (value: string) => withCards && accountMissing(accounts, value, transaction.accountId);
   const cardFor = (value: string) => chosenAccount(accounts, value, transaction.accountId);
 
-  const initialIsFuelCategory = categories.find((c) => c.id === transaction.categoryId)?.name === "Fuel";
+  const initialIsFuelCategory = categories.some((c) => c.id === transaction.categoryId && seededName(c) === "Fuel");
   const [isFuelCategory, setIsFuelCategory] = useState(initialIsFuelCategory);
 
   const displayAmount = baseCurrency === displayCurrency ? transaction.amount : round2(convert(transaction.amount));
@@ -282,7 +283,7 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
   /** A new category: Fuel opens its extra fields, any other closes them. Nothing else is filled in. */
   const handleCategorySelect = (categoryId: string, category: Category) => {
     formik.setFieldValue("categoryId", categoryId);
-    const isF = category.name === "Fuel";
+    const isF = seededName(category) === "Fuel";
     setIsFuelCategory(isF);
     if (!isF) {
       formik.setFieldValue("showFuelDetails", false);

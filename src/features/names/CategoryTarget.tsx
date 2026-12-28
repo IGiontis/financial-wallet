@@ -30,19 +30,22 @@ export function CategoryRecords({ of }: { of: CategoryUsage }) {
   );
 }
 
-/** Where the records of `drop` can go — only where each of its sides has a match, similar names first — and what moving them to `keepKey` does. */
-export function useCategoryTarget(drop: CategoryGroup, groups: readonly CategoryGroup[], sources: MergeSources, keepKey: string) {
+/**
+ * Where the records of `drop` can go — only where each of its sides has a match, similar names first — and what moving them to
+ * `keepKey` does. `hiding`: `drop` is a ready one, hidden afterwards instead of deleted.
+ */
+export function useCategoryTarget(drop: CategoryGroup, groups: readonly CategoryGroup[], sources: MergeSources, keepKey: string, hiding = false) {
   const { t } = useTranslation();
   const choices = useMemo(() => {
     const name = (g: CategoryGroup) => categoryLabel(g.name, t);
     const alike = (g: CategoryGroup) => Number(similarName(name(g), name(drop)));
-    return groups.filter((g) => mergeTargets(drop.members, g.members) !== null).sort((a, b) => alike(b) - alike(a) || name(a).localeCompare(name(b)));
-  }, [groups, drop, t]);
+    return groups.filter((g) => mergeTargets(drop.members, g.members, hiding) !== null).sort((a, b) => alike(b) - alike(a) || name(a).localeCompare(name(b)));
+  }, [groups, drop, t, hiding]);
   const keep = choices.find((g) => groupKey(g) === keepKey) ?? null;
   const plan = useMemo(() => {
-    const pairs = keep && mergeTargets(drop.members, keep.members);
-    return pairs && planCategoryMerge(pairs, sources);
-  }, [keep, drop.members, sources]);
+    const pairs = keep && mergeTargets(drop.members, keep.members, hiding);
+    return pairs && planCategoryMerge(pairs, sources, hiding);
+  }, [keep, drop.members, sources, hiding]);
   return { choices, keep, plan };
 }
 

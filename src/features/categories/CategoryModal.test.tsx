@@ -136,7 +136,7 @@ describe("the icon", () => {
 });
 
 describe("changing one", () => {
-  const EDIT = { name: "Betting", icon: "🎲", scope: "expense" as const };
+  const EDIT = { name: "Betting", icon: "🎲", scope: "expense" as const, members: [BETTING] };
 
   it("opens as it is with nothing to save, its own name no duplicate", async () => {
     const { onSubmit } = open({ category: EDIT });
@@ -174,8 +174,17 @@ describe("changing one", () => {
   });
 });
 
+it("a ready one changes its name and icon only: nothing asks what it is used for", async () => {
+  const { onSubmit } = open({ category: { name: "Rent", icon: "🏠", scope: "expense", members: [RENT] } });
+  expect(screen.queryByText("Used for")).not.toBeInTheDocument();
+  expect(screen.getByText(/Changes only for you/)).toBeInTheDocument();
+  await type(name(), "Home");
+  await press("Save");
+  expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ name: "Home", scope: "expense", icon: "🏠" });
+});
+
 it("while it saves nothing can be pressed or closed", async () => {
-  const { onClose, onSubmit } = open({ isSaving: true, category: { name: "Bets", icon: "🎲", scope: "expense" } });
+  const { onClose, onSubmit } = open({ isSaving: true, category: { name: "Bets", icon: "🎲", scope: "expense", members: [BETTING] } });
   await type(name(), "Wagers{Enter}");
   expect(screen.getByRole("button", { name: "Saving..." })).toBeDisabled();
   expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();

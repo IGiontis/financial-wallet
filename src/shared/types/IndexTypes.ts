@@ -212,6 +212,10 @@ export interface Category {
   icon?: string;
   color?: string;
   isDefault: boolean;
+  /** A ready one this user renamed or gave another icon: what it was. Never stored on it (`categoryPresets`). */
+  seed?: { name: string; icon?: string };
+  /** A ready one this user hid: offered in no form. */
+  hidden?: boolean;
   userId: string | null;
   createdAt: Date;
   updatedAt: Date;

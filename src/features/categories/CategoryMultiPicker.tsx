@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { SearchInput } from "../../shared/components/SearchInput";
 import type { Category } from "../../shared/types/IndexTypes";
 import { categoryLabel } from "../../shared/utils/categories";
+import { offeredCategories } from "../../shared/utils/categoryPresets";
 import { matchesQuery, searchQuery } from "../../shared/utils/search";
 import styles from "./css/CategoryPicker.module.css";
 
@@ -43,7 +44,7 @@ export default function CategoryMultiPicker({
   const visible = useMemo(() => {
     const search = searchQuery(query);
     const rank = (c: Category) => (takenOf(c.id) ? 2 : openedWith.has(c.id) ? 0 : 1);
-    return categories
+    return offeredCategories(categories, [...openedWith])
       .filter((c) => matchesQuery([categoryLabel(c.name, t), c.name], search))
       .sort((a, b) => rank(a) - rank(b) || categoryLabel(a.name, t).localeCompare(categoryLabel(b.name, t)));
     // `takenOf` reads `takenBy` and `ownerId`, both listed.

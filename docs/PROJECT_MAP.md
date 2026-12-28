@@ -150,7 +150,8 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 ### `categories` — category manager and pickers
 - No route of its own: `CategoryManager.tsx` is the whole of `/names/categories` (drawn by `NamesPage`); `CategoryPicker`, `CategoryMultiPicker` (a limit's categories), `CategoryModal`, `NewCategoryButton` used by forms. `CategoryDeleteModal` asks where its records go (`names/CategoryTarget.tsx`, shared with the merge). `frequentCategories.ts` — the picker's «Συχνές» (R46).
 - Hooks live in `transactions/hooks/useTransactions.ts` (`useCategories` …); collection `categories`.
-- Tests `CategoryManager.test.tsx`, `CategoryDeleteModal.test.tsx`, `categoryUsage.test.ts`, `frequentCategories.test.ts`, `CategoryPicker.frequent.test.tsx`.
+- `useCategoryPresets.ts` — what the user changed on the ready ones, and the way to change it.
+- Tests `CategoryManager.test.tsx`, `CategoryManager.ready.test.tsx`, `CategoryDeleteModal.test.tsx`, `categoryUsage.test.ts`, `frequentCategories.test.ts`, `CategoryPicker.frequent.test.tsx`.
 
 ### `debts` — «Χρέη & δάνεια», people and bank loans
 - Page `DebtsPage.tsx` (`/debts`, «Ζυγαριά», 2026-11-16): tabs «Επισκόπηση» (balance bar + the two sides, `debtSides.ts`), «Σχέδιο αποπληρωμής» (`DebtOrder`), «Αρχείο N» (closed debts, `archivedDebts`). Rows link to the person's / loan's page.

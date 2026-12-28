@@ -7,7 +7,7 @@ import type { Transaction } from "../../shared/types/IndexTypes";
 // with no document (`VIRTUAL_CATEGORIES`) only when some record is under them; a form for a NEW record never does. The search looks
 // at what the row shows: the category's name in either language, a closing's business and «Κέρδος»/«Ζημιά» (`shared/utils/search.ts`).
 
-type CategoryLike = { id: string; name: string; icon?: string };
+type CategoryLike = { id: string; name: string; icon?: string; hidden?: boolean };
 
 /** One choice of the category filter: a name, and every category id behind it. */
 export interface CategoryChoice {
@@ -33,7 +33,7 @@ export function categoryChoices(categories: readonly CategoryLike[], transaction
   const byName = new Map<string, CategoryChoice>();
   for (const c of categories) {
     if (VIRTUAL_CATEGORIES[c.id]) continue;
-    if (onlyUsed && !used.has(c.id)) continue;
+    if ((onlyUsed || c.hidden) && !used.has(c.id)) continue;
     // By the name the reader sees: «Άλλο» income and «Άλλο» expense are one choice.
     const key = label(c.name);
     const choice = byName.get(key) ?? { value: c.name, name: c.name, icon: c.icon, ids: [] };

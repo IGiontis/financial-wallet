@@ -182,6 +182,21 @@ describe("merging categories", () => {
     const stillThere = [...fs.table("transactions").values(), ...fs.table("bills").values(), ...fs.table("investmentGoals").values()].filter((d) => d.categoryId === "own-kafes");
     expect(stillThere).toHaveLength(0);
   });
+
+  it("hiding a ready category moves its records and never touches its document, which every user shares", async () => {
+    const transactions = [{ id: "t1", categoryId: "def-pet" }, { id: "t2", categoryId: "def-food" }];
+    for (const t of transactions) put("transactions", t.id, { categoryId: t.categoryId });
+    put("categories", "def-pet", { name: "Pet", isDefault: true });
+    const ready = (id: string) => [{ id, type: "expense" as const, isDefault: true }];
+
+    const plan = planCategoryMerge(mergeTargets(ready("def-pet"), ready("def-food"), true)!, { transactions, bills: [], goals: [], incomes: [], plannerLines: [] }, true);
+    await mergeCategoriesEverywhere("u1", plan);
+
+    expect(named()).toEqual(["transactions/t1"]);
+    expect(fs.table("transactions").get("t1")).toMatchObject({ categoryId: "def-food" });
+    expect(fs.table("categories").get("def-pet")).toEqual(expect.objectContaining({ name: "Pet" }));
+    expect(noted.deleted.flatMap(([, , ids]) => ids)).toEqual([]);
+  });
 });
 
 describe("records named after what they are linked to", () => {

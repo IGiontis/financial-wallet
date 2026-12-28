@@ -500,6 +500,8 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   (`match`, `label`, `onUse`, `useLabel`). Reference: `CategoryModal`, `AccountModal`.
 - `src/shared/hooks/useCachedList.ts` — `useCachedList(queryKey)` / `useCachedWorkspaceList(key)` /
   `useCachedData`: names already loaded, zero reads — for `matchName` in a form.
+- `src/shared/utils/categoryPresets.ts` — the ready categories as this user changed them: `offeredCategories(list, chosen)` in every
+  form that offers categories (no hidden ones), `seededName(c)` to look for a ready one by name — never `c.name === "…"`.
 - `src/shared/utils/categoryNames.ts` — category key/aliases, `findScopeDuplicates`, `groupCategories`,
   `CategoryScope`. `src/shared/utils/categories.ts` — `categoryLabel(name, t)` (translated defaults),
   `findCategory`, virtual ids (`DEBT_CATEGORY_ID`, `TRANSFER_CATEGORY_ID`, `BUSINESS_CATEGORY_ID` = «🏪 Δουλειά»):

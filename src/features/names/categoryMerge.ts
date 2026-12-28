@@ -3,7 +3,8 @@ import type { CategoryUsage } from "../categories/categoryUsage";
 
 // Every record filed under the category that goes (the kinds `categoryUsage` counts) moves to the one that stays, then the
 // one that goes is deleted. A «both» is two documents, one per side: each is matched to the same side, so an expense is
-// never refiled as income, and if the one that stays lacks a side, no merge is offered.
+// never refiled as income, and if the one that stays lacks a side, no merge is offered. A ready category this user hides
+// (`hiding`) moves its records the same way, and is not deleted: its document is every user's.
 
 export interface MergeMember {
   id: string;
@@ -12,11 +13,11 @@ export interface MergeMember {
 }
 
 /**
- * dropped id → kept id, side by side. Null when it cannot be done: the one that goes is built-in, the two are one, or the
+ * dropped id → kept id, side by side. Null when it cannot be done: the one that goes is built-in (unless only hidden), the two are one, or the
  * one that stays lacks a side the other has.
  */
-export function mergeTargets(drop: readonly MergeMember[], keep: readonly MergeMember[]): Record<string, string> | null {
-  if (drop.length === 0 || keep.length === 0 || drop.some((d) => d.isDefault)) return null;
+export function mergeTargets(drop: readonly MergeMember[], keep: readonly MergeMember[], hiding = false): Record<string, string> | null {
+  if (drop.length === 0 || keep.length === 0 || (!hiding && drop.some((d) => d.isDefault))) return null;
   if (drop.some((d) => keep.some((k) => k.id === d.id))) return null;
   const pairs: Record<string, string> = {};
   for (const member of drop) {
@@ -57,7 +58,7 @@ export interface CategoryMergePlan {
   plannerLines: unknown[] | null;
   /** How many of each kind move — what the confirmation states. */
   moves: CategoryUsage;
-  /** The documents deleted once everything has moved. */
+  /** The documents deleted once everything has moved; none when the category is only hidden. */
   deleteIds: string[];
 }
 
@@ -67,6 +68,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v =
 export function planCategoryMerge<Tx extends { id: string; categoryId?: string | null }, Bill extends { id: string; categoryId?: string | null }>(
   pairs: Record<string, string>,
   sources: MergeSources<Tx, Bill>,
+  hiding = false,
 ): CategoryMergePlan {
   const moves = (id: unknown) => typeof id === "string" && id in pairs;
 
@@ -99,7 +101,7 @@ export function planCategoryMerge<Tx extends { id: string; categoryId?: string |
     incomes: incomeMoves > 0 ? incomes : null,
     plannerLines: lineMoves > 0 ? plannerLines : null,
     moves: { transactions: transactions.length, bills: bills.length, incomes: incomeMoves, plannerLines: lineMoves, goals: goals.length },
-    deleteIds: Object.keys(pairs),
+    deleteIds: hiding ? [] : Object.keys(pairs),
   };
 }
 

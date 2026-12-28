@@ -35,6 +35,7 @@ import { useCategories } from "../transactions/hooks/useTransactions";
 import { CheckLines, FormCheck, type CheckRow } from "../../shared/components/FormCheck";
 import { changedAnswers, type Answer } from "../../shared/utils/changedAnswers";
 import { DEBT_CATEGORY_ID, VIRTUAL_CATEGORIES, categoryLabel } from "../../shared/utils/categories";
+import { offeredCategories } from "../../shared/utils/categoryPresets";
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
 import { useAccountList } from "../accounts/useMoneyAccounts";
 import { accountMissing, chosenAccount, mainAccount, storedCardName } from "../accounts/accountsUtils";
@@ -674,7 +675,7 @@ export default function AddDebtModal({
                                 id="debt-goal-category"
                                 size="sm"
                                 label={t("debts.toGoalCategory")}
-                                options={[{ value: "", label: t("debts.toGoalCategoryNone", { fallback: otherName }) }, ...expenseCategories.map((c) => ({ value: c.id, label: categoryLabel(c.name, t), icon: c.icon }))]}
+                                options={[{ value: "", label: t("debts.toGoalCategoryNone", { fallback: otherName }) }, ...offeredCategories(expenseCategories, [goalCategory]).map((c) => ({ value: c.id, label: categoryLabel(c.name, t), icon: c.icon }))]}
                                 value={goalCategory}
                                 onChange={setGoalCategory}
                               />

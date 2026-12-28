@@ -4,7 +4,7 @@ import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import type { Category } from "../../shared/types/IndexTypes";
 import { categoryLabel } from "../../shared/utils/categories";
-import { categoryAliases, cleanCategoryName, findScopeDuplicates, firstGrapheme, scopeTypes, type CategoryScope } from "../../shared/utils/categoryNames";
+import { categoryAliases, cleanCategoryName, findScopeDuplicates, firstGrapheme, scopeTypes, type CategoryGroup, type CategoryScope } from "../../shared/utils/categoryNames";
 import { matchName } from "../../shared/utils/nameMatch";
 import { NameCheck } from "../../shared/components/NameCheck";
 import { FORM_MODAL } from "../../shared/components/formModal";
@@ -25,7 +25,7 @@ interface CategoryModalProps {
   /** What the surrounding form is recording, used as the starting choice. */
   scope: CategoryScope;
   /** Present when editing an existing category (or a both-ways pair). */
-  category?: { name: string; icon?: string; scope: CategoryScope };
+  category?: Pick<CategoryGroup, "name" | "icon" | "scope" | "members">;
   isSaving: boolean;
   onClose: () => void;
   onSubmit: (values: { name: string; scope: CategoryScope; icon: string }) => void;
@@ -51,7 +51,9 @@ export default function CategoryModal({ existing, scope: initialScope, category,
 
   const cleaned = cleanCategoryName(name);
   // Editing: the category being renamed is not its own duplicate.
-  const others = category ? existing.filter((c) => c.name !== category.name) : existing;
+  const others = category ? existing.filter((c) => !category.members.some((m) => m.id === c.id)) : existing;
+  // A ready one: only its name and icon change, and only for this user.
+  const ready = !!category?.members.some((m) => m.isDefault);
   const duplicates = findScopeDuplicates(cleaned, scope, others);
   const duplicate = duplicates[0];
   // Not the same, but maybe meant: Greeklish or one typo away. Only suggested.
@@ -108,7 +110,7 @@ export default function CategoryModal({ existing, scope: initialScope, category,
               maxLength={60}
             />
             <FormFeedback>{error ? t(error) : ""}</FormFeedback>
-            {!duplicate && <FormText style={{ fontSize: "var(--fs-caption)" }}>{t("categories.nameHint")}</FormText>}
+            {!duplicate && <FormText style={{ fontSize: "var(--fs-caption)" }}>{t(ready ? "categories.readyHint" : "categories.nameHint")}</FormText>}
           </FormGroup>
 
           {/* Shown the moment it applies, not held back until Save */}
@@ -130,7 +132,7 @@ export default function CategoryModal({ existing, scope: initialScope, category,
             </div>
           )}
 
-          <FormGroup>
+          {!ready && <FormGroup>
             <Label className="small fw-medium d-block">{t("categories.usedFor")}</Label>
             {/* The app's one-of-many control: the chosen one in the brand colour. */}
             <div className={`${segmented.group} ${segmented.even}`} role="group" aria-label={t("categories.usedFor")}>
@@ -148,7 +150,7 @@ export default function CategoryModal({ existing, scope: initialScope, category,
               ))}
             </div>
             <FormText style={{ fontSize: "var(--fs-caption)" }}>{!category ? t("categories.scopeHint") : category.scope === "both" ? t("categories.scopeBothLocked") : t("categories.scopeWiden")}</FormText>
-          </FormGroup>
+          </FormGroup>}
 
           <FormGroup className="mb-0">
             <Label className="small fw-medium">{t("categories.icon")}</Label>

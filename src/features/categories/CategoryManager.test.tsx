@@ -220,14 +220,14 @@ describe("CategoryManager — deleting", () => {
 const builtIn = (id: string, name: string, type: "income" | "expense"): Category => ({ id, name, type, userId: null, isDefault: true, icon: "☕" }) as unknown as Category;
 
 describe("CategoryManager — the categories tab", () => {
-  it("lists built-in and own ones in their type's column with their transaction counts; only own ones have a menu", () => {
+  it("lists built-in and own ones in their type's column with their transaction counts, each with its own menu", () => {
     state.categories = [own("kafes", "Kafes", "expense"), builtIn("coffee", "Coffee", "expense")];
     state.transactions = [{ id: "t1", categoryId: "kafes" }, { id: "t2", categoryId: "kafes" }, { id: "t3", categoryId: "coffee" }];
     render(<CategoryManager />);
     const list = screen.getByRole("list", { name: "Expenses" });
     const rows = within(list).getAllByRole("listitem");
     expect(rows.map((r) => r.textContent)).toEqual([expect.stringMatching(/Coffee.*1 transaction(?!s).*built-in/), expect.stringMatching(/Kafes.*2 transactions/)]);
-    expect(within(rows[0]).queryByRole("button", { name: /Actions for/ })).toBeNull();
+    expect(within(rows[0]).getByRole("button", { name: "Actions for “Coffee”" })).toBeInTheDocument();
     expect(within(rows[1]).getByRole("button", { name: "Actions for “Kafes”" })).toBeInTheDocument();
   });
 

@@ -24,6 +24,7 @@ import { useTransactions } from "../hooks/useTransactions";
 import { frequentCategoryIds } from "../../categories/frequentCategories";
 import { frequentPayees, recentPayees } from "../payeeStore";
 import CategoryPicker from "../../categories/CategoryPicker";
+import { seededName } from "../../../shared/utils/categoryPresets";
 import { FuelDetailsPanel } from "../../categories/FuelDetailsPanel";
 import { TransactionReview } from "./TransactionReview";
 import { TypeBadge, WizardSteps } from "./WizardSteps";
@@ -206,7 +207,7 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
   const handleCategorySelect = (categoryId: string, category: Category) => {
     formik.setFieldValue("categoryId", categoryId);
     // Fuel is the one built-in category that opens extra fields; it keys off the name.
-    const isF = category.name === "Fuel";
+    const isF = seededName(category) === "Fuel";
     setIsFuelCategory(isF);
     if (!isF) {
       formik.setFieldValue("showFuelDetails", false);

@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { Category } from "../../shared/types/IndexTypes";
 import { categoryLabel } from "../../shared/utils/categories";
+import { offeredCategories } from "../../shared/utils/categoryPresets";
 import { matchesQuery, searchQuery } from "../../shared/utils/search";
 import NewCategoryButton from "./NewCategoryButton";
 import { settingsTabPath } from "../settings/settingsTabs";
@@ -46,11 +47,11 @@ export default function CategoryPicker({ categories, value, type, onChange, inva
 
   const visible = useMemo(() => {
     const search = searchQuery(query);
-    return categories
+    return offeredCategories(categories, [value])
       .filter((c) => c.type === type)
       .filter((c) => matchesQuery([categoryLabel(c.name, t), c.name], search))
       .sort((a, b) => categoryLabel(a.name, t).localeCompare(categoryLabel(b.name, t)));
-  }, [categories, type, query, t]);
+  }, [categories, value, type, query, t]);
   // The frequent ones that are here, in their order; the rest A–Ω under them.
   const top = useMemo(() => frequent.map((id) => visible.find((c) => c.id === id)).filter((c): c is Category => !!c), [frequent, visible]);
   const rest = useMemo(() => visible.filter((c) => !top.includes(c)), [visible, top]);

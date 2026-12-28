@@ -162,9 +162,10 @@ this file disagree, ask him — one of them is a bug.
   - **[transaction:quick-add]** «+» starts with expense or income, as it does.
   - **[category:delete]** (built 2026-12-28, R128) a category with records asks where they go, all to one, and says how many: one dialog with what that does under the
     choice (owner's Α of three; rejected: Β two steps, Γ another place for each kind). Past months move with them. With no category of the same sides it is kept.
-  - **[category:presets]** each user may rename, re-icon or hide the ready ones, for himself only (R23). Per-user overrides, shared defaults untouched
-    (2026-11-19, proposed + agreed): stored on his user doc (0 reads); hiding one with records asks where to move them. The shared default docs
-    are NOT edited (he dropped the «Ψώνια» icon change — users change icons themselves).
+  - **[category:presets]** (built 2026-12-28, R129) each user may rename, re-icon or hide the ready ones, for himself only; the shared documents
+    are never written (2026-11-19, proposed + agreed; he dropped the «Ψώνια» icon change — users change icons themselves). From each row's ⋮, the hidden
+    ones folded at the end (owner's «Α» of two; rejected: Β a «Τακτοποίηση» button with an eye on every row). Hiding one with records asks
+    where they go, in the dialog of `[category:delete]`. «Άλλο έξοδο» and «Άλλο εισόδημα» cannot be hidden: the app files there what fits nowhere.
 - **[subscriptions:paused] Subscriptions: PAUSED.** Don't build on them until he restarts it.
 - **[business:model] Business («Δουλειά»)** (2026-11-12): off by default, turned on in Settings. A day's closing =
   turnover − expense lines = profit; the profit goes **automatically** into personal money as a

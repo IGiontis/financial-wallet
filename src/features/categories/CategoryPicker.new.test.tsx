@@ -12,7 +12,7 @@ import type { ComponentProps } from "react";
 // a goal asks it: a heading of its own, an answer that is no category, «New» as a square.
 
 const api = vi.hoisted(() => ({ id: 0, createCategories: vi.fn(async (...args: unknown[]) => ({ args })) }));
-vi.mock("../../firebase/firestore", () => ({ createCategories: api.createCategories, newDocId: () => `new-${++api.id}` }));
+vi.mock("../../firebase/firestore", () => ({ createCategories: api.createCategories, newDocId: () => `new-${++api.id}`, getUser: async () => null, saveWorkspaceValue: async () => {} }));
 vi.mock("../../shared/hooks/useAuth", () => ({ useAuth: () => ({ currentUser: { uid: "u1" } }) }));
 vi.mock("react-toastify", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -101,6 +101,18 @@ describe.each(["create", "tile"] as const)("a new category made from the form (%
     await userEvent.click(screen.getByRole("button", { name: /^Use: .*Travel/ }));
     expect(chosen).toHaveBeenCalledExactlyOnceWith("travel", CATS[3]);
     expect(api.createCategories).not.toHaveBeenCalled();
+  });
+
+  it("a hidden one is not offered; asked for by name it is chosen and back on the lists", async () => {
+    localStorage.setItem("category-presets", JSON.stringify({ travel: { hidden: true }, fuel: { name: "Gas" } }));
+    open({ manage, categories: CATS.map((c) => (c.id === "travel" ? { ...c, hidden: true } : c)) });
+    expect(names(document.body)).toEqual(["Fuel", "Rent"]);
+    await userEvent.click(newOne());
+    await userEvent.type(screen.getByPlaceholderText("e.g. Car instalments"), "travel");
+    await userEvent.click(screen.getByRole("button", { name: /^Use: .*Travel/ }));
+    expect(chosen).toHaveBeenCalledExactlyOnceWith("travel", expect.objectContaining({ name: "Travel" }));
+    expect(JSON.parse(localStorage.getItem("category-presets")!)).toEqual({ fuel: { name: "Gas" } });
+    localStorage.clear();
   });
 
   it("changed his mind: Cancel chooses nothing", async () => {

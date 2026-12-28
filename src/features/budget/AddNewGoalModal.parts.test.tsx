@@ -7,6 +7,7 @@ import AddNewGoalModal from "./AddNewGoalModal";
 // A ski trip written as its parts: saved with them, and with the target their «to» added up.
 
 vi.mock("../../shared/hooks/useCurrencyConverter", () => ({ useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}`, baseCurrency: "EUR" }) }));
+vi.mock("../categories/useCategoryPresets", () => ({ useCategoryPresets: () => ({ presets: {}, change: vi.fn() }) }));
 vi.mock("../transactions/hooks/useTransactions", () => ({
   useCategories: () => ({ data: [{ id: "travel", name: "Travel", type: "expense", icon: "✈️" }] }),
   useCreateCategoryScope: () => ({ mutateAsync: vi.fn() }),

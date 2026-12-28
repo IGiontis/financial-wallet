@@ -253,6 +253,8 @@ Keyed by the uid (no `userId` field). Read by `getUser` (`firestore.ts:101`) and
     A line (`BudgetLine`): `id`, `label`, `amount`, `kind`, `from?`/`to?` "YYYY-MM", `yearly?`, `until?`, `months?` (0–11, a
     yearly season picked one by one, R76 — then `to` is not read), `categoryIds?`, `since?` "YYYY-MM-DD" (the day it was written;
     absent on lines older than 2026-12-28, which count from the 1st).
+  - Ready categories: `category-presets` (`shared/utils/categoryPresets.ts`), by the category's id: `{name?, icon?, hidden?}`,
+    only what differs; laid over the shared list in `useCategories`, never written on it.
   - Incomes: `incomes` (definitions), `incomes-declined-salary`
     (`src/features/incomes/incomesUtils.ts:34`) An income: `fridayBefore?` (R29: expected the Friday before
     when its day falls on a weekend; absent = on its own day; never on a weekly one).

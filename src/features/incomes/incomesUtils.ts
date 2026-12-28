@@ -2,6 +2,7 @@ import { addDays, addMonths, differenceInCalendarDays, endOfMonth, startOfDay, s
 import type { BillPause, Category, CreateTransactionDTO, Transaction } from "../../shared/types/IndexTypes";
 import { endOfDay, firestoreToDate, parseISODay, parseISOMonth, toISODay, toISOMonth, monthNumber, clampDay } from "../../shared/utils/dates";
 import { categoryAliases, normalizeCategoryName } from "../../shared/utils/categoryNames";
+import { offeredCategories, seededName } from "../../shared/utils/categoryPresets";
 import { isPausedOn } from "../bills/billsUtils";
 import { AMOUNT_TOLERANCE, EARLY_DAYS, LOOKBACK_DAYS, type OccurrenceOverride } from "../plannerPage/plannerActuals";
 import { detectSalary, type SalaryPattern } from "./detectSalary";
@@ -942,24 +943,24 @@ const KIND_NAMES: Record<IncomeKind, string[]> = {
  * Income". A rent or a pension has no seeded income category (the seeded "Rent" is an expense), so those two fall through.
  */
 export function suggestIncomeCategory(kind: IncomeKind, categories: Category[]): Category | undefined {
-  const income = categories.filter((c) => c.type === "income");
+  const income = offeredCategories(categories).filter((c) => c.type === "income");
   const wanted = new Set(KIND_NAMES[kind].map(normalizeCategoryName));
-  const own = income.find((c) => categoryAliases(c.name).some((alias) => wanted.has(normalizeCategoryName(alias))));
+  const own = income.find((c) => categoryAliases(seededName(c)).some((alias) => wanted.has(normalizeCategoryName(alias))));
   if (own) return own;
   const seeded = KIND_DEFAULT_CATEGORY[kind];
-  return (seeded && income.find((c) => c.name === seeded)) || income.find((c) => c.name === "Other Income") || income[0];
+  return (seeded && income.find((c) => seededName(c) === seeded)) || income.find((c) => seededName(c) === "Other Income") || income[0];
 }
 
 /**
  * The kind an income is stored with, read off its category (the form does not ask it); the reverse of
  * `suggestIncomeCategory`. A category that is none of the kinds' is «other».
  */
-export function kindForCategory(category: Pick<Category, "name"> | undefined): IncomeKind {
+export function kindForCategory(category: Pick<Category, "name" | "seed"> | undefined): IncomeKind {
   if (!category) return "other";
-  const names = categoryAliases(category.name).map(normalizeCategoryName);
+  const names = [category.name, ...categoryAliases(seededName(category))].map(normalizeCategoryName);
   for (const kind of INCOME_KINDS) {
     if (kind === "other") continue;
-    if (KIND_DEFAULT_CATEGORY[kind] === category.name) return kind;
+    if (KIND_DEFAULT_CATEGORY[kind] === seededName(category)) return kind;
     const wanted = new Set(KIND_NAMES[kind].map(normalizeCategoryName));
     if (names.some((n) => wanted.has(n))) return kind;
   }

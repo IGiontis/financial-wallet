@@ -18,6 +18,7 @@ import { SelectField } from "../../../shared/components/SelectField";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
 import type { CreateTransactionDTO } from "../../../shared/types/IndexTypes";
 import { categoryLabel } from "../../../shared/utils/categories";
+import { seededName } from "../../../shared/utils/categoryPresets";
 import { Skeleton, SkeletonCard, SkeletonHeading, SkeletonRows, SkeletonTable } from "../../../shared/components/Skeletons";
 import { PageWaiting } from "../../../shared/components/PageWaiting";
 import { noAnswerYet, usePageLoad } from "../../../shared/hooks/usePageLoad";
@@ -149,7 +150,7 @@ function resolveCategory(tx: Transaction, categories: Category[]): Category | un
   if (tx.isGoalTransaction) {
     return { id: "__goal__", name: "Goal", icon: "🎯", type: "expense", isDefault: true, userId: null, createdAt: new Date(), updatedAt: new Date() } as Category;
   }
-  if (tx.isInvestmentTransaction) return categories.find((c) => c.name === "Investments");
+  if (tx.isInvestmentTransaction) return categories.find((c) => seededName(c) === "Investments");
   return findCategory(categories, tx.categoryId) as Category | undefined;
 }
 
@@ -505,7 +506,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
     const toMid = toDate ? startOfDay(toDate).getTime() : null;
     const chosen = categoryChoiceList.find((c) => c.value === selectedCategory);
     // Investment records are shown under «Investments» (`resolveCategory`); the choice holding it keeps them.
-    const keepsInvestments = !!chosen && categories.some((c) => c.name === "Investments" && chosen.ids.includes(c.id));
+    const keepsInvestments = !!chosen && categories.some((c) => seededName(c) === "Investments" && chosen.ids.includes(c.id));
     const search = foldSearch(debouncedSearch);
     return transactionsWithDates
       .filter(({ tx, date }) => {

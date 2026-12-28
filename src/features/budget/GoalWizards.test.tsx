@@ -19,6 +19,7 @@ const categories = vi.hoisted(() => ({
     { id: "games", name: "Games", type: "expense", icon: "🎮" },
   ],
 }));
+vi.mock("../categories/useCategoryPresets", () => ({ useCategoryPresets: () => ({ presets: {}, change: vi.fn() }) }));
 vi.mock("../transactions/hooks/useTransactions", () => ({
   useCategories: () => ({ data: categories.list }),
   useCreateCategoryScope: () => ({ mutateAsync: vi.fn(async () => ({})) }),
