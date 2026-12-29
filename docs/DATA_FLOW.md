@@ -63,10 +63,10 @@ Collections, fields, indexes and rules are in `docs/DATABASE.md`; the standing r
   from the background waiting on a fresh App Check token, a stalled stream) keeps `isLoading` true
   for ever; Settings read the user doc outside the query cache, with no retry. The pages that
   checked only `isLoading` showed «nothing here» after a failed read instead — a false empty state.
-- Lists on the user doc (accounts, incomes, businesses, planner lines, saved payees) are written
-  whole: while the account's copy has not come and the device has none (`useWorkspaceMissing`),
-  their add is disabled — one added then would overwrite the stored list.
-- Sign-out: `forgetAllLocal()` clears every `sync:` key (`logout`, `src/firebase/auth.ts`); the menu's
+- Lists on the user doc (accounts, incomes, businesses, planner lines, saved payees): while the
+  account's copy has not come and the device has none (`useWorkspaceMissing`), their add is
+  disabled — sent without the account's copy (offline), it would overwrite the stored list.
+- Sign-out: the settings still waiting are sent first (`sendWorkspaceNow` in `useSignOut`). `forgetAllLocal()` clears every `sync:` key (`logout`, `src/firebase/auth.ts`); the menu's
   sign-out (`signOutToDemo`) also clears the account's localStorage keys (`forgetAccountStorage`) and
   Firestore's own copy with its queue, unless a save is still unsent (then it stays, and goes up at the next
   sign-in here), and lands on the public demo with a full page load.
@@ -193,9 +193,20 @@ doc and fail the whole batch → an error toast for a goal that was gone (reprod
 - After a resolved save: `celebrateSave({ kind, collection, id?, milestone? })` and
   `useSavedFlash` on the list (`src/shared/feedback/saveFeedback.ts`; reference:
   `AddTransactionModal`). Costs nothing in Firestore.
-- Workspace settings: `setValue` → query cache + localStorage now → `saveWorkspaceValue`
-  after 700 ms of quiet (flushed on page hide / unmount), one dotted field
-  `workspace.<key>`.
+- Workspace settings (`useWorkspaceSetting`): `setValue` → query cache + localStorage now → sent after 700 ms of quiet or when the
+  screen is left, one dotted field `workspace.<key>` (`saveWorkspaceValue`). **What is sent depends on what `setValue` was given:**
+  - **a function (every list and map, by id)**: the account's own copy is read from the server (`getUser(uid, true)`: one read, shared
+    by keys changed together, always asked after the last change), every change since the last send is made on it in order, and the
+    result goes to the account, the screen and the device. So what another device wrote meanwhile stays, and what it deleted stays
+    deleted; the same entry changed on both: the last saved wins. A result equal to the account's is not written.
+  - **a plain value (single settings)**: goes as it is, no read. So does a function's result, whole from this device, when the
+    account cannot be asked: offline, a failed read, no answer in `ACCOUNT_COPY_MS` (3 s), the page hidden or closed, signing out.
+    There this device still writes over the other's list (ROADMAP R38).
+  - Changes the account refused are made again with the key's next one. Once the device's account has changed or was signed out of
+    (`deviceOwner`), whatever is waiting writes nothing, on the device or the server.
+  - A bank reading made on a newer list takes each card it does not name at what that list expects it to hold (`withReading`,
+    `features/accounts/accountsUtils.ts`): a card added on the PC joins beside the 640 the phone read, not the 700 the PC expected.
+  - Tests: `useWorkspaceSetting.devices.test.tsx`, `workspaceLists.test.tsx` (each list), `accounts/twoDevices.test.ts` (money).
 
 ### No change, no write (the owner, 2026-11-16)
 
@@ -214,7 +225,7 @@ He opened edit forms and could press Save with nothing changed. Two locks, one p
   (with no goal money to correct), `useUpdateRepayment`, `useSaveTransfer` (a correction whose two halves are stored
   so), `useSaveClosing` (a correction whose closing and personal record are stored so). A record not in the cache is
   never judged unchanged (the write goes). Workspace values (`useWorkspaceSetting`): a value equal to the held one,
-  as exact JSON (a value may hold a moment, where «the same day» is not the same), is not sent — unless its last
+  exactly (a value may hold a moment, where «the same day» is not the same; the order of the fields does not count), is not sent — unless its last
   write was refused. The profile and preferences forms (Settings) check before `updateUser`.
 - Each net compares the update **as its writer writes it**: `forUpdate` writers (`updateTransaction`, `updateBill`,
   `updateInvestmentGoal`, `updateDebt`, `updateCategories`, `updateUser`; `updateDebtPayment`'s optional fields) leave an

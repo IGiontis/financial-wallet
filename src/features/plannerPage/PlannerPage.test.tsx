@@ -31,6 +31,8 @@ const data = vi.hoisted(() => ({ transactions: [] as Transaction[], latest: unde
 // What the page saves, kept so it is read back on the next render and so a
 // test can look at what an answer wrote.
 const settings = vi.hoisted(() => new Map<string, unknown>());
+/** The last change handed to each key: a function, made again on the account's copy when it is sent (`useWorkspaceSetting`). */
+const made = vi.hoisted(() => new Map<string, unknown>());
 
 vi.mock("../transactions/hooks/useTransactions", () => ({
   useTransactions: () => ({ data: data.transactions, isLoading: false, isError: false, isSuccess: true }),
@@ -65,6 +67,7 @@ vi.mock("../../shared/hooks/useWorkspaceSetting", async () => {
       const [value, setValue] = useState(() => (settings.has(key) ? settings.get(key) : initial));
       const set = (next: unknown) =>
         setValue((previous: unknown) => {
+          made.set(key, next);
           const resolved = typeof next === "function" ? (next as (p: unknown) => unknown)(previous) : next;
           settings.set(key, resolved);
           return resolved;
@@ -102,6 +105,9 @@ const money = /^[+−]?€-?\d+\.\d\d$/;
 /** A figure as the page's formatter writes it. */
 const asEuro = (n: number) => `€${n.toFixed(2)}`;
 const sumOf = (texts: string[]) => Math.round(texts.reduce((sum, text) => sum + (text.startsWith("−") ? -1 : 1) * Number(text.replace(/[^\d.]/g, "")), 0) * 100) / 100;
+
+/** What the last change to a key makes of the account's own copy, which another device has written since. */
+const sent = (key: string, stored: unknown) => (made.get(key) as (stored: unknown) => unknown)(stored);
 
 const renderPage = (view: PlannerPageView = "amounts") =>
   render(
@@ -275,6 +281,8 @@ describe("pay that may already be in the bank reading", () => {
     await openQuestions();
     await userEvent.click(screen.getByRole("button", { name: `Salary · ${day}: Not yet` }));
     expect(settings.get("planner-occurrences")).toEqual({ [key]: { state: "waiting" } });
+    const phone = { "bill:rent:2026-10-01": { state: "skipped" } };
+    expect(sent("planner-occurrences", phone)).toEqual({ ...phone, [key]: { state: "waiting" } });
   });
 });
 
@@ -474,6 +482,8 @@ describe("the incomes, from «Έσοδα»", () => {
     renderPage();
     await userEvent.click(screen.getByRole("switch", { name: "Rent I collect: take it out of the plan" }));
     expect(settings.get("planner-skip")).toEqual(["rent-in"]);
+    // On an account where the phone has switched another off since: both stay off.
+    expect(sent("planner-skip", ["phone"])).toEqual(["phone", "rent-in"]);
     // Exactly its 1.200 less.
     await openPeriod();
     expect(screen.getByText("The months leave +€1595.00 (not counting the €1000.00 you have)")).toBeInTheDocument();
@@ -496,6 +506,9 @@ describe("the incomes, from «Έσοδα»", () => {
     await userEvent.click(screen.getByRole("button", { name: /Next/ }));
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(settings.get("planner-lines")).toEqual([{ ...OWN, amount: 350 }, room]);
+    // A line the phone added meanwhile stays, the room it deleted stays out.
+    const phone = { id: "phone", label: "Gym", amount: 40, kind: "expense" };
+    expect(sent("planner-lines", [phone, OWN])).toEqual([phone, { ...OWN, amount: 350 }]);
   });
 
   it("with no incomes, plans no money in and says where to add it — the found salary only as a suggestion", async () => {
@@ -605,6 +618,7 @@ describe("the scales at the top of «Τα ποσά σου»", () => {
     expect(screen.getAllByText("+€4350.00")).toHaveLength(2);
     await userEvent.click(rent);
     expect(rent).toHaveAttribute("aria-checked", "true");
+    expect(sent("planner-skip", ["phone", "rent-in"])).toEqual(["phone"]);
     expect(screen.getByText("+€5550.00")).toBeInTheDocument();
   });
 });
@@ -835,6 +849,8 @@ describe("a budget line with categories", () => {
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
     await userEvent.click(within(screen.getByText("Delete?").closest(".modal-content") as HTMLElement).getByRole("button", { name: "Delete" }));
     expect(settings.get("planner-lines")).toEqual([]);
+    const phone = { id: "phone", label: "Gym", amount: 40, kind: "expense" };
+    expect(sent("planner-lines", [OWN, phone])).toEqual([phone]);
   });
 });
 
@@ -875,6 +891,36 @@ describe("«Month» on the card", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Period" }));
     expect(screen.getByRole("button", { name: /^You end with: / })).toBeInTheDocument();
+  });
+});
+
+describe("a one-time amount", () => {
+  const BONUS = { id: "bonus", label: "Bonus", amount: 200, date: "2026-10-15" };
+  const phone = { id: "phone", label: "Tax back", amount: 90, date: "2026-10-20" };
+  const editor = async () => {
+    settings.set("planner-oneoffs", [BONUS]);
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: /Edit.*/ }));
+    return screen.getByRole("dialog");
+  };
+
+  it("corrected here, leaves the one the phone added", async () => {
+    const dialog = await editor();
+    await userEvent.click(within(dialog).getByRole("button", { name: /Next/ }));
+    const amount = within(dialog).getByRole("textbox", { name: /Amount/ });
+    await userEvent.clear(amount);
+    await userEvent.type(amount, "250");
+    await userEvent.click(within(dialog).getByRole("button", { name: /Next/ }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(settings.get("planner-oneoffs")).toMatchObject([{ id: "bonus", amount: 250 }]);
+    expect(sent("planner-oneoffs", [BONUS, phone])).toMatchObject([{ id: "bonus", amount: 250 }, phone]);
+  });
+
+  it("deleted here, leaves the one the phone added", async () => {
+    await userEvent.click(within(await editor()).getByRole("button", { name: "Delete" }));
+    await userEvent.click(within(screen.getByText("Delete?").closest(".modal-content") as HTMLElement).getByRole("button", { name: "Delete" }));
+    expect(settings.get("planner-oneoffs")).toEqual([]);
+    expect(sent("planner-oneoffs", [BONUS, phone])).toEqual([phone]);
   });
 });
 

@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { sameCall, useOnceMutation } from "../../shared/hooks/useOnceMutation";
 import { useAuth } from "../../shared/hooks/useAuth";
@@ -24,13 +24,14 @@ export const businessKeys = {
 // ─── The businesses (on the user document) ───────────────────────────────────
 
 /**
- * The user's businesses and their setter. On the user document: no read of their own, and a rename is one write however many
- * closings name the business or its lines.
+ * The user's businesses, and the way to change them: a function of the list, by id. On the user document: no read of their own
+ * to show, and a rename is one write however many closings name the business or its lines.
  */
-export function useBusinesses(): [Business[], (next: Business[] | ((previous: Business[]) => Business[])) => void] {
+export function useBusinesses(): [Business[], (change: (businesses: Business[]) => Business[]) => void] {
   const [stored, setStored] = useWorkspaceSetting<Business[]>(BUSINESSES_KEY, []);
   const businesses = useMemo(() => readBusinesses(stored), [stored]);
-  return [businesses, setStored];
+  const change = useCallback((next: (businesses: Business[]) => Business[]) => setStored((previous) => next(readBusinesses(previous))), [setStored]);
+  return [businesses, change];
 }
 
 /** A fresh id for a business, made on this device. */

@@ -16,7 +16,9 @@ The map: `docs/DATABASE.md` (collections, fields, rules, indexes) and `docs/DATA
 
 - **Free plan.** 50K reads / 20K writes a day for the whole project, no Cloud Functions. Say
   what a feature costs in reads and writes. Reuse loaded queries; per-user settings and small
-  definitions go on the user doc (`useWorkspaceSetting`, zero extra reads); never poll.
+  definitions go on the user doc (`useWorkspaceSetting`); never poll.
+- **A list or map of the workspace is changed with a function, by id** (`upsertById`, `idsChange`): never a list held by the screen,
+  never an index, no id, date or random number made inside. It is run again on the account's own copy (`docs/DATA_FLOW.md`).
 - Collections are flat, one per kind; every document carries `userId`.
 - **Rules live in the Firebase console**, not in the repo. A NEW collection is dead until the
   owner adds its `match` block — hand him the exact block, in the live rules' style

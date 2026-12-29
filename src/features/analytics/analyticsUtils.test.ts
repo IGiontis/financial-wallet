@@ -397,7 +397,7 @@ describe("spendingWaterfall — left over means what the months and the Overview
   });
 });
 
-// ─── Committed against free ──────────────────────────────────────────────────
+// ─── The amount axis ─────────────────────────────────────────────────────────
 
 describe("amountTicks", () => {
   it("steps by tens when the month is small", () => {

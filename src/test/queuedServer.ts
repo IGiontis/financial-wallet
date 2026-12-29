@@ -31,6 +31,8 @@ const state = {
   disk: new Map<string, unknown>(),
   /** How long the server takes to answer one batch. */
   ackMs: 2,
+  /** How long it takes to answer a read that will have no other answer than its own (`getDocFromServer`). */
+  readMs: 1,
   /** A batch the rules refuse besides, by what it names. */
   refuse: undefined as ((ops: string[]) => boolean) | undefined,
 };
@@ -126,6 +128,12 @@ const api = {
     if (!data && !state.online) throw Object.assign(new Error("client is offline"), { code: "unavailable" });
     return snapOf(path, data, !state.online);
   },
+  getDocFromServer: async (at: Ref) => {
+    // What the server holds as it answers, with what the device has queued by then on top.
+    await wait(state.readMs);
+    if (!state.online) throw Object.assign(new Error("client is offline"), { code: "unavailable" });
+    return api.getDoc(at);
+  },
   getDocs: async ({ name, filters }: Q) => {
     await wait(1);
     if (state.online) for (const [path, data] of state.server) if (path.startsWith(`${name}/`) && matches(data, filters)) state.cache.set(path, structuredClone(data));
@@ -159,7 +167,7 @@ const localStore = {
 
 /** A server holding `seed`, and a device that has heard nothing yet. */
 const reset = (seed: Record<string, Data>) =>
-  Object.assign(state, { server: new Map(Object.entries(structuredClone(seed))), cache: new Map(), queue: [], online: true, refused: [], commits: [], ids: 0, disk: new Map(), ackMs: 2, refuse: undefined, sending: false });
+  Object.assign(state, { server: new Map(Object.entries(structuredClone(seed))), cache: new Map(), queue: [], online: true, refused: [], commits: [], ids: 0, disk: new Map(), ackMs: 2, readMs: 1, refuse: undefined, sending: false });
 
 /** The connection drops or returns, as the browser tells the app. */
 const signal = (online: boolean) => {

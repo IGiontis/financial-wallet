@@ -6,6 +6,7 @@ import { ActionButton } from "../../shared/buttons";
 import { DialogFooter } from "../../shared/components/DialogFooter";
 import { FiAlertCircle, FiAlertTriangle } from "react-icons/fi";
 import { hasUnseenAlert, reachFor, reachParts, type BillAlert } from "./billAlerts";
+import { idsChange } from "../../shared/utils/listChange";
 import { BILL_ALERTS_SETTINGS, useBillAlerts } from "./useBillAlerts";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { useWorkspaceSetting } from "../../shared/hooks/useWorkspaceSetting";
@@ -50,8 +51,8 @@ export function BillAlertPopup() {
         : t("billAlert.inDays", { count: alert.days, date: dayFmt.format(alert.deadline) });
 
   const close = () => {
-    // Only what is listed now: what is no longer due drops off, so the list never grows.
-    if (putAway) setSeen(alerts.map((alert) => alert.key));
+    // Only what is listed now: what is no longer due drops off, so the list never grows. What another device put away stays.
+    if (putAway) setSeen(idsChange(seen, alerts.map((alert) => alert.key)));
     setClosedOn(now);
     // Asked again on a new day, the box starts unticked, as on a new session.
     setPutAway(false);

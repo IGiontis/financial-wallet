@@ -10,10 +10,14 @@ import type { Bill, BillWithStatus } from "../../../shared/types/IndexTypes";
 
 // The popup's settings: nothing is written until «Save», and «Save» first says what changes.
 
-const settings = vi.hoisted(() => ({ values: {} as Record<string, unknown>, writes: [] as [string, unknown][] }));
+/** `account`: what another device has made of a key since this one read it. A change is made on that, when there is one. */
+const settings = vi.hoisted(() => ({ values: {} as Record<string, unknown>, account: {} as Record<string, unknown>, writes: [] as [string, unknown][] }));
 vi.mock("../../../shared/hooks/useWorkspaceSetting", () => ({
   useWorkspace: () => ({ isSuccess: true }),
-  useWorkspaceSetting: (key: string, initial: unknown) => [key in settings.values ? settings.values[key] : initial, (value: unknown) => settings.writes.push([key, value])],
+  useWorkspaceSetting: (key: string, initial: unknown) => {
+    const held = key in settings.values ? settings.values[key] : initial;
+    return [held, (next: unknown) => settings.writes.push([key, typeof next === "function" ? next(settings.account[key] ?? held) : next])];
+  },
 }));
 // 28 October: electricity late since the 10th, water due the 30th.
 const NOW = new Date(2026, 9, 28, 10);
@@ -34,6 +38,7 @@ afterAll(() => vi.useRealTimers());
 beforeEach(() => {
   settings.values = {};
   settings.writes = [];
+  settings.account = {};
 });
 
 const renderSetting = () =>
@@ -59,6 +64,15 @@ describe("what «don't show again» hid", () => {
     expect(screen.getByText(/You've hidden 2 payments \(ΔΕΗ, Νερό\) until a new one comes\./)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Show them again" }));
     expect(settings.writes).toEqual([["bill-alerts-seen", []]]);
+  });
+
+  it("shows again the ones named, not one put away on the phone since", async () => {
+    const hidden = billAlerts(BILLS.list, NOW).map((a) => a.key);
+    settings.values = { "bill-alerts-seen": hidden };
+    settings.account = { "bill-alerts-seen": [...hidden, "gas|2026-10-31|due"] };
+    renderSetting();
+    await userEvent.click(screen.getByRole("button", { name: "Show them again" }));
+    expect(settings.writes).toEqual([["bill-alerts-seen", ["gas|2026-10-31|due"]]]);
   });
 
   it("says nothing when nothing is hidden", () => {
@@ -98,6 +112,20 @@ describe("the bills popup's settings", () => {
     expect(settings.writes).toEqual([
       ["bill-alerts-reach", "1m"],
       ["bill-alerts-off", ["water"]],
+    ]);
+  });
+
+  it("changes the bills touched here, and leaves the phone's choices for others", async () => {
+    settings.values = { "bill-alerts-scope": "bill", "bill-alerts-by-bill": { power: "1m" }, "bill-alerts-off": [] };
+    settings.account = { "bill-alerts-by-bill": { power: "1m", gas: "6m" }, "bill-alerts-off": ["gas"] };
+    renderSetting();
+    await pickFrom(reachOf("ΔΕΗ"), "2 months before");
+    await userEvent.click(screen.getByRole("checkbox", { name: "Νερό" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await userEvent.click(within(screen.getByRole("dialog")).getAllByRole("button", { name: "Save" }).at(-1)!);
+    expect(settings.writes).toEqual([
+      ["bill-alerts-by-bill", { gas: "6m", power: "2m" }],
+      ["bill-alerts-off", ["gas", "water"]],
     ]);
   });
 

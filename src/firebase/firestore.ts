@@ -126,8 +126,9 @@ export const createUser = async (uid: string, data: CreateUserDTO) => {
   });
 };
 
-export const getUser = async (uid: string) => {
-  const read = getDoc(doc(db, "users", uid));
+/** `fromServer`: the account's own copy as it is now, with this device's queued writes on it, or an error: never the device's cache. */
+export const getUser = async (uid: string, fromServer = false) => {
+  const read = (fromServer ? getDocFromServer : getDoc)(doc(db, "users", uid));
   shareUserRead(uid, read);
   const snap = await read;
   meterRead("users", 1, !!snap.metadata?.fromCache);

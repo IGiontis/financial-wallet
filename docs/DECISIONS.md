@@ -760,6 +760,9 @@ this file disagree, ask him — one of them is a bug.
 - **[sync:plan] First the sync's faults, then a cheaper weekly check** (owner, 2026-12-28, after two analysts he asked for argued it out: «ναι
   προχώρα με τον συγχρονισμό»). The weekly whole read stays for 3–4 weeks while it records what it corrects, beside a trial `count()`; if
   the count finds the same, it takes the weekly place and a whole read comes every 60 days. Steps: ROADMAP R35.
+- **[sync:two-devices] Two devices on one list: three steps, the read before a save first** (owner, 2026-12-29: agreed to the three steps in
+  that order; why: not recorded). 1, built: a changed list is made again on the account's own copy before it is sent. 2 and 3, to come:
+  only the change is sent offline too; a refresh on coming back to the app. How it works: `docs/DATA_FLOW.md`; the rest: ROADMAP R38.
 - **[reset:ties] «Χρέη» and «Δουλειά» are two choices of their own in «Καθαρισμός δεδομένων»** (owner, 2026-12-28: «ναι πρόσθεσε
   Χρέη και Δουλειά»). While one of the two, or the transactions, stays, what they moved on the cards stays too, and the row says
   so: cleared without the transactions, their money is an ordinary record (as a debt deleted from «Αρχείο»); the transactions

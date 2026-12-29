@@ -23,6 +23,7 @@ import { activeLines } from "./businessFormat";
 import { buildBusiness, clashingRows, filledLines, INCOME_LINES_MIN, linesReady, removedLines, type LineDraft } from "./businessEdit";
 import { lineUses } from "./businessSummary";
 import { newBusinessId, newLineId, useBusinesses } from "./useBusiness";
+import { upsertById } from "../../lib/listCache";
 import styles from "./css/Business.module.css";
 import wiz from "../../shared/css/Wizard.module.css";
 import { useFormChanged } from "../../shared/hooks/useFormChanged";
@@ -98,7 +99,7 @@ export default function BusinessWizard({ business, entries, entriesLoaded, onClo
   const submit = () => {
     if (!ready) return goTo("review");
     if (!changed || guard.locked) return;
-    setBusinesses((previous) => (previous.some((b) => b.id === id) ? previous.map((b) => (b.id === id ? built : b)) : [...previous, built]));
+    setBusinesses(upsertById(built));
     celebrateSave({ kind: editing ? "edit" : "new", collection: "businesses", id: editing ? id : undefined });
     toast.success(t(editing ? "business.businessSaved" : "business.businessMade", { name: built.name }));
     onClose();

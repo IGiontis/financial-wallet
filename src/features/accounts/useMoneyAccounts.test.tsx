@@ -177,7 +177,7 @@ it("a new reading is worked out at once and saved under its own key", async () =
   act(() => result.current.setCheckIns((before) => [...before, third]));
   // 856,65 with nothing written since, and the banks show 850,00.
   await waitFor(() => expect(result.current.latest?.unlogged).toBe(-6.65));
-  // Leaving the screen sends what was waiting.
+  // Leaving the screen sends what was waiting, once the account has been asked.
   unmount();
-  expect(store.saveWorkspaceValue).toHaveBeenCalledExactlyOnceWith("u1", CHECK_INS_KEY, [SECOND, FIRST, third]);
+  await waitFor(() => expect(store.saveWorkspaceValue).toHaveBeenCalledExactlyOnceWith("u1", CHECK_INS_KEY, [SECOND, FIRST, third]));
 });

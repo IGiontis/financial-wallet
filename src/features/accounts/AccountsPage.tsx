@@ -30,6 +30,8 @@ import {
   mainAccount,
   parseAmount,
   projectedTotal,
+  withAccounts,
+  withReading,
   withoutAccount,
   type CheckInReading,
   type MoneyAccount,
@@ -62,7 +64,6 @@ import { round2 } from "../../shared/utils/rounding";
 
 const HISTORY_SHOWN = 6;
 
-/** Only one account can be the one new records land in. */
 /** What a bank card carries of the form: its finish and whether it can go below zero. Cash carries none. */
 const bankFields = (draft: AccountDraft): Partial<MoneyAccount> =>
   draft.kind === "bank" ? { ...(draft.color ? { color: draft.color } : {}), belowZero: !!draft.belowZero, ...(draft.belowZero && draft.belowZeroLimit !== undefined ? { belowZeroLimit: draft.belowZeroLimit } : {}) } : {};
@@ -160,22 +161,21 @@ export function AccountsPage() {
     );
   }
 
-  const record = (amounts: Record<string, number>) => setCheckIns((prev) => [...prev, { id: newId(), at: new Date().toISOString(), amounts }]);
+  const record = (amounts: Record<string, number>) => {
+    const reading = { id: newId(), at: new Date().toISOString(), amounts };
+    setCheckIns((prev) => withReading(prev, reading, accounts, transactions));
+  };
 
   const saveAccount = (draft: AccountDraft) => {
     if (editing === "new") {
       const id = newId();
-      const first = accounts.length === 0;
-      // The very first account is marked as the one uncarded records count on (`mainAccount`); later ones are not.
-      setAccounts([...accounts, { id, name: draft.name, kind: draft.kind, main: first, ...bankFields(draft) }]);
-      // Joins with the others at what they are expected to hold, so adding an
-      // account never shows up as money found or lost.
-      record({ ...expected, [id]: draft.amount ?? 0 });
+      setAccounts((prev) => withAccounts(prev, [{ id, name: draft.name, kind: draft.kind, ...bankFields(draft) }]));
+      record({ [id]: draft.amount ?? 0 });
       celebrateSave({ kind: "new", collection: "accounts", id });
       toast.success(t("toasts.accountCreated", { name: draft.name }));
     } else if (editing) {
       // `main` stays as stored: it is still read for old records.
-      setAccounts(accounts.map((a) => (a.id === editing.id ? { ...withoutBankFields(a), name: draft.name, kind: draft.kind, ...bankFields(draft) } : a)));
+      setAccounts((prev) => prev.map((a) => (a.id === editing.id ? { ...withoutBankFields(a), name: draft.name, kind: draft.kind, ...bankFields(draft) } : a)));
       celebrateSave({ kind: "edit", collection: "accounts", id: editing.id });
       toast.success(t("toasts.accountUpdated", { name: draft.name }));
     }
@@ -244,8 +244,7 @@ export function AccountsPage() {
               baseCurrency={baseCurrency}
               onSave={(rows) => {
                 const created = rows.map((row, i) => ({ id: newId() + i, name: row.name, kind: row.kind }));
-                const mainId = (created.find((a) => a.kind === "bank") ?? created[0]).id;
-                setAccounts(created.map((a) => ({ ...a, main: a.id === mainId })));
+                setAccounts((prev) => withAccounts(prev, created));
                 record(Object.fromEntries(created.map((a, i) => [a.id, rows[i].amount])));
                 toast.success(t("toasts.accountsCreated", { count: created.length }));
               }}
@@ -511,8 +510,8 @@ export function AccountsPage() {
             ).find((r) => r.checkIn.id === fixing.checkIn.id)?.unlogged
           }
           onSave={(amounts) => {
-            // Corrected figures are a new answer: an earlier "that is right" no longer applies.
-            setCheckIns((prev) => prev.map((c) => (c.id === fixing.checkIn.id ? { id: c.id, at: c.at, amounts } : c)));
+            // Corrected figures are a new answer: an earlier "that is right" no longer applies. A card deleted since stays out.
+            setCheckIns((prev) => prev.map((c) => (c.id === fixing.checkIn.id ? { id: c.id, at: c.at, amounts: Object.fromEntries(Object.entries(c.amounts).map(([id, was]) => [id, amounts[id] ?? was])) } : c)));
             setFixing(null);
             toast.success(t("toasts.readingUpdated"));
           }}

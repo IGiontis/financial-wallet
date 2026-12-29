@@ -109,13 +109,22 @@ export function forgetAccountStorage() {
 
 const DEVICE_OWNER = "auth:device-owner";
 
+/** Whose account this browser's storage holds; null once it was signed out of, or when storage is blocked. */
+export function deviceOwner(): string | null {
+  try {
+    return localStorage.getItem(DEVICE_OWNER);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Someone is signed in: what this browser keeps is theirs. Another person's, left by a session that ended by itself, goes
  * first — or `useWorkspaceSetting` would save it into the new account.
  */
 export function claimDevice(uid: string) {
   try {
-    const owner = localStorage.getItem(DEVICE_OWNER);
+    const owner = deviceOwner();
     if (owner && owner !== uid) forgetAccountStorage();
     localStorage.setItem(DEVICE_OWNER, uid);
   } catch {

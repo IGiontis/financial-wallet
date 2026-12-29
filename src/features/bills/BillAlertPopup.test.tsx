@@ -16,11 +16,15 @@ const bill = (id: string, name: string, dueDay: number, amount: number): Bill =>
   ({ id, userId: "u", name, amount, categoryId: "c", frequency: "monthly", dueDay, isActive: true, createdAt: new Date(2026, 9, 1), updatedAt: new Date(2026, 9, 1) }) as Bill;
 const BILLS: BillWithStatus[] = [bill("power", "ΔΕΗ", 10, 85), bill("water", "Νερό", 30, 60)].map((b) => computeBillStatus(b, [], NOW));
 
-const settings = vi.hoisted(() => ({ values: {} as Record<string, unknown>, writes: [] as [string, unknown][] }));
+/** `account`: what another device has made of a key since this one read it. A change is made on that, when there is one. */
+const settings = vi.hoisted(() => ({ values: {} as Record<string, unknown>, account: {} as Record<string, unknown>, writes: [] as [string, unknown][] }));
 vi.mock("./useBills", () => ({ useBills: () => ({ data: BILLS }) }));
 vi.mock("../../shared/hooks/useWorkspaceSetting", () => ({
   useWorkspace: () => ({ isSuccess: true }),
-  useWorkspaceSetting: (key: string, initial: unknown) => [key in settings.values ? settings.values[key] : initial, (value: unknown) => settings.writes.push([key, value])],
+  useWorkspaceSetting: (key: string, initial: unknown) => {
+    const held = key in settings.values ? settings.values[key] : initial;
+    return [held, (next: unknown) => settings.writes.push([key, typeof next === "function" ? next(settings.account[key] ?? held) : next])];
+  },
 }));
 vi.mock("../../shared/hooks/useCurrencyConverter", () => ({ useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}` }) }));
 
@@ -34,6 +38,7 @@ beforeEach(() => {
   // The welcome tour already seen: the popup's turn.
   settings.values = { "tour-seen": true };
   settings.writes = [];
+  settings.account = {};
 });
 
 const renderPopup = () =>
@@ -73,6 +78,14 @@ describe("the bills popup", () => {
     await userEvent.click(screen.getByRole("checkbox", { name: "Don't show me these 2 payments again" }));
     await userEvent.click(screen.getByRole("button", { name: "Go to bills" }));
     expect(settings.writes).toEqual([["bill-alerts-seen", billAlerts(BILLS, NOW).map((a) => a.key)]]);
+  });
+
+  it("…and those put away on the phone since", async () => {
+    settings.account = { "bill-alerts-seen": ["gas|2026-10-31|due"] };
+    renderPopup();
+    await userEvent.click(screen.getByRole("checkbox", { name: "Don't show me these 2 payments again" }));
+    await userEvent.click(screen.getByRole("button", { name: "Go to bills" }));
+    expect(settings.writes).toEqual([["bill-alerts-seen", ["gas|2026-10-31|due", ...billAlerts(BILLS, NOW).map((a) => a.key)]]]);
   });
 
   it("stays away once they are put away, and when switched off", () => {

@@ -148,6 +148,20 @@ describe("moving the old Planner's incomes to «Έσοδα»", () => {
     expect(result.current[1].incomes[0].name).toBe("Μισθός");
   });
 
+  it.each([
+    ["a list", [{ id: "inc-1", name: "Rent", kind: "rent", amount: 400, frequency: "monthly", day: 5, start: "2026-09" }]],
+    ["an emptied one", []],
+  ])("another device put %s there just before this one writes: it stays, here too", async (_what, theirs) => {
+    api.workspace = { "planner-salary": { amount: "1450", day: "30" } };
+    const { result } = renderHook(() => [useIncomesMigration(), useIncomeList()] as const, { wrapper: wrapperFor(newClient()) });
+    await waitFor(() => expect(result.current[1].incomes).toHaveLength(1));
+    api.workspace = { ...api.workspace, incomes: theirs };
+    await settle();
+    await waitFor(() => expect(result.current[1].incomes).toEqual(theirs));
+    await settle();
+    expect(saved("incomes")).toEqual([]);
+  });
+
   it("does not move over an incomes list this device holds that has not gone up yet", async () => {
     localStorage.setItem("incomes", JSON.stringify([{ id: "inc-1", name: "Rent", kind: "rent", amount: 400, frequency: "monthly", day: 5, start: "2026-09" }]));
     api.workspace = { "planner-salary": { amount: "1450", day: "30" } };

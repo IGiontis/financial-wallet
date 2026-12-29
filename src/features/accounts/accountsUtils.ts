@@ -503,6 +503,28 @@ export function daysSince(latest: CheckInReading | undefined, now: Date = new Da
   return Math.max(0, Math.floor((now.getTime() - latest.at.getTime()) / DAY));
 }
 
+/** New accounts beside the ones there. The first of all get one marked as where records with no card count (`mainAccount`). */
+export function withAccounts(accounts: MoneyAccount[], added: MoneyAccount[]): MoneyAccount[] {
+  const main = accounts.length === 0 ? mainAccount(added)?.id : undefined;
+  return added.reduce((list, account) => (list.some((a) => a.id === account.id) ? list : [...list, { ...account, main: account.id === main }]), accounts);
+}
+
+/**
+ * The readings with a new one, on whichever device's copy: each card it does not name joins at what that list expects it to
+ * hold, so a card added here is never money found or lost, nor one another device added money gone. `accounts` are the cards
+ * this device knows. One naming a card the last reading does not have comes after it, though the clocks of two devices disagree.
+ */
+export function withReading(checkIns: BalanceCheckIn[], reading: BalanceCheckIn, accounts: MoneyAccount[], transactions: Transaction[]): BalanceCheckIn[] {
+  if (checkIns.some((c) => c.id === reading.id)) return checkIns;
+  const held = sortedCheckIns(checkIns).at(-1)?.amounts ?? {};
+  const unknown = Object.keys(held).filter((id) => !accounts.some((a) => a.id === id));
+  const cards = [...accounts, ...unknown.map((id): MoneyAccount => ({ id, name: "", kind: "bank" }))];
+  const last = readCheckIns(checkIns, cards, transactions).at(-1);
+  const joins = Object.keys(reading.amounts).some((id) => !(id in held));
+  const at = last && joins && last.at >= checkInDate(reading) ? new Date(last.at.getTime() + 1).toISOString() : reading.at;
+  return [...checkIns, { ...reading, at, amounts: { ...expectedByAccount(cards, last, transactions), ...reading.amounts } }];
+}
+
 /** The accounts left when one is deleted. The main one deleted, the next in line takes the records that name none. */
 export function accountsWithout(accounts: MoneyAccount[], accountId: string): MoneyAccount[] {
   const next = accounts.filter((a) => a.id !== accountId);

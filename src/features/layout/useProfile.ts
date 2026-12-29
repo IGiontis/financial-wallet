@@ -3,6 +3,7 @@ import { getUser } from "../../firebase/firestore";
 import { signOutToDemo } from "../../firebase/auth";
 import { useAuth } from "../../shared/hooks/useAuth";
 import { exchangeRateKeys } from "../../shared/hooks/useCurrencyConverter";
+import { sendWorkspaceNow } from "../../shared/hooks/useWorkspaceSetting";
 import { cleanDisplayName, resolveDisplayName } from "../settings/displayName";
 
 /**
@@ -64,10 +65,14 @@ export function useProfile() {
   };
 }
 
-/** Signs out and lands on the demo, as a full page load (`signOutToDemo`). In the demo, it leaves for the sign-in page. */
+/**
+ * Signs out and lands on the demo, as a full page load (`signOutToDemo`). In the demo, it leaves for the sign-in page. Settings
+ * still waiting go first: signed out, the account refuses them.
+ */
 export function useSignOut() {
   return async () => {
     try {
+      sendWorkspaceNow();
       await signOutToDemo();
     } catch (err) {
       console.error("Logout error:", err);

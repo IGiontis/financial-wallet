@@ -44,6 +44,12 @@ describe("the buckets moved into the planner's lines", () => {
     expect(bucketsIntoLines(lines, undefined)).toBe(lines);
   });
 
+  it("made again on lines another device has moved them into, adds nothing — and keeps what was added there since", () => {
+    const buckets = [bucket("b1", "Φαγητό", 250, ["groceries"]), bucket("b2", " ", 120)];
+    const moved = [...bucketsIntoLines([line("rent", "Ενοίκιο", 400)], buckets), line("new", "Καφές", 60)];
+    expect(bucketsIntoLines(moved, buckets)).toEqual(moved);
+  });
+
   it("adds up, a second way: every euro of the buckets that were new is in the lines now", () => {
     const buckets = [bucket("b1", "Φαγητό", 250.5, ["g"]), bucket("b2", "Έξοδοι", 120), bucket("b3", "Ενοίκιο", 999)];
     const before = [line("rent", "Ενοίκιο", 400)];

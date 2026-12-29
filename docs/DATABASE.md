@@ -33,8 +33,9 @@ reasons are in `docs/DECISIONS.md`.
     `getDefaultCategories`); on a first opening the seed and the list share one query
     (`readDefaultCategories`). The seed runs once per device per list revision
     (`categories-seeded-version` in localStorage, `src/firebase/seedCategories.ts`).
-  - **Per-user settings on the user doc** (`useWorkspaceSetting`): zero extra reads, writes
-    debounced 700 ms.
+  - **Per-user settings on the user doc** (`useWorkspaceSetting`): opening costs no read of their own; writes
+    debounced 700 ms. A list or map changed: one read of the user doc before its write (shared by keys changed together); a
+    single setting: none.
   - **Pages read only when opened**: e.g. `businessEntries` only on «Δουλειά».
 - **Read meter** (dev only): `meterRead()` in `src/lib/readMeter.ts`; totals on
   `window.__reads` and `[reads]` console lines. Off in production and in the demo.
@@ -247,7 +248,7 @@ Keyed by the uid (no `userId` field). Read by `getUser` (`firestore.ts:101`) and
     `commitLogged` writes a key in the delete's own batch, and removes it when a fixed id is written again.
   - `syncResetAt` — ms of the last bulk reset; a device that sees another one than last time reads its lists whole.
 - `workspace` — map of per-user settings, one dotted field per key
-  (`saveWorkspaceValue`, `firestore.ts:122`), via `useWorkspaceSetting`
+  (`saveWorkspaceValue`, `firestore.ts`), via `useWorkspaceSetting`
   (`src/shared/hooks/useWorkspaceSetting.ts`); localStorage is its device cache. Keys:
   - Planner: `planner-horizon`, `planner-opening`, `planner-opening-source`, `planner-lines`,
     `planner-oneoffs`, `planner-skip`, `planner-occurrences`, `planner-salary`

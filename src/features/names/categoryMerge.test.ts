@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { mergeTargets, movedCount, planCategoryMerge } from "./categoryMerge";
+import { mergeTargets, movedCount, planCategoryMerge, incomesMoved, linesMoved } from "./categoryMerge";
 import { categoryUsage, totalUsage } from "../categories/categoryUsage";
 
 // Every figure is checked a second way: the totals per category before and after, worked out by hand, and the moved count
@@ -74,8 +74,8 @@ describe("planCategoryMerge", () => {
   });
 
   it("rewrites incomes and Planner lines, keeping everything else as stored", () => {
-    expect(plan.incomes).toEqual([{ id: "i1", name: "x", categoryId: "coffee", amount: 5 }, { id: "i2", name: "y", categoryId: "salary" }, "junk-entry"]);
-    expect(plan.plannerLines).toEqual([
+    expect(incomesMoved(incomes, pairs)).toEqual([{ id: "i1", name: "x", categoryId: "coffee", amount: 5 }, { id: "i2", name: "y", categoryId: "salary" }, "junk-entry"]);
+    expect(linesMoved(plannerLines, pairs)).toEqual([
       // Already named the kept one: named once.
       { id: "l1", amount: 50, categoryIds: ["coffee"] },
       { id: "l2", amount: 80, categoryIds: ["food"] },
@@ -83,13 +83,12 @@ describe("planCategoryMerge", () => {
       { id: "l4", amount: 10 },
     ]);
     // The lines' money is untouched: 50 + 80 + 20 + 10.
-    expect((plan.plannerLines as { amount: number }[]).reduce((s, l) => s + l.amount, 0)).toBe(160);
+    expect((linesMoved(plannerLines, pairs) as { amount: number }[]).reduce((s, l) => s + l.amount, 0)).toBe(160);
   });
 
   it("leaves the workspace lists alone when nothing in them moves", () => {
     const quiet = planCategoryMerge({ other: "coffee" }, { transactions, bills, incomes, plannerLines, goals });
-    expect(quiet.incomes).toBeNull();
-    expect(quiet.plannerLines).toBeNull();
+    expect(quiet.moves).toMatchObject({ incomes: 0, plannerLines: 0 });
     expect(movedCount(quiet)).toBe(0);
   });
 

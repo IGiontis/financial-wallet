@@ -107,8 +107,7 @@ describe("what it says will happen, and what it does", () => {
       transactions: [{ id: "t1", to: "games-x" }, { id: "t2", to: "games-x" }, { id: "t3", to: "games-x" }, { id: "t4", to: "games-i" }],
       bills: [{ id: "b1", to: "games-x" }],
       goals: [{ id: "g1", to: "games-x" }, { id: "g2", to: "games-x" }],
-      incomes: null,
-      plannerLines: [{ id: "l1", categoryIds: ["games-x"] }, { id: "l2", categoryIds: ["food"] }],
+      moves: { incomes: 0, plannerLines: 1 },
       deleteIds: ["bets-x", "bets-i"],
     });
   });

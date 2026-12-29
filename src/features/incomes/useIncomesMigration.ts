@@ -42,7 +42,7 @@ export function useIncomesMigration(): { pending: boolean } {
   const { currentUser } = useAuth();
   const userId = currentUser?.uid ?? "";
   const { data: workspace, isSuccess: workspaceLoaded } = useWorkspace();
-  const [, setIncomes] = useWorkspaceSetting<Income[]>(INCOMES_KEY, []);
+  const [, setIncomes] = useWorkspaceSetting<Income[] | undefined>(INCOMES_KEY, undefined);
   const [plannerSalary] = useWorkspaceSetting<unknown>(PLANNER_SALARY_KEY, undefined);
   const [plannerLines] = useWorkspaceSetting<unknown>(PLANNER_KEYS.lines, []);
   const [skip, setSkip] = useWorkspaceSetting<string[]>(PLANNER_KEYS.skip, []);
@@ -66,9 +66,9 @@ export function useIncomesMigration(): { pending: boolean } {
     const options: MigrationOptions = { now, detected: detectSalary(transactions ?? [], now), salaryName: t("incomes.kind.salary"), categories };
     const result = migratePlannerIncomes(plannerSalary, plannerLines, skip, occurrences, options);
 
-    setIncomes(result.incomes);
-    // Written only when the move changes them, and from whatever is stored at
-    // the moment of writing, so nothing said meanwhile is lost.
+    // From whatever is stored at the moment of writing, so nothing said meanwhile is lost: a list another device has put there,
+    // an empty one too, stays as it is. The other two only when the move changes them.
+    setIncomes((previous) => previous ?? result.incomes);
     if (JSON.stringify(result.skip) !== JSON.stringify(skip)) setSkip((previous) => migratePlannerIncomes(plannerSalary, plannerLines, previous, {}, options).skip);
     if (JSON.stringify(result.occurrences) !== JSON.stringify(occurrences)) setOccurrences((previous) => migratePlannerIncomes(plannerSalary, plannerLines, [], previous, options).occurrences);
   }, [step, userId, transactions, categories, plannerSalary, plannerLines, skip, occurrences, setIncomes, setSkip, setOccurrences, t]);

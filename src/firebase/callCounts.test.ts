@@ -15,6 +15,10 @@ vi.mock("./firestoreApi", async () => {
       seen.reads.push(ref.path);
       return ref.path === seen.failing ? Promise.reject(Object.assign(new Error("unavailable"), { code: "unavailable" })) : api.getDoc(ref as Parameters<typeof api.getDoc>[0]);
     },
+    getDocFromServer: (ref: Parameters<typeof api.getDocFromServer>[0]) => {
+      seen.reads.push(ref.path);
+      return api.getDocFromServer(ref);
+    },
     getDocs: async (q: Parameters<typeof api.getDocs>[0]) => {
       const snap = await api.getDocs(q);
       seen.reads.push(`${q.name}?${q.filters.map((f) => f.field).join("&")} → ${snap.size}`);
@@ -27,7 +31,7 @@ vi.mock("../shared/hooks/useAuth", () => ({ useAuth: () => ({ currentUser: { uid
 vi.mock("../lib/localStore", async () => (await import("../test/queuedServer")).fs.localStore);
 
 import { DEFAULT_CATEGORIES } from "./defaultCategories";
-import { deleteContribution, deleteTransaction, getAllContributions, getBillPayments, getBills, getCategories, getDebtPayments, getDebts, getInvestmentGoals, getTransactions, getUser, unmarkBillPaid } from "./firestore";
+import { deleteContribution, deleteTransaction, getAllContributions, getBillPayments, getBills, getCategories, getDebtPayments, getDebts, getInvestmentGoals, getTransactions, getUser, saveWorkspaceValue, unmarkBillPaid } from "./firestore";
 import { seedDefaultCategories } from "./seedCategories";
 import { mirrorOf } from "../features/budget/goalSpending";
 import { useBills } from "../features/bills/useBills";
@@ -104,6 +108,21 @@ describe("the user's document at an opening of the app", () => {
     expect(await getUser(U)).toMatchObject({ currency: "USD" });
     await getUser(U);
     expect(reads("users/")).toHaveLength(3);
+  });
+
+  it("asked of the server is one read of it, with what this device has queued on top — or an error, never the device's copy", async () => {
+    open(seed);
+    await getUser(U);
+    later(DAY);
+    fs.elsewhere({ "users/u1": { currency: "USD" } });
+    fs.state.ackMs = 50;
+    void saveWorkspaceValue(U, "planner-skip", ["a"]);
+    expect(await getUser(U, true)).toMatchObject({ currency: "USD", workspace: { "planner-skip": ["a"] } });
+    expect(reads("users/")).toEqual(["users/u1"]);
+    await landed();
+    fs.signal(false);
+    await expect(getUser(U, true)).rejects.toThrow();
+    expect(await getUser(U)).toMatchObject({ currency: "USD" });
   });
 
   it("read while a delete of the last visit was still queued, is asked again: the record stays away", async () => {

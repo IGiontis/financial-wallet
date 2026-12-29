@@ -11,6 +11,8 @@ const store = vi.hoisted(() => ({ getUser: vi.fn() }));
 vi.mock("../../firebase/firestore", () => store);
 const signOut = vi.hoisted(() => ({ signOutToDemo: vi.fn() }));
 vi.mock("../../firebase/auth", () => signOut);
+const settings = vi.hoisted(() => ({ sendWorkspaceNow: vi.fn() }));
+vi.mock("../../shared/hooks/useWorkspaceSetting", () => settings);
 vi.mock("../../shared/hooks/useCurrencyConverter", () => ({ exchangeRateKeys: { user: (uid: string) => ["userCurrency", uid] } }));
 
 const EMAIL = "maria.papa@example.test";
@@ -86,6 +88,8 @@ describe("signing out", () => {
     const { result } = renderHook(useSignOut);
     await result.current();
     expect(signOut.signOutToDemo).toHaveBeenCalledTimes(1);
+    // The settings still waiting go while the account still takes them.
+    expect(settings.sendWorkspaceNow.mock.invocationCallOrder[0]).toBeLessThan(signOut.signOutToDemo.mock.invocationCallOrder[0]);
 
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     signOut.signOutToDemo.mockRejectedValueOnce(new Error("offline"));

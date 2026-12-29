@@ -13,6 +13,7 @@ import { FORM_MODAL } from "../../../shared/components/formModal";
 import { useBills } from "../../bills/useBills";
 import { BILL_ALERTS_BY_BILL_KEY, BILL_ALERTS_KEY, BILL_ALERTS_MODE_KEY, BILL_ALERTS_OFF_KEY, BILL_ALERTS_REACH_KEY, useBillAlerts, type BillAlertsMode } from "../../bills/useBillAlerts";
 import { ALERT_REACHES, asReach, DEFAULT_REACH, reachParts, type AlertReach, type ReachByBill } from "../../bills/billAlerts";
+import { entriesChange, idsChange } from "../../../shared/utils/listChange";
 import styles from "../css/BillAlertSetting.module.css";
 
 /** Everything this section sets, as one draft. */
@@ -54,7 +55,7 @@ export default function BillAlertSetting() {
   const { alerts, seen, setSeen } = useBillAlerts(now);
   const hidden = alerts.filter((alert) => seen.includes(alert.key));
   const showAgain = () => {
-    setSeen([]);
+    setSeen(idsChange(seen, []));
     toast.success(t("settings.billAlertsShownAgain"));
   };
 
@@ -93,8 +94,8 @@ export default function BillAlertSetting() {
     if (draft.enabled !== saved.enabled) setEnabled(draft.enabled);
     if (draft.mode !== saved.mode) setMode(draft.mode);
     if (draft.reach !== saved.reach) setReach(draft.reach);
-    if (draft.byBill !== saved.byBill) setByBill(draft.byBill);
-    if (draft.off !== saved.off) setOff(draft.off);
+    if (draft.byBill !== saved.byBill) setByBill(entriesChange(saved.byBill, draft.byBill));
+    if (draft.off !== saved.off) setOff(idsChange(saved.off, draft.off));
     setEdits({});
     setConfirming(false);
     toast.success(t("settings.billAlertsSaved"));

@@ -34,7 +34,7 @@ export function bucketsIntoLines(lines: BudgetLine[], stored: unknown): BudgetLi
   const next = [...lines];
 
   for (const bucket of buckets) {
-    const label = (bucket.label as string).trim();
+    const label = (bucket.label as string).trim() || "—";
     const amount = Math.max(bucket.amount as number, 0);
     const categoryIds = free(bucket.categoryIds);
     // An empty bucket with nothing linked says nothing a line would.
@@ -52,7 +52,7 @@ export function bucketsIntoLines(lines: BudgetLine[], stored: unknown): BudgetLi
     const id = ids.has(bucket.id as string) ? `alloc-${bucket.id as string}` : (bucket.id as string);
     ids.add(id);
     categoryIds.forEach((c) => owned.add(c));
-    next.push({ id, label: label || "—", amount, kind: "expense", ...(categoryIds.length ? { categoryIds } : {}) });
+    next.push({ id, label, amount, kind: "expense", ...(categoryIds.length ? { categoryIds } : {}) });
   }
   return next;
 }
@@ -69,8 +69,7 @@ export function useAllocationMigration() {
     if (!isSuccess || moved || done.current) return;
     done.current = true;
     const lines = cleanLines(storedLines);
-    const next = bucketsIntoLines(lines, stored);
-    if (next !== lines) setLines(next);
+    if (bucketsIntoLines(lines, stored) !== lines) setLines((previous) => bucketsIntoLines(cleanLines(previous), stored));
     setMoved(true);
   }, [isSuccess, moved, stored, storedLines, setLines, setMoved]);
 }

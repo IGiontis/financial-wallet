@@ -13,7 +13,7 @@ import { INCOMES_KEY } from "../incomes/incomesUtils";
 import { PLANNER_KEYS } from "../plannerPage/plannerInputs";
 import { investmentKeys } from "../budget/useInvestments";
 import type { Bill, Category, InvestmentGoal, Transaction, User } from "../../shared/types/IndexTypes";
-import type { CategoryMergePlan } from "./categoryMerge";
+import { incomesMoved, linesMoved, type CategoryMergePlan } from "./categoryMerge";
 
 /**
  * A payee renamed on every record that carries it, or merged into another. `ids` and `saved` are worked out on screen and
@@ -54,8 +54,8 @@ export function useMergeCategories() {
     mutationFn: async (plan: CategoryMergePlan) => {
       // Before anything is written: the setters below would queue offline.
       requireConnection("delete");
-      if (plan.incomes) setIncomes(plan.incomes);
-      if (plan.plannerLines) setLines(plan.plannerLines);
+      if (plan.moves.incomes > 0) setIncomes((stored) => incomesMoved(stored, plan.pairs));
+      if (plan.moves.plannerLines > 0) setLines((stored) => linesMoved(stored, plan.pairs));
       return mergeCategoriesEverywhere(userId, plan);
     },
     onSuccess: (_written, plan) => {

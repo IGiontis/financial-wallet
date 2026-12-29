@@ -16,6 +16,7 @@ import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { celebrateSave, sendOff, useSavedFlash } from "../../shared/feedback/saveFeedback";
 import { useCategories, useTransactions } from "../transactions/hooks/useTransactions";
 import { cleanLines, lineFromDraft, PLANNER_KEYS } from "../plannerPage/plannerInputs";
+import { upsertById } from "../../lib/listCache";
 import { isLimit } from "../plannerPage/limits";
 import { categoryOwners } from "../plannerPage/lineSpending";
 import type { BudgetLine } from "../plannerPage/plannerUtils";
@@ -55,7 +56,7 @@ export function BudgetsPage() {
   const { data: categories = [] } = useCategories();
   const [storedLines, setLines] = useWorkspaceSetting<BudgetLine[]>(PLANNER_KEYS.lines, []);
   const linesMissing = useWorkspaceMissing(PLANNER_KEYS.lines);
-  // The whole stored list, so the old income lines kept there are written back as they are.
+  // The whole stored list, the old income lines among them.
   const allLines = useMemo(() => cleanLines(storedLines), [storedLines]);
   const lines = useMemo(() => allLines.filter((l) => l.kind !== "income"), [allLines]);
   const view = useMemo(() => budgetMonth(lines, transactions, month, now), [lines, transactions, month, now]);
@@ -72,7 +73,7 @@ export function BudgetsPage() {
 
   const save = (draft: EntryDraft) => {
     const entry = lineFromDraft(draft, t("planner.lineFallbackName"), allLines, now);
-    setLines(draft.id ? allLines.map((l) => (l.id === draft.id ? entry : l)) : [...allLines, entry]);
+    setLines((stored) => upsertById(entry)(cleanLines(stored)));
     celebrateSave({ kind: draft.id ? "edit" : "new", collection: "plannerLines", id: entry.id });
     toast.success(t(draft.id ? "toasts.plannerLineUpdated" : "toasts.plannerLineAdded", { name: entry.label }));
     setEditor(null);
@@ -87,7 +88,7 @@ export function BudgetsPage() {
   const removeLine = (id: string, label: string) => {
     way.done();
     sendOff("plannerLines", id);
-    setLines(allLines.filter((l) => l.id !== id));
+    setLines((stored) => cleanLines(stored).filter((l) => l.id !== id));
     setEditor(null);
     setViewLine(null);
     toastDeleted(t("toasts.plannerLineDeleted", { name: label || t("planner.lineFallbackName") }));

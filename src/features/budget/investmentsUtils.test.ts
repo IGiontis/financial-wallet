@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { computeGoalStats, deadlinePace } from "./investmentsUtils";
 import { buildPlan, goalMonthlyNeed, goalMonthlyTarget } from "../plannerPage/plannerUtils";
-import { committedMonthly } from "../accounts/cushion";
 import { PUT_ASIDE } from "./goalCategory";
 import { netWorthSeries } from "../analytics/netWorthUtils";
 import type { InvestmentGoal, InvestmentContribution, Transaction } from "../../shared/types/IndexTypes";
@@ -646,7 +645,6 @@ describe("a goal with a deadline reads the same on the Goals page, the Planner a
     expect(stats.monthlyRequired).toBe(300);
     expect(goalMonthlyTarget(stats, NOW)).toBe(300);
     expect(goalMonthlyNeed(stats, NOW)).toBe(300);
-    expect(committedMonthly([], [stats], [], NOW).goals).toBe(300);
     expect(row).toMatchObject({ perMonth: -300, total: -900, occurrences: 3 });
   });
 
@@ -667,14 +665,11 @@ describe("a goal with a deadline reads the same on the Goals page, the Planner a
 
     expect(stats.monthlyRequired).toBe(300);
     expect(goalMonthlyNeed(stats, NOW)).toBe(0);
-    expect(committedMonthly([], [stats], [], NOW).goals).toBe(300);
     expect(plan(stats).goalsTotal).toBe(600);
   });
 
-  it("claims nothing for a paused goal, on the Planner or on Allocation", () => {
+  it("claims nothing on the Planner for a paused goal", () => {
     const stats = computeGoalStats(goal({ isActive: false }), [june]);
-
-    expect(committedMonthly([], [stats], [], NOW).goals).toBe(0);
     expect(plan(stats).rows.some((r) => r.source === "goal")).toBe(false);
   });
 });

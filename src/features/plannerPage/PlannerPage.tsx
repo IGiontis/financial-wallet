@@ -59,6 +59,8 @@ import OccurrenceSheet from "./components/OccurrenceSheet";
 import type { OccurrenceOverride, ResolvedOccurrence } from "./plannerActuals";
 import { answerUnconfirmed, cleanLines, cleanOneOffs, cleanOverrides, cleanSkipped, lineFromDraft, newLineId as newId, PLANNER_KEYS, withOverride } from "./plannerInputs";
 import { isLimit } from "./limits";
+import { upsertById } from "../../lib/listCache";
+import { idsChange } from "../../shared/utils/listChange";
 import PlanLedger, { type LedgerItem } from "./components/PlanLedger";
 import EntryEditor, { type EntryDraft, type EntryMode } from "./components/EntryEditor";
 import { usePageAdd } from "../../shared/hooks/usePageAdd";
@@ -278,8 +280,7 @@ export function PlannerPage({ view: page }: { view: PlannerPageView }) {
     [oneOffs, startOfToday],
   );
 
-  // Written from the sanitised copies, not a functional update, so a malformed stored value is not spread into the next write.
-  const toggleRow = (id: string) => setSkipped(skipped.includes(id) ? skipped.filter((s) => s !== id) : [...skipped, id]);
+  const toggleRow = (id: string) => setSkipped(skipped.includes(id) ? idsChange([id], []) : idsChange([], [id]));
 
   const openLineEditor = (line: BudgetLine) =>
     setEditor({
@@ -309,13 +310,12 @@ export function PlannerPage({ view: page }: { view: PlannerPageView }) {
         ...(draft.every ? { every: draft.every } : {}),
         ...(draft.every && draft.until ? { until: draft.until } : {}),
       };
-      setOneOffs(draft.id ? oneOffs.map((o) => (o.id === draft.id ? entry : o)) : [...oneOffs, entry]);
+      setOneOffs((stored) => upsertById(entry)(cleanOneOffs(stored)));
       celebrateSave({ kind: draft.id ? "edit" : "new", collection: "plannerLines", id: entry.id });
       toast.success(t(draft.id ? "toasts.plannerLineUpdated" : "toasts.plannerLineAdded", { name: entry.label }));
     } else {
       const entry = lineFromDraft(draft, t("planner.lineFallbackName"), allLines, now);
-      // Through the whole stored list, so the old income lines kept there are written back as they are.
-      setLines(draft.id ? allLines.map((l) => (l.id === draft.id ? entry : l)) : [...allLines, entry]);
+      setLines((stored) => upsertById(entry)(cleanLines(stored)));
       celebrateSave({ kind: draft.id ? "edit" : "new", collection: "plannerLines", id: entry.id });
       toast.success(t(draft.id ? "toasts.plannerLineUpdated" : "toasts.plannerLineAdded", { name: entry.label }));
     }
@@ -331,8 +331,8 @@ export function PlannerPage({ view: page }: { view: PlannerPageView }) {
   const deleteEntry = (mode: EntryMode | undefined, id: string, label: string) => {
     way.done();
     sendOff("plannerLines", id);
-    if (mode === "oneoff") setOneOffs(oneOffs.filter((o) => o.id !== id));
-    else setLines(allLines.filter((l) => l.id !== id));
+    if (mode === "oneoff") setOneOffs((stored) => cleanOneOffs(stored).filter((o) => o.id !== id));
+    else setLines((stored) => cleanLines(stored).filter((l) => l.id !== id));
     setEditor(null);
     setViewLine(null);
     toastDeleted(t("toasts.plannerLineDeleted", { name: label || t("planner.lineFallbackName") }));

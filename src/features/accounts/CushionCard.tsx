@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useBills } from "../bills/useBills";
 import { useDebts } from "../debts/useDebts";
 import { useToday } from "../../shared/hooks/useToday";
-import { committedMonthly, cushionLasts, cushionMonthly, EMERGENCY_MONTHS, emergencyTarget } from "./cushion";
+import { cushionLasts, cushionMonthly, EMERGENCY_MONTHS, emergencyTarget } from "./cushion";
 import { useGrow } from "../../shared/motion/onArrival";
 
 /**
@@ -19,10 +19,8 @@ export function CushionCard({ available, formatCurrency }: { available: number; 
   // The app's one day: left open overnight, the bills and instalments move on with it.
   const now = useToday();
 
-  // The goals' months are no part of it — see `cushionMonthly` — so none are passed.
-  const committed = useMemo(() => committedMonthly(bills, [], debts, now), [bills, debts, now]);
-  const monthly = cushionMonthly(committed);
-  const target = emergencyTarget(committed);
+  const monthly = useMemo(() => cushionMonthly(bills, debts, now), [bills, debts, now]);
+  const target = emergencyTarget(monthly);
   if (monthly <= 0) return null;
 
   const saved = Math.max(available, 0);

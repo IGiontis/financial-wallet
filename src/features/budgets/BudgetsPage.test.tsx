@@ -13,6 +13,8 @@ import type { Category, Transaction } from "../../shared/types/IndexTypes";
 const NOW = new Date(2026, 11, 7, 10);
 const data = vi.hoisted(() => ({ transactions: [] as Transaction[], categories: [] as Category[] }));
 const settings = vi.hoisted(() => new Map<string, unknown>());
+/** The last change handed to each key: a function, made again on the account's copy when it is sent (`useWorkspaceSetting`). */
+const made = vi.hoisted(() => new Map<string, unknown>());
 
 vi.mock("../transactions/hooks/useTransactions", () => ({
   useTransactions: () => ({ data: data.transactions, isLoading: false, isError: false, isSuccess: true }),
@@ -30,6 +32,7 @@ vi.mock("../../shared/hooks/useWorkspaceSetting", async () => {
       const [value, setValue] = useState(() => (settings.has(key) ? settings.get(key) : initial));
       const set = (next: unknown) =>
         setValue((previous: unknown) => {
+          made.set(key, next);
           const resolved = typeof next === "function" ? (next as (p: unknown) => unknown)(previous) : next;
           settings.set(key, resolved);
           return resolved;
@@ -169,6 +172,37 @@ describe("limits not counted this month", () => {
     await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
     expect((settings.get(PLANNER_KEYS.lines) as BudgetLine[]).map((l) => l.id)).toEqual(["g"]);
     expect(screen.queryByRole("region", { name: "Not counted this month" })).toBeNull();
+  });
+});
+
+// The page holds what it read; the Planner on the phone has added a line and changed the fuel since.
+describe("a limit changed here is changed on whatever is stored by then", () => {
+  const PHONE: BudgetLine = { id: "phone", label: "Coffee", amount: 60, kind: "expense" };
+  const newer = [GROCERIES, { ...FUEL, amount: 200 }, PHONE];
+  const sent = () => (made.get(PLANNER_KEYS.lines) as (stored: unknown) => BudgetLine[])(newer);
+
+  it("deleted: only that one goes", async () => {
+    settings.set(PLANNER_KEYS.lines, [GROCERIES, FUEL]);
+    renderPage();
+    await userEvent.click(within(screen.getByRole("list", { name: "Budgets" })).getAllByRole("button")[0]);
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
+    await userEvent.click(within(screen.getByText("Delete?").closest(".modal-content") as HTMLElement).getByRole("button", { name: "Delete" }));
+    expect(sent()).toEqual([{ ...FUEL, amount: 200 }, PHONE]);
+  });
+
+  it("given another amount: only that one changes", async () => {
+    settings.set(PLANNER_KEYS.lines, [GROCERIES, FUEL]);
+    renderPage();
+    await userEvent.click(within(screen.getByRole("list", { name: "Budgets" })).getAllByRole("button")[0]);
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Edit" }));
+    const dialog = screen.getByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: /Next/ }));
+    const amount = within(dialog).getByLabelText("Amount each month");
+    await userEvent.clear(amount);
+    await userEvent.type(amount, "350");
+    while (!within(dialog).queryByRole("button", { name: "Save" })) await userEvent.click(within(dialog).getByRole("button", { name: /Next/ }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(sent()).toEqual([{ ...GROCERIES, amount: 350 }, { ...FUEL, amount: 200 }, PHONE]);
   });
 });
 

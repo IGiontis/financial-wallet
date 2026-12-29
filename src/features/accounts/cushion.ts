@@ -1,10 +1,9 @@
 import { firestoreToDate } from "../../shared/utils/dates";
 import { currentRate, isLoan, monthlyInstalment } from "../debts/debtsUtils";
-import { goalMonthlyTarget, plannableGoals } from "../plannerPage/plannerUtils";
-import type { BillWithStatus, DebtWithStatus, InvestmentGoalWithStats } from "../../shared/types/IndexTypes";
+import type { BillWithStatus, DebtWithStatus } from "../../shared/types/IndexTypes";
 import { round2 } from "../../shared/utils/rounding";
 
-// The cushion: how many months of committed costs the money set aside would cover.
+// The cushion: how many months of fixed costs the money set aside would cover.
 
 /**
  * What one debt claims from *this* month: a loan its instalment, anything else spread evenly over the months left until
@@ -24,38 +23,23 @@ export function debtMonthlyShare(debt: Pick<DebtWithStatus, "remaining" | "dueDa
   return round2(debt.remaining / (monthsLeft + 1));
 }
 
-export interface Committed {
-  bills: number;
-  goals: number;
-  debts: number;
-  total: number;
-}
-
-/** What is already spoken for each month. */
-export function committedMonthly(bills: BillWithStatus[], goals: InvestmentGoalWithStats[], debts: DebtWithStatus[], now: Date = new Date()): Committed {
-  const billTotal = round2(bills.filter((b) => b.isActive).reduce((sum, b) => sum + b.monthlyEquivalent, 0));
-  // The goals the Planner charges, and no others: a paused goal claims nothing.
-  const goalTotal = round2(plannableGoals(goals).reduce((sum, g) => sum + goalMonthlyTarget(g, now), 0));
-  // Only what you owe. Money owed *to* you is not income until it arrives.
-  const debtTotal = round2(debts.filter((d) => d.direction === "owed_by_me" && !d.isSettled).reduce((sum, d) => sum + debtMonthlyShare(d, now), 0));
-
-  return { bills: billTotal, goals: goalTotal, debts: debtTotal, total: round2(billTotal + goalTotal + debtTotal) };
-}
-
 /**
  * What a bad month still has to pay: the bills and the instalments. Not the goals' monthly figures: those stop the day
  * the income does.
  */
-export function cushionMonthly(committed: Pick<Committed, "bills" | "debts">): number {
-  return round2(committed.bills + committed.debts);
+export function cushionMonthly(bills: BillWithStatus[], debts: DebtWithStatus[], now: Date = new Date()): number {
+  const billTotal = round2(bills.filter((b) => b.isActive).reduce((sum, b) => sum + b.monthlyEquivalent, 0));
+  // Only what you owe. Money owed *to* you is not income until it arrives.
+  const debtTotal = round2(debts.filter((d) => d.direction === "owed_by_me" && !d.isSettled).reduce((sum, d) => sum + debtMonthlyShare(d, now), 0));
+  return round2(billTotal + debtTotal);
 }
 
-/** Months of committed costs worth holding in cash. A common convention, not advice. */
+/** Months of fixed costs worth holding in cash. A common convention, not advice. */
 export const EMERGENCY_MONTHS = 3;
 
-/** What a cushion would need to be, against committed costs, not income: a bad month has to cover the rent and the bills. */
-export function emergencyTarget(committed: Committed, months: number = EMERGENCY_MONTHS): number {
-  return round2(cushionMonthly(committed) * Math.max(1, months));
+/** What a cushion would need to be, against the month's fixed costs (`cushionMonthly`), not income: a bad month has to cover the rent and the bills. */
+export function emergencyTarget(monthly: number, months: number = EMERGENCY_MONTHS): number {
+  return round2(monthly * Math.max(1, months));
 }
 
 /** How long the money set aside would carry the fixed costs: whole months from one up, days below it. Undefined with none. */

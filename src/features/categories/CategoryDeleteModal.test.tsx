@@ -66,7 +66,8 @@ describe("CategoryDeleteModal", () => {
     const plan = onMove.mock.calls[0][0];
     expect(new Set(plan.transactions.map((m) => m.id))).toEqual(new Set(SOURCES.transactions.filter((tx) => tx.categoryId === "coffee").map((tx) => tx.id)));
     expect(plan.bills).toEqual([{ id: "b1", to: "out" }]);
-    expect(plan.plannerLines).toEqual([{ id: "l1", categoryIds: ["out"] }]);
+    expect(plan.pairs).toEqual({ coffee: "out" });
+    expect(plan.moves.plannerLines).toBe(1);
     expect(plan.deleteIds).toEqual(["coffee"]);
     expect(onDelete).not.toHaveBeenCalled();
   });

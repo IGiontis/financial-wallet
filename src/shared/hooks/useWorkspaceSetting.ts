@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { hashKey, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useAuth } from "./useAuth";
 import { getUser, saveWorkspaceValue } from "../../firebase/firestore";
 import { exchangeRateKeys } from "./useCurrencyConverter";
 import { isDemo, onDemoReseed } from "../../demo/demoMode";
+import { deviceOwner } from "../../lib/sessionHint";
 import { toast } from "react-toastify";
 import i18n from "../../i18n";
 
@@ -17,6 +18,9 @@ export const workspaceKeys = {
 /** How long to wait after the last change before writing. Dragging a slider
  *  fires sixty times a second; the account does not need to hear about each. */
 const SETTLE_MS = 700;
+
+/** How long the account's own copy is waited for before a change goes up from this device's copy instead. */
+export const ACCOUNT_COPY_MS = 3000;
 
 /**
  * The demo's stand-in for localStorage, in memory: nothing of its made-up account may be left on the device, least of all
@@ -63,11 +67,38 @@ const writeCache = (key: string, value: unknown) => {
  */
 const writtenAt = new Map<string, number>();
 
-/** Keys whose last write the account refused: the next set sends again even when the value looks unchanged. */
-const refused = new Set<string>();
+/** Exactly the same value; the order of an object's fields is not part of it, as the server hands them back in its own. */
+const same = (a: unknown, b: unknown) => hashKey([a]) === hashKey([b]);
 
-/** Bumped when the demo's account is made afresh: a save still waiting would write the old account's value into the new one, so it is dropped. */
-let generation = 0;
+/** A change as a function of the value before it. */
+type Change = (previous: unknown) => unknown;
+/** Changes in the order made. `null`: a plain value is among them, so they need no other copy: the value on this device is the answer. */
+type Changes = Change[] | null;
+const together = (first: Changes, then: Changes): Changes => first && then && [...first, ...then];
+
+/** What one key has waiting to be sent. Outside React: every screen that uses the key adds to the same one, and it outlives them. */
+interface Waiting {
+  id: string;
+  userId: string;
+  key: string;
+  queryClient: QueryClient;
+  changes: Changes;
+  /** Whose the device was when it was changed (`deviceOwner`). */
+  owner: string | null;
+  /** The value on this device with all of them in: what goes when the account's copy cannot be had. */
+  value: unknown;
+  lastChange: number;
+  timer?: ReturnType<typeof setTimeout>;
+  /** The account's copy is on its way, and will take whatever is added until it comes. */
+  asking?: boolean;
+}
+const waiting = new Map<string, Waiting>();
+const idOf = (userId: string, key: string) => `${userId}/${key}`;
+const heldWorkspace = (queryClient: QueryClient, userId: string) => queryClient.getQueryData<Record<string, unknown>>(workspaceKeys.all(userId));
+
+/** Changes the account refused: made again with the key's next one, which is sent even when the value looks unchanged. */
+const refused = new Map<string, Changes>();
+const refusedOf = (id: string): Changes => (refused.has(id) ? refused.get(id)! : []);
 
 /**
  * Forgets every copy this module keeps of the demo's workspace once its account is made again (`demo/demoSession`): keys the
@@ -77,9 +108,96 @@ export function resetWorkspaceDeviceCache() {
   demoCache.clear();
   writtenAt.clear();
   refused.clear();
-  generation += 1;
+  for (const { timer } of waiting.values()) clearTimeout(timer);
+  waiting.clear();
 }
 onDemoReseed(resetWorkspaceDeviceCache);
+
+/** The last read of an account's copy still on its way, and when it was asked for. */
+let copy: { userId: string; askedAt: number; answer: Promise<Record<string, unknown> | undefined> } | undefined;
+
+/**
+ * The account's own workspace, asked of the server after `since`: one read for the keys changed together, never an answer
+ * asked for before the change. Undefined when it cannot be had in time.
+ */
+function accountCopy(userId: string, since: number) {
+  if (copy?.userId === userId && copy.askedAt >= since) return copy.answer;
+  let limit: ReturnType<typeof setTimeout>;
+  const tooLate = new Promise<undefined>((resolve) => (limit = setTimeout(() => resolve(undefined), ACCOUNT_COPY_MS)));
+  const answer = Promise.race([getUser(userId, true), tooLate])
+    .then((user) => user?.workspace)
+    .catch(() => undefined)
+    .finally(() => {
+      clearTimeout(limit);
+      if (copy?.answer === answer) copy = undefined;
+    });
+  copy = { userId, askedAt: Date.now(), answer };
+  return answer;
+}
+
+const letGo = ({ id, timer }: Waiting) => {
+  clearTimeout(timer);
+  waiting.delete(id);
+};
+
+/** Signed out, or someone else signed in, since the change: nothing of that account may be written any more, here or there. */
+const accountLeft = ({ owner }: Waiting) => !isDemo() && owner !== deviceOwner();
+
+/** Writes the value and takes the key off the waiting ones. Offline the write is queued and never fails here; a refusal is said. */
+function write(entry: Waiting, value: unknown) {
+  const { id, userId, key, changes } = entry;
+  letGo(entry);
+  if (accountLeft(entry)) return;
+  // A read of the workspace asked for before this does not know of it.
+  writtenAt.set(key, Date.now());
+  Promise.resolve(saveWorkspaceValue(userId, key, value)).then(
+    () => refused.delete(id),
+    () => {
+      const next = waiting.get(id);
+      if (next) next.changes = together(changes, next.changes);
+      else refused.set(id, together(refusedOf(id), changes));
+      toast.error(i18n.t("toasts.settingNotSaved"));
+    },
+  );
+}
+
+/**
+ * Sends what a key has waiting. Changes given as functions are made again on the account's own copy, so what another device wrote
+ * meanwhile stays; with no connection, no answer in time or nothing stored yet, this device's value goes whole.
+ */
+async function send(entry: Waiting) {
+  clearTimeout(entry.timer);
+  if (!entry.changes || navigator.onLine === false) return write(entry, entry.value);
+  if (entry.asking) return;
+  entry.asking = true;
+  const { id, userId, key, queryClient } = entry;
+  const account = await accountCopy(userId, entry.lastChange);
+  // Sent whole meanwhile (the page was hidden, a plain value came), or the demo's account was made again.
+  if (waiting.get(id) !== entry) return;
+  if (accountLeft(entry)) return letGo(entry);
+
+  const stored = account?.[key] ?? undefined;
+  if (!entry.changes || stored === undefined) return write(entry, entry.value);
+  let merged: unknown;
+  try {
+    merged = entry.changes.reduce((value: unknown, change) => change(value), stored);
+  } catch {
+    // Something stored that no change can be made on: replaced, as a whole write does.
+    return write(entry, entry.value);
+  }
+  if (!same(merged, heldWorkspace(queryClient, userId)?.[key])) keepWorkspaceValue(queryClient, userId, key, merged);
+  if (same(merged, stored)) letGo(entry);
+  else write(entry, merged);
+}
+
+/** The page is going, or the account is being signed out of: everything waiting is sent now, whole, with no read to wait for. */
+export function sendWorkspaceNow() {
+  for (const entry of [...waiting.values()]) write(entry, entry.value);
+}
+window.addEventListener("pagehide", sendWorkspaceNow);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") sendWorkspaceNow();
+});
 
 /** A value on screen and on this device, with no write of its own: the account gets it from whoever calls. */
 export function keepWorkspaceValue(queryClient: QueryClient, userId: string, key: string, value: unknown) {
@@ -109,11 +227,14 @@ export function useWorkspace() {
 
       // Whatever this device changed while the answer was on its way is newer than the answer.
       const merged: Record<string, unknown> = { ...remote };
+      // On screen the account's value takes the place of one it had refused: that change is over.
+      for (const key of Object.keys(remote)) if ((writtenAt.get(key) ?? 0) < startedAt) refused.delete(idOf(userId, key));
       for (const [key, at] of writtenAt) {
         if (at < startedAt) continue;
         const pending = readCache<unknown>(key);
         if (pending !== undefined) merged[key] = pending;
       }
+      for (const entry of waiting.values()) if (entry.userId === userId) merged[entry.key] = entry.value;
       return merged;
     },
   });
@@ -132,6 +253,10 @@ export function useWorkspaceMissing(...keys: string[]): boolean {
  * One value out of it, with the shape `useState` has. No local copy: every edit goes into the query cache before it is sent,
  * so the page never shows something different from what is being saved. Until the account's copy arrives (first paint,
  * offline) this device's cache stands in.
+ *
+ * A list or a map is changed with a function, by id: it is made again on the account's own copy when it is sent (one read), so it
+ * must not lean on what this screen holds, nor make an id, a date or a random number inside. A plain value replaces what is
+ * there, with no read: for single settings.
  */
 export function useWorkspaceSetting<T>(key: string, initial: T): [T, (value: T | ((previous: T) => T)) => void] {
   const { currentUser } = useAuth();
@@ -166,66 +291,39 @@ export function useWorkspaceSetting<T>(key: string, initial: T): [T, (value: T |
     queryClient.setQueryData<Record<string, unknown>>(workspaceKeys.all(userId), (old) => ({ ...(old ?? {}), [key]: cached }));
   }, [isSuccess, workspace, key, userId, queryClient]);
 
-  // The save waiting for the typing to stop. Sent at once when the screen goes or the page is hidden or closed: cancelled, the
-  // edit would stay on this device only, and the next cold start would put the account's old value back.
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pending = useRef<(() => void) | null>(null);
-
-  useEffect(() => {
-    const flush = () => {
-      if (timer.current) clearTimeout(timer.current);
-      timer.current = null;
-      const send = pending.current;
-      pending.current = null;
-      send?.();
-    };
-    const onVisibility = () => {
-      if (document.visibilityState === "hidden") flush();
-    };
-    window.addEventListener("pagehide", flush);
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      window.removeEventListener("pagehide", flush);
-      document.removeEventListener("visibilitychange", onVisibility);
-      flush();
-    };
-  }, []);
+  // Leaving the screen sends what is waiting without the pause: cancelled, the edit would stay on this device only.
+  useEffect(
+    () => () => {
+      const entry = waiting.get(idOf(userId, key));
+      if (entry) void send(entry);
+    },
+    [userId, key],
+  );
 
   const update = useCallback(
     (next: T | ((previous: T) => T)) => {
-      const held = queryClient.getQueryData<Record<string, unknown>>(workspaceKeys.all(userId));
+      const id = idOf(userId, key);
+      const held = heldWorkspace(queryClient, userId);
       const previous = (held?.[key] as T) ?? readCache<T>(key) ?? initial;
       const resolved = next instanceof Function ? next(previous) : next;
 
-      // The account already holds exactly this value: nothing to write. Exact, not by meaning, as a value may carry a timestamp.
-      // A value whose last write was refused is sent again, though it looks the same.
-      if (held && key in held && !refused.has(key) && JSON.stringify(held[key]) === JSON.stringify(resolved)) return;
+      // The account already holds exactly this value: nothing to write. A value whose last write was refused is sent again,
+      // though it looks the same.
+      if (held && key in held && !refused.has(id) && same(held[key], resolved)) return;
 
       // The screen and this device change now; the account catches up once the
       // typing, or the dragging, stops.
       keepWorkspaceValue(queryClient, userId, key, resolved);
 
       if (!userId) return;
-      if (timer.current) clearTimeout(timer.current);
-      const madeUnder = generation;
-      pending.current = () => {
-        // Offline the write is queued and never fails here; a refusal is said
-        // (the value stays on this device, the account did not take it).
-        if (madeUnder === generation)
-          Promise.resolve(saveWorkspaceValue(userId, key, resolved)).then(
-            () => refused.delete(key),
-            () => {
-              refused.add(key);
-              toast.error(i18n.t("toasts.settingNotSaved"));
-            },
-          );
-      };
-      timer.current = setTimeout(() => {
-        timer.current = null;
-        const send = pending.current;
-        pending.current = null;
-        send?.();
-      }, SETTLE_MS);
+      const entry: Waiting = waiting.get(id) ?? { id, userId, key, queryClient, changes: refusedOf(id), owner: deviceOwner(), value: resolved, lastChange: 0 };
+      refused.delete(id);
+      waiting.set(id, entry);
+      entry.changes = together(entry.changes, next instanceof Function ? [next as Change] : null);
+      entry.value = resolved;
+      entry.lastChange = Date.now();
+      clearTimeout(entry.timer);
+      entry.timer = setTimeout(() => void send(entry), SETTLE_MS);
     },
     [key, userId, initial, queryClient],
   );

@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { enterDemo, exitDemo } from "../../demo/demoMode";
 import { memoryCollection, resetMemoryFirestore } from "../../demo/memoryFirestore";
+import { saveWorkspaceValue } from "../../firebase/firestore";
 import { exchangeRateKeys } from "../../shared/hooks/useCurrencyConverter";
 import { resetWorkspaceDeviceCache, useWorkspace, workspaceKeys } from "../../shared/hooks/useWorkspaceSetting";
 import { transactionKeys } from "../transactions/hooks/useTransactions";
@@ -141,6 +142,19 @@ describe("two categories made one", () => {
     const lines = [{ ...LINES[0], categoryIds: ["games-x"] }, LINES[1]];
     expect(client.getQueryData(workspaceKeys.all("u1"))).toMatchObject({ [INCOMES_KEY]: incomes, [PLANNER_KEYS.lines]: lines });
     await waitFor(() => expect(user().workspace).toMatchObject({ [INCOMES_KEY]: incomes, [PLANNER_KEYS.lines]: lines }), { timeout: 3000 });
+  });
+
+  it("the incomes and lines another device added since stay, and move with the rest", async () => {
+    const { result } = await mount(useMergeCategories);
+    const merge = plan();
+    const theirs = { income: { id: "i3", name: "Tips", categoryId: "bets-i", amount: 20 }, line: { id: "l3", categoryIds: ["food"], amount: 70 } };
+    await saveWorkspaceValue("u1", INCOMES_KEY, [...INCOMES, theirs.income]);
+    await saveWorkspaceValue("u1", PLANNER_KEYS.lines, [theirs.line, LINES[0]]);
+    await act(() => result.current.action.mutateAsync(merge));
+    const incomes = [{ ...INCOMES[0], categoryId: "games-i" }, INCOMES[1], { ...theirs.income, categoryId: "games-i" }];
+    const lines = [theirs.line, { ...LINES[0], categoryIds: ["games-x"] }];
+    await waitFor(() => expect(user().workspace).toMatchObject({ [INCOMES_KEY]: incomes, [PLANNER_KEYS.lines]: lines }), { timeout: 3000 });
+    expect(client.getQueryData(workspaceKeys.all("u1"))).toMatchObject({ [INCOMES_KEY]: incomes, [PLANNER_KEYS.lines]: lines });
   });
 
   it("offline nothing at all is written, not even what could wait", async () => {

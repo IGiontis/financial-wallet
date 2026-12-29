@@ -9,6 +9,7 @@ import { hero, heroBar, heroFigure } from "../../test/heroCard";
 import { AccountsPage } from "./AccountsPage";
 import { ACCOUNTS_KEY, CHECK_INS_KEY, type BalanceCheckIn, type MoneyAccount } from "./accountsUtils";
 import { workspaceKeys } from "../../shared/hooks/useWorkspaceSetting";
+import { saveWorkspaceValue } from "../../firebase/firestore";
 import type { Transaction } from "../../shared/types/IndexTypes";
 
 // «Banks & cash» over a new year, read on 5 January 2027.
@@ -525,6 +526,116 @@ describe("deleting a card that keeps goals' money", () => {
     await press("Delete", dialog);
     expect(page.accounts()).toHaveLength(1);
     expect(placed.calls).toEqual([]);
+  });
+});
+
+// The page holds what it read; the account has moved on since. What is saved is worked out on the account's copy.
+describe("the phone has written since this page read the account", () => {
+  // At 9:00 it read Alpha at 814,10 (874,10 expected: 60,00 went unwritten), and Cash as expected.
+  const PHONE: BalanceCheckIn = { id: "phone", at: new Date(2027, 0, 5, 9).toISOString(), amounts: { alpha: 814.1, cash: 176.5 } };
+  const theirs = ({ accounts = ACCOUNTS, checkIns = [FIRST, SECOND, PHONE] } = {}) => (store.user = { workspace: { [ACCOUNTS_KEY]: accounts, [CHECK_INS_KEY]: checkIns } });
+  const saved = async <T,>(key: string) => {
+    const calls = () => vi.mocked(saveWorkspaceValue).mock.calls.filter(([, k]) => k === key);
+    await waitFor(() => expect(calls().length).toBeGreaterThan(0), { timeout: 3000 });
+    expect(calls()).toHaveLength(1);
+    return calls()[0][2] as T;
+  };
+  beforeEach(() => vi.mocked(saveWorkspaceValue).mockClear());
+
+  it("a card added here: the others join at what the phone read, 60 less than this page expected", async () => {
+    const page = open();
+    theirs();
+    await press(/a bank or cash/);
+    const dialog = screen.getByRole("dialog");
+    await userEvent.type(within(dialog).getByLabelText("Name"), "Revolut");
+    await press(/^Next/, dialog);
+    await userEvent.type(within(dialog).getByLabelText("Holds now"), "200,25");
+    await userEvent.click(within(dialog).getByRole("radio", { name: /^Debit/ }));
+    await press(/^Next/, dialog);
+    await press("Save", dialog);
+    expect(line("Banks & cash")).toBe("€1250.85");
+
+    const [, , phone, joined, ...more] = await saved<BalanceCheckIn[]>(CHECK_INS_KEY);
+    const [, , added] = await saved<MoneyAccount[]>(ACCOUNTS_KEY);
+    expect([phone, more]).toEqual([PHONE, []]);
+    expect(joined.amounts).toEqual({ alpha: 814.1, cash: 176.5, [added.id]: 200.25 });
+    // On screen too: 1.250,85 less the 60,00. The phone's reading found them, this one nothing.
+    await waitFor(() => expect(line("Banks & cash")).toBe("€1190.85"));
+    expect(814.1 + 176.5 + 200.25).toBeCloseTo(1250.85 - 60, 10);
+    expect(history().slice(0, 2)).toEqual(["€1190.85Tue 5 Jannew: Revolut", "€990.60Tue 5 Jan€60.00 without a record"]);
+    expect(page.checkIns()).toHaveLength(4);
+  });
+
+  it("a reading taken here goes beside the phone's", async () => {
+    open();
+    theirs();
+    await press("Update balances");
+    await press("Save", screen.getByRole("dialog"));
+    const list = await saved<BalanceCheckIn[]>(CHECK_INS_KEY);
+    expect(list.slice(0, 3)).toEqual([FIRST, SECOND, PHONE]);
+    expect(list.slice(3).map((c) => c.amounts)).toEqual([{ alpha: 874.1, cash: 176.5 }]);
+  });
+
+  it("a figure corrected here: the phone's reading stays, and a card it deleted does not come back in it", async () => {
+    open();
+    theirs({ accounts: [ACCOUNTS[0]], checkIns: [{ ...FIRST, amounts: { alpha: 900 } }, { ...SECOND, amounts: { alpha: 1000 } }, { ...PHONE, amounts: { alpha: 814.1 } }] });
+    await press("Correct this update");
+    const dialog = screen.getByRole("dialog");
+    await retype(within(dialog).getByLabelText(/^Alpha/), "1042,40");
+    await press("Save", dialog);
+    expect((await saved<BalanceCheckIn[]>(CHECK_INS_KEY)).map((c) => c.amounts)).toEqual([{ alpha: 900 }, { alpha: 1042.4 }, { alpha: 814.1 }]);
+  });
+
+  it("«that's right» here, and the last reading undone here, leave the phone's alone", async () => {
+    const view = open();
+    theirs();
+    await press("That's right, keep it");
+    expect(await saved<BalanceCheckIn[]>(CHECK_INS_KEY)).toEqual([FIRST, { ...SECOND, acceptedGap: -42.4 }, PHONE]);
+    view.unmount();
+
+    vi.mocked(saveWorkspaceValue).mockClear();
+    open();
+    await press("Undo the last one");
+    await press("Remove it");
+    expect(await saved<BalanceCheckIn[]>(CHECK_INS_KEY)).toEqual([FIRST, PHONE]);
+  });
+
+  it("a card renamed or deleted here: the one the phone added stays, and so do its figures", async () => {
+    const extra: MoneyAccount = { id: "phone card", name: "Phone card", kind: "bank", main: false };
+    const withExtra: BalanceCheckIn = { ...PHONE, amounts: { ...PHONE.amounts, "phone card": 500 } };
+    const view = open();
+    theirs({ accounts: [...ACCOUNTS, extra], checkIns: [FIRST, SECOND, withExtra] });
+    await userEvent.click(card("Cash"));
+    await press("Delete", screen.getByRole("dialog"));
+    await press("Delete", await screen.findByRole("dialog"));
+    expect(await saved<MoneyAccount[]>(ACCOUNTS_KEY)).toEqual([ACCOUNTS[0], extra]);
+    expect((await saved<BalanceCheckIn[]>(CHECK_INS_KEY)).map((c) => c.amounts)).toEqual([{ alpha: 900 }, { alpha: 1000 }, { alpha: 814.1, "phone card": 500 }]);
+    view.unmount();
+
+    vi.mocked(saveWorkspaceValue).mockClear();
+    open();
+    await userEvent.click(card("Cash"));
+    await press("Edit", screen.getByRole("dialog"));
+    const dialog = await screen.findByRole("dialog");
+    await retype(within(dialog).getByLabelText("Name"), "Wallet");
+    await press(/^Next/, dialog);
+    await press(/^Next/, dialog);
+    await press("Save", dialog);
+    expect((await saved<MoneyAccount[]>(ACCOUNTS_KEY)).map((a) => a.name)).toEqual(["Alpha", "Wallet", "Phone card"]);
+  });
+
+  it("the first setup done here after the phone did its own: both are there, with one main card", async () => {
+    open({ accounts: [], checkIns: [] });
+    theirs();
+    await userEvent.type(screen.getAllByLabelText("Name")[0], "Beta");
+    const [bank, cash] = screen.getAllByLabelText("Holds now");
+    await userEvent.type(bank, "300");
+    await userEvent.type(cash, "20");
+    await press("Save");
+    const accounts = await saved<MoneyAccount[]>(ACCOUNTS_KEY);
+    expect(accounts.map((a) => [a.name, !!a.main])).toEqual([["Alpha", true], ["Cash", false], ["Beta", false], ["Cash", false]]);
+    const last = (await saved<BalanceCheckIn[]>(CHECK_INS_KEY)).at(-1)!;
+    expect(last.amounts).toEqual({ alpha: 814.1, cash: 176.5, [accounts[2].id]: 300, [accounts[3].id]: 20 });
   });
 });
 

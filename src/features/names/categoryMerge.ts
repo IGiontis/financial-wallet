@@ -53,9 +53,6 @@ export interface CategoryMergePlan {
   transactions: RecordMove[];
   bills: RecordMove[];
   goals: RecordMove[];
-  /** The stored lists rewritten, or null when nothing in them moves. */
-  incomes: unknown[] | null;
-  plannerLines: unknown[] | null;
   /** How many of each kind move — what the confirmation states. */
   moves: CategoryUsage;
   /** The documents deleted once everything has moved; none when the category is only hidden. */
@@ -63,6 +60,21 @@ export interface CategoryMergePlan {
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+const listOf = (stored: unknown): unknown[] => (Array.isArray(stored) ? stored : []);
+
+/** The stored incomes with every one of a dropped category in the kept one. The entries that stay are the same objects. */
+export const incomesMoved = (stored: unknown, pairs: Record<string, string>): unknown[] =>
+  listOf(stored).map((income) => (isRecord(income) && typeof income.categoryId === "string" && income.categoryId in pairs ? { ...income, categoryId: pairs[income.categoryId] } : income));
+
+/** The same for the Planner's lines, each of which names several. */
+export const linesMoved = (stored: unknown, pairs: Record<string, string>): unknown[] =>
+  listOf(stored).map((line) => {
+    if (!isRecord(line) || !Array.isArray(line.categoryIds) || !line.categoryIds.some((id) => id in pairs)) return line;
+    // A line that already names the one kept names it once.
+    return { ...line, categoryIds: [...new Set(line.categoryIds.map((id) => pairs[id] ?? id))] };
+  });
+
+const changedRows = (before: readonly unknown[], after: readonly unknown[]) => after.filter((row, i) => row !== before[i]).length;
 
 /** Everything a merge writes, worked out from what the app already holds. */
 export function planCategoryMerge<Tx extends { id: string; categoryId?: string | null }, Bill extends { id: string; categoryId?: string | null }>(
@@ -77,30 +89,18 @@ export function planCategoryMerge<Tx extends { id: string; categoryId?: string |
   const bills = moved(sources.bills);
   const goals = moved(sources.goals);
 
-  let incomeMoves = 0;
-  const incomes = sources.incomes.map((income) => {
-    if (!isRecord(income) || !moves(income.categoryId)) return income;
-    incomeMoves += 1;
-    return { ...income, categoryId: pairs[income.categoryId as string] };
-  });
-
-  let lineMoves = 0;
-  const plannerLines = sources.plannerLines.map((line) => {
-    if (!isRecord(line) || !Array.isArray(line.categoryIds) || !line.categoryIds.some(moves)) return line;
-    lineMoves += 1;
-    // A line that already names the one kept names it once.
-    const ids = [...new Set(line.categoryIds.map((id) => (moves(id) ? pairs[id as string] : id)))];
-    return { ...line, categoryIds: ids };
-  });
-
   return {
     pairs,
     transactions,
     bills,
     goals,
-    incomes: incomeMoves > 0 ? incomes : null,
-    plannerLines: lineMoves > 0 ? plannerLines : null,
-    moves: { transactions: transactions.length, bills: bills.length, incomes: incomeMoves, plannerLines: lineMoves, goals: goals.length },
+    moves: {
+      transactions: transactions.length,
+      bills: bills.length,
+      incomes: changedRows(sources.incomes, incomesMoved(sources.incomes, pairs)),
+      plannerLines: changedRows(sources.plannerLines, linesMoved(sources.plannerLines, pairs)),
+      goals: goals.length,
+    },
     deleteIds: hiding ? [] : Object.keys(pairs),
   };
 }

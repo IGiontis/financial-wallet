@@ -1,36 +1,24 @@
 import { describe, it, expect } from "vitest";
-import { committedMonthly, cushionLasts, cushionMonthly, debtMonthlyShare, emergencyTarget } from "./cushion";
-import type { BillWithStatus, DebtWithStatus, InvestmentGoalWithStats } from "../../shared/types/IndexTypes";
+import { cushionLasts, cushionMonthly, debtMonthlyShare, emergencyTarget } from "./cushion";
+import type { BillWithStatus, DebtWithStatus } from "../../shared/types/IndexTypes";
 
 const now = new Date(2026, 8, 5);
 
 const bill = (monthlyEquivalent: number, isActive = true): BillWithStatus => ({ isActive, monthlyEquivalent }) as BillWithStatus;
 
-// Running, unless a test says otherwise: a paused goal claims nothing (see below).
-const goal = (monthlyRequired: number, over: Partial<InvestmentGoalWithStats> = {}): InvestmentGoalWithStats =>
-  ({ goalType: "targeted", targetPeriod: "monthly", monthlyRequired, isActive: true, isCompleted: false, ...over }) as unknown as InvestmentGoalWithStats;
-
 const debt = (remaining: number, over: Partial<DebtWithStatus> = {}): DebtWithStatus => ({ direction: "owed_by_me", isSettled: false, remaining, ...over }) as DebtWithStatus;
 
-describe("committedMonthly", () => {
-  it("adds up bills, goals and what you owe", () => {
-    const c = committedMonthly([bill(300), bill(220)], [goal(150)], [debt(80)], now);
-    expect(c).toEqual({ bills: 520, goals: 150, debts: 80, total: 750 });
+describe("cushionMonthly", () => {
+  it("adds up the bills and what you owe", () => {
+    expect(cushionMonthly([bill(300), bill(220)], [debt(80)], now)).toBe(600);
+    // To the cent: 33,33 + 66,67 + 0,1 + 0,2.
+    expect(cushionMonthly([bill(33.33), bill(66.67)], [debt(0.1), debt(0.2)], now)).toBe(100.3);
   });
 
-  it("claims nothing for a paused goal, or a finished one — as the Planner does", () => {
-    const c = committedMonthly([], [goal(150), goal(200, { isActive: false }), goal(90, { isCompleted: true })], [], now);
-    expect(c.goals).toBe(150);
-    expect(c.total).toBe(150);
-  });
-
-  it("ignores a paused bill", () => {
-    expect(committedMonthly([bill(300), bill(999, false)], [], [], now).bills).toBe(300);
-  });
-
-  it("leaves out money owed to you, and a settled debt", () => {
-    expect(committedMonthly([], [], [debt(500, { direction: "owed_to_me" }), debt(80)], now).debts).toBe(80);
-    expect(committedMonthly([], [], [debt(200, { isSettled: true })], now).debts).toBe(0);
+  it("ignores a paused bill, money owed to you and a settled debt", () => {
+    expect(cushionMonthly([bill(300), bill(999, false)], [], now)).toBe(300);
+    expect(cushionMonthly([], [debt(500, { direction: "owed_to_me" }), debt(80)], now)).toBe(80);
+    expect(cushionMonthly([], [debt(200, { isSettled: true })], now)).toBe(0);
   });
 });
 
@@ -45,24 +33,19 @@ describe("debtMonthlyShare", () => {
     expect(debtMonthlyShare(debt(600), now)).toBe(600);
   });
 
-  it("is what committedMonthly counts, rather than the whole balance", () => {
+  it("is what the month counts, rather than the whole balance", () => {
     const far = debt(655, { dueDate: new Date(2027, 5, 1) });
-    expect(committedMonthly([], [], [far], now).debts).toBe(debtMonthlyShare(far, now));
-    expect(committedMonthly([], [], [far], now).debts).toBeLessThan(655);
+    // 655 over the ten months from September to June.
+    expect(cushionMonthly([], [far], now)).toBe(65.5);
   });
 });
 
 describe("emergencyTarget", () => {
-  it("is the bills and instalments times the months — the goals left out — and never less than one month", () => {
-    const committed = { bills: 900, goals: 250, debts: 120, total: 1270 };
-    // 900 + 120 = 1.020 a month: the 250 into goals stops with the income.
-    expect(cushionMonthly(committed)).toBe(1020);
-    expect(emergencyTarget(committed, 3)).toBe(3060);
-    expect(emergencyTarget(committed, 6)).toBe(6120);
-    expect(emergencyTarget(committed, 0)).toBe(1020);
-    expect(emergencyTarget(committed, -2)).toBe(1020);
-    // A second way: the whole commitment, less the goals.
-    expect(emergencyTarget(committed, 3)).toBe((committed.total - committed.goals) * 3);
+  it("is the month's fixed costs times the months, and never less than one month", () => {
+    expect(emergencyTarget(1020, 3)).toBe(3060);
+    expect(emergencyTarget(1020, 6)).toBe(6120);
+    expect(emergencyTarget(1020, 0)).toBe(1020);
+    expect(emergencyTarget(1020, -2)).toBe(1020);
   });
 });
 

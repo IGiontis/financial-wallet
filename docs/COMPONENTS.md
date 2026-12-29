@@ -624,7 +624,10 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 Read/save paths and costs: `docs/DATA_FLOW.md`, `docs/DATABASE.md`, `.claude/rules/firestore.md`.
 - `src/shared/hooks/useAuth.ts` — `const { currentUser } = useAuth()`.
 - `src/shared/hooks/useWorkspaceSetting.ts` — `useWorkspaceSetting(key, initial)` → `[value, set]` like
-  `useState`, stored on `users/{uid}` (zero extra reads). Per-user settings and small definitions; `useWorkspace`.
+  `useState`, stored on `users/{uid}`. Per-user settings and small definitions; `useWorkspace`. **A list or map is set with a function,
+  by id** (it is made again on the account's own copy: one read); a plain value is for single settings (no read).
+- `src/shared/utils/listChange.ts` — `idsChange(from, to)` / `entriesChange(from, to)`: what a form changed in a list of ids or a map,
+  as a function to hand to `useWorkspaceSetting`. An entry with an `id`: `upsertById` (`src/lib/listCache.ts`).
 - `src/shared/hooks/useLocalStorage.ts` — per-device only (a remembered view). Never for user data.
 - `src/shared/hooks/useOfflineGuard.ts` — `useOfflineGuard("delete"|"settings"|"bulk")` → `{ locked, reason }`:
   disable + say why. Policy in `src/shared/utils/offlinePolicy.ts` (`requireConnection` in the data layer).

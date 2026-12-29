@@ -238,3 +238,33 @@ describe("useWorkspaceSetting", () => {
     await waitFor(() => expect(result.current[0]).toEqual({ amount: "1500", day: "28" }));
   });
 });
+
+it("PC open since 10:00, a balance on the phone at 10:10, one on the PC at 10:20: both are kept", async () => {
+  type Reading = { id: string; at: string };
+  storedUser = { workspace: { "balance-check-ins": [{ id: "first", at: "09:00" }] } };
+  saveWorkspaceValue.mockImplementation((_uid: string, key: string, value: unknown) => void (storedUser = { workspace: { ...storedUser?.workspace, [key]: value } }));
+  const pause = () => act(async () => void (await vi.advanceTimersByTimeAsync(800)));
+
+  const pc = renderHook(() => useWorkspaceSetting<Reading[]>("balance-check-ins", []), { wrapper });
+  await waitFor(() => expect(pc.result.current[0]).toHaveLength(1));
+
+  // The phone: the app a second time, with a memory of its own, opened later.
+  vi.resetModules();
+  const app = await import("./useWorkspaceSetting");
+  const phone = renderHook(() => app.useWorkspaceSetting<Reading[]>("balance-check-ins", []), { wrapper });
+  await waitFor(() => expect(phone.result.current[0]).toHaveLength(1));
+  act(() => phone.result.current[1]((list) => [...list, { id: "phone", at: "10:10" }]));
+  await pause();
+  expect(pc.result.current[0]).toHaveLength(1);
+
+  act(() => pc.result.current[1]((list) => [...list, { id: "pc", at: "10:20" }]));
+  await pause();
+  await waitFor(() => expect(pc.result.current[0].map((r) => r.at)).toEqual(["09:00", "10:10", "10:20"]));
+  expect(storedUser.workspace!["balance-check-ins"]).toEqual(pc.result.current[0]);
+
+  // And the phone's next one keeps the PC's.
+  act(() => phone.result.current[1]((list) => [...list, { id: "phone 2", at: "10:30" }]));
+  await pause();
+  expect((storedUser.workspace!["balance-check-ins"] as Reading[]).map((r) => r.at)).toEqual(["09:00", "10:10", "10:20", "10:30"]);
+  saveWorkspaceValue.mockReset();
+});
