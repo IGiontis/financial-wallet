@@ -19,7 +19,9 @@ const run = (over: { onLine?: boolean; now?: number; stored?: string; noStorage?
     },
     setItem: (key: string, value: string) => void kept.set(key, value),
   };
+  const setAttribute = vi.fn();
   const page = {
+    document: { documentElement: { setAttribute } },
     addEventListener: (_name: string, fn: typeof listener) => void (listener = fn),
     navigator: { onLine: over.onLine ?? true, serviceWorker: { getRegistrations: async () => [worker] } },
     sessionStorage: storage,
@@ -33,7 +35,8 @@ const run = (over: { onLine?: boolean; now?: number; stored?: string; noStorage?
     listener({ target });
     await new Promise((done) => setTimeout(done));
   };
-  return { fail, caches, worker, reload };
+  const saysSo = () => setAttribute.mock.calls.some(([name, value]) => name === "data-start" && value === "failed");
+  return { fail, caches, worker, reload, saysSo };
 };
 
 beforeEach(() => vi.useRealTimers());
@@ -46,23 +49,26 @@ describe("the app's file does not load", () => {
     expect(page.worker.unregister).toHaveBeenCalledOnce();
     expect(page.caches.delete.mock.calls).toEqual([["workbox-precache-v2-https://x/"]]);
     expect(page.reload).toHaveBeenCalledOnce();
+    expect(page.saysSo()).toBe(false);
   });
 
-  it("once: failing again within 30 seconds it stops, later it may try again", async () => {
+  it("once: failing again within 30 seconds it stops and says so, later it may try again", async () => {
     const page = run();
     await page.fail();
     await page.fail();
     expect(page.reload).toHaveBeenCalledOnce();
+    expect(page.saysSo()).toBe(true);
     const later = run({ stored: "1000000", now: 1_030_000 });
     await later.fail();
     expect(later.reload).toHaveBeenCalledOnce();
   });
 
-  it("touches nothing offline, where the stored copy is all there is, nor with no memory of the last try", async () => {
+  it("touches nothing offline, where the stored copy is all there is, nor with no memory of the last try: it only says so", async () => {
     for (const page of [run({ onLine: false }), run({ noStorage: true })]) {
       await page.fail();
       expect(page.caches.delete).not.toHaveBeenCalled();
       expect(page.reload).not.toHaveBeenCalled();
+      expect(page.saysSo()).toBe(true);
     }
   });
 
@@ -70,6 +76,7 @@ describe("the app's file does not load", () => {
     const page = run();
     for (const target of [{ tagName: "IMG" }, { tagName: "SCRIPT", type: "" }, {}]) await page.fail(target);
     expect(page.reload).not.toHaveBeenCalled();
+    expect(page.saysSo()).toBe(false);
   });
 });
 

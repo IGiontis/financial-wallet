@@ -74,12 +74,17 @@ export function prefetchPages(options: PrefetchOptions = {}): () => void {
 // ─── Once per app open ─────────────────────────────────────────────────────
 
 let started = false;
+/** The opened page's own reading and drawing come first: the rest wait this long after its code has arrived. */
+export const PREFETCH_AFTER_MS = 2000;
 
-/** Starts the idle prefetch for the signed-in app or the demo, once per app open. */
-export function startPagePrefetch(): void {
+/** Starts the idle prefetch for the signed-in app or the demo, once per app open, after the page that was opened. */
+export function startPagePrefetch(pathname: string = window.location.pathname): void {
   if (started) return;
   started = true;
-  prefetchPages();
+  const opened = chunkForPath(pathname);
+  void Promise.resolve(opened && pageChunks[opened]())
+    .catch(() => undefined)
+    .then(() => window.setTimeout(prefetchPages, PREFETCH_AFTER_MS));
 }
 
 /** The page chunk an address in the app opens, or null outside the app's pages. */

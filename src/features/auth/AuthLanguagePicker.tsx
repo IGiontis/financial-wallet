@@ -1,4 +1,6 @@
+import { toast } from "react-toastify";
 import { useTranslation } from "react-i18next";
+import { switchLanguage } from "../../i18n";
 import { ViewSwitch } from "../../shared/components/ViewSwitch";
 import { BritishFlag, GreekFlag } from "../../shared/components/Flags";
 
@@ -14,7 +16,7 @@ export function AuthLanguagePicker() {
       <ViewSwitch
         label={t("nav.language")}
         value={language}
-        onChange={(next) => void i18n.changeLanguage(next)}
+        onChange={(next) => void switchLanguage(next).then((done) => done || toast.error(t("nav.languageFailed")))}
         options={[
           { id: "el", label: "Ελληνικά", icon: GreekFlag },
           { id: "en", label: "English", icon: BritishFlag },

@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { toast } from "react-toastify";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
-import i18n from "../../../i18n";
+import i18n, * as languages from "../../../i18n";
 import { SettingsPage } from "./SettingsPage";
 import { enterDemo, exitDemo, leaveDemo } from "../../../demo/demoMode";
 import { openAuthDialog } from "../../../demo/authDialog";
@@ -260,6 +260,18 @@ describe("country, currency and language", () => {
     expect(updateUser).toHaveBeenCalledWith("u1", { currency: "EUR", locale: "el" });
     await vi.waitFor(() => expect(i18n.resolvedLanguage).toBe("el"));
     await i18n.changeLanguage("en");
+  });
+
+  it("says so when the new language's words did not come, never «saved»", async () => {
+    const spies = [vi.spyOn(languages, "switchLanguage").mockResolvedValue(false), vi.spyOn(toast, "error"), vi.spyOn(toast, "success")];
+    const [, error, success] = spies;
+    renderAt("/settings/preferences");
+    await screen.findByLabelText(/^Language/);
+    await pick(/^Language/, "🇬🇷 Ελληνικά");
+    await userEvent.click(save("Save preferences"));
+    await vi.waitFor(() => expect(error).toHaveBeenCalledWith("The language could not be downloaded. Try again when you are online."));
+    expect(success).not.toHaveBeenCalled();
+    spies.forEach((spy) => spy.mockRestore());
   });
 });
 

@@ -689,6 +689,10 @@ this file disagree, ask him — one of them is a bug.
   τις κάρτες μου και μετρητά πόσα λεφτά έχω απευθείας, όπως το έχουμε τώρα»). Left: the money card with every bank and the cash, what wants doing, the
   goals. Right: in, out and net position, «Βγαίνεις ως τον μισθό», where the money went. The small tiles stay for narrower screens, which did not change.
   Rejected: Β today's page with a «Εκκρεμή» column, Γ no tabs, everything on one page.
+- **[start:outline] The app's outline shows at once, and only the reader's language is downloaded** (owner, 2026-12-29, R132 step 1, after the
+  Lighthouse measurement: «ναι ξεκίνα με το άμεσο περίγραμμα και τη μία γλώσσα»). In place of the blank screen: the frame of the page asked for,
+  in the device's theme, colourway and group colour, or the sign-in form's; the page then lands on the same spots. The other language comes when
+  it is asked for, the other pages after the first has opened. How: ARCHITECTURE, «Boot» and «i18n».
 - **[page:skeleton] The skeleton shows at most 8 seconds** (agreed 2026-11-12 at ~20 s; the owner chose 8 s on
   2026-11-16 — one constant, `SKELETON_MAX_MS` in `src/shared/hooks/usePageLoad.ts`). He saw
   pages keep their loading skeleton for ever. After the 8 s the page shows its natural state:

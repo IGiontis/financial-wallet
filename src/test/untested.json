@@ -1,5 +1,4 @@
 [
-  "App.tsx",
   "demo/guidedTour/useGuidedTour.ts",
   "demo/guidedTour/waitForTarget.ts",
   "features/tour/TourPreviews.tsx"

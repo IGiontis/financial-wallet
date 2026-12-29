@@ -28,7 +28,7 @@ import { useDataReady } from "../../../shared/hooks/useDataReady";
 import { mergeFields } from "../../../lib/listCache";
 import { useTranslation } from "react-i18next";
 import { validationMessage } from "../../../shared/utils/validationMessage";
-import { SUPPORTED_LANGUAGES } from "../../../i18n";
+import { SUPPORTED_LANGUAGES, switchLanguage } from "../../../i18n";
 import { PageShell } from "../../../shared/components/PageShell";
 import { ThemeSwitch } from "../../../shared/components/ThemeSwitch";
 import { NavStylePicker } from "../components/NavStylePicker";
@@ -237,9 +237,10 @@ export function SettingsPage() {
           toast.error(t("settings.preferencesFailed"));
         });
         // Apply the language immediately — i18next persists it to localStorage
-        await i18n.changeLanguage(values.locale);
+        const turned = await switchLanguage(values.locale);
         queryClient.setQueryData(key, (old: User | null) => ({ ...(old ?? {}), currency: values.currency, locale: values.locale }) as User);
-        toast.success(t("settings.preferencesSaved"));
+        if (turned) toast.success(t("settings.preferencesSaved"));
+        else toast.error(t("nav.languageFailed"));
       } catch {
         toast.error(t("settings.preferencesFailed"));
       }

@@ -1,5 +1,7 @@
 import { ActionButton } from "../../shared/buttons";
+import { toast } from "react-toastify";
 import { useTranslation } from "react-i18next";
+import { switchLanguage } from "../../i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../shared/hooks/useAuth";
 import { updateUser } from "../../firebase/firestore";
@@ -20,7 +22,7 @@ export function LanguageToggle() {
   const next = greek ? "en" : "el";
 
   const toggle = async () => {
-    await i18n.changeLanguage(next);
+    if (!(await switchLanguage(next))) return void toast.error(t("nav.languageFailed"));
     if (!currentUser) return;
     queryClient.setQueryData(exchangeRateKeys.user(currentUser.uid), (old: User | null) => ({ ...(old ?? {}), locale: next }) as User);
     // The screen has already changed; a failed save only means the next load

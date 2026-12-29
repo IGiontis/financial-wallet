@@ -108,6 +108,7 @@
     "closeMenu": "Κλείσιμο μενού",
     "switchToEnglish": "Αλλαγή σε Αγγλικά",
     "switchToGreek": "Αλλαγή σε Ελληνικά",
+    "languageFailed": "Η γλώσσα δεν κατέβηκε. Δοκίμασε ξανά όταν έχεις σύνδεση.",
     "transactionsCalendar": "Ημερολόγιο συναλλαγών",
     "calendarPlanned": "Πληρωμές & έσοδα",
     "tabAllTransactions": "Όλες",

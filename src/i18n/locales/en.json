@@ -108,6 +108,7 @@
     "closeMenu": "Close menu",
     "switchToEnglish": "Switch to English",
     "switchToGreek": "Switch to Greek",
+    "languageFailed": "The language could not be downloaded. Try again when you are online.",
     "transactionsCalendar": "Transactions calendar",
     "calendarPlanned": "Payments & income",
     "tabAllTransactions": "All",

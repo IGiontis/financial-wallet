@@ -2,10 +2,13 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
+import { firstScreenInPage, namesInEveryLanguage } from "./vite.start.ts";
 
 export default defineConfig({
   plugins: [
     react(),
+    namesInEveryLanguage(),
+    firstScreenInPage(),
     VitePWA({
       /**
        * Ask before switching versions, rather than switching underneath a page

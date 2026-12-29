@@ -23,9 +23,12 @@ lives: `docs/PROJECT_MAP.md`. Shared UI pieces: `docs/COMPONENTS.md`. Data: `doc
 
 ## Boot
 
-1. `src/main.tsx` — imports `index.css` and `i18n`, calls `installStaleChunkRecovery()`;
-   in the demo it first lazy-imports `src/demo/demoSession.ts` and runs `startDemo(i18n, queryClient)`,
-   then renders `<App />` in `StrictMode`.
+0. `index.html` draws the first screen before any code or stylesheet has come: its script picks the app's frame, the sign-in form,
+   the welcome's ground or the legal pages' (`data-start` on `<html>`), sets theme, colourway and menu group, and asks for the
+   reader's language. `vite.start.ts` writes `tokens.css` + `shape.css` into it and links a build's stylesheets under it. The same
+   decisions are the app's own later; `src/lib/firstScreen.test.ts` holds the two together. When the app cannot start: «failed», with a retry.
+1. `src/main.tsx` — imports `index.css` and `i18n`, calls `installStaleChunkRecovery()`; waits for the reader's language
+   (`loadLanguage`) and, in the demo, for `src/demo/demoSession.ts` (`startDemo(i18n, queryClient)`), then renders `<App />` in `StrictMode`.
 2. `src/App.tsx` — module-level `installModalMotion()`, `installDialogClickGuard()`, `installToastDefaults()`, `installMotionEffects()`.
    Providers, outside in: `QueryClientProvider` (`src/lib/queryClient.ts`) → `ThemeProvider`
    (`src/context/ThemeContext.tsx`) → `AuthProvider` (`src/context/AuthContext.tsx`).
@@ -47,7 +50,7 @@ lives: `docs/PROJECT_MAP.md`. Shared UI pieces: `docs/COMPONENTS.md`. Data: `doc
 - Every page is lazy: `src/lib/lazyRoutes.ts` wraps the functions in `src/lib/pageChunks.ts` (the ONE list of page chunks).
 - The «+» button's transaction and transfer forms are lazy too (`features/layout/AddFab.tsx`): out of the first download, in with the idle prefetch.
 - A new page: add its chunk to `pageChunks` (and `APP_PAGES` for prefetch), its lazy component to `lazyRoutes.ts`, its route to `router.tsx`, its row to `PROJECT_MAP.md`.
-- Idle prefetch: `src/lib/prefetchPages.ts` — `startPagePrefetch()` loads `APP_PAGES` one by one when idle; skipped on Save-Data / 2G (`prefetchAllowed`); `prefetchPath()` on pointer-enter of a sidebar link. Code only — no Firestore read.
+- Idle prefetch: `src/lib/prefetchPages.ts` — `startPagePrefetch()` loads `APP_PAGES` one by one when idle, 2 s after the opened page's own code; skipped on Save-Data / 2G (`prefetchAllowed`); `prefetchPath()` on pointer-enter of a sidebar link. Code only — no Firestore read.
 - Library chunks: `build.rolldownOptions.output.codeSplitting.groups` in `vite.config.ts` (firebase, react, query, i18n, recharts, datepicker, forms, one chunk per locale …).
 - Stale chunk after a deploy: `src/lib/staleChunk.ts` reloads once (guard key `myfiwallet:stale-chunk-reload`, 30 s) when a dynamic import fails. If that reload is already spent (or in dev, where the server simply went away), every top-level route ends on `ErrorBoundary`'s «out of date — Reload» screen, never the router's built-in page (`routerErrors.test.tsx`).
 - A missing `/assets/*` file is a 404 (`public/_redirects`, above the rewrite of every address): answered with the page instead, a service worker installing while a new deploy goes live stores HTML as code and the app opens empty on every load. The script in `index.html` is the way out when the app's own first file fails: online, once per 30 s, it drops the stored build (service worker + precache, nothing else) and reloads (`src/lib/deadStart.test.ts`).
@@ -125,9 +128,9 @@ Reads are counted in dev by `src/lib/readMeter.ts`. Details: `docs/DATABASE.md`,
 
 ## i18n
 
-- `src/i18n/index.ts` — i18next with both bundles inlined, `fallbackLng: "en"`, `load: "languageOnly"`, detection localStorage `app-language` → navigator; keeps `<html lang>` in sync.
+- `src/i18n/index.ts` — i18next; a device downloads only the language it reads (`loadLanguage`), and a change goes through `switchLanguage`, which waits for the words and says when they did not come (never `i18n.changeLanguage` in the app). What must be known in both languages at once (category names, «Κέρδος»/«Ζημιά») is `virtual:names` (`vite.start.ts`). `fallbackLng: "en"`, `load: "languageOnly"`, detection localStorage `app-language` → navigator; keeps `<html lang>` in sync.
 - `SUPPORTED_LANGUAGES` (en, el) and `intlLocale()` (en-US / el-GR) for number/date formatting.
-- Signed in, `LanguageSync` in `App.tsx` applies the saved `users/{uid}.locale`.
+- Signed in, `src/features/layout/LanguageSync.tsx` applies the saved `users/{uid}.locale`.
 
 ## External services besides Firebase Auth/Firestore
 

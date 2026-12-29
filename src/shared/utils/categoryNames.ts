@@ -1,6 +1,5 @@
 import type { Category, TransactionType } from "../types/IndexTypes";
-import en from "../../i18n/locales/en.json";
-import el from "../../i18n/locales/el.json";
+import names from "virtual:names";
 import { CATEGORY_KEYS } from "./categories";
 import { cleanLine, textKey } from "./cleanText";
 
@@ -13,7 +12,7 @@ export function normalizeCategoryName(name: string): string {
 }
 
 /** Every locale's translation table, for matching a name across languages. */
-const TRANSLATIONS: Record<string, string>[] = [en.categories, el.categories];
+const TRANSLATIONS: Record<string, string>[] = [names.en.categories, names.el.categories];
 
 /**
  * A category's stored name plus its label in every language: typing "Ενοίκιο" must find the seeded "Rent", which a plain

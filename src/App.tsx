@@ -1,16 +1,15 @@
-import { QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "react-router-dom";
 import { CookieBanner } from "./features/legal/CookieBanner";
 import { ToastContainer } from "react-toastify";
 import { lazy, Suspense, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { getUser } from "./firebase/firestore";
-import { exchangeRateKeys } from "./shared/hooks/useCurrencyConverter";
 import "react-toastify/dist/ReactToastify.css";
 import { queryClient } from "./lib/queryClient";
 import { router } from "./lib/router";
 import { AuthProvider } from "./context/AuthContext";
 import { useAuth } from "./shared/hooks/useAuth";
+import { LanguageSync } from "./features/layout/LanguageSync";
 import { ThemeProvider } from "./context/ThemeContext";
 import { seedDefaultCategories } from "./firebase/seedCategories";
 import { useOnlineStatus } from "./shared/hooks/useOnlineStatus";
@@ -85,29 +84,6 @@ function CategorySeeder() {
   useEffect(() => {
     if (currentUser) seedDefaultCategories();
   }, [currentUser]);
-  return null;
-}
-
-// Applies the language saved on the user's account, so it is the same on every device; localStorage still
-// decides the very first paint, so the wrong language never flashes.
-function LanguageSync() {
-  const { currentUser } = useAuth();
-  const { i18n } = useTranslation();
-  const { data: user } = useQuery({
-    queryKey: exchangeRateKeys.user(currentUser?.uid ?? ""),
-    queryFn: () => getUser(currentUser!.uid),
-    enabled: !!currentUser?.uid,
-  });
-
-  useEffect(() => {
-    // Older accounts were created with "en-US"; the app's languages are "en" and
-    // "el", so compare the language part — otherwise every load re-applies it.
-    const locale = user?.locale?.split("-")[0];
-    if (locale && locale !== i18n.resolvedLanguage) {
-      i18n.changeLanguage(locale);
-    }
-  }, [user?.locale, i18n]);
-
   return null;
 }
 

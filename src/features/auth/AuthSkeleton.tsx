@@ -1,8 +1,7 @@
 import { Card, CardBody, Col, Container, Row } from "reactstrap";
-import { Skeleton } from "../../shared/components/Skeletons";
+import { Skeleton, SkeletonControl } from "../../shared/components/Skeletons";
 import styles from "./css/Auth.module.css";
 
-const choice = { borderRadius: "var(--radius-choice)" };
 const button = { borderRadius: "var(--radius-button)" };
 const field = { borderRadius: "var(--radius-field)" };
 
@@ -20,15 +19,17 @@ export function AuthSkeleton({ register = false }: { register?: boolean }) {
     <div className={styles.page} aria-busy="true">
       <Container>
         <Row className="justify-content-center">
-          <Col xs={12} sm={10} md={7} lg={5} xl={4}>
+          <Col xs={12} sm={10} md={7} lg={register ? 6 : 5} xl={register ? 5 : 4}>
             <div className="d-flex justify-content-center mb-3">
-              <Skeleton height={32} width={196} style={choice} />
+              <SkeletonControl height={38} width={196} />
             </div>
 
             <div className="d-flex flex-column align-items-center mb-4">
-              <Skeleton height={56} width={56} style={{ borderRadius: "var(--radius-round)", marginBottom: "1rem" }} />
-              <Skeleton height={20} width={120} />
-              <Skeleton height={14} width={200} style={{ marginTop: 6 }} />
+              <div className={`${styles.brandBadge} mb-3`}>💳</div>
+              <div className="fs-5 fw-semibold text-body-emphasis">MyFiWallet</div>
+              <div className="small">
+                <Skeleton width={200} />
+              </div>
             </div>
 
             <Card className={styles.card}>

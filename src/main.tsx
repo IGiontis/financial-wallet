@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 // Bootstrap and the skeleton sheet are imported by index.css, into a cascade
 // layer under the app's own rules (see its top).
 import "./index.css";
-import i18n from "./i18n";
+import i18n, { languageCode, loadLanguage } from "./i18n";
 import { App } from "./App";
 import { installStaleChunkRecovery } from "./lib/staleChunk";
 import { isDemo } from "./demo/demoMode";
@@ -19,13 +19,12 @@ const render = () =>
     </StrictMode>,
   );
 
-// The demo's made-up account goes into memory before the first screen reads
-// it. Loaded only for the demo: someone signed in never downloads it.
-if (isDemo()) {
-  void import("./demo/demoSession").then(({ startDemo }) => {
-    startDemo(i18n, queryClient);
-    render();
-  });
-} else {
+/** The reader's language and, in the demo only, its made-up account in memory: both before the first screen reads them. */
+async function start() {
+  const [, demo] = await Promise.all([loadLanguage(languageCode(i18n.resolvedLanguage)), isDemo() ? import("./demo/demoSession") : null]);
+  demo?.startDemo(i18n, queryClient);
   render();
 }
+
+// Neither came and the one reload was spent: the first screen (index.html) says so and offers another try.
+start().catch(() => document.documentElement.setAttribute("data-start", "failed"));

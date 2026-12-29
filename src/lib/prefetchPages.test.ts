@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { APP_PAGES, pageChunks, type PageChunk } from "./pageChunks";
-import { chunkForPath, prefetchAllowed, prefetchPages } from "./prefetchPages";
+import { chunkForPath, prefetchAllowed, prefetchPages, PREFETCH_AFTER_MS, startPagePrefetch } from "./prefetchPages";
 
 /** A window whose idle moments come only when the test says so. */
 function idleWindow() {
@@ -102,6 +102,31 @@ describe("prefetchPages", () => {
       await vi.advanceTimersByTimeAsync(400);
       expect(calls).toEqual(["bills"]);
     } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("once per app open", () => {
+  it("the opened page's code first, the others only a while after it has come", async () => {
+    vi.useFakeTimers();
+    const asked: string[] = [];
+    let arrive: () => void = () => {};
+    const kept = { ...pageChunks };
+    for (const key of Object.keys(pageChunks) as PageChunk[])
+      Object.assign(pageChunks, { [key]: () => (asked.push(key), key === "goals" && asked.length === 1 ? new Promise<void>((done) => (arrive = done)) : Promise.resolve()) });
+    try {
+      startPagePrefetch("/goals");
+      startPagePrefetch("/bills");
+      await vi.advanceTimersByTimeAsync(PREFETCH_AFTER_MS * 3);
+      expect(asked).toEqual(["goals"]);
+      arrive();
+      await vi.advanceTimersByTimeAsync(PREFETCH_AFTER_MS - 1);
+      expect(asked).toEqual(["goals"]);
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(new Set(asked)).toEqual(new Set(APP_PAGES));
+    } finally {
+      Object.assign(pageChunks, kept);
       vi.useRealTimers();
     }
   });

@@ -18,6 +18,7 @@ how things work — see `docs/ARCHITECTURE.md`.
 
 ## `src/` at a glance
 
+- `index.html` + `vite.start.ts` — the first screen, before the app's code (ARCHITECTURE, «Boot»).
 - `src/main.tsx`, `src/App.tsx` — boot and the app shell's providers (see ARCHITECTURE).
 - `src/index.css` — Bootstrap cascade layer, global rules; imports `src/styles/*` and `src/shared/motion/motion.css`.
 - `src/context/` — `AuthContext.tsx`, `ThemeContext.tsx` (+ their `*ContextValue.ts`).
@@ -241,4 +242,4 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 
 - `src/i18n/locales/el.json` and `src/i18n/locales/en.json`; setup `src/i18n/index.ts`.
 - Every string exists in BOTH files. Add keys without reordering the files (agents share them).
-- Each language is its own build chunk (`locale-el`, `locale-en` in `vite.config.ts`).
+- Each language is its own build chunk (`locale-el`, `locale-en` in `vite.config.ts`), downloaded only by who reads it (ARCHITECTURE, «i18n»).
