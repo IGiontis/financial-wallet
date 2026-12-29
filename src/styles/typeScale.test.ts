@@ -42,7 +42,7 @@ const CSS_ALLOWED: Record<string, string> = {
   "src/features/bills/css/BillsPage.module.css :: .monthCell": CELL,
   "src/features/bills/css/BillsPage.module.css :: .monthCellPart": CELL,
   "src/features/budget/components/css/GoalCard.module.css :: .bandIcon": ICON,
-  "src/features/budget/components/css/GoalStacks.module.css :: .glyph": ICON,
+  "src/shared/css/Stacks.module.css :: .glyph": ICON,
   "src/features/budget/components/css/GoalStacks.module.css :: .icon": ICON,
   "src/features/calendar/css/CalendarPage.module.css :: .sheetIcon": ICON,
   "src/features/categories/css/CategoryPicker.module.css :: .cardIcon": ICON,

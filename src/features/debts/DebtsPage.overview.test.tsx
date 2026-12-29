@@ -27,7 +27,7 @@ const pay = (id: string, debtId: string, amount: number, date: Date): DebtPaymen
 
 const payments = [pay("r1", "rent", 200, day(3, 10)), pay("c1", "concert", 60, day(5, 20))];
 const debts = [
-  debt("rent", "Nikos", "owed_by_me", 500, day(2, 3), { label: "March rent" }),
+  debt("rent", "Nikos", "owed_by_me", 500, day(2, 3), { label: "March rent", dueDate: new Date(2098, 2, 9) }),
   debt("trip", "Maria", "owed_by_me", 120.4, day(4, 1)),
   debt("lunch", "Nikos", "owed_to_me", 35.5, day(3, 1)),
   debt("concert", "Nikos", "owed_by_me", 60, day(5, 1), { label: "Concert tickets" }),
@@ -99,6 +99,24 @@ describe("the Debts overview «Ζυγαριά»", () => {
     // 420.40 / 455.90 = 92.21%; the rest, 7.79%.
     expect(parseFloat(owe.style.width)).toBeCloseTo(92.21, 2);
     expect(parseFloat(owed.style.width)).toBeCloseTo(7.79, 2);
+  });
+
+  it("by month: a row per debt under its month and year, the side's total the same, and remembered", async () => {
+    const { unmount } = renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "By month" }));
+    expect(side("I owe")).toHaveTextContent(/^I owe€420\.40/);
+    const year = within(side("I owe")).getByRole("region", { name: "2098" });
+    expect(year).toHaveTextContent(/^2098€300\.00 left/);
+    expect(within(year).getByRole("button", { name: /^March/ })).toHaveTextContent("March1€300.00 left");
+    expect(within(year).getByRole("link")).toHaveTextContent("NINikosMarch rent · by 9 Mar 2098€300.0040% cleared");
+    expect(within(side("I owe")).getByRole("button", { name: /^No deadline/ })).toHaveTextContent("No deadline1€120.40 left");
+    unmount();
+
+    renderPage();
+    expect(screen.getByRole("button", { name: "By month" })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(screen.getByRole("button", { name: "By person" }));
+    expect(rows("I owe")).toHaveLength(2);
+    expect(screen.queryByRole("region", { name: "2098" })).toBeNull();
   });
 
   it("lists each side's open rows, adding up to its total, and nothing closed", () => {

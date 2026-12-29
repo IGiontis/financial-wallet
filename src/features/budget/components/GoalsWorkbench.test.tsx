@@ -165,7 +165,7 @@ describe("a tab of goals", () => {
     expect(screen.getByRole("searchbox", { name: "Search goals" })).toHaveValue("");
     expect(names("list")).toEqual(["Trip", "Phone", "Tent", "Laptop"]);
     // Grouping is the list's alone.
-    expect(screen.getByRole("button", { name: "Group by: Deadline" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Group by: Month" })).toBeInTheDocument();
 
     // And back on the cards, what was typed there is still there.
     await userEvent.click(screen.getByRole("tab", { name: "Cards" }));

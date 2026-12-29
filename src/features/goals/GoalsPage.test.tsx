@@ -105,11 +105,25 @@ describe("what is asked from a goal's window", () => {
   });
 });
 
-// The list is grouped by what each goal is for, and a goal without an answer is asked there.
+describe("the goals by month", () => {
+  it("is how the list opens: each under its month, the months under their year with what is left of it", async () => {
+    const on = (id: string, name: string, deadline: Date) => ({ ...goal(id, name), deadline });
+    api.getInvestmentGoals.mockResolvedValue([on("g1", "Kitchen", new Date(2098, 9, 5)), on("g2", "Rome", new Date(2097, 2, 9)), on("g3", "Holidays", new Date(2097, 5, 1)), goal("g4", "Someday")]);
+    open("/goals?tab=list");
+    const year = await screen.findByRole("region", { name: "2097" });
+    expect(within(year).getAllByRole("button", { expanded: true }).map((b) => b.textContent)).toEqual([expect.stringMatching(/^March1/), expect.stringMatching(/^June1/)]);
+    expect(within(year).getByRole("button", { name: /^Rome: details/ })).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "2098" })).getByRole("button", { name: /^Kitchen: details/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Someday: details/ }).closest("[aria-label='2098']")).toBeNull();
+  });
+});
+
+// Grouped by what each goal is for, a goal without an answer is asked there.
 describe("the goals by what they are for", () => {
   const stacks = () => screen.getAllByRole("button", { expanded: true }).map((b) => b.textContent);
+  beforeEach(() => localStorage.setItem("goals:groupBy", JSON.stringify("category")));
 
-  it("is how the list opens: the category, «just put aside», then those never asked", async () => {
+  it("is the category, «just put aside», then those never asked", async () => {
     api.getInvestmentGoals.mockResolvedValue([goal("g1", "Trip"), { ...goal("g2", "Laptop"), categoryId: "aside" }, { ...goal("g3", "Sifnos"), categoryId: "travel" }]);
     open("/goals?tab=list");
     await screen.findByText("Travel");

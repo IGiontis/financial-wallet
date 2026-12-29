@@ -2,7 +2,7 @@ import { useContext, useMemo, useState, type ReactNode } from "react";
 import { joinFlash, useSavedFlash } from "../../shared/feedback/saveFeedback";
 import { Link, Navigate, UNSAFE_LocationContext } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { FiArchive, FiFlag, FiPieChart } from "react-icons/fi";
+import { FiArchive, FiCalendar, FiFlag, FiPieChart, FiUsers } from "react-icons/fi";
 import { DebtsSkeleton } from "./DebtsSkeleton";
 import { PAGE_TABS, type PageTabOf } from "../../shared/utils/pageTabLists";
 import { ActionButton } from "../../shared/buttons";
@@ -11,7 +11,8 @@ import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { useDebts, useDeleteClosedDebts, useHealDebtCash } from "./useDebts";
 import { useTransactions } from "../transactions/hooks/useTransactions";
 import { debtsByPerson, forgivenTag, payoffOrder } from "./debtsUtils";
-import { archivedDebts, balanceShares, closedDeletePlan, closedOn, debtPath, debtSides, personPath, type SideRow } from "./debtSides";
+import { archivedDebts, balanceShares, closedDeletePlan, closedOn, debtMonths, debtPath, debtSides, personPath, type MonthRow, type SideRow } from "./debtSides";
+import { DEBTS_BY_KEY, type DebtsBy } from "./debtsBy";
 import { ConfirmSheet } from "../incomes/components/ConfirmSheet";
 import { DeleteButton } from "../../shared/components/DeleteButton";
 import { useOfflineGuard } from "../../shared/hooks/useOfflineGuard";
@@ -22,6 +23,10 @@ import AddDebtModal from "./AddDebtModal";
 import styles from "./css/DebtsPage.module.css";
 import { PageShell } from "../../shared/components/PageShell";
 import { PageTabs } from "../../shared/components/PageTabs";
+import { Stacks } from "../../shared/components/Stacks";
+import { ViewSwitch } from "../../shared/components/ViewSwitch";
+import { useLocalStorage } from "../../shared/hooks/useLocalStorage";
+import { useToday } from "../../shared/hooks/useToday";
 import { usePageTab } from "../../shared/hooks/usePageTab";
 import { pageTabIds } from "../../shared/utils/pageTabIds";
 import { usePageAdd } from "../../shared/hooks/usePageAdd";
@@ -31,8 +36,9 @@ import { PageWaiting } from "../../shared/components/PageWaiting";
 import { useLoadMore } from "../../shared/hooks/useLoadMore";
 import { toneChip } from "../../shared/utils/tone";
 import { localeUpperCase } from "../../shared/utils/upperCase";
-import { dateFormat } from "../../shared/utils/dates";
-import type { DebtWithStatus } from "../../shared/types/IndexTypes";
+import { dateFormat, formatDayNear, formatMonthName, formatMonthYearShort } from "../../shared/utils/dates";
+import { round2 } from "../../shared/utils/rounding";
+import type { DebtDirection, DebtWithStatus } from "../../shared/types/IndexTypes";
 import { toastDeleted } from "../../shared/feedback/toastDeleted";
 import { RollingFigure } from "../../shared/motion/RollingFigure";
 import { useGrow } from "../../shared/motion/onArrival";
@@ -88,6 +94,8 @@ function DebtsList() {
   // The floating «+» adds a debt or a loan here.
   usePageAdd(t("debts.add"), () => setAdding(true));
 
+  const [by, setBy] = useLocalStorage<DebtsBy>(DEBTS_BY_KEY, "person");
+  const now = useToday();
   const people = useMemo(() => debtsByPerson(debts), [debts]);
   const sides = useMemo(() => debtSides(people), [people]);
   const archive = useMemo(() => archivedDebts(debts), [debts]);
@@ -148,17 +156,17 @@ function DebtsList() {
     );
   };
 
-  const sideRow = (row: SideRow) => {
+  const sideRow = (row: SideRow, sub = row.label ?? t("debts.loanCount", { count: row.count })) => {
     const tone = row.direction === "owed_by_me" ? "expense" : "income";
     return (
-      <li key={`${row.direction}-${row.person}`}>
+      <li key={row.debtId}>
         <Link to={`${row.to}${row.loan ? "" : "?tab=open"}`} className={`${styles.sideRow} ${rowFlash(row.ids)}`}>
           <span className={styles.initials} style={toneChip(tone)} aria-hidden>
             {initialsOf(row.person, lang)}
           </span>
           <span className={styles.sideMain}>
             <span className={styles.sideName}>{row.person}</span>
-            <span className={styles.sideSub}>{row.label ?? t("debts.loanCount", { count: row.count })}</span>
+            <span className={styles.sideSub}>{sub}</span>
             {/* How much of it is gone — principal repaid over what started it. */}
             <span className={styles.sideBar} aria-hidden>
               <span ref={across} style={{ width: `${row.cleared}%` }} />
@@ -175,6 +183,31 @@ function DebtsList() {
     );
   };
 
+  const left = (amount: number) => t("goals.stackLeft", { amount: formatCurrency(amount) });
+  const monthRow = (row: MonthRow) => {
+    const name = row.label ?? t(row.direction === "owed_by_me" ? "debts.iBorrowed" : "debts.iLent");
+    if (!row.by) return sideRow(row, name);
+    return sideRow(row, `${name} · ${row.loan ? t("debts.endsOn", { date: formatMonthYearShort(row.by, lang) }) : t("debts.receiptBy", { date: formatDayNear(row.by, lang, now) })}`);
+  };
+  // The same side with a row per debt, under the month it is to be gone by.
+  const sideMonths = (direction: DebtDirection) => (
+    <Stacks
+      groups={debtMonths(people, direction, now).map((group) => ({
+        ...group,
+        label: group.month ? formatMonthName(group.month, lang) : t(group.id === "overdue" ? "goals.stackOverdue" : "goals.stackNoDeadline"),
+        year: group.month?.getFullYear(),
+        urgent: group.id === "overdue",
+      }))}
+      storageKey={`debts:stack:${direction}`}
+      count={(group) => group.rows.length}
+      totals={(group) => left(group.amount)}
+      yearTotals={(months) => left(round2(months.reduce((sum, month) => sum + month.amount, 0)))}
+      yearAs="h3"
+    >
+      {(group) => <ul className={`${styles.sideList} px-2`}>{group.rows.map(monthRow)}</ul>}
+    </Stacks>
+  );
+
   const side = (direction: "owe" | "owed") => {
     const rows = direction === "owe" ? sides.owe : sides.owed;
     const total = direction === "owe" ? totals.owedByMe : totals.owedToMe;
@@ -185,10 +218,12 @@ function DebtsList() {
           <span>{t(direction === "owe" ? "debts.sideOwe" : "debts.sideOwed")}</span>
           <span className={styles.sideHeadFigure}><RollingFigure>{formatCurrency(total)}</RollingFigure></span>
         </h2>
-        {rows.length === 0 ? (
+        {by === "month" && rows.length > 0 ? (
+          sideMonths(rows[0].direction)
+        ) : rows.length === 0 ? (
           <p className={styles.sideEmpty}>{t(direction === "owe" ? "debts.filterEmptyOwe" : "debts.filterEmptyOwed")}</p>
         ) : (
-          <ul className={styles.sideList}>{rows.map(sideRow)}</ul>
+          <ul className={styles.sideList}>{rows.map((row) => sideRow(row))}</ul>
         )}
       </section>
     );
@@ -235,6 +270,18 @@ function DebtsList() {
           </div>
         </section>
 
+        {totals.owedByMe + totals.owedToMe > 0 && (
+          <ViewSwitch
+            className="mb-3"
+            label={t("debts.byLabel")}
+            options={[
+              { id: "person", label: t("debts.byPerson"), icon: FiUsers },
+              { id: "month", label: t("debts.byMonth"), icon: FiCalendar },
+            ]}
+            value={by}
+            onChange={setBy}
+          />
+        )}
         <div className="row g-3">
           <div className="col-12 col-lg-6">{side("owe")}</div>
           <div className="col-12 col-lg-6">{side("owed")}</div>

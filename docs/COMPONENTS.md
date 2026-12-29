@@ -341,6 +341,10 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 - `src/features/analytics/components/DetailsTable.tsx` — the figures behind a chart as columns (`DetailsColumn`:
   figure, signed colour, `sm`-up only, total row) — what a chart's zoom sheet ends on.
 
+- `src/shared/components/Stacks.tsx` (`src/shared/css/Stacks.module.css`) — rows in stacks that open and shut (each remembered on the device under `storageKey`), a stack with a `year`
+  under that year's heading and total: the goals' list, a debts side by month. Its groups by month: `src/shared/utils/monthPlaces.ts`
+  `byMonth(rows, dateOf, now, done?)` (late, the months in order, no date, done).
+
 ## Empty, loading, skeletons
 
 - `src/shared/components/Skeletons.tsx` — `SkeletonCard`, `SkeletonTitle` (a card's title line, its words when known), `SkeletonRows` (`icon`, `sub`; `track`: shares

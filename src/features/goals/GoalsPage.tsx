@@ -12,6 +12,7 @@ import { ownSaved } from "../budget/goalHolding";
 import { GoalStacks } from "../budget/components/GoalStacks";
 import { GoalsWorkbench } from "../budget/components/GoalsWorkbench";
 import { groupGoals } from "../budget/components/goalGrouping";
+import { GOALS_GROUP_FIRST, GOALS_GROUP_KEY } from "../budget/components/goalsList";
 import { useLocalStorage } from "../../shared/hooks/useLocalStorage";
 import type { GoalGroupBy } from "../budget/components/goalGrouping";
 import ContributionWizard from "../budget/ContributionWizard";
@@ -49,7 +50,7 @@ import { useWayBack } from "../../shared/hooks/useWayBack";
 // Recurring targeted goals (monthly/yearly) live in InvestmentsPage, not here.
 
 /** A targeted goal has a deadline, so every dimension here means something. */
-const GOAL_GROUPINGS: GoalGroupBy[] = ["category", "deadline", "progress", "status"];
+const GOAL_GROUPINGS: GoalGroupBy[] = ["deadline", "category", "progress", "status"];
 
 const belongsHere = isSavingsGoal;
 const running = (g: InvestmentGoalWithStats) => g.isActive && !g.isCompleted;
@@ -58,7 +59,7 @@ const running = (g: InvestmentGoalWithStats) => g.isActive && !g.isCompleted;
 
 export default function GoalsPage() {
   const { t } = useTranslation();
-  const [groupBy, setGroupBy] = useLocalStorage<GoalGroupBy>("goals:groupBy", "category");
+  const [groupBy, setGroupBy] = useLocalStorage<GoalGroupBy>(GOALS_GROUP_KEY, GOALS_GROUP_FIRST);
   const [historyGoal, setHistoryGoal] = useState<InvestmentGoalWithStats | null>(null);
   // From a transaction's details: the goal it is tied to opens on its moves.
   const [arrivedGoal, arrivedDone] = useArrivedId("goal");

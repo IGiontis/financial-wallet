@@ -1,112 +1,4 @@
-/* Goals as stacks: soonest at the top, what the stack still needs beside its heading, one line per goal. */
-
-.stacks {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.stack {
-  border: 0.5px solid var(--color-border-tertiary);
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
-  overflow: hidden;
-}
-
-/* ── The heading of a stack ────────────────────────────────────────────────── */
-
-.head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  width: 100%;
-  padding: 10px var(--space-3);
-  border: 0;
-  background: var(--color-background-secondary);
-  cursor: pointer;
-  text-align: left;
-}
-
-.headLeft {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.chevron {
-  display: inline-flex;
-  color: var(--color-text-secondary);
-  transition: transform 0.15s ease;
-}
-
-.chevronShut {
-  transform: rotate(-90deg);
-}
-
-/* Reduced motion: the chevron points the new way at once, without turning. */
-@media (prefers-reduced-motion: reduce) {
-  .chevron {
-    transition: none;
-  }
-}
-
-.title {
-  font-size: var(--fs-small);
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--color-text-primary);
-}
-
-/* A goal never asked what it is for: the question, on its line. */
-.why {
-  align-self: flex-start;
-  padding: var(--space-1) 0 0;
-  border: 0;
-  background: none;
-  font-size: var(--fs-small);
-  color: var(--color-link);
-  text-align: left;
-}
-
-.why:hover {
-  text-decoration: underline;
-}
-
-/* A stack the data named for itself: its icon, before the word or alone. */
-.glyph {
-  font-size: 16px;
-  line-height: 1;
-}
-
-.count {
-  font-size: var(--fs-caption);
-  font-weight: 600;
-  padding: 1px 7px;
-  border-radius: var(--radius-pill);
-  background: var(--color-surface);
-  border: 0.5px solid var(--color-border-tertiary);
-  color: var(--color-text-secondary);
-}
-
-.headTotals {
-  font-size: var(--fs-small);
-  color: var(--color-text-secondary);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.headTotals strong {
-  color: var(--color-text-primary);
-  font-weight: 600;
-}
-
-/* The one stack that is a problem rather than a plan. */
-.urgent .title {
-  color: var(--color-expense-text);
-}
+/* One line per goal inside a stack (`shared/components/Stacks`). */
 
 /* ── One goal, one small card ─────────────────────────────────────────────── */
 /* Each goal its own little card, with room between them, so a tap lands on the goal meant; the "+" sits apart at its end. */
@@ -176,6 +68,21 @@
 .metaLate {
   color: var(--color-expense-text);
   font-weight: 600;
+}
+
+/* A goal never asked what it is for: the question, on its line. */
+.why {
+  align-self: flex-start;
+  padding: var(--space-1) 0 0;
+  border: 0;
+  background: none;
+  font-size: var(--fs-small);
+  color: var(--color-link);
+  text-align: left;
+}
+
+.why:hover {
+  text-decoration: underline;
 }
 
 /* ── How much, and how far ────────────────────────────────────────────────── */
@@ -294,9 +201,5 @@
   }
   .side .bar {
     flex: 1;
-  }
-
-  .head {
-    flex-wrap: wrap;
   }
 }

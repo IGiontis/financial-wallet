@@ -1,0 +1,124 @@
+/* Rows in stacks that open and shut: a heading with what is left beside it, the rows under it. */
+
+/* The years, and what stands under none, further apart than the stacks of one. */
+.parts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.stacks {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.year {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0 var(--space-1);
+  font-size: var(--fs-title);
+  font-weight: 650;
+  color: var(--color-text-primary);
+}
+
+.yearTotals {
+  font-size: var(--fs-small);
+  font-weight: 400;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.stack {
+  border: 0.5px solid var(--color-border-tertiary);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+/* ── The heading of a stack ────────────────────────────────────────────────── */
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 10px var(--space-3);
+  border: 0;
+  background: var(--color-background-secondary);
+  cursor: pointer;
+  text-align: left;
+}
+
+.headLeft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.chevron {
+  display: inline-flex;
+  color: var(--color-text-secondary);
+  transition: transform 0.15s ease;
+}
+
+.chevronShut {
+  transform: rotate(-90deg);
+}
+
+/* Reduced motion: the chevron points the new way at once, without turning. */
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}
+
+.title {
+  font-size: var(--fs-text);
+  font-weight: 650;
+  color: var(--color-text-primary);
+}
+
+/* A stack the data named for itself: its icon, before the word or alone. */
+.glyph {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.count {
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  border: 0.5px solid var(--color-border-tertiary);
+  color: var(--color-text-secondary);
+}
+
+.headTotals {
+  font-size: var(--fs-small);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.headTotals strong {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+/* The one stack that is a problem rather than a plan. */
+.urgent .title {
+  color: var(--color-expense-text);
+}
+
+@media (max-width: 767.98px) {
+  .head {
+    flex-wrap: wrap;
+  }
+}

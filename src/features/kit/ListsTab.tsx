@@ -6,6 +6,7 @@ import { InfoLegend } from "../../shared/components/InfoLegend";
 import { ManageList } from "../../shared/components/ManageList";
 import { MoneyTree } from "../../shared/components/MoneyTree";
 import { MENU_DIVIDER, RowMenu } from "../../shared/components/RowMenu";
+import { Stacks } from "../../shared/components/Stacks";
 import { ViewSwitch } from "../../shared/components/ViewSwitch";
 import { toastDeleted } from "../../shared/feedback/toastDeleted";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
@@ -21,6 +22,8 @@ const ROWS = [
 ];
 
 const TODAY = new Date(2026, 11, 26);
+
+const sumOf = (rows: { left: number }[]) => rows.reduce((sum, row) => sum + row.left, 0);
 
 /** Rows, their menus and the lists that hold them. */
 export function ListsTab() {
@@ -79,6 +82,22 @@ export function ListsTab() {
             { key: "off", title: "Σταματημένα", items: [{ id: "gym", name: "Γυμναστήριο", icon: "🏋️", meta: "κάθε μήνα στις 5", offTag: "Σε παύση" }] },
           ]}
         />
+      </KitPart>
+      <KitPart title="Ομάδες που ανοίγουν και κλείνουν" note="Όσες έχουν χρονιά μπαίνουν κάτω από τον τίτλο της. Η συσκευή θυμάται ποιες έκλεισες.">
+        <Stacks
+          groups={[
+            { id: "late", label: "Καθυστερημένα", urgent: true, rows: [{ name: "Σέρβις ποδηλάτου", left: 35 }] },
+            { id: "2027-03", label: "Μάρτιος", year: 2027, rows: [{ name: "Ταξίδι", left: 480 }, { name: "Ασφάλεια", left: 120 }] },
+            { id: "2027-06", label: "Ιούνιος", year: 2027, rows: [{ name: "Διακοπές", left: 620 }] },
+          ]}
+          storageKey="kit:stack"
+          count={(group) => group.rows.length}
+          totals={(group) => `μένουν ${format(sumOf(group.rows))}`}
+          yearTotals={(months) => `μένουν ${format(sumOf(months.flatMap((month) => month.rows)))}`}
+          yearAs="h3"
+        >
+          {(group) => group.rows.map((row) => <div key={row.name} className="px-3 py-2 border-top">{row.name}</div>)}
+        </Stacks>
       </KitPart>
       <KitPart title="Τι σημαίνουν τα χρώματα">
         <span className="small me-2">Πίσω από το ⓘ:</span>

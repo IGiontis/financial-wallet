@@ -1,7 +1,7 @@
 import { memo, useMemo, useState } from "react";
-import { FiChevronDown, FiPlus } from "react-icons/fi";
+import { FiPlus } from "react-icons/fi";
 import { useTranslation } from "react-i18next";
-import { useLocalStorage } from "../../../shared/hooks/useLocalStorage";
+import { Stacks } from "../../../shared/components/Stacks";
 import { formatDate, getStatusConfig, goalHeadline, relativeToNow, toDate } from "./goalDisplay";
 import styles from "./css/GoalStacks.module.css";
 import type { GoalGroup } from "./goalGrouping";
@@ -11,7 +11,7 @@ import { GoalDetailsModal } from "./GoalDetailsModal";
 import { CoveredMark } from "./CoveredMark";
 import { useGoalEnd, useGoalSpending } from "./useGoalEnd";
 import type { InvestmentGoalStatus, InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
-import { wholePercent } from "../../../shared/utils/rounding";
+import { round2, wholePercent } from "../../../shared/utils/rounding";
 import { startOfDay } from "../../../shared/utils/dates";
 import { RollingFigure } from "../../../shared/motion/RollingFigure";
 import { useGrow } from "../../../shared/motion/onArrival";
@@ -153,44 +153,8 @@ const GoalRow = memo(function GoalRow(props: RowActions & { goal: InvestmentGoal
   );
 });
 
-function Stack({ group, actions, storageKey }: { group: GoalGroup; actions: RowActions; storageKey: string }) {
-  const { t } = useTranslation();
-  // Collapsed stacks are remembered per stack and per screen: someone who never
-  // wants to see "Later" should not have to shut it again every visit.
-  const [shut, setShut] = useLocalStorage<boolean>(`${storageKey}:${group.id}`, false);
-
-  return (
-    <section className={`${styles.stack} ${group.urgent ? styles.urgent : ""}`}>
-      <button type="button" className={styles.head} onClick={() => setShut(!shut)} aria-expanded={!shut}>
-        <span className={styles.headLeft}>
-          <span className={`${styles.chevron} ${shut ? styles.chevronShut : ""}`}>
-            <FiChevronDown size={15} />
-          </span>
-          {group.icon && <span className={styles.glyph}>{group.icon}</span>}
-          {group.label !== group.icon && <span className={styles.title}>{group.label}</span>}
-          <span className={styles.count}>{group.goals.length}</span>
-        </span>
-
-        {group.remaining > 0 && (
-          <span className={styles.headTotals}>
-            {t("goals.stackLeft", { amount: actions.formatCurrency(group.remaining) })}
-            {group.monthlyNeeded > 0 && <> · <strong>{t("goals.stackNeedPerMonth", { amount: actions.formatCurrency(group.monthlyNeeded) })}</strong></>}
-          </span>
-        )}
-      </button>
-
-      {!shut && (
-        <div className={styles.rows}>
-          {group.goals.map((goal) => (
-            <GoalRow key={goal.id} goal={goal} {...actions} onPickWhy={group.unanswered ? actions.onPickWhy : undefined} />
-          ))}
-        </div>
-      )}
-    </section>
-  );
-}
-
 export function GoalStacks({ groups, storageKey, ...actions }: { groups: GoalGroup[]; storageKey: string } & RowActions) {
+  const { t } = useTranslation();
   // `actions` is a fresh object on every render: held steady, so the rows' memo can work.
   const { formatCurrency, onViewHistory, onAddDeposit, onWithdraw, onDelete, onEdit, onTogglePause, onEnd, onExpense, onReopen, onPickWhy, flashed } = actions;
   const steady = useMemo<RowActions>(
@@ -199,10 +163,30 @@ export function GoalStacks({ groups, storageKey, ...actions }: { groups: GoalGro
   );
 
   return (
-    <div className={styles.stacks}>
-      {groups.map((group) => (
-        <Stack key={group.id} group={group} actions={steady} storageKey={storageKey} />
-      ))}
-    </div>
+    <Stacks
+      groups={groups}
+      storageKey={storageKey}
+      count={(group) => group.goals.length}
+      totals={(group) =>
+        group.remaining > 0 && (
+          <>
+            {t("goals.stackLeft", { amount: formatCurrency(group.remaining) })}
+            {group.monthlyNeeded > 0 && <> · <strong>{t("goals.stackNeedPerMonth", { amount: formatCurrency(group.monthlyNeeded) })}</strong></>}
+          </>
+        )
+      }
+      yearTotals={(months) => {
+        const left = round2(months.reduce((sum, month) => sum + month.remaining, 0));
+        return left > 0 && t("goals.stackLeft", { amount: formatCurrency(left) });
+      }}
+    >
+      {(group) => (
+        <div className={styles.rows}>
+          {group.goals.map((goal) => (
+            <GoalRow key={goal.id} goal={goal} {...steady} onPickWhy={group.unanswered ? steady.onPickWhy : undefined} />
+          ))}
+        </div>
+      )}
+    </Stacks>
   );
 }

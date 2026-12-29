@@ -435,6 +435,10 @@ this file disagree, ask him — one of them is a bug.
   sections per year): one list stays one list; the Planner groups by year on its own. A goal's year comes from its deadline
   (2026-11-19: no new field), which the card shows with its year; the ones without a deadline are a choice of their own; the PLANNER groups goals
   under their year (sub-groups 2026 · 2027 · 2028 …).
+- **[list:by-month] Goals and debts by month, under their year** (2026-12-29, «Α» of three, over a timeline and month tiles: «ti lista me tous
+  mhnes, vale to kai sta xrei»): each year with what is left of it, its months open and shut. Late ones first, those with no date after the months,
+  the reached last. It is how the goals' list opens. Debts: «Ανά άτομο · Ανά μήνα» over the two sides, by person first; a loan stands
+  under its last instalment's month, and a side's months add up to the same total as its people.
 - **[look:colourways] Two colourways only**: blue (default) and black & gold; each light and dark. Normal, not
   desaturated colours. Never pure white or black (warm off-white; dark grey, not near-black).
 - **[look:gradients] Gradients run dark top-left → light bottom-right.**
@@ -510,7 +514,7 @@ this file disagree, ask him — one of them is a bug.
   pocket): the same drawing on the Banks page, in every picker and review, and small beside the name in Income.
 - **[goal:category] A new goal asks first «Για τι είναι;»: his own expense categories** (2026-12-24, «Α» of two, over a ready
   list of the app's; built 2026-12-25): the usual ones for goals first, then all with «Νέα» as their first, and «Απλά στην άκρη» for money with no
-  purpose. Goals are grouped by it, an older one waits under «Χωρίς κατηγορία» with the question on its row, and what is spent
+  purpose. The list can be grouped by it: there an older one waits under «Χωρίς κατηγορία» with the question on its row. What is spent
   from a goal is filed there. Investments are not asked. The icons keep their own natural colours («τα κανονικά τους χρώματα») — never one tint.
 - **[goal:icon] A goal's / investment's icon is one emoji (2026-11-16)**, as a category's: typed text is cut to
   its first character and refused as it is typed. Goals saved earlier with text for an icon are not

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { archivedDebts, balanceShares, closedDeletePlan, closedOn, debtSides, loanPath, personPath } from "./debtSides";
+import { archivedDebts, balanceShares, closedDeletePlan, closedOn, debtMonths, debtSides, goneBy, loanPath, personPath } from "./debtSides";
 import { computeDebtStatus, debtTotals, debtsByPerson } from "./debtsUtils";
 import type { Debt, DebtPayment } from "../../shared/types/IndexTypes";
 
@@ -166,5 +166,56 @@ describe("what deleting closed debts says before it is done", () => {
   it("names a debt a friend took on for a goal", () => {
     const covered = computeDebtStatus(debt("cov", "Nikos", "owed_by_me", 50, day(1, 1), { forGoalId: "g1" }), [pay("cp", "cov", 50, day(1, 2))]);
     expect(closedDeletePlan([covered], []).covered).toBe(1);
+  });
+});
+
+describe("a side by month", () => {
+  const NOW = day(10, 16);
+  const on = (y: number, m: number, d: number) => new Date(y, m, d);
+  const dated: Debt[] = [
+    debt("rent", "Nikos", "owed_by_me", 500, day(2, 3), { label: "March rent", dueDate: on(2027, 2, 20) }),
+    debt("phone", "Maria", "owed_by_me", 200.55, day(5, 1), { dueDate: on(2027, 2, 5) }),
+    debt("trip", "Maria", "owed_by_me", 300, day(4, 1), { dueDate: on(2028, 9, 1) }),
+    debt("late", "Eleni", "owed_by_me", 45.1, day(4, 1), { dueDate: day(10, 15) }),
+    debt("undated", "Eleni", "owed_by_me", 10, day(4, 1)),
+    // 1.200 at 0% over 12 months is 100 a month; 300 paid, so 9 instalments from 16 Nov 2026: Aug 2027.
+    debt("bank", "Alpha", "owed_by_me", 1200, day(6, 16), { termMonths: 12, interestRate: 0 }),
+    debt("lent", "Maria", "owed_to_me", 70, day(4, 1), { dueDate: on(2027, 2, 5) }),
+    debt("closed", "Nikos", "owed_by_me", 60, day(5, 1), { dueDate: on(2027, 2, 6) }),
+  ];
+  const paid = [pay("p1", "rent", 200, day(3, 10)), pay("p2", "bank", 300, day(9, 1)), pay("p3", "closed", 60, day(6, 1))];
+  const everyone = debtsByPerson(dated.map((d) => computeDebtStatus(d, paid, NOW)));
+  const owe = debtMonths(everyone, "owed_by_me", NOW);
+
+  it("a row per debt under the month it is to be gone by, a bank loan under its last instalment's", () => {
+    expect(owe.map((g) => [g.id, g.amount, g.rows.map((r) => [r.debtId, r.amount])])).toEqual([
+      ["overdue", 45.1, [["late", 45.1]]],
+      // Maria's two debts are two rows, in two months. 200.55 + (500 − 200).
+      ["2027-03", 500.55, [["phone", 200.55], ["rent", 300]]],
+      ["2027-08", 900, [["bank", 900]]],
+      ["2028-10", 300, [["trip", 300]]],
+      ["none", 10, [["undated", 10]]],
+    ]);
+    expect(debtMonths(everyone, "owed_to_me", NOW).map((g) => [g.id, g.amount])).toEqual([["2027-03", 70]]);
+  });
+
+  it("the months add up to what the side says by person", () => {
+    const cents = (list: { amount: number }[]) => list.reduce((sum, one) => sum + Math.round(one.amount * 100), 0);
+    const sides = debtSides(everyone);
+    expect(cents(owe)).toBe(cents(sides.owe));
+    // 45.10 + 200.55 + 300 + 900 + 300 + 10.
+    expect(cents(owe)).toBe(175565);
+    expect(sides.totals.owedByMe).toBe(1755.65);
+  });
+
+  it("a row leads where the debt is", () => {
+    const rows = owe.flatMap((g) => g.rows);
+    expect(rows.find((r) => r.debtId === "bank")).toMatchObject({ to: loanPath("bank"), loan: true });
+    expect(rows.find((r) => r.debtId === "phone")).toMatchObject({ to: personPath("Maria"), loan: false, ids: ["phone"] });
+  });
+
+  it("a loan whose instalment never clears it stands with the undated", () => {
+    const stuck = computeDebtStatus(debt("stuck", "Bank", "owed_by_me", 1000, day(1, 1), { termMonths: 1200, interestRate: 40 }), [], NOW);
+    expect(goneBy(stuck, NOW)).toBeUndefined();
   });
 });

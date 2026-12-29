@@ -1,6 +1,6 @@
 import { beforeAll, describe, it, expect } from "vitest";
 import { addDays, addMonths } from "date-fns";
-import { deadlineBucket, groupGoals, progressBand } from "./goalGrouping";
+import { groupGoals, progressBand } from "./goalGrouping";
 import { relativeToNow } from "./goalDisplay";
 import i18n from "../../../i18n";
 import { PUT_ASIDE } from "../goalCategory";
@@ -33,39 +33,42 @@ const goal = (over: Partial<InvestmentGoalWithStats> = {}): InvestmentGoalWithSt
     ...over,
   }) as InvestmentGoalWithStats;
 
-describe("deadlineBucket", () => {
-  it("puts anything already reached out of the way, deadline or not", () => {
-    expect(deadlineBucket(goal({ isCompleted: true, deadline: addDays(NOW, -400) }), NOW)).toBe("done");
-    expect(deadlineBucket(goal({ isCompleted: true, deadline: addDays(NOW, 400) }), NOW)).toBe("done");
-    expect(deadlineBucket(goal({ isCompleted: true }), NOW)).toBe("done");
+describe("groupGoals — by month", () => {
+  const rows = [
+    goal({ id: "kitchen", name: "Kitchen", deadline: new Date(2028, 9, 20), remaining: 2500, monthlyRequired: 100 }),
+    goal({ id: "rome", name: "Rome", deadline: new Date(2027, 2, 30), remaining: 500.1, monthlyRequired: 71.45 }),
+    goal({ id: "insurance", name: "Insurance", deadline: new Date(2027, 2, 4), remaining: 120.2 }),
+    goal({ id: "tyres", name: "Tyres", deadline: new Date(2027, 2, 4), remaining: 180 }),
+    goal({ id: "holidays", name: "Holidays", deadline: new Date(2027, 5, 1), remaining: 1050 }),
+    goal({ id: "late", name: "Phone", deadline: addDays(NOW, -1), remaining: 40 }),
+    goal({ id: "someday", name: "Someday", remaining: 10 }),
+    goal({ id: "done", name: "Bike", deadline: new Date(2027, 2, 9), isCompleted: true, remaining: 0 }),
+  ];
+  const stacks = groupGoals(rows, "deadline", NOW);
+
+  it("a month names its goals and its year; the late first, the undated and the reached last", () => {
+    expect(stacks.map((s) => [s.label, s.year, s.goals.map((g) => g.id)])).toEqual([
+      ["Overdue", undefined, ["late"]],
+      // Soonest first; the same day, the one with most left.
+      ["March", 2027, ["tyres", "insurance", "rome"]],
+      ["June", 2027, ["holidays"]],
+      ["October", 2028, ["kitchen"]],
+      ["No deadline", undefined, ["someday"]],
+      ["Reached", undefined, ["done"]],
+    ]);
+    expect(stacks.filter((s) => s.urgent).map((s) => s.id)).toEqual(["overdue"]);
   });
 
-  it("keeps goals with no deadline in their own stack rather than guessing one", () => {
-    expect(deadlineBucket(goal(), NOW)).toBe("noDeadline");
+  it("what is left adds up, by month and over the whole list", () => {
+    // 180 + 120.20 + 500.10.
+    expect(stacks[1].remaining).toBe(800.3);
+    const cents = (list: { remaining?: number }[]) => list.reduce((sum, one) => sum + Math.round((one.remaining ?? 0) * 100), 0);
+    expect(cents(stacks)).toBe(cents(rows));
   });
 
-  it("counts yesterday as past and today as still in hand", () => {
-    expect(deadlineBucket(goal({ deadline: addDays(NOW, -1) }), NOW)).toBe("overdue");
-    expect(deadlineBucket(goal({ deadline: NOW }), NOW)).toBe("thisMonth");
-    // Later the same day, which is still today.
-    expect(deadlineBucket(goal({ deadline: new Date(2026, 8, 9, 23, 30) }), NOW)).toBe("thisMonth");
-  });
-
-  it("draws the line at the month, not at thirty days", () => {
-    // The 30th is three weeks away and the 1st is three days after that, but one
-    // is this month and the other is next — which is how a person reads them.
-    expect(deadlineBucket(goal({ deadline: new Date(2026, 8, 30) }), NOW)).toBe("thisMonth");
-    expect(deadlineBucket(goal({ deadline: new Date(2026, 9, 1) }), NOW)).toBe("next3");
-  });
-
-  it("holds three months, then falls back to the rest of the year", () => {
-    expect(deadlineBucket(goal({ deadline: addMonths(NOW, 3) }), NOW)).toBe("next3");
-    expect(deadlineBucket(goal({ deadline: addMonths(NOW, 4) }), NOW)).toBe("later"); // January, a different year
-    expect(deadlineBucket(goal({ deadline: new Date(2026, 11, 20) }), NOW)).toBe("next3"); // still December
-    // From January the far end of the same year is "later this year".
-    const january = new Date(2026, 0, 12);
-    expect(deadlineBucket(goal({ deadline: new Date(2026, 10, 3) }), january)).toBe("thisYear");
-    expect(deadlineBucket(goal({ deadline: new Date(2027, 0, 3) }), january)).toBe("later");
+  it("the same month of two years is two stacks", () => {
+    const two = groupGoals([goal({ deadline: new Date(2028, 2, 1) }), goal({ deadline: new Date(2027, 2, 1) })], "deadline", NOW);
+    expect(two.map((s) => [s.label, s.year])).toEqual([["March", 2027], ["March", 2028]]);
   });
 });
 

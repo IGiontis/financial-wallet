@@ -1,6 +1,7 @@
-import { differenceInCalendarDays, differenceInCalendarMonths } from "date-fns";
 import { getStatusConfig, goalHeadline, toDate } from "./goalDisplay";
 import { wholePercent, round2 } from "../../../shared/utils/rounding";
+import { formatMonthName } from "../../../shared/utils/dates";
+import { byMonth, type MonthPlace } from "../../../shared/utils/monthPlaces";
 import i18n from "../../../i18n";
 import { categoryLabel } from "../../../shared/utils/categories";
 import { goalCategory, PUT_ASIDE, PUT_ASIDE_ICON } from "../goalCategory";
@@ -29,6 +30,8 @@ export interface GoalGroup {
   unanswered?: boolean;
   /** The stack that wants reading first, drawn in the warning colour. */
   urgent?: boolean;
+  /** A month's year. */
+  year?: number;
   goals: InvestmentGoalWithStats[];
   /** Still to save across the whole stack. */
   remaining: number;
@@ -38,35 +41,8 @@ export interface GoalGroup {
 
 // ─── Deadline ────────────────────────────────────────────────────────────────
 
-export type DeadlineGroup = "overdue" | "thisMonth" | "next3" | "thisYear" | "later" | "noDeadline" | "done";
-
-const DEADLINE_ORDER: DeadlineGroup[] = ["overdue", "thisMonth", "next3", "thisYear", "later", "noDeadline", "done"];
-
-const DEADLINE_LABEL_KEY: Record<DeadlineGroup, string> = {
-  overdue: "goals.stackOverdue",
-  thisMonth: "goals.stackThisMonth",
-  next3: "goals.stackNext3",
-  thisYear: "goals.stackThisYear",
-  later: "goals.stackLater",
-  noDeadline: "goals.stackNoDeadline",
-  done: "goals.stackDone",
-};
-
-/** Which horizon a deadline falls in: by calendar month, not by days — except overdue, since a day past is past. */
-export function deadlineBucket(goal: InvestmentGoalWithStats, now: Date = new Date()): DeadlineGroup {
-  if (goal.isCompleted) return "done";
-
-  const deadline = toDate(goal.deadline);
-  if (!deadline) return "noDeadline";
-
-  if (differenceInCalendarDays(deadline, now) < 0) return "overdue";
-
-  const months = differenceInCalendarMonths(deadline, now);
-  if (months === 0) return "thisMonth";
-  if (months <= 3) return "next3";
-  if (deadline.getFullYear() === now.getFullYear()) return "thisYear";
-  return "later";
-}
+/** The stacks that are no month. */
+const PLACE_LABEL_KEY: Record<MonthPlace, string> = { overdue: "goals.stackOverdue", none: "goals.stackNoDeadline", done: "goals.stackDone" };
 
 // ─── Kind ────────────────────────────────────────────────────────────────────
 
@@ -128,6 +104,7 @@ interface Bucketed {
   label: string;
   icon?: string;
   urgent?: boolean;
+  year?: number;
   unanswered?: boolean;
   goals: InvestmentGoalWithStats[];
 }
@@ -183,11 +160,15 @@ function discovered(goals: InvestmentGoalWithStats[], describe: (goal: Investmen
 /** The goals, stacked by `by`. Labels are resolved here because the category and icon stacks are named from the data. */
 export function groupGoals(goals: InvestmentGoalWithStats[], by: GoalGroupBy, now: Date = new Date(), categories: readonly Category[] = []): GoalGroup[] {
   if (by === "deadline") {
-    return fixed<DeadlineGroup>(goals, DEADLINE_ORDER, (goal) => deadlineBucket(goal, now), (key) => ({
-      id: key,
-      label: i18n.t(DEADLINE_LABEL_KEY[key]),
-      urgent: key === "overdue",
-    }));
+    return byMonth(goals, (goal) => toDate(goal.deadline), now, (goal) => goal.isCompleted).map(({ id, month, rows }) =>
+      totalled({
+        id,
+        label: month ? formatMonthName(month, i18n.resolvedLanguage) : i18n.t(PLACE_LABEL_KEY[id]),
+        year: month?.getFullYear(),
+        urgent: id === "overdue",
+        goals: rows,
+      }),
+    );
   }
 
   if (by === "kind") {

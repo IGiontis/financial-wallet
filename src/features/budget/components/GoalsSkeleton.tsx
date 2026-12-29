@@ -5,9 +5,13 @@ import { MoneyTilesSkeleton } from "../../../shared/components/MoneyTile";
 import { MonthBarsSkeleton } from "../../../shared/components/MonthBars";
 import { Skeleton, SkeletonControl } from "../../../shared/components/Skeletons";
 import { bar } from "../../../shared/utils/skeletonBar";
+import { useLocalStorage } from "../../../shared/hooks/useLocalStorage";
+import { GOALS_GROUP_FIRST, GOALS_GROUP_KEY } from "./goalsList";
+import type { GoalGroupBy } from "./goalGrouping";
 import type { GoalTab } from "./useGoalTab";
 import card from "./css/GoalCard.module.css";
-import stacks from "./css/GoalStacks.module.css";
+import stacks from "../../../shared/css/Stacks.module.css";
+import rows from "./css/GoalStacks.module.css";
 import styles from "./css/GoalsWorkbench.module.css";
 
 /** The two pages drawn with the goals' workbench. */
@@ -164,11 +168,18 @@ function GoalCardBars({ place }: { place: boolean }) {
 /** The years' row under the search: a goal has a date, a monthly investment has not. */
 export const YearsBar = ({ screen }: { screen: GoalScreen }) => (screen === "goals" ? <SkeletonControl className={styles.years} width={180} /> : null);
 
-/** Two stacks of goals under their headings. */
-function StackBars() {
+/** Two stacks of goals under their headings, and under a year when that is how the page stands. */
+function StackBars({ screen }: { screen: GoalScreen }) {
+  const [groupBy] = useLocalStorage<GoalGroupBy>(GOALS_GROUP_KEY, GOALS_GROUP_FIRST);
   return (
     <div className={stacks.stacks}>
-      {[3, 2].map((rows, i) => (
+      {screen === "goals" && groupBy === "deadline" && (
+        <div className={stacks.year}>
+          {bar(56)}
+          <span className={stacks.yearTotals}>{bar(96)}</span>
+        </div>
+      )}
+      {[3, 2].map((count, i) => (
         <div key={i} className={stacks.stack}>
           <div className={stacks.head}>
             <span className={stacks.headLeft}>
@@ -179,24 +190,24 @@ function StackBars() {
             </span>
             <span className={stacks.headTotals}>{bar(110)}</span>
           </div>
-          <div className={stacks.rows}>
-            {Array.from({ length: rows }, (_, r) => (
-              <div key={r} className={stacks.row}>
+          <div className={rows.rows}>
+            {Array.from({ length: count }, (_, r) => (
+              <div key={r} className={rows.row}>
                 <Skeleton circle width={36} height={36} />
-                <div className={stacks.main}>
-                  <div className={stacks.name}>
+                <div className={rows.main}>
+                  <div className={rows.name}>
                     <span style={{ flex: 1 }}>{bar(`${60 + ((r * 13) % 30)}%`)}</span>
                   </div>
-                  <div className={stacks.meta}>{bar("50%")}</div>
+                  <div className={rows.meta}>{bar("50%")}</div>
                 </div>
-                <div className={stacks.side}>
-                  <div className={stacks.amount}>{bar("70%")}</div>
-                  <div className={stacks.bar}>
-                    <span className={stacks.track} />
-                    <span className={stacks.pct}>{bar(28)}</span>
+                <div className={rows.side}>
+                  <div className={rows.amount}>{bar("70%")}</div>
+                  <div className={rows.bar}>
+                    <span className={rows.track} />
+                    <span className={rows.pct}>{bar(28)}</span>
                   </div>
                 </div>
-                <div className={stacks.menu} />
+                <div className={rows.menu} />
               </div>
             ))}
           </div>
@@ -234,7 +245,7 @@ export function GoalsSkeleton({ screen, tab, toolbar = false }: { screen: GoalSc
               ))}
             </div>
           ) : (
-            <StackBars />
+            <StackBars screen={screen} />
           )}
         </>
       )}

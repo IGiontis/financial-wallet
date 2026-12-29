@@ -4,7 +4,10 @@ import { HeroSkeleton } from "../../shared/components/HeroCard";
 import { MoneyTile } from "../../shared/components/MoneyTile";
 import { Skeleton, SkeletonCard, SkeletonControl, SkeletonRows, SkeletonTitle, SkeletonTrack } from "../../shared/components/Skeletons";
 import { bar } from "../../shared/utils/skeletonBar";
+import { useLocalStorage } from "../../shared/hooks/useLocalStorage";
 import { useNarrowScreen } from "../../shared/hooks/useNarrowScreen";
+import stacks from "../../shared/css/Stacks.module.css";
+import { DEBTS_BY_KEY, type DebtsBy } from "./debtsBy";
 import type { PageTabOf } from "../../shared/utils/pageTabLists";
 
 // «Χρέη & δάνεια» until the debts come. The route loader draws it too (`lib/routeSkeletons`), so it takes nothing of the
@@ -34,6 +37,7 @@ const debtRow = (i: number) => (
 export function DebtsSkeleton({ tab }: { tab: PageTabOf<"debts"> }) {
   const { t } = useTranslation();
   const phone = useNarrowScreen("(max-width: 575.98px)");
+  const [by] = useLocalStorage<DebtsBy>(DEBTS_BY_KEY, "person");
 
   if (tab === "plan")
     return (
@@ -80,12 +84,28 @@ export function DebtsSkeleton({ tab }: { tab: PageTabOf<"debts"> }) {
         </div>
         {phone && <div className="text-center mt-2">{bar("60%")}</div>}
       </SkeletonCard>
+      <SkeletonControl className="mb-3" width={210} />
       <div className="row g-3">
         {(["debts.sideOwe", "debts.sideOwed"] as const).map((title, i) => (
           <div key={title} className="col-12 col-lg-6">
             <SkeletonCard className="h-100">
               <SkeletonTitle value title={t(title)} />
-              {i === 0 ? [0, 1].map(debtRow) : debtRow(0)}
+              {by === "month" ? (
+                <div className={stacks.stacks}>
+                  <div className={stacks.year}>{bar(56)}</div>
+                  <div className={stacks.stack}>
+                    <div className={stacks.head}>
+                      <span className={stacks.title}>{bar(90)}</span>
+                      <span className={stacks.headTotals}>{bar(96)}</span>
+                    </div>
+                    <div className="px-2">{debtRow(0)}</div>
+                  </div>
+                </div>
+              ) : i === 0 ? (
+                [0, 1].map(debtRow)
+              ) : (
+                debtRow(0)
+              )}
             </SkeletonCard>
           </div>
         ))}

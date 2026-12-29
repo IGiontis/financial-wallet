@@ -1,6 +1,7 @@
-import { debtProgress, debtTotals, isLoan, type DebtTotals } from "./debtsUtils";
+import { debtProgress, debtTotals, isLoan, loanPayoff, type DebtTotals } from "./debtsUtils";
 import { textKey } from "../../shared/utils/cleanText";
-import { firestoreToDate } from "../../shared/utils/dates";
+import { firestoreToDate, firestoreToDateOrUndefined } from "../../shared/utils/dates";
+import { byMonth, type MonthPlace } from "../../shared/utils/monthPlaces";
 import type { DebtDirection, DebtPerson, DebtWithStatus } from "../../shared/types/IndexTypes";
 import { round2 } from "../../shared/utils/rounding";
 
@@ -82,10 +83,12 @@ function rowOf(person: DebtPerson, direction: DebtDirection, open: DebtWithStatu
   };
 }
 
+/** What is still open with a person in one direction, newest first. */
+const openWith = (person: DebtPerson, direction: DebtDirection) => person.debts.filter((d) => !d.isSettled && d.direction === direction && d.remaining > 0);
+
 /** One person's rows on one side: their debts together, and each bank loan on its own. */
 function sideRows(person: DebtPerson, direction: DebtDirection): SideRow[] {
-  // `person.debts` is newest first, so the first open one is the newest.
-  const open = person.debts.filter((d) => !d.isSettled && d.direction === direction && d.remaining > 0);
+  const open = openWith(person, direction);
   const plain = open.filter((d) => !isLoan(d));
   return [...(plain.length > 0 ? [rowOf(person, direction, plain, false)] : []), ...open.filter((d) => isLoan(d)).map((d) => rowOf(person, direction, [d], true))];
 }
@@ -94,6 +97,30 @@ function sideRows(person: DebtPerson, direction: DebtDirection): SideRow[] {
 export function debtSides(people: DebtPerson[]): DebtSides {
   const side = (direction: DebtDirection) => people.flatMap((p) => sideRows(p, direction)).sort((a, b) => b.amount - a.amount || a.person.localeCompare(b.person));
   return { owe: side("owed_by_me"), owed: side("owed_to_me"), totals: debtTotals(people) };
+}
+
+/** The day a debt is to be gone by: a bank loan's last instalment as it is being paid, else the day agreed. */
+export const goneBy = (debt: DebtWithStatus, now: Date): Date | undefined => loanPayoff(debt, 0, now)?.finishDate ?? firestoreToDateOrUndefined(debt.dueDate);
+
+export interface MonthRow extends SideRow {
+  /** `goneBy`. */
+  by?: Date;
+}
+
+export interface DebtMonth {
+  id: MonthPlace;
+  month?: Date;
+  rows: MonthRow[];
+  /** Still open on the rows. */
+  amount: number;
+}
+
+/** One side with every debt on a row of its own, under the month it is to be gone by; soonest first, then the largest. */
+export function debtMonths(people: DebtPerson[], direction: DebtDirection, now: Date): DebtMonth[] {
+  const rows = people
+    .flatMap((p) => openWith(p, direction).map((d): MonthRow => ({ ...rowOf(p, direction, [d], isLoan(d)), by: goneBy(d, now) })))
+    .sort((a, b) => (a.by?.getTime() ?? 0) - (b.by?.getTime() ?? 0) || b.amount - a.amount || a.person.localeCompare(b.person));
+  return byMonth(rows, (row) => row.by, now).map((group) => ({ ...group, amount: round2(group.rows.reduce((sum, row) => sum + row.amount, 0)) }));
 }
 
 /** The red share is what you owe out of everything open both ways. Nothing open either way draws no share (an empty track). */
