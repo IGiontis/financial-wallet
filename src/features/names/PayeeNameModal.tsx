@@ -176,7 +176,6 @@ export function PayeeNameModal({ mode, row, into, rows, transactions, linked, sa
                     {ids.length > 0 ? t("names.recordsChange", { count: ids.length }) : t("names.noRecordsChange")}
                   </p>
                   {merging && mergeInto && <p className="mb-1 text-body-secondary">{t("names.mergeAfter", { from: row?.name ?? "", name: mergeInto.name, count: mergeInto.count + (row?.count ?? 0) })}</p>}
-                  {savedChanges && <p className="mb-0 text-body-secondary">{t("names.savedListChanges")}</p>}
                   {locked && <p className="mb-0 mt-2 text-body-secondary">{lockReason}</p>}
                 </>
               )}

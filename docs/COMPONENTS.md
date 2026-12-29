@@ -233,7 +233,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 - `src/features/categories/CategoryMultiPicker.tsx` — the same cards, several at once (`selected`, `onToggle`,
   `takenBy`, `ownerId`, `label`): a ✓ on a chosen card, the search box, another limit's categories last, faded and
   dashed with its name, not pressable. A limit's categories (`EntryEditor`).
-- `src/features/transactions/components/PayeeInput.tsx` — a name field with saved-list suggestions
+- `src/features/transactions/components/PayeeInput.tsx` — a name field with suggestions (payees: `usePayees().payees`, every name used, most used first)
   (payees, or other lists via `wording`); `MatchedName` highlights the match. Reused by debts, goals, names.
 
 ## Choices (yes/no, one-of-many, period pickers)

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEventBase from "@testing-library/user-event";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { toast } from "react-toastify";
 import i18n from "../../i18n";
@@ -51,11 +51,17 @@ vi.mock("../../firebase/firestore", () => ({
     return result;
   },
 }));
+/** The records asked for again: what the phone wrote meanwhile comes with them. */
+const refreshed = vi.hoisted(() => ({ answer: undefined as (() => void) | undefined }));
 vi.mock("react-toastify", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("../transactions/hooks/useTransactions", () => ({
   transactionKeys: { all: (id: string) => ["transactions", id] },
   insertTransaction: (row: unknown) => (rows: unknown[]) => [...rows, row],
-  useTransactions: () => ({ data: store.transactions, isLoading: store.transactions === undefined }),
+  useTransactions: () => {
+    // A query of its own, so asking for the records again reaches it.
+    useQuery<unknown[]>({ queryKey: ["transactions", "u1"], initialData: [], queryFn: () => { refreshed.answer?.(); return [...(store.transactions ?? [])]; } });
+    return { data: store.transactions, isLoading: store.transactions === undefined };
+  },
   useCategories: () => ({ data: [] }),
 }));
 vi.mock("../bills/useBills", () => ({ useBills: () => ({ data: [] }) }));
@@ -93,7 +99,7 @@ const RECORDS = [
 /** The page, on a document holding these; what it saves is read back off the same document. */
 function open({ accounts = ACCOUNTS, checkIns = [FIRST, SECOND] }: { accounts?: MoneyAccount[]; checkIns?: BalanceCheckIn[] } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
-  if (store.user) client.setQueryData(workspaceKeys.all("u1"), { [ACCOUNTS_KEY]: accounts, [CHECK_INS_KEY]: checkIns });
+  if (store.user) client.setQueryData(workspaceKeys.all("u1"), (store.user.workspace = { [ACCOUNTS_KEY]: accounts, [CHECK_INS_KEY]: checkIns }));
   const view = render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={["/accounts"]}>
@@ -128,6 +134,7 @@ beforeEach(() => {
   store.contributions = [];
   placed.calls = [];
   placed.answer = undefined;
+  refreshed.answer = undefined;
   vi.mocked(toast.success).mockClear();
   vi.mocked(toast.error).mockClear();
 });
@@ -544,8 +551,8 @@ describe("the phone has written since this page read the account", () => {
 
   it("a card added here: the others join at what the phone read, 60 less than this page expected", async () => {
     const page = open();
-    theirs();
     await press(/a bank or cash/);
+    theirs();
     const dialog = screen.getByRole("dialog");
     await userEvent.type(within(dialog).getByLabelText("Name"), "Revolut");
     await press(/^Next/, dialog);
@@ -568,12 +575,44 @@ describe("the phone has written since this page read the account", () => {
 
   it("a reading taken here goes beside the phone's", async () => {
     open();
-    theirs();
     await press("Update balances");
+    theirs();
     await press("Save", screen.getByRole("dialog"));
     const list = await saved<BalanceCheckIn[]>(CHECK_INS_KEY);
     expect(list.slice(0, 3)).toEqual([FIRST, SECOND, PHONE]);
     expect(list.slice(3).map((c) => c.amounts)).toEqual([{ alpha: 874.1, cash: 176.5 }]);
+  });
+
+  it("an update opened here after the phone's shows what the phone read, says so, and saves that", async () => {
+    const page = open();
+    theirs();
+    await press("Update balances");
+    const dialog = screen.getByRole("dialog");
+    await waitFor(() => expect(within(dialog).getByRole("textbox", { name: /Alpha/ })).toHaveValue("814.10"));
+    expect(within(dialog).getByRole("status")).toHaveTextContent("Just updated, it was €874.10");
+    expect(within(dialog).getByRole("textbox", { name: /Cash/ })).toHaveValue("176.50");
+    await press("Save", dialog);
+    // 814,10 + 176,50, and nothing went missing since the phone read them.
+    expect(line("Banks & cash")).toBe("€990.60");
+    expect(page.checkIns().map((c) => c.amounts.alpha)).toEqual([900, 1000, 814.1, 814.1]);
+    expect(history()[0]).toContain("✓ all written down");
+  });
+
+  it("a card added here after the phone wrote an expense: the others join without that money", async () => {
+    // 30,00 out of Alpha on the phone, not here yet: 874,10 − 30 = 844,10.
+    const page = open();
+    refreshed.answer = () => (store.transactions = [...RECORDS, tx("Pharmacy", 30, new Date(2027, 0, 5, 10))]);
+    await press(/a bank or cash/);
+    const dialog = screen.getByRole("dialog");
+    await userEvent.type(within(dialog).getByLabelText("Name"), "Revolut");
+    await press(/^Next/, dialog);
+    await userEvent.type(within(dialog).getByLabelText("Holds now"), "200,25");
+    await userEvent.click(within(dialog).getByRole("radio", { name: /^Debit/ }));
+    await press(/^Next/, dialog);
+    await press("Save", dialog);
+    expect(page.checkIns()[2].amounts).toMatchObject({ alpha: 844.1, cash: 176.5 });
+    // 1.050,60 − 30 + 200,25.
+    expect(line("Banks & cash")).toBe("€1220.85");
   });
 
   it("a figure corrected here: the phone's reading stays, and a card it deleted does not come back in it", async () => {
@@ -595,6 +634,7 @@ describe("the phone has written since this page read the account", () => {
 
     vi.mocked(saveWorkspaceValue).mockClear();
     open();
+    theirs();
     await press("Undo the last one");
     await press("Remove it");
     expect(await saved<BalanceCheckIn[]>(CHECK_INS_KEY)).toEqual([FIRST, PHONE]);
@@ -603,8 +643,9 @@ describe("the phone has written since this page read the account", () => {
   it("a card renamed or deleted here: the one the phone added stays, and so do its figures", async () => {
     const extra: MoneyAccount = { id: "phone card", name: "Phone card", kind: "bank", main: false };
     const withExtra: BalanceCheckIn = { ...PHONE, amounts: { ...PHONE.amounts, "phone card": 500 } };
+    const theirsToo = () => theirs({ accounts: [...ACCOUNTS, extra], checkIns: [FIRST, SECOND, withExtra] });
     const view = open();
-    theirs({ accounts: [...ACCOUNTS, extra], checkIns: [FIRST, SECOND, withExtra] });
+    theirsToo();
     await userEvent.click(card("Cash"));
     await press("Delete", screen.getByRole("dialog"));
     await press("Delete", await screen.findByRole("dialog"));
@@ -614,6 +655,7 @@ describe("the phone has written since this page read the account", () => {
 
     vi.mocked(saveWorkspaceValue).mockClear();
     open();
+    theirsToo();
     await userEvent.click(card("Cash"));
     await press("Edit", screen.getByRole("dialog"));
     const dialog = await screen.findByRole("dialog");

@@ -204,6 +204,8 @@ doc and fail the whole batch → an error toast for a goal that was gone (reprod
     There this device still writes over the other's list (ROADMAP R38).
   - Changes the account refused are made again with the key's next one. Once the device's account has changed or was signed out of
     (`deviceOwner`), whatever is waiting writes nothing, on the device or the server.
+  - «Ενημέρωση υπολοίπων» and a new card ask for the account and the changed records as they open (`useFreshBalances`, usually two
+    reads); a box nobody typed in takes the new figure and says so. Offline, or saved before the answer: as this device has it.
   - A bank reading made on a newer list takes each card it does not name at what that list expects it to hold (`withReading`,
     `features/accounts/accountsUtils.ts`): a card added on the PC joins beside the 640 the phone read, not the 700 the PC expected.
   - Tests: `useWorkspaceSetting.devices.test.tsx`, `workspaceLists.test.tsx` (each list), `accounts/twoDevices.test.ts` (money).

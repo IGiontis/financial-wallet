@@ -8,12 +8,12 @@ import { useCurrentPageAdd } from "../../shared/hooks/usePageAdd";
 import { resetPendingRecords } from "../../shared/utils/pendingRecords";
 import { SKELETON_MAX_MS } from "../../shared/hooks/usePageLoad";
 
-// Finding one, merging two that are one, taking one off the suggestions, and what the page says while it waits or has
+// Finding one, merging two that are one, deleting one nothing carries, and what the page says while it waits or has
 // nothing. The list, chips and rename are in NamesPage's tests.
 
 const state = vi.hoisted(() => ({ transactions: [] as unknown[] | undefined, payees: [] as string[], ready: true, add: vi.fn(), remove: vi.fn(), rename: vi.fn() }));
 vi.mock("../transactions/hooks/useTransactions", () => ({ useTransactions: () => ({ data: state.transactions }) }));
-vi.mock("../transactions/hooks/usePayees", () => ({ usePayees: () => ({ payees: state.payees, isReady: state.ready, add: state.add, remove: state.remove }) }));
+vi.mock("../transactions/hooks/usePayees", () => ({ usePayees: () => ({ saved: state.payees, isReady: state.ready, add: state.add, remove: state.remove }) }));
 vi.mock("../bills/useBills", () => ({ useBills: () => ({ data: [] }) }));
 vi.mock("../debts/useDebts", () => ({ useDebts: () => ({ data: [] }) }));
 vi.mock("./useNameActions", () => ({ useRenamePayee: () => ({ mutateAsync: state.rename }) }));
@@ -132,29 +132,27 @@ describe("merging two that are one", () => {
   });
 });
 
-describe("taking one off the suggestions", () => {
-  it("is offered only for a saved one", async () => {
+describe("deleting one", () => {
+  it.each(["Sklavenitis", "Lidl"])("is not offered while transactions carry it, kept by hand or not: %s", async (name) => {
     open();
-    expect((await menu("Sklavenitis")).queryByRole("menuitem", { name: "Delete" })).not.toBeInTheDocument();
+    expect((await menu(name)).queryByRole("menuitem", { name: "Delete" })).not.toBeInTheDocument();
   });
 
-  it("says that its records keep the name, and takes off only the suggestion", async () => {
+  it("asks, then deletes the one nothing carries", async () => {
     open();
-    await userEvent.click((await menu("Lidl")).getByRole("menuitem", { name: "Delete" }));
+    await userEvent.click((await menu("Baker")).getByRole("menuitem", { name: "Delete" }));
     const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveTextContent("Remove “Lidl” from the suggestions?");
-    expect(dialog).toHaveTextContent("2 transactions keep the name, so it will still show here.");
+    expect(dialog).toHaveTextContent("Delete “Baker”?");
     await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
-    expect(state.remove).toHaveBeenCalledExactlyOnceWith("Lidl");
+    expect(state.remove).toHaveBeenCalledExactlyOnceWith("Baker");
     expect(state.rename).not.toHaveBeenCalled();
-    expect(toast.success).toHaveBeenCalledExactlyOnceWith("“Lidl” removed from suggestions");
+    expect(toast.success).toHaveBeenCalledExactlyOnceWith("“Baker” deleted");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
-  it("one no record carries has nothing to keep; Cancel keeps it", async () => {
+  it("Cancel keeps it", async () => {
     open();
     await userEvent.click((await menu("Baker")).getByRole("menuitem", { name: "Delete" }));
-    expect(screen.getByRole("dialog")).not.toHaveTextContent("still show here");
     await press("Cancel");
     expect(state.remove).not.toHaveBeenCalled();
   });
@@ -162,7 +160,7 @@ describe("taking one off the suggestions", () => {
   it("refused: said, and it can be tried again", async () => {
     state.remove.mockRejectedValue(new Error("refused"));
     open();
-    await userEvent.click((await menu("Lidl")).getByRole("menuitem", { name: "Delete" }));
+    await userEvent.click((await menu("Baker")).getByRole("menuitem", { name: "Delete" }));
     await press("Delete");
     await waitFor(() => expect(toast.error).toHaveBeenCalledExactlyOnceWith("The change was not saved. Try again."));
     expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" })).toBeEnabled();
@@ -172,7 +170,7 @@ describe("taking one off the suggestions", () => {
   it("waits for a connection", async () => {
     online(false);
     open();
-    await userEvent.click((await menu("Lidl")).getByRole("menuitem", { name: "Delete" }));
+    await userEvent.click((await menu("Baker")).getByRole("menuitem", { name: "Delete" }));
     expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" })).toBeDisabled();
   });
 });
@@ -187,7 +185,7 @@ describe("adding one", () => {
     await press(/Next/);
     await press("Save");
     expect(state.add).toHaveBeenCalledExactlyOnceWith("Butcher");
-    expect(toast.success).toHaveBeenCalledExactlyOnceWith("“Butcher” added to suggestions");
+    expect(toast.success).toHaveBeenCalledExactlyOnceWith("“Butcher” added");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     await act(async () => refuse());
     expect(toast.error).toHaveBeenCalledExactlyOnceWith("The change was not saved. Try again.");

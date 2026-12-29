@@ -40,7 +40,7 @@ export interface PayeeRow {
   key: string;
   /** How many records carry it. */
   count: number;
-  /** In the hand-kept list the picker offers. */
+  /** In the hand-kept list. */
   saved: boolean;
 }
 
@@ -74,6 +74,12 @@ export function payeeRows(saved: readonly string[], transactions: readonly Payee
   }
   return [...rows.values()].map(({ name, key, count, saved }) => ({ name, key, count, saved })).sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
 }
+
+/** What the picker offers as a name is typed: every payee, the one most records carry first. */
+export const offeredPayees = (saved: readonly string[], transactions: readonly PayeeRecord[]): string[] =>
+  payeeRows(saved, transactions)
+    .sort((a, b) => b.count - a.count)
+    .map((row) => row.name);
 
 /**
  * The records a rename of `from` to `to` writes: each one carrying `from` (by key), except those already spelled exactly

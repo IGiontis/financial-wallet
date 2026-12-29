@@ -35,11 +35,10 @@ import { RowsShift } from "../../shared/motion/RowsShift";
 /** Rows drawn at a time; the next ones arrive as the end comes into view. */
 const PAGE = 40;
 
-/** «Όλοι · Στις προτάσεις · Διπλοί» — which payees the grid shows. */
-type PayeeFilter = "all" | "saved" | "duplicates";
+/** «Όλοι · Διπλοί» — which payees the grid shows. */
+type PayeeFilter = "all" | "duplicates";
 const FILTERS: { id: PayeeFilter; label: string }[] = [
   { id: "all", label: "names.filterAll" },
-  { id: "saved", label: "names.filterSaved" },
   { id: "duplicates", label: "names.filterDuplicates" },
 ];
 
@@ -56,7 +55,7 @@ interface Dialog {
 export function PayeesTab() {
   const { t } = useTranslation();
   const transactions = useTransactions();
-  const { payees, isReady, add, remove } = usePayees();
+  const { saved, isReady, add, remove } = usePayees();
   const rename = useRenamePayee();
   const bulkGuard = useOfflineGuard("bulk");
   const deleteGuard = useOfflineGuard("delete");
@@ -71,7 +70,7 @@ export function PayeesTab() {
   const bills = useBills();
   const debts = useDebts();
   const linked = useMemo(() => linkedRecordIds(bills.data ?? [], debts.data ?? [], records), [bills.data, debts.data, records]);
-  const rows = useMemo(() => payeeRows(payees, records, linked), [payees, records, linked]);
+  const rows = useMemo(() => payeeRows(saved, records, linked), [saved, records, linked]);
   const found = useMemo(() => {
     const search = searchQuery(query);
     return search.blank ? rows : rows.filter((r) => matchesQuery(r.name, search));
@@ -81,7 +80,7 @@ export function PayeesTab() {
   const twins = useMemo(() => new Set(pairs.flatMap(([a, b]) => [a.key, b.key])), [pairs]);
   const [filter, setFilter] = useState<PayeeFilter>("all");
   const byFilter = useMemo(
-    () => ({ all: found, saved: found.filter((r) => r.saved), duplicates: found.filter((r) => twins.has(r.key)) }),
+    () => ({ all: found, duplicates: found.filter((r) => twins.has(r.key)) }),
     [found, twins],
   );
   const shown = byFilter[filter];
@@ -144,8 +143,8 @@ export function PayeesTab() {
   const entries = (row: PayeeRow): RowMenuEntry[] => [
     { label: t("names.rename"), icon: <FiEdit2 aria-hidden />, onSelect: () => setDialog({ mode: "rename", row }) },
     { label: t("names.mergeInto"), icon: <FiGitMerge aria-hidden />, onSelect: () => setDialog({ mode: "merge", row }), disabled: rows.length < 2 },
-    // Only a saved name can leave the list; one the records carry stays theirs.
-    ...(row.saved ? [{ label: t("common.delete"), icon: <FiTrash2 aria-hidden />, danger: true, onSelect: () => setDeleting(row) }] : []),
+    // One the records carry stays theirs: only a name nothing carries can go.
+    ...(row.count === 0 ? [{ label: t("common.delete"), icon: <FiTrash2 aria-hidden />, danger: true, onSelect: () => setDeleting(row) }] : []),
   ];
 
   return (
@@ -211,11 +210,6 @@ export function PayeesTab() {
                       </span>
                       <RowMenu label={t("common.rowActions", { name: row.name })} entries={entries(row)} />
                     </span>
-                    {row.saved && (
-                      <span className={styles.cardFoot}>
-                        <span className={styles.savedMark}>{t("names.savedTag")}</span>
-                      </span>
-                    )}
                   </li>
                 ))}
               </ul>
@@ -240,7 +234,7 @@ export function PayeesTab() {
           rows={rows}
           transactions={records}
           linked={linked}
-          saved={payees}
+          saved={saved}
           locked={bulkGuard.locked}
           lockReason={bulkGuard.reason}
           onClose={() => setDialog(null)}
@@ -256,12 +250,7 @@ export function PayeesTab() {
       <Modal isOpen={!!deleting} toggle={() => (busy ? undefined : setDeleting(null))} backdrop={busy ? "static" : true} keyboard={!busy} centered>
         <ModalHeader toggle={busy ? undefined : () => setDeleting(null)}>{t("names.payeeDeleteTitle")}</ModalHeader>
         <ModalBody style={{ fontSize: "var(--fs-lead)" }}>
-          <p className="mb-1">{t("names.payeeDeleteConfirm", { name: deleting?.name ?? "" })}</p>
-          {!!deleting?.count && (
-            <p className="mb-0 text-body-secondary" style={{ fontSize: "var(--fs-text)" }}>
-              {t("names.payeeDeleteKeeps", { count: deleting.count })}
-            </p>
-          )}
+          <p className="mb-0">{t("names.payeeDeleteConfirm", { name: deleting?.name ?? "" })}</p>
         </ModalBody>
         <ModalFooter className="justify-content-between">
           <ActionButton intent="cancel" onClick={() => setDeleting(null)} disabled={busy}>

@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { usePayees } from "./usePayees";
+import { transactionKeys } from "./useTransactions";
 
 // The list lives in one field of the user document: every edit writes the whole list, so no edit may lose a name, and a refused
 // one leaves the list exactly as it was.
@@ -10,6 +11,8 @@ import { usePayees } from "./usePayees";
 const api = vi.hoisted(() => ({ getUser: vi.fn(), updateUser: vi.fn() }));
 vi.mock("../../../firebase/firestore", () => api);
 vi.mock("../../../shared/hooks/useAuth", () => ({ useAuth: () => ({ currentUser: { uid: "u1" } }) }));
+
+const tx = (id: string, description: string, extra = {}) => ({ id, description, date: new Date(2026, 8, 1), type: "expense", amount: 10, ...extra });
 
 /** The stored field; its order is the order the names were added in. */
 let stored: string[];
@@ -35,7 +38,29 @@ describe("usePayees", () => {
   it("shows the names in order while the stored order is left alone", async () => {
     const list = await mount();
     expect(list.current.payees).toEqual(["aldi", "Shell", "Βενζινάδικο"]);
+    expect(list.current.saved).toEqual(LIST);
     expect(stored).toEqual(LIST);
+  });
+
+  it("offers a name written once in a transaction from then on, the most used first, storing nothing", async () => {
+    const list = await mount();
+    const written = [tx("1", "Lidl"), tx("2", "LIDL "), tx("3", "shell"), tx("4", "Bakery"), tx("5", "To savings", { transferId: "x" })];
+    act(() => void client.setQueryData(transactionKeys.all("u1"), written));
+    // Lidl twice whatever its spelling, one each of Bakery and Shell (spelled as kept); a transfer is nobody's name.
+    await waitFor(() => expect(list.current.payees).toEqual([expect.stringMatching(/^lidl$/i), "Bakery", "Shell", "aldi", "Βενζινάδικο"]));
+
+    act(() => void client.setQueryData(transactionKeys.all("u1"), [...written, tx("6", "New Shop")]));
+    await waitFor(() => expect(list.current.payees).toContain("New Shop"));
+    expect(list.current.saved).toEqual(LIST);
+    expect(api.updateUser).not.toHaveBeenCalled();
+  });
+
+  it("an edit writes the hand-kept names alone, never the ones from the transactions", async () => {
+    const list = await mount();
+    act(() => void client.setQueryData(transactionKeys.all("u1"), [tx("1", "Lidl")]));
+    await waitFor(() => expect(list.current.payees).toContain("Lidl"));
+    await act(() => list.current.add("Maria"));
+    expect(stored).toEqual([...LIST, "Maria"]);
   });
 
   it("is not ready before the stored list has come", () => {
@@ -95,6 +120,6 @@ describe("usePayees", () => {
     const list = await mount();
     await act(() => list.current.add("Maria"));
     expect(api.updateUser).toHaveBeenCalledWith("u1", { savedPayees: [...LIST, "Maria"] });
-    expect(client.getQueryCache().getAll().map((q) => q.state.data)).toEqual([{ id: "u1", city: "Athens", savedPayees: [...LIST, "Maria"] }]);
+    expect(client.getQueryCache().getAll().map((q) => q.state.data).filter(Boolean)).toEqual([{ id: "u1", city: "Athens", savedPayees: [...LIST, "Maria"] }]);
   });
 });

@@ -21,7 +21,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("../transactions/hooks/useTransactions", () => ({ useTransactions: () => ({ data: state.transactions, isSuccess: true }) }));
-vi.mock("../transactions/hooks/usePayees", () => ({ usePayees: () => ({ payees: state.payees, isReady: true, add: state.add, remove: state.remove, rename: vi.fn() }) }));
+vi.mock("../transactions/hooks/usePayees", () => ({ usePayees: () => ({ saved: state.payees, isReady: true, add: state.add, remove: state.remove, rename: vi.fn() }) }));
 vi.mock("../bills/useBills", () => ({ useBills: () => ({ data: state.bills, isSuccess: true }) }));
 vi.mock("../debts/useDebts", () => ({ useDebts: () => ({ data: state.debts, isSuccess: true }) }));
 vi.mock("./useNameActions", () => ({ useRenamePayee: () => ({ mutateAsync: state.rename, isPending: false }) }));
@@ -148,10 +148,9 @@ describe("the payee list", () => {
     renderAt();
     const chips = screen.getByRole("group", { name: "Which payees to show" });
     const cards = () => within(screen.getByRole("list", { name: "Payees" })).getAllByRole("listitem").map((li) => li.textContent ?? "");
-    // By hand: all = Δώρο, Doro, Lidl; saved = Δώρο, Lidl; duplicates = the pair Δώρο · Doro.
+    // By hand: all = Δώρο, Doro, Lidl; duplicates = the pair Δώρο · Doro.
     for (const [chip, names] of [
       [/^All 3$/, ["Δώρο", "Doro", "Lidl"]],
-      [/^In suggestions 2$/, ["Δώρο", "Lidl"]],
       [/^Duplicates 2$/, ["Δώρο", "Doro"]],
     ] as const) {
       await user.click(within(chips).getByRole("button", { name: chip }));
@@ -160,10 +159,9 @@ describe("the payee list", () => {
       expect(shown).toHaveLength(names.length);
       for (const name of names) expect(shown.some((c) => c.startsWith(name))).toBe(true);
     }
-    // Only a saved name carries the marker.
+    // A card is the name and its count, kept by hand or not.
     await user.click(within(chips).getByRole("button", { name: /^All/ }));
-    expect(cards().find((c) => c.startsWith("Doro"))).not.toMatch(/in suggestions/);
-    expect(cards().find((c) => c.startsWith("Lidl"))).toMatch(/in suggestions/);
+    expect(cards().filter((c) => /^(Doro|Lidl)/.test(c))).toEqual(["Doro1 transaction", "Lidl1 transaction"]);
   });
 });
 

@@ -4,6 +4,10 @@
 αυτούσιο, με το κλειδί του θέματος και την ημερομηνία που αντικαταστάθηκε. Τα πιο νέα πάνω.
 Οι agents ΔΕΝ διαβάζουν αυτό το αρχείο ολόκληρο, μόνο το ψάχνουν όταν ο Ηλίας ρωτήσει για το παρελθόν.
 
+## [names:layout] — το φίλτρο «Στις προτάσεις», αντικαταστάθηκε 2026-12-29 από [names:suggested]
+
+- **Payees = option Α** — compact cards in a grid (4 per row desktop, 2 on phones) with filter chips «Όλοι · Στις προτάσεις · Διπλοί».
+
 ## [goal:card-buttons] — το «Ιστορικό» ήταν τέταρτο κουμπί, αντικαταστάθηκε 2026-12-29
 
 - **[goal:card-buttons] The buttons of a goal's card are told apart by what they do** (owner, 2026-12-26: «τα 3 κουμπιά έχουν

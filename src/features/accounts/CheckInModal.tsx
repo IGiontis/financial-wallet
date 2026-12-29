@@ -19,7 +19,7 @@ import { round2 } from "../../shared/utils/rounding";
 
 /**
  * Reading the banks: one box per account, prefilled with what the app expects, so only the ones that differ need
- * touching. A difference can be written down on the spot (`GapRecordSheet`) and closes by itself; under each account are
+ * touching; what the app expects may change while it is open (`useFreshBalances`), and a box nobody typed in follows it. A difference can be written down on the spot (`GapRecordSheet`) and closes by itself; under each account are
  * the records its figure already counts (`pendingByAccount`), usually why the bank's figure will not match.
  */
 export default function CheckInModal({
@@ -62,9 +62,11 @@ export default function CheckInModal({
   }, [i18n.resolvedLanguage]);
 
   const [gap, setGap] = useState<{ account: MoneyAccount; change: number } | null>(null);
-  const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(accounts.map((a) => [a.id, asInput(expected[a.id])])));
+  const [typed, setTyped] = useState<Record<string, string>>({});
+  const [expectedFirst] = useState(expected);
+  const boxOf = (id: string) => typed[id] ?? asInput(expected[id]);
 
-  const parsed = accounts.map((a) => ({ id: a.id, value: parseAmount(values[a.id] ?? "") }));
+  const parsed = accounts.map((a) => ({ id: a.id, value: parseAmount(boxOf(a.id)) }));
   const valid = parsed.every((p) => p.value !== undefined);
   const hasExpectation = accounts.some((a) => expected[a.id] !== undefined);
   const expectedTotal = round2(accounts.reduce((sum, a) => sum + (expected[a.id] ?? 0), 0));
@@ -91,7 +93,7 @@ export default function CheckInModal({
         <p className="small text-body-secondary mb-2">{t(hasExpectation ? "accounts.readHint" : "accounts.readHintFirst")}</p>
 
         {accounts.map((account) => {
-          const raw = values[account.id] ?? "";
+          const raw = boxOf(account.id);
           const value = parseAmount(raw);
           const change = value !== undefined && expected[account.id] !== undefined ? round2(value - expected[account.id]) : 0;
           return (
@@ -108,7 +110,12 @@ export default function CheckInModal({
                 </span>
                 {expected[account.id] !== undefined &&
                   (change === 0 ? (
-                    <span className={styles.note}>{t("accounts.expectedWas", { amount: formatCurrency(expected[account.id]) })}</span>
+                    <span className={styles.note}>
+                      {t("accounts.expectedWas", { amount: formatCurrency(expected[account.id]) })}
+                      {typed[account.id] === undefined && expectedFirst[account.id] !== undefined && expectedFirst[account.id] !== expected[account.id] && (
+                        <span className="d-block" role="status">{t("accounts.expectedNew", { amount: formatCurrency(expectedFirst[account.id]) })}</span>
+                      )}
+                    </span>
                   ) : (
                     <span className={styles.delta} style={{ color: toneOf(change) }}>
                       {t("accounts.changeFrom", { change: signed(change), amount: formatCurrency(expected[account.id]) })}
@@ -146,7 +153,7 @@ export default function CheckInModal({
                 invalid={tried && value === undefined}
                 wrong={value === undefined}
                 onFocus={(e) => e.currentTarget.select()}
-                onChange={(typed) => setValues((v) => ({ ...v, [account.id]: typed }))}
+                onChange={(text) => setTyped((v) => ({ ...v, [account.id]: text }))}
               >
                 <FormFeedback>{t(raw.trim() === "" ? "validation.amountRequired" : "validation.amountNumber")}</FormFeedback>
               </MoneyInput>

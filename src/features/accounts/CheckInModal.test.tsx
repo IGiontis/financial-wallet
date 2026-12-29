@@ -58,6 +58,29 @@ describe("updating the banks", () => {
     expect(onSave).toHaveBeenCalledExactlyOnceWith({ alpha: 1842.3, cash: 80 });
   });
 
+  it("another device's figure comes while it is open: the box nobody typed in takes it and says so, the typed one stays", async () => {
+    const { onSave, now } = open();
+    await retype(/Cash/, "75");
+    now({ expected: { alpha: 1700, cash: 60 } });
+    expect(box(/Alpha/)).toHaveValue("1700.00");
+    expect(screen.getByRole("status")).toHaveTextContent("Just updated, it was €1842.30");
+    // Typed: kept, against what is expected now.
+    expect(box(/Cash/)).toHaveValue("75");
+    expect(screen.getByText("+€15.00 from €60.00")).toBeInTheDocument();
+    expect(screen.getByText("Expected €1760.00 · you have €1775.00")).toBeInTheDocument();
+    await save();
+    expect(onSave).toHaveBeenCalledExactlyOnceWith({ alpha: 1700, cash: 75 });
+  });
+
+  it("a box emptied by hand stays empty when a new figure comes", async () => {
+    const { onSave, now } = open();
+    await retype(/Alpha/, "");
+    now({ expected: { alpha: 1700, cash: 80 } });
+    expect(box(/Alpha/)).toHaveValue("");
+    await save();
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
   it("less than expected: the row, the foot and the hint all say the same 42.30 is without a record", async () => {
     const { onSave } = open();
     await retype(/Alpha/, "1800");

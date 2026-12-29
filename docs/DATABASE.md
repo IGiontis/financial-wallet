@@ -240,7 +240,7 @@ Keyed by the uid (no `userId` field). Read by `getUser` (`firestore.ts:101`) and
   `country?`, `city?`, `photoUrl?`, `locale`, `currency` (display), `baseCurrency` (set once
   at `createUser`, never changes), `createdAt`, `updatedAt`, `lastLoginAt?`. Written by
   `createUser`/`updateUser` (Settings, `LanguageToggle`).
-- `savedPayees?: string[]` — `usePayees`, `renamePayeeEverywhere` (`names.ts`).
+- `savedPayees?: string[]` — the names added by hand on «Δικαιούχοι» (the rest come from the transactions): `usePayees`, `renamePayeeEverywhere` (`names.ts`).
 - Legacy `openingBalance` / `openingBalanceDate` may remain on old docs; nothing reads them.
 - Sync bookkeeping (`syncList.ts:23`):
   - `syncDeletes` — map `"<collection>__<id>"` → the server's time of the deletion (a number, by a device's clock, in

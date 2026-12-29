@@ -108,7 +108,7 @@ export function filterPayees(payees: string[], query: string): string[] {
     .map((r) => r.name);
 }
 
-/** True when the typed text matches nothing saved — the form will use it as-is. */
+/** True when the typed text is none of the names offered — the form will use it as-is. */
 export function isUnsavedPayee(payees: string[], query: string): boolean {
   const q = nameKey(query);
   if (!q) return false;

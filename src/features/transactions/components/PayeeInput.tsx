@@ -19,7 +19,7 @@ const ANCHOR_GAP = 2;
 
 interface PayeeInputProps {
   value: string;
-  /** The user's saved list, already sorted. */
+  /** The names to offer, in the order to offer them. */
   payees: string[];
   /** What is wrong with it, said right under the field; nothing when it is fine. */
   error?: string | false | null;
@@ -55,7 +55,7 @@ export function MatchedName({ name, query }: { name: string; query: string }) {
 }
 
 /**
- * Offers saved payees without ever blocking free text: anything unrecognised is offered as "use this". The menu is portalled to
+ * Offers known payees without ever blocking free text: anything unrecognised is offered as "use this". The menu is portalled to
  * <body>: inside a modal it would be clipped by the scrolling body and painted under the category select. ARIA combobox: the
  * arrows move a virtual cursor while focus stays in the input.
  */

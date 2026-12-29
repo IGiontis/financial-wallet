@@ -14,6 +14,7 @@ import { usePageLoad } from "../../shared/hooks/usePageLoad";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { useOfflineGuard } from "../../shared/hooks/useOfflineGuard";
 import { currentBalance, isAfterReading, ofDeletedCard } from "../../shared/utils/balance";
+import { useFreshBalances } from "./useFreshBalances";
 import { useMoneyAccounts } from "./useMoneyAccounts";
 import EditReadingModal from "./EditReadingModal";
 import {
@@ -107,6 +108,8 @@ export function AccountsPage() {
     leavesDone();
   };
   const [editing, setEditing] = useState<MoneyAccount | "new" | null>(null);
+  // Both save what every card holds now: a new card's reading takes the others at what is expected of them.
+  useFreshBalances(reading || editing === "new");
   // Not before the accounts have come: they are saved as one list, so one added to a list not yet read would write over
   // the cards already there.
   usePageAdd(t("accounts.addTitle"), () => load === "ready" && setEditing("new"));
