@@ -10,6 +10,7 @@ import {
   installmentDueDates,
   installmentIntervalOptions,
   billUrgency,
+  billAsks,
   billsNeedingAttention,
   cashRunway,
   computeBillStatus,
@@ -718,6 +719,11 @@ describe("isInGracePeriod", () => {
 
   it("is true between the due date and the deadline", () => {
     expect(isInGracePeriod(statusOf({ nextDueDate: new Date("2026-07-10") }, { graceDays: 20 }), now)).toBe(true);
+  });
+
+  it("is true on the due day itself, with days left after it", () => {
+    expect(isInGracePeriod(statusOf({ nextDueDate: new Date("2026-07-15") }, { graceDays: 20 }), now)).toBe(true);
+    expect(isInGracePeriod(statusOf({ nextDueDate: new Date("2026-07-15") }), now)).toBe(false);
   });
 
   it("is false before the due date", () => {
@@ -1549,11 +1555,15 @@ describe("billsNeedingAttention", () => {
     expect(billsNeedingAttention([justInside], now)).toBe(1);
   });
 
-  it("measures grace from the deadline, not the due date", () => {
-    // Electricity a week past its due date with three weeks of grace is not in
-    // trouble, and must not put a red number in the navigation.
-    const withGrace = statusOf({ nextDueDate: new Date("2026-07-08") }, { graceDays: 30 });
-    expect(billsNeedingAttention([withGrace], now)).toBe(0);
+  it("counts one with grace days from the day it falls due until it is paid, never as late", () => {
+    const withGrace = (due: string, extra = {}) => statusOf({ nextDueDate: new Date(due), ...extra }, { graceDays: 30 });
+    expect(billsNeedingAttention([withGrace("2026-07-14")], now)).toBe(1);
+    expect(billAsks(withGrace("2026-07-14"), now)).toBe("soon");
+    expect(billsNeedingAttention([withGrace("2026-07-15")], now)).toBe(1);
+    // Its day still ahead: the last day to pay it is far, so it does not ask yet.
+    expect(billsNeedingAttention([withGrace("2026-07-16")], now)).toBe(0);
+    expect(billsNeedingAttention([withGrace("2026-07-14", { isPaidThisPeriod: true })], now)).toBe(0);
+    expect(billsNeedingAttention([statusOf({ isActive: false, nextDueDate: new Date("2026-07-14") }, { graceDays: 30 })], now)).toBe(0);
   });
 
   it("counts a paid one again when its next payment is within the week, unless it is paid every week", () => {

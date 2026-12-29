@@ -571,7 +571,7 @@ with it open they are corrected and the goal's withdrawal with them (below). It 
   as real spending with a dangling `billId` (`deleteBill`, `firestore.ts:585`).
 - Not locked on Transactions: a bill expense is editable there and carries its payment along.
 - The count «N to pay» (menu badge, phone menu dot, «Πληρωμές» tab, Overview «Εκκρεμή») is ONE rule,
-  `billsNeedingAttention` (late or due within 7 days, a paid one for its next payment too unless weekly: `billAsks`), on the ONE cached bills list, on the ONE
+  `billsNeedingAttention` (late, due within 7 days, or its day come and still inside its grace days; a paid one for its next payment too unless weekly: `billAsks`), on the ONE cached bills list, on the ONE
   day `useToday()` — `useBillsNeedingAttention` for the menu, the same call in `BillsPage`. A payment patches
   that list (`editPayments` → `computeBillStatus`), so every count drops at once, no read. (2026-11-16: the page
   counted from when it opened, the menu from when the bills last changed — overnight they disagreed.)

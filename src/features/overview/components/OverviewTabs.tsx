@@ -16,6 +16,7 @@ import type { IncomeStatus } from "../../incomes/incomesUtils";
 import type { Category, Transaction } from "../../../shared/types/IndexTypes";
 import { categoryLabel } from "../../../shared/utils/categories";
 import { firestoreToDate, dateFormat, formatMonthOf, sameDay } from "../../../shared/utils/dates";
+import { graceLeftText } from "../../bills/billGraceText";
 import { isPlainExpense } from "../overviewUtils";
 import { goalPaid } from "../../../shared/utils/moneyModel";
 import styles from "../pages/css/OverviewPage.module.css";
@@ -81,14 +82,14 @@ export function AttentionList({
     );
   }
 
-  const badge = (lateBy: number | undefined, days: number) =>
+  const badge = (lateBy: number | undefined, days: number, grace = false) =>
     lateBy !== undefined ? (
       <Badge pill color="danger-subtle" className="text-danger-emphasis">
         {t("overview.lateBy", { count: lateBy })}
       </Badge>
     ) : (
       <Badge pill color="warning-subtle" className="text-warning-emphasis">
-        {days === 0 ? t("overview.dueToday") : t("overview.dueIn", { count: days })}
+        {grace ? graceLeftText(days, t) : days === 0 ? t("overview.dueToday") : t("overview.dueIn", { count: days })}
       </Badge>
     );
 
@@ -136,7 +137,7 @@ export function AttentionList({
           ),
         )}
         {late.map((occurrence) => row(occurrence.key, "/planner", occurrence.label, badge(Math.max(1, daysLate(occurrence, now)), 0), Math.abs(occurrence.amount)))}
-        {items.map((item) => row(`${item.kind}-${item.id}`, item.kind === "bill" ? "/bills/pay" : "/debts", item.name, badge(item.late ? Math.abs(item.days) : undefined, item.days), item.amount, writing(item.kind === "bill" ? "bills" : "debts", item.id)))}
+        {items.map((item) => row(`${item.kind}-${item.id}`, item.kind === "bill" ? "/bills/pay" : "/debts", item.name, badge(item.late ? Math.abs(item.days) : undefined, item.days, item.grace), item.amount, writing(item.kind === "bill" ? "bills" : "debts", item.id)))}
       </div>
     </Panel>
   );

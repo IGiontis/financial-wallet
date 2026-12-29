@@ -1459,6 +1459,13 @@
   color: var(--color-expense-text);
 }
 
+/* Past its due day, with grace days left. */
+.stripDayWaiting {
+  border-color: transparent;
+  background: var(--goal-chip);
+  color: var(--color-goal-text);
+}
+
 .stripDayNum {
   font-size: var(--fs-figure);
   font-weight: 700;
@@ -1473,7 +1480,8 @@
   color: var(--color-text-secondary);
 }
 
-.stripDayLate .stripDayMonth {
+.stripDayLate .stripDayMonth,
+.stripDayWaiting .stripDayMonth {
   color: inherit;
 }
 
@@ -1505,6 +1513,18 @@
 .stripLineLate {
   color: var(--color-expense-text);
   font-weight: 600;
+}
+
+.stripLineWaiting {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+/* Until when it can be paid, under what it is. */
+.stripUntil {
+  display: block;
+  font-size: var(--fs-small);
+  color: var(--color-goal-text);
 }
 
 .stripLineAmount {

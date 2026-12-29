@@ -61,6 +61,12 @@ describe("what needs you", () => {
     ]);
   });
 
+  it("a bill past its day with grace days left says how many are left, not when it falls due", () => {
+    const power: AttentionItem = { kind: "bill", id: "power", name: "Power", amount: 80, days: 14, late: false, grace: true };
+    show(<AttentionList now={NOW} formatCurrency={money} items={[power, { ...power, id: "gas", name: "Gas", days: 1 }, { ...power, id: "net", name: "Net", days: 0 }]} />);
+    expect(links().map(([text]) => text)).toEqual(["Power€80.0014 days left", "Gas€80.001 day left", "Net€80.00last day"]);
+  });
+
   it("one being paid right now leads nowhere until that has landed", () => {
     show(<AttentionList now={NOW} formatCurrency={money} items={[water, loan]} />);
     const row = () => screen.getByRole("link", { name: /Water/ });

@@ -54,6 +54,7 @@ import {
   monthlyEquivalent,
 } from "./billsUtils";
 import { billStartText } from "./billStartText";
+import { graceLeftText } from "./billGraceText";
 import { forPeriods, paidThroughLabel, periodsLabel, settledSpans } from "./billPeriodText";
 import BillSummary from "./BillSummary";
 import { categoryLabel } from "../../shared/utils/categories";
@@ -515,12 +516,14 @@ function StatusChip({ bill, formatCurrency, now }: { bill: BillWithStatus; forma
     );
   }
 
-  const label = days === 0 ? t("bills.dueToday") : t("bills.dueInDays", { count: days });
+  // Its day gone by, the grace days run: how many are left, not when it falls due.
+  const grace = isInGracePeriod(bill, now);
+  const label = grace ? graceLeftText(days, t) : days === 0 ? t("bills.dueToday") : t("bills.dueInDays", { count: days });
 
   return (
-    // Soon in amber, later in the neutral chip — each a role pair (≥ 8:1); a
+    // Soon or past its day in amber, later in the neutral chip — each a role pair (≥ 8:1); a
     // 15% mix with the bare colour as lettering measured around 4:1.
-    <span className={styles.statusChip} style={urgency === "soon" ? toneChip("goal") : urgency === "late" ? toneChip("expense") : { background: "var(--neutral-soft)", color: "var(--on-neutral-soft)" }}>
+    <span className={styles.statusChip} style={urgency === "soon" || grace ? toneChip("goal") : urgency === "late" ? toneChip("expense") : { background: "var(--neutral-soft)", color: "var(--on-neutral-soft)" }}>
       {label}
     </span>
   );
@@ -661,6 +664,7 @@ const STRIP_LINE_KEYS: Record<StripLineKind, string> = {
   unpaid: "bills.stripUnpaid",
   paid: "bills.stripPaid",
   next: "bills.stripNext",
+  waiting: "bills.stripWaiting",
   starts: "bills.stripStarts",
   stopped: "bills.stripStopped",
   resumes: "bills.stripResumes",
@@ -680,11 +684,11 @@ function StripLineRow({ line, formatCurrency, locale }: { line: StripLine; forma
   const status = lineStatus(line);
   return (
     <div className={styles.stripRow}>
-      <span className={`${styles.stripDay} ${line.late ? styles.stripDayLate : ""}`} title={line.date ? dateFormat("dayShort", locale).format(line.date) : undefined}>
+      <span className={`${styles.stripDay} ${line.late ? styles.stripDayLate : line.until ? styles.stripDayWaiting : ""}`} title={line.date ? dateFormat("dayShort", locale).format(line.date) : undefined}>
         <span className={styles.stripDayNum}>{line.date ? dateFormat("dayNumber", locale).format(line.date) : "—"}</span>
         {line.date && <span className={styles.stripDayMonth}>{dateFormat("monthShort", locale).format(line.date)}</span>}
       </span>
-      <span className={`${styles.stripLineText} ${line.late ? styles.stripLineLate : ""}`}>
+      <span className={`${styles.stripLineText} ${line.late ? styles.stripLineLate : line.until ? styles.stripLineWaiting : ""}`}>
         {line.date ? t(STRIP_LINE_KEYS[line.kind]) : t("bills.stripNoDate")}
         {line.amount !== undefined && (
           <span className={styles.stripLineAmount}>
@@ -693,6 +697,7 @@ function StripLineRow({ line, formatCurrency, locale }: { line: StripLine; forma
             <RollingFigure>{formatCurrency(line.amount)}</RollingFigure>
           </span>
         )}
+        {line.until && <span className={styles.stripUntil}>{t("bills.payableUntil", { date: dateFormat("dayShort", locale).format(line.until) })}</span>}
       </span>
       {status && (
         <span className={`${styles.stripIcon} ${STRIP_STATUS_ICONS[status].tone}`} role="img" aria-label={t(STRIP_STATUS_ICONS[status].label)} title={t(STRIP_STATUS_ICONS[status].label)} data-status={status}>
@@ -784,6 +789,7 @@ function BillStripCard({
     if (!busy) onOpenDetails(bill);
   };
   const variable = bill.isVariableAmount && bill.paidAmountRange;
+  const waiting = isInGracePeriod(bill, now);
 
   return (
     <div
@@ -842,7 +848,7 @@ function BillStripCard({
                 formatCurrency={formatCurrency}
               />
               <BillFootDay
-                word={`${t("bills.stripNext")}${nextYear}`}
+                word={waiting ? t("bills.stripWaiting") : `${t("bills.stripNext")}${nextYear}`}
                 date={bill.nextDueDate}
                 amount={expectedAmount(bill)}
                 approx={bill.isVariableAmount}

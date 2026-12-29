@@ -655,6 +655,10 @@ this file disagree, ask him — one of them is a bug.
   Under the veil of a pause nothing counts up («δεν χρειάζεται από πίσω να τρέχουν τα count up»).
 - **[bill:paid-next] A paid bill asks again a week before its next payment** (owner, 2026-12-26, R40): in «Θέλει εσένα» and in the
   menu's number, as the reminder window already did; not one paid every week. On «Πάγια» it stays among the paid ones. The rule: `billAsks`.
+- **[bill:grace] A bill whose day has come and that still has grace days waits to be paid, and says until when** (owner, 2026-12-30, R143, Α of
+  three): the card keeps its day in amber, «Περιμένει πληρωμή · Έχεις ως 14 Ιαν», the chip «μένουν 15 ημέρες», the window the same words. It counts in the
+  menu's number and in «Θέλει εσένα» from the day it falls due until it is paid, never as late. Rejected: Β the last day large, Γ only «Έληξε» and a
+  «Περιθώριο έως» chip.
 - **[layout:wide-screens] Big screens get columns, not a narrower page** (owner, 2026-12-26, R69: «Στήλες»). Picked Α of two: cards and rows
   in 2–3 columns, the search about 320px, filters at their own width, the phone untouched. Rejected: Β the whole page narrower, in the middle. The how: `ui.md`.
 - **[investment:gain] What comes out of an investment beyond what was in it is gain** (owner, 2026-12-26, R42): what is in it never goes

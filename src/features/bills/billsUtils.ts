@@ -725,12 +725,12 @@ export function daysUntilDeadline(bill: BillWithStatus, now: Date = new Date()):
   return deadline ? wholeDaysUntil(deadline, now) : undefined;
 }
 
-/** The day has passed but it can still be paid. About this period's payment alone, whatever earlier ones are still owed. */
+/** Its due day has come, today or before, and it can still be paid in time. About this period's payment alone, whatever earlier ones are still owed. */
 export function isInGracePeriod(bill: BillWithStatus, now: Date = new Date()): boolean {
   if (bill.isPaidThisPeriod || isHardDeadline(bill)) return false;
   const toDue = daysUntilDue(bill, now);
   const toDeadline = bill.deadline ? wholeDaysUntil(bill.deadline, now) : undefined;
-  return toDue !== undefined && toDeadline !== undefined && toDue < 0 && toDeadline >= 0;
+  return toDue !== undefined && toDeadline !== undefined && toDue <= 0 && toDeadline >= 0;
 }
 
 export type BillUrgency = "paid" | "late" | "soon" | "later";
@@ -750,20 +750,21 @@ export function billUrgency(bill: BillWithStatus, now: Date = new Date()): BillU
 }
 
 /**
- * What a bill asks today: late, or due within the week. A paid one asks again when its next payment is that close —
- * not one paid every week, which would never leave. The popup looks ahead by its own reach (`billAlerts`).
+ * What a bill asks today: late, due within the week, or its day come and its grace days running. A paid one asks again when
+ * its next payment is that close — not one paid every week, which would never leave. The popup looks ahead by its own reach
+ * (`billAlerts`).
  */
 export function billAsks(bill: BillWithStatus, now: Date = new Date()): "late" | "soon" | undefined {
   if (!bill.isActive) return undefined;
   const urgency = billUrgency(bill, now);
   if (urgency === "late" || urgency === "soon") return urgency;
+  if (isInGracePeriod(bill, now)) return "soon";
   if (urgency !== "paid" || !bill.deadline || (bill.frequency === "weekly" && getIntervalCount(bill) === 1)) return undefined;
   return wholeDaysUntil(bill.deadline, now) <= URGENT_DAYS ? "soon" : undefined;
 }
 
 /**
- * The figure on the nav badge: late and due-within-the-week only, since a number that is always there stops being read.
- * Counted with `billAsks`, as «Θέλει εσένα» on the Overview is: the two always name the same bills.
+ * The figure on the nav badge. Counted with `billAsks`, as «Θέλει εσένα» on the Overview is: the two always name the same bills.
  */
 export function billsNeedingAttention(bills: BillWithStatus[], now: Date = new Date()): number {
   return bills.filter((bill) => billAsks(bill, now)).length;

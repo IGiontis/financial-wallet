@@ -4,6 +4,7 @@ import {
   billOverdue,
   currentPause,
   expectedAmount,
+  isInGracePeriod,
   owedNowItems,
   paidThisPeriod,
   startsLater,
@@ -19,15 +20,17 @@ import { firestoreToDate } from "../../shared/utils/dates";
 export type StripSection =
   "outstanding" | "settled" | "later" | "stopped" | "inactive";
 
-/** What a line says beside its day: «Απλήρωτος», «Πληρώθηκε», «Επόμενος», «Ξεκινά», «Σταμάτησε», «Συνεχίζει», «Τελευταία πληρωμή». */
+/** What a line says beside its day: «Απλήρωτος», «Πληρώθηκε», «Επόμενος», «Περιμένει πληρωμή», «Ξεκινά», «Σταμάτησε», «Συνεχίζει», «Τελευταία πληρωμή». */
 export type StripLineKind =
-  "unpaid" | "paid" | "next" | "starts" | "stopped" | "resumes" | "lastPaid";
+  "unpaid" | "paid" | "next" | "waiting" | "starts" | "stopped" | "resumes" | "lastPaid";
 
 /** One line of a card: a day and what it is. */
 export interface StripLine {
   kind: StripLineKind;
   /** None for a bill with no date to show. */
   date?: Date;
+  /** The last day it can be paid, for one past its due day and inside its grace days. */
+  until?: Date;
   /** The line's figure, for what is owed or was paid; none for a line that only dates the bill. */
   amount?: number;
   /** A variable bill's estimate, printed with «~». */
@@ -54,7 +57,7 @@ export type StripLineStatus = "paid" | "due" | "late";
 export function lineStatus(line: StripLine): StripLineStatus | undefined {
   if (line.kind === "paid") return "paid";
   if (line.kind === "unpaid") return line.late ? "late" : "due";
-  if (line.kind === "next") return "due";
+  if (line.kind === "next" || line.kind === "waiting") return "due";
   return undefined;
 }
 
@@ -64,7 +67,8 @@ const owedKey = (periodKey: string, index?: number) =>
 /**
  * One bill's card. Late: every payment it asks for now, oldest first, and their sum (the late tile's figure). Paid: the day
  * it was last paid, at what this period's payments came to (its usual figure when covered by one made ahead). Not begun,
- * stopped, paused: the day or month that says so. Anything else: its next due day, at what it leaves each time.
+ * stopped, paused: the day or month that says so. Anything else: its next due day, at what it leaves each time; that day
+ * gone by with grace days left, the same day and until when it can be paid.
  */
 export function stripCard(
   bill: BillWithStatus,
@@ -150,7 +154,9 @@ export function stripCard(
   }
   if (section === "inactive")
     return card("lastPaid", bill.lastPaidDate, undefined, approx, false);
-  return card("next", bill.nextDueDate);
+  const next = card("next", bill.nextDueDate);
+  if (!isInGracePeriod(bill, now)) return next;
+  return { ...next, lines: [{ ...next.lines[0], kind: "waiting", until: bill.deadline }] };
 }
 
 /** A section's cards, by their earliest date (then by name); the cards with no date last. */

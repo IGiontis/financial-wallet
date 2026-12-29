@@ -31,6 +31,14 @@ const debt = (id: string, amount: number, dueDate?: Date, direction: Debt["direc
 describe("attentionItems", () => {
   const bills = [bill("water", "Water", 68.4, 20), bill("phone", "Phone", 25, 30), bill("gym", "Gym", 30, 15, { dueDay: 15 }), bill("rent", "Rent", 420, 1, { isActive: false })];
 
+  it("one past its day with grace days left: how many are left, and the same count as the menu", () => {
+    // Due on the 10th, 30 more days to pay it: until 10 October, 14 days from 26 September.
+    const power = bill("power", "Power", 80, 10, { graceDays: 30 });
+    const items = attentionItems([power], [], NOW);
+    expect(items.map((i) => [i.name, i.days, i.late, i.grace, i.amount])).toEqual([["Power", 4 + 10, false, true, 80]]);
+    expect(items).toHaveLength(billsNeedingAttention([power], NOW));
+  });
+
   it("lists late bills first, then what is due soon", () => {
     const items = attentionItems(bills, [], NOW).map((i) => [i.name, i.late]);
 

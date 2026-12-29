@@ -1,4 +1,4 @@
-import { amountDueNext, billAsks, billOverdue, daysUntilDeadline } from "../bills/billsUtils";
+import { amountDueNext, billAsks, billOverdue, daysUntilDeadline, isInGracePeriod } from "../bills/billsUtils";
 import type { PlannerPlan } from "../plannerPage/plannerUtils";
 import type { NetWorthPoint } from "../analytics/netWorthUtils";
 import { isPay } from "../plannerPage/payCycles";
@@ -19,12 +19,14 @@ export interface AttentionItem {
   /** Negative when it is already late. */
   days: number;
   late: boolean;
+  /** A bill past its due day and inside its grace days: `days` are the ones left to pay it. */
+  grace?: boolean;
 }
 
 const DAY = 24 * 60 * 60 * 1000;
 
 /**
- * What wants doing, late or due within the week, most urgent first. Bills by `billAsks`, the rule behind the menu's badge,
+ * What wants doing, late, past its day or due within the week, most urgent first. Bills by `billAsks`, the rule behind the menu's badge,
  * so the two always count the same. Debts by their "back by" date, only what you owe.
  */
 export function attentionItems(bills: BillWithStatus[], debts: DebtWithStatus[], now: Date = new Date(), soonDays = 7): AttentionItem[] {
@@ -38,7 +40,7 @@ export function attentionItems(bills: BillWithStatus[], debts: DebtWithStatus[],
     // is the part and not the year.
     const days = daysUntilDeadline(bill, now) ?? 0;
     const amount = urgency === "late" ? billOverdue(bill, now).total : amountDueNext(bill, now);
-    items.push({ kind: "bill", id: bill.id, name: bill.name, amount, days, late: urgency === "late" });
+    items.push({ kind: "bill", id: bill.id, name: bill.name, amount, days, late: urgency === "late", grace: isInGracePeriod(bill, now) });
   }
 
   const today = startOfDay(now);

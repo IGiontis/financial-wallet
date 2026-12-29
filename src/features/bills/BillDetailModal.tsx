@@ -10,9 +10,9 @@ import { useTranslation } from "react-i18next";
 import { toneChip } from "../../shared/utils/tone";
 import { FiCheck, FiEdit2, FiFastForward, FiFileText, FiPause, FiPlay, FiRotateCcw, FiX } from "react-icons/fi";
 import type { BillPayment, BillWithStatus } from "../../shared/types/IndexTypes";
-import { firestoreToDate, parseISODay, toISODay, happenedDayError, dateFormat, formatDay } from "../../shared/utils/dates";
+import { firestoreToDate, parseISODay, toISODay, happenedDayError, dateFormat, formatDay, sameDay } from "../../shared/utils/dates";
 import { DateField } from "../../shared/components/DateField";
-import { billOverdue, clearablePeriods, daysUntilDeadline, expectedAmount, getFrequencyLabel, getFrequencyToken, getIntervalCount, mainPayment, monthlyEquivalent, paidThisPeriod, paymentToUndo, sinkingFund, type MonthCell } from "./billsUtils";
+import { billOverdue, clearablePeriods, daysUntilDeadline, expectedAmount, getFrequencyLabel, getFrequencyToken, getIntervalCount, isInGracePeriod, mainPayment, monthlyEquivalent, paidThisPeriod, paymentToUndo, sinkingFund, type MonthCell } from "./billsUtils";
 import { billStartText } from "./billStartText";
 import { forPeriods, paidThroughLabel, periodsLabel, settledSpans } from "./billPeriodText";
 import { BillYearGrid } from "./BillYearGrid";
@@ -82,6 +82,8 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
   // Behind on this period or an earlier one, the dialog says so in the card's own words, even when this period is paid.
   const overdue = billOverdue(bill);
   const behind = overdue.count > 0;
+  const grace = isInGracePeriod(bill);
+  const shownDay = grace ? bill.deadline : bill.nextDueDate;
   const tone = behind ? "--color-expense" : paid ? "--color-income" : "--color-goal";
   const fund = sinkingFund(bill);
 
@@ -201,7 +203,7 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
             {/* Monthly: the next due day, since the per-month figure would be the amount typed again. Less often: the month's share
                of the amount above, not the year's average with its months off in it. */}
             {bill.frequency === "monthly" && getIntervalCount(bill) === 1 ? (
-              <Fact label={t("bills.labelNextDue")} value={bill.nextDueDate ? dateFormat("day", i18n.resolvedLanguage ?? "en").format(bill.nextDueDate) : "—"} />
+              <Fact label={t(grace ? "bills.labelGraceUntil" : "bills.labelNextDue")} value={shownDay ? dateFmt.format(shownDay) : "—"} />
             ) : (
               <Fact label={t("bills.monthlyShareLabel")} value={formatCurrency(monthlyEquivalent(bill, expectedAmount(bill)))} />
             )}
@@ -246,10 +248,11 @@ export default function BillDetailModal({ bill, categoryLabel, formatCurrency, i
           ) : (
             <>
               <div className="fw-semibold mb-1" style={{ fontSize: "var(--fs-text)", color: "var(--color-goal)" }}>
-                {t("bills.notPaidYet")}
+                {t(grace ? "bills.stripWaiting" : "bills.notPaidYet")}
+                {grace && bill.deadline && <> · {t("bills.payableUntil", { date: dateFmt.format(bill.deadline) })}</>}
               </div>
               <div className="text-body-secondary" style={{ fontSize: "var(--fs-small)" }}>
-                {bill.nextDueDate ? t("bills.dueOn", { date: dateFmt.format(bill.nextDueDate) }) : t("bills.noDueDateSet")}
+                {!bill.nextDueDate ? t("bills.noDueDateSet") : grace && sameDay(bill.nextDueDate, new Date()) ? t("bills.dueToday") : t(grace ? "bills.fellDueOn" : "bills.dueOn", { date: dateFmt.format(bill.nextDueDate) })}
                 {bill.lastPaidDate && <> · {t("bills.lastPaid", { date: dateFmt.format(bill.lastPaidDate) })}</>}
               </div>
               {paidThrough}
