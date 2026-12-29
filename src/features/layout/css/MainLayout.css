@@ -140,3 +140,9 @@
   -webkit-mask-image: radial-gradient(circle at var(--sweep-x) var(--sweep-y), transparent calc(var(--sweep-r) - 60px), var(--shell-mid) calc(var(--sweep-r) + 60px));
   mask-image: radial-gradient(circle at var(--sweep-x) var(--sweep-y), transparent calc(var(--sweep-r) - 60px), var(--shell-mid) calc(var(--sweep-r) + 60px));
 }
+
+/* While a page loads it is shorter than what comes in its place, and the footer would be seen and then pushed down: it waits,
+   in its place, until the page has something to stand on. */
+.page-content:has(.page-outlet .react-loading-skeleton) footer {
+  visibility: hidden;
+}

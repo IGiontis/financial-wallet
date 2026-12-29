@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, beforeAll, beforeEach, afterAll } from "vitest";
 import { render, screen, within, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -6,6 +7,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import i18n from "../../i18n";
 import { ThemeProvider } from "../../context/ThemeContext";
 import { MainLayout } from "./MainLayout";
+import { SkeletonControl } from "../../shared/components/Skeletons";
 import { pageGroupFor } from "../../shared/utils/pageIcons";
 
 // A colourway is CSS only (the stylesheets are not loaded here), so these check what it must not change: the same links in
@@ -106,6 +108,17 @@ describe.each(["blue", "gold"] as const)("colourway %s", (style) => {
     expect(sidebar()).toHaveClass("app-shell");
     expect(document.querySelector(".main-content nav.navbar")).toHaveClass("app-shell");
     expect(document.querySelector("footer")).toHaveClass("app-shell");
+  });
+
+  it("holds the footer back while the page loads, so nothing on screen is pushed down when it comes", () => {
+    const css = readFileSync("src/features/layout/css/MainLayout.css", "utf8");
+    const [, hidden] = /([^{}/]+)\{\s*visibility: hidden;/.exec(css.slice(css.lastIndexOf("*/") + 2))!;
+    renderAt("/");
+    expect(document.querySelector(hidden)).toBeNull();
+    const outlet = render(<SkeletonControl />, { container: document.querySelector<HTMLElement>(".page-outlet")!.appendChild(document.createElement("div")) });
+    expect(document.querySelector(hidden)?.tagName).toBe("FOOTER");
+    outlet.unmount();
+    expect(document.querySelector(hidden)).toBeNull();
   });
 
   it("keeps the footer short: the app's icon and name, the copyright, the legal links — no list of pages", () => {
