@@ -814,8 +814,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
                                             borderRadius: "var(--radius-pill)",
                                             fontWeight: 600,
                                             fontSize: "var(--fs-caption)",
-                                            background: `color-mix(in srgb, var(${tx.type === "income" ? "--color-income" : "--color-expense"}) 16%, transparent)`,
-                                            color: tx.type === "income" ? "var(--color-income)" : "var(--color-expense)",
+                                            ...toneChip(tx.type === "income" ? "income" : "expense"),
                                           }}
                                         >
                                           {isDebtTransfer(tx) ? t("transactions.loanMove") : tx.type === "income" ? t("transactions.income") : t("transactions.expense")}

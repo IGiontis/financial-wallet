@@ -3066,7 +3066,6 @@
     "cookies": {
       "title": "Cookies",
       "text": "We'd like to count how many people use the app with Google Analytics, which uses cookies. Never your financial data.",
-      "more": "More",
       "accept": "Accept",
       "decline": "No thanks",
       "settings": "Cookies"

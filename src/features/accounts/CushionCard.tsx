@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 import { Card, CardBody, Progress } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { useBills } from "../bills/useBills";
@@ -13,6 +13,7 @@ import { useGrow } from "../../shared/motion/onArrival";
  */
 export function CushionCard({ available, formatCurrency }: { available: number; formatCurrency: (n: number) => string }) {
   const across = useGrow("across");
+  const titleId = useId();
   const { t, i18n } = useTranslation();
   const { data: bills = [] } = useBills();
   const { data: debts = [] } = useDebts();
@@ -38,13 +39,15 @@ export function CushionCard({ available, formatCurrency }: { available: number; 
     <Card className="mb-3">
       <CardBody>
         {/* The question first, then its answer in time ("8 days"), and only then the figures behind it. */}
-        <div className="stat-head">{t("cushion.title")}</div>
+        <div id={titleId} className="stat-head">
+          {t("cushion.title")}
+        </div>
         <p className="small text-body-secondary mb-2">{t("cushion.question")}</p>
         <div className="fw-bold mb-2" style={{ fontSize: "var(--stat-figure-size)", color: share >= 1 ? "var(--color-income-text)" : undefined }}>
           {lastsText}
         </div>
         <div ref={across}>
-          <Progress value={share * 100} color="success" style={{ height: 6 }} aria-label={t("cushion.title")} />
+          <Progress value={share * 100} color="success" style={{ height: 6 }} barAriaLabelledBy={titleId} />
         </div>
         <div className="small mt-1" style={{ fontVariantNumeric: "tabular-nums" }}>
           {t(share >= 1 ? "cushion.ofMet" : "cushion.of", { saved: formatCurrency(saved), target: formatCurrency(target), months: EMERGENCY_MONTHS })}

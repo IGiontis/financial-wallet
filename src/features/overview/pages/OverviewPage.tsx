@@ -318,7 +318,7 @@ export const OverviewPage = () => {
                           <span className="flex-shrink-0" style={{ fontSize: 16 }}>
                             {goal.icon ?? "💰"}
                           </span>
-                          <p className="fw-medium text-body-emphasis mb-0" style={{ fontSize: "var(--fs-text)", minWidth: 0, overflowWrap: "anywhere" }}>
+                          <p id={`goal-name-${goal.id}`} className="fw-medium text-body-emphasis mb-0" style={{ fontSize: "var(--fs-text)", minWidth: 0, overflowWrap: "anywhere" }}>
                             {goal.name}
                           </p>
                         </div>
@@ -326,7 +326,7 @@ export const OverviewPage = () => {
                         {isTargeted && goal.targetAmount ? (
                           <>
                             <div ref={across}>
-                              <Progress value={pct} color={progressColor} style={{ height: 4, borderRadius: "var(--radius-pill)", marginBottom: 5 }} />
+                              <Progress value={pct} color={progressColor} barAriaLabelledBy={`goal-name-${goal.id}`} style={{ height: 4, borderRadius: "var(--radius-pill)", marginBottom: 5 }} />
                             </div>
                             <div className="d-flex justify-content-between text-body-secondary" style={{ fontSize: "var(--fs-caption)" }}>
                               <span><RollingFigure>{formatCurrency(collected(goal))}</RollingFigure></span>

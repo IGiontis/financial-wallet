@@ -28,6 +28,8 @@ describe("the cookie banner", () => {
   it("asks until answered, and a no is kept — and never starts analytics", async () => {
     render(<CookieBanner />);
     expect(screen.getByRole("dialog", { name: "Cookies" })).toBeInTheDocument();
+    // The link says where it goes.
+    expect(screen.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy");
     await userEvent.click(screen.getByRole("button", { name: "No thanks" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(readConsent()).toBe("denied");

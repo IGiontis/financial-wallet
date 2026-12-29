@@ -547,6 +547,7 @@ describe("«Summary» on a wide screen", () => {
     try {
       renderPage();
       expect(screen.getByText("Active goals")).toBeInTheDocument();
+      expect(screen.getByRole("progressbar", { name: "Trip" })).toHaveAttribute("aria-valuenow", "40");
       expect(screen.getByRole("button", { name: /Trip/ })).toHaveTextContent("40%");
     } finally {
       data.goals = [];

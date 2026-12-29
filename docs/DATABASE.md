@@ -227,7 +227,6 @@ reasons are in `docs/DECISIONS.md`.
   (`src/features/business/useBusiness.ts`), key `["businessEntries", uid]`.
 - Query: `userId == + businessId ==` from the server (business delete). Equality-only →
   automatic indexes.
-- **Not in the live rules yet** — PENDING block below (Security rules).
 
 ## The `users/{uid}` document
 
@@ -301,52 +300,22 @@ Keyed by the uid (no `userId` field). Read by `getUser` (`firestore.ts:101`) and
 **Kept in the Firebase console by the owner, not in the repo** (DECISIONS: no
 `firestore.rules` file). A new collection needs a new `match` block handed to the owner, in
 the same style, plus its composite index. Until he pastes it, the collection is dead in
-production (every read/write `permission-denied`). Live rules as of **2026-11-09**
-(from CLAUDE.md):
+production (every read/write `permission-denied`). Live rules as the owner pasted them on
+**2026-12-29**:
 
 - `users/{uid}`: read and write only by that user.
 - `categories`: read the shared defaults (`isDefault == true`) or your own; create/update only
   your own with `isDefault == false`; delete your own.
 - Every other collection (transactions, investmentGoals, investmentContributions, bills,
-  billPayments, debts, debtPayments, budgets): read/delete if the stored doc is yours, create
+  billPayments, debts, debtPayments, budgets, businessEntries): read/delete if the stored doc is yours, create
   if the new doc is yours, update if both are (the owner can't change).
-- Every write passes `validDoc`: ≤ 80 fields; `amount` a number with |amount| ≤ 1e9;
+- Every write outside `users` passes `validDoc`: ≤ 80 fields; `amount` a number with |amount| ≤ 1e9;
   description/notes/name/label/person strings ≤ 1000 chars; goal `parts` a list ≤ 50.
   Transactions also need `type` in income / expense / investment (transfers are an income and
   an expense half).
+- `businessEntries` also passes `validClosing`: `businessId` a string, `incomes` and `expenses` lists ≤ 30 each, `lineIds`
+  (optional) a list ≤ 60.
 - Anything not listed is denied.
-
-**PENDING — `businessEntries` (NOT live).** The live rules have no block for it, so production
-denies every read and write until the owner pastes this one into the console (beside the
-other collections' blocks, inside `match /databases/{database}/documents`, where `validDoc` is
-defined):
-
-In the live rules' own style (their helpers `ownsExisting()`, `ownsIncoming()` and `validDoc()`
-take no arguments — they read `request.resource.data` themselves):
-
-```
-function validClosing() {
-  let d = request.resource.data;
-  return validDoc()
-    && d.businessId is string
-    && d.incomes is list && d.incomes.size() <= 30
-    && d.expenses is list && d.expenses.size() <= 30
-    && (!('lineIds' in d) || (d.lineIds is list && d.lineIds.size() <= 60));
-}
-
-match /businessEntries/{id} {
-  allow read, delete: if ownsExisting();
-  allow create: if ownsIncoming() && validClosing();
-  allow update: if ownsExisting() && ownsIncoming() && validClosing();
-}
-```
-
-`validClosing` goes beside `validTransaction` (rules functions sit at the `documents` level).
-The live rules were read from the console on 2026-11-12 (read-only) to match their style. Plus the
-index **businessEntries: `userId` ASC + `updatedAt` ASC** (delta sync). The personal records
-go to `transactions`, already covered (type income/expense, |amount| ≤ 1e9); the businesses
-themselves are on `users/{uid}` (already allowed). The page is off by default
-(`business-on`), which limits the damage until then.
 
 ## Traps
 
@@ -374,8 +343,8 @@ themselves are on `users/{uid}` (already allowed). The page is off by default
   owned collection **from the server** until empty (≤ 3 leftover sweeps), then the user doc,
   then clears `sync:<uid>:` on the device. Cost ≈ N + 21 reads, N + 1 deletes. Another open
   tab can still write afterwards (no server-side sweep without Cloud Functions).
-  A collection the console rules refuse to read (its block not pasted yet, e.g. a new
-  `businessEntries`) counts as empty — nobody could have written there — so it can't sink the
+  A collection the console rules refuse to read (a new one, its block not pasted
+  yet) counts as empty — nobody could have written there — so it can't sink the
   deletion (`ownedOnServer`, tested in `firestore.test.ts`); any other error still stops it.
 - Settings → reset (`resetUserData`, `firestore.ts:925`) is narrower: only the chosen groups
   (transactions; bills+billPayments; goals+contributions; debts+debtPayments; businessEntries; budgets + the limits among `planner-lines`; own categories), with

@@ -32,7 +32,7 @@ export function CookieBanner() {
           {t("legal.cookies.text")}{" "}
           {/* A plain link: the banner sits outside the router, over every page. */}
           <a href="/privacy" style={{ color: "inherit", textDecoration: "underline" }}>
-            {t("legal.cookies.more")}
+            {t("legal.privacy")}
           </a>
         </p>
         <div className="d-flex justify-content-between gap-2 flex-shrink-0">

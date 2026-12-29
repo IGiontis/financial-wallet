@@ -25,6 +25,7 @@ describe("the cushion left open overnight", () => {
     // October → February is five months, this one counted: 600 / 5 = 120 a month; 300 lasts 2.5 of them.
     expect(screen.getByText(/are €120\.00 a month/)).toBeInTheDocument();
     expect(screen.getByText("Lasts 2.5 months")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "Safety cushion" })).toBeInTheDocument();
     act(() => {
       vi.setSystemTime(new Date(2026, 10, 1, 8)); // 1 November, the next morning
       document.dispatchEvent(new Event("visibilitychange"));

@@ -52,6 +52,8 @@ it.each([
       <MemoryRouter>{page}</MemoryRouter>
     </QueryClientProvider>,
   );
+  // The kind's badge wears the tone's readable shade, not the bare colour.
+  if (changes) for (const badge of screen.getAllByText("Expense", { selector: "td span" })) expect(badge.style.color).toBe("var(--color-expense-text)");
   await userEvent.click(screen.getAllByRole("button", { name: /BP.*49\.94/ })[0]);
 
   const details = within(screen.getByRole("dialog"));

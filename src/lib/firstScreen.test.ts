@@ -34,7 +34,8 @@ const open = ({ path = "/", dark = false, languages = ["en-US"], files, noStorag
   };
   const code = files ? script.replace("{} /* language files */", JSON.stringify(files)) : script;
   new Function(...Object.keys(scope), code)(...Object.values(scope));
-  return { marks, links, lang: root.lang };
+  const canonical = links.filter((link) => link.rel === "canonical").map((link) => link.href);
+  return { marks, links: links.filter((link) => link.rel !== "canonical"), canonical, lang: root.lang };
 };
 
 beforeEach(() => localStorage.clear());
@@ -100,6 +101,17 @@ describe("the first screen", () => {
     expect(open().marks["data-start-menu"]).toBeUndefined();
     localStorage.setItem("sidebar-collapsed", "true");
     expect(open().marks["data-start-menu"]).toBe("collapsed");
+  });
+});
+
+describe("the address search engines are told", () => {
+  it("is each page's own, the same with or without a slash at its end", () => {
+    for (const [path, own] of [["/", "/"], ["/login", "/login"], ["/login/", "/login"], ["/debts/person/x", "/debts/person/x"]])
+      expect(open({ path }).canonical).toEqual([`https://myfiwallet.netlify.app${own}`]);
+  });
+
+  it("is told once: none is written in the page for every address", () => {
+    expect(page).not.toMatch(/<link[^>]*rel="canonical"/);
   });
 });
 
