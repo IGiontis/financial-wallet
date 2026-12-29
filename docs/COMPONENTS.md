@@ -644,7 +644,7 @@ Read/save paths and costs: `docs/DATA_FLOW.md`, `docs/DATABASE.md`, `.claude/rul
   a date or count a day yourself** (`dateHelpers.convention.test.ts` refuses `Intl.DateTimeFormat`,
   `toLocaleDateString`, a day and month put together by hand, month names of a file's own, `setHours(0, 0, 0, 0)`, a local `sameDay`/`startOfDay`/`daysBetween`, an inline
   `new Date(d.getFullYear(), d.getMonth(), d.getDate())` and date-fns display patterns outside dates.ts).
-  Reading/keys: `firestoreToDate`, `toISODay`/`parseISODay`/`dayToDate`, `toISOMonth`/`parseISOMonth`, `monthKey`.
+  Reading/keys: `firestoreToDate`, `storedDay` (a stored day as it was written, wherever the device is; lists have it already, `withItsDays`), `toISODay`/`parseISODay`/`dayToDate`, `toISOMonth`/`parseISOMonth`, `monthKey`.
   Calendar days (pure, give them `now`/`useToday()`): `startOfDay`, `endOfDay`, `today(now)`, `tomorrow(now)`,
   `sameDay(a, b)` (a missing date is never the same), `isToday(d, now)`, `daysBetween(from, to)` (calendar
   days, signed, DST-safe), `isFutureDay(day, now?)`.

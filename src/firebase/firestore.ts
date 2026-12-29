@@ -1,6 +1,7 @@
 import { doc, setDoc, getDoc, updateDoc, deleteDoc, collection, query, where, getDocs, addDoc, serverTimestamp, deleteField, writeBatch, getDocsFromServer, getDocFromServer, type Query } from "./firestoreApi";
 import { db } from "./config";
 import { commitLogged, noteReset, syncedList } from "./syncList";
+import { withItsDays } from "./storedDays";
 import { OWNED_COLLECTIONS, USERS_COLLECTION } from "./ownedCollections";
 import { beginAccountDeletion } from "./deletionGate";
 import { queuedWritesLanded } from "./queuedWrites";
@@ -662,9 +663,9 @@ export const reopenInvestmentGoal = async (userId: string, goalId: string, ended
  */
 export const placeGoalMoney = async (userId: string, goalIds: string[], place: (records: PlacingRecords) => PlacedGoals): Promise<PlacedGoals> => {
   requireConnection("delete");
-  const of = async <T,>(name: string) => {
+  const of = async <T extends object>(name: string) => {
     const found = await Promise.all(goalIds.map((goalId) => readAll(name, query(collection(db, name), where("userId", "==", userId), where("goalId", "==", goalId)))));
-    return found.flatMap((snap) => snap.docs.map((d) => ({ ...d.data(), id: d.id }) as T));
+    return found.flatMap((snap) => snap.docs.map((d) => withItsDays(name, { ...d.data(), id: d.id } as T)));
   };
   const [contributions, transactions] = await Promise.all([of<InvestmentContribution>("investmentContributions"), of<Transaction>("transactions")]);
   const { moved, written, ties: asked } = place({ contributions, transactions });
@@ -789,7 +790,7 @@ export const deleteContribution = async (userId: string, contribution: Investmen
   // copy of the account is the one write with nothing to undo it.
   requireConnection("delete");
   const candidates = await getDocs(query(collection(db, "transactions"), where("userId", "==", userId), where("goalId", "==", contribution.goalId)));
-  const mirror = mirrorOf(contribution, candidates.docs.map((d) => ({ ...(d.data() as Transaction), id: d.id })));
+  const mirror = mirrorOf(contribution, candidates.docs.map((d) => withItsDays("transactions", { ...(d.data() as Transaction), id: d.id })));
 
   const expense = await lessFromGoal(mirror?.paidExpenseId, contribution.amount);
   await commitLogged(userId, (batch) => {
@@ -1013,7 +1014,7 @@ export const getDebtsByIds = async (userId: string, debtIds: string[]): Promise<
       const snap = await readIfThere("debts", id);
       if (!snap) return { debt: undefined, payments: [] as DebtPayment[] };
       const payments = await readAll("debtPayments", query(collection(db, "debtPayments"), where("userId", "==", userId), where("debtId", "==", id)));
-      return { debt: { ...(snap.data() as Omit<Debt, "id">), id }, payments: payments.docs.map((d) => ({ ...(d.data() as Omit<DebtPayment, "id">), id: d.id })) };
+      return { debt: withItsDays("debts", { ...(snap.data() as Omit<Debt, "id">), id }), payments: payments.docs.map((d) => withItsDays("debtPayments", { ...(d.data() as Omit<DebtPayment, "id">), id: d.id })) };
     }),
   );
   return { debts: found.flatMap((f) => (f.debt ? [f.debt] : [])), payments: found.flatMap((f) => f.payments) };

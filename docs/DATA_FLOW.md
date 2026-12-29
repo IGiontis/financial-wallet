@@ -97,6 +97,12 @@ stored at UTC midnight read as the same day and are not rewritten. An edit that 
 does not send it (`updateTransaction` gets no `date`; `EditGoalModal` sends `deadline` only when the
 day changed), so «No change, no Save» and the future-date rule compare days, never hours.
 
+**Read far from where it was written.** Midnight in Greece is the evening before in Rome, London or New York. `storedDay` (`dates.ts`)
+gives back local midnight of the day that was meant; `withItsDays(collection, row)` (`src/firebase/storedDays.ts`, `DAY_FIELDS`) does it for
+every day field of a record. `syncedList` applies it to what it RETURNS: the device's copy and the server keep the instant that was written.
+A read straight from the server whose dates are shown, or compared with a list's (`deleteContribution`, `placeGoalMoney`, `getDebtsByIds`),
+goes through it too, or a mirror would not be found abroad (`isMirrorOf` compares instants). A new day field goes in `DAY_FIELDS`.
+
 ## Every write runs once, and says how it went
 
 The owner's report (2026-11-12): «delete goal» pressed again while the first delete ran sent a second

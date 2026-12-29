@@ -25,7 +25,7 @@ The map: `docs/DATABASE.md` (collections, fields, rules, indexes) and `docs/DATA
   the WHOLE batch.** In a batch, only name documents known to exist (`stillThere`). The local
   emulator runs without rules and hides this.
 - Lists are cached on the device and synced by delta (`updatedAt` on every write); every
-  delete goes through `commitLogged`. New lists use the same path (`syncedList`).
+  delete goes through `commitLogged`. New lists use the same path (`syncedList`); a new field that holds a day goes in `DAY_FIELDS` (`storedDays.ts`).
 - Money that moves between records (transfer, goal paid by a friend, debt and its cash,
   business closing → personal transaction) is written in ONE batch, and the linked records are
   edited and deleted together.

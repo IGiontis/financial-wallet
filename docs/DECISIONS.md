@@ -753,6 +753,10 @@ this file disagree, ask him — one of them is a bug.
   N μέρες»), one card per limit (what is left, a bar, «από», «~€/μέρα»); tapping a limit opens its months. The SAME
   lines as the planner — no second store; «+» opens the planner's line form. Rejected: Β six months of columns per
   limit (breaks «one period with ‹ ›»), Γ tank tiles (too little room for the figures).
+- **[day:zones] A day written in Greece is that day anywhere** (owner, 2026-12-29: «ναι, φτιάξε το έτσι»). A day is stored as midnight where it was written, so
+  in Rome, London or New York each one read as the day before. The app knows a Greek midnight (and UTC midnight, older records) and shows the day that was
+  meant; nothing stored changes, no read is added, and on a device in Greece nothing moves. Known limit, told to the owner: what is written further east
+  (Dubai, Sydney) reads a day early in Greece. Not done: converting old records, a separate day field, a zone per account.
 - **[sync:plan] First the sync's faults, then a cheaper weekly check** (owner, 2026-12-28, after two analysts he asked for argued it out: «ναι
   προχώρα με τον συγχρονισμό»). The weekly whole read stays for 3–4 weeks while it records what it corrects, beside a trial `count()`; if
   the count finds the same, it takes the weekly place and a whole read comes every 60 days. Steps: ROADMAP R35.

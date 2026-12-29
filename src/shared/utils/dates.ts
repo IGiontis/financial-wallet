@@ -37,12 +37,36 @@ export function parseISODay(value: string): Date | null {
 }
 
 // The app's one rule for "a day": SAVED as local midnight (`dayToDate`), READ back as the local calendar day (`toISODay`),
-// never through `toISOString()` or `new Date("yyyy-MM-dd")` (`dayValues.test.ts`). Local midnight exists and is unique on
-// both DST Sundays in Greece. Older records at UTC midnight (02:00/03:00 in Greece) still read as the right day.
+// never through `toISOString()` or `new Date("yyyy-MM-dd")` (`dayValues.test.ts`). A record read from the server first gets
+// the day it was written with (`storedDay`). Local midnight exists and is unique on both DST Sundays in Greece. Older records at UTC midnight (02:00/03:00 in Greece) still read as the right day.
 
 /** The Date a form stores for a picked "yyyy-MM-dd": local midnight. Anything else gives an Invalid Date, so a writer's own check catches it. */
 export function dayToDate(value: string): Date {
   return parseISODay(value) ?? new Date(Number.NaN);
+}
+
+const HOUR_MS = 3_600_000;
+let athensHour: Intl.DateTimeFormat | undefined;
+
+/** Whether this instant is midnight in Greece, the zone the app's days are mostly written in. */
+function isGreekMidnight(date: Date): boolean {
+  if (date.getTime() % HOUR_MS !== 0 || (date.getUTCHours() !== 21 && date.getUTCHours() !== 22)) return false;
+  athensHour ??= new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Athens", hour: "2-digit", hourCycle: "h23" });
+  return Number(athensHour.format(date)) === 0;
+}
+
+/**
+ * A stored day as the device should hold it: local midnight of the day that was meant. A day is stored as an instant, midnight
+ * where it was written, so further west it falls on the day before. Midnight in Greece is that Greek day anywhere; UTC midnight
+ * (older records) is that UTC day. Anything else, and everything on a device in Greece, comes back as it is.
+ */
+export function storedDay(value: unknown): Date {
+  const date = firestoreToDate(value);
+  if (date.getHours() === 0 && date.getTime() === startOfDay(date).getTime()) return date;
+  // Two or three hours before UTC midnight: the Greek day is the next one there.
+  if (isGreekMidnight(date)) return new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + 1);
+  if (date.getTime() % (24 * HOUR_MS) === 0 && date.getDate() !== date.getUTCDate()) return new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+  return date;
 }
 
 /** Formats a Date (or a Firestore Timestamp) as "yyyy-MM-dd" in local time. */

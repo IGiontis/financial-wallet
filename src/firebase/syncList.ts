@@ -1,6 +1,7 @@
 import { collection, deleteField, doc, FieldPath, getDoc, getDocs, getDocsFromCache, query, serverTimestamp, Timestamp, updateDoc, where, writeBatch, type DocumentData, type DocumentSnapshot } from "./firestoreApi";
 import { db } from "./config";
 import { queuedWritesLanded } from "./queuedWrites";
+import { withItsDays } from "./storedDays";
 import { localDeletePrefix, localGet, localSet } from "../lib/localStore";
 import { meterRead } from "../lib/readMeter";
 import { CURSOR_OVERLAP_MS, deletesOnTheirWay, expiredLogKeys, logEntries, logKey, mergeChanges, needsFullSync, newestUpdate, SYNC_VERSION, type SyncState } from "../lib/deltaSync";
@@ -61,6 +62,11 @@ const errorCode = (err: unknown) => (err && typeof err === "object" && "code" in
  * changed on the server since, usually nothing, which costs one read.
  */
 export async function syncedList<T extends { id: string }>(name: string, userId: string, now: number = Date.now()): Promise<T[]> {
+  return (await listAsStored<T>(name, userId, now)).map((row) => withItsDays(name, row));
+}
+
+/** `syncedList` with every date as the server holds it: what the device keeps. */
+async function listAsStored<T extends { id: string }>(name: string, userId: string, now: number): Promise<T[]> {
   const toRow = (d: { id: string; data: () => DocumentData }) => ({ id: d.id, ...(plain(d.data()) as object) }) as T;
   // Written on this device and not yet taken by the server, which may refuse it: shown, never kept as the server's word.
   const pending = (d: { metadata?: { hasPendingWrites: boolean } }) => !!d.metadata?.hasPendingWrites;
