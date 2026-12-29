@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { startsInDemo } from "../demo/demoMode";
 import { hadSession, isKnownDevice, KNOWN_DEVICE_KEY, rememberKnownDevice, rememberSession, SIGNED_OUT_KEY, welcomeName } from "../lib/sessionHint";
 
@@ -7,12 +7,19 @@ import { hadSession, isKnownDevice, KNOWN_DEVICE_KEY, rememberKnownDevice, remem
 
 const calls = vi.hoisted(() => [] as string[]);
 const demo = vi.hoisted(() => ({ on: false }));
+/** The queue's answer, and what clearing the disk does. */
+const disk = vi.hoisted(() => ({ sent: async (): Promise<void> => {}, clear: async (): Promise<void> => {} }));
 
 vi.mock("firebase/auth", () => ({
   GoogleAuthProvider: class GoogleAuthProvider {},
   signOut: vi.fn(async () => void calls.push("auth:signOut")),
 }));
-vi.mock("./config", () => ({ auth: { name: "auth" } }));
+vi.mock("./config", () => ({ auth: { name: "auth" }, db: { name: "db" } }));
+vi.mock("./firestoreApi", () => ({
+  waitForPendingWrites: () => (calls.push("firestore:sent?"), disk.sent()),
+  terminate: async () => void calls.push("firestore:terminate"),
+  clearIndexedDbPersistence: () => (calls.push("firestore:clear"), disk.clear()),
+}));
 vi.mock("./syncList", () => ({ forgetAllLocal: vi.fn(async () => void calls.push('local:delete "sync:"')) }));
 vi.mock("../demo/demoMode", async () => {
   const actual = await vi.importActual<typeof import("../demo/demoMode")>("../demo/demoMode");
@@ -44,16 +51,57 @@ beforeEach(() => {
   calls.length = 0;
   demo.on = false;
   leave.mockClear();
+  disk.sent = async () => {};
+  disk.clear = async () => {};
   localStorage.clear();
   sessionStorage.clear();
 });
 
 describe("signing out", () => {
-  it("signs out, forgets the sync lists and then the device, and only then loads the demo at /", async () => {
+  it("signs out, forgets the sync lists, the device and Firestore's copy, and only then loads the demo at /", async () => {
     signedIn();
     await signOutToDemo(leave);
-    expect(calls).toEqual(["auth:signOut", 'local:delete "sync:"', "leave /"]);
+    expect(calls).toEqual(["firestore:sent?", "auth:signOut", 'local:delete "sync:"', "firestore:terminate", "firestore:clear", "leave /"]);
     expect(leave).toHaveBeenCalledTimes(1);
+  });
+
+  describe("Firestore's own copy", () => {
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+
+    it("stays while a save has not reached the server, so the save is not lost; signing out waits two seconds for it, no more", async () => {
+      signedIn();
+      disk.sent = () => new Promise(() => {});
+      const out = signOutToDemo(leave);
+      await vi.advanceTimersByTimeAsync(1_900);
+      expect(calls).toEqual(["firestore:sent?"]);
+      await vi.advanceTimersByTimeAsync(200);
+      await out;
+      expect(calls).toEqual(["firestore:sent?", "auth:signOut", 'local:delete "sync:"', "leave /"]);
+    });
+
+    it("goes once a save on its way has landed", async () => {
+      signedIn();
+      disk.sent = () => new Promise((resolve) => setTimeout(resolve, 800));
+      const out = signOutToDemo(leave);
+      await vi.advanceTimersByTimeAsync(900);
+      await out;
+      expect(calls).toContain("firestore:clear");
+      expect(calls.at(-1)).toBe("leave /");
+    });
+
+    it("refused, as with another tab open, or never answered: the page leaves all the same", async () => {
+      signedIn();
+      disk.clear = async () => Promise.reject(new Error("failed-precondition"));
+      await signOutToDemo(leave);
+      expect(leave).toHaveBeenCalledTimes(1);
+
+      disk.clear = () => new Promise(() => {});
+      const out = signOutToDemo(leave);
+      await vi.advanceTimersByTimeAsync(3_100);
+      await out;
+      expect(leave).toHaveBeenCalledTimes(2);
+    });
   });
 
   it("leaves the device unknown, so the page that loads is the demo — on any page of the app", async () => {
@@ -103,6 +151,7 @@ describe("signing out", () => {
     vi.mocked(signOut).mockRejectedValueOnce(new Error("network"));
     await expect(signOutToDemo(leave)).rejects.toThrow("network");
     expect(leave).not.toHaveBeenCalled();
+    expect(calls).not.toContain("firestore:clear");
     expect(isKnownDevice()).toBe(true);
     expect(localStorage.getItem("planner-lines")).not.toBeNull();
   });

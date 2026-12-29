@@ -68,7 +68,8 @@ Collections, fields, indexes and rules are in `docs/DATABASE.md`; the standing r
   their add is disabled — one added then would overwrite the stored list.
 - Sign-out: `forgetAllLocal()` clears every `sync:` key (`logout`, `src/firebase/auth.ts`); the menu's
   sign-out (`signOutToDemo`) also clears the account's localStorage keys (`forgetAccountStorage`) and
-  lands on the public demo with a full page load.
+  Firestore's own copy with its queue, unless a save is still unsent (then it stays, and goes up at the next
+  sign-in here), and lands on the public demo with a full page load.
 
 ## A record of something that happened is dated today or earlier
 

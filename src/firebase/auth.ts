@@ -15,6 +15,8 @@ import {
 } from "firebase/auth";
 import { auth } from "./config";
 import { forgetAllLocal } from "./syncList";
+import { queuedWritesLanded } from "./queuedWrites";
+import { clearFirestoreCopy } from "./deviceCopy";
 import { isDemo, leaveDemo, showDemo } from "../demo/demoMode";
 import { forgetAccountStorage, rememberSignedOut } from "../lib/sessionHint";
 import { sendResetLink } from "../features/auth/passwordReset";
@@ -77,15 +79,22 @@ export const logout = async () => {
   await forgetAllLocal();
 };
 
+/** How long signing out waits for saves still on their way. */
+const UNSENT_WAIT_MS = 2_000;
+
 /**
- * «Αποσύνδεση»: signs out, leaves nothing of the account on this device (the sync's lists, its keys in storage) and no
- * longer counts it as known (`rememberSignedOut`), then a full page load opens the demo (`startsInDemo`), so the query cache
- * goes with the old page. In the demo itself `logout` leaves for the sign-in page and never returns.
+ * «Αποσύνδεση»: signs out, leaves nothing of the account on this device (the sync's lists, its keys in storage, Firestore's own
+ * copy) and no longer counts it as known (`rememberSignedOut`), then a full page load opens the demo (`startsInDemo`), so the
+ * query cache goes with the old page. Firestore's copy stays when it holds a save the server has not taken: it is sent when the
+ * account signs in here again. In the demo itself `logout` leaves for the sign-in page and never returns.
  */
 export const signOutToDemo = async (leave: (path: string) => void = showDemo) => {
+  // Asked before signing out: the queue is the signed-in account's.
+  const allSent = !isDemo() && (await queuedWritesLanded(UNSENT_WAIT_MS));
   await logout();
   forgetAccountStorage();
   rememberSignedOut();
+  if (allSent) await clearFirestoreCopy();
   leave("/");
 };
 

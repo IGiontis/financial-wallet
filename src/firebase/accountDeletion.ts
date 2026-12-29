@@ -1,8 +1,7 @@
-import { db } from "./config";
 import { DEMO_UNAVAILABLE, deleteAccount, logout, reauthenticate, reauthenticateWithGoogle } from "./auth";
 import { deleteAllUserData, type AccountWipe } from "./firestore";
 import { beginAccountDeletion, endAccountDeletion } from "./deletionGate";
-import { clearIndexedDbPersistence, terminate } from "./firestoreApi";
+import { clearFirestoreCopy } from "./deviceCopy";
 import { queryClient } from "../lib/queryClient";
 import { localDeletePrefix } from "../lib/localStore";
 import { isDemo } from "../demo/demoMode";
@@ -44,14 +43,8 @@ async function signOutAndForget() {
 /** Step 5. Each part on its own: one that fails does not keep the others from running. */
 async function forgetOnThisDevice() {
   await signOutAndForget();
-  // Firestore's cache on disk: cleared only once Firestore is shut down, and refused while another tab has it open; then it
-  // holds no more than the sweep left, as the deleted documents are already gone from it.
-  try {
-    await terminate(db);
-    await clearIndexedDbPersistence(db);
-  } catch {
-    // See above.
-  }
+  // Not cleared while another tab has it open: then it holds no more than the sweep left, as the deleted documents are gone from it.
+  await clearFirestoreCopy();
 }
 
 export interface DeleteMyAccount {
