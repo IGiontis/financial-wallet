@@ -3,7 +3,7 @@ import { useRunOnce } from "../../shared/hooks/useRunOnce";
 import { celebrateSave, joinFlash, useSavedFlash } from "../../shared/feedback/saveFeedback";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
-import { Skeleton, SkeletonRows } from "../../shared/components/Skeletons";
+import { CategoriesSkeleton } from "../names/NamesSkeleton";
 import { PageWaiting } from "../../shared/components/PageWaiting";
 import { noAnswerYet, usePageLoad } from "../../shared/hooks/usePageLoad";
 import { FiChevronDown, FiEdit2, FiEyeOff, FiGitMerge, FiRotateCcw, FiTrash2 } from "react-icons/fi";
@@ -272,26 +272,9 @@ export default function CategoryManager() {
     return was && categoryLabel(seededName(was), t);
   };
 
-  // Loading: the intro and the search as they will be, then the three columns of rows (one on a phone, under the bar of
-  // kinds).
-  if (load === "loading")
-    return (
-      <div aria-busy>
-        <NamesHead intro={t("names.categoriesIntro")}>
-          <Skeleton height={38} style={{ borderRadius: "var(--radius-field)" }} />
-        </NamesHead>
-        <Skeleton height={12} width="40%" className="mb-3" />
-        <Skeleton height={34} className="d-md-none mb-3" style={{ borderRadius: "var(--radius-choice)" }} />
-        <div className={styles.columns}>
-          {[0, 1, 2].map((i) => (
-            <div key={i} className={`${styles.column} ${i === 0 ? "" : "d-none d-md-block"}`}>
-              <Skeleton height={16} width="50%" className="mb-2 d-none d-md-block" />
-              <SkeletonRows count={5} />
-            </div>
-          ))}
-        </div>
-      </div>
-    );
+  const search = <SearchInput value={query} onChange={setQuery} placeholder={t("names.categorySearch")} ariaLabel={t("names.categorySearch")} />;
+
+  if (load === "loading") return <CategoriesSkeleton search={search} />;
   // Still nothing: a quiet line, never «no categories». The «+» waits for the
   // list — a new name is checked against the ones already there.
   if (load === "waiting")
@@ -307,9 +290,7 @@ export default function CategoryManager() {
   return (
     <>
       {/* The «+» is the header's, as on every page (NamesPage). */}
-      <NamesHead intro={t("names.categoriesIntro")}>
-        <SearchInput value={query} onChange={setQuery} placeholder={t("names.categorySearch")} ariaLabel={t("names.categorySearch")} />
-      </NamesHead>
+      <NamesHead intro={t("names.categoriesIntro")}>{search}</NamesHead>
       <p className="text-body-secondary mb-3" style={{ fontSize: "var(--fs-small)" }}>
         {t("categories.builtInCount", { count: defaultCount })}
         {!hasOwn && ` · ${t("categories.noneYet")}`}

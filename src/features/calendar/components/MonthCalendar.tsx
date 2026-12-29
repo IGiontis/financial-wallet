@@ -7,6 +7,7 @@ import { MonthPicker } from "../../../shared/components/DateField";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
 import { useNarrowScreen } from "../../../shared/hooks/useNarrowScreen";
 import { dayTone, type DayToneInput } from "../dayTone";
+import { DAY_LIST_QUERY, monthCells, weekdayLetters } from "../monthGrid";
 import styles from "../css/CalendarPage.module.css";
 import monthNav from "../../../shared/css/MonthNav.module.css";
 import { dateFormat } from "../../../shared/utils/dates";
@@ -25,9 +26,6 @@ export interface MonthDay {
   /** What is on it, for a screen reader: "Rent −500,00 €, Salary +1.200,00 €". */
   spoken: string;
 }
-
-/** Below a tablet: the day's list sits under the month instead of in a dialog. */
-const PHONE_QUERY = "(max-width: 767.98px)";
 
 export interface MonthCalendarProps {
   month: Date;
@@ -61,7 +59,7 @@ export function MonthCalendar({ month, onMonthChange, now, first, last, titleAs:
 
   // A phone reads the chosen day in a list under the month — today's, until
   // another is tapped. A tablet or a desk opens it in a dialog, only when tapped.
-  const phone = useNarrowScreen(PHONE_QUERY);
+  const phone = useNarrowScreen(DAY_LIST_QUERY);
   const [pickedHere, setPickedHere] = useState<Date | null>(null);
   const picked = onPick ? (pickedFromPage ?? null) : pickedHere;
   const setPicked = onPick ?? setPickedHere;
@@ -74,7 +72,7 @@ export function MonthCalendar({ month, onMonthChange, now, first, last, titleAs:
 
   const monthTitle = useMemo(() => dateFormat("monthYear", lang).format(month), [lang, month]);
   const dayTitle = useMemo(() => dateFormat("dayMonthWeekday", lang), [lang]);
-  const weekdays = useMemo(() => Array.from({ length: 7 }, (_, i) => dateFormat("weekdayNarrow", lang).format(new Date(2024, 0, 1 + i))), [lang]);
+  const weekdays = useMemo(() => weekdayLetters(lang), [lang]);
   // Whole euros in a cell, signed. A phone's cell is about 48px: no currency there, and thousands in three digits — 1,45k,
   // 12,3k. The cents are the sheet's.
   const withCurrency = (n: number) => formatCurrency(Math.round(Math.abs(n))).replace(/[.,]00(?!\d)/, "");
@@ -87,12 +85,7 @@ export function MonthCalendar({ month, onMonthChange, now, first, last, titleAs:
     };
   }, [lang, convert]);
 
-  const cells = useMemo(() => {
-    const lead = (month.getDay() + 6) % 7;
-    const length = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
-    const total = Math.ceil((lead + length) / 7) * 7;
-    return Array.from({ length: total }, (_, i) => new Date(month.getFullYear(), month.getMonth(), i - lead + 1));
-  }, [month]);
+  const cells = useMemo(() => monthCells(month), [month]);
 
   const atStart = month <= first;
   const atEnd = month >= last;

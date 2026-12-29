@@ -40,7 +40,8 @@ Defined in `src/lib/router.tsx`. Lazy components: `src/lib/lazyRoutes.ts`; chunk
 `src/features/layout/Sidebar.tsx` — groups Standing («Where you stand»), Daily, Plan,
 Holdings («What you own & owe»). An entry with `children` is a parent: it opens its child
 routes instead of being a link itself (Names, Business). Transactions, Incomes, Bills, Planner and
-Calendar are ONE entry each; their pages are the header's tabs (`features/layout/SectionTabs.tsx`). Guards and route redirects: `src/lib/routeGuards.tsx` (`NamesRedirect`).
+Calendar are ONE entry each; their pages are the header's tabs (`features/layout/SectionTabs.tsx`). Guards and route redirects: `src/lib/routeGuards.tsx` (`NamesRedirect`). What each path shows until its page comes: `src/lib/routeSkeletons.tsx`,
+from the `…Skeleton.tsx` beside each page.
 
 | Path | Page component (file) | Chunk | Sidebar (group › parent) | Query / params |
 |---|---|---|---|---|

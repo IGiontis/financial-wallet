@@ -566,7 +566,7 @@ describe("«Summary» on a wide screen", () => {
     const panel = screen.getByRole("tabpanel");
     expect(tile(/In this month/)).toHaveAttribute("aria-busy", "true");
     expect(panel).not.toHaveTextContent("€");
-    expect(within(panel).queryByText(/All clear|Needs attention|Where it went/)).toBeNull();
+    expect(within(panel).queryByText(/All clear|Needs attention/)).toBeNull();
   });
 
   it("the net position waits for the debts", () => {

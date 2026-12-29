@@ -2,6 +2,7 @@ import { Badge, Input } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { FiEdit2, FiTrash2 } from "react-icons/fi";
 import { RowMenu } from "./RowMenu";
+import { Skeleton } from "./Skeletons";
 import styles from "../css/ManageList.module.css";
 
 export interface ManageItem {
@@ -106,6 +107,39 @@ export function ManageList({
             </section>
           );
         })}
+    </div>
+  );
+}
+
+/** The list while its items come; `switches`: one at each row's end. */
+export function ManageListSkeleton({ rows = 6, switches = true }: { rows?: number; switches?: boolean }) {
+  return (
+    <div className="d-flex flex-column gap-3" aria-busy>
+      <p className="small text-body-secondary mb-0">
+        <Skeleton width="65%" />
+      </p>
+      <div>
+        <Skeleton width={84} height={20} style={{ borderRadius: "var(--radius-pill)" }} />
+        <div className={styles.list}>
+          {Array.from({ length: rows }, (_, i) => (
+            <div key={i} className={styles.row}>
+              <span className={styles.main}>
+                <Skeleton width={32} height={32} style={{ borderRadius: "var(--radius-icon)" }} />
+                <span className={styles.text}>
+                  <span className={styles.name}>
+                    <Skeleton width={100 + ((i * 29) % 60)} />
+                  </span>
+                  <span className={styles.meta}>
+                    <Skeleton width={130} />
+                  </span>
+                </span>
+              </span>
+              {switches && <Skeleton width={36} height={20} style={{ borderRadius: "var(--radius-pill)" }} />}
+              <Skeleton width={16} height={20} />
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

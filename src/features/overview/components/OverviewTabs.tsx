@@ -1,5 +1,6 @@
 import { toneChip } from "../../../shared/utils/tone";
-import { Skeleton, SkeletonRows } from "../../../shared/components/Skeletons";
+import { SkeletonRows } from "../../../shared/components/Skeletons";
+import { Panel } from "./Panel";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { MoneyTile, MoneyTileRows, MoneyTiles } from "../../../shared/components/MoneyTile";
@@ -26,23 +27,6 @@ import { RollingFigure } from "../../../shared/motion/RollingFigure";
 import { useGrow } from "../../../shared/motion/onArrival";
 
 type Money = (n: number) => string;
-
-/** A card with a small heading, the building block of every tab. */
-export function Panel({ title, action, children }: { title?: string; action?: ReactNode; children: ReactNode }) {
-  return (
-    <Card className="mb-0">
-      <CardBody className="p-3">
-        {(title || action) && (
-          <div className="d-flex justify-content-between align-items-baseline mb-2 gap-2">
-            {title && <span className={styles.panelTitle}>{title}</span>}
-            {action}
-          </div>
-        )}
-        {children}
-      </CardBody>
-    </Card>
-  );
-}
 
 // ─── Today ──────────────────────────────────────────────────────────────────
 
@@ -440,64 +424,5 @@ export function SpendingPanel({ parts, total, formatCurrency }: { parts: { label
         ))}
       </dl>
     </Panel>
-  );
-}
-
-/** A `Panel` whose rows have not come yet: a bar for its title, then its own bars. */
-export function PanelSkeleton({ children }: { children: ReactNode }) {
-  return (
-    <Panel>
-      <Skeleton height={16} width="35%" style={{ marginBottom: 10 }} />
-      {children}
-    </Panel>
-  );
-}
-
-/**
- * A tab while the records are still coming: its own panels with bars where the figures will be, so the page does not
- * change shape. «Σύνοψη» needs none: its cards draw themselves loading (`isLoading`, a tile's `pending`, `PanelSkeleton`).
- */
-export function OverviewTabSkeleton({ tab }: { tab: "today" | "month" | "position" | "flow" }) {
-  const panel = (key: string, body: ReactNode) => (
-    <PanelSkeleton key={key}>{body}</PanelSkeleton>
-  );
-  if (tab === "flow")
-    return (
-      <div aria-busy>
-        <div className="d-flex justify-content-end mb-3">
-          <Skeleton height={32} width={280} style={{ maxWidth: "100%", borderRadius: "var(--radius-choice)" }} />
-        </div>
-        <div className={styles.bento}>
-          {Array.from({ length: 6 }, (_, i) => (
-            <MoneyTile key={i} label={<Skeleton width="4rem" />} pending />
-          ))}
-        </div>
-        <div className="mt-3">{panel("chart", <Skeleton height={280} style={{ borderRadius: "var(--radius-tile)" }} />)}</div>
-      </div>
-    );
-  const panels: Record<"today" | "month" | "position", ReactNode[]> = {
-    today: [panel("attention", <SkeletonRows count={3} />), panel("today", <SkeletonRows count={4} />)],
-    month: [
-      panel(
-        "inout",
-        <div className="d-flex gap-3">
-          <Skeleton height={26} width={120} />
-          <Skeleton height={26} width={120} />
-        </div>,
-      ),
-      panel(
-        "spending",
-        <>
-          <Skeleton height={12} style={{ marginBottom: 10 }} />
-          <SkeletonRows count={4} icon={false} />
-        </>,
-      ),
-    ],
-    position: [panel("position", <Skeleton height={220} style={{ borderRadius: "var(--radius-tile)" }} />), panel("goals", <SkeletonRows count={3} icon={false} />)],
-  };
-  return (
-    <div className={styles.stack} aria-busy>
-      {panels[tab]}
-    </div>
   );
 }

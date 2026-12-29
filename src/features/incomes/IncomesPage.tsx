@@ -7,7 +7,8 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { addMonths, startOfMonth } from "date-fns";
 import { PageShell } from "../../shared/components/PageShell";
-import { SkeletonCard, SkeletonHeading, SkeletonRows, Skeleton, SkeletonChartCard, SkeletonSummary } from "../../shared/components/Skeletons";
+import { IncomesSkeleton } from "./components/IncomesSkeleton";
+import { PAGE_VIEWS } from "../../shared/utils/pageTabLists";
 import { PageWaiting } from "../../shared/components/PageWaiting";
 import { usePageLoad } from "../../shared/hooks/usePageLoad";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
@@ -111,7 +112,7 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
 
   // Below the desktop breakpoint the year is a tab, not a column, so it is never mounted twice. The view is kept per device.
   const compact = useNarrowScreen("(max-width: 991.98px)");
-  const [storedView, setView] = useLocalStorage<IncomesView>("incomes-view", "list");
+  const [storedView, setView] = useLocalStorage<IncomesView>(PAGE_VIEWS.incomes, "list");
   // The year is a tab only on «Όλα» on a phone: «Εισπράξεις» has no year.
   const yearTab = compact && page === "all";
   const view: IncomesView = storedView === "year" && !yearTab ? "list" : storedView === "calendar" || storedView === "timeline" || storedView === "year" ? storedView : "list";
@@ -237,6 +238,24 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
   const arrivingIncome = arriving ? byId.get(arriving.incomeId) : undefined;
   const cardIncome = cardId ? byId.get(cardId) : undefined;
 
+  // The page's own, while it loads too: how one likes to read the list is already known.
+  const viewSwitch = (
+    <div className="d-flex justify-content-end mb-3">
+      <ViewSwitch
+        label={t("incomes.title")}
+        value={view}
+        onChange={setView}
+        stackOnPhone
+        options={[
+          { id: "list", label: t("incomes.tabs.list"), icon: FiList },
+          { id: "calendar", label: t("incomes.tabs.calendar"), icon: FiCalendar },
+          { id: "timeline", label: t("incomes.tabs.timeline"), icon: FiGitCommit },
+          ...(yearTab ? [{ id: "year" as const, label: t("incomes.tabs.year"), icon: FiBarChart2 }] : []),
+        ]}
+      />
+    </div>
+  );
+
   return (
     // Every income on the page shows its category's icon (`useIncomeIcon`).
     <IncomeCategoriesContext.Provider value={categories}>
@@ -252,39 +271,7 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
       {load === "waiting" ? (
         <PageWaiting />
       ) : load === "loading" ? (
-        // By what this page shows: the figures and the side column only on «Όλα».
-        <Row className={`g-3 g-lg-4 ${showFigures ? "" : "justify-content-center"}`} aria-busy>
-          <Col xs={12} lg={showFigures ? 7 : 12} xl={showFigures ? 8 : 9}>
-            {page === "overview" && <SkeletonSummary />}
-            {showFigures && (
-              <>
-                <SkeletonCard className="mb-3">
-                  <SkeletonHeading width="50%" />
-                  <Skeleton height={10} style={{ borderRadius: "var(--radius-pill)" }} />
-                </SkeletonCard>
-                <SkeletonCard className="mb-3">
-                  <SkeletonHeading width="45%" />
-                  <SkeletonRows count={2} icon={false} />
-                </SkeletonCard>
-              </>
-            )}
-            {showList && (
-              <div className="d-flex justify-content-end mb-3">
-                <Skeleton height={34} width={220} style={{ borderRadius: "var(--radius-choice)" }} />
-              </div>
-            )}
-            {page !== "overview" && (
-              <SkeletonCard>
-                <SkeletonRows count={5} />
-              </SkeletonCard>
-            )}
-          </Col>
-          {showFigures && !compact && (
-            <Col xs={12} lg={5} xl={4}>
-              <SkeletonChartCard height={180} />
-            </Col>
-          )}
-        </Row>
+        <IncomesSkeleton page={page} view={view} controls={viewSwitch} />
       ) : incomes.length === 0 ? (
         <div className={`${styles.card} p-4 text-center mx-auto`} style={{ maxWidth: 560 }}>
           <div style={{ fontSize: 40 }} aria-hidden>
@@ -356,22 +343,7 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
               />
             )}
 
-            {showList && (
-            <div className="d-flex justify-content-end mb-3">
-              <ViewSwitch
-                label={t("incomes.title")}
-                value={view}
-                onChange={setView}
-                stackOnPhone
-                options={[
-                  { id: "list", label: t("incomes.tabs.list"), icon: FiList },
-                  { id: "calendar", label: t("incomes.tabs.calendar"), icon: FiCalendar },
-                  { id: "timeline", label: t("incomes.tabs.timeline"), icon: FiGitCommit },
-                  ...(yearTab ? [{ id: "year" as const, label: t("incomes.tabs.year"), icon: FiBarChart2 }] : []),
-                ]}
-              />
-            </div>
-            )}
+            {showList && viewSwitch}
 
             {showList && view === "list" && (
               <IncomeList

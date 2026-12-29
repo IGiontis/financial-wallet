@@ -9,7 +9,8 @@ import type { IncomeStatus } from "../../incomes/incomesUtils";
 import type { ResolvedOccurrence } from "../../plannerPage/plannerActuals";
 import type { Category, Transaction } from "../../../shared/types/IndexTypes";
 import { positionParts, type AttentionItem } from "../overviewTabs";
-import { AttentionList, MonthInOut, OverviewTabSkeleton, Panel, PositionPanel, SpendingPanel, TileGrid, TodayPanel } from "./OverviewTabs";
+import { AttentionList, MonthInOut, PositionPanel, SpendingPanel, TileGrid, TodayPanel } from "./OverviewTabs";
+import { Panel } from "./Panel";
 
 // The Overview's panels, each by itself: what it says, where it leads, and that its parts come to its total.
 
@@ -268,12 +269,6 @@ describe("where it went", () => {
     const { container } = show(<SpendingPanel parts={[]} total={0} formatCurrency={money} />);
     expect(container).toBeEmptyDOMElement();
   });
-});
-
-it.each(["today", "month", "position", "flow"] as const)("the %s tab while the records come: busy, and not a word that could be wrong", (tab) => {
-  const { container } = show(<OverviewTabSkeleton tab={tab} />);
-  expect(container.querySelector("[aria-busy=true]")).not.toBeNull();
-  expect(words(container)).toBe("");
 });
 
 it("a panel has a head only when there is something to put in it", () => {

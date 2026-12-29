@@ -16,7 +16,6 @@ type Money = (n: number) => string;
 export default function OverviewHero({
   balance,
   source,
-  isLoading,
   banks,
   inGoals,
   outlook,
@@ -30,7 +29,6 @@ export default function OverviewHero({
 }: {
   balance: number;
   source?: "readings";
-  isLoading: boolean;
   /** Banks and cash as the latest reading and the records since put them, goals included. */
   banks?: number;
   inGoals: number;
@@ -59,7 +57,7 @@ export default function OverviewHero({
       // Until the banks have been read the figure is only as complete as the
       // history entered — and the place to fix that is the banks.
       action={
-        source !== "readings" && !isLoading ? (
+        source !== "readings" ? (
           <Link to="/accounts" className="btn btn-outline-secondary btn-sm flex-shrink-0">
             {t("overview.addBanks")}
           </Link>
@@ -69,9 +67,7 @@ export default function OverviewHero({
       // in the charts, they are simply not deducted twice.
       between={
         <>
-          {!isLoading && (
-            <MoneyBreakdown accounts={source === "readings" ? accounts : []} inGoals={inGoals} figure={balance} month={month} formatCurrency={formatCurrency} />
-          )}
+          <MoneyBreakdown accounts={source === "readings" ? accounts : []} inGoals={inGoals} figure={balance} month={month} formatCurrency={formatCurrency} />
           {bankStrip}
         </>
       }
@@ -94,7 +90,6 @@ export default function OverviewHero({
       }
       outlook={outlook}
       now={now}
-      isLoading={isLoading}
       formatCurrency={formatCurrency}
       locale={locale}
     />

@@ -94,10 +94,10 @@ describe("settings tabs", () => {
 
   it("shows currency, language, the theme and the colours under Preferences", async () => {
     renderAt("/settings/preferences");
-    expect(await within(panel()).findByText("Currency")).toBeInTheDocument();
+    expect(await screen.findByRole("group", { name: "Theme" })).toHaveTextContent(/Light.*Dark.*Auto/);
+    expect(within(panel()).getByText("Currency")).toBeInTheDocument();
     expect(within(panel()).getByText("Language")).toBeInTheDocument();
-    expect(within(panel()).getByRole("group", { name: "Theme" })).toHaveTextContent(/Light.*Dark.*Auto/);
-    // The three colourways, each with its preview, blue chosen until another is.
+    // The two colourways, each with its preview, blue chosen until another is.
     const colours = within(panel()).getByRole("group", { name: "Colours" });
     expect(within(colours).getAllByRole("button").map((b) => b.textContent)).toEqual(["Trust blue", "Black & gold"]);
     expect(within(colours).getByRole("button", { name: "Trust blue" })).toHaveAttribute("aria-pressed", "true");
@@ -126,6 +126,25 @@ describe("settings tabs", () => {
     expect(within(panel()).queryByRole("link", { name: /Open: Categories/ })).not.toBeInTheDocument();
   });
 
+  it("while the account is on its way: the form waits, and what shows nothing of it does not", async () => {
+    const { getUser } = await import("../../../firebase/firestore");
+    const answers = vi.mocked(getUser).getMockImplementation()!;
+    vi.mocked(getUser).mockReturnValue(new Promise(() => {}));
+    try {
+      const profile = renderAt("/settings/profile");
+      expect(panel().querySelector("[aria-busy=true]")).not.toBeNull();
+      expect(panel().querySelector("input")).toBeNull();
+      profile.unmount();
+      const data = renderAt("/settings/data");
+      expect(within(panel()).getByRole("link", { name: /Open: Categories/ })).toBeInTheDocument();
+      data.unmount();
+      renderAt("/settings/account");
+      expect(within(panel()).getByRole("button", { name: "Sign Out" })).toBeInTheDocument();
+    } finally {
+      vi.mocked(getUser).mockImplementation(answers);
+    }
+  });
+
   it("moves between tabs by address, by click and by arrow key", async () => {
     renderAt("/settings/profile");
     await screen.findByText(/First name/);
@@ -148,7 +167,7 @@ describe("settings tabs", () => {
 
   it("keeps a profile edit while you look at another tab", async () => {
     renderAt("/settings/profile");
-    await screen.findByText(/First name/);
+    await screen.findByDisplayValue("Ilias");
     // The form's labels are not tied to their fields, so the field by its name.
     const city = () => document.querySelector<HTMLInputElement>('input[name="city"]')!;
     await userEvent.type(city(), "Athens");

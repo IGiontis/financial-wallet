@@ -29,13 +29,15 @@ export interface MoneyTileProps {
   title?: string;
   /** What it counts has not come yet: bars, never a «0,00 €» that is not true. */
   pending?: boolean;
+  /** Pending, what will stand under the figure: its line (unless `sub` is false), so many rows, a small chart this tall. */
+  bars?: { sub?: boolean; rows?: number; spark?: number };
   /** A figure of the user's own, not the money there is: a dashed edge. */
   dashed?: boolean;
   className?: string;
 }
 
 /** One figure as a tile, the same on every page: in on a soft green, out on a soft red, anything else on the card's white. */
-export function MoneyTile({ label, value, tone, ink, icon: Icon, corner, sub, children, to, onOpen, openLabel, name, title, pending, dashed, className = "" }: MoneyTileProps) {
+export function MoneyTile({ label, value, tone, ink, icon: Icon, corner, sub, children, to, onOpen, openLabel, name, title, pending, bars, dashed, className = "" }: MoneyTileProps) {
   const opens = !!to || !!onOpen;
   const look = [styles.tile, !pending && tone && styles[tone], opens && styles.opens, dashed && styles.dashed, className].filter(Boolean).join(" ");
   const inside = (
@@ -57,9 +59,22 @@ export function MoneyTile({ label, value, tone, ink, icon: Icon, corner, sub, ch
           <span className={styles.value}>
             <Skeleton width="60%" />
           </span>
-          <span className={styles.sub}>
-            <Skeleton width="80%" />
-          </span>
+          {bars?.sub !== false && (
+            <span className={styles.sub}>
+              <Skeleton width="80%" />
+            </span>
+          )}
+          {!!bars?.rows && (
+            <span className={styles.rows}>
+              {Array.from({ length: bars.rows }, (_, i) => (
+                <span key={i}>
+                  <Skeleton width="3.5rem" />
+                  <Skeleton width="2.5rem" />
+                </span>
+              ))}
+            </span>
+          )}
+          {bars?.spark && <Skeleton height={bars.spark} style={{ marginTop: "0.4rem" }} />}
         </>
       ) : (
         <>
@@ -120,12 +135,12 @@ export function MoneyTiles({ across = 4, narrow = false, className = "", childre
   );
 }
 
-/** The row while its page loads. */
-export function MoneyTilesSkeleton({ count = 4, ...row }: { count?: number; across?: 2 | 3 | 4; className?: string }) {
+/** The row while its page loads, under the tiles' own labels and icons: they need no data. */
+export function MoneyTilesSkeleton({ tiles, ...row }: { tiles: Pick<MoneyTileProps, "label" | "icon" | "bars" | "to">[]; across?: 2 | 3 | 4; narrow?: boolean; className?: string }) {
   return (
     <MoneyTiles {...row}>
-      {Array.from({ length: count }, (_, i) => (
-        <MoneyTile key={i} label={<Skeleton width="4rem" />} pending />
+      {tiles.map((tile, i) => (
+        <MoneyTile key={i} {...tile} pending />
       ))}
     </MoneyTiles>
   );

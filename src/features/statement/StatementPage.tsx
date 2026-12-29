@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { FiBriefcase, FiDownload, FiPrinter, FiShoppingBag, FiUser } from "react-icons/fi";
 
 import { useCategories, useTransactions } from "../transactions/hooks/useTransactions";
-import { SkeletonHeading, SkeletonRows } from "../../shared/components/Skeletons";
+import { StatementSkeleton, type StatementKind } from "./StatementSkeleton";
 import { PageWaiting } from "../../shared/components/PageWaiting";
 import { noAnswerYet, usePageLoad } from "../../shared/hooks/usePageLoad";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
@@ -72,7 +72,7 @@ type PdfState = { phase: "idle" } | { phase: "making" } | { phase: "ready"; blob
  * months only: `/statement?from=2026-01&to=2026-04`. No PDF library: the browser's print dialogue saves a PDF with the
  * fonts of the machine, where a library would have to ship a Greek typeface.
  */
-export function StatementPage({ kind = "personal" }: { kind?: "personal" | "business" }) {
+export function StatementPage({ kind = "personal" }: { kind?: StatementKind }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
   const { format: formatCurrency } = useCurrencyConverter();
@@ -342,14 +342,7 @@ export function StatementPage({ kind = "personal" }: { kind?: "personal" | "busi
           {load === "waiting" ? (
             <PageWaiting />
           ) : isLoading ? (
-            <div className="py-2">
-              <SkeletonHeading width="30%" sub={false} />
-              <SkeletonRows count={5} icon={false} />
-              <div className="mt-4">
-                <SkeletonHeading width="30%" sub={false} />
-                <SkeletonRows count={5} icon={false} />
-              </div>
-            </div>
+            <StatementSkeleton kind={kind} />
           ) : model.empty ? (
             <p className={`${styles.emptyNote} mt-3`}>{model.empty}</p>
           ) : (

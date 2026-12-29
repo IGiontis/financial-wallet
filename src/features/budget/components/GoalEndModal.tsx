@@ -7,7 +7,7 @@ import { ChoiceTiles, type ChoiceTile } from "../../../shared/components/ChoiceT
 import { DialogFooter } from "../../../shared/components/DialogFooter";
 import { FORM_MODAL, moneyToneHead } from "../../../shared/components/formModal";
 import { RequiredMark } from "../../../shared/components/RequiredMark";
-import { SkeletonRows } from "../../../shared/components/Skeletons";
+import { SkeletonForm, SkeletonRows } from "../../../shared/components/Skeletons";
 import { announceSaved, celebrateSave } from "../../../shared/feedback/saveFeedback";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
 import type { InvestmentGoalWithStats, UpdateInvestmentGoalDTO } from "../../../shared/types/IndexTypes";
@@ -178,7 +178,7 @@ export function GoalEndModal({ goal, justFilled = false, onClose }: { goal: Inve
 
         {step === "what" && (
           <>
-            {isLoading ? <SkeletonRows count={3} icon={false} /> : <GoalAccount goal={goal} transactions={transactions} over={ending} />}
+            {isLoading ? <SkeletonRows count={3} icon={false} sub={false} /> : <GoalAccount goal={goal} transactions={transactions} over={ending} />}
             {only ? (
               refund.asked && (
                 <ActionButton
@@ -223,7 +223,7 @@ export function GoalEndModal({ goal, justFilled = false, onClose }: { goal: Inve
                 ]}
               />
             ) : isLoading ? (
-              <SkeletonRows count={3} icon={false} />
+              <SkeletonForm />
             ) : answer === "off" ? (
               <GoalRefundFields refund={refund} />
             ) : (

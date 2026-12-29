@@ -1,9 +1,8 @@
 import { useCallback, useMemo, useState, useTransition } from "react";
 import { FiArrowDownLeft, FiArrowUpRight, FiGrid, FiRepeat } from "react-icons/fi";
+import type { IconType } from "react-icons";
 import { Alert } from "reactstrap";
 import { useTranslation } from "react-i18next";
-import { Skeleton, SkeletonChartCard } from "../../../shared/components/Skeletons";
-import dash from "../components/css/Dashboard.module.css";
 import styles from "../components/css/Analytics.module.css";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { PageShell } from "../../../shared/components/PageShell";
@@ -18,6 +17,7 @@ import { useToday } from "../../../shared/hooks/useToday";
 import { categoryLabel, findCategory } from "../../../shared/utils/categories";
 import { dateFormat } from "../../../shared/utils/dates";
 import { pageTabIds } from "../../../shared/utils/pageTabIds";
+import { PAGE_TABS, type PageTabOf } from "../../../shared/utils/pageTabLists";
 import { useCategories, useTransactions } from "../../transactions/hooks/useTransactions";
 import SliceTransactionsModal from "../../transactions/components/SliceTransactionsModal";
 import { OTHER_CATEGORY_ID, sliceTransactions, topPayees, type Payee } from "../../transactions/transactionInsights";
@@ -40,6 +40,7 @@ import {
 import { firstRecordMonth, hasLastYear, lastYearWindow, monthLedger, periodTotals } from "../dashboardUtils";
 import { useFixedMonth } from "../useFixedMonth";
 import { IncomeMonthsDetails, IncomeSourcesDetails, PaceDetails, WaterfallDetails, WeekdayDetails } from "../components/CardDetails";
+import { AnalyticsSkeleton } from "../components/AnalyticsSkeleton";
 import { CashFlowCard } from "../components/CashFlowCard";
 import { CategoryTrendCard } from "../components/CategoryTrendCard";
 import { ChartCard } from "../components/ChartCard";
@@ -56,14 +57,12 @@ import { TwoWayCard } from "../components/TwoWayCard";
 import WeekdayChart from "../components/WeekdayChart";
 
 /** One tab per question. The open one is in the address (`?tab=`), and the last one chosen is remembered per device. */
-const TABS = [
+const TABS: { id: PageTabOf<"analytics">; icon: IconType }[] = [
   { id: "summary", icon: FiGrid },
   { id: "expenses", icon: FiArrowUpRight },
   { id: "income", icon: FiArrowDownLeft },
   { id: "flow", icon: FiRepeat },
-] as const;
-type AnalyticsTab = (typeof TABS)[number]["id"];
-const TAB_IDS = TABS.map((tab) => tab.id);
+];
 const TABS_BASE = "analytics";
 
 export function AnalyticsPage() {
@@ -71,7 +70,7 @@ export function AnalyticsPage() {
   const lang = i18n.resolvedLanguage ?? "en";
 
   const [range, setRange] = useLocalStorage<AnalyticsRange>("analytics-range", "6m");
-  const [tab, setTab] = usePageTab<AnalyticsTab>(TAB_IDS, "summary", "analytics-tab");
+  const [tab, setTab] = usePageTab<PageTabOf<"analytics">>(PAGE_TABS.analytics.ids, PAGE_TABS.analytics.first, PAGE_TABS.analytics.key);
   const [isPending, startTransition] = useTransition();
 
   // The app's one day: the same object between renders, moving at midnight. Its time of day is that of the first
@@ -216,23 +215,7 @@ export function AnalyticsPage() {
 
           <div role="tabpanel" id={panelIds.panel} aria-labelledby={panelIds.tab} style={{ opacity: isPending ? 0.5 : 1, transition: "opacity 0.2s" }}>
             {load === "loading" ? (
-              <div aria-busy>
-                {tab === "summary" && (
-                  <div className={dash.kpis}>
-                    {[0, 1, 2, 3].map((i) => (
-                      <section key={i} className={dash.kpi}>
-                        <Skeleton height={11} width="55%" />
-                        <Skeleton height={24} width="70%" style={{ marginTop: 6 }} />
-                        <Skeleton height={28} style={{ marginTop: 8 }} />
-                      </section>
-                    ))}
-                  </div>
-                )}
-                <div className={styles.grid}>
-                  <SkeletonChartCard height={220} />
-                  <SkeletonChartCard height={220} />
-                </div>
-              </div>
+              <AnalyticsSkeleton tab={tab} />
             ) : tab === "summary" ? (
               <>
                 <DashboardKpis

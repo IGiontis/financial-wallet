@@ -6,7 +6,6 @@ import type { Transaction } from "../../../shared/types/IndexTypes";
 import { PageShell } from "../../../shared/components/PageShell";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { SectionTabs } from "../../layout/SectionTabs";
-import { SkeletonCard, SkeletonHeading, SkeletonRows } from "../../../shared/components/Skeletons";
 import { PageWaiting } from "../../../shared/components/PageWaiting";
 import { noAnswerYet, usePageLoad } from "../../../shared/hooks/usePageLoad";
 import { SearchInput } from "../../../shared/components/SearchInput";
@@ -26,8 +25,9 @@ import { useSearchNames } from "../hooks/useSearchNames";
 import { buildLedger, ledgerCourse, LEDGER_SIDES, type LedgerCategory, type LedgerCourse, type LedgerRow, type LedgerSide } from "../ledger";
 import { Sparkline } from "../../../shared/components/Sparkline";
 import segmented from "../../../shared/css/Segmented.module.css";
+import { LedgerListSkeleton, LedgerSideSkeleton, LedgerTilesSkeleton } from "../components/LedgerSkeleton";
 import styles from "./css/Ledger.module.css";
-import { MoneyTile, MoneyTiles, MoneyTilesSkeleton } from "../../../shared/components/MoneyTile";
+import { MoneyTile, MoneyTiles } from "../../../shared/components/MoneyTile";
 import { toneOfNet } from "../../../shared/utils/tone";
 import { dateFormat } from "../../../shared/utils/dates";
 import { useToday } from "../../../shared/hooks/useToday";
@@ -275,7 +275,7 @@ export function LedgerPage() {
 
       {/* The stretch in four figures. */}
       {isLoading ? (
-        <MoneyTilesSkeleton className="mb-3" />
+        <LedgerTilesSkeleton />
       ) : load === "waiting" ? null : (
       <MoneyTiles className="mb-3">
         <MoneyTile label={t("ledger.in")} value={format(ledger.in)} tone="income" icon={FiTrendingUp} />
@@ -288,13 +288,7 @@ export function LedgerPage() {
       <StepSlide at={(picked ?? current).getTime()} className={styles.body}>
         <div className={styles.list}>
           {isLoading ? (
-            <>
-              {[0, 1, 2].map((i) => (
-                <SkeletonCard key={i} className="mb-3">
-                  <SkeletonRows count={3} />
-                </SkeletonCard>
-              ))}
-            </>
+            <LedgerListSkeleton />
           ) : load === "waiting" ? (
             <PageWaiting />
           ) : ledger.count === 0 ? (
@@ -332,15 +326,7 @@ export function LedgerPage() {
         </div>
 
         <aside className={styles.side} data-tour="ledger-categories">
-          {/* Loading: the two «where it went / came from» sections as bars, so they do not drop in later and push the list down on a phone,
-             where they sit above it. */}
-          {isLoading &&
-            [0, 1].map((i) => (
-              <SkeletonCard key={i} className="mb-3">
-                <SkeletonHeading sub={false} />
-                <SkeletonRows count={3} icon={false} />
-              </SkeletonCard>
-            ))}
+          {isLoading && <LedgerSideSkeleton />}
           {!isLoading && categoryList("ledger-where-out", t("ledger.whereOut"), ledger.spending, ledger.out, courses.out, "var(--color-expense)", "var(--color-expense-text)", outOpen, setOutOpen)}
           {!isLoading && categoryList("ledger-where-in", t("ledger.whereIn"), ledger.earning, ledger.in, courses.in, "var(--color-income)", "var(--color-income-text)", inOpen, setInOpen)}
         </aside>

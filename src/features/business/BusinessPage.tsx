@@ -12,9 +12,10 @@ import { PageHeader } from "../../shared/components/PageHeader";
 import { PageTabs } from "../../shared/components/PageTabs";
 import { RowMenu } from "../../shared/components/RowMenu";
 import { InfoLegend } from "../../shared/components/InfoLegend";
-import { MoneyTile, MoneyTiles, MoneyTilesSkeleton } from "../../shared/components/MoneyTile";
+import { MoneyTile, MoneyTiles } from "../../shared/components/MoneyTile";
 import { toneOfNet } from "../../shared/utils/tone";
-import { Skeleton, SkeletonCard, SkeletonHeading, SkeletonRows } from "../../shared/components/Skeletons";
+import { BusinessesSkeleton, BusinessSkeleton as BodySkeleton } from "./BusinessSkeleton";
+import { PAGE_TABS, type PageTabOf } from "../../shared/utils/pageTabLists";
 import { useSavedFlash } from "../../shared/feedback/saveFeedback";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { useLoadMore } from "../../shared/hooks/useLoadMore";
@@ -63,8 +64,7 @@ import { round2 } from "../../shared/utils/rounding";
 // Switched off in Settings (`useHasAccess("business")`) it reads nothing; the closings are read only when it is opened.
 
 const TABS_BASE = "business";
-const TABS = ["overview", "days", "calendar"] as const;
-type BusinessTab = (typeof TABS)[number];
+type BusinessTab = PageTabOf<"business">;
 /** The page's tabs, the same while it loads. */
 const businessTabs = (t: TFunction) => [
   { id: "overview", label: t("business.tabOverview"), icon: FiPieChart },
@@ -94,13 +94,21 @@ export default function BusinessPage({ view = "main" }: { view?: BusinessPageVie
   // «Οι δουλειές μου» was a tab of this page: an old link to it lands on its own page.
   if (view === "main" && params.get("tab") === "businesses") return <Navigate to="/business/manage" replace />;
   if (access === "off") return <NotFoundPage />;
-  if (access === "unknown") return accessLoad === "waiting" ? <BusinessWaiting /> : <BusinessSkeleton />;
+  if (access === "unknown") return accessLoad === "waiting" ? <BusinessWaiting /> : <UnknownSkeleton view={view} />;
   return view === "manage" ? <ManageScreen /> : <BusinessScreen />;
 }
 
-function BusinessSkeleton() {
+function UnknownSkeleton({ view }: { view: BusinessPageView }) {
   const { t } = useTranslation();
-  // Before it is known whether the page is on: its own header and tabs, the overview as bars.
+  const [tab] = usePageTab(PAGE_TABS.business.ids, PAGE_TABS.business.first, PAGE_TABS.business.key);
+  if (view === "manage")
+    return (
+      <PageShell>
+        <PageHeader title={t("business.tabBusinesses")} subtitle={t("business.manageSubtitle")} />
+        <BusinessesSkeleton />
+      </PageShell>
+    );
+  // Before it is known whether the page is on: its own header and tabs, and the tab as bars.
   return (
     <PageShell>
       <PageHeader title={t("business.title")} subtitle={t("business.subtitle")}>
@@ -108,27 +116,12 @@ function BusinessSkeleton() {
           base={TABS_BASE}
           label={t("business.title")}
           tabs={businessTabs(t)}
-          value="overview"
+          value={tab}
           onChange={() => undefined}
         />
       </PageHeader>
-      <BusinessOverviewSkeleton />
+      <BodySkeleton tab={tab} />
     </PageShell>
-  );
-}
-
-/** The overview tab loading: the month bar, the scope line, the month's tiles, the expenses by line. */
-function BusinessOverviewSkeleton({ monthNav }: { monthNav?: ReactNode }) {
-  return (
-    <div aria-busy>
-      {monthNav ?? <Skeleton height={40} className="mb-3" style={{ borderRadius: "var(--radius-button)" }} />}
-      <Skeleton height={14} width="60%" className="mb-3" />
-      <MoneyTilesSkeleton className="mb-3" />
-      <SkeletonCard>
-        <SkeletonHeading sub={false} />
-        <SkeletonRows count={4} icon={false} />
-      </SkeletonCard>
-    </div>
   );
 }
 
@@ -164,7 +157,7 @@ function BusinessScreen() {
   const [picked, setPicked] = useState<Date | null>(null);
   const month = useMemo(() => picked ?? monthStart(now), [picked, now]);
   const setMonth = (next: Date) => setPicked(next.getTime() === monthStart(now).getTime() ? null : next);
-  const [tab, setTab] = usePageTab(TABS, "overview", "business:tab");
+  const [tab, setTab] = usePageTab(PAGE_TABS.business.ids, PAGE_TABS.business.first, PAGE_TABS.business.key);
   const [open, setOpen] = useState<Open>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
   const hasBusiness = businesses.length > 0;
@@ -262,7 +255,7 @@ function BusinessScreen() {
         panel(
           "overview",
           loading ? (
-            <BusinessOverviewSkeleton monthNav={monthNav} />
+            <BodySkeleton tab="overview" monthNav={monthNav} />
           ) : waiting ? (
             <PageWaiting />
           ) : empty ? (
@@ -291,12 +284,7 @@ function BusinessScreen() {
         panel(
           "days",
           loading ? (
-            <div aria-busy>
-              {monthNav}
-              <div className={`${styles.card} p-3`}>
-                <SkeletonRows count={6} />
-              </div>
-            </div>
+            <BodySkeleton tab="days" monthNav={monthNav} />
           ) : waiting ? (
             <PageWaiting />
           ) : empty ? (
@@ -357,10 +345,7 @@ function BusinessScreen() {
         panel(
           "calendar",
           loading ? (
-            <div aria-busy>
-              <Skeleton height={40} className="mb-3" style={{ borderRadius: "var(--radius-button)" }} />
-              <Skeleton height={420} style={{ borderRadius: "var(--radius-card)" }} />
-            </div>
+            <BodySkeleton tab="calendar" />
           ) : waiting ? (
             <PageWaiting />
           ) : !hasBusiness ? (
@@ -437,15 +422,7 @@ function ManageScreen() {
     <PageShell>
       <PageHeader title={t("business.tabBusinesses")} subtitle={t("business.manageSubtitle")} addLabel={label} onAdd={add} addDisabled={full || settingsGuard.locked || businessesMissing} />
       {load === "loading" ? (
-        // The businesses as their cards, two of them, as bars.
-        <div className="d-flex flex-column gap-3" aria-busy>
-          {[0, 1].map((i) => (
-            <SkeletonCard key={i}>
-              <SkeletonHeading />
-              <SkeletonRows count={2} icon={false} />
-            </SkeletonCard>
-          ))}
-        </div>
+        <BusinessesSkeleton />
       ) : load === "waiting" ? (
         <PageWaiting />
       ) : (

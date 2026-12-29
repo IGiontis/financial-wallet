@@ -6,8 +6,16 @@ const choice = { borderRadius: "var(--radius-choice)" };
 const button = { borderRadius: "var(--radius-button)" };
 const field = { borderRadius: "var(--radius-field)" };
 
-/** The sign-in page's outline, in the same columns and spacing as LoginPage, so the page that replaces it moves nothing. */
-export function AuthSkeleton() {
+/** A label over its field. */
+const labelled = (label: string) => (
+  <>
+    <Skeleton height={14} width={label} style={{ marginBottom: 8 }} />
+    <Skeleton height={38} style={{ ...field, marginBottom: "1rem" }} />
+  </>
+);
+
+/** The sign-in page's outline, or the sign-up's (`register`), in the page's own columns and spacing, so what replaces it moves nothing. */
+export function AuthSkeleton({ register = false }: { register?: boolean }) {
   return (
     <div className={styles.page} aria-busy="true">
       <Container>
@@ -27,14 +35,36 @@ export function AuthSkeleton() {
               <CardBody className="p-4 p-sm-5">
                 <Skeleton height={20} width="55%" />
                 <Skeleton height={14} width="70%" style={{ marginTop: 6, marginBottom: "1.5rem" }} />
+                {register && (
+                  <div className="small mb-3">
+                    <Skeleton count={3} />
+                  </div>
+                )}
                 <Skeleton height={44} style={button} />
                 <Skeleton height={12} width="20%" style={{ margin: "1.5rem auto" }} />
-                <Skeleton height={14} width="25%" style={{ marginBottom: 8 }} />
-                <Skeleton height={38} style={{ ...field, marginBottom: "1rem" }} />
-                <Skeleton height={14} width="30%" style={{ marginBottom: 8 }} />
-                <Skeleton height={38} style={{ ...field, marginBottom: "1.5rem" }} />
+                {register && (
+                  <>
+                    <Row>
+                      <Col xs={6}>{labelled("60%")}</Col>
+                      <Col xs={6}>{labelled("60%")}</Col>
+                    </Row>
+                    {labelled("35%")}
+                  </>
+                )}
+                {labelled("25%")}
+                {register ? (
+                  <Row>
+                    <Col sm={6}>{labelled("40%")}</Col>
+                    <Col sm={6}>{labelled("60%")}</Col>
+                  </Row>
+                ) : (
+                  labelled("30%")
+                )}
                 <Skeleton height={38} style={button} />
                 <Skeleton height={14} width="60%" style={{ margin: "1.5rem auto 0" }} />
+                <div className="small mt-3">
+                  <Skeleton count={register ? 1 : 3} />
+                </div>
               </CardBody>
             </Card>
           </Col>

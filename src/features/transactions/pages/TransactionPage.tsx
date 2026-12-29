@@ -5,7 +5,7 @@ import { ActionButton } from "../../../shared/buttons";
 import { FiEdit2, FiGitCommit, FiList, FiTrendingDown, FiTrendingUp, FiUsers } from "react-icons/fi";
 import { MoneyTile, MoneyTiles } from "../../../shared/components/MoneyTile";
 import { ViewSwitch } from "../../../shared/components/ViewSwitch";
-import { MoneyTree, type TreeDay, type TreeLeaf } from "../../../shared/components/MoneyTree";
+import { MoneyTree, MoneyTreeSkeleton, type TreeDay, type TreeLeaf } from "../../../shared/components/MoneyTree";
 import { useLocalStorage } from "../../../shared/hooks/useLocalStorage";
 import { toast } from "react-toastify";
 import type { Transaction, Category } from "../../../shared/types/IndexTypes";
@@ -19,11 +19,9 @@ import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter
 import type { CreateTransactionDTO } from "../../../shared/types/IndexTypes";
 import { categoryLabel } from "../../../shared/utils/categories";
 import { seededName } from "../../../shared/utils/categoryPresets";
-import { Skeleton, SkeletonCard, SkeletonHeading, SkeletonRows, SkeletonTable } from "../../../shared/components/Skeletons";
 import { PageWaiting } from "../../../shared/components/PageWaiting";
 import { noAnswerYet, usePageLoad } from "../../../shared/hooks/usePageLoad";
 import { firestoreToDate, dateFormat, startOfDay, formatDay, formatWeekdayDayYear } from "../../../shared/utils/dates";
-import { localeUpperCase } from "../../../shared/utils/upperCase";
 import { TransactionCalendar, MobileCalendar } from "../components/TransactionCalendar";
 import { tapDay } from "../dateRanges";
 import AddTransactionModal from "../components/AddTransactionModal";
@@ -47,7 +45,9 @@ import { computeFilterTotals } from "../filterTotals";
 import { byDayThenWritten, categoryChoices, matchesSearch, type CategoryChoice } from "../transactionFilter";
 import { searchQuery as foldSearch } from "../../../shared/utils/search";
 import { useSearchNames } from "../hooks/useSearchNames";
+import { TransactionsCalendarSkeleton } from "../components/TransactionsCalendarSkeleton";
 import { TransactionsCalendarTab } from "../components/TransactionsCalendarTab";
+import { DayGroupsSkeleton, FilterSummarySkeleton, MobileSummarySkeleton, TransactionsTableHead, TransactionsTableSkeleton } from "../components/TransactionSkeletons";
 import { findCategory } from "../../../shared/utils/categories";
 import { useRecordLocks } from "../hooks/useRecordLocks";
 import { isFullyLocked } from "../linkedRecords";
@@ -599,8 +599,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
     const observer = new ResizeObserver(() => setDatesHeight(el.offsetHeight));
     observer.observe(el);
     return () => observer.disconnect();
-    // The card exists once the records have loaded; that is when to watch it.
-  }, [isLoading]);
+  }, []);
 
   const calendarProps = {
     allTransactions: transactions,
@@ -635,7 +634,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
       {tab === "calendar" ? (
         <div>
           {isLoading ? (
-            <Skeleton height={460} />
+            <TransactionsCalendarSkeleton />
           ) : waiting ? (
             <PageWaiting />
           ) : (
@@ -664,14 +663,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
       <div className="d-none d-lg-block">
         <Row className="g-4">
           <Col lg={4}>
-            {isLoading ? (
-              <SkeletonCard>
-                <SkeletonHeading />
-                <Skeleton height={230} style={{ borderRadius: "var(--radius-card)" }} />
-              </SkeletonCard>
-            ) : (
-              <TransactionCalendar {...calendarProps} />
-            )}
+            <TransactionCalendar {...calendarProps} />
           </Col>
           <Col lg={8}>
             <Card className="border-0 shadow-sm mb-3">
@@ -706,9 +698,9 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
                 </div>
 
                 {/* Totals for the active filter — e.g. how much on Food this month */}
-                {load === "ready" && (
+                {!waiting && (
                   <div className="mt-2">
-                    <FilterSummary transactions={filteredTransactions} formatCurrency={formatCurrency} />
+                    {isLoading ? <FilterSummarySkeleton /> : <FilterSummary transactions={filteredTransactions} formatCurrency={formatCurrency} />}
                   </div>
                 )}
               </CardBody>
@@ -731,7 +723,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
             <Card className="border-0 shadow-sm" data-tour="transactions-list">
               <CardBody className={txView === "tree" ? "p-3" : "p-0"}>
                 {isLoading ? (
-                  <SkeletonTable columns={5} rows={8} alignEnd={[3, 4]} />
+                  txView === "tree" ? <MoneyTreeSkeleton /> : <TransactionsTableSkeleton />
                 ) : waiting ? (
                   <PageWaiting />
                 ) : noneYet ? (
@@ -756,23 +748,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
                   <StepSlide at={fromDate?.getTime() ?? 0}>
                     <RowsShift by={`${debouncedSearch}|${selectedCategory}`} className={styles.tableScroll}>
                       <Table hover className="mb-0">
-                        <thead>
-                          <tr>
-                            <th className="ps-3" style={{ fontSize: "var(--fs-caption)", fontWeight: 600, color: "var(--color-text-secondary)" }}>
-                              {localeUpperCase(t("common.date"), i18n.resolvedLanguage)}
-                            </th>
-                            <th style={{ fontSize: "var(--fs-caption)", fontWeight: 600, color: "var(--color-text-secondary)" }}>{localeUpperCase(t("transactions.payee"), i18n.resolvedLanguage)}</th>
-                            <th className="d-none d-xl-table-cell" style={{ fontSize: "var(--fs-caption)", fontWeight: 600, color: "var(--color-text-secondary)" }}>
-                              {localeUpperCase(t("common.category"), i18n.resolvedLanguage)}
-                            </th>
-                            <th className="text-end" style={{ fontSize: "var(--fs-caption)", fontWeight: 600, color: "var(--color-text-secondary)" }}>
-                              {localeUpperCase(t("common.amount"), i18n.resolvedLanguage)}
-                            </th>
-                            <th className="text-end pe-3 d-none d-xl-table-cell" style={{ fontSize: "var(--fs-caption)", fontWeight: 600, color: "var(--color-text-secondary)" }}>
-                              {localeUpperCase(t("common.actions"), i18n.resolvedLanguage)}
-                            </th>
-                          </tr>
-                        </thead>
+                        <TransactionsTableHead />
                         <tbody>
                           {pagedTransactions.length === 0 ? (
                             <tr>
@@ -930,19 +906,12 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
       {/* ── Mobile ── One scroll, the page's own. What the filter holds
           first, then the dates, the search, and the records by day. */}
       <div className="d-lg-none" style={{ ["--dates-height" as string]: `${datesHeight}px` }}>
-        {load === "ready" && <MobileSummary transactions={filteredTransactions} formatCurrency={formatCurrency} />}
-        {isLoading ? (
-          <SkeletonCard>
-            <SkeletonHeading />
-            <Skeleton height={120} style={{ borderRadius: "var(--radius-card)" }} />
-          </SkeletonCard>
-        ) : (
-          // Held at the top while the days scroll under it: which dates are on
-          // screen is the one thing worth seeing from anywhere in the list.
-          <div ref={datesRef} className={styles.stickyDates}>
-            <MobileCalendar {...calendarProps} onRangeChange={handleRangeChange} />
-          </div>
-        )}
+        {isLoading ? <MobileSummarySkeleton /> : !waiting && <MobileSummary transactions={filteredTransactions} formatCurrency={formatCurrency} />}
+        {/* Held at the top while the days scroll under it: which dates are on screen is the one thing worth seeing from anywhere
+            in the list. */}
+        <div ref={datesRef} className={styles.stickyDates}>
+          <MobileCalendar {...calendarProps} onRangeChange={handleRangeChange} />
+        </div>
         <div className="mb-2">
           <SearchInput value={searchQuery} onChange={setSearchQuery} placeholder={t("transactions.searchShort")} />
         </div>
@@ -956,7 +925,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
         </div>
 
         {isLoading ? (
-          <SkeletonRows count={8} />
+          <DayGroupsSkeleton />
         ) : waiting ? (
           <PageWaiting />
         ) : noneYet ? (

@@ -3,7 +3,8 @@ import { joinFlash, useSavedFlash } from "../../shared/feedback/saveFeedback";
 import { Link, Navigate, UNSAFE_LocationContext } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { FiArchive, FiFlag, FiPieChart } from "react-icons/fi";
-import { Skeleton, SkeletonCard, SkeletonHeading, SkeletonRows } from "../../shared/components/Skeletons";
+import { DebtsSkeleton } from "./DebtsSkeleton";
+import { PAGE_TABS, type PageTabOf } from "../../shared/utils/pageTabLists";
 import { ActionButton } from "../../shared/buttons";
 
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
@@ -40,8 +41,7 @@ import { useGrow } from "../../shared/motion/onArrival";
  * Who you owe, and who owes you: the scale, the order to attack the loans in, and the archive. Borrowed money is not income and
  * repaying is not spending; the Planner reads only what you owe. Nothing here counts anew (`debtsByPerson`, `debtTotals`).
  */
-const TABS = ["overview", "plan", "archive"] as const;
-type DebtTab = (typeof TABS)[number];
+type DebtTab = PageTabOf<"debts">;
 const TABS_BASE = "debts";
 /** The archive draws this many at a time (`useLoadMore`). */
 const ARCHIVE_PAGE = 30;
@@ -77,7 +77,7 @@ function DebtsList() {
   // Money a lost signal left out of step with its debt, put right on arrival.
   const transactionsQuery = useTransactions();
   useHealDebtCash(debtsQuery, transactionsQuery);
-  const [tab, setTab] = usePageTab(TABS, "overview", "debts:tab");
+  const [tab, setTab] = usePageTab(PAGE_TABS.debts.ids, PAGE_TABS.debts.first, PAGE_TABS.debts.key);
   const [adding, setAdding] = useState(false);
   // «Αρχείο» → «Επιλογή»: closed debts picked to delete, their money kept.
   const [selecting, setSelecting] = useState(false);
@@ -111,43 +111,11 @@ function DebtsList() {
     </PageHeader>
   );
 
-  // Loading: the open tab's shape — the balance across the top and the two sides under it on
-  // the overview, a list on the others.
   if (load === "loading") {
     return (
       <PageShell>
         {header}
-        <div aria-busy>
-          {tab === "overview" ? (
-            <>
-              <SkeletonCard className="mb-3">
-                <div className="d-flex justify-content-between gap-3">
-                  {[0, 1, 2].map((i) => (
-                    <div key={i} style={{ flex: 1, textAlign: i === 1 ? "center" : i === 2 ? "end" : undefined }}>
-                      <Skeleton height={11} width="60%" />
-                      <Skeleton height={22} width="80%" style={{ marginTop: 6 }} />
-                    </div>
-                  ))}
-                </div>
-                <Skeleton height={8} style={{ marginTop: 12 }} />
-              </SkeletonCard>
-              <div className="row g-3">
-                {[0, 1].map((i) => (
-                  <div key={i} className="col-12 col-lg-6">
-                    <SkeletonCard>
-                      <SkeletonHeading sub={false} />
-                      <SkeletonRows count={2} />
-                    </SkeletonCard>
-                  </div>
-                ))}
-              </div>
-            </>
-          ) : (
-            <SkeletonCard>
-              <SkeletonRows count={4} />
-            </SkeletonCard>
-          )}
-        </div>
+        <DebtsSkeleton tab={tab} />
       </PageShell>
     );
   }

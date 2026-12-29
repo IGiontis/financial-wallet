@@ -4,12 +4,11 @@ import type { TFunction } from "i18next";
 import { startOfMonth } from "date-fns";
 import type { Transaction } from "../../../shared/types/IndexTypes";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
-import { InfoLegend, type LegendEntry } from "../../../shared/components/InfoLegend";
 import { MonthCalendar } from "../../calendar/components/MonthCalendar";
 import { signedMoney } from "../../calendar/signedMoney";
-import { dayKey } from "../../calendar/components/dayKey";
 import calendarStyles from "../../calendar/css/CalendarPage.module.css";
 import { transactionMonth, transactionMonthRange, type TransactionDay } from "../transactionMonth";
+import { TransactionsCalendarScope } from "./TransactionsCalendarSkeleton";
 
 // The Transactions page's «Ημερολόγιο» tab, in the pieces of the «Ημερολόγιο» page's month. Each day shows its income less its
 // expenses, by the list's own rule; a tap lists the day's records (in a dialog, only shown). No reads of its own.
@@ -40,14 +39,7 @@ export function TransactionsCalendarTab({ transactions, renderRecords, now: give
         first={first}
         last={last}
         titleAs="h2"
-        scope={
-          <>
-            <p className={calendarStyles.scope}>{t("transactions.calendar.scope")}</p>
-            <InfoLegend title={t("calendar.keyTitle")} entries={transactionKey(t)}>
-              <p>{t("transactions.calendar.keySign")}</p>
-            </InfoLegend>
-          </>
-        }
+        scope={<TransactionsCalendarScope />}
         totals={{ in: totals.earned, out: totals.spent }}
         dayOf={(date) => {
           const day = days.get(date.getDate());
@@ -99,13 +91,5 @@ function spokenDay(day: TransactionDay, t: TFunction, formatCurrency: (n: number
   parts.push(t("transactions.transactionCount", { count: day.records.length }));
   return parts.join(", ");
 }
-
-/** The colours this calendar uses, drawn with the classes a day itself uses. */
-const transactionKey = (t: TFunction): LegendEntry[] => [
-  dayKey("in", { in: "todo" }, t("transactions.calendar.keyIn")),
-  dayKey("out", { out: "todo" }, t("transactions.calendar.keyOut")),
-  dayKey("both", { in: "todo", out: "todo" }, t("transactions.calendar.keyBoth")),
-  dayKey("today", { today: true }, t("calendar.keyToday")),
-];
 
 export default TransactionsCalendarTab;

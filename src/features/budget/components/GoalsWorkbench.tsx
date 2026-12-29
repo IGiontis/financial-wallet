@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 import type { IconType } from "react-icons";
 import { FiFilter, FiGrid, FiLayers, FiList, FiPieChart } from "react-icons/fi";
 import { SearchInput } from "../../../shared/components/SearchInput";
-import { SkeletonCardGrid, SkeletonRows } from "../../../shared/components/Skeletons";
 import { PageWaiting } from "../../../shared/components/PageWaiting";
 import type { PageLoad } from "../../../shared/hooks/usePageLoad";
 import { PageTabs } from "../../../shared/components/PageTabs";
@@ -16,6 +15,7 @@ import { GoalPickMenu } from "./GoalPickMenu";
 import { GROUP_BY_OPTIONS } from "./goalGrouping";
 import { countByStatus, filterGoals, goalYears, inYear, type GoalStatusOption } from "./goalOverview";
 import { GOAL_TABS, useGoalTab, type GoalTab } from "./useGoalTab";
+import { GoalsSkeleton, YearsBar, type GoalScreen } from "./GoalsSkeleton";
 import styles from "./css/GoalsWorkbench.module.css";
 import type { GoalGroupBy } from "./goalGrouping";
 import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
@@ -40,7 +40,7 @@ interface BrowseState {
 
 export interface GoalsWorkbenchProps {
   /** «goals» or «investments»: the keys the tab and the stacks are remembered under. */
-  screen: string;
+  screen: GoalScreen;
   title: string;
   subtitle: string;
   /** The add's words — «Νέος στόχος» / «Νέα επένδυση»: the «+» the header draws, left. */
@@ -131,6 +131,7 @@ export function GoalsWorkbench({
               <GoalPickMenu label={t("goals.groupBy")} value={groupBy} options={groupPicks} onChange={(by) => onGroupBy(by as GoalGroupBy)} icon={FiLayers} compact />
             )}
           </div>
+          {load === "loading" && <YearsBar screen={screen} />}
           {years.length > 0 && load !== "loading" && (
             <ViewSwitch
               className={styles.years}
@@ -144,11 +145,7 @@ export function GoalsWorkbench({
         </div>
 
         {load === "loading" ? (
-          which === "cards" ? (
-            <SkeletonCardGrid count={6} />
-          ) : (
-            <SkeletonRows count={6} />
-          )
+          <GoalsSkeleton screen={screen} tab={which} />
         ) : shown.length > 0 ? (
           <RowsShift by={`${option?.id ?? ""}|${year}|${state.search}|${groupBy}`}>{which === "cards" ? renderCards(shown, option?.id ?? "") : renderList(shown)}</RowsShift>
         ) : searching || narrowed ? (
@@ -181,7 +178,7 @@ export function GoalsWorkbench({
         />
       </PageHeader>
 
-      {tab === "overview" && panel("overview", load === "waiting" ? <PageWaiting /> : overview)}
+      {tab === "overview" && panel("overview", load === "loading" ? <GoalsSkeleton screen={screen} tab="overview" /> : load === "waiting" ? <PageWaiting /> : overview)}
       {tab === "cards" && panel("cards", browseTab("cards"))}
       {tab === "list" && panel("list", browseTab("list"))}
     </>

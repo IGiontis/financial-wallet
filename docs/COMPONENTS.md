@@ -72,11 +72,11 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 - `src/shared/components/HeroCard.tsx` (+ `src/shared/css/HeroCard.module.css`) — a page's ONE hero (the kit sheet): `label`,
   `value`, `percent` (a bar), a word at each end under it, `action` (a link beside the label), `children`: `HeroLines` (what the figure is made of), `HeroNote`. Its
   gradient (`--hero-dark` → `--hero-light`, `--on-hero` ≥ 8:1 on both) is the page's by itself: `--hero-plan-*`, `--hero-holdings-*` by `data-shell-group`, elsewhere the
-  colourway's ([hero:pages]); with `tone` the green / red one (`--hero-income-*`, `--hero-expense-*`). `HeroSkeleton` while loading. Never two on a page, no buttons on it. Overview, Banks,
+  colourway's ([hero:pages]); with `tone` the green / red one (`--hero-income-*`, `--hero-expense-*`). `HeroSkeleton` while loading (its real `label`, `bar`, `note`, `lines`). Never two on a page, no buttons on it. Overview, Banks,
   Goals' overview, the inside of a debt.
 - `src/shared/components/MoneyTile.tsx` — THE figure tile, on every page ([tiles:money]): `label`, `value`, `sub`, `tone` (`income` / `expense` → wash + edge, none
   → white; a net: `toneOfNet`, `utils/tone.ts`), `ink` (a state colours the figure alone), `icon` top right or `corner` (an eye), `to` / `onOpen` (the whole tile
-  opens, with a «›»), `pending`, `children` (`MoneyTileRows`, a small chart). `MoneyTiles` is their row (`narrow`: beside a side column, four across only from 1200px), `MoneyTilesSkeleton` the row loading. Styles: `src/shared/css/MoneyTile.module.css`.
+  opens, with a «›»), `pending` (`bars`: which lines it will have), `children` (`MoneyTileRows`, a small chart). `MoneyTiles` is their row (`narrow`: beside a side column, four across only from 1200px), `MoneyTilesSkeleton` the row loading, a place per tile under its own name (`tiles`). Styles: `src/shared/css/MoneyTile.module.css`.
 - `src/shared/components/ChoiceSlides.tsx` — mounted once in `MainLayout`: every choice group in a page or a dialog
   (`Segmented.module.css` `.group`, `ViewSwitch` `.switch`) slides its chosen mark to the new option (R65, owner
   2026-12-15: «θέλουν animation … σε όλα αυτά»). It finds the groups itself — a new group needs no code; one
@@ -107,7 +107,8 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   Optional `data-tour` for the guided tour. Styles: `src/shared/css/PageTabs.module.css`.
 - `src/shared/hooks/usePageTab.ts` — `usePageTab(tabs, first, storageKey)` → `[tab, choose]`: the open tab in
   `?tab=` (replace, not push), remembered on the device for a visit with no `?tab=`; the address wins.
-  Reference: `OverviewPage`, `BusinessPage`. (`useGoalTab` gives it the goal screens' tabs.) `readStored(key)`: one JSON value of the device.
+  Reference: `OverviewPage`, `BusinessPage`. (`useGoalTab` gives it the goal screens' tabs.) `openPageTab(…)`: the same answer without the hook, for the route loader.
+  `readStored(key)`: one JSON value of the device. The tabs, first tab and key of each page: `src/shared/utils/pageTabLists.ts` (`PAGE_TABS`, `PAGE_VIEWS`).
 - `src/shared/components/ViewSwitch.tsx` — 2–3 ways of laying out the SAME rows («Λίστα | Ημερολόγιο»):
   `label`, `options: {id,label,icon?,short?}[]`, `value`, `onChange`, `stackOnPhone`, `block`. Not page tabs.
   Styles: `src/shared/css/ViewSwitch.module.css`.
@@ -342,16 +343,23 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 
 ## Empty, loading, skeletons
 
-- `src/shared/components/Skeletons.tsx` — `SkeletonHeading`, `SkeletonRows`, `SkeletonCard`, `SkeletonChartCard`,
-  `SkeletonTable`, `SkeletonCardGrid`, `SkeletonTabs` (the header's tabs), `SkeletonSummary`, re-exported `Skeleton`. Shaped like what is coming; never a spinner. Colours
-  come from index.css «Loading skeletons».
+- `src/shared/components/Skeletons.tsx` — `SkeletonCard`, `SkeletonTitle` (a card's title line, its words when known), `SkeletonRows` (`icon`, `sub`; `track`: shares
+  with their bar), `SkeletonForm` (a dialog's or a page's fields), `SkeletonControl` (one field, filter or switch), `SkeletonTrack` (a thin progress line),
+  `SkeletonTabs` (the header's tabs), re-exported `Skeleton`. Never a spinner. Colours come from index.css «Loading skeletons». Pieces with a skeleton of
+  their own beside them: `HeroSkeleton`, `MoneyTilesSkeleton`, `PageSummarySkeleton`, `ManageListSkeleton`, `MoneyTreeSkeleton`, `MonthBarsSkeleton`,
+  `MonthColumnsSkeleton`, `MonthCalendarSkeleton`, `TimelineSkeleton`, the Overview's `PanelSkeleton`.
 - **A page never changes its frame while it loads** (owner, R52, 2026-12-14: «τα skeletons δεν αντικατοπτρίζουν αυτό
   που έρχεται»): its loading branch draws the REAL `PageHeader` — title, subtitle, «+» (`addDisabled`), its tabs /
-  `SectionTabs` / view switch on the open one — and only the open tab's body as bars, in the page's own grid and
-  cards (or the real pieces with `isLoading` / `pending`, as the Overview's hero and tiles; `PanelSkeleton` for its `Panel`). The route loader
-  (`PageLoader`, `src/lib/routeGuards.tsx`) draws the band each page will draw from `ROUTE_HEADS` (a new page adds
-  its line). To look at them: `localStorage["debug:hold-skeleton"] = "page"` or `"route"` and reload — dev only
-  (`src/shared/utils/devSkeletonHold.ts`).
+  `SectionTabs` / view switch on the open one — and only the open tab's body waits: the page's own grid, cards and classes, its titles and labels in words, bars only
+  where a figure or a name of the user's will stand.
+  - Each page's body is ONE file beside it (`OverviewSkeleton`, `DebtsSkeleton`, `BillsSkeleton`…), one look per tab, drawn by the page and by the route loader
+    (`PageLoader`, `src/lib/routeGuards.tsx`) through **`src/lib/routeSkeletons.tsx`: a new route adds its line, a new tab its look**
+    (`routeSkeletons.test.tsx` refuses a route or a tab without its own). The loader fetches the one
+    of the page being opened, so it must stay small: no page, chart library or date picker in its imports. A class it shares with the page may now load before
+    a shared piece's CSS: a page rule that overrides a shared piece is written one level deeper (`.filters .cardSelect`), never on source order.
+  - Text waits as `bar(width)` (`src/shared/utils/skeletonBar.tsx`: a `Skeleton` with NO height) inside the real text element, so it takes the line's own height; `inline` inside a sentence or a fixed box.
+  - A list of unknown length: 3–5 rows. A card only some users have: left out.
+  - To look at them: `localStorage["debug:hold-skeleton"] = "page"` or `"route"` and reload — dev only (`src/shared/utils/devSkeletonHold.ts`).
 - `src/shared/hooks/usePageLoad.ts` — **every page's loading branch**: `const load = usePageLoad(missing)` →
   `"loading"` (the skeleton) / `"ready"` (the page, its true empty state included) / `"waiting"` (still nothing
   after `SKELETON_MAX_MS` — the ONE constant, 8 s: the page's frame and add, `PageWaiting` where the content goes).
@@ -602,7 +610,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   GoalsOverview; `src/shared/utils/monthExtremes.ts` picks the highs/lows. Styles: `src/shared/css/MonthBars.module.css`.
 - `src/shared/components/PageSummary.tsx` — «Σύνοψη» of Πάγια and Έσοδα (R57): the month card (one figure, a bar, ONE line:
   what is late or what comes next), two tiles, the year. Each card says one thing; details open on a tap. Filled by
-  `features/bills/BillSummary.tsx` and `features/incomes/components/IncomeSummary.tsx`; loading = `SkeletonSummary`.
+  `features/bills/BillSummary.tsx` and `features/incomes/components/IncomeSummary.tsx`; loading = `PageSummarySkeleton`.
   Styles: `src/shared/css/PageSummary.module.css`.
 - `src/shared/components/MonthColumns.tsx` — the year's shape: twelve slim columns over a money scale, no figure on them, a tap
   opens the month. Styles: `src/shared/css/MonthColumns.module.css`. `MonthBars` is the one that prints every figure.

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { isSameDay } from "date-fns";
 import { FiAlertCircle, FiAlertTriangle, FiCheck, FiClock, FiFlag } from "react-icons/fi";
 import type { IconType } from "react-icons";
+import { Skeleton } from "./Skeletons";
 import styles from "../css/MoneyTree.module.css";
 import { dateFormat } from "../utils/dates";
 
@@ -150,6 +151,52 @@ export function MoneyTree({
                 <span className={styles.nodeDate}>{dayFmt.format(day.date)}</span>
               </div>
               <ul className={styles.right}>{right.map(leaf)}</ul>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+/** The tree while its records come: so many days, a leaf or two each — on the side the tree has. */
+export function MoneyTreeSkeleton({ side = "all", days = 5 }: { side?: "in" | "out" | "all"; days?: number }) {
+  const leaf = (key: string) => (
+    <li key={key} className={styles.leaf}>
+      <div className={styles.leafBody}>
+        <span className={styles.leafHead}>
+          <span className={styles.leafName}>
+            <Skeleton width={110} />
+          </span>
+        </span>
+        <span className={styles.leafFoot}>
+          <span className={styles.leafState}>
+            <Skeleton width={60} />
+          </span>
+          <span className={styles.leafAmount}>
+            <Skeleton width={70} />
+          </span>
+        </span>
+      </div>
+    </li>
+  );
+  return (
+    <div className={styles.frame} aria-hidden>
+      <ol className={styles.tree}>
+        {Array.from({ length: days }, (_, i) => {
+          const left = side === "in" || (side === "all" && i % 3 === 0);
+          return (
+            <li key={i} className={styles.day}>
+              <ul className={styles.left}>{left && leaf("in")}</ul>
+              <div className={styles.node}>
+                <span className={styles.nodeWeekday}>
+                  <Skeleton width={28} />
+                </span>
+                <span className={styles.nodeDate}>
+                  <Skeleton width={44} />
+                </span>
+              </div>
+              <ul className={styles.right}>{!left && [leaf("out"), i % 2 === 1 && leaf("out2")]}</ul>
             </li>
           );
         })}

@@ -7,6 +7,7 @@ import { ErrorBoundary } from "../features/errors/ErrorBoundary";
 // only exports `router` — otherwise React Fast Refresh can't hot-reload it.
 import { NamesRedirect, PageLoader, ProtectedRoute, PublicOnlyRoute, SessionGate } from "./routeGuards";
 import { AuthSkeleton } from "../features/auth/AuthSkeleton";
+import { LegalSkeleton } from "../features/legal/LegalSkeleton";
 import { OverviewPage, TransactionsPage, TransactionsCalendarPage, LedgerPage, NamesPage, LegalPage, AnalyticsPage, GoalsPage, SettingsPage, InvestmentsPage, BillsPage, IncomesPage, CalendarPage, PlannerPage, BudgetsPage, StatementPage, DebtsPage, DebtPersonPage, AccountsPage, BusinessPage, NewClosingPage, LoginPage, RegisterPage } from "./lazyRoutes";
 
 export const router = createBrowserRouter([
@@ -15,7 +16,7 @@ export const router = createBrowserRouter([
     path: "/terms",
     errorElement: <ErrorBoundary />,
     element: (
-      <Suspense fallback={<PageLoader />}>
+      <Suspense fallback={<LegalSkeleton />}>
         <LegalPage doc="terms" />
       </Suspense>
     ),
@@ -24,7 +25,7 @@ export const router = createBrowserRouter([
     path: "/privacy",
     errorElement: <ErrorBoundary />,
     element: (
-      <Suspense fallback={<PageLoader />}>
+      <Suspense fallback={<LegalSkeleton />}>
         <LegalPage doc="privacy" />
       </Suspense>
     ),
@@ -46,7 +47,7 @@ export const router = createBrowserRouter([
       {
         path: "/register",
         element: (
-          <Suspense fallback={<AuthSkeleton />}>
+          <Suspense fallback={<AuthSkeleton register />}>
             <RegisterPage />
           </Suspense>
         ),

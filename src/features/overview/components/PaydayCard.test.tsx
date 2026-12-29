@@ -153,12 +153,6 @@ describe("the card around it", () => {
     expect(screen.getByRole("link", { name: "Planner" })).toBeInTheDocument();
   });
 
-  it.each([false, true])("while loading (two cards: %s): no figure and no verdict", (split) => {
-    const { container } = renderCard({ isLoading: true, split });
-    expect(container).not.toHaveTextContent(/€|You make it|From your banks/);
-    expect(container).toHaveTextContent("Your money");
-  });
-
   it("in two cards: the money in one, the answer in the other", () => {
     const { container } = renderCard({ split: true });
     const own = hero();

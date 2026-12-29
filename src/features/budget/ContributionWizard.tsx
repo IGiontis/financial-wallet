@@ -24,7 +24,7 @@ import { round2 } from "../../shared/utils/rounding";
 import { goalHolding } from "./goalHolding";
 import { useCoveredFunding } from "./useCoveredFunding";
 import { coveredFundingVars } from "./coveredFunding";
-import { SkeletonRows } from "../../shared/components/Skeletons";
+import { SkeletonControl } from "../../shared/components/Skeletons";
 import wizard from "../transactions/components/css/TransactionWizard.module.css";
 import { FORM_MODAL, moneyToneHead } from "../../shared/components/formModal";
 import { DialogFooter } from "../../shared/components/DialogFooter";
@@ -365,7 +365,8 @@ export default function ContributionWizard({
             </p>
           )}
 
-          {moneyLoading && <SkeletonRows count={3} icon={false} />}
+          {/* The step's choices, each a box of two lines. */}
+          {moneyLoading && [0, 1, 2].map((i) => <SkeletonControl key={i} height={62} className="mb-2" />)}
 
           {!moneyLoading && step === "use" && (
             <>

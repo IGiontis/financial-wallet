@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { ActionButton } from "../../../shared/buttons";
 import { DialogFooter } from "../../../shared/components/DialogFooter";
 import { FORM_MODAL, moneyToneHead } from "../../../shared/components/formModal";
-import { SkeletonRows } from "../../../shared/components/Skeletons";
+import { SkeletonForm } from "../../../shared/components/Skeletons";
 import { celebrateSave } from "../../../shared/feedback/saveFeedback";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
 import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
@@ -85,7 +85,7 @@ export function GoalExpenseModal({ goal, row, covered, onPaid, onClose }: { goal
                 </div>
               </div>
             )}
-            {isLoading ? <SkeletonRows count={3} icon={false} /> : <GoalSpentFields spent={spent} onLeave={onClose} />}
+            {isLoading ? <SkeletonForm fields={3} /> : <GoalSpentFields spent={spent} onLeave={onClose} />}
           </>
         ) : (
           <GoalExpenseCheck goal={goal} spent={spent} onGo={() => setStep("how")} />

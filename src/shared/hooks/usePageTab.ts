@@ -22,13 +22,19 @@ function store(key: string, tab: string) {
   }
 }
 
+/** The tab a page opens on: the address's, else the one last chosen here, else `first`. For who cannot wait for the page (the route loader). */
+export function openPageTab<T extends string>(asked: string | null, tabs: readonly T[], first: T, storageKey: string): T {
+  const isTab = (value: unknown): value is T => typeof value === "string" && (tabs as readonly string[]).includes(value);
+  if (isTab(asked)) return asked;
+  const stored = readStored(storageKey);
+  return isTab(stored) ? stored : first;
+}
+
 /** `[tab, choose]` for a page's state tabs. `first` is the one a first visit opens on; `storageKey` holds the last chosen, as JSON. */
 export function usePageTab<T extends string>(tabs: readonly T[], first: T, storageKey: string): [T, (tab: T) => void] {
   const [params, setParams] = useSearchParams();
   const asked = params.get("tab");
-  const isTab = (value: unknown): value is T => typeof value === "string" && (tabs as readonly string[]).includes(value);
-  const stored = readStored(storageKey);
-  const tab: T = isTab(asked) ? asked : isTab(stored) ? stored : first;
+  const tab = openPageTab(asked, tabs, first, storageKey);
 
   // Replacing, not pushing: «back» leaves the page rather than stepping through every tab looked at.
   useEffect(() => {

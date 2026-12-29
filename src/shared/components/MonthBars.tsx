@@ -1,5 +1,7 @@
 import { type CSSProperties } from "react";
+import { useTranslation } from "react-i18next";
 import styles from "../css/MonthBars.module.css";
+import { Skeleton } from "./Skeletons";
 import { dateFormat } from "../utils/dates";
 import { useNarrowScreen } from "../hooks/useNarrowScreen";
 import { useGrow } from "../motion/onArrival";
@@ -97,6 +99,25 @@ export function MonthBars({
         </div>
       )}
     </>
+  );
+}
+
+/** The run while its figures come: its months from `first`, each on an empty track. */
+export function MonthBarsSkeleton({ first, months = 12 }: { first: Date; months?: number }) {
+  const { i18n } = useTranslation();
+  const monthFmt = dateFormat("monthShort", i18n.resolvedLanguage ?? "en");
+  return (
+    <div className={styles.bars} aria-hidden>
+      {Array.from({ length: months }, (_, i) => (
+        <div key={i} className={styles.item}>
+          <span className={styles.month}>{monthFmt.format(new Date(first.getFullYear(), first.getMonth() + i, 1))}</span>
+          <span className={styles.track} />
+          <span className={styles.amount}>
+            <Skeleton width={36} />
+          </span>
+        </div>
+      ))}
+    </div>
   );
 }
 

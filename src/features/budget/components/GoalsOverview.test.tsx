@@ -20,7 +20,7 @@ const TILES: OverviewTile[] = [
 ];
 
 const renderOverview = (props: Partial<Parameters<typeof GoalsOverview>[0]> = {}) =>
-  render(<GoalsOverview loading={false} tiles={TILES} nearTitle="Nearly there" nearEmpty="No goal is running." near={[]} moves={year({})} chartTone="goal" formatCurrency={money} {...props} />);
+  render(<GoalsOverview tiles={TILES} nearTitle="Nearly there" nearEmpty="No goal is running." near={[]} moves={year({})} chartTone="goal" formatCurrency={money} {...props} />);
 const chart = () => screen.getByRole("group", { name: "Over time" });
 const month = (name: string) => within(chart()).getByText(name).parentElement!;
 
@@ -102,23 +102,11 @@ describe("the boxes", () => {
     expect([tileTone("Saved"), tileTone("Still to go")]).toEqual(["income", undefined]);
     expect(screen.getByText("Paused goals are left out.")).toBeInTheDocument();
   });
-
-  it("while loading: no figure, no empty state, nothing that is not known yet", () => {
-    const { container } = renderOverview({ loading: true, footer: <p>Paused goals are left out.</p> });
-    expect(container.querySelector("[aria-busy=true]")).not.toBeNull();
-    expect(container).not.toHaveTextContent(/€|Saved|No goal|No moves|Paused/);
-  });
 });
 
 describe("the big card", () => {
-  it("stands before the boxes, and its place is kept while loading", () => {
-    const { container, unmount } = renderOverview({ hero: <p>Put in so far</p> });
+  it("stands before the boxes", () => {
+    renderOverview({ hero: <p>Put in so far</p> });
     expect(screen.getByText("Put in so far").compareDocumentPosition(tileOf("Saved")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    unmount();
-    const waiting = renderOverview({ hero: <p>Put in so far</p>, loading: true });
-    expect(waiting.container).not.toHaveTextContent("Put in so far");
-    // As many boxes waiting as will come.
-    expect(waiting.container.querySelectorAll("[class*=_tiles_] > *")).toHaveLength(TILES.length);
-    expect(container).toBeEmptyDOMElement();
   });
 });

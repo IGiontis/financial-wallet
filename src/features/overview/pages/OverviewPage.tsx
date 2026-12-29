@@ -6,7 +6,6 @@ import { Card, CardBody, Progress } from "reactstrap";
 import { useTranslation } from "react-i18next";
 import { FiActivity, FiBell, FiCalendar, FiPieChart, FiRepeat, FiTrendingDown, FiTrendingUp } from "react-icons/fi";
 import type { IconType } from "react-icons";
-import { Skeleton, SkeletonRows } from "../../../shared/components/Skeletons";
 import { MoneyTile } from "../../../shared/components/MoneyTile";
 import { toneOfNet } from "../../../shared/utils/tone";
 import { PAGE_ICONS } from "../../../shared/utils/pageIcons";
@@ -38,7 +37,6 @@ import BankStrip from "../components/BankStrip";
 import { usePaydayOutlook } from "../usePaydayOutlook";
 import { CashFlowLegend } from "../components/CashFlowLegend";
 import { CustomRangeModal } from "../components/CustomRangeModal";
-import segmented from "../../../shared/css/Segmented.module.css";
 import styles from "./css/OverviewPage.module.css";
 import { useBills } from "../../bills/useBills";
 import { useDebts } from "../../debts/useDebts";
@@ -50,6 +48,7 @@ import { expectedByAccount, daysSince, goalHeldTotal, projectedTotal, unloggedBe
 import { usePageTab } from "../../../shared/hooks/usePageTab";
 import { PageTabs } from "../../../shared/components/PageTabs";
 import { pageTabIds } from "../../../shared/utils/pageTabIds";
+import { PAGE_TABS, type PageTabOf } from "../../../shared/utils/pageTabLists";
 import { currentBalance } from "../../../shared/utils/balance";
 import { useNarrowScreen } from "../../../shared/hooks/useNarrowScreen";
 import { useToday } from "../../../shared/hooks/useToday";
@@ -61,7 +60,10 @@ import { ROW_PENDING, usePendingRecords } from "../../../shared/hooks/usePending
 import { attentionItems, goalsProgress, netChange, positionParts, spendingByCategory } from "../overviewTabs";
 import { useCategories } from "../../transactions/hooks/useTransactions";
 import { categoryLabel } from "../../../shared/utils/categories";
-import { AttentionList, MonthInOut, OverviewTabSkeleton, Panel, PanelSkeleton, PositionPanel, SpendingPanel, TileGrid, TodayPanel, type OverviewTile } from "../components/OverviewTabs";
+import { AttentionList, MonthInOut, PositionPanel, SpendingPanel, TileGrid, TodayPanel, type OverviewTile } from "../components/OverviewTabs";
+import { Panel } from "../components/Panel";
+import { ChartSkeleton, GoalCardBars, OverviewSkeleton } from "../components/OverviewSkeleton";
+import { PeriodPicker } from "../components/PeriodPicker";
 import { PageShell } from "../../../shared/components/PageShell";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { findCategory } from "../../../shared/utils/categories";
@@ -73,25 +75,11 @@ import { useGrow } from "../../../shared/motion/onArrival";
 // the metric cards and goal list paint first instead of waiting on the chart.
 const CashFlowChart = lazy(() => import("../components/CashFlowChart"));
 
-/** Same height as the chart, so nothing jumps when it finishes loading. */
-function ChartSkeleton() {
-  return <Skeleton height={280} style={{ borderRadius: "var(--radius-tile)" }} />;
-}
-
-const PERIODS: { value: TimePeriod; labelKey: string }[] = [
-  { value: "current_month", labelKey: "overview.periods.currentMonth" },
-  { value: "last_3_months", labelKey: "overview.periods.last3Months" },
-  { value: "last_6_months", labelKey: "overview.periods.last6Months" },
-  { value: "year_to_date", labelKey: "overview.periods.yearToDate" },
-  { value: "this_year", labelKey: "overview.periods.thisYear" },
-  { value: "custom", labelKey: "overview.periods.custom" },
-];
-
 /**
  * One tab per first question about the same money, so a newcomer does not face them all at once. The open one is in the
  * address (`?tab=`), and the last one chosen is remembered per device.
  */
-type OverviewTab = "all" | "today" | "month" | "flow" | "position";
+type OverviewTab = PageTabOf<"overview">;
 const TABS: { id: OverviewTab; labelKey: string; icon: IconType }[] = [
   { id: "all", labelKey: "overview.tabAll", icon: FiPieChart },
   { id: "today", labelKey: "overview.tabToday", icon: FiBell },
@@ -100,7 +88,6 @@ const TABS: { id: OverviewTab; labelKey: string; icon: IconType }[] = [
   { id: "flow", labelKey: "overview.tabFlow", icon: FiActivity },
   { id: "position", labelKey: "overview.tabPosition", icon: FiTrendingUp },
 ];
-const TAB_IDS = TABS.map((tab) => tab.id);
 const TABS_BASE = "overview";
 /** A tab's panel, labelled by its tab (`PageTabs`). */
 const panelProps = (tab: OverviewTab) => {
@@ -118,7 +105,7 @@ export const OverviewPage = () => {
   const now = useToday();
   // In the address (`?tab=`) like every page's tabs; a first visit opens on
   // everything at a glance, after that on the last tab chosen on this device.
-  const [tab, setTab] = usePageTab<OverviewTab>(TAB_IDS, "all", "overview-tab");
+  const [tab, setTab] = usePageTab<OverviewTab>(PAGE_TABS.overview.ids, PAGE_TABS.overview.first, PAGE_TABS.overview.key);
 
   // «Σύνοψη» as a grid: from here up its three figures fit beside the money card with the menu open.
   const wide = !useNarrowScreen("(max-width: 1199.98px)");
@@ -291,7 +278,7 @@ export const OverviewPage = () => {
               <p className="small text-body-secondary mb-3">{t("overview.goalsAtAGlance")}</p>
 
               {goalsLoad === "loading" ? (
-                <SkeletonRows count={3} icon={false} />
+                <GoalCardBars />
               ) : goalsLoad === "waiting" ? (
                 <PageWaiting className="py-4" />
               ) : activeGoals.length === 0 ? (
@@ -300,7 +287,7 @@ export const OverviewPage = () => {
                   <span>{t("overview.createOneIn")}</span>
                 </div>
               ) : (
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 10 }}>
+                <div className={styles.goalGrid}>
                   {activeGoals.map((goal) => {
                     const isTargeted = goal.goalType === "targeted";
                     const pct = Math.min(goal.percentageReached ?? 0, 100);
@@ -418,7 +405,6 @@ export const OverviewPage = () => {
       pending: debtsPending,
     },
   ];
-  const whileLoading = (list: OverviewTile[]) => (loading ? list.map((tile) => ({ ...tile, pending: true })) : list);
 
   const attentionList = (
     <AttentionList
@@ -479,16 +465,21 @@ export const OverviewPage = () => {
         />
       </PageHeader>
 
+      {loading && (
+        <div {...panelProps(tab)}>
+          <OverviewSkeleton tab={tab} />
+        </div>
+      )}
+
       {/* Nothing is shown on two tabs, but for a wide screen's «Σύνοψη», which gathers what the others lead with. "All" is the answer and the way to every page; "Today" what needs doing and what moved;
          "The month" its in and out and its bills in order; "Position" what you are worth and your goals. */}
-      {tab === "all" && (
+      {tab === "all" && !loading && (
         <div className={styles.allStack} {...panelProps("all")}>
           <div>
             <OverviewHero
               bankStrip={<BankStrip inCard hasAccounts={accounts.length > 0} latest={lastReading} age={readingAge} formatCurrency={formatCurrency} />}
               balance={balance}
               source={openingSource}
-              isLoading={openingMissing || loading}
               banks={banksNow}
               inGoals={inGoals}
               accounts={accountFigures}
@@ -496,24 +487,14 @@ export const OverviewPage = () => {
               around={
                 wide
                   ? {
-                      underMoney: loading ? (
-                        <PanelSkeleton>
-                          <SkeletonRows count={3} />
-                        </PanelSkeleton>
-                      ) : (
+                      underMoney: (
                         <>
                           {attentionList}
                           {(goalsLoad !== "ready" || activeGoals.length > 0) && goalsGlance}
                         </>
                       ),
-                      overAnswer: <TileGrid across={3} tiles={whileLoading(figures)} />,
-                      underAnswer: loading ? (
-                        <PanelSkeleton>
-                          <SkeletonRows count={4} icon={false} />
-                        </PanelSkeleton>
-                      ) : (
-                        <SpendingPanel parts={spending.parts} total={spending.total} formatCurrency={formatCurrency} />
-                      ),
+                      overAnswer: <TileGrid across={3} tiles={figures} />,
+                      underAnswer: <SpendingPanel parts={spending.parts} total={spending.total} formatCurrency={formatCurrency} />,
                     }
                   : undefined
               }
@@ -523,11 +504,9 @@ export const OverviewPage = () => {
               locale={locale}
             />
           </div>
-          {!wide && <TileGrid tiles={whileLoading(tiles)} />}
+          {!wide && <TileGrid tiles={tiles} />}
         </div>
       )}
-
-      {loading && tab !== "all" && <OverviewTabSkeleton tab={tab} />}
 
       {tab === "today" && !loading && (
         <div className={styles.stack} {...panelProps("today")}>
@@ -567,21 +546,7 @@ export const OverviewPage = () => {
 
       {tab === "flow" && !loading && (
       <div {...panelProps("flow")}>
-      <div className="d-flex justify-content-end mb-3">
-        <div className={`${segmented.group} ${styles.periodPicker}`}>
-          {PERIODS.map((p) => (
-            <button
-              key={p.value}
-              type="button"
-              onClick={() => handlePeriodChange(p.value)}
-              disabled={isPending}
-              className={`${segmented.item} ${selectedPeriod === p.value ? segmented.active : ""}`}
-            >
-              {p.value === "custom" ? customLabel : t(p.labelKey)}
-            </button>
-          ))}
-        </div>
-      </div>
+      <PeriodPicker value={selectedPeriod} custom={customLabel} disabled={isPending} onChange={handlePeriodChange} />
 
       {/* Unequal tiles: the figure that answers "am I all right" takes four times the area of the ones that qualify it. */}
       <div className={styles.bento} style={{ opacity: isPending ? 0.5 : 1, transition: "opacity 0.2s" }}>

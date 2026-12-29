@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { amountTicks, moneyTickWith } from "../charts/chartTheme";
 import { dateFormat } from "../utils/dates";
+import { Skeleton } from "./Skeletons";
 import styles from "../css/MonthColumns.module.css";
 import { useGrow } from "../motion/onArrival";
 
@@ -74,6 +75,45 @@ export function MonthColumns({ months, formatCurrency, label, onOpen, marks }: {
           ))}
         </p>
       )}
+    </div>
+  );
+}
+
+/** The chart while its figures come: its scale, its twelve months from `first`, and the two lines that name the ends. */
+export function MonthColumnsSkeleton({ first }: { first: Date }) {
+  const { i18n } = useTranslation();
+  const language = i18n.resolvedLanguage ?? "en";
+  const narrow = dateFormat("monthNarrow", language);
+  const short = dateFormat("monthShort", language);
+  return (
+    <div className={styles.chart} aria-hidden>
+      <div className={styles.scale}>
+        {[0, 1, 2, 3].map((i) => (
+          <span key={i} className={styles.guide} style={{ bottom: `${(i / 3) * 100}%` }}>
+            <span className={styles.tick}>
+              <Skeleton width={32} />
+            </span>
+          </span>
+        ))}
+      </div>
+      <div className={styles.columns}>
+        {Array.from({ length: 12 }, (_, i) => new Date(first.getFullYear(), first.getMonth() + i, 1)).map((month) => (
+          <span key={month.getTime()} className={styles.column}>
+            <span className={styles.room} />
+            <span className={styles.name}>
+              <span className={styles.narrow}>{narrow.format(month)}</span>
+              <span className={styles.short}>{short.format(month)}</span>
+            </span>
+          </span>
+        ))}
+      </div>
+      <p className={styles.marks}>
+        {[0, 1].map((i) => (
+          <span key={i} className={styles.markItem}>
+            <Skeleton width={150} />
+          </span>
+        ))}
+      </p>
     </div>
   );
 }

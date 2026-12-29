@@ -194,7 +194,6 @@ export default function InvestmentsPage() {
         statuses={statuses}
         overview={
           <GoalsOverview
-            loading={load === "loading"}
             tiles={tiles}
             nearTitle={t("investments.nearTitle")}
             nearEmpty={t("investments.nearEmpty")}

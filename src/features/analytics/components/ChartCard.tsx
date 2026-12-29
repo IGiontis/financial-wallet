@@ -34,6 +34,9 @@ interface ChartCardProps {
   children: ReactNode;
 }
 
+/** A plot that has not come: the whole of its box. `inline`, or the line it would end adds a scrollbar. */
+export const PlotSkeleton = () => <Skeleton inline height="100%" containerClassName={styles.chartSkeleton} />;
+
 /**
  * Card shell for every chart on the page. The chart mounts only near the viewport, as a transition, behind a
  * skeleton of its own size: laying out every chart at once stalls a phone. `auto` cards are lists of a height only
@@ -100,7 +103,7 @@ export function ChartCard({ title, hint, value, valueTone = "neutral", wide, tal
         ) : visible ? (
           children
         ) : (
-          <Skeleton height="100%" containerClassName={styles.chartSkeleton} />
+          <PlotSkeleton />
         )}
       </div>
 

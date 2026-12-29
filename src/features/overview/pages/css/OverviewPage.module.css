@@ -1,5 +1,12 @@
 /* Overview page: only what Bootstrap utilities can't express. */
 
+/* The "Active goals" panel: as many cards to a row as fit. */
+.goalGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+}
+
 /* Goal card in the "Active goals" panel: clickable, opens the detail modal. */
 .goalCard {
   cursor: pointer;

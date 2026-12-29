@@ -6,7 +6,7 @@ import { Link, useNavigate } from "react-router-dom";
 import IncomeQuickView from "../incomes/components/IncomeQuickView";
 import { Col, Modal, ModalBody, ModalHeader, Row } from "reactstrap";
 import { useTranslation } from "react-i18next";
-import { Skeleton, SkeletonCard, SkeletonRows } from "../../shared/components/Skeletons";
+import { PlannerSkeleton, type PlannerPageView } from "./PlannerSkeleton";
 import { PageWaiting } from "../../shared/components/PageWaiting";
 import { noAnswerYet, usePageLoad } from "../../shared/hooks/usePageLoad";
 
@@ -71,9 +71,6 @@ import { dateFormat, startOfDay } from "../../shared/utils/dates";
 import { toastDeleted } from "../../shared/feedback/toastDeleted";
 import { useWayBack } from "../../shared/hooks/useWayBack";
 
-
-/** Its two pages, the header's tabs: the amounts it is made of, and what they make of each month. */
-export type PlannerPageView = "amounts" | "months";
 
 /**
  * A forward budget: what arrives and what leaves over the months ahead. Nothing is inferred from past spending: bills
@@ -376,20 +373,7 @@ export function PlannerPage({ view: page }: { view: PlannerPageView }) {
         <PageHeader title={t("planner.title")} subtitle={dateFormat("dayMonthWeekday", lang).format(now)} addLabel={t("planner.addAmount")} onAdd={addEntry} addDisabled>
           <SectionTabs section="planner" />
         </PageHeader>
-        <Row className="g-3" aria-busy>
-          <Col xs={12} lg={7}>
-            <SkeletonCard>
-              <Skeleton height={14} width="35%" />
-              <Skeleton height={36} width="55%" style={{ marginTop: 6 }} />
-              <Skeleton height={120} style={{ marginTop: 12 }} />
-            </SkeletonCard>
-          </Col>
-          <Col xs={12} lg={5}>
-            <SkeletonCard>
-              <SkeletonRows count={6} icon={false} />
-            </SkeletonCard>
-          </Col>
-        </Row>
+        <PlannerSkeleton page={page} />
       </PageShell>
     );
   }

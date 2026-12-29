@@ -6,9 +6,9 @@ import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { FiAlertTriangle, FiCheckCircle, FiEdit2, FiPlus, FiRefreshCw, FiRepeat, FiTrash2, FiTrendingUp, FiX } from "react-icons/fi";
 
-import { HeroCard, HeroLines, HeroNote, HeroSkeleton } from "../../shared/components/HeroCard";
+import { HeroCard, HeroLines, HeroNote } from "../../shared/components/HeroCard";
 import { PageShell } from "../../shared/components/PageShell";
-import { Skeleton, SkeletonCard, SkeletonHeading, SkeletonRows } from "../../shared/components/Skeletons";
+import { AccountsSkeleton } from "./AccountsSkeleton";
 import { PageWaiting } from "../../shared/components/PageWaiting";
 import { usePageLoad } from "../../shared/hooks/usePageLoad";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
@@ -141,41 +141,11 @@ export function AccountsPage() {
   const age = daysSince(latest);
   const main = mainAccount(accounts);
 
-  // The page's own header and two columns, with bars where the figures and the cards will be.
   if (load === "loading") {
     return (
       <PageShell>
         <PageHeader title={t("accounts.title")} subtitle={t("accounts.subtitle")} addLabel={t("accounts.addTitle")} onAdd={() => undefined} addDisabled />
-        <Row className="g-3" aria-busy>
-          <Col lg={7}>
-            <div className="mb-3">
-              <HeroSkeleton />
-            </div>
-            <Card>
-              <CardBody className="p-3 p-sm-4">
-                <Skeleton height={14} width="30%" />
-                <div className="row g-2 mt-1">
-                  {[0, 1, 2, 3].map((i) => (
-                    <div key={i} className="col-6">
-                      <Skeleton height={96} style={{ borderRadius: "var(--radius-card)" }} />
-                    </div>
-                  ))}
-                </div>
-              </CardBody>
-            </Card>
-          </Col>
-          <Col lg={5}>
-            <Skeleton height={38} className="mb-3" style={{ borderRadius: "var(--radius-button)" }} />
-            <SkeletonCard className="mb-3">
-              <SkeletonHeading />
-              <SkeletonRows count={2} icon={false} />
-            </SkeletonCard>
-            <SkeletonCard>
-              <SkeletonHeading />
-              <SkeletonRows count={3} icon={false} />
-            </SkeletonCard>
-          </Col>
-        </Row>
+        <AccountsSkeleton />
       </PageShell>
     );
   }

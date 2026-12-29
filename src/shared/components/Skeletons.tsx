@@ -1,5 +1,4 @@
 import Skeleton from "react-loading-skeleton";
-import summary from "../css/PageSummary.module.css";
 
 // Loading placeholders at roughly the size of what is coming, so the page settles instead of jumping. Colours come from
 // `.react-loading-skeleton` in index.css; nothing here passes one.
@@ -16,28 +15,59 @@ export function SkeletonCard({ className = "", children, style }: { className?: 
   );
 }
 
-/** Heading plus a line of secondary text — the top of most cards. */
-export function SkeletonHeading({ width = "40%", sub = true }: { width?: string | number; sub?: boolean }) {
+/** A card's or a section's title line, `.stat-head`: its own words where they are known, `value`: a figure at its far end. */
+export function SkeletonTitle({ title, value = false, className = "" }: { title?: React.ReactNode; value?: boolean; className?: string }) {
   return (
-    <div className="mb-3">
-      <Skeleton height={18} width={width} />
-      {sub && <Skeleton height={11} width="65%" style={{ marginTop: 4 }} />}
+    <div className={`stat-head d-flex justify-content-between align-items-baseline gap-2 ${className}`}>
+      <span>{title ?? <Skeleton width={130} />}</span>
+      {value && <Skeleton width={76} />}
     </div>
   );
 }
 
-/** A list of rows: icon, two lines of text, a figure on the right — the shape almost every list in this app takes. */
-export function SkeletonRows({ count = 4, icon = true }: { count?: number; icon?: boolean }) {
+/** A field, a filter or a switch whose code has not come: for the route loader, as a page draws its real ones. */
+export function SkeletonControl({ height = 38, width, className }: { height?: number; width?: number | string; className?: string }) {
+  return <Skeleton inline height={height} width={width} className={className} style={{ display: "block", borderRadius: "var(--radius-button)", maxWidth: "100%" }} />;
+}
+
+/** An empty progress line. Not a `Skeleton`: that takes a whole line of text's height however thin it is. */
+export const SkeletonTrack = ({ height = 6 }: { height?: number }) => <div style={{ height, borderRadius: "var(--radius-pill)", background: "var(--color-background-secondary)" }} />;
+
+/**
+ * A list of rows: icon, two lines of text, a figure on the right — the shape almost every list in this app takes. Without
+ * `sub`, a list of figures: one line each, a hairline between. `track`: shares of a total, each line over its bar.
+ */
+export function SkeletonRows({ count = 4, icon = true, sub = true, track = false }: { count?: number; icon?: boolean; sub?: boolean; track?: boolean }) {
+  if (track)
+    return (
+      <div className="d-flex flex-column gap-2">
+        {Array.from({ length: count }, (_, i) => (
+          <div key={i} style={{ fontSize: "var(--fs-text)" }}>
+            <div className="d-flex justify-content-between gap-2 mb-1">
+              <span style={{ flex: 1 }}>
+                <Skeleton width={`${35 + ((i * 13) % 30)}%`} />
+              </span>
+              <Skeleton width={72} />
+            </div>
+            <SkeletonTrack />
+          </div>
+        ))}
+      </div>
+    );
   return (
-    <div className="d-flex flex-column gap-2">
+    <div className={sub ? "d-flex flex-column gap-2" : undefined}>
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="d-flex align-items-center gap-2">
+        <div
+          key={i}
+          className="d-flex align-items-center gap-2"
+          style={sub ? undefined : { padding: "var(--space-2) 0", borderTop: i ? "1px solid var(--color-border-tertiary)" : undefined, fontSize: "var(--fs-text)" }}
+        >
           {icon && <Skeleton circle height={34} width={34} />}
           <div style={{ flex: 1, minWidth: 0 }}>
-            <Skeleton height={13} width={`${55 + ((i * 13) % 30)}%`} />
-            <Skeleton height={10} width="35%" style={{ marginTop: 3 }} />
+            <Skeleton height={sub ? 13 : undefined} width={`${(sub ? 55 : 35) + ((i * 13) % 30)}%`} />
+            {sub && <Skeleton height={10} width="35%" style={{ marginTop: 3 }} />}
           </div>
-          <Skeleton height={14} width={64} />
+          <Skeleton height={sub ? 14 : undefined} width={64} />
         </div>
       ))}
     </div>
@@ -49,63 +79,23 @@ export function SkeletonTabs() {
   return <Skeleton height={40} width={300} style={{ maxWidth: "100%", borderRadius: "var(--radius-pill)" }} />;
 }
 
-/** A card whose body is a chart: heading, then one tall block. */
-export function SkeletonChartCard({ height = 220, className = "" }: { height?: number; className?: string }) {
+/** A form: so many labelled fields, over its buttons; `steps`: a wizard's row of numbers above. */
+export function SkeletonForm({ fields = 3, steps = 0 }: { fields?: number; steps?: number }) {
   return (
-    <SkeletonCard className={className}>
-      <SkeletonHeading />
-      <Skeleton height={height} style={{ borderRadius: "var(--radius-tile)" }} />
-    </SkeletonCard>
-  );
-}
-
-/**
- * A table: the header rule, then rows of cells. `alignEnd` names the columns whose content sits flush right: filled from
- * the left, the grid would seem to shift sideways once the figures arrive.
- */
-export function SkeletonTable({ columns = 4, rows = 6, alignEnd = [] }: { columns?: number; rows?: number; alignEnd?: number[] }) {
-  const cell = (index: number, height: number, width: string) => (
-    <div key={index} style={{ flex: 1, minWidth: 0, textAlign: alignEnd.includes(index) ? "end" : undefined }}>
-      <Skeleton height={height} width={width} />
-    </div>
-  );
-
-  return (
-    <div className="p-3">
-      <div className="d-flex gap-3 pb-2 mb-3" style={{ borderBottom: "1px solid var(--color-border-tertiary)" }}>
-        {Array.from({ length: columns }, (_, c) => cell(c, 9, "50%"))}
-      </div>
-      <div className="d-flex flex-column gap-3">
-        {Array.from({ length: rows }, (_, r) => (
-          <div key={r} className="d-flex align-items-center gap-3">
-            {Array.from({ length: columns }, (_, c) => cell(c, 13, `${50 + ((r * 7 + c * 17) % 40)}%`))}
+    <div>
+      {steps > 0 && (
+        <div className="d-flex justify-content-around mb-4">
+          {Array.from({ length: steps }, (_, i) => (
+            <Skeleton key={i} circle width={26} height={26} />
+          ))}
+        </div>
+      )}
+      {Array.from({ length: fields }, (_, i) => (
+        <div key={i} className="mb-3">
+          <div className="small mb-1">
+            <Skeleton width={90 + ((i * 31) % 60)} />
           </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/** Cards in a responsive grid — the goals and investments boards. */
-export function SkeletonCardGrid({ count = 6 }: { count?: number }) {
-  return (
-    <div className="row g-3">
-      {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="col-12 col-md-6 col-xl-4">
-          <SkeletonCard>
-            <div className="d-flex align-items-center gap-2 mb-3">
-              <Skeleton circle height={36} width={36} />
-              <div style={{ flex: 1 }}>
-                <Skeleton height={14} width="70%" />
-                <Skeleton height={10} width="45%" style={{ marginTop: 4 }} />
-              </div>
-            </div>
-            <Skeleton height={8} style={{ borderRadius: "var(--radius-pill)" }} />
-            <div className="d-flex justify-content-between mt-3">
-              <Skeleton height={12} width={70} />
-              <Skeleton height={12} width={70} />
-            </div>
-          </SkeletonCard>
+          <SkeletonControl height={40} />
         </div>
       ))}
     </div>
@@ -113,24 +103,3 @@ export function SkeletonCardGrid({ count = 6 }: { count?: number }) {
 }
 
 export { Skeleton };
-
-/** «Σύνοψη» of «Πάγια» and «Έσοδα» (`PageSummary`) while it loads: the month, two figures, the year. */
-export function SkeletonSummary() {
-  return (
-    <div className={summary.summary}>
-      <SkeletonCard>
-        <SkeletonHeading width="50%" />
-        <Skeleton height={10} style={{ borderRadius: "var(--radius-pill)" }} />
-      </SkeletonCard>
-      <div className={summary.tiles}>
-        <SkeletonCard>
-          <SkeletonHeading width="70%" sub={false} />
-        </SkeletonCard>
-        <SkeletonCard>
-          <SkeletonHeading width="70%" sub={false} />
-        </SkeletonCard>
-      </div>
-      <SkeletonChartCard height={150} />
-    </div>
-  );
-}

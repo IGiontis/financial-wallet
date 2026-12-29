@@ -236,7 +236,6 @@ export default function GoalsPage() {
         statuses={statuses}
         overview={
           <GoalsOverview
-            loading={load === "loading"}
             hero={
               <HeroCard
                 className="h-100"

@@ -60,7 +60,9 @@ import { categoryLabel } from "../../shared/utils/categories";
 import { firestoreToDate, dateFormat, formatMonthName, daysBetween } from "../../shared/utils/dates";
 import { useLocalStorage } from "../../shared/hooks/useLocalStorage";
 import { useNarrowScreen } from "../../shared/hooks/useNarrowScreen";
-import { Skeleton, SkeletonCard, SkeletonChartCard, SkeletonHeading, SkeletonRows, SkeletonSummary } from "../../shared/components/Skeletons";
+import { BillsSkeleton } from "./BillsSkeleton";
+import { readStored } from "../../shared/hooks/usePageTab";
+import { PAGE_VIEWS } from "../../shared/utils/pageTabLists";
 import { PageWaiting } from "../../shared/components/PageWaiting";
 import { noAnswerYet, usePageLoad } from "../../shared/hooks/usePageLoad";
 import BillYearAhead from "./BillYearAhead";
@@ -950,17 +952,6 @@ function BillViewToggle({ view, onChange }: { view: BillView; onChange: (view: B
  */
 export type BillsPageView = "overview" | "pay" | "manage" | "all";
 
-
-/** A value kept on the device, or undefined — a private window or a broken entry reads as nothing. */
-function readStored(key: string): unknown {
-  try {
-    const item = localStorage.getItem(key);
-    return item === null ? undefined : JSON.parse(item);
-  } catch {
-    return undefined;
-  }
-}
-
 // ─── Yearly projection ───────────────────────────────────────────────────────
 
 function YearlyProjection({
@@ -1122,7 +1113,7 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
 
   // Per device, not per account: how you like to read a list is not worth a read. A choice kept under the old key is read as
   // the view that took it in (`billViewFromOld`), until a new one is picked.
-  const [storedBillView, setBillView] = useLocalStorage<unknown>("bills-view-2", null);
+  const [storedBillView, setBillView] = useLocalStorage<unknown>(PAGE_VIEWS.bills, null);
   const billView: BillView = useMemo(() => (storedBillView === null ? billViewFromOld(readStored("bills-view")) : billViewFrom(storedBillView)), [storedBillView]);
 
   // How much each row of the list says — «Απλό · Κανονικό · Αναλυτικό», per device.
@@ -1303,6 +1294,31 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
     way.back();
   };
 
+  // On a phone the two halves of «Όλα» take turns.
+  const turns = (
+    <ViewSwitch
+      block
+      className="mb-3"
+      label={t("bills.title")}
+      value={mobileView}
+      onChange={setMobileView}
+      options={[
+        { id: "bills", label: t("bills.tabBills") },
+        { id: "year", label: t("bills.tabYear") },
+      ]}
+    />
+  );
+  // Views on the left, density on the right (stacked on a phone). Off «Λίστα» the density keeps its room, hidden, so nothing
+  // moves when the view changes.
+  const viewBar = (
+    <div className={styles.viewBar}>
+      <BillViewToggle view={billView} onChange={setBillView} />
+      <div className={listShown ? undefined : styles.viewBarHidden} aria-hidden={!listShown || undefined} inert={!listShown}>
+        <DensitySwitch value={density} onChange={setDensity} />
+      </div>
+    </div>
+  );
+
   return (
     <PageShell>
       {/* The shared header card. The add on every view, «Σύνοψη» too. */}
@@ -1313,41 +1329,8 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
 
       {load === "waiting" && <PageWaiting />}
 
-      {/* By what this page shows: the figures and the side chart only where they are. */}
-      {load === "loading" && (
-        <Row className={`g-3 g-lg-4 ${showFigures ? "" : "justify-content-center"}`} aria-busy>
-          <Col xs={12} lg={showFigures ? 7 : 12} xl={showFigures ? 8 : 9}>
-            {view === "overview" && <SkeletonSummary />}
-            {showFigures && (
-              <>
-                <SkeletonCard className="mb-3">
-                  <SkeletonHeading width="50%" />
-                  <Skeleton height={10} style={{ borderRadius: "var(--radius-pill)" }} />
-                </SkeletonCard>
-                <SkeletonCard className="mb-3">
-                  <SkeletonHeading width="45%" />
-                  <SkeletonRows count={2} icon={false} />
-                </SkeletonCard>
-              </>
-            )}
-            {showList && (
-              <div className="d-flex justify-content-end mb-3">
-                <Skeleton height={34} width={220} style={{ borderRadius: "var(--radius-choice)" }} />
-              </div>
-            )}
-            {view !== "overview" && (
-              <SkeletonCard>
-                <SkeletonRows count={5} />
-              </SkeletonCard>
-            )}
-          </Col>
-          {!compact && showFigures && (
-            <Col xs={12} lg={5} xl={4}>
-              <SkeletonChartCard height={180} />
-            </Col>
-          )}
-        </Row>
-      )}
+      {/* The switches are the page's own while it loads: how one likes to read the bills is already known. */}
+      {load === "loading" && <BillsSkeleton page={view} view={billView} density={density} controls={viewBar} turns={turns} yearOnly={mobileView === "year"} />}
 
       {load === "ready" && (
         <Row className={`g-3 g-lg-4 ${showFigures ? "" : "justify-content-center"}`}>
@@ -1368,19 +1351,7 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
             )}
 
             {/* On a phone the two halves of this page take turns. */}
-            {view === "all" && compact && bills.length > 0 && (
-              <ViewSwitch
-                block
-                className="mb-3"
-                label={t("bills.title")}
-                value={mobileView}
-                onChange={setMobileView}
-                options={[
-                  { id: "bills", label: t("bills.tabBills") },
-                  { id: "year", label: t("bills.tabYear") },
-                ]}
-              />
-            )}
+            {view === "all" && compact && bills.length > 0 && turns}
 
             {bills.length === 0 ? (
               <div className="text-center text-body-secondary" style={{ padding: "3rem 0" }}>
@@ -1434,14 +1405,7 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
 
                 {/* Views on the left, density on the right (stacked on a phone). Off «Λίστα» the density keeps its room, hidden, so
                    nothing moves when the view changes. */}
-                {showList && (
-                  <div className={styles.viewBar}>
-                    <BillViewToggle view={billView} onChange={setBillView} />
-                    <div className={listShown ? undefined : styles.viewBarHidden} aria-hidden={!listShown || undefined} inert={!listShown}>
-                      <DensitySwitch value={density} onChange={setDensity} />
-                    </div>
-                  </div>
-                )}
+                {showList && viewBar}
 
                 {showList && billView === "month" && (
                   <BillMonthTimeline timeline={timeline} now={now} formatCurrency={formatCurrency} locale={i18n.resolvedLanguage ?? "en"} onOpenBill={setDetailBill} />

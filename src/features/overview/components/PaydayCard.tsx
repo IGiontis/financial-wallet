@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { FiCheckCircle, FiXCircle } from "react-icons/fi";
 import { HeroCard, HeroNote } from "../../../shared/components/HeroCard";
-import { Skeleton } from "../../../shared/components/Skeletons";
 import type { PaydayOutlook } from "../overviewTabs";
 import { OUTGOING_COLOURS } from "./paydayParts";
 import { PaydayPath } from "./PaydayPath";
@@ -162,7 +161,6 @@ export function PaydayCard({
   footer,
   outlook,
   now,
-  isLoading = false,
   formatCurrency,
   locale,
   className,
@@ -185,7 +183,6 @@ export function PaydayCard({
   footer?: ReactNode;
   outlook: PaydayOutlook;
   now: Date;
-  isLoading?: boolean;
   formatCurrency: Money;
   locale: string;
   className?: string;
@@ -204,14 +201,12 @@ export function PaydayCard({
         {action}
       </div>
       {figureSlot ??
-        (isLoading ? (
-          <Skeleton height={38} width={180} style={{ marginBottom: 4 }} />
-        ) : (
+        (
           <p className={styles.heroFigure} style={{ color: figure < 0 ? "var(--color-expense-text)" : undefined }}>
             <RollingFigure>{formatCurrency(figure)}</RollingFigure>
           </p>
-        ))}
-      {origin !== undefined && <p className="text-body-secondary mb-0 small">{isLoading ? <Skeleton width={200} /> : origin}</p>}
+        )}
+      {origin !== undefined && <p className="text-body-secondary mb-0 small">{origin}</p>}
 
       {between}
     </>
@@ -233,9 +228,9 @@ export function PaydayCard({
             data-tour="overview-money"
             label={label}
             action={action}
-            value={isLoading ? <Skeleton width={180} /> : formatCurrency(figure)}
+            value={formatCurrency(figure)}
           >
-            {origin !== undefined && <HeroNote>{isLoading ? <Skeleton width={200} /> : origin}</HeroNote>}
+            {origin !== undefined && <HeroNote>{origin}</HeroNote>}
             {between}
           </HeroCard>
           {around?.underMoney}
@@ -243,7 +238,7 @@ export function PaydayCard({
         <div className="col-12 col-lg-7 d-flex flex-column gap-3">
           {around?.overAnswer}
           <Card className={`mb-0 ${around ? "" : "flex-grow-1"}`} data-tour="overview-payday">
-            <CardBody className="p-3 p-sm-4">{isLoading ? <Skeleton height={60} /> : answer}</CardBody>
+            <CardBody className="p-3 p-sm-4">{answer}</CardBody>
           </Card>
           {around?.underAnswer}
         </div>
@@ -256,7 +251,7 @@ export function PaydayCard({
       <Card className={`mb-3 ${className ?? ""}`}>
         <CardBody className="p-3 p-sm-4">
           {money}
-          {!isLoading && <div className={styles.heroVerdict}>{answer}</div>}
+          <div className={styles.heroVerdict}>{answer}</div>
         </CardBody>
       </Card>
     </div>

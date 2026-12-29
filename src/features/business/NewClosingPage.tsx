@@ -4,12 +4,12 @@ import { useTranslation } from "react-i18next";
 import { PageShell } from "../../shared/components/PageShell";
 import { PageHeader } from "../../shared/components/PageHeader";
 import { PageWaiting } from "../../shared/components/PageWaiting";
-import { SkeletonRows } from "../../shared/components/Skeletons";
 import { useAccessState } from "../../shared/hooks/useHasAccess";
 import { usePageLoad } from "../../shared/hooks/usePageLoad";
 import { useWorkspaceMissing } from "../../shared/hooks/useWorkspaceSetting";
 import { NotFoundPage } from "../errors/NotFoundPage";
 import { BUSINESSES_KEY } from "./businessKeys";
+import { ClosingSkeleton } from "./BusinessSkeleton";
 import { useBusinesses } from "./useBusiness";
 import { FirstBusinessInvite } from "./BusinessesTab";
 import ClosingWizard from "./ClosingWizard";
@@ -23,7 +23,7 @@ export function NewClosingPage() {
   const access = useAccessState("business");
   const accessLoad = usePageLoad(access === "unknown");
   if (access === "off") return <NotFoundPage />;
-  if (access === "unknown") return <ClosingFrame>{accessLoad === "waiting" ? <PageWaiting /> : <SkeletonRows count={4} />}</ClosingFrame>;
+  if (access === "unknown") return <ClosingFrame>{accessLoad === "waiting" ? <PageWaiting /> : <ClosingSkeleton />}</ClosingFrame>;
   return <NewClosingScreen />;
 }
 
@@ -52,7 +52,7 @@ function NewClosingScreen() {
   return (
     <ClosingFrame>
       {load === "loading" ? (
-        <SkeletonRows count={4} />
+        <ClosingSkeleton />
       ) : load === "waiting" ? (
         <PageWaiting />
       ) : businesses.length === 0 ? (

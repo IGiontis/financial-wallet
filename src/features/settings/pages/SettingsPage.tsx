@@ -11,7 +11,8 @@ import { getUser, updateUser } from "../../../firebase/firestore";
 import { deleteMyAccount, AccountDeletionError } from "../../../firebase/accountDeletion";
 import { OfflineActionError } from "../../../shared/utils/offlinePolicy";
 import { DISPLAY_NAME_MAX, cleanDisplayName } from "../displayName";
-import { Skeleton, SkeletonCard, SkeletonHeading, SkeletonRows } from "../../../shared/components/Skeletons";
+import { SettingsSection } from "../components/SettingsSection";
+import { SettingsSkeleton } from "../components/SettingsSkeleton";
 import ResetDataSection from "../components/ResetDataSection";
 import { useOfflineGuard } from "../../../shared/hooks/useOfflineGuard";
 import StatementSection from "../components/StatementSection";
@@ -120,23 +121,6 @@ const prefsStored = (user: User | null, shownLanguage: string | undefined) => ({
   currency: user?.currency ?? "EUR",
   locale: user?.locale ?? shownLanguage ?? "en",
 });
-
-// ─── Section wrapper ──────────────────────────────────────────────────────────
-
-/** `fill`: the card is one cell of a two-column row, so it takes the cell's height and leaves the spacing to the row. */
-function Section({ title, subtitle, children, fill = false }: { title: string; subtitle?: string; children: React.ReactNode; danger?: boolean; fill?: boolean }) {
-  return (
-    <Card style={{ border: "0.5px solid var(--color-border-tertiary)", borderRadius: "var(--radius-card)", boxShadow: "none", marginBottom: fill ? 0 : "1rem", height: fill ? "100%" : undefined }}>
-      <CardBody style={{ padding: "1.5rem" }}>
-        <div style={{ marginBottom: "1.25rem" }}>
-          <p style={{ fontWeight: 500, fontSize: "var(--fs-lead)", margin: 0, color: "var(--color-text-primary)" }}>{title}</p>
-          {subtitle && <p style={{ fontSize: "var(--fs-text)", color: "var(--color-text-secondary)", margin: 0 }}>{subtitle}</p>}
-        </div>
-        {children}
-      </CardBody>
-    </Card>
-  );
-}
 
 // ─── SettingsPage ─────────────────────────────────────────────────────────────
 
@@ -375,46 +359,13 @@ export function SettingsPage() {
       </PageShell>
     );
   }
-  if (userLoad === "loading") {
+  // «Δεδομένα» and «Λογαριασμός» show nothing of the account: they wait for nothing.
+  if (userLoad === "loading" && (tab === "profile" || tab === "preferences")) {
     return (
       <PageShell>
         {header}
-        {/* The open tab's own shape: the profile one wide section with its picture, the preferences two side by side, the others
-           one under the other. */}
-        <div {...panelProps} aria-busy="true">
-          {tab === "preferences" ? (
-            <Row className="g-3">
-              {[0, 1].map((i) => (
-                <Col key={i} xs={12} lg={6}>
-                  <SkeletonCard>
-                    <SkeletonHeading />
-                    <SkeletonRows count={3} icon={false} />
-                  </SkeletonCard>
-                </Col>
-              ))}
-            </Row>
-          ) : tab === "profile" ? (
-            <SkeletonCard>
-              <SkeletonHeading />
-              <div className="d-flex align-items-center gap-3 mb-4">
-                <Skeleton circle height={56} width={56} />
-                <div style={{ flex: 1 }}>
-                  <Skeleton height={16} width="40%" />
-                  <Skeleton height={12} width="60%" style={{ marginTop: 6 }} />
-                </div>
-              </div>
-              <SkeletonRows count={4} icon={false} />
-            </SkeletonCard>
-          ) : (
-            <div className="d-flex flex-column gap-3">
-              {[0, 1, 2].map((i) => (
-                <SkeletonCard key={i}>
-                  <SkeletonHeading />
-                  <Skeleton height={34} width={200} style={{ borderRadius: "var(--radius-field)" }} />
-                </SkeletonCard>
-              ))}
-            </div>
-          )}
+        <div {...panelProps}>
+          <SettingsSkeleton tab={tab} />
         </div>
       </PageShell>
     );
@@ -432,7 +383,7 @@ export function SettingsPage() {
         {tab === "profile" && (
           <>
             {/* ── Profile ─────────────────────────────────────────────────────────── */}
-            <Section title={t("settings.profile")} subtitle={t("settings.profileSubtitle")}>
+            <SettingsSection title={t("settings.profile")} subtitle={t("settings.profileSubtitle")}>
               {/* Avatar row */}
               <div className="d-flex align-items-center gap-3 mb-4">
                 <div
@@ -605,7 +556,7 @@ export function SettingsPage() {
                   </div>
                 </form>
               )}
-            </Section>
+            </SettingsSection>
           </>
         )}
 
@@ -613,7 +564,7 @@ export function SettingsPage() {
           <Row className="g-3 mb-3">
             <Col xs={12} lg={6}>
               {/* ── Preferences ─────────────────────────────────────────────────────── */}
-              <Section title={t("settings.preferences")} subtitle={t("settings.preferencesSubtitle")} fill>
+              <SettingsSection title={t("settings.preferences")} subtitle={t("settings.preferencesSubtitle")} fill>
                 <form onSubmit={prefsForm.handleSubmit} noValidate>
                   <Row className="g-3">
                     <Col xs={12} md={6}>
@@ -658,52 +609,52 @@ export function SettingsPage() {
                     </ActionButton>
                   </div>
                 </form>
-              </Section>
+              </SettingsSection>
             </Col>
             <Col xs={12} lg={6}>
               {/* ── Theme ─────────────────────────────────────────────────────── */}
               {/* Kept on this device, as it always was, and applied the moment it
                   is pressed — the same switch as in the menu and the sidebar. */}
-              <Section title={t("nav.theme")} subtitle={t("settings.themeSubtitle")} fill>
+              <SettingsSection title={t("nav.theme")} subtitle={t("settings.themeSubtitle")} fill>
                 <ThemeSwitch className="w-100" />
-              </Section>
+              </SettingsSection>
             </Col>
             <Col xs={12}>
               {/* ── Colours ───────────────────────────────────────────────────── */}
               {/* Like the theme: on this device, and applied as it is pressed —
                   the sidebar and top bar change behind the card. */}
-              <Section title={t("settings.colourway")} subtitle={t("settings.colourwaySubtitle")} fill>
+              <SettingsSection title={t("settings.colourway")} subtitle={t("settings.colourwaySubtitle")} fill>
                 <NavStylePicker />
-              </Section>
+              </SettingsSection>
             </Col>
             <Col xs={12} lg={6}>
               {/* ── Moving effects ────────────────────────────────────────────── */}
               {/* On this device, applied as it is pressed: «Όχι» stops what loops
                   for ever (the goal tanks' water, the loading shimmer). */}
-              <Section title={t("settings.motion")} subtitle={t("settings.motionSubtitle")} fill>
+              <SettingsSection title={t("settings.motion")} subtitle={t("settings.motionSubtitle")} fill>
                 <MotionEffectsSetting />
-              </Section>
+              </SettingsSection>
             </Col>
             <Col xs={12} lg={6}>
               {/* ── The «Δουλειά» page ────────────────────────────────────────── */}
               {/* With the account: on, the page joins the menu; off, it goes and its records stay. */}
-              <Section title={t("settings.business")} subtitle={t("settings.businessSubtitle")} fill>
+              <SettingsSection title={t("settings.business")} subtitle={t("settings.businessSubtitle")} fill>
                 <BusinessSetting />
-              </Section>
+              </SettingsSection>
             </Col>
             <Col xs={12}>
               {/* ── The welcome tour, again ───────────────────────────────────── */}
-              <Section title={t("tour.settingsTitle")} subtitle={t("tour.settingsSubtitle")} fill>
+              <SettingsSection title={t("tour.settingsTitle")} subtitle={t("tour.settingsSubtitle")} fill>
                 <ActionButton intent="accent" onClick={() => navigate(`/?${TOUR_PARAM}=1`)}>
                   {t("tour.settingsButton")}
                 </ActionButton>
-              </Section>
+              </SettingsSection>
             </Col>
             <Col xs={12}>
               {/* ── Notifications ─────────────────────────────────────────────── */}
-              <Section title={t("settings.notifications")} subtitle={t("settings.notificationsSubtitle")} fill>
+              <SettingsSection title={t("settings.notifications")} subtitle={t("settings.notificationsSubtitle")} fill>
                 <BillAlertSetting />
-              </Section>
+              </SettingsSection>
             </Col>
           </Row>
         )}
@@ -713,22 +664,22 @@ export function SettingsPage() {
             {/* ── Categories: managed on their own page, with the payees ──────────── */}
             {/* One place for them (item 85): «Δικαιούχοι & κατηγορίες», its own
                 entry in the menu. Here only the way there. */}
-            <Section title={t("categories.manageTitle")} subtitle={t("names.settingsHint")}>
+            <SettingsSection title={t("categories.manageTitle")} subtitle={t("names.settingsHint")}>
               <Link to="/names/categories" className="btn btn-outline-secondary btn-sm">
                 {t("names.settingsLink")} ›
               </Link>
-            </Section>
+            </SettingsSection>
 
             {/* ── Statement ───────────────────────────────────────────────────────── */}
             {/* Deliberately just above "start over": a copy of the records comes before the button that clears them. */}
-            <Section title={t("statement.sectionTitle")} subtitle={t("statement.sectionSubtitle")}>
+            <SettingsSection title={t("statement.sectionTitle")} subtitle={t("statement.sectionSubtitle")}>
               <StatementSection />
-            </Section>
+            </SettingsSection>
 
             {/* ── Start over ──────────────────────────────────────────────────────── */}
-            <Section title={t("settings.resetTitle")} subtitle={t("settings.resetSubtitle")}>
+            <SettingsSection title={t("settings.resetTitle")} subtitle={t("settings.resetSubtitle")}>
               <ResetDataSection />
-            </Section>
+            </SettingsSection>
           </>
         )}
 
@@ -741,17 +692,17 @@ export function SettingsPage() {
             {googleUser ? (
               <>
                 {/* ── Account security (Google users) ─────────────────────────────────── */}
-                <Section title={t("settings.accountSecurity")} subtitle={t("settings.googleSecuritySubtitle")}>
+                <SettingsSection title={t("settings.accountSecurity")} subtitle={t("settings.googleSecuritySubtitle")}>
                   <p style={{ fontSize: "var(--fs-text)", color: "var(--color-text-secondary)", margin: 0 }}>
                     {t("settings.googleSecurityBody")}
                   </p>
-                </Section>
+                </SettingsSection>
               </>
             ) : (
               <Row className="g-3 mb-3">
                 <Col xs={12} lg={6}>
                   {/* ── Email (email/password users only) ───────────────────────────────── */}
-                  <Section title={t("settings.emailAddress")} subtitle={t("settings.emailSubtitle")} fill>
+                  <SettingsSection title={t("settings.emailAddress")} subtitle={t("settings.emailSubtitle")} fill>
                     <form onSubmit={emailForm.handleSubmit} noValidate>
                       <Row className="g-3">
                         <Col xs={12}>
@@ -804,11 +755,11 @@ export function SettingsPage() {
                         </ActionButton>
                       </div>
                     </form>
-                  </Section>
+                  </SettingsSection>
                 </Col>
                 <Col xs={12} lg={6}>
                   {/* ── Password (email/password users only) ─────────────────────────────── */}
-                  <Section title={t("settings.changePassword")} subtitle={t("settings.passwordSubtitle")} fill>
+                  <SettingsSection title={t("settings.changePassword")} subtitle={t("settings.passwordSubtitle")} fill>
                     <form onSubmit={passwordForm.handleSubmit} noValidate>
                       <Row className="g-3">
                         <Col xs={12}>
@@ -872,7 +823,7 @@ export function SettingsPage() {
                         </ActionButton>
                       </div>
                     </form>
-                  </Section>
+                  </SettingsSection>
                 </Col>
               </Row>
             )}
@@ -880,12 +831,12 @@ export function SettingsPage() {
             <Row className="g-3 mb-3">
               <Col xs={12} lg={6}>
                 {/* ── Sign out ──────────────────────────────────────────────── */}
-                <Section title={t("nav.signOut")} subtitle={t("settings.signOutSubtitle")} fill>
+                <SettingsSection title={t("nav.signOut")} subtitle={t("settings.signOutSubtitle")} fill>
                   <ActionButton intent="secondary" onClick={signOut} className="d-inline-flex align-items-center gap-2">
                     <FiLogOut size={16} aria-hidden />
                     {t("nav.signOut")}
                   </ActionButton>
-                </Section>
+                </SettingsSection>
               </Col>
               <Col xs={12} lg={6}>
                 {/* ── Danger zone ───────────────────────────────────────────── */}

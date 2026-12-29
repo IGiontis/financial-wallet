@@ -8,7 +8,7 @@ import { toast } from "react-toastify";
 import { FiEdit2, FiGitMerge, FiTrash2 } from "react-icons/fi";
 import { SearchInput } from "../../shared/components/SearchInput";
 import { RowMenu, type RowMenuEntry } from "../../shared/components/RowMenu";
-import { Skeleton } from "../../shared/components/Skeletons";
+import { PayeesSkeleton } from "./NamesSkeleton";
 import { PageWaiting } from "../../shared/components/PageWaiting";
 import { noAnswerYet, usePageLoad } from "../../shared/hooks/usePageLoad";
 import { useLoadMore } from "../../shared/hooks/useLoadMore";
@@ -156,12 +156,7 @@ export function PayeesTab() {
       </NamesHead>
 
       {load === "loading" ? (
-        // Shaped like the grid that is coming.
-        <div className={styles.grid} aria-hidden>
-          {Array.from({ length: 8 }, (_, i) => (
-            <Skeleton key={i} height={64} />
-          ))}
-        </div>
+        <PayeesSkeleton bare />
       ) : load === "waiting" ? (
         <PageWaiting />
       ) : (

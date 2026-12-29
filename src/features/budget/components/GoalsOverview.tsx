@@ -2,10 +2,8 @@ import { wholePercent } from "../../../shared/utils/rounding";
 import { useCallback, useMemo, type CSSProperties, type ReactNode } from "react";
 import { Card, CardBody, Col, Row } from "reactstrap";
 import { useTranslation } from "react-i18next";
-import { HeroSkeleton } from "../../../shared/components/HeroCard";
 import { MonthBars, type MonthBarTone } from "../../../shared/components/MonthBars";
-import { MoneyTile, MoneyTiles, MoneyTilesSkeleton, type MoneyTileProps } from "../../../shared/components/MoneyTile";
-import { SkeletonCard, SkeletonChartCard, SkeletonHeading, SkeletonRows } from "../../../shared/components/Skeletons";
+import { MoneyTile, MoneyTiles, type MoneyTileProps } from "../../../shared/components/MoneyTile";
 import type { MonthMoves, NearItem } from "./goalOverview";
 import styles from "./css/GoalsWorkbench.module.css";
 import { RollingFigure } from "../../../shared/motion/RollingFigure";
@@ -17,7 +15,6 @@ import { useGrow } from "../../../shared/motion/onArrival";
 export type OverviewTile = Pick<MoneyTileProps, "tone" | "icon"> & { label: string; value: string; sub?: string };
 
 export function GoalsOverview({
-  loading,
   hero,
   tiles,
   nearTitle,
@@ -28,7 +25,6 @@ export function GoalsOverview({
   formatCurrency,
   footer,
 }: {
-  loading: boolean;
   /** The screen's one big card, with the tiles beside it from `lg` up. */
   hero?: ReactNode;
   tiles: OverviewTile[];
@@ -71,26 +67,6 @@ export function GoalsOverview({
     ) : (
       <div className="mb-3">{boxes}</div>
     );
-
-  if (loading) {
-    return (
-      // The tiles in their own grid, then «Nearly there» and «Over time» as cards.
-      <div aria-busy>
-        {beside(<HeroSkeleton />, <MoneyTilesSkeleton count={tiles.length} across={hero ? 2 : 4} />)}
-        <Row className="g-3">
-          <Col xl={5} className="d-flex">
-            <SkeletonCard className="w-100">
-              <SkeletonHeading sub={false} />
-              <SkeletonRows count={3} icon={false} />
-            </SkeletonCard>
-          </Col>
-          <Col xl={7} className="d-flex">
-            <SkeletonChartCard height={200} className="w-100" />
-          </Col>
-        </Row>
-      </div>
-    );
-  }
 
   return (
     <>

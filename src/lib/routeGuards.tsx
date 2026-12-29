@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Skeleton, SkeletonCard, SkeletonHeading, SkeletonRows, SkeletonTabs } from "../shared/components/Skeletons";
+import { Skeleton, SkeletonCard, SkeletonRows, SkeletonTabs } from "../shared/components/Skeletons";
+import { routeSkeleton } from "./routeSkeletons";
 import { PageShell } from "../shared/components/PageShell";
 import { PageHeader } from "../shared/components/PageHeader";
 import { useAuth } from "../shared/hooks/useAuth";
@@ -62,61 +63,32 @@ function useElapsedSince(start: boolean, ms: number): boolean {
   return passed;
 }
 
-/** The header each page draws, as the loader can know it before the page's code has come. The longest path that fits wins. */
-const ROUTE_HEADS: { path: string; title: string; subtitle?: string; add?: boolean; tabs?: boolean }[] = [
-  { path: "/", title: "overview.title", tabs: true },
-  { path: "/analytics", title: "analytics.title", subtitle: "analytics.subtitle", tabs: true },
-  { path: "/transactions", title: "transactions.title", subtitle: "transactions.subtitle", add: true, tabs: true },
-  { path: "/transactions/ledger", title: "ledger.title", subtitle: "ledger.subtitle", tabs: true },
-  { path: "/names/payees", title: "names.pagePayees", subtitle: "names.subtitlePayees", add: true },
-  { path: "/names/categories", title: "names.pageCategories", subtitle: "names.subtitleCategories", add: true },
-  { path: "/incomes", title: "incomes.title", subtitle: "incomes.subtitle", add: true, tabs: true },
-  { path: "/bills", title: "bills.title", subtitle: "bills.subtitle", add: true, tabs: true },
-  { path: "/business", title: "business.title", subtitle: "business.subtitle", add: true, tabs: true },
-  { path: "/business/manage", title: "business.tabBusinesses", subtitle: "business.manageSubtitle", add: true },
-  { path: "/business/new", title: "nav.newClosing", subtitle: "business.newClosingSubtitle" },
-  { path: "/planner", title: "planner.title", add: true, tabs: true },
-  { path: "/budgets", title: "budgets.title", subtitle: "budgets.subtitle", add: true },
-  { path: "/calendar", title: "nav.calendarPlanned", subtitle: "calendar.scope", tabs: true },
-  { path: "/calendar/transactions", title: "nav.transactionsCalendar", subtitle: "transactions.calendarSubtitle", tabs: true },
-  { path: "/goals", title: "goals.title", subtitle: "goals.subtitle", add: true, tabs: true },
-  { path: "/accounts", title: "accounts.title", subtitle: "accounts.subtitle", add: true },
-  { path: "/investments", title: "investments.title", subtitle: "investments.subtitle", add: true, tabs: true },
-  { path: "/debts", title: "debts.title", subtitle: "debts.subtitle", add: true, tabs: true },
-  { path: "/settings", title: "settings.title", subtitle: "settings.subtitle", tabs: true },
-  { path: "/statement", title: "statement.pageTitle", subtitle: "statement.sectionSubtitle" },
-];
-
-const routeHead = (pathname: string) =>
-  ROUTE_HEADS.filter(({ path }) => (path === "/" ? pathname === "/" : pathname === path || pathname.startsWith(`${path}/`))).sort((a, b) => b.path.length - a.path.length)[0];
-
 /**
- * Stands in for a lazy route chunk, and while the session is found: the page's own header band, with a neutral outline
- * for the body, so the page lands into the frame instead of the frame jumping.
+ * Stands in for a lazy route chunk, and while the session is found: the page's own header band and its own skeleton
+ * (`ROUTE_SKELETONS`), so the page lands into the frame instead of the frame jumping.
  */
 export function PageLoader() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
-  const head = routeHead(pathname);
+  const [params] = useSearchParams();
+  const page = routeSkeleton(pathname);
+  if (!page)
+    return (
+      <PageShell>
+        <PageHeader title={<Skeleton width={160} />} subtitle={<Skeleton width={220} />} />
+        <SkeletonCard>
+          <div aria-busy>
+            <SkeletonRows count={4} />
+          </div>
+        </SkeletonCard>
+      </PageShell>
+    );
   return (
     <PageShell>
-      {head ? (
-        <PageHeader title={t(head.title)} subtitle={head.subtitle ? t(head.subtitle) : <Skeleton width={180} />} addLabel={head.add ? t(head.title) : undefined} onAdd={head.add ? () => undefined : undefined} addDisabled>
-          {head.tabs && <SkeletonTabs />}
-        </PageHeader>
-      ) : (
-        <PageHeader title={<Skeleton width={160} />} subtitle={<Skeleton width={220} />} />
-      )}
-      <div aria-busy>
-        <SkeletonCard className="mb-3">
-          <SkeletonHeading />
-          <SkeletonRows count={3} />
-        </SkeletonCard>
-        <SkeletonCard>
-          <SkeletonHeading />
-          <SkeletonRows count={4} />
-        </SkeletonCard>
-      </div>
+      <PageHeader title={t(page.title)} subtitle={page.subtitle ? t(page.subtitle) : <Skeleton width={180} />} addLabel={page.add ? t(page.title) : undefined} onAdd={page.add ? () => undefined : undefined} addDisabled>
+        {page.tabs && <SkeletonTabs />}
+      </PageHeader>
+      <Suspense fallback={null}>{page.body({ asked: params.get("tab"), pathname })}</Suspense>
     </PageShell>
   );
 }
@@ -186,8 +158,9 @@ export function NamesRedirect() {
 /** Login/register pages — redirects away once the user is signed in. */
 export function PublicOnlyRoute() {
   const { currentUser, loading } = useAuth();
+  const { pathname } = useLocation();
 
-  if (loading) return <AuthSkeleton />;
+  if (loading) return <AuthSkeleton register={pathname === "/register"} />;
   if (currentUser) return <Navigate to="/" replace />;
   return <Outlet />;
 }

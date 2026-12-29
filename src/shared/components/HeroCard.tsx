@@ -67,7 +67,34 @@ export function HeroLines({ rows, label }: { rows: { key: string; label: ReactNo
 
 export const HeroNote = ({ children }: { children: ReactNode }) => <p className={styles.note}>{children}</p>;
 
-/** The card's place while its page loads. */
-export const HeroSkeleton = () => <Skeleton height={148} style={{ borderRadius: "var(--radius-hero)" }} />;
+/**
+ * The card while its page loads: the card itself, in its colour and under its own label, with bars for the figure and for
+ * what it will hold — `bar` (with a word at each end), a `note`, so many `lines`.
+ */
+export function HeroSkeleton({ label = <Skeleton width={120} />, bar, note, lines = 0, children, className }: { label?: ReactNode; bar?: boolean | "alone"; note?: boolean; lines?: number; children?: ReactNode; className?: string }) {
+  const word = <Skeleton width={90} />;
+  return (
+    <HeroCard className={className} label={label} value={<Skeleton width={160} />} percent={bar ? 0 : undefined} start={bar === true && word} end={bar === true && word}>
+      {note && (
+        <HeroNote>
+          <Skeleton width="75%" />
+        </HeroNote>
+      )}
+      {lines > 0 && (
+        <dl className={styles.lines}>
+          {Array.from({ length: lines }, (_, i) => (
+            <div key={i}>
+              <dt>{word}</dt>
+              <dd>
+                <Skeleton width={64} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {children}
+    </HeroCard>
+  );
+}
 
 export default HeroCard;

@@ -66,9 +66,19 @@ describe("while it loads", () => {
     expect(tile().className).not.toMatch(/_expense_/);
   });
 
-  it("the row keeps its four places", () => {
-    render(<MoneyTilesSkeleton />);
-    expect(document.querySelectorAll("[class*=_tile_][aria-busy]")).toHaveLength(4);
+  it("the row keeps a place for each tile, under its own name", () => {
+    render(<MoneyTilesSkeleton tiles={[{ label: "In" }, { label: "Out" }, { label: "Left" }]} />);
+    expect([...document.querySelectorAll("[class*=_tile_][aria-busy]")].map((el) => el.textContent!.replace(/\u200c/g, "").trim())).toEqual(["In", "Out", "Left"]);
+  });
+
+  it("holds the lines the tile will have", () => {
+    const count = () => document.querySelectorAll(".react-loading-skeleton").length;
+    const { rerender } = render(<MoneyTile pending label="In" bars={{ sub: false }} />);
+    const figure = count();
+    rerender(<MoneyTile pending label="In" />);
+    expect(count()).toBe(figure + 1);
+    rerender(<MoneyTile pending label="In" bars={{ sub: false, rows: 2 }} />);
+    expect(count()).toBeGreaterThan(figure + 1);
   });
 });
 

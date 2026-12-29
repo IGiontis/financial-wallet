@@ -6,9 +6,10 @@ import { PageShell } from "../../shared/components/PageShell";
 import { PageHeader } from "../../shared/components/PageHeader";
 import { PageTabs } from "../../shared/components/PageTabs";
 import { PageWaiting } from "../../shared/components/PageWaiting";
-import { HeroCard, HeroSkeleton } from "../../shared/components/HeroCard";
+import { HeroCard } from "../../shared/components/HeroCard";
 import { ActionButton } from "../../shared/buttons";
 import { Skeleton, SkeletonTabs } from "../../shared/components/Skeletons";
+import { DebtSkeleton } from "./DebtsSkeleton";
 import { useSavedFlash } from "../../shared/feedback/saveFeedback";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { usePageAdd } from "../../shared/hooks/usePageAdd";
@@ -67,24 +68,14 @@ export function DebtPersonPage() {
             </>
           }
           subtitle={<Skeleton width={180} />}
+          addLabel={t("debts.newLoanShort")}
+          onAdd={() => undefined}
+          addDisabled
           backTo="/debts"
         >
           {!id && <SkeletonTabs />}
         </PageHeader>
-        <div className={styles.panel} aria-busy>
-          <div className={styles.inside}>
-            <div className={styles.insideCol}>
-              <HeroSkeleton />
-              <Skeleton height={44} style={{ borderRadius: "var(--radius-button)" }} />
-            </div>
-            <div className={styles.block}>
-              <Skeleton height={16} width="35%" />
-              {[0, 1, 2].map((i) => (
-                <Skeleton key={i} height={34} style={{ marginTop: 12 }} />
-              ))}
-            </div>
-          </div>
-        </div>
+        <DebtSkeleton loan={!!id} />
       </PageShell>
     );
   }

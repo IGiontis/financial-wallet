@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import columns from "../../../shared/css/WideColumns.module.css";
 import styles from "./css/Analytics.module.css";
 import { RollingFigure } from "../../../shared/motion/RollingFigure";
@@ -5,9 +6,9 @@ import { RollingFigure } from "../../../shared/motion/RollingFigure";
 export interface FigureRow {
   key: string;
   label: string;
-  value: string;
+  value: ReactNode;
   /** What the value is, in a few words under it. */
-  note: string;
+  note: ReactNode;
   tone?: "good" | "bad";
 }
 

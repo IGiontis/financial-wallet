@@ -1,7 +1,8 @@
 import { useId } from "react";
 import { FiAlertTriangle, FiChevronRight } from "react-icons/fi";
 import { MoneyTile } from "./MoneyTile";
-import { MonthColumns, type MonthColumn, type MonthMarks } from "./MonthColumns";
+import { MonthColumns, MonthColumnsSkeleton, type MonthColumn, type MonthMarks } from "./MonthColumns";
+import { Skeleton } from "./Skeletons";
 import styles from "../css/PageSummary.module.css";
 import { RollingFigure } from "../motion/RollingFigure";
 import { useGrow } from "../motion/onArrival";
@@ -94,6 +95,53 @@ export function PageSummary({
           <MonthColumns months={ahead.months} formatCurrency={ahead.formatCurrency} label={ahead.title} onOpen={ahead.onOpen} marks={ahead.marks} />
         </div>
       </section>
+    </div>
+  );
+}
+
+/** It while the records come: the cards themselves, `titles` the page's own words, `name` this month's. */
+export function PageSummarySkeleton({ name, titles }: { name: string; titles: { tiles: [string, string]; ahead: string } }) {
+  const now = new Date();
+  return (
+    <div className={styles.summary} aria-busy>
+      <div className={styles.card}>
+        <div className={styles.body}>
+          <div className={`stat-head ${styles.head}`}>
+            <Skeleton width={150} />
+            <span className={styles.side}>{name}</span>
+          </div>
+          <div className={styles.figureButton}>
+            <span className={styles.figure}>
+              <Skeleton width={130} />
+            </span>
+          </div>
+          <div className={styles.track} />
+        </div>
+        <div className={styles.line}>
+          <span className={styles.lineText}>
+            <Skeleton width="70%" />
+          </span>
+          <span className={styles.lineAmount}>
+            <Skeleton width={64} />
+          </span>
+        </div>
+      </div>
+      <div className={styles.tiles}>
+        {titles.tiles.map((label) => (
+          <MoneyTile key={label} label={label} pending bars={{ sub: false }} />
+        ))}
+      </div>
+      <div className={styles.card}>
+        <div className={styles.body}>
+          <div className={`stat-head ${styles.head}`}>
+            <span>{titles.ahead}</span>
+            <span className={styles.total}>
+              <Skeleton width={84} />
+            </span>
+          </div>
+          <MonthColumnsSkeleton first={new Date(now.getFullYear(), now.getMonth(), 1)} />
+        </div>
+      </div>
     </div>
   );
 }

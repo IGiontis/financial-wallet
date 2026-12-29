@@ -7,13 +7,15 @@ import { startOfMonth } from "date-fns";
 import { PageShell } from "../../shared/components/PageShell";
 import { PageHeader } from "../../shared/components/PageHeader";
 import { SectionTabs } from "../layout/SectionTabs";
-import { Skeleton } from "../../shared/components/Skeletons";
 import { PageWaiting } from "../../shared/components/PageWaiting";
 import { usePageLoad } from "../../shared/hooks/usePageLoad";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { useCalendarSources } from "./useCalendarSources";
 import { MoneyTimeline } from "./components/MoneyTimeline";
 import { MonthCalendar } from "./components/MonthCalendar";
+import { MonthCalendarSkeleton } from "./components/MonthCalendarSkeleton";
+import { TimelineSkeleton } from "./components/TimelineSkeleton";
+import { PAGE_VIEWS } from "../../shared/utils/pageTabLists";
 import { signedMoney } from "./signedMoney";
 import { ViewSwitch } from "../../shared/components/ViewSwitch";
 import { useLocalStorage } from "../../shared/hooks/useLocalStorage";
@@ -37,7 +39,7 @@ export default function CalendarPage() {
   // The skeleton for a few seconds at most, then the page — see `usePageLoad`.
   const load = usePageLoad(missing);
   // Per device, as the other pages' views are: how one likes to read it.
-  const [calendarView, setCalendarView] = useLocalStorage<"month" | "timeline">("calendar-view", "month");
+  const [calendarView, setCalendarView] = useLocalStorage<"month" | "timeline">(PAGE_VIEWS.calendar, "month");
   const { now } = sources;
 
   const [month, setMonth] = useState(() => startOfMonth(now));
@@ -69,16 +71,19 @@ export default function CalendarPage() {
     />
   );
 
+  // What the calendar is drawn from is said once, in the header's line; the key to its colours is behind the ⓘ.
+  const legend = (
+    <InfoLegend title={t("calendar.keyTitle")} entries={calendarKey(t)}>
+      <p>{t("calendar.keySign")}</p>
+    </InfoLegend>
+  );
+
   if (load === "loading") {
     return (
       <PageShell className={styles.page}>
         {header}
         {views}
-        <div aria-busy>
-          {/* The month bar, then the grid of days (or the timeline's list). */}
-          <Skeleton height={40} className="mb-3" style={{ borderRadius: "var(--radius-button)" }} />
-          <Skeleton height={calendarView === "timeline" ? 320 : 420} style={{ borderRadius: "var(--radius-card)" }} />
-        </div>
+        {calendarView === "timeline" ? <TimelineSkeleton side="all" /> : <MonthCalendarSkeleton scope={legend} />}
       </PageShell>
     );
   }
@@ -114,13 +119,7 @@ export default function CalendarPage() {
           onPick={setPicked}
           // The page's own title is the h1 now (`PageHeader`), so the month is an h2.
           titleAs="h2"
-          // What it is drawn from is said once, in the header's line; what is left
-          // here is the key to the colours, behind the ⓘ.
-          scope={
-            <InfoLegend title={t("calendar.keyTitle")} entries={calendarKey(t)}>
-              <p>{t("calendar.keySign")}</p>
-            </InfoLegend>
-          }
+          scope={legend}
           totals={{
             in: totals.in,
             out: totals.out,

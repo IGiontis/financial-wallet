@@ -67,7 +67,8 @@
   }
 }
 
-.cardSelect {
+/* Under `.filters`, so it wins over the field's own width whichever file comes first. */
+.filters .cardSelect {
   flex: 1 1 8rem;
   max-width: 14rem;
 }

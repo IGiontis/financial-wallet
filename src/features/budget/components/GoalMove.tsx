@@ -7,7 +7,7 @@ import { DialogFooter } from "../../../shared/components/DialogFooter";
 import { CheckLines, FormCheck, type CheckLine } from "../../../shared/components/FormCheck";
 import { MoneyInput } from "../../../shared/components/MoneyInput";
 import { RequiredMark } from "../../../shared/components/RequiredMark";
-import { SkeletonRows } from "../../../shared/components/Skeletons";
+import { SkeletonForm } from "../../../shared/components/Skeletons";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
 import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 import { textKey } from "../../../shared/utils/cleanText";
@@ -106,7 +106,7 @@ export function GoalMove({ goal, place, onBack, onSave, onClose, onStep, foot }:
 
   return (
     <>
-      {isLoading && <SkeletonRows count={3} icon={false} />}
+      {isLoading && <SkeletonForm fields={2} />}
 
       {!isLoading && step === "how" && (
         <>
