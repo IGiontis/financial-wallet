@@ -19,7 +19,7 @@ lives: `docs/PROJECT_MAP.md`. Shared UI pieces: `docs/COMPONENTS.md`. Data: `doc
 - Charts: Recharts 3. Tour: driver.js 1.10 (demo).
 - i18n: i18next 26, react-i18next 17, i18next-browser-languagedetector.
 - PWA: vite-plugin-pwa 1 (Workbox). Tests: Vitest 4, jsdom, Testing Library.
-- Hosting: Netlify (`netlify.toml`: `npm run build`, publish `dist`, SPA rewrite to `index.html`).
+- Hosting: Netlify (`netlify.toml`: `npm run build`, publish `dist`, SPA rewrite to `index.html`, and the protective headers of every answer: no other site frames the app).
 
 ## Boot
 

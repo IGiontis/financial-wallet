@@ -63,7 +63,7 @@
 - **R38** 💶 · Ασφάλεια (#33) — agent `data-security`:
   - στην αποσύνδεση να σβήνει ΚΑΙ η τοπική βάση του Firestore (IndexedDB)·
   - App Check: απόφαση μαζί (ΟΧΙ «Enforce»)· το σχόλιο του `.env.example` λέει λάθος τύπο κλειδιού·
-  - τεστ ότι καμία διεύθυνση δεν κουβαλά ονόματα, email ή ποσά· πολιτική απορρήτου· `npm audit`·
+  - πολιτική απορρήτου· `npm audit`· πλήρης Content-Security-Policy (από ποια sites φορτώνει κώδικα η εφαρμογή), πρώτα μόνο σε αναφορά·
   - κίνδυνοι δεδομένων: `useDebts` `existed()` πριν φορτώσουν οι συναλλαγές·
     μαζικές αλλαγές ονομάτων από τη λίστα της συσκευής· η επαναφορά αφήνει debts /
     debtPayments / businessEntries· `updatedAt` λείπει από BillPayment / DebtPayment· αναίρεση «Ήρθε» όχι ένα batch·
