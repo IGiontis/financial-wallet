@@ -16,14 +16,12 @@ describe("ActionButton", () => {
         <ActionButton intent="back">Back</ActionButton>
         <ActionButton intent="danger">Remove</ActionButton>
         <ActionButton intent="spend">Expense</ActionButton>
-        <ActionButton intent="quiet">History</ActionButton>
       </>,
     );
     expect(screen.getByRole("button", { name: "Save" })).toHaveClass("btn-primary");
     expect(screen.getByRole("button", { name: "Back" })).toHaveClass("btn-outline-secondary");
     expect(screen.getByRole("button", { name: "Remove" })).toHaveClass("btn-outline-danger");
     expect(screen.getByRole("button", { name: "Expense" })).toHaveClass("btn-outline-danger");
-    expect(screen.getByRole("button", { name: "History" })).toHaveClass("btn-outline-secondary", styles.dashed);
   });
 
   it("is dashed when asked, in its own colour, and never when it is filled", () => {

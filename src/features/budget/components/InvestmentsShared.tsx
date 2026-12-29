@@ -1,6 +1,6 @@
 // Shared by InvestmentsPage and GoalsPage.
 
-import { FiCalendar, FiChevronRight, FiClock, FiDatabase, FiCornerUpLeft, FiCornerUpRight, FiCreditCard, FiEye, FiPause, FiPlay, FiTarget } from "react-icons/fi";
+import { FiCalendar, FiChevronRight, FiClock, FiDatabase, FiCornerUpLeft, FiCornerUpRight, FiCreditCard, FiEdit2, FiEye, FiHelpCircle, FiPause, FiPlay, FiTarget, FiTrash2 } from "react-icons/fi";
 import type { IconType } from "react-icons";
 import { Fragment, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Trans, useTranslation } from "react-i18next";
@@ -15,7 +15,7 @@ import i18n from "../../../i18n";
 import { CoveredMark } from "./CoveredMark";
 import { GoalPlace } from "./GoalPlace";
 import { ownSaved } from "../goalHolding";
-import { daysSinceContribution, formatDate, getGoalTypeLabel, getStatusConfig, goalHeadline, perWeek, projectedFinish, savingPace, toDate, toGo } from "./goalDisplay";
+import { daysSinceContribution, formatDate, getGoalTypeLabel, getStatusConfig, goalHeadline, perWeek, projectedFinish, savingPace, stillThisMonth, toDate, toGo, whenFigure } from "./goalDisplay";
 import { canSpendFrom, hasMoneyToEnd, useGoalEnd, useGoalSpending } from "./useGoalEnd";
 import { GoalPartsSheet, PartStages } from "./GoalPartsSheet";
 import { fillParts } from "../goalParts";
@@ -25,10 +25,12 @@ import styles from "./css/GoalCard.module.css";
 import { pourSize, tankLevels, useTankPlay, type PourSize } from "./tankPlay";
 import type { GoalFlash } from "./useGoalFlash";
 import { wholePercent } from "../../../shared/utils/rounding";
-import { dateFormat } from "../../../shared/utils/dates";
+import { dateFormat, formatDayNear } from "../../../shared/utils/dates";
 import { RollingFigure } from "../../../shared/motion/RollingFigure";
 import { ProgressRing } from "./ProgressRing";
 import { useGrow } from "../../../shared/motion/onArrival";
+import { StandStill } from "../../../shared/motion/StandStill";
+import { goalNextStep } from "../investmentsUtils";
 
 interface FigureProps {
   label: string;
@@ -202,14 +204,10 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
   const spends = !!onExpense && !!spending?.full && !spending.cushion;
   const pays = !!onExpense && canSpendFrom(goal);
   const canEnd = !!onEnd && hasMoneyToEnd(goal);
-  const endEntry = canEnd ? [{ label: i18n.t("goalEnd.title"), onSelect: () => onEnd(goal) }] : [];
-  const pausedMenu = [
-    { label: i18n.t("goals.history"), onSelect: () => onViewHistory(goal) },
-    { label: i18n.t("goals.resume"), onSelect: () => onTogglePause(goal) },
-    ...endEntry,
-    MENU_DIVIDER,
-    { label: i18n.t("common.delete"), onSelect: () => onDelete(goal), danger: true },
-  ];
+  // The ⋮: what this goal can do now that has no button at its foot.
+  const historyEntry = { label: i18n.t("goals.history"), icon: <FiClock aria-hidden />, onSelect: () => onViewHistory(goal) };
+  const endEntry = canEnd ? [{ label: i18n.t("goalEnd.title"), icon: <FiHelpCircle aria-hidden />, onSelect: () => onEnd(goal) }] : [];
+  const deleteEntries = [MENU_DIVIDER, { label: i18n.t("common.delete"), icon: <FiTrash2 aria-hidden />, onSelect: () => onDelete(goal), danger: true }];
   const isEffectivelyCompleted = goal.isCompleted && goal.goalType !== "open_ended" && !isRecurring;
   // The goal's tanks (the three money tiles below): what they hold now.
   const inIt = goalHeadline(goal).saved;
@@ -259,6 +257,9 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
   const projection = projectedFinish(goal, now);
   const pace = savingPace(goal, now);
   const quietDays = daysSinceContribution(goal, now);
+  // What to put in next, in the place the parts take on a goal that has them.
+  const next = isPaused ? undefined : goalNextStep(goal, now);
+  const stepLine = !!next && !goal.parts?.length;
 
   const monthYear = (date: Date) => dateFormat("monthYearShort", i18n.resolvedLanguage ?? "en").format(date);
 
@@ -280,7 +281,11 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
       // so again only made the card taller.
       if (goal.status === "ahead" || goal.status === "behind") return undefined;
       const when = i18n.t("goals.finishesIn", { month: monthYear(projection.date) });
-      if (projection.monthsLate) return { text: `${when} · ${i18n.t("goals.monthsPastDeadline", { count: projection.monthsLate })}`, tone: "var(--color-expense-text)" };
+      // On its plan, a slow average is no alarm: what this month still wants says it, here or in its own line below.
+      if (projection.monthsLate) {
+        const still = stepLine ? undefined : stillThisMonth(next, formatCurrency, now);
+        return still ? { text: still } : undefined;
+      }
       if (projection.monthsEarly) return { text: `${when} · ${i18n.t("goals.monthsToSpare", { count: projection.monthsEarly })}`, tone: "var(--color-income-text)" };
       return { text: when };
     }
@@ -326,7 +331,7 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
             [
               { label: i18n.t("goals.aMonth"), value: formatCurrency(goal.monthlyRequired) },
               { label: i18n.t("goals.aWeek"), value: formatCurrency(perWeek(goal.monthlyRequired)) },
-              { label: i18n.t("goals.monthsLeftShort", { count: goal.monthsLeft ?? 0 }), value: String(goal.monthsLeft ?? 0) },
+              whenFigure(goal, now),
             ]
         : [
             { label: i18n.t("goals.remaining"), value: formatCurrency(remaining) },
@@ -412,7 +417,12 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
       ? [i18n.t("goals.ofTarget", { amount: formatCurrency(goal.targetAmount) }), toGo(goal, formatCurrency)].filter(Boolean).join(" · ")
       : i18n.t("investments.totalSaved");
 
+  const spendsEarly = pays && !spends;
+  // Three buttons share one line with the deposit's short name.
+  const depositName = i18n.t(spendsEarly && ownSaved(goal) > 0 ? "transactions.deposit" : "investments.addDeposit");
+
   return (
+    <StandStill when={locked}>
     <Card
       data-tour="goal-card"
       className={`mb-3 h-100 ${flashed?.(goal.id, "card") ?? ""} ${pendingClass("investmentGoals", goal.id)}`}
@@ -458,19 +468,15 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
             className={styles.bandMenu}
             entries={
               isPaused
-                ? pausedMenu
+                ? [historyEntry, { label: i18n.t("goals.resume"), icon: <FiPlay aria-hidden />, onSelect: () => onTogglePause(goal) }, ...endEntry, ...deleteEntries]
                 : end
-                ? [
-                    ...(onReopen ? [{ label: i18n.t("goalEnd.reopen"), onSelect: () => onReopen(goal) }, MENU_DIVIDER] : []),
-                    { label: i18n.t("common.delete"), onSelect: () => onDelete(goal), danger: true },
-                  ]
+                ? [historyEntry, ...(onReopen ? [{ label: i18n.t("goalEnd.reopen"), icon: <FiCornerUpLeft aria-hidden />, onSelect: () => onReopen(goal) }] : []), ...deleteEntries]
                 : [
-                    { label: i18n.t("common.edit"), onSelect: () => onEdit(goal) },
-                    { label: i18n.t("goals.pause"), onSelect: () => onTogglePause(goal), disabled: isEffectivelyCompleted },
-                    // Spent bit by bit, its foot has the two buttons for that: the history comes here.
-                    ...(spends ? [{ label: i18n.t("goals.history"), onSelect: () => onViewHistory(goal) }] : endEntry),
-                    MENU_DIVIDER,
-                    { label: i18n.t("common.delete"), onSelect: () => onDelete(goal), danger: true },
+                    historyEntry,
+                    { label: i18n.t("common.edit"), icon: <FiEdit2 aria-hidden />, onSelect: () => onEdit(goal) },
+                    { label: i18n.t("goals.pause"), icon: <FiPause aria-hidden />, onSelect: () => onTogglePause(goal), disabled: isEffectivelyCompleted },
+                    ...(spends ? [] : endEntry),
+                    ...deleteEntries,
                   ]
             }
           />
@@ -536,6 +542,14 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
 
         {/* A goal written as its parts: how many, and how far each has come — it opens them. */}
         {goal.parts && goal.parts.length > 0 && <PartsGlance goal={goal} onOpen={() => setPartsOpen(true)} />}
+        {stepLine && (
+          <p className={styles.nextStep}>
+            <span>{i18n.t("goals.nextStep")}</span>
+            <strong>
+              <RollingFigure>{i18n.t("goals.nextStepBy", { amount: formatCurrency(next.amount), date: formatDayNear(next.by, i18n.resolvedLanguage, now) })}</RollingFigure>
+            </strong>
+          </p>
+        )}
 
         {/* ── Its money: three tiles ───────────────────────────────────────── */}
         {moneyTiles && (
@@ -560,46 +574,41 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
       )}
 
       {/* ── Actions ───────────────────────────────────────────────────────── */}
-      {/* Paused: nothing goes in or out — resume, or look at its history. */}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, padding: "var(--space-3) 14px", borderTop: "1px solid var(--color-border-tertiary)" }}>
+      {/* Paused: nothing goes in or out — resume. An ended goal has no button, so no row. */}
+      <div className={styles.foot}>
         {isPaused && (
-          <ActionButton size="sm" intent="confirm" style={{ flex: "1 1 auto", minWidth: 96 }} onClick={() => onTogglePause(goal)}>
+          <ActionButton size="sm" intent="confirm" onClick={() => onTogglePause(goal)}>
             <FiPlay aria-hidden /> {i18n.t("goals.resume")}
           </ActionButton>
         )}
         {!isPaused && !isEffectivelyCompleted && (
-          <ActionButton size="sm" intent="add" style={{ flex: "1 1 auto", minWidth: 96 }} onClick={() => onAddDeposit(goal)}>
-            {i18n.t("investments.addDeposit")}
+          <ActionButton size="sm" intent="add" onClick={() => onAddDeposit(goal)}>
+            {depositName}
           </ActionButton>
         )}
-        {pays && !spends && (
-          <ActionButton size="sm" intent="spend" style={{ flex: "1 1 auto", minWidth: 96 }} onClick={() => onExpense(goal)}>
+        {spendsEarly && (
+          <ActionButton size="sm" intent="spend" onClick={() => onExpense(goal)}>
             <FiCreditCard aria-hidden /> {i18n.t("transactions.expense")}
           </ActionButton>
         )}
         {!isPaused && ownSaved(goal) > 0 && (!isEffectivelyCompleted || spending?.cushion) && (
-          <ActionButton size="sm" intent="secondary" style={{ flex: "1 1 auto", minWidth: 84 }} onClick={() => onWithdraw(goal)}>
+          <ActionButton size="sm" intent="secondary" onClick={() => onWithdraw(goal)}>
             <FiCornerUpLeft aria-hidden /> {i18n.t(spending?.cushion ? "goalEnd.tookMoney" : "investments.withdraw")}
           </ActionButton>
         )}
         {spends && (
-          <ActionButton size="sm" intent="add" style={{ flex: "1 1 auto", minWidth: 96 }} onClick={() => onExpense(goal)}>
+          <ActionButton size="sm" intent="add" onClick={() => onExpense(goal)}>
             <FiCreditCard aria-hidden /> {i18n.t("transactions.expense")}
           </ActionButton>
         )}
         {spends && canEnd && (
-          <ActionButton size="sm" intent="secondary" style={{ flex: "1 1 auto", minWidth: 96 }} onClick={() => onEnd(goal)}>
+          <ActionButton size="sm" intent="secondary" onClick={() => onEnd(goal)}>
             {i18n.t("goalEnd.finished")}
           </ActionButton>
         )}
         {isEffectivelyCompleted && !spends && !spending?.cushion && canEnd && (
-          <ActionButton size="sm" intent="confirm" style={{ flex: "1 1 auto", minWidth: 96 }} onClick={() => onEnd(goal)}>
+          <ActionButton size="sm" intent="confirm" onClick={() => onEnd(goal)}>
             {i18n.t("goalEnd.title")}
-          </ActionButton>
-        )}
-        {!spends && (
-          <ActionButton size="sm" intent="quiet" style={{ flex: "0 1 auto", minWidth: 78 }} onClick={() => onViewHistory(goal)}>
-            <FiClock aria-hidden /> {i18n.t("goals.history")}
           </ActionButton>
         )}
       </div>
@@ -634,6 +643,7 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
       )}
       {partsOpen && goal.parts && <GoalPartsSheet goal={goal} saved={inIt} pays={pays} formatCurrency={formatCurrency} onClose={() => setPartsOpen(false)} />}
     </Card>
+    </StandStill>
   );
 }
 

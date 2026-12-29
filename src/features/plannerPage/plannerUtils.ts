@@ -1,10 +1,10 @@
 import { addDays, addMonths, addYears, differenceInCalendarDays, differenceInCalendarMonths, endOfMonth, getDaysInMonth, startOfDay, startOfMonth } from "date-fns";
 import { createResolver, lookbackStart, movedInto, occurrenceKey, type Actuals, type PlannedOccurrence, type ResolvedOccurrence } from "./plannerActuals";
 import { planIncomes } from "./plannerIncomes";
-import { firestoreToDate, parseISODay, monthNumber, clampDay } from "../../shared/utils/dates";
+import { firestoreToDate, monthNumber, clampDay } from "../../shared/utils/dates";
 import type { Income } from "../incomes/incomesUtils";
 import { currentRate, isLoan, loanPayoff, monthlyInstalment } from "../debts/debtsUtils";
-import { deadlinePace } from "../budget/investmentsUtils";
+import { deadlinePace, goalPlanStart } from "../budget/investmentsUtils";
 import { daysOfLimit, keptOfLimit, lineSpentThisMonth } from "./lineSpending";
 import { billBorn, currentPause, expectedAmount, getDeadline, getGraceDays, getInstallmentCount, getPeriodDueDate, getPeriodKey, getPeriodStart, installmentDueDates, isPausedOn, owedNowItems, periodRan, shiftPeriodStart, unpaidParts } from "../bills/billsUtils";
 import type { BillWithStatus, DebtWithStatus, InvestmentGoalWithStats } from "../../shared/types/IndexTypes";
@@ -53,12 +53,6 @@ export function goalMonthlyTarget(goal: InvestmentGoalWithStats, now: Date = new
 }
 
 export const plannableGoals = (goals: InvestmentGoalWithStats[]) => goals.filter((g) => g.isActive && !g.isCompleted);
-
-/** The day a goal's saving is meant to start, when that is still ahead of today. */
-export function goalPlanStart(goal: Pick<InvestmentGoalWithStats, "planFrom">, today: Date): Date | undefined {
-  const start = goal.planFrom ? parseISODay(goal.planFrom) : null;
-  return start && startOfDay(start) > startOfDay(today) ? startOfDay(start) : undefined;
-}
 
 /**
  * The slices of a goal that starts later: one a month from its start, on the day it starts on; undefined with no later

@@ -113,7 +113,8 @@ describe("spent from before it filled", () => {
     expect(screen.getByText("You spent €200.00 · €300.00 left")).toBeInTheDocument();
     // 300 in it and 200 spent, of 1.000.
     expect([box("put in"), box("missing"), box("total")]).toEqual(["€500.00", "€500.00", "€1000.00"]);
-    expect([!!button(/deposit/i), !!button("Withdraw"), !!button("History"), button("It's over")]).toEqual([true, true, true, null]);
+    // Three buttons, on one line: the deposit by its short name.
+    expect([!!button("Deposit"), !!button("Withdraw"), button("History"), button("It's over")]).toEqual([true, true, null, null]);
     await userEvent.click(button("Expense")!);
     expect(onExpense).toHaveBeenCalledWith(early);
   });

@@ -25,6 +25,7 @@ import { useBills } from "../bills/useBills";
 import { useDebts } from "../debts/useDebts";
 import { PayeeNameModal, type PayeeModalMode, type PayeeRenameVars } from "./PayeeNameModal";
 import { useRenamePayee } from "./useNameActions";
+import { NamesHead } from "./NamesHead";
 import { SimilarPairs } from "./SimilarPairs";
 import styles from "./css/Names.module.css";
 import segmented from "../../shared/css/Segmented.module.css";
@@ -149,12 +150,10 @@ export function PayeesTab() {
 
   return (
     <>
-      <p className={styles.intro}>{t("names.payeesIntro")}</p>
-
-      {/* The «+» is the header's, as on every page (NamesPage); the search has the row. */}
-      <div className={styles.toolbar}>
+      {/* The «+» is the header's, as on every page (NamesPage). */}
+      <NamesHead intro={t("names.payeesIntro")}>
         <SearchInput value={query} onChange={setQuery} placeholder={t("names.payeeSearch")} ariaLabel={t("names.payeeSearch")} />
-      </div>
+      </NamesHead>
 
       {load === "loading" ? (
         // Shaped like the grid that is coming.

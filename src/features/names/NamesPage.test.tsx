@@ -93,7 +93,8 @@ beforeEach(() => {
 describe("the two pages", () => {
   it("is one page per kind, with its explanation and no tabs over it", () => {
     renderAt();
-    expect(screen.getByText(/The person or shop you pay/)).toBeInTheDocument();
+    // The search stands opposite, in the same line.
+    expect(screen.getByText("We suggest them when you add a transaction.").parentElement).toContainElement(screen.getByRole("searchbox"));
     // A section's sub-pages are the sidebar's children, never inner tabs
     // (`.claude/rules/ui.md` 2): there is no tab row left on the page.
     expect(screen.queryByRole("tab")).toBeNull();
@@ -103,7 +104,7 @@ describe("the two pages", () => {
   it("shows the categories on their own page", () => {
     renderAt("/names/categories", "categories");
     expect(screen.getByText("categories tab")).toBeInTheDocument();
-    expect(screen.queryByText(/The person or shop you pay/)).toBeNull();
+    expect(screen.queryByText(/We suggest them when you add/)).toBeNull();
     expect(screen.queryByRole("tab")).toBeNull();
   });
 });

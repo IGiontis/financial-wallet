@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { InvestmentContribution, InvestmentGoal } from "../../shared/types/IndexTypes";
-import { computeGoalStats, goalPlace } from "./investmentsUtils";
+import { goalStartSlices } from "../plannerPage/plannerUtils";
+import { computeGoalStats, goalNextStep, goalPlace } from "./investmentsUtils";
 
 // €1,200 made on 20 January 2026 for 10 December 2026: twelve months, €100 each, written out by hand.
 
@@ -60,6 +61,104 @@ describe("where a goal should be by now", () => {
       }
       const expected = collected < due - 0.005 ? collected - due : Math.max(collected - soon, 0);
       expect(Math.abs(place.gap - expected)).toBeLessThan(0.011);
+    }
+  });
+});
+
+describe("what to put in next", () => {
+  afterEach(() => void vi.useRealTimers());
+  /** The goal as the app counts it on that day, with one deposit of what it has. */
+  const step = (now: Date, saved: number, more: Partial<InvestmentGoal> = {}) => {
+    vi.useFakeTimers({ now });
+    const goal = { id: "g", userId: "u", name: "Trip", goalType: "targeted", targetPeriod: "custom", targetAmount: 1200, isActive: true, isCompleted: false, createdAt: made.createdAt, updatedAt: made.createdAt, deadline, ...more } as InvestmentGoal;
+    const rows = saved ? [{ id: "c", goalId: "g", userId: "u", contributionType: "deposit", amount: saved, date: goal.createdAt } as InvestmentContribution] : [];
+    return goalNextStep(computeGoalStats(goal, rows), now);
+  };
+
+  it("up to this month's end on the plan: €100 a month, €600 due by the end of June", () => {
+    expect(step(day(2026, 6, 10), 500)).toEqual({ amount: 100, by: day(2026, 6, 30) });
+    expect(step(day(2026, 6, 10), 537.5)).toEqual({ amount: 62.5, by: day(2026, 6, 30) });
+    // Behind: the months missed are in it too.
+    expect(step(day(2026, 6, 30), 250)).toEqual({ amount: 350, by: day(2026, 6, 30) });
+  });
+
+  it("this month's share in, or more: the first month not reached yet", () => {
+    expect(step(day(2026, 6, 10), 600)).toEqual({ amount: 100, by: day(2026, 7, 31) });
+    expect(step(day(2026, 6, 10), 850)).toEqual({ amount: 50, by: day(2026, 9, 30) });
+  });
+
+  it("the last one is by the deadline itself, not its month's end", () => {
+    expect(step(day(2026, 12, 3), 1100)).toEqual({ amount: 100, by: deadline });
+    expect(step(day(2026, 11, 3), 1150)).toEqual({ amount: 50, by: deadline });
+  });
+
+  it("over the turn of the year, and starting later than it was made", () => {
+    const long = { deadline: day(2027, 3, 31), createdAt: day(2026, 12, 1), targetAmount: 400 };
+    expect(step(day(2026, 12, 29), 100, long)).toEqual({ amount: 100, by: day(2027, 1, 31) });
+    // September to December, €300 each: in July the first is September's.
+    expect(step(day(2026, 7, 15), 0, { planFrom: "2026-09-15" })).toEqual({ amount: 300, by: day(2026, 9, 30) });
+  });
+
+  it("nothing for one full, past its deadline or without one", () => {
+    expect(step(day(2026, 6, 10), 1200)).toBeUndefined();
+    expect(step(day(2026, 12, 11), 900)).toBeUndefined();
+    expect(step(day(2026, 6, 10), 100, { deadline: undefined })).toBeUndefined();
+    expect(step(day(2026, 6, 10), 100, { goalType: "open_ended", targetAmount: undefined, deadline: undefined })).toBeUndefined();
+  });
+
+  it("a monthly goal: what is still wanted by this month's end", () => {
+    const monthly = { targetPeriod: "monthly", targetAmount: 100, deadline: undefined, createdAt: day(2026, 6, 1) } as Partial<InvestmentGoal>;
+    expect(step(day(2026, 6, 10), 40, monthly)).toEqual({ amount: 60, by: day(2026, 6, 30) });
+    expect(step(day(2026, 6, 10), 100, monthly)).toBeUndefined();
+  });
+
+  it("put in each time as told, any goal is never behind and ends exactly on its target", () => {
+    let seed = 11;
+    const pick = (to: number) => (seed = (seed * 48271) % 2147483647) % to;
+    for (let i = 0; i < 60; i++) {
+      const target = 1 + pick(500_000) / 100;
+      const [start, length] = [pick(24), 1 + pick(18)];
+      const more = { targetAmount: target, createdAt: day(2025, 1 + start, 1 + pick(28)), deadline: day(2025, start + length, 28) };
+      let cents = 0;
+      for (let month = 0; month < length; month++) {
+        const now = day(2025, 1 + start + month, 28);
+        const next = step(now, cents / 100, more);
+        if (next && next.by <= new Date(now.getFullYear(), now.getMonth() + 1, 0)) cents += Math.round(next.amount * 100);
+        expect(goalPlace(more, target, cents / 100, more.deadline, now).gap).toBeGreaterThanOrEqual(0);
+      }
+      expect(cents).toBe(Math.round(target * 100));
+    }
+  });
+});
+
+describe("what a goal that starts later asks a month", () => {
+  afterEach(() => void vi.useRealTimers());
+  const on = (now: Date, saved: number, planFrom?: string) => {
+    vi.useFakeTimers({ now });
+    const goal = { id: "g", userId: "u", name: "Trip", goalType: "targeted", targetPeriod: "custom", targetAmount: 1200, isActive: true, isCompleted: false, createdAt: made.createdAt, updatedAt: made.createdAt, deadline, planFrom } as InvestmentGoal;
+    return computeGoalStats(goal, saved ? [{ id: "c", goalId: "g", userId: "u", contributionType: "deposit", amount: saved, date: made.createdAt } as InvestmentContribution] : []);
+  };
+
+  it("counts from its start, September to December, not from July", () => {
+    const july = day(2026, 7, 15);
+    expect(on(july, 0, "2026-09-15").monthlyRequired).toBe(300);
+    expect(on(july, 200, "2026-09-15").monthlyRequired).toBe(250);
+    // Without a start, July to December: six months.
+    expect(on(july, 0).monthlyRequired).toBe(200);
+  });
+
+  it("from the start on, from the month it is", () => {
+    expect(on(day(2026, 9, 15), 0, "2026-09-15").monthlyRequired).toBe(300);
+    expect(on(day(2026, 11, 2), 600, "2026-09-15").monthlyRequired).toBe(300);
+  });
+
+  it("is what the Planner sets aside, month by month, and they add up to what is left", () => {
+    for (const saved of [0, 100.1, 333.33, 777.77]) {
+      const goal = on(day(2026, 7, 15), saved, "2026-09-15");
+      const slices = goalStartSlices(goal, day(2026, 7, 15), day(2026, 12, 31), day(2026, 7, 15))!.map((s) => s.amount);
+      expect(slices.slice(1)).toEqual(slices.slice(1).map(() => goal.monthlyRequired));
+      expect(slices).toHaveLength(4);
+      expect(slices.reduce((sum, amount) => sum + Math.round(amount * 100), 0)).toBe(120_000 - Math.round(saved * 100));
     }
   });
 });

@@ -266,8 +266,8 @@ export interface InvestmentGoal {
   targetPeriod?: TargetPeriod;
   deadline?: Date;
   /**
-   * "YYYY-MM-DD": the day the user means to start putting money in. The Planner asks nothing of the goal
-   * before that month, and spreads what is left from then to the deadline; the goal is not behind before it (`goalPlace`).
+   * "YYYY-MM-DD": the day the user means to start putting money in. Nothing is asked of the goal before that month:
+   * what is left is spread from then to the deadline, in the Planner and on the goal, which is not behind before it (`goalPlace`).
    */
   planFrom?: string;
   /** What the target is made of, in the order they fill. Absent: one figure. */

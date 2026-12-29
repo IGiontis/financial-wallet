@@ -4,6 +4,13 @@
 αυτούσιο, με το κλειδί του θέματος και την ημερομηνία που αντικαταστάθηκε. Τα πιο νέα πάνω.
 Οι agents ΔΕΝ διαβάζουν αυτό το αρχείο ολόκληρο, μόνο το ψάχνουν όταν ο Ηλίας ρωτήσει για το παρελθόν.
 
+## [goal:card-buttons] — το «Ιστορικό» ήταν τέταρτο κουμπί, αντικαταστάθηκε 2026-12-29
+
+- **[goal:card-buttons] The buttons of a goal's card are told apart by what they do** (owner, 2026-12-26: «τα 3 κουμπιά έχουν
+  ίδιο ακριβώς στυλ που δεν είναι σωστό»). Picked Α of three: the deposit filled, «Έξοδο» in the expense colour, «Ανάληψη» outlined,
+  «Ιστορικό» a dashed outline (the same day, instead of a word with no box: «να μην είναι έτσι στεγνό»); an icon on the last three.
+  The dashed look is the kit's own (`dashed`), for wherever it is needed. Rejected: Β the expense in the page's colour, Γ two buttons and the history as an icon on top.
+
 ## Κάρτα κάτω από το 0 — η ερώτηση με «Ναι/Όχι», αντικαταστάθηκε 2026-12-28 από το `[account:type]`
 
 - **A card answered «Μπορεί να πάει κάτω από το 0;» = «Ναι»** (asked on the card form in place of «κύρια τράπεζα;», banks only, unanswered = «Όχι»).

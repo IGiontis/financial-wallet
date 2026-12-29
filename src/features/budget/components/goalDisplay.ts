@@ -2,10 +2,11 @@
 // component file so React Fast Refresh keeps working during development.
 
 import type { InvestmentGoalWithStats, InvestmentGoalStatus } from "../../../shared/types/IndexTypes";
-import { differenceInCalendarDays, differenceInCalendarMonths } from "date-fns";
-import { firestoreToDate, firestoreToDateOrUndefined, dateFormat, type DateFormat } from "../../../shared/utils/dates";
+import { differenceInCalendarDays, differenceInCalendarMonths, endOfMonth, isSameDay, isSameMonth } from "date-fns";
+import { firestoreToDate, firestoreToDateOrUndefined, dateFormat, formatDayNear, formatDayShort, type DateFormat } from "../../../shared/utils/dates";
 import { round2 } from "../../../shared/utils/rounding";
 import { collected } from "../goalHolding";
+import { goalPlanStart, type GoalStep } from "../investmentsUtils";
 import i18n from "../../../i18n";
 
 export const toDate = firestoreToDateOrUndefined;
@@ -162,6 +163,20 @@ export function projectedFinish(goal: InvestmentGoalWithStats, now: Date = new D
   if (gap > 0) return { date, monthsLate: gap };
   if (gap < 0) return { date, monthsEarly: -gap };
   return { date };
+}
+
+/** What a goal still wants within this very month, in words: by its end, or by the deadline before it. Undefined when the step is for a later month. */
+export function stillThisMonth(next: GoalStep | undefined, formatCurrency: (amount: number) => string, now: Date = new Date()): string | undefined {
+  if (!next || !isSameMonth(next.by, now)) return undefined;
+  const amount = formatCurrency(next.amount);
+  return isSameDay(next.by, endOfMonth(now)) ? i18n.t("goals.stillThisMonth", { amount }) : i18n.t("goals.stillBy", { amount, date: formatDayShort(next.by, i18n.resolvedLanguage) });
+}
+
+/** Beside what a goal with nothing in asks a month: how many months are left, or the day it starts when that is ahead — the months it is shared over. */
+export function whenFigure(goal: InvestmentGoalWithStats, now: Date = new Date()): { label: string; value: string } {
+  const start = goalPlanStart(goal, now);
+  if (start) return { label: i18n.t("goals.startsShort"), value: formatDayNear(start, i18n.resolvedLanguage, now) };
+  return { label: i18n.t("goals.monthsLeftShort", { count: goal.monthsLeft ?? 0 }), value: String(goal.monthsLeft ?? 0) };
 }
 
 /** The monthly figure as a weekly one — a target you can act on this Saturday. */

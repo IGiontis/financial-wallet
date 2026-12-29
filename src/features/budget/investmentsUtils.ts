@@ -118,21 +118,62 @@ export function deadlinePace(remaining: number, deadline: Date, savedThisMonth =
   return { monthsLeft, perMonth, thisMonth };
 }
 
-/**
- * Where a goal with a deadline should be by now: level over the months from its start — the month it was made, or its later
- * `planFrom` — to the deadline's. Behind is short of the months gone by; ahead is past this month's share too, which has until
- * the month's end to come in. `should` is the figure `gap` is measured from: the months gone by, or this month's end.
- */
-export function goalPlace(goal: Pick<InvestmentGoal, "createdAt" | "planFrom">, target: number, collected: number, deadline: Date, now: Date = new Date()): GoalPlace {
+/** The day a goal's saving is meant to start, when that is still ahead of today. */
+export function goalPlanStart(goal: Pick<InvestmentGoal, "planFrom">, today: Date): Date | undefined {
+  const start = goal.planFrom ? parseISODay(goal.planFrom) : null;
+  return start && startOfDay(start) > startOfDay(today) ? startOfDay(start) : undefined;
+}
+
+/** The target level over the months from the goal's start — the month it was made, or its later `planFrom` — to its deadline's. */
+function goalPlan(goal: Pick<InvestmentGoal, "createdAt" | "planFrom">, target: number, deadline: Date) {
   const plan = goal.planFrom ? parseISODay(goal.planFrom) : null;
   const first = Math.max(monthNumber(toDate(goal.createdAt)), plan ? monthNumber(plan) : 0);
   const months = Math.max(monthNumber(deadline) - first + 1, 1);
+  /** What must be in once so many of the months are gone. */
   const by = (gone: number) => round2((target * Math.min(Math.max(gone, 0), months)) / months);
+  return { first, months, by };
+}
 
+/**
+ * Where a goal with a deadline should be by now, by its plan (`goalPlan`). Behind is short of the months gone by; ahead is past this month's share too, which has until
+ * the month's end to come in. `should` is the figure `gap` is measured from: the months gone by, or this month's end.
+ */
+export function goalPlace(goal: Pick<InvestmentGoal, "createdAt" | "planFrom">, target: number, collected: number, deadline: Date, now: Date = new Date()): GoalPlace {
+  const { first, by } = goalPlan(goal, target, deadline);
   const gone = monthNumber(now) - first;
   const [due, soon] = [by(gone), by(gone + 1)];
   if (collected < due) return { should: due, gap: round2(collected - due), collected };
   return { should: soon, gap: Math.max(round2(collected - soon), 0), collected };
+}
+
+export interface GoalStep {
+  amount: number;
+  /** The last day it can go in and still be on the plan: a month's end, or the deadline. */
+  by: Date;
+}
+
+/**
+ * What to put in next: up to the plan's figure for this month's end — the same `goalPlace` marks — or the first later one not
+ * reached yet. A repeating goal: what it still wants for this month or year, with what it owes from before. Nothing for one full, ended, with no deadline or past it.
+ */
+export function goalNextStep(goal: InvestmentGoalWithStats, now: Date = new Date()): GoalStep | undefined {
+  if (goal.ended || goal.isCompleted) return undefined;
+  const [year, month] = [now.getFullYear(), now.getMonth()];
+  if (goal.targetPeriod === "monthly" || goal.targetPeriod === "yearly") {
+    if (!goal.remaining || goalPlanStart(goal, now)) return undefined;
+    return { amount: goal.remaining, by: goal.targetPeriod === "yearly" ? new Date(year, 12, 0) : new Date(year, month + 1, 0) };
+  }
+  const deadline = toDate(goal.deadline);
+  if (!goal.place || !goal.targetAmount || !deadline || startOfDay(deadline) < startOfDay(now)) return undefined;
+
+  const { first, months, by } = goalPlan(goal, goal.targetAmount, deadline);
+  let gone = Math.max(monthNumber(now) - first, 0) + 1;
+  while (gone < months && by(gone) <= goal.place.collected) gone++;
+  const amount = round2(by(gone) - goal.place.collected);
+  if (amount <= 0) return undefined;
+  // From this month, as `monthNumber` counts: day 0 of the month after.
+  const monthEnd = new Date(year, month + (first + gone - monthNumber(now)), 0);
+  return { amount, by: monthEnd < deadline ? monthEnd : startOfDay(deadline) };
 }
 
 /** What the goal paid of expenses while it ran — not what closing it wrote, which `ended` keeps. */
@@ -331,10 +372,12 @@ function goalStats(goal: InvestmentGoal, contributions: InvestmentContribution[]
   }
 
   if (goal.deadline) {
-    // The same slices the Planner charges. A deadline this month or already gone asks for everything left, now.
+    // The same slices the Planner charges, from the goal's later start when that is still ahead. A deadline this month or already
+    // gone asks for everything left, now.
     const pace = deadlinePace(remaining, toDate(goal.deadline), currentPeriodSaved, now);
     monthsLeft = pace.monthsLeft;
-    monthlyRequired = pace.perMonth;
+    const start = goalPlanStart(goal, now);
+    monthlyRequired = start ? deadlinePace(remaining, toDate(goal.deadline), 0, start).perMonth : pace.perMonth;
     yearlyRequired = round2(monthlyRequired * 12);
   }
 

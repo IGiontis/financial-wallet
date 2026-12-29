@@ -718,13 +718,9 @@
   transition: transform var(--motion-modal) var(--ease-out);
 }
 
-/* Bootstrap's own two, again, after the rule above so they still win. */
+/* Bootstrap's own, again, after the rule above so it still wins. */
 .modal.show .modal-dialog {
   transform: none;
-}
-
-.modal.modal-static .modal-dialog {
-  transform: scale(1.02);
 }
 
 .modal-backdrop.fade {

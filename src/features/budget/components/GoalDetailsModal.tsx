@@ -9,7 +9,7 @@ import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 import type { GoalCardProps } from "./InvestmentsShared";
 import { DeleteButton } from "../../../shared/components/DeleteButton";
 import i18n from "../../../i18n";
-import { daysSinceContribution, formatDate, getGoalTypeLabel, getStatusConfig, goalHeadline, perWeek, projectedFinish, savingPace, toDate, toGo } from "./goalDisplay";
+import { daysSinceContribution, formatDate, getGoalTypeLabel, getStatusConfig, goalHeadline, perWeek, projectedFinish, savingPace, stillThisMonth, toDate, toGo, whenFigure } from "./goalDisplay";
 import styles from "./css/GoalDetails.module.css";
 import { useGoalWhy } from "./useGoalWhy";
 import { canSpendFrom, hasMoneyToEnd, useGoalEnd, useGoalSpending } from "./useGoalEnd";
@@ -20,6 +20,7 @@ import { wholePercent } from "../../../shared/utils/rounding";
 import { dateFormat } from "../../../shared/utils/dates";
 import { RollingFigure } from "../../../shared/motion/RollingFigure";
 import { ProgressRing } from "./ProgressRing";
+import { goalNextStep } from "../investmentsUtils";
 
 
 // The same reading the goal card makes (`GoalCard` in InvestmentsShared), for the sheet a list row opens.
@@ -85,6 +86,11 @@ function goalSummary(goal: InvestmentGoalWithStats, formatCurrency: (n: number) 
     if (isDone) return undefined;
     if (projection) {
       const when = t("goals.finishesIn", { month: monthYear(projection.date) });
+      // On its plan, a slow average is no alarm — see the card.
+      if (projection.monthsLate && goal.status === "on_track") {
+        const still = stillThisMonth(goalNextStep(goal, now), formatCurrency, now);
+        return still ? { text: still } : undefined;
+      }
       if (projection.monthsLate) return { text: `${when} · ${t("goals.monthsPastDeadline", { count: projection.monthsLate })}`, tone: "var(--color-expense-text)" };
       if (projection.monthsEarly) return { text: `${when} · ${t("goals.monthsToSpare", { count: projection.monthsEarly })}`, tone: "var(--color-income-text)" };
       return { text: when };
@@ -120,7 +126,7 @@ function goalSummary(goal: InvestmentGoalWithStats, formatCurrency: (n: number) 
           : [
               { label: t("goals.aMonth"), value: formatCurrency(goal.monthlyRequired) },
               { label: t("goals.aWeek"), value: formatCurrency(perWeek(goal.monthlyRequired)) },
-              { label: t("goals.monthsLeftShort", { count: goal.monthsLeft ?? 0 }), value: String(goal.monthsLeft ?? 0) },
+              whenFigure(goal, now),
             ]
         : [
             { label: t("goals.remaining"), value: formatCurrency(remaining) },

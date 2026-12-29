@@ -34,6 +34,7 @@ import { usePageAdd } from "../../shared/hooks/usePageAdd";
 import { SearchInput } from "../../shared/components/SearchInput";
 import { RowMenu, type RowMenuEntry } from "../../shared/components/RowMenu";
 import { CategoryMergeModal } from "../names/CategoryMergeModal";
+import { NamesHead } from "../names/NamesHead";
 import { SimilarPairs } from "../names/SimilarPairs";
 import { recordsOf } from "../names/CategoryTarget";
 import { groupKey, mergeTargets, type CategoryMergePlan } from "../names/categoryMerge";
@@ -276,10 +277,9 @@ export default function CategoryManager() {
   if (load === "loading")
     return (
       <div aria-busy>
-        <p className={styles.intro}>{t("names.categoriesIntro")}</p>
-        <div className={styles.toolbar}>
+        <NamesHead intro={t("names.categoriesIntro")}>
           <Skeleton height={38} style={{ borderRadius: "var(--radius-field)" }} />
-        </div>
+        </NamesHead>
         <Skeleton height={12} width="40%" className="mb-3" />
         <Skeleton height={34} className="d-md-none mb-3" style={{ borderRadius: "var(--radius-choice)" }} />
         <div className={styles.columns}>
@@ -297,7 +297,7 @@ export default function CategoryManager() {
   if (load === "waiting")
     return (
       <>
-        <p className={styles.intro}>{t("names.categoriesIntro")}</p>
+        <NamesHead intro={t("names.categoriesIntro")} />
         <PageWaiting />
       </>
     );
@@ -306,12 +306,10 @@ export default function CategoryManager() {
 
   return (
     <>
-      <p className={styles.intro}>{t("names.categoriesIntro")}</p>
-
-      {/* The «+» is the header's, as on every page (NamesPage); the search has the row. */}
-      <div className={styles.toolbar}>
+      {/* The «+» is the header's, as on every page (NamesPage). */}
+      <NamesHead intro={t("names.categoriesIntro")}>
         <SearchInput value={query} onChange={setQuery} placeholder={t("names.categorySearch")} ariaLabel={t("names.categorySearch")} />
-      </div>
+      </NamesHead>
       <p className="text-body-secondary mb-3" style={{ fontSize: "var(--fs-small)" }}>
         {t("categories.builtInCount", { count: defaultCount })}
         {!hasOwn && ` · ${t("categories.noneYet")}`}

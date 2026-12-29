@@ -7,12 +7,12 @@ import styles from "./ActionButton.module.css";
 /**
  * What a button DOES; the look follows from it, the same on every page.
  * save · next · confirm · add — the brand, filled; accent — the brand, outlined; cancel · back · edit · secondary — outlined;
- * spend — outlined in the expense colour (money going out for good); quiet — a dashed outline, for what is only read;
+ * spend — outlined in the expense colour (money going out for good);
  * danger — outlined red (a delete that asks first is `DeleteButton`); destroy — filled red, the «yes, delete» inside a
  * question; warning — outlined amber; caution — filled amber; plain — the light grey of a pager or a row's icon;
  * link — a word-only action. Any outlined one is dashed with `dashed`.
  */
-export type ButtonIntent = "save" | "next" | "confirm" | "add" | "accent" | "cancel" | "back" | "edit" | "secondary" | "spend" | "quiet" | "danger" | "destroy" | "warning" | "caution" | "plain" | "link";
+export type ButtonIntent = "save" | "next" | "confirm" | "add" | "accent" | "cancel" | "back" | "edit" | "secondary" | "spend" | "danger" | "destroy" | "warning" | "caution" | "plain" | "link";
 
 const LOOK: Record<ButtonIntent, { color: string; outline?: boolean }> = {
   save: { color: "primary" },
@@ -25,7 +25,6 @@ const LOOK: Record<ButtonIntent, { color: string; outline?: boolean }> = {
   edit: { color: "secondary", outline: true },
   secondary: { color: "secondary", outline: true },
   spend: { color: "danger", outline: true },
-  quiet: { color: "secondary", outline: true },
   danger: { color: "danger", outline: true },
   destroy: { color: "danger" },
   warning: { color: "warning", outline: true },
@@ -47,7 +46,7 @@ export interface ActionButtonProps extends Omit<ButtonProps, "color" | "outline"
   busy?: boolean;
   /** The working word, when the intent's own is not right. */
   busyLabel?: string;
-  /** A dashed outline in the intent's own colour; `quiet` always has it. A filled button has none. */
+  /** A dashed outline in the intent's own colour. A filled button has none. */
   dashed?: boolean;
   /** Only an icon: then `aria-label` names it. */
   iconOnly?: boolean;
@@ -72,7 +71,7 @@ export function ActionButton({ intent, size = "md", busy = false, busyLabel, ico
       // A page that runs the work itself may say so with its own aria-busy.
       aria-busy={busy || rest["aria-busy"] || undefined}
       data-intent={intent}
-      className={[styles.button, iconOnly ? styles.iconOnly : "", look.outline && (dashed || intent === "quiet") ? styles.dashed : "", className ?? ""].filter(Boolean).join(" ")}
+      className={[styles.button, iconOnly ? styles.iconOnly : "", look.outline && dashed ? styles.dashed : "", className ?? ""].filter(Boolean).join(" ")}
     >
       {/* Both faces share one cell, so the button is as wide as the wider and never jumps. */}
       <span className={styles.faces}>

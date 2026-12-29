@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import { addMonths, startOfMonth } from "date-fns";
-import { FiAlertTriangle, FiCheckCircle } from "react-icons/fi";
+import { FiAlertTriangle, FiCheckCircle, FiEdit2, FiTrash2 } from "react-icons/fi";
 import { PageShell } from "../../shared/components/PageShell";
 import { PageHeader } from "../../shared/components/PageHeader";
 import { PageWaiting } from "../../shared/components/PageWaiting";
@@ -239,8 +239,8 @@ export function BudgetsPage() {
                     <RowMenu
                       label={t("budgets.awayActions", { name: line.label })}
                       entries={[
-                        { label: t("common.edit"), onSelect: () => openEditor(line) },
-                        { label: t("common.delete"), danger: true, onSelect: () => setDeleting(line) },
+                        { label: t("common.edit"), icon: <FiEdit2 aria-hidden />, onSelect: () => openEditor(line) },
+                        { label: t("common.delete"), icon: <FiTrash2 aria-hidden />, danger: true, onSelect: () => setDeleting(line) },
                       ]}
                     />
                   </li>

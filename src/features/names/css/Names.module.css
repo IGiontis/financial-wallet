@@ -1,24 +1,32 @@
 /* «Δικαιούχοι & κατηγορίες»: the explanation, the add + search row, the list,
    and the «Πιθανά διπλά» box. Everything else is Bootstrap. */
 
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
 .intro {
+  flex: 1 1 18rem;
+  margin: 0;
   color: var(--text-2);
   font-size: var(--fs-text);
-  margin-bottom: var(--space-3);
-  max-width: 60ch;
 }
 
-/* The «+» pinned left, the search taking the rest. */
-.toolbar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-bottom: var(--space-3);
-}
-
-.toolbar > :last-child {
-  flex: 1 1 auto;
+.search {
+  flex: 1 1 100%;
   min-width: 0;
+}
+
+/* From a tablet up as wide as a page's search is (SearchInput). */
+@media (min-width: 768px) {
+  .search {
+    flex: 0 1 20rem;
+  }
 }
 
 .list {

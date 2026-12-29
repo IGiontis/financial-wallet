@@ -33,7 +33,6 @@ import { PAYDAY_HORIZON, paydayOutlook } from "../overview/overviewTabs";
 import {
   asHorizon,
   buildPlan,
-  goalPlanStart,
   nextOneOffDate,
   oneOffDate,
   repeatMonths,
@@ -42,6 +41,7 @@ import {
   type PlannerHorizon,
   type PlanRow,
 } from "./plannerUtils";
+import { goalPlanStart } from "../budget/investmentsUtils";
 import { lineWhenLabel } from "./lineWhen";
 import { payCycles, planMonths, sliceSteps } from "./payCycles";
 import PlannerPaydayCard, { type PaydaySteps } from "./components/PlannerPaydayCard";

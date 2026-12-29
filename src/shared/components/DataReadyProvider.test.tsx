@@ -76,7 +76,7 @@ describe("while the data is still coming", () => {
 
   it("the account menu does not open — no Settings, no signing out", async () => {
     const signOut = vi.fn();
-    shut(<RowMenu label="Ilias" disabled title="Loading your data…" entries={[{ label: "Sign out", onSelect: signOut }]} />);
+    shut(<RowMenu label="Ilias" disabled title="Loading your data…" entries={[{ label: "Sign out", icon: null, onSelect: signOut }]} />);
     const trigger = screen.getByRole("button", { name: "Ilias" });
     expect(trigger).toBeDisabled();
     expect(trigger).toHaveAttribute("title", "Loading your data…");

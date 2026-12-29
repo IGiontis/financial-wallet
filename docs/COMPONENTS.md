@@ -152,7 +152,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   field that opens under it), delete last as `<DeleteButton row />`. References: `GoalDetailsModal`, `BillDetailModal`,
   `DebtActionsSheet`. Styles: `src/shared/css/ActionList.module.css`.
 - `src/shared/components/modalMotion.ts` — `MODAL_MS` (dialog fade, = `--motion-modal`) and
-  `installModalMotion()` (installed once at startup). Use `MODAL_MS` for anything timed to a dialog closing.
+  `installModalMotion()` (installed once at startup), which also shakes a whole window pressed outside when it does not close there. Use `MODAL_MS` for anything timed to a dialog closing.
 - `src/shared/components/dialogClickGuard.ts` — `installDialogClickGuard()` (once, App.tsx): for `CLICK_GUARD_MS`
   (500ms) after a dialog leaves the page, a press or click on anything that was already there is dropped, so the second
   click of a double-click on Delete/Save never opens the row now under the pointer (R12). A dialog that opens as
@@ -324,9 +324,8 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 
 ## Lists, rows & row actions
 
-- `src/shared/components/RowMenu.tsx` — the ⋮ menu on a row: `label`, `entries: RowMenuItem[]` (`danger`
-  for delete) with
-  `MENU_DIVIDER`. Floating UI, not reactstrap `Dropdown` (Popper misplaces it here). `disabled` + `title` shut
+- `src/shared/components/RowMenu.tsx` — the ⋮ menu on a row: `label`, `entries: RowMenuItem[]` (`icon` on every one, `danger`
+  for delete) with `MENU_DIVIDER`. Floating UI, not reactstrap `Dropdown` (Popper misplaces it here). `disabled` + `title` shut
   the whole menu (the account menu before the data has come, R51). The bare ⋮ is 20px to see, 40px to press.
   Styles: `src/shared/css/RowMenu.module.css`.
 - `src/features/budget/components/GoalPickMenu.tsx` — «Όλοι ▾»: a small button opening a one-of-many
@@ -437,7 +436,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 - `src/features/debts/PayManyWizard.tsx` — one payment over many debts: card → amount and day → where it goes (`ChoiceTiles`, a tap leaves one out) → check. Opened by an outlined button under the person's hero.
 - `src/features/budget/components/GoalExpenseModal.tsx` — «+ Έξοδο», and a part's ✓ (`row`): one payment out of a goal that goes on, in two steps (its check: `GoalExpenseCheck`). Its questions are shared with the
   dialog above: `useGoalSpent` (answers, checks, the records they make; `goesOn`) + `GoalSpentFields`; the goal at the top `GoalOfDialog`.
-- `src/features/budget/components/GoalPlace.tsx` — `GoalPlace`: the bar of a goal with a deadline, with its mark ([goal:on-track]); figures from `goalPlace` in `investmentsUtils.ts`.
+- `src/features/budget/components/GoalPlace.tsx` — `GoalPlace`: the bar of a goal with a deadline, with its mark ([goal:on-track]); figures from `goalPlace` in `investmentsUtils.ts`; what to put in next, on the card (`GoalCard`), from `goalNextStep` beside it.
 - `src/features/budget/components/GoalPartsSheet.tsx` — a goal's parts, from its card: how full each is or, once it is full, `GoalPartsPay`; before that a switch between the two, from the goal's first money (`canSpendFrom`, `useGoalEnd.ts`)
   (the ✓, what was paid beside what was planned). A part tapped opens `GoalExpenseModal`; one with a ✓, `GoalPartPaidModal`: what was paid and what of it to change.
 - `src/features/budget/components/GoalPaysLines.tsx` — on a check: what the goal has, pays and keeps, and what the user adds. `GoalExpenseCheck`, `EditTransactionModal`.
@@ -516,7 +515,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 
 - `src/shared/buttons/ActionButton.tsx` (+ `ActionButton.module.css`, `index.ts`) — every button by what it DOES (R21.2):
   `intent` save · next · confirm · add (the brand, filled) · accent (the brand, outlined) · cancel · back · edit ·
-  secondary (outlined) · spend (outlined in the expense colour: money going out) · quiet (a dashed outline: only read) · danger (outlined red) · destroy (filled red: the «yes, delete» of a question) · warning ·
+  secondary (outlined) · spend (outlined in the expense colour: money going out) · danger (outlined red) · destroy (filled red: the «yes, delete» of a question) · warning ·
   caution (filled amber) · plain (light grey: a pager, a row's icon) · link; `size` sm · md · lg; `busy` (locked,
   spinner and «Αποθήκευση…», width held); `dashed` (any outlined one, in its own colour — for the lighter action beside others); `iconOnly`. `index.ts` also hands out `DeleteButton` and `AddButton`. No page
   draws a coloured Reactstrap `<Button>` (`buttonsFromKit.test.ts`); `forwardButtons.test.ts` reads the forward ones.
@@ -548,6 +547,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   of a bar, a column, a donut's cover, a ring's own part. `Sparkline`, `SegmentedBar`, `HeroCard`, `PageSummary`, `MonthBars`, `MonthColumns` do it themselves.
   `arrives.test.ts` fails on a bare amount or a bar without it, and names what stands still.
 - `src/features/budget/components/ProgressRing.tsx` — `<ProgressRing pct accent size stroke>`: how far a goal or an investment is, words in the middle.
+- `src/shared/motion/StandStill.tsx` — `<StandStill when={locked}>`: nothing inside counts up or is drawn, for what lies under a veil (a paused goal).
 - `src/shared/motion/StepSlide.tsx` — `<StepSlide at={month.getTime()}>` around what a ‹ › steps through: forward from the
   right, back from the left; `inline` for the month's name between the arrows. The pickers, tiles and tabs stay outside it.
 - `src/shared/motion/wrongField.ts` — after a refused «Next» / «Save» / «Delete» every field marked wrong (`invalid`, or the common red line,

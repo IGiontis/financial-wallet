@@ -8,8 +8,8 @@ const LOOKS = [0, 80, 200, 400];
 
 const shown = (el: Element) => (typeof el.checkVisibility === "function" ? el.checkVisibility() : true);
 
-/** Small and short, so it plays where the device asks for less motion too; «Κινούμενα εφέ: Όχι» stops it. */
-function shake(el: Element) {
+/** «No»: of a wrong field, or a window that does not close. Small and short, so it plays where the device asks for less motion too; «Κινούμενα εφέ: Όχι» stops it. */
+export function shake(el: Element) {
   if (!motionEffectsOn() || typeof el.animate !== "function") return;
   const at = (x: number) => ({ transform: `translateX(${x}px)` });
   el.animate([at(0), at(-6), at(5), at(-3), at(2), at(0)], { duration: 320, easing: "ease-out" });

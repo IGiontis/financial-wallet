@@ -1,4 +1,5 @@
 import { Modal } from "reactstrap";
+import { shake } from "../motion/wrongField";
 
 /** How long Reactstrap keeps a closing dialog in the page. Must agree with `--motion-modal` in styles/shape.css, the fade's own length. */
 export const MODAL_MS = 220;
@@ -17,7 +18,8 @@ const settle = () => {
 /**
  * Reactstrap adds `.show`, which the fade runs on, only after a 300ms opening timer: a dialog in the page but invisible. The
  * opening timer goes to nothing and the closing one to the fade's length. Set on Reactstrap's defaults, so every dialog
- * moves alike. Called once, from App.tsx, before anything renders.
+ * moves alike. A press outside one that does not close there (`FORM_MODAL`), or Escape where it is refused, shakes the whole
+ * window, in place of Reactstrap's own barely seen swelling. Called once, from App.tsx, before anything renders.
  */
 export function installModalMotion() {
   const defaults = (Modal as unknown as { defaultProps: Record<string, unknown> }).defaultProps;
@@ -34,6 +36,9 @@ export function installModalMotion() {
       return timeouts();
     },
     onEnter: settle,
+  };
+  (Modal.prototype as unknown as { handleStaticBackdropAnimation: () => void }).handleStaticBackdropAnimation = function (this: { _dialog?: HTMLElement | null }) {
+    if (this._dialog) shake(this._dialog);
   };
 }
 

@@ -29,7 +29,8 @@ export interface RowMenuItem {
   reason?: string;
   /** Drawn in the expense colour — delete, and nothing else so far. */
   danger?: boolean;
-  icon?: ReactNode;
+  /** Every choice has one, on every ⋮ of the app. */
+  icon: ReactNode;
 }
 
 /** A rule between groups of items. */

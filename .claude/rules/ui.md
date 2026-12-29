@@ -284,7 +284,7 @@ side-by-side screenshots.
   filtered in `RowsShift`. **On every page it also arrives**, once for each tab, the first time it is opened ([motion:arrival]): every new figure of a card, a tile or a heading goes in `RollingFigure`, a Recharts chart takes
   `useDrawnChart`, a bar of our own `useGrow` (`arrives.test.ts`). The press of a button or a card is theme.css's — never a `:active` scale of a component's own.
 - Reduced motion drops movement, not fades (the shell's colour ring is a colour change, not movement, and plays for
-  everyone — owner, 2026-12-10; the exceptions: the goal tanks' wave, the welcome bar, the arrival of figures and charts, a wrong field's shake,
+  everyone — owner, 2026-12-10; the exceptions: the goal tanks' wave, the welcome bar, the arrival of figures and charts, a wrong field's shake and that of a window that does not close,
   `reducedMotion.test.ts`). Every endless animation declares
   `animation-play-state: var(--loop-play, running)` (Settings → «Κινούμενα εφέ»).
 - Every string in Greek AND English (`src/i18n/locales`); add keys without reordering the

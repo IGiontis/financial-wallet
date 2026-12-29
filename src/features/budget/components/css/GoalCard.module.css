@@ -39,6 +39,45 @@
   color: var(--color-text-secondary);
 }
 
+/* Where a goal in parts shows them: what to put in next. */
+.nextStep {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-2);
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-button);
+  color: var(--text-2);
+  font-size: var(--fs-small);
+}
+
+.nextStep strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-3) 14px;
+  border-top: 1px solid var(--color-border-tertiary);
+}
+
+/* As wide as each other, and as narrow as their words: three stay on one line on a phone. */
+.foot > button {
+  flex: 1 1 0;
+  min-width: max-content;
+  padding-inline: var(--space-1);
+}
+
+.foot:empty {
+  display: none;
+}
+
 /* Three tiles, each a tank of its own colour (--tile), --level full. «Έβαλες» and «Μένουν» are connected vessels: a
    save plays as one move, once its dialog has gone (tankPlay.ts). All that is drawn here is the liquid, its paler foam
    or the tile's surface, so the lettering keeps ≥ 8:1 over all of it (goalBand.test.ts). */

@@ -250,8 +250,8 @@ this file disagree, ask him — one of them is a bug.
   disabled, shows a small spinner and changes its label to the progressive word («Αποθήκευση…»,
   «Διαγραφή…»), width held so nothing jumps. Today no button has a spinner. It is wired to the
   existing run-once guard (`useOnceMutation`), so busy and «runs once» are one thing. (b) **Static
-  modal feedback:** the backdrop shake exists once in `theme.css`; it becomes a named
-  `data-motion="blocked"` (shake + the dialog's border flashing the brand colour) plus a one-line
+  modal feedback:** a press outside a window that does not close there shakes the whole window (owner, 2026-12-29: «να τρέμει όλο το modal»), the same
+  shake as a wrong field (`modalMotion.ts`), also where the device asks for less motion. Still to come, a one-line
   hint «Κλείνει μόνο με το ✕ ή το Άκυρο» the first time, so it never looks like a bug. (c) **The
   missing feedback set**, all in `shared/motion/`: busy, blocked, success tick, error shake, a copy
   confirmation, a pull/refresh indicator, optimistic-row «pending» pulse (ties to `row-pending`),
@@ -636,10 +636,16 @@ this file disagree, ask him — one of them is a bug.
   delete leaves the edit forms and stays in the window that shows the record · a test catches a window that strays. The how:
   rule 15b. *Exception:* the Planner's form keeps its delete for figures that have no other window (one-off money, a line without
   categories). A form's footer: «‹ Πίσω» on one line, the save in the rest, all equally tall (same day, with the bill's form on a phone).
-- **[goal:card-buttons] The buttons of a goal's card are told apart by what they do** (owner, 2026-12-26: «τα 3 κουμπιά έχουν
-  ίδιο ακριβώς στυλ που δεν είναι σωστό»). Picked Α of three: the deposit filled, «Έξοδο» in the expense colour, «Ανάληψη» outlined,
-  «Ιστορικό» a dashed outline (the same day, instead of a word with no box: «να μην είναι έτσι στεγνό»); an icon on the last three.
-  The dashed look is the kit's own (`dashed`), for wherever it is needed. Rejected: Β the expense in the page's colour, Γ two buttons and the history as an icon on top.
+- **[goal:card-buttons] The buttons of a goal's card are told apart by what they do, on one line** (owner, 2026-12-26: «τα 3 κουμπιά έχουν
+  ίδιο ακριβώς στυλ που δεν είναι σωστό»): the deposit filled, «Έξοδο» in the expense colour, «Ανάληψη» outlined, an icon on the last two. With all
+  three the deposit is called «Κατάθεση». «Ιστορικό» is in the ⋮ (owner, 2026-12-29: «το ιστορικό μπορεί να μπει στις 3 τελείες»).
+  Rejected: Β the expense in the page's colour, Γ two buttons and the history as an icon on top.
+- **[menu:icons] Every choice in a ⋮ menu has an icon, in the whole app** (owner, 2026-12-29). The type asks for it (`RowMenuItem.icon`).
+- **[goal:card-gap] A goal without parts says its next step where the others show their parts** (owner, 2026-12-29, Γ of three): «Επόμενο βήμα · 62,50 € ως
+  31 Δεκ», up to the plan's figure for this month's end (`goalNextStep`), so cards beside each other hold the same lines. Rejected: Α, picked first, a dashed
+  «Χώρισέ τον σε κομμάτια +», and Β. On its plan, «Λείπουν … ως το τέλος του μήνα» (in the line, or as words beside the parts) takes the place
+  of the red «μήνες μετά την προθεσμία σου». A goal that starts later asks «τον μήνα» from its start, as the Planner does (owner, 2026-12-29: «ναι, άλλαξέ το έτσι»).
+  Under the veil of a pause nothing counts up («δεν χρειάζεται από πίσω να τρέχουν τα count up»).
 - **[bill:paid-next] A paid bill asks again a week before its next payment** (owner, 2026-12-26, R40): in «Θέλει εσένα» and in the
   menu's number, as the reminder window already did; not one paid every week. On «Πάγια» it stays among the paid ones. The rule: `billAsks`.
 - **[layout:wide-screens] Big screens get columns, not a narrower page** (owner, 2026-12-26, R69: «Στήλες»). Picked Α of two: cards and rows

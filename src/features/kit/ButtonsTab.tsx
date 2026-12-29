@@ -19,7 +19,6 @@ const WORDS: Record<ButtonIntent, string> = {
   edit: "Επεξεργασία",
   secondary: "Αντιγραφή",
   spend: "Έξοδο",
-  quiet: "Ιστορικό",
   danger: "Αφαίρεση",
   destroy: "Ναι, διαγραφή",
   warning: "Παύση",
