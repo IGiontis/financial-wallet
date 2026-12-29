@@ -25,7 +25,8 @@ Collections, fields, indexes and rules are in `docs/DATABASE.md`; the standing r
 - `syncedList`:
   1. reads the device copy (`localGet`, IndexedDB `myfiwallet-local`, `src/lib/localStore.ts`);
   2. if there is a trusted copy (`needsFullSync` false, `src/lib/deltaSync.ts:52`): reads the
-     user doc once (shared, 5 s) for the delete log + reset stamp, then queries
+     user doc once (shared, 5 s, and taken from the app's own `getUser` when that has just asked: `shareUserRead`; never one
+     from the cache or with a write still queued) for the delete log + reset stamp, prunes that log once per read, then queries
      `userId == uid && updatedAt > cursor − 60 s`; merges by id, drops logged deletions
      (`mergeChanges`), saves the copy;
   3. else, or on any error: reads the list whole and stores it.
@@ -235,7 +236,7 @@ both sides of the save:
   The update DTOs type these fields `T | null` (`IndexTypes.ts`).
 - **The write**: `forUpdate` (`src/firebase/firestore.ts`) — `undefined` left out, `null` → `deleteField()`,
   anything else written with user text cleaned and no `undefined` at any depth. Used by `updateTransaction`,
-  `updateCategories` / `updateCategory`, `updateInvestmentGoal`, `updateBill`, `updateDebt`, `updateUser`.
+  `updateCategories`, `updateInvestmentGoal`, `updateBill`, `updateDebt`, `updateUser`.
   `updateTransaction` also always speaks for `metadata` (fuel): none takes it off.
 - **The cache patch**: `mergeFields` (`src/lib/listCache.ts`) applies the same rule to the cached row — `null`
   deletes the key, `undefined` keeps the old value — in `applyTransactionUpdate`, `useUpdateCategoryGroup`,
@@ -337,7 +338,7 @@ with it open they are corrected and the goal's withdrawal with them (below). It 
   name when it has no note; an old close with part of the money on record (a smaller withdrawal) by the note alone. Marked
   `tiedOnRead` on the device, never stored; editing such an expense writes the tie on both records in the same batch
   (`tieToWrite` → `updateTransaction`), so its new words cannot part them.
-- Delete one: `deleteContribution` — query mirrors (`mirrorOf`), batch-delete contribution + mirror. From the goal's history, deposits only
+- Delete one: `deleteContribution` — query the goal's records of the same amount (`mirrorOf` picks the mirror), batch-delete contribution + mirror. From the goal's history, deposits only
   (`DepositWindow`); refused by the screen when the goal is ended, a debt goes with it, another goal's move wrote it, or the money has been used (`depositStays`).
 - Delete goal: `deleteInvestmentGoal` — queries contributions and mirrors from the server,
   deletes them, goal LAST (`firestore.ts:397`), one log write. What it had paid and was given back is written with it («Σου τα επέστρεψαν;» below). Loans someone paid that are
@@ -529,7 +530,8 @@ with it open they are corrected and the goal's withdrawal with them (below). It 
   clearing) and, for a final bill, `pause: { from: <this month> }`. One expense ↔ one payment, so an
   edit of the expense from Transactions changes only the clearing row (never the 0-rows). Undo
   (`unmarkBillPaid`) and deleting the expense (`deleteTransaction`) take the covered rows too —
-  from the device's copy (`covers`) or read off the payment, each `stillThere`. Averages and the
+  from the device's copy (`covers`), or for `deleteTransaction` off the payment it reads anyway, each `stillThere`; a payment that
+  could not be read, with its rows unknown, stops the delete. Averages and the
   «usually» range read a clearing as its equal share per period and skip the 0-rows
   (`perPeriodShare`, `averagePaidAmount`, `paidAmountRange`). Hook `useClearBill`, form
   `ClearBillModal`, offered from the bill sheet and from the pay form when 2+ months are owed;

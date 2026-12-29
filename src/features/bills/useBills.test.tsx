@@ -25,9 +25,6 @@ const api = vi.hoisted(() => ({
   updateTransaction: vi.fn(),
   deleteTransaction: vi.fn(),
   getCategories: vi.fn(),
-  createCategory: vi.fn(),
-  updateCategory: vi.fn(),
-  deleteCategory: vi.fn(),
   createCategories: vi.fn(),
   updateCategories: vi.fn(),
   deleteCategories: vi.fn(),
@@ -203,7 +200,7 @@ describe("useUnmarkBillPaid", () => {
     api.unmarkBillPaid.mockResolvedValue(undefined);
     const { result } = await mountWith(useUnmarkBillPaid);
 
-    await act(() => result.current.mutation.mutateAsync({ paymentId: "p-gym", transactionId: "t-gym" }));
+    await act(() => result.current.mutation.mutateAsync({ paymentId: "p-gym", transactionId: "t-gym", covers: undefined }));
     await settle();
 
     expectNoRefetch();
@@ -217,7 +214,7 @@ describe("useUnmarkBillPaid", () => {
     const before = { bills: bills(), txs: txs() };
     refetchesNeverAnswer();
 
-    await act(() => result.current.mutation.mutateAsync({ paymentId: "p-gym", transactionId: "t-gym" }).catch(() => {}));
+    await act(() => result.current.mutation.mutateAsync({ paymentId: "p-gym", transactionId: "t-gym", covers: undefined }).catch(() => {}));
 
     expect(bills()).toEqual(before.bills);
     expect(txs()).toEqual(before.txs);
@@ -235,7 +232,7 @@ describe("useUnmarkBillPaid when the signal drops", () => {
     const before = bill("b2")?.payments;
     act(() => void window.dispatchEvent(new Event("offline")));
 
-    act(() => result.current.mutation.mutate({ paymentId: "p-gym", transactionId: "t-gym" }));
+    act(() => result.current.mutation.mutate({ paymentId: "p-gym", transactionId: "t-gym", covers: undefined }));
     await settle();
     expect(api.unmarkBillPaid).toHaveBeenCalledOnce();
     expect(bill("b2")?.payments).toEqual(before);

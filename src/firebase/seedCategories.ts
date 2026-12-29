@@ -3,11 +3,41 @@ import { db } from "./config";
 import { DEFAULT_CATEGORIES } from "./defaultCategories";
 import { isDemo } from "../demo/demoMode";
 import { isDeletingAccount } from "./deletionGate";
+import { meterRead } from "../lib/readMeter";
+import { localDelete, localSet } from "../lib/localStore";
+import { firestoreToDate } from "../shared/utils/dates";
+import type { Category } from "../shared/types/IndexTypes";
 
 // Bump this whenever DEFAULT_CATEGORIES changes, so existing installs re-run
 // the check once and pick up the new entries.
 const SEED_VERSION = String(DEFAULT_CATEGORIES.length);
 const SEED_FLAG_KEY = "categories-seeded-version";
+
+/** Where the device keeps the shared defaults, and what it keeps there. */
+export const DEFAULT_CATEGORIES_KEY = "ref:categories-default";
+export type KeptCategories = { at: number; rows: Category[] };
+
+const fromServer = async (): Promise<Category[]> => {
+  const snap = await getDocs(query(collection(db, "categories"), where("isDefault", "==", true)));
+  meterRead("categories (defaults)", snap.size, !!snap.metadata?.fromCache);
+  const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Category);
+  if (!snap.metadata?.fromCache && rows.length > 0) {
+    // Plain values only on the device: the timestamps become dates.
+    const kept: KeptCategories = { at: Date.now(), rows: rows.map(({ createdAt, updatedAt, ...rest }) => ({ ...rest, createdAt: firestoreToDate(createdAt), updatedAt: firestoreToDate(updatedAt) })) };
+    await localSet(DEFAULT_CATEGORIES_KEY, kept);
+  }
+  return rows;
+};
+
+let reading: Promise<Category[]> | undefined;
+
+/** The shared defaults, read from the server and kept on the device. One query for whoever asks while it is on its way: on a first open the list and the seed both do. */
+export const readDefaultCategories = (): Promise<Category[]> => {
+  reading ??= fromServer().finally(() => {
+    reading = undefined;
+  });
+  return reading;
+};
 
 /**
  * Adds the DEFAULT_CATEGORIES (`defaultCategories.ts`) that are missing by name + type; never touches existing ones. Safe on
@@ -23,14 +53,7 @@ export const seedDefaultCategories = async (): Promise<void> => {
   try {
     if (localStorage.getItem(SEED_FLAG_KEY) === SEED_VERSION) return;
 
-    const snapshot = await getDocs(query(collection(db, "categories"), where("isDefault", "==", true)));
-
-    // Build a set of "name|type" keys that already exist in Firestore
-    const existingKeys = new Set<string>();
-    snapshot.forEach((doc) => {
-      const d = doc.data();
-      existingKeys.add(`${d.name}|${d.type}`);
-    });
+    const existingKeys = new Set((await readDefaultCategories()).map((cat) => `${cat.name}|${cat.type}`));
 
     // Only insert categories that are genuinely missing
     const toInsert = DEFAULT_CATEGORIES.filter((cat) => !existingKeys.has(`${cat.name}|${cat.type}`));
@@ -42,6 +65,8 @@ export const seedDefaultCategories = async (): Promise<void> => {
         batch.set(ref, { ...cat, createdAt: new Date(), updatedAt: new Date() });
       });
       await batch.commit();
+      // The copy just kept lacks them.
+      await localDelete(DEFAULT_CATEGORIES_KEY);
     }
 
     // Only mark done once the check actually completed — a failure above leaves

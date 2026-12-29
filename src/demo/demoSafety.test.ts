@@ -149,7 +149,7 @@ describe("the demo never reaches Firebase", () => {
     const { paymentId, transactionId } = await data.markBillPaid(uid, bill, "2099-01", new Date(), 32.9);
     expect(memoryCollection("billPayments")[paymentId]).toMatchObject({ billId: bill.id, transactionId });
     expect(memoryCollection("transactions")[transactionId]).toMatchObject({ billId: bill.id, amount: 32.9 });
-    await data.unmarkBillPaid(uid, { id: paymentId, transactionId });
+    await data.unmarkBillPaid(uid, { id: paymentId, transactionId, covers: undefined });
     expect(memoryCollection("billPayments")).not.toHaveProperty(paymentId);
     expect(memoryCollection("transactions")).not.toHaveProperty(transactionId);
     expect(sdk.calls).toEqual([]);
@@ -264,9 +264,8 @@ describe("a clearing bill, in memory", () => {
   });
 
   it("taken back from the Bills screen, goes with every month it closed", async () => {
-    const { bill, ids } = await clear();
-    // Not told which rows: it reads them off the payment itself.
-    await data.unmarkBillPaid(uid, { id: ids.paymentId, transactionId: ids.transactionId });
+    const { bill, ids, covered } = await clear();
+    await data.unmarkBillPaid(uid, { id: ids.paymentId, transactionId: ids.transactionId, covers: covered.map((c) => c.id) });
     expect(rowsOf(bill.id)).toEqual([]);
     expect(memoryCollection("transactions")).not.toHaveProperty(ids.transactionId);
     expect(sdk.calls).toEqual([]);

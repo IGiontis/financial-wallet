@@ -1,12 +1,13 @@
-import { doc, setDoc, getDoc, updateDoc, deleteDoc, collection, query, where, getDocs, addDoc, serverTimestamp, deleteField, writeBatch, getDocsFromServer, getDocFromServer, type Query } from "./firestoreApi";
+import { doc, setDoc, getDoc, updateDoc, deleteDoc, collection, query, where, getDocs, serverTimestamp, deleteField, writeBatch, getDocsFromServer, getDocFromServer, type Query } from "./firestoreApi";
 import { db } from "./config";
-import { commitLogged, noteReset, syncedList } from "./syncList";
+import { commitLogged, noteReset, shareUserRead, syncedList } from "./syncList";
 import { withItsDays } from "./storedDays";
 import { OWNED_COLLECTIONS, USERS_COLLECTION } from "./ownedCollections";
 import { beginAccountDeletion } from "./deletionGate";
 import { queuedWritesLanded } from "./queuedWrites";
+import { DEFAULT_CATEGORIES_KEY, readDefaultCategories, type KeptCategories } from "./seedCategories";
 import { meterRead } from "../lib/readMeter";
-import { localDeletePrefix, localGet, localSet } from "../lib/localStore";
+import { localDeletePrefix, localGet } from "../lib/localStore";
 import { requireConnection } from "../shared/utils/offlinePolicy";
 import { CHECK_INS_KEY, withCounted, type BalanceCheckIn, type CountedChange } from "../features/accounts/accountsUtils";
 import { debtEdit } from "../features/debts/debtsUtils";
@@ -17,7 +18,7 @@ import type { GoalRefund } from "../features/budget/goalRefund";
 import { isMirrorOf, mirrorOf, withLessFromGoal, type GoalTie } from "../features/budget/goalSpending";
 import type { GoalEndRecords, GoalMoneyRecords } from "../features/budget/goalEnd";
 import type { PlacedGoals, PlacingRecords } from "../features/budget/goalPlacing";
-import { firestoreToDate, refuseFutureDates } from "../shared/utils/dates";
+import { refuseFutureDates } from "../shared/utils/dates";
 import { cleanText, cleanTextFields, cleanDocument, isPlainObject } from "../shared/utils/cleanText";
 
 import type {
@@ -126,7 +127,9 @@ export const createUser = async (uid: string, data: CreateUserDTO) => {
 };
 
 export const getUser = async (uid: string) => {
-  const snap = await getDoc(doc(db, "users", uid));
+  const read = getDoc(doc(db, "users", uid));
+  shareUserRead(uid, read);
+  const snap = await read;
   meterRead("users", 1, !!snap.metadata?.fromCache);
   return snap.exists() ? (snap.data() as User) : null;
 };
@@ -195,12 +198,23 @@ export interface BillPaymentLink {
   covers?: string[];
 }
 
-const billPaymentIdsFor = async ({ userId, paymentId }: BillPaymentLink, transactionId: string): Promise<string[]> => {
+/** A payment found on the server; `covers` is left out when the read failed (`stillThere`: unsure counts as there). */
+type FoundPayment = { id: string; covers?: string[] };
+const foundPayment = (d: { id: string; data: () => unknown }): FoundPayment => ({ id: d.id, covers: (d.data() as BillPayment).covers ?? [] });
+
+const billPaymentsFor = async ({ userId, paymentId }: BillPaymentLink, transactionId: string): Promise<FoundPayment[]> => {
   // Another device may have deleted that payment since, and naming a missing document fails the whole batch in production: one
   // read to make sure.
-  if (paymentId) return (await stillThere("billPayments", paymentId)) ? [paymentId] : [];
+  if (paymentId) {
+    try {
+      const payment = await readIfThere("billPayments", paymentId);
+      return payment ? [foundPayment({ id: paymentId, data: () => payment.data() })] : [];
+    } catch {
+      return [{ id: paymentId }];
+    }
+  }
   const snap = await getDocs(query(collection(db, "billPayments"), where("userId", "==", userId), where("transactionId", "==", transactionId)));
-  return snap.docs.map((d) => d.id);
+  return snap.docs.map(foundPayment);
 };
 
 /** Of these ids, the ones still there — never a delete of a missing one (it fails the batch). One read each. */
@@ -213,18 +227,14 @@ const allStillThere = async (name: string, ids: string[]): Promise<string[]> => 
 const coveredStillThere = (ids: string[] | undefined) => allStillThere("billPayments", ids ?? []);
 
 /**
- * The rows a clearing settled, for the payments deleted with its expense: from the device's copy when it has one, else read
- * off the payments. Only those still there (`coveredStillThere`).
+ * The rows a clearing settled, for the payments deleted with its expense: from the device's copy when it has one, else off the
+ * payments as just read. Only those still there (`coveredStillThere`).
  */
-const coveredRowsFor = async (link: BillPaymentLink, paymentIds: string[]): Promise<string[]> => {
+const coveredRowsFor = async (link: BillPaymentLink, payments: FoundPayment[]): Promise<string[]> => {
   if (link.covers) return coveredStillThere(link.covers);
-  const lists = await Promise.all(
-    paymentIds.map(async (id) => {
-      const payment = await readIfThere("billPayments", id);
-      return coveredStillThere(payment?.data().covers as string[] | undefined);
-    }),
-  );
-  return lists.flat();
+  // Its rows not known, the delete would leave them «paid» with no money behind them: it stops here.
+  if (payments.some((payment) => !payment.covers)) throw new Error("A bill payment could not be read.");
+  return coveredStillThere(payments.flatMap((payment) => payment.covers ?? []));
 };
 
 export const updateTransaction = async (transactionId: string, data: UpdateTransactionDTO, billPayment?: BillPaymentLink, tie?: GoalTie, counted?: { userId: string; change: CountedChange }) => {
@@ -254,9 +264,9 @@ export const updateTransaction = async (transactionId: string, data: UpdateTrans
   // The mirror image of `updateBillPayment`: correcting a bill's expense corrects its payment in the same batch. Only the amount
   // and the day; its period is untouched.
   const paymentChanges = cleanDocument({ amount: data.amount, paidDate: data.date });
-  const paymentIds = billPayment && Object.keys(paymentChanges).length > 0 ? await billPaymentIdsFor(billPayment, transactionId) : [];
+  const payments = billPayment && Object.keys(paymentChanges).length > 0 ? await billPaymentsFor(billPayment, transactionId) : [];
   batch.update(doc(db, "transactions", transactionId), firestoreData);
-  for (const id of paymentIds) batch.update(doc(db, "billPayments", id), { ...paymentChanges, updatedAt: serverTimestamp() });
+  for (const { id } of payments) batch.update(doc(db, "billPayments", id), { ...paymentChanges, updatedAt: serverTimestamp() });
   await batch.commit();
   return readings;
 };
@@ -319,11 +329,11 @@ export const deleteTransaction = async (userId: string, transactionId: string, b
   // copy of the account is the one write with nothing to undo it.
   requireConnection("delete");
   const back = paidBy ? await withdrawalsFor(userId, transactionId, paidBy) : { contributionIds: [], transactionIds: [] };
-  const paymentIds = billPayment ? await billPaymentIdsFor(billPayment, transactionId) : [];
+  const payments = billPayment ? await billPaymentsFor(billPayment, transactionId) : [];
   // A clearing's expense deleted from the ledger takes the months it settled
   // with it, or they would stay «paid» with no money behind them.
-  const covered = billPayment ? await coveredRowsFor(billPayment, paymentIds) : [];
-  const gone = { transactions: [transactionId, ...back.transactionIds], billPayments: [...paymentIds, ...covered], investmentContributions: back.contributionIds };
+  const covered = billPayment ? await coveredRowsFor(billPayment, payments) : [];
+  const gone = { transactions: [transactionId, ...back.transactionIds], billPayments: [...payments.map((p) => p.id), ...covered], investmentContributions: back.contributionIds };
   await commitLogged(userId, (batch) => {
     for (const [name, ids] of Object.entries(gone)) for (const id of ids) batch.delete(doc(db, name, id));
   });
@@ -340,15 +350,9 @@ const DEFAULT_CATEGORIES_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** The seeded categories every user shares, read (thirty-odd documents) once a week per device: they change only with the seed. */
 const getDefaultCategories = async (): Promise<Category[]> => {
-  const kept = await localGet<{ at: number; rows: Category[] }>("ref:categories-default");
+  const kept = await localGet<KeptCategories>(DEFAULT_CATEGORIES_KEY);
   if (kept && Array.isArray(kept.rows) && kept.rows.length > 0 && Date.now() - kept.at < DEFAULT_CATEGORIES_KEEP_MS) return kept.rows;
-  const snap = await readAll("categories (defaults)", query(collection(db, "categories"), where("isDefault", "==", true)));
-  const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Category);
-  if (!snap.metadata?.fromCache && rows.length > 0) {
-    // Plain values only on the device: the timestamps become dates.
-    await localSet("ref:categories-default", { at: Date.now(), rows: rows.map(({ createdAt, updatedAt, ...rest }) => ({ ...rest, createdAt: firestoreToDate(createdAt), updatedAt: firestoreToDate(updatedAt) })) });
-  }
-  return rows;
+  return readDefaultCategories();
 };
 
 /**
@@ -365,20 +369,10 @@ export const getCategories = async (userId: string) => {
   return Array.from(new Map(all.map((c) => [`${c.type}-${c.name}`, c])).values());
 };
 
-// A user's own category. `isDefault: false` and a real `userId` are what keep
-// it out of everyone else's list — the seeded ones carry `userId: null`.
-export const createCategory = async (userId: string, data: CreateCategoryDTO) => {
-  const ref = await addDoc(collection(db, "categories"), {
-    ...cleanDocument({ ...data, userId, isDefault: false }),
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  });
-  return ref.id;
-};
-
 /**
  * Creates one category per type in a single batch, so a pair cannot half-exist. A category that is both income and expense
  * is two documents sharing a name, as in the seeded list: a form only offers the categories of the type it records.
+ * `isDefault: false` and a real `userId` keep them out of everyone else's list; the seeded ones carry `userId: null`.
  */
 export const createCategories = async (userId: string, data: Omit<CreateCategoryDTO, "type">, types: TransactionType[], ids: Partial<Record<TransactionType, string>> = {}): Promise<Record<string, string>> => {
   const batch = writeBatch(db);
@@ -421,17 +415,6 @@ export const deleteCategories = async (userId: string, categoryIds: string[]) =>
   await commitLogged(userId, (batch) => {
     for (const id of categoryIds) batch.delete(doc(db, "categories", id));
   });
-};
-
-export const updateCategory = async (categoryId: string, data: UpdateCategoryDTO) => {
-  await updateDoc(doc(db, "categories", categoryId), { ...forUpdate(data), updatedAt: serverTimestamp() });
-};
-
-export const deleteCategory = async (userId: string, categoryId: string) => {
-  // Not queued: see `offlinePolicy`. A deletion decided against an offline
-  // copy of the account is the one write with nothing to undo it.
-  requireConnection("delete");
-  await commitLogged(userId, (batch) => void batch.delete(doc(db, "categories", categoryId)));
 };
 
 // ─── INVESTMENT GOALS ─────────────────────────────────────────────────────────
@@ -789,7 +772,8 @@ export const deleteContribution = async (userId: string, contribution: Investmen
   // Not queued: see `offlinePolicy`. A deletion decided against an offline
   // copy of the account is the one write with nothing to undo it.
   requireConnection("delete");
-  const candidates = await getDocs(query(collection(db, "transactions"), where("userId", "==", userId), where("goalId", "==", contribution.goalId)));
+  // Of the goal's records only those of its amount, which its mirror has exactly (`isMirrorOf`). Equality only: no composite index.
+  const candidates = await readAll("transactions (mirror)", query(collection(db, "transactions"), where("userId", "==", userId), where("goalId", "==", contribution.goalId), where("amount", "==", contribution.amount)));
   const mirror = mirrorOf(contribution, candidates.docs.map((d) => withItsDays("transactions", { ...(d.data() as Transaction), id: d.id })));
 
   const expense = await lessFromGoal(mirror?.paidExpenseId, contribution.amount);
@@ -968,14 +952,14 @@ export const markBillPeriodsSettled = async (
   await batch.commit();
 };
 
-export const unmarkBillPaid = async (userId: string, payment: { id: string; transactionId?: string; covers?: string[] }) => {
+/** `covers` as the payment on screen has it: undefined when it settled no other period. */
+export const unmarkBillPaid = async (userId: string, payment: { id: string; transactionId?: string; covers: string[] | undefined }) => {
   requireConnection("delete");
   // The expense may be gone already: naming it, the rules refuse the delete and the whole batch with it.
   const expenseId = payment.transactionId && (await stillThere("transactions", payment.transactionId)) ? payment.transactionId : undefined;
   // A clearing takes the periods it settled with it, checked row by row, since another device may have deleted one
-  // (`markBillCleared`). Not told which: one read of the payment says, before it goes.
-  const covers = payment.covers ?? ((await readIfThere("billPayments", payment.id))?.data().covers as string[] | undefined);
-  const covered = await coveredStillThere(covers);
+  // (`markBillCleared`).
+  const covered = await coveredStillThere(payment.covers);
   await commitLogged(userId, (batch) => {
     if (expenseId) batch.delete(doc(db, "transactions", expenseId));
     batch.delete(doc(db, "billPayments", payment.id));

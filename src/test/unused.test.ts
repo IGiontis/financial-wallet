@@ -81,7 +81,6 @@ const KEPT: Record<string, string> = {
   "exitDemo in demo/demoMode.ts": FOR_TESTS,
   "DAY_TONE in features/calendar/dayTone.ts": FOR_TESTS,
   "resetIncomesMigration in features/incomes/useIncomesMigration.ts": FOR_TESTS,
-  "localDelete in lib/localStore.ts": FOR_TESTS,
   "resetPreviousOpen in lib/sessionHint.ts": FOR_TESTS,
   "formatDayMonthWeekday in shared/utils/dates.ts": FOR_TESTS,
   "formatWeekdayDay in shared/utils/dates.ts": FOR_TESTS,

@@ -226,7 +226,10 @@ const undoRepayment = async (id?: string) => {
   await deleteDebtPayment(U, id!);
   await syncDebtCash(U, [], allDebtCashIds("", [id!]), cash);
 };
-const undoBill = (id?: string) => unmarkBillPaid(U, rowsOf<BillPayment>("billPayments").find((p) => p.id === id)!);
+const undoBill = (id?: string) => {
+  const { transactionId, covers } = rowsOf<BillPayment>("billPayments").find((p) => p.id === id)!;
+  return unmarkBillPaid(U, { id: id!, transactionId, covers });
+};
 const undoDeposits = (goalId: string) => async () => {
   for (const c of rowsOf<InvestmentContribution>("investmentContributions").filter((it) => it.goalId === goalId && it.id.startsWith("new-"))) await deleteContribution(U, c);
 };

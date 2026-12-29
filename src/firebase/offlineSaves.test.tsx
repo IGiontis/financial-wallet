@@ -292,7 +292,7 @@ describe("saves made after the signal drops", () => {
   it("a payment is not taken back offline: refused, and still there when the connection returns", async () => {
     const app = await openApp();
     act(() => fs.signal(false));
-    act(() => app.result.current.unpay.mutate({ paymentId: "p-gym", transactionId: "t-gym" }));
+    act(() => app.result.current.unpay.mutate({ paymentId: "p-gym", transactionId: "t-gym", covers: undefined }));
     await settle();
     expect(figures(app)).toMatchObject({ balance: 1386.5, billsPaid: ["gym 30"] });
     expect(fs.state.queue).toEqual([]);

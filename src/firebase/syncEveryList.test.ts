@@ -53,10 +53,10 @@ import {
   updateDebt,
   updateDebtPayment,
   updateInvestmentGoal,
-  updateCategory,
+  updateCategories,
   editCoveredDebt,
   deleteBill,
-  deleteCategory,
+  deleteCategories,
   deleteDebtPayment,
   deleteContribution,
   unmarkBillPaid,
@@ -372,7 +372,7 @@ describe("another device's writes reach this one", () => {
     await updateBill("b1", { amount: 45 });
     await updateDebt("d1", { person: "Maria K." });
     await updateInvestmentGoal("g2", { targetAmount: 650 });
-    await updateCategory("k1", { name: "Pets & vet" });
+    await updateCategories(["k1"], { name: "Pets & vet" });
     await updateDebtPayment("r2", { amount: 30, date: old });
     await updateBillPayment({ id: "p2" }, { amount: 22 });
     await editCoveredDebt(
@@ -465,9 +465,9 @@ describe("another device's writes reach this one", () => {
 
     later(HOUR);
     await deleteBill(U, "b2");
-    await deleteCategory(U, "k2");
+    await deleteCategories(U, ["k2"]);
     await deleteDebtPayment(U, "r1");
-    await unmarkBillPaid(U, { id: "p1", transactionId: "t-pay1" });
+    await unmarkBillPaid(U, { id: "p1", transactionId: "t-pay1", covers: undefined });
     const contribution = {
       id: "c2",
       ...memoryCollection("investmentContributions").c2,

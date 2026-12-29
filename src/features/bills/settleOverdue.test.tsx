@@ -69,9 +69,6 @@ const api = vi.hoisted(() => ({
   updateTransaction: vi.fn(),
   deleteTransaction: vi.fn(),
   getCategories: vi.fn(),
-  createCategory: vi.fn(),
-  updateCategory: vi.fn(),
-  deleteCategory: vi.fn(),
   createCategories: vi.fn(),
   updateCategories: vi.fn(),
   deleteCategories: vi.fn(),
@@ -355,7 +352,7 @@ describe("useSettleOverdue", () => {
     const hook = await mount();
     expect(billOverdue(cached(), new Date()).items.map((i) => i.periodKey)).toEqual(["2026-07", "2026-09", "2026-10"]);
 
-    await act(() => hook.result.current.unmark.mutateAsync({ paymentId: "settled-aug", transactionId: settledAugust.transactionId }));
+    await act(() => hook.result.current.unmark.mutateAsync({ paymentId: "settled-aug", transactionId: settledAugust.transactionId, covers: undefined }));
 
     expect(api.unmarkBillPaid).toHaveBeenCalledWith(expect.any(String), { id: "settled-aug", transactionId: undefined });
     expect(api.deleteTransaction).not.toHaveBeenCalled();

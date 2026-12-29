@@ -36,7 +36,7 @@ export function useCoveredFunding() {
   const { currentUser } = useAuth();
   const queryClient = useQueryClient();
   const userId = currentUser?.uid ?? "";
-  const { sync, refresh } = useDebtRefresh();
+  const { sync } = useDebtRefresh();
   const idsOf = (vars: CoveredFundingVars) =>
     idsFor(fundingIds, vars, () => ({ contributionId: newDocId("investmentContributions"), debtId: newDocId("debts"), expenseId: newDocId("transactions") }));
   const debtOf = (vars: CoveredFundingVars, now = new Date()) => {
@@ -80,7 +80,6 @@ export function useCoveredFunding() {
       if (!context) return;
       confirmList(queryClient, investmentKeys.contributions(userId), upsertById(context.contribution));
       confirmList(queryClient, transactionKeys.all(userId), insertTransaction(context.expense));
-      refresh();
     },
   });
 }

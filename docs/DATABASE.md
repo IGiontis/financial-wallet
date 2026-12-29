@@ -27,9 +27,11 @@ reasons are in `docs/DECISIONS.md`.
     (`src/lib/queryClient.ts`); saves patch the cache instead of refetching
     (`src/lib/listCache.ts`).
   - **One user-doc read** shared by profile, currency, workspace (`useWorkspace` reuses
-    `exchangeRateKeys.user`) and all synced lists (`readUser`, 5 s window, `syncList.ts:32`).
+    `exchangeRateKeys.user`) and all synced lists (`readUser` in `syncList.ts`, 5 s window, which takes `getUser`'s read):
+    one read an opening, two when the first list asks later than that. Counted in `callCounts.test.ts`, with the calls of the deletes.
   - **Shared default categories** kept on the device 7 days (`ref:categories-default`,
-    `firestore.ts:219`); the seed runs once per device per list revision
+    `getDefaultCategories`); on a first opening the seed and the list share one query
+    (`readDefaultCategories`). The seed runs once per device per list revision
     (`categories-seeded-version` in localStorage, `src/firebase/seedCategories.ts`).
   - **Per-user settings on the user doc** (`useWorkspaceSetting`): zero extra reads, writes
     debounced 700 ms.
@@ -102,7 +104,7 @@ reasons are in `docs/DECISIONS.md`.
   - **Shared defaults**: `isDefault: true`, `userId: null`, seeded from
     `src/firebase/defaultCategories.ts` (fixed English names, translated on display). Rules
     let users read them, never write them — the seed's write is refused in production and
-    marked done (`seedCategories.ts:61`).
+    marked done (`seedCategories.ts`).
   - **User's own**: `isDefault: false`, `userId: uid`.
 - Fields: `name`, `type` (TransactionType), `icon?`, `color?`, `isDefault`, `userId`.
 - A "both" category is two docs with one name, one per type, written/renamed/deleted in one
@@ -288,8 +290,9 @@ Keyed by the uid (no `userId` field). Read by `getUser` (`firestore.ts:101`) and
   one-click link and reads that list whole for the session (`syncList.ts:95–103`).
 - The owner was asked to create them in the Console; which exist is not recorded in the
   repo — check the Console or the `[sync]` warning in a dev session.
-- All other queries are equality on `userId` + one field → automatic single-field indexes
-  (`firestore.ts:391–393`). No query uses `orderBy` or `limit`.
+- All other queries are equality on `userId` + one field → automatic single-field indexes. One has two: a deposit's mirror
+  (`deleteContribution`: `transactions` by `goalId` + `amount`). **An index exemption must leave every field queried here
+  alone, `transactions.amount` too**: the query would be refused, and the delete with it. No query uses `orderBy` or `limit`.
 - No `firestore.indexes.json` in the repo; indexes live in the Console like the rules.
 
 ## Security rules
@@ -351,7 +354,7 @@ themselves are on `users/{uid}` (already allowed). The page is off by default
   (`firestore.ts`): one read, "unsure (offline)" counts as there. **A READ of a missing document is refused too**
   (`permission-denied`: read and delete share one condition), so every existence check goes through `readIfThere`, which takes
   that answer as «gone»; never a bare `getDoc` + `exists()`. Used by
-  `billPaymentIdsFor`, `updateBillPayment`, `unmarkBillPaid`, `editCoveredDebt`,
+  `billPaymentsFor`, `updateBillPayment`, `unmarkBillPaid`, `editCoveredDebt`,
   `saveClosing`, `deleteClosing`. Cascades read their children from the
   server by query instead (`deleteBill`, `deleteDebt`, `deleteInvestmentGoal`, `reopenInvestmentGoal`, `placeGoalMoney`); a
   covered loan erased with its goal is read by id + query first (`coveredErasure`), and a read

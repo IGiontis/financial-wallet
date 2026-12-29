@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { investmentKeys, useAddContribution, useDeleteContribution, useDeleteGoal, useGoalMoney, useInvestmentGoals } from "./useInvestments";
+import { investmentKeys, useAddContribution, useDeleteContribution, useDeleteGoal, useGoalMoney, useInvestmentGoals, useUpdateGoal } from "./useInvestments";
 import { goalExpenseEdit } from "./goalExpenseEdit";
 import { computeGoalStats } from "./investmentsUtils";
 import { transactionKeys, useTransactions } from "../transactions/hooks/useTransactions";
@@ -26,9 +26,6 @@ const api = vi.hoisted(() => ({
   updateTransaction: vi.fn(),
   deleteTransaction: vi.fn(),
   getCategories: vi.fn(),
-  createCategory: vi.fn(),
-  updateCategory: vi.fn(),
-  deleteCategory: vi.fn(),
   createCategories: vi.fn(),
   updateCategories: vi.fn(),
   deleteCategories: vi.fn(),
@@ -169,6 +166,36 @@ describe("useAddContribution", () => {
 
     expect(contributions()).toEqual(before.contributions);
     expect(txs()).toEqual(before.txs);
+  });
+});
+
+describe("useUpdateGoal", () => {
+  const goals = () => client.getQueryData<InvestmentGoal[]>(GOALS)!;
+
+  it("shows the change and keeps it, without reading the goals again", async () => {
+    api.updateInvestmentGoal.mockResolvedValue(undefined);
+    const { result } = await mountWith(useUpdateGoal);
+    const other = goals().find((g) => g.id === "gB");
+
+    await act(() => result.current.mutation.mutateAsync({ goalId: "gA", data: { targetAmount: 1000, notes: "July" } }));
+    await settle();
+
+    expectNoRefetch();
+    expect(api.updateInvestmentGoal).toHaveBeenCalledWith("gA", { targetAmount: 1000, notes: "July" });
+    expect(goals().find((g) => g.id === "gA")).toMatchObject({ name: "gA", targetAmount: 1000, notes: "July" });
+    expect(goals().find((g) => g.id === "gB")).toEqual(other);
+    // By hand: 400 + 200 − 100 is half of 1.000.
+    expect(result.current.goals.data.find((g) => g.id === "gA")).toMatchObject({ totalSaved: 500, percentageReached: 50 });
+  });
+
+  it("refused, the goal is as it was and the server is asked", async () => {
+    api.updateInvestmentGoal.mockRejectedValue(new Error("permission-denied"));
+    const { result } = await mountWith(useUpdateGoal);
+    const before = goals();
+    await act(() => result.current.mutation.mutateAsync({ goalId: "gA", data: { targetAmount: 1000 } }).catch(() => {}));
+    await settle();
+    expect(goals()).toEqual(before);
+    expect(api.getInvestmentGoals).toHaveBeenCalledTimes(2);
   });
 });
 

@@ -884,7 +884,7 @@ describe("deleteAllUserData", () => {
 describe("a bill payment whose expense is gone", () => {
   // His Claude subscription: the payment still pointed at an expense deleted
   // long before, the undo named it, and the rules refused the whole write.
-  const payment = { id: "p1", transactionId: "t-gone" };
+  const payment = { id: "p1", transactionId: "t-gone", covers: undefined };
   beforeEach(() => {
     fs.rules.strictDeletes = true;
     put("billPayments", "p1", { userId: "u1", billId: "b1", amount: 250, transactionId: "t-gone" });

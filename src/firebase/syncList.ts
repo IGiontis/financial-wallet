@@ -25,11 +25,34 @@ const noIndex = new Set<string>();
 const LOG_FIELD = "syncDeletes";
 const RESET_FIELD = "syncResetAt";
 
-/** The user's document, shared by the lists synced together at start-up so it is read once for all of them. */
-let userRead: { userId: string; at: number; promise: Promise<DocumentSnapshot<DocumentData>> } | undefined;
+type UserRead = { userId: string; at: number; promise: Promise<DocumentSnapshot<DocumentData>> };
 
-function readUser(userId: string, now: number) {
-  if (!userRead || userRead.userId !== userId || now - userRead.at > 5000) {
+/** The user's document, shared by the lists synced together at start-up so it is read once for all of them. */
+let userRead: UserRead | undefined;
+/** The app's own read of it (`getUser`), which the lists take when it fits. */
+let appRead: UserRead | undefined;
+
+const USER_SHARED_MS = 5000;
+const usable = (read: UserRead | undefined, userId: string, now: number): read is UserRead => !!read && read.userId === userId && now - read.at <= USER_SHARED_MS;
+
+/** Lets the lists use a read of the user's document the app makes anyway; the app itself always gets a fresh one. */
+export function shareUserRead(userId: string, promise: UserRead["promise"]) {
+  appRead = { userId, at: Date.now(), promise };
+}
+
+/** After a change to the log or the reset stamp: the next list asks again. */
+const forgetUserReads = () => {
+  userRead = undefined;
+  appRead = undefined;
+};
+
+async function readUser(userId: string, now: number) {
+  if (usable(appRead, userId, now)) {
+    const snap = await appRead.promise.catch(() => undefined);
+    // Only the server's word: read before a queued delete landed, its log would leave the row on screen.
+    if (snap && !snap.metadata?.fromCache && !snap.metadata?.hasPendingWrites) return snap;
+  }
+  if (!usable(userRead, userId, now)) {
     const promise = getDoc(doc(db, "users", userId));
     void promise.then((snap) => meterRead("users (sync)", 1, !!snap.metadata?.fromCache)).catch(() => {});
     userRead = { userId, at: now, promise };
@@ -83,7 +106,10 @@ async function listAsStored<T extends { id: string }>(name: string, userId: stri
   if (state && !noIndex.has(name)) {
     const fields = (userSnap?.data() ?? {}) as Record<string, unknown>;
     const log = fields[LOG_FIELD];
-    pruneLog(userId, log, now);
+    if (userSnap && !pruned.has(userSnap)) {
+      pruned.add(userSnap);
+      pruneLog(userId, log, now);
+    }
 
     if (!needsFullSync(state, now, resetAt)) {
       try {
@@ -160,6 +186,9 @@ async function queuedRows<T>(name: string, userId: string, toRow: (d: { id: stri
   return (held?.docs ?? []).filter((d) => d.metadata.hasPendingWrites).map((d) => toRow({ id: d.id, data: () => d.data({ serverTimestamps: "estimate" }) }));
 }
 
+/** The reads of the user's document whose log has been pruned: the lists share one, and one write is enough. */
+const pruned = new WeakSet<DocumentSnapshot<DocumentData>>();
+
 /** Drops log entries past their keeping time. Best effort: a failure only leaves them for next time. */
 function pruneLog(userId: string, log: unknown, now: number) {
   const [first, ...rest] = expiredLogKeys(log, now).map((key) => new FieldPath(LOG_FIELD, key));
@@ -211,7 +240,7 @@ export async function commitLogged(userId: string, write: (batch: Batch) => void
   } finally {
     deletes.running--;
     deletes.turn++;
-    userRead = undefined;
+    forgetUserReads();
   }
   await Promise.all([...gone].map(([name, ids]) => forgetLocally(userId, name, ids)));
 }
@@ -227,7 +256,7 @@ async function forgetLocally(userId: string, name: string, ids: string[]) {
 
 /** After a bulk clear: every device reads its lists whole next time. */
 export async function noteReset(userId: string) {
-  userRead = undefined;
+  forgetUserReads();
   await updateDoc(doc(db, "users", userId), { [RESET_FIELD]: Date.now() }).catch(() => {});
   await localDeletePrefix(`sync:${userId}:`);
 }

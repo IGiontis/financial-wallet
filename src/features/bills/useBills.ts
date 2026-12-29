@@ -357,7 +357,7 @@ export function useUnmarkBillPaid() {
   const dropPayment = (paymentId: string) => editPayments(withoutPayment(paymentId));
   const dropExpense = (transactionId: string) => removeWhere<Transaction>((t) => t.id === transactionId);
 
-  return useOnceMutation<void, Error, { paymentId: string; transactionId?: string; covers?: string[] }, Rollback>({
+  return useOnceMutation<void, Error, { paymentId: string; transactionId?: string; covers: string[] | undefined }, Rollback>({
     onceBy: (vars) => vars.paymentId,
     mutationFn: ({ paymentId, transactionId, covers }) => unmarkBillPaid(userId, { id: paymentId, transactionId, covers }),
 

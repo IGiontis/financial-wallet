@@ -10,6 +10,7 @@ type Batch = ReturnType<typeof writeBatch>;
 export const syncListStub = (onGone: (userId: string, name: string, ids: string[]) => void = () => {}) => ({
   syncedList: async () => [],
   noteReset: async () => {},
+  shareUserRead: () => {},
   commitLogged: async (userId: string, write: (batch: Batch) => void) => {
     const batch = writeBatch(db);
     const gone = new Map<string, string[]>();

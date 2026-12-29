@@ -76,6 +76,16 @@ describe("someone pays part of a goal", () => {
     expect(fs.state.commits[0].map((op) => op.replace(/new-\w+-\d+/, "…"))).toEqual(["set investmentContributions/…", "set debts/…", "set transactions/…", "set transactions/debt_…", "update users/u1"]);
   });
 
+  it("the debts are read once more, not twice, and hold the new one", async () => {
+    const app = await openApp();
+    const getDocs = vi.spyOn(fs.api, "getDocs");
+    act(() => app.result.current.fund.mutate(paid()));
+    await allLanded();
+    const asked = getDocs.mock.calls.map(([q]) => q.name).sort();
+    expect(asked).toEqual(["debtPayments", "debts"]);
+    expect([onScreen(app), onServer()]).toEqual([AFTER, AFTER]);
+  });
+
   it("pressed twice with the same form: once", async () => {
     const app = await openApp();
     const vars = paid();

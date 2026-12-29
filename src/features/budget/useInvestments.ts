@@ -177,10 +177,8 @@ export function useUpdateGoal() {
     mutationFn: ({ goalId, data }) => updateInvestmentGoal(goalId, data),
     onMutate: async ({ goalId, data }) => ({ goals: await editList(queryClient, investmentKeys.goals(userId), merge(goalId, data)) }),
     onError: (_error, _vars, context) => restoreList(queryClient, context?.goals),
-    onSuccess: () => {
-      // Goals only: nothing here writes a contribution.
-      void queryClient.invalidateQueries({ queryKey: investmentKeys.goals(userId) });
-    },
+    // Goals only: nothing here writes a contribution.
+    onSuccess: (_void, { goalId, data }) => confirmList(queryClient, investmentKeys.goals(userId), merge(goalId, data)),
   });
 }
 

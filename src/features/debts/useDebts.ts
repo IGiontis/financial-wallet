@@ -163,7 +163,6 @@ export function useDebtRefresh() {
       cashWithout,
       keptAfterAll,
       undo,
-      refresh: () => void queryClient.invalidateQueries({ queryKey: debtKeys.all(userId) }),
       /** Re-reads the debts, then writes this one's money, clearing `alsoRemove` with it — unless `cash`, written with the save, already says the same. */
       sync: async (debtId: string, { alsoRemove = [], cash }: { alsoRemove?: string[]; cash?: DebtCash } = {}) => {
         for (const id of cash ? [...cash.records.map((record) => record.id), ...cash.gone] : []) onServer.delete(id);
