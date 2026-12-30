@@ -45,7 +45,8 @@ reasons are in `docs/DECISIONS.md`.
 - Flat, one collection per kind; every document carries `userId` (except `users/{uid}`, keyed
   by uid, and the shared default `categories`, `userId: null`).
 - Every write stamps `updatedAt: serverTimestamp()` — the delta sync depends on it. Creates
-  also stamp `createdAt`.
+  also stamp `createdAt` by `writtenNow()`: the server's time, or the device's own when written with no connection, as it decides
+  whether a bank reading of the same day holds the record (`isAfterReading`).
 - `undefined` is stripped and user text cleaned before every write (`clean` /
   `cleanTextFields`, `firestore.ts`). In an update, `null` means "the user cleared this field" and becomes
   `deleteField()`; `undefined` means "not touched" (`forUpdate`; DATA_FLOW «Clearing a field»).
@@ -264,7 +265,7 @@ Keyed by the uid (no `userId` field). Read by `getUser` (`firestore.ts`) and the
     (`src/features/accounts/accountsUtils.ts`). An account: `id`, `name`, `kind` (bank|cash), `color?`, `main?`
     (never asked; read for old records with no card), `belowZero?` + `belowZeroLimit?` (a
     Credit card, which may go below zero, and how far, positive; banks only; absent = Debit). A check-in (`BalanceCheckIn`): `id`, `at`, `amounts`,
-    `acceptedGap?`, and what corrections of a record's day did to it: `letGo?` (ids moved past it), `tookIn?` (by id, what it had of one moved
+    `acceptedGap?`, `filled?` (cards nobody read in it, standing at what was expected; absent on older ones = all read), and what corrections of a record's day did to it: `letGo?` (ids moved past it), `tookIn?` (by id, what it had of one moved
     before it) — written by `adjustCheckInsForEdit` alone.
   - Bill alerts: `bill-alerts`, `bill-alerts-reach`, `bill-alerts-scope`,
     `bill-alerts-by-bill`, `bill-alerts-off`, `bill-alerts-seen`

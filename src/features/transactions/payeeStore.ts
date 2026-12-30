@@ -28,15 +28,6 @@ export function addPayee(payees: string[], name: string): string[] {
   return [...payees, cleanLine(name)];
 }
 
-/** Renames in place, keeping the entry's position in the list. */
-export function renamePayee(payees: string[], from: string, to: string): string[] {
-  if (validatePayee(payees, to, from)) return payees;
-
-  const fromKey = nameKey(from);
-  const label = cleanLine(to);
-  return payees.map((p) => (nameKey(p) === fromKey ? label : p));
-}
-
 export function removePayee(payees: string[], name: string): string[] {
   const key = nameKey(name);
   return payees.filter((p) => nameKey(p) !== key);

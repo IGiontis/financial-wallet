@@ -25,7 +25,7 @@ vi.mock("./useBusiness", () => ({
 vi.mock("./ClosingWizard", () => ({ default: () => null }));
 vi.mock("./BusinessWizard", () => ({ default: () => null }));
 vi.mock("../../shared/hooks/useHasAccess", () => ({ useAccessState: () => "on" }));
-vi.mock("../../shared/hooks/useWorkspaceSetting", () => ({ useWorkspaceMissing: () => false }));
+vi.mock("../../shared/hooks/useWorkspaceSetting", () => ({ useWorkspaceMissing: () => false, whenLate: () => {} }));
 vi.mock("../../shared/hooks/useCurrencyConverter", () => ({
   useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}`, displayCurrency: "EUR", baseCurrency: "EUR" }),
 }));

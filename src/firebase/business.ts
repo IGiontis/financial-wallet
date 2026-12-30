@@ -1,5 +1,6 @@
 import { collection, deleteField, doc, getDocsFromServer, query, serverTimestamp, writeBatch, where } from "./firestoreApi";
 import { db } from "./config";
+import { writtenNow } from "./writtenNow";
 import { commitLogged, syncedList } from "./syncList";
 import { stillThere } from "./firestore";
 import { meterRead } from "../lib/readMeter";
@@ -52,7 +53,7 @@ export async function saveClosing(userId: string, w: ClosingWrite) {
   refuseFutureDates([w.closing.date, w.personal?.data.date], { stored: w.editing?.storedDate });
   const previous = w.editing?.previousTransactionId;
   const there = previous ? await stillThere("transactions", previous) : false;
-  const stamp = () => ({ createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  const stamp = () => ({ createdAt: writtenNow(), updatedAt: serverTimestamp() });
 
   const fields = {
     businessId: w.closing.businessId,

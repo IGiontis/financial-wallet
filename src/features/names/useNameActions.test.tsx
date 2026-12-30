@@ -89,7 +89,7 @@ describe("a payee renamed", () => {
     }
     // No figure moves with a name.
     expect(byCategory(onScreen("transactions"))).toEqual(byCategory(Object.entries(SEED().transactions).map(([id, r]) => ({ id, ...r }))));
-    expect(user().savedPayees).toEqual(["Lidl Hellas", "Bakery"]);
+    expect(user().savedPayees).toEqual(["Bakery", "Lidl Hellas"]);
     expect(client.getQueryData(exchangeRateKeys.user("u1"))).toMatchObject({ savedPayees: ["Lidl Hellas", "Bakery"] });
   });
 

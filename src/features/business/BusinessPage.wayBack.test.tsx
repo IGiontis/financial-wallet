@@ -21,7 +21,7 @@ vi.mock("./useBusiness", () => ({
 vi.mock("./ClosingWizard", () => ({ default: ({ onClose }: { onClose: () => void }) => <button onClick={onClose}>give up the form</button> }));
 vi.mock("./BusinessWizard", () => ({ default: () => null }));
 vi.mock("../../shared/hooks/useHasAccess", () => ({ useAccessState: () => "on" }));
-vi.mock("../../shared/hooks/useWorkspaceSetting", () => ({ useWorkspaceMissing: () => false }));
+vi.mock("../../shared/hooks/useWorkspaceSetting", () => ({ useWorkspaceMissing: () => false, whenLate: () => {} }));
 vi.mock("../accounts/useMoneyAccounts", () => ({ useAccountList: () => [] }));
 vi.mock("../transactions/hooks/useTransactions", async (original) => ({ ...(await original<typeof import("../transactions/hooks/useTransactions")>()), useTransactions: () => ({ data: [] }) }));
 vi.mock("../../shared/hooks/useCurrencyConverter", () => ({ useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}`, displayCurrency: "EUR", baseCurrency: "EUR" }) }));

@@ -24,7 +24,7 @@ import { pairOldGoalSpends, tieToWrite } from "../../budget/goalSpending";
 import { investmentKeys } from "../../budget/investmentKeys";
 import { billKeys, editPayments, paymentFor, paymentIdFor } from "../../bills/billCache";
 import type { BalanceCheckIn, CountedChange } from "../../accounts/accountsUtils";
-import { settleReadings, showReadings } from "../../accounts/countedReadings";
+import { joinLateReadings, settleReadings, showReadings } from "../../accounts/countedReadings";
 import { sameAsStored } from "../../../shared/utils/sameValues";
 
 // ─── Query keys ───────────────────────────────────────────────────────────────
@@ -33,6 +33,7 @@ export const transactionKeys = {
   all: (userId: string) => ["transactions", userId] as const,
   categories: (userId: string) => ["categories", userId] as const,
 };
+joinLateReadings(transactionKeys.all);
 
 // ─── useTransactions ──────────────────────────────────────────────────────────
 

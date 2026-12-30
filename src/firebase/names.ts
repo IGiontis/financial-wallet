@@ -1,4 +1,4 @@
-import { doc, serverTimestamp } from "./firestoreApi";
+import { arrayRemove, arrayUnion, doc, serverTimestamp } from "./firestoreApi";
 import { db } from "./config";
 import { commitLogged } from "./syncList";
 import { requireConnection } from "../shared/utils/offlinePolicy";
@@ -60,15 +60,30 @@ export async function commitOps(userId: string, ops: readonly NamesOp[]): Promis
   return written;
 }
 
+/** The saved payees before an edit and after it. */
+export interface SavedPayeesEdit {
+  before: readonly string[];
+  after: readonly string[];
+}
+
+/** Only what the edit takes out and puts in, never the list: a name another device added meanwhile stays, with no read. */
+const savedPayeesOps = (userId: string, { before, after }: SavedPayeesEdit): NamesOp[] => {
+  const [gone, added] = [before.filter((name) => !after.includes(name)), after.filter((name) => !before.includes(name))];
+  return [...(gone.length > 0 ? [arrayRemove(...gone)] : []), ...(added.length > 0 ? [arrayUnion(...added)] : [])].map((savedPayees) => ({ kind: "update", collection: "users", id: userId, data: { savedPayees } }));
+};
+
+/** The saved payees edited by hand; with no connection it waits its turn like every single save. */
+export const changeSavedPayees = (userId: string, edit: SavedPayeesEdit) => commitOps(userId, savedPayeesOps(userId, edit));
+
 /**
- * A payee renamed on every record that carries it (`payeeRenameIds`) and in the saved list (`savedPayees`: the whole new
- * list, or undefined to leave it). The user document goes last.
+ * A payee renamed on every record that carries it (`payeeRenameIds`) and in the saved list (undefined to leave it). The user
+ * document goes last.
  */
-export async function renamePayeeEverywhere(userId: string, transactionIds: readonly string[], to: string, savedPayees?: string[]): Promise<number> {
+export async function renamePayeeEverywhere(userId: string, transactionIds: readonly string[], to: string, saved?: SavedPayeesEdit): Promise<number> {
   requireConnection("bulk");
   const description = cleanLine(to);
   const ops: NamesOp[] = transactionIds.map((id) => ({ kind: "update", collection: "transactions", id, data: { description } }));
-  if (savedPayees) ops.push({ kind: "update", collection: "users", id: userId, data: { savedPayees } });
+  if (saved) ops.push(...savedPayeesOps(userId, saved));
   return commitOps(userId, ops);
 }
 

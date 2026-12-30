@@ -5,6 +5,7 @@ import userEventBase from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import i18n from "../../i18n";
 import CategoryPicker from "./CategoryPicker";
+import { resetWorkspaceDeviceCache } from "../../shared/hooks/useWorkspaceSetting";
 import type { Category } from "../../shared/types/IndexTypes";
 import type { ComponentProps } from "react";
 
@@ -65,6 +66,7 @@ beforeAll(async () => {
   await i18n.changeLanguage("en");
 });
 beforeEach(() => {
+  resetWorkspaceDeviceCache();
   chosen.mockClear();
   aside.mockClear();
   api.createCategories.mockClear();

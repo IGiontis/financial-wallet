@@ -72,19 +72,33 @@ export function doc(parent: unknown, ...segments: string[]): MemoryDocumentRefer
 
 // ─── Special values ──────────────────────────────────────────────────────────
 
+type SentinelKind = "serverTimestamp" | "deleteField" | "arrayUnion" | "arrayRemove" | "increment";
+
 class Sentinel {
-  readonly kind: "serverTimestamp" | "deleteField" | "increment";
+  readonly kind: SentinelKind;
+  /** What a list gains or loses. */
+  readonly items: unknown[];
+  /** What a number grows by. */
   readonly by: number;
-  constructor(kind: Sentinel["kind"], by = 0) {
+  constructor(kind: SentinelKind, { items = [], by = 0 }: { items?: unknown[]; by?: number } = {}) {
     this.kind = kind;
+    this.items = items;
     this.by = by;
   }
 }
 
 export const serverTimestamp = () => new Sentinel("serverTimestamp");
 export const deleteField = () => new Sentinel("deleteField");
+export const arrayUnion = (...items: unknown[]) => new Sentinel("arrayUnion", { items });
+export const arrayRemove = (...items: unknown[]) => new Sentinel("arrayRemove", { items });
 /** Added to the number a field holds, or to 0. In an update only, the one place the app asks for it. */
-export const increment = (by: number) => new Sentinel("increment", by);
+export const increment = (by: number) => new Sentinel("increment", { by });
+
+/** The list after `arrayUnion` or `arrayRemove`, for the words the app keeps in one. */
+const listAfter = (list: unknown, { kind, items }: Sentinel) => {
+  const now = Array.isArray(list) ? list : [];
+  return kind === "arrayUnion" ? [...now, ...items.filter((item) => !now.includes(item))] : now.filter((item) => !items.includes(item));
+};
 
 /** `new FieldPath("syncDeletes", key)`: a path whose parts may hold dots of their own. */
 export class MemoryFieldPath {
@@ -215,6 +229,7 @@ function applyChanges(current: Data, changes: FieldChange[], now: Date): Data {
     const last = path[path.length - 1];
     if (value instanceof Sentinel && value.kind === "deleteField") delete node[last];
     else if (value instanceof Sentinel && value.kind === "increment") node[last] = (typeof node[last] === "number" ? node[last] : 0) + value.by;
+    else if (value instanceof Sentinel && value.kind !== "serverTimestamp") node[last] = listAfter(node[last], value);
     else node[last] = toStored(value, now, path.join("."));
   }
   return next;

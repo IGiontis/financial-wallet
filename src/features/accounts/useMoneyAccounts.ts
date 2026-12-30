@@ -1,20 +1,16 @@
 import { useCallback, useMemo } from "react";
 import { useWorkspaceMissing, useWorkspaceSetting } from "../../shared/hooks/useWorkspaceSetting";
 import { useTransactions } from "../transactions/hooks/useTransactions";
-import { ACCOUNTS_KEY, CHECK_INS_KEY, balanceAnchors, readCheckIns, type BalanceCheckIn, type MoneyAccount } from "./accountsUtils";
+import { ACCOUNTS_KEY, CHECK_INS_KEY, balanceAnchors, cleanAccounts, readCheckIns, type BalanceCheckIn, type MoneyAccount } from "./accountsUtils";
 
 // Stored on the user document, not in a collection of their own: a few kilobytes a year, no extra read (the document is
 // fetched anyway) and no new security rule.
-
-const isAccount = (a: unknown): a is MoneyAccount =>
-  !!a && typeof (a as MoneyAccount).id === "string" && typeof (a as MoneyAccount).name === "string" && ((a as MoneyAccount).kind === "bank" || (a as MoneyAccount).kind === "cash");
 
 const isCheckIn = (c: unknown): c is BalanceCheckIn =>
   !!c && typeof (c as BalanceCheckIn).id === "string" && typeof (c as BalanceCheckIn).at === "string" && !!(c as BalanceCheckIn).amounts && typeof (c as BalanceCheckIn).amounts === "object";
 
 // Whatever the document holds is checked before it is trusted: it is typed by nobody, and one malformed entry should cost that
 // entry, not the page.
-const cleanAccounts = (stored: unknown): MoneyAccount[] => (Array.isArray(stored) ? stored.filter(isAccount) : []);
 const cleanCheckIns = (stored: unknown): BalanceCheckIn[] => (Array.isArray(stored) ? stored.filter(isCheckIn) : []);
 
 /** Only the list of accounts — for a form that offers them, without the readings' arithmetic. */

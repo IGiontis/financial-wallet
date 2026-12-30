@@ -24,6 +24,7 @@ const deletes = functions.filter(({ name, text }) => !HELPERS.includes(name) && 
 const WITHOUT: Record<string, string> = {
   saveClosing: "an edit: the personal record goes only when the day comes to 0",
   commitDebtCash: "a debt's own money records, gone with the save that takes them away",
+  changeSavedPayees: "a name in a list of the user's document: no record goes",
 };
 
 describe("a deletion waits for a connection", () => {

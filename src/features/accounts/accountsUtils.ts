@@ -25,6 +25,11 @@ export interface MoneyAccount {
   color?: "blue" | "purple" | "black" | "teal" | "red" | "gold";
 }
 
+const isAccount = (a: unknown): a is MoneyAccount =>
+  !!a && typeof (a as MoneyAccount).id === "string" && typeof (a as MoneyAccount).name === "string" && ((a as MoneyAccount).kind === "bank" || (a as MoneyAccount).kind === "cash");
+/** The stored list, without anything in it that is no account. */
+export const cleanAccounts = (stored: unknown): MoneyAccount[] => (Array.isArray(stored) ? stored.filter(isAccount) : []);
+
 /** One reading of every account's real balance, at one moment. */
 export interface BalanceCheckIn {
   id: string;
@@ -37,6 +42,8 @@ export interface BalanceCheckIn {
    * exactly this; a record that changes it brings the finding back.
    */
   acceptedGap?: number;
+  /** Cards nobody read in it: they stand at what was expected of them, and are worked out again beside a reading that comes late. */
+  filled?: string[];
   /** Records it had counted whose day was since moved past it, by id: one moved back is taken out of it again. */
   letGo?: string[];
   /** Records whose day was moved before it only later, by id: what the figure read had of each, given back if it moves past again. */
@@ -522,7 +529,35 @@ export function withReading(checkIns: BalanceCheckIn[], reading: BalanceCheckIn,
   const last = readCheckIns(checkIns, cards, transactions).at(-1);
   const joins = Object.keys(reading.amounts).some((id) => !(id in held));
   const at = last && joins && last.at >= checkInDate(reading) ? new Date(last.at.getTime() + 1).toISOString() : reading.at;
-  return [...checkIns, { ...reading, at, amounts: { ...expectedByAccount(cards, last, transactions), ...reading.amounts } }];
+  const amounts = { ...expectedByAccount(cards, last, transactions), ...reading.amounts };
+  const filled = Object.keys(amounts).filter((id) => !(id in reading.amounts));
+  return [...checkIns, { ...reading, at, amounts, ...(filled.length > 0 && { filled }) }];
+}
+
+/**
+ * A reading made here with no connection, joining the account's list at its own time. From there on, each card nobody read
+ * (`filled`, or one a reading does not name) stands at what the reading before it and the records in between expect.
+ */
+export function withLateReading(checkIns: BalanceCheckIn[], reading: BalanceCheckIn, accounts: MoneyAccount[], transactions: Transaction[]): BalanceCheckIn[] {
+  const all = [...checkIns, reading];
+  const again = new Map<string, BalanceCheckIn>();
+  let last: BalanceCheckIn | undefined;
+  for (const checkIn of sortedCheckIns(all)) {
+    const at = checkInDate(checkIn);
+    if (at >= checkInDate(reading) && last) again.set(checkIn.id, filledFrom(last, checkIn, accounts, transactions.filter((tx) => !isAfterReading(tx, at))));
+    last = again.get(checkIn.id) ?? checkIn;
+  }
+  return all.map((c) => again.get(c.id) ?? c);
+}
+
+/** A reading with the cards nobody read in it at what the one before expects; one deleted since, in neither list, stays out. */
+function filledFrom(last: BalanceCheckIn, { filled = [], ...checkIn }: BalanceCheckIn, accounts: MoneyAccount[], transactions: Transaction[]): BalanceCheckIn {
+  const unknown = Object.keys({ ...last.amounts, ...checkIn.amounts }).filter((id) => !accounts.some((a) => a.id === id));
+  const cards = [...accounts, ...unknown.map((id): MoneyAccount => ({ id, name: "", kind: "bank" }))];
+  const expected = expectedByAccount(cards, readCheckIns([last], cards, transactions)[0], transactions);
+  const read = Object.fromEntries(Object.entries(checkIn.amounts).filter(([id]) => !filled.includes(id)));
+  const stands = Object.keys(last.amounts).filter((id) => !(id in read) && (id in checkIn.amounts || !unknown.includes(id)));
+  return { ...checkIn, amounts: { ...Object.fromEntries(stands.map((id) => [id, expected[id] ?? 0])), ...read }, ...(stands.length > 0 && { filled: stands }) };
 }
 
 /** The accounts left when one is deleted. The main one deleted, the next in line takes the records that name none. */

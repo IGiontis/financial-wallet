@@ -186,16 +186,28 @@ something that went through (`firebase/firestore.test.ts`, "run twice"). Two loc
     by keys changed together, always asked after the last change), every change since the last send is made on it in order, and the
     result goes to the account, the screen and the device. So what another device wrote meanwhile stays, and what it deleted stays
     deleted; the same entry changed on both: the last saved wins. A result equal to the account's is not written.
-  - **a plain value (single settings)**: goes as it is, no read. So does a function's result, whole from this device, when the
-    account cannot be asked: offline, a failed read, no answer in `ACCOUNT_COPY_MS` (3 s), the page hidden or closed, signing out.
-    There this device still writes over the other's list (ROADMAP R38).
+  - **a plain value (single settings)**: goes as it is, no read.
+  - That read is the whole workspace, so all of it goes on screen (`onAccount`): what the other device wrote in any list, free.
+  - **The account cannot be asked** (offline, a failed read, no answer in `ACCOUNT_COPY_MS`): a list's change waits, on the device too
+    (`LATE_KEY`: the value before and after), so it outlives a closed app. Tried again when the connection returns, when the app comes
+    to the front, and after 5 s, twice as long each time, up to 5 min. Then what differs is laid on the account's list by id
+    (`laidOn`, `shared/utils/lateChange.ts`). What has waited never goes whole, however the app closes.
+  - **A late bank reading** joins at its own time (`withLateReading`, told by `whenLate`), once the saves on their way are answered and the
+    records are asked again. From there on every card nobody read (`filled`) is worked out again, in later readings too. Whenever an
+    account's copy brings other readings than those on screen, the records are asked with it (one delta read): never one without the other.
+  - Still written whole from this device, over the other's: a list changed less than 0.7 s before the page was hidden or closed, a
+    sign-out with something unsent, a full disk, an old version of the app, a counted record corrected offline (its batch carries the
+    readings, so a refusal after the app was closed leaves them corrected), two tabs offline on one list (one record between them).
   - Changes the account refused are made again with the key's next one. Once the device's account has changed or was signed out of
     (`deviceOwner`), whatever is waiting writes nothing, on the device or the server.
   - «Ενημέρωση υπολοίπων» and a new card ask for the account and the changed records as they open (`useFreshBalances`, usually two
     reads); a box nobody typed in takes the new figure and says so. Offline, or saved before the answer: as this device has it.
   - A bank reading made on a newer list takes each card it does not name at what that list expects it to hold (`withReading`,
     `features/accounts/accountsUtils.ts`): a card added on the PC joins beside the 640 the phone read, not the 700 the PC expected.
-  - Tests: `useWorkspaceSetting.devices.test.tsx`, `workspaceLists.test.tsx` (each list), `accounts/twoDevices.test.ts` (money).
+  - `savedPayees` is no workspace key: an edit sends the names it takes out and puts in (`arrayRemove` / `arrayUnion`,
+    `changeSavedPayees` in `names.ts`), so it needs no read, offline either.
+  - Tests: `useWorkspaceSetting.devices.test.tsx`, `workspaceLists.test.tsx` (each list), `accounts/twoDevices.test.ts` , `countedReadings.test.tsx`,
+    `lateReadings.test.tsx` and `lateModel.test.ts` (money: 200 random runs of two devices, against the events in cents).
 
 ### No change, no write
 

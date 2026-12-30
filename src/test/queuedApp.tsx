@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { vi } from "vitest";
 import { installQueryAutoRetry } from "../lib/queryAutoRetry";
 import { queryClient } from "../lib/queryClient";
+import { resetWorkspaceDeviceCache } from "../shared/hooks/useWorkspaceSetting";
 import { OfflineActionError } from "../shared/utils/offlinePolicy";
 import { fs, type Data } from "./queuedServer";
 
@@ -31,6 +32,7 @@ export const allLanded = async () => {
 const forget = () => {
   memory.client.clear();
   memory.client = freshClient();
+  resetWorkspaceDeviceCache();
   // A fresh start of the library: it takes the device for online until an event says otherwise.
   onlineManager.setOnline(true);
 };

@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 // batch (the emulator lets it through).
 
 type Ref = { col: string; id: string };
+type ListEdit = { union?: string[]; remove?: string[] };
 type Op = { kind: "update"; ref: Ref; data: Record<string, unknown> } | { kind: "delete"; ref: Ref };
 
 const fs = vi.hoisted(() => {
@@ -13,6 +14,15 @@ const fs = vi.hoisted(() => {
     return tables.get(col)!;
   };
   const batches: Op[][] = [];
+  /** The data with every `arrayUnion` / `arrayRemove` worked out on the list the document holds. */
+  const listed = (now: Record<string, unknown> | undefined, data: Record<string, unknown>) =>
+    Object.fromEntries(
+      Object.entries(data).map(([key, value]) => {
+        const { union, remove } = (value ?? {}) as ListEdit;
+        const list = (now?.[key] ?? []) as string[];
+        return [key, union ? [...list, ...union.filter((x) => !list.includes(x))] : remove ? list.filter((x) => !remove.includes(x)) : value];
+      }),
+    );
   return {
     tables,
     table,
@@ -20,6 +30,8 @@ const fs = vi.hoisted(() => {
     api: {
       doc: (_db: unknown, col: string, id: string): Ref => ({ col, id }),
       serverTimestamp: () => "SERVER_TIME",
+      arrayUnion: (...union: string[]): ListEdit => ({ union }),
+      arrayRemove: (...remove: string[]): ListEdit => ({ remove }),
       writeBatch: () => {
         const ops: Op[] = [];
         return {
@@ -31,7 +43,7 @@ const fs = vi.hoisted(() => {
             for (const op of ops) if (!table(op.ref.col).has(op.ref.id)) throw new Error(`missing ${op.ref.col}/${op.ref.id}`);
             for (const op of ops) {
               if (op.kind === "delete") table(op.ref.col).delete(op.ref.id);
-              else table(op.ref.col).set(op.ref.id, { ...table(op.ref.col).get(op.ref.id), ...op.data });
+              else table(op.ref.col).set(op.ref.id, { ...table(op.ref.col).get(op.ref.id), ...listed(table(op.ref.col).get(op.ref.id), op.data) });
             }
             batches.push(ops);
           },
@@ -46,7 +58,7 @@ vi.mock("./config", () => ({ db: {} }));
 const noted = vi.hoisted(() => ({ deleted: [] as [string, string, string[]][] }));
 vi.mock("./syncList", async () => (await import("../test/syncListStub")).syncListStub((...gone) => void noted.deleted.push(gone)));
 
-const { WRITE_CHUNK, chunkOps, commitOps, mergeCategoriesEverywhere, renamePayeeEverywhere } = await import("./names");
+const { WRITE_CHUNK, changeSavedPayees, chunkOps, commitOps, mergeCategoriesEverywhere, renamePayeeEverywhere } = await import("./names");
 const { payeeRenameIds, savedAfterRename } = await import("../features/names/payeeNames");
 const { mergeTargets, planCategoryMerge } = await import("../features/names/categoryMerge");
 
@@ -112,17 +124,20 @@ describe("renaming a payee everywhere", () => {
     // Counted a second way, by hand: records 1, 2 and 3 carry the name.
     expect(ids).toEqual(["1", "2", "3"]);
 
-    const saved = savedAfterRename(["Δώρο", "Lidl"], "Δώρο", "Δώρα γενεθλίων");
+    const before = ["Δώρο", "Lidl"];
+    const saved = { before, after: savedAfterRename(before, "Δώρο", "Δώρα γενεθλίων") };
+    // Another device adds one before this one's rename lands.
+    put("users", "u1", { savedPayees: [...before, "Skroutz"] });
     const written = await renamePayeeEverywhere("u1", ids, " Δώρα   γενεθλίων ", saved);
 
-    // The count shown (3) is the count written, plus the one user document.
-    expect(written).toBe(ids.length + 1);
+    // The count shown (3) is the count written, plus the old name out and the new one in.
+    expect(written).toBe(ids.length + 2);
     expect(named().filter((n) => n.startsWith("transactions/")).sort()).toEqual(["transactions/1", "transactions/2", "transactions/3"]);
     const after = [...fs.table("transactions").entries()].filter(([, d]) => d.description === "Δώρα γενεθλίων").map(([id]) => id);
     expect(after.sort()).toEqual(["1", "2", "3"]);
     expect(fs.table("transactions").get("5")?.description).toBe("Δώρο");
     expect(fs.table("transactions").get("7")?.description).toBe("Doro");
-    expect(fs.table("users").get("u1")?.savedPayees).toEqual(["Δώρα γενεθλίων", "Lidl"]);
+    expect(fs.table("users").get("u1")?.savedPayees).toEqual(["Lidl", "Skroutz", "Δώρα γενεθλίων"]);
     // The user document last, after every record.
     expect(named().at(-1)).toBe("users/u1");
   });
@@ -145,8 +160,17 @@ describe("renaming a payee everywhere", () => {
     put("users", "u1", { savedPayees: ["Shell"] });
     const ids = payeeRenameIds(records, "Shell", "Shell Γλυφάδα");
     expect(ids).toHaveLength(1000);
-    await renamePayeeEverywhere("u1", ids, "Shell Γλυφάδα", savedAfterRename(["Shell"], "Shell", "Shell Γλυφάδα"));
-    expect(fs.batches.map((b) => b.length)).toEqual([450, 450, 101]);
+    await renamePayeeEverywhere("u1", ids, "Shell Γλυφάδα", { before: ["Shell"], after: savedAfterRename(["Shell"], "Shell", "Shell Γλυφάδα") });
+    expect(fs.batches.map((b) => b.length)).toEqual([450, 450, 102]);
+  });
+
+  it("one added, one removed, nothing changed: only that name is sent, and nothing when there is none", async () => {
+    put("users", "u1", { savedPayees: ["Shell", "Lidl", "Skroutz"] });
+    await changeSavedPayees("u1", { before: ["Shell", "Lidl"], after: ["Shell", "Lidl", "BP"] });
+    await changeSavedPayees("u1", { before: ["Shell", "Lidl", "BP"], after: ["Lidl", "BP"] });
+    await changeSavedPayees("u1", { before: ["Lidl", "BP"], after: ["Lidl", "BP"] });
+    expect(fs.table("users").get("u1")?.savedPayees).toEqual(["Lidl", "Skroutz", "BP"]);
+    expect(fs.batches.map((ops) => ops.length)).toEqual([1, 1]);
   });
 
   it("waits for a connection rather than queueing many writes", async () => {

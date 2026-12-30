@@ -27,7 +27,8 @@ export function useRenamePayee() {
 
   return useOnceMutation({
     onceBy: sameCall,
-    mutationFn: ({ ids, to, saved }: { ids: string[]; to: string; saved?: string[] }) => renamePayeeEverywhere(userId, ids, to, saved),
+    mutationFn: ({ ids, to, saved }: { ids: string[]; to: string; saved?: string[] }) =>
+      renamePayeeEverywhere(userId, ids, to, saved && { before: queryClient.getQueryData<User | null>(exchangeRateKeys.user(userId))?.savedPayees ?? [], after: saved }),
     onSuccess: (_written, { ids, to, saved }) => {
       const description = cleanLine(to);
       const set = new Set(ids);

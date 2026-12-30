@@ -16,7 +16,7 @@ import { fs, type Data } from "../../test/queuedServer";
 import type { Transaction } from "../../shared/types/IndexTypes";
 import { useGoalMoney } from "../budget/useInvestments";
 import { useUpdateTransaction } from "../transactions/hooks/useTransactions";
-import { ACCOUNTS_KEY, CHECK_INS_KEY, expectedByAccount, readCheckIns, type BalanceCheckIn, type MoneyAccount } from "./accountsUtils";
+import { ACCOUNTS_KEY, CHECK_INS_KEY, expectedByAccount, readCheckIns, withReading, type BalanceCheckIn, type MoneyAccount } from "./accountsUtils";
 import { settleReadings, showReadings } from "./countedReadings";
 import { useMoneyAccounts } from "./useMoneyAccounts";
 import { QueryClient } from "@tanstack/react-query";
@@ -127,6 +127,74 @@ describe("an expense a reading had counted, corrected", () => {
     await allLanded();
     expect(fs.state.commits).toEqual([["update users/u1", "update transactions/shoes"]]);
     expect([onScreen(app), onServer()]).toEqual([920, 920]);
+  });
+});
+
+describe("a reading taken with no connection", () => {
+  const PHONE: MoneyAccount = { id: "phone", name: "Phone's", kind: "bank" };
+  const FIRST = reading("r5", day(5), 900);
+  const JOINS: BalanceCheckIn = { id: "joins", at: day(8).toISOString(), amounts: { alpha: 900, phone: 500 } };
+  /** Read here on the 10th, by hand: 870, so 30 went unwritten. */
+  const read = (app: App) => {
+    const { accounts, transactions } = app.result.current.money;
+    act(() => app.result.current.money.setCheckIns((list) => withReading(list, reading("r10", day(10), 870), accounts, transactions)));
+  };
+  const phoneAdds = () => fs.elsewhere({ "users/u1": { workspace: { [ACCOUNTS_KEY]: [ALPHA, PHONE], [CHECK_INS_KEY]: [FIRST, JOINS] } } });
+
+  it.each([
+    ["the app open all along", false],
+    ["the app closed meanwhile", true],
+  ])("goes up beside what the phone wrote, the phone's card at what it held: %s", async (_how, closed) => {
+    let app = await openApp();
+    act(() => fs.signal(false));
+    read(app);
+    await settle(900);
+    expect(onScreen(app)).toBe(870);
+    phoneAdds();
+    if (closed) {
+      await closeApp(app);
+      app = await openApp();
+      expect(onScreen(app)).toBe(870);
+    }
+    expect(storedReadings()).toEqual([FIRST, JOINS]);
+
+    act(() => fs.signal(true));
+    await settle(900);
+    await allLanded();
+    expect(storedReadings()).toEqual([FIRST, JOINS, { ...reading("r10", day(10), 870), amounts: { alpha: 870, phone: 500 }, filled: ["phone"] }]);
+    // All there is: Alpha as read here, the phone's card as the phone read it; the 30 missing found once.
+    const { accounts, checkIns, transactions } = app.result.current.money;
+    const readings = readCheckIns(checkIns, accounts, transactions);
+    expect(expectedByAccount(accounts, readings.at(-1), transactions)).toEqual({ alpha: 870, phone: 500 });
+    expect(readings.map((r) => r.unlogged ?? 0).reduce((a, b) => a + b)).toBe(-30);
+  });
+
+  it("and the phone read the same card later: the phone's figure stands, the app open all along", async () => {
+    const app = await openApp();
+    act(() => fs.signal(false));
+    read(app);
+    await settle(900);
+    fs.elsewhere({ "users/u1": { workspace: { [ACCOUNTS_KEY]: [ALPHA], [CHECK_INS_KEY]: [FIRST, reading("r12", day(12), 850)] } } });
+    act(() => fs.signal(true));
+    await settle(900);
+    await allLanded();
+    expect([onScreen(app), alphaOf(storedReadings(), app.result.current.money.transactions)]).toEqual([850, 850]);
+    // 30 missing by the 10th, 20 more by the 12th.
+    expect(app.result.current.money.readings.map((r) => r.unlogged)).toEqual([undefined, -30, -20]);
+  });
+
+  it("and an expense it had counted corrected before the connection is back: both, the 20 once", async () => {
+    const app = await openApp();
+    act(() => fs.signal(false));
+    read(app);
+    act(() => app.result.current.update.mutate(correction));
+    await settle(900);
+    expect(onScreen(app)).toBe(890);
+    act(() => fs.signal(true));
+    await settle(900);
+    await allLanded();
+    expect(storedReadings().map((r) => [r.id, r.amounts.alpha])).toEqual([["r5", 920], ["r10", 890]]);
+    expect([onScreen(app), onServer()]).toEqual([890, 890]);
   });
 });
 

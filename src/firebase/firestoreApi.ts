@@ -65,6 +65,9 @@ export const writeBatch = ((...args: Parameters<typeof sdk.writeBatch>) => {
 
 export const serverTimestamp = routed(() => sdk.serverTimestamp, memory.serverTimestamp);
 export const deleteField = routed(() => sdk.deleteField, memory.deleteField);
+/** Entries put in a list, or taken out, by the server on its own copy: what another device wrote in it stays. */
+export const arrayUnion = routed(() => sdk.arrayUnion, memory.arrayUnion);
+export const arrayRemove = routed(() => sdk.arrayRemove, memory.arrayRemove);
 export const increment = routed(() => sdk.increment, memory.increment);
 
 /** `new FieldPath(...)`: what a function returns is what `new` hands back, so the one name serves both worlds. */

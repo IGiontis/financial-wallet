@@ -458,8 +458,9 @@ this file disagree, ask him — one of them is a bug.
   συγχρονισμό»). The weekly whole read stays for 3–4 weeks while it records what it corrects, beside a trial `count()`; if the count finds the same, it takes
   the weekly place and a whole read comes every 60 days. Steps: ROADMAP R35.
 - **[sync:two-devices] Two devices on one list: three steps, the read before a save first** (owner, 2026-12-29: agreed to the three steps in that order; why:
-  not recorded). 1, built: a changed list is made again on the account's own copy before it is sent. 2 and 3, to come: only the change is sent offline too; a
-  refresh on coming back to the app. How it works: `docs/DATA_FLOW.md`; the rest: ROADMAP R38.
+  not recorded). 1, built: a changed list is made again on the account's own copy before it is sent. 2, built (2026-12-30): with no connection the change waits on
+  the device and goes alone when there is one; a reading marks the cards nobody read, and a record written offline keeps the time it was
+  written (owner, 2026-12-30: «nai sumfwnw kai sta duo»). 3, to come: a refresh on coming back to the app. How it works: `docs/DATA_FLOW.md`; the rest: ROADMAP R38.
 - **[accounts:fresh] The balance update and a new card work on fresh figures** (owner, 2026-12-29: «nai sumfwnw kai sta duo»): both ask what another device
   wrote as they open. A figure that changes meanwhile is shown and said («Μόλις ενημερώθηκε, ήταν …»); what was typed is never touched.
 - **[data:download] «Κατέβασμα των δεδομένων μου»: one Excel with everything, a sheet for each thing** (owner, 2026-12-30, R148: «τον απλό χρήστη δεν τον

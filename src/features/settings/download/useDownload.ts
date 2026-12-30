@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import { useAuth } from "../../../shared/hooks/useAuth";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
+import { withWaiting } from "../../../shared/hooks/useWorkspaceSetting";
 import { useRunOnce } from "../../../shared/hooks/useRunOnce";
 import { toISODay } from "../../../shared/utils/dates";
 import { deliverFile, onPhone } from "../../../shared/utils/deliverFile";
@@ -20,7 +21,10 @@ export function useDownload() {
 
   const make = async (userId: string) => {
     const [{ accountData }, { accountSheets }, { buildXlsx }] = await Promise.all([import("./accountData"), import("./accountSheets"), import("./xlsx")]);
-    const sheets = accountSheets(await accountData(userId), { categories, currency: baseCurrency, t, lang: i18n.resolvedLanguage ?? "en" });
+    const data = await accountData(userId);
+    // What was changed here with no connection is not in the account yet, and belongs in the file.
+    const profile = data.profile && { ...data.profile, workspace: withWaiting(userId, data.profile.workspace) };
+    const sheets = accountSheets({ ...data, profile }, { categories, currency: baseCurrency, t, lang: i18n.resolvedLanguage ?? "en" });
     return { blob: buildXlsx(sheets), name: `myfiwallet-${toISODay(new Date())}.xlsx` };
   };
 

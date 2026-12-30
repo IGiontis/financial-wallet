@@ -1,10 +1,11 @@
 import { useCallback, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../../shared/hooks/useAuth";
-import { getUser, updateUser } from "../../../firebase/firestore";
+import { getUser } from "../../../firebase/firestore";
+import { changeSavedPayees } from "../../../firebase/names";
 import { exchangeRateKeys } from "../../../shared/hooks/useCurrencyConverter";
 import { offeredPayees } from "../../names/payeeNames";
-import { addPayee, removePayee, renamePayee } from "../payeeStore";
+import { addPayee, removePayee } from "../payeeStore";
 import { useTransactions } from "./useTransactions";
 import type { User } from "../../../shared/types/IndexTypes";
 
@@ -21,7 +22,6 @@ export function usePayees(): {
   /** False until the stored list is known, so an edit can't overwrite nothing. */
   isReady: boolean;
   add: (name: string) => Promise<void>;
-  rename: (from: string, to: string) => Promise<void>;
   remove: (name: string) => Promise<void>;
 } {
   const { currentUser } = useAuth();
@@ -35,7 +35,7 @@ export function usePayees(): {
     staleTime: 1000 * 60 * 30,
   });
 
-  // Every edit is the same shape: show the next list at once, persist, and put the old one back if the write fails.
+  // Every edit is the same shape: show the next list at once, send what changed in it, and put the old one back if that fails.
   const commit = useCallback(
     async (next: string[], previous: string[]) => {
       if (!userId || next === previous) return;
@@ -43,7 +43,7 @@ export function usePayees(): {
       queryClient.setQueryData<User | null>(exchangeRateKeys.user(userId), (old) => (old ? { ...old, savedPayees: next } : old));
 
       try {
-        await updateUser(userId, { savedPayees: next });
+        await changeSavedPayees(userId, { before: previous, after: next });
       } catch {
         queryClient.setQueryData<User | null>(exchangeRateKeys.user(userId), (old) => (old ? { ...old, savedPayees: previous } : old));
         throw new Error("payee-save-failed");
@@ -58,8 +58,7 @@ export function usePayees(): {
   const payees = useMemo(() => offeredPayees(stored, records ?? []), [stored, records]);
 
   const add = useCallback((name: string) => commit(addPayee(stored, name), stored), [commit, stored]);
-  const rename = useCallback((from: string, to: string) => commit(renamePayee(stored, from, to), stored), [commit, stored]);
   const remove = useCallback((name: string) => commit(removePayee(stored, name), stored), [commit, stored]);
 
-  return { payees, saved: stored, isReady: !!userData, add, rename, remove };
+  return { payees, saved: stored, isReady: !!userData, add, remove };
 }

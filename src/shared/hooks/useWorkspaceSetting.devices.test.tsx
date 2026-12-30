@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { toast } from "react-toastify";
 import { fs } from "../../test/queuedServer";
@@ -38,7 +38,7 @@ vi.mock("../../lib/localStore", async () => (await import("../../test/queuedServ
 vi.mock("react-toastify", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock("./useAuth", () => ({ useAuth: () => ({ currentUser: { uid: "u1" } }) }));
 
-import { ACCOUNT_COPY_MS, resetWorkspaceDeviceCache, useWorkspace, useWorkspaceSetting } from "./useWorkspaceSetting";
+import { ACCOUNT_COPY_MS, ASK_AGAIN_MS, LATE_KEY, resetWorkspaceDeviceCache, useWorkspace, useWorkspaceSetting } from "./useWorkspaceSetting";
 import { claimDevice, forgetAccountStorage } from "../../lib/sessionHint";
 import { useSignOut } from "../../features/layout/useProfile";
 
@@ -88,6 +88,8 @@ beforeEach(() => {
   vi.mocked(toast.error).mockClear();
 });
 afterEach(async () => {
+  // While something still listens: the queries go by the browser's last word on the connection.
+  act(() => fs.signal(true));
   cleanup();
   await pass(ACCOUNT_COPY_MS + 1000);
   vi.useRealTimers();
@@ -224,38 +226,201 @@ describe("changes one after the other", () => {
     expect(ids(stored("incomes"))).toEqual(["i", "j"]);
   });
 
-  it("the list read again while a change waits still shows the change", async () => {
+  it("the read that comes with a save shows what the phone wrote in every list, and nothing of this device's is lost", async () => {
+    const pc = await open([{ id: "a", n: 1 }], { incomes: [{ id: "i" }], other: [{ id: "o" }] });
+    const incomes = renderHook(() => useWorkspaceSetting<Row[]>("incomes", []), { wrapper });
+    const other = renderHook(() => useWorkspaceSetting<Row[]>("other", []), { wrapper });
+    fs.state.readMs = 1000;
+    phone(add({ id: "salary" }), "incomes");
+    phone(add({ id: "phone" }), "other");
+    pc.change(add({ id: "pc" }));
+    // Changed while the account's copy is on its way: its own save comes after.
+    await pass(1200);
+    act(() => other.result.current[1](add({ id: "here" })));
+    await pass(600);
+    expect(ids(incomes.result.current[0])).toEqual(["i", "salary"]);
+    expect(ids(other.result.current[0])).toContain("here");
+    await pass(3000);
+    expect(ids(other.result.current[0])).toEqual(["o", "phone", "here"]);
+    expect(ids(stored("other"))).toEqual(["o", "phone", "here"]);
+    expect(calls.reads).toBe(2);
+  });
+
+  it("the list read again while a change waits shows the change, beside what the phone wrote", async () => {
     const pc = await open();
     pc.change(add({ id: "pc" }));
+    phone(add({ id: "phone" }));
     vi.setSystemTime(Date.now() + 5000);
     await act(async () => {
       void client.invalidateQueries({ queryKey: ["workspace", "u1"] });
       await vi.advanceTimersByTimeAsync(100);
     });
-    expect(ids(pc.shown())).toEqual(["a", "pc"]);
+    expect(ids(pc.shown())).toEqual(["a", "phone", "pc"]);
     await settled();
+    expect(ids(stored())).toEqual(["a", "phone", "pc"]);
+  });
+});
+
+describe("a change made before the account's copy has come", () => {
+  it("sends nothing but itself: this device's old copy of another list does not go over the account's", async () => {
+    fs.reset({ "users/u1": { id: "u1", workspace: { [KEY]: [{ id: "a" }], incomes: [{ id: "i" }, { id: "phone" }] } } });
+    calls.reads = 0;
+    calls.writes = [];
+    localStorage.setItem("incomes", JSON.stringify([{ id: "i" }]));
+    const pc = renderHook(() => ({ lines: useWorkspaceSetting<Row[]>(KEY, []), incomes: useWorkspaceSetting<Row[]>("incomes", []) }), { wrapper });
+    act(() => pc.result.current.lines[1](add({ id: "pc" })));
+    await settled();
+    expect(ids(stored("incomes"))).toEqual(["i", "phone"]);
+    expect(ids(pc.result.current.incomes[0])).toEqual(["i", "phone"]);
     expect(ids(stored())).toEqual(["a", "pc"]);
+    expect(calls.writes).toHaveLength(1);
+  });
+});
+
+describe("the account's copy that does not come in time", () => {
+  it.each([
+    ["no answer", () => void (fs.state.readMs = 60_000)],
+    ["no document", () => void fs.state.server.delete("users/u1")],
+  ])("%s: nothing leaves the screen, nothing goes whole, and it is asked again", async (_what, silent) => {
+    const pc = await open([{ id: "a", n: 1 }], { incomes: [{ id: "i" }] });
+    const incomes = renderHook(() => useWorkspaceSetting<Row[]>("incomes", []), { wrapper });
+    phone(add({ id: "phone" }));
+    const document = fs.state.server.get("users/u1")!;
+    silent();
+    pc.change(add({ id: "pc" }));
+    await pass(ACCOUNT_COPY_MS + 2000);
+    expect(ids(pc.shown())).toEqual(["a", "pc"]);
+    expect(ids(incomes.result.current[0])).toEqual(["i"]);
+    expect(calls.writes).toEqual([]);
+
+    fs.state.readMs = 1;
+    fs.state.server.set("users/u1", document);
+    await pass(ASK_AGAIN_MS * 8);
+    expect(ids(stored())).toEqual(["a", "phone", "pc"]);
+    expect(ids(stored("incomes"))).toEqual(["i"]);
   });
 });
 
 describe("when the account cannot be asked", () => {
-  // This device's whole value, as it stands: nothing of the phone's is known here.
-  it.each([
-    ["offline", () => fs.signal(false), 0],
-    ["the read fails, though the browser says there is a connection", () => (fs.signal(false), vi.spyOn(navigator, "onLine", "get").mockReturnValue(true)), 1],
-    ["no answer in time", () => (fs.state.readMs = ACCOUNT_COPY_MS * 2), 1],
-  ])("%s: the whole value of this device", async (_when, trouble, reads) => {
-    const pc = await open();
-    phone(add({ id: "phone" }));
-    trouble();
+  const late = () => JSON.parse(localStorage.getItem(LATE_KEY) ?? "null");
+  /** The app shut and opened again: nothing of its memory is left, only the disk's. */
+  const reopen = async () => {
+    cleanup();
+    resetWorkspaceDeviceCache();
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const hook = renderHook(() => useWorkspaceSetting<Row[]>(KEY, []), { wrapper });
+    await pass(50);
+    return { ...hook, shown: () => hook.result.current[0], change: (next: (list: Row[]) => Row[]) => act(() => hook.result.current[1](next)) };
+  };
+
+  it("offline: nothing goes until the connection is back, then the change alone, beside the phone's", async () => {
+    const pc = await open([{ id: "a", n: 1 }, { id: "b" }]);
+    act(() => fs.signal(false));
     pc.change(add({ id: "pc" }));
-    await pass(700 + ACCOUNT_COPY_MS + 50);
-    expect(calls).toEqual({ reads, writes: [[{ id: "a", n: 1 }, { id: "pc" }]] });
-    if (!fs.state.online) act(() => fs.signal(true));
-    await pass(ACCOUNT_COPY_MS * 2);
-    expect(ids(stored())).toEqual(["a", "pc"]);
+    pc.change(put({ id: "a", n: 7 }));
+    await pass(60_000);
+    expect(calls).toEqual({ reads: 0, writes: [] });
+    expect(ids(pc.shown())).toEqual(["a", "b", "pc"]);
+    phone((list) => [...drop("b")(list), { id: "phone" }]);
+    act(() => fs.signal(true));
+    await settled();
+    expect(stored()).toEqual([{ id: "a", n: 7 }, { id: "phone" }, { id: "pc" }]);
+    expect(pc.shown()).toEqual(stored());
+    expect(calls).toMatchObject({ reads: 1, writes: [expect.anything()] });
+    expect(late()).toBeNull();
+  });
+
+  it("offline and the app closed: on screen when it opens again, connection or not, and sent beside the phone's", async () => {
+    const pc = await open([{ id: "a", n: 1 }, { id: "b" }]);
+    act(() => fs.signal(false));
+    pc.change((list) => [...drop("b")(list), { id: "pc" }]);
+    act(() => void window.dispatchEvent(new Event("pagehide")));
+    hide();
+    expect(calls.writes).toEqual([]);
+    phone(add({ id: "phone" }));
+
+    const still = await reopen();
+    expect(ids(still.shown())).toEqual(["a", "pc"]);
+    still.change(add({ id: "second" }));
+    await pass(5000);
+    expect(calls.writes).toEqual([]);
+
+    const back = await reopen();
+    expect(ids(back.shown())).toEqual(["a", "pc", "second"]);
+    act(() => fs.signal(true));
+    await settled();
+    expect(ids(stored())).toEqual(["a", "phone", "pc", "second"]);
+    expect(back.shown()).toEqual(stored());
     expect(calls.writes).toHaveLength(1);
-    expect(ids(pc.shown())).toEqual(["a", "pc"]);
+    expect(late()).toBeNull();
+
+    // Said once: what the phone deletes afterwards does not come back.
+    phone(drop("pc"));
+    const last = await reopen();
+    await settled();
+    expect(ids(last.shown())).toEqual(["a", "phone", "second"]);
+    expect(calls.writes).toHaveLength(1);
+  });
+
+  it("opened with a connection: the change of last time goes by itself", async () => {
+    const pc = await open();
+    act(() => fs.signal(false));
+    pc.change(add({ id: "pc" }));
+    await pass(1000);
+    phone(add({ id: "phone" }));
+    act(() => fs.signal(true));
+    const back = await reopen();
+    await settled();
+    expect(ids(stored())).toEqual(["a", "phone", "pc"]);
+    expect(back.shown()).toEqual(stored());
+  });
+
+  it("the read fails, though the browser says there is a connection: asked again by itself, and hidden meanwhile it does not go whole", async () => {
+    const pc = await open();
+    fs.signal(false);
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+    pc.change(add({ id: "pc" }));
+    await pass(1000);
+    expect(calls).toEqual({ reads: 1, writes: [] });
+    hide();
+    expect(calls.writes).toEqual([]);
+    phone(add({ id: "phone" }));
+    fs.state.online = true;
+    await pass(ASK_AGAIN_MS + 1000);
+    expect(ids(stored())).toEqual(["a", "phone", "pc"]);
+    expect(calls).toMatchObject({ reads: 2, writes: [expect.anything()] });
+  });
+
+  it("a slow answer is waited for", async () => {
+    const pc = await open();
+    fs.state.readMs = 8000;
+    phone(add({ id: "phone" }));
+    pc.change(add({ id: "pc" }));
+    await pass(9000);
+    expect(ids(stored())).toEqual(["a", "phone", "pc"]);
+    expect(calls.reads).toBe(1);
+  });
+
+  it("a plain value after it: that one is the answer, and it waits in Firestore's queue as ever", async () => {
+    const pc = await open();
+    act(() => fs.signal(false));
+    pc.change(add({ id: "pc" }));
+    pc.change([{ id: "only" }]);
+    await pass(1000);
+    expect(calls.writes).toEqual([[{ id: "only" }]]);
+    expect(late()).toBeNull();
+  });
+
+  it("no room on the device to keep it: the whole value goes to Firestore's queue", async () => {
+    const pc = await open();
+    act(() => fs.signal(false));
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
+    pc.change(add({ id: "pc" }));
+    await pass(1000);
+    expect(calls.writes).toEqual([[{ id: "a", n: 1 }, { id: "pc" }]]);
   });
 
   it.each([
@@ -449,4 +614,73 @@ it("the workspace is read once for all its keys, however many are only shown", a
   renderHook(() => [useWorkspace(), useWorkspaceSetting("planner-horizon", 1), useWorkspaceSetting("incomes", [])], { wrapper });
   await settled();
   expect(calls).toEqual({ reads: 0, writes: [] });
+});
+
+describe("a change that has waited, and the app put away before the account answers", () => {
+  const offlineChange = async () => {
+    const pc = await open();
+    act(() => fs.signal(false));
+    pc.change(add({ id: "pc" }));
+    await pass(1000);
+    phone(add({ id: "phone" }));
+    fs.state.readMs = 500;
+  };
+
+  it("the connection just back: the phone's entry stays, and the change goes when the app is in front again", async () => {
+    await offlineChange();
+    act(() => fs.signal(true));
+    await pass(200);
+    hide();
+    await pass(5000);
+    expect(ids(stored())).toEqual(["a", "phone", "pc"]);
+  });
+
+  it("opened again days later: the phone's entry stays", async () => {
+    await offlineChange();
+    cleanup();
+    resetWorkspaceDeviceCache();
+    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    vi.setSystemTime(Date.now() + 3 * 24 * 60 * 60_000);
+    act(() => fs.signal(true));
+    // A page just opened takes the device for online.
+    onlineManager.setOnline(true);
+    renderHook(() => useWorkspaceSetting<Row[]>(KEY, []), { wrapper });
+    await pass(0);
+    hide();
+    await pass(5000);
+    expect(ids(stored())).toEqual(["a", "phone", "pc"]);
+  });
+});
+
+describe("what is on screen after a save", () => {
+  const again = (ms: number) =>
+    act(async () => {
+      void client.invalidateQueries({ queryKey: ["workspace", "u1"] });
+      await vi.advanceTimersByTimeAsync(ms);
+    });
+
+  it("read again within two seconds of the read before it: the saved entry stays", async () => {
+    const pc = await open();
+    await pass(2100);
+    await again(20);
+    pc.change(add({ id: "pc" }));
+    await pass(900);
+    await again(100);
+    expect([ids(pc.shown()), ids(stored())]).toEqual([["a", "pc"], ["a", "pc"]]);
+  });
+
+  it("the disk full, another list's copy asked before it and here after: not the disk's old one", async () => {
+    localStorage.setItem(KEY, JSON.stringify([{ id: "old" }]));
+    const pc = await open([{ id: "a" }], { incomes: [{ id: "i" }] });
+    const incomes = renderHook(() => useWorkspaceSetting<Row[]>("incomes", []), { wrapper });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
+    act(() => incomes.result.current[1](add({ id: "j" })));
+    await pass(600);
+    fs.state.readMs = 1000;
+    pc.change([{ id: "a" }, { id: "b" }]);
+    await pass(3000);
+    expect([ids(pc.shown()), ids(stored())]).toEqual([["a", "b"], ["a", "b"]]);
+  });
 });

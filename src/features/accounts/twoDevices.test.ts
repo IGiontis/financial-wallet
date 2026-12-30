@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accountsWithout, expectedByAccount, projectedTotal, readCheckIns, withAccounts, withoutAccount, withReading, type BalanceCheckIn, type MoneyAccount } from "./accountsUtils";
+import { accountsWithout, expectedByAccount, projectedTotal, readCheckIns, withAccounts, withLateReading, withoutAccount, withReading, type BalanceCheckIn, type MoneyAccount } from "./accountsUtils";
 import { round2 } from "../../shared/utils/rounding";
 import type { Transaction } from "../../shared/types/IndexTypes";
 
@@ -87,6 +87,47 @@ describe("a reading on the PC, which does not know the card the phone added", ()
   it("a reading of every card there is goes down exactly as typed", () => {
     const typed = reading("full", at(11), { alpha: 880, "phone card": 465 });
     expect(withReading(phone, typed, theirs, records).at(-1)).toEqual(typed);
+  });
+});
+
+describe("a reading made on the PC with no connection, reaching the account after the phone's", () => {
+  const accounts = withAccounts([], [bank("alpha")]);
+  const first = reading("first", at(8), { alpha: 1000 });
+  const theirs = withAccounts(accounts, [bank("phone card")]);
+  const card = reading("joins", at(9, 30), { "phone card": 500 });
+  // Typed at 10:00: 100 were written by then, and 5 were not.
+  const late = reading("late", at(10), { alpha: 895 });
+
+  it("the phone's card stands in it at what it held then, not at what it holds when the reading arrives", () => {
+    const records = [spent("alpha", 100, at(9)), spent("phone card", 30, at(9, 45)), spent("phone card", 20, at(12)), spent("alpha", 7, at(12, 30))];
+    const list = withLateReading(withReading([first], card, accounts, records.slice(0, 1)), late, theirs, records);
+    expect(list.at(-1)!.amounts).toEqual({ alpha: 895, "phone card": 470 });
+    const shown = says(theirs, list, records);
+    expect(shown.cards).toEqual({ alpha: 888, "phone card": 450 });
+    expect(shown.gaps).toEqual([undefined, 0, -5]);
+    // A second way: all there ever was, less what was written, less the 5.
+    expect(shown.total).toBe(1000 + 500 - (100 + 30 + 20 + 7) - 5);
+  });
+
+  it("the phone read the same card later: the phone's stands, and each finds only what was missing in its own stretch", () => {
+    const records = [spent("alpha", 100, at(9)), spent("alpha", 40, at(10, 30))];
+    // 1.000 − 100 − 40 = 860 expected by the phone, which reads 848: 12 went unwritten, 5 of them before the PC's.
+    const phone = withReading([first], reading("phone", at(11), { alpha: 848 }), accounts, records);
+    const shown = says(accounts, withLateReading(phone, late, accounts, records), records);
+    expect(shown.cards).toEqual({ alpha: 848 });
+    expect(shown.gaps).toEqual([undefined, -5, -7]);
+    expect(says(accounts, phone, records).gaps).toEqual([undefined, -12]);
+  });
+
+  it("the time it was made is kept, and nothing else in the list is touched", () => {
+    const list = [first, reading("phone", at(11), { alpha: 848 })];
+    const next = withLateReading(list, late, accounts, []);
+    expect(next.slice(0, 2)).toEqual(list);
+    expect(next[2]).toEqual(late);
+  });
+
+  it("the account's readings were all cleared meanwhile: it goes in as typed", () => {
+    expect(withLateReading([], late, accounts, [])).toEqual([late]);
   });
 });
 

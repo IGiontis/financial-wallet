@@ -72,7 +72,7 @@ export function useProfile() {
 export function useSignOut() {
   return async () => {
     try {
-      sendWorkspaceNow();
+      sendWorkspaceNow({ leaving: true });
       await signOutToDemo();
     } catch (err) {
       console.error("Logout error:", err);

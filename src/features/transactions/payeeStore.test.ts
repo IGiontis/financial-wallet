@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { addPayee, filterPayees, isUnsavedPayee, payeeMatch, removePayee, renamePayee, sortPayees, validatePayee, MAX_PAYEE_LENGTH } from "./payeeStore";
+import { addPayee, filterPayees, isUnsavedPayee, payeeMatch, removePayee, sortPayees, validatePayee, MAX_PAYEE_LENGTH } from "./payeeStore";
 
 describe("payeeKey", () => {
   it("ignores case and surrounding whitespace", () => {
@@ -50,28 +50,6 @@ describe("addPayee", () => {
 
   it("refuses a blank name", () => {
     expect(addPayee(["Shell"], "  ")).toEqual(["Shell"]);
-  });
-});
-
-describe("renamePayee", () => {
-  it("keeps the entry in its original position", () => {
-    expect(renamePayee(["A", "Shell", "B"], "Shell", "Aegean")).toEqual(["A", "Aegean", "B"]);
-  });
-
-  it("matches the target case-insensitively", () => {
-    expect(renamePayee(["Shell"], "shell", "BP")).toEqual(["BP"]);
-  });
-
-  it("can change only the casing of a name", () => {
-    expect(renamePayee(["shell"], "shell", "Shell")).toEqual(["Shell"]);
-  });
-
-  it("leaves the list alone when the new name clashes", () => {
-    expect(renamePayee(["Shell", "BP"], "Shell", "bp")).toEqual(["Shell", "BP"]);
-  });
-
-  it("leaves the list alone for a blank new name", () => {
-    expect(renamePayee(["Shell"], "Shell", "  ")).toEqual(["Shell"]);
   });
 });
 

@@ -613,6 +613,8 @@ Read/save paths and costs: `docs/DATA_FLOW.md`, `docs/DATABASE.md`, `.claude/rul
   by id** (it is made again on the account's own copy: one read); a plain value is for single settings (no read).
 - `src/shared/utils/listChange.ts` — `idsChange(from, to)` / `entriesChange(from, to)`: what a form changed in a list of ids or a map,
   as a function to hand to `useWorkspaceSetting`. An entry with an `id`: `upsertById` (`src/lib/listCache.ts`).
+- `src/shared/utils/lateChange.ts` — `laidOn(stored, base, value)`: a change made on this device laid on the account's newer list or map, by id.
+  Only `useWorkspaceSetting` uses it; a list whose late entries need more says how with `whenLate(key, join)` (bank readings).
 - `src/shared/hooks/useLocalStorage.ts` — per-device only (a remembered view). Never for user data.
 - `src/shared/hooks/useOfflineGuard.ts` — `useOfflineGuard("delete"|"settings"|"bulk")` → `{ locked, reason }`:
   disable + say why. Policy in `src/shared/utils/offlinePolicy.ts` (`requireConnection` in the data layer).

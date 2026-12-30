@@ -8,7 +8,7 @@ import i18n from "../../i18n";
 import { hero, heroBar, heroFigure } from "../../test/heroCard";
 import { AccountsPage } from "./AccountsPage";
 import { ACCOUNTS_KEY, CHECK_INS_KEY, type BalanceCheckIn, type MoneyAccount } from "./accountsUtils";
-import { workspaceKeys } from "../../shared/hooks/useWorkspaceSetting";
+import { resetWorkspaceDeviceCache, workspaceKeys } from "../../shared/hooks/useWorkspaceSetting";
 import { saveWorkspaceValue } from "../../firebase/firestore";
 import type { Transaction } from "../../shared/types/IndexTypes";
 
@@ -128,6 +128,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(NOW);
   localStorage.clear();
+  resetWorkspaceDeviceCache();
   store.user = { workspace: {} };
   store.transactions = RECORDS;
   store.goals = [];

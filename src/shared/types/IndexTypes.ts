@@ -39,7 +39,6 @@ export interface CreateUserDTO {
   currency?: Currency;
   baseCurrency?: Currency;
   locale?: string;
-  savedPayees?: string[];
 }
 
 /** An update DTO's fields: undefined = not touched, `null` = cleared by the user (`forUpdate` in firebase/firestore.ts deletes the field). */
@@ -55,7 +54,6 @@ export interface UpdateUserDTO {
   currency?: Currency;
   baseCurrency?: Currency;
   locale?: string;
-  savedPayees?: string[];
   workspace?: Record<string, unknown>;
 }
 
