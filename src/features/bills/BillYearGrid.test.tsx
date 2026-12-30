@@ -18,6 +18,8 @@ function open(b: Bill, payments: BillPayment[], now: Date) {
   render(<BillYearGrid bill={computeBillStatus(b, payments, now)} now={now} formatCurrency={euro} {...said} />);
   return said;
 }
+/** Past this year's payments: every month the bill covers. */
+const everyYear = () => userEvent.click(screen.getByRole("button", { name: "All years" }));
 const month = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name} — `) });
 
 beforeAll(async () => {
@@ -43,8 +45,9 @@ describe("a bill paid every month", () => {
     expect(month("Dec 2026")).toHaveAccessibleName("Dec 2026 — paused — €0.00");
   });
 
-  it("the months before the bill are there to see, not to press", () => {
+  it("the months before the bill are there to see, not to press", async () => {
     open(netflix, PAID, NOW);
+    await everyYear();
     expect(screen.queryByRole("button", { name: /^May 2026/ })).not.toBeInTheDocument();
     // June to December 2026, and the whole of 2027.
     expect(screen.getAllByRole("button", { name: / — / })).toHaveLength(7 + 12);
@@ -66,6 +69,7 @@ describe("a bill paid every month", () => {
 
   it("the key says what each colour is", async () => {
     open(netflix, PAID, NOW);
+    await everyYear();
     await userEvent.click(screen.getByRole("button", { name: "What the colours mean" }));
     const key = within(screen.getByRole("dialog"));
     expect(key.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["due now", "overdue", "paid", "not yet due", "paused"]);
@@ -77,6 +81,7 @@ describe("a bill paid once a year", () => {
   it("every month the payment bought is paid, and any of them opens it", async () => {
     const PAYMENT = paid("2025", 80, new Date(2025, 9, 5));
     const { onOpenPayment } = open(bill({ amount: 90, frequency: "yearly", dueMonth: 9, dueDay: 5, createdAt: new Date(2025, 0, 1) }), [PAYMENT], new Date(2026, 8, 1));
+    await everyYear();
     // October 2025 to September 2026.
     expect(screen.getAllByRole("button", { name: / — paid — €80\.00$/ })).toHaveLength(12);
     expect(month("Oct 2026")).toHaveAccessibleName("Oct 2026 — not yet due — €90.00");
@@ -97,8 +102,9 @@ describe("a year paid in three", () => {
   const OCT = paid("2026", 130, new Date(2026, 9, 7), 0);
   const NOV = paid("2026", 120, new Date(2026, 10, 4), 1);
 
-  it("numbers the months money changes hands in, each its own share", () => {
+  it("numbers the months money changes hands in, each its own share", async () => {
     open(gym, [NOV, OCT], NOW);
+    await everyYear();
     expect(month("Nov 2026")).toHaveAccessibleName(/instalment 2 of 3 — .* — €120\.00$/);
     expect(month("Dec 2026")).toHaveAccessibleName(/instalment 3 of 3 — .* — €110\.00$/); // 360 − 130 − 120
     expect(month("Dec 2026")).toHaveTextContent("3/3");
@@ -143,6 +149,7 @@ describe("a year paid in three", () => {
   it("a paid-up year: the months after the last part say the whole of it, and open the last payment", async () => {
     const DEC = paid("2026", 115, new Date(2026, 11, 3), 2);
     const { onOpenPayment } = open(gym, [DEC, OCT, NOV], new Date(2027, 1, 1));
+    await everyYear();
     // 130 + 120 + 115
     expect(month("Mar 2027")).toHaveAccessibleName("Mar 2027 — paid — €365.00");
     await userEvent.click(month("Mar 2027"));

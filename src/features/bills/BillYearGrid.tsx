@@ -1,9 +1,10 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { IconType } from "react-icons";
 import { FiAlertCircle, FiCheck, FiClock } from "react-icons/fi";
 import type { BillWithStatus } from "../../shared/types/IndexTypes";
 import { billCoverage, billCoverageYears, supportsMonthStrip, type MonthCell, type MonthCellStatus } from "./billsUtils";
+import { ActionButton } from "../../shared/buttons";
 import { InfoLegend } from "../../shared/components/InfoLegend";
 import { dayTone, type DayToneInput } from "../calendar/dayTone";
 import { dayKey } from "../calendar/components/dayKey";
@@ -48,8 +49,9 @@ function monthLook(state: MonthCellStatus): DayToneInput {
 }
 
 /**
- * Every month the bill covers, a year to a row. Colour is coverage, not due dates: a yearly bill paid in October runs paid
- * through the following September. Any square is a place to pay, so an old payment is filed by pressing its month.
+ * This year's payments, a square for each, with any earlier year that still owes; «Όλα τα χρόνια» opens every month the bill
+ * covers, a year to a row. Colour is coverage, not due dates: a yearly bill paid in October runs paid through the following
+ * September. Any square is a place to pay, so an old payment is filed by pressing its month.
  */
 export function BillYearGrid({ bill, now, formatCurrency, onPay, onOpenPayment }: BillYearGridProps) {
   const { t, i18n } = useTranslation();
@@ -57,6 +59,14 @@ export function BillYearGrid({ bill, now, formatCurrency, onPay, onOpenPayment }
 
   const years = useMemo(() => billCoverageYears(bill, now), [bill, now]);
   const cells = useMemo(() => billCoverage(bill, years, now), [bill, years, now]);
+  const [everyYear, setEveryYear] = useState(false);
+  const thisYear = now.getFullYear();
+  const pays = (cell: MonthCell) => cell.isPeriodStart || !!cell.installment;
+  const owes = (cell: MonthCell) => (cell.installment ?? cell).status === "overdue";
+  const near = years.filter((year) => cells.some((cell) => cell.year === year && pays(cell) && (year === thisYear || (year < thisYear && owes(cell)))));
+  // Nothing falls in this year, as with a bill every two: all of them.
+  const all = everyYear || near.length === 0;
+  const shown = all ? years : near;
 
   const monthFmt = dateFormat("monthShort", lang);
   const dateFmt = dateFormat("day", lang);
@@ -107,12 +117,17 @@ export function BillYearGrid({ bill, now, formatCurrency, onPay, onOpenPayment }
   };
 
   return (
-    <div className="mb-3">
-      <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
-        <span className="text-uppercase text-body-secondary" style={{ fontSize: "var(--fs-caption)", fontWeight: 600, letterSpacing: "0.06em" }}>
-          {t("bills.payByMonth")}
-        </span>
-        {/* The key behind the ⓘ, each line drawn with the squares' own classes. */}
+    <div>
+      <div className={styles.partHead}>
+        <span className={styles.partTitle}>{shown.length === 1 ? shown[0] : t("bills.payByMonth")}</span>
+        <span className="d-inline-flex align-items-center gap-2">
+        {near.length > 0 && years.length > near.length && (
+          <ActionButton intent="link" size="sm" className="p-0 text-decoration-none" aria-expanded={all} onClick={() => setEveryYear(!everyYear)}>
+            {t(all ? "bills.thisYearOnly" : "bills.allYears")}
+          </ActionButton>
+        )}
+        {all && (
+        /* The key behind the ⓘ, each line drawn with the squares' own classes. */
         <InfoLegend
           title={t("calendar.keyTitle")}
           entries={[
@@ -125,12 +140,14 @@ export function BillYearGrid({ bill, now, formatCurrency, onPay, onOpenPayment }
         >
           <p>{t("bills.coverageHint")}</p>
         </InfoLegend>
+        )}
+        </span>
       </div>
 
-      {years.map((year) => (
+      {shown.map((year) => (
         <div key={year} className={styles.yearRow}>
-          <div className={styles.yearLabel}>{year}</div>
-          <div className={styles.yearGrid}>{cells.filter((cell) => cell.year === year).map(renderCell)}</div>
+          {shown.length > 1 && <div className={styles.yearLabel}>{year}</div>}
+          <div className={styles.yearGrid}>{cells.filter((cell) => cell.year === year && (all || pays(cell))).map(renderCell)}</div>
         </div>
       ))}
 

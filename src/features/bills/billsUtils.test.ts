@@ -19,7 +19,6 @@ import {
   expectedAmount,
   getDeadline,
   getFrequencyLabel,
-  getFrequencyToken,
   getNextDueDate,
   getPeriodDueDate,
   getPeriodKey,
@@ -33,12 +32,10 @@ import {
   monthForecast,
   salaryShare,
   totalsAreApproximate,
-  periodProgress,
   periodTotals,
   monthlyEquivalent,
   paidAmountRange,
   paidRun,
-  sinkingFund,
   supportsMonthStrip,
   yearlyBreakdown,
 } from "./billsUtils";
@@ -477,43 +474,6 @@ describe("yearlyBreakdown", () => {
 
 // ─── Labels ──────────────────────────────────────────────────────────────────
 
-describe("getFrequencyToken", () => {
-  // The scale runs hot (frequent) → cool (rare) so cadence is recognisable
-  // without reading the label.
-  it("marks weekly bills as the most frequent", () => {
-    expect(getFrequencyToken(makeBill({ frequency: "weekly" }))).toBe("--color-expense");
-  });
-
-  it("gives plain monthly bills the primary colour", () => {
-    expect(getFrequencyToken(makeBill({ frequency: "monthly" }))).toBe("--bs-primary");
-  });
-
-  it("groups every-2 and every-3 months together", () => {
-    expect(getFrequencyToken(makeBill({ intervalCount: 2 }))).toBe("--color-goal");
-    expect(getFrequencyToken(makeBill({ intervalCount: 3 }))).toBe("--color-goal");
-  });
-
-  it("shifts to indigo for 4–11 month cycles", () => {
-    expect(getFrequencyToken(makeBill({ intervalCount: 4 }))).toBe("--color-invest");
-    expect(getFrequencyToken(makeBill({ intervalCount: 6 }))).toBe("--color-invest");
-  });
-
-  it("marks yearly and rarer bills as the calmest", () => {
-    expect(getFrequencyToken(makeBill({ frequency: "yearly" }))).toBe("--color-income");
-    expect(getFrequencyToken(makeBill({ intervalCount: 12 }))).toBe("--color-income");
-  });
-
-  it("treats a fortnightly bill as frequent, like weekly", () => {
-    // Every 2 weeks ≈ 0.46 months → still under a month.
-    expect(getFrequencyToken(makeBill({ frequency: "weekly", intervalCount: 2 }))).toBe("--color-expense");
-  });
-
-  it("gives every-6-weeks its own step up the scale", () => {
-    // ≈1.4 months: no longer weekly, not yet quarterly.
-    expect(getFrequencyToken(makeBill({ frequency: "weekly", intervalCount: 6 }))).toBe("--bs-primary");
-  });
-});
-
 describe("getFrequencyLabel", () => {
   it("uses the simple label when the interval is 1", () => {
     expect(getFrequencyLabel(makeBill())).toEqual({ key: "bills.monthly", count: 1 });
@@ -521,72 +481,6 @@ describe("getFrequencyLabel", () => {
 
   it("uses the every-N label for custom intervals", () => {
     expect(getFrequencyLabel(makeBill({ intervalCount: 3 }))).toEqual({ key: "bills.everyNMonths", count: 3 });
-  });
-});
-
-// ─── Sinking fund ────────────────────────────────────────────────────────────
-
-describe("sinkingFund", () => {
-  // Quarterly bill of €90, due 1 Apr, so the cycle runs 1 Jan → 1 Apr.
-  const quarterly = (now: Date): BillWithStatus =>
-    computeBillStatus(makeBill({ amount: 90, intervalCount: 3, dueDay: 1, anchorDate: new Date("2026-01-01"), createdAt: new Date("2026-01-01") }), [], now);
-
-  it("is undefined for bills that recur more often than every 2 months", () => {
-    const monthly = computeBillStatus(makeBill({ dueDay: 1 }), [], new Date("2026-02-15"));
-    expect(sinkingFund(monthly)).toBeUndefined();
-  });
-
-  it("is undefined when the bill has no due date to work back from", () => {
-    const noDueDay = computeBillStatus(makeBill({ intervalCount: 3 }), [], new Date("2026-02-15"));
-    expect(sinkingFund(noDueDay)).toBeUndefined();
-  });
-
-  it("never claims money has been set aside, because nothing records that", () => {
-    // Time elapsed is not savings accrued: nothing here may say that money has been put aside.
-    const fund = sinkingFund(quarterly(new Date("2026-02-01")), new Date("2026-02-01"))!;
-    expect(fund).not.toHaveProperty("saved");
-    expect(fund).not.toHaveProperty("remaining");
-  });
-
-  it("asks for the whole amount spread over the months that are left", () => {
-    // 1 Feb, due 1 Apr: two months to go, so €45 a month.
-    const fund = sinkingFund(quarterly(new Date("2026-02-01")), new Date("2026-02-01"))!;
-    expect(fund.monthsLeft).toBe(2);
-    expect(fund.perMonth).toBeCloseTo(45);
-    expect(fund.target).toBe(90);
-  });
-
-  it("wants all of it this month once the due date is inside it", () => {
-    const fund = sinkingFund(quarterly(new Date("2026-04-01")), new Date("2026-04-01"))!;
-    expect(fund.monthsLeft).toBe(0);
-    expect(fund.perMonth).toBeCloseTo(90);
-  });
-
-  it("asks for less per month the further off the payment is", () => {
-    const early = sinkingFund(quarterly(new Date("2026-01-02")), new Date("2026-01-02"))!;
-    const late = sinkingFund(quarterly(new Date("2026-03-01")), new Date("2026-03-01"))!;
-    expect(early.perMonth).toBeLessThan(late.perMonth);
-  });
-
-  it("tracks how far through the cycle we are, as time", () => {
-    const fresh = sinkingFund(quarterly(new Date("2026-01-02")), new Date("2026-01-02"))!;
-    const nearly = sinkingFund(quarterly(new Date("2026-04-01")), new Date("2026-04-01"))!;
-    expect(fresh.elapsed).toBeLessThan(0.02);
-    expect(nearly.elapsed).toBeCloseTo(1);
-  });
-
-  it("names the payment it is saving for", () => {
-    const fund = sinkingFund(quarterly(new Date("2026-02-01")), new Date("2026-02-01"))!;
-    expect(fund.dueDate).toEqual(new Date(2026, 3, 1));
-  });
-
-  it("uses the recent average for a variable bill, not the stale estimate", () => {
-    const bill = computeBillStatus(
-      makeBill({ amount: 80, isVariableAmount: true, intervalCount: 3, dueDay: 1, anchorDate: new Date("2026-01-01"), createdAt: new Date("2026-01-01") }),
-      [payment("2025-10", new Date("2025-10-01"))].map((p) => ({ ...p, amount: 120 })),
-      new Date("2026-02-01"),
-    );
-    expect(sinkingFund(bill, new Date("2026-02-01"))!.target).toBe(120);
   });
 });
 
@@ -1588,60 +1482,6 @@ describe("billsNeedingAttention", () => {
 
   it("is zero for an empty list, so the badge is simply absent", () => {
     expect(billsNeedingAttention([], now)).toBe(0);
-  });
-});
-
-describe("saving up for a bill that comes round once a year", () => {
-  // Insurance of 1,200, due 20 June, anchored so the cycle runs June to June.
-  const yearly = (now: Date): BillWithStatus =>
-    computeBillStatus(makeBill({ amount: 1200, frequency: "yearly", dueDay: 20, dueMonth: 5, anchorDate: new Date("2026-06-20"), createdAt: new Date("2026-06-20") }), [], now);
-
-  it("spreads a yearly bill over the months left before it lands", () => {
-    const fund = sinkingFund(yearly(new Date("2026-09-08")), new Date("2026-09-08"))!;
-
-    expect(fund.target).toBe(1200);
-    expect(fund.monthsLeft).toBe(9);
-    expect(fund.perMonth).toBeCloseTo(1200 / 9, 6);
-  });
-
-  it("measures how far through the year it is, not how much is saved", () => {
-    const early = sinkingFund(yearly(new Date("2026-07-01")), new Date("2026-07-01"))!;
-    const late = sinkingFund(yearly(new Date("2027-05-01")), new Date("2027-05-01"))!;
-
-    expect(early.elapsed).toBeGreaterThan(0);
-    expect(early.elapsed).toBeLessThan(0.2);
-    expect(late.elapsed).toBeGreaterThan(0.8);
-    expect(late.elapsed).toBeLessThanOrEqual(1);
-  });
-
-  it("saves toward next year's payment once this year's has gone by", () => {
-    // The due date on an unpaid bill is the one you owe now, which may already
-    // be behind you — you save for the one still ahead.
-    const afterDue = sinkingFund(yearly(new Date("2027-07-05")), new Date("2027-07-05"))!;
-
-    expect(afterDue.dueDate.getFullYear()).toBe(2028);
-    expect(afterDue.monthsLeft).toBeGreaterThan(6);
-  });
-});
-
-describe("periodProgress — how far through the cycle we are", () => {
-  it("measures a weekly cycle in days", () => {
-    // Due next Monday, so the cycle started last Monday: by Thursday it is
-    // three sevenths gone.
-    const weekly = { frequency: "weekly" as const, intervalCount: 1 };
-
-    expect(periodProgress(weekly, new Date(2026, 8, 14), new Date(2026, 8, 10))).toBeCloseTo(3 / 7, 2);
-    expect(periodProgress(weekly, new Date(2026, 8, 14), new Date(2026, 8, 7))).toBe(0);
-  });
-
-  it("measures a fortnightly cycle against fourteen days, not seven", () => {
-    const fortnightly = { frequency: "weekly" as const, intervalCount: 2 };
-
-    expect(periodProgress(fortnightly, new Date(2026, 8, 21), new Date(2026, 8, 14))).toBeCloseTo(0.5, 2);
-  });
-
-  it("has nothing to measure without a due date", () => {
-    expect(periodProgress({ frequency: "monthly", intervalCount: 1 }, undefined, new Date(2026, 8, 10))).toBeUndefined();
   });
 });
 

@@ -659,6 +659,10 @@ this file disagree, ask him — one of them is a bug.
   three): the card keeps its day in amber, «Περιμένει πληρωμή · Έχεις ως 14 Ιαν», the chip «μένουν 15 ημέρες», the window the same words. It counts in the
   menu's number and in «Θέλει εσένα» from the day it falls due until it is paid, never as late. Rejected: Β the last day large, Γ only «Έληξε» and a
   «Περιθώριο έως» chip.
+- **[bill:window] A bill's window is to look at; what can be done to it is a view apart** (owner, 2026-12-30, R144, Α of three: «ένα view και ένα για
+  actions, τώρα είναι όλα μαζί»). It shows the figure of its card and until when, this year's squares, the last three payments; «Όλα τα χρόνια» and «Όλες» open
+  the rest. «Ενέργειες» in the footer turns the same window to its actions, ‹ turns it back. A payment is corrected or deleted from its own row. The box
+  «Πρόταση για αποταμίευση» went; «12,75 € τον μήνα» stays. Rejected: Β a ⋮ in the header, Γ a switch on top. Other windows keep `[button:actions]`.
 - **[layout:wide-screens] Big screens get columns, not a narrower page** (owner, 2026-12-26, R69: «Στήλες»). Picked Α of two: cards and rows
   in 2–3 columns, the search about 320px, filters at their own width, the phone untouched. Rejected: Β the whole page narrower, in the middle. The how: `ui.md`.
 - **[investment:gain] What comes out of an investment beyond what was in it is gain** (owner, 2026-12-26, R42): what is in it never goes

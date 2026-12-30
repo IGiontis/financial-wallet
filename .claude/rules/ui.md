@@ -92,7 +92,7 @@ every difference you can see.
    - **A form or wizard**: `back` left, the forward button right. **No delete in it**; the test lists the exceptions, each with why.
    - **A window that SHOWS a record**: the one or two things pressed most in the footer (`main`), ONE of them filled; everything else
      a row of an `ActionList` in the body — icon, word, a line saying what it does — delete last (`<DeleteButton row />`).
-     With only delete and ONE more: no list, `remove` left, the other right.
+     With only delete and ONE more: no list, `remove` left, the other right. A bill's window turns to its list («Ενέργειες», [bill:window]).
    - **Delete always has its word** in a window; `iconOnly` is for a row of a dense list. **No «Κλείσιμο»** where the header has its ×.
    - **Cancel or × in a window opened from another brings that one back** ([window:back]); done, all close: `useWayBack`. A page that swaps one
      window for another without it is a bug.

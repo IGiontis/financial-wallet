@@ -130,7 +130,8 @@ describe("the list's headings", () => {
     await userEvent.click(screen.getByText("Cover"));
     const dialog = await screen.findByRole("dialog");
     // Was "€150.00 paid". Second route: both parts, 150 + 150.
-    expect(within(dialog).getByText(/€300\.00 paid/)).toBeInTheDocument();
+    const standing = within(dialog).getByText("€300.00").parentElement!;
+    expect(standing).toHaveTextContent(/✓ Paid on /);
     expect(150 + 150).toBe(300);
   });
 });

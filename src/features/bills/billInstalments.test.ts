@@ -10,7 +10,6 @@ import {
   outstandingTotal,
   overdueBills,
   paidThisPeriod,
-  sinkingFund,
   yearAhead,
   yearlyBreakdown,
 } from "./billsUtils";
@@ -411,20 +410,6 @@ describe("the late total, the runway and the overview agree on a part-paid bill"
     expect(sum(attentionItems(bills, [], now).filter((i) => i.late).map((i) => i.amount))).toBe(late.total);
   });
 
-  it("saves towards one part, not the year", () => {
-    const now = new Date(2026, 8, 15);
-    const fund = sinkingFund(gym([], now), now)!;
-    expect(fund.dueDate).toEqual(new Date(2026, 9, 5));
-    expect(fund.target).toBe(120);
-    expect(fund.perMonth).toBe(120);
-  });
-
-  it("saves towards the same part a year on once it has gone past", () => {
-    const now = new Date(2026, 10, 15);
-    const fund = sinkingFund(gym([OCT_PART], now), now)!;
-    expect(fund.dueDate).toEqual(new Date(2027, 10, 5));
-    expect(fund.target).toBe(120);
-  });
 });
 
 // ─── A variable bill in parts ────────────────────────────────────────────────

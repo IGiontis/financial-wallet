@@ -1,4 +1,4 @@
-import { addDays, addMonths, addWeeks, addYears, differenceInCalendarMonths, differenceInCalendarWeeks, getISOWeek, getISOWeekYear, startOfMonth, startOfWeek } from "date-fns";
+import { addDays, addMonths, addWeeks, addYears, differenceInCalendarWeeks, getISOWeek, getISOWeekYear, startOfMonth, startOfWeek } from "date-fns";
 import type { Bill, BillFrequency, BillPause, BillPayment, BillWithStatus } from "../../shared/types/IndexTypes";
 import { firestoreToDate, parseISOMonth, startOfDay, daysBetween, toISODay, monthNumber } from "../../shared/utils/dates";
 import { round2 } from "../../shared/utils/rounding";
@@ -770,32 +770,6 @@ export function billsNeedingAttention(bills: BillWithStatus[], now: Date = new D
   return bills.filter((bill) => billAsks(bill, now)).length;
 }
 
-// How far a bill has travelled from its last due date toward its next one, independent of payment status.
-
-/** Fraction (0–1) of the way from the previous due date to `nextDueDate`. */
-export function periodProgress(bill: Pick<Bill, "frequency" | "intervalCount">, nextDueDate: Date | undefined, now: Date = new Date()): number | undefined {
-  if (!nextDueDate) return undefined;
-  const interval = getIntervalCount(bill);
-
-  let previousDueDate: Date;
-  switch (bill.frequency) {
-    case "weekly":
-      previousDueDate = addWeeks(nextDueDate, -interval);
-      break;
-    case "monthly":
-      previousDueDate = addMonths(nextDueDate, -interval);
-      break;
-    case "yearly":
-      previousDueDate = addYears(nextDueDate, -interval);
-      break;
-  }
-
-  const cycleMs = nextDueDate.getTime() - previousDueDate.getTime();
-  if (cycleMs <= 0) return undefined;
-  const elapsedMs = now.getTime() - previousDueDate.getTime();
-  return Math.min(1, Math.max(0, elapsedMs / cycleMs));
-}
-
 export interface GroupedBills {
   overdue: BillWithStatus[];
   upcoming: BillWithStatus[];
@@ -941,70 +915,6 @@ export function cashRunway(bills: BillWithStatus[], now: Date = new Date(), limi
   }
 
   return checkpoints.slice(0, limit);
-}
-
-// For bills that land every few months: what to put aside. Derived from the dates, so nothing is tracked by hand.
-
-/** Below this many months apart, saving ahead isn't worth the screen space. */
-const SINKING_FUND_MIN_MONTHS = 2;
-
-export interface SinkingFund {
-  /** What the next payment is expected to cost. */
-  target: number;
-  /** The payment being saved for. */
-  dueDate: Date;
-  /** Whole months from today until then. Zero once it lands this month. */
-  monthsLeft: number;
-  /**
-   * What to set aside each month from now to have the whole of it by the due date. Not the steady across-the-cycle rate: the
-   * app has no idea what anyone has actually put by.
-   */
-  perMonth: number;
-  /** How far through the gap between payments we are, 0–1. Time, not money. */
-  elapsed: number;
-}
-
-/**
- * The next due date strictly ahead of today. `nextDueDate` on an unpaid bill may already be behind us: right for the list,
- * wrong for a savings target.
- */
-function forwardDueDate(bill: BillWithStatus, now: Date): Date | undefined {
-  const due = bill.nextDueDate;
-  if (!due || due >= startOfDay(now)) return due;
-
-  const interval = getIntervalCount(bill);
-  switch (bill.frequency) {
-    case "weekly":
-      return addWeeks(due, interval);
-    case "monthly":
-      return addMonths(due, interval);
-    case "yearly":
-      return addYears(due, interval);
-  }
-}
-
-export function sinkingFund(bill: BillWithStatus, now: Date = new Date()): SinkingFund | undefined {
-  if (monthsBetweenPayments(bill) < SINKING_FUND_MIN_MONTHS) return undefined;
-
-  const dueDate = forwardDueDate(bill, now);
-  const elapsed = periodProgress(bill, dueDate, now);
-  if (!dueDate || elapsed === undefined) return undefined;
-
-  // For a bill paid in parts the payment being saved for is one part, not the period. Once the date has gone and the target
-  // rolls a period on, it is that same part of the next period.
-  const rolled = !!bill.nextDueDate && bill.nextDueDate < startOfDay(now);
-  const target = rolled ? installmentAmount(bill, expectedAmount(bill), bill.nextInstallmentIndex ?? 0) : amountDueNext(bill, now);
-  // Whole months only: a bill due in eleven days wants the whole amount this
-  // month, not eleven thirtieths of it.
-  const monthsLeft = Math.max(differenceInCalendarMonths(dueDate, now), 0);
-
-  return {
-    target,
-    dueDate,
-    monthsLeft,
-    perMonth: monthsLeft > 0 ? target / monthsLeft : target,
-    elapsed,
-  };
 }
 
 // ─── Period totals ──────────────────────────────────────────────────────────
@@ -1289,29 +1199,6 @@ export function yearlyBreakdown(bills: BillWithStatus[], labelFor: (categoryId: 
 
 // ─── Display helper ─────────────────────────────────────────────────────────
 // Returns the i18n key + count for a bill's cadence, e.g. "every 2 months".
-
-/** Roughly how many months pass between two payments. */
-export function monthsBetweenPayments(bill: Pick<Bill, "frequency" | "intervalCount">): number {
-  const interval = getIntervalCount(bill);
-  switch (bill.frequency) {
-    case "weekly":
-      return (interval * 7) / 30.44; // average month length
-    case "monthly":
-      return interval;
-    case "yearly":
-      return interval * 12;
-  }
-}
-
-/** Colour token for a bill's cadence: the more often it recurs, the "hotter" its badge. */
-export function getFrequencyToken(bill: Pick<Bill, "frequency" | "intervalCount">): string {
-  const months = monthsBetweenPayments(bill);
-  if (months < 1) return "--color-expense";
-  if (months < 2) return "--bs-primary";
-  if (months < 4) return "--color-goal";
-  if (months < 12) return "--color-invest";
-  return "--color-income";
-}
 
 export function getFrequencyLabel(bill: Pick<Bill, "frequency" | "intervalCount">): { key: string; count: number } {
   const interval = getIntervalCount(bill);

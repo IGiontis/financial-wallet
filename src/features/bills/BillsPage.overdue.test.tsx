@@ -184,8 +184,11 @@ describe("water three periods behind, October not yet due", () => {
     // The card — "Water" is also the "next up" tile's name.
     await userEvent.click(chip()!.closest("[role=button]")!);
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getAllByText("3 unpaid · €180.00").length).toBeGreaterThan(0);
-    expect(within(dialog).getByText(/3 unpaid since .*Jul.*· €180\.00/)).toBeInTheDocument();
+    const standing = dialog.querySelector("[class*=_standing_]")!;
+    // The figure once, large; under it how many and since when.
+    expect(standing.textContent!.match(/€180\.00/g)).toHaveLength(1);
+    expect(standing).toHaveTextContent(/3 unpaid since 10 Jul 2026/);
+    expect(dialog).not.toHaveTextContent("Unpaid");
   });
 });
 
@@ -238,22 +241,41 @@ describe("paying the water from the bill's own dialog", () => {
     return screen.findByRole("dialog");
   };
 
-  it("shows the bill first, and its actions as rows in the same dialog", async () => {
+  const openActions = async () => {
+    await userEvent.click(within(await openDialog()).getByRole("button", { name: "Actions" }));
+    return screen.findByRole("dialog");
+  };
+
+  it("shows the bill alone, and its actions in a view of their own", async () => {
     render(<BillsPage />, { wrapper: MemoryRouter });
     const dialog = await openDialog();
-    // The payment is the footer's one button, filled; the rest are rows, delete last.
+    // The way to the actions and the payment, which is the filled one.
     const foot = dialog.querySelector(".modal-footer") as HTMLElement;
-    expect(within(foot).getAllByRole("button").map((b) => b.textContent)).toEqual([i18n.t("bills.payNow")]);
-    expect(within(foot).getByRole("button")).toHaveClass("btn-primary");
-    const rows = within(within(dialog).getByRole("group", { name: "Actions" })).getAllByRole("button");
+    expect(within(foot).getAllByRole("button").map((b) => [b.textContent, b.classList.contains("btn-primary")])).toEqual([["Actions", false], ["Pay", true]]);
+    expect(within(dialog).queryByRole("group", { name: "Actions" })).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: /Delete|^Edit/ })).toBeNull();
+
+    await userEvent.click(within(foot).getByRole("button", { name: "Actions" }));
+    const list = within(dialog).getByRole("group", { name: "Actions" });
+    expect(dialog).toHaveTextContent("Water");
+    expect(dialog).not.toHaveTextContent("€180.00");
+    expect(within(dialog).queryByRole("button", { name: "Pay" })).toBeNull();
+    const rows = within(list).getAllByRole("button");
     expect(rows.map((row) => row.textContent)).toEqual(["I've paid theseMarked as paid, with no new expense", "A final bill cameOne closing amount for every unpaid month", "EditName, amount, day", "PauseIt stops coming", "Delete"]);
+
+    // The keyboard goes with the view, there and back.
+    const back = within(dialog).getByRole("button", { name: "Back" });
+    expect(back).toHaveFocus();
+    await userEvent.click(back);
+    expect(dialog).toHaveTextContent("€180.00");
+    expect(within(dialog).getByRole("button", { name: "Actions" })).toHaveFocus();
   });
 
   it("opens the payment form on July, the oldest overdue, at €60", async () => {
     render(<BillsPage />, { wrapper: MemoryRouter });
     const dialog = await openDialog();
 
-    await userEvent.click(within(dialog).getByRole("button", { name: i18n.t("bills.payNow") }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Pay" }));
     const form = await screen.findByRole("dialog");
     // The card comes first (none here, so Next passes it), then the day, then the
     // months — not October, the current one, which is not even late yet; then the amount.
@@ -267,8 +289,7 @@ describe("paying the water from the bill's own dialog", () => {
   it("marks the ticked months paid without a transaction, and leaves an unticked one", async () => {
     page.settle.mockClear();
     render(<BillsPage />, { wrapper: MemoryRouter });
-    const dialog = await openDialog();
-
+    const dialog = await openActions();
     await userEvent.click(within(dialog).getByRole("button", { name: "I've paid these" }));
     const confirm = await screen.findByRole("dialog");
     expect(confirm).toHaveTextContent("Marked as paid without writing a transaction — the money has already left the bank.");
@@ -300,7 +321,7 @@ describe("paying the water from the bill's own dialog", () => {
     Object.defineProperty(navigator, "onLine", { configurable: true, get: () => false });
     try {
       render(<BillsPage />, { wrapper: MemoryRouter });
-      const dialog = await openDialog();
+      const dialog = await openActions();
       await userEvent.click(within(dialog).getByRole("button", { name: "I've paid these" }));
       const confirm = await screen.findByRole("dialog");
 
@@ -323,7 +344,9 @@ describe("paying the water from the bill's own dialog", () => {
     const tag = within(dialog).getByText("no transaction");
     const row = tag.closest("[class*=_paymentRow_]")!;
     expect(row).toHaveTextContent("€60.00");
-    await userEvent.click(within(row as HTMLElement).getByRole("button", { name: i18n.t("common.delete") }));
+    // The row opens to be corrected, and its delete is in there.
+    await userEvent.click(row);
+    await userEvent.click(within(dialog).getByRole("button", { name: i18n.t("common.delete") }));
     expect(within(dialog).getByText(/It wrote no expense/)).toBeInTheDocument();
   });
 });

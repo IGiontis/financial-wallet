@@ -81,7 +81,7 @@ describe("the bill a payment asked for", () => {
     expect(details.getByText("Gym")).toBeInTheDocument();
     expect(details.queryByText("Rent")).toBeNull();
     expect(details.getByText("Payment history")).toBeInTheDocument();
-    expect(details.getByText("€30.00")).toBeInTheDocument();
+    expect(details.getByTitle("Correct this payment")).toHaveTextContent("€30.00");
 
     await userEvent.click(details.getByRole("button", { name: "Close" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -93,10 +93,12 @@ describe("the bill a payment asked for", () => {
     const shown = () => screen.queryAllByRole("dialog").find((d) => within(d).queryByText("Payment history"));
     const details = () => waitFor(() => { expect(shown()).toBeTruthy(); return shown()!; });
     for (const ask of ["Delete", "Edit"]) {
-      // The bill's own come before those of its payments.
-      await userEvent.click(within(await details()).getAllByRole("button", { name: new RegExp(`^${ask}`) })[0]);
-      await waitFor(() => expect(shown()).toBeUndefined());
-      await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancel" }));
+      await userEvent.click(within(await details()).getByRole("button", { name: "Actions" }));
+      await userEvent.click(within(await screen.findByRole("group", { name: "Actions" })).getByRole("button", { name: new RegExp(`^${ask}`) }));
+      await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+      // Back where it was pressed: on the actions, the bill one step behind them.
+      const back = (await screen.findByRole("group", { name: "Actions" })).closest("[role=dialog]") as HTMLElement;
+      await userEvent.click(within(back).getByRole("button", { name: "Back" }));
     }
     await details();
   });

@@ -14,10 +14,10 @@ import type { Bill, BillPayment, BillWithStatus } from "../../shared/types/Index
 const NOW = new Date(2026, 11, 30, 10);
 const KEPT = ["2026-02", "2026-04", "2026-06", "2026-08", "2026-10"];
 
-const water = (now: Date, extra: Partial<Bill> = {}, keys = KEPT): BillWithStatus =>
+const water = (now: Date, extra: Partial<Bill> = {}): BillWithStatus =>
   computeBillStatus(
     { id: "water", userId: "u1", name: "Water", amount: 25.5, categoryId: "c1", frequency: "monthly", intervalCount: 2, dueDay: 15, graceDays: 30, isActive: true, anchorDate: new Date(2026, 1, 15), createdAt: new Date(2026, 1, 1), updatedAt: new Date(2026, 1, 1), ...extra } as Bill,
-    keys.map((key) => ({ id: `water-${key}`, userId: "u1", billId: "water", periodKey: key, amount: 25.5, paidDate: new Date(2026, Number(key.slice(5)) - 1, 16), createdAt: new Date(2026, 1, 1) }) as BillPayment),
+    KEPT.map((key) => ({ id: `water-${key}`, userId: "u1", billId: "water", periodKey: key, amount: 25.5, paidDate: new Date(2026, Number(key.slice(5)) - 1, 16), createdAt: new Date(2026, 1, 1) }) as BillPayment),
     now,
   );
 
@@ -89,15 +89,6 @@ describe("a bill past its day, inside its grace days", () => {
     expect(dialog).toHaveTextContent("You have until 14 Jan 2027");
     expect(dialog).toHaveTextContent("Due today");
     expect(dialog).not.toHaveTextContent("Fell due");
-  });
-
-  it("a monthly one's window gives the last day to pay, not the day gone by as its next", async () => {
-    vi.setSystemTime(NOW);
-    page.bills = [water(NOW, { intervalCount: 1 }, ["2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"])];
-    render(<BillsPage />, { wrapper: MemoryRouter });
-    await userEvent.click(card());
-    const label = within(await screen.findByRole("dialog")).getByText("Grace until");
-    expect(label.parentElement).toHaveTextContent("14 Jan 2027");
   });
 
   it("on the last day it says so; the day after, it is late", () => {

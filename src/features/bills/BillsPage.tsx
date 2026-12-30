@@ -53,7 +53,7 @@ import {
   paymentToUndo,
   monthlyEquivalent,
 } from "./billsUtils";
-import { billStartText } from "./billStartText";
+import { billPauseText, billStartText } from "./billStartText";
 import { graceLeftText } from "./billGraceText";
 import { forPeriods, paidThroughLabel, periodsLabel, settledSpans } from "./billPeriodText";
 import BillSummary from "./BillSummary";
@@ -477,16 +477,15 @@ function StatusChip({ bill, formatCurrency, now }: { bill: BillWithStatus; forma
 
   // Measured in days, a paused bill reads "due in 170 days", which is true and
   // says nothing. What the reader needs is that it is off, and until when.
-  const pause = currentPause(bill);
-  if (!bill.isPaidThisPeriod && (pause?.state === "paused" || pause?.state === "ended")) {
-    const month = dateFormat("monthYearShort", i18n.resolvedLanguage ?? "en");
-    return pause.state === "paused" ? (
+  const paused = billPauseText(bill, t, i18n.resolvedLanguage ?? "en");
+  if (paused) {
+    return currentPause(bill)?.state === "paused" ? (
       <span className={styles.statusChip} style={toneChip("goal")}>
-        {t("bills.chipPausedUntil", { month: month.format(pause.to!) })}
+        {paused}
       </span>
     ) : (
       <span className={`${styles.statusChip} text-body-secondary`} style={{ background: "var(--color-background-secondary)" }}>
-        {t("bills.chipStopped", { month: month.format(pause.from) })}
+        {paused}
       </span>
     );
   }
@@ -1075,7 +1074,7 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
   const [deleteTarget, setDeleteTarget] = useState<BillWithStatus | null>(null);
   // From a transaction's details: the bill it paid opens.
   const [arrivedBill] = useArrivedId("bill");
-  const [detailBill, setDetailBill] = useState<Pick<BillWithStatus, "id"> | null>(arrivedBill ? { id: arrivedBill } : null);
+  const [detailBill, setDetailBill] = useState<{ id: string; onActions?: boolean } | null>(arrivedBill ? { id: arrivedBill } : null);
 
   const [openCategory, setOpenCategory] = useState<{ id: string; label: string } | null>(null);
   const [payingBill, setPayingBill] = useState<BillWithStatus | null>(null);
@@ -1168,9 +1167,9 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
   }, [bills, t, now]);
 
   const way = useWayBack("bills");
-  /** The bill's window gives way to what was pressed in it — cancelled there, it comes back. */
-  const leaveDetail = () => {
-    way.from(detailBill ? () => setDetailBill(detailBill) : undefined);
+  /** The bill's window gives way to what was pressed in it — cancelled there, it comes back, on its actions if that was one. */
+  const leaveDetail = (onActions = false) => {
+    way.from(detailBill ? () => setDetailBill({ id: detailBill.id, onActions }) : undefined);
     setDetailBill(null);
   };
 
@@ -1217,7 +1216,7 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
     const payment = paymentToUndo(bill);
     if (!payment) return;
     // Asked first: it takes the payment back and deletes the expense it wrote. The dialog says which, how much and when.
-    leaveDetail();
+    leaveDetail(true);
     setUndoTarget({ bill, payment });
   };
 
@@ -1552,6 +1551,7 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
           categoryLabel={`${categoryFor(liveDetailBill.categoryId)?.icon ?? ""} ${categoryLabel(categoryFor(liveDetailBill.categoryId)?.name, t) || "—"}`.trim()}
           formatCurrency={formatCurrency}
           isBusy={pending.busy("bills", liveDetailBill.id)}
+          onActions={detailBill?.onActions}
           onClose={() => setDetailBill(null)}
           onMarkPaid={(b) => {
             leaveDetail();
@@ -1568,19 +1568,19 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
             toggleBill(b, active);
           }}
           onSettleOverdue={(b) => {
-            leaveDetail();
+            leaveDetail(true);
             setSettlingBill(b);
           }}
           onClear={(b) => {
-            leaveDetail();
+            leaveDetail(true);
             setClearingBill(b);
           }}
           onEdit={(b) => {
-            leaveDetail();
+            leaveDetail(true);
             openEdit(b);
           }}
           onDelete={(b) => {
-            leaveDetail();
+            leaveDetail(true);
             setDeleteTarget(b);
           }}
         />
