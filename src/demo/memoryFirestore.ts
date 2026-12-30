@@ -73,14 +73,18 @@ export function doc(parent: unknown, ...segments: string[]): MemoryDocumentRefer
 // ─── Special values ──────────────────────────────────────────────────────────
 
 class Sentinel {
-  readonly kind: "serverTimestamp" | "deleteField";
-  constructor(kind: "serverTimestamp" | "deleteField") {
+  readonly kind: "serverTimestamp" | "deleteField" | "increment";
+  readonly by: number;
+  constructor(kind: Sentinel["kind"], by = 0) {
     this.kind = kind;
+    this.by = by;
   }
 }
 
 export const serverTimestamp = () => new Sentinel("serverTimestamp");
 export const deleteField = () => new Sentinel("deleteField");
+/** Added to the number a field holds, or to 0. In an update only, the one place the app asks for it. */
+export const increment = (by: number) => new Sentinel("increment", by);
 
 /** `new FieldPath("syncDeletes", key)`: a path whose parts may hold dots of their own. */
 export class MemoryFieldPath {
@@ -102,7 +106,7 @@ function toStored(value: unknown, now: Date, where: string): unknown {
   if (value === undefined) throw firestoreError("invalid-argument", `Unsupported field value: undefined (found in field ${where}).`);
   if (value instanceof Sentinel) {
     if (value.kind === "serverTimestamp") return new Date(now);
-    throw firestoreError("invalid-argument", `deleteField() can only be used with update() (found in field ${where}).`);
+    throw firestoreError("invalid-argument", `${value.kind}() can only be used with update() (found in field ${where}).`);
   }
   if (value instanceof Date) return new Date(value.getTime());
   if (hasToDate(value)) return value.toDate();
@@ -210,6 +214,7 @@ function applyChanges(current: Data, changes: FieldChange[], now: Date): Data {
     }
     const last = path[path.length - 1];
     if (value instanceof Sentinel && value.kind === "deleteField") delete node[last];
+    else if (value instanceof Sentinel && value.kind === "increment") node[last] = (typeof node[last] === "number" ? node[last] : 0) + value.by;
     else node[last] = toStored(value, now, path.join("."));
   }
   return next;

@@ -29,6 +29,7 @@ const sdk = vi.hoisted(() => {
       "getDocFromServer",
       "getDocsFromServer",
       "getDocsFromCache",
+      "increment",
       "waitForPendingWrites",
       "terminate",
       "clearIndexedDbPersistence",

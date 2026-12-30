@@ -18,7 +18,7 @@ reasons are in `docs/DECISIONS.md`.
 - How the app stays inside it:
   - **Delta sync** (`src/firebase/syncList.ts`, rules in `src/lib/deltaSync.ts`): each list is
     read whole once per device into IndexedDB, then only `updatedAt > cursor`; a warm start is
-    ~1 read per list (an empty answer is billed as 1). Whole re-read weekly, after 60 days
+    ~1 read per list (an empty answer is billed as 1; 2 after a bulk change, DATA_FLOW). Whole re-read weekly, after 60 days
     away, after a reset, or on `SYNC_VERSION` bump.
   - **Firestore's own disk cache** (`persistentLocalCache`, `src/firebase/config.ts`) answers
     offline and survives app close.
@@ -242,6 +242,9 @@ Keyed by the uid (no `userId` field). Read by `getUser` (`firestore.ts`) and the
     entries written before 2026-12-29); kept 60 days, pruned on read;
     `commitLogged` writes a key in the delete's own batch, and removes it when a fixed id is written again.
   - `syncResetAt` — ms of the last bulk reset; a device that sees another one than last time reads its lists whole.
+  - `syncCheck` — what the weekly whole reads found (`weeklyCheck.ts`), by collection, only numbers above 0: `reads` (weekly
+    reads), `off` (those that corrected something), `missed` (those of them where a count would have seen nothing), `added` /
+    `changed` / `removed` (rows corrected), `notCounted` (the count was not answered). Temporary, until ROADMAP R35 (γ) is decided.
 - `workspace` — map of per-user settings, one dotted field per key
   (`saveWorkspaceValue`, `firestore.ts`), via `useWorkspaceSetting`
   (`src/shared/hooks/useWorkspaceSetting.ts`); localStorage is its device cache. Keys:

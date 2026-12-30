@@ -1,10 +1,12 @@
-import { collection, deleteField, doc, FieldPath, getDoc, getDocs, getDocsFromCache, query, serverTimestamp, Timestamp, updateDoc, where, writeBatch, type DocumentData, type DocumentSnapshot } from "./firestoreApi";
+import { collection, deleteField, doc, FieldPath, getDoc, getDocs, getDocsFromCache, query, serverTimestamp, Timestamp, updateDoc, where, writeBatch, type DocumentData, type DocumentSnapshot, type QueryDocumentSnapshot } from "./firestoreApi";
 import { db } from "./config";
 import { queuedWritesLanded } from "./queuedWrites";
 import { withItsDays } from "./storedDays";
+import { countOnServer } from "./serverCount";
+import { noteWeeklyRead } from "./weeklyCheck";
 import { localDeletePrefix, localGet, localSet } from "../lib/localStore";
 import { meterRead } from "../lib/readMeter";
-import { CURSOR_OVERLAP_MS, deletesOnTheirWay, expiredLogKeys, logEntries, logKey, mergeChanges, needsFullSync, newestUpdate, SYNC_VERSION, type SyncState } from "../lib/deltaSync";
+import { COUNT_OVERLAP_FROM, deletesOnTheirWay, expiredLogKeys, logEntries, logKey, mergeChanges, needsFullSync, newestUpdate, overlapFrom, rowsInOverlap, SYNC_VERSION, type SyncState } from "../lib/deltaSync";
 
 // The rules are in `lib/deltaSync.ts`; this part talks to Firestore and the device's store. Asking for changes filters on
 // `userId` and `updatedAt`, which needs a composite index per collection: without it Firestore refuses the query, the list is
@@ -103,9 +105,9 @@ async function listAsStored<T extends { id: string }>(name: string, userId: stri
   const resetSeen = userSnap?.data()?.[RESET_FIELD];
   const resetAt = !userSnap || userSnap.metadata?.fromCache ? undefined : typeof resetSeen === "number" ? resetSeen : 0;
 
+  const log = (userSnap?.data() as Record<string, unknown> | undefined)?.[LOG_FIELD];
+
   if (state && !noIndex.has(name)) {
-    const fields = (userSnap?.data() ?? {}) as Record<string, unknown>;
-    const log = fields[LOG_FIELD];
     if (userSnap && !pruned.has(userSnap)) {
       pruned.add(userSnap);
       pruneLog(userId, log, now);
@@ -113,10 +115,10 @@ async function listAsStored<T extends { id: string }>(name: string, userId: stri
 
     if (!needsFullSync(state, now, resetAt)) {
       try {
-        const since = Timestamp.fromMillis(Math.max(state.cursor - CURSOR_OVERLAP_MS, 0));
-        const snap = await getDocs(query(collection(db, name), where("userId", "==", userId), where("updatedAt", ">", since)));
-        meterRead(`${name} (changes)`, snap.size, snap.metadata.fromCache);
-        const merged = (docs: typeof snap.docs) => mergeChanges(state.rows, docs.map(toRow), logEntries(log), name, updatedMs);
+        const merged = (docs: QueryDocumentSnapshot<DocumentData>[]) => mergeChanges(state.rows, docs.map(toRow), logEntries(log), name, updatedMs);
+        const worthCounting = landed && rowsInOverlap(state.rows, state.cursor, updatedMs) >= COUNT_OVERLAP_FROM;
+        const after = worthCounting ? await changesAfter(name, userId, state.cursor, (docs) => rowsInOverlap(merged(docs.filter((d) => !pending(d))), state.cursor, updatedMs)) : undefined;
+        const snap = after ?? (await changesFrom(name, userId, ">", overlapFrom(state.cursor)));
         const rows = merged(snap.docs);
         // Offline the answer came from the device's cache: shown, but not
         // taken as the server's word, so nothing is moved forward.
@@ -148,7 +150,8 @@ async function listAsStored<T extends { id: string }>(name: string, userId: stri
     }
   }
 
-  const snap = await getDocs(query(collection(db, name), where("userId", "==", userId)));
+  const whole = query(collection(db, name), where("userId", "==", userId));
+  const snap = await getDocs(whole);
   meterRead(`${name} (whole)`, snap.size, snap.metadata.fromCache);
   // Nothing from the server or Firestore's cache: offline, on a device that has never read this list. Not «the list is empty»
   // (`.claude/rules/ui.md` rule 6). The device's copy speaks if there is one; otherwise the read fails and is tried again when
@@ -176,8 +179,35 @@ async function listAsStored<T extends { id: string }>(name: string, userId: stri
       fullAt: now,
       ...(resetAt === undefined ? {} : { resetAt }),
     } satisfies SyncState<T>);
+    // Read only because its week was up: what the changes query would have left wrong is told from the same answer.
+    if (before && !waiting && resetAt !== undefined && !noIndex.has(name) && needsFullSync(before, now, resetAt) && !needsFullSync({ ...before, fullAt: now }, now, resetAt)) {
+      const since = rows.filter((row) => updatedMs(row) > overlapFrom(before.cursor));
+      void noteWeeklyRead(userId, name, whole, mergeChanges(before.rows, since, logEntries(log), name, updatedMs), rows);
+    }
   }
   return rows;
+}
+
+/** The documents changed from a moment on. */
+async function changesFrom(name: string, userId: string, from: ">" | ">=", ms: number) {
+  const snap = await getDocs(query(collection(db, name), where("userId", "==", userId), where("updatedAt", from, Timestamp.fromMillis(ms))));
+  meterRead(`${name} (changes)`, snap.size, snap.metadata.fromCache);
+  return snap;
+}
+
+/**
+ * Only what changed after the cursor, when the server counts in the overlap before it as many as the device would then hold
+ * there (`heldThen`). Undefined when it does not, or when either was not answered: the overlap has to be read.
+ */
+async function changesAfter(name: string, userId: string, cursor: number, heldThen: (changed: QueryDocumentSnapshot<DocumentData>[]) => number) {
+  // The cursor is in whole milliseconds, the server's stamps may be finer: its own millisecond belongs to the overlap.
+  const next = cursor + 1;
+  const snap = await changesFrom(name, userId, ">=", next);
+  if (snap.metadata.fromCache) return undefined;
+  // Asked last, so a row that moves between the two makes the numbers differ.
+  const overlap = query(collection(db, name), where("userId", "==", userId), where("updatedAt", ">", Timestamp.fromMillis(overlapFrom(cursor))), where("updatedAt", "<", Timestamp.fromMillis(next)));
+  const counted = await countOnServer(overlap, name);
+  return counted === heldThen(snap.docs) ? snap : undefined;
 }
 
 /** The documents of `name` this device has saved and the server has not answered yet, from Firestore's own cache: no billed read. */

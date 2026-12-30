@@ -6,6 +6,7 @@ import {
   deleteField,
   doc,
   getCountFromServer,
+  increment,
   getDoc,
   getDocs,
   memoryCollection,
@@ -173,6 +174,12 @@ describe("updates", () => {
   it("an undotted object replaces the field whole", async () => {
     await updateDoc(user, { workspace: { only: 1 } });
     expect(memoryCollection("users").u1.workspace).toEqual({ only: 1 });
+  });
+
+  it("increment() adds to a number, or to nothing yet", async () => {
+    await updateDoc(user, { "syncCheck.bills.reads": increment(1) });
+    await updateDoc(user, { "syncCheck.bills.reads": increment(2) });
+    expect((await getDoc(user)).data()?.syncCheck).toEqual({ bills: { reads: 3 } });
   });
 
   it("deleteField() takes a field away, dotted or not", async () => {

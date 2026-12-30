@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 // What goes wrong between a delete and the other devices: the app closed half-way, the log refused, a clock that is off, a
-// write the server has not taken. The real data layer on the in-memory Firestore, with a store for each device.
+// write the server has not taken; and what a bulk change costs the reads after it. The real data layer on the in-memory Firestore, with a store for each device.
 
 vi.mock("../demo/demoMode", async (importOriginal) => ({ ...(await importOriginal<object>()), isDemo: () => true }));
 vi.mock("./config", () => ({ db: {} }));
@@ -31,6 +31,10 @@ const server = vi.hoisted(() => ({
   pending: new Map<string, Record<string, unknown>>(),
   /** A record whose delete is on its way: the device's own reads leave it out already. */
   leaving: undefined as string | undefined,
+  /** What Firestore bills for the lists: a read a document, a read per 1.000 counted, never less than one. */
+  billed: 0,
+  /** Just before a count is answered. */
+  counting: undefined as (() => void) | undefined,
 }));
 vi.mock("./firestoreApi", async (importOriginal) => {
   const real = await importOriginal<typeof import("./firestoreApi")>();
@@ -59,6 +63,7 @@ vi.mock("./firestoreApi", async (importOriginal) => {
     addDoc: (...args: Parameters<typeof real.addDoc>) => server.atItsTime(() => real.addDoc(...args)),
     getDocs: async (q: Parameters<typeof real.getDocs>[0]) => {
       const snap = await real.getDocs(q);
+      server.billed += Math.max(snap.size, 1);
       if (server.pending.size === 0 && !server.leaving) return snap;
       const docs = snap.docs.filter((d) => d.id !== server.leaving).map((d) => {
         const mine = server.pending.get(d.id);
@@ -66,11 +71,18 @@ vi.mock("./firestoreApi", async (importOriginal) => {
       });
       return { docs, size: docs.length, empty: docs.length === 0, metadata: snap.metadata };
     },
+    getCountFromServer: async (q: Parameters<typeof real.getCountFromServer>[0]) => {
+      server.counting?.();
+      const answer = await real.getCountFromServer(q);
+      server.billed += Math.max(Math.ceil(answer.data().count / 1000), 1);
+      return answer;
+    },
   };
 });
 
 import { memoryCollection, resetMemoryFirestore } from "../demo/memoryFirestore";
 import { createTransaction, deleteDebtPayment, deleteInvestmentGoal, deleteTransaction, deleteTransfer, getTransactions, resetUserData, saveTransfer, syncDebtCash, updateTransaction } from "./firestore";
+import { renamePayeeEverywhere } from "./names";
 import type { TransferRecord } from "../features/transactions/transfers";
 import type { DebtCashRecord } from "../features/debts/debtCash";
 
@@ -116,7 +128,7 @@ beforeEach(async () => {
   Object.assign(off, { phone: 0, laptop: 0 });
   at(T0);
   vi.spyOn(console, "warn").mockImplementation(() => {});
-  Object.assign(server, { commits: [], before: undefined, after: undefined });
+  Object.assign(server, { commits: [], before: undefined, after: undefined, counting: undefined });
   server.pending.clear();
   devices.phone.clear();
   devices.laptop.clear();
@@ -430,5 +442,135 @@ describe("a change the server has not taken yet", () => {
     server.pending.set("t2", { amount: 999, updatedAt: null });
     expect(await list()).toContain("t2 999");
     expect(kept("phone")).toBeUndefined();
+  });
+});
+
+describe("a payee renamed on many records", () => {
+  const MANY = 300;
+  const ids = Array.from({ length: MANY }, (_, i) => `r${i}`);
+  /** What one opening of the list costs, and that it shows what the server holds. */
+  const opening = async (device: keyof typeof devices, wait = 10 * MINUTE) => {
+    later(wait);
+    on(device);
+    server.billed = 0;
+    const rows = await getTransactions(U);
+    expect(shown(rows)).toEqual(shown(Object.entries(memoryCollection("transactions")).map(([id, t]) => ({ ...t, id }))));
+    return server.billed;
+  };
+  const shown = (rows: object[]) => (rows as { id: string; amount: number; description: string }[]).map((t) => `${t.id} ${t.amount} ${t.description}`).sort();
+  /** A record as some other write left it, whatever the app would have done. */
+  const put = (id: string, data: object) => resetMemoryFirestore({ ...Object.fromEntries(["users", "debtPayments"].map((name) => [name, memoryCollection(name)])), transactions: { ...memoryCollection("transactions"), [id]: data as Record<string, unknown> } });
+
+  const manyRecords = async (count = MANY) => {
+    resetMemoryFirestore({
+      users: { u1: { id: U } },
+      transactions: Object.fromEntries(Array.from({ length: count }, (_, i) => [`r${i}`, spend(i, { description: "Lidl", updatedAt: new Date(T0 - 20 * DAY - i * 2 * MINUTE) })])),
+    });
+    for (const device of ["phone", "laptop"] as const) {
+      devices[device].clear();
+      on(device);
+      await list();
+    }
+  };
+  beforeEach(() => manyRecords());
+
+  it("is read once by each device, and then not again at every opening", async () => {
+    on("phone");
+    await renamePayeeEverywhere(U, ids, "Lidl Γλυφάδα");
+    const phone: number[] = [];
+    const laptop: number[] = [];
+    for (let i = 0; i < 6; i++) {
+      phone.push(await opening("phone"));
+      laptop.push(await opening("laptop"));
+    }
+    expect({ phone, laptop }).toEqual({ phone: [MANY, 2, 2, 2, 2, 2], laptop: [MANY, 2, 2, 2, 2, 2] });
+    // Something new a while later, and the minute before it holds nothing else: one read again.
+    later(5 * MINUTE);
+    await createTransaction(U, { type: "expense", amount: 7, date: new Date(T0), categoryId: "c", description: "x" }, "new");
+    expect([await opening("phone"), await opening("phone")]).toEqual([2, 1]);
+  });
+
+  it("another device changed one of them while the rename was going up: its change is shown at once", async () => {
+    on("phone");
+    server.before = async () => {
+      server.before = undefined;
+      on("laptop");
+      await updateTransaction("r7", { amount: 999 });
+      on("phone");
+    };
+    await renamePayeeEverywhere(U, ids, "Lidl Γλυφάδα");
+    expect(memoryCollection("transactions").r7).toMatchObject({ amount: 999, description: "Lidl Γλυφάδα" });
+    // The rename wrote over the time of that change, so nothing but reading the record tells of it.
+    expect(await opening("phone")).toBe(MANY);
+    expect(kept("phone")).toContain("r7 999");
+  });
+
+  it("another device changes, deletes and adds within the same minute: all of it arrives, and only that is read", async () => {
+    on("phone");
+    await renamePayeeEverywhere(U, ids, "Lidl Γλυφάδα");
+    await opening("phone", 1000);
+    on("laptop");
+    later(1000);
+    await updateTransaction("r7", { amount: 999 });
+    await deleteTransaction(U, "r8");
+    await createTransaction(U, { type: "expense", amount: 7, date: new Date(T0), categoryId: "c", description: "x" }, "new");
+    expect(await opening("phone")).toBe(2 + 1);
+  });
+
+  it("a record stamped before the rename and seen only after it: the count tells, and the minute is read again", async () => {
+    on("phone");
+    await renamePayeeEverywhere(U, ids, "Lidl Γλυφάδα");
+    const renamedAt = time;
+    await opening("phone");
+    put("late", spend(55, { description: "late", updatedAt: new Date(renamedAt - MINUTE / 2) }));
+    expect(await opening("phone")).toBe(1 + 1 + MANY + 1);
+    expect(await opening("phone")).toBe(2);
+  });
+
+  it("changed between the two questions: read again rather than believed", async () => {
+    on("phone");
+    await renamePayeeEverywhere(U, ids, "Lidl Γλυφάδα");
+    await opening("phone");
+    server.counting = () => {
+      put("r7", { ...memoryCollection("transactions").r7, amount: 999, updatedAt: new Date(time) });
+    };
+    expect(await opening("phone")).toBe(1 + 1 + MANY);
+  });
+
+  it("the count refused: the minute is read, as before", async () => {
+    on("phone");
+    await renamePayeeEverywhere(U, ids, "Lidl Γλυφάδα");
+    await opening("phone");
+    server.counting = () => {
+      throw refused();
+    };
+    expect(await opening("phone")).toBe(1 + MANY);
+    expect(meter.reads.filter((label) => label.includes("whole"))).toHaveLength(2);
+  });
+
+  it("stopped half-way: what went through is shown on both, what did not keeps its name, and it can be run again", async () => {
+    await manyRecords(1000);
+    const all = Array.from({ length: 1000 }, (_, i) => `r${i}`);
+    on("phone");
+    server.before = (_, nth) => {
+      if (nth === 1) throw refused("unavailable");
+    };
+    await expect(renamePayeeEverywhere(U, all, "Lidl Γλυφάδα")).rejects.toMatchObject({ code: "unavailable" });
+    server.before = undefined;
+    for (const device of ["phone", "laptop"] as const) expect([await opening(device), await opening(device)]).toEqual([450, 2]);
+    on("phone");
+    await renamePayeeEverywhere(U, all, "Lidl Γλυφάδα");
+    for (const device of ["phone", "laptop"] as const) expect([await opening(device), await opening(device)]).toEqual([1001, 2]);
+  });
+
+  it.each([-365 * DAY, -DAY, -30_000, 30_000, DAY, 365 * DAY])("on a device whose clock is off by %d ms: read once, and nothing is missed", async (wrong) => {
+    off.phone = wrong;
+    on("phone");
+    await list();
+    await renamePayeeEverywhere(U, ids, "Lidl Γλυφάδα");
+    expect([await opening("phone"), await opening("phone")]).toEqual([MANY, 2]);
+    on("laptop");
+    await updateTransaction("r7", { amount: 999 });
+    expect([await opening("phone"), await opening("laptop")]).toEqual([2, MANY]);
   });
 });

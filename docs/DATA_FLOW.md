@@ -35,6 +35,17 @@ Collections, fields, indexes and rules are in `docs/DATABASE.md`; the standing r
   back `fromCache` AND empty is not taken as «the list is empty»: the device copy is returned if
   there is one, otherwise it fails with `NO_ANSWER_YET` (offline on a device that never read the
   list) — retried when the connection returns, the page waiting meanwhile (no false empty state).
+- **The 60 s are counted, not read again, after a bulk change** (`changesAfter`): a rename or merge stamps all its records alike, so they would
+  stay in the overlap, and be billed, at every read until something newer is written. When the copy holds 3 or more rows there
+  (`COUNT_OVERLAP_FROM`), only `updatedAt > cursor` is read, and the server counts the overlap (1 read per 1.000); any other number than
+  the copy's, or no answer in 3 s, and the overlap is read as usual. Every device still reads the changed records **once**, the one
+  that changed them too: its write covers the time of a change another device made just before, and only the record itself tells of it.
+- **What the weekly whole read corrects is recorded** (`src/firebase/weeklyCheck.ts`), to decide if a count can take its place
+  (`[sync:plan]`): the same answer gives both the server's list and what the changes query would have made of the copy; the difference
+  is counted in rows added, changed, removed, and a trial `count()` is asked beside it. Only a read made because the week was up
+  counts. The sums wait on the device and go to `users/{uid}.syncCheck` 15 s after the last list, once a week at most, with
+  `increment`, so an account's devices add up. Per device and week: 1 read a list (9 at most, more over 1.000 records), 1 write. Not to Analytics: only those who said yes to
+  cookies would be heard, and a wider use of that yes means asking them again.
 - Two device caches, two jobs: Firestore's own persistent cache (`config.ts`, offline answers
   and queued writes) and the app's IndexedDB copy (what makes a warm start ~1 read per list).
 - TanStack defaults (`src/lib/queryClient.ts`): fresh 5 min, kept 30 min, `retry: 1`, no

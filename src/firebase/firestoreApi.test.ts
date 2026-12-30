@@ -73,13 +73,13 @@ describe("in the demo", () => {
 
   it("a batch lands on the page too, all of it at once", async () => {
     const changes = api.writeBatch(db);
-    changes.update(api.doc(db, "bills", "a"), { amount: 1, note: api.deleteField(), at: api.serverTimestamp() });
+    changes.update(api.doc(db, "bills", "a"), { amount: api.increment(1), note: api.deleteField(), at: api.serverTimestamp() });
     changes.set(api.doc(db, "bills", "c"), { amount: 3 });
     changes.delete(api.doc(db, "bills", "b"));
     expect(memoryCollection("bills")).toMatchObject({ a: { amount: 80 }, b: { amount: 20 } });
     await changes.commit();
     expect(Object.keys(memoryCollection("bills")).sort()).toEqual(["a", "c"]);
-    expect(memoryCollection("bills").a).toMatchObject({ amount: 1, at: expect.any(Date) });
+    expect(memoryCollection("bills").a).toMatchObject({ amount: 81, at: expect.any(Date) });
   });
 
   it("a field path built with «new» changes the one field it names", async () => {

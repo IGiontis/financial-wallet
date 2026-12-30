@@ -1,3 +1,5 @@
+import { hashKey } from "@tanstack/react-query";
+
 // The rules of the sync in `firebase/syncList.ts`, apart from Firestore. A list is read whole once per device, then only
 // documents whose `updatedAt` is newer than the cursor; deletions come from a log on the user's own document. A weekly
 // whole read heals what a failed log write or an old version of the app left out of step.
@@ -7,8 +9,10 @@ export const SYNC_VERSION = 1;
 export const DELETE_LOG_KEEP_MS = 60 * 24 * 60 * 60 * 1000;
 /** How often the whole list is read anyway. */
 export const FULL_SYNC_EVERY_MS = 7 * 24 * 60 * 60 * 1000;
-/** Changes are asked for from a little before the cursor; the overlap is read twice and merged by id. */
+/** Changes are asked for from a little before the cursor, for a write stamped before it and seen only after: the overlap is read twice and merged by id. */
 export const CURSOR_OVERLAP_MS = 60 * 1000;
+/** With this many rows in the overlap (a bulk change stamps them all alike), counting them costs less than reading them again. */
+export const COUNT_OVERLAP_FROM = 3;
 /** Deletions used to be stamped by the device's clock, a number; those still in the log count this much later, for a clock behind. */
 export const CLOCK_SKEW_MS = 2 * 60 * 1000;
 
@@ -51,6 +55,28 @@ export function newestUpdate<T>(rows: T[], updatedMs: (row: T) => number): numbe
   let newest = 0;
   for (const row of rows) newest = Math.max(newest, updatedMs(row));
   return newest;
+}
+
+/** Where the changes are asked from: rows with no `updatedAt` count as 0 and are never in it. */
+export const overlapFrom = (cursor: number) => Math.max(cursor - CURSOR_OVERLAP_MS, 0);
+
+/** How many of the rows were last changed in the overlap before the cursor. */
+export function rowsInOverlap<T>(rows: T[], cursor: number, updatedMs: (row: T) => number): number {
+  return rows.filter((row) => updatedMs(row) > overlapFrom(cursor) && updatedMs(row) <= cursor).length;
+}
+
+/** How far a list is from what the server holds, in rows, compared to the last field. */
+export function rowsOutOfStep<T extends { id: string }>(held: T[], server: T[]) {
+  const before = new Map(held.map((row) => [row.id, row]));
+  let added = 0;
+  let changed = 0;
+  for (const row of server) {
+    const had = before.get(row.id);
+    if (!had) added++;
+    else if (hashKey([had]) !== hashKey([row])) changed++;
+    before.delete(row.id);
+  }
+  return { added, changed, removed: before.size };
 }
 
 /** Changed documents replace or join the device's list; logged deletions for this collection leave it. */

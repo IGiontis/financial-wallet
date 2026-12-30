@@ -65,6 +65,7 @@ export const writeBatch = ((...args: Parameters<typeof sdk.writeBatch>) => {
 
 export const serverTimestamp = routed(() => sdk.serverTimestamp, memory.serverTimestamp);
 export const deleteField = routed(() => sdk.deleteField, memory.deleteField);
+export const increment = routed(() => sdk.increment, memory.increment);
 
 /** `new FieldPath(...)`: what a function returns is what `new` hands back, so the one name serves both worlds. */
 export const FieldPath = function FieldPath(...fieldNames: string[]) {
@@ -76,4 +77,4 @@ export type FieldPath = sdk.FieldPath;
 // keeps Dates, and turns any Timestamp handed to it into one.
 export { Timestamp } from "firebase/firestore";
 
-export type { DocumentData, DocumentSnapshot, Query } from "firebase/firestore";
+export type { DocumentData, DocumentSnapshot, Query, QueryDocumentSnapshot } from "firebase/firestore";

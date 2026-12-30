@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { CLOCK_SKEW_MS, DELETE_LOG_KEEP_MS, deletesOnTheirWay, expiredLogKeys, FULL_SYNC_EVERY_MS, logEntries, logKey, mergeChanges, needsFullSync, newestUpdate, SYNC_VERSION, type SyncState } from "./deltaSync";
+import { CLOCK_SKEW_MS, CURSOR_OVERLAP_MS, DELETE_LOG_KEEP_MS, deletesOnTheirWay, expiredLogKeys, FULL_SYNC_EVERY_MS, logEntries, logKey, mergeChanges, needsFullSync, newestUpdate, rowsInOverlap, rowsOutOfStep, SYNC_VERSION, type SyncState } from "./deltaSync";
 
 // What can go wrong here is money shown that no longer exists (a delete that never arrives) or money missing that does
 // (a record dropped as deleted when it was written again).
@@ -99,6 +99,34 @@ describe("merging what changed", () => {
   it("does nothing for a deletion of something never held", () => {
     const rows = mergeChanges(held, [], [{ c: "transactions", id: "zzz", at: T0 }], "transactions", updatedMs);
     expect(rows).toEqual(held);
+  });
+});
+
+describe("the minute before the cursor", () => {
+  const at = (ms: number) => ({ ms });
+  const count = (cursor: number, ...times: number[]) => rowsInOverlap(times.map(at), cursor, (row) => row.ms);
+  const C = 1_000_000;
+
+  it("holds what was changed in it, its own moment included and its first one not", () => {
+    expect(count(C, C, C, C - 1, C - CURSOR_OVERLAP_MS + 1)).toBe(4);
+    expect(count(C, C + 1, C - CURSOR_OVERLAP_MS, 0)).toBe(0);
+  });
+
+  it("never holds records with no `updatedAt`, in a list where none has one either", () => {
+    expect(count(0, 0, 0, 0, 0)).toBe(0);
+  });
+});
+
+describe("how far a list is from the server's", () => {
+  const row = (id: string, amount: number, date = new Date(5)) => ({ id, amount, date });
+
+  it("is counted by record: new, different in anything, gone", () => {
+    const held = [row("a", 1), row("b", 2), row("c", 3), row("d", 4)];
+    expect(rowsOutOfStep(held, [row("e", 1), row("b", 2.01), row("a", 1), row("c", 3, new Date(6))])).toEqual({ added: 1, changed: 2, removed: 1 });
+  });
+
+  it("is nothing for the same records, whatever the order of the list and of the fields", () => {
+    expect(rowsOutOfStep([row("a", 1), row("b", 2)], [{ date: new Date(5), amount: 2, id: "b" }, row("a", 1)])).toEqual({ added: 0, changed: 0, removed: 0 });
   });
 });
 

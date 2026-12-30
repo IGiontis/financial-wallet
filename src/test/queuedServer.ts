@@ -92,8 +92,9 @@ const pairs = (args: unknown[]): [string[], unknown][] =>
   args.length === 1
     ? Object.entries(args[0] as Data).map(([k, v]) => [k.split("."), v])
     : Array.from({ length: args.length / 2 }, (_, i) => [(args[i * 2] as FieldPath).segments, args[i * 2 + 1]]);
+const inTime: Record<string, (at: Date, value: Date) => boolean> = { ">": (at, value) => at > value, ">=": (at, value) => at >= value, "<": (at, value) => at < value };
 const matches = (data: Data, filters: Filter[]) =>
-  filters.every(({ field, op, value }) => (op === "==" ? data[field] === value : data[field] instanceof Date && (data[field] as Date) > (value as Date)));
+  filters.every(({ field, op, value }) => (op === "==" ? data[field] === value : data[field] instanceof Date && inTime[op](data[field] as Date, value as Date)));
 type Ref = { path: string; id: string; parent: { id: string } };
 const ref = (path: string): Ref => ({ path, id: path.split("/").pop()!, parent: { id: path.split("/")[0] } });
 const snapOf = (path: string, data: Data | undefined, fromCache: boolean) => ({
@@ -138,6 +139,12 @@ const api = {
     await wait(1);
     if (state.online) for (const [path, data] of state.server) if (path.startsWith(`${name}/`) && matches(data, filters)) state.cache.set(path, structuredClone(data));
     return find(name, filters, !state.online);
+  },
+  getCountFromServer: async ({ name, filters }: Q) => {
+    await wait(1);
+    if (!state.online) throw Object.assign(new Error("client is offline"), { code: "unavailable" });
+    const count = [...state.server].filter(([path, data]) => path.startsWith(`${name}/`) && matches(data, filters)).length;
+    return { data: () => ({ count }) };
   },
   waitForPendingWrites: async () => {
     while (state.queue.length > 0) await wait(1);
