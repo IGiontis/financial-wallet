@@ -17,9 +17,8 @@ import { FORM_MODAL } from "../../../shared/components/formModal";
 import { useFormChanged } from "../../../shared/hooks/useFormChanged";
 import { UnchangedHint } from "../../../shared/components/UnchangedHint";
 import { asNumber } from "../../../shared/utils/sameValues";
-import { currencySymbol } from "../../../shared/utils/currency";
+import { smallCurrencySign } from "../../../shared/utils/currency";
 import { MoneyInput } from "../../../shared/components/MoneyInput";
-import { round2 } from "../../../shared/utils/rounding";
 
 // What can be said about one time only: another day, another amount, or not at all. Written to the Planner's own store.
 
@@ -47,8 +46,8 @@ export default function ThisTimeSheet({
   onSay: (key: string, value: OccurrenceOverride | undefined) => void;
 }) {
   const { t } = useTranslation();
-  const { convert, convertToBase, baseCurrency, displayCurrency } = useCurrencyConverter();
-  const sign = currencySymbol(displayCurrency);
+  const { convert, convertToBase, displayCurrency } = useCurrencyConverter();
+  const sign = smallCurrencySign(displayCurrency);
   const [mode, setMode] = useState<Mode>("menu");
   const [dateValue, setDateValue] = useState(() => toISODay(status.expectedDate));
   const [amountValue, setAmountValue] = useState(() => String(Number(convert(status.expected).toFixed(2))));
@@ -97,7 +96,7 @@ export default function ThisTimeSheet({
             <MoneyInput size="sm" value={amountValue} onChange={setAmountValue} ariaLabel={t("incomes.card.otherAmount")} invalid={tried && !(typed > 0)} wrong={!(typed > 0)}>
               <FormFeedback>{t(amountValue.trim() === "" ? "validation.amountRequired" : "validation.amountPositive")}</FormFeedback>
             </MoneyInput>
-            <ActionButton intent="save" size="sm" disabled={sameAmount} onClick={() => (typed > 0 ? say(sayAlso(override, { amount: round2(baseCurrency === displayCurrency ? typed : convertToBase(typed)) })) : setTried(true))}>
+            <ActionButton intent="save" size="sm" disabled={sameAmount} onClick={() => (typed > 0 ? say(sayAlso(override, { amount: convertToBase(typed, status.expected) })) : setTried(true))}>
               {t("common.save")}
             </ActionButton>
           </div>

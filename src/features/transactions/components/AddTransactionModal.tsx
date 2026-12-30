@@ -22,6 +22,7 @@ import { useStepTried } from "../../../shared/hooks/useStepTried";
 import { usePayees } from "../hooks/usePayees";
 import { useTransactions } from "../hooks/useTransactions";
 import { frequentCategoryIds } from "../../categories/frequentCategories";
+import { typedUnitPrice } from "../fuelPrice";
 import { frequentPayees, recentPayees } from "../payeeStore";
 import CategoryPicker from "../../categories/CategoryPicker";
 import { seededName } from "../../../shared/utils/categoryPresets";
@@ -147,11 +148,11 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
         return;
       }
       try {
-        const amountInBase = baseCurrency === displayCurrency ? (values.amount as number) : convertToBase(values.amount as number);
+        const amountInBase = convertToBase(values.amount as number);
         const metadata: FuelMetadata | undefined = values.showFuelDetails
           ? {
               fuelType: values.fuelType as FuelType,
-              pricePerUnit: Number(values.pricePerUnit),
+              pricePerUnit: typedUnitPrice(Number(values.pricePerUnit), Number(values.quantity), amountInBase, baseCurrency === displayCurrency),
               quantity: Number(values.quantity),
               totalCost: amountInBase,
               ...(values.odometer !== "" ? { odometer: Number(values.odometer) } : {}),
@@ -276,7 +277,7 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
 
   // Can this come off the card that was chosen a step back? Money OUT only —
   // an income lands ON a card and takes nothing from it (rule 22).
-  const spend = useSpendCheck(formik.values.type === "expense" ? formik.values.accountId : undefined, baseCurrency === displayCurrency ? Number(formik.values.amount) : convertToBase(Number(formik.values.amount)), {
+  const spend = useSpendCheck(formik.values.type === "expense" ? formik.values.accountId : undefined, convertToBase(Number(formik.values.amount)), {
     day: parseISODay(formik.values.date),
   });
 
@@ -525,7 +526,7 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
                 delta={
                   formik.values.amount === ""
                     ? undefined
-                    : (formik.values.type === "income" ? 1 : -1) * (baseCurrency === displayCurrency ? Number(formik.values.amount) : convertToBase(Number(formik.values.amount)))
+                    : (formik.values.type === "income" ? 1 : -1) * (convertToBase(Number(formik.values.amount)))
                 }
               />
             }

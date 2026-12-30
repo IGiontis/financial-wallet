@@ -68,7 +68,7 @@ export default function ContributionWizard({
 }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
-  const { format, convert, convertToBase, baseCurrency, displayCurrency } = useCurrencyConverter();
+  const { format, convert, convertToBase } = useCurrencyConverter();
   // Fetched, not only read from what is loaded: the Goals page loads no transactions of its own, and without them who
   // holds the goal's money and what each card holds would both read as nothing.
   const { accounts, latest, transactions, isLoading: moneyLoading } = useMoneyAccounts();
@@ -79,7 +79,6 @@ export default function ContributionWizard({
   const { data: categories = [] } = useCategories();
   const { payees } = usePayees();
   const coveredFunding = useCoveredFunding();
-  const toBase = (n: number) => (baseCurrency === displayCurrency ? n : convertToBase(n));
 
   const deposit = kind === "deposit";
   const STEPS = (isGoal ? ALL_STEPS : ALL_STEPS.filter((s) => s !== "use")) as readonly Step[];
@@ -135,7 +134,7 @@ export default function ContributionWizard({
   // Taking all of an investment out: what came on top of it is a gain.
   const takingAll = !isGoal && !deposit && Number.isFinite(typed) && Math.abs(typed - availableInDisplay) < 0.01;
   const total = (Number.isFinite(typed) ? typed : 0) + (takingAll ? typedGain : 0);
-  const totalInBase = round2(toBase(total));
+  const totalInBase = convertToBase(total, deposit ? remaining : available);
 
   const amountError = (() => {
     if (!Number.isFinite(typed) || typed <= 0) return t("validation.amountPositive");

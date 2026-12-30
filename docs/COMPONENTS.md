@@ -273,9 +273,8 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   `type="number"` for decimals (iOS refuses the comma) — `DecimalInput.test.tsx` scans for it. `allowNegative`
   where a figure may be below zero. Whole numbers (months, days, instalments) keep `type="number"`.
 - `src/shared/components/MoneyInput.tsx` — `MoneyInput`: EVERY box an amount of money is typed into. An `InputGroup`: the number, and at its END a grey cell with the currency's SIGN
-  («€», «$», «£»; the code on hover). **`currency` = the currency the figure is TYPED in**, not the one on
-  screen: leave it out for the display currency (then convert with `convertToBase`, reference
-  `AddTransactionModal`); pass `currency={baseCurrency}` where the form stores what is typed as it is
+  («€», «$», «£», «CHF»; the code on hover). **`currency` = the currency the figure is TYPED in**, not the one on
+  screen: leave it out for the display currency (then convert with `convertToBase`, below); pass `currency={baseCurrency}` where the form stores what is typed as it is
   (bank readings, debts, transfers, goals' target, planner lines). `onChange` hands back the figure as text
   with a DOT whichever mark was typed (`DecimalInput`) — a Formik number field stores
   `v === "" ? "" : Number(v)`. A
@@ -289,9 +288,9 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   (`GoalPartsEditor`, the payment correction in `BillDetailModal`). The group WRAPS so its feedback line drops under the
   number (an empty one takes no room) and an invalid box shows no «!» icon — it hid the figure. **`wrong`** = the figure as it stands will not do: said when the field is left with something typed; `invalid` is for the refused
   «Next» and what must be said as it is typed. Styles: `src/shared/css/MoneyInput.module.css`.
-- `src/shared/utils/currency.ts` — THE currency sign: `currencySymbol(code)` → «€» / «$» / «£» for an input's
-  suffix or a decorative money sign (`useCurrencyConverter().symbol` = the display currency's);
-  `currencyLabel` (Settings picker); `MONEY_MARKS` (strip signs/codes before parsing, used by `parseAmount`);
+- `src/shared/utils/currency.ts` — THE table of currencies ([money:currencies]): a new one is ONE line in `TABLE` (name, sign, the demo's rate), plus its code
+  in `index.html` and the README; `currency.test.ts` says what is missing. From it: `Currency`, `CURRENCIES`, `isCurrency`, `currencySymbol(code)` (an input's suffix; `useCurrencyConverter().symbol` =
+  the display currency's), `smallCurrencySign` (one letter, for a coin or a card's corner), `currencyLabel` (Settings picker), `MONEY_MARKS` (strip signs/codes before parsing, used by `parseAmount`);
   `cellFigure(lang)` a figure short enough for a phone calendar's day (1,72k · 12,3k).
   Never a typed «€» in a `.ts`/`.tsx`/locale string — `currency.test.ts` refuses one (comments, tests and the
   demo's data aside); a figure inside a sentence is `{{amount}}` filled with `format(…)`.
@@ -465,8 +464,10 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   → white; a net: `toneOfNet`, `utils/tone.ts`), `ink` (a state colours the figure alone), `icon` top right or `corner` (an eye), `to` / `onOpen` (the whole tile
   opens, with a «›»), `pending` (`bars`: which lines it will have), `children` (`MoneyTileRows`, a small chart). `MoneyTiles` is their row (`narrow`: beside a side column, four across only from 1200px), `MoneyTilesSkeleton` the row loading, a place per tile under its own name (`tiles`). Styles: `src/shared/css/MoneyTile.module.css`.
 - `src/shared/hooks/useCurrencyConverter.ts` — THE currency formatter: `format(amount, fromCurrency?)`
-  (base → display currency, user's locale, 2 decimals), `convert`, `convertToBase`, `displayCurrency`,
-  `baseCurrency`, `symbol` (the display currency's sign, `shared/utils/currency.ts`), `ratesMissing`.
+  (base → display currency, user's locale, 2 decimals), `convert`, `displayCurrency`, `baseCurrency`, `symbol`.
+  **`convertToBase(typed, stored?)` is the only way a typed amount is stored**: to the cent, and `stored` itself when the box still shows it (an edit of the note never moves
+  the amount). With no rate everything is in the base currency and `ratesMissing` names the one chosen (`src/shared/components/OfflineBanner.tsx` says so). New rates wait for an open form
+  (`formsClosed`, `src/shared/utils/formOpen.ts`: a dialog, or a page's form with `{...formInUse(typed)}`).
   A figure already in display currency: `format(n, displayCurrency)`.
   Never `new Intl.NumberFormat(..., {style:"currency"})` or `toFixed` for money on screen.
 - `src/features/calendar/signedMoney.ts` — `signedMoney(n, format)` → «+70,00 €» / «−25,98 €»; `signOf`.

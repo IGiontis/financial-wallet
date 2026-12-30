@@ -56,7 +56,7 @@ interface AddBillModalProps {
 
 export default function AddBillModal({ isOpen, onClose, categories, bill, onSubmit }: AddBillModalProps) {
   const { t, i18n } = useTranslation();
-  const { convertToBase, convert, baseCurrency, displayCurrency } = useCurrencyConverter();
+  const { convertToBase, convert } = useCurrencyConverter();
   const isEdit = !!bill;
 
   const expenseCategories = categories.filter((c) => c.type === "expense");
@@ -96,8 +96,7 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
       // An edit with nothing changed writes nothing (and says nothing).
       if (isEdit && sameValues(billComparable(formik.initialValues), billComparable(values))) return;
       try {
-        const typed = values.amount as number;
-        const amountInBase = baseCurrency === displayCurrency ? typed : convertToBase(typed);
+        const amountInBase = convertToBase(values.amount as number, bill?.amount);
         const interval = Math.max(1, Number(values.intervalCount) || 1);
         const { count: installments, spacing } = instalmentsOf(values);
 
@@ -315,7 +314,7 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
               stored={isEdit ? formik.initialValues : undefined}
               values={formik.values}
               category={(id) => expenseCategories.find((c) => c.id === id)}
-              toBase={baseCurrency === displayCurrency ? (typed) => typed : convertToBase}
+              toBase={(typed) => convertToBase(typed, bill?.amount)}
               warning={
                 unfits && (
                   <Alert color="warning" className="py-2 small">

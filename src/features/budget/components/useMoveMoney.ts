@@ -17,7 +17,7 @@ import { ownSaved } from "../goalHolding";
  */
 export function useMoveMoney(goal: InvestmentGoalWithStats, place: Place) {
   const { t } = useTranslation();
-  const { convert, convertToBase, baseCurrency, displayCurrency } = useCurrencyConverter();
+  const { convert, convertToBase } = useCurrencyConverter();
   const { accounts, latest, transactions, isLoading } = useMoneyAccounts();
   const asksPrice = place.kind === "bill" && !!place.bill.isVariableAmount;
   const asksCard = place.kind !== "goal" && accounts.length > 0;
@@ -30,7 +30,7 @@ export function useMoveMoney(goal: InvestmentGoalWithStats, place: Place) {
   const own = ownSaved(goal);
   const typed = parseFloat(price);
   const priceError = !asksPrice ? undefined : !Number.isFinite(typed) ? "validation.amountRequired" : typed <= 0 ? "validation.amountPositive" : typed > 1_000_000 ? "validation.amountTooLarge" : undefined;
-  const paid = asksPrice && !priceError ? round2(baseCurrency === displayCurrency ? typed : convertToBase(typed)) : undefined;
+  const paid = asksPrice && !priceError ? convertToBase(typed, place.kind === "bill" ? place.next.amount : undefined) : undefined;
   const share = shareOut(place, own, paid);
 
   const only = useMemo(() => onlyCardOf(goal, transactions, accounts), [goal, transactions, accounts]);

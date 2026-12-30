@@ -45,7 +45,7 @@
     "offlineDelete": "Deleting waits for a connection — it cannot be judged against an offline copy.",
     "offlineSettings": "Changing this waits for a connection.",
     "offlineRates": "Rates from {{date}}.",
-    "offlineNoRates": "No saved rates — amounts are not converted.",
+    "noRate": "No exchange rate for {{chosen}} — amounts are shown and typed in {{shown}}.",
     "updateTitle": "New version",
     "updateBody": "Refresh to get the latest changes. Your data isn't affected.",
     "updating": "Refreshing…",

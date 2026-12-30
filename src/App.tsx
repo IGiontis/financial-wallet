@@ -3,7 +3,6 @@ import { RouterProvider } from "react-router-dom";
 import { CookieBanner } from "./features/legal/CookieBanner";
 import { ToastContainer } from "react-toastify";
 import { lazy, Suspense, useEffect } from "react";
-import { useTranslation } from "react-i18next";
 import "react-toastify/dist/ReactToastify.css";
 import { queryClient } from "./lib/queryClient";
 import { router } from "./lib/router";
@@ -12,14 +11,12 @@ import { useAuth } from "./shared/hooks/useAuth";
 import { LanguageSync } from "./features/layout/LanguageSync";
 import { ThemeProvider } from "./context/ThemeContext";
 import { seedDefaultCategories } from "./firebase/seedCategories";
-import { useOnlineStatus } from "./shared/hooks/useOnlineStatus";
-import { useCurrencyConverter } from "./shared/hooks/useCurrencyConverter";
+import { OfflineBanner } from "./shared/components/OfflineBanner";
 import { UpdatePrompt } from "./shared/components/UpdatePrompt";
 import { installModalMotion } from "./shared/components/modalMotion";
 import { installDialogClickGuard } from "./shared/components/dialogClickGuard";
 import { installMotionEffects } from "./shared/hooks/useMotionEffects";
 import { installToastDefaults, TOAST_CONTAINER } from "./lib/toastDefaults";
-import { dateFormat } from "./shared/utils/dates";
 
 // Before the first dialog or toast: every dialog fades and rises the same way,
 // and errors and warnings stay longer than the rest (see each for why).
@@ -36,47 +33,6 @@ const ReactQueryDevtools = import.meta.env.DEV
   ? lazy(() => import("@tanstack/react-query-devtools").then((m) => ({ default: m.ReactQueryDevtools })))
   : null;
 
-// Never blocks: with no connection the app stays usable from cached data.
-function OfflineBanner() {
-  const { t, i18n } = useTranslation();
-  // Rates cannot be fetched offline: when the display currency is not the base one, every figure on screen
-  // depends on rates this device saved earlier, and the reader must be told.
-  const { baseCurrency, displayCurrency, ratesAsOf, ratesMissing } = useCurrencyConverter();
-  const converting = baseCurrency !== displayCurrency;
-  const rateNote = !converting
-    ? undefined
-    : ratesMissing
-      ? t("common.offlineNoRates")
-      : ratesAsOf
-        ? t("common.offlineRates", { date: dateFormat("dayShort", i18n.resolvedLanguage ?? "en").format(ratesAsOf) })
-        : undefined;
-
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      style={{
-        position: "fixed",
-        left: 0,
-        right: 0,
-        bottom: 0,
-        zIndex: 2000,
-        background: "var(--color-tooltip-bg)",
-        color: "var(--color-tooltip-text)",
-        textAlign: "center",
-        fontSize: "var(--fs-text)",
-        fontWeight: 500,
-        padding: "8px 16px",
-        paddingBottom: "calc(8px + env(safe-area-inset-bottom))",
-        boxShadow: "0 -2px 12px color-mix(in srgb, var(--shadow-ink) 20%, transparent)",
-      }}
-    >
-      📡 {t("common.offline")}
-      {rateNote && <div style={{ opacity: 0.85, fontWeight: 400 }}>{rateNote}</div>}
-    </div>
-  );
-}
-
 // ─── Seeds default categories once the user is authenticated ────────────────
 // Gated on auth so anonymous visitors never trigger Firestore reads/writes.
 function CategorySeeder() {
@@ -88,8 +44,6 @@ function CategorySeeder() {
 }
 
 export function App() {
-  const isOnline = useOnlineStatus();
-
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
@@ -97,7 +51,7 @@ export function App() {
           <CategorySeeder />
           <LanguageSync />
           <RouterProvider router={router} />
-          {!isOnline && <OfflineBanner />}
+          <OfflineBanner />
           {/* Mounted always: the hook inside it is what registers the service
               worker, and it draws nothing until there is a version waiting. */}
           <UpdatePrompt />

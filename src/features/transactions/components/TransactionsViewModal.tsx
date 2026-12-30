@@ -23,6 +23,7 @@ import { isSavingsGoal } from "../../budget/goalKinds";
 import { debtKeys } from "../../debts/useDebts";
 import { investmentKeys } from "../../budget/useInvestments";
 import { fuelFacts } from "../fuelFacts";
+import { shownUnitPrice } from "../fuelPrice";
 import { isFullyLocked, recordLock } from "../linkedRecords";
 import { repaymentParts, yearWithName } from "../recordFacts";
 import { transferOf } from "../transfers";
@@ -50,7 +51,7 @@ const NO_RECORDS: readonly Transaction[] = [];
 export default function TransactionViewModal({ transaction: tx, records = NO_RECORDS, categories, formatCurrency, onClose, onEdit, onDelete, lock }: Props) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
-  const { displayCurrency } = useCurrencyConverter();
+  const { displayCurrency, convert } = useCurrencyConverter();
   const { currentUser } = useAuth();
   const accounts = useAccountList();
   // The context, not `useQueryClient()`: the sheet is also drawn with no data layer around it, where it has nothing to look in.
@@ -187,7 +188,7 @@ export default function TransactionViewModal({ transaction: tx, records = NO_REC
           tied={tied}
           onLeave={onClose}
           facts={facts}
-          fuel={fuelFacts(tx.metadata, tx.description, t, displayCurrency, intlLocale(lang))}
+          fuel={fuelFacts(tx.metadata && { ...tx.metadata, pricePerUnit: shownUnitPrice(tx.metadata, convert) }, tx.description, t, displayCurrency, intlLocale(lang))}
           notes={tx.notes}
           foot={
             year && {

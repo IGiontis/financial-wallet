@@ -16,7 +16,7 @@ vi.mock("react-toastify", () => ({ toast: { success: vi.fn(), error: vi.fn() } }
 vi.mock("../../shared/hooks/useCurrencyConverter", () => ({
   useCurrencyConverter: () => {
     const abroad = money.rate !== 1;
-    return { format: (n: number) => `${abroad ? "£" : "€"}${(n * money.rate).toFixed(2)}`, convert: (n: number) => n * money.rate, convertToBase: (n: number) => n / money.rate, baseCurrency: "EUR", displayCurrency: abroad ? "GBP" : "EUR" };
+    return { format: (n: number) => `${abroad ? "£" : "€"}${(n * money.rate).toFixed(2)}`, convert: (n: number) => n * money.rate, convertToBase: (n: number, stored?: number) => (stored !== undefined && n === Math.round(stored * money.rate * 100) / 100 ? stored : Math.round((n / money.rate) * 100) / 100), baseCurrency: "EUR", displayCurrency: abroad ? "GBP" : "EUR" };
   },
 }));
 vi.mock("../transactions/hooks/useTransactions", () => ({ useTransactions: () => ({ data: money.records }) }));

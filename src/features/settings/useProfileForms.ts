@@ -9,6 +9,7 @@ import { switchLanguage } from "../../i18n";
 import { mergeFields } from "../../lib/listCache";
 import { exchangeRateKeys } from "../../shared/hooks/useCurrencyConverter";
 import type { UpdateUserDTO, User } from "../../shared/types/IndexTypes";
+import { CURRENCIES, type Currency } from "../../shared/utils/currency";
 import { sameValues } from "../../shared/utils/sameValues";
 import { DISPLAY_NAME_MAX, cleanDisplayName } from "./displayName";
 
@@ -100,7 +101,7 @@ export function usePreferencesForm({ uid, userData, setUserData }: StoredUser) {
     enableReinitialize: true,
     initialValues: prefsStored(userData, i18n.resolvedLanguage),
     validationSchema: Yup.object({
-      currency: Yup.string().oneOf(["USD", "EUR", "GBP"]).required(),
+      currency: Yup.string().oneOf(CURRENCIES).required(),
       locale: Yup.string().required(),
     }),
     onSubmit: async (values) => {
@@ -113,7 +114,7 @@ export function usePreferencesForm({ uid, userData, setUserData }: StoredUser) {
         const userBefore = userData;
         setUserData((old) => (old ? ({ ...old, currency: values.currency, locale: values.locale } as User) : old));
         updateUser(uid, {
-          currency: values.currency as "USD" | "EUR" | "GBP",
+          currency: values.currency as Currency,
           locale: values.locale,
         }).catch(() => {
           queryClient.setQueryData(key, before);

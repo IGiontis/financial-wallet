@@ -10,7 +10,7 @@ import { UnchangedHint } from "../../../shared/components/UnchangedHint";
 import { useFormChanged } from "../../../shared/hooks/useFormChanged";
 import { useOfflineGuard } from "../../../shared/hooks/useOfflineGuard";
 import type { User } from "../../../shared/types/IndexTypes";
-import { currencyLabel } from "../../../shared/utils/currency";
+import { CURRENCIES, currencyLabel } from "../../../shared/utils/currency";
 import { TOUR_PARAM } from "../../tour/tourState";
 import { prefsStored, type PreferencesForm } from "../useProfileForms";
 import BillAlertSetting from "./BillAlertSetting";
@@ -19,7 +19,7 @@ import { MotionEffectsSetting } from "./MotionEffectsSetting";
 import { NavStylePicker } from "./NavStylePicker";
 import { SettingsSection } from "./SettingsSection";
 
-const CURRENCIES = (["USD", "EUR", "GBP"] as const).map((value) => ({ value, label: currencyLabel(value) }));
+const CURRENCY_OPTIONS = CURRENCIES.map((value) => ({ value, label: currencyLabel(value) }));
 
 // Languages the app actually ships translations for — see src/i18n
 const LOCALES = SUPPORTED_LANGUAGES.map((l) => ({ value: l.code, label: `${l.flag} ${l.label}` }));
@@ -48,7 +48,7 @@ export function PreferencesTab({ form, userData }: { form: PreferencesForm; user
                     id="settings-currency"
                     label={t("settings.currency")}
                     required
-                    options={CURRENCIES}
+                    options={CURRENCY_OPTIONS}
                     value={form.values.currency}
                     placeholder={form.values.currency}
                     onChange={(currency) => form.setFieldValue("currency", currency)}

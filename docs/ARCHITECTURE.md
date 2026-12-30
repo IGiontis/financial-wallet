@@ -107,7 +107,7 @@ Reads are counted in dev by `src/lib/readMeter.ts`. Details: `docs/DATABASE.md`,
 
 ## Offline
 
-- `src/shared/hooks/useOnlineStatus.ts` — `navigator.onLine` + online/offline events; `App.tsx` shows `OfflineBanner` (with the stored-rates date).
+- `src/shared/hooks/useOnlineStatus.ts` — `navigator.onLine` + online/offline events; `shared/components/OfflineBanner.tsx` says so along the bottom, with the date of the stored rates; with a connection it speaks only when a rate is missing.
 - `src/shared/utils/offlinePolicy.ts` — actions `entry` (allowed, queued by Firestore), `delete`, `settings`, `bulk` (locked offline); `requireConnection` is the data-layer backstop.
 - `src/shared/hooks/useOfflineGuard.ts` — `{ locked, reason }` for a control, reason text from `common.offline*` keys.
 - Reads offline come from the persistent Firestore cache and the delta-sync local store.
@@ -134,7 +134,7 @@ Reads are counted in dev by `src/lib/readMeter.ts`. Details: `docs/DATABASE.md`,
 
 ## External services besides Firebase Auth/Firestore
 
-- Exchange rates: `src/firebase/exchangeRate.ts` → `https://v6.exchangerate-api.com/v6/<VITE_EXCHANGE_RATE_API_KEY>/latest/USD`; last rates kept in localStorage `myfiwallet:exchange-rates`; demo uses fixed `DEMO_RATES`. Hook `src/shared/hooks/useCurrencyConverter.ts` (rates `staleTime` 1 h).
+- Exchange rates: `src/firebase/exchangeRate.ts` → `https://v6.exchangerate-api.com/v6/<VITE_EXCHANGE_RATE_API_KEY>/latest/USD`; last rates kept in localStorage `myfiwallet:exchange-rates`; the demo's are fixed (`DEMO_CURRENCY_RATES`). A missing rate is no figure (`canConvert`), never 1:1. Hook `src/shared/hooks/useCurrencyConverter.ts` (rates `staleTime` 1 h).
 - Google Analytics for Firebase: `src/lib/analytics.ts` — only in a production build with `VITE_FIREBASE_MEASUREMENT_ID`, never in the demo, only after «Αποδοχή» in `features/legal/CookieBanner.tsx`. It counts page views; no user id, no amounts.
 - What broke on a reader's device: `src/lib/errorReport.ts` sends Analytics one event, `code_error`, under the same consent, with `error_kind` (class or
   Firebase code) and `error_place` (built file:line:column, up to three). Never the message, each once, ten a visit. Told from `window`, `ErrorBoundary`, the

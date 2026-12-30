@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { convertAmount, fetchExchangeRates, readStoredRates, writeStoredRates, RATES_STORAGE_KEY } from "./exchangeRate";
+import { canConvert, convertAmount, fetchExchangeRates, readStoredRates, writeStoredRates, RATES_STORAGE_KEY } from "./exchangeRate";
 
 // Rates are relative to USD (the pivot): 1 USD = 0.9 EUR = 0.8 GBP
 const rates = { USD: 1, EUR: 0.9, GBP: 0.8 };
@@ -28,8 +28,19 @@ describe("convertAmount", () => {
     expect(back).toBeCloseTo(250);
   });
 
-  it("falls back to a rate of 1 when a currency is missing", () => {
-    expect(convertAmount(100, "USD", "JPY", rates)).toBe(100);
+  it("is no figure when a rate is missing or broken: never the same number", () => {
+    expect(convertAmount(100, "USD", "JPY", rates)).toBeNaN();
+    expect(convertAmount(100, "JPY", "EUR", rates)).toBeNaN();
+    expect(convertAmount(100, "USD", "EUR", { EUR: 0 })).toBeNaN();
+    expect(convertAmount(100, "JPY", "JPY", {})).toBe(100);
+  });
+
+  it("canConvert says which pairs have both their rates", () => {
+    expect(canConvert("EUR", "GBP", rates)).toBe(true);
+    expect(canConvert("EUR", "USD", { EUR: 0.9 })).toBe(true);
+    expect(canConvert("EUR", "CHF", rates)).toBe(false);
+    expect(canConvert("EUR", "GBP", undefined)).toBe(false);
+    expect(canConvert("EUR", "EUR", undefined)).toBe(true);
   });
 });
 
@@ -121,12 +132,6 @@ describe("conversions that must agree with each other", () => {
     expect(convertAmount(-100, "EUR", "GBP", rates)).toBeCloseTo(-convertAmount(100, "EUR", "GBP", rates), 10);
   });
 
-  it("leaves an amount alone when the currency is one it has no rate for", () => {
-    // Documented, and a hazard worth knowing: an unknown currency converts 1:1
-    // rather than failing, so a missing rate reads as "the same number".
-    expect(convertAmount(100, "EUR", "XXX", rates)).toBeCloseTo(100 / 0.9, 6);
-    expect(convertAmount(100, "XXX", "EUR", rates)).toBeCloseTo(90, 6);
-  });
 });
 
 // The stored copy that stands in for a fetch: without rates `convert` hands the amount straight back, unconverted. It must

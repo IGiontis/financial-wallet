@@ -1,3 +1,5 @@
+import type { Currency } from "../utils/currency";
+
 export interface User {
   id: string;
   email: string;
@@ -56,4 +58,4 @@ export interface UpdateUserDTO {
   workspace?: Record<string, unknown>;
 }
 
-export type Currency = "USD" | "EUR" | "GBP";
+export type { Currency };

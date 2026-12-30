@@ -80,7 +80,7 @@ function stepErrors(draft: IncomeDraft, view: View): DraftErrors {
 
 export default function IncomeFormModal({ draft: initial, isEdit, startStep, categories, accounts, frequentCategories, salaryName, f, now, onSave, onClose }: IncomeFormModalProps) {
   const { t } = useTranslation();
-  const { convertToBase, baseCurrency, displayCurrency, format } = useCurrencyConverter();
+  const { convertToBase, format } = useCurrencyConverter();
   // An old income saved before it had a category is shown under the one its kind suggested;
   // its edit starts there too, rather than on an empty question it had already answered.
   const [shownCategory] = useState(() => (isEdit && !initial.categoryId ? (suggestIncomeCategory(initial.kind, categories)?.id ?? "") : ""));
@@ -93,7 +93,6 @@ export default function IncomeFormModal({ draft: initial, isEdit, startStep, cat
   });
   const [view, setView] = useState<View>(startStep ? FROM_DRAFT_STEP[startStep] : "what");
   const [errors, setErrors] = useState<DraftErrors>({});
-  const toBase = (n: number) => (baseCurrency === displayCurrency ? n : convertToBase(n));
   const set = <K extends keyof IncomeDraft>(key: K, value: IncomeDraft[K]) => setDraft((d) => ({ ...d, [key]: value }));
   const error = (key: keyof IncomeDraft) => validationMessage(errors[key], t);
   // Another income's name is refused, a similar one only pointed out — from the
@@ -120,8 +119,8 @@ export default function IncomeFormModal({ draft: initial, isEdit, startStep, cat
     if (!step2Ok) return undefined;
     // The yes / no answers not given yet read as «no» here: the preview is only the dates.
     const filled = { ...draft, name: draft.name.trim() || "—", amount: Number(draft.amount) > 0 ? draft.amount : "1", variable: !!draft.variable, isSalary: !!draft.isSalary, hasPause: !!draft.hasPause };
-    return draftToIncome({ ...filled, hasPause: filled.hasPause && Object.keys(validateDraft(filled, 3)).length === 0, hasEnd: false }, toBase);
-    // `toBase` changes only with the currency, which does not change while the sheet is open.
+    return draftToIncome({ ...filled, hasPause: filled.hasPause && Object.keys(validateDraft(filled, 3)).length === 0, hasEnd: false }, convertToBase);
+    // `convertToBase` changes only with the currency, which does not change while the sheet is open.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft]);
 
@@ -152,8 +151,8 @@ export default function IncomeFormModal({ draft: initial, isEdit, startStep, cat
 
   // «No change, no Save»: the income as it would be saved against the one the sheet opened with, so an answer a «no» hides,
   // or a stray space in the name, is no change (`useFormChanged`).
-  const stored = isEdit ? draftToIncome(initial, toBase) : undefined;
-  const current = draftToIncome(named, toBase);
+  const stored = isEdit ? draftToIncome(initial, convertToBase) : undefined;
+  const current = draftToIncome(named, convertToBase);
   const { unchanged } = useFormChanged(stored, current);
 
   const save = () => {
@@ -166,7 +165,7 @@ export default function IncomeFormModal({ draft: initial, isEdit, startStep, cat
       if (first) setView(first);
       return;
     }
-    const income = draftToIncome(named, toBase);
+    const income = draftToIncome(named, convertToBase);
     if (income) onSave(income);
   };
 

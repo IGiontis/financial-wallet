@@ -10,9 +10,8 @@ import type { Bill, Category, CreateBillDTO } from "../../shared/types/IndexType
 // «No change, no Save» on a bill: nothing changed, or changed back (a pause switched on and off again), offers no Save.
 
 vi.mock("../../firebase/firestore", () => ({ getUser: vi.fn(() => Promise.resolve(null)) }));
-vi.mock("../../firebase/exchangeRate", () => ({
+vi.mock("../../firebase/exchangeRate", async (real) => ({ ...(await real<object>()),
   fetchExchangeRates: vi.fn(() => new Promise(() => {})),
-  convertAmount: (n: number) => n,
   readStoredRates: () => undefined,
 }));
 vi.mock("../transactions/hooks/useTransactions", () => ({ useCreateCategoryScope: () => ({ mutateAsync: vi.fn() }) }));

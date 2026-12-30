@@ -203,6 +203,8 @@ this file disagree, ask him — one of them is a bug.
   contrast.
 - **[wizard:rail] A wizard's steps are a straight rail with the word under every dot** (2026-11-24), at every width: it wraps first, and only when that fails is
   it cut with «…» (accepted), so the reader always sees what is coming.
+- **[money:currencies] Euro, dollar, pound and Swiss franc, from one table** (owner, 2026-12-30: «να είναι εύκολο να βάλουμε και άλλα νομίσματα μετά»). An amount is
+  never saved without its rate: with none, everything is shown and typed in the account's own currency and a strip says so. A converted amount is stored to the cent.
 - **[money:below-zero] No account goes below zero — unless it is a Credit card** (2026-11-24; R16). Every form that takes money OUT checks where the AMOUNT is
   typed, again when the card changes, and **Next does not pass** (R82); a correction is checked for the difference alone. The balance is what the account should
   hold NOW, never its free money; an account never read is not refused on a guess, and a day the last reading has counted is not weighed. A card is refused in

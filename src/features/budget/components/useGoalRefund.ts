@@ -18,7 +18,7 @@ export type RefundChoice = "none" | "all" | "some";
  */
 export function useGoalRefund(goal: InvestmentGoalWithStats) {
   const { t } = useTranslation();
-  const { convertToBase, baseCurrency, displayCurrency } = useCurrencyConverter();
+  const { convertToBase } = useCurrencyConverter();
   const { accounts, latest, transactions, isLoading } = useMoneyAccounts();
   const contributions = useAllContributions();
   const [choice, setChoice] = useState<RefundChoice>();
@@ -36,8 +36,7 @@ export function useGoalRefund(goal: InvestmentGoalWithStats) {
     if (choice === "all") return paidOf(id);
     if (choice !== "some" || typed[id] === undefined) return 0;
     if (!typed[id].trim()) return expenses.length > 1 ? paidOf(id) : undefined;
-    const n = parseFloat(typed[id]);
-    const amount = round2(baseCurrency === displayCurrency ? n : convertToBase(n));
+    const amount = convertToBase(parseFloat(typed[id]));
     return Number.isFinite(amount) && amount > 0 && amount <= paidOf(id) + 0.005 ? Math.min(amount, paidOf(id)) : undefined;
   };
   const returned = Object.fromEntries(expenses.map((tx) => [tx.id, backOf(tx.id) ?? 0]));

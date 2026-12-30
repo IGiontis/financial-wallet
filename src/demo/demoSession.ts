@@ -4,6 +4,7 @@ import { demoCollections, demoData, type DemoLanguage } from "./fixtures";
 import { doc, memoryCollection, memoryTouched, resetMemoryFirestore, updateDoc } from "./memoryFirestore";
 import { notifyDemoReseed, watchForSignIn } from "./demoMode";
 import { DEMO_UID } from "./demoUser";
+import { isCurrency } from "../shared/utils/currency";
 
 // When the language changes, an account nobody has touched is made again in the new one (its bills, shops and goals
 // are words) and every query reset. One the visitor has written to is kept: only the language it says it is in follows.
@@ -17,7 +18,7 @@ export function seedDemo(language: string | undefined, now: Date = new Date()): 
   const lang = demoLanguage(language);
   const previous = memoryCollection("users")[DEMO_UID];
   const data = demoData(lang, now);
-  if (previous?.currency === "EUR" || previous?.currency === "USD" || previous?.currency === "GBP") data.user.currency = previous.currency;
+  if (isCurrency(previous?.currency)) data.user.currency = previous.currency;
   resetMemoryFirestore(demoCollections(data));
   notifyDemoReseed();
   seededIn = lang;

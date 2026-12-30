@@ -233,7 +233,7 @@ Keyed by the uid (no `userId` field). Read by `getUser` (`firestore.ts`) and the
 `readUser`. Rules: only that user reads and writes it.
 
 - Profile: `id`, `email`, `username`, `firstName`, `lastName`, `displayName?`, `age?`,
-  `country?`, `city?`, `photoUrl?`, `locale`, `currency` (display), `baseCurrency` (set once
+  `country?`, `city?`, `photoUrl?`, `locale`, `currency` (display; the codes: `shared/utils/currency.ts`), `baseCurrency` (set once
   at `createUser`, never changes), `createdAt`, `updatedAt`, `lastLoginAt?`. Written by
   `createUser`/`updateUser` (Settings, `LanguageToggle`).
 - `savedPayees?: string[]` — the names added by hand on «Δικαιούχοι» (the rest come from the transactions): `usePayees`, `renamePayeeEverywhere` (`names.ts`).

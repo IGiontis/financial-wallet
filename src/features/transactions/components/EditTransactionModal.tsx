@@ -23,6 +23,7 @@ import { withCounted, type CountedChange } from "../../accounts/accountsUtils";
 import { usePayees } from "../hooks/usePayees";
 import { useTransactions } from "../hooks/useTransactions";
 import { frequentCategoryIds } from "../../categories/frequentCategories";
+import { shownUnitPrice, typedUnitPrice, unitPriceInBase } from "../fuelPrice";
 import { frequentPayees, recentPayees } from "../payeeStore";
 import { FuelDetailsPanel } from "../../categories/FuelDetailsPanel";
 import CategoryPicker from "../../categories/CategoryPicker";
@@ -158,11 +159,15 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
   const initialIsFuelCategory = categories.some((c) => c.id === transaction.categoryId && seededName(c) === "Fuel");
   const [isFuelCategory, setIsFuelCategory] = useState(initialIsFuelCategory);
 
-  const displayAmount = baseCurrency === displayCurrency ? transaction.amount : round2(convert(transaction.amount));
+  const displayAmount = round2(convert(transaction.amount));
   const editableType = (transaction.type === "investment" ? "expense" : transaction.type) as "income" | "expense";
 
+  const openedPrice = transaction.metadata ? shownUnitPrice(transaction.metadata, convert) : "";
+  /** Price and quantity as the form opened with: the amount stays the stored one. */
+  const sameFuel = (v: Pick<EditTransactionFormValues, "pricePerUnit" | "quantity">) =>
+    !!transaction.metadata && Number(v.pricePerUnit) === openedPrice && Number(v.quantity) === transaction.metadata.quantity;
   /** An amount left as it was is the stored one, to the cent. */
-  const inBase = (amount: number | "") => (Number(amount) === displayAmount ? transaction.amount : baseCurrency === displayCurrency ? Number(amount) : convertToBase(Number(amount)));
+  const inBase = (amount: number | "") => convertToBase(Number(amount), transaction.amount);
   /** What a change of its money does to the goal that paid it; nothing when only its words change. */
   const goalPays = (data: UpdateTransactionDTO) => (goalEdit.open && (data.amount !== transaction.amount || !!data.date || (data.accountId ?? undefined) !== transaction.accountId) ? goalEdit.edit(data) : undefined);
 
@@ -177,7 +182,7 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
       notes: transaction.notes ?? "",
       showFuelDetails: initialIsFuelCategory && !!transaction.metadata,
       fuelType: transaction.metadata?.fuelType ?? "",
-      pricePerUnit: transaction.metadata?.pricePerUnit ?? "",
+      pricePerUnit: openedPrice,
       quantity: transaction.metadata?.quantity ?? "",
       odometer: transaction.metadata?.odometer ?? "",
       place: transaction.metadata?.place ?? "",
@@ -199,7 +204,8 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
         const metadata: FuelMetadata | undefined = values.showFuelDetails
           ? {
               fuelType: values.fuelType as FuelType,
-              pricePerUnit: Number(values.pricePerUnit),
+              pricePerUnit:
+                transaction.metadata && sameFuel(values) ? unitPriceInBase(transaction.metadata) : typedUnitPrice(Number(values.pricePerUnit), Number(values.quantity), amountInBase, baseCurrency === displayCurrency),
               quantity: Number(values.quantity),
               totalCost: amountInBase,
               ...(values.odometer !== "" ? { odometer: Number(values.odometer) } : {}),
@@ -269,16 +275,15 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
     already: transaction.type === "expense" && onSameAccount ? round2(transaction.amount - held.before) : 0,
   });
 
-  // «No change, no Save»: compared with what the form opened with. With fuel details on, the amount is price × quantity (recomputed
-  // as the form opens), so those two are what count, not the rounded total.
+  // «No change, no Save»: compared with what the form opened with. With fuel details on, the amount is price × quantity, so
+  // those two are what count, not the rounded total.
   const comparable = (v: EditTransactionFormValues) => (v.showFuelDetails ? { ...v, amount: undefined } : v);
   const { unchanged } = useFormChanged(formik.initialValues, formik.values, comparable);
   const unchangedNow = (values: EditTransactionFormValues) => sameValues(comparable(formik.initialValues), comparable(values));
 
   useEffect(() => {
     if (formik.values.showFuelDetails && formik.values.pricePerUnit !== "" && formik.values.quantity !== "") {
-      const total = round2(Number(formik.values.pricePerUnit) * Number(formik.values.quantity));
-      formik.setFieldValue("amount", total);
+      formik.setFieldValue("amount", sameFuel(formik.values) ? displayAmount : round2(Number(formik.values.pricePerUnit) * Number(formik.values.quantity)));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [formik.values.pricePerUnit, formik.values.quantity, formik.values.showFuelDetails]);

@@ -45,7 +45,7 @@ interface ClearBillModalProps {
 export default function ClearBillModal({ bill, onClose, onConfirm }: ClearBillModalProps) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
-  const { format, convertToBase, baseCurrency, displayCurrency } = useCurrencyConverter();
+  const { format, convertToBase } = useCurrencyConverter();
   const { accounts, latest, transactions, isLoading: moneyLoading } = useMoneyAccounts();
   const { data: categories = [] } = useCategories();
   const holds = useMemo(() => expectedByAccount(accounts, latest, transactions), [accounts, latest, transactions]);
@@ -72,7 +72,7 @@ export default function ClearBillModal({ bill, onClose, onConfirm }: ClearBillMo
   // months this clearing closes keep their payments, and the history stays.
   const stopMonth = useMemo(() => monthKey(new Date()), []);
 
-  const typedInBase = !amountOk ? 0 : baseCurrency === displayCurrency ? typed : convertToBase(typed);
+  const typedInBase = amountOk ? convertToBase(typed) : 0;
   // Paid from the card picked a step back (rule 22): no account below zero.
   const spend = useSpendCheck(picked || mainAccount(accounts)?.id, typedInBase, { day: parseISODay(date) });
 

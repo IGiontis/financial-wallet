@@ -76,7 +76,7 @@ const cents = (amount: number) => Number(amount.toFixed(2));
 export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetInstallmentIndex, onClose, onConfirm, onClearing }: MarkPaidModalProps) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
-  const { format, convert, convertToBase, baseCurrency, displayCurrency } = useCurrencyConverter();
+  const { format, convert, convertToBase, displayCurrency } = useCurrencyConverter();
   // The cards, and what each holds now. This fetches the transactions: the Bills page loads none of its own, and without them
   // each card's figure before and after is wrong.
   const { accounts, latest, transactions, isLoading: moneyLoading } = useMoneyAccounts();
@@ -155,14 +155,15 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
   // Typed in the currency on show, and shown in it as typed.
   const show = (amount: number) => format(amount, displayCurrency);
   const typedAmount = Number(formik.values.amount) || 0;
-  const typedInBase = baseCurrency === displayCurrency ? typedAmount : convertToBase(typedAmount);
-  // Checked against the card picked on the step before, or the main account when the payment names none.
-  const spend = useSpendCheck(picked || mainAccount(accounts)?.id, typedInBase, { day: parseISODay(formik.values.date) });
-
-  // ── The periods, and what they come to at the bill's price ──
   const { periodKeys } = formik.values;
   const count = periodKeys.length;
   const fullPrice = cents(suggestedInDisplay * count);
+  // The bill's own price, left as it was offered, is not converted there and back.
+  const typedInBase = typedAmount === fullPrice ? cents(suggestedBase * count) : convertToBase(typedAmount);
+  // Checked against the card picked on the step before, or the main account when the payment names none.
+  const spend = useSpendCheck(picked || mainAccount(accounts)?.id, typedInBase, { day: parseISODay(formik.values.date) });
+
+  // ── The periods ──
   /** Another choice of periods asks for its own amount: what was typed was for the ones before. */
   const choosePeriods = (keys: string[]) => void formik.setValues({ ...formik.values, periodKeys: keys, amount: cents(suggestedInDisplay * keys.length) });
   const differsFromEstimate = isVariable && count === 1 && Math.abs(typedAmount - suggestedInDisplay) > 0.01;

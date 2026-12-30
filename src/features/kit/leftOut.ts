@@ -4,6 +4,7 @@ export const LEFT_OUT: Record<string, string> = {
   "shared/components/PageAddProvider.tsx": "Δεν ζωγραφίζει τίποτα: λέει στο «+» τι προσθέτει η σελίδα.",
   "shared/components/TopbarTitle.tsx": "Ζει στην πάνω μπάρα, που θέλει σύνδεση.",
   "shared/components/ThemeSwitch.tsx": "Αλλάζει το θέμα που έχει σωσμένο η συσκευή.",
+  "shared/components/OfflineBanner.tsx": "Βγαίνει μόνο χωρίς σύνδεση ή χωρίς ισοτιμία, κάτω κάτω στην εφαρμογή.",
   "shared/components/UpdatePrompt.tsx": "Βγαίνει μόνο όταν περιμένει νέα έκδοση, και πιάνει όλη την εφαρμογή.",
   "shared/motion/PageArrival.tsx": "Δεν ζωγραφίζει τίποτα: λέει αν η σελίδα ανοίγει τώρα, για να μετρήσουν τα ποσά της.",
   "shared/motion/StandStill.tsx": "Δεν ζωγραφίζει τίποτα: κρατά ακίνητα τα ποσά κάτω από ένα πέπλο.",

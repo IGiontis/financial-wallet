@@ -22,12 +22,12 @@ function open() {
 }
 
 /** Opened, with the account and any rates answered. */
-async function opened(user: Record<string, unknown>) {
+async function opened(user: Record<string, unknown>, shown = user.currency ?? "EUR") {
   account.user = user;
   const { result } = open();
   await waitFor(() => {
     expect(result.current.baseCurrency).toBe(user.baseCurrency ?? "EUR");
-    expect(result.current.displayCurrency).toBe(user.currency ?? "EUR");
+    expect(result.current.displayCurrency).toBe(shown);
     expect(result.current.isLoading).toBe(false);
   });
   return result;
@@ -52,7 +52,7 @@ describe("useCurrencyConverter — one currency", () => {
     expect(money.current.convert(5905.23)).toBe(5905.23);
     expect(money.current.convertToBase(5905.23)).toBe(5905.23);
     expect(money.current.symbol).toBe("€");
-    expect(money.current.ratesMissing).toBe(false);
+    expect(money.current.ratesMissing).toBeUndefined();
     expect(money.current.ratesAsOf).toBeUndefined();
     expect(fetcher).not.toHaveBeenCalled();
   });
@@ -82,7 +82,6 @@ describe("useCurrencyConverter — another currency on screen", () => {
     const money = await opened({ baseCurrency, currency });
     for (const amount of [0, 0.01, 0.1, 33.33, 5905.23, 1234567.89, -72.25]) {
       expect(money.current.convertToBase(money.current.convert(amount))).toBeCloseTo(amount, 6);
-      expect(money.current.convert(money.current.convertToBase(amount))).toBeCloseTo(amount, 6);
     }
   });
 
@@ -114,7 +113,7 @@ describe("useCurrencyConverter — when the rates do not come", () => {
     const money = await opened({ baseCurrency: "EUR", currency: "USD" });
     expect(money.current.convert(100)).toBe(200);
     expect(money.current.ratesAsOf).toEqual(new Date(fetchedAt));
-    expect(money.current.ratesMissing).toBe(false);
+    expect(money.current.ratesMissing).toBeUndefined();
   });
 
   it("today's rates take the place of the old ones", async () => {
@@ -124,13 +123,70 @@ describe("useCurrencyConverter — when the rates do not come", () => {
     expect(cents(money.current.convert(92))).toBe(100);
   });
 
-  it("with none at all, hands the figure back and says it was not converted", async () => {
+  it("with none at all, everything is in the base currency, sign included: 100 typed is 100 stored", async () => {
     down();
-    const money = await opened({ baseCurrency: "EUR", currency: "USD" });
-    expect(money.current.convert(100)).toBe(100);
+    const money = await opened({ baseCurrency: "EUR", currency: "USD" }, "EUR");
+    expect(money.current.ratesMissing).toBe("USD");
+    expect(money.current.symbol).toBe("€");
+    expect(money.current.format(100)).toBe("€100.00");
     expect(money.current.convertToBase(100)).toBe(100);
-    expect(money.current.ratesMissing).toBe(true);
     expect(money.current.ratesAsOf).toBeUndefined();
+  });
+
+  it("rates that came without the one chosen are no rates for it", async () => {
+    const money = await opened({ baseCurrency: "EUR", currency: "CHF" }, "EUR");
+    expect(money.current.ratesMissing).toBe("CHF");
+    expect(money.current.format(100)).toBe("€100.00");
+  });
+});
+
+describe("useCurrencyConverter — what is typed, as it is stored", () => {
+  it("is to the cent: five times £3.33 adds up to what its rows show", async () => {
+    const money = await opened({ baseCurrency: "EUR", currency: "GBP" });
+    expect(money.current.convertToBase(3.33)).toBe(3.88);
+    const five = Array.from({ length: 5 }, () => money.current.convertToBase(3.33));
+    expect(cents(five.reduce((sum, n) => sum + n, 0))).toBe(19.4);
+  });
+
+  it("left as it was shown, it is the stored amount to the cent, in every currency and for every cent", async () => {
+    for (const currency of ["USD", "GBP"]) {
+      const money = await opened({ baseCurrency: "EUR", currency });
+      const drifted = [];
+      for (let c = 1; c <= 3000; c++) {
+        const stored = c / 100;
+        const shown = cents(money.current.convert(stored));
+        expect(money.current.convertToBase(shown, stored)).toBe(stored);
+        if (money.current.convertToBase(shown) !== stored) drifted.push(stored);
+      }
+      // Without the stored one some would move: pounds are worth more than euros, so two amounts can share one figure.
+      expect(drifted.length > 0).toBe(currency === "GBP");
+    }
+  });
+
+  it("another figure is converted, whatever was stored", async () => {
+    const money = await opened({ baseCurrency: "EUR", currency: "GBP" });
+    expect(money.current.convertToBase(79, 50)).toBe(92);
+  });
+});
+
+describe("useCurrencyConverter — rates that come while a form is open", () => {
+  afterEach(() => document.querySelectorAll(".modal, [data-form-in-use]").forEach((el) => el.remove()));
+
+  it.each([
+    ["a dialog", () => Object.assign(document.createElement("div"), { className: "modal" })],
+    ["a form on a page", () => { const form = document.createElement("form"); form.setAttribute("data-form-in-use", ""); return form; }],
+  ])("wait for %s to close, the copy kept on the device too", async (_what, make) => {
+    const form = document.body.appendChild(make());
+    account.user = { baseCurrency: "EUR", currency: "GBP" };
+    const { result } = open();
+    await waitFor(() => expect(fetcher).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(result.current.displayCurrency).toBe("EUR");
+    expect(result.current.convertToBase(100)).toBe(100);
+    expect(localStorage.getItem(RATES_STORAGE_KEY)).toBeNull();
+    form.remove();
+    await waitFor(() => expect(result.current.displayCurrency).toBe("GBP"), { timeout: 3000 });
+    expect(localStorage.getItem(RATES_STORAGE_KEY)).not.toBeNull();
   });
 });
 

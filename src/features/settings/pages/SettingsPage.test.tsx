@@ -243,7 +243,7 @@ describe("country, currency and language", () => {
     expect(currency).toHaveTextContent("EUR — Euro (€)");
     expect(currency).toHaveAttribute("aria-required", "true");
     await userEvent.click(currency);
-    expect(options()).toEqual(["USD — US Dollar ($)", "EUR — Euro (€)", "GBP — British Pound (£)"]);
+    expect(options()).toEqual(["EUR — Euro (€)", "USD — US Dollar ($)", "GBP — British Pound (£)", "CHF — Swiss Franc"]);
     await userEvent.click(screen.getByRole("option", { name: /^EUR/ }));
     expect(save("Save preferences")).toBeDisabled();
     await pick(/^Currency/, "GBP — British Pound (£)");

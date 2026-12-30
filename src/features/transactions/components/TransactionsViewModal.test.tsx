@@ -13,7 +13,7 @@ import type { Category, InvestmentGoal, Transaction } from "../../../shared/type
 // A goal's or an investment's mirror is changed and deleted from its goal.
 
 vi.mock("../../../firebase/firestore", () => ({}));
-vi.mock("../../../shared/hooks/useCurrencyConverter", () => ({ useCurrencyConverter: () => ({ displayCurrency: "EUR" }) }));
+vi.mock("../../../shared/hooks/useCurrencyConverter", () => ({ useCurrencyConverter: () => ({ displayCurrency: "EUR", convert: (n: number) => n }) }));
 vi.mock("../../accounts/useMoneyAccounts", () => ({
   useAccountList: () => [
     { id: "eb", name: "Eurobank", kind: "bank", main: true },

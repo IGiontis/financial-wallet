@@ -15,7 +15,7 @@ import { YesNoError } from "./YesNoError";
 /** The bill form's «Λεπτομέρειες»: the days there are to pay it, its pause, and a note. */
 export function BillExtrasStep({ form }: { form: ReturnType<typeof useFormik<BillFormValues>> }) {
   const { t } = useTranslation();
-  const { convertToBase, baseCurrency, displayCurrency, format: formatCurrency } = useCurrencyConverter();
+  const { convertToBase, format: formatCurrency } = useCurrencyConverter();
 
   // What the pause will do, before it is saved: worked out with the functions the list uses afterwards, so they cannot drift.
   const draftPause = pauseFromValues(form.values);
@@ -31,8 +31,7 @@ export function BillExtrasStep({ form }: { form: ReturnType<typeof useFormik<Bil
 
     const typed = Number(form.values.amount);
     if (!Number.isFinite(typed) || typed <= 0) return t("bills.pausePreviewYearlyNoAmount");
-    const amountInBase = baseCurrency === displayCurrency ? typed : convertToBase(typed);
-    const draft = draftBill(form.values, amountInBase);
+    const draft = draftBill(form.values, convertToBase(typed));
     const full = monthlyEquivalent(draft);
     return t("bills.pausePreviewYearly", { average: formatCurrency(full * chargedShare(draft)), full: formatCurrency(full) });
   })();

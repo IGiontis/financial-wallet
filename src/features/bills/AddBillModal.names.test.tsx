@@ -13,9 +13,8 @@ import type { Bill, Category } from "../../shared/types/IndexTypes";
 // rows read as one bill paid twice), a similar one is only pointed out.
 
 vi.mock("../../firebase/firestore", () => ({ getUser: vi.fn(() => Promise.resolve(null)) }));
-vi.mock("../../firebase/exchangeRate", () => ({
+vi.mock("../../firebase/exchangeRate", async (real) => ({ ...(await real<object>()),
   fetchExchangeRates: vi.fn(() => new Promise(() => {})),
-  convertAmount: (n: number) => n,
   readStoredRates: () => undefined,
 }));
 vi.mock("../transactions/hooks/useTransactions", () => ({ useCreateCategoryScope: () => ({ mutateAsync: vi.fn() }) }));

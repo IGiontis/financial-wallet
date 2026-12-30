@@ -409,7 +409,7 @@ export function AccountsPage() {
                   return (
                     <div key={r.checkIn.id} className={styles.history}>
                       <span style={{ minWidth: 0 }}>
-                        <span className="fw-semibold" style={{ fontVariantNumeric: "tabular-nums" }}>
+                        <span className="fw-semibold text-nowrap" style={{ fontVariantNumeric: "tabular-nums" }}>
                           {formatCurrency(r.total)}
                         </span>
                         <span className={styles.when}>{dayFmt.format(r.at)}</span>

@@ -22,7 +22,7 @@ A personal finance app built with React and Firebase. Track what comes in and go
 - **Statement** — a statement for any period, as a PDF or on paper
 - **Your data** — download everything as one Excel file, a sheet for each thing
 - **Demo** — a visitor sees the whole app filled with invented data, with a guided tour; nothing is saved
-- **Currencies** — EUR, USD or GBP, with live exchange rates
+- **Currencies** — EUR, USD, GBP or CHF, with live exchange rates
 - **Languages** — English and Greek
 - **Themes** — light and dark
 - **PWA** — installable, opens offline and keeps new entries until you are back online; after a deploy it offers the new version, and waits while you fill in a form

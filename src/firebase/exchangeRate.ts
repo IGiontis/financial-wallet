@@ -1,6 +1,7 @@
 // From exchangerate-api.com, relative to USD: { EUR: 0.92, GBP: 0.79 }. Kept for an hour by TanStack Query, to save its quota.
 
 import { isDemo } from "../demo/demoMode";
+import { DEMO_CURRENCY_RATES } from "../shared/utils/currency";
 
 const API_KEY = import.meta.env.VITE_EXCHANGE_RATE_API_KEY;
 const BASE = "USD";
@@ -11,8 +12,8 @@ export interface ExchangeRates {
 }
 
 /**
- * The last rates that came back, kept where they survive the app closing. Without rates `convert` hands back the amount
- * unchanged, €1,000 reading as £1,000. Yesterday's are far better, as long as the screen says how old they are.
+ * The last rates that came back, kept where they survive the app closing. Yesterday's are far better than none, as long as
+ * the screen says how old they are.
  */
 export const RATES_STORAGE_KEY = "myfiwallet:exchange-rates";
 
@@ -60,9 +61,10 @@ export const writeStoredRates = (data: ExchangeRates, now: number, storage: Pick
 };
 
 /** What the demo converts with, fixed: a visitor trying another display currency must not spend the API's quota, or its key. */
-export const DEMO_RATES: ExchangeRates = { base: BASE, rates: { USD: 1, EUR: 0.92, GBP: 0.79 } };
+export const DEMO_RATES: ExchangeRates = { base: BASE, rates: DEMO_CURRENCY_RATES };
 
-export const fetchExchangeRates = async (): Promise<ExchangeRates> => {
+/** `beforeUse`: waited for once the rates are here, before anyone (the stored copy included) sees them. */
+export const fetchExchangeRates = async (beforeUse?: () => Promise<void>): Promise<ExchangeRates> => {
   if (isDemo()) return DEMO_RATES;
   const res = await fetch(`https://v6.exchangerate-api.com/v6/${API_KEY}/latest/${BASE}`);
   if (!res.ok) throw new Error("Failed to fetch exchange rates");
@@ -70,6 +72,7 @@ export const fetchExchangeRates = async (): Promise<ExchangeRates> => {
   if (data.result !== "success") throw new Error(data["error-type"] ?? "Exchange rate error");
 
   const rates = { base: BASE, rates: data.conversion_rates };
+  await beforeUse?.();
   writeStoredRates(rates, Date.now());
   return rates;
 };
@@ -77,10 +80,16 @@ export const fetchExchangeRates = async (): Promise<ExchangeRates> => {
 // ─── Convert amount between two currencies ────────────────────────────────────
 // All conversions go through USD as the pivot currency.
 
-export const convertAmount = (amount: number, from: string, to: string, rates: Record<string, number>): number => {
-  if (from === to) return amount;
-  // Convert from → USD first, then USD → to
-  const toUSD = from === "USD" ? amount : amount / (rates[from] ?? 1);
-  const toTarget = to === "USD" ? toUSD : toUSD * (rates[to] ?? 1);
-  return toTarget;
+/** How many of `currency` a dollar buys; NaN without a rate that can be trusted. */
+const rateOf = (currency: string, rates: Record<string, number>): number => {
+  if (currency === BASE) return 1;
+  const rate = rates[currency];
+  return Number.isFinite(rate) && rate > 0 ? rate : Number.NaN;
 };
+
+export const canConvert = (from: string, to: string, rates: Record<string, number> | undefined): boolean =>
+  from === to || (!!rates && Number.isFinite(rateOf(from, rates)) && Number.isFinite(rateOf(to, rates)));
+
+/** NaN, never the same number, when a rate is missing. */
+export const convertAmount = (amount: number, from: string, to: string, rates: Record<string, number>): number =>
+  from === to ? amount : (amount / rateOf(from, rates)) * rateOf(to, rates);

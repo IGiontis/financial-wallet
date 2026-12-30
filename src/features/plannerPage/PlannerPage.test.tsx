@@ -54,7 +54,7 @@ vi.mock("../../shared/hooks/useOpeningBalance", () => ({
 }));
 vi.mock("../accounts/useMoneyAccounts", () => ({ useMoneyAccounts: () => ({ latest: data.latest }), useAccountList: () => [] }));
 vi.mock("../../shared/hooks/useCurrencyConverter", () => ({
-  useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}`, convert: (n: number) => n, baseCurrency: "EUR", displayCurrency: "EUR" }),
+  useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}`, convert: (n: number) => n, convertToBase: (n: number) => n, baseCurrency: "EUR", displayCurrency: "EUR" }),
 }));
 vi.mock("../../shared/hooks/useWorkspaceSetting", async () => {
   const { useState } = await import("react");

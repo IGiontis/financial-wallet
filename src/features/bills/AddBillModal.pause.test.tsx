@@ -15,9 +15,8 @@ import type { Bill, BillPause, Category, CreateBillDTO } from "../../shared/type
 vi.mock("../../firebase/firestore", () => ({ getUser: vi.fn(() => Promise.resolve(null)) }));
 // No rates: the converter then hands amounts back unchanged, which keeps every
 // figure below exactly the one typed.
-vi.mock("../../firebase/exchangeRate", () => ({
+vi.mock("../../firebase/exchangeRate", async (real) => ({ ...(await real<object>()),
   fetchExchangeRates: vi.fn(() => new Promise(() => {})),
-  convertAmount: (n: number) => n,
   // Nothing saved from a previous session either, so there is no stored rate
   // standing in for the fetch that never resolves.
   readStoredRates: () => undefined,

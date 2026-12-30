@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type RefObj
 import { MODAL_MS } from "../../../shared/components/modalMotion";
 import { onSaved } from "../../../shared/feedback/saveFeedback";
 import { prefersReducedMotion } from "../../../shared/motion/reducedMotion";
+import { dialogOpen } from "../../../shared/utils/formOpen";
 
 /**
  * The goal card's tanks as connected vessels: «Έβαλες» fills while «Μένουν» drains by the same amount. A deposit's dialog
@@ -197,9 +198,9 @@ export function tankController(initial: TankLevels, env: TankEnv) {
   };
 }
 
-/** The browser's side: an open dialog is one with `.show`; the tanks are scrolled to the middle of the screen when not wholly on it. */
+/** The browser's side: the tanks are scrolled to the middle of the screen when not wholly on it. */
 const BROWSER: TankEnv = {
-  dialogOpen: () => typeof document !== "undefined" && document.querySelector(".modal.show") !== null,
+  dialogOpen,
   now: () => Date.now(),
   reveal(el) {
     if (!el || typeof window === "undefined") return 0;

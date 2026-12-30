@@ -1,6 +1,7 @@
 import { parseISODay, parseISOMonth, toISODay, toISOMonth } from "../../shared/utils/dates";
 import { cleanIncome, newIncomeId, type Income, type IncomeFrequency, type IncomeKind } from "./incomesUtils";
 import { cleanLine } from "../../shared/utils/cleanText";
+import { round2 } from "../../shared/utils/rounding";
 
 // What the form holds while being typed is text, as the inputs hand it over; it becomes an `Income` only when saved,
 // through `cleanIncome`, so the form can never write something the page would then refuse to read.
@@ -16,6 +17,8 @@ export interface IncomeDraft {
   variable: boolean | undefined;
   /** In the display currency, as typed. */
   amount: string;
+  /** An edit: the amount as stored, in the base currency. Kept to the cent when the field is left as it was. */
+  storedAmount?: number;
   categoryId: string;
   frequency: IncomeFrequency;
   every: string;
@@ -79,7 +82,8 @@ export function incomeToDraft(income: Income, toDisplay: (base: number) => numbe
     kind: income.kind,
     name: income.name,
     variable: !!income.variable,
-    amount: String(Number(toDisplay(income.amount).toFixed(2))),
+    amount: String(round2(toDisplay(income.amount))),
+    storedAmount: income.amount,
     categoryId: income.categoryId ?? "",
     frequency: income.frequency,
     every: String(income.every ?? 1),
@@ -162,7 +166,7 @@ export function validateAll(draft: IncomeDraft): DraftErrors {
  * The draft as the income it describes, or undefined while it does not describe one. `toBase` turns the typed amount into
  * the base currency.
  */
-export function draftToIncome(draft: IncomeDraft, toBase: (display: number) => number): Income | undefined {
+export function draftToIncome(draft: IncomeDraft, toBase: (display: number, stored?: number) => number): Income | undefined {
   if (Object.keys(validateAll(draft)).length > 0) return undefined;
   const weekly = draft.frequency === "weekly";
   // A weekly income counts its weeks from a day; a monthly or yearly one from
@@ -172,7 +176,7 @@ export function draftToIncome(draft: IncomeDraft, toBase: (display: number) => n
     id: draft.id ?? newIncomeId(),
     name: cleanLine(draft.name),
     kind: draft.kind,
-    amount: toBase(num(draft.amount)),
+    amount: toBase(num(draft.amount), draft.storedAmount),
     variable: !!draft.variable,
     frequency: draft.frequency,
     every: num(draft.every),

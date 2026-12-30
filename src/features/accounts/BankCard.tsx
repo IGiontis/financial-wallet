@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { FiCheck } from "react-icons/fi";
 import { CARD_FINISH, type CardColor } from "./accountTones";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
-import { currencySymbol } from "../../shared/utils/currency";
+import { smallCurrencySign } from "../../shared/utils/currency";
 import styles from "./css/BankCard.module.css";
 import { RollingFigure } from "../../shared/motion/RollingFigure";
 
@@ -43,7 +43,7 @@ export function BankCard({
 }) {
   const Tag = onClick ? "button" : "div";
   // The note's sign is the user's own money: «$» for dollars, «£» for pounds.
-  const sign = currencySymbol(useCurrencyConverter().displayCurrency);
+  const sign = smallCurrencySign(useCurrencyConverter().displayCurrency);
   const top = (
     <span className={styles.top}>
       <span className={styles.name}>{name}</span>

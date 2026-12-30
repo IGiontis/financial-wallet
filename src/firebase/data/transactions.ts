@@ -200,7 +200,7 @@ export const saveTransfer = async (userId: string, records: TransferRecord[], cr
   refuseFutureDates(records.map((r) => r.date), { stored: storedDate });
   const batch = writeBatch(db);
   for (const { id, ...record } of records) {
-    batch.set(doc(db, "transactions", id), { ...cleanDocument({ ...record, userId }), createdAt: createdAt ?? serverTimestamp(), updatedAt: serverTimestamp() });
+    batch.set(doc(db, "transactions", id), { ...cleanDocument({ ...record, userId }), createdAt: createdAt ?? writtenNow(), updatedAt: serverTimestamp() });
   }
   await batch.commit();
 };

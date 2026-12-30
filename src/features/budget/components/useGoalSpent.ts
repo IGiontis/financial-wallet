@@ -25,8 +25,7 @@ export const ME = "";
  */
 export function useGoalSpent(goal: InvestmentGoalWithStats, { goesOn = false, part, covered }: { goesOn?: boolean; part?: GoalPart; covered?: string[] } = {}) {
   const { t } = useTranslation();
-  const { convertToBase, baseCurrency, displayCurrency } = useCurrencyConverter();
-  const toBase = (n: number) => (baseCurrency === displayCurrency ? n : convertToBase(n));
+  const { convertToBase } = useCurrencyConverter();
   const { accounts, latest, transactions, isLoading } = useMoneyAccounts();
   const { data: categories = [] } = useCategories();
   const lockOf = useRecordLocks(true);
@@ -55,7 +54,7 @@ export function useGoalSpent(goal: InvestmentGoalWithStats, { goesOn = false, pa
   const cardName = (id: string | undefined) => storedCardName(id, accounts, t) ?? mainAccount(accounts)?.name ?? t("accounts.noCard");
 
   const typed = parseFloat(price);
-  const paidNow = Number.isFinite(typed) ? round2(toBase(typed)) : 0;
+  const paidNow = Number.isFinite(typed) ? convertToBase(typed) : 0;
   /** In the goal's account already: said to be a part's, it moves no money. */
   const counted = useCallback((tx: Transaction) => !!part && (tx.fromGoalId === goal.id || !!covered?.includes(tx.id)), [part, goal.id, covered]);
   const expenses = useMemo(() => {

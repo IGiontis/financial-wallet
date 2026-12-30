@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { onSaved } from "../../../shared/feedback/saveFeedback";
+import { dialogOpen } from "../../../shared/utils/formOpen";
 import { ownSaved } from "../goalHolding";
 import { isSavingsGoal } from "../goalKinds";
 import { useInvestmentGoals } from "../useInvestments";
@@ -28,10 +29,9 @@ export function GoalFilled() {
 
   /** Asks once no dialog is open and the card has played. */
   const askSoon = useCallback((id: string) => {
-    const open = () => document.querySelector(".modal.show") !== null;
     const look = () => {
       clearTimeout(timer.current);
-      timer.current = open() ? setTimeout(look, LOOK_AGAIN_MS) : setTimeout(() => (open() ? look() : setAsking(id)), ASK_AFTER_MS);
+      timer.current = dialogOpen() ? setTimeout(look, LOOK_AGAIN_MS) : setTimeout(() => (dialogOpen() ? look() : setAsking(id)), ASK_AFTER_MS);
     };
     look();
   }, []);

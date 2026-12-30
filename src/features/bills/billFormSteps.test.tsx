@@ -11,7 +11,7 @@ import type { BillFormValues } from "./billForm";
 // The bill form's two long steps on their own: which questions each answer opens, and the figures they promise before a save.
 
 vi.mock("../../firebase/firestore", () => ({ getUser: vi.fn(() => Promise.resolve(null)) }));
-vi.mock("../../firebase/exchangeRate", () => ({ fetchExchangeRates: vi.fn(() => new Promise(() => {})), convertAmount: (n: number) => n, readStoredRates: () => undefined }));
+vi.mock("../../firebase/exchangeRate", async (real) => ({ ...(await real<object>()), fetchExchangeRates: vi.fn(() => new Promise(() => {})), readStoredRates: () => undefined }));
 
 const start = {
   name: "Gym",

@@ -1,20 +1,29 @@
-import type { Currency } from "../types/IndexTypes";
-
 /**
- * The one place a currency's sign is spelled out: a figure goes through `useCurrencyConverter().format`, an input's suffix
- * through `currencySymbol`. A «€» typed into a screen is wrong for dollars and pounds (`currency.test.ts` refuses one).
+ * EVERY currency the app offers, in the order Settings lists them. A new one is one line here, plus its code in `index.html`
+ * and the README. `sign` is what stands at the end of an amount field (its code where it has none), `small` what fits the
+ * wallet's note, `demoRate` how many of it a dollar buys in the demo. A figure goes through `useCurrencyConverter().format`,
+ * an input's suffix through `currencySymbol`: `currency.test.ts` refuses a sign or a code typed anywhere else.
  */
-const SYMBOLS: Record<Currency, string> = { EUR: "€", USD: "$", GBP: "£" };
+const TABLE = {
+  EUR: { name: "Euro", sign: "€", demoRate: 0.92 },
+  USD: { name: "US Dollar", sign: "$", demoRate: 1 },
+  GBP: { name: "British Pound", sign: "£", demoRate: 0.79 },
+  CHF: { name: "Swiss Franc", sign: "CHF", small: "₣", demoRate: 0.88 },
+} satisfies Record<string, { name: string; sign: string; small?: string; demoRate: number }>;
 
-/** Names for the currency picker in Settings («EUR — Euro (€)»). */
-const NAMES: Record<Currency, string> = { EUR: "Euro", USD: "US Dollar", GBP: "British Pound" };
+export type Currency = keyof typeof TABLE;
 
-export const CURRENCIES = Object.keys(SYMBOLS) as Currency[];
+export const CURRENCIES = Object.keys(TABLE) as Currency[];
 
-/** «€», «$», «£». Unknown codes fall back to the browser's narrow symbol, then to the code itself; no code at all is the euro. */
+export const isCurrency = (code: unknown): code is Currency => typeof code === "string" && Object.hasOwn(TABLE, code);
+
+/** The demo's rates, against the dollar. */
+export const DEMO_CURRENCY_RATES: Record<string, number> = Object.fromEntries(CURRENCIES.map((code) => [code, TABLE[code].demoRate]));
+
+/** «€», «$», «£», «CHF». Unknown codes fall back to the browser's narrow symbol, then to the code itself; no code at all is the euro. */
 export function currencySymbol(currency: string | undefined): string {
-  if (!currency) return SYMBOLS.EUR;
-  if (Object.hasOwn(SYMBOLS, currency)) return SYMBOLS[currency as Currency];
+  if (!currency) return TABLE.EUR.sign;
+  if (isCurrency(currency)) return TABLE[currency].sign;
   try {
     const parts = new Intl.NumberFormat("en", { style: "currency", currency, currencyDisplay: "narrowSymbol" }).formatToParts(0);
     return parts.find((p) => p.type === "currency")?.value ?? currency;
@@ -23,14 +32,23 @@ export function currencySymbol(currency: string | undefined): string {
   }
 }
 
-/** «EUR — Euro (€)» — the Settings picker's line for a currency. */
-export const currencyLabel = (currency: Currency): string => `${currency} — ${NAMES[currency]} (${currencySymbol(currency)})`;
+/** The sign in one letter, for a spot that holds no more (the wallet's note, a menu's icon). */
+export function smallCurrencySign(currency: string | undefined): string {
+  const row: { sign: string; small?: string } | undefined = isCurrency(currency) ? TABLE[currency] : undefined;
+  return row?.small ?? currencySymbol(currency);
+}
+
+/** «EUR — Euro (€)» — the Settings picker's line for a currency; its sign only when it is more than the code again. */
+export const currencyLabel = (currency: Currency): string => {
+  const { name, sign } = TABLE[currency];
+  return `${currency} — ${name}${sign === currency ? "" : ` (${sign})`}`;
+};
 
 /**
  * Every money sign and currency code an amount may arrive with, typed or pasted: «214,50 €», «$1,842.30», «120 EUR». Strip
  * these, and the spaces, before reading the number.
  */
-export const MONEY_MARKS = /[\s\p{Sc}]|EUR|USD|GBP/giu;
+export const MONEY_MARKS = new RegExp(`[\\s\\p{Sc}]|${CURRENCIES.join("|")}`, "giu");
 
 /** A figure for a calendar's cell on a phone (about 40px): no sign and no cents, thousands in three digits — 1,45k, 12,3k. */
 export function cellFigure(lang: string): (amount: number) => string {

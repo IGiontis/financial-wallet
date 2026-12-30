@@ -18,6 +18,7 @@ import { changedAnswers, type Answer } from "../../shared/utils/changedAnswers";
 import { cleanLine } from "../../shared/utils/cleanText";
 import { sentenceCase } from "../../shared/utils/upperCase";
 import { dayToDate, firestoreToDate, parseISODay, toISODay, happenedDayError, formatDay } from "../../shared/utils/dates";
+import { formInUse } from "../../shared/utils/formOpen";
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
 import { WizardSteps } from "../transactions/components/WizardSteps";
 import { SavedCheck } from "../transactions/components/SavedCheck";
@@ -100,7 +101,7 @@ export default function ClosingWizard({
 }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
-  const { format, convert, convertToBase, baseCurrency, displayCurrency } = useCurrencyConverter();
+  const { format, convert, convertToBase } = useCurrencyConverter();
   const accounts = useAccountList();
   // The personal record being corrected: the shared list, usually held already (delta-synced when not).
   const { data: transactions } = useTransactions();
@@ -115,12 +116,8 @@ export default function ClosingWizard({
   const editing = !!entry;
   const linked = editing ? transactions?.find((tx) => tx.id === entry.linkedTransactionId) : undefined;
   const shown = (n: number) => String(round2(convert(n)));
-  /** A field in the base currency, to the cent. Left as it was it is the stored amount: there and back through a rate can lose a cent. */
-  const inBase = (text: string, stored?: number) => {
-    const typed = amountOf(text);
-    if (stored !== undefined && typed === round2(convert(stored))) return stored;
-    return round2(baseCurrency === displayCurrency ? typed : convertToBase(typed));
-  };
+  /** A field in the base currency; left as it was, the stored amount. */
+  const inBase = (text: string, stored?: number) => convertToBase(amountOf(text), stored);
   const oneOffOk = (o: OneOff) => blankOneOff(o) || (!!cleanLine(o.name) && amountOk(o.amount) && inBase(o.amount, o.stored) > 0);
   const single = businesses.length === 1;
 
@@ -577,7 +574,7 @@ export default function ClosingWizard({
   // bottom of the screen (`TransactionWizard.module.css` `.page*`).
   if (asPage)
     return (
-      <form noValidate onSubmit={onSubmit} className={page.page}>
+      <form noValidate onSubmit={onSubmit} className={page.page} {...formInUse(anyAmount && !saved)}>
         <div className={page.pageBody}>{content}</div>
         <DialogFooter bare className={page.pageFooter} back={footerBack}>
           {footerForward}

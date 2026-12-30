@@ -73,7 +73,7 @@ function choicesFor(income: Income, status: IncomeStatus, options: IncomeStatus[
 
 export default function ArrivedSheet({ income, status, options, expected, readingAt, accounts, category, f, onConfirm, onClose }: ArrivedSheetProps) {
   const { t } = useTranslation();
-  const { format, convert, convertToBase, baseCurrency, displayCurrency } = useCurrencyConverter();
+  const { format, convert, convertToBase, displayCurrency } = useCurrencyConverter();
 
   const choices = useMemo(() => choicesFor(income, status, options, f, t), [income, status, options, f, t]);
   const [chosenKey, setChosenKey] = useState(status.key);
@@ -104,7 +104,7 @@ export default function ArrivedSheet({ income, status, options, expected, readin
       return;
     }
     onConfirm(chosen, {
-      amount: baseCurrency === displayCurrency ? typed : convertToBase(typed),
+      amount: convertToBase(typed, status.expected),
       date: day,
       categoryId: category?.id ?? income.categoryId ?? "",
       accountId: place || undefined,
