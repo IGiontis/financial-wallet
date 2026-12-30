@@ -143,6 +143,8 @@ Reads are counted in dev by `src/lib/readMeter.ts`. Details: `docs/DATABASE.md`,
 - `npm run dev` — Vite against the REAL Firebase project (shared free quota).
 - **`firebase` is held at `~12.11`** in `package.json`: 12.19 adds a regular-expression library (`re2js`) to what every user downloads at the start, +60 KB
   compressed, and does not close the `@grpc/grpc-js` warning of `npm audit` (that code never reaches the browser). Measure the build before raising it.
+- `.github/workflows/checks.yml` — on every push GitHub runs types, lint, build, all the tests (four parts at once) and the security rules, and mails
+  whoever pushed when something fails. It stops nothing: Netlify builds and publishes on its own.
 - `npm run rules:test` / `rules:compare` — `scripts/rules/`: the security rules tried on an emulator of their own (`docs/DATABASE.md`, «Security rules»).
 - `npm run emulators` — `scripts/emulators.mjs`: Auth (9099) + Firestore (8080) emulators, UI 4000 (`firebase.json`), data in `.emulator-data/`; needs firebase-tools and Java.
 - `npm run dev:emu` — Vite in `emulator` mode (`.env.emulator`, project `demo-myfiwallet`). For the browser, `.claude/launch.json` → `dev-emu` on http://[::1]:5174 (public demo on an unknown device).
