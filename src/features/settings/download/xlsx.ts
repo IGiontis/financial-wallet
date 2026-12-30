@@ -1,4 +1,4 @@
-// A one-sheet Excel file (.xlsx), written by hand: a zip of six small XML files, stored without compression. Real numbers and
+// An Excel file (.xlsx), written by hand: a zip of small XML files, stored without compression. Real numbers and
 // dates, so it opens the same whatever the computer's language, which a .csv does not (its separator and decimals follow it).
 
 /** A cell: text, a number, a day, or nothing. */
@@ -10,6 +10,12 @@ export interface Column {
   width: number;
   /** Two decimals. */
   money?: boolean;
+}
+
+export interface Sheet {
+  name: string;
+  columns: readonly Column[];
+  rows: readonly (readonly Cell[])[];
 }
 
 const encoder = new TextEncoder();
@@ -54,11 +60,11 @@ const STYLES =
 /** The names Excel allows for a sheet: 31 characters, none of these. */
 const sheetName = (name: string) => escapeXml(name.replace(/[\\/?*[\]:]/g, " ").slice(0, 31));
 
-function sheetXml(columns: readonly Column[], rows: readonly (readonly Cell[])[]): string {
+function sheetXml({ columns, rows }: Sheet, first: boolean): string {
   const last = letter(columns.length - 1);
   const lines = rows.map((row, i) => `<row r="${i + 2}">${row.map((cell, c) => cellXml(cell, columns[c], `${letter(c)}${i + 2}`)).join("")}</row>`);
   return (
-    `${XML}<worksheet xmlns="${SHEET_NS}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>` +
+    `${XML}<worksheet xmlns="${SHEET_NS}"><sheetViews><sheetView${first ? ' tabSelected="1"' : ""} workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>` +
     `<cols>${columns.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c.width}" customWidth="1"/>`).join("")}</cols>` +
     `<sheetData><row r="1">${columns.map((c, i) => cellXml(c.title, c, `${letter(i)}1`, HEAD)).join("")}</row>${lines.join("")}</sheetData>` +
     `<autoFilter ref="A1:${last}${rows.length + 1}"/></worksheet>`
@@ -121,23 +127,23 @@ function zip(files: readonly (readonly [string, string])[]): Uint8Array[] {
 
 export const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
-/** A workbook of one sheet: a bold heading that stays in sight, filters on every column, then the rows. */
-export function buildXlsx(sheet: string, columns: readonly Column[], rows: readonly (readonly Cell[])[]): Blob {
+/** A workbook, each sheet a bold heading that stays in sight, filters on every column, then the rows. Their names must differ. */
+export function buildXlsx(sheets: readonly Sheet[]): Blob {
   const main = "application/vnd.openxmlformats-officedocument.spreadsheetml";
   const files: [string, string][] = [
     [
       "[Content_Types].xml",
       `${XML}<Types xmlns="${PACKAGE_NS}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>` +
-        `<Override PartName="/xl/workbook.xml" ContentType="${main}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${main}.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${main}.styles+xml"/></Types>`,
+        `<Override PartName="/xl/workbook.xml" ContentType="${main}.sheet.main+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="${main}.worksheet+xml"/>`).join("")}<Override PartName="/xl/styles.xml" ContentType="${main}.styles+xml"/></Types>`,
     ],
     ["_rels/.rels", `${XML}<Relationships xmlns="${PACKAGE_NS}/relationships"><Relationship Id="rId1" Type="${REL_NS}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
-    ["xl/workbook.xml", `${XML}<workbook xmlns="${SHEET_NS}" xmlns:r="${REL_NS}"><sheets><sheet name="${sheetName(sheet)}" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+    ["xl/workbook.xml", `${XML}<workbook xmlns="${SHEET_NS}" xmlns:r="${REL_NS}"><sheets>${sheets.map((s, i) => `<sheet name="${sheetName(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets></workbook>`],
     [
       "xl/_rels/workbook.xml.rels",
-      `${XML}<Relationships xmlns="${PACKAGE_NS}/relationships"><Relationship Id="rId1" Type="${REL_NS}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${REL_NS}/styles" Target="styles.xml"/></Relationships>`,
+      `${XML}<Relationships xmlns="${PACKAGE_NS}/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${REL_NS}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length + 1}" Type="${REL_NS}/styles" Target="styles.xml"/></Relationships>`,
     ],
     ["xl/styles.xml", STYLES],
-    ["xl/worksheets/sheet1.xml", sheetXml(columns, rows)],
+    ...sheets.map((s, i): [string, string] => [`xl/worksheets/sheet${i + 1}.xml`, sheetXml(s, i === 0)]),
   ];
   return new Blob(zip(files) as BlobPart[], { type: XLSX_TYPE });
 }

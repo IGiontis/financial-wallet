@@ -26,16 +26,35 @@ const readZip = async (blob: Blob): Promise<Record<string, string>> => {
 };
 
 const columns: Column[] = [{ title: "Ημέρα", width: 12 }, { title: "Τι", width: 20 }, { title: "Ποσό", width: 10, money: true }];
-const sheetOf = async (rows: Cell[][]) => (await readZip(buildXlsx("Συναλλαγές", columns, rows)))["xl/worksheets/sheet1.xml"];
+const sheetOf = async (rows: Cell[][]) => (await readZip(buildXlsx([{ name: "Συναλλαγές", columns, rows }])))["xl/worksheets/sheet1.xml"];
 
 describe("buildXlsx", () => {
-  it("is a workbook of one named sheet, every part of it valid XML", async () => {
-    const blob = buildXlsx("Κινήσεις: 2026/12", columns, [[new Date(2026, 11, 18), "ΔΕΗ", -81.7]]);
+  it("is a workbook of one named sheet", async () => {
+    const blob = buildXlsx([{ name: "Κινήσεις: 2026/12", columns, rows: [[new Date(2026, 11, 18), "ΔΕΗ", -81.7]] }]);
     expect(blob.type).toBe(XLSX_TYPE);
     const files = await readZip(blob);
     expect(Object.keys(files).sort()).toEqual(["[Content_Types].xml", "_rels/.rels", "xl/_rels/workbook.xml.rels", "xl/styles.xml", "xl/workbook.xml", "xl/worksheets/sheet1.xml"]);
     // The characters Excel refuses in a sheet's name are gone.
     expect(files["xl/workbook.xml"]).toContain('name="Κινήσεις  2026 12"');
+  });
+
+  it("holds as many sheets as it is given, each found by its name", async () => {
+    const files = await readZip(buildXlsx([
+      { name: "Συναλλαγές", columns, rows: [[undefined, "first"]] },
+      { name: "Χρέη & δάνεια", columns: columns.slice(1, 2), rows: [["second"]] },
+    ]));
+    // As Excel reads it: the workbook names a relationship, the relationship names the file.
+    const fileOf = (name: string) => {
+      const id = files["xl/workbook.xml"].match(new RegExp(`name="${name}" sheetId="\\d+" r:id="(\\w+)"`))![1];
+      return `xl/${files["xl/_rels/workbook.xml.rels"].match(new RegExp(`Id="${id}" Type="[^"]+/worksheet" Target="([^"]+)"`))![1]}`;
+    };
+    expect(files[fileOf("Συναλλαγές")]).toContain("first");
+    expect(files[fileOf("Χρέη &amp; δάνεια")]).toContain("second");
+    // Every part is declared, the styles keep a relationship of their own, and one sheet alone is the open one.
+    for (const name of ["Συναλλαγές", "Χρέη &amp; δάνεια"]) expect(files["[Content_Types].xml"]).toContain(`PartName="/${fileOf(name)}"`);
+    const ids = [...files["xl/_rels/workbook.xml.rels"].matchAll(/Id="(\w+)"/g)].map((m) => m[1]);
+    expect(new Set(ids).size).toBe(3);
+    expect(Object.values(files).filter((text) => text.includes("tabSelected"))).toHaveLength(1);
   });
 
   it("writes a day as Excel counts it, whatever its hour, and an amount as a number", async () => {

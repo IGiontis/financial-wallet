@@ -20,7 +20,7 @@ A personal finance app built with React and Firebase. Track what comes in and go
 - **Debts & loans** — money between people and bank loans with interest, fixed or floating
 - **Business** — for a small shop: a daily closing (turnover, expenses, profit), month figures and a calendar; switched on in Settings
 - **Statement** — a statement for any period, as a PDF or on paper
-- **Your data** — download your transactions as an Excel file, or everything as one file
+- **Your data** — download everything as one Excel file, a sheet for each thing
 - **Demo** — a visitor sees the whole app filled with invented data, with a guided tour; nothing is saved
 - **Currencies** — EUR, USD or GBP, with live exchange rates
 - **Languages** — English and Greek

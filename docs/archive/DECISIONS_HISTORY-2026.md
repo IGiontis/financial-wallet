@@ -4,6 +4,13 @@
 αυτούσιο, με το κλειδί του θέματος και την ημερομηνία που αντικαταστάθηκε. Τα πιο νέα πάνω.
 Οι agents ΔΕΝ διαβάζουν αυτό το αρχείο ολόκληρο, μόνο το ψάχνουν όταν ο Ηλίας ρωτήσει για το παρελθόν.
 
+## [data:download] — αντικαταστάθηκε 2026-12-30 (R148)
+
+- **[data:download] «Κατέβασμα των δεδομένων μου»: two rows in Ρυθμίσεις → Δεδομένα** (owner, 2026-12-30, R138, Α of three: «το Α με τις δύο γραμμές»):
+  «Συναλλαγές για Excel» (one row per record, as the Transactions page lists them) and «Όλα τα δεδομένα» (one file, as stored). Also offered in the dialogs that
+  clear the data or delete the account. Rejected: Β a dialog to choose what goes in, Γ one Excel with a sheet per kind. Loading such a file back in is another
+  decision, not taken.
+
 ## Τα πλήρη κείμενα πριν από το καθάρισμα του R141 — 2026-12-30
 
 Οι ίδιες αποφάσεις ισχύουν, πιο σύντομα, στο `docs/DECISIONS.md`. Εδώ έμειναν τα λόγια του owner, τα σχέδια που δεν διάλεξε και το ιστορικό.

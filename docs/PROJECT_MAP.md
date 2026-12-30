@@ -220,7 +220,7 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 
 ### `settings` — «Ρυθμίσεις»
 - Page `pages/SettingsPage.tsx` (tabs `settingsTabs.ts`, drawn by the shared `PageTabs`); `components/NavStylePicker` (colourway), `MotionEffectsSetting`, `BusinessSetting`, `BillAlertSetting`, `ResetDataSection`, `StatementSection`, `DownloadSection` + `DownloadFirst`
-  (the data as files: `download/useDownload.ts`, `transactionsSheet.ts` → `xlsx.ts`, an Excel file with no package · `accountData.ts`, everything as JSON).
+  (the data as one Excel: `download/useDownload.ts` → `accountData.ts`, everything read · `accountSheets.ts` + `transactionsSheet.ts`, a sheet for each thing · `xlsx.ts`, the file, with no package).
 - Firebase `firestore.ts` (`updateUser`, `resetUserData`), `auth.ts`, `accountDeletion.ts`.
 - Tests `pages/SettingsPage.test.tsx`, `displayName.test.ts`.
 
