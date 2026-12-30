@@ -546,7 +546,7 @@ with it open they are corrected and the goal's withdrawal with them (below). It 
   (`perPeriodShare`, `averagePaidAmount`, `paidAmountRange`). Hook `useClearBill`, form
   `ClearBillModal`, offered from the bill sheet and from the pay form when 2+ months are owed;
   not for bills split into instalments (`clearablePeriods`). What a period in instalments still asks for, part by part and never more than it owes in
-  total, is `unpaidParts` (`billsUtils.ts`): the month's forecast, the late list, the planner and the coverage all read it; tests `instalmentEdges.test.ts`. Tests: `bills/clearing.test.ts`,
+  total, is `unpaidParts` (`bills/logic/payments.ts`): the month's forecast, the late list, the planner and the coverage all read it; tests `instalmentEdges.test.ts`. Tests: `bills/clearing.test.ts`,
   `bills/ClearBillModal.test.tsx`, `demo/demoSafety.test.ts` («a clearing bill, in memory»).
 - **Many periods paid at once** (`[bill:prepay]`): the same write and the same undo as a clearing (`markBillCleared` through
   `useClearBill`), with `together: true` on every row — n periods = n + 1 documents, one batch, no read. The mark changes how

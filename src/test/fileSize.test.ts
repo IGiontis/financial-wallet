@@ -8,12 +8,8 @@ const MOST = 700;
 
 /** The files still over it, at the lines they have: they may only shrink, and leave the list once under (ROADMAP R152). */
 const WAITING: Record<string, number> = {
-  "features/bills/billsUtils.ts": 1581,
-  "features/plannerPage/plannerUtils.ts": 1168,
   "features/transactions/pages/TransactionPage.tsx": 1018,
-  "features/incomes/incomesUtils.ts": 1015,
   "features/settings/pages/SettingsPage.tsx": 901,
-  "shared/types/IndexTypes.ts": 870,
   "features/debts/AddDebtModal.tsx": 766,
   "features/bills/AddBillModal.tsx": 760,
   "features/plannerPage/PlannerPage.tsx": 725,

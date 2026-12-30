@@ -675,7 +675,7 @@ Read/save paths and costs: `docs/DATA_FLOW.md`, `docs/DATABASE.md`, `.claude/rul
   **The one rule for "a day"**: a form READS a stored date with `toISODay(value)` (a Timestamp, a Date or millis) and SAVES a picked day as local midnight, `dayToDate(iso)`
   (`docs/DATA_FLOW.md`, «How a day is stored»). Never `toISOString().slice/split` or `new Date(values.x)` for a day: `shared/utils/dayValues.test.ts` fails on them outside
   dates.ts; Greek time in `dates.dayRule.test.ts` and `EditTransactionModal.day.test.tsx`.
-- `src/shared/types/IndexTypes.ts` — every shared record type (Transaction, Bill, Debt, InvestmentGoal …).
+- `src/shared/types/IndexTypes.ts` — every shared record type (Transaction, Bill, Debt, InvestmentGoal …): the door; each is written in its subject's file beside it (`billTypes`, `businessTypes`, `debtTypes`, `goalTypes`, `transactionTypes`, `userTypes`).
 
 ## Colours, type, spacing
 

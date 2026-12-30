@@ -259,7 +259,7 @@ Keyed by the uid (no `userId` field). Read by `getUser` (`firestore.ts`) and the
   - Ready categories: `category-presets` (`shared/utils/categoryPresets.ts`), by the category's id: `{name?, icon?, hidden?}`,
     only what differs; laid over the shared list in `useCategories`, never written on it.
   - Incomes: `incomes` (definitions), `incomes-declined-salary`
-    (`src/features/incomes/incomesUtils.ts`) An income: `fridayBefore?` (expected the Friday before
+    (`src/features/incomes/logic/shape.ts`) An income: `fridayBefore?` (expected the Friday before
     when its day falls on a weekend; absent = on its own day; never on a weekly one).
   - Banks & cash: `money-accounts`, `balance-check-ins`
     (`src/features/accounts/accountsUtils.ts`). An account: `id`, `name`, `kind` (bank|cash), `color?`, `main?`

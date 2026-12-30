@@ -161,7 +161,8 @@ this file disagree, ask him — one of them is a bug.
   code, styles, texts and docs — the rule is CLAUDE.md, «Write it once». Until then it covered only what shows on a screen. `writtenOnce.test.ts` refuses a
   copied function or a copied style rule of 6+ lines; the old copies are gone (R88, 2026-12-26).
 - **[code:file-size] One file, one subject, 700 lines at most** (owner, 2026-12-30: «clean code … readable files like experts … σαν να πηγαίνουμε σε μια
-  βιβλιοθήκη»). A page keeps its state and its order; its parts sit in the feature's `components/`, its figures in their own `.ts`. `fileSize.test.ts` refuses a
+  βιβλιοθήκη»). A page keeps its state and its order; its parts sit in the feature's `components/`, its figures in their own `.ts`; a long `.ts` that many use stays as a door that only
+  passes names on, the code by subject in a folder beside it. `fileSize.test.ts` refuses a
   longer one; the old ones are on its list, may only shrink, and are split one per commit (ROADMAP R152).
 - **[tests:every-part] Every part has tests, and they are renewed with each change** (owner, 2026-12-24: «σε όλα τα κομμάτια θα πρέπει να έχουμε tests και έναν
   tester να τα ελέγχει και να τα ανανεώνει συνέχεια όταν αλλάζουμε κάτι»). The agent `tester` at the end of a change, `money-tester` for figures;

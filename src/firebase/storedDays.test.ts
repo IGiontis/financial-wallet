@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 // The real data layer on the in-memory Firestore, with an account written in Greece and a device somewhere else.
@@ -100,7 +100,11 @@ describe("the list of day fields", () => {
   /** What each kind of record is typed as, and the dates of it that are moments. */
   const TYPES: Record<string, string> = { transactions: "Transaction", investmentGoals: "InvestmentGoal", investmentContributions: "InvestmentContribution", bills: "Bill", billPayments: "BillPayment", debts: "Debt", debtPayments: "DebtPayment", businessEntries: "BusinessEntry", categories: "Category" };
   const MOMENTS = ["createdAt", "updatedAt", "completedAt", "rateReviewedAt"];
-  const source = readFileSync(join(__dirname, "..", "shared", "types", "IndexTypes.ts"), "utf8").replace(/\r/g, "");
+  const FOLDER = join(__dirname, "..", "shared", "types");
+  const source = readdirSync(FOLDER)
+    .map((file) => readFileSync(join(FOLDER, file), "utf8"))
+    .join("\n")
+    .replace(/\r/g, "");
   const fieldsOf = (type: string) => [...source.split(`export interface ${type} `)[1].split("\n}")[0].matchAll(/^ {2}(\w+)\??: (Date|DebtForgiveness)\b/gm)].map(([, name, kind]) => (kind === "Date" ? name : `${name}.date`));
 
   it("names every date of every collection that is not a moment", () => {
