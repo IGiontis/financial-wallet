@@ -19,6 +19,7 @@ import type { Transaction, Category, CreateTransactionDTO, UpdateTransactionDTO,
 import { scopeTypes, type CategoryScope } from "../../../shared/utils/categoryNames";
 import { applyPresets } from "../../../shared/utils/categoryPresets";
 import { useCategoryPresets } from "../../categories/useCategoryPresets";
+import { ACCOUNT_LISTS } from "../../../lib/accountLists";
 import { confirmList, editList, idsFor, mergeFields, removeWhere, restoreList, upsertById, withoutUndefined, type ListEdit, type ListSnapshot } from "../../../lib/listCache";
 import { pairOldGoalSpends, tieToWrite } from "../../budget/goalSpending";
 import { investmentKeys } from "../../budget/investmentKeys";
@@ -30,8 +31,8 @@ import { sameAsStored } from "../../../shared/utils/sameValues";
 // ─── Query keys ───────────────────────────────────────────────────────────────
 
 export const transactionKeys = {
-  all: (userId: string) => ["transactions", userId] as const,
-  categories: (userId: string) => ["categories", userId] as const,
+  all: (userId: string) => [ACCOUNT_LISTS.transactions, userId] as const,
+  categories: (userId: string) => [ACCOUNT_LISTS.categories, userId] as const,
 };
 joinLateReadings(transactionKeys.all);
 

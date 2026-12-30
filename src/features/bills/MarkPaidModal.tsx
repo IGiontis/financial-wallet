@@ -51,7 +51,7 @@ interface MarkPaidModalProps {
   onClearing?: () => void;
 }
 
-/** How many periods, from this one on, the list of a bill in instalments offers. */
+/** How many periods, from this one on, the list of a bill in instalments offers: more when that many are paid. */
 const PERIOD_CHOICES = 4;
 
 /**
@@ -86,8 +86,8 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
   const installmentTotal = getInstallmentCount(bill);
   const many = installmentTotal === 1 && !presetPeriodKey;
   const steps: readonly Step[] = many ? STEPS_WITH_PERIODS : STEPS;
-  const boxes = useMemo(() => (many ? payablePeriods(bill) : []), [bill, many]);
-  const periods = useMemo(() => (many ? boxes : getPeriodOptions(bill, bill.payments, new Date(), PERIOD_CHOICES, PERIOD_LOOKBACK)), [bill, boxes, many]);
+  const payable = useMemo(() => payablePeriods(bill), [bill]);
+  const boxes = many ? payable : [];
   const nameOf = (keys: readonly string[]) =>
     periodsLabel(
       bill.frequency,
@@ -98,18 +98,25 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
   // How many unpaid months one final bill could close — the offer to switch shows from two.
   const clearableCount = useMemo(() => clearablePeriods(bill).length, [bill]);
   // The oldest overdue, else the first period that still asks for money — unless one was pressed on the grid.
-  const next = useMemo(() => (presetPeriodKey ? undefined : nextPayment(bill, periods)), [bill, periods, presetPeriodKey]);
+  const next = useMemo(() => (presetPeriodKey ? undefined : nextPayment(bill, payable)), [bill, payable, presetPeriodKey]);
   const oldestOverdue = next?.isLate ? next : undefined;
   const defaultPeriodKey = presetPeriodKey ?? next!.periodKey;
+  const periods = useMemo(() => {
+    if (many) return payable;
+    const ahead = payable.find((p) => p.key === defaultPeriodKey)?.offset ?? 0;
+    return getPeriodOptions(bill, bill.payments, new Date(), Math.max(PERIOD_CHOICES, ahead + 1), PERIOD_LOOKBACK);
+  }, [bill, payable, many, defaultPeriodKey]);
 
   const isVariable = !!bill.isVariableAmount;
 
-  // Which part of the period this settles: the one pressed, or the first still owed.
-  const installmentIndex = presetInstallmentIndex ?? next?.installmentIndex ?? firstUnpaidPart(bill, defaultPeriodKey);
+  // Which part of which period this settles: the one pressed, or the first still owed.
+  const [part, setPart] = useState({ periodKey: defaultPeriodKey, index: presetInstallmentIndex ?? next?.installmentIndex ?? firstUnpaidPart(bill, defaultPeriodKey) });
+  const installmentIndex = part.index;
 
   // The figure the late list and the forecast show for it.
-  const partPrice = partAmount(bill, defaultPeriodKey, installmentIndex);
-  const suggestedBase = oldestOverdue ? oldestOverdue.amount : partPrice;
+  const priceOf = (periodKey: string, index: number) => (oldestOverdue?.periodKey === periodKey && (oldestOverdue.installmentIndex ?? index) === index ? oldestOverdue.amount : partAmount(bill, periodKey, index));
+  const partPrice = partAmount(bill, part.periodKey, installmentIndex);
+  const suggestedBase = priceOf(part.periodKey, installmentIndex);
   const suggestedInDisplay = cents(convert(suggestedBase));
 
   const validationSchema = useMemo(
@@ -166,6 +173,12 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
   // ── The periods ──
   /** Another choice of periods asks for its own amount: what was typed was for the ones before. */
   const choosePeriods = (keys: string[]) => void formik.setValues({ ...formik.values, periodKeys: keys, amount: cents(suggestedInDisplay * keys.length) });
+  /** One period instead of another: its own first unpaid part, at that part's figure. */
+  const choosePeriod = (periodKey: string) => {
+    const index = firstUnpaidPart(bill, periodKey);
+    setPart({ periodKey, index });
+    void formik.setValues({ ...formik.values, periodKeys: [periodKey], amount: cents(convert(priceOf(periodKey, index))) });
+  };
   const differsFromEstimate = isVariable && count === 1 && Math.abs(typedAmount - suggestedInDisplay) > 0.01;
 
   const selected = periods.filter((p) => periodKeys.includes(p.key));
@@ -248,7 +261,7 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
             intent="caution"
             size="sm"
             disabled={dateBelongsElsewhere.isPaid}
-            onClick={() => (many ? choosePeriods([dateBelongsElsewhere.key]) : void formik.setFieldValue("periodKeys", [dateBelongsElsewhere.key]))}
+            onClick={() => (many ? choosePeriods([dateBelongsElsewhere.key]) : choosePeriod(dateBelongsElsewhere.key))}
           >
             {dateBelongsElsewhere.isPaid ? t("bills.periodAlreadyPaid") : t("bills.usePeriod", { period: nameOf([dateBelongsElsewhere.key]) })}
           </ActionButton>
@@ -382,7 +395,7 @@ export default function MarkPaidModal({ bill, isSaving, presetPeriodKey, presetI
                       disabled: option.isPaid,
                     }))}
                     value={periodKeys[0]}
-                    onChange={(key) => void formik.setFieldValue("periodKeys", [key])}
+                    onChange={choosePeriod}
                   />
                   <FormText style={{ fontSize: "var(--fs-caption)" }}>{t("bills.paymentPeriodHint")}</FormText>
                 </FormGroup>

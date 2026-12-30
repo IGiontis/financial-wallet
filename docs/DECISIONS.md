@@ -60,6 +60,8 @@ this file disagree, ask him — one of them is a bug.
 - **[goal:money-in-banks] Goal money stays in the banks; investment money leaves them.** Goal money can be handed to a person (`heldBy`): it leaves the card, is
   not spending. Never pre-select a card where money leaves one.
 - **[income:salary-asked] The «ήρθε ήδη;» bank question is for the salary only** (2026-10-16). Every other income and planner one-off counts on its own day.
+- **[income:salary-question] «Είναι ο μισθός σου;» stays on the income form** (owner, 2026-12-30: «asto kala einai»): the category cannot tell it, since many
+  file their bonuses under «Μισθός» too. *Don't:* guess it from the category.
 - **[planner:his-figures] Forecasts come from his figures, never trailing averages.** He types what he expects; every row has an on/off switch. Facts the app
   holds (bills, goals, incomes) may be read automatically. *Why:* irregular spending; an average can't tell "stopped" from "not today".
 - **[planner:limit] A Planner line with categories is a limit** (2026-10-19; the Allocation page merged in, `/allocation` → `/planner`). *Don't:* bring back a
@@ -373,6 +375,8 @@ this file disagree, ask him — one of them is a bug.
   the bank cards.
 - **[filters:height] Every control in a row of filters is one height** (2026-12-15, R63): `--control-h` (shape.css, 38px) for the search, a small select, a
   choice group, a period's ‹ › and a button beside them.
+- **[transactions:tabs] «Όλες» and «Βιβλίο» stay as they are** (owner, 2026-12-30, R162: «tipota apo auta kratame pros to parwn auta pou exoume»). Four
+  redesigns were shown: a two-sided book, search with a written summary, the month as a chart, one list with a year grid. *Don't:* propose one again unasked.
 - **[ledger:kind] The ledger shows one kind at a time** (2026-12-15): «Όλα · Έσοδα · Έξοδα · Μετακινήσεις», single choice, its mark sliding.
 - **[choice:group] A choice inside a page or a form is ONE grey group** (owner, 2026-12-15, R65), squarer than the outer tabs (`--radius-choice`), the chosen
   option a soft tint of the page's group colour (`--choice-*`), its words the page's text. **The mark slides** (`ChoiceSlides`); several chosen at once fade
@@ -485,7 +489,8 @@ this file disagree, ask him — one of them is a bug.
 - **[sync:two-devices] Two devices on one list: three steps, the read before a save first** (owner, 2026-12-29: agreed to the three steps in that order; why:
   not recorded). 1, built: a changed list is made again on the account's own copy before it is sent. 2, built (2026-12-30): with no connection the change waits on
   the device and goes alone when there is one; a reading marks the cards nobody read, and a record written offline keeps the time it was
-  written (owner, 2026-12-30: «nai sumfwnw kai sta duo»). 3, to come: a refresh on coming back to the app. How it works: `docs/DATA_FLOW.md`; the rest: ROADMAP R38.
+  written (owner, 2026-12-30: «nai sumfwnw kai sta duo»). 3, built (2026-12-30): back in the app, what the other device changed is
+  asked for, never under a half-filled form. How it works: `docs/DATA_FLOW.md`.
 - **[accounts:fresh] The balance update and a new card work on fresh figures** (owner, 2026-12-29: «nai sumfwnw kai sta duo»): both ask what another device
   wrote as they open. A figure that changes meanwhile is shown and said («Μόλις ενημερώθηκε, ήταν …»); what was typed is never touched.
 - **[data:download] «Κατέβασμα των δεδομένων μου»: one Excel with everything, a sheet for each thing** (owner, 2026-12-30, R148: «τον απλό χρήστη δεν τον

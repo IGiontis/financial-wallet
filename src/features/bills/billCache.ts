@@ -1,13 +1,14 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { computeBillStatus } from "./billsUtils";
 import type { ListEdit } from "../../lib/listCache";
+import { ACCOUNT_LISTS } from "../../lib/accountLists";
 import type { Bill, BillPayment, BillWithStatus } from "../../shared/types/IndexTypes";
 
 // The cached bills list and the edits that keep it true after a write. Apart from `useBills`, which imports from the
 // transactions hooks: the Transactions screen edits it too (deleting a bill's expense unpays the bill).
 
 export const billKeys = {
-  all: (userId: string) => ["bills", userId] as const,
+  all: (userId: string) => [ACCOUNT_LISTS.bills, userId] as const,
 };
 
 /** Unpaid first, then by name — the order `useBills` hands to the page. */

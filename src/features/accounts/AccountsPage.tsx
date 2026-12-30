@@ -60,6 +60,7 @@ import { PageHeader } from "../../shared/components/PageHeader";
 import { MoneyInput } from "../../shared/components/MoneyInput";
 import { toastDeleted } from "../../shared/feedback/toastDeleted";
 import { useWayBack } from "../../shared/hooks/useWayBack";
+import { formInUse } from "../../shared/utils/formOpen";
 import { newId } from "../../shared/utils/newId";
 import { round2 } from "../../shared/utils/rounding";
 
@@ -596,10 +597,11 @@ interface SetupRow {
 /** The first visit: every account at once, so the first reading is a whole picture to hold against what the app had said. */
 function Setup({ baseCurrency, onSave }: { baseCurrency: string; onSave: (rows: { name: string; kind: MoneyAccountKind; amount: number }[]) => void }) {
   const { t } = useTranslation();
-  const [rows, setRows] = useState<SetupRow[]>([
+  const [untouched] = useState<SetupRow[]>([
     { key: 1, name: "", kind: "bank", amount: "" },
     { key: 2, name: t("accounts.kindCash"), kind: "cash", amount: "" },
   ]);
+  const [rows, setRows] = useState(untouched);
   const [touched, setTouched] = useState(false);
 
   const update = (key: number, patch: Partial<SetupRow>) => setRows((all) => all.map((r) => (r.key === key ? { ...r, ...patch } : r)));
@@ -616,7 +618,8 @@ function Setup({ baseCurrency, onSave }: { baseCurrency: string; onSave: (rows: 
   };
 
   return (
-    <Card>
+    // Cards another device adds would take its place.
+    <Card {...formInUse(rows !== untouched)}>
       <CardBody className="p-3 p-sm-4">
         <h2 className="h5 fw-semibold mb-1">{t("accounts.setupTitle")}</h2>
         <p className="small text-body-secondary">{t("accounts.setupHint")}</p>

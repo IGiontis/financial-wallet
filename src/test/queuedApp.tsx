@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { vi } from "vitest";
 import { installQueryAutoRetry } from "../lib/queryAutoRetry";
 import { queryClient } from "../lib/queryClient";
+import { installRefreshOnReturn } from "../lib/refreshOnReturn";
 import { resetWorkspaceDeviceCache } from "../shared/hooks/useWorkspaceSetting";
 import { OfflineActionError } from "../shared/utils/offlinePolicy";
 import { fs, type Data } from "./queuedServer";
@@ -14,6 +15,7 @@ import { fs, type Data } from "./queuedServer";
 const freshClient = () => {
   const client = new QueryClient({ defaultOptions: queryClient.getDefaultOptions() });
   installQueryAutoRetry(client);
+  installRefreshOnReturn(client);
   return client;
 };
 export const memory = { client: freshClient() };
@@ -29,6 +31,7 @@ export const allLanded = async () => {
   await settle();
 };
 
+/** Nothing in memory: the app as it starts now, by the clock its returns are counted from (`refreshOnReturn`). */
 const forget = () => {
   memory.client.clear();
   memory.client = freshClient();
@@ -46,8 +49,8 @@ export async function closeApp(app: { unmount: () => void }) {
     write.answer = () => {};
   }
   await settle(5);
-  forget();
   vi.setSystemTime(new Date(Date.now() + 60 * 60 * 1000));
+  forget();
 }
 
 let tests = 0;
@@ -57,6 +60,7 @@ export function startOfTest(seed: Record<string, Data>) {
   vi.setSystemTime(new Date(2027, 0, 15, 12 + 5 * tests++));
   vi.spyOn(navigator, "onLine", "get").mockImplementation(() => fs.state.online);
   fs.reset(seed);
+  forget();
 }
 
 /** After a test: nothing of it is left for the next. */

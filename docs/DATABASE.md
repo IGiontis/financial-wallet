@@ -22,8 +22,8 @@ reasons are in `docs/DECISIONS.md`.
     away, after a reset, or on `SYNC_VERSION` bump.
   - **Firestore's own disk cache** (`persistentLocalCache`, `src/firebase/config.ts`) answers
     offline and survives app close.
-  - **Query cache**: `staleTime` 5 min, `gcTime` 30 min, no refetch on window focus
-    (`src/lib/queryClient.ts`); saves patch the cache instead of refetching
+  - **Query cache**: `staleTime` 5 min, `gcTime` 30 min (`src/lib/queryClient.ts`); a return to the app costs 5–9 reads, once
+    in 2 min at most (`src/lib/refreshOnReturn.ts`, DATA_FLOW); saves patch the cache instead of refetching
     (`src/lib/listCache.ts`).
   - **One user-doc read** shared by profile, currency, workspace (`useWorkspace` reuses
     `exchangeRateKeys.user`) and all synced lists (`readUser` in `syncList.ts`, 5 s window, which takes `getUser`'s read):
@@ -289,7 +289,7 @@ Keyed by the uid (no `userId` field). Read by `getUser` (`firestore.ts`) and the
   `failed-precondition`; `syncedList` logs `[sync] <name>: … needs an index` with Firestore's
   one-click link and reads that list whole for the session (`syncList.ts`).
 - They are made by hand in the Console (Firestore → Indexes), which is the truth; `firestore.indexes.json` is the list of what must be there, held to the code by
-  `publishing.test.ts`. One missing on a live device comes to Analytics as a `code_error` of kind `failed-precondition`.
+  `publishing.test.ts`. All nine were seen «Enabled» in the console on 2026-12-30. One missing on a live device comes to Analytics as a `code_error` of kind `failed-precondition`.
 - All other queries are equality on `userId` + one field → automatic single-field indexes. One has two: a deposit's mirror
   (`deleteContribution`: `transactions` by `goalId` + `amount`). **An index exemption must leave every field queried here
   alone, `transactions.amount` too**: the query would be refused, and the delete with it. No query uses `orderBy` or `limit`.

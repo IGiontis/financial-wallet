@@ -13,6 +13,7 @@ import { FORM_MODAL } from "../../../shared/components/formModal";
 import { useBills } from "../../bills/useBills";
 import { BILL_ALERTS_BY_BILL_KEY, BILL_ALERTS_KEY, BILL_ALERTS_MODE_KEY, BILL_ALERTS_OFF_KEY, BILL_ALERTS_REACH_KEY, useBillAlerts, type BillAlertsMode } from "../../bills/useBillAlerts";
 import { ALERT_REACHES, asReach, DEFAULT_REACH, reachParts, type AlertReach, type ReachByBill } from "../../bills/billAlerts";
+import { formInUse } from "../../../shared/utils/formOpen";
 import { entriesChange, idsChange } from "../../../shared/utils/listChange";
 import styles from "../css/BillAlertSetting.module.css";
 
@@ -117,7 +118,7 @@ export default function BillAlertSetting() {
   const perBill = draft.mode === "bill";
 
   return (
-    <div id="bill-alerts" ref={ref} className={styles.section}>
+    <div id="bill-alerts" ref={ref} className={styles.section} {...formInUse(dirty)}>
       <FormGroup switch className="mb-3">
         <Input type="switch" id="bill-alerts-on" role="switch" checked={draft.enabled} onChange={(event) => edit({ enabled: event.target.checked })} />
         <Label check for="bill-alerts-on">

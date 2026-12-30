@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { renderHook, waitFor } from "@testing-library/react";
-import { endOfTest, wrapper } from "../test/queuedApp";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { allLanded, endOfTest, settle, wrapper } from "../test/queuedApp";
 import { fs, type Data } from "../test/queuedServer";
 
 // What each step asks of Firestore, counted at the facade: every document and query read, every batch written. Beside each
@@ -35,8 +35,9 @@ import { deleteContribution, deleteTransaction, getAllContributions, getBillPaym
 import { seedDefaultCategories } from "./seedCategories";
 import { mirrorOf } from "../features/budget/goalSpending";
 import { useBills } from "../features/bills/useBills";
+import { useInvestmentGoals } from "../features/budget/useInvestments";
 import { useDebts } from "../features/debts/useDebts";
-import { useTransactions } from "../features/transactions/hooks/useTransactions";
+import { useCategories, useTransactions } from "../features/transactions/hooks/useTransactions";
 import { useWorkspace } from "../shared/hooks/useWorkspaceSetting";
 import type { InvestmentContribution, Transaction } from "../shared/types/IndexTypes";
 
@@ -155,6 +156,65 @@ describe("the user's document at an opening of the app", () => {
     online.mockReturnValue(true);
     fs.signal(true);
     expect((await getTransactions(U)).map((t) => t.id)).toEqual(["t2"]);
+  });
+});
+
+describe("a return to the app", () => {
+  // What every page has open (the menu's badge, «+», the settings), and what each adds to it.
+  const useLayout = () => [useTransactions(), useCategories(), useWorkspace(), useBills()];
+  // The Goals page too: each card looks for what is still owed on it (`CoveredMark`).
+  const useGoalsAndDebts = () => [...useLayout(), useInvestmentGoals(), useDebts()];
+  const debt = { ...mine, person: "Nikos", direction: "i_owe", amount: 50, date: day(2), isSettled: false };
+  const seed = {
+    "transactions/t1": { ...mine, type: "expense", amount: 12, date: day(2) },
+    "categories/c1": { ...mine, name: "Mine", type: "expense" },
+    "categories/ready": { ...mine, userId: null, isDefault: true, name: "Food", type: "expense" },
+    "bills/b1": { ...mine, name: "Rent", amount: 300, categoryId: "c1", frequency: "monthly", dueDay: 5, isActive: true, anchorDate: day(1) },
+    "billPayments/p1": { ...mine, billId: "b1", periodKey: "2026-12", amount: 300, paidDate: day(5) },
+    "debts/d1": debt,
+    "debtPayments/dp1": { ...mine, debtId: "d1", amount: 10, date: day(6) },
+    "investmentGoals/g1": { ...mine, name: "Trip", goalType: "targeted", targetAmount: 500, isActive: true, isCompleted: false },
+    "investmentContributions/c1": { ...mine, goalId: "g1", amount: 80, date: day(3), type: "deposit" },
+  };
+  const onPage = async (page: typeof useGoalsAndDebts) => {
+    open(seed);
+    const view = renderHook(page, { wrapper });
+    await waitFor(() => expect(view.result.current.every((query) => !!query.data)).toBe(true));
+    await allLanded();
+    return view.result;
+  };
+  const comeBack = async () => {
+    later(3 * 60 * 1000);
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    // The asking starts a moment after the event; only then is there something to wait for.
+    await settle();
+    await allLanded();
+  };
+
+  it.each([
+    ["Overview and Goals", useGoalsAndDebts, 8],
+    ["Transactions", useLayout, 4],
+  ])("on %s reads the user's document and one record a list (the newest, in the overlap), and changes nothing", async (_name, page, lists) => {
+    const shown = await onPage(page);
+    const before = shown.current.map((query) => query.data);
+    await comeBack();
+    expect(reads("users/")).toEqual(["users/u1"]);
+    expect(seen.reads.filter((read) => read.includes("userId&updatedAt → 1"))).toHaveLength(lists);
+    expect(seen.reads).toHaveLength(1 + lists);
+    shown.current.forEach((query, i) => expect(query.data).toBe(before[i]));
+  });
+
+  it("one bill paid on the phone: that bill alone is new", async () => {
+    const shown = await onPage(useGoalsAndDebts);
+    const [, , , , goalsBefore, debtsBefore] = shown.current.map((query) => query.data);
+    const paidDate = new Date(now);
+    const periodKey = `${paidDate.getFullYear()}-${String(paidDate.getMonth() + 1).padStart(2, "0")}`;
+    fs.elsewhere({ "billPayments/p2": { ...mine, billId: "b1", periodKey, amount: 300, paidDate } });
+    await comeBack();
+    expect(seen.reads).toHaveLength(9);
+    expect((shown.current[3].data as { isPaidThisPeriod: boolean }[])[0].isPaidThisPeriod).toBe(true);
+    expect(shown.current[4].data).toBe(goalsBefore);
+    expect(shown.current[5].data).toBe(debtsBefore);
   });
 });
 

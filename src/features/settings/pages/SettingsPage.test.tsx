@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeAll, afterEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { toast } from "react-toastify";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
@@ -8,6 +9,9 @@ import i18n, * as languages from "../../../i18n";
 import { SettingsPage } from "./SettingsPage";
 import { enterDemo, exitDemo, leaveDemo } from "../../../demo/demoMode";
 import { openAuthDialog } from "../../../demo/authDialog";
+import { installRefreshOnReturn, RETURN_GAP_MS } from "../../../lib/refreshOnReturn";
+import { useWorkspace } from "../../../shared/hooks/useWorkspaceSetting";
+import type { User } from "../../../shared/types/IndexTypes";
 
 // Which cards each tab shows, and that the addresses lead to them. What the cards do is tested with them.
 
@@ -55,9 +59,10 @@ function Where() {
 }
 
 // As src/lib/router.tsx has it.
-const renderAt = (path: string) =>
+const renderAt = (path: string, client = new QueryClient(), beside: ReactNode = null) =>
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
+      {beside}
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/settings">
@@ -176,6 +181,46 @@ describe("settings tabs", () => {
     await userEvent.click(screen.getByRole("tab", { name: "Preferences" }));
     await userEvent.click(screen.getByRole("tab", { name: "Profile" }));
     expect(city()).toHaveValue("Athens");
+  });
+});
+
+describe("back in the app, after the phone changed the account", () => {
+  // The rest of the app has the account's copy open.
+  const Account = () => (useWorkspace(), null);
+
+  it("a profile half typed stays as it is, and the account is asked once it is put back", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const client = new QueryClient();
+    const stop = installRefreshOnReturn(client);
+    const { getUser } = await import("../../../firebase/firestore");
+    const answers = vi.mocked(getUser).getMockImplementation()!;
+    try {
+      renderAt("/settings/profile", client, <Account />);
+      await screen.findByDisplayValue("Ilias");
+      await waitFor(() => expect(client.isFetching()).toBe(0));
+      const city = document.querySelector<HTMLInputElement>('input[name="city"]')!;
+      await userEvent.type(city, "Athens");
+
+      vi.mocked(getUser).mockClear();
+      vi.mocked(getUser).mockImplementation(async () => ({ firstName: "Phone", lastName: "Giontis", username: "ilias", city: "Volos", currency: "USD", locale: "en" }) as unknown as User);
+      const comeBack = async () => {
+        vi.setSystemTime(Date.now() + RETURN_GAP_MS);
+        act(() => void document.dispatchEvent(new Event("visibilitychange")));
+        await act(() => new Promise((resolve) => setTimeout(resolve, 500)));
+      };
+      await comeBack();
+      await comeBack();
+      expect(getUser).not.toHaveBeenCalled();
+      expect(city).toHaveValue("Athens");
+      expect(screen.getByDisplayValue("Ilias")).toBeInTheDocument();
+
+      await userEvent.clear(city);
+      await waitFor(() => expect(getUser).toHaveBeenCalledOnce());
+    } finally {
+      stop();
+      vi.mocked(getUser).mockImplementation(answers);
+      vi.useRealTimers();
+    }
   });
 });
 

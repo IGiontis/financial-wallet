@@ -129,11 +129,15 @@ describe("the bills popup's settings", () => {
     ]);
   });
 
-  it("puts every change back with Revert", async () => {
+  it("puts every change back with Revert; until then what the phone writes waits", async () => {
     renderSetting();
+    const inUse = () => document.querySelector("[data-form-in-use]") !== null;
+    expect(inUse()).toBe(false);
     await userEvent.click(screen.getByRole("checkbox", { name: "ΔΕΗ" }));
     expect(screen.getByRole("checkbox", { name: "ΔΕΗ" })).not.toBeChecked();
+    expect(inUse()).toBe(true);
     await userEvent.click(screen.getByRole("button", { name: "Revert" }));
+    expect(inUse()).toBe(false);
     expect(screen.getByRole("checkbox", { name: "ΔΕΗ" })).toBeChecked();
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     expect(settings.writes).toEqual([]);

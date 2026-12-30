@@ -20,13 +20,12 @@ export function DayGroups({ transactions, categories, formatCurrency, onView, fl
       if (last && last.key === key) last.rows.push(tx);
       else groups.push({ key, date, rows: [tx] });
     }
-    return groups;
+    return groups.map((day) => ({ ...day, net: computeFilterTotals(day.rows).net }));
   }, [transactions]);
 
   return (
     <>
-      {days.map((day) => {
-        const { net } = computeFilterTotals(day.rows);
+      {days.map(({ net, ...day }) => {
         return (
           <section key={day.key} className={styles.dayGroup} aria-label={formatWeekdayDayYear(day.date, lang)}>
             <div className={styles.dayHead}>

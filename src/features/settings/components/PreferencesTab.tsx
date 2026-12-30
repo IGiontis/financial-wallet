@@ -11,6 +11,7 @@ import { useFormChanged } from "../../../shared/hooks/useFormChanged";
 import { useOfflineGuard } from "../../../shared/hooks/useOfflineGuard";
 import type { User } from "../../../shared/types/IndexTypes";
 import { CURRENCIES, currencyLabel } from "../../../shared/utils/currency";
+import { formInUse } from "../../../shared/utils/formOpen";
 import { TOUR_PARAM } from "../../tour/tourState";
 import { prefsStored, type PreferencesForm } from "../useProfileForms";
 import BillAlertSetting from "./BillAlertSetting";
@@ -36,7 +37,7 @@ export function PreferencesTab({ form, userData }: { form: PreferencesForm; user
       <Col xs={12} lg={6}>
         {/* ── Preferences ─────────────────────────────────────────────────────── */}
         <SettingsSection title={t("settings.preferences")} subtitle={t("settings.preferencesSubtitle")} fill>
-          <form onSubmit={form.handleSubmit} noValidate>
+          <form onSubmit={form.handleSubmit} noValidate {...formInUse(form.dirty)}>
             <Row className="g-3">
               <Col xs={12} md={6}>
                 <FormGroup className="mb-0">

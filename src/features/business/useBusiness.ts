@@ -5,6 +5,7 @@ import { useAuth } from "../../shared/hooks/useAuth";
 import { useHasAccess } from "../../shared/hooks/useHasAccess";
 import { useWorkspaceSetting } from "../../shared/hooks/useWorkspaceSetting";
 import { newDocId } from "../../firebase/firestore";
+import { ACCOUNT_LISTS } from "../../lib/accountLists";
 import { deleteBusinessRecords, deletedBeforeFailure, deleteClosing, getBusinessEntries, saveClosing } from "../../firebase/business";
 import { confirmList, editList, idsFor, removeWhere, restoreList, upsertById, withoutUndefined, type ListEdit, type ListSnapshot } from "../../lib/listCache";
 import { insertTransaction, transactionKeys } from "../transactions/hooks/useTransactions";
@@ -18,7 +19,7 @@ import type { Business, BusinessEntry, BusinessEntryInput, CreateTransactionDTO,
 import { newId } from "../../shared/utils/newId";
 
 export const businessKeys = {
-  all: (userId: string) => ["businessEntries", userId] as const,
+  all: (userId: string) => [ACCOUNT_LISTS.businessEntries, userId] as const,
 };
 
 // ─── The businesses (on the user document) ───────────────────────────────────

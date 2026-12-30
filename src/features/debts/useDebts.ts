@@ -4,6 +4,7 @@ import { sameAsStored } from "../../shared/utils/sameValues";
 import { sameCall, useOnceMutation } from "../../shared/hooks/useOnceMutation";
 import { toast } from "react-toastify";
 import { reportAppError } from "../../lib/errorReport";
+import { ACCOUNT_LISTS } from "../../lib/accountLists";
 import i18n from "../../i18n";
 import { useAuth } from "../../shared/hooks/useAuth";
 import {
@@ -31,7 +32,7 @@ import { computeDebtStatus, debtEdit, debtFields } from "./debtsUtils";
 import type { CreateDebtDTO, CreateDebtPaymentDTO, Debt, DebtPayment, DebtWithStatus, InvestmentContribution, Transaction, UpdateDebtDTO } from "../../shared/types/IndexTypes";
 
 export const debtKeys = {
-  all: (userId: string) => ["debts", userId] as const,
+  all: (userId: string) => [ACCOUNT_LISTS.debts, userId] as const,
 };
 
 /**

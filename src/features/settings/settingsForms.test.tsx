@@ -113,6 +113,32 @@ describe("the profile's form", () => {
   });
 });
 
+describe("a form with something typed in it", () => {
+  const inUse = () => document.querySelectorAll("form[data-form-in-use]").length;
+
+  it("holds back a refresh, each of the four, until it is saved or put back", async () => {
+    show();
+    expect(document.querySelectorAll("form")).toHaveLength(4);
+    expect(inUse()).toBe(0);
+    await retype(/^City/, "Volos");
+    expect(inUse()).toBe(1);
+    await userEvent.click(screen.getByLabelText(/^Currency/));
+    await userEvent.click(screen.getByRole("option", { name: /^GBP/ }));
+    expect(inUse()).toBe(2);
+    await userEvent.type(screen.getByRole("textbox", { name: /^New email/ }), "n");
+    expect(inUse()).toBe(3);
+    await userEvent.type(document.querySelectorAll<HTMLInputElement>('input[type="password"]')[1], "p");
+    expect(inUse()).toBe(4);
+
+    await userEvent.click(button("Save profile"));
+    await userEvent.click(button("Save preferences"));
+    await waitFor(() => expect(inUse()).toBe(2));
+    await userEvent.clear(screen.getByRole("textbox", { name: /^New email/ }));
+    await userEvent.clear(document.querySelectorAll<HTMLInputElement>('input[type="password"]')[1]);
+    expect(inUse()).toBe(0);
+  });
+});
+
 describe("the sign-in's forms", () => {
   const fill = async (at: number, text: string) => userEvent.type(document.querySelectorAll<HTMLInputElement>('input[type="password"]')[at], text);
 

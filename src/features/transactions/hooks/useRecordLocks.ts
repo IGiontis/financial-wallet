@@ -18,7 +18,8 @@ export interface LockState {
 /**
  * Which records on the Transactions page are half of a linked set (`recordLock`). Usually no read: the debts are the shared list, as
  * old as it is (a covered debt is written only from screens that update it), read only when `fetch` asks and nothing has loaded
- * them. The goals — names, for debts that don't name their expense, and whether one is open — come from the cache alone.
+ * them since the last return to the app (`refreshOnReturn`). The goals — names, for debts that don't name their expense, and
+ * whether one is open — come from the cache alone.
  */
 export function useRecordLocks(fetch: boolean) {
   const { currentUser } = useAuth();

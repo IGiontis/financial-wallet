@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
-import { scheduleUpdateChecks } from "../../lib/updateChecks";
+import { askInFront } from "../../lib/askInFront";
 import { reloadOnNewWorker } from "../../lib/applyUpdate";
 
 /**
@@ -24,7 +24,7 @@ export function useAppUpdate(): { needRefresh: boolean; apply: () => void } {
   useEffect(() => {
     if (!registration) return;
     // Left in a phone's background, a page is never loaded again and so never asks. This makes a new version turn up anyway.
-    stopChecks.current = scheduleUpdateChecks(() => {
+    stopChecks.current = askInFront(() => {
       void registration.update().catch(() => {
         // Offline, or the server is having a moment. The next ask will do.
       });

@@ -62,7 +62,7 @@ lives: `docs/PROJECT_MAP.md`. Shared UI pieces: `docs/COMPONENTS.md`. Data: `doc
 
 - `vite.config.ts` → `VitePWA({ registerType: "prompt" })`, Workbox `skipWaiting: false`, `clientsClaim: true`, `cleanupOutdatedCaches: true`, `navigateFallback: "index.html"`; manifest with a «Νέα συναλλαγή» shortcut to `/?quick=expense`.
 - `src/shared/components/UpdatePrompt.tsx` — always mounted (it registers the worker); blocks with «Refresh» but waits while another modal (a form) is open.
-- `src/shared/hooks/useAppUpdate.ts` — `useRegisterSW`; checks via `src/lib/updateChecks.ts` (hourly, on return to foreground, on reconnect; never hidden/offline).
+- `src/shared/hooks/useAppUpdate.ts` — `useRegisterSW`; checks via `src/lib/askInFront.ts` (hourly, on return to foreground, on reconnect; never hidden/offline).
 - Refresh: `useAppUpdate` calls `updateServiceWorker(true)` (SKIP_WAITING), then `src/lib/applyUpdate.ts` `reloadOnNewWorker` reloads on `controllerchange` (3 s fallback).
 - The service worker is off under `npm run dev`; use `npm run build` + `npm run preview` to test it.
 
@@ -74,8 +74,8 @@ demo's in-memory store. Firestore opens with a persistent multi-tab IndexedDB ca
 (`src/firebase/config.ts`). Lists are read once per device and then by delta on `updatedAt`
 (`src/firebase/syncList.ts`, `src/lib/deltaSync.ts`, local store `src/lib/localStore.ts`);
 per-user settings live on `users/{uid}` (`src/shared/hooks/useWorkspaceSetting.ts`). React Query
-(`src/lib/queryClient.ts`): `staleTime` 5 min, `gcTime` 30 min, `retry: 1`, no refetch on window
-focus; failed loads retry silently on 5 s → 10 min backoff (`src/lib/queryAutoRetry.ts`) while pages show their skeleton for 8 s at most, then their frame and a quiet line (`src/shared/hooks/usePageLoad.ts`). Saves are
+(`src/lib/queryClient.ts`): `staleTime` 5 min, `gcTime` 30 min, `retry: 1`; back in the app after 2 min or more,
+the lists on screen are asked again (`src/lib/refreshOnReturn.ts`); failed loads retry silently on 5 s → 10 min backoff (`src/lib/queryAutoRetry.ts`) while pages show their skeleton for 8 s at most, then their frame and a quiet line (`src/shared/hooks/usePageLoad.ts`). Saves are
 optimistic cache patches (`src/lib/listCache.ts`, `src/shared/utils/saveWithoutWaiting.ts`).
 Reads are counted in dev by `src/lib/readMeter.ts`. Details: `docs/DATABASE.md`, `docs/DATA_FLOW.md`.
 

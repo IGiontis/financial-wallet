@@ -5,7 +5,7 @@ import { queryClient } from "./queryClient";
 import { requireConnection } from "../shared/utils/offlinePolicy";
 
 // The free plan pays for every load, so when the app's own client loads again is what is checked here. The later,
-// silent tries of a failed load are `queryAutoRetry.test.tsx`.
+// silent tries of a failed load are `queryAutoRetry.test.tsx`; the rules of a return to the app, `refreshOnReturn.test.tsx`.
 
 const MINUTE = 60_000;
 const load = vi.fn();
@@ -53,15 +53,43 @@ describe("queryClient", () => {
     expect(load).toHaveBeenCalledTimes(2);
   });
 
-  it("switching to another window and back reads nothing, even when the data is old", async () => {
+  it("switching to another window and back reads again after two minutes, not before, and once", async () => {
+    const back = async () => {
+      await act(async () => {
+        document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
+        window.dispatchEvent(new Event("focus"));
+      });
+      await wait(1);
+    };
     openPage();
-    await wait(10 * MINUTE);
-    await act(async () => {
-      document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
-      window.dispatchEvent(new Event("focus"));
-    });
+    await wait(2 * MINUTE);
+    await back();
+    expect(load).toHaveBeenCalledTimes(2);
+    await wait(MINUTE);
+    await back();
+    expect(load).toHaveBeenCalledTimes(2);
+    await wait(MINUTE);
+    await back();
+    expect(load).toHaveBeenCalledTimes(3);
+  });
+
+  it("read again with nothing changed, the page is given the very same rows", async () => {
+    load.mockImplementation(async () => [{ id: "b1", dueDate: new Date(2027, 0, 5) }]);
+    const seen = new Set<unknown>();
+    function Rows() {
+      seen.add(useQuery({ queryKey: ["bills"], queryFn: load }).data);
+      return null;
+    }
+    render(
+      <QueryClientProvider client={queryClient}>
+        <Rows />
+      </QueryClientProvider>,
+    );
     await wait(1);
-    expect(load).toHaveBeenCalledTimes(1);
+    await act(() => queryClient.refetchQueries({ queryKey: ["bills"] }));
+    await wait(1);
+    expect(load).toHaveBeenCalledTimes(2);
+    expect([...seen].filter(Boolean)).toHaveLength(1);
   });
 
   it("a load that fails is tried once more at once, not again and again", async () => {

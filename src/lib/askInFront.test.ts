@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { scheduleUpdateChecks } from "./updateChecks";
+import { askInFront } from "./askInFront";
 
-// An installed app sits suspended on a phone for days and is never loaded again, so it has to ask at the moments a new
-// version could have appeared — and not when there is nothing to find, because every ask is a request.
+// An installed app sits suspended on a phone for days and is never loaded again, so it has to ask at the moments something
+// could have changed — and not when there is nothing to find, because every ask is a request.
 
-describe("scheduleUpdateChecks", () => {
+describe("askInFront", () => {
   let clock = 0;
-  const options = (extra: Partial<Parameters<typeof scheduleUpdateChecks>[1]> = {}) => ({
+  const options = (extra: Partial<Parameters<typeof askInFront>[1]> = {}) => ({
     intervalMs: 1000,
     minGapMs: 0,
     isOnline: () => true,
@@ -26,7 +26,7 @@ describe("scheduleUpdateChecks", () => {
 
   it("asks again while the app is left open", () => {
     const check = vi.fn();
-    const stop = scheduleUpdateChecks(check, options());
+    const stop = askInFront(check, options());
 
     clock = 1000;
     vi.advanceTimersByTime(1000);
@@ -37,11 +37,23 @@ describe("scheduleUpdateChecks", () => {
     stop();
   });
 
+  it("with no timer, only a return asks", () => {
+    const check = vi.fn();
+    const stop = askInFront(check, options({ intervalMs: 0 }));
+
+    clock = 60 * 60 * 1000;
+    vi.advanceTimersByTime(clock);
+    expect(check).not.toHaveBeenCalled();
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(check).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
   it("asks when the app comes back to the front", () => {
     // The phone resuming a suspended app: no load, no navigation, nothing else
     // that would prompt the browser to look.
     const check = vi.fn();
-    const stop = scheduleUpdateChecks(check, options());
+    const stop = askInFront(check, options());
 
     clock = 500;
     document.dispatchEvent(new Event("visibilitychange"));
@@ -52,7 +64,7 @@ describe("scheduleUpdateChecks", () => {
 
   it("asks when the connection comes back", () => {
     const check = vi.fn();
-    const stop = scheduleUpdateChecks(check, options());
+    const stop = askInFront(check, options());
 
     clock = 500;
     window.dispatchEvent(new Event("online"));
@@ -63,7 +75,7 @@ describe("scheduleUpdateChecks", () => {
 
   it("stays quiet with no connection", () => {
     const check = vi.fn();
-    const stop = scheduleUpdateChecks(check, options({ isOnline: () => false }));
+    const stop = askInFront(check, options({ isOnline: () => false }));
 
     clock = 5000;
     vi.advanceTimersByTime(5000);
@@ -75,7 +87,7 @@ describe("scheduleUpdateChecks", () => {
 
   it("stays quiet while the app is in the background", () => {
     const check = vi.fn();
-    const stop = scheduleUpdateChecks(check, options({ isVisible: () => false }));
+    const stop = askInFront(check, options({ isVisible: () => false }));
 
     clock = 5000;
     vi.advanceTimersByTime(5000);
@@ -89,7 +101,7 @@ describe("scheduleUpdateChecks", () => {
     // Registering already asked, and a visibilitychange fires on the way out as well as in: without the gap, tabbing back and
     // forth is a request every time.
     const check = vi.fn();
-    const stop = scheduleUpdateChecks(check, options({ minGapMs: 60_000 }));
+    const stop = askInFront(check, options({ minGapMs: 60_000 }));
 
     clock = 1;
     document.dispatchEvent(new Event("visibilitychange"));
@@ -106,7 +118,7 @@ describe("scheduleUpdateChecks", () => {
 
   it("stops asking once it is torn down", () => {
     const check = vi.fn();
-    const stop = scheduleUpdateChecks(check, options());
+    const stop = askInFront(check, options());
     stop();
 
     clock = 5000;

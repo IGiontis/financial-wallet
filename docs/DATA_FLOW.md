@@ -48,8 +48,15 @@ Collections, fields, indexes and rules are in `docs/DATABASE.md`; the standing r
   cookies would be heard, and a wider use of that yes means asking them again.
 - Two device caches, two jobs: Firestore's own persistent cache (`config.ts`, offline answers
   and queued writes) and the app's IndexedDB copy (what makes a warm start ~1 read per list).
-- TanStack defaults (`src/lib/queryClient.ts`): fresh 5 min, kept 30 min, `retry: 1`, no
-  refetch on focus, refetch on reconnect / mount-when-stale.
+- TanStack defaults (`src/lib/queryClient.ts`): fresh 5 min, kept 30 min, `retry: 1`, refetch on reconnect / mount-when-stale, its own
+  refetch on focus off. What is read again and is the same keeps its identity, rows matched by `id` (`src/lib/keepUnchanged.ts`), so no
+  memoised figure is worked out again for it.
+- **Back in the app** (`src/lib/refreshOnReturn.ts`): in front again or back online, 2 min or more after the last time, the account's lists
+  (`src/lib/accountLists.ts`) on screen are asked for what another device changed; the rest are marked old and read as their page
+  opens. It waits for an open form (`formsClosed`; a form standing on a page says so with `formInUse`) and for the saves on their way, then
+  asks once. Nothing in the demo, hidden, offline or by timer. A save started while it reads stops that list's read: its news comes the next time.
+  Cost: the user's document and one read a list (2 with more than one record in the last minute before the cursor), plus what
+  changed: Transactions 5, Overview and Goals 9 (`callCounts.test.ts`). Money: `refreshOnReturn.money.test.tsx`.
 - Zero-read readers: `useCachedList(key)` / `useCachedData` / `useCachedWorkspaceList`
   (`shared/hooks/useCachedList.ts`) return what the cache holds, never fetch — for name checks
   in forms. `useTransactions({ fetch: false })` only listens (menu badges).

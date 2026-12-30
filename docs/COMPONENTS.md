@@ -471,7 +471,8 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   (base → display currency, user's locale, 2 decimals), `convert`, `displayCurrency`, `baseCurrency`, `symbol`.
   **`convertToBase(typed, stored?)` is the only way a typed amount is stored**: to the cent, and `stored` itself when the box still shows it (an edit of the note never moves
   the amount). With no rate everything is in the base currency and `ratesMissing` names the one chosen (`src/shared/components/OfflineBanner.tsx` says so). New rates wait for an open form
-  (`formsClosed`, `src/shared/utils/formOpen.ts`: a dialog, or a page's form with `{...formInUse(typed)}`).
+  (`formsClosed`, `src/shared/utils/formOpen.ts`: a dialog, or a page's form with `{...formInUse(typed)}`: **every form outside a dialog has it**,
+  or a return to the app refreshes the lists under what is being typed).
   A figure already in display currency: `format(n, displayCurrency)`.
   Never `new Intl.NumberFormat(..., {style:"currency"})` or `toFixed` for money on screen.
 - `src/features/calendar/signedMoney.ts` — `signedMoney(n, format)` → «+70,00 €» / «−25,98 €»; `signOf`.
@@ -706,7 +707,9 @@ Account card skins (`src/features/accounts/accountTones.ts`) and flags (`src/sha
 ## Internals (no direct use in a feature)
 
 - `src/shared/hooks/useTheme.ts` — theme context (`useTheme`, `THEME_PREFERENCES`); use `ThemeSwitch` in UI.
-- `src/lib/deltaSync.ts`, `src/lib/localStore.ts`, `src/lib/readMeter.ts`, `src/lib/queryClient.ts` — sync/cache plumbing.
+- `src/lib/deltaSync.ts`, `src/lib/localStore.ts`, `src/lib/readMeter.ts`, `src/lib/queryClient.ts`, `src/lib/keepUnchanged.ts`,
+  `src/lib/refreshOnReturn.ts` — sync/cache plumbing. A new list of the account: its key's first word in `src/lib/accountLists.ts`.
+- `src/lib/askInFront.ts` — `askInFront(ask, { intervalMs, minGapMs })`: asks on return to the front and on reconnect (and by timer), never hidden or offline.
 
 ## Known drift — fix, don't copy
 

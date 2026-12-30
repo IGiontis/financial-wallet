@@ -4,7 +4,9 @@ import { useAuth } from "./useAuth";
 import { getUser, saveWorkspaceValue } from "../../firebase/firestore";
 import { exchangeRateKeys } from "./useCurrencyConverter";
 import { isDemo, onDemoReseed } from "../../demo/demoMode";
+import { savesAnswered } from "../../lib/savesAnswered";
 import { deviceOwner } from "../../lib/sessionHint";
+import { ACCOUNT_LISTS } from "../../lib/accountLists";
 import { withinLimit } from "../../lib/withinLimit";
 import { reportAppError } from "../../lib/errorReport";
 import { laidOn, same, type LateAdd } from "../utils/lateChange";
@@ -15,7 +17,7 @@ import i18n from "../../i18n";
 // the offline read come from it, and it is pushed up when this device has a plan and the account has none.
 
 export const workspaceKeys = {
-  all: (userId: string) => ["workspace", userId] as const,
+  all: (userId: string) => [ACCOUNT_LISTS.workspace, userId] as const,
 };
 
 /** How long to wait after the last change before writing. Dragging a slider
@@ -270,14 +272,6 @@ function write(entry: Waiting, value: unknown) {
 }
 
 const offline = () => navigator.onLine === false;
-
-/** Resolves once no save of this app is on its way. */
-const savesAnswered = (queryClient: QueryClient) =>
-  new Promise<void>((answered) => {
-    const check = () => queryClient.isMutating() === 0 && (stop(), answered());
-    const stop = queryClient.getMutationCache().subscribe(check);
-    check();
-  });
 
 /**
  * Sends what a key has waiting. Changes given as functions are made again on the account's own copy, so what another device wrote

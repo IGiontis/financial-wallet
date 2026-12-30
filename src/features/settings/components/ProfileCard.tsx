@@ -7,6 +7,7 @@ import { useAuth } from "../../../shared/hooks/useAuth";
 import { useFormChanged } from "../../../shared/hooks/useFormChanged";
 import { useOfflineGuard } from "../../../shared/hooks/useOfflineGuard";
 import type { User } from "../../../shared/types/IndexTypes";
+import { formInUse } from "../../../shared/utils/formOpen";
 import { DISPLAY_NAME_MAX } from "../displayName";
 import { profileStored, type ProfileForm } from "../useProfileForms";
 import { SettingsField } from "./SettingsField";
@@ -67,7 +68,7 @@ export function ProfileCard({ form, userData, googleUser }: { form: ProfileForm;
         </div>
       ) : (
         /* Email/password users — editable form */
-        <form onSubmit={form.handleSubmit} noValidate>
+        <form onSubmit={form.handleSubmit} noValidate {...formInUse(form.dirty)}>
           <Row className="g-3">
             <Col xs={12} md={6}>
               <SettingsField form={form} name="firstName" label={t("auth.firstName")} required />

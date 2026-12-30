@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { useAppUpdate } from "./useAppUpdate";
 
-// The worker as the plugin hands it over. When to ask and when to reload are `updateChecks` and `applyUpdate` (tested
+// The worker as the plugin hands it over. When to ask and when to reload are `askInFront` and `applyUpdate` (tested
 // there); here, that the hook joins them to the real worker.
 const sw = vi.hoisted(() => ({
   needRefresh: false,

@@ -683,6 +683,18 @@ describe("the phone has written since this page read the account", () => {
 });
 
 describe("the first visit", () => {
+  it("half filled, a refresh waits: cards from the phone would take the form's place", async () => {
+    open({ accounts: [], checkIns: [] });
+    const inUse = () => document.querySelector("[data-form-in-use]") !== null;
+    expect(inUse()).toBe(false);
+    await userEvent.type(screen.getAllByLabelText("Holds now")[0], "3");
+    expect(inUse()).toBe(true);
+    await userEvent.type(screen.getAllByLabelText("Name")[0], "Alpha");
+    await userEvent.type(screen.getAllByLabelText("Holds now")[1], "0");
+    await press("Save");
+    expect(inUse()).toBe(false);
+  });
+
   it("saves the filled rows only, the bank first in line for old records", async () => {
     const page = open({ accounts: [], checkIns: [] });
     const [bank, cash] = screen.getAllByLabelText("Holds now");

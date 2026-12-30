@@ -3,6 +3,7 @@ import { Col, FormGroup, Input, Label, Row } from "reactstrap";
 import { ActionButton } from "../../../shared/buttons";
 import { useAuth } from "../../../shared/hooks/useAuth";
 import { useOfflineGuard } from "../../../shared/hooks/useOfflineGuard";
+import { formInUse } from "../../../shared/utils/formOpen";
 import type { SignInForms } from "../useSignInForms";
 import { SettingsField } from "./SettingsField";
 import { SettingsSection } from "./SettingsSection";
@@ -18,7 +19,7 @@ export function SignInCards({ emailForm, passwordForm }: SignInForms) {
       <Col xs={12} lg={6}>
         {/* ── Email (email/password users only) ───────────────────────────────── */}
         <SettingsSection title={t("settings.emailAddress")} subtitle={t("settings.emailSubtitle")} fill>
-          <form onSubmit={emailForm.handleSubmit} noValidate>
+          <form onSubmit={emailForm.handleSubmit} noValidate {...formInUse(emailForm.dirty)}>
             <Row className="g-3">
               <Col xs={12}>
                 <FormGroup className="mb-0">
@@ -44,7 +45,7 @@ export function SignInCards({ emailForm, passwordForm }: SignInForms) {
       <Col xs={12} lg={6}>
         {/* ── Password (email/password users only) ─────────────────────────────── */}
         <SettingsSection title={t("settings.changePassword")} subtitle={t("settings.passwordSubtitle")} fill>
-          <form onSubmit={passwordForm.handleSubmit} noValidate>
+          <form onSubmit={passwordForm.handleSubmit} noValidate {...formInUse(passwordForm.dirty)}>
             <Row className="g-3">
               <Col xs={12}>
                 <SettingsField form={passwordForm} name="currentPassword" label={t("settings.currentPassword")} type="password" required />
