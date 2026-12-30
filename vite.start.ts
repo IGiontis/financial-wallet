@@ -43,7 +43,7 @@ export function firstScreenInPage(): Plugin {
     transformIndexHtml: {
       order: "post",
       handler(page, { bundle }) {
-        const html = put(page, "/* tokens */", ["tokens", "shape"].map((name) => small(readFileSync(`src/styles/${name}.css`, "utf8"))).join(""));
+        const html = put(page, "<!-- tokens -->", `<style>${["tokens", "shape"].map((name) => small(readFileSync(`src/styles/${name}.css`, "utf8"))).join("")}</style>`);
         if (!bundle) return html;
         const chunks = Object.values(bundle);
         const files = LANGUAGES.map((code) => {

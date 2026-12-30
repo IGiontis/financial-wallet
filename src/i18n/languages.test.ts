@@ -93,7 +93,7 @@ describe("the build", () => {
     const hook = firstScreenInPage().transformIndexHtml as { handler: (html: string, ctx: object) => string };
     return hook.handler(html, { bundle });
   };
-  const PLACES = "/* tokens */ {} /* language files */";
+  const PLACES = "<!-- tokens --> {} /* language files */";
   const chunk = (fileName: string, id: string) => ({ type: "chunk", fileName, moduleIds: [id] });
   const both = { a: chunk("assets/x-1.js", "C:\\app\\src\\i18n\\locales\\en.json"), b: chunk("assets/y-2.js", "/app/src/i18n/locales/el.json"), c: { type: "asset", fileName: "z.css" } };
 
@@ -117,7 +117,7 @@ describe("the build", () => {
       for (const [declared] of css.matchAll(/--[\w-]+(?=:)/g)) expect(page).toContain(`${declared}:`);
       expect(page.match(/\{/g)!.length).toBeGreaterThan(css.match(/\{/g)!.length);
     }
-    expect(page).not.toContain("/* tokens */");
+    expect(page).not.toContain("<!-- tokens -->");
     expect(page).toContain("{} /* language files */");
   });
 
