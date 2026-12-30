@@ -38,6 +38,16 @@ describe.each(["terms", "privacy"] as const)("the %s page", (doc) => {
   });
 });
 
+describe("the privacy policy", () => {
+  const section = (lang: string, at: number) => JSON.stringify(legalText("privacy", lang).sections[at]);
+
+  // As `signOutToDemo` does: Firestore's copy goes only when everything was sent and no other tab has it open.
+  it.each([["el", "Στη συσκευή σου", ["δεν έχει σταλεί", "άλλη καρτέλα"]], ["en", "On your device", ["not been sent", "another tab"]]])("says in %s when the device's copy stays after signing out", (lang, heading, cases) => {
+    const at = legalText("privacy", lang).sections.findIndex((s) => s.heading === heading);
+    for (const words of cases) expect(section(lang, at)).toContain(words);
+  });
+});
+
 describe("the links to them", () => {
   it("lead to both pages, with the promise where there is room for it", () => {
     render(

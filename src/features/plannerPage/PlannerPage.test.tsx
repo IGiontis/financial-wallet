@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeAll, beforeEach, afterAll, afterEach } 
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import i18n from "../../i18n";
 import { PlannerPage } from "./PlannerPage";
 import type { PlannerPageView } from "./PlannerSkeleton";
@@ -35,13 +36,12 @@ const settings = vi.hoisted(() => new Map<string, unknown>());
 const made = vi.hoisted(() => new Map<string, unknown>());
 
 vi.mock("../transactions/hooks/useTransactions", () => ({
+  transactionKeys: { all: () => ["transactions"] },
   useTransactions: () => ({ data: data.transactions, isLoading: false, isError: false, isSuccess: true }),
   useCategories: () => ({ data: data.categories }),
   // «Ήρθε» from an income's card writes through this.
   // `saveWithoutWaiting` starts the save with `mutateAsync`; never answered here.
   useCreateTransaction: () => ({ mutateAsync: (dto: unknown) => (data.created.push(dto), new Promise(() => {})) }),
-  // The card's «Αναίρεση» deletes through this.
-  useDeleteTransaction: () => ({ mutate: vi.fn() }),
 }));
 // [GOAL] and BILLS unless a test puts its own here.
 vi.mock("../budget/useInvestments", () => ({ useInvestmentGoals: () => ({ data: data.goals ?? [GOAL], isLoading: false }) }));
@@ -111,9 +111,11 @@ const sent = (key: string, stored: unknown) => (made.get(key) as (stored: unknow
 
 const renderPage = (view: PlannerPageView = "amounts") =>
   render(
-    <MemoryRouter>
-      <PlannerPage view={view} />
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <PlannerPage view={view} />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 
 /** The tiles open the working behind them; these open it the way a tap does. */

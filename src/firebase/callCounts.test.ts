@@ -31,7 +31,7 @@ vi.mock("../shared/hooks/useAuth", () => ({ useAuth: () => ({ currentUser: { uid
 vi.mock("../lib/localStore", async () => (await import("../test/queuedServer")).fs.localStore);
 
 import { DEFAULT_CATEGORIES } from "./defaultCategories";
-import { deleteContribution, deleteTransaction, getAllContributions, getBillPayments, getBills, getCategories, getDebtPayments, getDebts, getInvestmentGoals, getTransactions, getUser, saveWorkspaceValue, unmarkBillPaid } from "./firestore";
+import { deleteContribution, deleteTransaction, getAllContributions, getBillPayments, getBills, getCategories, getDebtPayments, getDebts, getInvestmentGoals, getTransactions, getUser, saveWorkspaceValue, undoArrival, unmarkBillPaid } from "./firestore";
 import { seedDefaultCategories } from "./seedCategories";
 import { mirrorOf } from "../features/budget/goalSpending";
 import { useBills } from "../features/bills/useBills";
@@ -283,6 +283,18 @@ describe("deleting one deposit", () => {
       expect(transactionId).toBe(c.id.replace("c-", "t-"));
       expect(paths("transactions")).toHaveLength(whole.length - 1);
     }
+  });
+});
+
+describe("undoing an income's «Ήρθε»", () => {
+  it("looks for its record and nothing else: the word about it goes with no read of the user's document", async () => {
+    const words = { "income:i1:2026-12-10": { state: "received" }, "income:i2:2026-12-05": { state: "skipped" } };
+    open({ "users/u1": { id: U, currency: "EUR", workspace: { "planner-occurrences": words } }, "transactions/t1": { ...mine, type: "income", amount: 900, date: day(10), incomeId: "i1" } });
+    await undoArrival(U, ["t1"], { map: "planner-occurrences", time: "income:i1:2026-12-10" });
+    expect(seen.reads).toEqual(["transactions/t1"]);
+    expect(fs.state.commits).toEqual([["delete transactions/t1", "update users/u1", "update users/u1"]]);
+    expect(paths("transactions")).toEqual([]);
+    expect(user().workspace).toEqual({ "planner-occurrences": { "income:i2:2026-12-05": { state: "skipped" } } });
   });
 });
 

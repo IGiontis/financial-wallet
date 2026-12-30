@@ -14,6 +14,9 @@
   [headers.values]
     X-Frame-Options = "DENY"
     Content-Security-Policy = "frame-ancestors 'none'"
+    # Every place the app may load from or talk to, only watched for now: the browser's console names what it would refuse, nothing
+    # is refused (docs/ARCHITECTURE.md, «Content-Security-Policy»). The hashes are index.html's own scripts (addresses.test.ts).
+    Content-Security-Policy-Report-Only = "default-src 'self'; script-src 'self' 'sha256-RVBY1/DFJN0t4Tzdac14fNLDPbyWqmx1/kANJvFN0So=' 'sha256-INDD1pOQtMss6Y478Rt4umeJwDGuLonNjr64sSD80eI=' 'unsafe-hashes' 'sha256-9gOBGqEQINNDuds+tkXbNzih6klbz+KeCyxEj4KRLeM=' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/ https://apis.google.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.gstatic.com/firebasejs/ https://www.google.com/images/ https://www.googletagmanager.com https://*.google-analytics.com; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://content-firebaseappcheck.googleapis.com https://firebase.googleapis.com https://firebaseinstallations.googleapis.com https://www.google.com/recaptcha/ https://v6.exchangerate-api.com https://apis.google.com https://www.googletagmanager.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com; frame-src https://*.firebaseapp.com https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=()"

@@ -32,10 +32,12 @@
     </script>
     <!-- Before the app's code: which first screen to draw (the app's frame, the sign-in form, the welcome's ground), in this
          device's colours, and the download of the reader's own language. The app decides the same things again when it runs
-         (sessionHint, demoMode, ThemeContext, pageIcons, i18n); src/lib/firstScreen.test.ts holds the two together. -->
+         (sessionHint, demoMode, ThemeContext, pageIcons, i18n); src/lib/firstScreen.test.ts holds the two together. The files'
+         names stand apart, as data: the script's own text is the same in every build, and netlify.toml names it by its hash. -->
+    <script type="application/json" id="language-files">{}</script>
     <script>
       {
-        const files = {} /* language files */;
+        const files = JSON.parse(document.getElementById("language-files").textContent);
         const root = document.documentElement;
         const link = (rel, href, more) => document.head.append(Object.assign(document.createElement("link"), { rel, href }, more));
         const stored = (key) => {

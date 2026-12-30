@@ -262,8 +262,7 @@ both sides of the save:
   `answerOrLetGo`, locked, 7 s at most — on time it closes with the success toast, or stays with the error
   toast and nothing removed; past 7 s it lets go with «Συνεχίζει…», the record stays pending (disabled
   everywhere), and the toast comes with the answer.
-- «Ήρθε» undone (`useUndoArrival(arrival, close)`): waits for every delete (same 7 s rule), then takes the
-  word back; a failure leaves the time «ήρθε» and says so.
+- «Ήρθε» undone: its records and the word about the same time go together (same 7 s rule) — «Incomes «Ήρθε»» below.
 - **Every delete goes through `commitLogged(uid, write, recreated?)`** (`syncList.ts`): it sees what the batch deletes and puts the
   log — ONE write to `users/{uid}.syncDeletes.<name>__<id>` — in the SAME batch, so a record is never gone without its entry,
   even if the app closes that moment. Then the rows leave this device's copy. An entry's time is the server's, as `updatedAt` is,
@@ -586,11 +585,14 @@ with it open they are corrected and the goal's withdrawal with them (below). It 
 - Income definitions live on the user doc (`workspace.incomes`); «Ήρθε» writes one
   `transactions` income with `incomeId` + `incomeDue` (`arrivalTransaction`,
   `useRecordArrival`, `features/incomes/useIncomes.ts`).
-- Undo: each record deleted with `useDeleteTransaction` (separate writes, not one batch, all
-  awaited) and only then the `planner-occurrences` override cleared (`useUndoArrival`); the
-  `ConfirmSheet` stays locked until the answer, a failure keeps the «Ήρθε» and toasts.
+  One document: a word already kept about the time («όχι ακόμα», a moved day) stays, and the record outweighs it.
+- Undo (`useUndoArrival` → `undoArrival`, `firebase/firestore.ts`): the records still there and the word «ήρθε» about the time go in
+  ONE batch, off the screen at once and back together if refused. The word is deleted by its own path
+  (`workspace.planner-occurrences.<key>`), so the user's document is not read and what another device said of other times stays; one read
+  per record (`stillThere`). Online only. The `ConfirmSheet` stays locked until the answer; a refusal toasts. A time come by a word alone:
+  an ordinary workspace change.
 - Not locked: deleting the transaction takes the «Ήρθε» back everywhere.
-- Tests: `features/incomes/IncomesPage.test.tsx`, `useSalaryIncome.test.tsx`.
+- Tests: `features/incomes/undoArrival.test.tsx` (refused, app closed, offline, two devices), `IncomesPage.test.tsx`, `useSalaryIncome.test.tsx`.
 
 ### Names: payee rename, category merge
 - `renamePayeeEverywhere`, `mergeCategoriesEverywhere` (`src/firebase/names.ts`; a category deleted with records in it too): update every

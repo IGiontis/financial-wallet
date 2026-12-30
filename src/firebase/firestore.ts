@@ -1,4 +1,4 @@
-import { doc, setDoc, getDoc, updateDoc, deleteDoc, collection, query, where, getDocs, serverTimestamp, deleteField, writeBatch, getDocsFromServer, getDocFromServer, type Query } from "./firestoreApi";
+import { doc, setDoc, getDoc, updateDoc, deleteDoc, collection, query, where, getDocs, serverTimestamp, deleteField, FieldPath, writeBatch, getDocsFromServer, getDocFromServer, type Query } from "./firestoreApi";
 import { db } from "./config";
 import { commitLogged, noteReset, shareUserRead, syncedList } from "./syncList";
 import { withItsDays } from "./storedDays";
@@ -339,6 +339,20 @@ export const deleteTransaction = async (userId: string, transactionId: string, b
     for (const [name, ids] of Object.entries(gone)) for (const id of ids) batch.delete(doc(db, name, id));
   });
   return back;
+};
+
+/**
+ * Takes back one time an income came: its records that are still there are deleted and the word that settled it (`said`: the workspace
+ * map it is in, and the time's key) goes with them, in one batch. The entry is named by itself, so nothing is read to write it and
+ * whatever another device said of other times stays.
+ */
+export const undoArrival = async (userId: string, transactionIds: string[], said?: { map: string; time: string }) => {
+  requireConnection("delete");
+  const there = await allStillThere("transactions", transactionIds);
+  await commitLogged(userId, (batch) => {
+    for (const id of there) batch.delete(doc(db, "transactions", id));
+    if (said) batch.update(doc(db, "users", userId), new FieldPath("workspace", said.map, said.time), deleteField(), new FieldPath("updatedAt"), serverTimestamp());
+  });
 };
 
 // ─── CATEGORIES ───────────────────────────────────────────────────────────────

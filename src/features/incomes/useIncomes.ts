@@ -1,9 +1,15 @@
 import { useCallback, useMemo } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { useTranslation } from "react-i18next";
-import { useWorkspace, useWorkspaceMissing, useWorkspaceSetting } from "../../shared/hooks/useWorkspaceSetting";
+import { undoArrival } from "../../firebase/firestore";
+import { confirmList, editList, removeWhere, restoreList, type ListSnapshot } from "../../lib/listCache";
+import { useAuth } from "../../shared/hooks/useAuth";
+import { useOnceMutation } from "../../shared/hooks/useOnceMutation";
+import { keepWorkspaceValue, useWorkspace, useWorkspaceMissing, useWorkspaceSetting, workspaceKeys } from "../../shared/hooks/useWorkspaceSetting";
+import type { Transaction } from "../../shared/types/IndexTypes";
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
-import { useCreateTransaction, useDeleteTransaction, useTransactions } from "../transactions/hooks/useTransactions";
+import { transactionKeys, useCreateTransaction, useTransactions } from "../transactions/hooks/useTransactions";
 import { useMoneyAccounts } from "../accounts/useMoneyAccounts";
 import type { OccurrenceOverride } from "../plannerPage/plannerActuals";
 import { PLANNER_KEYS, cleanOverrides, withOverride } from "../plannerPage/plannerInputs";
@@ -160,24 +166,64 @@ export function useRecordArrival() {
   );
 }
 
+interface UndoVars {
+  transactionIds: string[];
+  /** The word «ήρθε» kept about the same time, when there is one. */
+  said?: { time: string; word: OccurrenceOverride };
+}
+
+/** An arrival's records, and the word about the same time, gone in one write (`undoArrival`): off the screen at once, back together if refused. */
+function useRemoveArrival() {
+  const { currentUser } = useAuth();
+  const queryClient = useQueryClient();
+  const userId = currentUser?.uid ?? "";
+  const key = transactionKeys.all(userId);
+  const without = ({ transactionIds }: UndoVars) => removeWhere<Transaction>((row) => transactionIds.includes(row.id));
+
+  /** Changes this screen's copy of the words; one not loaded yet comes from the account as it is. */
+  const editWords = (edit: (words: Record<string, OccurrenceOverride>) => Record<string, OccurrenceOverride>) => {
+    const words = queryClient.getQueryData<Record<string, unknown>>(workspaceKeys.all(userId))?.[PLANNER_KEYS.occurrences];
+    if (words) keepWorkspaceValue(queryClient, userId, PLANNER_KEYS.occurrences, edit(cleanOverrides(words)));
+  };
+  const takeBack = ({ said }: UndoVars) => said && editWords((words) => Object.fromEntries(Object.entries(words).filter(([time]) => time !== said.time)));
+
+  return useOnceMutation<void, Error, UndoVars, { transactions: ListSnapshot<Transaction> }>({
+    onceBy: ({ transactionIds }) => transactionIds.join("|"),
+    mutationFn: ({ transactionIds, said }) => undoArrival(userId, transactionIds, said && { map: PLANNER_KEYS.occurrences, time: said.time }),
+    onMutate: async (vars) => {
+      takeBack(vars);
+      return { transactions: await editList(queryClient, key, without(vars)) };
+    },
+    onError: (_err, { said }, context) => {
+      restoreList(queryClient, context?.transactions);
+      // Something said of the same time meanwhile is the newer word.
+      if (said) editWords((words) => ({ [said.time]: said.word, ...words }));
+    },
+    onSuccess: (_void, vars) => {
+      // Again: a read answered before the write may have brought them back.
+      takeBack(vars);
+      confirmList(queryClient, key, without(vars));
+    },
+  });
+}
+
 /**
- * Takes back one time that came (`ArrivalUndo`): its records are deleted, or the word that settled it is taken back, so the
- * time is due again.
+ * Takes back one time that came (`ArrivalUndo`), so it is due again: its records with the word about it, or, when only a word
+ * settled it, the word.
  */
 export function useUndoArrival(overrides: Record<string, OccurrenceOverride>, setOverride: (key: string, value: OccurrenceOverride | undefined) => void) {
   const { t } = useTranslation();
-  const deleteTransaction = useDeleteTransaction();
-  // Waits for every delete (online only), 7 s at most (`answerOrLetGo`), then takes the word back: a failure leaves the time
-  // «ήρθε» and says so. `close` lets the sheet that asked go: once it went, or at 7 s, with the answer as a toast when it
-  // comes.
-  return (arrival: ArrivalUndo, close: () => void) =>
-    answerOrLetGo(() => Promise.all(arrival.transactionIds.map((id) => deleteTransaction.mutateAsync({ id }))), {
-      records: arrival.transactionIds.map((id) => ["transactions", id] as const),
+  const removeArrival = useRemoveArrival();
+  // With records it waits for the server (online only), 7 s at most (`answerOrLetGo`); a failure leaves the time «ήρθε» and says
+  // so. `close` lets the sheet that asked go: once it went, or at 7 s, with the answer as a toast when it comes.
+  return ({ key, transactionIds }: ArrivalUndo, close: () => void) => {
+    const word = key ? overrides[key] : undefined;
+    const said = key && word?.state === "received" ? { time: key, word } : undefined;
+    return answerOrLetGo(async () => (transactionIds.length > 0 ? removeArrival.mutateAsync({ transactionIds, said }) : said && setOverride(said.time, undefined)), {
+      records: transactionIds.map((id) => ["transactions", id] as const),
       close,
-      succeeded: () => {
-        if (arrival.key && overrides[arrival.key]?.state === "received") setOverride(arrival.key, undefined);
-        toast.success(t("toasts.arrivalUndone"));
-      },
+      succeeded: () => toast.success(t("toasts.arrivalUndone")),
       failed: () => toast.error(t("incomes.card.undoFailed")),
     });
+  };
 }

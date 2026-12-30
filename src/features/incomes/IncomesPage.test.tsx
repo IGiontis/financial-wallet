@@ -24,7 +24,7 @@ const api = vi.hoisted(() => ({
   transactions: [] as unknown[],
   categories: [] as unknown[],
   createTransaction: vi.fn(),
-  deleteTransaction: vi.fn(),
+  undoArrival: vi.fn(),
   saveWorkspaceValue: vi.fn(),
   ids: 0,
 }));
@@ -42,8 +42,8 @@ vi.mock("../../firebase/firestore", () => ({
     return Promise.resolve(args[2]);
   },
   newDocId: () => `new-${++api.ids}`,
-  deleteTransaction: (...args: unknown[]) => {
-    api.deleteTransaction(...args);
+  undoArrival: (...args: unknown[]) => {
+    api.undoArrival(...args);
     return Promise.resolve();
   },
   updateTransaction: () => Promise.resolve(),
@@ -109,7 +109,7 @@ afterAll(() => {
 beforeEach(() => {
   localStorage.clear();
   api.createTransaction.mockClear();
-  api.deleteTransaction.mockClear();
+  api.undoArrival.mockClear();
   api.saveWorkspaceValue.mockClear();
   api.categories = categories;
   api.transactions = [salaryRecord, ...others];
@@ -317,13 +317,13 @@ describe("what cannot be taken back asks first", () => {
     // Which one goes is named: 1.450 of Friday 25 September.
     expect(within(sheet).getByText(/Θα σβηστεί η συναλλαγή των 1\.450,00\s?€ της .*25 Σεπ 2026/)).toBeInTheDocument();
     await userEvent.click(within(sheet).getByRole("button", { name: "Ακύρωση" }));
-    expect(api.deleteTransaction).not.toHaveBeenCalled();
+    expect(api.undoArrival).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     sheet = await undo();
     await userEvent.click(within(sheet).getByRole("button", { name: "Αναίρεση" }));
-    await waitFor(() => expect(api.deleteTransaction).toHaveBeenCalledTimes(1));
-    expect(api.deleteTransaction.mock.calls[0][1]).toBe(salaryRecord.id);
+    await waitFor(() => expect(api.undoArrival).toHaveBeenCalledTimes(1));
+    expect(api.undoArrival.mock.calls[0][1]).toEqual([salaryRecord.id]);
   });
 
   it("undoes an «ήρθε» said with no transaction — the word is taken back, nothing is deleted", async () => {
@@ -339,7 +339,7 @@ describe("what cannot be taken back asks first", () => {
     await userEvent.click(within(sheet).getByRole("button", { name: "Αναίρεση" }));
 
     await waitFor(() => expect(api.saveWorkspaceValue).toHaveBeenCalledWith("u1", "planner-occurrences", {}), { timeout: 2000 });
-    expect(api.deleteTransaction).not.toHaveBeenCalled();
+    expect(api.undoArrival).not.toHaveBeenCalled();
   });
 
   it("undoes one «Ήρθε» from the card's list, the one tapped, and goes back to the card if not", async () => {
@@ -356,9 +356,9 @@ describe("what cannot be taken back asks first", () => {
     await userEvent.click(screen.getByRole("button", { name: /Αναίρεση «Ήρθε» της .*28 Μαΐ 2026/ }));
     sheet = screen.getByRole("dialog");
     await userEvent.click(within(sheet).getByRole("button", { name: "Αναίρεση" }));
-    await waitFor(() => expect(api.deleteTransaction).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(api.undoArrival).toHaveBeenCalledTimes(1));
     const may = others.find((t) => t.incomeDue === "2026-05-28")!;
-    expect(api.deleteTransaction.mock.calls[0][1]).toBe(may.id);
+    expect(api.undoArrival.mock.calls[0][1]).toEqual([may.id]);
   });
 });
 

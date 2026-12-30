@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 
@@ -82,6 +83,11 @@ describe("addresses carry no names, emails or amounts", () => {
 describe("the site's answers (netlify.toml)", () => {
   // Read by Netlify only: a line lost here shows nowhere else.
   const answers = readFileSync("netlify.toml", "utf8").split("[[headers]]")[1] ?? "";
+  // A browser reads the page with plain line ends, whatever the file has.
+  const page = readFileSync("index.html", "utf8").replace(/\r\n/g, "\n");
+  const watched = /Content-Security-Policy-Report-Only = "([^"]*)"/.exec(answers)?.[1] ?? "";
+  const allowed = Object.fromEntries(watched.split("; ").map((rule) => [rule.split(" ")[0], rule.split(" ").slice(1)]));
+  const hash = (text: string) => `'sha256-${createHash("sha256").update(text).digest("base64")}'`;
   it.each([
     ['for = "/*"'],
     ['X-Frame-Options = "DENY"'],
@@ -90,5 +96,24 @@ describe("the site's answers (netlify.toml)", () => {
     ['Referrer-Policy = "strict-origin-when-cross-origin"'],
   ])("%s", (line) => {
     expect(answers).toContain(line);
+  });
+
+  it("the watched policy names index.html's own scripts, each by what it says now, and no script without a name", () => {
+    const own = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g), ...page.matchAll(/ on\w+="([^"]*)"/g)].map(([, text]) => hash(text));
+    expect(own).toHaveLength(3);
+    expect(allowed["script-src"].filter((source) => source.startsWith("'sha256-"))).toEqual(own);
+    expect(allowed["script-src"]).not.toContain("'unsafe-inline'");
+    expect(watched).not.toContain("unsafe-eval");
+  });
+
+  it("the watched policy knows every place the app's own code asks or takes a picture from", () => {
+    const code = files.map((f) => readFileSync(f, "utf8")).join("\n");
+    const found = (pattern: RegExp) => [...new Set([...code.matchAll(pattern)].map(([, origin]) => origin))];
+    const known = (rule: string, origin: string) => allowed[rule].some((source) => source.startsWith(origin));
+    const asked = found(/fetch\([`"'](https:\/\/[^/`"']+)/g);
+    const shown = found(/<img[^>]*src="(https:\/\/[^/"]+)/g);
+    expect([asked.length, shown.length]).toEqual([1, 1]);
+    expect(asked.filter((origin) => !known("connect-src", origin))).toEqual([]);
+    expect(shown.filter((origin) => !known("img-src", origin))).toEqual([]);
   });
 });

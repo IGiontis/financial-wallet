@@ -35,7 +35,7 @@ const el: Record<LegalDoc, LegalText> = {
       {
         heading: "Ποια δεδομένα κρατάμε",
         items: [
-          "Τα στοιχεία του λογαριασμού σου: το email σου και, αν συνδεθείς με Google, το όνομα και τη φωτογραφία του λογαριασμού σου Google.",
+          "Τα στοιχεία του λογαριασμού σου: το email σου, το ονοματεπώνυμο και το όνομα χρήστη που δίνεις στην εγγραφή, όσα συμπληρώσεις στο προφίλ σου (ηλικία, πόλη, χώρα) και, αν συνδεθείς με Google, το όνομα και τη φωτογραφία του λογαριασμού σου Google.",
           "Ό,τι γράφεις στην εφαρμογή: συναλλαγές, κατηγορίες, πάγια, έσοδα, στόχους, επενδύσεις, δάνεια (μαζί με τα ονόματα των προσώπων που γράφεις εσύ), τα υπόλοιπα τραπεζών και μετρητών που καταχωρείς και τις ρυθμίσεις σου.",
         ],
         paragraphs: ["Η εφαρμογή δεν συνδέεται με τράπεζες και δεν ζητά ποτέ αριθμούς καρτών, IBAN ή κωδικούς e-banking. Τα υπόλοιπα που βλέπεις είναι αυτά που γράφεις εσύ."],
@@ -50,13 +50,13 @@ const el: Record<LegalDoc, LegalText> = {
         heading: "Πού αποθηκεύονται",
         paragraphs: [
           "Ο λογαριασμός και τα δεδομένα σου αποθηκεύονται στις υπηρεσίες Firebase της Google (Authentication και Cloud Firestore). Η ιστοσελίδα φιλοξενείται στη Netlify. Οι πάροχοι αυτοί επεξεργάζονται τα δεδομένα μόνο για λογαριασμό της εφαρμογής. Μπορεί να αποθηκεύονται και εκτός Ευρωπαϊκής Ένωσης, με τις εγγυήσεις που προβλέπουν οι ίδιοι οι πάροχοι (όπως οι Τυποποιημένες Συμβατικές Ρήτρες της ΕΕ).",
-          "Για τις ισοτιμίες νομισμάτων η εφαρμογή ρωτά την υπηρεσία exchangerate-api.com. Της στέλνει μόνο ποιο νόμισμα σε ενδιαφέρει, κανένα δικό σου στοιχείο.",
+          "Για τις ισοτιμίες νομισμάτων η εφαρμογή ρωτά την υπηρεσία exchangerate-api.com. Τις ζητά όλες μαζί, χωρίς να στέλνει ποιο νόμισμα χρησιμοποιείς ή κάποιο άλλο δικό σου στοιχείο.",
         ],
       },
       {
         heading: "Στη συσκευή σου",
         paragraphs: [
-          "Η εφαρμογή κρατά στον browser σου τις προτιμήσεις σου (θέμα, γλώσσα, στυλ μενού) και ένα αντίγραφο των δεδομένων σου, ώστε να ανοίγει γρήγορα και να δουλεύει χωρίς σύνδεση. Το αντίγραφο αυτό σβήνει όταν αποσυνδέεσαι. Μπορείς επίσης να το σβήσεις οποιαδήποτε στιγμή από τις ρυθμίσεις του browser σου (δεδομένα ιστότοπου).",
+          "Η εφαρμογή κρατά στον browser σου τις προτιμήσεις σου (θέμα, γλώσσα, στυλ μενού) και ένα αντίγραφο των δεδομένων σου, ώστε να ανοίγει γρήγορα και να δουλεύει χωρίς σύνδεση. Το αντίγραφο αυτό σβήνει όταν αποσυνδέεσαι, εκτός από δύο περιπτώσεις: αν κάποια αλλαγή σου δεν έχει σταλεί ακόμα (μένει για να μη χαθεί, και στέλνεται όταν ξανασυνδεθείς εδώ) ή αν η εφαρμογή είναι ανοιχτή και σε άλλη καρτέλα. Μπορείς επίσης να το σβήσεις οποιαδήποτε στιγμή από τις ρυθμίσεις του browser σου (δεδομένα ιστότοπου).",
         ],
       },
       {
@@ -178,7 +178,7 @@ const en: Record<LegalDoc, LegalText> = {
       {
         heading: "What we keep",
         items: [
-          "Your account details: your email and, if you sign in with Google, your Google account's name and photo.",
+          "Your account details: your email, the name and username you give when you sign up, whatever you fill in on your profile (age, city, country) and, if you sign in with Google, your Google account's name and photo.",
           "What you enter in the app: transactions, categories, bills, incomes, goals, investments, debts (including the names of people you type in), the bank and cash balances you record, and your settings.",
         ],
         paragraphs: ["The app does not connect to banks and never asks for card numbers, IBANs or online-banking passwords. The balances you see are the ones you enter."],
@@ -193,13 +193,13 @@ const en: Record<LegalDoc, LegalText> = {
         heading: "Where it is stored",
         paragraphs: [
           "Your account and data are stored in Google's Firebase services (Authentication and Cloud Firestore). The site is hosted by Netlify. These providers process data only on the app's behalf. Data may be stored outside the European Union, under the safeguards the providers themselves offer (such as the EU Standard Contractual Clauses).",
-          "For exchange rates the app asks exchangerate-api.com, sending only which currency it needs — nothing about you.",
+          "For exchange rates the app asks exchangerate-api.com. It asks for all of them together, without sending which currency you use or anything else about you.",
         ],
       },
       {
         heading: "On your device",
         paragraphs: [
-          "The app keeps your preferences (theme, language, menu style) and a copy of your data in your browser, so it opens quickly and works offline. That copy is removed when you sign out, and you can clear it at any time from your browser's settings (site data).",
+          "The app keeps your preferences (theme, language, menu style) and a copy of your data in your browser, so it opens quickly and works offline. That copy is removed when you sign out, except in two cases: if a change of yours has not been sent yet (it stays so the change is not lost, and is sent when you sign in here again), or if the app is open in another tab too. You can also clear it at any time from your browser's settings (site data).",
         ],
       },
       {

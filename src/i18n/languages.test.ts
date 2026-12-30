@@ -93,12 +93,13 @@ describe("the build", () => {
     const hook = firstScreenInPage().transformIndexHtml as { handler: (html: string, ctx: object) => string };
     return hook.handler(html, { bundle });
   };
-  const PLACES = "<!-- tokens --> {} /* language files */";
+  const FILES = '<script type="application/json" id="language-files">';
+  const PLACES = `<!-- tokens -->${FILES}{}</script>`;
   const chunk = (fileName: string, id: string) => ({ type: "chunk", fileName, moduleIds: [id] });
   const both = { a: chunk("assets/x-1.js", "C:\\app\\src\\i18n\\locales\\en.json"), b: chunk("assets/y-2.js", "/app/src/i18n/locales/el.json"), c: { type: "asset", fileName: "z.css" } };
 
   it("writes each language's file into the page", () => {
-    expect(write(`${PLACES}</body>`, both)).toContain('{"en":"/assets/x-1.js","el":"/assets/y-2.js"}');
+    expect(write(`${PLACES}</body>`, both)).toContain(`${FILES}{"en":"/assets/x-1.js","el":"/assets/y-2.js"}</script>`);
   });
 
   it("puts the stylesheets under the first screen, in their order, and leaves the icon where it is", () => {
@@ -118,7 +119,7 @@ describe("the build", () => {
       expect(page.match(/\{/g)!.length).toBeGreaterThan(css.match(/\{/g)!.length);
     }
     expect(page).not.toContain("<!-- tokens -->");
-    expect(page).toContain("{} /* language files */");
+    expect(page).toContain(`${FILES}{}</script>`);
   });
 
   it("stops when a language has no file, or the page no place for what is written", () => {

@@ -19,7 +19,7 @@ lives: `docs/PROJECT_MAP.md`. Shared UI pieces: `docs/COMPONENTS.md`. Data: `doc
 - Charts: Recharts 3. Tour: driver.js 1.10 (demo).
 - i18n: i18next 26, react-i18next 17, i18next-browser-languagedetector.
 - PWA: vite-plugin-pwa 1 (Workbox). Tests: Vitest 4, jsdom, Testing Library.
-- Hosting: Netlify (`netlify.toml`: `npm run build`, publish `dist`, SPA rewrite to `index.html`, and the protective headers of every answer: no other site frames the app).
+- Hosting: Netlify (`netlify.toml`: `npm run build`, publish `dist`, SPA rewrite to `index.html`, and the protective headers of every answer: no other site frames the app; «Content-Security-Policy» below).
 
 ## Boot
 
@@ -142,6 +142,20 @@ Reads are counted in dev by `src/lib/readMeter.ts`. Details: `docs/DATABASE.md`,
   `npm run errors:where -- "<error_place>" [commit]` (`scripts/errorPlace.mjs`) turns the place into a file and line. A wider use of the consent
   changes `YES` in `analytics.ts`, so that whoever had said yes is asked again.
 - reCAPTCHA Enterprise via App Check (above); notice in `features/legal/RecaptchaNotice.tsx`.
+
+### Content-Security-Policy
+
+- `netlify.toml` lists every place the app may load from or talk to: Firebase (Auth, Firestore, App Check, Analytics), the Google sign-in window, reCAPTCHA,
+  Google Analytics, the exchange rates. It is sent as `Content-Security-Policy-Report-Only`: nothing is refused and nothing is collected; what it would refuse
+  is written in the browser's console («The policy is report-only…»). The one enforced is still `frame-ancestors 'none'`.
+- index.html's own scripts are named by their hash, never `'unsafe-inline'`: a change to one changes its hash, and `src/test/addresses.test.ts` fails with the
+  new one. So their text is the same in every build, and the languages' file names stand apart as data (`#language-files`, `vite.start.ts`). Styles are
+  `'unsafe-inline'`: the first screen's and reCAPTCHA's are written in the page.
+- A new outside service adds its address there. `*.firebaseapp.com` is the sign-in window's own frame (`authDomain`).
+- To check: open the live site with the console on — the demo, `/login`, both ways of signing in, «Αποδοχή» on the cookies, a save, another currency, the
+  installed app — and look for «Content Security Policy». In Safari and Firefox too.
+- It can become real once a week or two of that shows nothing: the same text moves to `Content-Security-Policy`, in place of the short one, and the
+  Report-Only line goes. A stored copy of the page keeps the headers it was stored with until the next build that changes it.
 
 ## Build, run, verify
 

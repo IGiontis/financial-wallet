@@ -12,6 +12,8 @@ import { hadSession, isKnownDevice, KNOWN_DEVICE_KEY, SIGNED_OUT_KEY } from "./s
 
 const page = readFileSync("index.html", "utf8");
 const script = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)][1][1];
+/** What stands in the page until a build writes the languages' files there. */
+const noFiles = /id="language-files">(.*?)<\/script>/.exec(page)![1];
 
 interface Open {
   path?: string;
@@ -22,18 +24,18 @@ interface Open {
 }
 
 const open = ({ path = "/", dark = false, languages = ["en-US"], files, noStorage = false }: Open = {}) => {
+  const texts: Record<string, string> = { "language-files": files ? JSON.stringify(files) : noFiles };
   const marks: Record<string, string> = {};
   const links: { rel?: string; href?: string; crossOrigin?: string }[] = [];
   const root = { lang: "", setAttribute: (name: string, value: string) => void (marks[name] = value) };
   const scope = {
-    document: { documentElement: root, createElement: () => ({}), head: { append: (link: object) => links.push(link) } },
+    document: { documentElement: root, getElementById: (id: string) => ({ textContent: texts[id] }), createElement: () => ({}), head: { append: (link: object) => links.push(link) } },
     localStorage: noStorage ? { getItem: () => { throw new Error("refused"); } } : localStorage,
     navigator: { languages, language: languages[0] },
     matchMedia: () => ({ matches: dark }),
     location: { pathname: path },
   };
-  const code = files ? script.replace("{} /* language files */", JSON.stringify(files)) : script;
-  new Function(...Object.keys(scope), code)(...Object.values(scope));
+  new Function(...Object.keys(scope), script)(...Object.values(scope));
   const canonical = links.filter((link) => link.rel === "canonical").map((link) => link.href);
   return { marks, links: links.filter((link) => link.rel !== "canonical"), canonical, lang: root.lang };
 };

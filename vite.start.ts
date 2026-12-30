@@ -24,6 +24,9 @@ export function namesInEveryLanguage(): Plugin {
   };
 }
 
+/** Where the page's script reads each language's file from. */
+const FILES = '<script type="application/json" id="language-files">';
+
 const put = (html: string, place: string, what: string) => {
   if (!html.includes(place)) throw new Error(`index.html has no «${place}»`);
   return html.replace(place, () => what);
@@ -53,7 +56,7 @@ export function firstScreenInPage(): Plugin {
         });
         const sheets = html.match(/<link rel="stylesheet"[^>]*>/g) ?? [];
         const under = sheets.reduce((rest, sheet) => rest.replace(sheet, ""), html);
-        return put(put(under, "{} /* language files */", JSON.stringify(Object.fromEntries(files))), "</body>", `${sheets.join("\n    ")}\n  </body>`);
+        return put(put(under, `${FILES}{}`, `${FILES}${JSON.stringify(Object.fromEntries(files))}`), "</body>", `${sheets.join("\n    ")}\n  </body>`);
       },
     },
   };
