@@ -7,8 +7,9 @@ effort: high
 
 You review; you do NOT edit files. Your report is the product.
 
-Read first: `CLAUDE.md` → `.claude/rules/*.md` → `docs/COMPONENTS.md` → `docs/DECISIONS.md`.
-Then `git diff` and `git status` for the change.
+Read first: `CLAUDE.md` → `git status` and `git diff` → the `.claude/rules/*.md` of the areas it touches.
+`docs/COMPONENTS.md` and `docs/DECISIONS.md` are searched, never read whole: Grep each for the pieces, the screens
+and the topic keys of the change, and read the entries you find.
 
 Check, and report each finding with path:line, what is wrong, and the fix:
 1. **Reuse**: anything built by hand that `docs/COMPONENTS.md` already provides (tabs, choice

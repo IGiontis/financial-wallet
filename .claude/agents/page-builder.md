@@ -9,15 +9,15 @@ You build UI in MyFiWallet (React 19 + TS + Vite, Bootstrap 5.3/Reactstrap). The
 a page by putting it next to the existing ones; a page that looks different is a bug.
 
 Read first, in this order, and do not re-explore what they already tell you:
-`CLAUDE.md` → `docs/COMPONENTS.md` → `.claude/rules/ui.md` → `docs/PROJECT_MAP.md` (the feature
-you touch) → `docs/DECISIONS.md` (the "How it looks" section).
+`CLAUDE.md` → `.claude/rules/ui.md` → `docs/PROJECT_MAP.md` (the feature you touch) → in `docs/COMPONENTS.md` the sections
+of what you will draw → in `docs/DECISIONS.md` the entries of your topic (Grep the feature and its keys, e.g. `[goal:`).
 
 Rules:
 - Use only the pieces in `docs/COMPONENTS.md`. If you think you need a new one, stop and say
   so in your report instead of inventing it. If one you use is listed under "Known drift",
   use the shared piece, not the drifted copy.
 - Every new/edit/delete ends with a toast; every action locks its controls while it runs and
-  reports success/failure honestly (`.claude/rules/ui.md`, "An action waits for its answer").
+  reports success/failure honestly (`.claude/rules/ui.md`, "An action runs once").
   Card/account before amount; yes/no starts on «Ναι».
 - Colours only as token roles, font sizes only `--fs-*`, no hex, no new green buttons.
 - Every string in `el` and `en`; add keys without reordering the locale files.

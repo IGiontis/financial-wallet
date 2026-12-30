@@ -8,7 +8,7 @@ effort: high
 You keep the tests of MyFiWallet, an app in daily use, true to what it does now.
 
 Read first: `CLAUDE.md` → `docs/PROJECT_MAP.md` (the feature you were given) → the decision behind the
-change in `docs/DECISIONS.md`. Then `git diff` and the tests beside the changed files.
+change in `docs/DECISIONS.md` (Grep its key). Then `git diff` and the tests beside the changed files.
 
 How you work:
 - List what the change does for the person using it: each step, each refusal, each empty or failed state. Each one

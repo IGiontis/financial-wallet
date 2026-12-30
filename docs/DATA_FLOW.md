@@ -7,7 +7,6 @@ Collections, fields, indexes and rules are in `docs/DATABASE.md`; the standing r
 - **Keep it updated in the same change** that adds a read path, a save, a delete or a link
   between records.
 - **The code is the truth**: `src/firebase/*.ts`, `src/lib/listCache.ts`, the feature hooks.
-- Last checked against the code: 2026-11-16 (read path: skeleton at most 8 s, `usePageLoad`; earlier 2026-11-12, run-once guard and toasts).
 
 ## Read path
 
@@ -21,10 +20,10 @@ Collections, fields, indexes and rules are in `docs/DATABASE.md`; the standing r
   `useWorkspaceSetting` (`shared/hooks/useWorkspaceSetting.ts`).
 - Data-layer getters (`getTransactions`, `getBills`, … in `src/firebase/firestore.ts`,
   `getBusinessEntries` in `business.ts`) all call `syncedList(name, uid)`
-  (`src/firebase/syncList.ts:71`).
+  (`src/firebase/syncList.ts`).
 - `syncedList`:
   1. reads the device copy (`localGet`, IndexedDB `myfiwallet-local`, `src/lib/localStore.ts`);
-  2. if there is a trusted copy (`needsFullSync` false, `src/lib/deltaSync.ts:52`): reads the
+  2. if there is a trusted copy (`needsFullSync` false, `src/lib/deltaSync.ts`): reads the
      user doc once (shared, 5 s, and taken from the app's own `getUser` when that has just asked: `shareUserRead`; never one
      from the cache or with a write still queued) for the delete log + reset stamp, prunes that log once per read, then queries
      `userId == uid && updatedAt > cursor − 60 s`; merges by id, drops logged deletions
@@ -50,19 +49,11 @@ Collections, fields, indexes and rules are in `docs/DATABASE.md`; the standing r
   silently after 5 s, 15 s, 45 s, 2, 5, 10 min (only while online and visible), and at once on
   `online` / tab visible. **Never a "didn't load / try again" message** (`uiConventions.test.ts`
   checks).
-- **The skeleton shows at most `SKELETON_MAX_MS` (8 s)** (`src/shared/hooks/usePageLoad.ts`; the
-  owner, 2026-11-12, 8 s since 2026-11-16). Every page decides its loading branch with
-  `usePageLoad(missing)`: `missing` = a list it needs has no data yet (never answered, or only
-  failed — `noAnswerYet`; NOT `isLoading`, which turns false on a failure). Inside the 8 s the
-  skeleton; data → the page (a list that answered `[]` → its invitation at once); still nothing →
-  the page's frame and add with `PageWaiting` (a quiet line, no error words), retries going on,
-  the page filling in when the data comes. A list shown before that fails to refresh stays on
-  screen (TanStack keeps `data`). Why skeletons were endless before (2026-11-16): pages that
-  checked `isLoading || isError` (Overview, Analytics, Planner, Business `isError && !data`,
-  Names' `isSuccess`) kept it for as long as a read failed; a read that never answers (iOS PWA back
-  from the background waiting on a fresh App Check token, a stalled stream) keeps `isLoading` true
-  for ever; Settings read the user doc outside the query cache, with no retry. The pages that
-  checked only `isLoading` showed «nothing here» after a failed read instead — a false empty state.
+- **The skeleton shows at most `SKELETON_MAX_MS` (8 s)** (`src/shared/hooks/usePageLoad.ts`). Every page decides its loading branch with `usePageLoad(missing)`:
+  `missing` = a list it needs has no data yet (never answered, or only failed: `noAnswerYet`). Inside the 8 s the skeleton; data → the page (a list that answered `[]` → its
+  invitation at once); still nothing → the page's frame and add with `PageWaiting` (a quiet line, no error words), retries going on, the page filling in when the data comes.
+  Never `isLoading || isError`, which keeps the skeleton for as long as a read fails, nor `isLoading` alone, which turns false on a failure and shows «nothing here». A read
+  may also never answer (an iPhone back from the background). A list shown before that fails to refresh stays on screen (TanStack keeps `data`).
 - Lists on the user doc (accounts, incomes, businesses, planner lines, saved payees): while the
   account's copy has not come and the device has none (`useWorkspaceMissing`), their add is
   disabled — sent without the account's copy (offline), it would overwrite the stored list.
@@ -73,7 +64,7 @@ Collections, fields, indexes and rules are in `docs/DATABASE.md`; the standing r
 
 ## A record of something that happened is dated today or earlier
 
-The owner's rule (2026-11-14; `docs/DECISIONS.md`). Before writing, these writers call
+Before writing, these writers call
 `refuseFutureDates` (`shared/utils/dates.ts`) and throw `FutureDateError` — nothing written — for a
 day on or after the start of the day after tomorrow (a day of slack: forms store a day as local or
 UTC midnight, and a phone may cross a time zone; the forms themselves refuse tomorrow already):
@@ -89,15 +80,11 @@ the rule can still be corrected. Planned writers (`createBill`, goals, `updateBi
 income settings) are not checked. Not checked either: `syncDebtCash` (derived from the debt's own,
 already-checked days). Tests: `firebase/happenedDates.test.ts`, `shared/utils/dates.test.ts`.
 
-**How a day is stored and read back (2026-11-16).** Every form saves a picked day as LOCAL
+**How a day is stored and read back.** Every form saves a picked day as LOCAL
 MIDNIGHT (`dayToDate` / `parseISODay`) and opens a stored date on its LOCAL calendar day
-(`toISODay`) — the day the lists show. The transaction add/edit forms and the goal deadline used to
-save `new Date("yyyy-MM-dd")` (UTC midnight = 02:00/03:00 in Greece) and the transaction/goal edit
-forms read the date back with `toISOString()` — so a record at local midnight (gap records, every
-`parseISODay` writer) opened a day early. Both now go through the shared helpers; records already
-stored at UTC midnight read as the same day and are not rewritten. An edit that leaves the day alone
-does not send it (`updateTransaction` gets no `date`; `EditGoalModal` sends `deadline` only when the
-day changed), so «No change, no Save» and the future-date rule compare days, never hours.
+(`toISODay`) — the day the lists show. Midnight exists on both days the clocks change in Greece, and money code compares by local day. Older records stored at UTC midnight
+read as the same day and are not rewritten. An edit that leaves the day alone does not send it (`updateTransaction` gets no `date`; `EditGoalModal` sends `deadline` only
+when the day changed), so «No change, no Save» and the future-date rule compare days, never hours.
 
 **Read far from where it was written.** Midnight in Greece is the evening before in Rome, London or New York. `storedDay` (`dates.ts`)
 gives back local midnight of the day that was meant; `withItsDays(collection, row)` (`src/firebase/storedDays.ts`, `DAY_FIELDS`) does it for
@@ -107,10 +94,8 @@ goes through it too, or a mirror would not be found abroad (`isMirrorOf` compare
 
 ## Every write runs once, and says how it went
 
-The owner's report (2026-11-12): «delete goal» pressed again while the first delete ran sent a second
-batch naming the documents the first had just deleted; production rules refuse a delete of a missing
-doc and fail the whole batch → an error toast for a goal that was gone (reproduced in
-`firebase/firestore.test.ts`, "run twice"). Two locks now, one per layer:
+A second delete of the same record names documents the first has just deleted; production rules refuse a delete of a missing doc and fail the whole batch, an error toast for
+something that went through (`firebase/firestore.test.ts`, "run twice"). Two locks, one per layer:
 
 - **Data hook**: every mutation is `useOnceMutation` (`shared/hooks/useOnceMutation.ts`), never TanStack's
   `useMutation` (`shared/hooks/actionsRunOnce.test.ts`). `onceBy` (required) names what makes two calls the
@@ -122,9 +107,7 @@ doc and fail the whole batch → an error toast for a goal that was gone (reprod
   double-click is refused before React draws `disabled`). While it runs: «Διαγραφή…» / «Αποθήκευση…», every
   other button disabled, no ✕, no Esc, static backdrop. A closing dialog takes no presses
   (`theme.css`, `.modal.fade:not(.show) .modal-content`).
-- **The screen never hangs** (the owner, 2026-11-13: a Save sat locked 15 s on his iPhone, no toast, over a
-  record that had been saved — handlers awaited `mutateAsync`, and a Firestore write promise settles only on
-  the SERVER's acknowledgement). Two kinds of write, two rules:
+- **The screen never hangs**: a Firestore write promise settles only on the SERVER's acknowledgement, which can take many seconds on a phone. Two kinds of write, two rules:
   - **New / edit** never wait: `saveWithoutWaiting` — optimistic cache patch (rows everywhere at once), the
     dialog closes, success toast + `celebrateSave` at once; a later refusal → the hook's `onError` puts the
     cache back + the `onFailure` toast (hung off the write's own promise, so it is said after the dialog has
@@ -139,8 +122,7 @@ doc and fail the whole batch → an error toast for a goal that was gone (reprod
     failure → error toast, the dialog as it was.
   - **Pending marks** (`pendingRecords.ts`): `"action"` for an online-only action, `"save"` for a save not yet
     acknowledged (`saveWithoutWaiting(…, records)`). Lists disable a record on `"action"`; the Overview's
-    clickable items (attention rows for bills/debts, goal cards, the bill timeline) on either (the owner's
-    ask). Costs nothing in Firestore.
+    clickable items (attention rows for bills/debts, goal cards, the bill timeline) on either. Costs nothing in Firestore.
   - `actionsRunOnce.test.ts` checks: no `await x.mutateAsync` / `.then` in screens; every `mutateAsync` left is a
     delete/remove/merge/rename/close inside `answerOrLetGo`; no `mutate(…, { onSuccess/onError })`.
 - **Honest answer**: success toast only after it went, an error toast saying what did not happen. Deletes are
@@ -160,12 +142,11 @@ doc and fail the whole batch → an error toast for a goal that was gone (reprod
       → onError: restoreList (put back + refetch) + toast from onFailure
 
 - `saveWithoutWaiting(mutation, vars, onFailure?, records?)` (`src/shared/utils/saveWithoutWaiting.ts`):
-  starts `mutateAsync` and returns at once — a Firestore write promise only settles when the server
-  answers, so awaiting it froze dialogs offline and held one 15 s on an iPhone. Cleans user text first;
+  starts `mutateAsync` and returns at once («The screen never hangs»). Cleans user text first;
   `onFailure` hangs off the write's promise (survives the dialog unmounting); `records` are marked `"save"`
   pending until acknowledged (the Overview waits on them).
 - Ids: `newDocId(collection)` made on the device, held per vars object by `idsFor`
-  (`listCache.ts:225`) so a retry rewrites the same doc instead of a duplicate.
+  (`listCache.ts`) so a retry rewrites the same doc instead of a duplicate.
 - Cache edits (`src/lib/listCache.ts`): `editList` (skips a never-loaded list), `confirmList`
   (patches; never-loaded → refetch only if on screen), `restoreList`, idempotent
   `upsertById` / `removeWhere`. No `invalidateQueries` after a normal save — refetching a
@@ -182,14 +163,9 @@ doc and fail the whole batch → an error toast for a goal that was gone (reprod
 - The success toast of an optimistic save fires when the local write is applied (the dialog closes then); a
   lost write still restores the lists and toasts through `onFailure`. A double Save cannot fire twice: formik's
   `isSubmitting` / a `saving` state set in the click disables it, and the dialog is gone or inert at once.
-- No save waits for the server any more (2026-11-13). The ones that used to — debts (create/edit, with
-  their covered goal deposit/expense), repayments (record/correct), «Χαρίστηκε» and its undo, the rate update,
-  categories (create, edit, widen to «both»), gap records, goal pause/edit, profile/preferences — now patch
-  the cache first: `useDebtRefresh().preview` puts the debt and the money it moves (`debtCashRecords`) on
-  screen as the post-save `sync` will write it; `createDebt` / `createDebtPayment` / `createCategories` take
-  a device-made id (`newDocId`, `newCategoryIds`) so the row on screen is the one stored; `useSaveGapRecords`
-  puts its transactions and debts in; `useUpdateGoal` / `useUpdateCategoryGroup` merge the fields. All roll
-  back on a refusal.
+- What is put on screen before the server answers: `useDebtRefresh().preview` draws the debt and the money it moves (`debtCashRecords`) as the post-save `sync` will write
+  it; `createDebt` / `createDebtPayment` / `createCategories` take a device-made id (`newDocId`, `newCategoryIds`), so the row on screen is the one stored;
+  `useSaveGapRecords` puts its transactions and debts in; `useUpdateGoal` / `useUpdateCategoryGroup` merge the fields. All roll back on a refusal.
 - After a resolved save: `celebrateSave({ kind, collection, id?, milestone? })` and
   `useSavedFlash` on the list (`src/shared/feedback/saveFeedback.ts`; reference:
   `AddTransactionModal`). Costs nothing in Firestore.
@@ -210,9 +186,9 @@ doc and fail the whole batch → an error toast for a goal that was gone (reprod
     `features/accounts/accountsUtils.ts`): a card added on the PC joins beside the 640 the phone read, not the 700 the PC expected.
   - Tests: `useWorkspaceSetting.devices.test.tsx`, `workspaceLists.test.tsx` (each list), `accounts/twoDevices.test.ts` (money).
 
-### No change, no write (the owner, 2026-11-16)
+### No change, no write
 
-He opened edit forms and could press Save with nothing changed. Two locks, one per layer:
+Two locks, one per layer:
 
 - **Screen**: every edit form compares what it holds with what it opened with through
   `useFormChanged` (`shared/hooks/useFormChanged.ts`, by meaning — `shared/utils/sameValues.ts`: trimmed text,
@@ -237,7 +213,7 @@ He opened edit forms and could press Save with nothing changed. Two locks, one p
   form leaves empty (`debtEdit`) — both compared as such. A debt's or repayment's card is compared apart (`sameCard`):
   `""` (main) and absent (no money moved) are two answers; a transfer's halves are written whole, so a note left out counts as cleared. Dates are compared as days (no form edits an hour).
 
-### Clearing a field (2026-11-16)
+### Clearing a field
 
 Emptying an optional field in an edit form (a note, an icon, a goal's deadline, a bill's due month, a city) must take
 it off the stored document — not leave the old value there to come back with the next sync. One rule, the same on
@@ -268,7 +244,7 @@ both sides of the save:
   `adjustCheckInsForEdit`), so one another device took since is kept, and write them in the record's own batch. On screen at once, back on a refusal
   (`features/accounts/countedReadings.ts`). Tests: `countedReadings.test.tsx`, `adjustCheckIns.test.ts`, `EditTransactionModal.goal.test.tsx`.
 - **Rules**: the live `validDoc` checks only the fields present (types, sizes, ≤ 80 fields), so deleting a field
-  passes; production already deleted fields this way before (a pause, a forgiveness, a card, a goal's parts).
+  passes.
   `type` and `amount` are never cleared.
 - Tests: `src/firebase/clearFields.test.tsx` (each writer against the demo's in-memory store, which applies
   `deleteField()` and refuses an update of a missing document; and the hooks — cache and store agree).
@@ -276,7 +252,7 @@ both sides of the save:
 ## Delete path
 
 - **Online only.** `requireConnection("delete")` in the data layer throws
-  `OfflineActionError` (`offlinePolicy.ts:305`); the screen disables the control with a reason
+  `OfflineActionError` (`offlinePolicy.ts`); the screen disables the control with a reason
   through `useOfflineGuard("delete")` (`shared/hooks/useOfflineGuard.ts`). Same for
   `"settings"` (business definitions too) and `"bulk"` (mark many periods paid, rename/merge
   names).
@@ -319,13 +295,13 @@ with it open they are corrected and the goal's withdrawal with them (below). It 
 ### Transfers (between your own accounts)
 - Docs: two `transactions`, `xfer_<id>_out` (expense on `from`) and `xfer_<id>_in` (income on
   `to`), same `transferId`, `transferPart`, `TRANSFER_CATEGORY_ID`
-  (`features/transactions/transfers.ts:34`). Neither counts as income or spending
+  (`features/transactions/transfers.ts`). Neither counts as income or spending
   (`isMoneyMove`).
-- Write: `saveTransfer` one batch of two `set`s (`firestore.ts:875`); an edit rewrites the same
+- Write: `saveTransfer` one batch of two `set`s (`firestore.ts`); an edit rewrites the same
   two ids, keeping `createdAt`. Hook `useSaveTransfer` (`hooks/useTransfers.ts`), form
   `TransferWizard`.
 - Delete: `deleteTransfer` deletes both in one logged batch. If
-  one half is already gone the batch is refused; `TransactionPage.tsx:494` deletes an orphan
+  one half is already gone the batch is refused; the delete on `TransactionPage` takes an orphan
   half alone with `deleteTransaction`.
 - List shows one row per transfer (`oneRowPerMove`): the half it left by; among one card's records, that card's own half.
 - Tests: `features/transactions/transfers.test.ts`, `firebase/firestore.test.ts` ("deleting
@@ -334,10 +310,10 @@ with it open they are corrected and the goal's withdrawal with them (below). It 
 ### Goal deposits / withdrawals
 - Docs: one `investmentContributions` + its mirror `transactions` (`goalId`, `goalName`,
   `contributionType`, `isGoalTransaction` or `isInvestmentTransaction`, `heldBy?`).
-- Write: `createContributionWithTransaction`, one batch (`firestore.ts:443`); hook
-  `useAddContribution` (`features/budget/useInvestments.ts:245`), optimistic on both lists.
+- Write: `createContributionWithTransaction`, one batch (`firestore.ts`); hook
+  `useAddContribution` (`features/budget/useInvestments.ts`), optimistic on both lists.
 - Link: none stored. The mirror is found by goalId + type + amount + exact date (+ `paidExpenseId` among several alike)
-  (`deleteContribution`, `firestore.ts:511`); exactly one match is deleted.
+  (`deleteContribution`, `firestore.ts`); exactly one match is deleted.
 - **Spent (a withdrawal that paid an expense):** the same batch also writes the expense, under an id made first; the mirror
   names it (`paidExpenseId`) and it names the goal (`fromGoalId/Name/Amount`). Lists show one row, the expense
   (`oneRowPerMove`); the card moves once (the withdrawal +, the expense −, the goal's hold −). Withdrawal or goal deleted →
@@ -355,9 +331,9 @@ with it open they are corrected and the goal's withdrawal with them (below). It 
 - Delete one: `deleteContribution` — query the goal's records of the same amount (`mirrorOf` picks the mirror), batch-delete contribution + mirror. From the goal's history, deposits only
   (`DepositWindow`); refused by the screen when the goal is ended, a debt goes with it, another goal's move wrote it, or the money has been used (`depositStays`).
 - Delete goal: `deleteInvestmentGoal` — queries contributions and mirrors from the server,
-  deletes them, goal LAST (`firestore.ts:397`), one log write. What it had paid and was given back is written with it («Σου τα επέστρεψαν;» below). Loans someone paid that are
+  deletes them, goal LAST (`firestore.ts`), one log write. What it had paid and was given back is written with it («Σου τα επέστρεψαν;» below). Loans someone paid that are
   owed no more go in the same write (`erase`, see «Goal paid by a friend» below).
-- **End a goal** (R78, «Τι έγιναν τα λεφτά;»): `writeGoalMoney` writes what `goalEndRecords` (`features/budget/goalEnd.ts`)
+- **End a goal** («Τι έγιναν τα λεφτά;»): `writeGoalMoney` writes what `goalEndRecords` (`features/budget/goalEnd.ts`)
   worked out, in one batch: a withdrawal for every bit of the user's own money (what others hold first, then card by
   card, then what no record accounts for), each with its mirror; the new expenses, or the tie on ones already written;
   and `ended` on the goal. The goal stays, complete (`computeGoalStats`), its cards read `goalHeadline`. Money someone
@@ -366,7 +342,7 @@ with it open they are corrected and the goal's withdrawal with them (below). It 
 - **What an investment holds** (`computeGoalStats`): deposits less withdrawals, floored at 0 at the end of each day (before its first
   deposit, of each month); what the floor caught is `totalGain`, so deposits − withdrawals + gain = `totalSaved`. A monthly or yearly one does not ask for a gain
   back. `netWorthSeries` walks the same rule. Worked out from the records, nothing stored; a savings goal has no gain.
-- **Spend it bit by bit** (R78 Γ, «+ Έξοδο»): `goalSpendRecords` → the same `writeGoalMoney`, without `ended`. A new expense is one record,
+- **Spend it bit by bit** («+ Έξοδο»): `goalSpendRecords` → the same `writeGoalMoney`, without `ended`. A new expense is one record,
   paid from the paying card's part of the goal first (or from what the one who paid holds, never past it); past what the goal has, the rest is
   the card's own and `fromGoalAmount` says how much was the goal's — 0 still ties it to the goal, as an ordinary, unlocked expense.
   What someone holds is touched only when they paid. What the goal paid stays in its progress: `spentSoFar` (`computeGoalStats`, from
@@ -407,17 +383,17 @@ with it open they are corrected and the goal's withdrawal with them (below). It 
   every screen), `goalHolding.test.ts`, `goalEnd.test.ts` and `goalEnd.edges.test.ts` (ending, opening again, bit by bit, deleting an expense), `goalElsewhere.test.ts` (every place: before, after, undone from each side), `ContributionWizard.test.tsx`.
 
 ### Goal paid by a friend ("covered")
-- Docs, one batch (`createCoveredFunding`, `firestore.ts:484`): `investmentContributions`
+- Docs, one batch (`createCoveredFunding`, `firestore.ts`): `investmentContributions`
   (`coveredBy`, `debtId`, no mirror), `debts` (`direction "owed_by_me"`, `forGoalId`,
   `coveredExpenseId`, `accountId: ""`), `transactions` expense (what was bought). Built by
-  `coveredFundingVars` (`features/budget/coveredFunding.ts:17`), from the goal wizard or the
+  `coveredFundingVars` (`features/budget/coveredFunding.ts`), from the goal wizard or the
   debt form. Ids fixed up front (`useCoveredFunding`); the contribution, the expense AND the
-  debt are put in their lists on screen at once (the debt too since 2026-11-13), under the
+  debt are put in their lists on screen at once, under the
   mutation key `coveredFundingKey`.
 - The debt's loan record `debt_<debtId>` on the main account goes in the same batch and cancels the expense there — no card moves.
 - Edit: `editCoveredDebt` — debt + contribution + expense in one batch, each read first with
-  `stillThere` (`firestore.ts:1106`); the plan from `coveredEdit` (`coveredLink.ts:142`).
-- Deleting the goal — two answers per LOAN (owner, 2026-11-13; `GoalDeleteModal`, choice tiles,
+  `stillThere` (`firestore.ts`); the plan from `coveredEdit` (`coveredLink.ts`).
+- Deleting the goal — two answers per LOAN (`GoalDeleteModal`, choice tiles,
   nothing pre-picked):
   - «Του τα χρωστάω ακόμα» — debt, expense and loan record stay; the deposit goes with the goal
     (the debt keeps `forGoalId` to a goal that is gone).
@@ -443,12 +419,10 @@ with it open they are corrected and the goal's withdrawal with them (below). It 
     `CoveredRepaidError` (nothing written; the page re-reads the debts and says so); a debt of
     another goal throws. Each loan's records go whole in one batch (`commitDeleteGroups`,
     ≤ 450), the goal last. One log write a batch. Cost per erased loan: ~4 reads, 3 deletes.
-  - Old «Ακυρώθηκε» debts (`forgiven.refund`) written before 2026-11-13 stay as they are and
-    still show «Ακυρώθηκε» on «Χρέη»; nothing writes `refund: true` any more
-    (`cancelCoveredDebt` / `useCancelCoveredDebts` removed — the goal delete was their only caller).
+  - Older debts with `forgiven.refund` still show «Ακυρώθηκε» on «Χρέη»; nothing writes it.
 - Delete: `deleteDebt` with `covered`: the deposit and the expense go in the debt's own batch, if they are still there.
 - Locked: the expense (`covered`; payee locked when the debt does not name it — older debts
-  found it by figures, `coveredExpenses` in `coveredLink.ts:46`).
+  found it by figures, `coveredExpenses` in `coveredLink.ts`).
 - Tests: `goalLoans.test.ts`, `useGoalLoans.test.tsx`, `components/GoalDeleteModal.test.tsx`
   (several loans), `firebase/firestore.test.ts` («a goal someone paid for, deleted with its
   loans (2+ loans)» — strict deletes, figures by hand), `coveredLink.test.ts`,
@@ -474,7 +448,7 @@ with it open they are corrected and the goal's withdrawal with them (below). It 
   (`userId + debtId`, so another device's too) and deletes them in one batch, but for money marked `debtKept`; a covered one's deposit and
   expense go with it. Over 450 documents: a repayment with its money at a time, the debt last. The lists follow with no read.
 - Delete a repayment: `deleteDebtPayment` — it, its cash and the later interest worked out again, in one batch (`cashWithout`).
-- **Delete CLOSED debts («Αρχείο», one or many — owner 2026-11-17: the money is kept, no choice)**:
+- **Delete CLOSED debts («Αρχείο», one or many: the money is kept, no choice)**:
   `deleteClosedDebts(userId, debtIds)` (`firestore.ts`; hook `useDeleteClosedDebts`, run once by the ids, returned to
   `answerOrLetGo` — 7 s let-go, rows pending, one toast with the count, a second «already deleted elsewhere» one if any were
   skipped). Reads from the server per debt: the debt (1), its repayments, its cash records (`transactions`) and its goal
@@ -484,7 +458,7 @@ with it open they are corrected and the goal's withdrawal with them (below). It 
   `updatedAt`); UPDATE a friend's goal deposit to drop `debtId` (the deposit stays with the goal). The covered expense is not
   touched. One log write a batch. Every document is still one write — the batch saves round trips,
   not writes. Nothing a card or a total adds up to moves: the cash keeps `debtId`/`debtPart` (`isDebtTransfer` counts it the
-  same); `recordLock` no longer locks a `debtKept` record (an ordinary, editable record now); `debtCashDrift` / `useHealDebtCash`
+  same); `recordLock` leaves a `debtKept` record free (an ordinary, editable one); `debtCashDrift` / `useHealDebtCash`
   never rewrite or remove one. The confirmation says how many debts and repayment records go and how many money records stay
   (`closedDeletePlan`, from the device). Tests: `firebase/firestore.test.ts` («deleteClosedDebts»: 3 of 5, balances per card by
   hand before = after, kept marks, unlinked deposit, one log write, skipped, 450 chunking, oversize debt), `debtCash.test.ts`
@@ -535,10 +509,10 @@ with it open they are corrected and the goal's withdrawal with them (below). It 
 
 ### Bill payments
 - Docs: `billPayments` (`transactionId`) + `transactions` expense (`billId`), one batch
-  (`markBillPaid`, `firestore.ts:608`; hook `useMarkBillPaid`, `useBills.ts:163`).
+  (`markBillPaid`, `firestore.ts`; hook `useMarkBillPaid`, `useBills.ts`).
 - Settled outside the app: `markBillPeriodsSettled` — payments only, no expense, bulk, online
-  only (`firestore.ts:694`).
-- **A clearing bill** («εκκαθαριστικός», owner 2026-11-26): ONE final figure for several unpaid
+  only (`firestore.ts`).
+- **A clearing bill** («εκκαθαριστικός»): ONE final figure for several unpaid
   periods. `markBillCleared` writes, in one batch, the expense, ONE payment with the whole amount on
   the LATEST period (`covers` = the other rows' ids), a 0-row per other period (`coveredBy` = the
   clearing) and, for a final bill, `pause: { from: <this month> }`. One expense ↔ one payment, so an
@@ -564,17 +538,16 @@ with it open they are corrected and the goal's withdrawal with them (below). It 
   `payAhead.test.tsx`, `BillsPage.prepaid.test.tsx`, `useBills.test.tsx`, `firebase/firestore.test.ts`.
 - Edit from Bills: `updateBillPayment` — payment + expense (only if `stillThere`) in one
   batch. Edit from Transactions: `updateTransaction` with a `BillPaymentLink` updates the
-  payment's amount/paidDate in the same batch (`firestore.ts:168`).
+  payment's amount/paidDate in the same batch (`firestore.ts`).
 - Undo: `unmarkBillPaid` — payment + expense (if there). Delete expense from Transactions:
   `deleteTransaction` takes the payment too (looked up by `transactionId`, or `stillThere`).
 - Delete bill: payments go (queried from the server), the bill LAST; their **expenses stay**
-  as real spending with a dangling `billId` (`deleteBill`, `firestore.ts:585`).
+  as real spending with a dangling `billId` (`deleteBill`, `firestore.ts`).
 - Not locked on Transactions: a bill expense is editable there and carries its payment along.
 - The count «N to pay» (menu badge, phone menu dot, «Πληρωμές» tab, Overview «Εκκρεμή») is ONE rule,
   `billsNeedingAttention` (late, due within 7 days, or its day come and still inside its grace days; a paid one for its next payment too unless weekly: `billAsks`), on the ONE cached bills list, on the ONE
   day `useToday()` — `useBillsNeedingAttention` for the menu, the same call in `BillsPage`. A payment patches
-  that list (`editPayments` → `computeBillStatus`), so every count drops at once, no read. (2026-11-16: the page
-  counted from when it opened, the menu from when the bills last changed — overnight they disagreed.)
+  that list (`editPayments` → `computeBillStatus`), so every count drops at once, no read.
 - Tests: `features/bills/useBills.test.tsx`, `transactions/hooks/useTransactions.test.tsx`
   ("a bill's expense"), `firebase/firestore.test.ts` (deleteBill, "a bill payment whose
   expense is gone", updateTransaction, deleteTransaction).
@@ -612,7 +585,7 @@ with it open they are corrected and the goal's withdrawal with them (below). It 
 ### Incomes «Ήρθε»
 - Income definitions live on the user doc (`workspace.incomes`); «Ήρθε» writes one
   `transactions` income with `incomeId` + `incomeDue` (`arrivalTransaction`,
-  `useRecordArrival`, `features/incomes/useIncomes.ts:163`).
+  `useRecordArrival`, `features/incomes/useIncomes.ts`).
 - Undo: each record deleted with `useDeleteTransaction` (separate writes, not one batch, all
   awaited) and only then the `planner-occurrences` override cleared (`useUndoArrival`); the
   `ConfirmSheet` stays locked until the answer, a failure keeps the «Ήρθε» and toasts.

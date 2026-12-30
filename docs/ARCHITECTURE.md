@@ -41,7 +41,7 @@ lives: `docs/PROJECT_MAP.md`. Shared UI pieces: `docs/COMPONENTS.md`. Data: `doc
      device; finishes a pending sign-up (`features/auth/pendingSignUp.ts`).
    - `ProtectedRoute`: every app page; shows `PageLoader` while auth resolves.
 5. `src/features/layout/MainLayout.tsx` — `DataReadyProvider` (`useDataReady`: nothing that acts on the account's
-   data opens before it has come, R51), `PageAddProvider` (the page's own «+»,
+   data opens before it has come), `PageAddProvider` (the page's own «+»,
    `src/shared/hooks/usePageAdd.ts`), `Sidebar`, `Topbar`, `<Outlet />`, `AppFooter`, `AddFab`,
    `BillAlertPopup`, `TourGate`, `NavPendingBar`; starts `startPagePrefetch()`.
 
@@ -57,8 +57,8 @@ lives: `docs/PROJECT_MAP.md`. Shared UI pieces: `docs/COMPONENTS.md`. Data: `doc
 
 ## PWA and updates
 
-- The shell (`.main-layout`, `features/layout/css/MainLayout.css`) is `position: fixed; inset: 0` and the sidebar is held by `top/bottom: 0` — never `100vh`/`100dvh`: in the iPhone's installed app those units count the status bar, the shell came out taller than the screen and iOS pushed the app up (top bar under the clock, white band at the bottom; fixed 2026-11-13). The top bar grows by `env(safe-area-inset-top)` and paints it; `body` has `overscroll-behavior: none`.
-- The bottom edge (home indicator, `env(safe-area-inset-bottom)`, fixed 2026-11-16): **no padding on `.page-content`** — padding on the scroller is painted with the page's ground, which left a light band under the dark footer and made sticky bars (a page wizard's Back/Next, «Νέο κλείσιμο») stick that far above the edge with the page scrolling beneath. Instead whatever sits at the bottom takes the zone into itself, in its own colour: `AppFooter` adds the inset to its bottom padding and min-height (it runs to the screen's edge), the floating «+» is lifted by it (`AddFab.module.css`), the page-wizard bar (`TransactionWizard.module.css` `.pageFooter`) adds it to its padding and on phones runs edge to edge over the gutters. A new sticky-bottom bar inside a page does the same. Mid-scroll the page runs under the indicator, as in a native app.
+- The shell (`.main-layout`, `features/layout/css/MainLayout.css`) is `position: fixed; inset: 0` and the sidebar is held by `top/bottom: 0` — never `100vh`/`100dvh`: in the iPhone's installed app those units count the status bar, so the shell comes out taller than the screen and iOS pushes the app up. The top bar grows by `env(safe-area-inset-top)` and paints it; `body` has `overscroll-behavior: none`.
+- The bottom edge (home indicator, `env(safe-area-inset-bottom)`): **no padding on `.page-content`**, which would paint a light band under the dark footer and hold sticky bars that far above the edge. Whatever sits at the bottom takes the zone into itself, in its own colour: `AppFooter` adds the inset to its bottom padding and min-height, the floating «+» is lifted by it (`AddFab.module.css`), the page-wizard bar (`TransactionWizard.module.css` `.pageFooter`) adds it to its padding and on phones runs edge to edge. A new sticky-bottom bar inside a page does the same.
 
 - `vite.config.ts` → `VitePWA({ registerType: "prompt" })`, Workbox `skipWaiting: false`, `clientsClaim: true`, `cleanupOutdatedCaches: true`, `navigateFallback: "index.html"`; manifest with a «Νέα συναλλαγή» shortcut to `/?quick=expense`.
 - `src/shared/components/UpdatePrompt.tsx` — always mounted (it registers the worker); blocks with «Refresh» but waits while another modal (a form) is open.
@@ -115,7 +115,7 @@ Reads are counted in dev by `src/lib/readMeter.ts`. Details: `docs/DATABASE.md`,
 ## Theming and motion
 
 - Colourway × mode: `ThemeProvider` sets `data-bs-theme` (light/dark; preference light/dark/system in localStorage `theme-preference`) and `data-nav-style` (`blue` default / `gold`, localStorage `nav-style`) on `<html>`; also the `theme-color` meta (`syncBrowserBarColour`, themeContextValue.ts).
-  A switch of either turns the screen at once: `.theme-switching` on `<html>` stops every transition for that one style pass (theme.css, R53).
+  A switch of either turns the screen at once: `.theme-switching` on `<html>` stops every transition for that one style pass (theme.css).
 - The shell's colour follows the page's menu group: `MainLayout` → `useShellGroup` sets `data-shell-group` on `<html>`
   from the tapped address (`pageGroupFor`), which puts the group's colour (`--shell-<group>`) in `--shell-mid`, the shell's one colour (tokens.css, end). On a
   change the old paint is copied onto a `::before` of each `[data-shell]` piece (sidebar, top bar, footer) and a ring cut

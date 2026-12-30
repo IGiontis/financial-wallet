@@ -10,7 +10,6 @@ reasons are in `docs/DECISIONS.md`.
 - **The code is the truth**: types in `src/shared/types/IndexTypes.ts`, writers in
   `src/firebase/firestore.ts`, `src/firebase/business.ts`, `src/firebase/names.ts`. If this
   file and the code disagree, the code wins — fix this file.
-- Last checked against the code: 2026-11-12.
 
 ## Budget: the free plan
 
@@ -39,8 +38,7 @@ reasons are in `docs/DECISIONS.md`.
   - **Pages read only when opened**: e.g. `businessEntries` only on «Δουλειά».
 - **Read meter** (dev only): `meterRead()` in `src/lib/readMeter.ts`; totals on
   `window.__reads` and `[reads]` console lines. Off in production and in the demo.
-- **Planned, not built** (CLAUDE.md): date-windowed reads and stored monthly totals as data
-  grows. Today every synced list is the user's whole collection.
+- Every synced list is the user's whole collection. Date-windowed reads and stored monthly totals: `docs/ROADMAP.md` R35.
 
 ## Shape — conventions for every collection
 
@@ -49,9 +47,9 @@ reasons are in `docs/DECISIONS.md`.
 - Every write stamps `updatedAt: serverTimestamp()` — the delta sync depends on it. Creates
   also stamp `createdAt`.
 - `undefined` is stripped and user text cleaned before every write (`clean` /
-  `cleanTextFields`, `firestore.ts:48`). In an update, `null` means "the user cleared this field" and becomes
+  `cleanTextFields`, `firestore.ts`). In an update, `null` means "the user cleared this field" and becomes
   `deleteField()`; `undefined` means "not touched" (`forUpdate`; DATA_FLOW «Clearing a field»).
-- Ids are usually made on the device first (`newDocId`, `firestore.ts:65`) so the optimistic
+- Ids are usually made on the device first (`newDocId`, `firestore.ts`) so the optimistic
   row and the stored doc share an id; some ids are fixed by meaning (transfers `xfer_…`,
   debt cash `debt_…`, `debtpay_…`, `debtint_…`).
 - Dates are Firestore Timestamps on the server, `Date` on the device; read through
@@ -75,12 +73,12 @@ reasons are in `docs/DECISIONS.md`.
     `fromGoalName`, `fromGoalAmount` (how much of it the goal paid, ≤ `amount`; 0 = the goal's, paid by the user alone), `goalPartId?` (which of its parts it was; also on what someone else paid for the goal) — as do a debt's rows and another goal's or an investment's deposit that a goal's money made. Older pairs have neither:
     tied as they are read (`pairOldGoalSpends`)
   - `transferId`, `transferPart` `"out" | "in"` → the other half, ids `xfer_<id>_out/_in`
-  - `refundId`, `refundPart` `"out" | "in"` → one refund of a goal's expense: out on the day it was paid, in on the day it came back (R107); neither income nor
+  - `refundId`, `refundPart` `"out" | "in"` → one refund of a goal's expense: out on the day it was paid, in on the day it came back; neither income nor
     spending (`isRefunded`, `isMoneyMove`), on a card's movements only
   - `debtId`, `debtPaymentId?`, `debtPart` `"loan" | "principal" | "interest"` → debt cash,
     ids `debt_<debtId>`, `debtpay_<paymentId>`, `debtint_<paymentId>`; `debtKept?: true` — its debt was deleted from «Αρχείο»
-    and the money kept (2026-11-17): not locked, never synced/healed, still counted as debt money
-    (`src/features/debts/debtCash.ts:40`)
+    and the money kept: not locked, never synced/healed, still counted as debt money
+    (`src/features/debts/debtCash.ts`)
   - `businessEntryId` + `businessId` → businessEntries (the day's profit/loss) and its business;
     `categoryId` is then always `BUSINESS_CATEGORY_ID` (`"__business__"`, `src/shared/utils/categories.ts`):
     a virtual category shown as «🏪 Δουλειά» / «Business» through `findCategory` / `VIRTUAL_CATEGORIES`
@@ -109,10 +107,10 @@ reasons are in `docs/DECISIONS.md`.
   - **User's own**: `isDefault: false`, `userId: uid`.
 - Fields: `name`, `type` (TransactionType), `icon?`, `color?`, `isDefault`, `userId`.
 - A "both" category is two docs with one name, one per type, written/renamed/deleted in one
-  batch (`createCategories`, `updateCategories`, `deleteCategories`, `firestore.ts:279–320`).
+  batch (`createCategories`, `updateCategories`, `deleteCategories`, `firestore.ts`).
 - Writers: `firestore.ts` category functions; `names.ts` (merge deletes the dropped ones last).
   «Δουλειά» never writes here (its records use the virtual `BUSINESS_CATEGORY_ID`).
-- Read: `getCategories` (`firestore.ts:244`) = own via `syncedList("categories")` + defaults
+- Read: `getCategories` (`firestore.ts`) = own via `syncedList("categories")` + defaults
   (`isDefault == true`, cached 7 days); merged and de-duplicated by `type-name`. Key
   `["categories", uid]`.
 - A category in use (`categoryUsage.ts` counts the lists already on the device) is deleted only after its records are moved, as in a merge
@@ -124,7 +122,7 @@ reasons are in `docs/DECISIONS.md`.
   `deadline?`, `planFrom?` "YYYY-MM-DD", `parts?` `GoalPart[]` (`{id,label,min,max,done?}`, `done` = said to be paid whole; target
   = Σ max), `isActive`, `isCompleted`, `completedAt?`, `icon?`, `color?`, `notes?`,
   `categoryId?` (what it is for: an expense category's id, or `"aside"` = «Απλά στην άκρη», a cushion that refills; absent = never asked, and on investments),
-  `ended?` `GoalEnd` (R78: what became of its money — `how` "spent" | "back" | "moved", `on` "YYYY-MM-DD", `saved`, `spent`, and the ids its
+  `ended?` `GoalEnd` (what became of its money — `how` "spent" | "back" | "moved", `on` "YYYY-MM-DD", `saved`, `spent`, and the ids its
   ending wrote or tied: `contributionIds`, `transactionIds`, `tiedIds?`; `to?` where it went, `{kind: "debt" | "bill" | "goal" | "invest", id, name, amount, paymentId?}`; absent = still open).
 - Completion is derived on read; adding money writes no goal update.
 - Writers: `createInvestmentGoal`, `updateInvestmentGoal`, `deleteInvestmentGoal` (cascade),
@@ -140,16 +138,16 @@ reasons are in `docs/DECISIONS.md`.
   `debtId?` (the debt that came with `coveredBy`), `paidExpenseId?` (a withdrawal that was spent: the expense it paid; what the goal's progress and a deleted expense go by), `refundId?` (a withdrawal whose expense was given back whole: counted nowhere, `countedContributions`).
 - No stored link to its mirror transaction: the mirror is found by `goalId` +
   `contributionType` + `amount` + same `date` ms + `isInvestmentTransaction`
-  (`deleteContribution`, `firestore.ts:511`). A `coveredBy` contribution has no mirror.
+  (`deleteContribution`, `firestore.ts`). A `coveredBy` contribution has no mirror.
 - Writers: `createContributionWithTransaction`, `createCoveredFunding`, `deleteContribution`,
   `editCoveredDebt`, `deleteDebt` (a covered one), goal delete/close, `placeGoalMoney` (`accountId`, a deleted card's goal money).
 - Read: `syncedList("investmentContributions")`, all at once (no N+1);
   `useAllContributions`, key `["investments", uid, "contributions"]`.
 
 ### budgets
-- **Legacy, no longer written.** Kept in `OWNED_COLLECTIONS` because older accounts still have
+- **Legacy, never written.** Kept in `OWNED_COLLECTIONS` because older accounts still have
   documents; cleared by account deletion and by Settings → reset (`RESET_COLLECTIONS`,
-  `firestore.ts:912`). The Planner replaced it (DECISIONS: Allocation merged into Planner).
+  `firestore.ts`). The limits are the Planner's lines (`planner-lines`).
 - No type, no reader. Covered by the live rules.
 
 ### bills
@@ -157,8 +155,8 @@ reasons are in `docs/DECISIONS.md`.
 - Fields: `name`, `amount` (period total; an estimate when `isVariableAmount`), `categoryId`,
   `frequency` `"weekly" | "monthly" | "yearly"`, `intervalCount?`, `anchorDate?`, `dueDay?`,
   `dueMonth?`, `graceDays?`, `installmentCount?`, `installmentIntervalMonths?`, `isActive`,
-  `pause?` `{from "YYYY-MM", to?, yearly?, months?}` (`months` 0–11: a yearly pause's months picked one by one, R76 — then `to` is not read), `startsOn?` "YYYY-MM", `notes?`, `icon?`, `color?`.
-- Writers: `createBill`, `updateBill`, `deleteBill` (`firestore.ts:541–595`); `names.ts`
+  `pause?` `{from "YYYY-MM", to?, yearly?, months?}` (`months` 0–11: a yearly pause's months picked one by one — then `to` is not read), `startsOn?` "YYYY-MM", `notes?`, `icon?`, `color?`.
+- Writers: `createBill`, `updateBill`, `deleteBill` (`firestore.ts`); `names.ts`
   (category merge).
 - Read: `syncedList("bills")` + `syncedList("billPayments")`, combined into `BillWithStatus`
   by `useBills` (`src/features/bills/useBills.ts`), key `["bills", uid]`
@@ -187,12 +185,11 @@ reasons are in `docs/DECISIONS.md`.
   `label?`, `interestRate?` (makes it a loan), `termMonths?`, `interestFreeMonths?`,
   `rateType?`, `baseRate?`, `margin?`, `rateReviewedAt?`, `notes?`, `accountId?` (present =
   the debt moves money; `""` = main account), `forGoalId?` + `coveredExpenseId?` (goal paid by
-  a friend), `forgiven?` `{date, amount, note?, refund?}` (`refund` is no longer written since
-  2026-11-13 — older ones still read «Ακυρώθηκε»), `inReading?`.
+  a friend), `forgiven?` `{date, amount, note?, refund?}` (`refund`: only on older ones, read as «Ακυρώθηκε», never written), `inReading?`.
 - Writers: `createDebt` (addDoc), `updateDebt`, `editDebt`, `editCoveredDebt`,
   `deleteDebt`, `createCoveredFunding`, `deleteInvestmentGoal`
   (`erase`), `getDebtsByIds` (read by id),
-  `saveGapRecords` (`firestore.ts:745–1161`).
+  `saveGapRecords` (`firestore.ts`).
 - Read: `syncedList("debts")` + `syncedList("debtPayments")` together, `useDebts`
   (`src/features/debts/useDebts.ts`), key `["debts", uid]`.
 - Kept apart from transactions on purpose: borrowed money is not income. Its money on a card
@@ -208,8 +205,7 @@ reasons are in `docs/DECISIONS.md`.
   a loan erased with its goal refuses if any exist). Equality-only → automatic indexes.
 
 ### businessEntries
-- One «Κλείσιμο ημέρας» (a day's closing) of ONE business, on the «Δουλειά» page. Never in
-  production before 2026-11-12 (no old shape to migrate).
+- One «Κλείσιμο ημέρας» (a day's closing) of ONE business, on the «Δουλειά» page.
 - Fields: `businessId` (a business on the user doc, `businesses`), `date`, `incomes`
   `BusinessIncome[]` (`{lineId, amount}`, only amounts > 0, ≤ 30), `expenses` `BusinessExpense[]`
   (`{lineId?, name?, amount, note?}` — a line of the business, or a one-off «άλλο έξοδο» with a
@@ -232,7 +228,7 @@ reasons are in `docs/DECISIONS.md`.
 
 ### users
 
-Keyed by the uid (no `userId` field). Read by `getUser` (`firestore.ts:101`) and the sync's
+Keyed by the uid (no `userId` field). Read by `getUser` (`firestore.ts`) and the sync's
 `readUser`. Rules: only that user reads and writes it.
 
 - Profile: `id`, `email`, `username`, `firstName`, `lastName`, `displayName?`, `age?`,
@@ -241,7 +237,7 @@ Keyed by the uid (no `userId` field). Read by `getUser` (`firestore.ts:101`) and
   `createUser`/`updateUser` (Settings, `LanguageToggle`).
 - `savedPayees?: string[]` — the names added by hand on «Δικαιούχοι» (the rest come from the transactions): `usePayees`, `renamePayeeEverywhere` (`names.ts`).
 - Legacy `openingBalance` / `openingBalanceDate` may remain on old docs; nothing reads them.
-- Sync bookkeeping (`syncList.ts:23`):
+- Sync bookkeeping (`syncList.ts`):
   - `syncDeletes` — map `"<collection>__<id>"` → the server's time of the deletion (a number, by a device's clock, in
     entries written before 2026-12-29); kept 60 days, pruned on read;
     `commitLogged` writes a key in the delete's own batch, and removes it when a fixed id is written again.
@@ -251,19 +247,19 @@ Keyed by the uid (no `userId` field). Read by `getUser` (`firestore.ts:101`) and
   (`src/shared/hooks/useWorkspaceSetting.ts`); localStorage is its device cache. Keys:
   - Planner: `planner-horizon`, `planner-opening`, `planner-opening-source`, `planner-lines`,
     `planner-oneoffs`, `planner-skip`, `planner-occurrences`, `planner-salary`
-    (`src/features/plannerPage/plannerInputs.ts:18`, `incomeMigration.ts:38`). `planner-lines` is read AND written by
+    (`src/features/plannerPage/plannerInputs.ts`, `incomeMigration.ts`). `planner-lines` is read AND written by
     the Planner and by «Προϋπολογισμοί» (`features/budgets`), both through `lineFromDraft`.
     A line (`BudgetLine`): `id`, `label`, `amount`, `kind`, `from?`/`to?` "YYYY-MM", `yearly?`, `until?`, `months?` (0–11, a
-    yearly season picked one by one, R76 — then `to` is not read), `categoryIds?`, `since?` "YYYY-MM-DD" (the day it was written;
+    yearly season picked one by one — then `to` is not read), `categoryIds?`, `since?` "YYYY-MM-DD" (the day it was written;
     absent on lines older than 2026-12-28, which count from the 1st).
   - Ready categories: `category-presets` (`shared/utils/categoryPresets.ts`), by the category's id: `{name?, icon?, hidden?}`,
     only what differs; laid over the shared list in `useCategories`, never written on it.
   - Incomes: `incomes` (definitions), `incomes-declined-salary`
-    (`src/features/incomes/incomesUtils.ts:34`) An income: `fridayBefore?` (R29: expected the Friday before
+    (`src/features/incomes/incomesUtils.ts`) An income: `fridayBefore?` (expected the Friday before
     when its day falls on a weekend; absent = on its own day; never on a weekly one).
   - Banks & cash: `money-accounts`, `balance-check-ins`
-    (`src/features/accounts/accountsUtils.ts:59`). An account: `id`, `name`, `kind` (bank|cash), `color?`, `main?`
-    (no longer asked — still read for old uncarded records), `belowZero?` + `belowZeroLimit?` (a
+    (`src/features/accounts/accountsUtils.ts`). An account: `id`, `name`, `kind` (bank|cash), `color?`, `main?`
+    (never asked; read for old records with no card), `belowZero?` + `belowZeroLimit?` (a
     Credit card, which may go below zero, and how far, positive; banks only; absent = Debit). A check-in (`BalanceCheckIn`): `id`, `at`, `amounts`,
     `acceptedGap?`, and what corrections of a record's day did to it: `letGo?` (ids moved past it), `tookIn?` (by id, what it had of one moved
     before it) — written by `adjustCheckInsForEdit` alone.
@@ -274,9 +270,9 @@ Keyed by the uid (no `userId` field). Read by `getUser` (`firestore.ts:101`) and
     `businesses` (`Business[]`: `{id, name, incomeLines, expenseLines}`, each line
     `{id, name, removed?}`; ≤ 20 businesses, ≤ 30 offered lines of each kind —
     `src/features/business/businessKeys.ts`, read defensively by `readBusinesses`). All made by
-    the user; nothing is seeded. (`business-categories` is gone; it was never in production.)
+    the user; nothing is seeded.
   - Legacy allocation: `allocation-buckets`, `allocation-moved-to-planner`
-    (`allocationMigration.ts:15`)
+    (`allocationMigration.ts`)
   - Tour: `tour-seen` (`src/features/tour/tourState.ts`)
 - Rule of thumb: small per-user definitions go here (zero extra reads); a growing list of
   records gets its own collection on `syncedList`.
@@ -287,7 +283,7 @@ Keyed by the uid (no `userId` field). Read by `getUser` (`firestore.ts:101`) and
   `investmentGoals`, `investmentContributions`, `bills`, `billPayments`, `debts`,
   `debtPayments`, `businessEntries`. Without it the changes query fails with
   `failed-precondition`; `syncedList` logs `[sync] <name>: … needs an index` with Firestore's
-  one-click link and reads that list whole for the session (`syncList.ts:95–103`).
+  one-click link and reads that list whole for the session (`syncList.ts`).
 - The owner was asked to create them in the Console; which exist is not recorded in the
   repo — check the Console or the `[sync]` warning in a dev session.
 - All other queries are equality on `userId` + one field → automatic single-field indexes. One has two: a deposit's mirror
@@ -332,14 +328,14 @@ production (every read/write `permission-denied`). Live rules as the owner paste
   error stops the delete rather than counting as there.
   `syncDebtCash` deletes only the ids passed as `existed`; not passed (the list has not loaded), it asks the server, one read each.
 - **The app's local emulator (`npm run emulators`) runs without rules** and hides this; so does the demo's in-memory store
-  (`src/demo/memoryFirestore.ts:28`). Tests simulate it with `rules.strictDeletes`
+  (`src/demo/memoryFirestore.ts`). Tests simulate it with `rules.strictDeletes`
   (`src/firebase/firestore.test.ts`, `business.test.ts`).
 - **Batches ≤ 450 ops** (Firestore allows 500): `commitUnlogged`, `commitDeleteGroups` (`firestore.ts`),
   `commitOps` (`names.ts`); a delete's log entry is one more. Beyond one chunk, the parent (goal, bill, category) goes last.
 - **Account deletion must cover every collection** the app writes: `OWNED_COLLECTIONS`
-  (`ownedCollections.ts:17`); `ownedCollections.test.ts` scans the source for every literal
+  (`ownedCollections.ts`); `ownedCollections.test.ts` scans the source for every literal
   collection name and fails if one is missing. Flow: `deleteMyAccount`
-  (`src/firebase/accountDeletion.ts`) → reauth → `deleteAllUserData` (`firestore.ts:1016`):
+  (`src/firebase/accountDeletion.ts`) → reauth → `deleteAllUserData` (`firestore.ts`):
   closes the write gate (`deletionGate.ts`), waits ≤ 15 s for queued writes, sweeps every
   owned collection **from the server** until empty (≤ 3 leftover sweeps), then the user doc,
   then clears `sync:<uid>:` on the device. Cost ≈ N + 21 reads, N + 1 deletes. Another open
@@ -347,7 +343,7 @@ production (every read/write `permission-denied`). Live rules as the owner paste
   A collection the console rules refuse to read (a new one, its block not pasted
   yet) counts as empty — nobody could have written there — so it can't sink the
   deletion (`ownedOnServer`, tested in `firestore.test.ts`); any other error still stops it.
-- Settings → reset (`resetUserData`, `firestore.ts:925`) is narrower: only the chosen groups
+- Settings → reset (`resetUserData`, `firestore.ts`) is narrower: only the chosen groups
   (transactions; bills+billPayments; goals+contributions; debts+debtPayments; businessEntries; budgets + the limits among `planner-lines`; own categories), with
   `noteReset` before the first batch and after the last (2 writes), so one that stops half-way leaves no device showing what went. Debts or closings without the
   transactions (or the other way round): their money stays, `heldTransactions` / `untied` (DECISIONS [reset:ties]); one read a debt and list, one a business.

@@ -28,7 +28,7 @@ how things work — see `docs/ARCHITECTURE.md`.
 - `src/i18n/` — i18next setup and `locales/el.json`, `locales/en.json`.
 - `src/lib/` — router, lazy chunks, guards, query client, sync/cache helpers, PWA update.
 - `src/shared/` — reusable `components/`, `hooks/`, `utils/`, `feedback/`, `motion/`, `types/`, `css/`.
-  Every routed page's top is `shared/components/PageHeader.tsx` (the one header card) inside
+  Every routed page's top is `shared/components/PageHeader.tsx` inside
   `PageShell`; `pageHeader.convention.test.ts` fails when a page of `APP_PAGES` draws its own.
 - `src/styles/` — `tokens.css` (colours), `shape.css` (sizes, `--fs-*`), `theme.css`, style tests.
 - `src/test/` — Vitest setup (`setup.ts`) and test helpers; `docsMap.test.ts`, `decisionKeys.test.ts` (one entry per decision key), `unused.test.ts` (nothing stays that nothing uses), `testedParts.test.ts` (a new part without a test fails; `untested.json` lists the old ones).
@@ -53,12 +53,12 @@ from the `…Skeleton.tsx` beside each page.
 | `/register` | `RegisterPage` (`features/auth/RegisterPage.tsx`) | `register` | — (`PublicOnlyRoute`) | — |
 | `/` | `OverviewPage` (`features/overview/pages/OverviewPage.tsx`) | `overview` | Standing › Overview | `?quick=expense` (app-icon shortcut, read by `AddFab`), `?tour=1` (`TourGate`); `?tab=all` (default) \| `today` \| `month` \| `flow` \| `position` (`usePageTab`; the last one also remembered on the device, localStorage `overview-tab`) |
 | `/transactions` | `TransactionsPage` (`features/transactions/pages/TransactionPage.tsx`) | `transactions` | Daily › Transactions (header tab «All») | `?category=<id>`; old `?tab=calendar` redirects to `/calendar/transactions` |
-| `/transactions/new` | — redirect to `/transactions?quick=expense` (the list with the new-transaction dialog open, `ADD_PARAM` in `AddFab`); the «Νέα συναλλαγή» page was retired 2026-12-15 | `transactions` | — (old bookmarks) | — |
-| `/transactions/calendar` | `<Navigate to="/calendar/transactions">` (old address, moved under «Ημερολόγιο» 2026-11-19) | — | — | — |
+| `/transactions/new` | — redirect to `/transactions?quick=expense` (the list with the new-transaction dialog open, `ADD_PARAM` in `AddFab`) | `transactions` | — (old bookmarks) | — |
+| `/transactions/calendar` | `<Navigate to="/calendar/transactions">` (old address) | — | — | — |
 | `/transactions/ledger` | `LedgerPage` (`features/transactions/pages/LedgerPage.tsx`) | `ledger` | Daily › Transactions (header tab «Ledger») | — |
 | `/transactions/names` | `NamesRedirect` (`lib/routeGuards.tsx`) — old address; `?tab=categories` → `/names/categories`, anything else → `/names/payees`, other query kept | — | — | — |
 | `/names` | `<Navigate to="/names/payees">` | — | — | — |
-| `/names/payees` | `NamesPage view="payees"` (`features/names/NamesPage.tsx`) | `names` | Day to day › Payees (an entry of its own, 2026-12-09) | — |
+| `/names/payees` | `NamesPage view="payees"` (`features/names/NamesPage.tsx`) | `names` | Day to day › Payees (an entry of its own) | — |
 | `/names/categories` | `NamesPage view="categories"` (same file) | `names` | Day to day › Categories (an entry of its own) | — |
 | `/analytics` | `AnalyticsPage` (`features/analytics/pages/AnalyticsPage.tsx`) | `analytics` | Standing › Analytics | `?tab=summary` \| `expenses` \| `income` \| `flow` |
 | `/investments` | default export of `features/budget/InvestmentsPage.tsx` | `investments` | Holdings › Investments | `?tab=overview` \| `cards` \| `list` (`useGoalTab`) |
@@ -84,8 +84,8 @@ from the `…Skeleton.tsx` beside each page.
 | `/business` | default export of `features/business/BusinessPage.tsx` (`view="main"`) | `business` | Daily › Business › Summary (only if `useHasAccess("business")`) | `?tab=overview` \| `days` \| `calendar` (`usePageTab`); `?business=<id>` (absent = all); old `?tab=businesses` redirects to `/business/manage` |
 | `/business/manage` | `BusinessPage view="manage"` (same file) — «Οι δουλειές μου» | `business` | Daily › Business › My businesses | — |
 | `/business/new` | `NewClosingPage` (`features/business/NewClosingPage.tsx`, re-exported by `BusinessPage.tsx`) — «Νέο κλείσιμο» | `business` | Daily › Business › New closing | — |
-| `/statement` | `StatementPage` (`features/statement/StatementPage.tsx`) — «Κατάσταση λογαριασμού» (R17) | `statement` | — (Settings › Data › «Άνοιγμα κατάστασης»; «‹ Πίσω» back there) | `?from=YYYY-MM&to=YYYY-MM` (one year, months only; absent = this year whole) |
-| `/statement/business` | `StatementPage kind="business"` — its «Δουλειά» tab, the closings' statement (owner's «Α», 2026-12-11); only with «Δουλειά» on, else to `/statement` | `statement` | — (the tab «Δουλειά» of `/statement`) | `?from&to` as above, `?business=<id>` (one business; absent = all) |
+| `/statement` | `StatementPage` (`features/statement/StatementPage.tsx`) — «Κατάσταση λογαριασμού» | `statement` | — (Settings › Data › «Άνοιγμα κατάστασης»; «‹ Πίσω» back there) | `?from=YYYY-MM&to=YYYY-MM` (one year, months only; absent = this year whole) |
+| `/statement/business` | `StatementPage kind="business"` — its «Δουλειά» tab, the closings' statement; only with «Δουλειά» on, else to `/statement` | `statement` | — (the tab «Δουλειά» of `/statement`) | `?from&to` as above, `?business=<id>` (one business; absent = all) |
 | `/settings` | `<Navigate to="profile">` | — | `settingsItem` (own item below the groups) + Topbar menu | — |
 | `/settings/:tab` | `SettingsPage` (`features/settings/pages/SettingsPage.tsx`) | `settings` | same | `:tab` = `profile` \| `preferences` \| `data` \| `account` (`features/settings/settingsTabs.ts`); unknown → profile |
 | `*` | `NotFoundPage` (`features/errors/NotFoundPage.tsx`) | eager | — | `ErrorBoundary` is the `errorElement` of `/` and of every top-level route (sign-in, legal, the session gate) |
@@ -117,7 +117,7 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 - Firebase `auth.ts`, `firestore.ts`; tests `RegisterPage.test.tsx`, `pendingSignUp.test.ts`, `passwordReset.test.ts`.
 
 ### `bills` — «Λογαριασμοί», recurring payments ticked off when paid
-- Page `BillsPage.tsx` (four routes = four views, the header's tabs via `SectionTabs`); «Σύνοψη» = `BillSummary` (R57), every other figure card only on «Όλα»; the lists
+- Page `BillsPage.tsx` (four routes = four views, the header's tabs via `SectionTabs`); «Σύνοψη» = `BillSummary`, every other figure card only on «Όλα»; the lists
   («Πληρωμές», «Όλα») switch between three views (`billViews.ts`, kept per device as `bills-view-2`, the old
   `bills-view` read once): «Λίστα» = a card per bill with its dates (`BillStrip`, `billStrip.ts`, density `useDensity("bills")`;
   «Κανονικό» adds a foot of two date blocks, `BillFootDay` — «Προηγούμενος» · «Επόμενος») ·
@@ -129,7 +129,7 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 
 ### `budget` — goals AND investments logic (despite the name)
 - Page `InvestmentsPage.tsx`; shared screen `components/GoalsWorkbench.tsx` (tabs: shared `PageTabs`, `useGoalTab.ts`), `GoalsOverview`, `GoalCard`/`InvestmentsShared`, `GoalStacks` (the list, grouped by `goalGrouping.ts`), `GoalWizard`, `GoalHistory` (its moves; a deposit opens and is deleted there), `GoalDeleteModal`, `GoalEndModal` (what became of its money; its check `GoalEndCheck`), `GoalElsewhere` + `GoalMove` (it goes to a debt, bill, goal or investment), `GoalExpenseModal` (one payment out of it), `GoalFilled` (opens it, in `MainLayout`).
-- What a goal is for (R84): `goalCategory.ts` (the category, where its spending is filed, the usual ones), `components/GoalWhyStep` (the question), `GoalWhyModal` (it alone, for an older goal), `useGoalWhy.ts` (the answer in words).
+- What a goal is for: `goalCategory.ts` (the category, where its spending is filed, the usual ones), `components/GoalWhyStep` (the question), `GoalWhyModal` (it alone, for an older goal), `useGoalWhy.ts` (the answer in words).
 - Forms `AddNewGoalModal.tsx`, `EditGoalModal.tsx` (their check: `components/GoalCheck`), `ContributionWizard.tsx`; parts `goalParts.ts`, `components/GoalPartsEditor.tsx`, `GoalPartsSheet` + `GoalPartsPay` (reading them, paying them), `GoalPartPaidModal` (a ✓ pressed again).
 - Money a goal spent `goalSpending.ts` (the withdrawal and its expense), `goalHolding.ts` (who holds what), `goalEnd.ts` (spending from a goal, ending it), `goalExpenseEdit.ts` (an expense it paid, corrected), `goalElsewhere.ts` (its money going to a debt, bill, goal or investment), `goalRefund.ts` (what it had paid, given back), `goalPlacing.ts` (its money when the card that kept it is deleted), `investmentKeys.ts` (the query keys).
 - Hooks `useInvestments.ts`, `useCoveredLink.ts`, `useCoveredFunding.ts` (goal paid by a friend → debt).
@@ -151,13 +151,13 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 - Logic `calendarDays.ts`, `dayTone.ts`; tests `calendarDays.test.ts`, `CalendarPage.test.tsx`.
 
 ### `categories` — category manager and pickers
-- No route of its own: `CategoryManager.tsx` is the whole of `/names/categories` (drawn by `NamesPage`); `CategoryPicker`, `CategoryMultiPicker` (a limit's categories), `CategoryModal`, `NewCategoryButton` used by forms. `CategoryDeleteModal` asks where its records go (`names/CategoryTarget.tsx`, shared with the merge). `frequentCategories.ts` — the picker's «Συχνές» (R46).
+- No route of its own: `CategoryManager.tsx` is the whole of `/names/categories` (drawn by `NamesPage`); `CategoryPicker`, `CategoryMultiPicker` (a limit's categories), `CategoryModal`, `NewCategoryButton` used by forms. `CategoryDeleteModal` asks where its records go (`names/CategoryTarget.tsx`, shared with the merge). `frequentCategories.ts` — the picker's «Συχνές».
 - Hooks live in `transactions/hooks/useTransactions.ts` (`useCategories` …); collection `categories`.
 - `useCategoryPresets.ts` — what the user changed on the ready ones, and the way to change it.
 - Tests `CategoryManager.test.tsx`, `CategoryManager.ready.test.tsx`, `CategoryDeleteModal.test.tsx`, `categoryUsage.test.ts`, `frequentCategories.test.ts`, `CategoryPicker.frequent.test.tsx`.
 
 ### `debts` — «Χρέη & δάνεια», people and bank loans
-- Page `DebtsPage.tsx` (`/debts`, «Ζυγαριά», 2026-11-16): tabs «Επισκόπηση» (balance bar + the two sides by person or by month, `debtSides.ts`, `debtsBy.ts`), «Σχέδιο αποπληρωμής» (`DebtOrder`), «Αρχείο N» (closed debts, `archivedDebts`). Rows link to the person's / loan's page.
+- Page `DebtsPage.tsx` (`/debts`): tabs «Επισκόπηση» (balance bar + the two sides by person or by month, `debtSides.ts`, `debtsBy.ts`), «Σχέδιο αποπληρωμής» (`DebtOrder`), «Αρχείο N» (closed debts, `archivedDebts`). Rows link to the person's / loan's page.
 - Page `DebtPersonPage.tsx` (`/debts/person/:key`, `/debts/loan/:id`): «Ενεργά · Εξοφλημένα» for a person. One debt in sight is
   `DebtInside.tsx` (hero, buttons, a loan's three tiles, the receipt folded, payments, «Αν δίνεις παραπάνω;»); several are a
   hero with their total and a `DebtCard.tsx` each, opening its own page. `DebtPayments.tsx` (the list, a repayment's
@@ -171,7 +171,7 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 - `ErrorBoundary.tsx` (route `errorElement`), `NotFoundPage.tsx` (`*`, and `/business` when off).
 
 ### `incomes` — «Έσοδα», expected incomes and their arrival
-- Page `IncomesPage.tsx` (four routes = four views, the header's tabs via `SectionTabs`); «Σύνοψη» = `components/IncomeSummary` (R57), the other figure cards only on «Όλα»; `components/IncomeFormModal` (its check `IncomeCheck`), `IncomeManage`, `IncomeMonthsAhead`, `ArrivedSheet`, `ConfirmSheet`.
+- Page `IncomesPage.tsx` (four routes = four views, the header's tabs via `SectionTabs`); «Σύνοψη» = `components/IncomeSummary`, the other figure cards only on «Όλα»; `components/IncomeFormModal` (its check `IncomeCheck`), `IncomeManage`, `IncomeMonthsAhead`, `ArrivedSheet`, `ConfirmSheet`.
 - Hooks `useIncomes.ts` (`useIncomesNeedingAttention` feeds the sidebar badge), `useSalaryIncome.ts`, `useIncomesMigration.ts`.
 - Data: income list on the user doc; an arrival is a `transactions` record.
 - Logic `incomesUtils.ts`, `incomeMigration.ts`, `detectSalary.ts`; tests `incomesUtils.test.ts`, `IncomesPage.test.tsx`, `incomeMigration.test.ts`.
@@ -191,11 +191,10 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 - Page `LegalPage.tsx` (text in `legalContent.ts`); `CookieBanner` (analytics consent), `LegalLinks`, `AgeTermsConsent`, `RecaptchaNotice`.
 
 ### `names` — «Δικαιούχοι», «Κατηγορίες»
-- Page `NamesPage.tsx` — two menu entries, a route each (owner, 2026-12-09: «2 ξεχωριστά paths»; one entry opening
-  into both 2026-11-19, `?tab=` under «Συναλλαγές» before): `PageHeader` with the page's own «+» (what
+- Page `NamesPage.tsx` — two menu entries, a route each: `PageHeader` with the page's own «+» (what
   `usePageAdd` registered, via `useCurrentPageAdd`) + `view="payees"`
   → `PayeesTab.tsx` / `view="categories"` → `categories/CategoryManager.tsx`. No tabs on the page.
-  Layouts (2026-11-16 mockups): payees = compact cards in a grid (2/3/4 per row) with filter chips «Όλοι · Στις
+  Layouts: payees = compact cards in a grid (2/3/4 per row) with filter chips «Όλοι · Στις
   προτάσεις · Διπλοί»; categories = three columns by type «Έξοδα · Έσοδα · Και τα δύο» (`CategoryColumn`, each
   paged), chips instead of columns on phones. Styles `names/css/Names.module.css`.
 - Hook `useNameActions.ts` (rename payee everywhere, merge categories); Firebase `names.ts`; collections `transactions`, `bills`, `categories`, user doc.
@@ -204,10 +203,10 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 ### `overview` — «Επισκόπηση», the home page
 - Page `pages/OverviewPage.tsx`; `components/OverviewHero`, `OverviewTabs`, `MoneyBreakdown`, `PaydayCard`, `CashFlowChart`, `BankStrip`.
 - «Σύνοψη» from 1200px: two columns, the other cards in `PaydayCard`'s `around` ([overview:wide]); below it the hero and `TileGrid`.
-- Hook `usePaydayOutlook.ts`; read-only. The page waits for the records and the banks' reading; each tile counted from another list (bills, goals, debts) shows a bar until that list has come (`OverviewTile.pending`, R14); so does «Σήμερα» before «all clear» (`AttentionList pending`, R49).
+- Hook `usePaydayOutlook.ts`; read-only. The page waits for the records and the banks' reading; each tile counted from another list (bills, goals, debts) shows a bar until that list has come (`OverviewTile.pending`); so does «Σήμερα» before «all clear» (`AttentionList pending`).
 - Logic `overviewUtils.ts`, `overviewTabs.ts`; tests `overviewUtils.test.ts`, `overviewTabs.test.ts`, `overviewTabs.position.test.ts` («Περιουσία» lines vs the Banks page), `pages/OverviewPage.test.tsx`.
 
-### `budgets` — «Προϋπολογισμοί» (R30, 2026-12-07)
+### `budgets` — «Προϋπολογισμοί»
 - Page `BudgetsPage.tsx` (design Α: `MonthNav`, the month's total, one card per limit; a card opens the Planner's
   `LineSpendSheet`, «+» and edit open the Planner's `EntryEditor`; under the month, grey, the limits that do not run
   in it — «έρχεται» / «τελείωσε», when they run, ⋮ Επεξεργασία / Διαγραφή via `ConfirmSheet`); logic `budgetMonth.ts`
@@ -226,7 +225,7 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 - Tests `pages/SettingsPage.test.tsx`, `displayName.test.ts`.
 
 ### `statement` — printable statement
-- `StatementPage.tsx` (route `/statement`, opened by `StatementSection`'s link in Settings › Data; R17 — was a full-screen dialog), `MonthRangePicker.tsx` (the year ‹ › over the shared `MonthRunGrid`); logic `statementUtils.ts` (`monthsRange`, `periodFromParams` / `periodParams`), `businessStatement.ts` (the business side: turnover, expenses, profit by line and month, `buildBusinessStatement`), `statementPdf.ts` (+ tests). The sheet on screen and the PDF draw the same model (`PdfStatement`). Tabs «Προσωπικά · Δουλειά» (link tabs) only with «Δουλειά» on. Prints only the sheet: the print rules hide whatever does not hold `.sheet` and unfix the shell.
+- `StatementPage.tsx` (route `/statement`, opened by `StatementSection`'s link in Settings › Data), `MonthRangePicker.tsx` (the year ‹ › over the shared `MonthRunGrid`); logic `statementUtils.ts` (`monthsRange`, `periodFromParams` / `periodParams`), `businessStatement.ts` (the business side: turnover, expenses, profit by line and month, `buildBusinessStatement`), `statementPdf.ts` (+ tests). The sheet on screen and the PDF draw the same model (`PdfStatement`). Tabs «Προσωπικά · Δουλειά» (link tabs) only with «Δουλειά» on. Prints only the sheet: the print rules hide whatever does not hold `.sheet` and unfix the shell.
 
 ### `tour` — first-run welcome tour of the signed-in app
 - `TourGate.tsx` (mounted in `MainLayout`, `?tour=1` reopens it), `WelcomeTour.tsx`, `tourState.ts`; "seen" flag on the user doc.

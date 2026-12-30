@@ -15,31 +15,25 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   It also publishes `--page-bleed-x` / `--page-bleed-top` — how far it holds the page off the content area's
   edges — which only `PageHeader`'s band reads to pull itself out; on `.form-page` (the shell as a rounded
   surface card) both are 0, so the band keeps to the card. Styles: `src/shared/css/PageShell.module.css`.
-- `src/shared/components/PageHeader.tsx` — **THE header of every page** (owner, 2026-11-24, «option Β»;
-  it was a soft card from 2026-11-19, «option Α»): one full-bleed BAND on the page's `--surface`, flush
-  against the top bar — no radius, no shadow, nothing above it, edge to edge across the content area, one
-  hairline (`--border-soft`) as its bottom edge — holding, in one row, the square icon-only «+»
-  (`addLabel` + `onAdd`, optional, `addDisabled` greys it), the `h1.h5` `title`, the one-line `subtitle`
-  (optional) and an `actions` slot on the right (optional) — plus `backTo` / `backLabel`, the «‹ Πίσω»
-  link a record page needs; and, as `children` at the band's FOOT, the page's ONE row of tabs/selectors
-  (`PageTabs`, a `ViewSwitch`, a `DensitySwitch`, a `GoalPickMenu`). A control's own
-  bottom margin is taken back in here, so the band's padding is the gap. Not sticky, and it never re-adds
-  `env(safe-area-inset-top)` (the top bar paints the notch). Phone-first: the «+» keeps its 44px, the
-  title wraps (never truncates), the actions drop to their own line before anything is squeezed.
-  Reference: `DebtsPage`, `OverviewPage`, `DebtPersonPage` (the back link). Styles:
-  `src/shared/css/PageHeader.module.css`. Tests: `PageHeader.test.tsx`, `pageHeader.convention.test.ts`
-  (every routed page of the signed-in app draws its header with it, and the band stays a band).
-  Never a header of a page's own.
+- `src/shared/components/PageHeader.tsx` — **THE header of every page** (ui.md rule 8), one row: `title` (`h1.h5`), `subtitle`, `addLabel` + `onAdd` (`addDisabled`
+  greys it), `actions` on the right, `backTo` / `backLabel` (the «‹ Πίσω» of a record page); as `children` at its FOOT the page's ONE row of tabs or selectors (`PageTabs`,
+  `ViewSwitch`, `GoalPickMenu`), whose own bottom margin is taken back in. Signed in the title is drawn in the top bar (`TopbarTitle`) and the band is slim: the page's icon
+  (`pageIconFor`, a mark) and the subtitle left; right `actions` or back, the tabs, then the add as a round «+» (`AddRound`).
+  On a phone only the tabs; no tabs, no band. In the demo, whose bar is full, the band keeps its title and the square «+». Reference: `DebtsPage`, `OverviewPage`, `DebtPersonPage`.
+  Styles: `src/shared/css/PageHeader.module.css`. Tests: `PageHeader.test.tsx`, `pageHeader.convention.test.ts` (every routed page draws its header with it).
+  Outside it on purpose: `LegalPage` and the sign-in pages.
+- `src/shared/components/TopbarTitle.tsx` — the page's title in the top bar: plain words after a breathing «live» dot in the group's `--nav-group-*`; the `h1` stays, visually
+  hidden, for screen readers. `TopbarTitleSlot` (context) is the bar's place, set by `MainLayout`; absent in the demo and outside the layout.
 - `src/shared/components/AddButton.tsx` — `AddButton` (the square icon-only «+», `label` = aria/title,
   `small` in a row of small buttons). `PageHeader` draws the one in a page's header; use `AddButton`
   directly only elsewhere (an empty state, a card's own add). Never a text «+ Κάτι» button. `icon` = the page's
-  section icon, worn with a small «+» badge (`src/shared/css/AddButton.module.css`, R18); `PageHeader` finds it from
+  section icon, worn with a small «+» badge (`src/shared/css/AddButton.module.css`); `PageHeader` finds it from
   the address itself (`pageIconFor`), so a page passes nothing. `group` = the page's menu group: its colour instead of
   the brand's (`.grouped`, `--add-group-*`); `PageHeader` finds it too (`pageGroupFor`, `PAGE_GROUPS` in
   `src/shared/utils/pageIcons.ts`), and the floating «+» fills itself with it.
 - `src/shared/components/MonthRunGrid.tsx` — twelve months in a grid and a run of them in two taps (first starts, second
   ends, the months between lit); `single` (one month), `lastMonth`, `hint`. The statement's period and a planner line's
-  «one month every year». **`MonthPicks`** in the same file: the twelve months, each tap on or off (R76) — a planner
+  «one month every year». **`MonthPicks`** in the same file: the twelve months, each tap on or off — a planner
   line's «Κάποιους μήνες · κάθε χρόνο» and a bill's or an income's yearly pause. Styles `src/shared/css/MonthRunGrid.module.css`.
 - `src/features/bills/PeriodPicks.tsx` — boxes to tap for a bill's own periods (months of a year, years, weeks of a month), each
   with its state (paid, late, paused), ready lengths above them, ‹ page › and «all of 2027»; `options` (`payablePeriods`), `chosen`,
@@ -53,10 +47,10 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   `addLabel`/`onAdd` and `PageTabs` inside it, overview/cards/list, `empty`). Use for another goal-like screen.
 - `src/shared/hooks/usePageAdd.ts` — `usePageAdd(label, onAdd)`: tell the floating «+»
   (`src/features/layout/AddFab.tsx`) what this page adds; same words as the page's `AddButton`. With one
-  registered, the «+» opens a menu «Τι θες να προσθέσεις;» — this label first, then «Νέα συναλλαγή» (R47). A page that is itself a form has no «+» (`FORM_PAGES` in `AddFab`).
+  registered, the «+» opens a menu «Τι θες να προσθέσεις;» — this label first, then «Νέα συναλλαγή». A page that is itself a form has no «+» (`FORM_PAGES` in `AddFab`).
   `src/shared/components/PageAddProvider.tsx` provides it (app shell only).
 - `src/shared/hooks/useDataReady.ts` — `useDataReady()`: the account's records, categories and user document have
-  all answered (R51). Worked out once by `src/shared/components/DataReadyProvider.tsx` in `MainLayout` (no read of
+  all answered. Worked out once by `src/shared/components/DataReadyProvider.tsx` in `MainLayout` (no read of
   its own); `true` outside the shell. Every action on the account's data is shut until it is — `PageHeader`'s «+»,
   `AddFab`, the Topbar's account menu, `ResetDataSection`, deleting the account. A new one reads it too.
 - `index.css .stat-head` — a card's/section's title over its figure (hairline under). Not a hand-styled `h6`.
@@ -69,28 +63,11 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 
 ## Tabs & in-page views
 
-- `src/shared/components/HeroCard.tsx` (+ `src/shared/css/HeroCard.module.css`) — a page's ONE hero (the kit sheet): `label`,
-  `value`, `percent` (a bar), a word at each end under it, `action` (a link beside the label), `children`: `HeroLines` (what the figure is made of), `HeroNote`. Its
-  gradient (`--hero-dark` → `--hero-light`, `--on-hero` ≥ 8:1 on both) is the page's by itself: `--hero-plan-*`, `--hero-holdings-*` by `data-shell-group`, elsewhere the
-  colourway's ([hero:pages]); with `tone` the green / red one (`--hero-income-*`, `--hero-expense-*`). `HeroSkeleton` while loading (its real `label`, `bar`, `note`, `lines`). Never two on a page, no buttons on it. Overview, Banks,
-  Goals' overview, the inside of a debt.
-- `src/shared/components/MoneyTile.tsx` — THE figure tile, on every page ([tiles:money]): `label`, `value`, `sub`, `tone` (`income` / `expense` → wash + edge, none
-  → white; a net: `toneOfNet`, `utils/tone.ts`), `ink` (a state colours the figure alone), `icon` top right or `corner` (an eye), `to` / `onOpen` (the whole tile
-  opens, with a «›»), `pending` (`bars`: which lines it will have), `children` (`MoneyTileRows`, a small chart). `MoneyTiles` is their row (`narrow`: beside a side column, four across only from 1200px), `MoneyTilesSkeleton` the row loading, a place per tile under its own name (`tiles`). Styles: `src/shared/css/MoneyTile.module.css`.
 - `src/shared/components/ChoiceSlides.tsx` — mounted once in `MainLayout`: every choice group in a page or a dialog
-  (`Segmented.module.css` `.group`, `ViewSwitch` `.switch`) slides its chosen mark to the new option (R65, owner
-  2026-12-15: «θέλουν animation … σε όλα αυτά»). It finds the groups itself — a new group needs no code; one
+  (`Segmented.module.css` `.group`, `ViewSwitch` `.switch`) slides its chosen mark to the new option. It finds the groups itself — a new group needs no code; one
   `.active`/`.on` → `data-slide` and `--slide-*` on the group, drawn by its `::before`; several chosen (or a two-way
   owe/lend question) → no mark, the colours fade. «Κινούμενα εφέ: Όχι» stills it.
-- `src/shared/components/TopbarTitle.tsx` — the page's title in the top bar (R72, owner's «Α», 2026-12-15): signed in,
-  `PageHeader` draws its `title` there — plain words in the shell's lettering after a breathing «live» dot in the group's `--nav-group-*`, no icon — and keeps its `h1` visually hidden
-  for screen readers. `TopbarTitleSlot` (context) is the bar's place, set by
-  `MainLayout`; absent in the demo (its bar is full) and outside the layout, where the title stays in the band.
-  With it, `PageHeader` draws a slim band (R73): the page's icon (`pageIconFor`, a mark) and the subtitle left; right
-  `actions`/back, the tabs, then the add as a round «+» (`AddRound`; `addInTabs` when the tabs already hold «Νέα» —
-  Transactions). On a phone only the tabs; no tabs → no band there.
-- `src/shared/components/PageTabs.tsx` — THE page tabs, the one tab look on every page, always inside `PageHeader`
-  (R61, owner's «Α», 2026-12-14): one rounded track, a dark pill in the page's menu-group colour
+- `src/shared/components/PageTabs.tsx` — THE page tabs, the one tab look on every page, always inside `PageHeader`: one rounded track, a dark pill in the page's menu-group colour
   (`--shell-<group>-day`, found from the address; the app's own shell where there is none) that slides to the
   chosen tab — across a section's pages too, since it remembers where the last page's pill stood. Every tab has an
   `icon`; the icons show only where the whole row fits with them, the words always. While the page is not known
@@ -101,9 +78,9 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
     (`pageTabIds(base, tab)` → `{tab, panel}`). Keep the tab in `?tab=`. Reference: `BusinessPage`,
     `GoalsWorkbench`, `OverviewPage`; `SettingsPage` (each tab its own route, `onChange` navigates).
   - link tabs — `label`, `links: {to,label,icon,badge?,badgeTone?,badgeLabel?}[]`: child routes as tabs (`NavLink end`),
-    a count beside a tab's word. `AddRound` (same file): a header's add beside the tabs — a round «+» in the group colour, its words as name and hover title (R73 «Γ»). Used by `features/layout/SectionTabs.tsx` — `<SectionTabs section="bills" |
+    a count beside a tab's word. `AddRound` (same file): a header's add beside the tabs — a round «+» in the group colour, its words as name and hover title. Used by `features/layout/SectionTabs.tsx` — `<SectionTabs section="bills" |
     "incomes" | "transactions" | "planner" | "calendar" />` in a page's `PageHeader`: the section's pages as the header's
-    tabs (owner, 2026-12-04), with the due / waiting counts on «Πληρωμές» / «Εισπράξεις».
+    tabs, with the due / waiting counts on «Πληρωμές» / «Εισπράξεις».
   Optional `data-tour` for the guided tour. Styles: `src/shared/css/PageTabs.module.css`.
 - `src/shared/hooks/usePageTab.ts` — `usePageTab(tabs, first, storageKey)` → `[tab, choose]`: the open tab in
   `?tab=` (replace, not push), remembered on the device for a visit with no `?tab=`; the address wins.
@@ -138,8 +115,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   owed by me, green for money coming in or owed to me; the BODY stays the plain surface so the red and green
   figures in it stay readable. `<ModalHeader className={moneyToneHead(borrowed ? "expense" : "income")} …>`;
   nothing passed = a plain header (a transfer, a bank reading, a confirmation). Colours: `styles/theme.css`
-  «A money dialog's tone goes on its HEADER». Replaced the old body wash `.wash-expense`/`.wash-income`
-  (index.css) — **never tint a dialog's body**.
+  «A money dialog's tone goes on its HEADER». **Never tint a dialog's body.**
 - `src/shared/components/DialogFooter.tsx` — **THE footer of every dialog and wizard** (rule 15b). Left slot: `back`
   (Πίσω / Ακύρωση, a form or wizard) OR `remove` (`DeleteButton` with its word, a window that shows a record) — the types
   refuse both; `children` = the way forward. `main`: a record's one or two main buttons share the whole width, the rest are
@@ -156,19 +132,16 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   `installModalMotion()` (installed once at startup), which also shakes a whole window pressed outside when it does not close there. Use `MODAL_MS` for anything timed to a dialog closing.
 - `src/shared/components/dialogClickGuard.ts` — `installDialogClickGuard()` (once, App.tsx): for `CLICK_GUARD_MS`
   (500ms) after a dialog leaves the page, a press or click on anything that was already there is dropped, so the second
-  click of a double-click on Delete/Save never opens the row now under the pointer (R12). A dialog that opens as
+  click of a double-click on Delete/Save never opens the row now under the pointer. A dialog that opens as
   another closes (view → its delete confirm) takes clicks at once. Nothing to add per dialog.
 - `src/shared/components/steadyWindow.ts` — `useSteadyWindow(rail, step)`: the window of a wizard keeps its top and only grows
   ([wizard:height]); each step opens at its top. `WizardSteps` calls it — nothing to add per wizard; a window that
   goes from screen to screen without a rail puts `<SteadyScreens step={…} />` (`src/shared/components/SteadyScreens.tsx`) first inside its `<Modal>` (`DebtActionsSheet`). Styles: index.css, `[data-steady]`.
 - `src/features/transactions/components/WizardSteps.tsx` — the numbered step rail: `steps`, `current`,
-  `onGo`, `label?`, `open?`, `large?`; also exports `TypeBadge`. Every add/record/edit wizard.
-  Reference: `AddTransactionModal`, `AddDebtModal`, `ClosingWizard`. **Every step shows its word at
-  every width** (owner, 2026-11-24, rule 17): under 576px a rail of 4+ steps shrinks its dots and
-  rail to make room (`.stepsMany`), and only a word that still does not fit is cut with «…» — the
-  button's own name and its `title` keep it whole. **A step passed is a soft dot with ✓**, where you are is the full
-  one with a halo, and the line from dot to dot fills as you go and empties as you go back; the dot it reaches turns
-  when the line gets there (R60, `--step-travel` in `TransactionWizard.module.css`).
+  `onGo`, `label?`, `open?`, `large?`; also exports `TypeBadge`. Every add/record/edit wizard (ui.md rule 17: every step shows its word, at every width).
+  Reference: `AddTransactionModal`, `AddDebtModal`, `ClosingWizard`. Under 576px a rail of 4+ steps shrinks its dots and rail (`.stepsMany`); a word that still does not fit
+  is cut with «…», whole in the button's name and `title`. A step passed is a soft dot with ✓, where you are is the full one with a halo; the line fills as you go and empties as
+  you go back, and the dot turns when the line gets there (`--step-travel` in `TransactionWizard.module.css`).
 - `src/shared/components/FormCheck.tsx` (+ `src/shared/css/FormCheck.module.css`) — **«Έλεγχος», the last step of every form** ([form:check]): the form
   hands data, never markup. `icon, tint?, title, meta?, figure?, line?` (what the figure is, rule 15c) on top; `changes?` = «Τι αλλάζει»,
   edit only, from `changedAnswers(stored, current, answers)` (`src/shared/utils/changedAnswers.ts`, by the comparison of `useFormChanged`,
@@ -231,7 +204,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 - `src/features/categories/CategoryPicker.tsx` — the category step grid (`value`, `type`, `onChange`,
   `manage: "create" | "link" | "tile"`, `frequent`; `topTitle` = another heading over those, `other` = an answer that is no category). `frequent` = ids from `frequentCategoryIds`
   (`frequentCategories.ts`: hand-written records of the last 3 months, used ≥ 2 times, 6 at most): «Συχνές» first,
-  a line «Όλες · Α–Ω», the rest — none twice; searching shows one list, those first (R46). Every caller passes it.
+  a line «Όλες · Α–Ω», the rest — none twice; searching shows one list, those first. Every caller passes it.
 - `src/features/categories/CategoryMultiPicker.tsx` — the same cards, several at once (`selected`, `onToggle`,
   `takenBy`, `ownerId`, `label`): a ✓ on a chosen card, the search box, another limit's categories last, faded and
   dashed with its name, not pressable. A limit's categories (`EntryEditor`).
@@ -283,20 +256,18 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 - `src/shared/components/SearchInput.tsx` — the one search field (icon, clear ×): `value`, `onChange`,
   `size="sm"`, `block` (as wide as the window or picker that holds it; on a page it stops at 20rem), `onKeyDown` (Enter picks the first hit in a picker). EVERY search box is this one —
   pages, the category picker, the payee sheet. Styles: `src/shared/components/css/SearchInput.module.css`.
-- `src/shared/utils/search.ts` — THE search rule (owner, 2026-11-30): `matchesQuery(name | names[], query)`,
+- `src/shared/utils/search.ts` — THE search rule: `matchesQuery(name | names[], query)`,
   `searchQuery(query)` to fold a query once for a long list. Case, accents, final ς and spaces aside, AND
   Greeklish across alphabets («sklav» finds «Σκλαβενίτης», «σελ» finds «Shell»; within one alphabet the
   letters decide, and the sound route needs two sounds). Every list a search box filters goes through it —
   `search.test.ts` fails on a bare `toLowerCase().includes(query)`. The transactions search builds on it
   (`transactionFilter.matchesSearch`); the payee suggestions rank letter hits first, sound hits after
   (`payeeStore.filterPayees`).
-- `src/shared/components/DecimalInput.tsx` — EVERY box a number with decimals is typed into (owner,
-  2026-11-30, SOS: an iPhone could not type «3,44»): a text box with the decimal keypad that takes «,» and
+- `src/shared/components/DecimalInput.tsx` — EVERY box a number with decimals is typed into: a text box with the decimal keypad that takes «,» and
   «.» alike, keeps on screen what was typed and hands the form the figure with a dot. Never the browser's
   `type="number"` for decimals (iOS refuses the comma) — `DecimalInput.test.tsx` scans for it. `allowNegative`
   where a figure may be below zero. Whole numbers (months, days, instalments) keep `type="number"`.
-- `src/shared/components/MoneyInput.tsx` — `MoneyInput`: EVERY box an amount of money is typed into
-  (owner, 2026-11-26). An `InputGroup`: the number, and at its END a grey cell with the currency's SIGN
+- `src/shared/components/MoneyInput.tsx` — `MoneyInput`: EVERY box an amount of money is typed into. An `InputGroup`: the number, and at its END a grey cell with the currency's SIGN
   («€», «$», «£»; the code on hover). **`currency` = the currency the figure is TYPED in**, not the one on
   screen: leave it out for the display currency (then convert with `convertToBase`, reference
   `AddTransactionModal`); pass `currency={baseCurrency}` where the form stores what is typed as it is
@@ -310,9 +281,8 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   **Never a currency in a label («Ποσό (EUR)» broke onto two lines on a phone), never a hand-made currency
   `InputGroupText`** — `MoneyInput.test.tsx` scans the `.tsx` files for both. Every amount box is on it,
   the compact ones too: where a row is too narrow for name + two amounts, the amounts take their own line
-  (`GoalPartsEditor`, the payment correction in `BillDetailModal` — owner's pick «Β», 2026-11-30). The group WRAPS so its feedback line drops under the
-  number (an empty one takes no room) and an invalid box shows no «!» icon — it hid the figure
-  (2026-11-30). **`wrong`** = the figure as it stands will not do: said when the field is left with something typed; `invalid` is for the refused
+  (`GoalPartsEditor`, the payment correction in `BillDetailModal`). The group WRAPS so its feedback line drops under the
+  number (an empty one takes no room) and an invalid box shows no «!» icon — it hid the figure. **`wrong`** = the figure as it stands will not do: said when the field is left with something typed; `invalid` is for the refused
   «Next» and what must be said as it is typed. Styles: `src/shared/css/MoneyInput.module.css`.
 - `src/shared/utils/currency.ts` — THE currency sign: `currencySymbol(code)` → «€» / «$» / «£» for an input's
   suffix or a decorative money sign (`useCurrencyConverter().symbol` = the display currency's);
@@ -322,14 +292,14 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 - `src/shared/utils/iconText.ts` — `isSingleIcon` / `iconProblem` / `graphemes`: an icon field takes one emoji.
   Every icon field cuts what is typed to `firstGrapheme` (`shared/utils/categoryNames.ts`) and shows `iconProblem`
   as it is typed: `CategoryModal`, and goals/investments (`GoalLookStep` in `budget/components/GoalWizard.tsx`,
-  `storedIcon` = an older text icon that still opens and saves unchanged; touched, it is asked to be replaced).
+  `storedIcon` = an older text icon: saves unchanged, asked for again when touched).
 - `src/shared/utils/upperCase.ts` — `localeUpperCase(text, lang)`: Greek capitals without tonos. Not `toUpperCase()`.
 
 ## Lists, rows & row actions
 
 - `src/shared/components/RowMenu.tsx` — the ⋮ menu on a row: `label`, `entries: RowMenuItem[]` (`icon` on every one, `danger`
   for delete) with `MENU_DIVIDER`. Floating UI, not reactstrap `Dropdown` (Popper misplaces it here). `disabled` + `title` shut
-  the whole menu (the account menu before the data has come, R51). The bare ⋮ is 20px to see, 40px to press.
+  the whole menu (the account menu before the data has come). The bare ⋮ is 20px to see, 40px to press.
   Styles: `src/shared/css/RowMenu.module.css`.
 - `src/features/budget/components/GoalPickMenu.tsx` — «Όλοι ▾»: a small button opening a one-of-many
   choice under it (`label`, `value`, `options: {id,label,count?}[]`, `onChange`, `icon`, `compact`), built on
@@ -354,8 +324,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   `SkeletonTabs` (the header's tabs), re-exported `Skeleton`. Never a spinner. Colours come from index.css «Loading skeletons». Pieces with a skeleton of
   their own beside them: `HeroSkeleton`, `MoneyTilesSkeleton`, `PageSummarySkeleton`, `ManageListSkeleton`, `MoneyTreeSkeleton`, `MonthBarsSkeleton`,
   `MonthColumnsSkeleton`, `MonthCalendarSkeleton`, `TimelineSkeleton`, the Overview's `PanelSkeleton`.
-- **A page never changes its frame while it loads** (owner, R52, 2026-12-14: «τα skeletons δεν αντικατοπτρίζουν αυτό
-  που έρχεται»): its loading branch draws the REAL `PageHeader` — title, subtitle, «+» (`addDisabled`), its tabs /
+- **A page never changes its frame while it loads**: its loading branch draws the REAL `PageHeader` — title, subtitle, «+» (`addDisabled`), its tabs /
   `SectionTabs` / view switch on the open one — and only the open tab's body waits: the page's own grid, cards and classes, its titles and labels in words, bars only
   where a figure or a name of the user's will stand.
   - Each page's body is ONE file beside it (`OverviewSkeleton`, `DebtsSkeleton`, `BillsSkeleton`…), one look per tab, drawn by the page and by the route loader
@@ -396,7 +365,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   useSavedFlash(collection, ids)` → `className={flashClass(row.id)}` (`kind: "card"` for cards; the class also
   carries `.row-pending` while an online-only action runs on that record — `{ withPending: false }` for the
   flash alone). Reference: `AddTransactionModal` + `TransactionPage`. Also `afterDialogs`, `announceSaved`/`onSaved` (internals).
-- `src/shared/feedback/dialogFlight.ts` — how a dialog leaves (R55, owner's «Α», 2026-12-14): a likeness of it, left
+- `src/shared/feedback/dialogFlight.ts` — how a dialog leaves: a likeness of it, left
   where it stood, flies into the row it made or changed (`celebrateSave` → the list's `useSavedFlash` claims it) or
   fades there (a delete — `answerOrLetGo`, or `sendOff(collection, id)` called BEFORE a delete that does not wait for
   the server — or no list of its kind on screen). A form never times its close for it.
@@ -480,6 +449,14 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 
 ## Money display & tones
 
+- `src/shared/components/HeroCard.tsx` (+ `src/shared/css/HeroCard.module.css`) — a page's ONE hero (the kit sheet): `label`,
+  `value`, `percent` (a bar), a word at each end under it, `action` (a link beside the label), `children`: `HeroLines` (what the figure is made of), `HeroNote`. Its
+  gradient (`--hero-dark` → `--hero-light`, `--on-hero` ≥ 8:1 on both) is the page's by itself: `--hero-plan-*`, `--hero-holdings-*` by `data-shell-group`, elsewhere the
+  colourway's ([hero:pages]); with `tone` the green / red one (`--hero-income-*`, `--hero-expense-*`). `HeroSkeleton` while loading (its real `label`, `bar`, `note`, `lines`). Never two on a page, no buttons on it. Overview, Banks,
+  Goals' overview, the inside of a debt.
+- `src/shared/components/MoneyTile.tsx` — THE figure tile, on every page ([tiles:money]): `label`, `value`, `sub`, `tone` (`income` / `expense` → wash + edge, none
+  → white; a net: `toneOfNet`, `utils/tone.ts`), `ink` (a state colours the figure alone), `icon` top right or `corner` (an eye), `to` / `onOpen` (the whole tile
+  opens, with a «›»), `pending` (`bars`: which lines it will have), `children` (`MoneyTileRows`, a small chart). `MoneyTiles` is their row (`narrow`: beside a side column, four across only from 1200px), `MoneyTilesSkeleton` the row loading, a place per tile under its own name (`tiles`). Styles: `src/shared/css/MoneyTile.module.css`.
 - `src/shared/hooks/useCurrencyConverter.ts` — THE currency formatter: `format(amount, fromCurrency?)`
   (base → display currency, user's locale, 2 decimals), `convert`, `convertToBase`, `displayCurrency`,
   `baseCurrency`, `symbol` (the display currency's sign, `shared/utils/currency.ts`), `ratesMissing`.
@@ -527,7 +504,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 
 ## Buttons
 
-- `src/shared/buttons/ActionButton.tsx` (+ `ActionButton.module.css`, `index.ts`) — every button by what it DOES (R21.2):
+- `src/shared/buttons/ActionButton.tsx` (+ `ActionButton.module.css`, `index.ts`) — every button by what it DOES:
   `intent` save · next · confirm · add (the brand, filled) · accent (the brand, outlined) · cancel · back · edit ·
   secondary (outlined) · spend (outlined in the expense colour: money going out) · danger (outlined red) · destroy (filled red: the «yes, delete» of a question) · warning ·
   caution (filled amber) · plain (light grey: a pager, a row's icon) · link; `size` sm · md · lg; `busy` (locked,
@@ -536,7 +513,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 
 ## A choice from a list
 
-- `src/shared/components/SelectField.tsx` (+ `src/shared/css/SelectField.module.css`) — the app's one select (R68): `options`
+- `src/shared/components/SelectField.tsx` (+ `src/shared/css/SelectField.module.css`) — the app's one select: `options`
   `{ value, label, icon?, hint?, group?, keywords? }`, `value`, `onChange`; a search inside past 7 choices
   (`matchesQuery`), arrows / Enter / Escape. Under the field on a wider screen, a sheet from the bottom on a phone; a menu,
   not a dialog, so it opens inside one too — drawn inside the `.modal` there, so a screen reader reaches it; Escape closes only
@@ -546,7 +523,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 
 ## Motion
 
-- `src/shared/motion/motion.css` — every `@keyframes` of the app, once each, loaded by `src/index.css` (R21.3). Reuse before
+- `src/shared/motion/motion.css` — every `@keyframes` of the app, once each, loaded by `src/index.css`. Reuse before
   adding: `fade-in`, `fade-in-full` (to opacity 1), `rise-in`, `bar-run` (an endless short bar). A plain stylesheet writes
   `animation: fade-in …`, a CSS module `animation: global(fade-in) …` — a bare name in a module plays nothing.
   `motionInOnePlace.test.ts` fails on keyframes elsewhere, on an unknown name and on one nothing plays. No TypeScript
@@ -586,7 +563,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   (`inDialog`), so nothing ever opens over it.
   A day's foot: `CalendarPage.module.css` `.sheetNet` (the day's total, label left / figure right) and
   **`.sheetAside`** — one quiet line under it for money the day moved that is not its own, e.g. «Μπήκαν
-  δανεικά 100,00 €» on «Ημερολόγιο συναλλαγών» (owner, 2026-11-24, «option Γ»): no sign, no green.
+  δανεικά 100,00 €» on «Ημερολόγιο συναλλαγών»: no sign, no green.
 - `src/features/calendar/dayTone.ts` — `dayTone({...})`: a day square's colour classes; `dayKey`
   (`src/features/calendar/components/dayKey.tsx`) builds the matching `InfoLegend` line.
 - `src/shared/components/InfoLegend.tsx` — what colours mean, behind an ⓘ: `title`, `entries: LegendEntry[]`
@@ -594,14 +571,13 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   Styles: `src/shared/css/InfoLegend.module.css`.
 - `src/shared/components/MoneyTree.tsx` — days as a trunk with in/out leaves (`TreeDay[]`); via
   `src/features/calendar/components/CalendarTimeline.tsx` on Bills/Incomes, `MoneyTimeline` on both
-  calendars and «Συναλλαγές» → «Δέντρο». A leaf reads DOWN (owner, 2026-11-24, «option Β»): the name
-  on its own line, under it the state left and the figure right (`--fs-body`, bold) — side by side the
-  name had a third of a 320px leaf and «Ενοίκιο γκαρσονιέρας» broke mid-word. No ↙/↗ direction mark
-  any more (the sign and the colour say it; its word stays in the accessible name).
+  calendars and «Συναλλαγές» → «Δέντρο». A leaf reads DOWN: the name
+  on its own line, under it the state left and the figure right (`--fs-body`, bold), so a long name never breaks at 320px.
+  No ↙/↗ mark: the sign and the colour say it, its word stays in the accessible name.
   A leaf's state is DATA, not markup: `state: { kind, word, extra? }` (`TreeLeafState`), and the tree
   owns the mark per kind — ✓ `done` · «!» `due` · ⚠ `late` · ◷ `coming` · ⚑ `first`, each a different
   SHAPE as well as colour. **Under 576px the state is the icon ALONE** — rule 14 («icon + word») has
-  its one exception here (owner, 2026-11-24, «μόνο icons … στο κινητό»); the word and «σε 3 μέρες» are
+  its one exception here; the word and «σε 3 μέρες» are
   clipped, never removed, so a screen reader and the tooltip still say them. `note` is the plain line
   for a leaf with no state (a category, «Μεταφορά», «δανεικά»); `neutral` drops the sign for money that
   only moved pocket. Styles: `src/shared/css/MoneyTree.module.css`.
@@ -614,7 +590,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   field beside it, one under the other below 360px).
 - `src/shared/components/MonthBars.tsx` — a run of months as bars (`MonthBar[]`, tone) — Bills, Incomes,
   GoalsOverview; `src/shared/utils/monthExtremes.ts` picks the highs/lows. Styles: `src/shared/css/MonthBars.module.css`.
-- `src/shared/components/PageSummary.tsx` — «Σύνοψη» of Πάγια and Έσοδα (R57): the month card (one figure, a bar, ONE line:
+- `src/shared/components/PageSummary.tsx` — «Σύνοψη» of Πάγια and Έσοδα: the month card (one figure, a bar, ONE line:
   what is late or what comes next), two tiles, the year. Each card says one thing; details open on a tap. Filled by
   `features/bills/BillSummary.tsx` and `features/incomes/components/IncomeSummary.tsx`; loading = `PageSummarySkeleton`.
   Styles: `src/shared/css/PageSummary.module.css`.
@@ -622,8 +598,6 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   opens the month. Styles: `src/shared/css/MonthColumns.module.css`. `MonthBars` is the one that prints every figure.
 - `src/shared/components/SegmentedBar.tsx` — one bar, a piece per item, done ones filled (`BarSegment[]`,
   `segmentLayout`). Styles: `src/shared/css/SegmentedBar.module.css`.
-- `src/shared/css/SummaryPanel.module.css` — the strong summary panel beside a list; `composes:` it from the
-  page module (Bills, Incomes).
 
 ## Data hooks (cache, sync, offline, settings)
 
@@ -640,7 +614,7 @@ Read/save paths and costs: `docs/DATA_FLOW.md`, `docs/DATABASE.md`, `.claude/rul
 - `src/shared/hooks/useOnlineStatus.ts` — raw online flag (prefer `useOfflineGuard` for controls).
 - `src/shared/hooks/useHasAccess.ts` — `useHasAccess("business")`: opt-in pages; menu, route and page ask it.
   `useAccessState` adds «unknown» while neither the account nor this device holds an answer — a failed read
-  included, so a page that is on never says «δεν βρέθηκε» because a read failed (R14).
+  included, so a page that is on never says «δεν βρέθηκε» because a read failed.
 - `src/lib/listCache.ts` — `editList` / `restoreList` / `upsertById` / `removeWhere`: patch a cached list on save,
   never `invalidateQueries` a whole list. `src/firebase/syncList.ts` — `syncedList`; `commitLogged`, the batch every delete goes through.
 - `src/shared/hooks/useNarrowScreen.ts` — `useNarrowScreen()` (< `sm`): turn anchored menus into sheets.
@@ -688,15 +662,9 @@ Read/save paths and costs: `docs/DATA_FLOW.md`, `docs/DATABASE.md`, `.claude/rul
   the writers' guard `refuseFutureDates(dates, { now?, stored? })` → `FutureDateError`, with
   `happenedLimit` (start of the day after tomorrow: a day of slack for time zones). Date helpers live
   here, never as local copies in forms.
-  **The one rule for "a day" (2026-11-16):** a form READS a stored date as its local calendar day,
-  `toISODay(value)` (it takes a Timestamp, a Date or a millis value), and SAVES a picked day as local
-  midnight, `dayToDate(iso)` (= `parseISODay`, but an Invalid Date instead of null). Local midnight,
-  not noon: almost every writer already stored it (no record or figure moves), it exists on both DST
-  Sundays in Greece (clocks change at 03:00/04:00), and money code compares by local day. Older
-  records at UTC midnight (`new Date("yyyy-MM-dd")`) still read as the right day. Never
-  `toISOString().slice/split` or `new Date(values.x)` for a day — `shared/utils/dayValues.test.ts`
-  fails on them outside dates.ts; tests on Greek time in `dates.dayRule.test.ts` and
-  `EditTransactionModal.day.test.tsx`.
+  **The one rule for "a day"**: a form READS a stored date with `toISODay(value)` (a Timestamp, a Date or millis) and SAVES a picked day as local midnight, `dayToDate(iso)`
+  (`docs/DATA_FLOW.md`, «How a day is stored»). Never `toISOString().slice/split` or `new Date(values.x)` for a day: `shared/utils/dayValues.test.ts` fails on them outside
+  dates.ts; Greek time in `dates.dayRule.test.ts` and `EditTransactionModal.day.test.tsx`.
 - `src/shared/types/IndexTypes.ts` — every shared record type (Transaction, Bill, Debt, InvestmentGoal …).
 
 ## Colours, type, spacing
@@ -706,7 +674,7 @@ Read/save paths and costs: `docs/DATA_FLOW.md`, `docs/DATABASE.md`, `.claude/rul
 | Colours (roles: `--surface`, `--text`, `--brand`, `--income`, `--expense-text`, `--placeholder`, the menu's `--nav-group-*` …; 2 colourways × light/dark) | `src/styles/tokens.css` | `src/styles/contrast.test.ts` (≥ 8:1), `src/styles/noPureColours.test.ts` |
 | Tone tints, chips, `.stat-head`, `.tone-tile` | `src/index.css` («Tones», «Chips») | — |
 | The shared hover/focus of anything clickable: `.hover-card` (wash + edge) / `.hover-row` (wash only, ring inside); a module opts in with `composes: hover-card from global;` — never a `:hover` of its own. Bootstrap `a.card`/`button.card`/`.card[role=button]` get it by themselves. Colours `--hover-wash` / `--hover-edge` (and the bills paid cards `--paid-wash` / `--paid-edge`), stronger in light mode | `src/styles/theme.css` («The shared hover», «Hover and paid») | — |
-| A choice inside a page or form (`Segmented`, `ViewSwitch`, `DensitySwitch` — R65): `--choice-track` (the grey group), `--choice-on` / `--choice-on-edge` (the chosen tint and edge, from the page's `--choice-group`); corners `--radius-choice` / `--radius-choice-item` and `--pad-choice` in shape.css. Their height, and every filter row's: `--control-h` (shape.css, R63). Chips (`YesNoChoice`, the planner's horizon pills, the list's range chips) keep `--segment-item*` / `--color-segment-active*` — change them here, not in a module | `src/styles/theme.css` (top, «Tabs, segments…») | `src/styles/contrast.test.ts` (`text-2`/`text` on `surface`) |
+| A choice inside a page or form (`Segmented`, `ViewSwitch`, `DensitySwitch`): `--choice-track` (the grey group), `--choice-on` / `--choice-on-edge` (the chosen tint and edge, from the page's `--choice-group`); corners `--radius-choice` / `--radius-choice-item` and `--pad-choice` in shape.css. Their height, and every filter row's: `--control-h` (shape.css). Chips (`YesNoChoice`, the planner's horizon pills, the list's range chips) keep `--segment-item*` / `--color-segment-active*` — change them here, not in a module | `src/styles/theme.css` (top, «Tabs, segments…») | `src/styles/contrast.test.ts` (`text-2`/`text` on `surface`) |
 | A money dialog's header band `.tone-head-expense` / `.tone-head-income`, handed out by `moneyToneHead` (rule 15a) | `src/styles/theme.css` («A money dialog's tone goes on its HEADER») | `src/styles/contrast.test.ts` (`text` on «{tone} strong over surface») |
 | Font sizes `--fs-caption…--fs-display`, spacing `--space-0…8`, motion `--motion-*` | `src/styles/shape.css` | `src/styles/typeScale.test.ts` (px exceptions listed by name) |
 | Corners by KIND (`--radius-card` 16 · `tile` 14 · `button`/`field` 12 · `modal` 20 · `hero` 24 · `icon` 10 · `cell` 8 · `mark` 3 · `menu` · `popover` · `tooltip` · `pill` · `round` · `choice`), one dial `--radius-scale`; elevation `--shadow-sm` (card at rest, none in the dark) · `--shadow-md` (raised) · `--shadow-lg` (dialogs) | `src/styles/shape.css` | `src/styles/radiusTokens.test.ts` |
@@ -714,7 +682,7 @@ Read/save paths and costs: `docs/DATA_FLOW.md`, `docs/DATABASE.md`, `.claude/rul
 | Layer order `app-important, app-base, bootstrap, theme` | top of `src/index.css` | `src/styles/cssLayers.test.ts` |
 | Motion: keyframes in one file; reduced motion drops movement, endless loops use `var(--loop-play, running)` | `src/shared/motion/motion.css`, played by each stylesheet | `src/shared/motion/motionInOnePlace.test.ts`, `src/styles/reducedMotion.test.ts` |
 | Green buttons, retry messages, page rules a test can see | — | `src/styles/uiConventions.test.ts` |
-| Next / Save never grey for a missing answer (R45) — only saving, locked, unchanged, below zero, loading, or a named pick | each form | `src/styles/forwardButtons.test.ts` |
+| Next / Save never grey for a missing answer — only saving, locked, unchanged, below zero, loading, or a named pick | each form | `src/styles/forwardButtons.test.ts` |
 
 Order: Bootstrap class/variable → CSS module → plain CSS. Inline TSX sizes: `fontSize: "var(--fs-text)"`.
 Account card skins (`src/features/accounts/accountTones.ts`) and flags (`src/shared/components/Flags.tsx`,
@@ -722,54 +690,21 @@ Account card skins (`src/features/accounts/accountTones.ts`) and flags (`src/sha
 
 ## Internals (no direct use in a feature)
 
-- `src/shared/components/PageAddProvider.tsx`, `src/shared/components/UpdatePrompt.tsx`,
-  `src/shared/hooks/useAppUpdate.ts`, `src/shared/components/modalMotion.ts` (`installModalMotion`) — app shell.
 - `src/shared/hooks/useTheme.ts` — theme context (`useTheme`, `THEME_PREFERENCES`); use `ThemeSwitch` in UI.
-- `src/shared/hooks/useRowFlash.ts` — under `useSavedFlash`.
-- `src/shared/utils/offlinePolicy.ts` — the rule table behind `useOfflineGuard`.
 - `src/lib/deltaSync.ts`, `src/lib/localStore.ts`, `src/lib/readMeter.ts`, `src/lib/queryClient.ts` — sync/cache plumbing.
 
 ## Known drift — fix, don't copy
 
 Places that do not use the shared piece today. Do not copy them; fix one when you touch it.
 
-1. **Hand-made `btn-group`** — `src/features/categories/CategoryModal.tsx:134`: the scope picker
-   («Έξοδο / Έσοδο / Και τα δύο») is a Bootstrap `btn-group` of `color="secondary"` buttons (grey active).
-   Should be `Segmented.module.css` (`.group .even`).
-2. **Hand-rolled page header** — fixed 2026-11-19: every routed page of the signed-in app now draws the shared
-   `PageHeader` card (`AccountsPage`'s own `Header` and `AddHeader` are gone; `TransactionPage` has a real title
-   header and no longer keeps an `AddButton` beside the search field). `pageHeader.convention.test.ts` keeps it so.
-   Still outside it on purpose: `LegalPage` (a public document, its own reading layout) and the sign-in /
-   sign-up pages, which sit outside the app shell.
-3. **Hand-rolled confirm dialogs** (no shared confirm; `ConfirmSheet` is the one to reuse/extract):
-   `src/features/bills/BillsPage.tsx:1762`, `src/features/accounts/DeleteAccountModal.tsx`,
-   `src/features/budget/components/InvestmentsShared.tsx:665` (`DeleteConfirmModal`),
-   `src/features/transactions/components/DeleteTransactionModal.tsx`.
-4. **Local currency formatting** — fixed 2026-11-16 (the transaction wizards, `ArrivedSheet`,
-   `FuelDetailsPanel` now use `format(n, displayCurrency)`). `fuelTypes.ts` `formatUnitPrice` keeps its own
-   3-decimal pump price, in the user's currency — legitimately different.
-5. **Month ‹ › steppers hand-rolled** — `MonthCalendar.tsx:104` is the reference; the shared `MonthNav` (Business,
-    Budgets) is the one to use for a page; copies still at `src/features/transactions/pages/LedgerPage.tsx:207`,
-    `src/features/plannerPage/components/PlannerPeriod.tsx` (+ a month and a year to pick),
-    `src/features/incomes/components/IncomeCalendar.tsx:135`,
-    `src/features/transactions/components/TransactionCalendar.tsx:376`,
-    `src/features/analytics/components/CategoryTrendCard.tsx:93`, `src/features/analytics/components/IncomesBillsCard.tsx:49`,
-    `src/features/plannerPage/components/LineSpendSheet.tsx:87`, `src/features/calendar/components/MoneyTimeline.tsx:168`.
-6. **reactstrap Dropdown** — `src/features/plannerPage/components/PlannerPaydayCard.tsx`
-    (`UncontrolledDropdown`); `RowMenu.tsx` explains why Popper misplaces menus in this app.
-7. **Switches inside forms** (rule: YES/NO tiles) — `src/features/accounts/ReviewCard.tsx:101` («adjust
-    reading» switch on a wizard's review step). Settings toggles (`BillAlertSetting.tsx:131`) and
-    `TwoWayCard.tsx:157` are page controls, not forms.
-8. **Weekday as `<select>`** — `src/features/bills/AddBillModal.tsx:617` and
-    `src/features/incomes/components/IncomeFormModal.tsx:314`: no shared weekday picker (the day-of-month one is
-    `DayPicker`); a candidate for `Segmented`.
-9. **Inline px/hard values** — `src/features/categories/FuelDetailsPanel.tsx` (`padding: "8px 12px"`) instead of
-    `--space-*`.
-10. **Footers still laid out by hand** (`ModalFooter` instead of `DialogFooter`) — the questions («Ακύρωση» + the red one:
-    `BillsPage`, `InvestmentsShared` `DeleteConfirmModal`, `DeleteTransactionModal`, `ConfirmSheet`, `GoalDeleteModal`,
-    `CategoryMergeModal`, `BusinessesTab`, `CategoryManager`, `PayeesTab`, the Settings sheets), and `CheckInModal`,
-    `EditReadingModal` (two-row by design), `CustomRangeModal`, `HorizonPicker`, `PlanRowSheet`, `WelcomeTour`. None breaks
-    rule 15b; move them to `DialogFooter` when you touch them.
-11. **An underline strip as a filter** — `src/features/budget/components/GoalHistory.tsx`
-    (`HistoryTabBar`, «Όλες · Καταθέσεις · Αναλήψεις» in a goal's history dialog): inline-styled underline
-    buttons, no tab roles. A one-of-many filter, so `Segmented.module.css` (or `ViewSwitch`), not `PageTabs`.
+1. **Month ‹ › by hand** — for a page use `MonthNav`; copies in `LedgerPage`, `PlannerPeriod` (also picks a month and a year), `IncomeCalendar`, `TransactionCalendar`,
+   `CategoryTrendCard`, `IncomesBillsCard`, `LineSpendSheet`, `MoneyTimeline`.
+2. **Footers by hand** (`ModalFooter` instead of `DialogFooter`) — the questions («Ακύρωση» and the red one: `BillsPage`, `DeleteConfirmModal` in `InvestmentsShared`,
+   `DeleteTransactionModal`, `ConfirmSheet`, `GoalDeleteModal`, `CategoryDeleteModal`, `CategoryMergeModal`, `BusinessesTab`, `BusinessEntryView`, `PayeesTab`, the Settings
+   sheets), and `CheckInModal`, `EditReadingModal` (two rows by design), `CategoryTrendCard`, `DebtActionsSheet`, `CustomRangeModal`, `HorizonPicker`, `PlanRowSheet`,
+   `WelcomeTour`. None breaks rule 15b.
+3. **Questions of their own** where `ConfirmSheet` would do: `BillsPage`, `DeleteConfirmModal` (`InvestmentsShared`).
+4. **Reactstrap `Dropdown`** — `PlannerPaydayCard` (`RowMenu.tsx` says why Popper misplaces menus here).
+5. **A switch inside a form** (the rule: yes/no tiles) — `ReviewCard`, the «adjust reading» one on a wizard's check.
+6. **Underlined buttons as a filter** — `HistoryTabBar` in `GoalHistory`: should be `Segmented`.
+7. **Fixed px** — `FuelDetailsPanel` (`padding: "8px 12px"`) instead of `--space-*`.
