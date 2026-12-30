@@ -26,6 +26,10 @@ describe("countText", () => {
     expect(countText("1.200 €", 0)).toBe("0 €");
   });
 
+  it("reads the Swiss thousands with either mark: which one is written depends on the browser", () => {
+    for (const mark of ["'", "’"]) expect(countText(`CHF 1${mark}234${mark}567.89`, 0.5)).toBe(`CHF 617${mark}283.94`);
+  });
+
   it("leaves alone a zero, a dash, words and more than one number", () => {
     for (const text of ["0,00 €", "—", "", "2 εκπρόθεσμα", "26 Δεκ 2026", "2.302,98 € / 2.450,05 €"]) {
       expect(countable(text)).toBe(false);

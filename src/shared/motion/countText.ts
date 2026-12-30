@@ -1,5 +1,5 @@
 /** The one number of a figure: digits, with the marks that stand between them. */
-const NUMBER = /\d(?:[\d.,’\u00a0\u202f]*\d)?/g;
+const NUMBER = /\d(?:[\d.,'’\u00a0\u202f]*\d)?/g;
 
 /** A word, not a currency's letters: «0 εκπρόθεσμα» on the way to «2 εκπρόθεσμα» would say something untrue. */
 const WORD = /\p{L}{4}/u;
