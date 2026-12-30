@@ -1,64 +1,21 @@
-import { MoneyTile, MoneyTiles, type MoneyTileProps } from "../../shared/components/MoneyTile";
 import { useMemo, useState } from "react";
 import { celebrateSave, useSavedFlash } from "../../shared/feedback/saveFeedback";
-import { Badge, Col, Row, Modal, ModalHeader, ModalBody, ModalFooter } from "reactstrap";
+import { Col, Row } from "reactstrap";
 import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
-import { toneChip } from "../../shared/utils/tone";
 import { toast } from "react-toastify";
-import type { TFunction } from "i18next";
 import { ViewSwitch } from "../../shared/components/ViewSwitch";
 import { PageHeader } from "../../shared/components/PageHeader";
 import { SectionTabs } from "../layout/SectionTabs";
-import { SegmentedBar } from "../../shared/components/SegmentedBar";
-import { FiAlertCircle, FiAlertTriangle, FiBarChart2, FiCalendar, FiCheck, FiChevronRight, FiList, FiLock } from "react-icons/fi";
-import type { Bill, BillPayment, BillWithStatus, CreateBillDTO, Category } from "../../shared/types/IndexTypes";
+import type { Bill, BillPayment, BillWithStatus, CreateBillDTO } from "../../shared/types/IndexTypes";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { useOfflineGuard } from "../../shared/hooks/useOfflineGuard";
 import { useCategories } from "../transactions/hooks/useTransactions";
 import { useBills, useCreateBill, useUpdateBill, useDeleteBill, useMarkBillPaid, useSettleOverdue, useClearBill, useUnmarkBillPaid, useUpdateBillPayment } from "./useBills";
-import {
-  arrears,
-  billMonthStrip,
-  billOverdue,
-  billUrgency,
-  cadenceTone,
-  type CashCheckpoint,
-  cashRunway,
-  daysUntilDeadline,
-  earliestDeadline,
-  expectedAmount,
-  getFrequencyLabel,
-  groupBills,
-  overdueBills,
-  isInGracePeriod,
-  monthForecast,
-  outstandingTotal,
-  paidThisPeriod,
-  periodTotals,
-  salaryShare,
-  type MonthCell,
-  supportsMonthStrip,
-  totalsAreApproximate,
-  URGENT_DAYS,
-  yearlyBreakdown,
-  currentPause,
-  startsLater,
-  yearAhead,
-  type MonthChip,
-  type MonthForecast,
-  isStoppedNow,
-  restingNow,
-  getIntervalCount,
-  paymentToUndo,
-  monthlyEquivalent,
-} from "./billsUtils";
-import { billPauseText, billStartText } from "./billStartText";
-import { graceLeftText } from "./billGraceText";
-import { forPeriods, paidThroughLabel, periodsLabel, settledSpans } from "./billPeriodText";
+import { arrears, cashRunway, overdueBills, monthForecast, type MonthCell, yearAhead, isStoppedNow, paymentToUndo } from "./billsUtils";
 import BillSummary from "./BillSummary";
 import { categoryLabel } from "../../shared/utils/categories";
-import { firestoreToDate, dateFormat, formatMonthName, daysBetween } from "../../shared/utils/dates";
+import { dateFormat } from "../../shared/utils/dates";
 import { useLocalStorage } from "../../shared/hooks/useLocalStorage";
 import { useNarrowScreen } from "../../shared/hooks/useNarrowScreen";
 import { BillsSkeleton } from "./BillsSkeleton";
@@ -74,7 +31,6 @@ import { monthTimeline } from "./monthTimeline";
 import { useSalaryIncome } from "../incomes/useSalaryIncome";
 import AddBillModal from "./AddBillModal";
 import BillDetailModal, { type BillWindowView } from "./BillDetailModal";
-import BillDeleteMessage from "./BillDeleteMessage";
 import CategoryBillsModal from "./CategoryBillsModal";
 import MarkPaidModal from "./MarkPaidModal";
 import MonthBreakdownModal from "./MonthBreakdownModal";
@@ -82,967 +38,36 @@ import SettleOverdueModal from "./SettleOverdueModal";
 import ClearBillModal from "./ClearBillModal";
 import ActiveBillsModal from "./ActiveBillsModal";
 import RunwaySheet from "./RunwaySheet";
-import { dayTone, type DayToneInput } from "../calendar/dayTone";
 import styles from "./css/BillsPage.module.css";
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
 import { answerOrLetGo } from "../../shared/utils/pendingRecords";
 import { useRunOnce } from "../../shared/hooks/useRunOnce";
 import { PageShell } from "../../shared/components/PageShell";
-import { ROW_PENDING, usePendingRecords } from "../../shared/hooks/usePendingRecords";
+import { usePendingRecords } from "../../shared/hooks/usePendingRecords";
 import { DensitySwitch } from "../../shared/components/DensitySwitch";
-import { useDensity, type Density } from "../../shared/hooks/useDensity";
-import { lineStatus, stripCards, type StripCard, type StripLine, type StripLineKind, type StripLineStatus, type StripSection } from "./billStrip";
+import { useDensity } from "../../shared/hooks/useDensity";
+import { billSections } from "./billSections";
 import { billViewFrom, billViewFromOld, type BillView } from "./billViews";
-import type { IconType } from "react-icons";
 import { useToday } from "../../shared/hooks/useToday";
 import { usePageAdd } from "../../shared/hooks/usePageAdd";
 import { useArrivedId } from "../../shared/hooks/useArrivedId";
 import { toastDeleted } from "../../shared/feedback/toastDeleted";
 import { useWayBack } from "../../shared/hooks/useWayBack";
-import { round2 } from "../../shared/utils/rounding";
-import { RollingFigure } from "../../shared/motion/RollingFigure";
-import { useGrow } from "../../shared/motion/onArrival";
-
-// ─── Cash runway — how much, by when ─────────────────────────────────────────
-
-/**
- * The three nearest deadlines with a running total: what the account needs, and by which day. Deadlines, not due dates: a
- * bill past its due date with three weeks of grace does not need the money today.
- */
-function CashRunway({ checkpoints, formatCurrency, onOpen }: { checkpoints: CashCheckpoint[]; formatCurrency: (n: number) => string; onOpen: (index: number) => void }) {
-  const { t, i18n } = useTranslation();
-
-  const dateFmt = dateFormat("dayShort", i18n.resolvedLanguage ?? "en");
-
-  if (checkpoints.length === 0) return null;
-
-  return (
-    <div className={styles.runway}>
-      {checkpoints.map((checkpoint, index) => {
-        // Colour tracks time pressure, not strictness: nearly every list has a strict bill in it, so all three would be amber. The
-        // lock icon carries strictness instead.
-        const daysAway = daysBetween(new Date(), checkpoint.date);
-        const color = checkpoint.overdue ? "var(--expense-text)" : daysAway <= URGENT_DAYS ? "var(--goal-text)" : "var(--color-text-primary)";
-
-        return (
-          // A button: which bills make the figure, and how much each, is one tap away.
-          <button key={checkpoint.date.toISOString()} type="button" className={`${styles.runwayBox} ${styles.runwayBoxTappable}`} onClick={() => onOpen(index)}>
-            <div className={styles.runwayDate}>{checkpoint.overdue ? t("bills.runwayNow") : t("bills.runwayBy", { date: dateFmt.format(checkpoint.date) })}</div>
-            <div className={styles.runwayAmount} style={{ color }}>
-              <RollingFigure>{formatCurrency(checkpoint.cumulative)}</RollingFigure>
-            </div>
-            <div className={styles.runwayNote}>
-              {checkpoint.strictCount > 0 && <FiLock size={9} className="me-1" style={{ verticalAlign: "-1px", color: "var(--expense-text)" }} aria-hidden />}
-              {t("bills.runwayBillCount", { count: checkpoint.cumulativeCount })}
-            </div>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-// ─── Period summary — the signature card ─────────────────────────────────────
-
-function PeriodSummary({ breakdown, formatCurrency, onOpenBreakdown }: { breakdown: MonthForecast; formatCurrency: (n: number) => string; onOpenBreakdown: () => void }) {
-  const { t, i18n } = useTranslation();
-  const totals = useMemo(() => periodTotals(breakdown), [breakdown]);
-
-  // The calendar month is the frame people think in, even for odd intervals.
-  const periodEnd = useMemo(() => {
-    const now = new Date();
-    return new Date(now.getFullYear(), now.getMonth() + 1, 0);
-  }, []);
-  const endLabel = dateFormat("dayShort", i18n.resolvedLanguage ?? "en").format(periodEnd);
-
-  const settled = totals.due <= 0 && totals.totalCount > 0;
-  const paidLine = t("bills.nOfMPaidLeft", { paid: totals.totalCount - totals.unpaidCount, total: totals.totalCount, left: formatCurrency(totals.due) });
-
-  return (
-    <div
-      className={`${styles.periodCard} ${styles.forecastCardTappable} p-3 p-lg-4 mb-3`}
-      role="button"
-      tabIndex={0}
-      onClick={onOpenBreakdown}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onOpenBreakdown();
-        }
-      }}
-      title={t("bills.seeBreakdown")}
-    >
-      <div className="stat-head d-flex justify-content-between align-items-center gap-2">
-        <span>
-          {settled ? t("bills.allSettled") : t("bills.toPayThisPeriod")}
-        </span>
-        <Badge color="secondary" pill style={{ fontSize: "var(--fs-caption)", fontWeight: 500 }}>
-          {t("bills.periodEnds", { date: endLabel })}
-        </Badge>
-      </div>
-
-      <div className="d-flex align-items-baseline flex-wrap gap-2 mb-1">
-        <span className={`${styles.bigAmount} ${settled ? styles.bigAmountSettled : ""}`}><RollingFigure>{formatCurrency(settled ? totals.paid : totals.due)}</RollingFigure></span>
-        {!settled && totals.total > 0 && (
-          <span className="text-body-secondary" style={{ fontSize: "var(--fs-text)" }}>
-            {t("bills.ofTotal", { total: formatCurrency(totals.total) })}
-          </span>
-        )}
-      </div>
-
-      {totals.totalCount === 0 ? (
-        <p className="text-body-secondary mb-0" style={{ fontSize: "var(--fs-small)" }}>
-          {t("bills.noBillsHint")}
-        </p>
-      ) : (
-        <>
-          <p className="text-body-secondary mb-2" style={{ fontSize: "var(--fs-small)" }}>
-            {settled ? t("bills.allSettledHint") : t("bills.alreadyPaid", { amount: formatCurrency(totals.paid) })}
-          </p>
-
-          {/* A piece per bill of the month, as wide as its amount: the paid ones
-              filled, the rest outlined — which weigh most, and which are open. */}
-          <SegmentedBar
-            segments={breakdown.items.map((item) => ({ id: `${item.bill.id}|${item.periodKey}|${item.installmentIndex ?? 0}`, label: item.bill.name, amount: item.amount, done: item.isPaid }))}
-            label={paidLine}
-            describe={(segment) => t(segment.done ? "bills.segPaid" : "bills.segOpen", { name: segment.label, amount: formatCurrency(segment.amount) })}
-          />
-
-          <div className="mt-2 text-body-secondary" style={{ fontSize: "var(--fs-small)" }}>
-            {paidLine}
-          </div>
-
-          <div className={styles.forecastHint}>
-            {t("bills.seeBreakdown")}
-            <FiChevronRight size={13} style={{ verticalAlign: "-2px" }} aria-hidden />
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-// ─── Next month ──────────────────────────────────────────────────────────────
-
-/**
- * What next month will cost, in two halves kept apart: the bills whose amount is known (a fact) and those that have to be
- * estimated (a forecast). A single total would present both with the same false confidence.
- */
-function NextMonthCard({ forecast, formatCurrency, onOpenBreakdown }: { forecast: MonthForecast; formatCurrency: (n: number) => string; onOpenBreakdown: () => void }) {
-  const { t, i18n } = useTranslation();
-
-  // The month named on its own — "Μάρτιος", not the genitive "Μαρτίου".
-  const monthLabel = formatMonthName(forecast.monthStart, i18n.resolvedLanguage ?? "en");
-
-  return (
-    <div
-      className={`${styles.forecastCard} ${styles.forecastCardTappable} p-3 p-lg-4 mb-3`}
-      role="button"
-      tabIndex={0}
-      onClick={onOpenBreakdown}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onOpenBreakdown();
-        }
-      }}
-      title={t("bills.seeBreakdown")}
-    >
-      <div className="stat-head d-flex justify-content-between align-items-center gap-2">
-        <span>{t("bills.nextMonthTitle")}</span>
-        <Badge color="secondary" pill style={{ fontSize: "var(--fs-caption)", fontWeight: 500 }}>
-          {monthLabel}
-        </Badge>
-      </div>
-
-      <div className={styles.forecastLine}>
-        <span className={styles.forecastLabel}>
-          {t("bills.fixedTotal")}
-          <span className={styles.forecastCount}>{t("bills.billCount", { count: forecast.fixedCount })}</span>
-        </span>
-        <span className={styles.forecastValue}><RollingFigure>{formatCurrency(forecast.fixed)}</RollingFigure></span>
-      </div>
-
-      <div className={styles.forecastLine}>
-        <span className={styles.forecastLabel}>
-          <span className={styles.forecastOp} aria-hidden>
-            +
-          </span>
-          {t("bills.variableTotal")}
-          <span className={styles.forecastCount}>{t("bills.billCount", { count: forecast.variableCount })}</span>
-        </span>
-        <span className={styles.forecastValue}><RollingFigure>{formatCurrency(forecast.variable)}</RollingFigure></span>
-      </div>
-
-      <div className={`${styles.forecastLine} ${styles.forecastTotalLine}`}>
-        <span className={styles.forecastLabel}>{t("bills.approxTotal")}</span>
-        <span className={styles.forecastTotal}>≈ <RollingFigure>{formatCurrency(forecast.total)}</RollingFigure></span>
-      </div>
-
-      {/* Prepaying is what makes this figure move — say what came off it, or
-          next month simply looks unaccountably cheap. */}
-      {forecast.prepaid > 0 && <div className={styles.forecastNote}>⏩ {t("bills.prepaidNote", { amount: formatCurrency(forecast.prepaid), count: forecast.prepaidCount })}</div>}
-
-      <div className={styles.forecastHint}>
-        {t("bills.seeBreakdown")}
-        <FiChevronRight size={13} style={{ verticalAlign: "-2px" }} aria-hidden />
-      </div>
-    </div>
-  );
-}
-
-// ─── What the bills leave ────────────────────────────────────────────────────
-
-/**
- * The monthly bills set against the pay they come out of: the salary typed on «Έσοδα», what it brings in a month, not an
- * average of past income.
- */
-function WhatBillsLeave({ bills, formatCurrency }: { bills: BillWithStatus[]; formatCurrency: (n: number) => string }) {
-  const across = useGrow("across");
-  const { t, i18n } = useTranslation();
-  // The app's one day, as the page's own (`useToday`): at a new month, the new month's bills.
-  const now = useToday();
-  const { monthly: salary } = useSalaryIncome(now);
-
-  // This month, not the twelve-month average: the pay arriving this month meets the bills falling in this month.
-  const month = useMemo(() => monthForecast(bills, now, 0), [bills, now]);
-  // What the month owes in full: still to pay, plus whatever has already gone.
-  const monthlyBills = round2(month.total + month.prepaid);
-  const approximate = month.variableCount > 0;
-  // Short month with the year: Greek renders a lone long month in the genitive
-  // ("Σεπτεμβρίου"), which reads as a fragment of a sentence rather than a label.
-  const monthName = dateFormat("monthYearShort", i18n.resolvedLanguage ?? "en").format(month.monthStart);
-
-  const share = salaryShare(salary, monthlyBills);
-
-  if (!share) {
-    return (
-      <div className={`${styles.leaveBand} mb-4`}>
-        <div className={styles.leaveSum}>{t("bills.setPayHint")}</div>
-      </div>
-    );
-  }
-
-  const overrun = share.left < 0;
-  const owed = `${approximate ? "~" : ""}${formatCurrency(monthlyBills)}`;
-
-  return (
-    <div className={`${styles.leaveBand} mb-4`}>
-      <div className="d-flex align-items-baseline justify-content-between gap-3 flex-wrap">
-        <div>
-          <div className={styles.statLabel} style={{ marginTop: 0 }}>
-            {monthName}
-          </div>
-          <div className={styles.leaveSum} title={approximate ? t("bills.approximate") : undefined}>
-            <strong><RollingFigure>{formatCurrency(salary)}</RollingFigure></strong> {t("bills.payLabel")} − <strong>{owed}</strong> {t("bills.billsLabel")}
-          </div>
-        </div>
-        <div className={styles.leaveAmount} style={{ color: overrun ? "var(--color-expense-text)" : "var(--color-income-text)" }}>
-          <RollingFigure>{formatCurrency(share.left)}</RollingFigure>
-        </div>
-      </div>
-
-      <div ref={across} className={styles.leaveBar} role="img" aria-label={t("bills.whatBillsLeave")}>
-        <div className={styles.leaveBarBills} style={{ width: `${Math.min(share.takenPct, 100)}%` }} />
-        <div className={styles.leaveBarLeft} style={{ width: `${share.leftPct}%` }} />
-      </div>
-
-      <div className={styles.leaveLegend}>
-        <span>
-          <span className={styles.leaveDot} style={{ background: "var(--expense)" }} />
-          {t("bills.billsTakePct", { pct: Math.round(share.takenPct) })}
-        </span>
-        <span>
-          {overrun ? (
-            <span style={{ color: "var(--color-expense-text)", fontWeight: 600 }}>{t("bills.overrunsPay", { amount: formatCurrency(Math.abs(share.left)) })}</span>
-          ) : (
-            <>
-              <span className={styles.leaveDot} style={{ background: "var(--income)" }} />
-              {t("bills.leftPct", { pct: Math.round(share.leftPct) })}
-            </>
-          )}
-        </span>
-      </div>
-    </div>
-  );
-}
-
-// ─── Quick stats ─────────────────────────────────────────────────────────────
-
-function QuickStats({
-  bills,
-  formatCurrency,
-  onOpenActive,
-  onOpenOverdue,
-  onOpenNext,
-}: {
-  bills: BillWithStatus[];
-  formatCurrency: (n: number) => string;
-  onOpenActive: () => void;
-  onOpenOverdue: () => void;
-  /** What the next payment's day holds: every bill on it, and what they come to. */
-  onOpenNext: () => void;
-}) {
-  const { t, i18n } = useTranslation();
-  const active = bills.filter((b) => b.isActive);
-  // Off right now — the holiday house this winter, the flat that was left. The
-  // "N paused" line under the count existed before anything could be paused.
-  const stopped = active.filter((b) => restingNow(b)).length;
-  const grouped = groupBills(active);
-  // The same list the tile opens, so the number and the names cannot disagree.
-  const overdue = overdueBills(bills);
-  const overdueCount = overdue.bills.length;
-  const avgMonthly = active.reduce((s, b) => s + b.monthlyEquivalent, 0);
-  const approximate = totalsAreApproximate(active);
-
-  // Soonest unpaid bill, measured by when the money is actually needed — for a
-  // bill behind on earlier periods, the oldest one it still owes.
-  const nextBill = grouped.overdue[0] ?? grouped.upcoming.find((b) => b.deadline);
-  const nextDays = nextBill ? daysUntilDeadline(nextBill) : undefined;
-  const nextDeadline = nextBill ? earliestDeadline(nextBill) : undefined;
-
-  const nextValue = nextDeadline ? dateFormat("dayShort", i18n.resolvedLanguage ?? "en").format(nextDeadline) : "—";
-  const nextSub = nextBill ? nextBill.name : t("bills.allSettled");
-  const nextInk = nextDays === undefined || nextDays > 5 ? undefined : nextDays < 0 ? "var(--expense-text)" : "var(--goal-text)";
-
-  const stats: (MoneyTileProps & { label: string })[] = [
-    {
-      value: String(overdueCount),
-      label: t("bills.overdueCount"),
-      icon: FiAlertCircle,
-      ink: overdueCount > 0 ? "var(--expense-text)" : undefined,
-      sub: overdueCount > 0 ? formatCurrency(overdue.total) : t("bills.noneLate"),
-      // "Three late" is a headline; which three is what you act on.
-      onOpen: overdueCount > 0 ? onOpenOverdue : undefined,
-    },
-    { value: nextValue, label: t("bills.nextUp"), icon: FiCalendar, ink: nextInk, sub: nextSub, onOpen: nextBill ? onOpenNext : undefined },
-    {
-      // A tilde, because neither figure is firm: variable bills carry an estimate, and anything not billed monthly is an average.
-      value: `${approximate.monthly ? "~" : ""}${formatCurrency(avgMonthly)}`,
-      label: t("bills.avgMonthly"),
-      icon: FiBarChart2,
-      sub: t("bills.perYearShort", { amount: `${approximate.yearly ? "~" : ""}${formatCurrency(avgMonthly * 12)}` }),
-      title: approximate.monthly ? t("bills.approximate") : undefined,
-    },
-    {
-      value: String(active.length - stopped),
-      label: t("bills.totalActive"),
-      icon: FiList,
-      sub: stopped + (bills.length - active.length) > 0 ? t("bills.pausedCount", { count: stopped + (bills.length - active.length) }) : t("bills.allRunning"),
-      // The one stat with an obvious follow-up question: which ones?
-      onOpen: active.length > 0 ? onOpenActive : undefined,
-    },
-  ];
-
-  return (
-    <>
-      <MoneyTiles narrow className="mb-2">
-        {stats.map((tile) => (
-          <MoneyTile key={tile.label} {...tile} />
-        ))}
-      </MoneyTiles>
-      <WhatBillsLeave bills={bills} formatCurrency={formatCurrency} />
-    </>
-  );
-}
-
-// ─── Due indicator ───────────────────────────────────────────────────────────
-
-/**
- * Where the bill stands, counted against the deadline: one inside its grace window must not wear the red of one that has
- * lapsed.
- */
-function StatusChip({ bill, formatCurrency, now }: { bill: BillWithStatus; formatCurrency: (n: number) => string; now: Date }) {
-  const { t, i18n } = useTranslation();
-  const urgency = billUrgency(bill, now);
-
-  // Anything overdue says so first, from whichever period it is. One payment late is how late it is; several are how many and
-  // what they come to, the same figure the late tile adds up.
-  const overdue = billOverdue(bill, now);
-  if (overdue.count > 0) {
-    return (
-      <span className={styles.statusChip} style={toneChip("expense")}>
-        {overdue.count > 1
-          ? t("bills.chipOverdue", { count: overdue.count, amount: formatCurrency(overdue.total) })
-          : t("bills.lateByDays", { count: Math.abs(daysUntilDeadline(bill, now) ?? 0) })}
-      </span>
-    );
-  }
-
-  // Not started yet: when it starts, rather than "due in 250 days".
-  const starts = billStartText(bill, now, t, i18n.resolvedLanguage ?? "en");
-  if (starts) {
-    return <span className={`${styles.statusChip} ${styles.statusChipStart}`}>{starts}</span>;
-  }
-
-  // Measured in days, a paused bill reads "due in 170 days", which is true and
-  // says nothing. What the reader needs is that it is off, and until when.
-  const paused = billPauseText(bill, t, i18n.resolvedLanguage ?? "en");
-  if (paused) {
-    return currentPause(bill)?.state === "paused" ? (
-      <span className={styles.statusChip} style={toneChip("goal")}>
-        {paused}
-      </span>
-    ) : (
-      <span className={`${styles.statusChip} text-body-secondary`} style={{ background: "var(--color-background-secondary)" }}>
-        {paused}
-      </span>
-    );
-  }
-
-  if (urgency === "paid") {
-    // Every instalment of the period added up; a period covered by a payment made ahead has none of its own, and says paid
-    // instead.
-    const paid = paidThisPeriod(bill);
-    return (
-      <span
-        className={styles.statusChip}
-        style={toneChip("income")}
-        title={paid > 0 ? t("bills.chipPaidAmount", { amount: formatCurrency(paid) }) : undefined}
-      >
-        ✓ {paid > 0 ? formatCurrency(paid) : t("bills.paidRecently")}
-      </span>
-    );
-  }
-
-  // Nothing overdue, so this is this period's own deadline, still ahead.
-  const days = daysUntilDeadline(bill, now);
-  if (days === undefined) {
-    return (
-      <span className={styles.statusChip} style={toneChip("pending")}>
-        {t("bills.unpaid")}
-      </span>
-    );
-  }
-
-  // Its day gone by, the grace days run: how many are left, not when it falls due.
-  const grace = isInGracePeriod(bill, now);
-  const label = grace ? graceLeftText(days, t) : days === 0 ? t("bills.dueToday") : t("bills.dueInDays", { count: days });
-
-  return (
-    // Soon or past its day in amber, later in the neutral chip — each a role pair (≥ 8:1); a
-    // 15% mix with the bare colour as lettering measured around 4:1.
-    <span className={styles.statusChip} style={urgency === "soon" || grace ? toneChip("goal") : urgency === "late" ? toneChip("expense") : { background: "var(--neutral-soft)", color: "var(--on-neutral-soft)" }}>
-      {label}
-    </span>
-  );
-}
-
-/**
- * The date cell: for anything unpaid, the last day the money must be there; for a settled bill, when it comes round again.
- */
-function deadlineFact(bill: BillWithStatus, t: TFunction, locale: string, now: Date): { label: string; value: string; color?: string } {
-  const dateFmt = dateFormat("dayShort", locale);
-  // Behind on anything, the date is the one the oldest of it was owed by, in red: "Pay by 30 Oct" beside three unpaid months
-  // would say there is time when there is not.
-  const overdue = billOverdue(bill, now);
-  if (overdue.count > 0 && overdue.oldestDeadline) return { label: t("bills.labelPayBy"), value: dateFmt.format(overdue.oldestDeadline), color: "var(--expense-text)" };
-
-  // With its year: a first payment months away, read as "30 Jun", looks like the June just gone.
-  if (!bill.isPaidThisPeriod && startsLater(bill, now)) return { label: t("bills.labelNextDue"), value: bill.nextDueDate ? dateFormat("day", locale).format(bill.nextDueDate) : "—" };
-  // Paid ahead: the next one may be years away, so with its year.
-  if (bill.paidThrough) return { label: t("bills.labelNextDue"), value: bill.nextDueDate ? dateFormat("day", locale).format(bill.nextDueDate) : "—" };
-  const pause = currentPause(bill);
-  if (!bill.isPaidThisPeriod && pause?.state === "ended") return { label: t("bills.labelStopped"), value: dateFmt.format(pause.from) };
-  if (!bill.isPaidThisPeriod && pause?.state === "paused") return { label: t("bills.labelResumes"), value: bill.nextDueDate ? dateFmt.format(bill.nextDueDate) : "—" };
-  if (bill.isPaidThisPeriod) {
-    return { label: t("bills.labelNextDue"), value: bill.nextDueDate ? dateFmt.format(bill.nextDueDate) : "—" };
-  }
-  if (!bill.deadline) return { label: t("bills.labelPayBy"), value: "—" };
-
-  // Inside the grace window the two dates differ, and the later one matters: say so rather than show a date that has passed.
-  // Nothing is overdue by now, so this deadline is still ahead.
-  const grace = isInGracePeriod(bill, now);
-  return {
-    label: grace ? t("bills.labelGraceUntil") : t("bills.labelPayBy"),
-    value: dateFmt.format(bill.deadline),
-  };
-}
-
-/** How often it comes, as a coloured badge — the same colour for the same cadence everywhere. */
-function CadenceBadge({ bill }: { bill: BillWithStatus }) {
-  const { t } = useTranslation();
-  const freq = getFrequencyLabel(bill);
-  const tone = cadenceTone(bill);
-  return (
-    <Badge pill color={`${tone}-subtle`} className={`text-${tone}-emphasis border border-${tone}-subtle ${styles.cadenceBadge}`}>
-      {t(freq.key, { count: freq.count })}
-    </Badge>
-  );
-}
-
-/** "Usually €80–122" — what the amount is like; how often lives in the badge. */
-function BillSubtitle({ bill, formatCurrency }: { bill: BillWithStatus; formatCurrency: (n: number) => string }) {
-  const { t } = useTranslation();
-  const range = bill.paidAmountRange;
-
-  let amountNote: string;
-  if (!bill.isVariableAmount) {
-    amountNote = t("bills.fixedAmount");
-  } else if (!range) {
-    amountNote = t("bills.variesNoHistory");
-  } else if (range.min === range.max) {
-    amountNote = t("bills.usuallyOne", { amount: formatCurrency(range.min) });
-  } else {
-    amountNote = t("bills.usuallyRange", { min: formatCurrency(range.min), max: formatCurrency(range.max) });
-  }
-
-  return (
-    <span className={styles.cardSubtitle}>
-      {amountNote}
-      {/* A part-paid year owes money now, which nothing else on the row says: the amount is one instalment and the strip shows
-         the months as covered. */}
-      {bill.installmentTotal > 1 && bill.installmentsPaid > 0 && !bill.isPaidThisPeriod && (
-        <span className={styles.installmentNote}>
-          {t("bills.installmentProgress", {
-            paid: bill.installmentsPaid,
-            count: bill.installmentTotal,
-            amount: formatCurrency(bill.outstandingAmount),
-          })}
-        </span>
-      )}
-    </span>
-  );
-}
-
-/* The calendars' shared colours (`dayTone`), as on the bill's year grid: red to pay, the amber dot when late, pale red
-   struck through once paid, a dashed red edge for months to come, a dashed grey one for a month off. */
-const chipLook = (status: MonthChip["status"]): DayToneInput =>
-  status === "paid" ? { out: "done" } : status === "late" ? { out: "todo", late: true } : status === "due" ? { out: "todo" } : status === "future" ? { out: "ahead" } : status === "paused" ? { off: true } : {};
-
-function MonthStrip({ bill, now }: { bill: BillWithStatus; now: Date }) {
-  const { t, i18n } = useTranslation();
-  const monthFmt = dateFormat("monthShort", i18n.resolvedLanguage ?? "en");
-  const chips = useMemo(() => billMonthStrip(bill, now), [bill, now]);
-
-  const labelFor = (status: MonthChip["status"]) =>
-    status === "paid" ? t("bills.monthPaid") : status === "paused" ? t("bills.monthPaused") : status === "late" ? t("bills.monthState_overdue") : status === "due" ? t("bills.monthDue") : status === "future" ? t("bills.monthFuture") : t("bills.monthEmpty");
-
-  return (
-    <div className={styles.monthStrip} onClick={(e) => e.stopPropagation()}>
-      {chips.map((chip) => (
-        <div
-          key={chip.key}
-          className={`${styles.monthChip} ${dayTone(chipLook(chip.status))} ${chip.status === "paused" ? styles.monthChipPaused : ""}`}
-          title={`${monthFmt.format(chip.start)} — ${labelFor(chip.status)}`}
-        >
-          {monthFmt.format(chip.start)}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-// ─── Bill figures ────────────────────────────────────────────────────────────
-// The three figures worth comparing on a bill, on the list's «Αναλυτικό» rows.
-
-/** One labelled figure in the card's stat row. */
-function Metric({ label, value, sub, color }: { label: string; value: string; sub?: string; color?: string }) {
-  return (
-    <div className={styles.metric}>
-      <span className={styles.metricLabel}>{label}</span>
-      <span className={styles.metricValue} style={color ? { color } : undefined}>
-        {value}
-      </span>
-      <span className={styles.metricSub}>{sub ?? " "}</span>
-    </div>
-  );
-}
-
-/** «Ανενεργό» — the same words beside a switched-off bill's name in every view. */
-function OffTag() {
-  const { t } = useTranslation();
-  return <span className={styles.offTag}>{t("bills.offTag")}</span>;
-}
-
-// One card per bill. The head (icon, name, figure) is the same at every density; inside, one line per date, and a late bill
-// lists every unpaid period, so none hides. «Κανονικό» adds the foot band; «Αναλυτικό» puts the three figures and the six
-// months in it. Which dates and which figures: `billStrip.ts`.
-
-const STRIP_LINE_KEYS: Record<StripLineKind, string> = {
-  unpaid: "bills.stripUnpaid",
-  paid: "bills.stripPaid",
-  next: "bills.stripNext",
-  waiting: "bills.stripWaiting",
-  starts: "bills.stripStarts",
-  stopped: "bills.stripStopped",
-  resumes: "bills.stripResumes",
-  lastPaid: "bills.stripLastPaidOn",
-};
-
-/** The line's status icon — the chips' meanings and tones, never colour alone (each has its label). */
-const STRIP_STATUS_ICONS: Record<StripLineStatus, { label: string; tone: string }> = {
-  paid: { label: "bills.stripPaid", tone: styles.stripIconPaid },
-  due: { label: "bills.stripInTime", tone: styles.stripIconDue },
-  late: { label: "bills.stripLate", tone: styles.stripIconLate },
-};
-
-/** One dated line: the day block, what it is and its figure, and its status icon. */
-function StripLineRow({ line, formatCurrency, locale }: { line: StripLine; formatCurrency: (n: number) => string; locale: string }) {
-  const { t } = useTranslation();
-  const status = lineStatus(line);
-  return (
-    <div className={styles.stripRow}>
-      <span className={`${styles.stripDay} ${line.late ? styles.stripDayLate : line.until ? styles.stripDayWaiting : ""}`} title={line.date ? dateFormat("dayShort", locale).format(line.date) : undefined}>
-        <span className={styles.stripDayNum}>{line.date ? dateFormat("dayNumber", locale).format(line.date) : "—"}</span>
-        {line.date && <span className={styles.stripDayMonth}>{dateFormat("monthShort", locale).format(line.date)}</span>}
-      </span>
-      <span className={`${styles.stripLineText} ${line.late ? styles.stripLineLate : line.until ? styles.stripLineWaiting : ""}`}>
-        {line.date ? t(STRIP_LINE_KEYS[line.kind]) : t("bills.stripNoDate")}
-        {line.amount !== undefined && (
-          <span className={styles.stripLineAmount}>
-            {" · "}
-            {line.approx ? "~" : ""}
-            <RollingFigure>{formatCurrency(line.amount)}</RollingFigure>
-          </span>
-        )}
-        {line.until && <span className={styles.stripUntil}>{t("bills.payableUntil", { date: dateFormat("dayShort", locale).format(line.until) })}</span>}
-      </span>
-      {status && (
-        <span className={`${styles.stripIcon} ${STRIP_STATUS_ICONS[status].tone}`} role="img" aria-label={t(STRIP_STATUS_ICONS[status].label)} title={t(STRIP_STATUS_ICONS[status].label)} data-status={status}>
-          {status === "paid" ? <FiCheck aria-hidden /> : status === "late" ? <FiAlertTriangle aria-hidden /> : <FiAlertCircle aria-hidden />}
-        </span>
-      )}
-    </div>
-  );
-}
-
-/**
- * One block of the «Κανονικό» foot: a word, the square date block, and the figure under the word. A bill with no such day
- * shows «—» in a plain dashed block, never the green of a payment that did not happen.
- */
-function BillFootDay({
-  word,
-  date,
-  amount,
-  approx,
-  tone,
-  note,
-  paidFor,
-  locale,
-  formatCurrency,
-}: {
-  word: string;
-  date?: Date;
-  amount?: number;
-  /** A variable bill's estimate, printed with «~». */
-  approx?: boolean;
-  /** The block's look while there IS a day: paid green behind, dashed ahead. */
-  tone: string;
-  /** What stands in for the figure when there is no day. */
-  note: string;
-  /** What the figure paid for, when that was many periods: «για 12 μήνες». */
-  paidFor?: string;
-  locale: string;
-  formatCurrency: (n: number) => string;
-}) {
-  return (
-    <div className={styles.footBlock}>
-      <span className={`${styles.stripDay} ${date ? tone : styles.footDayNone}`} title={date ? dateFormat("dayShort", locale).format(date) : undefined}>
-        <span className={styles.stripDayNum}>{date ? dateFormat("dayNumber", locale).format(date) : "—"}</span>
-        {date && <span className={styles.stripDayMonth}>{dateFormat("monthShort", locale).format(date)}</span>}
-      </span>
-      <span className={styles.footText}>
-        <span className={styles.footWord}>{word}</span>
-        <span className={styles.footFigure}>{date && amount !== undefined ? `${approx ? "~" : ""}${formatCurrency(amount)}` : note}</span>
-        {date && paidFor && <span className={styles.footWord}>{paidFor}</span>}
-      </span>
-    </div>
-  );
-}
-
-function BillStripCard({
-  card,
-  paid,
-  density,
-  formatCurrency,
-  icon,
-  onOpenDetails,
-  now,
-  flash,
-  busy,
-}: {
-  card: StripCard;
-  /** In «Πληρωμένα»: the card on a soft green ground. */
-  paid: boolean;
-  density: Density;
-  formatCurrency: (n: number) => string;
-  /** The category's icon, in the head at every density. */
-  icon?: string;
-  onOpenDetails: (b: BillWithStatus) => void;
-  now: Date;
-  flash: string;
-  /** A write on its way: faded, opens nothing until it lands. */
-  busy: boolean;
-}) {
-  const { t, i18n } = useTranslation();
-  const locale = i18n.resolvedLanguage ?? "en";
-  const { bill } = card;
-  const dateFmt = dateFormat("dayShort", locale);
-  const lastPayment = bill.payments[0];
-  const lastPaid = lastPayment?.amount;
-  const lastPaidFor = lastPayment?.together && lastPayment.covers ? forPeriods(bill, 1 + lastPayment.covers.length, t) : undefined;
-  // A year that is not this one is said: «25 Ιαν» alone reads as next month.
-  const nextYear = bill.nextDueDate && bill.paidThrough && bill.nextDueDate.getFullYear() !== now.getFullYear() ? ` · ${bill.nextDueDate.getFullYear()}` : "";
-  const open = () => {
-    if (!busy) onOpenDetails(bill);
-  };
-  const variable = bill.isVariableAmount && bill.paidAmountRange;
-  const waiting = isInGracePeriod(bill, now);
-
-  return (
-    <div
-      role="button"
-      tabIndex={busy ? -1 : 0}
-      aria-disabled={busy || undefined}
-      aria-busy={busy || undefined}
-      className={`${styles.stripCard} ${paid ? styles.stripCardPaid : ""} ${!bill.isActive ? styles.billOff : ""} ${busy ? ROW_PENDING : ""} ${flash}`}
-      onClick={open}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          open();
-        }
-      }}
-    >
-      <div className={styles.stripCardHead}>
-        <span className={styles.stripName}>
-          {icon && <span aria-hidden>{icon} </span>}
-          {bill.name}
-          {!bill.isActive && <OffTag />}
-        </span>
-        <span className={`${styles.stripAmount} ${card.late ? styles.stripAmountLate : ""}`}>
-          {card.approx ? "~" : ""}
-          <RollingFigure>{formatCurrency(card.amount)}</RollingFigure>
-        </span>
-      </div>
-
-      <div className={styles.stripRows}>
-        {card.lines.map((line, i) => (
-          <StripLineRow key={line.date?.getTime() ?? i} line={line} formatCurrency={formatCurrency} locale={locale} />
-        ))}
-      </div>
-
-      {density !== "simple" && (
-        <div className={styles.stripMain}>
-          {/* Status first, then cadence, from the left edge, as on every list of bills. */}
-          <span className={styles.stripTags}>
-            <StatusChip bill={bill} formatCurrency={formatCurrency} now={now} />
-            <CadenceBadge bill={bill} />
-            {variable && <BillSubtitle bill={bill} formatCurrency={formatCurrency} />}
-            {bill.paidThrough && <span className={styles.aheadChip}>✓ {t("bills.ahead.paidThrough", { until: paidThroughLabel(bill.frequency, bill.paidThrough, locale) })}</span>}
-          </span>
-          {/* The payment before this one and the one coming. The card's head never changes with the density, this is the foot
-             (`.claude/rules/ui.md` 10); «Αναλυτικό» says the same in its three figures. */}
-          {density === "normal" && (
-            <div className={styles.stripFoot}>
-              <BillFootDay
-                word={t("bills.stripPrevious")}
-                date={bill.lastPaidDate}
-                amount={lastPaid}
-                tone={styles.footDayPrev}
-                note={t("bills.neverPaid")}
-                paidFor={lastPaidFor}
-                locale={locale}
-                formatCurrency={formatCurrency}
-              />
-              <BillFootDay
-                word={waiting ? t("bills.stripWaiting") : `${t("bills.stripNext")}${nextYear}`}
-                date={bill.nextDueDate}
-                amount={expectedAmount(bill)}
-                approx={bill.isVariableAmount}
-                tone={styles.footDayNext}
-                note={t("bills.stripNoDate")}
-                locale={locale}
-                formatCurrency={formatCurrency}
-              />
-            </div>
-          )}
-          {density === "detailed" && (
-            <div className={styles.stripMore}>
-              <div className={styles.cardMetrics}>
-                <Metric label={t("bills.colLastPaid")} value={lastPaid !== undefined ? formatCurrency(lastPaid) : "—"} sub={bill.lastPaidDate ? [dateFmt.format(bill.lastPaidDate), lastPaidFor].filter(Boolean).join(", ") : t("bills.neverPaid")} />
-                <Metric
-                  label={t("bills.colEachTime")}
-                  value={`${bill.isVariableAmount ? "~" : ""}${formatCurrency(expectedAmount(bill))}`}
-                  sub={
-                    bill.frequency === "monthly" && getIntervalCount(bill) === 1
-                      ? t("bills.perMonthShort")
-                      : t("bills.monthlyShare", { amount: formatCurrency(monthlyEquivalent(bill, expectedAmount(bill))) })
-                  }
-                />
-                {(() => {
-                  const fact = deadlineFact(bill, t, locale, now);
-                  return <Metric label={fact.label} value={fact.value} color={fact.color} />;
-                })()}
-              </div>
-              {/* Weekly is the one cadence a strip of calendar months can't draw. */}
-              {supportsMonthStrip(bill) && <MonthStrip bill={bill} now={now} />}
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** One section of the list: a card per bill, earliest date first, two side by side where there is room. */
-function BillStrip({
-  bills,
-  section,
-  density,
-  formatCurrency,
-  categoryFor,
-  onOpenDetails,
-  now,
-  flash,
-}: {
-  bills: BillWithStatus[];
-  section: StripSection;
-  density: Density;
-  formatCurrency: (n: number) => string;
-  categoryFor: (id: string) => Category | undefined;
-  onOpenDetails: (b: BillWithStatus) => void;
-  now: Date;
-  flash: (id: string) => string;
-}) {
-  const { busy } = usePendingRecords();
-  const cards = useMemo(() => stripCards(bills, section, now), [bills, section, now]);
-
-  return (
-    <div className={styles.stripCards}>
-      {cards.map((card) => (
-        <BillStripCard
-          key={card.bill.id}
-          card={card}
-          paid={section === "settled" && !card.late}
-          density={density}
-          formatCurrency={formatCurrency}
-          icon={categoryFor(card.bill.categoryId)?.icon}
-          onOpenDetails={onOpenDetails}
-          now={now}
-          flash={flash(card.bill.id)}
-          busy={busy("bills", card.bill.id)}
-        />
-      ))}
-    </div>
-  );
-}
-
-/** The three views (`billViews.ts`): the list, this month, the year. */
-const VIEW_BUTTONS: { id: BillView; icon: IconType; label: string }[] = [
-  { id: "list", icon: FiList, label: "bills.viewList" },
-  { id: "month", icon: FiCalendar, label: "bills.viewTimeline" },
-  { id: "year", icon: FiBarChart2, label: "bills.viewYear" },
-];
-
-/** «Λίστα · Ο μήνας · Η χρονιά» — the same bills, three ways. */
-function BillViewToggle({ view, onChange }: { view: BillView; onChange: (view: BillView) => void }) {
-  const { t } = useTranslation();
-
-  return (
-    <ViewSwitch
-      label={t("bills.viewLabel")}
-      value={view}
-      onChange={onChange}
-      stackOnPhone
-      options={VIEW_BUTTONS.map(({ id, icon, label }) => ({ id, icon, label: t(label) }))}
-    />
-  );
-}
+import { BillViewToggle } from "./components/BillViewToggle";
+import { PeriodSummary, NextMonthCard } from "./components/PeriodCards";
+import { QuickStats } from "./components/QuickStats";
+import { YearlyProjection } from "./components/YearlyProjection";
+import { CashRunway } from "./components/CashRunway";
+import { BillSections } from "./components/BillSections";
+import { DeleteBillDialog } from "./components/DeleteBillDialog";
+import { OverdueBillsSheet } from "./components/OverdueBillsSheet";
+import { UndoPaymentDialog } from "./components/UndoPaymentDialog";
 
 /**
  * The pages of «Πάγια»: `overview` to read, three answers and no more (`BillSummary`); `pay` the bills themselves, what is
  * late first; `manage` every bill by name, no figures; `all` every figure and the list together.
  */
 export type BillsPageView = "overview" | "pay" | "manage" | "all";
-
-// ─── Yearly projection ───────────────────────────────────────────────────────
-
-function YearlyProjection({
-  bills,
-  categoryFor,
-  formatCurrency,
-  onOpenCategory,
-}: {
-  bills: BillWithStatus[];
-  categoryFor: (id: string) => Category | undefined;
-  formatCurrency: (n: number) => string;
-  onOpenCategory: (categoryId: string, label: string) => void;
-}) {
-  const across = useGrow("across");
-  const { t } = useTranslation();
-
-  const { total, categories } = useMemo(
-    () => yearlyBreakdown(bills, (id) => categoryLabel(categoryFor(id)?.name, t) || "—"),
-    [bills, categoryFor, t],
-  );
-  const approximate = useMemo(() => totalsAreApproximate(bills.filter((b) => b.isActive)), [bills]);
-
-  return (
-    <div className={`${styles.yearlyCard} p-3 p-lg-4`}>
-      <div className="mb-3">
-        <div className="stat-head">{t("bills.yearlyProjection")}</div>
-        <div className={styles.yearlyMuted}>{t("bills.yearlyProjectionHint")}</div>
-      </div>
-
-      {categories.length === 0 ? (
-        <p className={`${styles.yearlyMuted} mb-0`}>{t("bills.noBillsToProject")}</p>
-      ) : (
-        <>
-          {/* Yearly headline, with the monthly equivalent below it — the two
-              figures people actually budget against. */}
-          <div className="d-flex align-items-baseline justify-content-between gap-2">
-            <span className={styles.yearlyMuted}>{t("bills.perYear")}</span>
-            <span className={styles.yearlyAmount} title={approximate.yearly ? t("bills.approximate") : undefined}>
-              {approximate.yearly ? "~" : ""}
-              <RollingFigure>{formatCurrency(total)}</RollingFigure>
-            </span>
-          </div>
-
-          <hr className={styles.yearlyDivider} />
-
-          <div className="d-flex align-items-baseline justify-content-between gap-2 mb-3">
-            <span className={styles.yearlyMuted}>{t("bills.monthlyEquivalentLabel")}</span>
-            <span className={`${styles.yearlyMonthly} fw-semibold`} title={approximate.monthly ? t("bills.approximate") : undefined}>
-              {/* The year ÷ 12, months off included: an average, and it says so. */}
-              {t("bills.avgPerMonth", { amount: `${approximate.monthly ? "~" : ""}${formatCurrency(total / 12)}` })}
-            </span>
-          </div>
-
-          <hr className={styles.yearlyDivider} />
-
-          <div className={`${styles.yearlyKicker} text-uppercase mb-2`}>{t("bills.byCategory")}</div>
-          <div className={`${styles.yearlyHint} mb-2`}>{t("bills.tapCategoryHint")}</div>
-
-          <div className="d-flex flex-column gap-2">
-            {categories.map((c) => (
-              <button key={c.categoryId} type="button" className={styles.yearlyCategory} onClick={() => onOpenCategory(c.categoryId, c.label)}>
-                <div className="d-flex justify-content-between align-items-baseline gap-2 mb-1" style={{ fontSize: "var(--fs-small)" }}>
-                  <span className="text-break d-flex align-items-center gap-1" style={{ minWidth: 0 }}>
-                    <span aria-hidden>{categoryFor(c.categoryId)?.icon ?? "•"}</span>
-                    {c.label}
-                  </span>
-                  <span className="flex-shrink-0 text-end tabular-nums">
-                    <RollingFigure>{formatCurrency(c.yearlyAmount)}</RollingFigure> <span className="fw-semibold">{Math.round(c.percentage)}%</span>
-                    <span className="d-block" style={{ fontSize: "var(--fs-caption)" }}>
-                      {t("bills.avgPerMonth", { amount: formatCurrency(c.yearlyAmount / 12) })}
-                    </span>
-                  </span>
-                </div>
-                <div className={styles.yearlyTrack}>
-                  <div ref={across} className={styles.yearlyFill} style={{ width: `${c.percentage}%` }} />
-                </div>
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-// ─── Page ────────────────────────────────────────────────────────────────────
 
 export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
   const { t, i18n } = useTranslation();
@@ -1133,38 +158,7 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
   const timeline = useMemo(() => monthTimeline(bills, now, pay ? { ...pay, label: t("bills.timelineIncome") } : undefined), [bills, now, pay, t]);
   const monthTitleFmt = dateFormat("monthYear", i18n.resolvedLanguage ?? "en");
 
-  const sections = useMemo(() => {
-    // Each bill's days worked out once — they walk its arrears — and counted
-    // from the oldest payment it owes, so four periods behind sorts above one.
-    const days = new Map(bills.map((b) => [b, daysUntilDeadline(b, now) ?? Number.MAX_SAFE_INTEGER]));
-    const byDeadline = (a: BillWithStatus, b: BillWithStatus) => days.get(a)! - days.get(b)!;
-    // Anything still owed is still to pay, including a bill paid for this period that is behind on an earlier one.
-    const owes = (b: BillWithStatus) => !b.isPaidThisPeriod || billOverdue(b, now).count > 0;
-    // Switched off: nothing to pay, so not among what is — listed last, by name.
-    const running = bills.filter((b) => b.isActive);
-    const inactive = bills.filter((b) => !b.isActive).sort((a, b) => a.name.localeCompare(b.name));
-    // Off this period (paused, stopped, or not begun) and owing nothing from before: at the foot of the list, greyed, under a
-    // heading that says why. One that is behind on months before its pause stays up top: it owes.
-    const resting = (b: BillWithStatus) => restingNow(b, now);
-    const notYet = running.filter((b) => resting(b) && !!startsLater(b, now)).sort((a, b) => (startsLater(a, now)?.getTime() ?? 0) - (startsLater(b, now)?.getTime() ?? 0) || a.name.localeCompare(b.name));
-    const stopped = running.filter((b) => resting(b) && !startsLater(b, now)).sort((a, b) => a.name.localeCompare(b.name));
-    const current = running.filter((b) => !resting(b));
-    const outstanding = current.filter(owes).sort(byDeadline);
-    // Most recently settled first — the useful order for a section you scan
-    // only to confirm something went through.
-    const settled = current.filter((b) => !owes(b)).sort((a, b) => (b.lastPaidDate?.getTime() ?? 0) - (a.lastPaidDate?.getTime() ?? 0));
-
-    // What is left on each period, not its price, and every part paid, not only the latest, on the other side. The current
-    // periods only: `outstandingTotal` leaves earlier ones to the late tile, so nothing is counted twice.
-    return [
-      { key: "outstanding", title: t("bills.sectionOutstanding"), bills: outstanding, total: outstandingTotal(outstanding), tone: "var(--expense-text)" },
-      { key: "settled", title: t("bills.sectionSettled"), bills: settled, total: settled.reduce((s, b) => s + paidThisPeriod(b), 0), tone: "var(--income-text)" },
-      // No totals: nothing is owed on them this period, and a figure would say there was.
-      { key: "later", title: t("bills.sectionLater"), bills: notYet, note: t("bills.sectionLaterNote"), tone: "var(--text-2)" },
-      { key: "stopped", title: t("bills.sectionStopped"), bills: stopped, note: t("bills.sectionStoppedNote"), tone: "var(--text-2)" },
-      { key: "inactive", title: t("bills.sectionInactive"), bills: inactive, note: t("bills.sectionInactiveNote"), tone: "var(--text-2)" },
-    ].filter((section) => section.bills.length > 0) as { key: StripSection; title: string; bills: BillWithStatus[]; total?: number; note?: string; tone: string }[];
-  }, [bills, t, now]);
+  const sections = useMemo(() => billSections(bills, now, t), [bills, t, now]);
 
   const way = useWayBack("bills");
   /** The bill's window gives way to what was pressed in it — cancelled there, it comes back, on the view that was on show. */
@@ -1183,7 +177,6 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
     [bills, now],
   );
   const late = useMemo(() => overdueBills(bills), [bills]);
-  const shortDateFmt = dateFormat("dayShort", i18n.resolvedLanguage ?? "en");
   const categoryBills = useMemo(
     () => (openCategory ? bills.filter((b) => b.isActive && b.categoryId === openCategory.id).sort((a, b) => b.monthlyEquivalent - a.monthlyEquivalent) : []),
     [bills, openCategory],
@@ -1424,40 +417,17 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
                   </div>
                 )}
 
-                {listShown &&
-                  sections.map((section) => (
-                  <div
-                    key={section.key}
-                    className={`mb-3 ${section.key === "later" || section.key === "stopped" ? styles.sectionResting : ""}`}
-                    data-tour={section.key === "outstanding" ? "bills-outstanding" : undefined}
-                  >
-                    {/* A note drops under its title where the two do not fit; a total stays beside it. */}
-                    <div className={`${styles.listSection} ${section.total === undefined ? "flex-wrap row-gap-0" : ""}`}>
-                      <span className={styles.listSectionTitle} style={{ color: section.tone }}>
-                        {section.title}
-                        <span className={styles.listSectionCount}>{t("bills.billCount", { count: section.bills.length })}</span>
-                      </span>
-                      {section.total !== undefined ? (
-                        <span className={styles.listSectionTotal} style={{ color: section.tone }}>
-                          <RollingFigure>{formatCurrency(section.total)}</RollingFigure>
-                        </span>
-                      ) : (
-                        <span className={styles.listSectionCount}>{section.note}</span>
-                      )}
-                    </div>
-
-                    <BillStrip
-                      bills={section.bills}
-                      section={section.key}
-                      density={density}
-                      formatCurrency={formatCurrency}
-                      categoryFor={categoryFor}
-                      onOpenDetails={setDetailBill}
-                      now={now}
-                      flash={billFlash}
-                    />
-                  </div>
-                ))}
+                {listShown && (
+                  <BillSections
+                    sections={sections}
+                    density={density}
+                    formatCurrency={formatCurrency}
+                    categoryFor={categoryFor}
+                    onOpenDetails={setDetailBill}
+                    now={now}
+                    flash={billFlash}
+                  />
+                )}
               </>
             )}
           </Col>
@@ -1472,7 +442,6 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
         </Row>
       )}
 
-      {/* ── Modals (unchanged) ── */}
       <AddBillModal
         isOpen={showModal}
         onClose={() => {
@@ -1504,34 +473,7 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
         onOpenBill={setDetailBill}
       />
 
-      {/* The late ones, from the count that says how many: how late each is, and what it comes to. */}
-      {showOverdue && (
-        <CategoryBillsModal
-          label={t("bills.overdueCount")}
-          icon="⏰"
-          bills={late.bills}
-          formatCurrency={formatCurrency}
-          summary={{ left: t("bills.billsInCategory", { count: late.bills.length }), right: t("bills.owedTotal", { amount: formatCurrency(late.total) }), tone: "var(--color-expense-text)" }}
-          describeRow={(bill) => {
-            // Counted from the oldest payment still owed, and the amount is all of it, so the rows add up to the total above.
-            const overdue = billOverdue(bill);
-            const days = daysUntilDeadline(bill) ?? 0;
-            return {
-              meta: t("bills.lateByDays", { count: Math.abs(days) }),
-              amount: `${bill.isVariableAmount ? "~" : ""}${formatCurrency(overdue.total)}`,
-              sub:
-                overdue.count > 1 && overdue.oldestDue
-                  ? t("bills.unpaidSince", { count: overdue.count, date: shortDateFmt.format(overdue.oldestDue) })
-                  : overdue.oldestDeadline
-                    ? t("bills.wasDueOn", { date: shortDateFmt.format(overdue.oldestDeadline) })
-                    : "",
-              tone: "var(--color-expense-text)",
-            };
-          }}
-          onClose={() => setShowOverdue(false)}
-          onOpenBill={setDetailBill}
-        />
-      )}
+      {showOverdue && <OverdueBillsSheet late={late} formatCurrency={formatCurrency} onClose={() => setShowOverdue(false)} onOpenBill={setDetailBill} />}
 
       {/* One category of the yearly projection, opened out. Handing a bill
           straight to the detail modal means the two never stack up. */}
@@ -1642,70 +584,19 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
         />
       )}
 
-      {/* Undoing a payment, confirmed: which one, how much, paid when — and that its expense goes with it. */}
-      <Modal isOpen={!!undoTarget} toggle={closeUndo} centered size="sm">
-        <ModalHeader toggle={closeUndo}>{t("bills.undoConfirmTitle")}</ModalHeader>
-        <ModalBody>
-          {undoTarget && (
-            <>
-              <p className="mb-2" style={{ fontSize: "var(--fs-lead)" }}>
-                {t("bills.undoConfirmBody", {
-                  name: undoTarget.bill.name,
-                  amount: formatCurrency(undoTarget.payment.amount),
-                  date: dateFormat("day", i18n.resolvedLanguage ?? "en").format(firestoreToDate(undoTarget.payment.paidDate)),
-                })}
-              </p>
-              <p className="mb-0 text-body-secondary" style={{ fontSize: "var(--fs-text)" }}>
-                {undoTarget.payment.covers?.length
-                  ? t("bills.ahead.undoConfirm", { periods: periodsLabel(undoTarget.bill.frequency, settledSpans(undoTarget.bill, undoTarget.payment, undoTarget.bill.payments), t, i18n.resolvedLanguage ?? "en") })
-                  : undoTarget.payment.transactionId ? t("bills.undoConfirmExpense") : t("bills.undoConfirmNoExpense")}
-              </p>
-              {deleteGuard.locked && (
-                <p className="mb-0 mt-2" style={{ fontSize: "var(--fs-small)", color: "var(--color-text-secondary)" }}>
-                  {deleteGuard.reason}
-                </p>
-              )}
-            </>
-          )}
-        </ModalBody>
-        <ModalFooter>
-          <ActionButton intent="cancel" onClick={closeUndo}>
-            {t("common.cancel")}
-          </ActionButton>
-          <ActionButton
-            intent="caution"
-            onClick={() => {
-              // Optimistic: the dialog closes on the first press, so there is no second.
-              if (undoTarget) handleDeletePayment(undoTarget.payment);
-              way.done();
-              setUndoTarget(null);
-            }}
-            disabled={!undoTarget || deleteGuard.locked}
-          >
-            {t("bills.undoPayment")}
-          </ActionButton>
-        </ModalFooter>
-      </Modal>
+      <UndoPaymentDialog
+        target={undoTarget}
+        guard={deleteGuard}
+        formatCurrency={formatCurrency}
+        onClose={closeUndo}
+        onConfirm={(payment) => {
+          handleDeletePayment(payment);
+          way.done();
+          setUndoTarget(null);
+        }}
+      />
 
-      <Modal isOpen={!!deleteTarget} toggle={closeDelete} centered size="sm" backdrop={deleting ? "static" : true} keyboard={!deleting}>
-        <ModalHeader toggle={deleting ? undefined : closeDelete}>{t("bills.deleteBill")}</ModalHeader>
-        <ModalBody>
-          {deleteTarget && <BillDeleteMessage bill={deleteTarget} />}
-          {deleteGuard.locked && (
-            <p className="mb-0 mt-2" style={{ fontSize: "var(--fs-small)", color: "var(--color-text-secondary)" }}>
-              {deleteGuard.reason}
-            </p>
-          )}
-        </ModalBody>
-        <ModalFooter>
-          <ActionButton intent="cancel" onClick={closeDelete} disabled={deleting}>
-            {t("common.cancel")}
-          </ActionButton>
-          <ActionButton intent="destroy" onClick={() => void confirmDelete()} disabled={deleting || deleteGuard.locked} aria-busy={deleting || undefined}>
-            {deleting ? t("common.deleting") : t("common.delete")}
-          </ActionButton>
-        </ModalFooter>
-      </Modal>
+      <DeleteBillDialog bill={deleteTarget} guard={deleteGuard} deleting={deleting} onClose={closeDelete} onConfirm={() => void confirmDelete()} />
     </PageShell>
   );
 }

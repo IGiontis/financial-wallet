@@ -31,7 +31,7 @@ how things work — see `docs/ARCHITECTURE.md`.
   Every routed page's top is `shared/components/PageHeader.tsx` inside
   `PageShell`; `pageHeader.convention.test.ts` fails when a page of `APP_PAGES` draws its own.
 - `src/styles/` — `tokens.css` (colours), `shape.css` (sizes, `--fs-*`), `theme.css`, style tests.
-- `src/test/` — Vitest setup (`setup.ts`) and test helpers; `docsMap.test.ts`, `decisionKeys.test.ts` (one entry per decision key), `unused.test.ts` (nothing stays that nothing uses), `testedParts.test.ts` (a new part without a test fails; `untested.json` lists the old ones).
+- `src/test/` — Vitest setup (`setup.ts`) and test helpers; `docsMap.test.ts`, `decisionKeys.test.ts` (one entry per decision key), `unused.test.ts` (nothing stays that nothing uses), `testedParts.test.ts` (a new part without a test fails; `untested.json` lists the old ones), `fileSize.test.ts` (700 lines a file; the longer ones listed, may only shrink).
 - `src/assets/` — Vite template leftovers, not imported anywhere.
 
 ## Routes
@@ -117,7 +117,7 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 - Firebase `auth.ts`, `firestore.ts`; tests `RegisterPage.test.tsx`, `pendingSignUp.test.ts`, `passwordReset.test.ts`.
 
 ### `bills` — «Λογαριασμοί», recurring payments ticked off when paid
-- Page `BillsPage.tsx` (four routes = four views, the header's tabs via `SectionTabs`); «Σύνοψη» = `BillSummary`, every other figure card only on «Όλα»; the lists
+- Page `BillsPage.tsx` (four routes = four views, the header's tabs via `SectionTabs`); «Σύνοψη» = `BillSummary`, every other figure card only on «Όλα»; its parts in `components/` (`PeriodCards`, `QuickStats`, `CashRunway`, `YearlyProjection`, `BillSections` → `BillStrip` → `BillFacts`, the dialogs `UndoPaymentDialog`, `DeleteBillDialog`, `OverdueBillsSheet`); the lists
   («Πληρωμές», «Όλα») switch between three views (`billViews.ts`, kept per device as `bills-view-2`, the old
   `bills-view` read once): «Λίστα» = a card per bill with its dates (`BillStrip`, `billStrip.ts`, density `useDensity("bills")`;
   «Κανονικό» adds a foot of two date blocks, `BillFootDay` — «Προηγούμενος» · «Επόμενος») ·
@@ -125,7 +125,7 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
   to read, «Ενέργειες» (a second view: undo, «τα έχω πληρώσει», edit, pause, delete; `BillPayments`, a third: pay a month, correct a payment) and «Πληρωμή» in the foot; `AddBillModal` (wizard: its values `billForm.ts`, its check `BillCheck`), `MarkPaidModal` (one period or many at once, boxes `PeriodPicks`), `SettleOverdueModal`, `BillManage`, `BillMonthTimeline`, `BillYearAhead`, `BillYearGrid`, `BillAlertPopup` (mounted in `MainLayout`).
 - Hooks `useBills.ts` (+ `billCache.ts` keys/patches), `useBillAlerts.ts`; `useBillsNeedingAttention` feeds the sidebar badge.
 - Firebase `firestore.ts`; collections `bills`, `billPayments`, `transactions`.
-- Logic `billsUtils.ts`, `payPeriods.ts` (what one payment can settle, and the one asked for next), `billPaid.ts` (the payment and its expense), `billPeriodText.ts` (periods in words), `monthTimeline.ts`, `yearCost.ts`, `billAlerts.ts`; tests `billsUtils.test.ts`, `useBills.test.tsx`, `billPause.test.ts`, `billInstalments.test.ts`, `prepay.test.ts`, `payAhead.test.tsx`, `billsBadge.test.tsx` (the menu's «Πληρωμές» badge), `billStrip.test.ts`, `billViews.test.ts`, `BillsPage.*.test.tsx`.
+- Logic `billsUtils.ts`, `billSections.ts` (which section a bill falls in), `billDeadline.ts` (the date a row shows), `payPeriods.ts` (what one payment can settle, and the one asked for next), `billPaid.ts` (the payment and its expense), `billPeriodText.ts` (periods in words), `monthTimeline.ts`, `yearCost.ts`, `billAlerts.ts`; tests `billsUtils.test.ts`, `useBills.test.tsx`, `billPause.test.ts`, `billInstalments.test.ts`, `prepay.test.ts`, `payAhead.test.tsx`, `billsBadge.test.tsx` (the menu's «Πληρωμές» badge), `billStrip.test.ts`, `billViews.test.ts`, `billParts.test.tsx`, `BillsPage.*.test.tsx`.
 
 ### `budget` — goals AND investments logic (despite the name)
 - Page `InvestmentsPage.tsx`; shared screen `components/GoalsWorkbench.tsx` (tabs: shared `PageTabs`, `useGoalTab.ts`), `GoalsOverview`, `GoalCard`/`InvestmentsShared`, `GoalStacks` (the list, grouped by `goalGrouping.ts`), `GoalWizard`, `GoalHistory` (its moves; a deposit opens and is deleted there), `GoalDeleteModal`, `GoalEndModal` (what became of its money; its check `GoalEndCheck`), `GoalElsewhere` + `GoalMove` (it goes to a debt, bill, goal or investment), `GoalExpenseModal` (one payment out of it), `GoalFilled` (opens it, in `MainLayout`).

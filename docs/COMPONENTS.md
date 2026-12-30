@@ -96,7 +96,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   Reference: `features/debts/DebtPersonPage.tsx`, `features/bills/BillsPage.tsx` (`useDensity("bills")`, beside the
   view switch: views left, density right from 992px, stacked on a phone; off «Λίστα» it keeps its room hidden —
   `visibility: hidden` + `inert` — so nothing shifts). Not page tabs.
-- `src/features/bills/BillsPage.tsx` `BillStrip` / `BillStripCard` / `BillFootDay` + `src/features/bills/billStrip.ts` —
+- `src/features/bills/components/BillStrip.tsx` `BillStrip` / `BillStripCard` / `BillFootDay` + `src/features/bills/billStrip.ts` —
   the bills list: one card per bill (head = name + figure, the same at every density; inside, a line per date led
   by a pocket-calendar day block, red when late — every unpaid period on its own line — and a status icon
   ✓/!/⚠ with its label at its right; paid cards on `--paid-wash`), cards two side by side where each gets 22rem,
@@ -713,7 +713,7 @@ Places that do not use the shared piece today. Do not copy them; fix one when yo
    `DeleteTransactionModal`, `ConfirmSheet`, `GoalDeleteModal`, `CategoryDeleteModal`, `CategoryMergeModal`, `BusinessesTab`, `BusinessEntryView`, `PayeesTab`, the Settings
    sheets), and `CheckInModal`, `EditReadingModal` (two rows by design), `CategoryTrendCard`, `DebtActionsSheet`, `CustomRangeModal`, `HorizonPicker`, `PlanRowSheet`,
    `WelcomeTour`. None breaks rule 15b.
-3. **Questions of their own** where `ConfirmSheet` would do: `BillsPage`, `DeleteConfirmModal` (`InvestmentsShared`).
+3. **Questions of their own** where `ConfirmSheet` would do: `UndoPaymentDialog`, `DeleteBillDialog` (`bills/components`), `DeleteConfirmModal` (`InvestmentsShared`).
 4. **Reactstrap `Dropdown`** — `PlannerPaydayCard` (`RowMenu.tsx` says why Popper misplaces menus here).
 5. **A switch inside a form** (the rule: yes/no tiles) — `ReviewCard`, the «adjust reading» one on a wizard's check.
 6. **Underlined buttons as a filter** — `HistoryTabBar` in `GoalHistory`: should be `Segmented`.
