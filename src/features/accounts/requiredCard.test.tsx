@@ -29,6 +29,8 @@ vi.mock("./useMoneyAccounts", () => ({
 vi.mock("../../shared/hooks/useCurrencyConverter", () => ({
   useCurrencyConverter: () => ({ format: (n: number) => `€${n.toFixed(2)}`, convert: (n: number) => n, convertToBase: (n: number) => n, baseCurrency: "EUR", displayCurrency: "EUR" }),
 }));
+vi.mock("../budget/useInvestments", async (original) => ({ ...(await original<object>()), useInvestmentGoals: () => ({ data: [] }) }));
+vi.mock("../../shared/hooks/usePendingRecords", () => ({ usePendingRecords: () => ({ busy: () => false }) }));
 vi.mock("../transactions/hooks/usePayees", () => ({ usePayees: () => ({ payees: ["Lidl"] }) }));
 vi.mock("../budget/useGoalExpenseEdit", () => ({ useGoalExpenseEdit: () => ({ loading: false, open: false, byHolder: false }) }));
 vi.mock("../transactions/hooks/useTransactions", () => ({ useTransactions: () => ({ data: [] }), useCategories: () => ({ data: [] }) }));

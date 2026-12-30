@@ -25,7 +25,7 @@ const EDIT_FORMS = [
   "features/bills/BillPayments.tsx", // a payment's amount / day, in place
   "features/budget/EditGoalModal.tsx",
   "features/debts/AddDebtModal.tsx", // the loan edit
-  "features/debts/DebtPayments.tsx", // a repayment's correction
+  "features/debts/DebtPaymentForm.tsx", // a repayment's correction
   "features/debts/DebtWhatIf.tsx", // the floating rate's index
   "features/accounts/AccountModal.tsx",
   "features/accounts/EditReadingModal.tsx",
@@ -48,6 +48,7 @@ const NEW_OR_ACTION_ONLY: Record<string, string> = {
   "features/budget/AddNewGoalModal.tsx": "a new goal",
   "features/budget/components/GoalWhyModal.tsx": "an answer to a goal that has none — always a change",
   "features/budget/ContributionWizard.tsx": "a new deposit / withdrawal",
+  "features/budget/GoalMoneyPick.tsx": "which goal, then a new deposit / withdrawal",
   "features/budget/components/GoalEndModal.tsx": "what became of a goal's money: always writes something",
   "features/budget/components/GoalExpenseModal.tsx": "a new payment out of a goal",
   "features/bills/MarkPaidModal.tsx": "a new payment",

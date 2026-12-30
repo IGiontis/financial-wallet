@@ -23,6 +23,10 @@ describe("GoalPlace", () => {
     expect(show({ place: { should: 700, gap: 0, collected: 600 } })).toHaveTextContent("goals.onTrackgoals.placeMonth €700");
   });
 
+  it("level with nothing in it is not started, not on track", () => {
+    expect(show({ place: { should: 100, gap: 0, collected: 0 } })).toHaveTextContent("goals.notStartedgoals.placeMonth €100");
+  });
+
   it("nothing for a goal without a place, or paused", () => {
     expect(show({})).toBeEmptyDOMElement();
     expect(show({ isActive: false, place: { should: 600, gap: -120, collected: 480 } })).toBeEmptyDOMElement();

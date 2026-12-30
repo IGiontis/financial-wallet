@@ -9,11 +9,13 @@ import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
 import { useCurrentPageAdd } from "../../shared/hooks/usePageAdd";
 import { useDataReady } from "../../shared/hooks/useDataReady";
 import type { CreateTransactionDTO } from "../../shared/types/IndexTypes";
+import type { GoalMoneyKind } from "../budget/goalMoneyChoices";
 import styles from "./css/AddFab.module.css";
 
 // Not in the first download: the forms arrive with the idle prefetch (the Transactions page holds both), or on the first tap.
 const AddTransactionModal = lazy(() => import("../transactions/components/AddTransactionModal"));
 const TransferWizard = lazy(() => import("../transactions/components/TransferWizard"));
+const GoalMoneyPick = lazy(() => import("../budget/GoalMoneyPick"));
 
 /** The address the app icon's shortcut opens: any page, with this asking for a new transaction. */
 export const ADD_PARAM = "quick";
@@ -33,7 +35,7 @@ export function AddFab() {
   const pageAdd = useCurrentPageAdd();
   // Shut until the account's data has come: a form with no categories or cards cannot be filled.
   const ready = useDataReady();
-  const [open, setOpen] = useState<"transaction" | "transfer" | null>(null);
+  const [open, setOpen] = useState<"transaction" | "transfer" | GoalMoneyKind | null>(null);
   // The menu belongs to the page it was opened on: another page, and it is gone.
   const [askingOn, setAskingOn] = useState<string | null>(null);
   const asking = !!pageAdd && askingOn === pathname;
@@ -114,19 +116,25 @@ export function AddFab() {
       {/* Mounted with the form: one always there would hold back the redirect that opens it (`/transactions/new`) until the form is in. */}
       {dialog && (
         <Suspense fallback={null}>
-          {dialog === "transaction" ? <TransactionDialog onClose={close} onPickTransfer={() => setOpen("transfer")} /> : <TransferWizard onClose={close} onBack={() => setOpen("transaction")} />}
+          {dialog === "transaction" ? (
+            <TransactionDialog onClose={close} onPickTransfer={() => setOpen("transfer")} onPickGoalMoney={setOpen} />
+          ) : dialog === "transfer" ? (
+            <TransferWizard onClose={close} onBack={() => setOpen("transaction")} />
+          ) : (
+            <GoalMoneyPick of={dialog} onClose={close} onBack={() => setOpen("transaction")} />
+          )}
         </Suspense>
       )}
     </>
   );
 }
 
-function TransactionDialog({ onClose, onPickTransfer }: { onClose: () => void; onPickTransfer: () => void }) {
+function TransactionDialog({ onClose, onPickTransfer, onPickGoalMoney }: { onClose: () => void; onPickTransfer: () => void; onPickGoalMoney: (of: GoalMoneyKind) => void }) {
   const { t } = useTranslation();
   const { data: categories = [] } = useCategories();
   const create = useCreateTransaction();
   const handleCreate = (data: CreateTransactionDTO): Promise<void> => saveWithoutWaiting(create, data, () => toast.error(t("transactions.saveFailed")));
-  return <AddTransactionModal isOpen onClose={onClose} categories={categories} onSubmit={handleCreate} onPickTransfer={onPickTransfer} />;
+  return <AddTransactionModal isOpen onClose={onClose} categories={categories} onSubmit={handleCreate} onPickTransfer={onPickTransfer} onPickGoalMoney={onPickGoalMoney} />;
 }
 
 export default AddFab;

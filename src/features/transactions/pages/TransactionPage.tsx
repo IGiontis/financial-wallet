@@ -23,6 +23,8 @@ import { tapDay } from "../dateRanges";
 import AddTransactionModal from "../components/AddTransactionModal";
 import TransferWizard, { type TransferDraft } from "../components/TransferWizard";
 import TransferSheet from "../components/TransferSheet";
+import GoalMoneyPick from "../../budget/GoalMoneyPick";
+import type { GoalMoneyKind } from "../../budget/goalMoneyChoices";
 import { useDeleteTransfer } from "../hooks/useTransfers";
 import { useOfflineGuard } from "../../../shared/hooks/useOfflineGuard";
 import { oneRowPerMove, transferOf } from "../transfers";
@@ -87,6 +89,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
   const [deleteTransaction, setDeleteTransaction] = useState<Transaction | null>(null);
   // A transfer being written or corrected: "new" from the wizard's third kind, or the pair's figures.
   const [transferEdit, setTransferEdit] = useState<TransferDraft | "new" | null>(null);
+  const [goalMoney, setGoalMoney] = useState<GoalMoneyKind | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   // A new page of records starts at the top, not where the last one was left. The page scrolls in the layout's `.page-content`.
   const firstPage = useRef(true);
@@ -548,7 +551,21 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
           setShowAddModal(false);
           setTransferEdit("new");
         }}
+        onPickGoalMoney={(of) => {
+          setShowAddModal(false);
+          setGoalMoney(of);
+        }}
       />
+      {goalMoney && (
+        <GoalMoneyPick
+          of={goalMoney}
+          onClose={() => setGoalMoney(null)}
+          onBack={() => {
+            setGoalMoney(null);
+            setShowAddModal(true);
+          }}
+        />
+      )}
       {transferEdit && (
         <TransferWizard
           initial={transferEdit === "new" ? undefined : transferEdit}

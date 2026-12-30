@@ -252,47 +252,6 @@
   color: var(--color-text-secondary);
 }
 
-/* ── Recording or correcting a payment ─────────────────────────────────────── */
-
-.paymentPanel {
-  margin: 0.25rem 0 0.5rem;
-  padding: 0.625rem;
-  border-radius: var(--radius-card);
-  background: var(--color-background-secondary);
-  border: 1px solid var(--color-border-tertiary);
-}
-
-.paymentFields {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: 6px;
-}
-
-.paymentButtons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 6px;
-}
-
-.paymentButtons > :first-child {
-  flex: 1 1 auto;
-}
-
-.paymentClose {
-  flex: 0 0 34px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding-inline: 0;
-}
-
-.paymentHint {
-  margin-top: 4px;
-  font-size: var(--fs-small);
-  color: var(--color-text-secondary);
-}
-
 .settledTag {
   font-size: var(--fs-caption);
   color: var(--color-income);
@@ -624,8 +583,7 @@ button.payRow {
   cursor: pointer;
 }
 
-button.payRow:hover,
-button.payRow[aria-expanded="true"] {
+button.payRow:hover {
   background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
 }
 
@@ -746,11 +704,6 @@ button.payRow[aria-expanded="true"] {
   font-weight: 600;
   text-align: right;
   font-variant-numeric: tabular-nums;
-}
-
-/* Which card a repayment went through, under its amount and day. */
-.paymentAccount {
-  margin-bottom: 0.5rem;
 }
 
 /* Under a dialog's title: what it is about. */

@@ -16,7 +16,7 @@ import { CoveredMark } from "./CoveredMark";
 import { GoalPlace } from "./GoalPlace";
 import { ownSaved } from "../goalHolding";
 import { daysSinceContribution, formatDate, getGoalTypeLabel, getStatusConfig, goalHeadline, perWeek, projectedFinish, savingPace, stillThisMonth, toDate, toGo, whenFigure } from "./goalDisplay";
-import { canSpendFrom, hasMoneyToEnd, useGoalEnd, useGoalSpending } from "./useGoalEnd";
+import { canDepositTo, canSpendFrom, canWithdrawFrom, hasMoneyToEnd, useGoalEnd, useGoalSpending, isReached } from "./useGoalEnd";
 import { GoalPartsSheet, PartStages } from "./GoalPartsSheet";
 import { fillParts } from "../goalParts";
 import { GoalDetailsModal, type GoalWindowView } from "./GoalDetailsModal";
@@ -208,7 +208,7 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
   const historyEntry = { label: i18n.t("goals.history"), icon: <FiClock aria-hidden />, onSelect: () => onViewHistory(goal) };
   const endEntry = canEnd ? [{ label: i18n.t("goalEnd.title"), icon: <FiHelpCircle aria-hidden />, onSelect: () => onEnd(goal) }] : [];
   const deleteEntries = [MENU_DIVIDER, { label: i18n.t("common.delete"), icon: <FiTrash2 aria-hidden />, onSelect: () => onDelete(goal), danger: true }];
-  const isEffectivelyCompleted = goal.isCompleted && goal.goalType !== "open_ended" && !isRecurring;
+  const isEffectivelyCompleted = isReached(goal);
   // The goal's tanks (the three money tiles below): what they hold now.
   const inIt = goalHeadline(goal).saved;
   const tankTarget = useMemo(() => tankLevels(inIt, goal.targetAmount ?? 0), [inIt, goal.targetAmount]);
@@ -581,7 +581,7 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
             <FiPlay aria-hidden /> {i18n.t("goals.resume")}
           </ActionButton>
         )}
-        {!isPaused && !isEffectivelyCompleted && (
+        {canDepositTo(goal) && (
           <ActionButton size="sm" intent="add" onClick={() => onAddDeposit(goal)}>
             {depositName}
           </ActionButton>
@@ -591,7 +591,7 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
             <FiCreditCard aria-hidden /> {i18n.t("transactions.expense")}
           </ActionButton>
         )}
-        {!isPaused && ownSaved(goal) > 0 && (!isEffectivelyCompleted || spending?.cushion) && (
+        {canWithdrawFrom(goal) && (
           <ActionButton size="sm" intent="secondary" onClick={() => onWithdraw(goal)}>
             <FiCornerUpLeft aria-hidden /> {i18n.t(spending?.cushion ? "goalEnd.tookMoney" : "investments.withdraw")}
           </ActionButton>

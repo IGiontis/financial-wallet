@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useGoalFlash } from "../budget/components/useGoalFlash";
 import { Col, Row } from "reactstrap";
 import { ActionButton } from "../../shared/buttons";
-import type { CreateInvestmentContributionDTO, CreateInvestmentGoalDTO, CreateTransactionDTO, InvestmentGoalWithStats, UpdateInvestmentGoalDTO } from "../../shared/types/IndexTypes";
+import type { CreateInvestmentGoalDTO, InvestmentGoalWithStats, UpdateInvestmentGoalDTO } from "../../shared/types/IndexTypes";
 import { GoalCard } from "../budget/components/InvestmentsShared";
 import { HistoryModal } from "../budget/components/GoalHistory";
 import { GoalDeleteModal, type GoalEnding } from "../budget/components/GoalDeleteModal";
@@ -15,7 +15,7 @@ import { groupGoals } from "../budget/components/goalGrouping";
 import { GOALS_GROUP_FIRST, GOALS_GROUP_KEY } from "../budget/components/goalsList";
 import { useLocalStorage } from "../../shared/hooks/useLocalStorage";
 import type { GoalGroupBy } from "../budget/components/goalGrouping";
-import ContributionWizard from "../budget/ContributionWizard";
+import { GoalMoneyWizard } from "../budget/GoalMoneyWizard";
 import { GoalsOverview, type OverviewTile } from "../budget/components/GoalsOverview";
 import { cannotTakeBack } from "../budget/goalElsewhere";
 import { goalsSummary, monthlyMoves, nearestToDone, type GoalStatusOption } from "../budget/components/goalOverview";
@@ -29,7 +29,7 @@ import { ConfirmSheet } from "../incomes/components/ConfirmSheet";
 import { useOfflineGuard } from "../../shared/hooks/useOfflineGuard";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { useTranslation } from "react-i18next";
-import { useAllContributions, useInvestmentGoals, useCreateGoal, useAddContribution, useDeleteGoal, useReopenGoal, useUpdateGoal } from "../budget/useInvestments";
+import { useAllContributions, useInvestmentGoals, useCreateGoal, useDeleteGoal, useReopenGoal, useUpdateGoal } from "../budget/useInvestments";
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
 import { answerOrLetGo } from "../../shared/utils/pendingRecords";
 import { toast } from "react-toastify";
@@ -97,7 +97,6 @@ export default function GoalsPage() {
 
   const createGoalMutation = useCreateGoal();
   const updateGoalMutation = useUpdateGoal();
-  const addContribution = useAddContribution();
   const deleteGoalMutation = useDeleteGoal();
   const reopenGoalMutation = useReopenGoal();
   const reopenGuard = useOfflineGuard("delete");
@@ -111,12 +110,6 @@ export default function GoalsPage() {
 
   // Each dialog closes on its optimistic row rather than on the server's
   // answer — see `saveWithoutWaiting`. A rejection arrives as a toast instead.
-  const handleDeposit = (data: CreateInvestmentContributionDTO): Promise<void> =>
-    saveWithoutWaiting(addContribution, { data, goalName: depositGoal?.name ?? "", isGoalTransaction: true }, () => toast.error(t("goals.depositFailed")), [["investmentGoals", data.goalId]]);
-
-  const handleWithdraw = (data: CreateInvestmentContributionDTO, expense?: CreateTransactionDTO): Promise<void> =>
-    saveWithoutWaiting(addContribution, { data, goalName: withdrawGoal?.name ?? "", isGoalTransaction: true, expense }, () => toast.error(t("goals.withdrawFailed")), [["investmentGoals", data.goalId]]);
-
   const handleCreateGoal = (data: CreateInvestmentGoalDTO, isActive: boolean): Promise<void> =>
     saveWithoutWaiting(createGoalMutation, { data, isActive }, () => toast.error(t("goals.createFailed")));
 
@@ -317,8 +310,8 @@ export default function GoalsPage() {
 
       {/* Modals */}
       {shownHistory && <HistoryModal goal={shownHistory} onClose={() => { setHistoryGoal(null); arrivedDone(); }} formatCurrency={formatCurrency} />}
-      {depositGoal && <ContributionWizard goal={depositGoal} kind="deposit" isGoal={true} onClose={() => setDepositGoal(null)} onSubmit={handleDeposit} />}
-      {withdrawGoal && <ContributionWizard goal={withdrawGoal} kind="withdrawal" isGoal={true} onClose={() => setWithdrawGoal(null)} onSubmit={handleWithdraw} />}
+      {depositGoal && <GoalMoneyWizard goal={depositGoal} kind="deposit" onClose={() => setDepositGoal(null)} />}
+      {withdrawGoal && <GoalMoneyWizard goal={withdrawGoal} kind="withdrawal" onClose={() => setWithdrawGoal(null)} />}
       {editGoal && <EditGoalModal goal={editGoal} isOpen onClose={() => setEditGoal(null)} onSubmit={handleEditGoal} />}
       {whyGoal && <GoalWhyModal goal={whyGoal} onClose={() => setWhyGoal(null)} onSubmit={handleEditGoal} />}
       {expenseGoal && <GoalExpenseModal goal={expenseGoal} onClose={() => { setExpenseGoal(null); way.back(); }} />}

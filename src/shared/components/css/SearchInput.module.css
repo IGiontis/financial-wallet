@@ -22,7 +22,7 @@
 .input {
   width: 100%;
   min-height: var(--control-h); /* the filter row's one height (shape.css) */
-  scroll-margin-top: var(--space-3);
+  scroll-margin-block: var(--space-3);
   padding: 0 36px 0 34px; /* room for the icon and the clear button */
   font-size: var(--fs-text);
   color: var(--color-text-primary);

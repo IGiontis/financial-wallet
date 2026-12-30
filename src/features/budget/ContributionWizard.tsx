@@ -37,6 +37,14 @@ import { CheckLines, FormCheck, type CheckRow } from "../../shared/components/Fo
 // "use" first on a goal: it decides which card moves, who holds the money, whether an expense is written.
 const ALL_STEPS = ["use", "card", "when", "amount", "review"] as const;
 type Step = (typeof ALL_STEPS)[number];
+const isOwnStep = (step: string): step is Step => (ALL_STEPS as readonly string[]).includes(step);
+
+/** The steps a caller has already asked: their names on the rail, and the way back to one. */
+export interface StepsBefore {
+  steps: readonly string[];
+  label: (step: string) => string;
+  onGo: (step: string) => void;
+}
 
 /**
  * What happens to a savings goal's money. In: kept (in your bank), given (handed to someone to keep: leaves the card),
@@ -56,6 +64,7 @@ export default function ContributionWizard({
   kind,
   isGoal,
   onClose,
+  before,
   onSubmit,
 }: {
   goal: InvestmentGoalWithStats;
@@ -63,6 +72,8 @@ export default function ContributionWizard({
   /** A savings goal (Goals page) rather than an investment. */
   isGoal: boolean;
   onClose: () => void;
+  /** Questions asked before it, in the caller's own window: first on the rail, and no window of its own. */
+  before?: StepsBefore;
   /** `expense`: what a goal's withdrawal was spent on, written with it. */
   onSubmit: (data: CreateInvestmentContributionDTO, expense?: CreateTransactionDTO) => Promise<void>;
 }) {
@@ -339,8 +350,8 @@ export default function ContributionWizard({
 
   const title = t(deposit ? "investments.addDepositTitle" : "investments.withdrawTitle", { icon: goal.icon ?? "💰", name: goal.name });
 
-  return (
-    <Modal {...FORM_MODAL} isOpen toggle={onClose} centered scrollable>
+  const content = (
+    <>
       {/* Which way the money goes, on the HEADER (rule 15a): a deposit takes money
           off a card (red), a withdrawal brings it back (green). */}
       <ModalHeader className={moneyToneHead(deposit ? "expense" : "income")} toggle={onClose}>
@@ -355,7 +366,12 @@ export default function ContributionWizard({
         }}
       >
         <ModalBody>
-          <WizardSteps steps={STEPS} current={step} onGo={goTo} label={(s) => (s === "card" && isCovered ? t("goalWizard.step_who") : t(`goalWizard.step_${s}${s === "use" && deposit ? "_in" : ""}`))} />
+          <WizardSteps
+            steps={[...(before?.steps ?? []), ...STEPS]}
+            current={step}
+            onGo={(s) => (isOwnStep(s) ? goTo(s) : before?.onGo(s))}
+            label={(s) => (!isOwnStep(s) ? (before?.label(s) ?? s) : s === "card" && isCovered ? t("goalWizard.step_who") : t(`goalWizard.step_${s}${s === "use" && deposit ? "_in" : ""}`))}
+          />
           {step !== "review" && (
             <p className={wizard.prompt}>
               {ask(step)}
@@ -571,12 +587,12 @@ export default function ContributionWizard({
 
         <DialogFooter
           back={
-            index === 0 ? (
+            index === 0 && !before ? (
               <ActionButton type="button" intent="cancel" onClick={onClose}>
                 {t("common.cancel")}
               </ActionButton>
             ) : (
-              <ActionButton type="button" intent="back" onClick={() => setStep(STEPS[index - 1])} disabled={saving}>
+              <ActionButton type="button" intent="back" onClick={() => (index > 0 ? setStep(STEPS[index - 1]) : before?.onGo(before.steps[before.steps.length - 1]))} disabled={saving}>
                 ‹ {t("common.back")}
               </ActionButton>
             )
@@ -593,6 +609,13 @@ export default function ContributionWizard({
           )}
         </DialogFooter>
       </form>
+    </>
+  );
+  return before ? (
+    content
+  ) : (
+    <Modal {...FORM_MODAL} isOpen toggle={onClose} centered scrollable>
+      {content}
     </Modal>
   );
 }

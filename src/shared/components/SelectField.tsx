@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { FiAlertCircle, FiCheck, FiChevronDown } from "react-icons/fi";
+import { FiAlertCircle, FiCheck, FiChevronDown, FiX } from "react-icons/fi";
 import { SearchInput } from "./SearchInput";
 import { matchesQuery } from "../utils/search";
 import { seenBottom } from "../utils/keyboardRoom";
@@ -43,6 +43,8 @@ export interface SelectFieldProps<V extends string | number = string> {
   inline?: boolean;
   /** Its words: `md` as in the inputs of a form, `sm` as in a row of filters. `sm` by itself when `inline`. */
   size?: "sm" | "md";
+  /** A filter's «all»: with anything else chosen, a ✕ (or Delete on the field) goes back to it. */
+  clearsTo?: V;
   className?: string;
 }
 
@@ -69,6 +71,7 @@ export function SelectField<V extends string | number = string>({
   required = false,
   inline = false,
   size = inline ? "sm" : "md",
+  clearsTo,
   className = "",
 }: SelectFieldProps<V>) {
   const { t } = useTranslation();
@@ -104,6 +107,11 @@ export function SelectField<V extends string | number = string>({
   const pick = (option: SelectOption<V>) => {
     if (option.disabled) return;
     if (option.value !== value) onChange(option.value);
+    close();
+  };
+  const clears = clearsTo !== undefined && value !== clearsTo && !disabled;
+  const clear = () => {
+    onChange(clearsTo!);
     close();
   };
   const openList = () => {
@@ -312,6 +320,10 @@ export function SelectField<V extends string | number = string>({
         onClick={() => (open ? close() : openList())}
         onKeyDown={(event) => {
           swallowEscapeUp.current = false;
+          if (clears && (event.key === "Delete" || event.key === "Backspace")) {
+            event.preventDefault();
+            clear();
+          }
           if (!open && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
             event.preventDefault();
             openList();
@@ -326,7 +338,22 @@ export function SelectField<V extends string | number = string>({
         <span className={chosen ? styles.value : styles.placeholder}>{chosen?.label ?? placeholder ?? "—"}</span>
         {/* As Bootstrap marks a wrong input beside it. */}
         {invalid && <FiAlertCircle className={styles.warn} aria-hidden />}
-        <FiChevronDown className={styles.chevron} aria-hidden />
+        {clears ? (
+          // Inside the field, so for the finger and the mouse; a keyboard has Delete, and «all» is first in the list.
+          <span
+            className={styles.clear}
+            title={t("common.clear")}
+            aria-hidden
+            onClick={(event) => {
+              event.stopPropagation();
+              clear();
+            }}
+          >
+            <FiX size={16} />
+          </span>
+        ) : (
+          <FiChevronDown className={styles.chevron} aria-hidden />
+        )}
       </button>
       {panel && createPortal(panel, host ?? document.body)}
     </>

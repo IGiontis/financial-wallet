@@ -168,8 +168,8 @@
   }
 }
 
-/* A phone, with a rail of 4+ steps: five steps across 320px leave about 50px each, so the dots shrink and a word
-   that still does not fit is cut with «…» (the button's own name carries it whole for a screen reader). */
+/* A phone, with a rail of 4+ steps: five steps across 320px leave about 50px each, so the dots shrink; a label
+   of two words takes two lines. */
 @media (max-width: 575.98px) {
   .stepsMany {
     --dot: 22px;
@@ -183,7 +183,6 @@
   .stepsMany .stepLabel {
     overflow: hidden;
     overflow-wrap: normal;
-    white-space: nowrap;
     text-overflow: ellipsis;
   }
 }
@@ -452,6 +451,25 @@
   flex-wrap: wrap;
   gap: 4px 10px;
   padding: 0.85rem var(--space-4);
+  color: var(--bs-primary);
+}
+
+/* Money for a goal or an investment: rarer, so quieter and lower. One alone takes the row. */
+.kindsDivider {
+  composes: divider from "../../../accounts/css/BankCard.module.css";
+}
+
+.typeRare {
+  min-height: 0;
+  flex-direction: row;
+  padding: 0.7rem var(--space-3);
+}
+
+.typeRare:only-child {
+  grid-column: 1 / -1;
+}
+
+.typeRare .typeIcon {
   color: var(--bs-primary);
 }
 

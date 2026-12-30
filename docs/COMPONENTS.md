@@ -530,7 +530,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   `{ value, label, icon?, hint?, group?, keywords? }`, `value`, `onChange`; a search inside past 7 choices
   (`matchesQuery`), arrows / Enter / Escape. Under the field on a wider screen, a sheet from the bottom on a phone; a menu,
   not a dialog, so it opens inside one too — drawn inside the `.modal` there, so a screen reader reaches it; Escape closes only
-  the list. Role `combobox`, named by its `<Label for>` or `label`. `invalid`, `required`, `onBlur`, `inline` (as wide as its
+  the list. `clearsTo` (a filter's «all») puts a ✕ in the chevron's place once something is chosen. Role `combobox`, named by its `<Label for>` or `label`. `invalid`, `required`, `onBlur`, `inline` (as wide as its
   words, a filter), `size` "md" (16px, a form) / "sm" (a filter). It is the only one: `oneSelect.test.ts` fails on a browser
   `<select>`. In tests: `pickFrom` / `offered` (`src/test/selectField.ts`).
 

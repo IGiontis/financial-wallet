@@ -53,6 +53,7 @@ export function relativeToNow(date: Date, now: Date = new Date()): string {
 // Colours are static, labels are not — resolving the label lazily means a
 // language switch is picked up instead of being frozen at module-load time.
 const STATUS_COLOR: Record<InvestmentGoalStatus, string> = {
+  not_started: "secondary",
   on_track: "success",
   behind: "danger",
   ahead: "info",
@@ -60,6 +61,7 @@ const STATUS_COLOR: Record<InvestmentGoalStatus, string> = {
 };
 
 const STATUS_LABEL_KEY: Record<InvestmentGoalStatus, string> = {
+  not_started: "goals.notStarted",
   on_track: "goals.onTrack",
   behind: "goals.behind",
   ahead: "goals.ahead",

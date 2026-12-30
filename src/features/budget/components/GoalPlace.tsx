@@ -14,7 +14,8 @@ export function GoalPlace({ goal, formatCurrency, className }: { goal: Investmen
   if (!place || !targetAmount || !goal.isActive) return null;
 
   const { should, gap, collected } = place;
-  const tone = gap < 0 ? "behind" : gap > 0 ? "ahead" : "on_track";
+  const tone = gap < 0 ? "behind" : gap > 0 ? "ahead" : "level";
+  const level = t(collected > 0 ? "goals.onTrack" : "goals.notStarted");
   return (
     <div className={className} data-tone={tone}>
       <div className={styles.track} aria-hidden>
@@ -23,7 +24,7 @@ export function GoalPlace({ goal, formatCurrency, className }: { goal: Investmen
       </div>
       <div className={styles.words}>
         <span className={styles.gap}>
-          <RollingFigure>{gap === 0 ? t("goals.onTrack") : t(gap < 0 ? "goals.placeBehind" : "goals.placeAhead", { amount: formatCurrency(Math.abs(gap)) })}</RollingFigure>
+          <RollingFigure>{gap === 0 ? level : t(gap < 0 ? "goals.placeBehind" : "goals.placeAhead", { amount: formatCurrency(Math.abs(gap)) })}</RollingFigure>
         </span>
         <span>
           <RollingFigure>{t(gap < 0 ? "goals.placeShould" : "goals.placeMonth", { amount: formatCurrency(should) })}</RollingFigure>

@@ -195,4 +195,5 @@ export type TargetPeriod = "monthly" | "yearly" | "custom";
 
 export type ContributionType = "deposit" | "withdrawal";
 
-export type InvestmentGoalStatus = "on_track" | "behind" | "ahead" | "completed";
+/** `not_started`: nothing is in it, and nothing is late yet. */
+export type InvestmentGoalStatus = "not_started" | "on_track" | "behind" | "ahead" | "completed";

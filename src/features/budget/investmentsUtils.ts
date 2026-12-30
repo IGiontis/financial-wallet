@@ -418,7 +418,10 @@ function goalStats(goal: InvestmentGoal, contributions: InvestmentContribution[]
  * nobody holds it for you, so it is also listed on its own for what asks where the money is (`goalHolding`).
  */
 export function computeGoalStats(goal: InvestmentGoal, contributions: InvestmentContribution[]): InvestmentGoalWithStats {
-  const stats = goalStats(goal, contributions);
+  const worked = goalStats(goal, contributions);
+  // Level with its plan but with nothing in it: there is no track to be on yet.
+  const empty = isSavingsGoal(goal) ? round2(worked.totalSaved + (worked.spentSoFar ?? 0)) <= 0 : contributions.length === 0;
+  const stats: InvestmentGoalWithStats = worked.status === "on_track" && empty ? { ...worked, status: "not_started" } : worked;
   // Every debt of theirs, not the first: someone who paid twice for one goal is owed twice.
   const byPerson = new Map<string, { person: string; amount: number; debtIds: string[] }>();
   for (const c of contributions) {

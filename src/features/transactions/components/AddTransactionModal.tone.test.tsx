@@ -15,6 +15,8 @@ vi.mock("../hooks/usePayees", () => ({ usePayees: () => ({ payees: [] }) }));
 vi.mock("../hooks/useTransactions", () => ({ useTransactions: () => ({ data: [] }) }));
 vi.mock("../../../shared/hooks/useCurrencyConverter", () => ({ useCurrencyConverter: () => ({ baseCurrency: "EUR", displayCurrency: "EUR", convertToBase: (n: number) => n }) }));
 vi.mock("../../accounts/useMoneyAccounts", () => ({ useAccountList: () => [], useMoneyAccounts: () => ({ accounts: [], checkIns: [], setCheckIns: vi.fn() }) }));
+vi.mock("../../budget/useInvestments", () => ({ useInvestmentGoals: () => ({ data: [] }) }));
+vi.mock("../../../shared/hooks/usePendingRecords", () => ({ usePendingRecords: () => ({ busy: () => false }) }));
 vi.mock("../../accounts/ReviewCard", () => ({ default: () => null }));
 const groceries = { id: "food", name: "Groceries", icon: "🛒", type: "expense", isDefault: true, userId: null } as unknown as Category;
 vi.mock("../../categories/CategoryPicker", () => ({

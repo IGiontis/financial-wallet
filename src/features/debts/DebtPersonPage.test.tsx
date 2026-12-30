@@ -286,6 +286,7 @@ describe("correcting a payment", () => {
     renderSheet([rent]);
 
     await userEvent.click(screen.getByRole("button", { name: /2 May.*€80\.00/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Edit" }));
 
     expect(screen.getByLabelText("Amount")).toHaveValue("80");
     // The app's calendar field, showing the payment's own day.
@@ -295,6 +296,7 @@ describe("correcting a payment", () => {
   it("saves the figure and the day that were typed", async () => {
     renderSheet([rent]);
     await userEvent.click(screen.getByRole("button", { name: /2 May.*€80\.00/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Edit" }));
 
     const amount = screen.getByLabelText("Amount");
     await userEvent.clear(amount);
@@ -311,6 +313,7 @@ describe("correcting a payment", () => {
   it("No change, no Save: opened as it is, Save is off with the hint; 80 as 80.00 is no change; 85 is; back to 80 is none", async () => {
     renderSheet([rent]);
     await userEvent.click(screen.getByRole("button", { name: /2 May.*€80\.00/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Edit" }));
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     expect(screen.getByText("Nothing has changed")).toBeInTheDocument();
 
@@ -332,6 +335,7 @@ describe("correcting a payment", () => {
   it("refuses a zero, and says why", async () => {
     renderSheet([rent]);
     await userEvent.click(screen.getByRole("button", { name: /2 May.*€80\.00/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Edit" }));
 
     const amount = screen.getByLabelText("Amount");
     await userEvent.clear(amount);
@@ -523,6 +527,7 @@ describe("how each payment went", () => {
   it("opens a correction with its note, and takes the note off when it is emptied", async () => {
     sheetWith([{ ...pay("p1", "lent", 120, new Date(2026, 3, 1)), notes: "at the wedding" }]);
     await userEvent.click(screen.getByRole("button", { name: /1 Apr.*€120.00/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Edit" }));
     const note = screen.getByLabelText(/^Note/);
     expect(note).toHaveValue("at the wedding");
     await userEvent.clear(note);

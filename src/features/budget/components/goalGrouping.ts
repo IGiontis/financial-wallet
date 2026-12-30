@@ -68,7 +68,7 @@ export function kindBucket(goal: InvestmentGoalWithStats): KindGroup {
 
 // ─── Status ──────────────────────────────────────────────────────────────────
 
-const STATUS_ORDER: string[] = ["behind", "on_track", "ahead", "completed", "none"];
+const STATUS_ORDER: string[] = ["behind", "not_started", "on_track", "ahead", "completed", "none"];
 
 // ─── Progress ────────────────────────────────────────────────────────────────
 

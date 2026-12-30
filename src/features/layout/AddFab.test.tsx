@@ -12,15 +12,27 @@ import { DataReadyContext } from "../../shared/hooks/useDataReady";
 // form everywhere else. The forms are tested where they live; here they only say they were opened.
 
 vi.mock("../transactions/components/AddTransactionModal", () => ({
-  default: ({ onPickTransfer }: { onPickTransfer: () => void }) => (
+  default: ({ onPickTransfer, onPickGoalMoney }: { onPickTransfer: () => void; onPickGoalMoney: (of: string) => void }) => (
     <div role="dialog" aria-label="transaction form">
       <button type="button" onClick={onPickTransfer}>
         transfer
+      </button>
+      <button type="button" onClick={() => onPickGoalMoney("investment")}>
+        investment
       </button>
     </div>
   ),
 }));
 vi.mock("../transactions/components/TransferWizard", () => ({ default: () => <div role="dialog" aria-label="transfer form" /> }));
+vi.mock("../budget/GoalMoneyPick", () => ({
+  default: ({ of, onBack }: { of: string; onBack: () => void }) => (
+    <div role="dialog" aria-label={`money for: ${of}`}>
+      <button type="button" onClick={onBack}>
+        back
+      </button>
+    </div>
+  ),
+}));
 vi.mock("../transactions/hooks/useTransactions", () => ({ useCategories: () => ({ data: [] }), useCreateTransaction: () => ({}) }));
 
 function GoalsLike({ onAdd }: { onAdd: () => void }) {
@@ -71,6 +83,16 @@ describe("the «+»", () => {
     await userEvent.click(screen.getByRole("menuitem", { name: /New transaction/ }));
     expect(await screen.findByRole("dialog", { name: "transaction form" })).toBeInTheDocument();
     expect(onAdd).not.toHaveBeenCalled();
+  });
+
+  it("a goal's or an investment's money opens its own form, and Back returns to the kinds", async () => {
+    renderAt("/elsewhere");
+    await userEvent.click(await screen.findByRole("button", { name: "Add transaction" }));
+    await userEvent.click(await screen.findByRole("button", { name: "investment" }));
+    expect(await screen.findByRole("dialog", { name: "money for: investment" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "transaction form" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "back" }));
+    expect(await screen.findByRole("dialog", { name: "transaction form" })).toBeInTheDocument();
   });
 
   it("✕, Escape and a tap outside each close it, with nothing opened", async () => {

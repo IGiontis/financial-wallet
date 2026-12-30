@@ -20,6 +20,7 @@ import { useGrow } from "../../../shared/motion/onArrival";
 
 /** The status colours, as the tokens rather than Bootstrap's own. */
 const STATUS_TONE: Record<InvestmentGoalStatus, string> = {
+  not_started: "var(--color-text-secondary)",
   on_track: "var(--color-income)",
   ahead: "var(--color-invest)",
   behind: "var(--color-expense)",

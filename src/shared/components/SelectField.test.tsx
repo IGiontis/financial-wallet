@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it, expect, beforeAll, afterEach, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -31,6 +33,50 @@ describe("SelectField", () => {
     const list = screen.getByRole("listbox");
     expect(within(list).getByRole("group", { name: "Μετρητά" })).toBeInTheDocument();
     expect(within(list).getByRole("option", { name: /Viva Wallet/ })).toHaveAttribute("aria-selected", "true");
+  });
+
+  describe("a filter's ✕", () => {
+    const FILTER = [{ value: "", label: "All cards" }, ...CARDS];
+    function Filter({ start = "viva", shut = false }: { start?: string; shut?: boolean }) {
+      const [card, setCard] = useState(start);
+      return <SelectField label="Card" options={FILTER} value={card} onChange={setCard} clearsTo="" disabled={shut} />;
+    }
+    const field = () => screen.getByRole("combobox", { name: "Card" });
+
+    it("takes the choice off without opening the list, and goes with it", async () => {
+      render(<Filter />);
+      await userEvent.click(within(field()).getByTitle("Clear"));
+      expect(field()).toHaveTextContent("All cards");
+      expect(screen.queryByRole("listbox")).toBeNull();
+      expect(screen.queryByTitle("Clear")).toBeNull();
+      // And from there it opens as any other.
+      await userEvent.click(field());
+      expect(screen.getByRole("listbox")).toBeInTheDocument();
+    });
+
+    it("Delete on the field does the same", () => {
+      render(<Filter />);
+      fireEvent.keyDown(field(), { key: "Delete" });
+      expect(field()).toHaveTextContent("All cards");
+    });
+
+    it("is there only for a choice to take off, on a field that has an «all» and is not shut", () => {
+      const { unmount } = render(<Filter start="" />);
+      expect(screen.queryByTitle("Clear")).toBeNull();
+      unmount();
+      const shut = render(<Filter shut />);
+      expect(screen.queryByTitle("Clear")).toBeNull();
+      shut.unmount();
+      render(<SelectField label="Card" options={CARDS} value="viva" onChange={() => {}} />);
+      expect(screen.queryByTitle("Clear")).toBeNull();
+    });
+  });
+
+  it("every filter with an «all» can be cleared", () => {
+    const dir = join(__dirname, "..", "..", "features", "transactions");
+    const files = ["components/CategorySelect.tsx", "pages/LedgerPage.tsx"].map((file) => readFileSync(join(dir, file), "utf8"));
+    const count = (text: string, what: RegExp) => (text.match(what) ?? []).length;
+    expect(files.map((text) => count(text, /clearsTo=/g))).toEqual(files.map((text) => count(text, /<SelectField/g)));
   });
 
   it("picks with a click and closes", async () => {

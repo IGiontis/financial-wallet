@@ -6,7 +6,7 @@ import { useTransactions } from "../../transactions/hooks/useTransactions";
 import { PUT_ASIDE, PUT_ASIDE_ICON } from "../goalCategory";
 import { goalExpenses, goalSpent } from "../goalEnd";
 import { ownSaved } from "../goalHolding";
-import { isSavingsGoal } from "../goalKinds";
+import { isRecurringGoal, isSavingsGoal } from "../goalKinds";
 import { formatDate, goalHeadline } from "./goalDisplay";
 
 /** Whether the goal can be asked what became of its money: a savings goal with some of the user's own in it, or already spent from. */
@@ -17,6 +17,17 @@ export const isCushion = (goal: InvestmentGoalWithStats) => !goal.ended && isSav
 
 /** Whether something can be paid from the goal («+ Έξοδο», the ✓ of its parts): from its first money on, not only once it is full. */
 export const canSpendFrom = (goal: InvestmentGoalWithStats) => (goal.isActive || goal.isCompleted) && hasMoneyToEnd(goal) && !isCushion(goal);
+
+/** Reached and over: a monthly set-aside or one with no target never is. */
+export const isReached = (goal: InvestmentGoalWithStats) => goal.isCompleted && goal.goalType !== "open_ended" && !isRecurringGoal(goal);
+
+const isPaused = (goal: InvestmentGoalWithStats) => !goal.isActive && !goal.isCompleted;
+
+/** Whether money can go into it now: running, and not yet reached. */
+export const canDepositTo = (goal: InvestmentGoalWithStats) => !goal.ended && !isPaused(goal) && !isReached(goal);
+
+/** Whether the user can take money out of it now: their own is in it, and it is running or kept for a time of need. */
+export const canWithdrawFrom = (goal: InvestmentGoalWithStats) => !goal.ended && !isPaused(goal) && ownSaved(goal) > 0 && (!isReached(goal) || isCushion(goal));
 
 /** How many payments the goal has behind it: its expenses, and the ones someone else paid, one to a debt. */
 export const spentCount = (goal: InvestmentGoalWithStats, transactions: Transaction[]) =>

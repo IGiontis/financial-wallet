@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 export const NOTE_MAX = 1000;
 
 /** «Σχόλιο»: why, or how, a payment happened, in the user's own words — read back in the history. */
-export function PaymentNote({ value, onChange, className, small }: { value: string; onChange: (value: string) => void; className?: string; small?: boolean }) {
+export function PaymentNote({ value, onChange, className }: { value: string; onChange: (value: string) => void; className?: string }) {
   const { t } = useTranslation();
   const id = useId();
   return (
@@ -18,7 +18,6 @@ export function PaymentNote({ value, onChange, className, small }: { value: stri
         id={id}
         type="textarea"
         rows={2}
-        bsSize={small ? "sm" : undefined}
         maxLength={NOTE_MAX}
         value={value}
         placeholder={t("debts.notePlaceholder")}

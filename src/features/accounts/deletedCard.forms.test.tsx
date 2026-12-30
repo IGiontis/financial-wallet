@@ -177,6 +177,7 @@ describe("a debt and its repayment", () => {
     const row = screen.getByRole("button", { name: /€40\.00/ });
     expect(row).toHaveTextContent("Deleted card");
     await userEvent.click(row);
+    await userEvent.click(screen.getByRole("button", { name: "Edit" }));
     expect(screen.getByText(KEEPS)).toBeInTheDocument();
     await type(screen.getByLabelText("Amount"), "50");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));

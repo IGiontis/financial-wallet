@@ -451,7 +451,7 @@ describe("computeGoalStats — a recurring goal with no target set", () => {
 
     expect(stats.monthlyRequired).toBe(0);
     expect(stats.remaining).toBe(0);
-    expect(stats.status).toBe("on_track");
+    expect(stats.status).toBe("not_started");
     expect(stats.percentageReached).toBe(100);
   });
 
@@ -465,7 +465,7 @@ describe("computeGoalStats — a recurring goal with no target set", () => {
   it("does the same for a yearly goal", () => {
     const goal = makeGoal({ goalType: "targeted", targetPeriod: "yearly", targetAmount: undefined, createdAt: new Date(2025, 0, 1) });
 
-    expect(computeGoalStats(goal, []).status).toBe("on_track");
+    expect(computeGoalStats(goal, []).status).toBe("not_started");
     expect(computeGoalStats(goal, [withdrawal(80, new Date(2026, 2, 2))])).toMatchObject({ status: "on_track", totalGain: 80 });
     expect(computeGoalStats(goal, [deposit(80, new Date(2026, 2, 2))]).status).toBe("ahead");
   });

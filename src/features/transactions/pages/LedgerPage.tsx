@@ -257,7 +257,7 @@ export function LedgerPage() {
           ))}
         </div>
         {accounts.length > 1 && (
-          <SelectField inline label={t("ledger.card")} className={styles.cardSelect} options={[{ value: "", label: t("ledger.allCards") }, ...accounts.map((a) => ({ value: a.id, label: a.name }))]} value={account} onChange={setAccount} />
+          <SelectField inline label={t("ledger.card")} className={styles.cardSelect} options={[{ value: "", label: t("ledger.allCards") }, ...accounts.map((a) => ({ value: a.id, label: a.name }))]} value={account} onChange={setAccount} clearsTo="" />
         )}
         {/* Only categories something was ever written in: an unused one would offer a page of nothing. */}
         <SelectField
@@ -266,6 +266,7 @@ export function LedgerPage() {
           className={styles.cardSelect}
           options={[{ value: "", label: t("ledger.allCategories") }, ...categoryNames.map((c) => ({ value: c.value, label: categoryLabel(c.name, t), icon: c.icon, keywords: [c.name] }))]}
           value={category}
+          clearsTo=""
           onChange={setCategory}
         />
         <div className={styles.search}>

@@ -185,6 +185,7 @@ describe("correcting money that already left", () => {
     const payment = { id: "p1", userId: "u", debtId: "d1", amount: 200, date: PAID, accountId: "eb", createdAt: PAID };
     render(<DebtPayments debt={{ ...debt("owed_by_me"), payments: [payment] }} formatCurrency={(n) => `€${n.toFixed(2)}`} locale="en" />);
     await userEvent.click(screen.getByRole("button", { name: /€200\.00/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Edit" }));
     await typeAmount("301");
     expect(screen.getByText(/€1\.00/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Save" }));

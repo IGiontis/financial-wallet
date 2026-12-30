@@ -166,8 +166,7 @@ button.card:focus-visible {
    the `--wallet-*` tokens, the same in both modes. */
 
 .cash {
-  padding: 0;
-  justify-content: flex-end;
+  padding: 15.5% 0 0; /* the notes' room; the leather takes the rest and grows with its words */
   background: transparent;
   color: var(--wallet-ink);
   box-shadow: none;
@@ -205,9 +204,9 @@ button.card:focus-visible {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  flex: 1 0 auto;
   gap: 2px;
-  height: 75%;
-  padding: 14px var(--space-3) var(--space-2);
+  padding: 14px var(--space-3) var(--space-3);
   border-radius: var(--radius-card);
   background: linear-gradient(var(--wallet-flap) 0 10px, color-mix(in srgb, var(--wallet) 70%, var(--shadow-ink)) 10px 11px, var(--wallet) 11px);
   box-shadow:
@@ -254,8 +253,7 @@ button.card:focus-visible {
 }
 
 .compact.cash .pocket {
-  height: 80%;
-  padding: 11px 10px 5px;
+  padding: 12px 10px 10px;
   background: linear-gradient(var(--wallet-flap) 0 7px, color-mix(in srgb, var(--wallet) 70%, var(--shadow-ink)) 7px 8px, var(--wallet) 8px);
 }
 
@@ -387,7 +385,7 @@ button.card:focus-visible {
   }
 }
 
-/* A compact wallet has no card padding round the leather. */
+/* A compact wallet has no card padding round the leather, only its notes' room. */
 .compact.cash {
-  padding: 0;
+  padding: 10.5% 0 0;
 }

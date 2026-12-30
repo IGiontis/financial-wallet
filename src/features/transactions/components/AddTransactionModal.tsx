@@ -4,7 +4,7 @@ import * as Yup from "yup";
 import { toast } from "react-toastify";
 import { Modal, ModalHeader, ModalBody, FormGroup, Label, Input, FormFeedback, FormText, Row, Col } from "reactstrap";
 import { ActionButton } from "../../../shared/buttons";
-import { FiArrowDownLeft, FiArrowUpRight, FiRepeat } from "react-icons/fi";
+import { FiArrowDownLeft, FiArrowUpRight, FiRepeat, FiTarget, FiTrendingUp } from "react-icons/fi";
 import { celebrateSave } from "../../../shared/feedback/saveFeedback";
 import type { CreateTransactionDTO, Category, FuelMetadata, FuelType } from "../../../shared/types/IndexTypes";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
@@ -13,6 +13,7 @@ import { DateField } from "../../../shared/components/DateField";
 import { validationMessage } from "../../../shared/utils/validationMessage";
 import { PayeeInput } from "./PayeeInput";
 import AccountPicker from "../../accounts/AccountPicker";
+import { useGoalMoneyChoices, waysOf, type GoalMoneyKind } from "../../budget/goalMoneyChoices";
 import ReviewCard from "../../accounts/ReviewCard";
 import { useAccountList } from "../../accounts/useMoneyAccounts";
 import { accountMissing, chosenAccount } from "../../accounts/accountsUtils";
@@ -104,12 +105,16 @@ interface AddTransactionModalProps {
   onSubmit: (data: CreateTransactionDTO) => Promise<void>;
   /** Offers «Μεταφορά» as a third kind on the first step; the caller opens the transfer wizard. */
   onPickTransfer?: () => void;
+  /** Offers «Στόχο» / «Επένδυση» under the kinds while there is one to move money in or out of; the caller opens `GoalMoneyPick`. */
+  onPickGoalMoney?: (of: GoalMoneyKind) => void;
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export default function AddTransactionModal({ isOpen, onClose, categories, onSubmit, onPickTransfer }: AddTransactionModalProps) {
+export default function AddTransactionModal({ isOpen, onClose, categories, onSubmit, onPickTransfer, onPickGoalMoney }: AddTransactionModalProps) {
   const [step, setStep] = useState<Step>("type");
+  const goalMoney = useGoalMoneyChoices({ fetch: isOpen });
+  const goalKinds = onPickGoalMoney ? ((["goal", "investment"] as const).filter((of) => waysOf(goalMoney[of]).length > 0)) : [];
   const [isFuelCategory, setIsFuelCategory] = useState(false);
   /** The kind tile has really been pressed — `type` has a default of its own (rule 15a). */
   const [typeChosen, setTypeChosen] = useState(false);
@@ -333,6 +338,23 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
                 </button>
               )}
             </div>
+            {goalKinds.length > 0 && (
+              <>
+                <div className={styles.kindsDivider}>
+                  <span>{t("goalMoney.orFor")}</span>
+                </div>
+                <div className={styles.typeGrid}>
+                  {goalKinds.map((of) => (
+                    <button key={of} type="button" className={`${styles.typeCard} ${styles.typeRare}`} onClick={() => onPickGoalMoney?.(of)}>
+                      <span className={styles.typeIcon} aria-hidden>
+                        {of === "goal" ? <FiTarget size={18} /> : <FiTrendingUp size={18} />}
+                      </span>
+                      <span className={styles.typeName}>{t(`goalMoney.for.${of}`)}</span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
           </>
         )}
 

@@ -57,7 +57,9 @@ export default function AccountPicker({
     const short = !!known && free!.need > 0 && known.free + 0.005 < free!.need;
     const shown = free ? (known ? Math.max(known.free, 0) : undefined) : holds[account.id];
     const shut = empty.shut(account.id);
-    const note = known ? t(short ? "accounts.freeShort" : "accounts.freeLabel") : free ? t("accounts.freeUnknown") : undefined;
+    const note = short ? t("accounts.freeShort") : free && !known ? t("accounts.freeUnknown") : undefined;
+    // What the line above the cards says to the eye, each card says to a screen reader.
+    const heard = note ?? (known ? t("accounts.freeLabel") : "");
     return (
       <BankCard
         key={account.id}
@@ -70,7 +72,7 @@ export default function AccountPicker({
         compact={compact}
         onClick={() => onChoose(account.id)}
         disabled={shut}
-        label={shown !== undefined ? `${account.name}, ${formatCurrency(shown)}${note ? ` ${note}` : ""}` : account.name}
+        label={shown !== undefined ? `${account.name}, ${formatCurrency(shown)}${heard ? ` ${heard}` : ""}` : account.name}
       />
     );
   };
@@ -78,6 +80,7 @@ export default function AccountPicker({
   return (
     <div role="group" aria-label={t(income ? "accounts.pickInto" : "accounts.pickFrom")} aria-invalid={missing || undefined}>
       {deleted && <p className="small text-body-secondary mb-2">{t("accounts.keepsDeleted")}</p>}
+      {free && Object.keys(free.amounts).length > 0 && <p className="small text-body-secondary mb-2">{t("accounts.freeLine")}</p>}
       {free && <div className={`${styles.grid} ${styles.compactGrid}`}>{orderByFree(accounts, free.amounts).map((account) => card(account, true))}</div>}
 
       {!free && cash.length > 0 && <div className={styles.grid}>{cash.map((account) => card(account, false))}</div>}

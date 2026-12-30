@@ -131,7 +131,7 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 ### `budget` — goals AND investments logic (despite the name)
 - Page `InvestmentsPage.tsx`; shared screen `components/GoalsWorkbench.tsx` (tabs: shared `PageTabs`), `GoalsOverview`, `GoalCard`/`InvestmentsShared`, `GoalStacks` (the list, grouped by `goalGrouping.ts`), `GoalWizard`, `GoalHistory` (its moves; a deposit opens and is deleted there), `GoalDeleteModal`, `GoalEndModal` (what became of its money; its check `GoalEndCheck`), `GoalElsewhere` + `GoalMove` (it goes to a debt, bill, goal or investment), `GoalExpenseModal` (one payment out of it), `GoalFilled` (opens it, in `MainLayout`).
 - What a goal is for: `goalCategory.ts` (the category, where its spending is filed, the usual ones), `components/GoalWhyStep` (the question), `GoalWhyModal` (it alone, for an older goal), `useGoalWhy.ts` (the answer in words).
-- Forms `AddNewGoalModal.tsx`, `EditGoalModal.tsx` (their check: `components/GoalCheck`), `ContributionWizard.tsx`; parts `goalParts.ts`, `components/GoalPartsEditor.tsx`, `GoalPartsSheet` + `GoalPartsPay` (reading them, paying them), `GoalPartPaidModal` (a ✓ pressed again).
+- Forms `AddNewGoalModal.tsx`, `EditGoalModal.tsx` (their check: `components/GoalCheck`), `ContributionWizard.tsx` (with its save: `GoalMoneyWizard.tsx`; from «Νέα συναλλαγή»: `GoalMoneyPick.tsx`, who can take money: `goalMoneyChoices.ts`); parts `goalParts.ts`, `components/GoalPartsEditor.tsx`, `GoalPartsSheet` + `GoalPartsPay` (reading them, paying them), `GoalPartPaidModal` (a ✓ pressed again).
 - Money a goal spent `goalSpending.ts` (the withdrawal and its expense), `goalHolding.ts` (who holds what), `goalEnd.ts` (spending from a goal, ending it), `goalExpenseEdit.ts` (an expense it paid, corrected), `goalElsewhere.ts` (its money going to a debt, bill, goal or investment), `goalRefund.ts` (what it had paid, given back), `goalPlacing.ts` (its money when the card that kept it is deleted), `investmentKeys.ts` (the query keys).
 - Hooks `useInvestments.ts`, `useCoveredLink.ts`, `useCoveredFunding.ts` (goal paid by a friend → debt).
 - Firebase `firestore.ts`; collections `investmentGoals`, `investmentContributions`, `transactions`, `debts`.
@@ -161,8 +161,8 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 - Page `DebtsPage.tsx` (`/debts`): tabs «Επισκόπηση» (balance bar + the two sides by person or by month, `debtSides.ts`, `debtsBy.ts`), «Σχέδιο αποπληρωμής» (`DebtOrder`), «Αρχείο N» (closed debts, `archivedDebts`). Rows link to the person's / loan's page.
 - Page `DebtPersonPage.tsx` (`/debts/person/:key`, `/debts/loan/:id`): «Ενεργά · Εξοφλημένα» for a person. One debt in sight is
   `DebtInside.tsx` (hero, buttons, a loan's three tiles, the receipt folded, payments, «Αν δίνεις παραπάνω;»); several are a
-  hero with their total and a `DebtCard.tsx` each, opening its own page. `DebtPayments.tsx` (the list, a repayment's
-  correction and delete), `DebtWhatIf.tsx` (`PayMore`, `RateWatch`).
+  hero with their total and a `DebtCard.tsx` each, opening its own page. `DebtPayments.tsx` (the list), `DebtPaymentModal.tsx`
+  (one repayment: what it was, delete, `DebtPaymentForm.tsx` to correct it), `DebtWhatIf.tsx` (`PayMore`, `RateWatch`).
 - Dialogs, one at a time: `DebtActionsSheet` («Ενέργειες»: edit / forgive / take back / delete as steps), `AddDebtModal` (wizard; `embedded` inside the sheet; the loan's terms `useLoanTerms.ts` + `LoanTermsStep`, «Πήγε σε στόχο;» `DebtGoalQuestion`), `RepaymentWizard`, `PayManyWizard` (one payment over many debts, from the person's page), `ForgiveDebtModal` (`embedded`), `MoneyMovedPicker` (the yes/no tile pattern), `RateExplainer` (opens in place).
 - Hook `useDebts.ts` (incl. `useHealDebtCash`).
 - Firebase `firestore.ts`; collections `debts`, `debtPayments`, `transactions`, `investmentContributions` (covered goals).

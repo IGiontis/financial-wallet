@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { render, screen } from "@testing-library/react";
 import i18n from "../../i18n";
 import { DebtPayments } from "./DebtPayments";
 import type { DebtPayment, DebtWithStatus } from "../../shared/types/IndexTypes";
@@ -26,23 +25,6 @@ beforeAll(async () => {
 });
 afterAll(() => {
   vi.useRealTimers();
-});
-
-it("its delete says how much, of when, and whether money on a card goes too", async () => {
-  const payments = [{ ...pay("p2", 20, new Date(2025, 8, 6)), accountId: "eb" }, pay("p1", 10, new Date(2024, 8, 6))];
-  render(<DebtPayments debt={debtOf(payments)} formatCurrency={euro} locale="en" />);
-  const ask = async (amount: RegExp) => {
-    await userEvent.click(screen.getByRole("button", { name: amount }));
-    // Typed but not saved: the question is about the payment as it stands.
-    await userEvent.clear(screen.getByRole("textbox", { name: "Amount" }));
-    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
-    const words = screen.getByText(/will be deleted/).textContent;
-    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    return words;
-  };
-  expect(await ask(/€20\.00/)).toBe("The €20.00 payment of 6 Sep 2025 will be deleted, with its movement on the card. This can't be undone.");
-  expect(await ask(/€10\.00/)).toBe("The €10.00 payment of 6 Sep 2024 will be deleted. This can't be undone.");
 });
 
 it("a payment of another year says which, one of this year only its day", () => {

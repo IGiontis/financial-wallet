@@ -65,6 +65,22 @@
   color: var(--text-2);
 }
 
+/* The chevron's place, as tall as the field: a finger must not open the list instead. */
+.clear {
+  display: inline-flex;
+  align-items: center;
+  align-self: stretch;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  margin-right: calc(-1 * var(--space-3));
+  color: var(--text-2);
+}
+
+.clear:hover {
+  color: var(--text);
+}
+
 .icon {
   display: inline-flex;
   align-items: center;

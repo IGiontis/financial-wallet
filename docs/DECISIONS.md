@@ -54,6 +54,7 @@ this file disagree, ask him — one of them is a bug.
   (out of the goal, no expense, no income). The last card there is asks nothing.
 - **[account:type] A card is Debit or Credit, not a question about 0** (owner, 2026-12-28): two tiles one under the other, each with one line. Credit goes below
   0 and may have a limit; stored as `belowZero`.
+- **[account:free-word] In a goal's deposit no card writes «ελεύθερα»** (owner, 2026-12-30): one line above the cards says what the amounts are.
 - **[account:empty] A card or cash with nothing to give is grey where money leaves** (owner, 2026-12-25). Open all the same: a Credit card not at its limit, one
   whose balance was never read, the card a corrected record was paid from. For a forgotten older payment a line under the cards opens the grey ones; the amount
   still refuses a day the last update has not counted. A goal deposit goes by the free money. Money coming in: every one is open.
@@ -140,8 +141,11 @@ this file disagree, ask him — one of them is a bug.
   far the day is, «σε 7 μήνες».
 - **[goal:on-track] A goal with a deadline shows a bar with a mark where it should be by now, and how much it is ahead or behind** (R125). Its sign follows the
   same rule (`goalPlace`): level over the months from its start — the month it was made, or its later «from when» — to the deadline's; this month's share has
-  until the month's end, so a new goal is not behind.
-- **[transaction:quick-add] «+» starts with expense or income.**
+  until the month's end, so a new goal is not behind. **With nothing in it, it reads «Δεν ξεκίνησε ακόμα»** and is not counted on track (owner, 2026-12-30).
+- **[transaction:quick-add] «+» starts with expense or income**, transfer under them. **While a goal or an investment can take money in or out, «ή για» offers
+  «Στόχο» / «Επένδυση» below, smaller; one alone takes the row** (owner, 2026-12-30, «Α» of three: «αυτά τα 2 είναι πιο rare»). Then «βάζεις ή βγάζεις» and
+  which one are steps 1 and 2 of the wizard its own page opens; opened from that page, the wizard starts where it always did. Ones on pause are not offered, as
+  on their page.
 - **[category:delete] A category with records asks where they go, all to one, and says how many** (R128): one dialog, with what that does under the choice. Past
   months move with them. With no category of the same sides it is kept.
 - **[category:presets] Each user may rename, re-icon or hide the ready categories, for himself only** (R129); the shared documents are never written. From each
@@ -280,7 +284,8 @@ this file disagree, ask him — one of them is a bug.
   In the middle on a phone, at the right on a computer. It plays where the device asks for less motion too (a small move in one place); «Κινούμενα εφέ: Όχι»
   leaves only a fade. The ten drawings live outside the project, in the owner's own library (skill `ui-gallery`).
 - **[keyboard:room] What a search finds shows above the phone's keyboard, from the first letter** (owner, 2026-12-30). The page, the dialogs and the lists end where the
-  keyboard starts, the search goes to the top, and the held dates of «Συναλλαγές» scroll away while one types.
+  keyboard starts. **The search stays where it is; covered, it moves only to the keyboard's edge** (owner, 2026-12-30: «κανονικά θα έπρεπε το search να είναι
+  στα όρια του keyboard»), and from the first letter up by what two rows of results need. The keyboard gone, the page is back where it was, unless scrolled by hand.
 - **[forms:order] WHERE and WHEN before HOW MUCH** (2026-11-12; the day 2026-12-24, R82): the card/cash first, then the day, then the amount, and the review
   lists them so. Why the day: a payment of a day the last balance update has counted takes nothing more from the card, so it must not be refused. Where the day
   sits on the same step as the amount it stays beside it and the check re-runs on either. «Ήρθε» and gap records: account above the amount. Bills and planner
@@ -342,7 +347,7 @@ this file disagree, ask him — one of them is a bug.
 - **[debts:inside] Inside a debt, the amount comes first** (2026-12-24, R77): one hero card says what is left, how much is paid off and when it ends, deep red
   for what you owe, deep green for what you are owed; under it «+ Επιστροφή» and «Ενέργειες», three tiles, the last 3 payments, «Αν δίνεις παραπάνω;», the
   receipt folded. On a PC two columns. A person with several debts: the same hero for all, then each with its own bar and buttons. A repayment is money out, so
-  a minus and never green. No density switch here; the bills keep it.
+  a minus and never green. No density switch here; the bills keep it. A tap on a repayment opens it in a window, not under its row (owner, 2026-12-30).
 - **[debts:own-page] A debt person/loan opens as its OWN PAGE** (2026-11-17: he got lost in the dialog), with «‹ Πίσω», «Ενεργά · Εξοφλημένα», «+ Επιστροφή» and
   «Ενέργειες», whose choices open as a STEP inside the same dialog. Prefer a page over a big dialog when a record has its own history and actions.
 - **[page:addresses] Opaque ids in addresses** (2026-11-17): a URL that points at a record uses its random Firestore id or a hash, never a name — privacy, not

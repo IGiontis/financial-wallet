@@ -17,6 +17,7 @@ export function CategorySelect({ value, onChange, categories }: { value: string;
         ...categories.map((c) => ({ value: c.value, label: categoryLabel(c.name, t), icon: c.icon, keywords: [c.name], group: t("transactions.categories") })),
       ]}
       value={value}
+      clearsTo="all"
       onChange={onChange}
     />
   );

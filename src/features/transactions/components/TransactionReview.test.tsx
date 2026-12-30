@@ -19,6 +19,8 @@ const CATEGORIES = [
 ] as Category[];
 
 vi.mock("../../budget/useGoalExpenseEdit", () => ({ useGoalExpenseEdit: () => ({ loading: false, open: false, byHolder: false }) }));
+vi.mock("../../budget/useInvestments", async (original) => ({ ...(await original<object>()), useInvestmentGoals: () => ({ data: [] }) }));
+vi.mock("../../../shared/hooks/usePendingRecords", () => ({ usePendingRecords: () => ({ busy: () => false }) }));
 vi.mock("../hooks/usePayees", () => ({ usePayees: () => ({ payees: [] }) }));
 vi.mock("../hooks/useTransactions", () => ({ useTransactions: () => ({ data: [] }) }));
 vi.mock("../../../shared/hooks/useCurrencyConverter", () => ({

@@ -1604,6 +1604,7 @@
     "deadline": "Deadline",
     "remaining": "remaining",
     "onTrack": "On track",
+    "notStarted": "Not started yet",
     "yearLabel": "Year they are due",
     "yearAll": "All",
     "yearNone": "No deadline",
@@ -2508,6 +2509,7 @@
     "business": "Business"
   },
   "debts": {
+    "paymentOf": "Payment of {{date}}",
     "deletePaymentAsk": "The {{amount}} payment of {{date}} will be deleted. This can't be undone.",
     "deletePaymentAskCard": "The {{amount}} payment of {{date}} will be deleted, with its movement on the card. This can't be undone.",
     "title": "Debts & loans",
@@ -2950,6 +2952,7 @@
     "askOut": "Where did the money come from?",
     "askIn": "Where did the money go?",
     "freeLabel": "free",
+    "freeLine": "The amounts are what is not already in a goal.",
     "freeShort": "not enough",
     "freeUnknown": "no balance yet",
     "emptyShut": "The grey ones have no money to give. If they do, update the balance first.",
@@ -3141,6 +3144,51 @@
     "whereIn": "Where it came from",
     "category": "Category",
     "allCategories": "All categories"
+  },
+  "goalMoney": {
+    "orFor": "or for",
+    "for": {
+      "goal": "A goal",
+      "investment": "An investment"
+    },
+    "name": {
+      "goal": "Goal",
+      "investment": "Investment"
+    },
+    "stepWay": "In/out",
+    "askWay": "Are you putting money in or taking it out?",
+    "way": {
+      "deposit": "Deposit",
+      "withdrawal": "Withdrawal"
+    },
+    "wayHint": {
+      "goal": {
+        "deposit": "Money into the goal",
+        "withdrawal": "Money out of the goal"
+      },
+      "investment": {
+        "deposit": "Money into the investment",
+        "withdrawal": "Money out of the investment"
+      }
+    },
+    "title": {
+      "goal": {
+        "deposit": "Deposit to a goal",
+        "withdrawal": "Withdrawal from a goal"
+      },
+      "investment": {
+        "deposit": "Deposit to an investment",
+        "withdrawal": "Withdrawal from an investment"
+      }
+    },
+    "which": {
+      "deposit": "Into which one?",
+      "withdrawal": "From which one?"
+    },
+    "holds": {
+      "deposit": "{{amount}} saved",
+      "withdrawal": "It holds {{amount}}"
+    }
   },
   "goalWizard": {
     "step_amount": "Amount",

@@ -183,8 +183,13 @@ describe("the sign on the goal says the same", () => {
     expect(computeGoalStats(goal(), [put(500), put(100, day(2026, 7, 2))]).status).toBe("on_track");
   });
 
-  it("made today with nothing in it, it is on track", () => {
-    expect(computeGoalStats(goal({ createdAt: day(2026, 7, 15) }), []).status).toBe("on_track");
+  it("made today with nothing in it, it has not started; its first euro puts it on track, and taken back it has not again", () => {
+    const fresh = goal({ createdAt: day(2026, 7, 15) });
+    expect(computeGoalStats(fresh, []).status).toBe("not_started");
+    expect(computeGoalStats(fresh, [put(1, day(2026, 7, 15))]).status).toBe("on_track");
+    expect(computeGoalStats(fresh, [put(50, day(2026, 7, 15)), { ...put(50, day(2026, 7, 15)), id: "out", contributionType: "withdrawal" }]).status).toBe("not_started");
+    // Months gone by with nothing in it: late, not new.
+    expect(computeGoalStats(goal(), []).status).toBe("behind");
   });
 
   it("no place for one that is full, or has no deadline", () => {
