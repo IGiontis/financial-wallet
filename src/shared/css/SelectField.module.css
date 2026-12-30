@@ -72,7 +72,7 @@
   flex-shrink: 0;
   width: 1.75rem;
   height: 1.75rem;
-  border-radius: var(--radius-icon);
+  border-radius: var(--radius-icon-sm);
   background: color-mix(in srgb, var(--text) 6%, transparent);
 }
 

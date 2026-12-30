@@ -53,7 +53,7 @@
 
 .logo {
   flex: none;
-  border-radius: var(--radius-icon);
+  border-radius: var(--radius-icon-sm);
 }
 
 .name {

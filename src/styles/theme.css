@@ -293,7 +293,7 @@
 
 /* ── Buttons ──────────────────────────────────────────────────────────────── */
 
-/* The default size only; `.btn-sm`, `.btn-lg` and the group sizes keep Bootstrap's own. `:where()` holds this at `.btn`'s own
+/* The default size only; `.btn-sm`, `.btn-lg` and the group sizes take theirs from `--bs-border-radius-sm` and `-lg`. `:where()` holds this at `.btn`'s own
    weight, so a module class that sizes its button wins. */
 @layer theme {
   .btn:where(:not(.btn-sm, .btn-lg)) {

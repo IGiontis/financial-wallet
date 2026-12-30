@@ -101,7 +101,7 @@ export function TransactionTableRow({ tx, categories, formatCurrency, flash, loc
             size="sm"
             intent="plain"
             disabled={noEdit}
-            style={{ padding: "2px 8px", opacity: noEdit ? 0.35 : 1, cursor: noEdit ? "not-allowed" : "pointer" }}
+            style={{ opacity: noEdit ? 0.35 : 1, cursor: noEdit ? "not-allowed" : "pointer" }}
             onClick={noEdit ? undefined : onEdit}
             title={orphan ? t("transactions.transfer.orphan") : lock?.kind === "transfer" ? t("transactions.lockTransferRow") : (why ?? t("common.edit"))}
           >

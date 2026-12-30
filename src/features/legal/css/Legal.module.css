@@ -35,7 +35,7 @@
   justify-content: center;
   width: 30px;
   height: 30px;
-  border-radius: var(--radius-icon);
+  border-radius: var(--radius-icon-sm);
   background: var(--brand);
   color: var(--on-brand);
 }

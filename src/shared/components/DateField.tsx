@@ -23,7 +23,7 @@ interface DateFieldProps {
   maxDate?: Date;
   name?: string;
   id?: string;
-  /** Matches Bootstrap's form-control-sm. */
+  /** For a compact row, beside a small amount field; in a filter row leave it out (`--control-h`). */
   small?: boolean;
   /** Lets the field be cleared back to "". Off by default: most are required. */
   clearable?: boolean;

@@ -42,6 +42,6 @@
 
 .group:global(.input-group-sm) > :global(.input-group-text):has(+ :global(.invalid-feedback)),
 .group:global(.input-group-sm) > :global(.input-group-text):has(+ :global(.valid-feedback)) {
-  border-top-right-radius: var(--radius-field);
-  border-bottom-right-radius: var(--radius-field);
+  border-top-right-radius: var(--radius-field-sm);
+  border-bottom-right-radius: var(--radius-field-sm);
 }

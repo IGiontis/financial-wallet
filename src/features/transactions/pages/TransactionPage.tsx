@@ -389,14 +389,13 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
                       value={selectedCategory}
                       onChange={setSelectedCategory}
                       categories={categoryChoiceList}
-                     
                     />
                   </div>
                   <div className="d-flex gap-2 ms-auto flex-shrink-0">
                     {/* To «Δικαιούχοι & κατηγορίες», where a rename reaches every record. */}
                     <Link
                       to="/names/payees"
-                      className="btn btn-outline-secondary btn-sm flex-shrink-0 d-inline-flex align-items-center"
+                      className="btn btn-outline-secondary flex-shrink-0 d-inline-flex align-items-center"
                       style={{ whiteSpace: "nowrap", height: "var(--control-h)" }}
                       title={t("transactions.managePayees")}
                       aria-label={t("transactions.managePayees")}

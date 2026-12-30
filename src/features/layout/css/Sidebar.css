@@ -94,7 +94,7 @@
   place-items: center;
   width: 30px;
   height: 30px;
-  border-radius: var(--radius-icon);
+  border-radius: var(--radius-icon-sm);
   background: var(--shell-logo);
   color: var(--shell-on-logo);
   font-size: var(--fs-body);
@@ -206,7 +206,7 @@
 .sidebar .sidebar-group .nav-icon {
   box-sizing: content-box;
   padding: 4px;
-  border-radius: var(--radius-icon);
+  border-radius: var(--radius-icon-sm);
   /* Filled, with a dark icon, so both the tile and the picture stand out on every group's shell. */
   background: var(--group);
   color: var(--nav-on-group);
@@ -604,6 +604,7 @@
 
 .sidebar .sidebar-sub .sidebar-sublink {
   height: 32px;
+  border-radius: var(--radius-button-sm);
   font-size: var(--fs-text);
   font-weight: 500;
 }

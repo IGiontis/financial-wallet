@@ -231,7 +231,7 @@ side-by-side screenshots.
   width, a month's ‹ › stay by its name, and a figure sits beside its word, not at the far end of the page. A phone changes in nothing.
   Look at 1366 and 1920. `wideScreens.test.ts`.
 - **Every corner names its KIND**: `var(--radius-card)` (16) · `tile` (14) ·
-  `button` / `field` (12) · `modal` (20) · `hero` (24) · `menu` · `popover` · `tooltip` · `icon` (10) · `cell` (8: a day or
+  `button` / `field` (12) · `modal` (20) · `hero` (24) · `menu` · `popover` · `tooltip` · `icon` (10) · the small ones (8): `button-sm` / `field-sm` (lower than `--control-h`), `icon-sm` (up to 30px) · `inset` (12: a tinted box in a card) · `cell` (8: a day or
   month in a grid) · `mark` (3: bars, fills, swatches) · `pill` / `chip` / `progress` · `round` · `choice` / `choice-item` — never
   a size and never a px/rem, in CSS and in inline styles alike. Something inside something rounded takes the outer's corner
   less the room between: `calc(var(--radius-card) - 6px)`. `--radius-scale` in `shape.css` is the one dial for the

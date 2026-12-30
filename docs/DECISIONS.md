@@ -255,6 +255,9 @@ this file disagree, ask him — one of them is a bug.
 - **[look:colourways] Two colourways only**: blue (default) and black & gold; each light and dark. Normal, not desaturated colours. Never pure white or black
   (warm off-white; dark grey, not near-black).
 - **[look:gradients] Gradients run dark top-left → light bottom-right.**
+- **[look:corners] A corner goes with the size: 12 on a full-size button or field, 8 on a small one** (owner, 2026-12-30, from three drawings): the pencil and
+  the bin of a row look the same, a row of filters is one height with one corner, and a box inside a card is less round than the card. Rejected: Α 12 at every
+  size, Γ 12 / 8 / 6 with squarer cards. The names: `ui.md`.
 - **[look:red-green] One red #C4302B and one green #12855A in light mode**, everywhere; named AA exceptions to the 8:1 rule in `contrast.test.ts`.
 - **[look:type-scale] Type scale B** (`--fs-*`, 2026-11-11); px only for the named exceptions in `typeScale.test.ts`.
 - **[header:title-bar] Signed in, the page's title is in the top bar** (owner, 2026-12-15, R72–R73): plain words, no icon, after a dot in the group's colour

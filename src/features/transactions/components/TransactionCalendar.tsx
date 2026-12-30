@@ -27,10 +27,9 @@ export interface CalendarProps {
 function RangeDateField({ label, date, onChange, min, max }: { label: string; date: Date | null; onChange: (d: Date | null) => void; min?: Date; max?: Date }) {
   const { t } = useTranslation();
   return (
-    <div style={{ flex: 1, minWidth: 0 }}>
+    <div style={{ flex: "1 1 10.5rem", minWidth: 0 }}>
       <div style={{ fontSize: "var(--fs-caption)", color: "var(--color-text-secondary)", fontWeight: 600, letterSpacing: "0.07em", marginBottom: 3 }}>{label}</div>
       <DateField
-        small
         clearable
         value={date ? toISODay(date) : ""}
         onChange={(v) => onChange(v ? parseISODay(v) : null)}
@@ -143,7 +142,8 @@ function CalendarGrid({
 
   return (
     <>
-      <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+      {/* Side by side where both dates fit on one line, else one under the other. */}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
         <RangeDateField label={localeUpperCase(t("transactions.dateFrom"), lang)} date={fromDate} onChange={onFromChange} max={toDate ?? undefined} />
         <RangeDateField label={localeUpperCase(t("transactions.dateTo"), lang)} date={toDate} onChange={onToChange} min={fromDate ?? undefined} />
       </div>
@@ -296,9 +296,9 @@ function CalendarGrid({
             marginTop: 12,
             background: "none",
             border: "1px solid var(--color-border-tertiary)",
-            borderRadius: "var(--radius-button)",
+            borderRadius: "var(--radius-button-sm)",
             cursor: "pointer",
-            padding: "6px 0",
+            padding: "6px 8px",
             fontSize: "var(--fs-small)",
             color: "var(--color-text-secondary)",
           }}

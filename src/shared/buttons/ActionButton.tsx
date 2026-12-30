@@ -71,7 +71,7 @@ export function ActionButton({ intent, size = "md", busy = false, busyLabel, ico
       // A page that runs the work itself may say so with its own aria-busy.
       aria-busy={busy || rest["aria-busy"] || undefined}
       data-intent={intent}
-      className={[styles.button, iconOnly ? styles.iconOnly : "", look.outline && dashed ? styles.dashed : "", className ?? ""].filter(Boolean).join(" ")}
+      className={[iconOnly ? styles.iconOnly : "", look.outline && dashed ? styles.dashed : "", className ?? ""].filter(Boolean).join(" ")}
     >
       {/* Both faces share one cell, so the button is as wide as the wider and never jumps. */}
       <span className={styles.faces}>

@@ -22,15 +22,20 @@
      the outer's corner less the room between: `calc(var(--radius-card) - <gap>)`. */
   --radius-scale: 1;
   --radius-card: calc(1rem * var(--radius-scale)); /* cards, panels, sections, a list's frame */
+  --radius-inset: calc(0.75rem * var(--radius-scale)); /* a tinted box or strip inside a card: less than the card's own */
   --radius-tile: calc(0.875rem * var(--radius-scale)); /* tiles: a figure, a choice, a small card in a grid */
   --radius-button: calc(0.75rem * var(--radius-scale)); /* buttons that are not round */
   --radius-field: calc(0.75rem * var(--radius-scale)); /* inputs, selects, searches */
+  /* The same two when small, lower than `--control-h`: the big corner would make them a circle. */
+  --radius-button-sm: calc(0.5rem * var(--radius-scale));
+  --radius-field-sm: var(--radius-button-sm);
   --radius-modal: calc(1.25rem * var(--radius-scale)); /* dialogs and sheets */
   --radius-hero: calc(1.5rem * var(--radius-scale)); /* the one hero card of a page */
   --radius-menu: var(--radius-card); /* a menu or a list that opens over the page */
   --radius-popover: var(--radius-button);
   --radius-tooltip: calc(0.5rem * var(--radius-scale));
   --radius-icon: calc(0.625rem * var(--radius-scale)); /* the square an icon sits in */
+  --radius-icon-sm: var(--radius-button-sm); /* the same, up to 30px */
   --radius-cell: calc(0.5rem * var(--radius-scale)); /* a day or a month in a calendar grid or a strip */
   --radius-mark: calc(0.1875rem * var(--radius-scale)); /* thin bars, fills, swatches, small marks */
   --radius-tab: var(--radius-button);
@@ -44,8 +49,8 @@
   --radius-choice-item: calc(var(--radius-choice) - var(--pad-choice));
   /* What Bootstrap's own components take (theme.css feeds them): its small and large steps. */
   --radius-base: var(--radius-field);
-  --radius-bs-sm: calc(0.25rem * var(--radius-scale));
-  --radius-bs-lg: calc(0.5rem * var(--radius-scale));
+  --radius-bs-sm: var(--radius-button-sm);
+  --radius-bs-lg: var(--radius-button);
   --radius-bs-xl: var(--radius-card);
   --radius-bs-xxl: calc(2rem * var(--radius-scale));
 
