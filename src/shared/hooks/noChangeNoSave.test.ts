@@ -22,7 +22,7 @@ const EDIT_FORMS = [
   "features/transactions/components/EditTransactionModal.tsx",
   "features/transactions/components/TransferWizard.tsx", // a correction opens on the check
   "features/bills/AddBillModal.tsx", // the bill edit
-  "features/bills/BillDetailModal.tsx", // a payment's amount / day, in place
+  "features/bills/BillPayments.tsx", // a payment's amount / day, in place
   "features/budget/EditGoalModal.tsx",
   "features/debts/AddDebtModal.tsx", // the loan edit
   "features/debts/DebtPayments.tsx", // a repayment's correction

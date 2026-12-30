@@ -15,10 +15,10 @@ interface BillYearGridProps {
   bill: BillWithStatus;
   now: Date;
   formatCurrency: (n: number) => string;
-  /** A month that owes something — hand back the period it settles. */
-  onPay: (cell: MonthCell) => void;
+  /** A month that owes something — hand back the period it settles. Without the two, the months are only to look at. */
+  onPay?: (cell: MonthCell) => void;
   /** A month already settled — hand back the payment behind it. */
-  onOpenPayment: (cell: MonthCell) => void;
+  onOpenPayment?: (cell: MonthCell) => void;
 }
 
 /** Only the month a stretch begins in carries a mark; the rest are its tail. */
@@ -51,7 +51,7 @@ function monthLook(state: MonthCellStatus): DayToneInput {
 /**
  * This year's payments, a square for each, with any earlier year that still owes; «Όλα τα χρόνια» opens every month the bill
  * covers, a year to a row. Colour is coverage, not due dates: a yearly bill paid in October runs paid through the following
- * September. Any square is a place to pay, so an old payment is filed by pressing its month.
+ * September. Where they can be pressed, any square is a place to pay, so an old payment is filed by pressing its month.
  */
 export function BillYearGrid({ bill, now, formatCurrency, onPay, onOpenPayment }: BillYearGridProps) {
   const { t, i18n } = useTranslation();
@@ -95,15 +95,14 @@ export function BillYearGrid({ bill, now, formatCurrency, onPay, onOpenPayment }
     const day = settled && cell.payment ? cell.payment.paidDate : dueDate;
     const when = day ? dateFmt.format(day) : "";
 
-    return (
-      <button
-        key={cell.month}
-        type="button"
-        className={`${styles.monthCell} ${dayTone(monthLook(state))} ${marked ? styles.monthCellStart : ""}`}
-        onClick={() => (settled ? onOpenPayment(cell) : onPay(cell))}
-        title={`${name} ${cell.year} · ${when} · ${formatCurrency(money)}`}
-        aria-label={`${name} ${cell.year} — ${cell.installment ? t("bills.installmentOf", { index: cell.installment.index + 1, count: cell.installment.count }) + " — " : ""}${t(`bills.monthState_${state}`)} — ${formatCurrency(money)}`}
-      >
+    const press = settled ? onOpenPayment : onPay;
+    const said = {
+      className: `${styles.monthCell} ${dayTone(monthLook(state))} ${marked ? styles.monthCellStart : ""}`,
+      title: `${name} ${cell.year} · ${when} · ${formatCurrency(money)}`,
+      "aria-label": `${name} ${cell.year} — ${cell.installment ? t("bills.installmentOf", { index: cell.installment.index + 1, count: cell.installment.count }) + " — " : ""}${t(`bills.monthState_${state}`)} — ${formatCurrency(money)}`,
+    };
+    const face = (
+      <>
         <span className={styles.monthCellName}>{name}</span>
         {cell.installment ? (
           <span className={styles.monthCellPart}>
@@ -112,7 +111,16 @@ export function BillYearGrid({ bill, now, formatCurrency, onPay, onOpenPayment }
         ) : (
           <span className={styles.monthCellMark}>{Icon ? <Icon size={12} aria-hidden /> : null}</span>
         )}
+      </>
+    );
+    return press ? (
+      <button key={cell.month} type="button" onClick={() => press(cell)} {...said}>
+        {face}
       </button>
+    ) : (
+      <div key={cell.month} role="img" {...said}>
+        {face}
+      </div>
     );
   };
 

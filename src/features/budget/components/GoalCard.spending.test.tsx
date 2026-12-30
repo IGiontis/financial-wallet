@@ -97,13 +97,17 @@ describe("a goal that filled, spent bit by bit", () => {
     const sheet = screen.getByRole("dialog");
     for (const words of ["Collected ✓", "You saved all you wanted", "1 expense so far", "€700.00", "€200.00", "€500.00"]) expect(sheet).toHaveTextContent(words);
     expect(button(/Withdraw/)).toBeNull();
-    expect(footer(sheet)).toEqual(["+ Expense", "It's over"]);
+    expect(footer(sheet)).toEqual(["Actions", "+ Expense"]);
     await userEvent.click(within(sheet).getByRole("button", { name: "+ Expense" }));
     expect([a.onExpense.mock.calls.length, onClose.mock.calls.length]).toEqual([1, 1]);
-    // The way back goes with it: cancelled there, this window opens again.
-    expect(a.onExpense.mock.calls[0][1]).toBe(onBack);
-    await userEvent.click(within(sheet).getByRole("button", { name: "It's over" }));
+    // The way back goes with it: cancelled there, this window opens again, on the view it was pressed on.
+    a.onExpense.mock.calls[0][1]();
+    expect(onBack).toHaveBeenLastCalledWith("goal");
+    await userEvent.click(within(sheet).getByRole("button", { name: "Actions" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: /^It's over/ }));
     expect(a.onEnd).toHaveBeenCalledOnce();
+    a.onEnd.mock.calls[0][1]();
+    expect(onBack).toHaveBeenLastCalledWith("actions");
   });
 });
 
@@ -132,21 +136,34 @@ describe("spent from before it filled", () => {
     expect(box("left")).toBe("€950.00");
   });
 
-  it("the same line on its sheet, once", () => {
+  it("the same line on its sheet, once; to read first, what can be done one press in", async () => {
     render(<GoalDetailsModal goal={early} formatCurrency={money} {...acts()} onClose={vi.fn()} onBack={vi.fn()} />);
     expect(screen.getAllByText("You spent €200.00 · €300.00 left")).toHaveLength(1);
-    // The two done most in the foot, one of them filled; the rest rows that say what they do, delete last.
     const sheet = screen.getByRole("dialog");
-    expect(footer(sheet)).toEqual(["Add", "Withdraw"]);
+    expect(footer(sheet)).toEqual(["Actions", "Add"]);
     expect(sheet.querySelectorAll(".btn-primary")).toHaveLength(1);
+    // Only its history among the figures: to read as well.
+    expect(within(within(sheet).getByRole("group")).getAllByRole("button").map((row) => row.textContent)).toEqual(["HistoryEvery deposit and withdrawal"]);
+    await userEvent.click(within(sheet).getByRole("button", { name: "Actions" }));
+    expect(sheet.querySelector(".modal-footer")).toBeNull();
     expect(within(within(sheet).getByRole("group", { name: "Actions" })).getAllByRole("button").map((row) => row.textContent)).toEqual([
+      "WithdrawYou take money out of the goal",
       "+ ExpenseSomething you pay with its money",
-      "HistoryEvery deposit and withdrawal",
       "What became of the money?Spent, kept for something else, or back",
       "EditName, amount, deadline",
       "PauseIt stops asking you for money",
       "Delete",
     ]);
+  });
+
+  it("money taken out from its actions: back to the figures it changed", async () => {
+    const sheet = (goal: InvestmentGoalWithStats) => <GoalDetailsModal goal={goal} formatCurrency={money} {...acts()} onClose={vi.fn()} onBack={vi.fn()} opensOn="actions" />;
+    const { rerender } = render(sheet(early));
+    rerender(sheet({ ...early }));
+    expect(button(/^Withdraw/)).toBeInTheDocument();
+    rerender(sheet({ ...early, totalSaved: early.totalSaved - 50 }));
+    expect(button(/^Withdraw/)).toBeNull();
+    expect(footer(screen.getByRole("dialog"))).toEqual(["Actions", "Add"]);
   });
 });
 
@@ -177,7 +194,7 @@ describe("kept for a time of need", () => {
     render(<GoalDetailsModal goal={cushion} formatCurrency={money} {...a} onClose={vi.fn()} onBack={vi.fn()} />);
     expect(screen.getByRole("dialog")).toHaveTextContent("It stays there for a time of need");
     expect(button("It's over")).toBeNull();
-    expect(footer(screen.getByRole("dialog"))).toEqual(["I took money"]);
+    expect(footer(screen.getByRole("dialog"))).toEqual(["Actions", "I took money"]);
     await userEvent.click(button("I took money")!);
     expect(a.onWithdraw).toHaveBeenCalledOnce();
   });

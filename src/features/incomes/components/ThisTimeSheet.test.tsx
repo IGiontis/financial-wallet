@@ -99,6 +99,15 @@ describe("this time only", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("«‹» goes back to the choices, which have none themselves", async () => {
+    const { onClose } = open();
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+    await press("It will come on another day");
+    await press("Back");
+    expect(screen.getByRole("button", { name: "It won't come this time" })).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it("another amount: the same, none and zero are not saved; 1500,50 is", async () => {
     const { onSay } = open();
     await press("A different amount this time");

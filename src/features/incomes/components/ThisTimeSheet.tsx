@@ -11,6 +11,8 @@ import { sayAlso } from "../../plannerPage/plannerInputs";
 import type { Income, IncomeStatus } from "../incomesUtils";
 import type { IncomeFormats } from "../incomeText";
 import { ActionList, ActionRow } from "../../../shared/components/ActionList";
+import { SteadyScreens } from "../../../shared/components/SteadyScreens";
+import { ViewBack } from "../../../shared/components/ViewBack";
 import { FORM_MODAL } from "../../../shared/components/formModal";
 import { useFormChanged } from "../../../shared/hooks/useFormChanged";
 import { UnchangedHint } from "../../../shared/components/UnchangedHint";
@@ -65,8 +67,12 @@ export default function ThisTimeSheet({
 
   return (
     <Modal {...FORM_MODAL} isOpen toggle={onClose} centered size="sm">
+      <SteadyScreens step={mode} depth={mode === "menu" ? 0 : 1} />
       <ModalHeader toggle={onClose} tag="div" className="w-100">
-        <div className="fw-semibold">{t("incomes.thisTime.title", { name: income.name })}</div>
+        <div className="fw-semibold">
+          {mode !== "menu" && <ViewBack onClick={() => setMode("menu")} />}
+          {t("incomes.thisTime.title", { name: income.name })}
+        </div>
         <div className="text-body-secondary" style={{ fontSize: "var(--fs-text)" }}>
           {f.weekdayDate.format(status.expectedDate)} · {status.approximate ? "≈" : ""}
           {formatCurrency(status.expected)}

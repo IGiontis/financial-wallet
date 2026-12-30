@@ -90,6 +90,12 @@ describe("a bill paid once a year", () => {
   });
 });
 
+it("told nothing to do with a press, its months are only to look at", () => {
+  render(<BillYearGrid bill={computeBillStatus(bill({}), [], new Date(2026, 9, 5))} now={new Date(2026, 9, 5)} formatCurrency={euro} />);
+  expect(screen.getAllByRole("img", { name: / — / }).length).toBeGreaterThan(0);
+  expect(screen.queryByRole("button", { name: / — / })).toBeNull();
+});
+
 it("a weekly bill has no months to show", () => {
   open(bill({ frequency: "weekly", dueDay: 1 }), [], new Date(2026, 9, 5));
   expect(screen.queryByText("Pay by month")).not.toBeInTheDocument();

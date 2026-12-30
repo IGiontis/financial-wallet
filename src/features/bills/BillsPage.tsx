@@ -73,7 +73,7 @@ import BillMonthTimeline from "./BillMonthTimeline";
 import { monthTimeline } from "./monthTimeline";
 import { useSalaryIncome } from "../incomes/useSalaryIncome";
 import AddBillModal from "./AddBillModal";
-import BillDetailModal from "./BillDetailModal";
+import BillDetailModal, { type BillWindowView } from "./BillDetailModal";
 import BillDeleteMessage from "./BillDeleteMessage";
 import CategoryBillsModal from "./CategoryBillsModal";
 import MarkPaidModal from "./MarkPaidModal";
@@ -1074,7 +1074,7 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
   const [deleteTarget, setDeleteTarget] = useState<BillWithStatus | null>(null);
   // From a transaction's details: the bill it paid opens.
   const [arrivedBill] = useArrivedId("bill");
-  const [detailBill, setDetailBill] = useState<{ id: string; onActions?: boolean } | null>(arrivedBill ? { id: arrivedBill } : null);
+  const [detailBill, setDetailBill] = useState<{ id: string; opensOn?: BillWindowView } | null>(arrivedBill ? { id: arrivedBill } : null);
 
   const [openCategory, setOpenCategory] = useState<{ id: string; label: string } | null>(null);
   const [payingBill, setPayingBill] = useState<BillWithStatus | null>(null);
@@ -1167,9 +1167,9 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
   }, [bills, t, now]);
 
   const way = useWayBack("bills");
-  /** The bill's window gives way to what was pressed in it — cancelled there, it comes back, on its actions if that was one. */
-  const leaveDetail = (onActions = false) => {
-    way.from(detailBill ? () => setDetailBill({ id: detailBill.id, onActions }) : undefined);
+  /** The bill's window gives way to what was pressed in it — cancelled there, it comes back, on the view that was on show. */
+  const leaveDetail = (opensOn: BillWindowView = "bill") => {
+    way.from(detailBill ? () => setDetailBill({ id: detailBill.id, opensOn }) : undefined);
     setDetailBill(null);
   };
 
@@ -1216,7 +1216,7 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
     const payment = paymentToUndo(bill);
     if (!payment) return;
     // Asked first: it takes the payment back and deletes the expense it wrote. The dialog says which, how much and when.
-    leaveDetail(true);
+    leaveDetail("actions");
     setUndoTarget({ bill, payment });
   };
 
@@ -1236,7 +1236,7 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
 
   const handlePayPeriod = (bill: BillWithStatus, cell: MonthCell) => {
     if (!cell.periodKey) return;
-    leaveDetail();
+    leaveDetail("payments");
     setPayingPeriod(cell.periodKey);
     setPayingInstallment(cell.installment?.index);
     setPayingBill(bill);
@@ -1551,7 +1551,7 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
           categoryLabel={`${categoryFor(liveDetailBill.categoryId)?.icon ?? ""} ${categoryLabel(categoryFor(liveDetailBill.categoryId)?.name, t) || "—"}`.trim()}
           formatCurrency={formatCurrency}
           isBusy={pending.busy("bills", liveDetailBill.id)}
-          onActions={detailBill?.onActions}
+          opensOn={detailBill?.opensOn}
           onClose={() => setDetailBill(null)}
           onMarkPaid={(b) => {
             leaveDetail();
@@ -1568,19 +1568,19 @@ export default function BillsPage({ view = "all" }: { view?: BillsPageView }) {
             toggleBill(b, active);
           }}
           onSettleOverdue={(b) => {
-            leaveDetail(true);
+            leaveDetail("actions");
             setSettlingBill(b);
           }}
           onClear={(b) => {
-            leaveDetail(true);
+            leaveDetail("actions");
             setClearingBill(b);
           }}
           onEdit={(b) => {
-            leaveDetail(true);
+            leaveDetail("actions");
             openEdit(b);
           }}
           onDelete={(b) => {
-            leaveDetail(true);
+            leaveDetail("actions");
             setDeleteTarget(b);
           }}
         />

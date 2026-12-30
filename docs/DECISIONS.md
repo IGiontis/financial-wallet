@@ -373,9 +373,16 @@ this file disagree, ask him — one of them is a bug.
   keeps its day in amber, «Περιμένει πληρωμή · Έχεις ως 14 Ιαν», the chip «μένουν 15 ημέρες», the window the same words. It counts in the menu's number and in
   «Θέλει εσένα» from the day it falls due until it is paid, never as late. Rejected: Β the last day large, Γ only «Έληξε» and a «Περιθώριο έως» chip.
 - **[bill:window] A bill's window is to look at; what can be done to it is a view apart** (owner, 2026-12-30, R144, Α of three: «ένα view και ένα για actions,
-  τώρα είναι όλα μαζί»). It shows the figure of its card and until when, this year's squares, the last three payments; «Όλα τα χρόνια» and «Όλες» open the rest.
-  «Ενέργειες» in the footer turns the same window to its actions, ‹ turns it back. A payment is corrected or deleted from its own row. The box «Πρόταση για
-  αποταμίευση» went; «12,75 € τον μήνα» stays. Rejected: Β a ⋮ in the header, Γ a switch on top. Other windows keep `[button:actions]`.
+  τώρα είναι όλα μαζί»). It shows the figure of its card and until when, this year's squares, the last three payments; nothing there is pressed but «Όλα τα
+  χρόνια» and «Όλες». «Ενέργειες» in the footer turns the same window to its actions, ‹ turns it back. **Whatever changes a payment is one view further**
+  (R146, Α of two: «με τη δική τους λίστα και τα τετράγωνα μέσα»): «Πληρωμές» among the actions has the squares, pressed to pay or to open, and the rows to
+  correct or delete. Rejected: Β a ⋮ in the header, Γ a switch on top; the payments under the actions.
+- **[window:views] The windows of a goal and of an income are split the same way** (owner, 2026-12-30, Α of two): the figures and the history to read, one main
+  button beside «Ενέργειες», everything else behind it. A goal's «Ανάληψη» is there too, and stays on its card. An income's «Αναίρεση Ήρθε» is one view further, with its
+  own list. Rejected: Β three buttons in a goal's foot. A debt has its actions apart already; a transaction, a transfer, a card and a business entry have two
+  buttons and stay as they are (`[button:actions]`).
+- **[motion:views] A window's other view slides in** (owner, 2026-12-30, R145: «όχι στεγνά να ανοίγει κάτι και να κλείνει»): further in from the right, back
+  from the left, as the steps of a form; a fade where the device asks for less motion. `SteadyScreens` in every window that has views.
 - **[layout:wide-screens] Big screens get columns, not a narrower page** (owner, 2026-12-26, R69: «Στήλες»). Picked Α of two: cards and rows in 2–3 columns, the
   search about 320px, filters at their own width, the phone untouched. Rejected: Β the whole page narrower, in the middle. The how: `ui.md`.
 - **[investment:gain] What comes out of an investment beyond what was in it is gain** (owner, 2026-12-26, R42): what is in it never goes below 0, and the next

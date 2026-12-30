@@ -91,7 +91,8 @@ it("behind on the monthly one, a tile of its own says by how much, on the side o
 it("the delete question, cancelled, gives the investment's window back", async () => {
   open("i1", { pathname: "/investments", search: "?tab=list" });
   await userEvent.click(await screen.findByRole("button", { name: /^Fund: details/ }));
-  const details = () => screen.queryAllByRole("dialog").find((d) => within(d).queryByText("History"));
+  const details = () => screen.queryAllByRole("dialog").find((d) => within(d).queryByText("Name, amount, deadline"));
+  await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Actions" }));
   await userEvent.click(within(details()!).getByRole("button", { name: "Delete" }));
   await waitFor(() => expect(details()).toBeUndefined());
   await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancel" }));

@@ -80,6 +80,10 @@ const openBill = async () => {
 };
 
 const toActions = (dialog: HTMLElement) => userEvent.click(within(dialog).getByRole("button", { name: "Actions" }));
+const toPayments = async (dialog: HTMLElement) => {
+  await toActions(dialog);
+  await userEvent.click(within(dialog).getByRole("button", { name: "Payments" }));
+};
 
 describe("a bill paid for thirteen months at once", () => {
   it("on its card: how far it is paid, what was paid and for how long, and the next one with its year", () => {
@@ -102,6 +106,7 @@ describe("a bill paid for thirteen months at once", () => {
 
   it("a month pressed on the calendar opens the payment behind it, at its whole amount", async () => {
     const dialog = await openBill();
+    await toPayments(dialog);
     await userEvent.click(within(dialog).getByRole("button", { name: "All years" }));
     await userEvent.click(within(dialog).getByRole("button", { name: /^Mar 2027/ }));
     expect((within(dialog).getByRole("textbox", { name: "Amount" }) as HTMLInputElement).value).toBe("6500");
@@ -110,6 +115,7 @@ describe("a bill paid for thirteen months at once", () => {
   it("deleted from the history: says every month that opens again, and takes the rows with it", async () => {
     const dialog = await openBill();
     const press = () => userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+    await toPayments(dialog);
     await userEvent.click(dialog.querySelector("#payment-pre")!);
     await press();
     expect(dialog).toHaveTextContent("Its expense goes too, and these are unpaid again: Dec 2026 – Dec 2027.");
@@ -136,11 +142,12 @@ describe("a bill paid for thirteen months at once", () => {
     try {
       const dialog = await openBill();
       const last = () => within(dialog).getByRole("button", { name: "Delete" });
+      await toPayments(dialog);
       await userEvent.click(dialog.querySelector("#payment-pre")!);
       await userEvent.click(last());
       expect(dialog.querySelector("#payment-pre")).toHaveTextContent(why);
       expect(last()).toBeDisabled();
-      await toActions(dialog);
+      await userEvent.click(within(dialog).getByRole("button", { name: "Back" }));
       await userEvent.click(within(dialog).getByRole("button", { name: "Undo payment" }));
       const ask = (await screen.findByText("Undo payment?")).closest("[role=dialog]") as HTMLElement;
       expect(ask).toHaveTextContent(why);

@@ -488,6 +488,10 @@ export function mainPayment(p: BillPayment, payments: BillPayment[]): BillPaymen
   return (p.coveredBy && payments.find((other) => other.id === p.coveredBy)) || p;
 }
 
+/** A bill's payments as rows, newest first. Months paid together are one payment, and one row that names them all. */
+export const billHistory = (bill: Pick<BillWithStatus, "payments">): BillPayment[] =>
+  bill.payments.filter((p) => !(p.together && p.coveredBy)).sort((a, b) => firestoreToDate(b.paidDate).getTime() - firestoreToDate(a.paidDate).getTime());
+
 /** What «Αναίρεση πληρωμής» takes back: the current period's most recent instalment, or the payment for many periods that settled it. */
 export function paymentToUndo(bill: BillWithStatus): BillPayment | undefined {
   const latest = bill.payments.find((p) => p.periodKey === bill.currentPeriodKey) ?? bill.payment;

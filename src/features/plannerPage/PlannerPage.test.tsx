@@ -437,7 +437,9 @@ describe("the incomes, from «Έσοδα»", () => {
     renderPage();
     await userEvent.click(screen.getByRole("button", { name: "Rent I collect: details" }));
     let sheet = screen.getByRole("dialog");
-    expect(within(sheet).getByRole("button", { name: "Change on Income" })).toBeInTheDocument();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Actions" }));
+    expect(within(sheet).getByRole("button", { name: /^Change on Income/ })).toBeInTheDocument();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Back" }));
     await userEvent.click(within(sheet).getByRole("button", { name: "Arrived" }));
 
     // October's rent, 400 by default — 380 this time.

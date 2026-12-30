@@ -136,9 +136,14 @@ describe("its «Arrived» records", () => {
   it("lists the newest six, and undoes the one pressed", async () => {
     const all = [3, 4, 5, 6, 7, 8, 9].map((month) => came(month, 5, 400 + month));
     const { onUndoArrival, income, arrivals } = open({}, all);
+    // To read, nothing in the list is pressed.
+    expect(screen.getAllByText(/^for /)).toHaveLength(6);
+    expect(screen.queryByText("€403.00")).not.toBeInTheDocument(); // March, the seventh
+    expect(button(/^Undo/)).not.toBeInTheDocument();
+    await userEvent.click(button("Actions")!);
+    await userEvent.click(button(/^Undo «Arrived»/)!);
     const undo = screen.getAllByRole("button", { name: /^Undo «Arrived» of/ });
     expect(undo).toHaveLength(6);
-    expect(screen.queryByText("€403.00")).not.toBeInTheDocument(); // March, the seventh
     await userEvent.click(undo[1]);
     expect(onUndoArrival).toHaveBeenCalledExactlyOnceWith(income, arrivals[1]);
     expect(arrivals[1]).toMatchObject({ amount: 408, transactionIds: ["t8-5"] });
@@ -159,29 +164,39 @@ describe("its «Arrived» records", () => {
 describe("its buttons", () => {
   it("edit and delete hand the income over, and nothing goes by itself", async () => {
     const { onEdit, onDelete, income } = open();
-    await userEvent.click(button("Edit")!);
+    await userEvent.click(button("Actions")!);
+    await userEvent.click(button(/^Edit/)!);
     expect(onEdit).toHaveBeenCalledExactlyOnceWith(income);
     await userEvent.click(button("Delete")!);
     expect(onDelete).toHaveBeenCalledExactlyOnceWith(income);
   });
 
-  it("a time to mark: «Arrived» alone in the foot, the rest rows; none to mark: delete and edit in the foot", () => {
+  it("«Actions» and the one thing to do in the foot, the rest one press in; nothing to undo: no such row", async () => {
     open();
+    const rows = () => within(screen.getByRole("group", { name: "Actions" })).getAllByRole("button").map((b) => b.textContent);
     const foot = () => [...document.querySelectorAll(".modal-footer button")].map((b) => b.textContent?.trim());
-    expect(foot()).toEqual(["Arrived"]);
-    expect(within(screen.getByRole("group", { name: "Actions" })).getAllByRole("button").map((b) => b.textContent)).toEqual(["EditAmount, day, card", "Delete"]);
+    expect(foot()).toEqual(["Actions", "Arrived"]);
+    await userEvent.click(button("Actions")!);
+    expect(rows()).toEqual(["EditAmount, day, card", "Delete"]);
+    cleanup();
+    open({}, [came(9, 5)], {}, { opensOn: "actions" });
+    expect(rows()).toEqual(["Undo «Arrived»Pick the one that did not come", "EditAmount, day, card", "Delete"]);
     cleanup();
     open({ active: false });
-    expect(foot()).toEqual(["Delete", "Restore"]);
-    expect(screen.queryByRole("group", { name: "Actions" })).not.toBeInTheDocument();
+    expect(foot()).toEqual(["Actions", "Restore"]);
+    await userEvent.click(button("Actions")!);
+    expect(rows()).toEqual(["Delete"]);
   });
 
-  it("opened from another page: its own words on the edit, no delete, no undo", () => {
+  it("opened from another page: its own words on the edit, no delete, no undo", async () => {
     open({}, [came(9, 5)], {}, { editLabel: "Change on Income", onDelete: undefined, onUndoArrival: undefined });
     const dialog = within(screen.getByRole("dialog"));
-    expect(dialog.getByRole("button", { name: "Change on Income" })).toBeInTheDocument();
-    expect(button("Delete")).not.toBeInTheDocument();
-    expect(button(/^Undo/)).not.toBeInTheDocument();
     expect(dialog.getByText("«Arrived» records")).toBeInTheDocument();
+    await userEvent.click(button("Actions")!);
+    expect(dialog.getAllByRole("button").map((b) => b.textContent)).toEqual(["", "", "Change on IncomeAmount, day, card"]);
+    cleanup();
+    // Nothing to do to it from there: no such button either.
+    open({}, [], {}, { onEdit: undefined, onDelete: undefined, onUndoArrival: undefined });
+    expect(button("Actions")).not.toBeInTheDocument();
   });
 });

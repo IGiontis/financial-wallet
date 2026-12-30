@@ -130,7 +130,7 @@ describe("the height of a window with steps", () => {
     const Menu = ({ form }: { form: boolean }) => (
       <div className="modal-dialog" data-testid="dialog">
         <div className="modal-content" data-testid="window">
-          <SteadyScreens step={form ? "edit" : "menu"} />
+          <SteadyScreens step={form ? "edit" : "menu"} depth={form ? 1 : 0} />
           <div className="modal-body" data-testid="body">
             {form && <Rail step="a" />}
           </div>

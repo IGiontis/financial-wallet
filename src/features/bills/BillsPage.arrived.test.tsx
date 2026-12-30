@@ -81,7 +81,7 @@ describe("the bill a payment asked for", () => {
     expect(details.getByText("Gym")).toBeInTheDocument();
     expect(details.queryByText("Rent")).toBeNull();
     expect(details.getByText("Payment history")).toBeInTheDocument();
-    expect(details.getByTitle("Correct this payment")).toHaveTextContent("€30.00");
+    expect(document.querySelector("[id^=payment-]")).toHaveTextContent("€30.00");
 
     await userEvent.click(details.getByRole("button", { name: "Close" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -101,6 +101,15 @@ describe("the bill a payment asked for", () => {
       await userEvent.click(within(back).getByRole("button", { name: "Back" }));
     }
     await details();
+  });
+
+  it("a month pressed to be paid and cancelled comes back to its payments", async () => {
+    open({ pathname: "/bills", state: { bill: "gym" } });
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Actions" }));
+    await userEvent.click(screen.getByRole("button", { name: "Payments" }));
+    await userEvent.click(screen.getAllByRole("button", { name: / — (due now|overdue|not yet due) — / })[0]);
+    await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    expect(await screen.findByTitle("Correct this payment")).toHaveTextContent("€30.00");
   });
 
   it("deleted meanwhile: the page as always, nothing over it", async () => {

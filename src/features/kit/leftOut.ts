@@ -2,7 +2,6 @@
 export const LEFT_OUT: Record<string, string> = {
   "shared/components/DataReadyProvider.tsx": "Δεν ζωγραφίζει τίποτα: λέει πότε ήρθαν τα στοιχεία του λογαριασμού.",
   "shared/components/PageAddProvider.tsx": "Δεν ζωγραφίζει τίποτα: λέει στο «+» τι προσθέτει η σελίδα.",
-  "shared/components/SteadyScreens.tsx": "Δεν ζωγραφίζει τίποτα: κρατά σταθερό ένα παράθυρο χωρίς βήματα.",
   "shared/components/TopbarTitle.tsx": "Ζει στην πάνω μπάρα, που θέλει σύνδεση.",
   "shared/components/ThemeSwitch.tsx": "Αλλάζει το θέμα που έχει σωσμένο η συσκευή.",
   "shared/components/UpdatePrompt.tsx": "Βγαίνει μόνο όταν περιμένει νέα έκδοση, και πιάνει όλη την εφαρμογή.",

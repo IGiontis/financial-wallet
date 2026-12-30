@@ -7,7 +7,7 @@ import styles from "./css/GoalStacks.module.css";
 import type { GoalGroup } from "./goalGrouping";
 import type { GoalCardProps } from "./InvestmentsShared";
 import { usePendingRecords } from "../../../shared/hooks/usePendingRecords";
-import { GoalDetailsModal } from "./GoalDetailsModal";
+import { GoalDetailsModal, type GoalWindowView } from "./GoalDetailsModal";
 import { CoveredMark } from "./CoveredMark";
 import { useGoalEnd, useGoalSpending } from "./useGoalEnd";
 import type { InvestmentGoalStatus, InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
@@ -38,7 +38,7 @@ const GoalRow = memo(function GoalRow(props: RowActions & { goal: InvestmentGoal
   const { goal, formatCurrency, onAddDeposit, onPickWhy } = props;
   const { t } = useTranslation();
   // The row is the way in: tapped, it opens the goal's sheet, where every action is.
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<GoalWindowView>();
   const now = new Date();
 
   // `||`, not `??`: a goal saved with an empty colour drew an empty bar.
@@ -67,12 +67,12 @@ const GoalRow = memo(function GoalRow(props: RowActions & { goal: InvestmentGoal
       role="button"
       tabIndex={0}
       aria-label={t("goals.openDetails", { name: goal.name })}
-      onClick={() => setOpen(true)}
+      onClick={() => setOpen("goal")}
       onKeyDown={(event) => {
         if (event.target !== event.currentTarget) return;
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
-          setOpen(true);
+          setOpen("goal");
         }
       }}
     >
@@ -148,7 +148,7 @@ const GoalRow = memo(function GoalRow(props: RowActions & { goal: InvestmentGoal
         )}
       </div>
     </div>
-    {open && <GoalDetailsModal {...props} onClose={() => setOpen(false)} onBack={() => setOpen(true)} />}
+    {open && <GoalDetailsModal {...props} opensOn={open} onClose={() => setOpen(undefined)} onBack={setOpen} />}
     </>
   );
 });

@@ -63,6 +63,8 @@ export async function applyConsent(value: Consent | undefined = readConsent()) {
     });
     await started;
   } else if (value === "denied" && started) {
+    // Not before the yes has had its turn, or that would be the last word.
+    await started;
     const { getAnalytics, setAnalyticsCollectionEnabled } = await import("firebase/analytics");
     setAnalyticsCollectionEnabled(getAnalytics(firebaseApp), false);
   }

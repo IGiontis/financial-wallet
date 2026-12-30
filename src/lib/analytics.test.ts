@@ -20,7 +20,11 @@ beforeEach(() => {
   vi.stubEnv("PROD", true);
   vi.stubEnv("VITE_FIREBASE_MEASUREMENT_ID", "G-TEST");
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(async () => {
+  // A yes starts Google's library without being waited for: left running, it would find the real one once the test is over.
+  await vi.dynamicImportSettled();
+  vi.unstubAllEnvs();
+});
 
 describe("the answer about cookies", () => {
   it("is kept, a yes and a no alike", async () => {
@@ -29,6 +33,7 @@ describe("the answer about cookies", () => {
     expect(readConsent()).toBe("granted");
     setConsent("denied");
     expect(readConsent()).toBe("denied");
+    await vi.waitFor(() => expect(google.collecting).toHaveLength(2));
   });
 
   it("is asked again of who had said yes before errors were part of it, never of who had said no", async () => {
@@ -38,6 +43,14 @@ describe("the answer about cookies", () => {
     localStorage.setItem("analytics-consent", "denied");
     expect(readConsent()).toBe("denied");
   });
+});
+
+it("a no right after a yes is the last word", async () => {
+  const { setConsent } = await fresh();
+  setConsent("granted");
+  setConsent("denied");
+  await vi.waitFor(() => expect(google.collecting).toHaveLength(2));
+  expect(google.collecting).toEqual([true, false]);
 });
 
 describe("sending an event", () => {

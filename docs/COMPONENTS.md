@@ -136,7 +136,12 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   another closes (view → its delete confirm) takes clicks at once. Nothing to add per dialog.
 - `src/shared/components/steadyWindow.ts` — `useSteadyWindow(rail, step)`: the window of a wizard keeps its top and only grows
   ([wizard:height]); each step opens at its top. `WizardSteps` calls it — nothing to add per wizard; a window that
-  goes from screen to screen without a rail puts `<SteadyScreens step={…} />` (`src/shared/components/SteadyScreens.tsx`) first inside its `<Modal>` (`DebtActionsSheet`). Styles: index.css, `[data-steady]`.
+  goes from view to view without a rail puts `<SteadyScreens step={…} depth={…} />` (`src/shared/components/SteadyScreens.tsx`) first inside its `<Modal>`: it also
+  slides each in, by `depth` ([motion:views]). Styles: index.css, `[data-steady]`.
+- `src/shared/components/ViewBack.tsx` — «‹» before the title of such a second view (`BillDetailModal`, `ThisTimeSheet`); its look `src/shared/css/ViewBack.module.css`.
+- `src/shared/hooks/useWindowViews.ts` — which of a window's views is shown (to read → «Ενέργειες» → further in), with the keyboard following; gives the props of
+  `SteadyScreens`, `ViewBack` and `src/shared/components/ActionsButton.tsx` («Ενέργειες» in the foot). `opensOn` = the view it comes back to after a cancel.
+  References: `BillDetailModal`, `GoalDetailsModal`, `IncomeCard`.
 - `src/features/transactions/components/WizardSteps.tsx` — the numbered step rail: `steps`, `current`,
   `onGo`, `label?`, `open?`, `large?`; also exports `TypeBadge`. Every add/record/edit wizard (ui.md rule 17: every step shows its word, at every width).
   Reference: `AddTransactionModal`, `AddDebtModal`, `ClosingWizard`. Under 576px a rail of 4+ steps shrinks its dots and rail (`.stepsMany`); a word that still does not fit

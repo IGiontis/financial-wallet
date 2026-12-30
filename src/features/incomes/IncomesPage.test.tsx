@@ -345,6 +345,7 @@ describe("what cannot be taken back asks first", () => {
   it("undoes one «Ήρθε» from the card's list, the one tapped, and goes back to the card if not", async () => {
     renderPage();
     await userEvent.click(await screen.findByRole("button", { name: "Ιδιαίτερα μαθήματα: λεπτομέρειες" }));
+    for (const name of ["Ενέργειες", /^Αναίρεση «Ήρθε»/]) await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name }));
     // The May one, not the latest.
     await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /Αναίρεση «Ήρθε» της .*28 Μαΐ 2026/ }));
     let sheet = screen.getByRole("dialog");
@@ -365,17 +366,20 @@ describe("an income's card", () => {
   it("comes back when its form or «Ήρθε» is cancelled, and closes to the page", async () => {
     renderPage();
     await userEvent.click(await screen.findByRole("button", { name: "Ιδιαίτερα μαθήματα: λεπτομέρειες" }));
-    for (const ask of [/^Επεξεργασία/, "Ήρθε"]) {
+    for (const ask of ["Ήρθε", /^Επεξεργασία/]) {
+      if (ask !== "Ήρθε") await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Ενέργειες" }));
       await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: ask }));
       await waitFor(() => expect(screen.queryByText("Κάθε πότε", { selector: "[role=dialog] *" })).toBeNull());
       await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close" }));
-      expect(await screen.findByText("Πού μπαίνουν")).toBeInTheDocument();
+      // Each on the view it was pressed on.
+      if (ask === "Ήρθε") expect(await screen.findByText("Πού μπαίνουν")).toBeInTheDocument();
+      else expect(await screen.findByRole("button", { name: ask })).toBeInTheDocument();
     }
     await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("is for reading — how often, how much, where — then edit and delete as rows, and «Ήρθε» alone in the foot", async () => {
+  it("is for reading — how often, how much, where — with «Ήρθε» in the foot and the rest behind «Ενέργειες»", async () => {
     renderPage();
     await userEvent.click(await screen.findByRole("button", { name: "Ιδιαίτερα μαθήματα: λεπτομέρειες" }));
     const card = screen.getByRole("dialog");
@@ -385,12 +389,10 @@ describe("an income's card", () => {
     expect(within(card).getByText("Πόσο").nextElementSibling).toHaveTextContent(/≈ 320,00\s?€/);
     expect(within(card).getByText("Πού μπαίνουν").nextElementSibling).toHaveTextContent("Μετρητά");
 
-    // The rest of the body's buttons are each «Ήρθε»'s undo, one per record.
     const buttons = within(card)
       .getAllByRole("button")
       .map((b) => b.textContent?.trim() || b.getAttribute("aria-label"));
-    expect(buttons.filter((b) => !b?.startsWith("Αναίρεση"))).toEqual(["Close", "ΕπεξεργασίαΠοσό, μέρα, κάρτα", "Διαγραφή", "Ήρθε"]);
-    expect(buttons.filter((b) => b?.startsWith("Αναίρεση"))).toHaveLength(3);
+    expect(buttons).toEqual(["Close", "Ενέργειες", "Ήρθε"]);
   });
 });
 

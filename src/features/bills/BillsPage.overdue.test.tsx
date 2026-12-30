@@ -261,7 +261,7 @@ describe("paying the water from the bill's own dialog", () => {
     expect(dialog).not.toHaveTextContent("€180.00");
     expect(within(dialog).queryByRole("button", { name: "Pay" })).toBeNull();
     const rows = within(list).getAllByRole("button");
-    expect(rows.map((row) => row.textContent)).toEqual(["I've paid theseMarked as paid, with no new expense", "A final bill cameOne closing amount for every unpaid month", "EditName, amount, day", "PauseIt stops coming", "Delete"]);
+    expect(rows.map((row) => row.textContent)).toEqual(["I've paid theseMarked as paid, with no new expense", "A final bill cameOne closing amount for every unpaid month", "PaymentsPay a month, or correct a payment", "EditName, amount, day", "PauseIt stops coming", "Delete"]);
 
     // The keyboard goes with the view, there and back.
     const back = within(dialog).getByRole("button", { name: "Back" });
@@ -341,8 +341,9 @@ describe("paying the water from the bill's own dialog", () => {
     expect(chip()).toHaveTextContent("2 unpaid · €120.00");
     const dialog = await openDialog();
 
-    const tag = within(dialog).getByText("no transaction");
-    const row = tag.closest("[class*=_paymentRow_]")!;
+    expect(within(dialog).getByText("no transaction")).toBeInTheDocument();
+    for (const name of ["Actions", "Payments"]) await userEvent.click(within(dialog).getByRole("button", { name }));
+    const row = within(dialog).getByText("no transaction").closest("[class*=_paymentRow_]")!;
     expect(row).toHaveTextContent("€60.00");
     // The row opens to be corrected, and its delete is in there.
     await userEvent.click(row);

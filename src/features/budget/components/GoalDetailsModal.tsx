@@ -1,8 +1,12 @@
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import { Modal, ModalBody, ModalHeader } from "reactstrap";
 import { ActionButton } from "../../../shared/buttons";
 import { ActionList, ActionRow } from "../../../shared/components/ActionList";
+import { ActionsButton } from "../../../shared/components/ActionsButton";
 import { DialogFooter } from "../../../shared/components/DialogFooter";
+import { SteadyScreens } from "../../../shared/components/SteadyScreens";
+import { ViewBack } from "../../../shared/components/ViewBack";
+import { useWindowViews } from "../../../shared/hooks/useWindowViews";
 import { useTranslation } from "react-i18next";
 import { FiClock, FiCornerUpLeft, FiCreditCard, FiEdit2, FiHelpCircle, FiMinus, FiPause, FiPlay, FiPlus } from "react-icons/fi";
 import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
@@ -189,12 +193,29 @@ function StatusChip({ summary }: { summary: GoalSummary }) {
 
 // ─── The sheet behind a list row ─────────────────────────────────────────────
 
+/** To read, and what can be done, one press further in. */
+const VIEWS = ["goal", "actions"] as const;
+export type GoalWindowView = (typeof VIEWS)[number];
+
 /**
- * Everything about one goal, and every action on it but the row's "+" — what a list row opens. It stays open under what
- * it opens (the deposit wizard, the history) and shows the new figures when that closes.
+ * Everything about one goal — what a list row opens. It opens to be read; what can be done to it is another view of the same
+ * window, behind «Ενέργειες». It stays open under what it opens (the deposit wizard, the history) and shows the new figures
+ * when that closes.
  */
-export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDeposit, onWithdraw, onDelete, onEdit, onTogglePause, onEnd, onExpense, onReopen, onClose, onBack }: GoalCardProps & { onClose: () => void; onBack: () => void }) {
+export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDeposit, onWithdraw, onDelete, onEdit, onTogglePause, onEnd, onExpense, onReopen, onClose, onBack, opensOn }: GoalCardProps & {
+  onClose: () => void;
+  /** What it gave way to was cancelled: open it again, on this view. */
+  onBack: (view: GoalWindowView) => void;
+  opensOn?: GoalWindowView;
+}) {
   const { t } = useTranslation();
+  const { view, depth, setView, back, toActions } = useWindowViews(VIEWS, opensOn);
+  // Money moved from its actions: back to the figures it changed.
+  const [saved, setSaved] = useState(goal.totalSaved);
+  if (saved !== goal.totalSaved) {
+    setSaved(goal.totalSaved);
+    setView("goal");
+  }
   const summary = goalSummary(goal, formatCurrency);
   const why = useGoalWhy(goal.categoryId);
   const end = useGoalEnd(goal, formatCurrency);
@@ -211,49 +232,76 @@ export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDep
   // The sheet gives way: the question, or the confirmation, is a dialog of its own. Cancelled there, it comes back.
   const leaveTo = (go: (goal: InvestmentGoalWithStats, back: () => void) => void) => () => {
     onClose();
-    go(goal, onBack);
+    go(goal, () => onBack(view));
   };
 
-  const takeOut = (label: string, intent: "secondary" | "confirm") => (
-    <ActionButton intent={intent} onClick={() => onWithdraw(goal)}>
-      <FiMinus size={15} className="me-1" aria-hidden /> {label}
+  const takenWord = t(spending?.cushion ? "goalEnd.tookMoney" : "investments.withdraw");
+  // Only your own money comes back out: what someone else paid was spent the day they paid.
+  const takesOut = spending?.cushion && summary.isDone ? spending.left > 0 : !summary.isDone && ownSaved(goal) > 0;
+  // What is done to it most, filled beside «Ενέργειες», where the rest are; none on an ended goal.
+  const pressedMost = !summary.isDone ? (
+    <ActionButton intent="add" onClick={() => onAddDeposit(goal)}>
+      <FiPlus size={15} className="me-1" aria-hidden /> {t("goals.addShort")}
     </ActionButton>
-  );
-  // The foot's one or two buttons, the first one filled; none on an ended goal, which is only read.
-  const mains = !summary.isDone ? (
-    <>
-      <ActionButton intent="add" onClick={() => onAddDeposit(goal)}>
-        <FiPlus size={15} className="me-1" aria-hidden /> {t("goals.addShort")}
-      </ActionButton>
-      {/* Only your own money comes back out: what someone else paid was spent the day they paid. */}
-      {ownSaved(goal) > 0 && takeOut(t(spending?.cushion ? "goalEnd.tookMoney" : "investments.withdraw"), "secondary")}
-    </>
   ) : spending?.cushion ? (
-    spending.left > 0 && takeOut(t("goalEnd.tookMoney"), "confirm")
+    takesOut && (
+      <ActionButton intent="confirm" onClick={() => onWithdraw(goal)}>
+        <FiMinus size={15} className="me-1" aria-hidden /> {takenWord}
+      </ActionButton>
+    )
+  ) : spends ? (
+    <ActionButton intent="add" onClick={leaveTo(onExpense)}>
+      {t("goalEnd.addExpense")}
+    </ActionButton>
   ) : (
     canEnd && (
-      <>
-        {spends && (
-          <ActionButton intent="add" onClick={leaveTo(onExpense)}>
-            {t("goalEnd.addExpense")}
-          </ActionButton>
-        )}
-        <ActionButton intent={spends ? "secondary" : "confirm"} onClick={leaveTo(onEnd)}>
-          {t(spends ? "goalEnd.finished" : "goalEnd.title")}
-        </ActionButton>
-      </>
+      <ActionButton intent="confirm" onClick={leaveTo(onEnd)}>
+        {t("goalEnd.title")}
+      </ActionButton>
     )
   );
+  const endsFromActions = canEnd && (spends || !summary.isDone || !!spending?.cushion);
 
   return (
     <Modal isOpen toggle={onClose} centered scrollable>
+      <SteadyScreens step={view} depth={depth} />
+      {view === "actions" ? (
+        <>
+          <ModalHeader toggle={onClose}>
+            <ViewBack {...back} />
+            {t("common.actions")}
+          </ModalHeader>
+          <ModalBody key="actions">
+            {/* Whose they are: the title names the view. */}
+            <p className="text-body-secondary mb-2">{goal.name}</p>
+            <ActionList>
+              {!summary.isDone && takesOut && <ActionRow icon={<FiMinus />} label={takenWord} line={t("goals.withdrawLine")} onClick={() => onWithdraw(goal)} />}
+              {onExpense && !spends && canSpendFrom(goal) && <ActionRow icon={<FiCreditCard />} label={t("goalEnd.addExpense")} line={t("goalEnd.addExpenseLine")} onClick={leaveTo(onExpense)} />}
+              {endsFromActions && <ActionRow icon={<FiHelpCircle />} label={t(spends ? "goalEnd.finished" : "goalEnd.title")} line={t("goalEnd.titleLine")} onClick={leaveTo(onEnd)} />}
+              {/* A finished goal still edits — a raised target simply opens it again. */}
+              {!end && <ActionRow icon={<FiEdit2 />} label={t("common.edit")} line={t("goals.editLine")} onClick={() => onEdit(goal)} />}
+              {end && onReopen && <ActionRow icon={<FiCornerUpLeft />} label={t("goalEnd.reopen")} line={t("goalEnd.reopenLine")} onClick={leaveTo(onReopen)} />}
+              {!summary.isDone && (
+                <ActionRow
+                  icon={goal.isActive ? <FiPause /> : <FiPlay />}
+                  label={t(goal.isActive ? "goals.pause" : "goals.resume")}
+                  line={t(goal.isActive ? "goals.pauseLine" : "goals.resumeLine")}
+                  onClick={() => onTogglePause(goal)}
+                />
+              )}
+              <DeleteButton row opensConfirm onClick={leaveTo(onDelete)} />
+            </ActionList>
+          </ModalBody>
+        </>
+      ) : (
+      <>
       <ModalHeader toggle={onClose}>
         <span className="d-flex align-items-center gap-2">
           <span aria-hidden>{goal.icon ?? "🎯"}</span>
           {goal.name}
         </span>
       </ModalHeader>
-      <ModalBody>
+      <ModalBody key="goal">
         <div className="d-flex align-items-center justify-content-between gap-2 mb-3">
           <span className="small text-body-secondary">{[why, end?.closedOn ?? summary.subtitle].filter(Boolean).join(" · ")}</span>
           <StatusChip summary={end || spending?.chip ? { ...summary, statusLabel: end?.chip ?? spending?.chip } : summary} />
@@ -304,25 +352,16 @@ export function GoalDetailsModal({ goal, formatCurrency, onViewHistory, onAddDep
 
         {goal.notes && <p className={styles.notes}>{goal.notes}</p>}
 
-        <ActionList className="mt-3">
-          {onExpense && !spends && canSpendFrom(goal) && <ActionRow icon={<FiCreditCard />} label={t("goalEnd.addExpense")} line={t("goalEnd.addExpenseLine")} onClick={leaveTo(onExpense)} />}
+        <ActionList className="mt-3" label={t("goals.history")}>
           <ActionRow icon={<FiClock />} label={t("goals.history")} line={t("goals.historyLine")} onClick={() => onViewHistory(goal)} />
-          {(!summary.isDone || spending?.cushion) && canEnd && <ActionRow icon={<FiHelpCircle />} label={t("goalEnd.title")} line={t("goalEnd.titleLine")} onClick={leaveTo(onEnd)} />}
-          {/* A finished goal still edits — a raised target simply opens it again. */}
-          {!end && <ActionRow icon={<FiEdit2 />} label={t("common.edit")} line={t("goals.editLine")} onClick={() => onEdit(goal)} />}
-          {end && onReopen && <ActionRow icon={<FiCornerUpLeft />} label={t("goalEnd.reopen")} line={t("goalEnd.reopenLine")} onClick={leaveTo(onReopen)} />}
-          {!summary.isDone && (
-            <ActionRow
-              icon={goal.isActive ? <FiPause /> : <FiPlay />}
-              label={t(goal.isActive ? "goals.pause" : "goals.resume")}
-              line={t(goal.isActive ? "goals.pauseLine" : "goals.resumeLine")}
-              onClick={() => onTogglePause(goal)}
-            />
-          )}
-          <DeleteButton row opensConfirm onClick={leaveTo(onDelete)} />
         </ActionList>
       </ModalBody>
-      {mains && <DialogFooter main>{mains}</DialogFooter>}
+      <DialogFooter main>
+        <ActionsButton {...toActions} />
+        {pressedMost}
+      </DialogFooter>
+      </>
+      )}
     </Modal>
   );
 }

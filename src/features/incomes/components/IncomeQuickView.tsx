@@ -8,7 +8,7 @@ import { useIncomes, useRecordArrival, useUndoArrival } from "../useIncomes";
 import { expectedAmount, suggestIncomeCategory, undoableArrivals, type ArrivalUndo, type IncomeStatus } from "../incomesUtils";
 import { IncomeCategoriesContext } from "./incomeIconContext";
 import { makeFormats } from "../incomeText";
-import IncomeCard from "./IncomeCard";
+import IncomeCard, { type IncomeWindowView } from "./IncomeCard";
 import ArrivedSheet from "./ArrivedSheet";
 import { ConfirmSheet } from "./ConfirmSheet";
 
@@ -27,7 +27,12 @@ export default function IncomeQuickView({ incomeId, onClose, onEdit }: { incomeI
   const [arriving, setArriving] = useState<IncomeStatus | null>(null);
   // One «Ήρθε» to take back, asked about first — as on «Έσοδα».
   const [undoing, setUndoing] = useState<ArrivalUndo | null>(null);
+  const [opensOn, setOpensOn] = useState<IncomeWindowView>("card");
   const undoArrival = useUndoArrival(overrides, setOverride);
+  const undone = () => {
+    setOpensOn("card");
+    setUndoing(null);
+  };
   const deleteGuard = useOfflineGuard("delete");
 
   const income = incomes.find((i) => i.id === incomeId);
@@ -47,7 +52,7 @@ export default function IncomeQuickView({ incomeId, onClose, onEdit }: { incomeI
         confirmLabel={t("incomes.card.undoRecord")}
         lockedReason={deleteGuard.locked && undoing.transactionIds.length > 0 ? deleteGuard.reason : undefined}
         // The sheet waits, locked, for the deletes (7 s at most); it goes once they went.
-        onConfirm={() => undoArrival(undoing, () => setUndoing(null))}
+        onConfirm={() => undoArrival(undoing, undone)}
         onClose={() => setUndoing(null)}
       />
     );
@@ -81,7 +86,11 @@ export default function IncomeQuickView({ incomeId, onClose, onEdit }: { incomeI
       statuses={statuses}
       expected={expected}
       arrivals={undoableArrivals(income, statuses, transactions)}
-      onUndoArrival={(_, arrival) => setUndoing(arrival)}
+      onUndoArrival={(_, arrival) => {
+        setOpensOn("arrivals");
+        setUndoing(arrival);
+      }}
+      opensOn={opensOn}
       accountName={income.accountId ? accounts.find((a) => a.id === income.accountId)?.name : undefined}
       formatCurrency={formatCurrency}
       f={f}
@@ -89,7 +98,10 @@ export default function IncomeQuickView({ incomeId, onClose, onEdit }: { incomeI
       onClose={onClose}
       onEdit={onEdit ? () => onEdit() : undefined}
       editLabel={t("incomes.card.editOnIncomes")}
-      onArrive={(_, status) => setArriving(status)}
+      onArrive={(_, status) => {
+        setOpensOn("card");
+        setArriving(status);
+      }}
     />
     </IncomeCategoriesContext.Provider>
   );

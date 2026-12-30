@@ -76,6 +76,7 @@ describe("a goal's line in the list", () => {
     expect(sheet).toHaveTextContent(/€1200.00/);
     expect(sheet).toHaveTextContent("16%");
 
+    await userEvent.click(within(sheet).getByRole("button", { name: "Actions" }));
     await userEvent.click(within(sheet).getByRole("button", { name: /Withdraw/ }));
     expect(a.onWithdraw).toHaveBeenCalledWith(laptop);
     await userEvent.click(within(sheet).getByRole("button", { name: /Edit/ }));
@@ -87,12 +88,13 @@ describe("a goal's line in the list", () => {
     render(<GoalStacks groups={[group([laptop])]} storageKey="t" formatCurrency={fmt} {...a} />);
 
     await userEvent.click(screen.getByRole("button", { name: /Laptop: details/ }));
-    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /Delete/ }));
+    for (const name of ["Actions", "Delete"]) await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name }));
     expect(a.onDelete).toHaveBeenCalledWith(laptop, expect.any(Function));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     // What the page calls when the question is cancelled.
     act(() => a.onDelete.mock.calls[0][1]());
     expect(screen.getByRole("dialog")).toHaveTextContent("Laptop");
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" })).toBeInTheDocument();
   });
 
   it("puts money in from the '+' without opening the sheet", async () => {

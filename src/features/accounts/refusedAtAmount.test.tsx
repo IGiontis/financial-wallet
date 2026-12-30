@@ -201,9 +201,8 @@ describe("correcting money that already left", () => {
     const none = () => {};
     render(
       <BillDetailModal bill={computeBillStatus(bill, [payment], new Date(2026, 9, 14))} categoryLabel="Power" formatCurrency={(n) => `€${n.toFixed(2)}`} isBusy={false}
-        onClose={none} onMarkPaid={none} onUndoPayment={none} onEditPayment={onEditPayment} onDeletePayment={none} onPayPeriod={none} onSettleOverdue={none} onEdit={none} onDelete={none} onToggle={none} />,
+        onClose={none} onMarkPaid={none} onUndoPayment={none} onEditPayment={onEditPayment} onDeletePayment={none} onPayPeriod={none} onSettleOverdue={none} onEdit={none} onDelete={none} onToggle={none} opensOn="payments" />,
     );
-    // The payment's own row, in the bill's history.
     await userEvent.click(screen.getByTitle("Correct this payment"));
     await typeAmount("301");
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
@@ -221,9 +220,8 @@ describe("correcting money that already left", () => {
     const none = () => {};
     render(
       <BillDetailModal bill={computeBillStatus(bill, [payment], new Date(2026, 9, 14))} categoryLabel="Power" formatCurrency={(n) => `€${n.toFixed(2)}`} isBusy={false}
-        onClose={none} onMarkPaid={none} onUndoPayment={none} onEditPayment={onEditPayment} onDeletePayment={none} onPayPeriod={none} onSettleOverdue={none} onEdit={none} onDelete={none} onToggle={none} />,
+        onClose={none} onMarkPaid={none} onUndoPayment={none} onEditPayment={onEditPayment} onDeletePayment={none} onPayPeriod={none} onSettleOverdue={none} onEdit={none} onDelete={none} onToggle={none} opensOn="payments" />,
     );
-    // The payment's own row, in the bill's history.
     await userEvent.click(screen.getByTitle("Correct this payment"));
     await typeAmount("85");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));

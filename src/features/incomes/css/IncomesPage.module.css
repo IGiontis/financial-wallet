@@ -773,6 +773,19 @@
   justify-content: space-between;
 }
 
+.recordButton {
+  width: 100%;
+  min-height: 44px;
+  border-width: 0 0 1px;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+}
+
+.recordButton:hover {
+  background: var(--color-background-secondary);
+}
+
 .readIcon {
   flex-shrink: 0;
   display: flex;

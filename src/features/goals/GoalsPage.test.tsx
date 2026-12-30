@@ -91,15 +91,16 @@ describe("the goal a transaction asked for", () => {
 });
 
 describe("what is asked from a goal's window", () => {
-  it.each(["Delete", "What became of the money", "Expense"])("%s, cancelled: the window comes back", async (ask) => {
+  it.each(["Delete", "What became of the money", "Expense"])("%s, cancelled: the window comes back, on its actions", async (ask) => {
     api.getTransactions.mockResolvedValue([]);
     api.getDebts.mockResolvedValue([]);
     api.getDebtPayments.mockResolvedValue([]);
     open("/goals?tab=list");
     await userEvent.click(await screen.findByRole("button", { name: /^Trip: details/ }));
-    const details = () => waitFor(() => screen.getAllByRole("dialog").find((d) => within(d).queryByText("History"))!);
+    const details = () => waitFor(() => screen.getAllByRole("dialog").find((d) => within(d).queryByText("Name, amount, deadline"))!);
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Actions" }));
     await userEvent.click(within(await details()).getByRole("button", { name: new RegExp(ask) }));
-    await waitFor(() => expect(screen.getAllByRole("dialog").some((d) => within(d).queryByText("History"))).toBe(false));
+    await waitFor(() => expect(screen.getAllByRole("dialog").some((d) => within(d).queryByText("Name, amount, deadline"))).toBe(false));
     await userEvent.click(within(screen.getAllByRole("dialog")[0]).getAllByRole("button", { name: /Cancel|Close/ })[0]);
     expect(await details()).toBeInTheDocument();
   });
@@ -182,7 +183,7 @@ describe("a goal that has ended", () => {
   it("opened again, after asking: its closing records go and it is full with its money in", async () => {
     open("/goals?tab=cards");
     await userEvent.click(await screen.findByRole("button", { name: /^Trip: details/ }));
-    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Open it again" }));
+    for (const name of ["Actions", "Open it again"]) await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name }));
     expect(api.reopenInvestmentGoal).not.toHaveBeenCalled();
 
     const ask = (await screen.findByText("Open it again?")).closest<HTMLElement>("[role=dialog]")!;
@@ -198,7 +199,7 @@ describe("a goal that has ended", () => {
     api.getInvestmentGoals.mockResolvedValue([{ ...goal("g1", "Trip"), ended: { ...ended, how: "moved", to } }, { ...goal("g2", "Car"), ended: { ...ended, how: "back" } }]);
     open("/goals?tab=cards");
     await userEvent.click(await screen.findByRole("button", { name: /^Trip: details/ }));
-    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Open it again" }));
+    for (const name of ["Actions", "Open it again"]) await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name }));
     const ask = (await screen.findByText("Open it again?")).closest<HTMLElement>("[role=dialog]")!;
     expect(ask).toHaveTextContent("It can't open: the money went to the goal “Car”, which is closed. Open that one first.");
     expect(within(ask).getByRole("button", { name: "Open it again" })).toBeDisabled();
@@ -207,11 +208,13 @@ describe("a goal that has ended", () => {
   it("left closed: nothing is touched", async () => {
     open("/goals?tab=cards");
     await userEvent.click(await screen.findByRole("button", { name: /^Trip: details/ }));
-    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Open it again" }));
+    for (const name of ["Actions", "Open it again"]) await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name }));
     const ask = (await screen.findByText("Open it again?")).closest<HTMLElement>("[role=dialog]")!;
     await userEvent.click(within(ask).getByRole("button", { name: "Cancel" }));
     expect(api.reopenInvestmentGoal).not.toHaveBeenCalled();
-    // The goal's window is back, still closed: in it and on the card.
+    // The goal's window is back on its actions, and the goal still closed: in it and on the card.
+    expect(await screen.findByRole("button", { name: "Open it again" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Back" }));
     await waitFor(() => expect(screen.getAllByText("You saved €1000.00 and spent €950.00")).toHaveLength(2));
   });
 });

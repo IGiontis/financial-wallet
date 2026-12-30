@@ -27,7 +27,7 @@ const KINDS: Record<string, { happened: number; planned: number }> = {
   "features/budget/components/GoalRefundFields.tsx": { happened: 1, planned: 0 }, // the day what a goal had paid came back
   "features/bills/MarkPaidModal.tsx": { happened: 1, planned: 0 }, // «Πληρώθηκε»
   "features/bills/ClearBillModal.tsx": { happened: 1, planned: 0 }, // the day a final bill was paid
-  "features/bills/BillDetailModal.tsx": { happened: 1, planned: 0 }, // a payment's correction
+  "features/bills/BillPayments.tsx": { happened: 1, planned: 0 }, // a payment's correction
   "features/debts/RepaymentWizard.tsx": { happened: 1, planned: 0 },
   "features/debts/PayManyWizard.tsx": { happened: 1, planned: 0 },
   "features/debts/DebtPayments.tsx": { happened: 1, planned: 0 }, // a repayment's correction

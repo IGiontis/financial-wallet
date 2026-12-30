@@ -10,6 +10,7 @@ import { ExpenseForm } from "./ExpenseForm";
 import { KitPart } from "./KitPart";
 import { KitWindow } from "./KitWindow";
 import { RecordView } from "./RecordView";
+import { TwoViews } from "./TwoViews";
 
 /** Windows and what the app says when something is done. */
 export function WindowsTab() {
@@ -25,6 +26,9 @@ export function WindowsTab() {
         {(close) => <ExpenseForm onClose={close} />}
       </KitWindow>
       <KitWindow title="Παράθυρο που δείχνει μια εγγραφή">{(close) => <RecordView onClose={close} />}</KitWindow>
+      <KitWindow title="Παράθυρο με δεύτερη όψη" note="Η δεύτερη έρχεται από δεξιά, στο ‹ η πρώτη γυρίζει από αριστερά.">
+        {(close) => <TwoViews onClose={close} />}
+      </KitWindow>
       <KitWindow title="Επεξεργασία χωρίς αλλαγή" form>
         {(close) => <EditForm onClose={close} />}
       </KitWindow>

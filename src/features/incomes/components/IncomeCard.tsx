@@ -11,6 +11,10 @@ import { useIncomeIcon } from "./incomeIconContext";
 import { incomeEndText, incomeStartText, scheduleText, statusTag, type IncomeFormats } from "../incomeText";
 import styles from "../css/IncomesPage.module.css";
 import { ActionList, ActionRow } from "../../../shared/components/ActionList";
+import { ActionsButton } from "../../../shared/components/ActionsButton";
+import { SteadyScreens } from "../../../shared/components/SteadyScreens";
+import { ViewBack } from "../../../shared/components/ViewBack";
+import { useWindowViews } from "../../../shared/hooks/useWindowViews";
 import { DeleteButton } from "../../../shared/components/DeleteButton";
 import { DialogFooter } from "../../../shared/components/DialogFooter";
 import { RollingFigure } from "../../../shared/motion/RollingFigure";
@@ -39,6 +43,8 @@ export interface IncomeCardProps {
   onRestore?: (income: Income) => void;
   /** Asks first. Left out where nothing is deleted from here. */
   onDelete?: (income: Income) => void;
+  /** The view it opens on: something pressed there was cancelled. */
+  opensOn?: IncomeWindowView;
 }
 
 function pauseText(income: Income, t: TFunction, f: IncomeFormats): string | undefined {
@@ -106,7 +112,30 @@ function Fact({ icon: Icon, label, value, sub }: { icon: IconType; label: string
   );
 }
 
-export default function IncomeCard({ income, statuses, expected, arrivals, accountName, formatCurrency, f, now, onClose, onEdit, editLabel, onArrive, onRestore, onDelete, onUndoArrival }: IncomeCardProps) {
+/** One «Ήρθε»: the day it came, the month it was for. */
+function Arrival({ arrival, f }: { arrival: ArrivalUndo; f: IncomeFormats }) {
+  const { t } = useTranslation();
+  return (
+    <span>
+      <span className="d-block">{f.weekdayDate.format(arrival.date)}</span>
+      <span className={styles.readSub}>
+        {t("incomes.card.recordFor", { month: f.monthYearShort.format(arrival.due) })}
+        {/* Said «ήρθε» with nothing written: the bank already had it. */}
+        {arrival.transactionIds.length === 0 && ` · ${t("incomes.card.noRecord")}`}
+      </span>
+    </span>
+  );
+}
+
+/** The «Ήρθε» listed, the newest first. */
+const RECORDS_SHOWN = 6;
+const arrivalKey = (arrival: ArrivalUndo) => `${arrival.due.getTime()}:${arrival.transactionIds.join(",")}`;
+
+/** To read, what can be done, and which «Ήρθε» to take back: each one press further in. */
+const VIEWS = ["card", "actions", "arrivals"] as const;
+export type IncomeWindowView = (typeof VIEWS)[number];
+
+export default function IncomeCard({ income, statuses, expected, arrivals, accountName, formatCurrency, f, now, onClose, onEdit, editLabel, onArrive, onRestore, onDelete, onUndoArrival, opensOn }: IncomeCardProps) {
   const { t } = useTranslation();
   const iconOf = useIncomeIcon();
   const mine = useMemo(() => statuses.filter((s) => s.incomeId === income.id), [statuses, income.id]);
@@ -132,13 +161,57 @@ export default function IncomeCard({ income, statuses, expected, arrivals, accou
       : t("incomes.card.mean", { amount: formatCurrency(expected.amount), list: expected.recent.map((n) => formatCurrency(n)).join(" + ") })
     : t("incomes.card.fixed");
   const pause = pauseText(income, t, f);
-  const listed = !!open && !!onEdit && !!onDelete;
+  const { view, depth, turnTo, back, toActions } = useWindowViews(VIEWS, opensOn);
+  const undoes = !!onUndoArrival && arrivals.length > 0;
+  const edits = !!onEdit && !archived;
 
   const tones = new Set(chips.map((chip) => chipLook(chip, income, t, compact).tone));
   const legend = (["arrived", "late", "missed", "coming"] as const).filter((tone) => tones.has(tone));
 
   return (
     <Modal isOpen toggle={onClose} centered scrollable>
+      <SteadyScreens step={view} depth={depth} />
+      {view !== "card" && (
+        <ModalHeader toggle={onClose}>
+          <ViewBack {...back} />
+          {t(view === "arrivals" ? "incomes.actions.undoArrival" : "common.actions")}
+        </ModalHeader>
+      )}
+      {view === "actions" && (
+        <ModalBody key="actions">
+          {/* Whose they are: the title names the view. */}
+          <p className="text-body-secondary mb-2">{income.name}</p>
+          <ActionList>
+            {undoes && <ActionRow icon={<FiRotateCcw />} label={t("incomes.actions.undoArrival")} line={t("incomes.card.undoLine")} onClick={() => turnTo("arrivals")} />}
+            {edits && <ActionRow icon={<FiEdit2 />} label={editLabel ?? t("common.edit")} line={t("incomes.card.editLine")} onClick={() => onEdit(income)} />}
+            {onDelete && <DeleteButton row opensConfirm onClick={() => onDelete(income)} />}
+          </ActionList>
+        </ModalBody>
+      )}
+      {view === "arrivals" && onUndoArrival && (
+        <ModalBody key="arrivals">
+          <p className="text-body-secondary mb-2">{income.name}</p>
+          <div className={styles.readCard}>
+            {arrivals.slice(0, RECORDS_SHOWN).map((arrival) => (
+              <button
+                key={arrivalKey(arrival)}
+                type="button"
+                className={`${styles.recordRow} ${styles.recordButton}`}
+                onClick={() => onUndoArrival(income, arrival)}
+                aria-label={t("incomes.card.undoOne", { date: f.weekdayDate.format(arrival.date) })}
+              >
+                <Arrival arrival={arrival} f={f} />
+                <span className="d-flex align-items-center gap-2">
+                  <span className={`${styles.factAmount} ${styles.amountArrived}`}><RollingFigure>{formatCurrency(arrival.amount)}</RollingFigure></span>
+                  <FiRotateCcw size={15} className="text-body-secondary" aria-hidden />
+                </span>
+              </button>
+            ))}
+          </div>
+        </ModalBody>
+      )}
+      {view === "card" && (
+      <>
       <ModalHeader toggle={onClose} tag="div" className="w-100">
         <div className="d-flex align-items-center gap-2 flex-wrap">
           <span aria-hidden>{iconOf(income)}</span>
@@ -178,13 +251,6 @@ export default function IncomeCard({ income, statuses, expected, arrivals, accou
           {ends && <Fact icon={FiPauseCircle} label={t("incomes.card.lastTime")} value={ends} />}
         </div>
 
-        {listed && (
-          <ActionList className="mt-3">
-            <ActionRow icon={<FiEdit2 />} label={editLabel ?? t("common.edit")} line={t("incomes.card.editLine")} onClick={() => onEdit(income)} />
-            <DeleteButton row opensConfirm onClick={() => onDelete(income)} />
-          </ActionList>
-        )}
-
         <div className="fw-semibold mt-3 mb-2" style={{ fontSize: "var(--fs-text)" }}>
           {income.variable ? t("incomes.card.historyAmounts") : income.frequency === "monthly" ? t("incomes.card.historyDays") : t("incomes.card.historyTimes")}
         </div>
@@ -217,31 +283,10 @@ export default function IncomeCard({ income, statuses, expected, arrivals, accou
               {t("incomes.card.records")}
             </div>
             <div className={styles.readCard}>
-              {arrivals.slice(0, 6).map((arrival) => (
-                <div key={`${arrival.due.getTime()}:${arrival.transactionIds.join(",")}`} className={styles.recordRow}>
-                  <span>
-                    <span className="d-block">{f.weekdayDate.format(arrival.date)}</span>
-                    <span className={styles.readSub}>
-                      {t("incomes.card.recordFor", { month: f.monthYearShort.format(arrival.due) })}
-                      {/* Said «ήρθε» with nothing written: the bank already had it. */}
-                      {arrival.transactionIds.length === 0 && ` · ${t("incomes.card.noRecord")}`}
-                    </span>
-                  </span>
-                  <span className="d-flex align-items-center gap-2">
-                    <span className={`${styles.factAmount} ${styles.amountArrived}`}><RollingFigure>{formatCurrency(arrival.amount)}</RollingFigure></span>
-                    {onUndoArrival && (
-                      <ActionButton
-                        intent="link"
-                        size="sm"
-                        className="p-1 text-body-secondary"
-                        onClick={() => onUndoArrival(income, arrival)}
-                        aria-label={t("incomes.card.undoOne", { date: f.weekdayDate.format(arrival.date) })}
-                        title={t("incomes.actions.undoArrival")}
-                      >
-                        <FiRotateCcw size={15} aria-hidden />
-                      </ActionButton>
-                    )}
-                  </span>
+              {arrivals.slice(0, RECORDS_SHOWN).map((arrival) => (
+                <div key={arrivalKey(arrival)} className={styles.recordRow}>
+                  <Arrival arrival={arrival} f={f} />
+                  <span className={`${styles.factAmount} ${styles.amountArrived}`}><RollingFigure>{formatCurrency(arrival.amount)}</RollingFigure></span>
                 </div>
               ))}
             </div>
@@ -249,32 +294,24 @@ export default function IncomeCard({ income, statuses, expected, arrivals, accou
         )}
       </ModalBody>
 
-      <DialogFooter {...(listed ? { main: true } : { remove: onDelete ? <DeleteButton opensConfirm onClick={() => onDelete(income)} /> : undefined })}>
-        {archived ? (
-          onRestore && (
-            <ActionButton intent="confirm" onClick={() => onRestore(income)}>
-              <FiRotateCcw className="me-1" aria-hidden />
-              {t("incomes.card.restore")}
-            </ActionButton>
-          )
-        ) : (
-          <>
-            {onEdit && !listed && (
-              // With no time left to mark, changing it is the one thing to do here.
-              <ActionButton intent={open ? "edit" : "confirm"} onClick={() => onEdit(income)}>
-                <FiEdit2 className="me-1" aria-hidden />
-                {editLabel ?? t("common.edit")}
+      <DialogFooter main>
+        {(undoes || edits || onDelete) && <ActionsButton {...toActions} />}
+        {archived
+          ? onRestore && (
+              <ActionButton intent="confirm" onClick={() => onRestore(income)}>
+                <FiRotateCcw className="me-1" aria-hidden />
+                {t("incomes.card.restore")}
               </ActionButton>
-            )}
-            {open && (
+            )
+          : open && (
               <ActionButton intent="confirm" onClick={() => onArrive(income, open)}>
                 <FiCheck className="me-1" aria-hidden />
                 {t("incomes.arrive")}
               </ActionButton>
             )}
-          </>
-        )}
       </DialogFooter>
+      </>
+      )}
     </Modal>
   );
 }

@@ -246,7 +246,7 @@ export function DebtActionsSheet({
   // from a step goes back to the menu, from the menu out.
   return (
     <Modal isOpen toggle={form ? toMenu : close} backdrop={form ? "static" : true} keyboard={!removing} centered scrollable>
-      <SteadyScreens step={step} />
+      <SteadyScreens step={step} depth={form ? 1 : 0} />
       {content}
     </Modal>
   );

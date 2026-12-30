@@ -47,7 +47,7 @@ import { IncomeCalendar } from "./components/IncomeCalendar";
 import { IncomeYearCard } from "./components/IncomeYearCard";
 import { IncomeMonthsAhead } from "./components/IncomeMonthsAhead";
 import ArrivedSheet from "./components/ArrivedSheet";
-import IncomeCard from "./components/IncomeCard";
+import IncomeCard, { type IncomeWindowView } from "./components/IncomeCard";
 import IncomeFormModal from "./components/IncomeFormModal";
 import { ConfirmSheet } from "./components/ConfirmSheet";
 import ThisTimeSheet from "./components/ThisTimeSheet";
@@ -119,6 +119,7 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
 
   const [form, setForm] = useState<FormState | null>(null);
   const [cardId, setCardId] = useState<string | null>(null);
+  const [cardOpensOn, setCardOpensOn] = useState<IncomeWindowView>("card");
   const [arriving, setArriving] = useState<ArrivingState | null>(null);
   const [confirming, setConfirming] = useState<Confirming | null>(null);
   const [thisTime, setThisTime] = useState<{ incomeId: string; status: IncomeStatus } | null>(null);
@@ -144,8 +145,13 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
   // ── Opening things ────────────────────────────────────────────────────────
   // One sheet at a time: whatever opens next closes the one it came from. Cancelled there, that one comes back.
   const way = useWayBack("incomes");
-  const leaveCard = () => {
-    way.from(cardId ? () => setCardId(cardId) : undefined);
+  const openCard = (id: string, opensOn: IncomeWindowView = "card") => {
+    setCardOpensOn(opensOn);
+    setCardId(id);
+  };
+  /** `opensOn`: the view of the card it was pressed on. */
+  const leaveCard = (opensOn: IncomeWindowView) => {
+    way.from(cardId ? () => openCard(cardId, opensOn) : undefined);
     setCardId(null);
   };
 
@@ -167,17 +173,17 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
   usePageAdd(t("incomes.new"), () => !listMissing && openNew());
 
   const openEdit = (income: Income, step?: DraftStep) => {
-    leaveCard();
+    leaveCard("actions");
     setForm({ draft: incomeToDraft(income, convert, now), isEdit: true, step, key: Date.now() });
   };
 
   const openArrive = (income: Income, status: IncomeStatus, readingAt?: Date) => {
-    leaveCard();
+    leaveCard("card");
     setArriving({ incomeId: income.id, status, readingAt });
   };
 
   const askDelete = (income: Income) => {
-    leaveCard();
+    leaveCard("actions");
     setConfirming({ kind: "delete", income });
   };
 
@@ -187,7 +193,7 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
   // its date on the question so it is clear which one goes.
   const askUndo = (income: Income, arrival: ArrivalUndo | undefined = undoable(income)[0]) => {
     if (!arrival) return;
-    leaveCard();
+    leaveCard("arrivals");
     setConfirming({ kind: "undo", income, arrival });
   };
 
@@ -339,7 +345,7 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
                 f={f}
                 now={now}
                 onOpenMonth={() => navigate("/incomes/record")}
-                onOpenIncome={setCardId}
+                onOpenIncome={(id) => openCard(id)}
               />
             )}
 
@@ -357,7 +363,7 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
                 lastReadingAt={lastReadingAt}
                 f={f}
                 now={now}
-                onOpen={(income) => setCardId(income.id)}
+                onOpen={(income) => openCard(income.id)}
                 onArrive={(income, status) => openArrive(income, status)}
                 onBankAnswer={handleBankAnswer}
                 onSetDay={(income) => openEdit(income, 2)}
@@ -387,7 +393,7 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
                 f={f}
                 now={now}
                 bounds={bounds}
-                onOpen={(income) => setCardId(income.id)}
+                onOpen={(income) => openCard(income.id)}
                 onArrive={(income, status) => openArrive(income, status)}
                 // «Νέο έσοδο στις 15;» — the «Πότε» step already says monthly, on the 15th.
                 onNewOnDay={(day) => openNew({ frequency: "monthly", day: String(day) })}
@@ -416,6 +422,7 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
           formatCurrency={formatCurrency}
           f={f}
           now={now}
+          opensOn={cardOpensOn}
           onClose={() => setCardId(null)}
           onEdit={(income) => openEdit(income)}
           onArrive={(income, status) => openArrive(income, status)}

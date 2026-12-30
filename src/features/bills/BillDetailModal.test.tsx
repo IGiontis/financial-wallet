@@ -8,7 +8,8 @@ import { computeBillStatus } from "./billsUtils";
 import type { Bill, BillPayment } from "../../shared/types/IndexTypes";
 
 // The window of one bill, by itself: its large figure is the card's, this year and the last payments show first and the rest
-// opens, and a payment is corrected from its own row. Its actions and the way back: `BillsPage.overdue`, `BillsPage.arrived`.
+// opens, and nothing there changes anything. Its payments are paid and corrected in a view of their own, behind its actions.
+// The other actions and the way back from what they ask: `BillsPage.overdue`, `BillsPage.arrived`.
 
 const NOW = new Date(2026, 9, 5, 10); // 5 October 2026
 const money = (n: number) => `€${n.toFixed(2)}`;
@@ -38,7 +39,7 @@ const show = (bill: ReturnType<typeof status>, on: Partial<Parameters<typeof Bil
 const standing = () => document.querySelector("[class*=_standing_]") as HTMLElement;
 const figure = () => document.querySelector("[class*=_standingFigure_]")!.textContent;
 const rows = () => [...document.querySelectorAll("[id^=payment-]")].map((row) => row.id.replace("payment-", ""));
-const squares = () => screen.getAllByRole("button", { name: / — / }).map((b) => b.getAttribute("aria-label")!.split(" — ")[0]);
+const squares = () => screen.getAllByRole("img", { name: / — / }).map((b) => b.getAttribute("aria-label")!.split(" — ")[0]);
 
 beforeAll(async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -150,22 +151,37 @@ describe("its payments", () => {
     expect(within(dialog).queryByRole("button", { name: /^All \(/ })).toBeNull();
   });
 
-  it("one pressed opens to be corrected, and is deleted from there after asking", async () => {
-    const onDeletePayment = vi.fn();
-    const dialog = show(status({}, kept), { onDeletePayment });
-    expect(within(dialog).queryByRole("button", { name: "Delete" })).toBeNull();
-    await userEvent.click(document.getElementById("payment-2026-08")!);
-    expect((within(dialog).getByRole("textbox", { name: "Amount" }) as HTMLInputElement).value).toBe("60");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
-    expect(onDeletePayment).not.toHaveBeenCalled();
-    await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
-    expect(onDeletePayment).toHaveBeenCalledWith(expect.objectContaining({ id: "2026-08" }));
+  it("where it is read, neither a payment nor a month can be pressed", () => {
+    const dialog = show(status({}, kept));
+    expect(within(dialog).getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Close", "All years", "All (12)", "Actions", "Pay"]);
   });
 
-  it("a month a final bill closed has nothing of its own to press", () => {
-    show(status({}, [...kept.slice(0, 10), paid("2026-08", 0, { coveredBy: "2026-09", transactionId: undefined }), paid("2026-09", 90, { covers: ["2026-08"] })]));
-    expect(document.getElementById("payment-2026-08")!.tagName).toBe("DIV");
-    expect(document.getElementById("payment-2026-09")!.tagName).toBe("BUTTON");
+  it("behind the actions: the last six, then all, and «‹» leads back a view at a time", async () => {
+    const dialog = show(status({}, kept));
+    const press = (name: string) => userEvent.click(within(dialog).getByRole("button", { name }));
+    await press("Actions");
+    await press("Payments");
+    expect(within(dialog).getByRole("heading")).toHaveTextContent("Payments");
+    expect(within(dialog).getByRole("button", { name: "Back" })).toHaveFocus();
+    expect(rows()).toEqual([...months([2026, 4], 6)].reverse());
+    await press("All (12)");
+    expect(rows()).toEqual([...months([2025, 10], 12)].reverse());
+    await press("Back");
+    expect(within(dialog).getByRole("group", { name: "Actions" })).toBeInTheDocument();
+    await press("Back");
+    expect(rows()).toHaveLength(3);
+    expect(within(dialog).getByRole("button", { name: "Actions" })).toHaveFocus();
+  });
+
+  it("a weekly bill has no months: its payments are only corrected, and with none the row is not there", async () => {
+    show(status({ frequency: "weekly" }, [paid("2026-09")]), { opensOn: "actions" });
+    expect(screen.getByRole("button", { name: "Payments" })).toHaveAccessibleDescription("Correct a payment");
+    cleanup();
+    show(status({ frequency: "weekly" }, []), { opensOn: "actions" });
+    expect(screen.queryByRole("button", { name: "Payments" })).toBeNull();
+    cleanup();
+    show(status({}, []), { opensOn: "actions" });
+    expect(screen.getByRole("button", { name: "Payments" })).toHaveAccessibleDescription("Pay a month, or correct a payment");
   });
 });
 
@@ -192,11 +208,5 @@ describe("its months", () => {
     // December 2025 was never paid.
     show(status({}, months([2025, 10], 12).filter((k) => k !== "2025-12").map((k) => paid(k))));
     expect(squares()).toContain("Dec 2025");
-  });
-
-  it("one of an old payment pressed brings that payment, though it was not among the last", async () => {
-    const dialog = show(status({}, months([2025, 10], 12).map((k) => paid(k))));
-    await userEvent.click(within(dialog).getByRole("button", { name: /^Feb 2026/ }));
-    expect(document.getElementById("payment-2026-02")!.querySelector("input")).not.toBeNull();
   });
 });

@@ -19,7 +19,7 @@ import { daysSinceContribution, formatDate, getGoalTypeLabel, getStatusConfig, g
 import { canSpendFrom, hasMoneyToEnd, useGoalEnd, useGoalSpending } from "./useGoalEnd";
 import { GoalPartsSheet, PartStages } from "./GoalPartsSheet";
 import { fillParts } from "../goalParts";
-import { GoalDetailsModal } from "./GoalDetailsModal";
+import { GoalDetailsModal, type GoalWindowView } from "./GoalDetailsModal";
 import partStyles from "./css/GoalParts.module.css";
 import styles from "./css/GoalCard.module.css";
 import { pourSize, tankLevels, useTankPlay, type PourSize } from "./tankPlay";
@@ -410,7 +410,7 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
         ]
       : [];
   const [partsOpen, setPartsOpen] = useState(false);
-  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [details, setDetails] = useState<GoalWindowView>();
   const heroSubtitle = isRecurring
     ? i18n.t("goals.ofTarget", { amount: formatCurrency(targetAmount) })
     : goal.targetAmount
@@ -534,7 +534,7 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
            row's height leaves no empty band under it. */}
         {/* The deadline opens the goal's details — the sheet a row of the list opens. */}
         {/* Paused, the details sheet (which deposits and edits) is not offered. */}
-        <button type="button" className={styles.deadline} style={{ marginTop: "auto" }} disabled={isPaused} onClick={() => setDetailsOpen(true)} aria-label={i18n.t("goals.openDetails", { name: goal.name })}>
+        <button type="button" className={styles.deadline} style={{ marginTop: "auto" }} disabled={isPaused} onClick={() => setDetails("goal")} aria-label={i18n.t("goals.openDetails", { name: goal.name })}>
           {!isRecurring && deadlineDate && <FiCalendar aria-hidden />}
           <span>{bandSubtitle}</span>
           <FiChevronRight className={styles.deadlineMore} aria-hidden />
@@ -624,7 +624,7 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
           </ActionButton>
         </div>
       )}
-      {detailsOpen && (
+      {details && (
         <GoalDetailsModal
           goal={goal}
           formatCurrency={formatCurrency}
@@ -637,8 +637,9 @@ export function GoalCard({ goal, onViewHistory, onAddDeposit, onWithdraw, onDele
           onEnd={onEnd}
           onExpense={onExpense}
           onReopen={onReopen}
-          onClose={() => setDetailsOpen(false)}
-          onBack={() => setDetailsOpen(true)}
+          opensOn={details}
+          onClose={() => setDetails(undefined)}
+          onBack={setDetails}
         />
       )}
       {partsOpen && goal.parts && <GoalPartsSheet goal={goal} saved={inIt} pays={pays} formatCurrency={formatCurrency} onClose={() => setPartsOpen(false)} />}
