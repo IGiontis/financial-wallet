@@ -194,12 +194,6 @@
 
 /* ── The second card: the whole period ────────────────────────────────────── */
 
-.endLabel {
-  margin-top: 2px;
-  font-size: var(--fs-text);
-  font-weight: 600;
-}
-
 .endFigure {
   font-size: var(--stat-figure-size);
   font-weight: 700;
@@ -208,37 +202,67 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The window's one box: does the money last, from when it does not, and how low it goes. */
 .periodVerdict {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-top: 10px;
-  font-size: var(--fs-text);
+  padding: var(--space-3);
+  border: 1px solid;
+  border-radius: var(--radius-tile);
 }
 
 .verdictOk {
+  border-color: var(--income-edge);
+  background: var(--income-wash);
   color: var(--color-income-text);
 }
 
 .verdictTight {
+  border-color: var(--goal-edge);
+  background: var(--goal-wash);
   color: var(--color-goal-text);
 }
 
 .verdictShort {
+  border-color: var(--expense-edge);
+  background: var(--expense-wash);
   color: var(--color-expense-text);
 }
 
-.periodSubline {
-  color: var(--color-text-primary);
-  font-size: var(--fs-text);
-  font-weight: 600;
+.periodVerdictTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-lead);
+  font-weight: 700;
 }
 
-/* The subtraction behind "you end with", quiet under the chart. */
+.periodVerdictTitle svg {
+  flex-shrink: 0;
+}
+
+.periodFacts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: var(--fs-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.periodFacts dt {
+  color: var(--color-text-secondary);
+  font-weight: 400;
+}
+
+.periodFacts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The subtraction, and its result: the window's one large figure. */
 .ledger {
-  margin-top: 12px;
-  padding-top: 6px;
-  border-top: 1px solid var(--color-border-tertiary);
+  margin-top: var(--space-3);
 }
 
 .ledgerRow {
@@ -259,17 +283,10 @@
   white-space: nowrap;
 }
 
-.ledgerParts {
-  margin: 0 0 2px;
-  color: var(--color-text-secondary);
-  font-size: var(--fs-small);
-  font-variant-numeric: tabular-nums;
-}
-
 /* The sum closes the block, so it takes a rule above it. */
 .ledgerEnd {
   margin-top: 4px;
-  border-top: 1px solid var(--color-border-tertiary);
+  border-top: 2px solid var(--color-text-primary);
   color: var(--color-text-primary);
   font-weight: 600;
 }
@@ -432,11 +449,6 @@
 .soFarNote {
   flex-basis: 100%;
   font-size: var(--fs-small);
-}
-
-.fromToday {
-  margin: var(--space-2) 0 0;
-  font-weight: 600;
 }
 
 .monthBoxNote {
@@ -977,10 +989,10 @@ span.scaleOpen {
   white-space: nowrap;
 }
 
-/* ── «Από πού βγαίνει το υπόλοιπο», a month to a row ──────────────────────── */
+/* ── The whole period, a month to a row ───────────────────────────────────── */
 
 .flowRows {
-  margin-top: 0.5rem;
+  margin-top: var(--space-4);
 }
 
 .flowRow {
@@ -988,7 +1000,7 @@ span.scaleOpen {
   border-top: 1px solid var(--color-border-tertiary);
 }
 
-.flowRow:first-child {
+.flowRow:first-of-type {
   border-top: 0;
   padding-top: var(--space-1);
 }
@@ -1008,13 +1020,13 @@ span.scaleOpen {
   text-transform: capitalize;
 }
 
-.flowRowSpan {
+.flowRowAside {
   font-size: var(--fs-text);
   color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;
 }
 
-.flowRowSpan strong {
+.flowRowAside strong {
   color: var(--color-text-primary);
 }
 
@@ -1066,12 +1078,6 @@ span.scaleOpen {
   color: var(--color-expense-text);
 }
 
-.flowRowLeft {
-  margin: 6px 0 0;
-  font-size: var(--fs-text);
-  color: var(--color-text-secondary);
-}
-
 /* ── The balance line's sheet: every day something lands ── */
 
 .chartHead {
@@ -1083,7 +1089,7 @@ span.scaleOpen {
 }
 
 .dayList {
-  margin: 0;
+  margin: var(--space-4) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -1129,6 +1135,11 @@ span.scaleOpen {
   font-variant-numeric: tabular-nums;
 }
 
+.dayEvent > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .dayEvent > span:last-child {
   flex-shrink: 0;
   white-space: nowrap;
@@ -1139,8 +1150,10 @@ span.scaleOpen {
   .dayList {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    /* What it starts with is a line; every day after it is as tall as the fullest one. */
+    grid-template-rows: auto;
+    grid-auto-rows: 1fr;
     gap: 10px;
-    align-items: start;
   }
 
   .dayItem,
@@ -1338,46 +1351,6 @@ a.scaleToggle {
   margin: 6px 0 0;
   font-size: var(--fs-small);
   color: var(--color-text-secondary);
-}
-
-/* ── A month's two figures, fixed in the middle of its card ───────────────── */
-
-.flowAmounts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-/* A box of fixed width: the figure sizes itself to it (`cqw`) up to a ceiling, so a long one shrinks and pushes nothing. */
-.flowAmount {
-  container-type: inline-size;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  min-height: 46px;
-  padding: 6px var(--space-2);
-  border-radius: var(--radius-tile);
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-
-.flowAmount > span {
-  font-size: min(var(--fs-title), 12.5cqw);
-  font-weight: 700;
-  line-height: 1.1;
-  white-space: nowrap;
-}
-
-.flowAmountIn {
-  background: var(--income-wash);
-  color: var(--color-income-text);
-}
-
-.flowAmountOut {
-  background: var(--expense-wash);
-  color: var(--color-expense-text);
 }
 
 /* ── The add button, in the colour of its side ────────────────────────────── */

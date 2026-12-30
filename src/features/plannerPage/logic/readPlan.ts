@@ -1,21 +1,6 @@
 import { round2 } from "../../../shared/utils/rounding";
 import type { PlannerPlan } from "./planTypes";
 
-/**
- * The line under the verdict: an i18n key and its raw figures. A plan that goes under gives the first day under zero,
- * with the outgoing that caused it, and the lowest point with its own day; one that never does gives its low point.
- */
-export type HeroSubline =
-  | { key: "planner.dipsOn" | "planner.dipsOnBill"; date: Date; name?: string; lowest: number; lowestOn: Date }
-  | { key: "planner.lowestPoint"; lowest: number; lowestOn: Date };
-
-export function heroSubline(plan: Pick<PlannerPlan, "breaksOn" | "breakingEvent" | "lowestBalance" | "lowestOn">): HeroSubline {
-  if (plan.breaksOn) {
-    return { key: plan.breakingEvent ? "planner.dipsOnBill" : "planner.dipsOn", date: plan.breaksOn, name: plan.breakingEvent?.label, lowest: plan.lowestBalance, lowestOn: plan.lowestOn };
-  }
-  return { key: "planner.lowestPoint", lowest: plan.lowestBalance, lowestOn: plan.lowestOn };
-}
-
 /** One bar-pair of a month: what arrived, what left, where it ended. Kept apart, as the net hides why a month is tight. */
 export interface PlanPeriod {
   /** "2026-09", or "2026-Q4" when bucketed. */

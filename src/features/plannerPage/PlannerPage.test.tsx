@@ -121,6 +121,8 @@ const renderPage = (view: PlannerPageView = "amounts") =>
 /** The tiles open the working behind them; these open it the way a tap does. */
 const openPayday = () => userEvent.click(screen.getByRole("button", { name: /^Until payday: / }));
 const openPeriod = () => userEvent.click(screen.getByRole("button", { name: /^You end with: / }));
+/** The period sheet's subtraction: what there is, what comes in, what goes out, what it ends with. */
+const subtraction = () => [...document.querySelectorAll("[class*=_ledgerRow_]")].map((row) => sumOf([row.lastElementChild!.textContent!]));
 const closeSheet = () => userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close" }));
 
 // The strip watches the first card; jsdom has no layout, so the watch is driven by hand.
@@ -180,7 +182,7 @@ describe("the four tiles", () => {
 
   it("keep the words out of the page: no sentence under the figures until a tile is opened", () => {
     renderPage();
-    expect(screen.queryByText(/The months leave/)).toBeNull();
+    expect(screen.queryByText("Each month")).toBeNull();
     expect(screen.queryByText("You make it to payday")).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -312,16 +314,12 @@ describe("the strip", () => {
 });
 
 describe("the whole period", () => {
-  it("names what you end with, and what the months add without the money you have", async () => {
+  it("names what you end with, by the subtraction that gives it", async () => {
     renderPage();
     await openPeriod();
-    expect(screen.getAllByText("€2595.00").length).toBeGreaterThan(0);
-    expect(screen.getByText("The months leave +€1595.00 (not counting the €1000.00 you have)")).toBeInTheDocument();
+    expect(subtraction()).toEqual([1000, 4350, -2755, 2595]); // three pays of 1.450
     expect(screen.getByText("You never go below zero")).toBeInTheDocument();
-    expect(screen.getByText(`Lowest point €94.35 · ${en("weekdayDay").format(new Date(2026, 9, 29))}`)).toBeInTheDocument();
-    expect(screen.getByText("Coming in · 3 salaries")).toBeInTheDocument();
-    expect(screen.getAllByText("+€4350.00").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("−€2755.00").length).toBeGreaterThan(0);
+    expect(within(screen.getByRole("dialog")).getByRole("definition")).toHaveTextContent(`€94.35 · ${en("dayShort").format(new Date(2026, 9, 29))}`);
     expect(1000 + 4350 - 2755).toBe(2595);
   });
 
@@ -333,25 +331,16 @@ describe("the whole period", () => {
       .getAllByRole("region")
       .filter((region) => !region.querySelector("section"));
     expect(months.length).toBeGreaterThan(1);
-    // Each month: where it starts → where it ends, what came in, what went out,
-    // what it left. Walked again here from the 1.000 there is.
+    // Each month: where it ends, what comes in, what goes out. Walked again here from the 1.000 there is.
     let balance = 1000;
     for (const month of months) {
-      const [fromText, toText] = (month.querySelector("span > strong")?.parentElement?.textContent ?? "").split("→").map((s) => s.trim());
-      // The figures in order: in and out in the two boxes, again by the bars, then what it left.
-      const [inBox, outBox, inText, outText, leftText] = within(month)
+      const [endText, inText, outText] = within(month)
         .getAllByText(/^[+−]?€[\d,]+\.\d\d$/)
-        // Not where it starts and ends, nor what already came and went.
-        .filter((el) => el.tagName !== "STRONG" && !el.closest("[class*=_soFar_]"))
+        // Not what already came and went.
+        .filter((el) => !el.closest("[class*=_soFar_]"))
         .map((el) => el.textContent ?? "");
-      expect([inBox, outBox]).toEqual([inText, outText]);
-      expect(fromText).toBe(`€${balance.toFixed(2)}`);
-      const left = sumOf([inText, outText]);
-      balance = Math.round((balance + left) * 100) / 100;
-      expect(toText).toBe(`€${balance.toFixed(2)}`);
-      // What it left is the same in − out, and the start and end differ by it.
-      expect(sumOf([leftText])).toBe(left);
-      expect(Math.round((sumOf([toText]) - sumOf([fromText])) * 100) / 100).toBe(left);
+      balance = Math.round((balance + sumOf([inText, outText])) * 100) / 100;
+      expect(endText).toBe(`€${balance.toFixed(2)}`);
     }
     expect(balance).toBe(2595);
   });
@@ -363,7 +352,7 @@ describe("the whole period", () => {
     // The 1.450 of the 30th came on the 25th: in the 1.000 in hand, so September brings nothing more.
     expect(september).toHaveTextContent("Already came +€1450.00");
     expect(september).toHaveTextContent("Coming in€0.00");
-    expect(september).toHaveTextContent("€1000.00 →");
+    expect(subtraction()[0]).toBe(1000);
   });
 
   it("counted from a figure of your own, nothing is said of what came: it is not in that figure", async () => {
@@ -373,7 +362,8 @@ describe("the whole period", () => {
     await openPeriod();
     const september = within(screen.getByRole("dialog")).getByRole("region", { name: "September 2026" });
     expect(september).not.toHaveTextContent("Already");
-    expect(september).toHaveTextContent(/From today to/);
+    expect(september).toHaveTextContent("from today");
+    expect(subtraction()[0]).toBe(500);
   });
 
   it("draws the balance as a line you scrub, and names the day under the finger", async () => {
@@ -478,7 +468,7 @@ describe("the incomes, from «Έσοδα»", () => {
     expect(screen.queryByRole("button", { name: "Add monthly income" })).toBeNull();
     // 1.000 + 3 × 1.450 + 3 × 400 − 2.755.
     await openPeriod();
-    expect(screen.getByText("The months leave +€2795.00 (not counting the €1000.00 you have)")).toBeInTheDocument();
+    expect(subtraction()).toEqual([1000, 5550, -2755, 3795]);
     expect(3 * 1450 + 3 * 400 - 2755).toBe(2795);
   });
 
@@ -490,7 +480,7 @@ describe("the incomes, from «Έσοδα»", () => {
     expect(sent("planner-skip", ["phone"])).toEqual(["phone", "rent-in"]);
     // Exactly its 1.200 less.
     await openPeriod();
-    expect(screen.getByText("The months leave +€1595.00 (not counting the €1000.00 you have)")).toBeInTheDocument();
+    expect(subtraction()).toEqual([1000, 4350, -2755, 2595]);
     expect(2795 - 1200).toBe(1595);
   });
 
@@ -529,7 +519,7 @@ describe("the incomes, from «Έσοδα»", () => {
     await closeSheet();
     // Not planned with: the months bring nothing in.
     await openPeriod();
-    expect(screen.getByText("The months leave −€2755.00 (not counting the €1000.00 you have)")).toBeInTheDocument();
+    expect(subtraction()).toEqual([1000, 0, -2755, -1755]);
   });
 });
 
@@ -553,7 +543,8 @@ describe("the scales at the top of «Τα ποσά σου»", () => {
     expect(3 * 1450 + 3 * 400).toBe(5550);
     // Second way: the period sheet's own words for the same months.
     await openPeriod();
-    expect(screen.getByText("The months leave +€2795.00 (not counting the €1000.00 you have)")).toBeInTheDocument();
+    const [have, , , end] = subtraction();
+    expect(end - have).toBe(2795);
   });
 
   it("speak for the month on «Month»: the same in and out as the month's own tiles", async () => {

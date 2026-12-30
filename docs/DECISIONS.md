@@ -480,8 +480,11 @@ this file disagree, ask him — one of them is a bug.
   the category or the card goes to the next step. Going Back still unanswers the step.
 - **[input:phone-16px] Fields are 16px on phones, so iOS never zooms in** (2026-12-02): touch screens only (`hover: none` + `pointer: coarse`); desktop keeps
   13–14px. Pinch-zoom stays allowed, for those who need it.
-- **[planner:month-table] The planner's «Όλο το διάστημα» has no «Ανά μήνα» table** (2026-12-07, R08): on a phone it cut the balance column, and the month cards
-  say every figure already.
+- **[planner:month-table] The planner's «Όλο το διάστημα» has no «Ανά μήνα» table** (2026-12-07, R08): on a phone it cut the balance column.
+- **[planner:period-words] «Όλο το διάστημα» says each figure once, in few words** (owner, 2026-12-30: «έχει υπερβολικά πολλά λόγια»): a coloured box with
+  whether the money lasts (from which day, how low), the subtraction with its result as the one large figure, a row a month (end, in, out). No explaining
+  sentences, no split by kind (it is on «Μπαίνουν / Βγαίνουν»), no net a month. Emphasis: size for the answer, bold for days and amounts, green / red for in /
+  out. *Don't:* underline, which here means a link. **The days of «Τι μένει, μέρα με μέρα» are boxes of one height**, whatever is in them.
 - **[bills:per-month] A bill's own «/μήνα» is what it costs when charged; a spread figure says «μ.ό.»** (2026-12-07, R09). Monthly → its charge; less often → «≈
   X/μήνα αναλογία». Any figure that is a year ÷ 12 with months off in it is written «μ.ό. X / μήνα». The numbers themselves did not change.
 - **[budgets:page] «Προϋπολογισμοί» is its own page, on the planner's limit lines** (2026-12-07): one month stepped with ‹ ›, its total on top, one card per
