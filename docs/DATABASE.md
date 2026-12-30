@@ -8,7 +8,7 @@ reasons are in `docs/DECISIONS.md`.
 - **Keep it updated in the same change** that adds or changes a collection, a field, an index
   or a rule.
 - **The code is the truth**: types in `src/shared/types/IndexTypes.ts`, writers in
-  `src/firebase/firestore.ts`, `src/firebase/business.ts`, `src/firebase/names.ts`. If this
+  `src/firebase/firestore.ts` (the door; the code by subject in `src/firebase/data/`), `src/firebase/business.ts`, `src/firebase/names.ts`. If this
   file and the code disagree, the code wins — fix this file.
 
 ## Budget: the free plan

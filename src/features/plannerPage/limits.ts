@@ -1,7 +1,7 @@
 import type { BudgetLine } from "./plannerUtils";
 
 // Which planner lines are limits, and where they are stored: apart from the planner's own utils, so clearing data
-// (`firebase/firestore.ts`) does not bring the whole planner in at start-up.
+// (`firebase/data/reset.ts`) does not bring the whole planner in at start-up.
 
 /** The key of the planner's lines in the account's workspace. */
 export const LINES_KEY = "planner-lines";

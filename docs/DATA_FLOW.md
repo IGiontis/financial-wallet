@@ -247,7 +247,7 @@ both sides of the save:
   Forms: `EditTransactionModal` (notes), `EditGoalModal` (icon, colour, notes, deadline, plan-from, parts),
   `AddBillModal` on an edit (notes, due month, pause, start month), Settings profile (age, city, country).
   The update DTOs type these fields `T | null` (`IndexTypes.ts`).
-- **The write**: `forUpdate` (`src/firebase/firestore.ts`) — `undefined` left out, `null` → `deleteField()`,
+- **The write**: `forUpdate` (`src/firebase/data/writes.ts`) — `undefined` left out, `null` → `deleteField()`,
   anything else written with user text cleaned and no `undefined` at any depth. Used by `updateTransaction`,
   `updateCategories`, `updateInvestmentGoal`, `updateBill`, `updateDebt`, `updateUser`.
   `updateTransaction` also always speaks for `metadata` (fuel): none takes it off.

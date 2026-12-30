@@ -24,7 +24,8 @@ how things work — see `docs/ARCHITECTURE.md`.
 - `src/context/` — `AuthContext.tsx`, `ThemeContext.tsx` (+ their `*ContextValue.ts`).
 - `src/demo/` — the public demo: in-memory Firestore, fixtures, demo chrome, guided tour.
 - `src/features/` — one folder per page/area (below).
-- `src/firebase/` — the ONLY place that talks to Firebase (config, auth, Firestore calls).
+- `src/firebase/` — the ONLY place that talks to Firebase (config, auth, Firestore calls). `firestore.ts` is the door the app imports from; the code sits by subject in
+  `data/`: `writes` (what every write uses), `users`, `transactions` (transfers too), `categories`, `goals`, `contributions`, `bills`, `debtCash`, `debts`, `reset`, `accountWipe`.
 - `src/i18n/` — i18next setup and `locales/el.json`, `locales/en.json`.
 - `src/lib/` — router, lazy chunks, guards, query client, sync/cache helpers, PWA update.
 - `src/shared/` — reusable `components/`, `hooks/`, `utils/`, `feedback/`, `motion/`, `types/`, `css/`.

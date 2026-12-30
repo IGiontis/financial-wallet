@@ -8,7 +8,7 @@ import { join } from "node:path";
 const FOLDER = join(process.cwd(), "src/firebase");
 
 /** Each top-level function of the data layer: its name and its text up to the next one. */
-const functions = readdirSync(FOLDER)
+const functions = readdirSync(FOLDER, { recursive: true, encoding: "utf8" })
   .filter((file) => file.endsWith(".ts") && !file.includes(".test."))
   .flatMap((file) =>
     readFileSync(join(FOLDER, file), "utf8")

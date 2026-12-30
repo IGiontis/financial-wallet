@@ -13,9 +13,23 @@ const files = readdirSync(SRC, { recursive: true, encoding: "utf8" })
 const isTest = (f: string) => /\.test\.tsx?$/.test(f);
 const read = (f: string) => readFileSync(join(SRC, f), "utf8");
 
+const resolved = (from: string, to: string) => posix.normalize(posix.join(posix.dirname(from), to));
+
+/** The data layer's door only passes names on: a test that takes one from it tests the file the name lives in. */
+const DOOR = "firebase/firestore";
+const behindDoor = [...read(`${DOOR}.ts`).matchAll(/export \{([^}]*)\} from "([^"]+)"/g)].map(([, names, from]) => ({
+  file: resolved(`${DOOR}.ts`, from),
+  names: names.split(",").map((name) => name.replace(/\btype\b/, "").trim()),
+}));
+
 /** What the tests load themselves; a part seen only inside another one's test does not count. */
 const loaded = new Set(
-  files.filter(isTest).flatMap((t) => [...read(t).matchAll(/(?:from|import)\s*\(?\s*["'](\.[^"']+)["']/g)].map((m) => posix.normalize(posix.join(posix.dirname(t), m[1])))),
+  files.filter(isTest).flatMap((t) => {
+    const text = read(t);
+    const direct = [...text.matchAll(/(?:from|import)\s*\(?\s*["'](\.[^"']+)["']/g)].map((m) => resolved(t, m[1]));
+    const through = t.startsWith("firebase/") && direct.includes(DOOR) ? behindDoor.filter(({ names }) => names.some((name) => new RegExp(`\\b${name}\\(`).test(text))).map(({ file }) => file) : [];
+    return [...direct, ...through];
+  }),
 );
 
 /** Logic of any real size, and components big enough to hold some: smaller ones are seen by the pages' tests. */

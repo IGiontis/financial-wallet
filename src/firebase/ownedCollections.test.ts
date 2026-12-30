@@ -30,7 +30,7 @@ const NAMED = [
 
 /** A collection named by a variable: only where the variable is one of the names above. */
 const DYNAMIC = /\b(?:collection|doc)\(\s*db\s*,\s*(?!["'`])[\w.]+/g;
-const DYNAMIC_ALLOWED = new Set(["firebase/syncList.ts", "firebase/firestore.ts"]);
+const DYNAMIC_ALLOWED = new Set(["firebase/syncList.ts", ...["writes", "transactions", "debtCash", "debts", "goals", "reset", "accountWipe"].map((name) => `firebase/data/${name}.ts`)]);
 
 describe("the collections an account owns", () => {
   it("lists every collection the app names anywhere", () => {

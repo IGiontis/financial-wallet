@@ -8,7 +8,6 @@ const MOST = 700;
 
 /** The files still over it, at the lines they have: they may only shrink, and leave the list once under (ROADMAP R152). */
 const WAITING: Record<string, number> = {
-  "firebase/firestore.ts": 1612,
   "features/bills/billsUtils.ts": 1581,
   "features/plannerPage/plannerUtils.ts": 1168,
   "features/transactions/pages/TransactionPage.tsx": 1018,
