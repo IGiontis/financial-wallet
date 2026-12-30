@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from "vitest";
-import { deliverPdf, pdfFromJpegs, wrapText } from "./statementPdf";
+import { describe, it, expect } from "vitest";
+import { pdfFromJpegs, wrapText } from "./statementPdf";
 
 // The drawing needs a real canvas; the file around the pictures, and how it is handed over, are checked here.
 
@@ -46,38 +46,5 @@ describe("wrapText", () => {
 
   it("gives one empty line for no words", () => {
     expect(wrapText(measure, "", 10)).toEqual([""]);
-  });
-});
-
-describe("deliverPdf", () => {
-  const blob = new Blob(["%PDF"], { type: "application/pdf" });
-
-  it("uses the share sheet where files can be shared", async () => {
-    const share = vi.fn(async () => {});
-    Object.assign(navigator, { canShare: () => true, share });
-    try {
-      expect(await deliverPdf(blob, "s.pdf", "Statement")).toBe("shared");
-      expect(share).toHaveBeenCalledTimes(1);
-    } finally {
-      Object.assign(navigator, { canShare: undefined, share: undefined });
-    }
-  });
-
-  it("asks for a fresh tap when the share sheet refuses one that came too late", async () => {
-    Object.assign(navigator, { canShare: () => true, share: vi.fn(async () => Promise.reject(new DOMException("late", "NotAllowedError"))) });
-    try {
-      await expect(deliverPdf(blob, "s.pdf", "Statement")).rejects.toMatchObject({ name: "NotAllowedError" });
-    } finally {
-      Object.assign(navigator, { canShare: undefined, share: undefined });
-    }
-  });
-
-  it("downloads where there is no share sheet", async () => {
-    const createObjectURL = vi.fn(() => "blob:x");
-    Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() });
-    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
-    expect(await deliverPdf(blob, "s.pdf", "Statement")).toBe("downloaded");
-    expect(click).toHaveBeenCalledTimes(1);
-    click.mockRestore();
   });
 });

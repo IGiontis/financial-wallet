@@ -220,7 +220,8 @@ Firebase files are in `src/firebase/`. "User doc" = fields on `users/{uid}` read
 - Logic `lineWhen.ts` (`lineWhenLabel`: when a line runs, in words — the Planner's rows and Budgets), `plannerUtils.ts`, `plannerActuals.ts`, `payCycles.ts`, `limits.ts` (`isLimit`: a line with categories), `lineSpending.ts`, `planDays.ts`, `allocationMigration.ts`; tests next to each, `planReconciliation.test.ts`.
 
 ### `settings` — «Ρυθμίσεις»
-- Page `pages/SettingsPage.tsx` (tabs `settingsTabs.ts`, drawn by the shared `PageTabs`); `components/NavStylePicker` (colourway), `MotionEffectsSetting`, `BusinessSetting`, `BillAlertSetting`, `ResetDataSection`, `StatementSection`.
+- Page `pages/SettingsPage.tsx` (tabs `settingsTabs.ts`, drawn by the shared `PageTabs`); `components/NavStylePicker` (colourway), `MotionEffectsSetting`, `BusinessSetting`, `BillAlertSetting`, `ResetDataSection`, `StatementSection`, `DownloadSection` + `DownloadFirst`
+  (the data as files: `download/useDownload.ts`, `transactionsSheet.ts` → `xlsx.ts`, an Excel file with no package · `accountData.ts`, everything as JSON).
 - Firebase `firestore.ts` (`updateUser`, `resetUserData`), `auth.ts`, `accountDeletion.ts`.
 - Tests `pages/SettingsPage.test.tsx`, `displayName.test.ts`.
 

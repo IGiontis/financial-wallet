@@ -238,7 +238,7 @@ const WORDS: Record<"el" | "en", DateWords> = {
 
 const dateLanguage = (language: string | undefined): "el" | "en" => (language?.toLowerCase().startsWith("el") ? "el" : "en");
 
-const two = (n: number) => String(n).padStart(2, "0");
+export const two = (n: number) => String(n).padStart(2, "0");
 const dayAndMonth = (d: Date, w: DateWords) => `${d.getDate()} ${w.months[d.getMonth()]}`;
 const fullDay = (d: Date, w: DateWords) => `${dayAndMonth(d, w)} ${d.getFullYear()}`;
 const clockTime = (d: Date) => `${two(d.getHours())}:${two(d.getMinutes())}`;

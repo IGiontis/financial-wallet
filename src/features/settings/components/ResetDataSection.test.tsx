@@ -14,6 +14,7 @@ vi.mock("../../../firebase/firestore", () => store);
 const account = vi.hoisted(() => ({ settings: {} as Record<string, unknown> }));
 vi.mock("../../../shared/hooks/useWorkspaceSetting", () => ({ useWorkspaceSetting: (key: string, initial: unknown) => [account.settings[key] ?? initial, vi.fn()], useWorkspaceMissing: () => false }));
 vi.mock("../../../shared/hooks/useAuth", () => ({ useAuth: () => ({ currentUser: { uid: "u1" } }) }));
+vi.mock("./DownloadFirst", () => ({ default: () => <p>copy first</p> }));
 vi.mock("react-toastify", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 let client: QueryClient;
@@ -55,6 +56,7 @@ describe("what goes", () => {
     expect(screen.getAllByRole("checkbox").map((b) => (b as HTMLInputElement).checked)).toEqual([true, true, true, true, true, true, false]);
     expect(box(/^My own categories/)).not.toBeChecked();
     expect(screen.getByText("Your account, profile, preferences and the built-in categories are always kept.")).toBeInTheDocument();
+    expect(screen.getByText("copy first")).toBeInTheDocument();
   });
 
   it("exactly the ticked ones, and then how many went", async () => {

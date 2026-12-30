@@ -784,6 +784,10 @@ this file disagree, ask him — one of them is a bug.
   only the change is sent offline too; a refresh on coming back to the app. How it works: `docs/DATA_FLOW.md`; the rest: ROADMAP R38.
 - **[accounts:fresh] The balance update and a new card work on fresh figures** (owner, 2026-12-29: «nai sumfwnw kai sta duo»): both ask what another
   device wrote as they open. A figure that changes meanwhile is shown and said («Μόλις ενημερώθηκε, ήταν …»); what was typed is never touched.
+- **[data:download] «Κατέβασμα των δεδομένων μου»: two rows in Ρυθμίσεις → Δεδομένα** (owner, 2026-12-30, R138, Α of three: «το Α με τις δύο γραμμές»):
+  «Συναλλαγές για Excel» (one row per record, as the Transactions page lists them) and «Όλα τα δεδομένα» (one file, as stored). Also offered in the
+  dialogs that clear the data or delete the account. Rejected: Β a dialog to choose what goes in, Γ one Excel with a sheet per kind.
+  Loading such a file back in is another decision, not taken.
 - **[reset:ties] «Χρέη» and «Δουλειά» are two choices of their own in «Καθαρισμός δεδομένων»** (owner, 2026-12-28: «ναι πρόσθεσε
   Χρέη και Δουλειά»). While one of the two, or the transactions, stays, what they moved on the cards stays too, and the row says
   so: cleared without the transactions, their money is an ordinary record (as a debt deleted from «Αρχείο»); the transactions

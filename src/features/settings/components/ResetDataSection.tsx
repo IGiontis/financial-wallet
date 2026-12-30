@@ -10,6 +10,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../../shared/hooks/useAuth";
 import { resetUserData, type ResetScope } from "../../../firebase/firestore";
 import { useOfflineGuard } from "../../../shared/hooks/useOfflineGuard";
+import DownloadFirst from "./DownloadFirst";
 import { FORM_MODAL } from "../../../shared/components/formModal";
 import { RequiredMark } from "../../../shared/components/RequiredMark";
 import { useHasAccess } from "../../../shared/hooks/useHasAccess";
@@ -57,8 +58,7 @@ export default function ResetDataSection() {
   const items = SCOPE_ITEMS.filter((item) => item.key !== "business" || hasBusiness);
 
   const anySelected = items.some((item) => scope[item.key]);
-  // Typing the word is the brake. This cannot be undone and there is no export,
-  // so a single click is too cheap for what it destroys.
+  // Typing the word is the brake. This cannot be undone, so a single click is too cheap for what it destroys.
   const confirmed = confirmText.trim().toUpperCase() === CONFIRM_WORD;
 
   const close = () => {
@@ -152,6 +152,7 @@ export default function ResetDataSection() {
               <Alert color="secondary" className="py-2" style={{ fontSize: "var(--fs-small)" }}>
                 {t("settings.resetKeeps")}
               </Alert>
+              <DownloadFirst />
 
               <Label for="reset-confirm" className="small fw-medium">
                 {t("settings.resetTypeToConfirm", { word: CONFIRM_WORD })}

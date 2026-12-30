@@ -33,12 +33,14 @@ export interface ActionRowProps {
   danger?: boolean;
   /** A row that opens a field under itself: whether it is open, and the field as `children`. */
   expanded?: boolean;
+  /** A mark in place of the «›»: what the press does, when it opens nothing. */
+  end?: ReactNode;
   /** A fuller name for a screen reader. */
   ariaLabel?: string;
   children?: ReactNode;
 }
 
-export function ActionRow({ icon, label, line, onClick, disabled = false, reason, busy = false, busyLabel, danger = false, expanded, ariaLabel, children }: ActionRowProps) {
+export function ActionRow({ icon, label, line, onClick, disabled = false, reason, busy = false, busyLabel, danger = false, expanded, end, ariaLabel, children }: ActionRowProps) {
   const id = useId();
   const locked = disabled || busy;
   const said = locked && reason ? reason : line;
@@ -69,7 +71,11 @@ export function ActionRow({ icon, label, line, onClick, disabled = false, reason
             </span>
           )}
         </span>
-        {!danger && <Chevron size={18} className={styles.chevron} aria-hidden />}
+        {!danger && (
+          <span className={styles.chevron} aria-hidden>
+            {end ?? <Chevron size={18} />}
+          </span>
+        )}
       </button>
       {expanded && <div className={styles.panel}>{children}</div>}
     </>

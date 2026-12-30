@@ -17,7 +17,7 @@ export interface LegalText {
 }
 
 /** When the texts last changed — shown on both pages. */
-export const LEGAL_UPDATED = new Date(2026, 9, 19);
+export const LEGAL_UPDATED = new Date(2026, 11, 30);
 
 /** Where to get in touch. A public page, already linked from the footer. */
 export const LEGAL_CONTACT_URL = "https://igiontisportfolio.netlify.app/#home";
@@ -89,7 +89,7 @@ const el: Record<LegalDoc, LegalText> = {
         items: [
           "Να δεις τα δεδομένα σου και να τα διορθώσεις — τα περισσότερα απευθείας μέσα από την εφαρμογή.",
           "Να ζητήσεις να διαγραφούν — ή να τα διαγράψεις μόνος σου από τις Ρυθμίσεις.",
-          "Να ζητήσεις αντίγραφό τους σε μορφή που διαβάζεται από υπολογιστή.",
+          "Να πάρεις αντίγραφό τους σε μορφή που διαβάζεται από υπολογιστή — το κατεβάζεις μόνος σου από τις Ρυθμίσεις.",
           "Να αντιταχθείς ή να ζητήσεις περιορισμό της επεξεργασίας.",
           "Να υποβάλεις καταγγελία στην Αρχή Προστασίας Δεδομένων Προσωπικού Χαρακτήρα (www.dpa.gr).",
         ],
@@ -232,7 +232,7 @@ const en: Record<LegalDoc, LegalText> = {
         items: [
           "To see your data and correct it — most of it directly in the app.",
           "To ask for it to be deleted — or delete it yourself from Settings.",
-          "To ask for a copy in a machine-readable form.",
+          "To have a copy in a machine-readable form — download it yourself from Settings.",
           "To object to, or ask to restrict, its processing.",
           "To complain to your data protection authority (in Greece, www.dpa.gr).",
         ],

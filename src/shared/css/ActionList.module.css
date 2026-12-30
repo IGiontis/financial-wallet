@@ -68,6 +68,7 @@
 
 .chevron {
   flex-shrink: 0;
+  display: grid;
   color: var(--color-text-secondary);
 }
 

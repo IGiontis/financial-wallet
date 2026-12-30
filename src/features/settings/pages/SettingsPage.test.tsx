@@ -46,6 +46,8 @@ vi.mock("../../../demo/authDialog", async (original) => ({ ...(await original<ty
 vi.mock("../../../shared/hooks/useCurrencyConverter", () => ({ exchangeRateKeys: { user: (uid: string) => ["userCurrency", uid], rates: () => ["exchangeRates"] } }));
 // The data cards are each their own world; stand-ins are enough to see where they land.
 vi.mock("../components/StatementSection", () => ({ default: () => <p>statement button</p> }));
+vi.mock("../components/DownloadSection", () => ({ default: () => <p>download rows</p> }));
+vi.mock("../components/DownloadFirst", () => ({ default: () => <p>copy first</p> }));
 vi.mock("../components/ResetDataSection", () => ({ default: () => <p>reset button</p> }));
 
 function Where() {
@@ -104,14 +106,14 @@ describe("settings tabs", () => {
     expect(within(panel()).queryByText(/First name/)).not.toBeInTheDocument();
   });
 
-  it("keeps the data cards together, with the statement right above starting over", async () => {
+  it("keeps the data cards together, with the statement and the downloads above starting over", async () => {
     // The «Αρχικό υπόλοιπο» card is gone: the bank and cash readings replaced it.
     renderAt("/settings/data");
     // The categories live on their own page now: here, only the link there.
     expect(await within(panel()).findByRole("link", { name: /Open: Categories/ })).toHaveAttribute("href", "/names/categories");
     expect(within(panel()).queryByText(/opening balance/i)).toBeNull();
     const text = panel().textContent ?? "";
-    const order = ["Open: Categories", "statement button", "reset button"].map((s) => text.indexOf(s));
+    const order = ["Open: Categories", "statement button", "download rows", "reset button"].map((s) => text.indexOf(s));
     expect(order.every((at) => at >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(within(panel()).queryByRole("button", { name: "Delete account" })).not.toBeInTheDocument();
@@ -285,6 +287,7 @@ describe("deleting the account", () => {
   it("sends the password with the account, and nothing before it is typed", async () => {
     deletion.deleteMyAccount.mockClear();
     const dialog = await openDialog();
+    expect(within(dialog).getByText("copy first")).toBeInTheDocument();
     const confirm = within(dialog).getByRole("button", { name: "Delete my account" });
     expect(confirm).toBeDisabled();
     await userEvent.type(within(dialog).getByPlaceholderText(/current password/i), "secret");

@@ -14,6 +14,8 @@ import { DISPLAY_NAME_MAX, cleanDisplayName } from "../displayName";
 import { SettingsSection } from "../components/SettingsSection";
 import { SettingsSkeleton } from "../components/SettingsSkeleton";
 import ResetDataSection from "../components/ResetDataSection";
+import DownloadSection from "../components/DownloadSection";
+import DownloadFirst from "../components/DownloadFirst";
 import { useOfflineGuard } from "../../../shared/hooks/useOfflineGuard";
 import StatementSection from "../components/StatementSection";
 import BillAlertSetting from "../components/BillAlertSetting";
@@ -677,6 +679,11 @@ export function SettingsPage() {
               <StatementSection />
             </SettingsSection>
 
+            {/* ── The data as files ───────────────────────────────────────────────── */}
+            <SettingsSection title={t("settings.download.title")} subtitle={t("settings.download.subtitle")}>
+              <DownloadSection />
+            </SettingsSection>
+
             {/* ── Start over ──────────────────────────────────────────────────────── */}
             <SettingsSection title={t("settings.resetTitle")} subtitle={t("settings.resetSubtitle")}>
               <ResetDataSection />
@@ -863,6 +870,7 @@ export function SettingsPage() {
         </ModalHeader>
         <ModalBody>
           <p style={{ fontSize: "var(--fs-lead)", margin: "0 0 1rem" }}>{t("settings.deleteConfirmBody")}</p>
+          <DownloadFirst />
           {googleUser && <p className="small text-body-secondary mb-0">{t("settings.deleteGoogleConfirm")}</p>}
           {!googleUser && (
             <FormGroup className="mb-0">

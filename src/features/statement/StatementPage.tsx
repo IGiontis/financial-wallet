@@ -31,14 +31,7 @@ import styles from "./css/Statement.module.css";
 import { findCategory } from "../../shared/utils/categories";
 import { RollingFigure } from "../../shared/motion/RollingFigure";
 import type { PdfStatement, PdfTable } from "./statementPdf";
-
-/**
- * A phone, or the app installed on one: an installed app on iOS ignores `window.print()`, so a PDF file is offered
- * instead (`statementPdf`). A computer keeps the print dialogue, whose PDF has real text, with the file as second choice.
- */
-const prefersPdfFile = () =>
-  typeof window !== "undefined" &&
-  (!!window.matchMedia?.("(pointer: coarse)").matches || !!window.matchMedia?.("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
+import { deliverFile, onPhone } from "../../shared/utils/deliverFile";
 
 /** Paper is light whatever the screen is: the page is in the light mode for as long as the print dialogue is open. */
 function usePrintInLight() {
@@ -123,7 +116,7 @@ export function StatementPage({ kind = "personal" }: { kind?: StatementKind }) {
     return () => document.body.classList.remove("statement-open");
   }, []);
   usePrintInLight();
-  const [pdfFirst] = useState(prefersPdfFile);
+  const [pdfFirst] = useState(onPhone);
   const [pdf, setPdf] = useState<PdfState>({ phase: "idle" });
 
   const nameFor = useMemo(() => {
@@ -243,9 +236,8 @@ export function StatementPage({ kind = "personal" }: { kind?: StatementKind }) {
 
   /** Hands a made file over; a share sheet that wants a fresh tap gets a button for it. */
   const hand = async (blob: Blob) => {
-    const { deliverPdf } = await import("./statementPdf");
     try {
-      await deliverPdf(blob, fileName, heading);
+      await deliverFile(blob, fileName, heading);
       setPdf({ phase: "idle" });
     } catch {
       setPdf({ phase: "ready", blob });

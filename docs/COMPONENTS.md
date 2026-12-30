@@ -149,7 +149,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   reference: `ClosingWizard` on `/business/new`). Styles: `src/shared/css/DialogFooter.module.css`. Never a
   `ModalFooter className="justify-content-between"` of a dialog's own.
 - `src/shared/components/ActionList.tsx` — what can be done to a record, as rows in one bordered list in its window's body:
-  `ActionRow` (`icon`, `label`, `line` = what it does; `disabled` + `reason`; `busy` + `busyLabel`; `expanded` + children for a
+  `ActionRow` (`icon`, `label`, `line` = what it does; `disabled` + `reason`; `busy` + `busyLabel`; `end` = a mark in place of «›»; `expanded` + children for a
   field that opens under it), delete last as `<DeleteButton row />`. References: `GoalDetailsModal`, `BillDetailModal`,
   `DebtActionsSheet`. Styles: `src/shared/css/ActionList.module.css`.
 - `src/shared/components/modalMotion.ts` — `MODAL_MS` (dialog fade, = `--motion-modal`) and
@@ -194,6 +194,8 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   Next/Save was refused there. Not one global `submitted` flag.
 - `src/shared/utils/typedBlur.ts` — `typedBlur(formik.handleBlur)`: a blur counts as touched only once
   something was typed (no red on open).
+- `src/shared/utils/deliverFile.ts` — `deliverFile(blob, name, title, share?)` hands a made file over: the phone's share sheet, else a download
+  (a NotAllowedError = ask for a fresh tap); `onPhone()` = a touch screen or the installed app. Statement and `useDownload`.
 - `src/shared/utils/afterPress.ts` — `afterPress(then)`: what a field shows as it is left waits for the press that left it, or the line would push the
   pressed button away and lose the tap (`MoneyInput`).
 - `src/shared/utils/validationMessage.ts` — `validationMessage(msg, t)`: render a Yup message stored as an

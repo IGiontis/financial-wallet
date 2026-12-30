@@ -308,32 +308,3 @@ export async function buildStatementPdf(doc: PdfStatement, ink: PdfInk = readPap
   }
   return pdfFromJpegs(jpegs);
 }
-
-/**
- * Hands the file to the share sheet where the device has one for files, else downloads it. "cancelled" when the sheet was
- * closed. Throws a NotAllowedError when the sheet wants a fresh tap: the caller then offers a button for it.
- */
-export async function deliverPdf(blob: Blob, fileName: string, title: string): Promise<"shared" | "downloaded" | "cancelled"> {
-  const file = typeof File !== "undefined" ? new File([blob], fileName, { type: "application/pdf" }) : undefined;
-  if (file && typeof navigator !== "undefined" && navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title });
-      return "shared";
-    } catch (error) {
-      if ((error as DOMException)?.name === "AbortError") return "cancelled";
-      if ((error as DOMException)?.name === "NotAllowedError") throw error;
-      // Anything else: fall through to a plain download.
-    }
-  }
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  link.rel = "noopener";
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  // Long enough for the download to have started from it.
-  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  return "downloaded";
-}
