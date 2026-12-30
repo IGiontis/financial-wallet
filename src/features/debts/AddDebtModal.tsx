@@ -1,22 +1,20 @@
 import { useState } from "react";
-import { DecimalInput } from "../../shared/components/DecimalInput";
 import { celebrateSave } from "../../shared/feedback/saveFeedback";
-import { FormFeedback, FormGroup, Input, InputGroup, InputGroupText, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
+import { FormFeedback, FormGroup, Input, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
 import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { PayeeInput } from "../transactions/components/PayeeInput";
 import { WizardSteps } from "../transactions/components/WizardSteps";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { useCreateDebt, useEditDebt } from "./useDebts";
-import { monthlyInstalment } from "./debtsUtils";
 import { DateField } from "../../shared/components/DateField";
-import { YesNoChoice } from "../../shared/components/YesNoChoice";
-import { RateHelpButton } from "./RateExplainer";
-import styles from "./css/DebtsPage.module.css";
+import { DebtGoalQuestion } from "./DebtGoalQuestion";
+import { LoanTermsStep } from "./LoanTermsStep";
+import { asInput, useLoanTerms } from "./useLoanTerms";
 import wiz from "../../shared/css/Wizard.module.css";
 import segmented from "../../shared/css/Segmented.module.css";
 import { firestoreToDate, parseISODay, toISODay, happenedDayError, formatDay, todayISO } from "../../shared/utils/dates";
-import type { CreateDebtDTO, Debt, DebtDirection, DebtRateType } from "../../shared/types/IndexTypes";
+import type { CreateDebtDTO, Debt, DebtDirection } from "../../shared/types/IndexTypes";
 import { MoneyMovedPicker } from "./MoneyMovedPicker";
 import { SpendNote } from "../accounts/SpendNote";
 import { useSpendCheck } from "../accounts/useSpendCheck";
@@ -35,13 +33,11 @@ import { useCategories } from "../transactions/hooks/useTransactions";
 import { CheckLines, FormCheck, type CheckRow } from "../../shared/components/FormCheck";
 import { changedAnswers, type Answer } from "../../shared/utils/changedAnswers";
 import { DEBT_CATEGORY_ID, VIRTUAL_CATEGORIES, categoryLabel } from "../../shared/utils/categories";
-import { offeredCategories } from "../../shared/utils/categoryPresets";
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
 import { useAccountList } from "../accounts/useMoneyAccounts";
 import { accountMissing, chosenAccount, mainAccount, storedCardName } from "../accounts/accountsUtils";
 import { RequiredMark } from "../../shared/components/RequiredMark";
 import { MoneyInput } from "../../shared/components/MoneyInput";
-import { SelectField } from "../../shared/components/SelectField";
 import { useRunOnce } from "../../shared/hooks/useRunOnce";
 import { useFormChanged } from "../../shared/hooks/useFormChanged";
 import { UnchangedHint } from "../../shared/components/UnchangedHint";
@@ -50,7 +46,6 @@ import { round2 } from "../../shared/utils/rounding";
 
 // Local calendar day, not `toISOString()`: in Greece that is still yesterday
 // until three in the morning.
-const asInput = (n: number | undefined) => (n === undefined || n === null ? "" : String(n));
 
 // WHERE and WHEN before HOW MUCH: the amount sits on the money step, under its
 // card, and is weighed against what that card held on that day (rule 22).
@@ -110,15 +105,6 @@ export default function AddDebtModal({
   const [amount, setAmount] = useState(asInput(debt?.amount));
   const [date, setDate] = useState(() => (debt ? toISODay(debt.date) : todayISO()));
   const [dueDate, setDueDate] = useState(() => (debt?.dueDate ? toISODay(debt.dueDate) : ""));
-  // On a saved debt a term is what made it a loan, so it answers the question. A new one starts on «Όχι»: most debts between
-  // people carry no interest.
-  const [withInterest, setWithInterest] = useState<boolean | undefined>(debt ? (debt.termMonths ?? 0) > 0 : false);
-  const [rateType, setRateType] = useState<DebtRateType>(debt?.rateType ?? "fixed");
-  const [rate, setRate] = useState(debt?.rateType === "floating" ? "" : asInput(debt?.interestRate));
-  const [base, setBase] = useState(asInput(debt?.baseRate));
-  const [margin, setMargin] = useState(asInput(debt?.margin));
-  const [term, setTerm] = useState(asInput(debt?.termMonths));
-  const [free, setFree] = useState(asInput(debt?.interestFreeMonths));
   const [touched, setTouched] = useState(false);
   const [askedInterest, setAskedInterest] = useState(false);
   // `null`: not answered yet (a new debt starts with neither tile chosen). `undefined`: «Όχι», no money handed over, or saved
@@ -126,9 +112,11 @@ export default function AddDebtModal({
   // required) asks again.
   const [account, setAccount] = useState<string | undefined | null>(debt ? debt.accountId : null);
   const [moneyTried, setMoneyTried] = useState(false);
+  const value = parseFloat(amount);
+  const loan = useLoanTerms(debt, value);
+  const { withInterest, floating, allInRate, termValue, freeValue, isLoanEntry, instalment } = loan;
   // «No change, no Save»: saved unchanged, it would still write and bump `updatedAt` on every device. Compared by meaning
   // (`useFormChanged`), the loan's figures only when it is a loan. The card answer keeps «not answered» / «Όχι» / «Ναι, κάρτα» apart.
-  const loanAnswers = withInterest === true;
   const typedNow = {
     direction,
     person,
@@ -136,13 +124,7 @@ export default function AddDebtModal({
     amount: asNumber(amount),
     date,
     dueDate,
-    withInterest,
-    rateType: loanAnswers ? rateType : undefined,
-    rate: loanAnswers && rateType !== "floating" ? asNumber(rate) : undefined,
-    base: loanAnswers && rateType === "floating" ? asNumber(base) : undefined,
-    margin: loanAnswers && rateType === "floating" ? asNumber(margin) : undefined,
-    term: loanAnswers ? asNumber(term) : undefined,
-    free: loanAnswers ? asNumber(free) : undefined,
+    ...loan.typed,
     account: account === null ? "unanswered" : account === undefined ? "no" : `card:${account}`,
   };
   const [opened] = useState(typedNow);
@@ -173,19 +155,6 @@ export default function AddDebtModal({
   // As written: the card chosen, or the only place there is. With no places at all, as before.
   const writtenAccount = account === null ? undefined : account === undefined || accounts.length === 0 || linked ? account : chosenAccount(accounts, account, debt?.accountId);
 
-  const value = parseFloat(amount);
-  const termValue = parseInt(term, 10);
-  const freeValue = Number.isFinite(parseInt(free, 10)) ? Math.max(parseInt(free, 10), 0) : 0;
-  // A term is enough to make it a loan: twelve άτοκες δόσεις charge nothing and
-  // are still a fixed payment with a known end.
-  const isLoanEntry = withInterest === true && Number.isFinite(termValue) && termValue > 0;
-
-  // A floating loan is quoted in two parts, index and margin. Every figure below is worked out from their sum, which holds until
-  // the next reset.
-  const floating = rateType === "floating";
-  const num = (raw: string) => (Number.isFinite(parseFloat(raw)) ? parseFloat(raw) : 0);
-  const allInRate = floating ? Math.max(num(base) + num(margin), 0) : Math.max(num(rate), 0);
-  const instalment = isLoanEntry && Number.isFinite(value) ? monthlyInstalment(value, allInRate, termValue, freeValue) : 0;
   const personOk = person.trim() !== "";
   const amountOk = Number.isFinite(value) && value > 0;
   const when = parseISODay(date);
@@ -223,31 +192,6 @@ export default function AddDebtModal({
     setStep(target);
   };
 
-  // The two cells that appear in both layouts, written once.
-  const termField = (
-    <FormGroup className="flex-fill">
-      <Label className="small fw-medium" for="debt-term">
-        {t("debts.termMonths")}
-      </Label>
-      <InputGroup>
-        <Input id="debt-term" type="number" min={1} step="1" inputMode="numeric" value={term} onChange={(e) => setTerm(e.target.value)} placeholder="60" />
-        <InputGroupText>{t("debts.monthsUnit")}</InputGroupText>
-      </InputGroup>
-    </FormGroup>
-  );
-
-  const freeField = (
-    <FormGroup className="flex-fill">
-      <Label className="small fw-medium" for="debt-free">
-        {t("debts.interestFree")}
-      </Label>
-      <InputGroup>
-        <Input id="debt-free" type="number" min={0} step="1" inputMode="numeric" value={free} onChange={(e) => setFree(e.target.value)} placeholder="0" />
-        <InputGroupText>{t("debts.monthsUnit")}</InputGroupText>
-      </InputGroup>
-    </FormGroup>
-  );
-
   const save = () => void runSave(saveNow);
   const saveNow = async () => {
     if (unchanged) return;
@@ -259,11 +203,6 @@ export default function AddDebtModal({
       return;
     }
 
-    // The index date says when the rate was last read. Re-saving a loan to fix
-    // its label has not re-read anything, so an unchanged rate keeps its date.
-    const rateUnchanged = debt?.rateType === "floating" && debt.baseRate === num(base) && debt.margin === num(margin);
-    const reviewedAt = rateUnchanged && debt?.rateReviewedAt ? debt.rateReviewedAt : new Date();
-
     const data: CreateDebtDTO = {
       person: person.trim(),
       direction,
@@ -271,15 +210,7 @@ export default function AddDebtModal({
       amount: value,
       date: when,
       dueDate: parseISODay(dueDate) ?? undefined,
-      // Only when both are there: a rate without a term cannot be amortised. On a floating loan the stored rate is the sum of the two
-      // parts, so anything reading only that gets the rate in force; the parts are kept beside it so the index can be updated alone.
-      interestRate: isLoanEntry && allInRate > 0 ? allInRate : undefined,
-      termMonths: isLoanEntry ? termValue : undefined,
-      interestFreeMonths: isLoanEntry && freeValue > 0 ? freeValue : undefined,
-      rateType: isLoanEntry && floating ? "floating" : undefined,
-      baseRate: isLoanEntry && floating ? num(base) : undefined,
-      margin: isLoanEntry && floating ? num(margin) : undefined,
-      rateReviewedAt: isLoanEntry && floating ? reviewedAt : undefined,
+      ...loan.toSave(),
       accountId: writtenAccount,
     };
 
@@ -372,7 +303,7 @@ export default function AddDebtModal({
     { label: t("common.amount"), of: (v) => v.amount, say: (v) => formatCurrency(v.amount ?? 0) },
     { label: t("debts.addWizard.stepInterest"), of: (v) => v.withInterest, say: (v) => t(v.withInterest ? "debts.addWizard.interestYes" : "debts.addWizard.plain") },
     // The loan's own figures: only while it is one.
-    ...(loanAnswers
+    ...(withInterest === true
       ? [
           { label: t("debts.addWizard.rateType"), of: (v: typeof typedNow) => v.rateType, say: (v: typeof typedNow) => (v.rateType ? t(v.rateType === "floating" ? "debts.rateFloating" : "debts.rateFixed") : "") },
           {
@@ -397,7 +328,7 @@ export default function AddDebtModal({
           {
             step: "interest" as const,
             title: `${pct.format(allInRate)}% · ${months(termValue)}`,
-            sub: [t(floating ? "debts.rateFloating" : "debts.rateFixed"), floating && rateParts(num(base), num(margin)), freeValue > 0 && `${t("debts.interestFree")}: ${months(freeValue)}`].filter(Boolean).join(" · "),
+            sub: [t(floating ? "debts.rateFloating" : "debts.rateFixed"), floating && rateParts(loan.base, loan.margin), freeValue > 0 && `${t("debts.interestFree")}: ${months(freeValue)}`].filter(Boolean).join(" · "),
           },
         ]
       : []),
@@ -500,101 +431,7 @@ export default function AddDebtModal({
             </>
           )}
 
-          {/* The cost of the loan appears before anything is saved. */}
-          {step === "interest" && (
-            <YesNoChoice
-              required
-              question={t("debts.addWizard.titleInterest")}
-              hideQuestion
-              value={withInterest}
-              onChange={setWithInterest}
-              yesLabel={t("debts.addWizard.interestYes")}
-              yesHint={t("debts.addWizard.interestYesHint")}
-              noLabel={t("debts.addWizard.interestNo")}
-              noHint={t("debts.addWizard.interestNoHint")}
-              className="mb-0"
-            >
-              {/* Fixed or floating, before any figure is typed: a floating loan recorded as fixed would promise a payment the bank never did. */}
-              <div className={`${segmented.group} ${segmented.even} mb-1`} role="group" aria-label={t("debts.addWizard.rateType")}>
-                <button type="button" className={`${segmented.item} ${!floating ? segmented.active : ""}`} aria-pressed={!floating} onClick={() => setRateType("fixed")}>
-                  {t("debts.rateFixed")}
-                </button>
-                <button type="button" className={`${segmented.item} ${floating ? segmented.active : ""}`} aria-pressed={floating} onClick={() => setRateType("floating")}>
-                  {t("debts.rateFloating")}
-                </button>
-              </div>
-              <div className="small text-body-secondary mb-2">
-                {t("debts.rateTypeHint")}
-                <RateHelpButton formatCurrency={formatCurrency} locale={lang} />
-              </div>
-
-              {/* Two fields to a row, never three: at 375px a third squeezes the number inputs until "300" cannot be read. */}
-              {floating ? (
-                <>
-                  <div className="d-flex gap-2">
-                    <FormGroup className="flex-fill">
-                      <Label className="small fw-medium" for="debt-base">
-                        {t("debts.baseRate")}
-                      </Label>
-                      <InputGroup>
-                        <DecimalInput id="debt-base" allowNegative value={base} onChange={setBase} placeholder="2,4" />
-                        <InputGroupText>%</InputGroupText>
-                      </InputGroup>
-                    </FormGroup>
-
-                    <FormGroup className="flex-fill">
-                      <Label className="small fw-medium" for="debt-margin">
-                        {t("debts.margin")}
-                      </Label>
-                      <InputGroup>
-                        <DecimalInput id="debt-margin" value={margin} onChange={setMargin} placeholder="1,2" />
-                        <InputGroupText>%</InputGroupText>
-                      </InputGroup>
-                    </FormGroup>
-                  </div>
-
-                  <div className="d-flex gap-2">
-                    {termField}
-                    {freeField}
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="d-flex gap-2">
-                    <FormGroup className="flex-fill">
-                      <Label className="small fw-medium" for="debt-rate">
-                        {t("debts.interestRate")}
-                      </Label>
-                      <InputGroup>
-                        <DecimalInput id="debt-rate" value={rate} onChange={setRate} placeholder="7" />
-                        <InputGroupText>%</InputGroupText>
-                      </InputGroup>
-                    </FormGroup>
-                    {termField}
-                  </div>
-
-                  <div className="d-flex gap-2">
-                    {freeField}
-                    <div className="flex-fill" />
-                  </div>
-                </>
-              )}
-              <small className="text-body-secondary d-block mb-2">{t("debts.interestFreeHint")}</small>
-              {!isLoanEntry && <div className={`${wiz.wizNote} mb-2`}>{t("debts.addWizard.noTermNote")}</div>}
-
-              {instalment > 0 && (
-                <div className={styles.loanPreview}>
-                  <span className={styles.loanPreviewAmount}>
-                    {t("debts.instalmentIs", { amount: formatCurrency(instalment) })}
-                    {floating && <span className={styles.loanPreviewNote}> · {t("debts.atTodaysRate")}</span>}
-                  </span>
-                  <span className={styles.loanPreviewCost}>{t("debts.loanCost", { total: formatCurrency(receiptTotal), interest: formatCurrency(receiptInterest) })}</span>
-                  {floating && <span className={styles.loanPreviewCost}>{t("debts.rateParts", { base: pct.format(num(base)), margin: pct.format(num(margin)) })} = {pct.format(allInRate)}%</span>}
-                  {freeValue > 0 && allInRate > 0 && <span className={styles.loanPreviewCost}>{t("debts.freeThenCharged", { free: freeValue, rate: pct.format(allInRate) })}</span>}
-                </div>
-              )}
-            </YesNoChoice>
-          )}
+          {step === "interest" && <LoanTermsStep loan={loan} total={receiptTotal} interest={receiptInterest} />}
           {step === "interest" && askedInterest && withInterest === undefined && <div className="invalid-feedback d-block">{t("debts.addWizard.answerNeeded")}</div>}
 
           {step === "dates" && (
@@ -637,54 +474,7 @@ export default function AddDebtModal({
                   hideQuestion
                   toGoal={
                     !debt && borrowed && goals.length > 0 ? (
-                      <div className={styles.toGoal}>
-                        <YesNoChoice
-                          required
-                          question={t("debts.toGoalAsk")}
-                          value={toGoalAnswer}
-                          onChange={setToGoalAnswer}
-                          yesLabel={t("debts.toGoalYes")}
-                          noLabel={t("debts.toGoalNo")}
-                          className="mb-0"
-                        >
-                          <Label className="small fw-medium" for="debt-goal">
-                            {t("debts.toGoalWhich")}
-                            <RequiredMark />
-                          </Label>
-                          {/* Nothing chosen in advance: the reader names the goal. */}
-                          <SelectField
-                            id="debt-goal"
-                            size="sm"
-                            label={t("debts.toGoalWhich")}
-                            required
-                            options={goals.map((g) => ({ value: g.id, label: g.name, icon: g.icon ?? "🎯" }))}
-                            value={goalId}
-                            onChange={setGoalId}
-                            invalid={moneyTried && !forGoal}
-                            placeholder={t("debts.toGoalPick")}
-                          />
-                          {moneyTried && !forGoal && <div className="invalid-feedback d-block">{t("debts.toGoalNeeded")}</div>}
-                          {forGoal && (
-                            <>
-                              <Label className="small fw-medium mt-2" for="debt-goal-category">
-                                {t("debts.toGoalCategory")}
-                              </Label>
-                              {/* Nothing chosen in advance: left empty, the expense goes where the goal's
-                                  own category says at save — and the review says so. */}
-                              <SelectField
-                                id="debt-goal-category"
-                                size="sm"
-                                label={t("debts.toGoalCategory")}
-                                options={[{ value: "", label: t("debts.toGoalCategoryNone", { fallback: otherName }) }, ...offeredCategories(expenseCategories, [goalCategory]).map((c) => ({ value: c.id, label: categoryLabel(c.name, t), icon: c.icon }))]}
-                                value={goalCategory}
-                                onChange={setGoalCategory}
-                              />
-                              <p className="small text-body-secondary mb-0 mt-2">{t("debts.toGoalHint", { goal: forGoal.name })}</p>
-                            </>
-                          )}
-                        </YesNoChoice>
-                        {moneyTried && toGoalAnswer === undefined && <div className="invalid-feedback d-block mt-2">{t("debts.addWizard.answerNeeded")}</div>}
-                      </div>
+                      <DebtGoalQuestion goals={goals} categories={expenseCategories} answer={toGoalAnswer} onAnswer={setToGoalAnswer} goal={forGoal} onGoal={setGoalId} category={goalCategory} onCategory={setGoalCategory} fallback={otherName} tried={moneyTried} />
                     ) : undefined
                   }
                 />

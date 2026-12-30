@@ -38,7 +38,8 @@ const EDIT_FORMS = [
   "features/names/PayeeNameModal.tsx", // rename
   "features/business/BusinessWizard.tsx",
   "features/business/ClosingWizard.tsx",
-  "features/settings/pages/SettingsPage.tsx", // profile, preferences
+  "features/settings/components/ProfileCard.tsx",
+  "features/settings/components/PreferencesTab.tsx",
 ];
 
 /** Dialogs that take data but never open a stored record to change it — gated on their required answers instead. */

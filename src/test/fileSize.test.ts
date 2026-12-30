@@ -6,15 +6,6 @@ const SRC = join(process.cwd(), "src");
 /** The most lines a file of code may have: one subject, read in one go. */
 const MOST = 700;
 
-/** The files still over it, at the lines they have: they may only shrink, and leave the list once under (ROADMAP R152). */
-const WAITING: Record<string, number> = {
-  "features/transactions/pages/TransactionPage.tsx": 1018,
-  "features/settings/pages/SettingsPage.tsx": 901,
-  "features/debts/AddDebtModal.tsx": 766,
-  "features/bills/AddBillModal.tsx": 760,
-  "features/plannerPage/PlannerPage.tsx": 725,
-};
-
 const code = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
@@ -30,10 +21,6 @@ describe("no file of code grows past what one can read", () => {
   });
 
   it(`keeps every file at ${MOST} lines or fewer — split it by subject, never raise the number`, () => {
-    expect([...lines].filter(([path, count]) => count > (WAITING[path] ?? MOST)).map(([path, count]) => `${path}: ${count}`)).toEqual([]);
-  });
-
-  it("drops from the list a file that is under the limit", () => {
-    expect(Object.keys(WAITING).filter((path) => (lines.get(path) ?? 0) <= MOST)).toEqual([]);
+    expect([...lines].filter(([, count]) => count > MOST).map(([path, count]) => `${path}: ${count}`)).toEqual([]);
   });
 });

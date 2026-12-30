@@ -18,7 +18,6 @@ import { useMoneyAccounts } from "../accounts/useMoneyAccounts";
 import { goalHeldTotal, projectedTotal } from "../accounts/accountsUtils";
 import { currentBalance } from "../../shared/utils/balance";
 import { useInvestmentGoals } from "../budget/useInvestments";
-import { collected } from "../budget/goalHolding";
 import { goalYear } from "../budget/components/goalOverview";
 import { useBills } from "../bills/useBills";
 import { useDebts } from "../debts/useDebts";
@@ -41,15 +40,14 @@ import {
   type PlannerHorizon,
   type PlanRow,
 } from "./plannerUtils";
-import { goalPlanStart } from "../budget/investmentsUtils";
-import { lineWhenLabel } from "./lineWhen";
+import { rowDates, rowFacts, rowGroup, rowShare } from "./rowDetails";
 import { payCycles, planMonths, sliceSteps } from "./payCycles";
 import PlannerPaydayCard, { type PaydaySteps } from "./components/PlannerPaydayCard";
 import PeriodCard from "./components/PeriodCard";
 import AnswerStrip from "./components/AnswerStrip";
 import PlannerTiles, { type PlannerSheet } from "./components/PlannerTiles";
 import PlannerGlance from "./components/PlannerGlance";
-import PlanRowSheet, { type RowDate, type RowFact } from "./components/PlanRowSheet";
+import PlanRowSheet from "./components/PlanRowSheet";
 import LineSpendSheet from "./components/LineSpendSheet";
 import { horizonForMonth, moneySoFar, monthRange, planMonth } from "./planMonthView";
 import type { PlannerView } from "./components/PlannerPeriod";
@@ -72,7 +70,6 @@ import { PageShell } from "../../shared/components/PageShell";
 import { dateFormat, startOfDay } from "../../shared/utils/dates";
 import { toastDeleted } from "../../shared/feedback/toastDeleted";
 import { useWayBack } from "../../shared/hooks/useWayBack";
-
 
 /**
  * A forward budget: what arrives and what leaves over the months ahead. Nothing is inferred from past spending: bills
@@ -381,10 +378,6 @@ export function PlannerPage({ view: page }: { view: PlannerPageView }) {
   // The same figures at both widths: whole beside the list, or small over it with the whole one tap away.
   const Top = compact ? PlannerGlance : PlannerTiles;
 
-  /** "Dec — Apr · every year", for a line that only runs part of the year (`lineWhenLabel`, shared with Budgets). */
-  const seasonLabel = (line: BudgetLine | undefined) => lineWhenLabel(line, t, lang);
-
-
   // Every row of the plan, as the ledger shows it. A bill, a goal or an instalment opens its details; a line of your own
   // its editor; an income its card, since it is changed on «Έσοδα».
   /** "210 από 250 €", or how far over. */
@@ -450,61 +443,7 @@ export function PlannerPage({ view: page }: { view: PlannerPageView }) {
     }),
   ];
 
-  /** What a row is made of, for its sheet. */
-  const rowFacts = (row: PlanRow): RowFact[] => {
-    const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${formatCurrency(Math.abs(n))}`;
-    const facts: RowFact[] = [[t("planner.factTotal", { months: monthsLabel }), row.enabled ? signed(row.total) : t("planner.offRow")]];
-    // A goal's figures come from the Goals page's own stats. Only a one-time goal has an amount to reach: on a monthly or
-    // yearly one `targetAmount` is each period's, so nothing is "left", and an open-ended one has no amount at all.
-    const goal = row.source === "goal" ? goals.find((g) => g.id === row.id) : undefined;
-    if (goal) {
-      const saved = collected(goal);
-      const amount = goal.goalType === "targeted" && goal.targetAmount ? goal.targetAmount : undefined;
-      const every = goal.targetPeriod === "monthly" || goal.targetPeriod === "yearly" ? goal.targetPeriod : undefined;
-      if (amount !== undefined) facts.push([t("planner.factGoalTarget"), every ? t(`planner.factGoalEvery_${every}`, { amount: formatCurrency(amount) }) : formatCurrency(amount)]);
-      facts.push([t("planner.factGoalSaved"), formatCurrency(saved)]);
-      if (amount !== undefined && !every) facts.push([t("planner.factGoalLeft"), formatCurrency(Math.max(amount - saved, 0))]);
-    }
-    if (row.each !== undefined) facts.push([t("planner.factEach"), formatCurrency(row.each)]);
-    else if (row.perMonth !== undefined) facts.push([t("planner.factPerMonth"), formatCurrency(Math.abs(row.perMonth))]);
-    if (row.occurrences !== undefined) facts.push([t("planner.factTimes"), String(row.occurrences)]);
-    // The monthly average, only over two months or more: half a month would turn 85 € of power into 163 € a month.
-    if (row.enabled && row.total !== 0 && shownMonths >= 2) facts.push([t("planner.factAverage"), formatCurrency(Math.abs(row.total) / shownMonths)]);
-    // A goal meant to start later says from when: the reason nothing is asked before it.
-    const planStart = goal ? goalPlanStart(goal, startOfToday) : undefined;
-    if (planStart) facts.push([t("goals.planFromShort"), dateFormat("day", lang).format(planStart)]);
-    const season = row.source === "line" ? seasonLabel(lines.find((l) => l.id === row.id)) : undefined;
-    if (season) facts.push([t("planner.factSeason"), season]);
-    // A zero row says why it is zero. "×0" would be true and useless.
-    if (row.note) facts.push([t("planner.factNote"), t(`planner.note_${row.note}`)]);
-    const next = shownEvents.find((e) => (e.incomeId === row.id || e.billId === row.id) && !e.late && e.date >= startOfToday);
-    if (next) facts.push([t("planner.factNext"), dateFmt.format(next.date)]);
-    return facts;
-  };
   const sheetRow = rowSheet ? shownRows.find((r) => r.id === rowSheet) : undefined;
-
-  /** Every day a row lands on in the window, from the plan's own events. */
-  const rowDates = (row: PlanRow): RowDate[] =>
-    shownEvents
-      .filter((e) => {
-        if (row.source === "income") return e.incomeId === row.id;
-        if (row.source === "bill") return e.billId === row.id;
-        if (row.source === "debt") return e.debtId === row.id || (e.occurrenceKey?.startsWith(`loan:${row.id}:`) ?? false);
-        if (row.source === "oneoff") return e.occurrenceKey ? e.occurrenceKey.startsWith(`oneoff:${row.id}:`) : e.kind === "income" && e.label === row.label;
-        if (row.source === "goal") return e.goalId === row.id;
-        return false;
-      })
-      .map((e) => ({ date: (e.late && e.expected) || e.date, amount: e.amount, late: e.late }));
-
-  /** Its part of everything on its own side of the plan, in percent. */
-  const rowShare = (row: PlanRow): number | undefined => {
-    const sameSide = shownRows.filter((r) => r.enabled && (row.total < 0 ? r.total < 0 : r.total > 0));
-    const whole = sameSide.reduce((sum, r) => sum + Math.abs(r.total), 0);
-    return whole > 0 && row.total !== 0 ? (Math.abs(row.total) / whole) * 100 : undefined;
-  };
-
-  const rowGroup = (row: PlanRow): string | undefined =>
-    row.source === "bill" ? t("planner.groupBills") : row.source === "goal" ? t("planner.groupGoals") : row.source === "debt" ? t(row.kind === "income" ? "debts.plannerGroupIn" : "debts.plannerGroup") : row.source === "line" ? t("planner.groupMine") : undefined;
 
   return (
     <PageShell>
@@ -681,10 +620,10 @@ export function PlannerPage({ view: page }: { view: PlannerPageView }) {
       {sheetRow && (
         <PlanRowSheet
           row={sheetRow}
-          facts={rowFacts(sheetRow)}
-          group={rowGroup(sheetRow)}
-          share={rowShare(sheetRow)}
-          dates={rowDates(sheetRow)}
+          facts={rowFacts(sheetRow, { t, lang, formatCurrency, goals, lines, events: shownEvents, months: shownMonths, monthsLabel, today: startOfToday })}
+          group={rowGroup(sheetRow, t)}
+          share={rowShare(sheetRow, shownRows)}
+          dates={rowDates(sheetRow, shownEvents)}
           formatCurrency={formatCurrency}
           dateFmt={dateFormat("weekdayDayYear", lang)}
           onToggle={() => toggleRow(sheetRow.id)}

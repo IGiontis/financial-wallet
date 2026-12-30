@@ -49,10 +49,13 @@ const STILL_HERE: Record<string, string[]> = {
   "features/incomes/components/IncomeYearCard.tsx": ["{formatCurrency(year.total)}"],
   "features/plannerPage/components/PlanRowSheet.tsx": ["{signed(d.amount)}"],
   "features/plannerPage/components/PlannerTimeline.tsx": ["{formatCurrency(Math.abs(event.amount))}", "{formatCurrency(Math.abs(occurrence.amount))}"],
+  "features/transactions/components/DayGroups.tsx": ["{formatCurrency(Math.abs(net))}"],
   "features/transactions/components/LedgerCategoryModal.tsx": ["{formatCurrency(r.amount)}"],
+  "features/transactions/components/MobileSummary.tsx": ["{formatCurrency(Math.abs(net))}"],
   "features/transactions/components/SliceTransactionsModal.tsx": ["{formatCurrency(Math.abs(tx.amount))}"],
+  "features/transactions/components/TransactionCard.tsx": ["{formatCurrency(tx.amount)}"],
+  "features/transactions/components/TransactionTableRow.tsx": ["{formatCurrency(tx.amount)}"],
   "features/transactions/pages/LedgerPage.tsx": ["{signed(amount)}", "{signed(r.running)}", "{format(day.in)}", "{format(day.out)}"],
-  "features/transactions/pages/TransactionPage.tsx": ["{formatCurrency(tx.amount)}", "{formatCurrency(Math.abs(net))}"],
 };
 
 /** The expression that opens at `from`, to its closing brace. */

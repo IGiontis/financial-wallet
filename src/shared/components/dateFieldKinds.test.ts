@@ -39,7 +39,8 @@ const KINDS: Record<string, { happened: number; planned: number }> = {
   "features/debts/AddDebtModal.tsx": { happened: 1, planned: 1 },
   "features/kit/FieldsTab.tsx": { happened: 1, planned: 2 }, // the dev-only kit page: one of each look
   // Planned
-  "features/bills/AddBillModal.tsx": { happened: 0, planned: 4 }, // anchor month, starts on, pause from / to
+  "features/bills/BillWhenStep.tsx": { happened: 0, planned: 2 }, // anchor month, starts on
+  "features/bills/BillExtrasStep.tsx": { happened: 0, planned: 2 }, // pause from / to
   "features/budget/components/GoalWizard.tsx": { happened: 0, planned: 1 }, // deadline
   "features/budget/components/PlanFromField.tsx": { happened: 0, planned: 1 },
   "features/incomes/components/IncomeFormModal.tsx": { happened: 0, planned: 4 }, // start, pause from / to, end
