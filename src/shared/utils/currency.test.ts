@@ -34,9 +34,12 @@ describe("currencySymbol", () => {
   });
 
   it("writes a figure short enough for a calendar's day, in each language's own marks", () => {
-    const shown = (lang: string) => [0, 350, 999.4, 1000, 1720, 12345, 123456].map(cellFigure(lang));
-    expect(shown("en")).toEqual(["0", "350", "999", "1k", "1.72k", "12.3k", "123k"]);
-    expect(shown("el")).toEqual(["0", "350", "999", "1k", "1,72k", "12,3k", "123k"]);
+    const shown = (lang: string, currency = "EUR") => [0, 350, 999.4, 1000, 1720, 9949, 9951, 12345, 123456].map((n) => cellFigure(lang, currency)(n));
+    expect(shown("en")).toEqual(["€0", "€350", "€999", "€1k", "€1.7k", "€9.9k", "€10k", "€12k", "€123k"]);
+    expect(shown("el")).toEqual(["0€", "350€", "999€", "1k€", "1,7k€", "9,9k€", "10k€", "12k€", "123k€"]);
+    // «CHF» would not fit: its one letter does.
+    expect(shown("el", "CHF")[4]).toBe("1,7k₣");
+    expect(cellFigure("el", "EUR")(1720, true)).toBe("1.720€");
   });
 
   it("labels the Settings picker", () => {

@@ -180,7 +180,7 @@
     max-width: calc(100% - 1rem);
   }
   .modal-dialog .modal-body {
-    max-height: calc(100dvh - 12rem);
+    max-height: calc(var(--screen-h) - 12rem);
     overflow-y: auto;
   }
 }
@@ -193,7 +193,7 @@
 }
 
 .modal-dialog[data-steady] .modal-content {
-  --steady-room: calc(100dvh - var(--steady-top) - var(--bs-modal-margin) * 2);
+  --steady-room: calc(var(--screen-h) - var(--steady-top) - var(--bs-modal-margin) * 2);
   margin-top: var(--steady-top);
   min-height: min(var(--steady-h, 0px), var(--steady-room));
 }

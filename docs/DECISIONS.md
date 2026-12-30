@@ -220,6 +220,8 @@ this file disagree, ask him — one of them is a bug.
 - **[calendar:borrowed] Borrowed money does not inflate a day's total** (2026-11-24): a loan's row is neutral with a «δανεικά» mark and the day shows two
   figures, «Δικά σου» and «Μπήκαν δανεικά»; a repayment's principal the same («Βγήκαν δανεικά»). Interest is a real cost and stays in the day's own figure. What
   is borrowed: `isDebtTransfer`, the rule the day's totals use too.
+- **[calendar:cell-money] A day's figure in every calendar carries its currency** (owner, 2026-12-30: «να περάσουμε και το νόμισμα … για να ξέρουμε τι είναι
+  αυτός ο αριθμός»). On a phone the one-letter sign and thousands as «1,7k€»; the exact amount is in the day's list below.
 - **[calendar:names] Each calendar says what is in it** (2026-11-24, Γ): the section stays «Ημερολόγιο», its pages are «Πληρωμές & έσοδα» (`/calendar`, only
   what is planned) and «Ημερολόγιο συναλλαγών» (`/calendar/transactions`, what was really recorded). The same rule gave «Δικαιούχοι» and «Κατηγορίες» their own
   titles once they became two pages.
@@ -266,6 +268,8 @@ this file disagree, ask him — one of them is a bug.
 - **[toast:phone] On a phone «saved» is a big filled bar at the bottom, above the «+»** (owner, 2026-12-26, «Α» of three drawings: the old one at the top was
   not seen — «δεν πέφτει καν το μάτι πάνω εκεί»). Green for a save, red with a bin for a delete, red for a failure. While a dialog or the «+»'s menu is open it
   is at the top, so it covers none of their buttons. A computer keeps the card top-right, the owner's own wish of 2026-11-11.
+- **[keyboard:room] What a search finds shows above the phone's keyboard, from the first letter** (owner, 2026-12-30). The page, the dialogs and the lists end where the
+  keyboard starts, the search goes to the top, and the held dates of «Συναλλαγές» scroll away while one types.
 - **[forms:order] WHERE and WHEN before HOW MUCH** (2026-11-12; the day 2026-12-24, R82): the card/cash first, then the day, then the amount, and the review
   lists them so. Why the day: a payment of a day the last balance update has counted takes nothing more from the card, so it must not be refused. Where the day
   sits on the same step as the amount it stays beside it and the check re-runs on either. «Ήρθε» and gap records: account above the amount. Bills and planner

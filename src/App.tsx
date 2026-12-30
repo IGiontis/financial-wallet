@@ -13,6 +13,7 @@ import { ThemeProvider } from "./context/ThemeContext";
 import { seedDefaultCategories } from "./firebase/seedCategories";
 import { OfflineBanner } from "./shared/components/OfflineBanner";
 import { UpdatePrompt } from "./shared/components/UpdatePrompt";
+import { installKeyboardRoom } from "./shared/utils/keyboardRoom";
 import { installModalMotion } from "./shared/components/modalMotion";
 import { installDialogClickGuard } from "./shared/components/dialogClickGuard";
 import { installMotionEffects } from "./shared/hooks/useMotionEffects";
@@ -24,6 +25,7 @@ installModalMotion();
 // The second click of a double-click on a dialog never reaches the row under it.
 installDialogClickGuard();
 installToastDefaults();
+installKeyboardRoom();
 // «Κινούμενα εφέ» from this device, before the first frame (Settings).
 installMotionEffects();
 

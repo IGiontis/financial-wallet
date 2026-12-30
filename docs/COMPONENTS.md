@@ -291,9 +291,11 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
 - `src/shared/utils/currency.ts` — THE table of currencies ([money:currencies]): a new one is ONE line in `TABLE` (name, sign, the demo's rate), plus its code
   in `index.html` and the README; `currency.test.ts` says what is missing. From it: `Currency`, `CURRENCIES`, `isCurrency`, `currencySymbol(code)` (an input's suffix; `useCurrencyConverter().symbol` =
   the display currency's), `smallCurrencySign` (one letter, for a coin or a card's corner), `currencyLabel` (Settings picker), `MONEY_MARKS` (strip signs/codes before parsing, used by `parseAmount`);
-  `cellFigure(lang)` a figure short enough for a phone calendar's day (1,72k · 12,3k).
+  `cellFigure(lang, currency)` a figure short enough for a phone calendar's day, its sign with it (430€ · 1,7k€ · 12k€).
   Never a typed «€» in a `.ts`/`.tsx`/locale string — `currency.test.ts` refuses one (comments, tests and the
   demo's data aside); a figure inside a sentence is `{{amount}}` filled with `format(…)`.
+- `src/shared/utils/keyboardRoom.ts` — a phone's keyboard lies OVER what is fixed to the screen ([keyboard:room]). `installKeyboardRoom` (App.tsx) writes what still shows as `--screen-top` / `--keyboard`;
+  whatever is fixed and holds a box to type in ends at `var(--keyboard)`, heights use `--screen-h`, never `100dvh` (`src/test/keyboardRoom.test.ts`). A list placed by hand asks `seenBottom()`.
 - `src/shared/utils/iconText.ts` — `isSingleIcon` / `iconProblem` / `graphemes`: an icon field takes one emoji.
   Every icon field cuts what is typed to `firstGrapheme` (`shared/utils/categoryNames.ts`) and shows `iconProblem`
   as it is typed: `CategoryModal`, and goals/investments (`GoalLookStep` in `budget/components/GoalWizard.tsx`,

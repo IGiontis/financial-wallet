@@ -11,7 +11,7 @@ import { formatDayMonthWeekday } from "../../../shared/utils/dates";
 
 const money = vi.hoisted(() => ({ rate: 1 }));
 vi.mock("../../../shared/hooks/useCurrencyConverter", () => ({
-  useCurrencyConverter: () => ({ convert: (n: number) => n * money.rate, format: (n: number) => new Intl.NumberFormat("en", { style: "currency", currency: money.rate === 1 ? "EUR" : "USD" }).format(n * money.rate) }),
+  useCurrencyConverter: () => ({ displayCurrency: money.rate === 1 ? "EUR" : "USD", convert: (n: number) => n * money.rate, format: (n: number) => new Intl.NumberFormat("en", { style: "currency", currency: money.rate === 1 ? "EUR" : "USD" }).format(n * money.rate) }),
 }));
 
 const userEvent = userEventBase.setup({ delay: null });
@@ -104,8 +104,8 @@ describe("a day's square", () => {
 
   it("on a phone without the currency, thousands short", () => {
     open();
-    expect(figure(3, "plain")).toBe("500");
-    expect(figure(25, "plain")).toBe("1.45k");
+    expect(figure(3, "plain")).toBe("€500");
+    expect(figure(25, "plain")).toBe("€1.5k");
   });
 
   it("is said aloud with what is on it", () => {
@@ -123,18 +123,18 @@ describe("a day's square", () => {
   it("on a phone too", () => {
     money.rate = 2;
     open();
-    expect(figure(3, "plain")).toBe("1k");
+    expect(figure(3, "plain")).toBe("$1k");
   });
 
   it("on a phone never more than three digits, or the last falls off the square", () => {
     money.rate = 8.5;
     open();
-    expect(figure(3, "plain")).toBe("4.25k"); // 4,250
-    expect(figure(25, "plain")).toBe("12.3k"); // 12,330.10
+    expect(figure(3, "plain")).toBe("$4.3k"); // 4,250
+    expect(figure(25, "plain")).toBe("$12k"); // 12,330.10
     cleanup();
     money.rate = 100;
     open();
-    expect(figure(25, "plain")).toBe("145k"); // 145,060
+    expect(figure(25, "plain")).toBe("$145k"); // 145,060
   });
 });
 

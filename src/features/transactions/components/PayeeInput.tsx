@@ -9,6 +9,7 @@ import { filterPayees, isUnsavedPayee, payeeMatch, payeesByInitial } from "../pa
 import styles from "./css/PayeeInput.module.css";
 import { NameCheck } from "../../../shared/components/NameCheck";
 import { matchNameIn, nameKey } from "../../../shared/utils/nameMatch";
+import { seenBottom } from "../../../shared/utils/keyboardRoom";
 import { cleanLine } from "../../../shared/utils/cleanText";
 
 const MENU_MAX_HEIGHT = 232;
@@ -100,7 +101,7 @@ export function PayeeInput({ value, payees, error, placeholder, disabled, onChan
     if (!input) return;
 
     const box = input.getBoundingClientRect();
-    const below = window.innerHeight - box.bottom - VIEWPORT_MARGIN;
+    const below = seenBottom() - box.bottom - VIEWPORT_MARGIN;
     const above = box.top - VIEWPORT_MARGIN;
     // Flip up only when below genuinely can't hold a useful menu and above is better.
     const dropUp = below < Math.min(MENU_MAX_HEIGHT, 140) && above > below;

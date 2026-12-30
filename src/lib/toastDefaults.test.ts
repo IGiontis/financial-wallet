@@ -74,7 +74,7 @@ describe("toast place", () => {
     const fab = readFileSync(join(__dirname, "..", "features", "layout", "css", "MainLayout.css"), "utf8");
     const size = /--fab-size:\s*([\d.]+rem)/.exec(fab)?.[1];
     expect(size).toBeTruthy();
-    expect(theme).toContain(`--toastify-toast-bottom: calc(var(--space-4) + ${size} + var(--space-3) + env(safe-area-inset-bottom, 0px))`);
+    expect(theme).toContain(`--toastify-toast-bottom: calc(var(--keyboard) + var(--space-4) + ${size} + var(--space-3) + env(safe-area-inset-bottom, 0px))`);
   });
 
   it("goes to the top while a dialog or the «+»'s menu is open, so it covers none of their buttons", () => {

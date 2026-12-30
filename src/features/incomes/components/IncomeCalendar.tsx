@@ -52,6 +52,7 @@ export function IncomeCalendar({
   incomes,
   formatCurrency,
   convert,
+  currency,
   f,
   now,
   bounds,
@@ -64,6 +65,8 @@ export function IncomeCalendar({
   formatCurrency: (n: number) => string;
   /** An amount as kept → in the currency shown: a day's figure carries no sign, so it is the page's own currency. */
   convert: (n: number) => number;
+  /** The one the figures are shown in. */
+  currency: string;
   f: IncomeFormats;
   now: Date;
   /** The months the page has resolved: the calendar does not step outside them. */
@@ -72,9 +75,8 @@ export function IncomeCalendar({
   const { t } = useTranslation();
   const [month, setMonth] = useState(() => startOfMonth(now));
   const [selected, setSelected] = useState<Date | undefined>();
-  const compact = useMemo(() => new Intl.NumberFormat(f.lang, { maximumFractionDigits: 0 }), [f.lang]);
   const phone = useNarrowScreen();
-  const short = useMemo(() => cellFigure(f.lang), [f.lang]);
+  const cellMoney = useMemo(() => cellFigure(f.lang, currency), [f.lang, currency]);
   const dayTitle = useMemo(() => dateFormat("dayMonthWeekday", f.lang), [f.lang]);
   const weekdays = useMemo(() => Array.from({ length: 7 }, (_, i) => dateFormat("weekdayNarrow", f.lang).format(new Date(2024, 0, 1 + i))), [f.lang]);
 
@@ -116,11 +118,13 @@ export function IncomeCalendar({
     setSelected(undefined);
   };
 
-  const markText = (mark: Mark, inCell = false) => {
-    const amount = convert(mark.kind === "arrived" ? mark.status.arrival!.amount : mark.status.expected);
+  const amountOf = (mark: Mark) => (mark.kind === "arrived" ? mark.status.arrival!.amount : mark.status.expected);
+  const about = (mark: Mark) => (mark.status.approximate && mark.kind !== "arrived" ? "≈" : "");
+  const markText = (mark: Mark) => `${about(mark)}${formatCurrency(amountOf(mark))}`;
+  const cellText = (mark: Mark) => {
+    const amount = convert(amountOf(mark));
     // Thousands in a phone's cell are rounded as they are, and leave no room for the «≈».
-    if (inCell && phone && amount >= 1000) return short(amount);
-    return `${mark.status.approximate && mark.kind !== "arrived" ? "≈" : ""}${compact.format(amount)}`;
+    return phone && amount >= 1000 ? cellMoney(amount) : `${about(mark)}${cellMoney(amount, true)}`;
   };
 
   const selectedMarks = selected ? (marks.get(`${selected.getDate()}`) ?? []) : [];
@@ -189,7 +193,7 @@ export function IncomeCalendar({
                   {dayMarks.slice(0, 2).map((mark) => (
                     <span key={`${mark.status.key}-${mark.kind}`} className={`${styles.mark} ${MARK_CLASS[mark.kind]}`}>
                       <span className={styles.markName}>{name(mark.status.incomeId)}</span>
-                      {markText(mark, true)}
+                      {cellText(mark)}
                     </span>
                   ))}
                   {dayMarks.length > 2 && <span className={styles.mark}>+{dayMarks.length - 2}</span>}

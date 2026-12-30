@@ -50,9 +50,15 @@ export const currencyLabel = (currency: Currency): string => {
  */
 export const MONEY_MARKS = new RegExp(`[\\s\\p{Sc}]|${CURRENCIES.join("|")}`, "giu");
 
-/** A figure for a calendar's cell on a phone (about 40px): no sign and no cents, thousands in three digits — 1,45k, 12,3k. */
-export function cellFigure(lang: string): (amount: number) => string {
+/**
+ * A figure for a calendar's cell, its currency's one letter against it and no cents: «430€», «€430». In a phone's (about 40px)
+ * thousands are cut to «1,5k€», «12k€», «123k€»; with `room` they are written whole.
+ */
+export function cellFigure(lang: string, currency: string): (amount: number, room?: boolean) => string {
+  const sign = smallCurrencySign(currency);
+  const signFirst = new Intl.NumberFormat(lang, { style: "currency", currency }).formatToParts(1)[0].type === "currency";
+  const signed = (figure: string) => (signFirst ? sign + figure : figure + sign);
   const whole = new Intl.NumberFormat(lang, { maximumFractionDigits: 0 });
-  const thousands = new Intl.NumberFormat(lang, { maximumSignificantDigits: 3 });
-  return (amount) => (amount >= 1000 ? `${thousands.format(amount / 1000)}k` : whole.format(amount));
+  const tenths = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 });
+  return (amount, room = false) => signed(amount >= 1000 && !room ? `${(amount < 9950 ? tenths : whole).format(amount / 1000)}k` : whole.format(amount));
 }

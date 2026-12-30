@@ -430,6 +430,15 @@
   }
 }
 
+/* The narrowest phones: the figure keeps its currency, and the pill its edges close to it. */
+@media (max-width: 379.98px) {
+  .net {
+    max-width: none;
+    margin-inline: -3px;
+    padding: 0 1px;
+  }
+}
+
 /* What the calendar is made of, under the month, with the key's ⓘ beside it. */
 .scopeRow {
   display: flex;

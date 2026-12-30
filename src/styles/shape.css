@@ -108,6 +108,13 @@
   --focus-width: 2px;
   --focus-offset: 2px;
 
+  /* ── The phone's keyboard ─────────────────────────────────────────────────── */
+  /* The part of the screen a phone's keyboard leaves in sight (utils/keyboardRoom.ts writes the first two): whatever is
+     pinned to the screen starts and ends there. */
+  --screen-top: 0px;
+  --keyboard: 0px;
+  --screen-h: calc(100dvh - var(--screen-top) - var(--keyboard));
+
   /* ── Motion ───────────────────────────────────────────────────────────────── */
   /* One set of timings for everything that moves, the same under reduced motion: there only the travel goes (`--rise` below).
      The modal's duration is also MODAL_MS in shared/components/modalMotion.ts. */

@@ -666,6 +666,8 @@
 
 @layer theme {
   .modal {
+    top: var(--screen-top);
+    height: calc(100% - var(--screen-top) - var(--keyboard));
     --bs-modal-bg: var(--surface-raised);
     --bs-modal-border-color: var(--border-soft);
     --bs-modal-border-radius: var(--radius-modal);
@@ -1086,7 +1088,7 @@ html:root {
   /* A wider screen: under the top bar, a gutter clear of it. */
   --toastify-toast-top-wide: calc(var(--topbar-height) + var(--space-3) + env(safe-area-inset-top, 0px));
   /* Above the «+» (3.25rem, 1rem from the corner — AddFab) and the home bar. */
-  --toastify-toast-bottom: calc(var(--space-4) + 3.25rem + var(--space-3) + env(safe-area-inset-bottom, 0px));
+  --toastify-toast-bottom: calc(var(--keyboard) + var(--space-4) + 3.25rem + var(--space-3) + env(safe-area-inset-bottom, 0px));
   --toastify-toast-min-height: 3rem;
   --toastify-toast-padding: var(--space-2) var(--space-6) var(--space-2) var(--space-3);
   --toastify-toast-bd-radius: var(--radius-menu);

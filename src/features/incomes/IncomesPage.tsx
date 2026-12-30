@@ -97,7 +97,7 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
   const showFigures = page === "all";
   const showList = page === "record" || page === "all";
   const f = useMemo(() => makeFormats(i18n.resolvedLanguage ?? "en"), [i18n.resolvedLanguage]);
-  const { format: formatCurrency, convert } = useCurrencyConverter();
+  const { format: formatCurrency, convert, displayCurrency } = useCurrencyConverter();
   const { incomes, statuses, transactions, overrides, lastReadingAt, now, missing, listMissing, saveIncome, removeIncome, setOverride } = useIncomes();
   // The skeleton for a few seconds at most, then the page — see `usePageLoad`.
   const load = usePageLoad(missing);
@@ -391,6 +391,7 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
                 incomes={byId}
                 formatCurrency={formatCurrency}
                 convert={convert}
+                currency={displayCurrency}
                 f={f}
                 now={now}
                 bounds={bounds}

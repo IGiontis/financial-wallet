@@ -31,10 +31,10 @@ function open(incomes: Income[], ctx: Partial<IncomeContext> = {}, bounds = inco
   const window = incomeWindow(NOW);
   const statuses = resolveIncomes(incomes, { transactions: [], now: NOW, ...ctx }, window.from, window.to);
   const does = { onOpen: vi.fn(), onArrive: vi.fn(), onNewOnDay: vi.fn() };
-  render(<IncomeCalendar statuses={statuses} incomes={new Map(incomes.map((i) => [i.id, i]))} formatCurrency={(n) => `€${convert(n).toFixed(2)}`} convert={convert} f={makeFormats("en")} now={NOW} bounds={bounds} {...does} />);
+  render(<IncomeCalendar statuses={statuses} incomes={new Map(incomes.map((i) => [i.id, i]))} formatCurrency={(n) => `€${convert(n).toFixed(2)}`} convert={convert} currency="EUR" f={makeFormats("en")} now={NOW} bounds={bounds} {...does} />);
   return does;
 }
-/** The open month's days by what they say — «5 September · Rent 400» — without the weekday. */
+/** The open month's days by what they say — «5 September · Rent €400.00» — without the weekday. */
 const days = (label: RegExp) =>
   within(screen.getByRole("group", { name: label }))
     .getAllByRole("button")
@@ -50,7 +50,7 @@ const text = () => document.body.textContent!;
 describe("the month's days", () => {
   it("in another currency: each day in it, as the total above them", () => {
     open([salary], { transactions: [salaryEarly] }, undefined, (n) => n * 2);
-    expect(said()).toEqual(["22 September · Salary 2,900", "30 September · Salary 2,900"]);
+    expect(said()).toEqual(["22 September · Salary €2900.00", "30 September · Salary €2900.00"]);
     expect(screen.getByText("arrived €2900.00 of €2900.00")).toBeInTheDocument();
   });
 
@@ -59,21 +59,21 @@ describe("the month's days", () => {
     open([rent, lessons, { ...salary, amount: 1720, variable: true }]);
     phone = false;
     const cell = (day: number) => days(/September 2026/)[day - 1];
-    expect([5, 20, 30].map((day) => cell(day).textContent)).toEqual(["5Rent400", "20Lessons≈320", "30Salary1.72k"]);
-    expect(said()).toContain("30 September · Salary ≈1,720");
+    expect([5, 20, 30].map((day) => cell(day).textContent)).toEqual(["5Rent€400", "20Lessons≈€320", "30Salary€1.7k"]);
+    expect(said()).toContain("30 September · Salary ≈€1720.00");
   });
 
   it("each income on its day: what came at its real figure, what is owed about", () => {
     open([rent, lessons, salary], { transactions: [{ ...rentCame, amount: 410 }] });
     expect(days(/September 2026/)).toHaveLength(30);
-    expect(said()).toEqual(["5 September · Rent 410", "20 September · Lessons ≈320", "30 September · Salary 1,450"]);
+    expect(said()).toEqual(["5 September · Rent €410.00", "20 September · Lessons ≈€320.00", "30 September · Salary €1450.00"]);
     // 410 came; 410 + 320 + 1450 = 2180.
     expect(screen.getByText("arrived €410.00 of ≈€2180.00")).toBeInTheDocument();
   });
 
   it("came early: on the day it came, and on its own day too, counted once", () => {
     open([salary], { transactions: [salaryEarly] });
-    expect(said()).toEqual(["22 September · Salary 1,450", "30 September · Salary 1,450"]);
+    expect(said()).toEqual(["22 September · Salary €1450.00", "30 September · Salary €1450.00"]);
     expect(screen.getByText("arrived €1450.00 of €1450.00")).toBeInTheDocument();
     expect(text()).toContain("expected 30 Sep 2026 · arrived 22 Sep 2026, 8 days early");
   });
@@ -81,10 +81,10 @@ describe("the month's days", () => {
   it("October's money that came in September shows on its day, and counts for October", async () => {
     const early = { ...rent, start: "2026-10", day: 1 };
     open([early], { transactions: [came("rent", 400, new Date(2026, 8, 23), "2026-10-01")] });
-    expect(said()).toEqual(["23 September · Rent 400"]);
+    expect(said()).toEqual(["23 September · Rent €400.00"]);
     expect(screen.queryByText(/^arrived €/)).not.toBeInTheDocument();
     await press("Next month");
-    expect(said(/October 2026/)).toEqual(["1 October · Rent 400"]);
+    expect(said(/October 2026/)).toEqual(["1 October · Rent €400.00"]);
     expect(screen.getByText("arrived €400.00 of €400.00")).toBeInTheDocument();
   });
 
@@ -101,12 +101,12 @@ describe("the month's days", () => {
 
   it("one with no day, once it came, is on the day it came and no other", () => {
     open([undated], { transactions: [came("allow", 70, new Date(2026, 8, 10), "2026-09-01")] });
-    expect(said()).toEqual(["10 September · Allowance 70"]);
+    expect(said()).toEqual(["10 September · Allowance €70.00"]);
   });
 
   it("three on a day: two shown, «+1», all three read out", () => {
     open([income("a", "One", 1, 28), income("b", "Two", 2, 28), income("c", "Three", 3, 28)]);
-    expect(said()).toEqual(["28 September · One 1, Two 2, Three 3"]);
+    expect(said()).toEqual(["28 September · One €1.00, Two €2.00, Three €3.00"]);
     expect(screen.getByText("+1")).toBeInTheDocument();
   });
 });
@@ -172,7 +172,7 @@ describe("going from month to month", () => {
     await press(/10 September/);
     await press("Next month");
     expect(screen.queryByText("Nothing on that day.")).not.toBeInTheDocument();
-    expect(said(/October 2026/)).toEqual(["5 October · Rent 400", "30 October · Salary 1,450"]);
+    expect(said(/October 2026/)).toEqual(["5 October · Rent €400.00", "30 October · Salary €1450.00"]);
     expect(screen.getByRole("button", { name: "Next month" })).toBeDisabled();
     await press("Previous month");
     await press("Previous month");

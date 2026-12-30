@@ -11,7 +11,7 @@
   /* Pinned to the four edges, not sized by `100vh`/`100dvh`: in the iPhone's installed app those units count the status bar
      too, so the shell would be taller than what shows and slide under the clock. */
   position: fixed;
-  inset: 0;
+  inset: var(--screen-top) 0 var(--keyboard);
   overflow: hidden;
 }
 

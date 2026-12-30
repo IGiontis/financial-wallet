@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { FiAlertCircle, FiCheck, FiChevronDown } from "react-icons/fi";
 import { SearchInput } from "./SearchInput";
 import { matchesQuery } from "../utils/search";
+import { seenBottom } from "../utils/keyboardRoom";
 import { useNarrowScreen } from "../hooks/useNarrowScreen";
 import styles from "../css/SelectField.module.css";
 
@@ -120,7 +121,7 @@ export function SelectField<V extends string | number = string>({
     const box = field.getBoundingClientRect();
     const screenW = document.documentElement.clientWidth || window.innerWidth;
     const screenH = document.documentElement.clientHeight || window.innerHeight;
-    const under = screenH - box.bottom - GAP - EDGE;
+    const under = seenBottom() - box.bottom - GAP - EDGE;
     const over = box.top - GAP - EDGE;
     if (opening) above.current = panel.offsetHeight > under && under < ROOM && over > under;
     const minWidth = Math.min(Math.max(box.width, 240), screenW - 2 * EDGE);

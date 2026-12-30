@@ -196,6 +196,15 @@ button.txCard:active {
   background: var(--color-background-primary);
 }
 
+/* While a keyboard is up the dates scroll with the page: they would hide the search, and half of what it found. */
+:global([data-keyboard]) .stickyDates {
+  position: static;
+}
+
+:global([data-keyboard]) .dayHead {
+  top: 0;
+}
+
 /* Over Bootstrap's `.mb-3` (`!important`): app `!important`s live in this
    layer (index.css, «Cascade layers»). */
 @layer app-important {

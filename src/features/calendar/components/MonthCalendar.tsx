@@ -56,7 +56,7 @@ export interface MonthCalendarProps {
 export function MonthCalendar({ month, onMonthChange, now, first, last, titleAs: Title = "h1", scope, totals, dayOf, renderDay, emptyDay, "data-tour": gridTour, picked: pickedFromPage, onPick }: MonthCalendarProps) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
-  const { format: formatCurrency, convert } = useCurrencyConverter();
+  const { format: formatCurrency, convert, displayCurrency } = useCurrencyConverter();
 
   // A phone reads the chosen day in a list under the month — today's, until
   // another is tapped. A tablet or a desk opens it in a dialog, only when tapped.
@@ -74,12 +74,12 @@ export function MonthCalendar({ month, onMonthChange, now, first, last, titleAs:
   const monthTitle = useMemo(() => dateFormat("monthYear", lang).format(month), [lang, month]);
   const dayTitle = useMemo(() => dateFormat("dayMonthWeekday", lang), [lang]);
   const weekdays = useMemo(() => weekdayLetters(lang), [lang]);
-  // Whole euros in a cell, signed; shorter still in a phone's (`cellFigure`). The cents are the sheet's.
+  // Whole money in a cell, signed; shorter still in a phone's (`cellFigure`). The cents are the sheet's.
   const withCurrency = (n: number) => formatCurrency(Math.round(Math.abs(n))).replace(/[.,]00(?!\d)/, "");
   const plain = useMemo(() => {
-    const figure = cellFigure(lang);
+    const figure = cellFigure(lang, displayCurrency);
     return (net: number) => figure(Math.abs(convert(net)));
-  }, [lang, convert]);
+  }, [lang, convert, displayCurrency]);
 
   const cells = useMemo(() => monthCells(month), [month]);
 
