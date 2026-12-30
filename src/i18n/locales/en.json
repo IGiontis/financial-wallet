@@ -541,7 +541,7 @@
     "yearAheadPeak_one": "{{month}} is the heavy one at {{amount}} — {{count}} bill lands in it.",
     "yearAheadPeak_other": "{{month}} is the heavy one at {{amount}} — {{count}} bills land in it.",
     "viewTimeline": "This month",
-    "timelineHint": "In the order it happens, with the pay day among it.",
+    "timelineHint": "Day by day with the last on top, the pay day among them.",
     "timelineEmpty": "Nothing falls due this month.",
     "timelineIncome": "Pay",
     "timelineGap": "{{amount}} has to leave before the pay lands on {{day}} — that comes out of last month.",

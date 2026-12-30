@@ -8,8 +8,8 @@ import { ROW_PENDING, usePendingRecords } from "../../shared/hooks/usePendingRec
 import { RollingFigure } from "../../shared/motion/RollingFigure";
 
 /**
- * The month in the order it happens: rent on the 1st against pay on the 28th is a very different month from the same
- * figures the other way round, and no total can tell them apart. Dated rows, not a calendar grid: on a phone seven columns
+ * The month day by day against the pay day, the last day on top as in every tree of days (`MoneyTree`): rent on the 1st against
+ * pay on the 28th is a very different month from the same figures the other way round. Dated rows, not a calendar grid: on a phone seven columns
  * leave 44px for an amount.
  */
 export default function BillMonthTimeline({
@@ -33,6 +33,10 @@ export default function BillMonthTimeline({
   const fullFmt = dateFormat("dayShort", locale);
 
   const bills = timeline.events.filter((event) => event.kind === "bill");
+  // Turned whole, so what leaves on the pay day itself stays under it: all below the pay has to be covered before it.
+  const rows = [...timeline.events].reverse();
+  // The timeline counts today's place from the start of the month.
+  const todayAt = timeline.todayAt === undefined ? undefined : rows.length - timeline.todayAt;
 
   // Where you are on the line. Skipped when something already falls due today: that row is the marker.
   const marker = (
@@ -59,9 +63,9 @@ export default function BillMonthTimeline({
         </p>
       ) : (
         <div className={styles.timeline}>
-          {timeline.events.map((event, index) => (
+          {rows.map((event, index) => (
             <Fragment key={event.key}>
-              {timeline.todayAt === index && marker}
+              {todayAt === index && marker}
               <button
                 type="button"
                 className={`${styles.timelineRow} ${event.done ? styles.timelineRowDone : ""} ${event.kind === "bill" && event.done ? styles.timelineRowPaid : ""} ${event.bill && writing("bills", event.bill.id) ? ROW_PENDING : ""}`}
@@ -81,7 +85,7 @@ export default function BillMonthTimeline({
               </button>
             </Fragment>
           ))}
-          {timeline.todayAt === timeline.events.length && marker}
+          {todayAt === rows.length && marker}
         </div>
       )}
 

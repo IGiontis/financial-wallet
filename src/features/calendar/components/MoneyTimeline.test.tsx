@@ -40,8 +40,8 @@ describe("money as a tree", () => {
     const left = [...container.querySelectorAll("[class*=_left_] li")].map((li) => li.textContent);
     const right = [...container.querySelectorAll("[class*=_right_] li")].map((li) => li.textContent);
     expect(left).toEqual([expect.stringMatching(/Salary.*\+€1450\.00/)]);
-    // October's rent of the 1st, then the phone of the 28th.
-    expect(right).toEqual([expect.stringMatching(/Rent.*−€400\.00/), expect.stringMatching(/Phone.*−€25\.00/)]);
+    // The last day on top: the phone of the 28th, then the rent of the 1st.
+    expect(right).toEqual([expect.stringMatching(/Phone.*−€25\.00/), expect.stringMatching(/Rent.*−€400\.00/)]);
     // A second way: the totals over the trunk are the leaves added up.
     expect(screen.getByText("+€1450.00", { selector: "b" })).toBeInTheDocument();
     expect(screen.getByText(`−${money(25 + 400)}`, { selector: "b" })).toBeInTheDocument();
@@ -50,6 +50,35 @@ describe("money as a tree", () => {
   it("marks today on the trunk, though nothing lands on it", () => {
     tree("all");
     expect(screen.getByText("Today")).toBeInTheDocument();
+  });
+
+  it("runs from the month's last day down to its first, the coming days above today, on every side", async () => {
+    const dates = () => [...document.querySelectorAll("[class*=_nodeDate_]")].map((n) => Number(n.textContent!.match(/\d+/)![0]));
+    for (const [side, days] of [["all", [30, 28, 26, 1]], ["in", [30, 26]], ["out", [28, 26, 1]]] as const) {
+      const { unmount } = tree(side);
+      expect(dates()).toEqual(days);
+      unmount();
+    }
+    // A month still to come, too: November's pay of the 30th over its phone and its rent.
+    tree("all");
+    await userEvent.click(screen.getByRole("button", { name: "Next month" }));
+    expect(dates()).toEqual([30, 28, 1]);
+  });
+
+  it("draws today from the start in a month with many days to come, and leaves the first days for later", async () => {
+    // 2 October, a bill on each of its 31 days: thirty stand from the 31st down to today, one waits.
+    const now = new Date(2026, 9, 2, 12);
+    const daily = Array.from({ length: 31 }, (_, i) => bill(`Bill ${i + 1}`, i + 1, i + 1));
+    render(<MoneyTimeline side="out" sources={{ ...sources, now, bills: daily }} first={new Date(2025, 9, 1)} last={new Date(2027, 9, 1)} formatCurrency={money} locale="en" />);
+    const names = () => screen.getAllByText(/^Bill \d+$/).map((n) => n.textContent);
+    const down = (to: number) => Array.from({ length: 32 - to }, (_, i) => `Bill ${31 - i}`);
+    expect(names()).toEqual(down(2));
+    expect(screen.getByText("Today")).toBeInTheDocument();
+    // The month's total is the whole month's, drawn or not: 1 + 2 + … + 31.
+    expect(screen.getByText(`−${money((31 * 32) / 2)}`, { selector: "b" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Show 1 more day" }));
+    expect(names()).toEqual(down(1));
+    expect(screen.queryByRole("button", { name: /more day/ })).toBeNull();
   });
 
   it("shows only money in on «Έσοδα», and only money out on «Πάγια»", () => {

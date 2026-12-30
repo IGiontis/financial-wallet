@@ -5,7 +5,7 @@ import { FiAlertCircle, FiAlertTriangle, FiCheck, FiClock, FiFlag } from "react-
 import type { IconType } from "react-icons";
 import { Skeleton } from "./Skeletons";
 import styles from "../css/MoneyTree.module.css";
-import { dateFormat } from "../utils/dates";
+import { dateFormat, newestFirst } from "../utils/dates";
 
 /**
  * Each mark differs in SHAPE as well as in colour, so the phone's icon-only state still tells them apart: ✓ it happened ·
@@ -60,7 +60,8 @@ export interface TreeDay {
 
 /**
  * Money as a tree: in every tree money in grows to the LEFT of the trunk and money out to the RIGHT; where it is narrow all
- * leaves hang right, and sign and colour say it. Under 576px a state shows as its icon alone (the one exception to «icon +
+ * leaves hang right, and sign and colour say it. The last day is on top whatever order the days are given in, so no tree
+ * can run the other way. Under 576px a state shows as its icon alone (the one exception to «icon +
  * word»): the word is clipped, never removed, so a screen reader still says it.
  */
 export function MoneyTree({
@@ -138,7 +139,7 @@ export function MoneyTree({
     // room, one column where it does not — a phone, or a narrow column on a desk.
     <div className={styles.frame}>
       <ol className={styles.tree} aria-label={label}>
-        {days.map((day) => {
+        {newestFirst(days, (day) => day.date).map((day) => {
           const isToday = isSameDay(day.date, today);
           // In left, out right — always. A neutral move goes by its direction too.
           const left = day.leaves.filter((l) => l.direction === "in");

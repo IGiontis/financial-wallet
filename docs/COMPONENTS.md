@@ -575,8 +575,9 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   (`id`, `swatch` drawn with the real classes, `text`), `children`. Never a key laid out under a chart.
   Styles: `src/shared/css/InfoLegend.module.css`.
 - `src/shared/components/MoneyTree.tsx` — days as a trunk with in/out leaves (`TreeDay[]`); via
-  `src/features/calendar/components/CalendarTimeline.tsx` on Bills/Incomes, `MoneyTimeline` on both
-  calendars and «Συναλλαγές» → «Δέντρο». A leaf reads DOWN: the name
+  `src/features/calendar/components/CalendarTimeline.tsx` on Incomes, `MoneyTimeline` on the Calendar, and on its own in
+  «Συναλλαγές» → «Δέντρο». **The last day is always on top**: the tree orders the days itself, whatever order they are given in
+  (DECISIONS `[tree:order]`); a page that draws only some of them cuts its list in the same order (`newestFirst`, dates.ts). A leaf reads DOWN: the name
   on its own line, under it the state left and the figure right (`--fs-body`, bold), so a long name never breaks at 320px.
   No ↙/↗ mark: the sign and the colour say it, its word stays in the accessible name.
   A leaf's state is DATA, not markup: `state: { kind, word, extra? }` (`TreeLeafState`), and the tree
@@ -645,7 +646,7 @@ Read/save paths and costs: `docs/DATA_FLOW.md`, `docs/DATABASE.md`, `.claude/rul
   Reading/keys: `firestoreToDate`, `storedDay` (a stored day as it was written, wherever the device is; lists have it already, `withItsDays`), `toISODay`/`parseISODay`/`dayToDate`, `toISOMonth`/`parseISOMonth`, `monthKey`.
   Calendar days (pure, give them `now`/`useToday()`): `startOfDay`, `endOfDay`, `today(now)`, `tomorrow(now)`,
   `sameDay(a, b)` (a missing date is never the same), `isToday(d, now)`, `daysBetween(from, to)` (calendar
-  days, signed, DST-safe), `isFutureDay(day, now?)`.
+  days, signed, DST-safe), `isFutureDay(day, now?)`. A list by date, the latest on top: `newestFirst(rows, dateOf)`.
   **Showing a date** — every formatter takes `(date, language)` with `language` = `i18n.resolvedLanguage`;
   a full date is «6 Σεπ 2026» / "6 Sep 2026" and nothing else (DECISIONS `[date:format]`). The month and weekday words are
   written in dates.ts, not asked of the browser:

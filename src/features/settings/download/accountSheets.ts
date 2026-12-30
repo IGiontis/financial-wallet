@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import type { BillPayment, Category, InvestmentGoal, TransactionType } from "../../../shared/types/IndexTypes";
 import { categoryLabel, findCategory } from "../../../shared/utils/categories";
-import { firestoreToDate } from "../../../shared/utils/dates";
+import { firestoreToDate, newestFirst } from "../../../shared/utils/dates";
 import { ACCOUNTS_KEY, CHECK_INS_KEY, checkInDate, storedCardName, type BalanceCheckIn, type MoneyAccount } from "../../accounts/accountsUtils";
 import { getFrequencyLabel } from "../../bills/billsUtils";
 import { periodLabel, spanOfKey } from "../../bills/billPeriodText";
@@ -30,7 +30,6 @@ export interface SheetWords {
 }
 
 const day = (date: Date | undefined): Cell => (date ? firestoreToDate(date) : undefined);
-const newestFirst = <T>(rows: readonly T[], dateOf: (row: T) => Date) => [...rows].sort((a, b) => firestoreToDate(dateOf(b)).getTime() - firestoreToDate(dateOf(a)).getTime());
 
 /**
  * The account as a workbook, a sheet for each thing the app keeps, in the app's own words: the names of cards, categories, goals

@@ -6,7 +6,7 @@ import { useLoadMore } from "../../../shared/hooks/useLoadMore";
 import { MoneyTree, type TreeLeaf, type TreeLeafState } from "../../../shared/components/MoneyTree";
 import { CALENDAR_KIND_ICON, calendarItemsBetween, type CalendarItem, type CalendarKind, type CalendarSources } from "../calendarDays";
 import styles from "../css/MoneyTimeline.module.css";
-import { dateFormat } from "../../../shared/utils/dates";
+import { dateFormat, newestFirst } from "../../../shared/utils/dates";
 import { round2 } from "../../../shared/utils/rounding";
 import { RollingFigure } from "../../../shared/motion/RollingFigure";
 import { StepSlide } from "../../../shared/motion/StepSlide";
@@ -66,6 +66,7 @@ export function MoneyTimeline({
   const heading = t(kinds?.length === 1 ? `timeline.title_${kinds[0]}` : `timeline.title_${side}`);
 
   // The days that have something, and today among them even when it has nothing — it is where the reader stands.
+  // Newest first here too, as the tree draws them: what is not drawn yet is the start of the month.
   const days = useMemo(() => {
     const byDay = new Map<number, CalendarItem[]>();
     for (const item of items) {
@@ -73,7 +74,7 @@ export function MoneyTimeline({
       byDay.set(key, [...(byDay.get(key) ?? []), item]);
     }
     if (today >= from && today <= to && !byDay.has(today.getTime())) byDay.set(today.getTime(), []);
-    return [...byDay.entries()].sort(([a], [b]) => a - b).map(([time, list]) => ({ date: new Date(time), items: list }));
+    return newestFirst([...byDay].map(([time, list]) => ({ date: new Date(time), items: list })), (day) => day.date);
   }, [items, today, from, to]);
 
   const totalIn = round2(items.filter((i) => i.direction === "in").reduce((sum, i) => sum + i.amount, 0));
@@ -92,8 +93,10 @@ export function MoneyTimeline({
   const backToToday = () => setAnchor(startOfMonth(today));
 
   // Drawn a few weeks at a time: the next lot on its way as the end comes into view.
-  const { limit, hasMore, more, sentinel } = useLoadMore(days.length, DAYS_PAGE, `${from.getTime()}|${side}|${kinds?.join(",") ?? ""}`);
-  const shown = days.slice(0, limit);
+  const { limit, more, sentinel } = useLoadMore(days.length, DAYS_PAGE, `${from.getTime()}|${side}|${kinds?.join(",") ?? ""}`);
+  // The coming days stand above today: however many they are, today is drawn with them.
+  const drawn = Math.max(limit, days.findIndex((day) => day.date.getTime() === today.getTime()) + 1);
+  const shown = days.slice(0, drawn);
 
   // What wants doing is what is late, and a payment due today. The state goes as a kind and a word, not as drawn markup: the
   // tree owns the marks («!» for the day that has come, «⚠» for the day that has gone) and shows the mark alone on a phone.
@@ -164,11 +167,11 @@ export function MoneyTimeline({
             locale={locale}
             label={title}
           />
-          {hasMore && (
+          {days.length > drawn && (
             <>
               <div ref={sentinel} aria-hidden />
               <button type="button" className={`btn btn-link btn-sm d-block mx-auto mt-2 ${styles.todayLink}`} onClick={more}>
-                {t("timeline.showMore", { count: days.length - limit })}
+                {t("timeline.showMore", { count: days.length - drawn })}
               </button>
             </>
           )}

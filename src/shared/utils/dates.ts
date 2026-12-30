@@ -196,6 +196,10 @@ export function daysBetween(from: Date, to: Date): number {
   return Math.round((startOfDay(to).getTime() - startOfDay(from).getTime()) / DAY_MS);
 }
 
+/** The rows by their date, the latest first; the ones given are left as they are. */
+export const newestFirst = <T>(rows: readonly T[], dateOf: (row: T) => Date): T[] =>
+  [...rows].sort((a, b) => firestoreToDate(dateOf(b)).getTime() - firestoreToDate(dateOf(a)).getTime());
+
 /** A month's key, "yyyy-MM", from local fields — the same as `toISOMonth`. */
 export function monthKey(value: unknown): string {
   return toISOMonth(value);

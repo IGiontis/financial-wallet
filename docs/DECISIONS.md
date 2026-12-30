@@ -220,6 +220,10 @@ this file disagree, ask him — one of them is a bug.
   titles once they became two pages.
 - **[calendar:one-month] The timeline shows ONE month** (2026-11-24): the «3 μήνες / 6 μήνες / Έτος» choice is gone from both calendars — the month, stepped
   with ‹ ›, is what the page is for.
+- **[tree:order] In every tree of days the LAST day is on top** (owner, 2026-12-30, R150: «όλα τα δέντρα ώστε πάνω πάνω να είναι η τελευταία μέρα, όχι η
+  πρώτη … θέλουμε consistency»), as «Συναλλαγές» → «Δέντρο»: the timelines of «Έσοδα» and «Ημερολόγιο» too, so the coming days stand above today and the
+  month's first day is at the foot. The order lives in `MoneyTree` alone. The bills' «Ο μήνας» (a line with dots, also on the
+  Overview) too (owner, same day). *Don't:* order the days oldest first in a page.
 - **[window:tone-answer] A dialog's tone follows the answer, and a step back unanswers it** (2026-11-24): the band takes its colour as the kind is tapped; a
   step BACK to that question clears the mark, the colour and the way forward. The value is kept, so tapping the same answer again loses nothing.
 - **[window:size] No dialog takes the whole phone screen, and a picker grows with the screen** (2026-11-24): no `fullscreen` (`uiConventions.test.ts`). The

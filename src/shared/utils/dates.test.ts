@@ -4,7 +4,7 @@ import { firestoreToDate, firestoreToDateOrUndefined, parseISODay, parseISOMonth
 import { FutureDateError, happenedDayError, happenedLimit, isFutureDay, NOT_IN_FUTURE, refuseFutureDates } from "./dates";
 import {
   DATE_LOOKS, dateFormat, daysBetween, endOfDay, formatDay, formatDayMonthWeekday, formatDayNear, formatDayShort, formatDayShortTime, formatMonthName, formatMonthOf,
-  formatMonthYear, formatMonthYearCompact, formatMonthYearShort, formatRelativeDays, formatTime, formatWeekdayDay, formatWeekdayDayYear, isToday, monthKey,
+  formatMonthYear, formatMonthYearCompact, formatMonthYearShort, formatRelativeDays, formatTime, formatWeekdayDay, formatWeekdayDayYear, isToday, monthKey, newestFirst,
   PICKER_DAY, PICKER_MONTH, pickerLocale, sameDay, startOfDay, today as todayOf, tomorrow, type DateLook,
 } from "./dates";
 
@@ -314,5 +314,14 @@ describe("formatDayNear", () => {
     expect(formatDayNear(new Date(2025, 11, 31, 23, 59), "el", now)).toBe("31 Δεκ 2025");
     expect(formatDayNear(new Date(2027, 0, 1), "en", now)).toBe("1 Jan 2027");
     expect(formatDayNear(new Date(2024, 0, 2), "en", now)).toBe("2 Jan 2024");
+  });
+});
+
+describe("newestFirst", () => {
+  it("puts the latest first, keeps the given order within a moment, and leaves the list it was given", () => {
+    const at = (id: string, day: number) => ({ id, date: new Date(2026, 11, day) });
+    const rows = [at("a", 3), at("b", 31), at("c", 3), at("d", 16)];
+    expect(newestFirst(rows, (r) => r.date).map((r) => r.id)).toEqual(["b", "d", "a", "c"]);
+    expect(rows.map((r) => r.id)).toEqual(["a", "b", "c", "d"]);
   });
 });

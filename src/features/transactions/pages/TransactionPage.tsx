@@ -566,7 +566,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
 
   // Table or tree, per device — how one likes to read a list is not a fact about the money.
   const [txView, setTxView] = useLocalStorage<"table" | "tree">("transactions-view", "table");
-  // The page's records by day, newest first as the table has them; in to the left of the trunk, out to the right.
+  // The page's records by day, each day's in the table's own order.
   const treeDays = useMemo<TreeDay[]>(() => {
     const byDay = new Map<number, TreeLeaf[]>();
     for (const tx of pagedTransactions) {
@@ -586,7 +586,7 @@ export function TransactionsPage({ view = "list" }: { view?: TransactionsTab } =
       };
       byDay.set(day, [...(byDay.get(day) ?? []), leaf]);
     }
-    return [...byDay.entries()].sort(([a], [b]) => b - a).map(([time, leaves]) => ({ date: new Date(time), leaves }));
+    return [...byDay].map(([time, leaves]) => ({ date: new Date(time), leaves }));
   }, [pagedTransactions, categories, t]);
 
   // How tall the held dates are, so each day's heading holds just under them

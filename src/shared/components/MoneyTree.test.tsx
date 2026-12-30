@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -57,12 +59,34 @@ describe("MoneyTree", () => {
       { date: new Date(2026, 11, 16), leaves: [leaf({ id: "b" })] },
       { date: new Date(2026, 11, 17), leaves: [leaf({ id: "c" })] },
     ]);
-    const [before, now, after] = [...root.children] as HTMLElement[];
+    const [after, now, before] = [...root.children] as HTMLElement[];
     expect(before).toHaveTextContent(/Tue/);
     expect(now).toHaveTextContent(/Today/);
     expect(now).toHaveTextContent(/16/);
     expect(after).toHaveTextContent(/Thu/);
     expect(after).not.toHaveTextContent(/Today/);
+  });
+
+  it("the last day is on top, however the days are given: on screen, to a keyboard and in the order they come in", () => {
+    const on = (day: number) => ({ date: new Date(2026, 11, day), leaves: [leaf({ id: `out${day}`, label: `Bill ${day}` }), leaf({ id: `in${day}`, direction: "in", label: `Pay ${day}` })] });
+    for (const given of [[3, 16, 31], [31, 16, 3], [16, 31, 3]]) {
+      const days = given.map(on);
+      const { container, unmount } = render(<MoneyTree days={days} today={today} formatCurrency={String} locale="en" label="Timeline" onOpen={() => {}} />);
+      const leaves = [...container.querySelectorAll<HTMLElement>("ul > li")];
+      expect(leaves.map((l) => l.querySelector("button")!.textContent!.match(/(Bill|Pay) \d+/)![0])).toEqual(["Pay 31", "Bill 31", "Pay 16", "Bill 16", "Pay 3", "Bill 3"]);
+      expect(leaves.map((l) => l.style.getPropertyValue("--i"))).toEqual(["0", "1", "2", "3", "4", "5"]);
+      // The page's own list is left as it was.
+      expect(days.map((d) => d.date.getDate())).toEqual(given);
+      unmount();
+    }
+  });
+
+  it("is the one tree there is: nothing else draws with its styles", () => {
+    const src = join(__dirname, "..", "..");
+    const drawn = readdirSync(src, { recursive: true, encoding: "utf8" })
+      .filter((file) => /\.(tsx?|css)$/.test(file) && !/\.test\./.test(file) && /(from|import) ["'][^"']*MoneyTree\.module\.css/.test(readFileSync(join(src, file), "utf8")))
+      .map((file) => file.replace(/\\/g, "/"));
+    expect(drawn).toEqual(["shared/components/MoneyTree.tsx"]);
   });
 
   it("a leaf opens what it stands for, and is no button where there is nothing to open", async () => {
