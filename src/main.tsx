@@ -6,11 +6,13 @@ import "./index.css";
 import i18n, { languageCode, loadLanguage } from "./i18n";
 import { App } from "./App";
 import { installStaleChunkRecovery } from "./lib/staleChunk";
+import { installErrorReport, reportAppError } from "./lib/errorReport";
 import { isDemo } from "./demo/demoMode";
 import { queryClient } from "./lib/queryClient";
 
 // Before anything renders: a route imported after a deploy can no longer be fetched, and this reloads onto the new build.
 installStaleChunkRecovery();
+installErrorReport();
 
 const render = () =>
   createRoot(document.getElementById("root")!).render(
@@ -27,4 +29,7 @@ async function start() {
 }
 
 // Neither came and the one reload was spent: the first screen (index.html) says so and offers another try.
-start().catch(() => document.documentElement.setAttribute("data-start", "failed"));
+start().catch((error: unknown) => {
+  document.documentElement.setAttribute("data-start", "failed");
+  reportAppError(error);
+});

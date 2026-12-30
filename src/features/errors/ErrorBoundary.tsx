@@ -1,13 +1,16 @@
 // src/features/errors/ErrorBoundary.tsx
+import { useEffect } from "react";
 import { useRouteError, isRouteErrorResponse, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Alert, Container } from "reactstrap";
 import { ActionButton } from "../../shared/buttons";
 import { isStaleChunkError } from "../../lib/staleChunk";
+import { reportAppError } from "../../lib/errorReport";
 
 export const ErrorBoundary: React.FC = () => {
   const error = useRouteError();
   const { t } = useTranslation();
+  useEffect(() => reportAppError(error), [error]);
 
   const homeButton = (
     <Link to="/">

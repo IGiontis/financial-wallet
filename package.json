@@ -16,7 +16,8 @@
     "test:ui": "vitest --ui",
     "coverage": "vitest run --coverage",
     "rules:test": "node --test scripts/rules/check.mjs",
-    "rules:compare": "node scripts/rules/compare.mjs"
+    "rules:compare": "node scripts/rules/compare.mjs",
+    "errors:where": "node scripts/errorPlace.mjs"
   },
   "dependencies": {
     "@floating-ui/react": "^0.27.20",

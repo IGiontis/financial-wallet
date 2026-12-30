@@ -63,7 +63,7 @@ const el: Record<LegalDoc, LegalText> = {
         heading: "Cookies",
         paragraphs: [
           "Ό,τι αποθηκεύεται στον browser για να μένεις συνδεδεμένος και για να λειτουργεί η εφαρμογή είναι απαραίτητο και δεν χρειάζεται τη συναίνεσή σου.",
-          "Μόνο αν πατήσεις «Αποδοχή» στο σχετικό μήνυμα, χρησιμοποιούμε το Google Analytics for Firebase για να μετράμε πόσοι χρησιμοποιούν την εφαρμογή, από ποια χώρα και από ποια συσκευή, και ποιες σελίδες ανοίγουν. Αυτό βάζει cookies στατιστικών της Google. Δεν του στέλνουμε το email σου, τον λογαριασμό σου ούτε κανένα οικονομικό σου στοιχείο. Αν πατήσεις «Όχι, ευχαριστώ», δεν φορτώνεται καθόλου. Μπορείς να αλλάξεις γνώμη οποιαδήποτε στιγμή από το «Cookies» στο κάτω μέρος της σελίδας.",
+          "Μόνο αν πατήσεις «Αποδοχή» στο σχετικό μήνυμα, χρησιμοποιούμε το Google Analytics for Firebase για να μετράμε πόσοι χρησιμοποιούν την εφαρμογή, από ποια χώρα και από ποια συσκευή, και ποιες σελίδες ανοίγουν, και για να μαθαίνουμε πότε κάτι χάλασε: το είδος του σφάλματος και το σημείο του κώδικα όπου έγινε, ποτέ το κείμενό του ή ό,τι έγραφες. Αυτό βάζει cookies στατιστικών της Google. Δεν του στέλνουμε το email σου, τον λογαριασμό σου ούτε κανένα οικονομικό σου στοιχείο. Αν πατήσεις «Όχι, ευχαριστώ», δεν φορτώνεται καθόλου. Μπορείς να αλλάξεις γνώμη οποιαδήποτε στιγμή από το «Cookies» στο κάτω μέρος της σελίδας.",
           "Το reCAPTCHA που προστατεύει την εφαρμογή από κατάχρηση (δες την αντίστοιχη ενότητα) μπορεί να βάλει cookie ασφαλείας, απαραίτητο για τη λειτουργία αυτής της προστασίας.",
           "Δεν χρησιμοποιούμε cookies διαφήμισης.",
         ],
@@ -206,7 +206,7 @@ const en: Record<LegalDoc, LegalText> = {
         heading: "Cookies",
         paragraphs: [
           "What is stored in your browser to keep you signed in and for the app to work is strictly necessary and needs no consent.",
-          "Only if you press «Accept» on the cookie notice, we use Google Analytics for Firebase to count how many people use the app, from which country and on which device, and which pages they open. This sets Google analytics cookies. We do not send it your e-mail, your account or any of your financial data. If you press «No thanks», it is not loaded at all. You can change your mind at any time from «Cookies» at the foot of the page.",
+          "Only if you press «Accept» on the cookie notice, we use Google Analytics for Firebase to count how many people use the app, from which country and on which device, and which pages they open, and to hear when something broke: the kind of error and the place in the code where it happened, never its text or what you were typing. This sets Google analytics cookies. We do not send it your e-mail, your account or any of your financial data. If you press «No thanks», it is not loaded at all. You can change your mind at any time from «Cookies» at the foot of the page.",
           "The reCAPTCHA that protects the app from abuse (see its own section) may set a security cookie, which that protection needs in order to work.",
           "We use no advertising cookies.",
         ],

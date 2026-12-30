@@ -3,7 +3,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "../../i18n";
 import { CookieBanner } from "./CookieBanner";
-import { readConsent, reopenConsent } from "../../lib/analytics";
+import { readConsent, reopenConsent, setConsent } from "../../lib/analytics";
 
 // Asked until answered, "no" kept as firmly as "yes", and asked again from the footer. Analytics itself is not loaded
 // here: `applyConsent` is what would import it.
@@ -47,7 +47,7 @@ describe("the cookie banner", () => {
   });
 
   it("does not ask someone who already answered", () => {
-    localStorage.setItem("analytics-consent", "granted");
+    setConsent("granted");
     render(<CookieBanner />);
     expect(screen.queryByRole("dialog")).toBeNull();
   });

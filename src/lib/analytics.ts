@@ -6,6 +6,8 @@ import { isDemo } from "../demo/demoMode";
 // address may hold only opaque ids (a document id, `personKey`'s hash), never a name.
 
 const KEY = "analytics-consent";
+/** A yes as it is kept. It names what it was given for: when that grows, the word changes and those who had said yes are asked again. */
+const YES = "granted-with-errors";
 const CHANGED = "analytics-consent-change";
 
 export type Consent = "granted" | "denied";
@@ -18,7 +20,7 @@ export const analyticsConfigured = import.meta.env.PROD && !!measurementId && !i
 export function readConsent(): Consent | undefined {
   try {
     const value = localStorage.getItem(KEY);
-    return value === "granted" || value === "denied" ? value : undefined;
+    return value === YES ? "granted" : value === "denied" ? value : undefined;
   } catch {
     return undefined;
   }
@@ -26,7 +28,7 @@ export function readConsent(): Consent | undefined {
 
 export function setConsent(value: Consent) {
   try {
-    localStorage.setItem(KEY, value);
+    localStorage.setItem(KEY, value === "granted" ? YES : value);
   } catch {
     // Private mode: the choice holds for this visit only.
   }
@@ -63,5 +65,19 @@ export async function applyConsent(value: Consent | undefined = readConsent()) {
   } else if (value === "denied" && started) {
     const { getAnalytics, setAnalyticsCollectionEnabled } = await import("firebase/analytics");
     setAnalyticsCollectionEnabled(getAnalytics(firebaseApp), false);
+  }
+}
+
+export const analyticsAllowed = () => analyticsConfigured && readConsent() === "granted";
+
+/** One event, after a yes. It never fails out loud: an error on its way to being told must not become another. */
+export async function sendEvent(name: string, params: Record<string, string>) {
+  if (!analyticsAllowed()) return;
+  try {
+    await applyConsent();
+    const { getAnalytics, isSupported, logEvent } = await import("firebase/analytics");
+    if (await isSupported()) logEvent(getAnalytics(firebaseApp), name, params);
+  } catch {
+    // No connection for the library: this one is lost.
   }
 }

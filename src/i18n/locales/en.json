@@ -3088,7 +3088,7 @@
     "signInNotice": "By continuing you confirm you are 18 or over and accept the <terms>Terms of Use</terms> and the <privacy>Privacy Policy</privacy>.",
     "cookies": {
       "title": "Cookies",
-      "text": "We'd like to count how many people use the app with Google Analytics, which uses cookies. Never your financial data.",
+      "text": "We'd like to count how many people use the app and to hear when something breaks, with Google Analytics, which uses cookies. Never your financial data.",
       "accept": "Accept",
       "decline": "No thanks",
       "settings": "Cookies"

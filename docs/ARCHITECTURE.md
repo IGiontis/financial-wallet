@@ -135,7 +135,12 @@ Reads are counted in dev by `src/lib/readMeter.ts`. Details: `docs/DATABASE.md`,
 ## External services besides Firebase Auth/Firestore
 
 - Exchange rates: `src/firebase/exchangeRate.ts` → `https://v6.exchangerate-api.com/v6/<VITE_EXCHANGE_RATE_API_KEY>/latest/USD`; last rates kept in localStorage `myfiwallet:exchange-rates`; demo uses fixed `DEMO_RATES`. Hook `src/shared/hooks/useCurrencyConverter.ts` (rates `staleTime` 1 h).
-- Google Analytics for Firebase: `src/lib/analytics.ts` — only in a production build with `VITE_FIREBASE_MEASUREMENT_ID`, never in the demo, only after «Αποδοχή» in `features/legal/CookieBanner.tsx`. It only enables collection (automatic page views); no custom events, no user id or amounts.
+- Google Analytics for Firebase: `src/lib/analytics.ts` — only in a production build with `VITE_FIREBASE_MEASUREMENT_ID`, never in the demo, only after «Αποδοχή» in `features/legal/CookieBanner.tsx`. It counts page views; no user id, no amounts.
+- What broke on a reader's device: `src/lib/errorReport.ts` sends Analytics one event, `code_error`, under the same consent, with `error_kind` (class or
+  Firebase code) and `error_place` (built file:line:column, up to three). Never the message, each once, ten a visit. Told from `window`, `ErrorBoundary`, the
+  start and every failed query or mutation; not told: no connection, an old version, what the app refuses itself, code that is not ours.
+  `npm run errors:where -- "<error_place>" [commit]` (`scripts/errorPlace.mjs`) turns the place into a file and line. A wider use of the consent
+  changes `YES` in `analytics.ts`, so that whoever had said yes is asked again.
 - reCAPTCHA Enterprise via App Check (above); notice in `features/legal/RecaptchaNotice.tsx`.
 
 ## Build, run, verify

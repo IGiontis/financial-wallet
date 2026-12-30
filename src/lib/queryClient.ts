@@ -1,11 +1,15 @@
 import { installQueryAutoRetry } from "./queryAutoRetry";
-import { QueryClient } from "@tanstack/react-query";
+import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
+import { reportAppError } from "./errorReport";
 import { OfflineActionError } from "../shared/utils/offlinePolicy";
 
 // Firestore bills per document read and the app runs on the free tier. Every mutation updates the queries it affects, so
 // all a refetch can pick up is a change made on *another* device.
 
 export const queryClient = new QueryClient({
+  // A list the server refused, a save that did not go through: the reader sees the app's own words, we hear of it too.
+  queryCache: new QueryCache({ onError: reportAppError }),
+  mutationCache: new MutationCache({ onError: reportAppError }),
   defaultOptions: {
     queries: {
       // Data stays fresh for 5 minutes. Navigating between pages inside that

@@ -26,6 +26,9 @@ this file disagree, ask him — one of them is a bug.
 - **[work:clean-up] Cleaning up goes with every change, and a test holds it** (owner, 2026-12-26, after a clean-up of 2.700 lines: «για να μην χρειαστεί να
   ξανακάνουμε έτσι τόσο μεγάλο καθάρισμα … να το έχουμε σαν κανόνα»). `unused.test.ts` finds what nothing uses, so no big clean-up is planned again. *Don't:*
   leave «for later» what a change orphaned.
+- **[errors:readers] Readers' errors go to the Google Analytics that is already there** (owner, 2026-12-30: no Sentry now, «δεν θέλω κάτι έξτρα ακόμα, ίσως
+  μελλοντικά», the choice between the other two left to us). The kind and the place in the code, never the message; only after a yes to cookies. *Why not a
+  receiver of our own:* an open address anyone can flood, on Netlify's free plan. *Weak point:* silent for whoever said no. *Don't:* write errors to Firestore.
 - **[work:keep-structure] Improve the look he already has** rather than replacing its structure.
 
 ## Money model
