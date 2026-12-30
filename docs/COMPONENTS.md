@@ -449,9 +449,11 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   record (`sameAsStored`) runs nothing — no cache patch, no write; see `docs/DATA_FLOW.md` «No change, no write».
 - `src/lib/toastDefaults.ts` — toast timings per kind (success 2.8 s, error/warning 6 s) and place, installed once; just call
   `toast.success/error/warning` without an `autoClose` of your own, and **`toastDeleted(words)`** (`src/shared/feedback/toastDeleted.tsx`)
-  for a delete. On a phone (`src/lib/toastPhone.ts`) a filled bar above the «+», at the top while a dialog is open. Wording for the
+  for a delete. A drop that opens into a pill (`[toast:drop]`), under the top bar: middle on a phone (`src/lib/toastPhone.ts`), right on a computer. Wording for the
   plain «it went» of a record lives under `toasts.*` in the locales («Ο στόχος «…» διαγράφηκε», «Αποθηκεύτηκε»);
   older feature keys (`goals.createdSuccess`, `business.deleted` …) stay where they are.
+- `src/shared/feedback/tellFailure.ts` — **`tellFailure(words, error)`** in the `catch` of a save, a file or a sign-out: the red toast for the reader, the error for us
+  (`src/lib/errorReport.ts`). Never `console.error` alone ([catch:acts]).
 - `src/styles/theme.css` «A dialog on its way out takes no more presses» — `.modal.fade:not(.show)
   .modal-content { pointer-events: none }`: a second tap on a Save whose dialog is fading out lands nowhere.
 

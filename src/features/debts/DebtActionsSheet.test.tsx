@@ -182,7 +182,7 @@ describe("deleting an open debt", () => {
     const { onClose, onDeleted } = open();
     await toDelete();
     await press("Delete");
-    expect(toast.success).toHaveBeenCalledExactlyOnceWith("Debt with “Nikos” deleted");
+    expect(toast.success).toHaveBeenCalledExactlyOnceWith("Debt with “Nikos” deleted", expect.objectContaining({ className: "toast-deleted" }));
     expect(onDeleted).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(api.removeClosed).not.toHaveBeenCalled();
@@ -230,7 +230,7 @@ describe("deleting a closed debt", () => {
     await press("Delete");
     expect(api.removeClosed).toHaveBeenCalledExactlyOnceWith(["d1"]);
     expect(api.remove).not.toHaveBeenCalled();
-    expect(toast.success).toHaveBeenCalledExactlyOnceWith("1 debt deleted — its money stayed in Transactions.");
+    expect(toast.success).toHaveBeenCalledExactlyOnceWith("1 debt deleted — its money stayed in Transactions.", expect.objectContaining({ className: "toast-deleted" }));
     expect(onDeleted).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
   });

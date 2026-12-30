@@ -1,7 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { toast } from "react-toastify";
+import i18n from "../../i18n";
 import { useProfile, useSignOut } from "./useProfile";
+
+vi.mock("react-toastify", () => ({ toast: { error: vi.fn() } }));
 
 // Who the menu says is signed in: the name, the two letters, and whether it is known yet.
 
@@ -84,17 +88,16 @@ describe("whether it is known yet", () => {
 });
 
 describe("signing out", () => {
-  it("goes to the demo, and a failure does not break the page", async () => {
+  it("goes to the demo; one that fails is said, and the page stays", async () => {
     const { result } = renderHook(useSignOut);
     await result.current();
     expect(signOut.signOutToDemo).toHaveBeenCalledTimes(1);
     // The settings still waiting go while the account still takes them.
     expect(settings.sendWorkspaceNow.mock.invocationCallOrder[0]).toBeLessThan(signOut.signOutToDemo.mock.invocationCallOrder[0]);
 
-    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(toast.error).not.toHaveBeenCalled();
     signOut.signOutToDemo.mockRejectedValueOnce(new Error("offline"));
     await expect(result.current()).resolves.toBeUndefined();
-    expect(logged).toHaveBeenCalled();
-    logged.mockRestore();
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith(i18n.t("nav.signOutFailed"));
   });
 });

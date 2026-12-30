@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { reportAppError } from "../../lib/errorReport";
 
 /**
  * A button's lock while its action runs: `onClick={() => run(() => remove.mutateAsync(id))}`, `disabled={running}`. A second
@@ -22,7 +23,8 @@ export function useRunOnce(): [<T>(action: () => T | Promise<T>) => Promise<T | 
     setRunning(true);
     try {
       return await action();
-    } catch {
+    } catch (error) {
+      reportAppError(error);
       return undefined;
     } finally {
       busy.current = false;

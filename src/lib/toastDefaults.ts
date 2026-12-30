@@ -1,3 +1,5 @@
+import { createElement } from "react";
+import { BsCheckLg, BsExclamationLg, BsInfoLg } from "react-icons/bs";
 import { cssTransition, toast, type ToastContainerProps, type ToastOptions } from "react-toastify";
 import { toastOnPhone } from "./toastPhone";
 
@@ -7,21 +9,25 @@ export const TOAST_MS = 4000;
 /** Per kind: «saved» is a glance; an error or a warning carries what to do next, so it stays longer. */
 export const TOAST_MS_BY_TYPE = { success: 2800, error: 6000, warning: 6000 } as const;
 
-/** The dialogs' motion for toasts: a short travel and a fade (styles/theme.css, `toast-enter`). */
-export const ToastRise = cssTransition({ enter: "toast-enter", exit: "toast-exit" });
+/** In as a drop that opens into a pill, out the same way back (styles/theme.css, shared/motion/motion.css). */
+const ToastDrop = cssTransition({ enter: "toast-enter", exit: "toast-exit" });
+
+const MARK = { success: BsCheckLg, error: BsExclamationLg, warning: BsExclamationLg, info: BsInfoLg, default: BsInfoLg };
 
 /**
- * On a phone at the BOTTOM, by the thumb, the newest lowest; at the top while a dialog is open, clear of its buttons
- * (styles/theme.css). On a wider screen at the TOP-RIGHT, newest first. Decided once, when the app starts: a phone on its
- * side counts as a phone (toastPhone.ts), so a turn does not move it.
+ * At the top, the newest first: in the middle on a phone, at the right on a wider screen (styles/theme.css). Decided once, when
+ * the app starts: a phone on its side counts as a phone (toastPhone.ts), so a turn does not move it. No ✕: a tap or a swipe
+ * sends it away, and so does its time.
  */
 export const TOAST_CONTAINER: ToastContainerProps = (() => {
   const phone = toastOnPhone();
   return {
-    position: phone ? "bottom-center" : "top-right",
+    position: phone ? "top-center" : "top-right",
     autoClose: TOAST_MS,
     hideProgressBar: true,
-    newestOnTop: !phone,
+    closeButton: false,
+    icon: ({ type }) => createElement(MARK[type], { "aria-hidden": true }),
+    newestOnTop: true,
     closeOnClick: true,
     pauseOnHover: true,
     pauseOnFocusLoss: true,
@@ -30,7 +36,7 @@ export const TOAST_CONTAINER: ToastContainerProps = (() => {
     draggablePercent: 25,
     limit: 3,
     theme: "light",
-    transition: ToastRise,
+    transition: ToastDrop,
   } satisfies ToastContainerProps;
 })();
 

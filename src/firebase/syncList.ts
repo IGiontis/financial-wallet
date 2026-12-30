@@ -1,5 +1,6 @@
 import { collection, deleteField, doc, FieldPath, getDoc, getDocs, getDocsFromCache, query, serverTimestamp, Timestamp, updateDoc, where, writeBatch, type DocumentData, type DocumentSnapshot, type QueryDocumentSnapshot } from "./firestoreApi";
 import { db } from "./config";
+import { reportAppError } from "../lib/errorReport";
 import { queuedWritesLanded } from "./queuedWrites";
 import { withItsDays } from "./storedDays";
 import { countOnServer } from "./serverCount";
@@ -50,12 +51,14 @@ const forgetUserReads = () => {
 
 async function readUser(userId: string, now: number) {
   if (usable(appRead, userId, now)) {
+    // Failed: read again below.
     const snap = await appRead.promise.catch(() => undefined);
     // Only the server's word: read before a queued delete landed, its log would leave the row on screen.
     if (snap && !snap.metadata?.fromCache && !snap.metadata?.hasPendingWrites) return snap;
   }
   if (!usable(userRead, userId, now)) {
     const promise = getDoc(doc(db, "users", userId));
+    // Only the count: whoever waits for the read hears of its failure.
     void promise.then((snap) => meterRead("users (sync)", 1, !!snap.metadata?.fromCache)).catch(() => {});
     userRead = { userId, at: now, promise };
   }
@@ -101,6 +104,7 @@ async function listAsStored<T extends { id: string }>(name: string, userId: stri
   // what has not gone (offline, a slow line) is taken from the device, before the query: answered in between, it is in both.
   const landed = !state || noIndex.has(name) || (navigator.onLine && (await queuedWritesLanded(QUEUED_FIRST_MS)));
   const queued = landed ? [] : await queuedRows(name, userId, toRow);
+  // Without it no reset and no log is known, and the list is still read.
   const userSnap = await readUser(userId, now).catch(() => undefined);
   const resetSeen = userSnap?.data()?.[RESET_FIELD];
   const resetAt = !userSnap || userSnap.metadata?.fromCache ? undefined : typeof resetSeen === "number" ? resetSeen : 0;
@@ -140,7 +144,8 @@ async function listAsStored<T extends { id: string }>(name: string, userId: stri
         return mergeChanges(rows, queued, [], name, updatedMs).filter((row) => !leaving.has(row.id));
       } catch (err) {
         // No index yet: read it whole, as before. Anything else also falls
-        // back to the whole read rather than leaving the screen empty.
+        // back to the whole read rather than leaving the screen empty. Told to us: read whole, a list costs hundreds of reads.
+        reportAppError(err);
         if (errorCode(err) === "failed-precondition") {
           noIndex.add(name);
           // Firestore's message carries a link that creates the missing index in one click.
@@ -212,6 +217,7 @@ async function changesAfter(name: string, userId: string, cursor: number, heldTh
 
 /** The documents of `name` this device has saved and the server has not answered yet, from Firestore's own cache: no billed read. */
 async function queuedRows<T>(name: string, userId: string, toRow: (d: { id: string; data: () => DocumentData }) => T): Promise<T[]> {
+  // Nothing cached is nothing waiting.
   const held = await getDocsFromCache(query(collection(db, name), where("userId", "==", userId))).catch(() => undefined);
   return (held?.docs ?? []).filter((d) => d.metadata.hasPendingWrites).map((d) => toRow({ id: d.id, data: () => d.data({ serverTimestamps: "estimate" }) }));
 }
@@ -222,6 +228,7 @@ const pruned = new WeakSet<DocumentSnapshot<DocumentData>>();
 /** Drops log entries past their keeping time. Best effort: a failure only leaves them for next time. */
 function pruneLog(userId: string, log: unknown, now: number) {
   const [first, ...rest] = expiredLogKeys(log, now).map((key) => new FieldPath(LOG_FIELD, key));
+  // Refused, the next read of the log tries again.
   if (first) void updateDoc(doc(db, "users", userId), first, deleteField(), ...rest.flatMap((field) => [field, deleteField()])).catch(() => {});
 }
 
@@ -287,7 +294,7 @@ async function forgetLocally(userId: string, name: string, ids: string[]) {
 /** After a bulk clear: every device reads its lists whole next time. */
 export async function noteReset(userId: string) {
   forgetUserReads();
-  await updateDoc(doc(db, "users", userId), { [RESET_FIELD]: Date.now() }).catch(() => {});
+  await updateDoc(doc(db, "users", userId), { [RESET_FIELD]: Date.now() }).catch(reportAppError);
   await localDeletePrefix(`sync:${userId}:`);
 }
 

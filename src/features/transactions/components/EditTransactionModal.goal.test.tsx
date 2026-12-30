@@ -95,7 +95,6 @@ describe("an expense a goal paid, while the goal is open", () => {
     goal.save.mockImplementationOnce(() => {
       throw new Error("This action needs a connection: delete");
     });
-    vi.spyOn(console, "error").mockImplementationOnce(() => {});
     const { onClose } = open();
     await press(/^Next/);
     await press(/^Next/);

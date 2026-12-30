@@ -31,6 +31,7 @@ import { TransactionReview } from "./TransactionReview";
 import { TypeBadge, WizardSteps } from "./WizardSteps";
 import styles from "./css/TransactionWizard.module.css";
 import { FORM_MODAL, moneyToneHead } from "../../../shared/components/formModal";
+import { tellFailure } from "../../../shared/feedback/tellFailure";
 import { DialogFooter } from "../../../shared/components/DialogFooter";
 import { RequiredMark } from "../../../shared/components/RequiredMark";
 import { MoneyInput } from "../../../shared/components/MoneyInput";
@@ -179,8 +180,8 @@ export default function AddTransactionModal({ isOpen, onClose, categories, onSub
         setTypeChosen(false);
         setIsFuelCategory(false);
         onClose();
-      } catch {
-        toast.error(t("transactions.saveFailed"));
+      } catch (err) {
+        tellFailure(t("transactions.saveFailed"), err);
       }
     },
   });

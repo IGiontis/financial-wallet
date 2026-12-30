@@ -70,7 +70,7 @@ describe("reduced motion", () => {
     for (const { head } of presses) expect(stilled).toContain(head.replace(/\s+/g, " ").trim());
   });
 
-  it("takes the rise out of the dialogs and toasts (shape.css)", () => {
+  it("takes the rise out of the dialogs (shape.css)", () => {
     const shape = reduceBlocks.filter(({ path }) => path === "src/styles/shape.css");
     expect(shape.some(({ body }) => /--rise:\s*0\b/.test(body))).toBe(true);
   });

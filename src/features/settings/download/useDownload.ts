@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
+import { tellFailure } from "../../../shared/feedback/tellFailure";
 import { useAuth } from "../../../shared/hooks/useAuth";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
 import { withWaiting } from "../../../shared/hooks/useWorkspaceSetting";
@@ -42,8 +43,8 @@ export function useDownload() {
         } catch {
           // The sheet wants a tap of its own: `made` stays for it.
         }
-      } catch {
-        toast.error(t("settings.download.failed"));
+      } catch (error) {
+        tellFailure(t("settings.download.failed"), error);
       } finally {
         setMaking(false);
       }

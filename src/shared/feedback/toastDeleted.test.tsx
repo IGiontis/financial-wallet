@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
@@ -7,27 +7,12 @@ vi.mock("react-toastify", () => ({ toast: { success } }));
 
 import { toastDeleted } from "./toastDeleted";
 
-const screen = (phone: boolean) => {
-  window.matchMedia = (() => ({ matches: phone })) as unknown as typeof window.matchMedia;
-};
-
 describe("«it was deleted»", () => {
-  const before = window.matchMedia;
   beforeEach(() => success.mockClear());
-  afterEach(() => {
-    window.matchMedia = before;
-  });
 
-  it("on a phone is marked as a delete, with a bin", () => {
-    screen(true);
+  it("is marked as a delete, with a bin", () => {
     toastDeleted("Το έσοδο διαγράφηκε");
     expect(success).toHaveBeenCalledWith("Το έσοδο διαγράφηκε", expect.objectContaining({ className: "toast-deleted", icon: expect.anything() }));
-  });
-
-  it("on a wider screen looks like every other", () => {
-    screen(false);
-    toastDeleted("Το έσοδο διαγράφηκε");
-    expect(success).toHaveBeenCalledWith("Το έσοδο διαγράφηκε");
   });
 
   it("is what every delete says: no delete is told as a save", () => {

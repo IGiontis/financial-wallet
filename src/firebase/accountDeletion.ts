@@ -34,6 +34,7 @@ export class AccountDeletionError extends Error {
  * defaults under `ref:` stay), its keys in storage. Firestore keeps running, so no reload is needed.
  */
 async function signOutAndForget() {
+  // With or without it, nothing of the account stays on the device.
   await logout().catch(() => {});
   queryClient.clear();
   await localDeletePrefix("sync:");
@@ -70,6 +71,7 @@ export async function deleteMyAccount({ uid, google, password = "", leave = (pat
   }
 
   beginAccountDeletion(uid);
+  // Only to spare reads: one that goes on is refused by the gate.
   await queryClient.cancelQueries().catch(() => {});
 
   let wipe: AccountWipe;

@@ -5,6 +5,7 @@ import { Modal, ModalBody, ModalFooter, ModalHeader } from "reactstrap";
 import { ActionButton } from "../../shared/buttons";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
+import { tellFailure } from "../../shared/feedback/tellFailure";
 import { FiEdit2, FiGitMerge, FiTrash2 } from "react-icons/fi";
 import { SearchInput } from "../../shared/components/SearchInput";
 import { RowMenu, type RowMenuEntry } from "../../shared/components/RowMenu";
@@ -102,7 +103,7 @@ export function PayeesTab() {
   // A new name never waits for the server: on the list at once (`usePayees`), the dialog closes with the toast; a refusal
   // later takes it off and says so.
   const onAdd = (name: string) => {
-    add(name).catch(() => toast.error(t("names.saveFailed")));
+    add(name).catch((error) => tellFailure(t("names.saveFailed"), error));
     celebrateSave({ kind: "new", collection: "payees", id: nameKey(name) });
     toast.success(t("toasts.payeeAdded", { name }));
     setDialog(null);

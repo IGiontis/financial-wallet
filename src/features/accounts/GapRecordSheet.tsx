@@ -2,6 +2,7 @@ import { useMemo, useRef, useState, type MouseEvent } from "react";
 import { useRunOnce } from "../../shared/hooks/useRunOnce";
 import { saveWithoutWaiting } from "../../shared/utils/saveWithoutWaiting";
 import { toast } from "react-toastify";
+import { tellFailure } from "../../shared/feedback/tellFailure";
 import { celebrateSave } from "../../shared/feedback/saveFeedback";
 import { FormFeedback, FormGroup, Input, Label, Modal, ModalBody, ModalHeader } from "reactstrap";
 import { ActionButton } from "../../shared/buttons";
@@ -191,9 +192,9 @@ export default function GapRecordSheet({
       celebrateSave({ kind: "new", collection: "accounts", id: accountId });
       toast.success(t("toasts.gapRecordsSaved", { count: records.length }));
       onClose();
-    } catch {
+    } catch (error) {
       setFailed(true);
-      toast.error(t("accounts.gap.failed"));
+      tellFailure(t("accounts.gap.failed"), error);
     }
   };
 

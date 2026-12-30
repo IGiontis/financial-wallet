@@ -144,7 +144,7 @@ describe("deleting from the Transactions screen", () => {
     await act(async () => answer());
     expect(mocks.deleteMutate).toHaveBeenCalledOnce();
     expect(toasts.success).toHaveBeenCalledOnce();
-    expect(toasts.success).toHaveBeenCalledWith(i18n.t("transactions.deleteSuccess"));
+    expect(toasts.success).toHaveBeenCalledWith(i18n.t("transactions.deleteSuccess"), expect.objectContaining({ className: "toast-deleted" }));
     expect(toasts.error).not.toHaveBeenCalled();
   });
 

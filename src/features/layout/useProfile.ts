@@ -1,4 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { tellFailure } from "../../shared/feedback/tellFailure";
 import { getUser } from "../../firebase/firestore";
 import { signOutToDemo } from "../../firebase/auth";
 import { useAuth } from "../../shared/hooks/useAuth";
@@ -70,12 +72,13 @@ export function useProfile() {
  * still waiting go first: signed out, the account refuses them.
  */
 export function useSignOut() {
+  const { t } = useTranslation();
   return async () => {
     try {
       sendWorkspaceNow({ leaving: true });
       await signOutToDemo();
     } catch (err) {
-      console.error("Logout error:", err);
+      tellFailure(t("nav.signOutFailed"), err);
     }
   };
 }

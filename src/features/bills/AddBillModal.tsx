@@ -13,6 +13,7 @@ import { getIntervalCount } from "./billsUtils";
 import { lastPaidAhead, paidThroughLabel } from "./billPeriodText";
 import { parseISOMonth } from "../../shared/utils/dates";
 import { FORM_MODAL, moneyToneHead } from "../../shared/components/formModal";
+import { tellFailure } from "../../shared/feedback/tellFailure";
 import { DialogFooter } from "../../shared/components/DialogFooter";
 import { YesNoChoice } from "../../shared/components/YesNoChoice";
 import { WizardSteps } from "../transactions/components/WizardSteps";
@@ -137,7 +138,7 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
         resetForm();
         onClose();
       } catch (err) {
-        console.error("AddBillModal submit error:", err);
+        tellFailure(t("bills.saveFailed"), err);
       }
     },
   });

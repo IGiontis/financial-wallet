@@ -146,7 +146,7 @@ describe("deleting one", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
     expect(state.remove).toHaveBeenCalledExactlyOnceWith("Baker");
     expect(state.rename).not.toHaveBeenCalled();
-    expect(toast.success).toHaveBeenCalledExactlyOnceWith("“Baker” deleted");
+    expect(toast.success).toHaveBeenCalledExactlyOnceWith("“Baker” deleted", expect.objectContaining({ className: "toast-deleted" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 

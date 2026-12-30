@@ -6,6 +6,7 @@ import { exchangeRateKeys } from "./useCurrencyConverter";
 import { isDemo, onDemoReseed } from "../../demo/demoMode";
 import { deviceOwner } from "../../lib/sessionHint";
 import { withinLimit } from "../../lib/withinLimit";
+import { reportAppError } from "../../lib/errorReport";
 import { laidOn, same, type LateAdd } from "../utils/lateChange";
 import { toast } from "react-toastify";
 import i18n from "../../i18n";
@@ -463,7 +464,8 @@ export function useWorkspaceSetting<T>(key: string, initial: T): [T, (value: T |
     if (cached === undefined) return;
 
     pushed.current = true;
-    void saveWorkspaceValue(userId, key, cached);
+    // Refused, it stays on this device, and the next start sends it again.
+    saveWorkspaceValue(userId, key, cached).catch(reportAppError);
     queryClient.setQueryData<Record<string, unknown>>(workspaceKeys.all(userId), (old) => ({ ...(old ?? {}), [key]: cached }));
   }, [isSuccess, workspace, key, userId, queryClient]);
 

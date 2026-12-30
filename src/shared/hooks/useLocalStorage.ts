@@ -24,7 +24,7 @@ export function useLocalStorage<T>(key: string, initialValue: T) {
       setStoredValue(valueToStore);
       localStorage.setItem(key, JSON.stringify(valueToStore));
     } catch {
-      console.warn(`useLocalStorage: could not save key "${key}"`);
+      // A full or blocked store: it holds until the page closes.
     }
   };
 

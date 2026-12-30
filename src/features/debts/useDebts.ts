@@ -3,6 +3,7 @@ import { useIsMutating, useQuery, useQueryClient, type QueryClient } from "@tans
 import { sameAsStored } from "../../shared/utils/sameValues";
 import { sameCall, useOnceMutation } from "../../shared/hooks/useOnceMutation";
 import { toast } from "react-toastify";
+import { reportAppError } from "../../lib/errorReport";
 import i18n from "../../i18n";
 import { useAuth } from "../../shared/hooks/useAuth";
 import {
@@ -91,7 +92,7 @@ export function useDebtRefresh() {
     };
     /** The money's write failed after the debt's own succeeded: said, not thrown. */
     const moneyLater = (error: unknown) => {
-      console.error("debt money not written", error);
+      reportAppError(error);
       void queryClient.invalidateQueries({ queryKey: debtKeys.all(userId) });
       // What the server really holds, so the next visit to «Χρέη» finds what to put right.
       void queryClient.invalidateQueries({ queryKey: key });
@@ -478,7 +479,7 @@ export function useHealDebtCash(debtsQuery: { data?: DebtWithStatus[]; isSuccess
     heal(debtsQuery.data, transactionsQuery.data).catch((error) => {
       // Tried again on the next visit.
       done.current = false;
-      console.error("debt money not healed", error);
+      reportAppError(error);
     });
   }, [heal, saving, debtsQuery.isSuccess, debtsQuery.isFetching, debtsQuery.data, transactionsQuery.isSuccess, transactionsQuery.isFetching, transactionsQuery.data]);
 }

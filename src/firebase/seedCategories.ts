@@ -1,5 +1,6 @@
 import { collection, getDocs, writeBatch, doc, query, where } from "./firestoreApi";
 import { db } from "./config";
+import { reportAppError } from "../lib/errorReport";
 import { DEFAULT_CATEGORIES } from "./defaultCategories";
 import { isDemo } from "../demo/demoMode";
 import { isDeletingAccount } from "./deletionGate";
@@ -80,6 +81,6 @@ export const seedDefaultCategories = async (): Promise<void> => {
       localStorage.setItem(SEED_FLAG_KEY, SEED_VERSION);
       return;
     }
-    console.error("Failed to seed categories:", err);
+    reportAppError(err);
   }
 };

@@ -38,6 +38,7 @@ export function startDemo(i18n: I18n, queryClient: QueryClient): () => void {
       // The visitor's account stays; only what it says its language is
       // changes, so the next read of the user does not turn the app back.
       seededIn = lang;
+      // In memory: nothing to fail, and nothing kept.
       void updateDoc(doc(null, "users", DEMO_UID), { locale: lang }).catch(() => {});
       return;
     }

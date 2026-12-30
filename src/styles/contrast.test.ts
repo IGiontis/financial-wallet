@@ -210,6 +210,7 @@ export const PAIRS: Pair[] = [
   // The phone's toast bar.
   { fg: "on-success-solid", bg: "toast-good" },
   { fg: "on-danger-solid", bg: "toast-bad", min: 4.5, why: OWNER },
+  { fg: "surface-raised", bg: "text-2" }, // a delete's toast
 
   // Lettering on a solid of the text colour: the tooltip, the offline bar, `.badge.bg-dark` and `.btn-dark` (page on text),
   // `.badge.bg-secondary` and the dark button under the pointer (page on text-2).

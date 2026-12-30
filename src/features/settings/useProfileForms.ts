@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useFormik } from "formik";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
+import { tellFailure } from "../../shared/feedback/tellFailure";
 import * as Yup from "yup";
 import { updateUser } from "../../firebase/firestore";
 import { switchLanguage } from "../../i18n";
@@ -80,15 +81,15 @@ export function useProfileForm({ uid, userData, setUserData }: StoredUser) {
         // What the form compares with is now what was saved: Save waits for the next change.
         const userBefore = userData;
         setUserData((old) => (old ? mergeFields(old, data) : old));
-        updateUser(uid, data).catch(() => {
+        updateUser(uid, data).catch((error) => {
           queryClient.setQueryData(key, before);
           setUserData(userBefore);
-          toast.error(t("settings.profileUpdateFailed"));
+          tellFailure(t("settings.profileUpdateFailed"), error);
         });
 
         toast.success(t("settings.profileUpdated"));
-      } catch {
-        toast.error(t("settings.profileUpdateFailed"));
+      } catch (error) {
+        tellFailure(t("settings.profileUpdateFailed"), error);
       }
     },
   });
@@ -116,18 +117,18 @@ export function usePreferencesForm({ uid, userData, setUserData }: StoredUser) {
         updateUser(uid, {
           currency: values.currency as Currency,
           locale: values.locale,
-        }).catch(() => {
+        }).catch((error) => {
           queryClient.setQueryData(key, before);
           setUserData(userBefore);
-          toast.error(t("settings.preferencesFailed"));
+          tellFailure(t("settings.preferencesFailed"), error);
         });
         // Apply the language immediately — i18next persists it to localStorage
         const turned = await switchLanguage(values.locale);
         queryClient.setQueryData(key, (old: User | null) => ({ ...(old ?? {}), currency: values.currency, locale: values.locale }) as User);
         if (turned) toast.success(t("settings.preferencesSaved"));
         else toast.error(t("nav.languageFailed"));
-      } catch {
-        toast.error(t("settings.preferencesFailed"));
+      } catch (error) {
+        tellFailure(t("settings.preferencesFailed"), error);
       }
     },
   });

@@ -288,12 +288,11 @@ Keyed by the uid (no `userId` field). Read by `getUser` (`firestore.ts`) and the
   `debtPayments`, `businessEntries`. Without it the changes query fails with
   `failed-precondition`; `syncedList` logs `[sync] <name>: … needs an index` with Firestore's
   one-click link and reads that list whole for the session (`syncList.ts`).
-- The owner was asked to create them in the Console; which exist is not recorded in the
-  repo — check the Console or the `[sync]` warning in a dev session.
+- They are made by hand in the Console (Firestore → Indexes), which is the truth; `firestore.indexes.json` is the list of what must be there, held to the code by
+  `publishing.test.ts`. One missing on a live device comes to Analytics as a `code_error` of kind `failed-precondition`.
 - All other queries are equality on `userId` + one field → automatic single-field indexes. One has two: a deposit's mirror
   (`deleteContribution`: `transactions` by `goalId` + `amount`). **An index exemption must leave every field queried here
   alone, `transactions.amount` too**: the query would be refused, and the delete with it. No query uses `orderBy` or `limit`.
-- No `firestore.indexes.json` in the repo; indexes live in the Console like the rules.
 
 ## Security rules
 

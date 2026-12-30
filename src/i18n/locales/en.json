@@ -90,6 +90,7 @@
     "expandSidebar": "Expand sidebar",
     "collapseSidebar": "Collapse sidebar",
     "signOut": "Sign Out",
+    "signOutFailed": "You are still signed in. Please try again.",
     "debts": "Debts & loans",
     "menu": "Menu",
     "accounts": "Banks & cash",

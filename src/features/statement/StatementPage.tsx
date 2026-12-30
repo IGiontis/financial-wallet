@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { Alert } from "reactstrap";
 import { ActionButton } from "../../shared/buttons";
 import { Navigate, useLocation, useSearchParams } from "react-router-dom";
+import { reportAppError } from "../../lib/errorReport";
 import { useTranslation } from "react-i18next";
 import { FiBriefcase, FiDownload, FiPrinter, FiShoppingBag, FiUser } from "react-icons/fi";
 
@@ -250,8 +251,9 @@ export function StatementPage({ kind = "personal" }: { kind?: StatementKind }) {
       const { buildStatementPdf } = await import("./statementPdf");
       const blob = await buildStatementPdf(model);
       await hand(blob);
-    } catch {
+    } catch (error) {
       setPdf({ phase: "failed" });
+      reportAppError(error);
     }
   };
 

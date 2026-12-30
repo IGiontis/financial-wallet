@@ -60,6 +60,7 @@ export function prefetchPages(options: PrefetchOptions = {}): () => void {
     cancel = whenIdle(() => {
       if (stopped) return;
       chunks[pages[index]]()
+        // The router asks again, and says so if it fails.
         .catch(() => undefined)
         .then(() => next(index + 1));
     }, win);
@@ -83,6 +84,7 @@ export function startPagePrefetch(pathname: string = window.location.pathname): 
   started = true;
   const opened = chunkForPath(pathname);
   void Promise.resolve(opened && pageChunks[opened]())
+    // The page itself says so.
     .catch(() => undefined)
     .then(() => window.setTimeout(prefetchPages, PREFETCH_AFTER_MS));
 }
@@ -106,5 +108,6 @@ export function chunkForPath(pathname: string): PageChunk | null {
 export function prefetchPath(pathname: string): void {
   if (!started || !prefetchAllowed()) return;
   const chunk = chunkForPath(pathname);
+  // The router asks again when the link is pressed.
   if (chunk) pageChunks[chunk]().catch(() => undefined);
 }

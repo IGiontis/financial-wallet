@@ -32,6 +32,7 @@ import { TransactionReview } from "./TransactionReview";
 import { TypeBadge, WizardSteps } from "./WizardSteps";
 import styles from "./css/TransactionWizard.module.css";
 import { FORM_MODAL, moneyToneHead } from "../../../shared/components/formModal";
+import { tellFailure } from "../../../shared/feedback/tellFailure";
 import { DialogFooter } from "../../../shared/components/DialogFooter";
 import { LockNote } from "./LockNote";
 import type { LockState } from "../hooks/useRecordLocks";
@@ -255,8 +256,7 @@ export default function EditTransactionModal({ transaction, isOpen, onClose, cat
         setStep("category");
         onClose();
       } catch (err) {
-        toast.error(t("transactions.updateFailed"));
-        console.error("EditTransactionModal submit error:", err);
+        tellFailure(t("transactions.updateFailed"), err);
       }
     },
   });

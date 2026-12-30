@@ -1,5 +1,5 @@
-# Every push: types, lint, build, all the tests and the security rules. It only tells (GitHub writes to whoever pushed when one
-# fails); Netlify publishes on its own. No key of the real project is here or needed.
+# Every push: types, lint, build, all the tests and the security rules; GitHub writes to whoever pushed when one fails. What passed
+# them all becomes the branch `live`, the one Netlify publishes. No key of the real project is here or needed.
 name: Checks
 on:
   push:
@@ -64,3 +64,17 @@ jobs:
           curl -fsSO "https://storage.googleapis.com/firebase-preview-drop/emulator/$EMULATOR"
           echo "$SHA256  $EMULATOR" | sha256sum -c
       - run: npm run rules:test
+
+  live:
+    name: Publish
+    needs: [code, tests, rules]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      # Only forward: a commit that is not ahead of what is live is refused.
+      - run: git push origin HEAD:refs/heads/live

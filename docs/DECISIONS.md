@@ -30,6 +30,11 @@ this file disagree, ask him — one of them is a bug.
   μελλοντικά», the choice between the other two left to us). The kind and the place in the code, never the message; only after a yes to cookies. *Why not a
   receiver of our own:* an open address anyone can flood, on Netlify's free plan. *Weak point:* silent for whoever said no. *Don't:* write errors to Firestore.
 - **[work:keep-structure] Improve the look he already has** rather than replacing its structure.
+- **[publish:green] The site goes up only with every check green** (owner, 2026-12-30, from the technical review, in the order agreed). GitHub moves the branch
+  `live` forward once types, build, tests and rules have passed; Netlify publishes that branch. *Why this way:* no key kept anywhere, and a red commit costs no
+  deploy of the free plan. *Weak point:* a new version is up a few minutes later. A broken live version: README, «Going back to the previous version».
+- **[catch:acts] Every `catch` does something practical** (owner, 2026-12-30: «όσα χρειάζονται, όχι να είναι empty ή να κάνουν κάτι ανούσιο»): tells the reader, tries
+  again, puts back what was there, or tells us (`tellFailure`, `reportAppError`). Where nothing is right, a comment says why. `catches.test.ts`.
 
 ## Money model
 
@@ -265,9 +270,10 @@ this file disagree, ask him — one of them is a bug.
   *Don't:* underline or boxed tabs, or a second tab style.
 - **[page:same-look] Every page looks like the others** (2026-11-12, MUST): reuse tiles/rows; saves and «Ήρθε»/«Πληρώθηκε» in the brand colour, never green;
   required fields marked (*); never a "didn't load / retry" message — retries are silent; empty state = invitation. See CLAUDE.md and `docs/COMPONENTS.md`.
-- **[toast:phone] On a phone «saved» is a big filled bar at the bottom, above the «+»** (owner, 2026-12-26, «Α» of three drawings: the old one at the top was
-  not seen — «δεν πέφτει καν το μάτι πάνω εκεί»). Green for a save, red with a bin for a delete, red for a failure. While a dialog or the «+»'s menu is open it
-  is at the top, so it covers none of their buttons. A computer keeps the card top-right, the owner's own wish of 2026-11-11.
+- **[toast:drop] «Αποθηκεύτηκε» is a drop at the top that opens into a pill and closes again** (owner, 2026-12-30, 2 «Σταγόνα» of ten drawings: «μου αρέσει η
+  σταγόνα»). On every screen, filled: green for a save, dark grey with a bin for a delete, **red only for what went wrong** («το κόκκινο θα είναι στα errors»).
+  In the middle on a phone, at the right on a computer. It plays where the device asks for less motion too (a small move in one place); «Κινούμενα εφέ: Όχι»
+  leaves only a fade. The ten drawings live outside the project, in the owner's own library (skill `ui-gallery`).
 - **[keyboard:room] What a search finds shows above the phone's keyboard, from the first letter** (owner, 2026-12-30). The page, the dialogs and the lists end where the
   keyboard starts, the search goes to the top, and the held dates of «Συναλλαγές» scroll away while one types.
 - **[forms:order] WHERE and WHEN before HOW MUCH** (2026-11-12; the day 2026-12-24, R82): the card/cash first, then the day, then the amount, and the review

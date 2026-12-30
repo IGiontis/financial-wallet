@@ -43,17 +43,81 @@
 
 /* ── Toasts (theme.css) ── */
 
-@keyframes toast-enter {
-  from {
-    opacity: 0;
-    transform: translateY(var(--toast-from, var(--rise)));
+/* A drop grows in the middle of where the pill will be, waits for the eye, and opens to both sides. The words take their colour
+   as it opens; the mark starts at the middle and goes to its place. */
+@keyframes toast-drop {
+  0% {
+    transform: scale(0);
+    clip-path: inset(calc(50% - var(--drop) / 2) calc(50% - var(--drop) / 2) round var(--radius-pill));
+    color: transparent;
+    animation-timing-function: var(--ease-out);
+  }
+  27% {
+    transform: scale(1.12);
+  }
+  37% {
+    transform: none;
+  }
+  47% {
+    clip-path: inset(calc(50% - var(--drop) / 2) calc(50% - var(--drop) / 2) round var(--radius-pill));
+    animation-timing-function: var(--ease-out);
+  }
+  /* Not before the mark has passed over them. */
+  66% {
+    color: transparent;
+  }
+  84% {
+    transform: scaleX(1.03);
+    clip-path: inset(0 round var(--radius-pill));
+  }
+  100% {
+    transform: none;
+    clip-path: inset(0 round var(--radius-pill));
   }
 }
 
-@keyframes toast-exit {
-  to {
-    opacity: 0;
-    transform: translateY(calc(var(--toast-from, var(--rise)) * 0.5));
+@keyframes toast-mark {
+  0%,
+  47% {
+    /* Half the pill, less half of itself, and half of what the right side has more of in padding. */
+    left: calc(50% - 1rem + (var(--space-5) - var(--space-3)) / 2);
+    animation-timing-function: var(--ease-out);
+  }
+  84%,
+  100% {
+    left: 0;
+  }
+}
+
+@keyframes toast-drop-back {
+  0% {
+    transform: none;
+    clip-path: inset(0 round var(--radius-pill));
+    animation-timing-function: var(--ease-standard);
+  }
+  50% {
+    transform: none;
+    clip-path: inset(calc(50% - var(--drop) / 2) calc(50% - var(--drop) / 2) round var(--radius-pill));
+    color: transparent;
+  }
+  62% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(0);
+    clip-path: inset(calc(50% - var(--drop) / 2) calc(50% - var(--drop) / 2) round var(--radius-pill));
+    color: transparent;
+  }
+}
+
+@keyframes toast-mark-back {
+  0% {
+    left: 0;
+    animation-timing-function: var(--ease-standard);
+  }
+  50%,
+  100% {
+    left: calc(50% - 1rem + (var(--space-5) - var(--space-3)) / 2);
   }
 }
 

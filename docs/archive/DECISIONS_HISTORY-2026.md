@@ -4,6 +4,12 @@
 αυτούσιο, με το κλειδί του θέματος και την ημερομηνία που αντικαταστάθηκε. Τα πιο νέα πάνω.
 Οι agents ΔΕΝ διαβάζουν αυτό το αρχείο ολόκληρο, μόνο το ψάχνουν όταν ο Ηλίας ρωτήσει για το παρελθόν.
 
+## [toast:phone] — αντικαταστάθηκε 2026-12-30 από το [toast:drop] (R161)
+
+- **[toast:phone] On a phone «saved» is a big filled bar at the bottom, above the «+»** (owner, 2026-12-26, «Α» of three drawings: the old one at the top was
+  not seen — «δεν πέφτει καν το μάτι πάνω εκεί»). Green for a save, red with a bin for a delete, red for a failure. While a dialog or the «+»'s menu is open it
+  is at the top, so it covers none of their buttons. A computer keeps the card top-right, the owner's own wish of 2026-11-11.
+
 ## [data:download] — αντικαταστάθηκε 2026-12-30 (R148)
 
 - **[data:download] «Κατέβασμα των δεδομένων μου»: two rows in Ρυθμίσεις → Δεδομένα** (owner, 2026-12-30, R138, Α of three: «το Α με τις δύο γραμμές»):

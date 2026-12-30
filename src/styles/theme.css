@@ -1075,268 +1075,143 @@
   }
 }
 
-/* Toasts. On a wider screen a small raised card at the TOP-RIGHT, its meaning only in a thin stripe and the icon; on a phone
-   (the same query as lib/toastPhone.ts) a big filled bar at the bottom. react-toastify's sheet loads after this one, so the
-   variables are set on `html:root` and the classes are qualified by `.Toastify`, to win. */
+/* Toasts: a drop that opens into a pill and closes again (motion.css), in the full colour of what happened. On a phone in the
+   middle under the top bar, on a wider screen at the top right; with a phone's dialog open, at the very top. react-toastify's
+   sheet loads after this one, so the variables are set on `html:root` and the classes are qualified by `.Toastify`, to win. */
 
 html:root {
   --toastify-z-index: var(--z-toast);
   --toastify-font-family: inherit;
-  --toastify-toast-width: 24rem;
-  --toastify-toast-offset: var(--space-4);
-  --toastify-toast-top: calc(var(--space-2) + env(safe-area-inset-top, 0px));
-  /* A wider screen: under the top bar, a gutter clear of it. */
-  --toastify-toast-top-wide: calc(var(--topbar-height) + var(--space-3) + env(safe-area-inset-top, 0px));
-  /* Above the «+» (3.25rem, 1rem from the corner — AddFab) and the home bar. */
-  --toastify-toast-bottom: calc(var(--keyboard) + var(--space-4) + 3.25rem + var(--space-3) + env(safe-area-inset-bottom, 0px));
-  --toastify-toast-min-height: 3rem;
-  --toastify-toast-padding: var(--space-2) var(--space-6) var(--space-2) var(--space-3);
-  --toastify-toast-bd-radius: var(--radius-menu);
-  --toastify-toast-shadow: var(--shadow-md);
-  --toastify-color-light: var(--surface-raised);
-  --toastify-text-color-light: var(--text);
-  --toastify-color-dark: var(--surface-raised);
-  --toastify-text-color-dark: var(--text);
-  --toastify-icon-color-info: var(--brand-text);
-  --toastify-icon-color-success: var(--income-text);
-  --toastify-icon-color-warning: var(--goal);
-  --toastify-icon-color-error: var(--expense-text);
-  --toastify-spinner-color: var(--text-2);
-  --toastify-spinner-color-empty-area: var(--border-soft);
+  --toastify-toast-top: calc(var(--topbar-height) + var(--space-3) + env(safe-area-inset-top, 0px));
 }
 
 .Toastify .Toastify__toast-container {
-  color: var(--text);
+  --drop: 3.25rem;
+  top: var(--toastify-toast-top);
+  bottom: auto;
+  right: var(--space-4);
+  left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+  width: min(26rem, 100vw - 2 * var(--space-4));
+  max-width: none;
+  padding: 0;
+  transform: none;
+  overflow: visible;
+  /* The page beside a pill stays in reach. */
+  pointer-events: none;
+  /* On the holder: the pill's own shadow would be cut with it while it opens. */
+  filter: drop-shadow(0 6px 12px color-mix(in srgb, var(--shadow-ink, var(--text)) 30%, transparent));
 }
 
-/* A wider screen: the top-right corner, under the top bar (lib/toastDefaults.ts), and wider than the library's 320px. */
-.Toastify .Toastify__toast-container--top-right {
-  top: var(--toastify-toast-top-wide);
-  right: var(--toastify-toast-offset);
-  width: min(26rem, calc(100vw - 2 * var(--toastify-toast-offset)));
-}
-
-@media (min-width: 576px) and (min-height: 501px) {
-  .Toastify .Toastify__toast {
-    --toastify-toast-width: 100%;
-    width: 100%;
-    min-height: 4rem;
-    padding: var(--space-3) var(--space-6) var(--space-3) var(--space-4);
-    font-size: var(--fs-body);
+@media (max-width: 575.98px), (max-height: 500px) {
+  .Toastify .Toastify__toast-container {
+    inset-inline: var(--space-3);
+    align-items: center;
+    width: auto;
   }
 
-  .Toastify .Toastify__toast::before {
-    width: 4px;
+  body:has(.modal.show, [aria-labelledby="fab-question"]) .Toastify .Toastify__toast-container {
+    top: calc(var(--space-2) + env(safe-area-inset-top, 0px));
   }
-
-  .Toastify .Toastify__toast-icon {
-    width: 2.25rem;
-    height: 2.25rem;
-  }
-
-  .Toastify .Toastify__toast-icon svg {
-    width: 1.25rem;
-    height: 1.25rem;
-  }
-}
-
-/* At the top it drops in from above rather than rising. */
-.Toastify {
-  --toast-from: calc(var(--rise) * -1);
 }
 
 .Toastify .Toastify__toast {
-  /* The meaning: the stripe, and the round behind the icon. */
-  --toast-tone: var(--brand);
-  --toast-tone-wash: var(--brand-soft);
+  --toast-fill: var(--brand);
+  --toast-ink: var(--on-brand);
   position: relative;
   align-items: center;
-  overflow: hidden;
-  border: 1px solid var(--border-soft);
-  background: var(--surface-raised);
-  box-shadow: var(--shadow-md);
-  color: var(--text);
-  font-size: var(--fs-lead);
-  font-weight: 500;
-  line-height: 1.35;
-  margin-bottom: var(--space-2);
+  gap: var(--space-3);
+  width: fit-content;
+  max-width: 100%;
+  min-height: var(--drop);
+  margin: 0;
+  padding: var(--space-2) var(--space-5) var(--space-2) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--toast-fill);
+  box-shadow: none;
+  color: var(--toast-ink);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  line-height: 1.3;
+  pointer-events: auto;
   cursor: pointer;
   touch-action: none;
 }
 
-/* The thin stripe down the leading edge, inside the rounded corner. */
-.Toastify .Toastify__toast::before {
-  content: "";
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0;
-  width: 3px;
-  background: var(--toast-tone);
-}
-
 .Toastify .Toastify__toast--success {
-  --toast-tone: var(--income);
-  --toast-tone-wash: var(--income-chip);
+  --toast-fill: var(--toast-good);
+  --toast-ink: var(--on-success-solid);
 }
 
+/* Red says that something went wrong, so a delete is dark grey. */
 .Toastify .Toastify__toast--error {
-  --toast-tone: var(--expense);
-  --toast-tone-wash: var(--expense-chip);
+  --toast-fill: var(--toast-bad);
+  --toast-ink: var(--on-danger-solid);
+}
+
+.Toastify .Toastify__toast.toast-deleted {
+  --toast-fill: var(--text-2);
+  --toast-ink: var(--surface-raised);
 }
 
 .Toastify .Toastify__toast--warning {
-  --toast-tone: var(--goal);
-  --toast-tone-wash: var(--goal-chip);
+  --toast-fill: var(--warning-solid);
+  --toast-ink: var(--on-warning-solid);
 }
 
 .Toastify .Toastify__toast-icon {
+  position: relative;
   display: grid;
   place-items: center;
   flex: none;
-  width: 1.75rem;
-  height: 1.75rem;
-  margin-inline-end: var(--space-3);
-  border-radius: var(--radius-pill);
-  background: var(--toast-tone-wash);
+  width: 2rem;
+  height: 2rem;
+  margin: 0;
+  border-radius: var(--radius-round);
+  background: color-mix(in srgb, currentColor 18%, transparent);
+  color: var(--toast-ink);
+  /* The library's own, which would play once the pill has opened. */
+  animation: none;
 }
 
 .Toastify .Toastify__toast-icon svg {
-  width: 1rem;
-  height: 1rem;
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
-/* A small ✕ that is still easy to hit: the library's is a 14px glyph at 30%. */
-.Toastify .Toastify__close-button {
-  position: absolute;
-  top: 50%;
-  right: var(--space-1);
-  transform: translateY(-50%);
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: var(--radius-pill);
-  color: var(--text-2);
-  opacity: 1;
-  transition: background-color var(--motion-fast) ease;
+/* The pill, its mark and its words move as one: the library waits for the first of them to end. */
+.toast-enter,
+.toast-enter .Toastify__toast-icon {
+  animation: toast-drop var(--motion-toast-in) linear both;
 }
 
-.Toastify .Toastify__close-button:hover,
-.Toastify .Toastify__close-button:focus-visible {
-  background: var(--page-inset);
-  color: var(--text);
+.toast-enter .Toastify__toast-icon {
+  animation-name: toast-mark;
 }
 
-.Toastify .Toastify__close-button:focus-visible {
-  outline: var(--focus-width) solid var(--focus);
-  outline-offset: 0;
+.toast-exit,
+.toast-exit .Toastify__toast-icon {
+  animation: toast-drop-back var(--motion-toast-out) linear both;
 }
 
-/* A phone, upright or on its side: a big bar in the full colour of what happened, above the «+». While a dialog or the «+»'s
-   own menu is open it goes to the top, so it never covers their buttons. */
-@media (max-width: 575.98px), (max-height: 500px) {
-  .Toastify {
-    --toast-from: var(--rise);
-  }
-
-  .Toastify .Toastify__toast-container,
-  .Toastify .Toastify__toast-container--bottom-center {
-    top: auto;
-    bottom: var(--toastify-toast-bottom);
-    left: 50%;
-    right: auto;
-    width: min(100% - 2 * var(--space-3), 28rem);
-    max-width: calc(100vw - 2 * var(--space-3) - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
-    max-height: calc(100dvh - var(--toastify-toast-bottom) - var(--space-4));
-    padding: 0;
-    transform: translateX(-50%);
-    overflow: visible;
-  }
-
-  body:has(.modal.show, [aria-labelledby="fab-question"]) .Toastify {
-    --toast-from: calc(var(--rise) * -1);
-  }
-
-  body:has(.modal.show, [aria-labelledby="fab-question"]) .Toastify .Toastify__toast-container {
-    top: var(--toastify-toast-top);
-    bottom: auto;
-  }
-
-  .Toastify .Toastify__toast {
-    --toastify-toast-width: 100%;
-    --toast-fill: var(--brand);
-    --toast-ink: var(--on-brand);
-    width: 100%;
-    min-height: 4rem;
-    margin-bottom: 0;
-    margin-top: var(--space-2);
-    padding: var(--space-3) var(--space-6) var(--space-3) var(--space-4);
-    border-color: transparent;
-    border-radius: var(--radius-menu);
-    background: var(--toast-fill);
-    box-shadow: var(--shadow-lg);
-    color: var(--toast-ink);
-    font-size: var(--fs-body);
-    font-weight: 600;
-  }
-
-  .Toastify .Toastify__toast::before {
-    content: none;
-  }
-
-  .Toastify .Toastify__toast--success {
-    --toast-fill: var(--toast-good);
-    --toast-ink: var(--on-success-solid);
-  }
-
-  .Toastify .Toastify__toast--error,
-  .Toastify .Toastify__toast.toast-deleted {
-    --toast-fill: var(--toast-bad);
-    --toast-ink: var(--on-danger-solid);
-  }
-
-  .Toastify .Toastify__toast--warning {
-    --toast-fill: var(--warning-solid);
-    --toast-ink: var(--on-warning-solid);
-  }
-
-  .Toastify .Toastify__toast-icon {
-    --toastify-icon-color-info: currentColor;
-    --toastify-icon-color-success: currentColor;
-    --toastify-icon-color-warning: currentColor;
-    --toastify-icon-color-error: currentColor;
-    width: 1.75rem;
-    background: transparent;
-  }
-
-  .Toastify .Toastify__toast-icon svg {
-    width: 1.75rem;
-    height: 1.75rem;
-  }
-
-  .Toastify .Toastify__close-button {
-    color: inherit;
-  }
-
-  .Toastify .Toastify__close-button:hover,
-  .Toastify .Toastify__close-button:focus-visible {
-    background: transparent;
-    color: inherit;
-  }
-
-  .Toastify .Toastify__close-button:focus-visible {
-    outline-color: currentColor;
-  }
+.toast-exit .Toastify__toast-icon {
+  animation-name: toast-mark-back;
 }
 
-/* In and out: a short travel and a fade, the dialogs' own motion (lib/toastDefaults.ts). Under reduced motion --rise is 0, so
-   only the fade is left. */
-.toast-enter {
-  animation: toast-enter var(--motion-toast) var(--ease-out) both;
+/* Plays where the device asks for less motion too; with «Κινούμενα εφέ» off it only fades. */
+:root[data-motion="off"] .toast-enter {
+  animation: fade-in var(--motion-base) var(--ease-out) both;
 }
 
-.toast-exit {
-  animation: toast-exit var(--motion-toast) var(--ease-standard) both;
+:root[data-motion="off"] .toast-exit {
+  animation: fade-in var(--motion-base) var(--ease-standard) reverse both;
+}
+
+:root[data-motion="off"] :is(.toast-enter, .toast-exit) .Toastify__toast-icon {
+  animation: none;
 }
 
 /* Save feedback: the brand's tint washes over the new or edited row and fades out, with a ring that goes with it (put on and

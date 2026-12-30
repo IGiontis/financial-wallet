@@ -15,6 +15,7 @@ import { useGoalPartsField } from "./components/useGoalPartsField";
 import { addMonths } from "date-fns";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { FORM_MODAL } from "../../shared/components/formModal";
+import { tellFailure } from "../../shared/feedback/tellFailure";
 import { DialogFooter } from "../../shared/components/DialogFooter";
 import { YesNoChoice } from "../../shared/components/YesNoChoice";
 import { WizardSteps } from "../transactions/components/WizardSteps";
@@ -171,8 +172,7 @@ export default function AddNewGoalModal({ isOpen, onClose, onSubmit, defaultGoal
         setStep(firstStep);
         onClose();
       } catch (err) {
-        toast.error(t("goals.createFailed"));
-        console.error("AddNewGoalModal submit error:", err);
+        tellFailure(t("goals.createFailed"), err);
       }
     },
   });

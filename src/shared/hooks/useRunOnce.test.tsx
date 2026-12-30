@@ -3,6 +3,9 @@ import { act, render, renderHook, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRunOnce } from "./useRunOnce";
 
+const { reportAppError } = vi.hoisted(() => ({ reportAppError: vi.fn() }));
+vi.mock("../../lib/errorReport", () => ({ reportAppError }));
+
 /** An action that ends only when told to. */
 function gate<T = string>() {
   let resolve!: (value: T) => void;
@@ -101,5 +104,15 @@ describe("useRunOnce", () => {
       a.resolve("");
       b.resolve("");
     });
+  });
+
+  it("what the action did not catch itself is told to us, once", async () => {
+    reportAppError.mockClear();
+    const { result } = renderHook(() => useRunOnce());
+    const broke = new Error("broke");
+    await act(async () => void (await result.current[0](() => Promise.reject(broke))));
+    expect(reportAppError).toHaveBeenCalledExactlyOnceWith(broke);
+    await act(async () => void (await result.current[0](() => "fine")));
+    expect(reportAppError).toHaveBeenCalledTimes(1);
   });
 });

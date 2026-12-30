@@ -1,5 +1,6 @@
 import { doc, increment, updateDoc, type Query } from "./firestoreApi";
 import { db } from "./config";
+import { reportAppError } from "../lib/errorReport";
 import { countOnServer } from "./serverCount";
 import { FULL_SYNC_EVERY_MS, rowsOutOfStep } from "../lib/deltaSync";
 import { localGet, localSet } from "../lib/localStore";
@@ -27,7 +28,7 @@ let turn: Promise<unknown> = Promise.resolve();
 let sending: ReturnType<typeof setTimeout> | undefined;
 
 /** One at a time, for the lists of a start-up are read together. */
-const inTurn = (work: () => Promise<void>) => (turn = turn.then(work).catch(() => {}));
+const inTurn = (work: () => Promise<void>) => (turn = turn.then(work).catch(reportAppError));
 
 /** `whole`: what was read; `held`: the list as the device would have shown it without this read; `rows`: as the server has it. */
 export async function noteWeeklyRead<T extends { id: string }>(userId: string, name: string, whole: Query, held: T[], rows: T[]) {

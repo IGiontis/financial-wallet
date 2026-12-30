@@ -454,7 +454,7 @@ describe("deleting a card that keeps goals' money", () => {
       moved: { transactions: [{ id: kept[0].id, accountId: "alpha" }] },
       written: { transactions: [{ data: { amount: 30, goalId: "b", contributionType: "withdrawal", accountId: "cash", notes: "I no longer have it" } }] },
     });
-    expect(toast.success).toHaveBeenCalledWith("Account “Cash” deleted");
+    expect(toast.success).toHaveBeenCalledWith("Account “Cash” deleted", expect.objectContaining({ className: "toast-deleted" }));
   });
 
   it("a card nobody has read says only what is set aside; one that holds less says so", async () => {

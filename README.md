@@ -120,7 +120,7 @@ npx tsc -b          # type-check the whole project
 This project is deployed on [Netlify](https://netlify.com). To deploy your own instance:
 
 1. Push the repo to GitHub
-2. Connect the repo to Netlify
+2. Connect the repo to Netlify, with **Production branch** `live`: GitHub moves it forward when every check has passed (`.github/workflows/checks.yml`)
 3. Set the environment variables in **Netlify → Site Settings → Environment Variables**
 4. Set the build command to `npm run build` and the publish directory to `dist`
 

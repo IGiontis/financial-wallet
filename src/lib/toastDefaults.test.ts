@@ -43,47 +43,90 @@ describe("toast timings", () => {
   });
 });
 
-describe("toast place", () => {
-  const theme = readFileSync(join(__dirname, "..", "styles", "theme.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-  const phoneRules = theme.slice(theme.indexOf("@media (max-width: 575.98px), (max-height: 500px)"), theme.indexOf(".toast-enter"));
+const read = (...at: string[]) => readFileSync(join(__dirname, "..", ...at), "utf8").replace(/\r\n/g, "\n").replace(/\/\*[\s\S]*?\*\//g, "");
+const theme = read("styles", "theme.css");
+const motion = read("shared", "motion", "motion.css");
+const rule = (css: string, selector: string) => {
+  const at = css.indexOf(`\n${selector} {`);
+  return at < 0 ? "" : css.slice(at, css.indexOf("\n}", at));
+};
 
-  it("sits top-right on a wider screen, newest first", () => {
+describe("toast place", () => {
+  it("is at the top right on a wider screen, in the middle on a phone, the newest first", async () => {
     // jsdom has no phone-sized screen: this is the laptop's container.
     expect(TOAST_CONTAINER).toMatchObject({ position: "top-right", newestOnTop: true, draggableDirection: "x" });
-  });
-
-  it("is placed under the top bar, a gutter clear of it", () => {
-    expect(theme).toMatch(/--toastify-toast-top-wide:\s*calc\(var\(--topbar-height\)\s*\+\s*var\(--space-\d\)/);
-    expect(theme).toMatch(/\.Toastify \.Toastify__toast-container--top-right\s*\{[^}]*top:\s*var\(--toastify-toast-top-wide\)/);
-  });
-
-  it("on a phone is a bar at the bottom, the newest nearest the thumb, swiped up or down", async () => {
     vi.resetModules();
     const wide = window.matchMedia;
     window.matchMedia = ((query: string) => ({ matches: query === "(max-width: 575.98px), (max-height: 500px)" })) as typeof window.matchMedia;
     try {
       const phone = await import("./toastDefaults");
-      expect(phone.TOAST_CONTAINER).toMatchObject({ position: "bottom-center", newestOnTop: false, draggableDirection: "y" });
+      expect(phone.TOAST_CONTAINER).toMatchObject({ position: "top-center", newestOnTop: true, draggableDirection: "y" });
     } finally {
       window.matchMedia = wide;
     }
-    expect(phoneRules).toMatch(/\.Toastify__toast-container--bottom-center\s*\{[^}]*bottom:\s*var\(--toastify-toast-bottom\)/);
   });
 
-  it("clears the «+» and the home bar", () => {
-    const fab = readFileSync(join(__dirname, "..", "features", "layout", "css", "MainLayout.css"), "utf8");
-    const size = /--fab-size:\s*([\d.]+rem)/.exec(fab)?.[1];
-    expect(size).toBeTruthy();
-    expect(theme).toContain(`--toastify-toast-bottom: calc(var(--keyboard) + var(--space-4) + ${size} + var(--space-3) + env(safe-area-inset-bottom, 0px))`);
+  it("is under the top bar, and at the very top while a phone's dialog or the «+»'s menu is open", () => {
+    expect(theme).toMatch(/--toastify-toast-top:\s*calc\(var\(--topbar-height\)\s*\+\s*var\(--space-\d\)/);
+    expect(theme).toMatch(/body:has\(\.modal\.show, \[aria-labelledby="fab-question"\]\) \.Toastify \.Toastify__toast-container\s*\{\s*top:\s*calc\(var\(--space-2\)/);
+    expect(read("features", "layout", "AddFab.tsx")).toContain('aria-labelledby="fab-question"');
   });
 
-  it("goes to the top while a dialog or the «+»'s menu is open, so it covers none of their buttons", () => {
-    expect(phoneRules).toMatch(/body:has\(\.modal\.show, \[aria-labelledby="fab-question"\]\) \.Toastify \.Toastify__toast-container\s*\{\s*top:\s*var\(--toastify-toast-top\);\s*bottom:\s*auto/);
-    expect(readFileSync(join(__dirname, "..", "features", "layout", "AddFab.tsx"), "utf8")).toContain('aria-labelledby="fab-question"');
+  it("the page beside a pill stays in reach", () => {
+    expect(rule(theme, ".Toastify .Toastify__toast-container")).toContain("pointer-events: none");
+    expect(rule(theme, ".Toastify .Toastify__toast")).toContain("pointer-events: auto");
+  });
+});
+
+describe("toast colour and mark", () => {
+  it("green for a save, dark grey for a delete, red only for what went wrong", () => {
+    expect(rule(theme, ".Toastify .Toastify__toast--success")).toContain("--toast-fill: var(--toast-good)");
+    expect(rule(theme, ".Toastify .Toastify__toast.toast-deleted")).toContain("--toast-fill: var(--text-2)");
+    expect(theme.match(/--toast-fill: var\(--toast-bad\)/g)).toHaveLength(1);
+    expect(rule(theme, ".Toastify .Toastify__toast--error")).toContain("--toast-fill: var(--toast-bad)");
   });
 
-  it("is filled: green for a save, red for a delete or a failure", () => {
-    expect(phoneRules).toMatch(/\.Toastify__toast--success\s*\{\s*--toast-fill:\s*var\(--toast-good\)/);
-    expect(phoneRules).toMatch(/\.Toastify__toast--error,\s*\.Toastify \.Toastify__toast\.toast-deleted\s*\{\s*--toast-fill:\s*var\(--toast-bad\)/);
+  it("each kind has a mark of its own shape, not its colour alone", () => {
+    const icon = TOAST_CONTAINER.icon as unknown as (props: { type: string }) => { type: unknown };
+    const marks = ["success", "error", "info"].map((type) => icon({ type }).type);
+    expect(new Set(marks).size).toBe(3);
+  });
+});
+
+describe("the drop", () => {
+  // The library ends a toast at the first `animationend` it hears, a child's too: a shorter one would cut the pill's own.
+  it("the pill and its mark take the same time, in and out", () => {
+    for (const [way, time] of [["enter", "--motion-toast-in"], ["exit", "--motion-toast-out"]]) {
+      const both = rule(theme, `.toast-${way},\n.toast-${way} .Toastify__toast-icon`);
+      expect(both.match(/animation: /g)).toHaveLength(1);
+      expect(both).toContain(`var(${time})`);
+    }
+  });
+
+  it("the mark does not move again once the pill is open", () => {
+    expect(rule(theme, ".Toastify .Toastify__toast-icon")).toContain("animation: none");
+    expect(theme.indexOf("\n.Toastify .Toastify__toast-icon {")).toBeLessThan(theme.indexOf("\n.toast-enter .Toastify__toast-icon {"));
+  });
+
+  it("opens and closes in under a second each", () => {
+    const ms = (name: string) => Number(new RegExp(`${name}: (\\d+)ms`).exec(read("styles", "shape.css"))![1]);
+    expect(ms("--motion-toast-in")).toBeLessThan(1000);
+    expect(ms("--motion-toast-out")).toBeLessThan(1000);
+  });
+
+  it("the way out starts where the way in ended, and ends where it began", () => {
+    const frames = (name: string) => motion.slice(motion.indexOf(`@keyframes ${name} {`)).split("\n}\n")[0];
+    const open = "clip-path: inset(0 round var(--radius-pill))";
+    expect(frames("toast-drop").trimEnd()).toMatch(/100% \{[^}]*\}$/);
+    expect(frames("toast-drop").split("100% {")[1]).toContain(open);
+    expect(frames("toast-drop-back").split("0% {")[1]).toContain(open);
+    expect(frames("toast-drop").split("0% {")[1]).toContain("scale(0)");
+    expect(frames("toast-drop-back").split("100% {")[1]).toContain("scale(0)");
+  });
+
+  it("plays where the device asks for less motion too, and only fades with «Κινούμενα εφέ» off", () => {
+    const reduced = theme.split("@media (prefers-reduced-motion: reduce) {").slice(1).map((rest) => rest.split("\n}\n")[0]);
+    expect(reduced.join("\n")).not.toMatch(/toast-/);
+    for (const way of ["enter", "exit"]) expect(rule(theme, `:root[data-motion="off"] .toast-${way}`)).toContain("animation: fade-in ");
   });
 });

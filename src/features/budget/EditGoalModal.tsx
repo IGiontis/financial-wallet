@@ -12,6 +12,7 @@ import type { InvestmentGoalWithStats, UpdateInvestmentGoalDTO, InvestmentGoalTy
 import { useGoalPartsField } from "./components/useGoalPartsField";
 import { useCurrencyConverter } from "../../shared/hooks/useCurrencyConverter";
 import { FORM_MODAL } from "../../shared/components/formModal";
+import { tellFailure } from "../../shared/feedback/tellFailure";
 import { DialogFooter } from "../../shared/components/DialogFooter";
 import { WizardSteps } from "../transactions/components/WizardSteps";
 import { GoalWhyStep } from "./components/GoalWhyStep";
@@ -147,8 +148,7 @@ export default function EditGoalModal({ goal, isOpen, onClose, onSubmit, startAt
         setStep(firstStep);
         onClose();
       } catch (err) {
-        toast.error(t("goals.updateFailed"));
-        console.error("EditGoalModal submit error:", err);
+        tellFailure(t("goals.updateFailed"), err);
       }
     },
   });

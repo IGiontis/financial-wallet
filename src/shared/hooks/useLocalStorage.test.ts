@@ -64,7 +64,6 @@ describe("useLocalStorage", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("full");
     });
-    vi.spyOn(console, "warn").mockImplementation(() => {});
     const { result } = renderHook(() => useLocalStorage(KEY, "list"));
     expect(result.current[0]).toBe("list");
     act(() => result.current[1]("calendar"));
