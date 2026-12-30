@@ -1,0 +1,15 @@
+/* Small to look at, not to press: a button or link answers 40px around its middle, and takes no more room on the page.
+   A neighbour closer than that shares the space, so not for two of them one under the other. */
+.area {
+  position: relative;
+}
+
+.area::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 2.5rem);
+  height: max(100%, 2.5rem);
+  transform: translate(-50%, -50%);
+}

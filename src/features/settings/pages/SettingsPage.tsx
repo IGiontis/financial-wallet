@@ -551,7 +551,7 @@ export function SettingsPage() {
                       </FormGroup>
                     </Col>
                   </Row>
-                  <div className="d-flex justify-content-end align-items-center gap-2 mt-4">
+                  <div className="d-flex flex-wrap justify-content-end align-items-center gap-2 mt-4">
                     <UnchangedHint show={profileUnchanged} />
                     <ActionButton intent="save" type="submit" disabled={profileForm.isSubmitting || profileUnchanged || settingsGuard.locked} title={settingsGuard.reason}>
                       {profileForm.isSubmitting ? t("common.saving") : t("settings.saveProfile")}
@@ -605,7 +605,7 @@ export function SettingsPage() {
                       </FormGroup>
                     </Col>
                   </Row>
-                  <div className="d-flex justify-content-end align-items-center gap-2 mt-4">
+                  <div className="d-flex flex-wrap justify-content-end align-items-center gap-2 mt-4">
                     <UnchangedHint show={prefsUnchanged} />
                     <ActionButton intent="save" type="submit" disabled={prefsForm.isSubmitting || prefsUnchanged || settingsGuard.locked} title={settingsGuard.reason}>
                       {prefsForm.isSubmitting ? t("common.saving") : t("settings.savePreferences")}

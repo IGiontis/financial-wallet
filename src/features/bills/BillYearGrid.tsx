@@ -9,6 +9,7 @@ import { InfoLegend } from "../../shared/components/InfoLegend";
 import { dayTone, type DayToneInput } from "../calendar/dayTone";
 import { dayKey } from "../calendar/components/dayKey";
 import styles from "./css/BillsPage.module.css";
+import press from "../../shared/css/PressArea.module.css";
 import { dateFormat } from "../../shared/utils/dates";
 
 interface BillYearGridProps {
@@ -139,7 +140,7 @@ export function BillYearGrid({ bill, now, formatCurrency, onPay, onOpenPayment }
         <span className={styles.partTitle}>{shown.length === 1 ? shown[0] : t("bills.payByMonth")}</span>
         <span className="d-inline-flex align-items-center gap-2">
         {near.length > 0 && years.length > near.length && (
-          <ActionButton intent="link" size="sm" className="p-0 text-decoration-none" aria-expanded={all} onClick={() => setEveryYear(!everyYear)}>
+          <ActionButton intent="link" size="sm" className={`p-0 text-decoration-none ${press.area}`} aria-expanded={all} onClick={() => setEveryYear(!everyYear)}>
             {t(all ? "bills.thisYearOnly" : "bills.allYears")}
           </ActionButton>
         )}

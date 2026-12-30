@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { currencyLabel, currencySymbol, MONEY_MARKS } from "./currency";
+import { cellFigure, currencyLabel, currencySymbol, MONEY_MARKS } from "./currency";
 
 describe("currencySymbol", () => {
   it("writes each currency the app offers with its own sign", () => {
@@ -18,6 +18,12 @@ describe("currencySymbol", () => {
 
   it("asks the browser for any other code", () => {
     expect(currencySymbol("JPY")).toBe("¥");
+  });
+
+  it("writes a figure short enough for a calendar's day, in each language's own marks", () => {
+    const shown = (lang: string) => [0, 350, 999.4, 1000, 1720, 12345, 123456].map(cellFigure(lang));
+    expect(shown("en")).toEqual(["0", "350", "999", "1k", "1.72k", "12.3k", "123k"]);
+    expect(shown("el")).toEqual(["0", "350", "999", "1k", "1,72k", "12,3k", "123k"]);
   });
 
   it("labels the Settings picker", () => {

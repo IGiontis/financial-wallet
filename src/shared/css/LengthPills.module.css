@@ -32,3 +32,11 @@
   color: var(--color-segment-active-text);
   border-color: var(--color-segment-active-border);
 }
+
+/* Six on one line at 320px: the «…» does not go down alone. */
+@media (max-width: 359.98px) {
+  .pill {
+    min-width: 36px;
+    padding: 0 var(--space-2);
+  }
+}

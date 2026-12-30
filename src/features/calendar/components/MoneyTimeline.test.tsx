@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from "vitest";
+import { describe, it, expect, beforeAll, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "../../../i18n";
@@ -79,6 +79,26 @@ describe("money as a tree", () => {
     await userEvent.click(screen.getByRole("button", { name: "Show 1 more day" }));
     expect(names()).toEqual(down(1));
     expect(screen.queryByRole("button", { name: /more day/ })).toBeNull();
+  });
+
+  it("goes down to today only when asked, from this month and from another", async () => {
+    const went = vi.fn();
+    Element.prototype.scrollIntoView = function (this: Element) {
+      went(this.textContent);
+    };
+    tree("all");
+    expect(went).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Back to today" }));
+    await userEvent.click(screen.getByRole("button", { name: "Next month" }));
+    expect(went).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole("button", { name: "Back to today" }));
+    expect(went.mock.calls).toEqual([[expect.stringMatching(/^Today/)], [expect.stringMatching(/^Today/)]]);
+  });
+
+  it("offers no way to today when it is the first day on top", () => {
+    render(<MoneyTimeline side="out" sources={{ ...sources, now: new Date(2026, 9, 29, 12) }} first={new Date(2025, 9, 1)} last={new Date(2027, 9, 1)} formatCurrency={money} locale="en" />);
+    expect(screen.getByText("Today")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Back to today" })).toBeNull();
   });
 
   it("shows only money in on «Έσοδα», and only money out on «Πάγια»", () => {

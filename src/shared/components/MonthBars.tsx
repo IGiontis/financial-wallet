@@ -1,4 +1,4 @@
-import { type CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import styles from "../css/MonthBars.module.css";
 import { Skeleton } from "./Skeletons";
@@ -21,8 +21,32 @@ export interface MonthBar {
 /** The colour a month that stands out is drawn in — the meaning, not a hue. */
 export type MonthBarTone = "income" | "expense" | "goal" | "invest";
 
+/** Whether each figure has room over its own column, as printed there (caption size, bold): a digit 6.4px, a mark or a space 3. */
+export function columnsFit(width: number, figures: readonly string[]): boolean {
+  const widest = Math.max(0, ...figures.map((figure) => [...figure].reduce((px, sign) => px + (/[.,\s]/.test(sign) ? 3 : 6.4), 0)));
+  return width >= figures.length * widest;
+}
+
+/** Rows or columns, by the room the card has: beside other cards a wide screen's card can be as narrow as a phone. */
+function useLying(figures: readonly string[]) {
+  const phone = useNarrowScreen();
+  const box = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const measure = () => setWidth(el.clientWidth);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  return { box, lying: phone || (width > 0 && !columnsFit(width, figures)) };
+}
+
 /**
- * A run of months, each as long as its figure: rows on a phone, columns from `sm` up. The highest and lowest month are drawn
+ * A run of months, each as long as its figure: rows on a phone or in a narrow card, columns where every figure fits over its own. The highest and lowest month are drawn
  * in the caller's tones; what they mean — dear or easy, rich or thin — is the caller's to say.
  */
 export function MonthBars({
@@ -52,7 +76,8 @@ export function MonthBars({
   paidLegend?: string;
 }) {
   const monthFmt = dateFormat("monthShort", locale);
-  const lying = useNarrowScreen();
+  const figures = months.map((month) => (month.total > 0 ? formatCurrency(month.total) : "—"));
+  const { box, lying } = useLying(figures);
   const across = useGrow("across");
   const up = useGrow("up");
   const peak = months.reduce((most, month) => Math.max(most, month.total), 0);
@@ -63,7 +88,7 @@ export function MonthBars({
 
   return (
     <>
-      <div className={styles.bars} role="group" aria-label={label}>
+      <div ref={box} className={`${styles.bars} ${lying ? "" : styles.columns}`} role="group" aria-label={label}>
         {months.map((month, offset) => {
           const share = peak > 0 ? Math.max((month.total / peak) * 100, month.total > 0 ? 4 : 0) : 0;
           const paidShare = month.total > 0 ? Math.min(((month.paid ?? 0) / month.total) * 100, 100) : 0;
@@ -77,7 +102,7 @@ export function MonthBars({
               <span className={styles.track}>
                 <span ref={lying ? across : up} className={styles.fill}>{paidShare > 0 && <span className={styles.paid} />}</span>
               </span>
-              <span className={styles.amount}>{month.total > 0 ? <RollingFigure>{formatCurrency(month.total)}</RollingFigure> : "—"}</span>
+              <span className={styles.amount}>{month.total > 0 ? <RollingFigure>{figures[offset]}</RollingFigure> : figures[offset]}</span>
             </>
           );
           return onOpen ? (
@@ -102,12 +127,13 @@ export function MonthBars({
   );
 }
 
-/** The run while its figures come: its months from `first`, each on an empty track. */
-export function MonthBarsSkeleton({ first, months = 12 }: { first: Date; months?: number }) {
+/** The run while its figures come: its months from `first`, each on an empty track. `figure`: one as long as those to come, measured and never shown. */
+export function MonthBarsSkeleton({ first, months = 12, figure = "2.000,00 ¤" }: { first: Date; months?: number; figure?: string }) {
   const { i18n } = useTranslation();
   const monthFmt = dateFormat("monthShort", i18n.resolvedLanguage ?? "en");
+  const { box, lying } = useLying(Array.from({ length: months }, () => figure));
   return (
-    <div className={styles.bars} aria-hidden>
+    <div ref={box} className={`${styles.bars} ${lying ? "" : styles.columns}`} aria-hidden>
       {Array.from({ length: months }, (_, i) => (
         <div key={i} className={styles.item}>
           <span className={styles.month}>{monthFmt.format(new Date(first.getFullYear(), first.getMonth() + i, 1))}</span>

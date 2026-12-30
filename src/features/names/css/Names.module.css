@@ -48,6 +48,24 @@
   border-radius: var(--radius-tile);
 }
 
+/* A ready category, against the ones the user made: a coloured left edge alone, for a filled row looks chosen. The key over
+   the list says it. */
+.ready {
+  /* 3px thicker than the others' edge, taken back so every name starts at one line. */
+  padding-left: calc(var(--space-3) - 3px);
+  border-left: 4px solid var(--brand);
+}
+
+.readyKey {
+  display: inline-block;
+  width: 4px;
+  height: 14px;
+  margin-right: var(--space-2);
+  border-radius: var(--radius-mark);
+  background: var(--brand);
+  vertical-align: -2px;
+}
+
 .icon {
   flex: 0 0 auto;
   width: 24px;
@@ -183,7 +201,7 @@
 }
 
 /* ── Categories: three columns by type ──────────────────────────────────── */
-/* One list on a phone (the chips pick it), three side by side from `md`; the hidden ones take the same columns. */
+/* One wide list (the chips pick it), three side by side from `xl`, where the names fit; the hidden ones take the same columns. */
 .columns,
 .hiddenRows {
   display: grid;
@@ -191,7 +209,7 @@
   gap: var(--space-4);
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1200px) {
   .columns,
   .hiddenRows {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -220,7 +238,7 @@
 }
 
 /* ── Payees: compact cards in a grid ────────────────────────────────────── */
-/* 2 per row on a phone, 3 on a tablet, 4 on a desktop. */
+/* 1 per row on the narrowest phones, where a long name breaks inside a word; 2 on a phone, 3 on a tablet, 4 on a desktop. */
 .grid {
   list-style: none;
   margin: 0;
@@ -228,6 +246,12 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
+}
+
+@media (max-width: 339.98px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (min-width: 768px) {

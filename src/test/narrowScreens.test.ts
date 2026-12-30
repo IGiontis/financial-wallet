@@ -33,8 +33,15 @@ describe("a narrow phone", () => {
     expect(alone).toEqual([]);
   });
 
-  it("gives the bare ⋮ a 40px target", () => {
-    expect(rules(read("shared/css/RowMenu.module.css"), "dots::after")).toMatch(/width: max\(100%, 2\.5rem\);\s*height: max\(100%, 2\.5rem\);/);
+  it("stacks the two buttons of «Τράπεζες», and the payees, where a word would break", () => {
+    expect(rules(read("features/accounts/css/AccountsPage.module.css"), "mainActions")).toContain("flex-wrap: wrap");
+    expect(read("features/names/css/Names.module.css")).toMatch(/@media \(max-width: 339\.98px\) \{\s*\.grid \{\s*grid-template-columns: minmax\(0, 1fr\);/);
+  });
+
+  it("gives the bare ⋮, and every small button or link that asks for it, a 40px target", () => {
+    expect(rules(read("shared/css/PressArea.module.css"), "area::after")).toMatch(/width: max\(100%, 2\.5rem\);\s*height: max\(100%, 2\.5rem\);/);
+    expect(rules(read("shared/css/RowMenu.module.css"), "dots")).toContain('composes: area from "./PressArea.module.css"');
+    expect(rules(read("features/plannerPage/css/PlannerPage.module.css"), "linkButton")).toContain('composes: area from "../../../shared/css/PressArea.module.css"');
     expect(read("shared/components/RowMenu.tsx")).toContain('children ? "" : styles.dots');
   });
 });

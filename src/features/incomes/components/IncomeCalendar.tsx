@@ -11,6 +11,8 @@ import { dayTone, type DayToneInput } from "../../calendar/dayTone";
 import { dayKey } from "../../calendar/components/dayKey";
 import styles from "../css/IncomesPage.module.css";
 import { StepSlide } from "../../../shared/motion/StepSlide";
+import { useNarrowScreen } from "../../../shared/hooks/useNarrowScreen";
+import { cellFigure } from "../../../shared/utils/currency";
 
 // Each income a mark on its day: green where it came, an outline where it was expected but came on another, amber where it
 // is late. At 375px a cell is about 48px: figures fit, names do not, so the month's list follows the grid. A tap on an
@@ -49,6 +51,7 @@ export function IncomeCalendar({
   statuses,
   incomes,
   formatCurrency,
+  convert,
   f,
   now,
   bounds,
@@ -59,6 +62,8 @@ export function IncomeCalendar({
   statuses: IncomeStatus[];
   incomes: Map<string, Income>;
   formatCurrency: (n: number) => string;
+  /** An amount as kept → in the currency shown: a day's figure carries no sign, so it is the page's own currency. */
+  convert: (n: number) => number;
   f: IncomeFormats;
   now: Date;
   /** The months the page has resolved: the calendar does not step outside them. */
@@ -68,6 +73,8 @@ export function IncomeCalendar({
   const [month, setMonth] = useState(() => startOfMonth(now));
   const [selected, setSelected] = useState<Date | undefined>();
   const compact = useMemo(() => new Intl.NumberFormat(f.lang, { maximumFractionDigits: 0 }), [f.lang]);
+  const phone = useNarrowScreen();
+  const short = useMemo(() => cellFigure(f.lang), [f.lang]);
   const dayTitle = useMemo(() => dateFormat("dayMonthWeekday", f.lang), [f.lang]);
   const weekdays = useMemo(() => Array.from({ length: 7 }, (_, i) => dateFormat("weekdayNarrow", f.lang).format(new Date(2024, 0, 1 + i))), [f.lang]);
 
@@ -109,8 +116,10 @@ export function IncomeCalendar({
     setSelected(undefined);
   };
 
-  const markText = (mark: Mark) => {
-    const amount = mark.kind === "arrived" ? mark.status.arrival!.amount : mark.status.expected;
+  const markText = (mark: Mark, inCell = false) => {
+    const amount = convert(mark.kind === "arrived" ? mark.status.arrival!.amount : mark.status.expected);
+    // Thousands in a phone's cell are rounded as they are, and leave no room for the «≈».
+    if (inCell && phone && amount >= 1000) return short(amount);
     return `${mark.status.approximate && mark.kind !== "arrived" ? "≈" : ""}${compact.format(amount)}`;
   };
 
@@ -154,7 +163,7 @@ export function IncomeCalendar({
           </button>
         </div>
 
-        <StepSlide at={month.getTime()}>
+        <StepSlide at={month.getTime()} className={styles.calBox}>
           <div className={styles.calGrid} role="group" aria-label={`${f.monthName(month)} ${month.getFullYear()}`}>
             {weekdays.map((w, i) => (
               <div key={i} className={styles.calWeekday} aria-hidden>
@@ -180,7 +189,7 @@ export function IncomeCalendar({
                   {dayMarks.slice(0, 2).map((mark) => (
                     <span key={`${mark.status.key}-${mark.kind}`} className={`${styles.mark} ${MARK_CLASS[mark.kind]}`}>
                       <span className={styles.markName}>{name(mark.status.incomeId)}</span>
-                      {markText(mark)}
+                      {markText(mark, true)}
                     </span>
                   ))}
                   {dayMarks.length > 2 && <span className={styles.mark}>+{dayMarks.length - 2}</span>}

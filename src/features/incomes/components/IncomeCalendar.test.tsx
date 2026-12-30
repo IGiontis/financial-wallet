@@ -21,15 +21,17 @@ const undated = income("allow", "Allowance", 70, undefined);
 const rentCame = came("rent", 400, new Date(2026, 8, 5), "2026-09-05");
 const salaryEarly = came("sal", 1450, new Date(2026, 8, 22), "2026-09-30");
 
+let phone = false;
 beforeAll(async () => {
+  window.matchMedia = ((query: string) => ({ matches: phone, media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
   await i18n.changeLanguage("en");
 });
 
-function open(incomes: Income[], ctx: Partial<IncomeContext> = {}, bounds = incomeWindow(NOW)) {
+function open(incomes: Income[], ctx: Partial<IncomeContext> = {}, bounds = incomeWindow(NOW), convert = (n: number) => n) {
   const window = incomeWindow(NOW);
   const statuses = resolveIncomes(incomes, { transactions: [], now: NOW, ...ctx }, window.from, window.to);
   const does = { onOpen: vi.fn(), onArrive: vi.fn(), onNewOnDay: vi.fn() };
-  render(<IncomeCalendar statuses={statuses} incomes={new Map(incomes.map((i) => [i.id, i]))} formatCurrency={(n) => `€${n.toFixed(2)}`} f={makeFormats("en")} now={NOW} bounds={bounds} {...does} />);
+  render(<IncomeCalendar statuses={statuses} incomes={new Map(incomes.map((i) => [i.id, i]))} formatCurrency={(n) => `€${convert(n).toFixed(2)}`} convert={convert} f={makeFormats("en")} now={NOW} bounds={bounds} {...does} />);
   return does;
 }
 /** The open month's days by what they say — «5 September · Rent 400» — without the weekday. */
@@ -46,6 +48,21 @@ const press = (name: string | RegExp) => userEvent.click(screen.getByRole("butto
 const text = () => document.body.textContent!;
 
 describe("the month's days", () => {
+  it("in another currency: each day in it, as the total above them", () => {
+    open([salary], { transactions: [salaryEarly] }, undefined, (n) => n * 2);
+    expect(said()).toEqual(["22 September · Salary 2,900", "30 September · Salary 2,900"]);
+    expect(screen.getByText("arrived €2900.00 of €2900.00")).toBeInTheDocument();
+  });
+
+  it("on a phone the figure is short enough for its cell, and whole when read out", () => {
+    phone = true;
+    open([rent, lessons, { ...salary, amount: 1720, variable: true }]);
+    phone = false;
+    const cell = (day: number) => days(/September 2026/)[day - 1];
+    expect([5, 20, 30].map((day) => cell(day).textContent)).toEqual(["5Rent400", "20Lessons≈320", "30Salary1.72k"]);
+    expect(said()).toContain("30 September · Salary ≈1,720");
+  });
+
   it("each income on its day: what came at its real figure, what is owed about", () => {
     open([rent, lessons, salary], { transactions: [{ ...rentCame, amount: 410 }] });
     expect(days(/September 2026/)).toHaveLength(30);

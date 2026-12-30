@@ -119,14 +119,18 @@ function usePill(name: string, chosen: string, words: string) {
     const stop = now && before && near ? slideIn(shown, Math.sign(tabAt(now) - before.tab)) : undefined;
 
     const holder = row.parentElement;
+    const size = () => `${holder?.clientWidth}x${holder?.clientHeight}`;
+    const placedAt = size();
     let first = true;
     const watch =
       typeof ResizeObserver === "undefined" || !holder
         ? null
         : new ResizeObserver(() => {
-            // It reports once as it starts: the row is as it was just placed, and may be mid-slide.
-            if (first) first = false;
-            else still(place);
+            // It reports once as it starts: a row still as it was placed may be mid-slide. One opened in the background
+            // hears that first report late, with the window already another size.
+            const asPlaced = first && size() === placedAt;
+            first = false;
+            if (!asPlaced) still(place);
           });
     if (watch && holder) watch.observe(holder);
     return () => {

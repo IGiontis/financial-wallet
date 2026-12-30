@@ -1,8 +1,8 @@
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "../../i18n";
-import { MonthBars, MonthBarsSkeleton, type MonthBar } from "./MonthBars";
+import { columnsFit, MonthBars, MonthBarsSkeleton, type MonthBar } from "./MonthBars";
 
 // A run of months as bars: each length is its share of the longest, and the skeleton stands on the same months.
 
@@ -40,6 +40,37 @@ describe("the bars", () => {
     expect(screen.getByText("Paid")).toBeInTheDocument();
     show({ months: [bar(0, 10)], paidLegend: "Settled" });
     expect(screen.queryByText("Settled")).toBeNull();
+  });
+});
+
+describe("rows or columns, by the room the card has", () => {
+  afterEach(() => vi.restoreAllMocks());
+  const inCard = (width: number) => vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(width);
+  const year = Array.from({ length: 12 }, (_, i) => bar(i, 2190));
+  const euro = (n: number) => `${n},00 €`;
+  const box = () => screen.getByRole("group", { name: "Year" }).className;
+
+  it("asks for as much as the longest figure takes, over every month", () => {
+    const full = Array.from({ length: 12 }, () => "2.190,00 €");
+    // 7 signs of 6.4px and 3 marks of 3px: 53.8 × 12. A laptop's card, 648 wide, has it.
+    expect([645, 646, 648].map((width) => columnsFit(width, full))).toEqual([false, true, true]);
+    expect(columnsFit(400, full.map(() => "120 €"))).toBe(true);
+    expect(columnsFit(400, [...full.slice(1).map(() => "120 €"), full[0]])).toBe(false);
+  });
+
+  it("lies down in a card too narrow for the figures, stands in one that has room, the skeleton with it", () => {
+    inCard(344);
+    const narrow = show({ months: year, formatCurrency: euro });
+    expect(box()).not.toMatch(/columns/);
+    expect(screen.getAllByText("2190,00 €")).toHaveLength(12);
+    narrow.unmount();
+    const waiting = render(<MonthBarsSkeleton first={new Date(2027, 0, 1)} />);
+    expect(waiting.container.innerHTML).not.toMatch(/_columns_/);
+    waiting.unmount();
+    inCard(900);
+    show({ months: year, formatCurrency: euro });
+    expect(box()).toMatch(/columns/);
+    expect(render(<MonthBarsSkeleton first={new Date(2027, 0, 1)} />).container.innerHTML).toMatch(/_columns_/);
   });
 });
 

@@ -9,6 +9,7 @@ import { matchesQuery, searchQuery } from "../../shared/utils/search";
 import NewCategoryButton from "./NewCategoryButton";
 import { settingsTabPath } from "../settings/settingsTabs";
 import styles from "./css/CategoryPicker.module.css";
+import press from "../../shared/css/PressArea.module.css";
 import { FREQUENT } from "./frequentCategories";
 
 type PickerType = "expense" | "income";
@@ -83,7 +84,7 @@ export default function CategoryPicker({ categories, value, type, onChange, inva
       <div className="d-flex flex-wrap gap-2 mb-2 align-items-center">
         <SearchInput size="sm" block className={styles.search} value={query} onChange={setQuery} placeholder={t("categories.filterPlaceholder")} />
         {manage === "link" ? (
-          <Link to={settingsTabPath("data")} className="small text-nowrap flex-shrink-0 ms-auto">
+          <Link to={settingsTabPath("data")} className={`small text-nowrap flex-shrink-0 ms-auto ${press.area}`}>
             {t("categories.manageLink")}
           </Link>
         ) : (

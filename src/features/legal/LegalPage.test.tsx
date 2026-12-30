@@ -48,6 +48,14 @@ describe("the privacy policy", () => {
   });
 });
 
+it("names the tab while it is open, and gives its name back on leaving", () => {
+  document.title = "Bills";
+  const { unmount } = renderPage("terms");
+  expect(document.title).toBe(`${legalText("terms", "en").title} · MyFiWallet`);
+  unmount();
+  expect(document.title).toBe("Bills");
+});
+
 describe("the links to them", () => {
   it("lead to both pages, with the promise where there is room for it", () => {
     render(

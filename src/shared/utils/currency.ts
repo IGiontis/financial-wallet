@@ -31,3 +31,10 @@ export const currencyLabel = (currency: Currency): string => `${currency} — ${
  * these, and the spaces, before reading the number.
  */
 export const MONEY_MARKS = /[\s\p{Sc}]|EUR|USD|GBP/giu;
+
+/** A figure for a calendar's cell on a phone (about 40px): no sign and no cents, thousands in three digits — 1,45k, 12,3k. */
+export function cellFigure(lang: string): (amount: number) => string {
+  const whole = new Intl.NumberFormat(lang, { maximumFractionDigits: 0 });
+  const thousands = new Intl.NumberFormat(lang, { maximumSignificantDigits: 3 });
+  return (amount) => (amount >= 1000 ? `${thousands.format(amount / 1000)}k` : whole.format(amount));
+}

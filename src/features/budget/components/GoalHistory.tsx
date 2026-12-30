@@ -50,8 +50,8 @@ function HistorySummaryBar({
   return (
     <div style={{ display: "grid", gridTemplateColumns: `repeat(${perRow}, minmax(0, 1fr))`, borderBottom: rule }}>
       {cells.map((c, i) => (
-        <div key={c.label} style={{ textAlign: "center", padding: "10px var(--space-2)", borderLeft: i % perRow > 0 ? rule : "none", borderTop: i >= perRow ? rule : "none" }}>
-          <p style={{ fontSize: "var(--fs-caption)", fontWeight: 500, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--color-text-secondary)", margin: "0 0 2px" }}>{c.label}</p>
+        <div key={c.label} style={{ textAlign: "center", padding: "10px var(--space-1)", borderLeft: i % perRow > 0 ? rule : "none", borderTop: i >= perRow ? rule : "none" }}>
+          <p style={{ fontSize: "var(--fs-caption)", fontWeight: 500, textTransform: "uppercase", color: "var(--color-text-secondary)", margin: "0 0 2px" }}>{c.label}</p>
           <p style={{ fontSize: "var(--fs-lead)", fontWeight: 600, margin: 0, color: c.color }}>{c.value}</p>
         </div>
       ))}

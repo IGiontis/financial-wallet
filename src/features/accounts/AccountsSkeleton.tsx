@@ -37,12 +37,12 @@ export function AccountsSkeleton() {
         </Card>
       </Col>
       <Col lg={5}>
-        <div className="d-flex gap-2 mb-3">
-          <ActionButton intent="confirm" className="flex-grow-1 fw-semibold" disabled>
+        <div className={`${styles.mainActions} mb-3`}>
+          <ActionButton intent="confirm" className="fw-semibold" disabled>
             <FiRefreshCw size={17} className="me-2" aria-hidden />
             {t("accounts.update")}
           </ActionButton>
-          <ActionButton intent="accent" className="flex-shrink-0 fw-semibold" disabled>
+          <ActionButton intent="accent" className="fw-semibold" disabled>
             <FiRepeat size={16} className="me-2" aria-hidden />
             {t("transactions.transfer.title")}
           </ActionButton>

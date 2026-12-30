@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { addMonths, differenceInCalendarDays, endOfMonth, startOfDay, startOfMonth } from "date-fns";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
@@ -10,6 +10,7 @@ import { dateFormat, newestFirst } from "../../../shared/utils/dates";
 import { round2 } from "../../../shared/utils/rounding";
 import { RollingFigure } from "../../../shared/motion/RollingFigure";
 import { StepSlide } from "../../../shared/motion/StepSlide";
+import { prefersReducedMotion } from "../../../shared/motion/reducedMotion";
 
 /** What a timeline shows: money in, money out, or both — in to the left of the trunk, out to the right. */
 export type TimelineSide = "in" | "out" | "all";
@@ -89,13 +90,22 @@ export function MoneyTimeline({
   // inside them — its tail is cut at their last month.
   const canBack = stretch(moved(-1)).from >= first;
   const canForward = stretch(moved(1)).from <= end;
-  const holdsToday = today >= from && today <= to;
-  const backToToday = () => setAnchor(startOfMonth(today));
+  // Its month first, then down to the day itself, once that month is drawn: early in a month many days stand above it.
+  const card = useRef<HTMLElement>(null);
+  const [asked, setAsked] = useState(0);
+  const backToToday = () => {
+    setAnchor(startOfMonth(today));
+    setAsked((times) => times + 1);
+  };
+  useEffect(() => {
+    if (asked) card.current?.querySelector('[aria-current="date"]')?.scrollIntoView?.({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  }, [asked]);
 
   // Drawn a few weeks at a time: the next lot on its way as the end comes into view.
   const { limit, more, sentinel } = useLoadMore(days.length, DAYS_PAGE, `${from.getTime()}|${side}|${kinds?.join(",") ?? ""}`);
   // The coming days stand above today: however many they are, today is drawn with them.
-  const drawn = Math.max(limit, days.findIndex((day) => day.date.getTime() === today.getTime()) + 1);
+  const todayAt = days.findIndex((day) => day.date.getTime() === today.getTime());
+  const drawn = Math.max(limit, todayAt + 1);
   const shown = days.slice(0, drawn);
 
   // What wants doing is what is late, and a payment due today. The state goes as a kind and a word, not as drawn markup: the
@@ -121,7 +131,7 @@ export function MoneyTimeline({
   };
 
   return (
-    <section className={`card p-3 p-lg-4 ${styles.card}`} aria-label={heading}>
+    <section ref={card} className={`card p-3 p-lg-4 ${styles.card}`} aria-label={heading}>
       <div className="stat-head">{heading}</div>
 
       <div className={styles.nav}>
@@ -137,7 +147,7 @@ export function MoneyTimeline({
           <FiChevronRight aria-hidden />
         </button>
       </div>
-      {!holdsToday && (
+      {todayAt !== 0 && (
         <button type="button" className={`btn btn-link btn-sm p-0 d-block mx-auto mb-2 ${styles.todayLink}`} onClick={backToToday}>
           {t("timeline.backToToday")}
         </button>

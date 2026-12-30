@@ -15,8 +15,10 @@ export default function LegalPage({ doc }: { doc: LegalDoc }) {
   const updated = formatDay(LEGAL_UPDATED, i18n.resolvedLanguage);
 
   useEffect(() => {
+    const before = document.title;
     document.title = `${text.title} · MyFiWallet`;
     window.scrollTo(0, 0);
+    return () => void (document.title = before);
   }, [text.title]);
 
   // Back to wherever the link was — the footer, the sign-in page — or home

@@ -429,7 +429,11 @@
 /* Clear button (the From/To range fields): a quiet × that follows the theme, in place of the library's hard-coded grey
    pill, clear of the calendar glyph on the trigger's right. */
 .react-datepicker__close-icon {
-  right: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  right: 24px;
+  width: 32px;
   padding: 0;
 }
 

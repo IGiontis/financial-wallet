@@ -79,7 +79,7 @@ function OverviewBars({ screen }: { screen: GoalScreen }) {
             <div className="card-body">
               <h2 className="stat-head mb-1">{t("goals.overTime")}</h2>
               <p className="small text-body-secondary mb-3">{t("goals.overTimeSub")}</p>
-              <MonthBarsSkeleton first={new Date(now.getFullYear(), now.getMonth() - 11, 1)} />
+              <MonthBarsSkeleton first={new Date(now.getFullYear(), now.getMonth() - 11, 1)} figure="000 ¤" />
               <p className={styles.overTimeTotals}>{bar("60%")}</p>
             </div>
           </div>

@@ -77,7 +77,8 @@ export function TypeBadge({ type }: { type: "income" | "expense" }) {
       className="badge rounded-pill"
       style={{
         background: `color-mix(in srgb, var(--color-${token}) 14%, transparent)`,
-        color: `var(--color-${token})`,
+        color: `var(--color-${token}-text)`,
+        fontSize: "var(--fs-caption)",
         fontWeight: 600,
       }}
     >

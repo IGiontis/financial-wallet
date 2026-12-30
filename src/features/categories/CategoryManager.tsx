@@ -292,7 +292,8 @@ export default function CategoryManager() {
       {/* The «+» is the header's, as on every page (NamesPage). */}
       <NamesHead intro={t("names.categoriesIntro")}>{search}</NamesHead>
       <p className="text-body-secondary mb-3" style={{ fontSize: "var(--fs-small)" }}>
-        {t("categories.builtInCount", { count: defaultCount })}
+        <span className={styles.readyKey} aria-hidden />
+        {t("names.readyKey", { count: defaultCount })}
         {!hasOwn && ` · ${t("categories.noneYet")}`}
       </p>
 
@@ -315,8 +316,8 @@ export default function CategoryManager() {
         </p>
       ) : (
         <>
-          {/* Phones: the columns become filter chips, one list at a time. */}
-          <div className={`${segmented.group} ${styles.chips} d-md-none mb-3`} role="group" aria-label={t("names.typeFilter")}>
+          {/* Short of a desktop: one wide list at a time, picked by its chip. */}
+          <div className={`${segmented.group} ${styles.chips} d-xl-none mb-3`} role="group" aria-label={t("names.typeFilter")}>
             {COLUMNS.map((col) => (
               <button
                 key={col.scope}
@@ -336,7 +337,7 @@ export default function CategoryManager() {
                   const own = group.members.every((m) => !m.isDefault);
                   const was = wasCalled(group);
                   return (
-                    <li key={groupKey(group)} className={`${styles.row} ${joinFlash(group.members.map((m) => categoryFlash(m.id)))}`}>
+                    <li key={groupKey(group)} className={`${styles.row} ${own ? "" : styles.ready} ${joinFlash(group.members.map((m) => categoryFlash(m.id)))}`}>
                       <span className={styles.icon} aria-hidden>
                         {group.icon ?? "🧾"}
                       </span>
@@ -346,7 +347,7 @@ export default function CategoryManager() {
                       </span>
                       <span className={styles.meta}>
                         {usageReady ? t("names.records", { count: countOf(group) }) : "…"}
-                        {!own && <span className="d-block">{t("names.builtInTag")}</span>}
+                        {!own && <span className="visually-hidden"> · {t("names.builtInTag")}</span>}
                       </span>
                       <RowMenu label={t("common.rowActions", { name: label(group) })} entries={own ? entries(group) : readyEntries(group)} />
                     </li>
@@ -458,8 +459,8 @@ function CategoryColumn({ id, title, items, chosen, resetKey, children }: { id: 
   const { t } = useTranslation();
   const { limit, hasMore, more, sentinel } = useLoadMore(items.length, PAGE, resetKey);
   return (
-    <section className={`${styles.column} ${chosen ? "" : "d-none d-md-block"}`} aria-labelledby={id}>
-      <h2 id={id} className={`stat-head ${styles.columnHead} d-none d-md-flex`}>
+    <section className={`${styles.column} ${chosen ? "" : "d-none d-xl-block"}`} aria-labelledby={id}>
+      <h2 id={id} className={`stat-head ${styles.columnHead} d-none d-xl-flex`}>
         <span>{title}</span> <span className={styles.columnCount}>{items.length}</span>
       </h2>
       {items.length === 0 ? (

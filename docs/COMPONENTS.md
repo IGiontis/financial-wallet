@@ -291,7 +291,8 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   «Next» and what must be said as it is typed. Styles: `src/shared/css/MoneyInput.module.css`.
 - `src/shared/utils/currency.ts` — THE currency sign: `currencySymbol(code)` → «€» / «$» / «£» for an input's
   suffix or a decorative money sign (`useCurrencyConverter().symbol` = the display currency's);
-  `currencyLabel` (Settings picker); `MONEY_MARKS` (strip signs/codes before parsing, used by `parseAmount`).
+  `currencyLabel` (Settings picker); `MONEY_MARKS` (strip signs/codes before parsing, used by `parseAmount`);
+  `cellFigure(lang)` a figure short enough for a phone calendar's day (1,72k · 12,3k).
   Never a typed «€» in a `.ts`/`.tsx`/locale string — `currency.test.ts` refuses one (comments, tests and the
   demo's data aside); a figure inside a sentence is `{{amount}}` filled with `format(…)`.
 - `src/shared/utils/iconText.ts` — `isSingleIcon` / `iconProblem` / `graphemes`: an icon field takes one emoji.
@@ -306,6 +307,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   for delete) with `MENU_DIVIDER`. Floating UI, not reactstrap `Dropdown` (Popper misplaces it here). `disabled` + `title` shut
   the whole menu (the account menu before the data has come). The bare ⋮ is 20px to see, 40px to press.
   Styles: `src/shared/css/RowMenu.module.css`.
+- `src/shared/css/PressArea.module.css` — `.area`: 40px to press around a small button or text link, no more room on the page.
 - `src/features/budget/components/GoalPickMenu.tsx` — «Όλοι ▾»: a small button opening a one-of-many
   choice under it (`label`, `value`, `options: {id,label,count?}[]`, `onChange`, `icon`, `compact`), built on
   `RowMenu` (✓ on the chosen; the toggle's name says the current choice). A filter that applies to a whole page or toolbar. Reference:
@@ -595,7 +597,7 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
   `figure`, `section` + `sectionTotal` of a list — Bills, Incomes) · `src/shared/css/FieldPair.module.css` (`pair`, on a form's `Row`: an amount and the
   field beside it, one under the other below 360px).
 - `src/shared/components/MonthBars.tsx` — a run of months as bars (`MonthBar[]`, tone) — Bills, Incomes,
-  GoalsOverview; `src/shared/utils/monthExtremes.ts` picks the highs/lows. Styles: `src/shared/css/MonthBars.module.css`.
+  GoalsOverview; rows, or columns where the card has room for every figure (`columnsFit`); `src/shared/utils/monthExtremes.ts` picks the highs/lows. Styles: `src/shared/css/MonthBars.module.css`.
 - `src/shared/components/PageSummary.tsx` — «Σύνοψη» of Πάγια and Έσοδα: the month card (one figure, a bar, ONE line:
   what is late or what comes next), two tiles, the year. Each card says one thing; details open on a tap. Filled by
   `features/bills/BillSummary.tsx` and `features/incomes/components/IncomeSummary.tsx`; loading = `PageSummarySkeleton`.

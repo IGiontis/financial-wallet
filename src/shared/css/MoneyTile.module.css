@@ -110,11 +110,13 @@
 
 .rows > span {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: var(--space-2);
+  gap: 0 var(--space-2);
   font-variant-numeric: tabular-nums;
 }
 
 .rows > span > :last-child {
+  margin-left: auto;
   font-weight: 600;
 }

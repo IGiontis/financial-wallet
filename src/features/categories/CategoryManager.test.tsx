@@ -226,7 +226,11 @@ describe("CategoryManager — the categories tab", () => {
     render(<CategoryManager />);
     const list = screen.getByRole("list", { name: "Expenses" });
     const rows = within(list).getAllByRole("listitem");
-    expect(rows.map((r) => r.textContent)).toEqual([expect.stringMatching(/Coffee.*1 transaction(?!s).*built-in/), expect.stringMatching(/Kafes.*2 transactions/)]);
+    expect(rows.map((r) => r.textContent)).toEqual([expect.stringMatching(/Coffee.*1 transaction(?!s).*built-in/), expect.stringMatching(/Kafes.*2 transactions$/)]);
+    // The ready one wears the coloured edge, and the line on top says so; the word itself is for a screen reader.
+    expect(rows.map((r) => /_ready_/.test(r.className))).toEqual([true, false]);
+    expect(screen.getByText("With a line on the left: the 1 built-in categories")).toBeInTheDocument();
+    expect(within(rows[0]).getByText(/built-in/)).toHaveClass("visually-hidden");
     expect(within(rows[0]).getByRole("button", { name: "Actions for “Coffee”" })).toBeInTheDocument();
     expect(within(rows[1]).getByRole("button", { name: "Actions for “Kafes”" })).toBeInTheDocument();
   });

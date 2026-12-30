@@ -260,13 +260,13 @@ export function AccountsPage() {
 
   // Money moved between two accounts is written here, beside reading them, so neither has to be corrected by hand.
   const updateButton = (
-    <div className="d-flex gap-2">
-      <ActionButton intent="confirm" className="flex-grow-1 fw-semibold" onClick={() => setReading(true)}>
+    <div className={styles.mainActions}>
+      <ActionButton intent="confirm" className="fw-semibold" onClick={() => setReading(true)}>
         <FiRefreshCw size={17} className="me-2" aria-hidden />
         {t("accounts.update")}
       </ActionButton>
       {accounts.length > 1 && (
-        <ActionButton intent="accent" className="flex-shrink-0 fw-semibold" onClick={() => setTransferring(true)}>
+        <ActionButton intent="accent" className="fw-semibold" onClick={() => setTransferring(true)}>
           <FiRepeat size={16} className="me-2" aria-hidden />
           {t("transactions.transfer.title")}
         </ActionButton>

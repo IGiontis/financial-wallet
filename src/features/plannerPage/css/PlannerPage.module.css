@@ -14,6 +14,7 @@
 
 /* A link that does something on this page rather than going somewhere. */
 .linkButton {
+  composes: area from "../../../shared/css/PressArea.module.css";
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -144,9 +145,6 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* The chart's colour for the kind, so a row reads as the segment it is. */

@@ -6,6 +6,7 @@ import { addMonths, endOfMonth, isSameDay, startOfMonth } from "date-fns";
 import { MonthPicker } from "../../../shared/components/DateField";
 import { useCurrencyConverter } from "../../../shared/hooks/useCurrencyConverter";
 import { useNarrowScreen } from "../../../shared/hooks/useNarrowScreen";
+import { cellFigure } from "../../../shared/utils/currency";
 import { dayTone, type DayToneInput } from "../dayTone";
 import { DAY_LIST_QUERY, monthCells, weekdayLetters } from "../monthGrid";
 import styles from "../css/CalendarPage.module.css";
@@ -73,16 +74,11 @@ export function MonthCalendar({ month, onMonthChange, now, first, last, titleAs:
   const monthTitle = useMemo(() => dateFormat("monthYear", lang).format(month), [lang, month]);
   const dayTitle = useMemo(() => dateFormat("dayMonthWeekday", lang), [lang]);
   const weekdays = useMemo(() => weekdayLetters(lang), [lang]);
-  // Whole euros in a cell, signed. A phone's cell is about 48px: no currency there, and thousands in three digits — 1,45k,
-  // 12,3k. The cents are the sheet's.
+  // Whole euros in a cell, signed; shorter still in a phone's (`cellFigure`). The cents are the sheet's.
   const withCurrency = (n: number) => formatCurrency(Math.round(Math.abs(n))).replace(/[.,]00(?!\d)/, "");
   const plain = useMemo(() => {
-    const whole = new Intl.NumberFormat(lang, { maximumFractionDigits: 0 });
-    const thousands = new Intl.NumberFormat(lang, { maximumSignificantDigits: 3 });
-    return (net: number) => {
-      const n = Math.abs(convert(net));
-      return n >= 1000 ? `${thousands.format(n / 1000)}k` : whole.format(n);
-    };
+    const figure = cellFigure(lang);
+    return (net: number) => figure(Math.abs(convert(net)));
   }, [lang, convert]);
 
   const cells = useMemo(() => monthCells(month), [month]);

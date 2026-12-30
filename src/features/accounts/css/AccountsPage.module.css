@@ -351,3 +351,19 @@
   border-top: 1px solid var(--border-soft);
   font-weight: 600;
 }
+
+/* The two buttons under the cards: side by side, the first taking the room; one under the other, each full, where their words
+   do not fit on a line. */
+.mainActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.mainActions > * {
+  flex: 1 0 auto;
+}
+
+.mainActions > :first-child {
+  flex-grow: 999;
+}

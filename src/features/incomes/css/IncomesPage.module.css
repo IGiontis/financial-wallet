@@ -452,6 +452,11 @@
   opacity: 0.4;
 }
 
+/* What the cells measure their room by: beside the other cards a wide screen's calendar is narrow. */
+.calBox {
+  container-type: inline-size;
+}
+
 .calGrid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -551,13 +556,27 @@
   background: var(--surface);
 }
 
-/* A day's figures are the one thing that fits a 48px cell. Names join them
-   once the cell has room. */
+/* A phone's cell is about 36px: the chip takes all of it, or its last letter is cut. */
+@media (max-width: 575.98px) {
+  .calDay {
+    padding-inline: 0;
+  }
+
+  .mark {
+    padding: 0;
+    border-inline: 0;
+    border-radius: 0;
+    letter-spacing: -0.02em;
+  }
+}
+
+/* A day's figures are the one thing that fits a small cell. Names join them
+   once a long word fits whole. */
 .markName {
   display: none;
 }
 
-@media (min-width: 992px) {
+@container (min-width: 40rem) {
   .calDay {
     min-height: 74px;
     padding: var(--space-1) var(--space-1);
@@ -573,8 +592,8 @@
   .markName {
     display: block;
     font-weight: 500;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
 

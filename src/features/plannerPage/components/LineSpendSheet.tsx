@@ -12,6 +12,7 @@ import { firestoreToDate, dateFormat } from "../../../shared/utils/dates";
 import { lineMonthRecords, lineMonthSpend } from "../lineSpending";
 import type { BudgetLine } from "../plannerUtils";
 import styles from "../css/PlannerPage.module.css";
+import press from "../../../shared/css/PressArea.module.css";
 import { StepSlide } from "../../../shared/motion/StepSlide";
 import { useGrow } from "../../../shared/motion/onArrival";
 
@@ -92,7 +93,7 @@ export function LineSpendSheet({
       <ModalHeader toggle={onClose}>{line.label}</ModalHeader>
       <ModalBody>
         <div className="d-flex justify-content-between align-items-center mb-2">
-          <ActionButton intent="link" size="sm" className="p-1" onClick={() => setMonth(addMonths(month, -1))} disabled={month <= oldest} aria-label={t("planner.monthPrev")}>
+          <ActionButton intent="link" size="sm" className={`p-1 ${press.area}`} onClick={() => setMonth(addMonths(month, -1))} disabled={month <= oldest} aria-label={t("planner.monthPrev")}>
             <FiChevronLeft aria-hidden />
           </ActionButton>
           <span className="fw-semibold text-capitalize">
@@ -100,7 +101,7 @@ export function LineSpendSheet({
               {monthFmt.format(month)}
             </StepSlide>
           </span>
-          <ActionButton intent="link" size="sm" className="p-1" onClick={() => setMonth(addMonths(month, 1))} disabled={month >= latest} aria-label={t("planner.monthNext")}>
+          <ActionButton intent="link" size="sm" className={`p-1 ${press.area}`} onClick={() => setMonth(addMonths(month, 1))} disabled={month >= latest} aria-label={t("planner.monthNext")}>
             <FiChevronRight aria-hidden />
           </ActionButton>
         </div>

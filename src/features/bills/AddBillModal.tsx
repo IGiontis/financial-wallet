@@ -336,9 +336,9 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
 
           {step === "amount" && (
             <>
-              {/* Half each: a 5/12 column breaks «Εκτιμώμενο ποσό» onto two lines on a phone. */}
+              {/* On a phone one under the other: half of it breaks a category's name mid-word. */}
               <Row className={`g-2 mb-3 ${fieldPair.pair}`}>
-                <Col xs={6}>
+                <Col xs={12} sm={6}>
                   <FormGroup className="mb-0">
                     <Label className="small fw-medium" for="bill-amount">
                       {formik.values.isVariableAmount ? t("bills.estimatedAmount") : t("common.amount")}
@@ -358,7 +358,7 @@ export default function AddBillModal({ isOpen, onClose, categories, bill, onSubm
                     </MoneyInput>
                   </FormGroup>
                 </Col>
-                <Col xs={6}>
+                <Col xs={12} sm={6}>
                   <FormGroup className="mb-0">
                     <Label className="small fw-medium" for="bill-category">
                       {t("common.category")}

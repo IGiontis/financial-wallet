@@ -145,7 +145,7 @@ export function MoneyTree({
           const left = day.leaves.filter((l) => l.direction === "in");
           const right = day.leaves.filter((l) => l.direction === "out");
           return (
-            <li key={day.date.getTime()} className={`${styles.day} ${isToday ? styles.today : ""} ${day.date < today && !isToday ? styles.past : ""}`}>
+            <li key={day.date.getTime()} aria-current={isToday ? "date" : undefined} className={`${styles.day} ${isToday ? styles.today : ""} ${day.date < today && !isToday ? styles.past : ""}`}>
               <ul className={styles.left}>{left.map(leaf)}</ul>
               <div className={styles.node}>
                 <span className={styles.nodeWeekday}>{isToday ? t("timeline.today") : weekdayFmt.format(day.date)}</span>

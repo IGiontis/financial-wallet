@@ -390,6 +390,7 @@ export default function IncomesPage({ view: page = "all" }: { view?: IncomesPage
                 statuses={statuses}
                 incomes={byId}
                 formatCurrency={formatCurrency}
+                convert={convert}
                 f={f}
                 now={now}
                 bounds={bounds}

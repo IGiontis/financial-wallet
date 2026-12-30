@@ -308,7 +308,7 @@ export function PositionPanel({ series, parts, formatCurrency, locale }: { serie
           ...(Math.abs(parts.goalsInBanks ?? 0) > 0.005 ? [{ label: t("accounts.sumGoals"), value: -(parts.goalsInBanks ?? 0), color: "var(--color-goal-text)" }] : []),
         ]
       : [{ label: t("accounts.sumAvailable"), value: parts.available, color: parts.available < 0 ? "var(--color-expense-text)" : "var(--color-text-primary)" }]),
-    ...(parts.owedToMe > 0 ? [{ label: t("analytics.netWorth.owedToMe"), value: parts.owedToMe, color: "var(--color-goal)" }] : []),
+    ...(parts.owedToMe > 0 ? [{ label: t("analytics.netWorth.owedToMe"), value: parts.owedToMe, color: "var(--color-goal-text)" }] : []),
     ...(parts.owedByMe > 0 ? [{ label: t("analytics.netWorth.owedByMe"), value: -parts.owedByMe, color: "var(--color-expense-text)" }] : []),
   ];
 

@@ -223,7 +223,8 @@ this file disagree, ask him — one of them is a bug.
 - **[tree:order] In every tree of days the LAST day is on top** (owner, 2026-12-30, R150: «όλα τα δέντρα ώστε πάνω πάνω να είναι η τελευταία μέρα, όχι η
   πρώτη … θέλουμε consistency»), as «Συναλλαγές» → «Δέντρο»: the timelines of «Έσοδα» and «Ημερολόγιο» too, so the coming days stand above today and the
   month's first day is at the foot. The order lives in `MoneyTree` alone. The bills' «Ο μήνας» (a line with dots, also on the
-  Overview) too (owner, same day). *Don't:* order the days oldest first in a page.
+  Overview) too (owner, same day). «Πίσω στο σήμερα» goes down to the day, only when tapped, and stands in this month too while
+  days are above today. *Don't:* order the days oldest first in a page.
 - **[window:tone-answer] A dialog's tone follows the answer, and a step back unanswers it** (2026-11-24): the band takes its colour as the kind is tapped; a
   step BACK to that question clears the mark, the colour and the way forward. The value is kept, so tapping the same answer again loses nothing.
 - **[window:size] No dialog takes the whole phone screen, and a picker grows with the screen** (2026-11-24): no `fullscreen` (`uiConventions.test.ts`). The
@@ -291,9 +292,11 @@ this file disagree, ask him — one of them is a bug.
 - **[session:sign-out] Signing out lands on the public demo** (2026-11-12): the account's keys leave the device, which is unknown again until the next sign-in.
   A session that ends by itself, and account deletion, end on the sign-in form (a full made-up wallet right after deleting yours would read as «it didn't
   work»). *Don't:* send sign-out back to /login.
-- **[names:layout] Payees & categories layout** (2026-11-16). **Categories:** three columns by type (the column IS the type, no badge), name + count, ⋮ for
-  actions; on phones the columns become filter chips; must fit at 320. **Payees:** compact cards in a grid (4 per row on desktop, 2 on phones) with chips «Όλοι
-  · Διπλοί», «Πιθανά διπλά» on top. The business's «Μέρες» from `md` up is the same grid.
+- **[names:layout] Payees & categories layout** (2026-11-16; owner, 2026-12-30: «στις κατηγορίες θέλω μία φαρδιά στήλη … δεν χρειάζεται να γράφει έτοιμη … με colored
+  και από πάνω να λέμε τι είναι»). **Categories:** three columns by type from 1200px (the column IS the type, no badge); narrower, ONE wide list and the types as
+  chips. Name + count, ⋮ for actions. The ready ones wear a coloured left edge, never a
+  filled row («όχι να φαίνεται σαν selected», same day); a line on top says so, the word is for screen readers only. **Payees:** compact cards in a grid
+  (4 per row on desktop, 2 on phones, 1 under 340px) with chips «Όλοι · Διπλοί», «Πιθανά διπλά» on top. The business's «Μέρες» from `md` up is the same grid.
 - **[names:suggested] Every payee ever typed is suggested the next time, by itself** (owner, 2026-12-29: «nai kanto etsi opws to protineis»): from the
   transactions on the device, most used first — nothing is asked and nothing is stored. No mark or filter for it on the page («den katalavainw ti einai stis
   protaseis … megalwnei ton xwro»). A misspelt one goes by «Μετονομασία» or «Ένωση»; only a name no transaction carries can be deleted.

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { FiClock, FiGrid, FiList } from "react-icons/fi";
@@ -154,6 +154,27 @@ describe("PageTabs — the pill", () => {
     expect(pill.style.width).toBe("100px");
     // The stylesheet's slide is left to run: nothing switches it off.
     expect(pill.style.transition).toBe("");
+  });
+
+  it("fits a window whose size changed, though the browser's first report of it is that one", () => {
+    let report = () => {};
+    vi.stubGlobal("ResizeObserver", class { constructor(said: () => void) { report = said; } observe() {} disconnect() {} });
+    layOut({ room: 400, withIcons: 300, wordsOnly: 250 });
+    render(<StateHarness start="b" />);
+    const pill = pillOf(screen.getByRole("tablist"));
+    pill.style.width = "7px";
+    // The report every observer starts with: nothing changed, the pill is left to its slide.
+    report();
+    expect(pill.style.width).toBe("7px");
+    cleanup();
+
+    render(<StateHarness start="b" />);
+    const late = pillOf(screen.getByRole("tablist"));
+    vi.restoreAllMocks();
+    layOut({ room: 900, withIcons: 600, wordsOnly: 250 });
+    report();
+    expect([late.style.width, late.style.transform]).toEqual(["200px", "translateX(200px)"]);
+    vi.unstubAllGlobals();
   });
 
   it("on a section's next page starts from the tab just left, so it slides there too", () => {
