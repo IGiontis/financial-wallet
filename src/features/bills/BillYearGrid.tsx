@@ -49,8 +49,8 @@ function monthLook(state: MonthCellStatus): DayToneInput {
 }
 
 /**
- * This year's payments, a square for each, with any earlier year that still owes; «Όλα τα χρόνια» opens every month the bill
- * covers, a year to a row. Colour is coverage, not due dates: a yearly bill paid in October runs paid through the following
+ * This year's months, with any earlier year that still owes, to the end of what the last payment covers, next year too; «Όλα τα
+ * χρόνια» opens every year, a row to each. Colour is coverage, not due dates: a yearly bill paid in October runs paid through the following
  * September. Where they can be pressed, any square is a place to pay, so an old payment is filed by pressing its month.
  */
 export function BillYearGrid({ bill, now, formatCurrency, onPay, onOpenPayment }: BillYearGridProps) {
@@ -67,18 +67,27 @@ export function BillYearGrid({ bill, now, formatCurrency, onPay, onOpenPayment }
   // Nothing falls in this year, as with a bill every two: all of them.
   const all = everyYear || near.length === 0;
   const shown = all ? years : near;
+  /** A year's months, and those of the next that its last period runs into, unless that year has its own row. */
+  const rowOf = (year: number) => {
+    const own = cells.filter((cell) => cell.year === year && (all || cell.status !== "none"));
+    const last = own[own.length - 1];
+    if (all || near.includes(year + 1) || last?.month !== 11) return own;
+    return [...own, ...cells.filter((cell) => cell.year === year + 1 && cell.periodKey === last.periodKey)];
+  };
 
   const monthFmt = dateFormat("monthShort", lang);
   const dateFmt = dateFormat("day", lang);
 
   if (!supportsMonthStrip(bill)) return null;
 
-  const renderCell = (cell: MonthCell) => {
+  const renderCell = (cell: MonthCell, row: number) => {
     const name = monthFmt.format(new Date(cell.year, cell.month, 1));
+    const shortName = cell.year === row ? name : `${name} ’${String(cell.year).slice(-2)}`;
+    const id = `${cell.year}-${cell.month}`;
 
     if (cell.status === "none") {
       return (
-        <div key={cell.month} className={`${styles.monthCell} ${styles.monthCellEmpty}`} aria-hidden>
+        <div key={id} className={`${styles.monthCell} ${styles.monthCellEmpty}`} aria-hidden>
           {name}
         </div>
       );
@@ -103,7 +112,7 @@ export function BillYearGrid({ bill, now, formatCurrency, onPay, onOpenPayment }
     };
     const face = (
       <>
-        <span className={styles.monthCellName}>{name}</span>
+        <span className={styles.monthCellName}>{shortName}</span>
         {cell.installment ? (
           <span className={styles.monthCellPart}>
             {cell.installment.index + 1}/{cell.installment.count}
@@ -114,11 +123,11 @@ export function BillYearGrid({ bill, now, formatCurrency, onPay, onOpenPayment }
       </>
     );
     return press ? (
-      <button key={cell.month} type="button" onClick={() => press(cell)} {...said}>
+      <button key={id} type="button" onClick={() => press(cell)} {...said}>
         {face}
       </button>
     ) : (
-      <div key={cell.month} role="img" {...said}>
+      <div key={id} role="img" {...said}>
         {face}
       </div>
     );
@@ -155,7 +164,7 @@ export function BillYearGrid({ bill, now, formatCurrency, onPay, onOpenPayment }
       {shown.map((year) => (
         <div key={year} className={styles.yearRow}>
           {shown.length > 1 && <div className={styles.yearLabel}>{year}</div>}
-          <div className={styles.yearGrid}>{cells.filter((cell) => cell.year === year && (all || pays(cell))).map(renderCell)}</div>
+          <div className={styles.yearGrid}>{rowOf(year).map((cell) => renderCell(cell, year))}</div>
         </div>
       ))}
 

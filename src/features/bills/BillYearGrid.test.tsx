@@ -90,6 +90,43 @@ describe("a bill paid once a year", () => {
   });
 });
 
+describe("a bill every two months", () => {
+  // 25.50 on the 15th, since August: August and October settled, December asked on the 15th with a month's grace.
+  const water = bill({ amount: 25.5, intervalCount: 2, dueDay: 15, graceDays: 30, createdAt: new Date(2026, 7, 1) });
+  const PAID = [paid("2026-08", 57.57, new Date(2026, 11, 10)), paid("2026-10", 20, new Date(2026, 11, 10))];
+  const NOW = new Date(2026, 11, 30);
+  const squares = () => screen.getAllByRole("button", { name: / — / }).map((b) => b.getAttribute("aria-label"));
+
+  it("shows both months of each, the last one's into the next year", async () => {
+    const { onPay } = open(water, PAID, NOW);
+    expect(squares()).toEqual([
+      "Aug 2026 — paid — €57.57",
+      "Sep 2026 — paid — €57.57",
+      "Oct 2026 — paid — €20.00",
+      "Nov 2026 — paid — €20.00",
+      "Dec 2026 — due now — €25.50",
+      "Jan 2027 — due now — €25.50",
+    ]);
+    expect(month("Jan 2027")).toHaveTextContent("Jan ’27");
+    // Either of the two pays the one bill.
+    await userEvent.click(month("Jan 2027"));
+    expect(onPay.mock.calls[0][0]).toMatchObject({ periodKey: "2026-12" });
+  });
+
+  it("the next year with a row of its own has its January there, once", () => {
+    // In March 2027 with December never paid: 2026 still owes.
+    open(water, PAID, new Date(2027, 2, 20));
+    expect(squares().filter((name) => name?.startsWith("Jan 2027"))).toHaveLength(1);
+    expect(month("Jan 2027")).toHaveTextContent(/^Jan$/);
+  });
+});
+
+it("a yearly bill shows the twelve months it covers", () => {
+  open(bill({ amount: 90, frequency: "yearly", dueMonth: 9, dueDay: 5, createdAt: new Date(2026, 8, 1) }), [], new Date(2026, 9, 1));
+  expect(screen.getAllByRole("button", { name: / — due now — €90\.00$/ })).toHaveLength(12);
+  expect(month("Sep 2027")).toHaveTextContent("Sep ’27");
+});
+
 it("told nothing to do with a press, its months are only to look at", () => {
   render(<BillYearGrid bill={computeBillStatus(bill({}), [], new Date(2026, 9, 5))} now={new Date(2026, 9, 5)} formatCurrency={euro} />);
   expect(screen.getAllByRole("img", { name: / — / }).length).toBeGreaterThan(0);

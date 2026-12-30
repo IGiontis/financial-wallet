@@ -199,9 +199,9 @@ describe("its months", () => {
     expect(squares()).toHaveLength(12);
   });
 
-  it("every two months: a square for each payment, none for the months between", () => {
+  it("every two months: both months of each payment, the last one's January with its year", () => {
     show(status({ intervalCount: 2 }, months([2025, 10], 12).filter((_, i) => i % 2 === 0).map((k) => paid(k))));
-    expect(squares().map((s) => s.slice(0, 3))).toEqual(["Feb", "Apr", "Jun", "Aug", "Oct", "Dec"]);
+    expect(squares()).toEqual([..."Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ").map((m) => `${m} 2026`), "Jan 2027"]);
   });
 
   it("an earlier year that still owes stays in sight", () => {

@@ -373,7 +373,7 @@ this file disagree, ask him — one of them is a bug.
   keeps its day in amber, «Περιμένει πληρωμή · Έχεις ως 14 Ιαν», the chip «μένουν 15 ημέρες», the window the same words. It counts in the menu's number and in
   «Θέλει εσένα» from the day it falls due until it is paid, never as late. Rejected: Β the last day large, Γ only «Έληξε» and a «Περιθώριο έως» chip.
 - **[bill:window] A bill's window is to look at; what can be done to it is a view apart** (owner, 2026-12-30, R144, Α of three: «ένα view και ένα για actions,
-  τώρα είναι όλα μαζί»). It shows the figure of its card and until when, this year's squares, the last three payments; nothing there is pressed but «Όλα τα
+  τώρα είναι όλα μαζί»). It shows the figure of its card and until when, this year's squares (every month a payment covers, into the next year when it runs there: R149), the last three payments; nothing there is pressed but «Όλα τα
   χρόνια» and «Όλες». «Ενέργειες» in the footer turns the same window to its actions, ‹ turns it back. **Whatever changes a payment is one view further**
   (R146, Α of two: «με τη δική τους λίστα και τα τετράγωνα μέσα»): «Πληρωμές» among the actions has the squares, pressed to pay or to open, and the rows to
   correct or delete. Rejected: Β a ⋮ in the header, Γ a switch on top; the payments under the actions.
