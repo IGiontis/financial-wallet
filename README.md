@@ -118,7 +118,7 @@ Fill in the values from your Firebase project settings and Exchange Rate API das
 
 The app uses these collections: `users`, `transactions`, `categories`, `budgets`, `investmentGoals`, `investmentContributions`, `bills`, `billPayments`, `debts`, `debtPayments` and `businessEntries`. Small per-user settings (incomes, planner lines, bank readings, businesses) live on the user document.
 
-Security rules are not part of this repository — set them in the Firebase Console. Every document carries a `userId`; restrict each collection so users can only read and write their own documents. A new collection does nothing until it has rules.
+Security rules are set in the Firebase Console; `scripts/rules/` holds a copy for their tests (`npm run rules:test`). Every document carries a `userId`; restrict each collection so users can only read and write their own documents. A new collection does nothing until it has rules.
 
 ### Running Locally
 

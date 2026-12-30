@@ -31,7 +31,8 @@ If it does:
                    && validDoc(request.resource.data);
    }
    ```
-   Add field checks the collection needs (numbers in range, list sizes).
+   Add field checks the collection needs (numbers in range, list sizes). Put it in `scripts/rules/console-copy.rules` first, add the
+   name to `LISTS` in `check.mjs`, and `npm run rules:test`.
 6. **Index** for him to create: `<name>`: `userId` ASC + `updatedAt` ASC (delta sync), plus any
    query's own. Without it the sync silently falls back to whole reads.
 7. **Docs**: a `### <name>` section in `docs/DATABASE.md` (the docs test checks it), links in

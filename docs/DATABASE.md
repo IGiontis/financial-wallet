@@ -297,8 +297,9 @@ Keyed by the uid (no `userId` field). Read by `getUser` (`firestore.ts:101`) and
 
 ## Security rules
 
-**Kept in the Firebase console by the owner, not in the repo** (DECISIONS: no
-`firestore.rules` file). A new collection needs a new `match` block handed to the owner, in
+**Live in the Firebase console, pasted there by the owner** (`[data:rules-console]`). `scripts/rules/console-copy.rules` is a copy for tests alone:
+`npm run rules:test` tries it on the local emulator (every collection: a stranger cannot read, write or delete), `npm run rules:compare` tells whether it is
+still what the console has. Rules that change are changed in the copy first, tested, then handed over. A new collection needs a new `match` block handed to the owner, in
 the same style, plus its composite index. Until he pastes it, the collection is dead in
 production (every read/write `permission-denied`). Live rules as the owner pasted them on
 **2026-12-29**:
@@ -330,7 +331,7 @@ production (every read/write `permission-denied`). Live rules as the owner paste
   covered loan erased with its goal is read by id + query first (`coveredErasure`), and a read
   error stops the delete rather than counting as there.
   `syncDebtCash` deletes only the ids passed as `existed`; not passed (the list has not loaded), it asks the server, one read each.
-- **The local emulator runs without rules** and hides this; so does the demo's in-memory store
+- **The app's local emulator (`npm run emulators`) runs without rules** and hides this; so does the demo's in-memory store
   (`src/demo/memoryFirestore.ts:28`). Tests simulate it with `rules.strictDeletes`
   (`src/firebase/firestore.test.ts`, `business.test.ts`).
 - **Batches ≤ 450 ops** (Firestore allows 500): `commitUnlogged`, `commitDeleteGroups` (`firestore.ts`),

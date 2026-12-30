@@ -19,8 +19,8 @@ this file disagree, ask him — one of them is a bug.
   never poll. *Why:* real users on a free tier; 3 users once burned 12–15K reads/day.
   **Every choice is made for thousands of users** (owner, 2026-12-28), though there are 10–20 today: a cost is worked out per user and day, times thousands.
   *Don't:* add a collection, a listener or a periodic read without counting it.
-- **[data:rules-console] Security rules live in the Firebase console**, not in the repo (2026-07). A new
-  collection is dead until he pastes its `match` block. *Don't:* add a `firestore.rules` file.
+- **[data:rules-console] The live security rules are the Firebase console's** (2026-07); the repo holds a copy for their tests alone
+  (`scripts/rules/`, owner, 2026-12-29, R139). A new collection is dead until he pastes its `match` block. *Don't:* add a `firestore.rules`, or deploy the copy.
 - **[work:commits] He commits and pushes; agents never do.** He commits mid-session, so mutation tests run
   in a throwaway copy, never in the working tree (a live mutant was committed once, 2026-09-28).
 - **[work:options-first] Visual changes: show 2–3 rendered options first** and let him pick (rejected finished work

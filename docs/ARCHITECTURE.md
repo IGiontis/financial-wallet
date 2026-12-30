@@ -141,6 +141,7 @@ Reads are counted in dev by `src/lib/readMeter.ts`. Details: `docs/DATABASE.md`,
 ## Build, run, verify
 
 - `npm run dev` — Vite against the REAL Firebase project (shared free quota).
+- `npm run rules:test` / `rules:compare` — `scripts/rules/`: the security rules tried on an emulator of their own (`docs/DATABASE.md`, «Security rules»).
 - `npm run emulators` — `scripts/emulators.mjs`: Auth (9099) + Firestore (8080) emulators, UI 4000 (`firebase.json`), data in `.emulator-data/`; needs firebase-tools and Java.
 - `npm run dev:emu` — Vite in `emulator` mode (`.env.emulator`, project `demo-myfiwallet`). For the browser, `.claude/launch.json` → `dev-emu` on http://[::1]:5174 (public demo on an unknown device).
 - `npm run build` (= `tsc -b && vite build`), `npm run preview` (service worker on).
