@@ -16,10 +16,9 @@ import { arrears, cashRunway, overdueBills, monthForecast, type MonthCell, yearA
 import BillSummary from "./BillSummary";
 import { categoryLabel } from "../../shared/utils/categories";
 import { dateFormat } from "../../shared/utils/dates";
-import { useLocalStorage } from "../../shared/hooks/useLocalStorage";
+import { readStored, useLocalStorage } from "../../shared/hooks/useLocalStorage";
 import { useNarrowScreen } from "../../shared/hooks/useNarrowScreen";
 import { BillsSkeleton } from "./BillsSkeleton";
-import { readStored } from "../../shared/hooks/usePageTab";
 import { PAGE_VIEWS } from "../../shared/utils/pageTabLists";
 import { PageWaiting } from "../../shared/components/PageWaiting";
 import { noAnswerYet, usePageLoad } from "../../shared/hooks/usePageLoad";

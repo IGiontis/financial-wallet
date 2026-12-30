@@ -56,7 +56,7 @@ import { SpendingAtAGlance, SpendingPayments } from "../components/SpendingFigur
 import { TwoWayCard } from "../components/TwoWayCard";
 import WeekdayChart from "../components/WeekdayChart";
 
-/** One tab per question. The open one is in the address (`?tab=`), and the last one chosen is remembered per device. */
+/** One tab per question. The open one is in the address (`?tab=`). */
 const TABS: { id: PageTabOf<"analytics">; icon: IconType }[] = [
   { id: "summary", icon: FiGrid },
   { id: "expenses", icon: FiArrowUpRight },
@@ -70,7 +70,7 @@ export function AnalyticsPage() {
   const lang = i18n.resolvedLanguage ?? "en";
 
   const [range, setRange] = useLocalStorage<AnalyticsRange>("analytics-range", "6m");
-  const [tab, setTab] = usePageTab<PageTabOf<"analytics">>(PAGE_TABS.analytics.ids, PAGE_TABS.analytics.first, PAGE_TABS.analytics.key);
+  const [tab, setTab] = usePageTab(PAGE_TABS.analytics);
   const [isPending, startTransition] = useTransition();
 
   // The app's one day: the same object between renders, moving at midnight. Its time of day is that of the first

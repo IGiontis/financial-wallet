@@ -14,7 +14,8 @@ import { pageTabIds } from "../../../shared/utils/pageTabIds";
 import { GoalPickMenu } from "./GoalPickMenu";
 import { GROUP_BY_OPTIONS } from "./goalGrouping";
 import { countByStatus, filterGoals, goalYears, inYear, type GoalStatusOption } from "./goalOverview";
-import { GOAL_TABS, useGoalTab, type GoalTab } from "./useGoalTab";
+import { usePageTab } from "../../../shared/hooks/usePageTab";
+import { PAGE_TABS, type PageTabOf } from "../../../shared/utils/pageTabLists";
 import { GoalsSkeleton, YearsBar, type GoalScreen } from "./GoalsSkeleton";
 import styles from "./css/GoalsWorkbench.module.css";
 import type { GoalGroupBy } from "./goalGrouping";
@@ -22,7 +23,9 @@ import type { InvestmentGoalWithStats } from "../../../shared/types/IndexTypes";
 import { RowsShift } from "../../../shared/motion/RowsShift";
 
 // What both goal screens sit in: the heading and three tabs. The cards and the list each keep their own search and
-// «Όλοι ▾». The tab is in the address and remembered on the device (`useGoalTab`).
+// «Όλοι ▾». The tab is in the address (`usePageTab`).
+
+type GoalTab = PageTabOf<"goals">;
 
 const TAB_LABEL: Record<GoalTab, string> = {
   overview: "goals.tabOverview",
@@ -39,7 +42,7 @@ interface BrowseState {
 }
 
 export interface GoalsWorkbenchProps {
-  /** «goals» or «investments»: the keys the tab and the stacks are remembered under. */
+  /** «goals» or «investments»: the keys the stacks are remembered under. */
   screen: GoalScreen;
   title: string;
   subtitle: string;
@@ -86,7 +89,7 @@ export function GoalsWorkbench({
 }: GoalsWorkbenchProps) {
   const { t } = useTranslation();
   const base = useId();
-  const [tab, setTab] = useGoalTab(screen);
+  const [tab, setTab] = usePageTab(PAGE_TABS.goals);
   const start: BrowseState = { search: "", status: statuses[0]?.id ?? "", year: "all" };
   const [browse, setBrowse] = useState<Record<Exclude<GoalTab, "overview">, BrowseState>>({ cards: start, list: start });
 
@@ -171,7 +174,7 @@ export function GoalsWorkbench({
         <PageTabs
           base={base}
           label={title}
-          tabs={GOAL_TABS.map((id) => ({ id, label: t(TAB_LABEL[id]), icon: TAB_ICON[id] }))}
+          tabs={PAGE_TABS.goals.map((id) => ({ id, label: t(TAB_LABEL[id]), icon: TAB_ICON[id] }))}
           value={tab}
           onChange={setTab}
           data-tour="goal-views"

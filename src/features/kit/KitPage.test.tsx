@@ -60,7 +60,7 @@ describe("the kit page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Μαύρο-χρυσό" }));
     fireEvent.click(screen.getByRole("button", { name: "Σκοτεινό" }));
     expect(dress()).toEqual(["gold", "dark"]);
-    expect(Object.keys(localStorage)).toEqual(["kit-tab"]);
+    expect(Object.keys(localStorage)).toEqual([]);
   });
 
   it("shows all eight at once, each a frame of the open section", () => {

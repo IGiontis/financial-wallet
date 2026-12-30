@@ -1,16 +1,20 @@
-// src/hooks/useLocalStorage.ts
 import { useRef, useState } from "react";
+
+/** What this device keeps under `key`; undefined when nothing, or nothing readable, is there. */
+export function readStored(key: string): unknown {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw === null ? undefined : JSON.parse(raw);
+  } catch {
+    return undefined;
+  }
+}
 
 /** `useState`, kept in localStorage under `key`. */
 export function useLocalStorage<T>(key: string, initialValue: T) {
   const [storedValue, setStoredValue] = useState<T>(() => {
-    try {
-      const item = localStorage.getItem(key);
-      // Parse stored JSON, or return initialValue if nothing stored yet
-      return item !== null ? (JSON.parse(item) as T) : initialValue;
-    } catch {
-      return initialValue;
-    }
+    const kept = readStored(key);
+    return kept === undefined ? initialValue : (kept as T);
   });
 
   // The last value given, drawn or not: a second change in the same tap builds on the first.

@@ -8,7 +8,7 @@ import { bar } from "../../../shared/utils/skeletonBar";
 import { useLocalStorage } from "../../../shared/hooks/useLocalStorage";
 import { GOALS_GROUP_FIRST, GOALS_GROUP_KEY } from "./goalsList";
 import type { GoalGroupBy } from "./goalGrouping";
-import type { GoalTab } from "./useGoalTab";
+import type { PageTabOf } from "../../../shared/utils/pageTabLists";
 import card from "./css/GoalCard.module.css";
 import stacks from "../../../shared/css/Stacks.module.css";
 import rows from "./css/GoalStacks.module.css";
@@ -218,7 +218,7 @@ function StackBars({ screen }: { screen: GoalScreen }) {
 }
 
 /** `toolbar`: with the search row as bars too, for the route loader — the page has its real one. */
-export function GoalsSkeleton({ screen, tab, toolbar = false }: { screen: GoalScreen; tab: GoalTab; toolbar?: boolean }) {
+export function GoalsSkeleton({ screen, tab, toolbar = false }: { screen: GoalScreen; tab: PageTabOf<"goals">; toolbar?: boolean }) {
   return (
     <div aria-busy>
       {tab === "overview" ? (

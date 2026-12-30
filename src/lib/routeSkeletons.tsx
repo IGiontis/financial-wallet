@@ -1,12 +1,12 @@
 import { lazy, type ComponentType, type ReactElement } from "react";
 import { billViewFrom } from "../features/bills/billViews";
 import type { GoalScreen } from "../features/budget/components/GoalsSkeleton";
-import { goalTabKept } from "../features/budget/components/useGoalTab";
 import { DEFAULT_SETTINGS_TAB, isSettingsTab } from "../features/settings/settingsTabs";
 import { SkeletonControl } from "../shared/components/Skeletons";
 import { useDensity } from "../shared/hooks/useDensity";
-import { openPageTab, readStored } from "../shared/hooks/usePageTab";
-import { PAGE_TABS, PAGE_VIEWS } from "../shared/utils/pageTabLists";
+import { readStored } from "../shared/hooks/useLocalStorage";
+import { openPageTab } from "../shared/hooks/usePageTab";
+import { PAGE_TABS, PAGE_VIEWS, type PageTabOf } from "../shared/utils/pageTabLists";
 
 // What stands in for each page while its code and the session come: the page's own header words and its own skeleton, the
 // same one the page draws while its records come, so the frame stays one from the first moment.
@@ -59,10 +59,7 @@ interface RouteSkeleton {
   body: Body;
 }
 
-const tabOf = <P extends keyof typeof PAGE_TABS>(page: P, asked: string | null) => {
-  const { ids, first, key } = PAGE_TABS[page];
-  return openPageTab<(typeof PAGE_TABS)[P]["ids"][number]>(asked, ids, first, key);
-};
+const tabOf = <P extends keyof typeof PAGE_TABS>(page: P, asked: string | null) => openPageTab<PageTabOf<P>>(asked, PAGE_TABS[page]);
 
 function BillsBody({ page }: { page: "overview" | "pay" | "manage" | "all" }) {
   const [density] = useDensity("bills");
@@ -84,7 +81,7 @@ const CalendarBody = () => (
 
 const goalsBody =
   (screen: GoalScreen): Body =>
-  ({ asked }) => <GoalsSkeleton toolbar screen={screen} tab={goalTabKept(screen, asked)} />;
+  ({ asked }) => <GoalsSkeleton toolbar screen={screen} tab={tabOf("goals", asked)} />;
 
 const BILLS = { title: "bills.title", subtitle: "bills.subtitle", add: true, tabs: true };
 const INCOMES = { title: "incomes.title", subtitle: "incomes.subtitle", add: true, tabs: true };

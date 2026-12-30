@@ -433,6 +433,8 @@ this file disagree, ask him — one of them is a bug.
   starts on «Απλό χρέος». Opened from a person's page, the PERSON is locked; only which way it goes is asked.
 - **[form:wizard] Forms are wizards** with a review step; Save only on review; no delete in them (`[button:actions]`); no close on backdrop. Yes/no inside a
   step = two choice tiles, not a switch.
+- **[tabs:first] A page entered again opens on its first tab** (owner, 2026-12-30: «όταν αλλάζω tab και ξαναγυρνάω θέλω να είναι στο αρχικό tab»). The open tab
+  lives in the address only: a refresh, «back» and a link that names a tab still land on it. How a list is shown (list or calendar, density) stays remembered.
 - **[page:views] In-page views use `ViewSwitch`**; full-width segmented tabs only at page level. Card titles `.stat-head`. **Never truncate** a name or a
   deadline. No tabs inside sheets.
 - **[overview:view-only] The Overview is view-only**: no buttons or modals there; rows link to their page, a goal to its moves there. The one window is

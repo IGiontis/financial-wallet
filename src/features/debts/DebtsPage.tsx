@@ -83,7 +83,7 @@ function DebtsList() {
   // Money a lost signal left out of step with its debt, put right on arrival.
   const transactionsQuery = useTransactions();
   useHealDebtCash(debtsQuery, transactionsQuery);
-  const [tab, setTab] = usePageTab(PAGE_TABS.debts.ids, PAGE_TABS.debts.first, PAGE_TABS.debts.key);
+  const [tab, setTab] = usePageTab(PAGE_TABS.debts);
   const [adding, setAdding] = useState(false);
   // «Αρχείο» → «Επιλογή»: closed debts picked to delete, their money kept.
   const [selecting, setSelecting] = useState(false);

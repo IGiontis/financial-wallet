@@ -82,10 +82,10 @@ Each entry: `path` — what it is — when to use it — (not / instead of).
     "incomes" | "transactions" | "planner" | "calendar" />` in a page's `PageHeader`: the section's pages as the header's
     tabs, with the due / waiting counts on «Πληρωμές» / «Εισπράξεις».
   Optional `data-tour` for the guided tour. Styles: `src/shared/css/PageTabs.module.css`.
-- `src/shared/hooks/usePageTab.ts` — `usePageTab(tabs, first, storageKey)` → `[tab, choose]`: the open tab in
-  `?tab=` (replace, not push), remembered on the device for a visit with no `?tab=`; the address wins.
-  Reference: `OverviewPage`, `BusinessPage`. (`useGoalTab` gives it the goal screens' tabs.) `openPageTab(…)`: the same answer without the hook, for the route loader.
-  `readStored(key)`: one JSON value of the device. The tabs, first tab and key of each page: `src/shared/utils/pageTabLists.ts` (`PAGE_TABS`, `PAGE_VIEWS`).
+- `src/shared/hooks/usePageTab.ts` — `usePageTab(tabs)` → `[tab, choose]`: the open tab in
+  `?tab=` (replace, not push) and nowhere else; with none there, the first (`[tabs:first]`).
+  Reference: `OverviewPage`, `BusinessPage`. `openPageTab(…)`: the same answer without the hook, for the route loader.
+  The tabs of each page, the first one first: `src/shared/utils/pageTabLists.ts` (`PAGE_TABS`, `PAGE_VIEWS`).
 - `src/shared/components/ViewSwitch.tsx` — 2–3 ways of laying out the SAME rows («Λίστα | Ημερολόγιο»):
   `label`, `options: {id,label,icon?,short?}[]`, `value`, `onChange`, `stackOnPhone`, `block`. Not page tabs.
   Styles: `src/shared/css/ViewSwitch.module.css`.
@@ -624,7 +624,7 @@ Read/save paths and costs: `docs/DATA_FLOW.md`, `docs/DATABASE.md`, `.claude/rul
   as a function to hand to `useWorkspaceSetting`. An entry with an `id`: `upsertById` (`src/lib/listCache.ts`).
 - `src/shared/utils/lateChange.ts` — `laidOn(stored, base, value)`: a change made on this device laid on the account's newer list or map, by id.
   Only `useWorkspaceSetting` uses it; a list whose late entries need more says how with `whenLate(key, join)` (bank readings).
-- `src/shared/hooks/useLocalStorage.ts` — per-device only (a remembered view). Never for user data.
+- `src/shared/hooks/useLocalStorage.ts` — per-device only (a remembered view). Never for user data. `readStored(key)`: the value without the hook.
 - `src/shared/hooks/useOfflineGuard.ts` — `useOfflineGuard("delete"|"settings"|"bulk")` → `{ locked, reason }`:
   disable + say why. Policy in `src/shared/utils/offlinePolicy.ts` (`requireConnection` in the data layer).
 - `src/shared/hooks/useOnlineStatus.ts` — raw online flag (prefer `useOfflineGuard` for controls).

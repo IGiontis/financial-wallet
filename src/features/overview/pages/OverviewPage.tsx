@@ -77,7 +77,7 @@ const CashFlowChart = lazy(() => import("../components/CashFlowChart"));
 
 /**
  * One tab per first question about the same money, so a newcomer does not face them all at once. The open one is in the
- * address (`?tab=`), and the last one chosen is remembered per device.
+ * address (`?tab=`).
  */
 type OverviewTab = PageTabOf<"overview">;
 const TABS: { id: OverviewTab; labelKey: string; icon: IconType }[] = [
@@ -103,9 +103,7 @@ export const OverviewPage = () => {
   // The app's shared day (`useToday`): nothing memoised on it recomputes each render, and what is due is counted on the same
   // day as the menu's badge.
   const now = useToday();
-  // In the address (`?tab=`) like every page's tabs; a first visit opens on
-  // everything at a glance, after that on the last tab chosen on this device.
-  const [tab, setTab] = usePageTab<OverviewTab>(PAGE_TABS.overview.ids, PAGE_TABS.overview.first, PAGE_TABS.overview.key);
+  const [tab, setTab] = usePageTab(PAGE_TABS.overview);
 
   // «Σύνοψη» as a grid: from here up its three figures fit beside the money card with the menu open.
   const wide = !useNarrowScreen("(max-width: 1199.98px)");

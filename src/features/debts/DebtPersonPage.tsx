@@ -111,7 +111,7 @@ function PersonDebts({ person, loan, knownPeople }: { person: DebtPerson; loan?:
   const lang = i18n.resolvedLanguage ?? "en";
   const navigate = useNavigate();
   const { format: formatCurrency } = useCurrencyConverter();
-  const [tab, setTab] = usePageTab(TABS, "open", "debts:person:tab");
+  const [tab, setTab] = usePageTab(TABS);
   const [sheet, setSheet] = useState<Sheet>(null);
   usePageAdd(t("debts.newLoanShort"), () => setSheet({ kind: "add" }));
   const id = loan?.id;

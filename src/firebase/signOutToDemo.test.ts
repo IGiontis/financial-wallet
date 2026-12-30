@@ -37,7 +37,7 @@ function signedIn() {
   // The account's own: the planner's cache, a person picked in analytics, its view choices.
   localStorage.setItem("planner-lines", JSON.stringify([{ name: "Rent", amount: 450 }]));
   localStorage.setItem("analytics-two-way", JSON.stringify("Nikos"));
-  localStorage.setItem("business:tab", JSON.stringify("days"));
+  localStorage.setItem("incomes-view", JSON.stringify("calendar"));
   // The device's own.
   localStorage.setItem("app-language", "el");
   localStorage.setItem("theme-preference", JSON.stringify("dark"));

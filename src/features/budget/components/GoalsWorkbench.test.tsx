@@ -89,29 +89,22 @@ describe("the goal screen's tabs", () => {
     expect(screen.getByTestId("where").textContent).toBe("?tab=overview");
   });
 
-  it("keeps the chosen tab in the address and on the device", async () => {
+  it("keeps the chosen tab in the address; entered again from the menu it opens on the overview", async () => {
     const { unmount } = renderAt();
     await userEvent.click(screen.getByRole("tab", { name: "List" }));
     expect(screen.getByTestId("where").textContent).toBe("?tab=list");
-    expect(JSON.parse(localStorage.getItem("goals:tab")!)).toBe("list");
     unmount();
-    // Back from the menu, with no tab in the address: where it was left.
     renderAt("/goals");
-    expect(screen.getByRole("tab", { name: "List" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByTestId("where").textContent).toBe("?tab=list");
+    expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByTestId("where").textContent).toBe("?tab=overview");
   });
 
-  it("takes the address over the device, and remembers what it asked for", () => {
-    localStorage.setItem("goals:tab", JSON.stringify("list"));
-    renderAt("/goals?tab=cards");
+  it("opens the tab the address asks for, and the overview for one it does not have", () => {
+    const { unmount } = renderAt("/goals?tab=cards");
     expect(screen.getByRole("tab", { name: "Cards" })).toHaveAttribute("aria-selected", "true");
-    expect(JSON.parse(localStorage.getItem("goals:tab")!)).toBe("cards");
-  });
-
-  it("ignores a tab it does not have, and lands a former list reader on the list", () => {
-    localStorage.setItem("goals:view", JSON.stringify("stacks"));
+    unmount();
     renderAt("/goals?tab=nonsense");
-    expect(screen.getByRole("tab", { name: "List" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
   });
 
   it("is a tablist the arrow keys, Home and End move through", async () => {

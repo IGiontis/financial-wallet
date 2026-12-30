@@ -1,14 +1,13 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { usePageTab } from "./usePageTab";
 
 const TABS = ["overview", "month", "year"] as const;
-const KEY = "test:tab";
 
 function Page() {
-  const [tab, choose] = usePageTab(TABS, "overview", KEY);
+  const [tab, choose] = usePageTab(TABS);
   return (
     <>
       <p>open: {tab}</p>
@@ -36,36 +35,44 @@ function openAt(address: string) {
 
 const open = (tab: string) => expect(screen.getByText(`open: ${tab}`)).toBeInTheDocument();
 
-beforeEach(() => localStorage.clear());
-afterEach(() => vi.restoreAllMocks());
-
 describe("usePageTab", () => {
-  it("a first visit opens the first tab, and the address says so", async () => {
+  it("with no tab in the address opens the first, and the address says so", async () => {
     const router = openAt("/page");
     open("overview");
     await vi.waitFor(() => expect(router.state.location.search).toBe("?tab=overview"));
   });
 
-  it("a visit from the menu opens where it was left", async () => {
-    localStorage.setItem(KEY, '"year"');
+  it("left on another tab and entered again from the menu: the first tab, and nothing is kept on the device", async () => {
+    const kept = JSON.stringify(localStorage);
     const router = openAt("/page");
+    await userEvent.click(screen.getByRole("button", { name: "year" }));
     open("year");
-    await vi.waitFor(() => expect(router.state.location.search).toBe("?tab=year"));
+    await act(async () => void router.navigate("/home"));
+    await act(async () => void router.navigate("/page"));
+    open("overview");
+    expect(JSON.stringify(localStorage)).toBe(kept);
   });
 
-  it("the address wins over what the device remembers, and is remembered from then on", async () => {
-    localStorage.setItem(KEY, '"year"');
-    openAt("/page?tab=month");
-    open("month");
-    await vi.waitFor(() => expect(localStorage.getItem(KEY)).toBe('"month"'));
+  it("pressed in the menu while on it: the first tab", async () => {
+    const router = openAt("/page?tab=year");
+    await act(async () => void router.navigate("/page"));
+    open("overview");
+    expect(router.state.location.search).toBe("?tab=overview");
   });
 
-  it("choosing a tab moves the address and the memory, and keeps the rest of the address", async () => {
+  it("«back» to the page: the tab it was left on", async () => {
+    const router = openAt("/page");
+    await userEvent.click(screen.getByRole("button", { name: "year" }));
+    await act(async () => void router.navigate("/home"));
+    await act(async () => void router.navigate(-1));
+    open("year");
+  });
+
+  it("choosing a tab moves the address, and keeps the rest of it", async () => {
     const router = openAt("/page?tab=month&from=2026-01");
     await userEvent.click(screen.getByRole("button", { name: "year" }));
     open("year");
     expect(router.state.location.search).toBe("?tab=year&from=2026-01");
-    expect(localStorage.getItem(KEY)).toBe('"year"');
   });
 
   it("«back» leaves the page instead of stepping through the tabs looked at", async () => {
@@ -76,28 +83,9 @@ describe("usePageTab", () => {
     expect(await screen.findByText("home")).toBeInTheDocument();
   });
 
-  it("an unknown tab in the address falls back to the remembered one, and the address is put right", async () => {
-    localStorage.setItem(KEY, '"month"');
+  it("an unknown tab in the address: the first, and the address is put right", async () => {
     const router = openAt("/page?tab=gone");
-    open("month");
-    await vi.waitFor(() => expect(router.state.location.search).toBe("?tab=month"));
-  });
-
-  it.each(["{broken", '"gone"', "7"])("%s remembered: the first tab", (raw) => {
-    localStorage.setItem(KEY, raw);
-    openAt("/page");
     open("overview");
-  });
-
-  it("works where nothing can be stored", async () => {
-    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
-      throw new Error("denied");
-    });
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      throw new Error("denied");
-    });
-    openAt("/page");
-    await userEvent.click(screen.getByRole("button", { name: "year" }));
-    open("year");
+    await vi.waitFor(() => expect(router.state.location.search).toBe("?tab=overview"));
   });
 });

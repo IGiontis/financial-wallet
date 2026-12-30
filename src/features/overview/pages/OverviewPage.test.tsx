@@ -82,7 +82,6 @@ const screenIs = (width: "narrow" | "wide") => {
 
 beforeEach(() => {
   screenIs("narrow");
-  localStorage.removeItem("overview-tab");
   saved.clear();
   stored.incomes = [monthlySalary(1700, 28)];
   // August: 3000 in, 500 out. September so far: 150 in, 309,45 out. Balance 2340,55.
@@ -271,13 +270,13 @@ describe("the overview", () => {
     }
   });
 
-  it("remembers the tab last chosen", async () => {
+  it("left on another tab and entered again, opens on «Summary»", async () => {
     const first = renderPage();
     await userEvent.click(screen.getByRole("tab", { name: /Net worth/ }));
     first.unmount();
 
     renderPage();
-    expect(screen.getByRole("tab", { name: /Net worth/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: /Summary/ })).toHaveAttribute("aria-selected", "true");
   });
 
   it("keeps the open tab in the address, as every page's tabs do", async () => {
@@ -288,14 +287,8 @@ describe("the overview", () => {
     expect(screen.getByRole("tabpanel")).toHaveAccessibleName(/Net worth/);
   });
 
-  it("opens the tab the address asks for, over the one remembered, and remembers it", () => {
-    localStorage.setItem("overview-tab", JSON.stringify("position"));
-    const first = renderPage("/?tab=month");
-    expect(screen.getByRole("tab", { name: /^Month$/ })).toHaveAttribute("aria-selected", "true");
-    first.unmount();
-
-    // Back from the menu, with no tab in the address: the one last opened.
-    renderPage();
+  it("opens the tab the address asks for", () => {
+    renderPage("/?tab=month");
     expect(screen.getByRole("tab", { name: /^Month$/ })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByTestId("where").textContent).toBe("?tab=month");
   });

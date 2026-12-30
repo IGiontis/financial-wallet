@@ -61,7 +61,7 @@ type Shown = (typeof SHOWN)[number]["id"];
  */
 export function KitPage() {
   const [params, setParams] = useSearchParams();
-  const [tab, setTab] = usePageTab<Tab>(TAB_IDS, "basics", "kit-tab");
+  const [tab, setTab] = usePageTab(TAB_IDS);
   const reader = useTheme();
   const own = { colour: reader.navStyle, theme: reader.theme };
   const look = lookOf(params, own);

@@ -100,7 +100,7 @@ export default function BusinessPage({ view = "main" }: { view?: BusinessPageVie
 
 function UnknownSkeleton({ view }: { view: BusinessPageView }) {
   const { t } = useTranslation();
-  const [tab] = usePageTab(PAGE_TABS.business.ids, PAGE_TABS.business.first, PAGE_TABS.business.key);
+  const [tab] = usePageTab(PAGE_TABS.business);
   if (view === "manage")
     return (
       <PageShell>
@@ -157,7 +157,7 @@ function BusinessScreen() {
   const [picked, setPicked] = useState<Date | null>(null);
   const month = useMemo(() => picked ?? monthStart(now), [picked, now]);
   const setMonth = (next: Date) => setPicked(next.getTime() === monthStart(now).getTime() ? null : next);
-  const [tab, setTab] = usePageTab(PAGE_TABS.business.ids, PAGE_TABS.business.first, PAGE_TABS.business.key);
+  const [tab, setTab] = usePageTab(PAGE_TABS.business);
   const [open, setOpen] = useState<Open>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
   const hasBusiness = businesses.length > 0;

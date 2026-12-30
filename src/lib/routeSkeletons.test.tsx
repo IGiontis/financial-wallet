@@ -11,7 +11,6 @@ import { ROUTE_SKELETONS, routeSkeleton } from "./routeSkeletons";
 import { AnalyticsSkeleton } from "../features/analytics/components/AnalyticsSkeleton";
 import { BillsSkeleton } from "../features/bills/BillsSkeleton";
 import { GoalsSkeleton } from "../features/budget/components/GoalsSkeleton";
-import { GOAL_TABS } from "../features/budget/components/useGoalTab";
 import { BusinessSkeleton } from "../features/business/BusinessSkeleton";
 import { DebtsSkeleton, DebtSkeleton } from "../features/debts/DebtsSkeleton";
 import { IncomesSkeleton } from "../features/incomes/components/IncomesSkeleton";
@@ -75,12 +74,12 @@ describe.each(ROUTE_SKELETONS.map((page) => [page.path, page] as const))("%s", (
 
 /** Each tab of a page, as it is drawn while it loads. */
 const TABS: Record<string, ReactElement[]> = {
-  overview: PAGE_TABS.overview.ids.map((tab) => <OverviewSkeleton tab={tab} />),
-  analytics: PAGE_TABS.analytics.ids.map((tab) => <AnalyticsSkeleton tab={tab} />),
-  debts: PAGE_TABS.debts.ids.map((tab) => <DebtsSkeleton tab={tab} />),
-  business: PAGE_TABS.business.ids.map((tab) => <BusinessSkeleton tab={tab} />),
-  goals: GOAL_TABS.map((tab) => <GoalsSkeleton screen="goals" tab={tab} />),
-  investments: GOAL_TABS.map((tab) => <GoalsSkeleton screen="investments" tab={tab} />),
+  overview: PAGE_TABS.overview.map((tab) => <OverviewSkeleton tab={tab} />),
+  analytics: PAGE_TABS.analytics.map((tab) => <AnalyticsSkeleton tab={tab} />),
+  debts: PAGE_TABS.debts.map((tab) => <DebtsSkeleton tab={tab} />),
+  business: PAGE_TABS.business.map((tab) => <BusinessSkeleton tab={tab} />),
+  goals: PAGE_TABS.goals.map((tab) => <GoalsSkeleton screen="goals" tab={tab} />),
+  investments: PAGE_TABS.goals.map((tab) => <GoalsSkeleton screen="investments" tab={tab} />),
   settings: SETTINGS_TABS.map(({ id }) => <SettingsSkeleton tab={id} />),
   "a person and a loan": [<DebtSkeleton />, <DebtSkeleton loan />],
   incomes: (["overview", "record", "manage", "all"] as const).map((page) => <IncomesSkeleton page={page} />),
@@ -103,23 +102,19 @@ it("the first download carries no page's skeleton: each comes with the page bein
 });
 
 describe("the tab that will open is the one that waits", () => {
-  it("the address's, else the last one on this device, else the first", async () => {
-    const [first, today, position] = [await look(<OverviewSkeleton tab="all" />), await look(<OverviewSkeleton tab="today" />), await look(<OverviewSkeleton tab="position" />)];
-    expect(await look(bodyOf("/"))).toBe(first);
-    localStorage.setItem(PAGE_TABS.overview.key, '"position"');
-    expect(await look(bodyOf("/"))).toBe(position);
-    expect(await look(bodyOf("/", "today"))).toBe(today);
+  it("the address's, else the first", async () => {
+    expect(await look(bodyOf("/"))).toBe(await look(<OverviewSkeleton tab="all" />));
+    expect(await look(bodyOf("/", "today"))).toBe(await look(<OverviewSkeleton tab="today" />));
   });
 
-  it.each([["/", PAGE_TABS.overview.ids], ["/analytics", PAGE_TABS.analytics.ids], ["/debts", PAGE_TABS.debts.ids], ["/business", PAGE_TABS.business.ids], ["/goals", GOAL_TABS], ["/investments", GOAL_TABS]] as const)("%s: every tab asked for draws its own", async (path, ids) => {
+  it.each([["/", PAGE_TABS.overview], ["/analytics", PAGE_TABS.analytics], ["/debts", PAGE_TABS.debts], ["/business", PAGE_TABS.business], ["/goals", PAGE_TABS.goals], ["/investments", PAGE_TABS.goals]] as const)("%s: every tab asked for draws its own", async (path, ids) => {
     const looks = [];
     for (const id of ids) looks.push(await look(bodyOf(path, id)));
     expect(new Set(looks).size).toBe(ids.length);
   });
 
   it("a goal screen's, and a settings page's", async () => {
-    localStorage.setItem("goals:tab", '"list"');
-    expect(await look(bodyOf("/goals"))).toBe(await look(<GoalsSkeleton toolbar screen="goals" tab="list" />));
+    expect(await look(bodyOf("/goals", "list"))).toBe(await look(<GoalsSkeleton toolbar screen="goals" tab="list" />));
     expect(await look(bodyOf("/settings/data"))).toBe(await look(<SettingsSkeleton tab="data" />));
   });
 });
